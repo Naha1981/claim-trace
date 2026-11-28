@@ -1,1 +1,0 @@
-export{n as captureDocument,c as sha256Hex}from"./WorkforceTabs-BLLJu8DC.js";
