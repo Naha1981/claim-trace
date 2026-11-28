@@ -217,6 +217,8 @@ export interface EvidenceItemRecord {
 }
 
 export interface VaultVerificationResult {
+  /** Merkle root over the vault's chain hashes; null when the vault is empty. */
+  merkle_root: string | null;
   valid: boolean;
   checked_count: number;
   failed_index: number | null;

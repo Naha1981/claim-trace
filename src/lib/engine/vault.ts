@@ -56,12 +56,14 @@ export function verifyEvidenceChain(
   items: EvidenceItemRecord[],
 ): VaultVerificationResult {
   let expectedPrevHash = GENESIS_CHAIN_HASH;
+  const merkleRoot = computeMerkleRoot(items);
 
   for (let i = 0; i < items.length; i += 1) {
     const item = items[i];
 
     if (!item.evidence_tag || !VALID_EVIDENCE_TAGS.has(item.evidence_tag)) {
       return {
+        merkle_root: merkleRoot,
         valid: false,
         checked_count: i + 1,
         failed_index: i,
@@ -73,6 +75,7 @@ export function verifyEvidenceChain(
     const actualContentHash = computeContentHash(item.content_summary);
     if (actualContentHash !== item.sha256_content) {
       return {
+        merkle_root: merkleRoot,
         valid: false,
         checked_count: i + 1,
         failed_index: i,
@@ -83,6 +86,7 @@ export function verifyEvidenceChain(
 
     if (item.prev_chain_hash !== expectedPrevHash) {
       return {
+        merkle_root: merkleRoot,
         valid: false,
         checked_count: i + 1,
         failed_index: i,
@@ -104,6 +108,7 @@ export function verifyEvidenceChain(
 
     if (item.chain_hash !== expectedChainHash) {
       return {
+        merkle_root: merkleRoot,
         valid: false,
         checked_count: i + 1,
         failed_index: i,
@@ -116,10 +121,80 @@ export function verifyEvidenceChain(
   }
 
   return {
+    merkle_root: merkleRoot,
     valid: true,
     checked_count: items.length,
     failed_index: null,
     failed_evidence_id: null,
     reason: null,
   };
+}
+
+/**
+ * Merkle tree over the evidence chain. Leaves are the per-item chain_hash
+ * values in chain order; a parent is sha256(left|right), an odd final leaf is
+ * paired with itself. One root fingerprints the whole vault: any changed,
+ * reordered or deleted record changes it.
+ */
+export function computeMerkleRoot(
+  items: Pick<EvidenceItemRecord, 'chain_hash'>[],
+): string | null {
+  if (items.length === 0) return null;
+  let level = items.map((i) => i.chain_hash);
+  while (level.length > 1) {
+    const next: string[] = [];
+    for (let i = 0; i < level.length; i += 2) {
+      const right = i + 1 < level.length ? level[i + 1] : level[i];
+      next.push(sha256Hex(`${level[i]}|${right}`));
+    }
+    level = next;
+  }
+  return level[0];
+}
+
+export interface MerkleProofStep {
+  hash: string;
+  side: 'left' | 'right';
+}
+
+/** Inclusion proof for one record: the sibling hashes up to the root. */
+export function computeMerkleProof(
+  items: Pick<EvidenceItemRecord, 'chain_hash' | 'evidence_id'>[],
+  evidenceId: string,
+): MerkleProofStep[] | null {
+  let index = items.findIndex((i) => i.evidence_id === evidenceId);
+  if (index < 0 || items.length === 0) return null;
+  let level = items.map((i) => i.chain_hash);
+  const proof: MerkleProofStep[] = [];
+  while (level.length > 1) {
+    const sibling = index % 2 === 0 ? index + 1 : index - 1;
+    proof.push({
+      hash: level[sibling] ?? level[index],
+      side: index % 2 === 0 ? 'right' : 'left',
+    });
+    const next: string[] = [];
+    for (let i = 0; i < level.length; i += 2) {
+      const right = i + 1 < level.length ? level[i + 1] : level[i];
+      next.push(sha256Hex(`${level[i]}|${right}`));
+    }
+    level = next;
+    index = Math.floor(index / 2);
+  }
+  return proof;
+}
+
+/** Recomputes a root from a leaf and its proof; true when it matches. */
+export function verifyMerkleProof(
+  root: string,
+  leafChainHash: string,
+  proof: MerkleProofStep[],
+): boolean {
+  let acc = leafChainHash;
+  for (const step of proof) {
+    acc =
+      step.side === 'right'
+        ? sha256Hex(`${acc}|${step.hash}`)
+        : sha256Hex(`${step.hash}|${acc}`);
+  }
+  return acc === root;
 }

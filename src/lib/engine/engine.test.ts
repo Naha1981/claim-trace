@@ -5,7 +5,7 @@ import { evaluateLedgerEntry, summarizeLedger } from './ledger';
 import { evaluateConsentPolicy, summarizeConsentAudit } from './consent';
 import { addSaBusinessDays, evaluateClaimTimers, isSaBusinessDay } from './timers';
 import { lintOutboundMessage } from './lint';
-import { computeChainHash, verifyEvidenceChain } from './vault';
+import { computeChainHash, computeMerkleProof, computeMerkleRoot, verifyEvidenceChain, verifyMerkleProof } from './vault';
 import {
   buildAnomalyDensityMatrix,
   evaluateAnomalyThresholdAlerts,
@@ -297,6 +297,36 @@ test('vault: SHA-256 hash chain verifies valid items and fails closed on tamperi
   );
 });
 
+test('vault merkle: one root fingerprints the vault; per-record inclusion proofs verify; any change moves the root', () => {
+  const items = buildSeedEvidenceVault();
+  const root = computeMerkleRoot(items);
+  assert.equal(typeof root, 'string');
+  assert.equal(computeMerkleRoot(items), root, 'deterministic for the same records');
+
+  // Every record proves inclusion in the root
+  for (const item of items) {
+    const proof = computeMerkleProof(items, item.evidence_id);
+    assert.ok(proof, 'proof exists for ' + item.evidence_id);
+    assert.equal(verifyMerkleProof(root!, item.chain_hash, proof!), true);
+  }
+
+  // A tampered record fails its own proof and moves the root
+  const tampered = items.map((item, idx) =>
+    idx === 1 ? { ...item, chain_hash: computeChainHash({ prev_chain_hash: item.prev_chain_hash, sha256_content: item.sha256_content, evidence_id: item.evidence_id, org_id: item.org_id, case_ref: item.case_ref, evidence_tag: item.evidence_tag, uploader_id: item.uploader_id, created_at: item.created_at + 'x' }) } : item,
+  );
+  const movedRoot = computeMerkleRoot(tampered);
+  assert.notEqual(movedRoot, root);
+  const badProof = computeMerkleProof(tampered, tampered[1].evidence_id)!;
+  assert.equal(verifyMerkleProof(root!, tampered[1].chain_hash, badProof), false, 'proof from tampered set cannot verify against the original root');
+
+  // Unknown record gets no proof; empty vault has no root
+  assert.equal(computeMerkleProof(items, 'EVD-9999'), null);
+  assert.equal(computeMerkleRoot([]), null);
+
+  // verifyEvidenceChain carries the root alongside the chain check
+  assert.equal(verifyEvidenceChain(items).merkle_root, root);
+});
+
 test('popia pdf: masks SA IDs, emails, and phones and builds separated KPI & ledger metrics', () => {
   const masked = sanitizePopiaText(
     'Claimant ID 8001015009087 email claimant@example.co.za phone +27821234567 and 0834567890',
@@ -529,6 +559,7 @@ test('kpi audit notes: normalizes, masks PII under POPIA s19, and filters includ
     consentPolicies: SYNTHETIC_CONSENT_POLICIES,
     evidenceItems: buildSeedEvidenceVault(),
     vaultVerification: {
+      merkle_root: null,
       valid: true,
       checked_count: 6,
       failed_index: null,
