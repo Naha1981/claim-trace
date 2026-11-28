@@ -205,7 +205,7 @@ export function InvestigatorView({activeRole,onOpenExample}:{activeRole:RoleId;o
      See worked-out case example (sample data)
     </button>
    ):null}
-   <div className="grid grid-cols-4 gap-2">
+   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
     {kpiCard('Open cases',String(kpis.open))}
     {kpiCard('High risk',String(kpis.high),'text-red-600')}
     {kpiCard('Overdue',String(kpis.overdue),'text-amber-600')}
