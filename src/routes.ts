@@ -14,6 +14,7 @@ export type NavRoute =
   | '/claims'
   | '/compliance'
   | '/workforce'
+  | '/tools'
   | '/network'
   | '/leakage'
   | '/intake'
@@ -38,6 +39,7 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/consent' },
   { route: '/compliance' },
   { route: '/workforce' },
+  { route: '/tools' },
   { route: '/see-worked-case-example', prefix: true },
 ];
 

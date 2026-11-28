@@ -7,6 +7,7 @@ import {workspaceApiRoutes} from './server/workspaceApi';
 import {incidentControlRoutes} from './server/incidentControl';
 import {workedExampleRoutes, workedCasesRoutes} from './server/workedExample';
 import {reviewerGate} from './server/reviewerGate';
+import {toolsConnectRoutes} from './server/toolsConnect';
 import {workspaceIsolation} from './server/workspaceIsolation';
 import {insuranceTeamRoutes} from './server/insuranceTeam';
 import React from'react';
@@ -168,6 +169,7 @@ async function startServer() {
   app.use('/api/workforce/chat', synthChatRoutes(synthChat, { authorize: (req) => workforce.principal(req) }));
   app.use('/api/workforce/telecom',telecomRoutes(req=>workforce.principal(req),store));
   app.use('/api/workforce/hosted',hostedExecutorRoutes(req=>workforce.principal(req),store,(q,s)=>workforce.hostedSkills(q,s)));
+  app.use('/api/tools',toolsConnectRoutes(req=>workforce.principal(req)));
 
   // Original reviewer records require the named authenticated principal, never a role header.
   app.use('/api',reviewerGate(isolation.current,workforce.principal));

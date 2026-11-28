@@ -92,6 +92,7 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     items: [
       { route: '/ai-ops', label: 'AI checks', sublabel: 'What ran · Needs your OK', icon: ShieldCheck },
       { route: '/workforce', label: 'AI team', sublabel: 'The six helpers · Their tools', icon: ShieldCheck },
+      { route: '/tools', label: 'Connect tools', sublabel: 'Your accounts · Tap Allow', icon: ShieldCheck },
       { route: '/vault', label: 'Evidence', sublabel: 'Sources and evidence history', icon: FolderLock },
       { route: '/consent', label: 'Consent', sublabel: 'Review consent evidence', icon: UserCheck },
       { route: '/compliance', label: 'Audit', sublabel: 'Review actions and safeguards', icon: ShieldCheck },
