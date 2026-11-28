@@ -76,8 +76,8 @@ export function ConnectToolsView() {
         </p>
         {sample && (
           <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded p-2 mt-3">
-            Sample states - SYNTHETIC / FICTIONAL TEST DATA. On this preview host the tools service is not reachable;
-            the live app shows your real connections.
+            Sample states - SYNTHETIC / FICTIONAL TEST DATA. The tools service is not answering yet on this host
+            (preview, or the connection service not switched on). When it is, this screen shows your real connections.
           </p>
         )}
       </div>
