@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Valley Mutual Practice Portal · Claims</title>
+<style>
+  body { margin:0; font-family: Arial, Helvetica, sans-serif; background:#f4f1ea; color:#20303c; }
+  .bar { background:#7a1f2b; color:#fff; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; }
+  .bar h1 { margin:0; font-size:18px; }
+  .nav { background:#5d1620; padding:0 20px; }
+  .nav a { display:inline-block; color:#f3d9dc; text-decoration:none; padding:10px 14px; font-size:13px; }
+  .nav a.on { color:#fff; font-weight:bold; border-bottom:3px solid #fff; }
+  .wrap { max-width:760px; margin:24px auto; background:#fff; border:1px solid #d9d2c4; border-radius:8px; padding:20px; }
+  .tag { display:inline-block; background:#fff3cd; color:#6b5300; border:1px solid #e8d48b; font-size:11px; font-weight:bold; padding:4px 8px; border-radius:4px; margin-bottom:12px; }
+  h2 { margin:0 0 12px; font-size:16px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; background:#efe9dd; padding:8px; border:1px solid #d9d2c4; }
+  td { padding:8px; border:1px solid #e4ded2; }
+  td.amt { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .pill { display:inline-block; font-size:11px; font-weight:bold; padding:3px 8px; border-radius:10px; }
+  .open { background:#fde8e8; color:#8f1d1d; }
+  .review { background:#fff3cd; color:#6b5300; }
+  .paid { background:#e3f2e5; color:#1e6b34; }
+  .who { font-size:12px; color:#8a8175; margin-bottom:12px; }
+</style>
+</head>
+<body>
+<div class="bar"><h1>Valley Mutual · Practice claims portal</h1><span style="font-size:12px">Signed in: agent@practice.example</span></div>
+<div class="nav"><a class="on" href="claims.html">Claims</a><a href="payments.html">Payments</a><a data-agent="logout" href="index.html">Sign out</a></div>
+<div class="wrap">
+  <span class="tag">SYNTHETIC / FICTIONAL TEST DATA</span>
+  <h2>Claims register</h2>
+  <p class="who" data-agent="session-note">Session: agent@practice.example · Practice branch: Limpopo Valley</p>
+  <table data-agent="claims-table">
+    <thead>
+      <tr><th>Claim no</th><th>Claimant (fictional)</th><th>Type</th><th>Status</th><th style="text-align:right">Amount</th><th>Last update</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>SYN-CLM-1001</td><td>Palesa Mokoena</td><td>Funeral</td><td><span class="pill review">In review</span></td><td class="amt">R 85 000</td><td>2026-11-24</td></tr>
+      <tr><td>SYN-CLM-1002</td><td>Sipho Dlamini</td><td>Hospital cash</td><td><span class="pill open">Open</span></td><td class="amt">R 12 400</td><td>2026-11-25</td></tr>
+      <tr><td>SYN-CLM-1003</td><td>Naledi Kgomo</td><td>Funeral</td><td><span class="pill paid">Paid</span></td><td class="amt">R 60 000</td><td>2026-11-20</td></tr>
+      <tr><td>SYN-CLM-1004</td><td>Thabo Maseko</td><td>Disability</td><td><span class="pill review">In review</span></td><td class="amt">R 240 000</td><td>2026-11-26</td></tr>
+      <tr><td>SYN-CLM-1005</td><td>Ayanda Nxumalo</td><td>Funeral</td><td><span class="pill open">Open</span></td><td class="amt">R 45 750</td><td>2026-11-27</td></tr>
+    </tbody>
+  </table>
+</div>
+<script>
+  if (!sessionStorage.getItem('pp_session')) { location.href = 'index.html'; }
+  document.querySelector('[data-agent="logout"]').addEventListener('click', function () { sessionStorage.removeItem('pp_session'); });
+</script>
+</body>
+</html>
