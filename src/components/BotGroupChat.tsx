@@ -2,6 +2,10 @@ import React from 'react';
 import { Users, MessageSquare, ExternalLink, Send, Loader2 } from 'lucide-react';
 import { WORKFORCE_TEAM } from '../lib/agent/team';
 import { buildRoomTurns, localSampleReply, CLAIMS_AGENTS_URL, type RoomMessage } from '../lib/agent/groupRoom';
+import { detectBrowserTask, type BrowserTaskIntent } from '../lib/agent/taskIntent';
+import { runPortalFetch, type PortalFetchResult } from '../lib/agent/portalAgent';
+
+const CheckDot = () => <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 mt-1 mr-1 shrink-0" />;
 
 const STARTER = 'SYNTHETIC / FICTIONAL TEST DATA. SYN-CASE-01 has an unsigned form and no issuer confirmation. What should a human reviewer check?';
 
@@ -44,6 +48,8 @@ export function BotGroupChat() {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
   const [messages, setMessages] = React.useState<RoomMessage[]>([]);
+  const [task, setTask] = React.useState<null | { intent: BrowserTaskIntent; status: 'proposed' | 'running' | 'done' | 'failed'; result?: PortalFetchResult; error?: string; steps: string[] }>(null);
+  const frameRef = React.useRef<HTMLIFrameElement>(null);
   const teamIds = React.useRef<Record<string, string> | null>(null);
 
   React.useEffect(() => {
@@ -69,6 +75,11 @@ export function BotGroupChat() {
     const question = text;
     setMessages((m) => [...m, { author: 'manager', text: question, at: new Date().toISOString(), source: 'manager' }]);
     setText('');
+    const intent = detectBrowserTask(question);
+    if (intent && !task) {
+      setTask({ intent, status: 'proposed', steps: [] });
+      setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'I can do that as a browser task: ' + intent.summary + '. I sign in with the sample sign-in shown on the practice portal, fetch the data and screenshot each page with proof. Approve below and watch me work.', at: new Date().toISOString(), source: 'sample' }]);
+    }
     for (const turn of turns) {
       await new Promise((r) => setTimeout(r, 550));
       let msg: RoomMessage;
@@ -121,6 +132,57 @@ export function BotGroupChat() {
         </button>
         {error && <p role="alert" className="text-amber-200 mt-3">{error}</p>}
       </form>
+
+      {task && (
+        <div className="rounded-lg border border-emerald-700 bg-emerald-950 p-4 mt-5" aria-label="Browser task proposal">
+          <p className="font-semibold">Browser task: {task.intent.summary}</p>
+          <p className="text-xs text-slate-300 mt-1">Proposed from your chat message. Sample portal only; sign-in used once, never stored.</p>
+          {task.status === 'proposed' && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              <button className="bg-emerald-700 hover:bg-emerald-600 rounded px-5 py-2 font-bold" onClick={async () => {
+                if (!frameRef.current) return;
+                setTask((t) => t && { ...t, status: 'running', steps: [] });
+                try {
+                  const r = await runPortalFetch({ portalId: task.intent.portalId, scopeIds: task.intent.scopeIds, username: 'agent@practice.example', password: 'Practice!234', iframe: frameRef.current, width: 760, cb: { onStep: (st) => setTask((t) => t && { ...t, steps: [...t.steps, st] }) } });
+                  setTask((t) => t && { ...t, status: 'done', result: r });
+                  setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'Done. Fetched ' + r.tables.map((x) => x.label + ' (' + x.rows.length + ' rows)').join(' and ') + '. Each page screenshot is sealed with its SHA-256 below. Run proof: ' + r.runDigest.slice(0, 16) + '...', at: new Date().toISOString(), source: 'sample' }]);
+                } catch (err) {
+                  setTask((t) => t && { ...t, status: 'failed', error: err instanceof Error ? err.message : String(err) });
+                }
+              }}>Approve run</button>
+              <button className="bg-slate-700 rounded px-4 py-2" onClick={() => setTask(null)}>Decline</button>
+            </div>
+          )}
+          {task.status === 'running' && (
+            <ul className="text-xs space-y-1 mt-3">
+              {task.steps.map((st, i) => <li key={i} className="flex items-start gap-1"><CheckDot />{st}</li>)}
+              <li className="flex items-center gap-1"><Loader2 size={12} className="animate-spin" />Working...</li>
+            </ul>
+          )}
+          {task.status === 'failed' && <p role="alert" className="text-amber-200 text-sm mt-3">Run stopped: {task.error}. Nothing was sealed or sent.</p>}
+          {task.status === 'done' && task.result && (
+            <div className="mt-3 space-y-3">
+              {task.result.tables.map((t) => (
+                <div key={t.scope} className="overflow-x-auto rounded border border-slate-600">
+                  <table className="w-full text-xs bg-slate-900">
+                    <thead><tr>{t.columns.map((c, i) => <th key={i} className="text-left p-2 border-b border-slate-600 text-slate-300 whitespace-nowrap">{c}</th>)}</tr></thead>
+                    <tbody>{t.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={`p-2 border-b border-slate-700 ${/^[-−]?R[\s\u00A0]?\d/.test(c) ? 'text-right whitespace-nowrap tabular-nums font-semibold' : ''}`}>{c}</td>)}</tr>)}</tbody>
+                  </table>
+                </div>
+              ))}
+              {task.result.captures.map((c) => (
+                <div key={c.scope} className="rounded border border-slate-600 p-2 bg-slate-900">
+                  <img src={c.pngDataUrl} alt={'Agent screenshot of ' + c.scope} className="w-full rounded border border-slate-700" />
+                  <p className="text-xs break-all mt-1 font-mono text-slate-300">SHA-256 {c.sha256}</p>
+                  <a className="inline-block mt-1 bg-emerald-800 rounded px-3 py-1 text-xs font-semibold" href={c.pngDataUrl} download={c.filename}>Download original</a>
+                </div>
+              ))}
+              <p className="text-xs text-slate-400">Originals live only in this tab. Nothing sealed, no claim state changed.</p>
+            </div>
+          )}
+        </div>
+      )}
+      <iframe ref={frameRef} title="Agent browser for chat task" className="hidden" />
 
       {messages.length > 0 && (
         <div className="space-y-3 mt-5" aria-live="polite">

@@ -30,13 +30,12 @@ export function loadAllThreads(storage?: StoreLike): Record<string, StoredMessag
     const s = storage || window.localStorage;
     for (let i = 0; i < s.length; i++) {
       const k = s.key(i);
-      if (!k || !k.indexOf(PREFIX)) {
-        try {
-          const msgs = clean(JSON.parse(s.getItem(k) || '[]'));
-          if (msgs.length) out[k.slice(PREFIX.length)] = msgs;
-        } catch {
-          /* skip a corrupt entry */
-        }
+      if (k === null || k.slice(0, PREFIX.length) !== PREFIX) continue;
+      try {
+        const msgs = clean(JSON.parse(s.getItem(k) || '[]'));
+        if (msgs.length) out[k.slice(PREFIX.length)] = msgs;
+      } catch {
+        /* skip a corrupt entry */
       }
     }
   } catch {
