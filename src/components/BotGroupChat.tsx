@@ -4,6 +4,7 @@ import { WORKFORCE_TEAM } from '../lib/agent/team';
 import { buildRoomTurns, localSampleReply, CLAIMS_AGENTS_URL, type RoomMessage } from '../lib/agent/groupRoom';
 import { detectBrowserTask, type BrowserTaskIntent } from '../lib/agent/taskIntent';
 import { runPortalFetch, type PortalFetchResult } from '../lib/agent/portalAgent';
+import { planWebTask, runWebTask, sampleWebTaskResult, type WebTaskPlan, type WebTaskResult } from '../lib/agent/webTask';
 
 const CheckDot = () => <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 mt-1 mr-1 shrink-0" />;
 
@@ -49,6 +50,7 @@ export function BotGroupChat() {
   const [error, setError] = React.useState('');
   const [messages, setMessages] = React.useState<RoomMessage[]>([]);
   const [task, setTask] = React.useState<null | { intent: BrowserTaskIntent; status: 'proposed' | 'running' | 'done' | 'failed'; result?: PortalFetchResult; error?: string; steps: string[] }>(null);
+  const [webTask, setWebTask] = React.useState<null | { plan: WebTaskPlan; status: 'proposed' | 'running' | 'done' | 'failed'; result?: WebTaskResult; error?: string }>(null);
   const frameRef = React.useRef<HTMLIFrameElement>(null);
   const teamIds = React.useRef<Record<string, string> | null>(null);
 
@@ -75,8 +77,13 @@ export function BotGroupChat() {
     const question = text;
     setMessages((m) => [...m, { author: 'manager', text: question, at: new Date().toISOString(), source: 'manager' }]);
     setText('');
+    const webPlan = planWebTask(question);
+    if (webPlan && !webTask && !task) {
+      setWebTask({ plan: webPlan, status: 'proposed' });
+      setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'I can do that as a read-only web task. Every step is listed below before anything runs; approve and watch me work. I only open and read public pages - I never log in, fill forms, send or buy anything.', at: new Date().toISOString(), source: 'sample' }]);
+    }
     const intent = detectBrowserTask(question);
-    if (intent && !task) {
+    if (intent && !task && !webPlan) {
       setTask({ intent, status: 'proposed', steps: [] });
       setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'I can do that as a browser task: ' + intent.summary + '. I sign in with the sample sign-in shown on the practice portal, fetch the data and screenshot each page with proof. Approve below and watch me work.', at: new Date().toISOString(), source: 'sample' }]);
     }
@@ -133,6 +140,52 @@ export function BotGroupChat() {
         {error && <p role="alert" className="text-amber-200 mt-3">{error}</p>}
       </form>
 
+      {webTask && (
+        <div className="rounded-lg border border-emerald-700 bg-emerald-950 p-4 mt-5" aria-label="Web task proposal">
+          <p className="font-semibold">Read-only web task: {webTask.plan.goal}</p>
+          <p className="text-xs text-slate-300 mt-1">Proposed from your chat message. Public pages only; nothing is logged in, filled, sent or bought.</p>
+          <ol className="text-xs space-y-1 mt-3 list-decimal ml-5">
+            {webTask.plan.steps.map((st, i) => <li key={i}>{st.detail}</li>)}
+          </ol>
+          {webTask.plan.blockedNote && <p className="text-xs text-amber-200 mt-2">{webTask.plan.blockedNote}</p>}
+          {webTask.status === 'proposed' && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              <button className="bg-emerald-700 hover:bg-emerald-600 rounded px-5 py-2 font-bold" onClick={async () => {
+                setWebTask((t) => t && { ...t, status: 'running' });
+                try {
+                  const r = await runWebTask(webTask.plan);
+                  setWebTask((t) => t && { ...t, status: 'done', result: r });
+                  setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'Done. Read ' + r.finalUrl + ' ("' + r.title + '"). Excerpt and SHA-256 proof below.', at: new Date().toISOString(), source: 'sample' }]);
+                } catch (err) {
+                  const reason = err instanceof Error ? err.message : String(err);
+                  if (reason === 'PAGE_NOT_BROWSER_READABLE' || reason === 'PAGE_TIMEOUT') {
+                    const r = await sampleWebTaskResult(webTask.plan);
+                    setWebTask((t) => t && { ...t, status: 'done', result: r });
+                    setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'This host could not read that page live from the browser (' + reason + '). Showing the labelled sample proof shape below; nothing was fetched.', at: new Date().toISOString(), source: 'sample' }]);
+                  } else {
+                    setWebTask((t) => t && { ...t, status: 'failed', error: reason });
+                  }
+                }
+              }}>Approve run</button>
+              <button className="bg-slate-700 rounded px-4 py-2" onClick={() => setWebTask(null)}>Decline</button>
+            </div>
+          )}
+          {webTask.status === 'running' && (
+            <p className="text-xs mt-3 flex items-center gap-1"><Loader2 size={12} className="animate-spin" />Reading the page...</p>
+          )}
+          {webTask.status === 'failed' && <p role="alert" className="text-amber-200 text-sm mt-3">Run stopped: {webTask.error}. Nothing was sealed or sent.</p>}
+          {webTask.status === 'done' && webTask.result && (
+            <div className="mt-3 rounded border border-slate-600 p-3 bg-slate-900 space-y-2">
+              {webTask.result.sample && <p className="text-xs text-amber-200 font-semibold">Sample proof - SYNTHETIC / FICTIONAL TEST DATA, no live fetch happened.</p>}
+              <p className="text-sm font-semibold break-all">{webTask.result.title}</p>
+              <p className="text-xs text-slate-300 break-all">{webTask.result.finalUrl} · read {new Date(webTask.result.fetchedAt).toLocaleString()}</p>
+              <p className="text-xs whitespace-pre-wrap">{webTask.result.excerpt}</p>
+              <p className="text-xs break-all font-mono text-slate-300">SHA-256 {webTask.result.sha256}</p>
+              <p className="text-xs text-slate-400">Read-only run. Nothing sealed, no claim state changed, nothing sent anywhere.</p>
+            </div>
+          )}
+        </div>
+      )}
       {task && (
         <div className="rounded-lg border border-emerald-700 bg-emerald-950 p-4 mt-5" aria-label="Browser task proposal">
           <p className="font-semibold">Browser task: {task.intent.summary}</p>
