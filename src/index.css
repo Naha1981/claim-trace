@@ -196,9 +196,15 @@ html[data-theme="light"] button[class*="bg-emerald-"]:enabled:hover,html[data-th
 .today-kpi-bar i{display:block;height:100%;background:#087864;border-radius:99px}
 .today-foot{font-size:11px;color:var(--ns-secondary);margin:10px 2px 0}
 .today-foot a{color:#065e4e;font-weight:600;text-decoration:none}
-.today-plain{background:var(--ns-ground);border:1px solid var(--ns-rule);border-radius:12px;padding:12px 14px;margin-top:12px}
-.today-plain h3{font-size:12px;font-weight:800;margin:0 0 4px}
-.today-plain p{font-size:12.5px;line-height:1.55;margin:0}
+.today-plain{background:#e4f3ed;border:1px solid #08786433;border-left:5px solid #087864;border-radius:12px;padding:16px 18px;margin-top:14px}
+.today-plain h3{font-size:12px;font-weight:800;margin:0 0 6px;color:#065e4e;text-transform:uppercase;letter-spacing:.07em}
+.today-plain p{font-size:16px;line-height:1.6;margin:0;color:#173e43}
+.today-plain p strong{color:#065e4e;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dark .today-plain{background:#11251f;border-color:#08786455;border-left-color:#34d399}
+.dark .today-plain h3{color:#34d399}
+.dark .today-plain p{color:#e9f5f6}
+.dark .today-plain p strong{color:#6ee7b7}
+@media(max-width:560px){.today-kpis{grid-template-columns:1fr}.today-plain p{font-size:15px}}
 .today-sec{font-size:14px;font-weight:800;margin:16px 2px 2px}
 .today-secsub{font-size:10.5px;color:var(--ns-secondary);margin:0 2px 8px}
 .today-list{display:flex;flex-direction:column;gap:8px}

@@ -125,20 +125,21 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
         </div>
       </div>
 
+      <div className="today-plain">
+        <h3>In plain words</h3>
+        <p>
+          {caseCount} loss cases worth{' '}
+          <strong>{formatZarCompact(exposure)}</strong> are being worked.{' '}
+          <strong>{formatZar(recoveredCash)}</strong> is already back, signed
+          off by two people. <strong>{formatZar(protectedLive)}</strong> more is
+          protected while people check it.
+        </p>
+      </div>
+
       <p className="today-foot">
         Exposure {formatZar(exposure)} across {caseCount} cases ·{' '}
         <a href="#savings-detail">How are these calculated?</a>
       </p>
-
-      <div className="today-plain">
-        <h3>In plain words</h3>
-        <p>
-          {caseCount} loss cases worth {formatZarCompact(exposure)} are being
-          worked. {formatZar(recoveredCash)} is already back, signed off by two
-          people. {formatZar(protectedLive)} more is protected while people
-          check it.
-        </p>
-      </div>
 
       {needsYou.length > 0 && (
         <>

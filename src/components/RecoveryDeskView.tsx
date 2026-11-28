@@ -274,9 +274,9 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
           <h2 className="font-display text-2xl font-bold text-white tracking-tight">
             Recovery & Asset-Tenure Triage Desk
           </h2>
-          <p className="text-sm text-slate-400 mt-1">
+          <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
             Separates paper ownership from legally accessible cash across 8 asset layers before litigation spend is committed.
-          </p>
+          </p></details>
         </div>
         <button
           type="button"
@@ -462,7 +462,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
             </div>
 
             <div role="tablist" aria-label="Recovery case details" className="flex flex-wrap gap-2">{detailTabs.map(([id,label])=><button key={id} type="button" role="tab" id={'recovery-tab-'+id} aria-controls={'recovery-panel-'+id} aria-selected={detailTab===id} className={'rounded-lg border px-3 py-2 text-sm '+(detailTab===id?'bg-emerald-800 text-white border-emerald-700':'border-slate-600')} onClick={()=>setDetailTab(id)}>{label}</button>)}</div>
-            <section id="recovery-panel-overview" role="tabpanel" aria-labelledby="recovery-tab-overview" hidden={detailTab!=='overview'}><h3 className="font-semibold">Recovery overview</h3><dl className="grid sm:grid-cols-2 gap-4 mt-3 text-sm"><div><dt>Illustrative original payout</dt><dd>{formatZar(selectedCase.original_payout)}</dd></div><div><dt>Recommended route, human review required</dt><dd>{liveTriage.recommended_route}</dd></div></dl><p className="text-sm mt-3">This is a sample review model, not collectible cash, a court order or authority to contact a defendant. Use Assets & legal for the existing statutory flags, NRV scenarios for assumptions, then draft handover and the named human decision.</p></section>
+            <section id="recovery-panel-overview" role="tabpanel" aria-labelledby="recovery-tab-overview" hidden={detailTab!=='overview'}><h3 className="font-semibold">Recovery overview</h3><dl className="grid sm:grid-cols-2 gap-4 mt-3 text-sm"><div><dt>Illustrative original payout</dt><dd>{formatZar(selectedCase.original_payout)}</dd></div><div><dt>Recommended route, human review required</dt><dd>{liveTriage.recommended_route}</dd></div></dl><details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">This is a sample review model, not collectible cash, a court order or authority to contact a defendant. Use Assets & legal for the existing statutory flags, NRV scenarios for assumptions, then draft handover and the named human decision.</p></details></section>
             <section id="recovery-panel-assets" role="tabpanel" aria-labelledby="recovery-tab-assets" hidden={detailTab!=='assets'} className="space-y-4">
             {/* Statutory Warning Banners */}
             <div className="space-y-2">

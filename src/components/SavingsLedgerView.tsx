@@ -91,7 +91,7 @@ export const SavingsLedgerView: React.FC<{
     <section aria-label="Savings ledger">
       <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Savings ledger · Sample statement</p>
       <h1 className="text-2xl font-semibold text-slate-100 mt-2">Financial event lifecycle</h1>
-      <p className="text-sm text-slate-300 mt-1 max-w-prose">Prevented losses are never recovered cash. Backtest value is never a live outcome. Each state below is counted separately.</p>
+      <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Prevented losses are never recovered cash. Backtest value is never a live outcome. Each state below is counted separately.</p></details>
 
       {/* Financial position: six lifecycle states */}
       <ol className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -123,7 +123,7 @@ export const SavingsLedgerView: React.FC<{
       {/* Illustrative fee reconciliation (Thabiso's worked example, 28 Nov) */}
       <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
         <h2 className="text-sm font-semibold text-slate-100">Fee reconciliation · worked example</h2>
-        <p className="text-xs text-slate-400 mt-1">Illustrative sample figures, separate from the live ledger above. Each field is computed, never typed.</p>
+        <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Illustrative sample figures, separate from the live ledger above. Each field is computed, never typed.</p></details>
         <dl className="mt-3 space-y-2 text-[13px]">
           <div className="flex justify-between gap-3"><dt className="text-slate-300">Fee base (protected value)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZar(feeExample.base)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-slate-300">Fee rate</dt><dd className="font-semibold text-slate-100 shrink-0">15%</dd></div>
@@ -137,7 +137,7 @@ export const SavingsLedgerView: React.FC<{
       {/* Transaction ledger */}
       <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
         <h2 className="text-sm font-semibold text-slate-100">Transaction ledger</h2>
-        <p className="text-xs text-slate-400 mt-1">Fictional sample rows. Every transaction traces to claim, classification, integer-cents calculation, attribution, rule, evidence, sign-off and reconciliation.</p>
+        <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Fictional sample rows. Every transaction traces to claim, classification, integer-cents calculation, attribution, rule, evidence, sign-off and reconciliation.</p></details>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left text-[13px] min-w-[560px]">
             <thead>
@@ -175,7 +175,7 @@ export const SavingsLedgerView: React.FC<{
             ))}
           </ul>
         </details>
-        <p className="text-xs text-slate-400 mt-3">Sign-off and recovery actions: <InlineNavLink onClick={() => onNavigate('/recovery')}>open Recovery desk</InlineNavLink>. Signed in as {ROLE_LABELS[activeRole]} (sample view).</p>
+        <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Sign-off and recovery actions: <InlineNavLink onClick={() => onNavigate('/recovery')}>open Recovery desk</InlineNavLink>. Signed in as {ROLE_LABELS[activeRole]} (sample view).</p></details>
       </div>
     </section>
   );
@@ -218,7 +218,7 @@ export const RandFoundView: React.FC<{
       <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Rand found · Sample statement</p>
       <h1 className="text-2xl font-semibold text-slate-100 mt-2">Savings found in the sample book</h1>
       <p className="text-4xl font-semibold text-slate-100 mt-3 break-words">{formatZarExact(found.total)}</p>
-      <p className="text-sm text-slate-300 mt-2 max-w-prose">Protected, found and recovered are separate. Found value below is human-confirmed and dual-signed; it counts as recovered cash only after bank reconciliation clears ({formatZar(summary.bank_reconciled_cash_received)} reconciled so far).</p>
+      <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Protected, found and recovered are separate. Found value below is human-confirmed and dual-signed; it counts as recovered cash only after bank reconciliation clears ({formatZar(summary.bank_reconciled_cash_received)} reconciled so far).</p></details>
 
       <ul className="mt-4 space-y-2">
         {found.countable.map(({ entry, out }) => (
@@ -243,7 +243,7 @@ export const RandFoundView: React.FC<{
         <button className="rounded-lg border border-emerald-700 bg-emerald-900 text-emerald-100 px-4 py-3 text-sm font-semibold w-full sm:w-auto" onClick={exportPdf}>
           Export PDF statement
         </button>
-        <p className="text-xs text-slate-400 mt-2">Every export is logged in the audit trail with a report ID. Amounts are exact cents from integer-cents arithmetic. Sample statement; never a financial claim against a real insurer.</p>
+        <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Every export is logged in the audit trail with a report ID. Amounts are exact cents from integer-cents arithmetic. Sample statement; never a financial claim against a real insurer.</p></details>
         {receipt && <p className="text-[13px] text-emerald-300 mt-2 break-words">{receipt}</p>}
       </div>
     </section>

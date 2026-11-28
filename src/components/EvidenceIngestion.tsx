@@ -458,15 +458,15 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
               Evidence Ingestion
             </h2>
           </div>
-          <p className="text-xs text-slate-400">
+          <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
             Drop claim documents or capture evidence with the camera. Files are checked, personal details masked, and fingerprinted into the chain.
-          </p>
+          </p></details>
         </div>
 
         <div
           role="group"
           aria-label="Evidence ingestion input mode"
-          className="inline-flex items-center gap-1 p-1 rounded-md bg-slate-900 border border-slate-800 self-start lg:self-auto shrink-0"
+          className="flex flex-wrap items-center gap-1 p-1 rounded-md bg-slate-900 border border-slate-800 self-start lg:self-auto max-w-full"
         >
           <button
             type="button"
@@ -620,9 +620,9 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
                     ? 'Release file to inspect & hash'
                     : 'Drop insurance document or claim record here'}
                 </p>
-                <p className="text-xs text-slate-400">
+                <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
                   Supports BI-1663 scans, policy schedules, sheriff returns, CSV bordereaux, and JSON claim records (PDF, PNG, JPEG, WebP, CSV, JSON, TXT · max 5 MB).
-                </p>
+                </p></details>
               </div>
 
               <div className="pt-1">
@@ -804,9 +804,9 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
               <p className="text-slate-300 font-medium">
                 No document or capture staged
               </p>
-              <p className="leading-relaxed max-w-md mx-auto">
+              <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
                 Drop a claim record / PDF scan or capture a document photo on the left to inspect its SHA-256 fingerprint, redact SA PII, and seal it into the append-only vault.
-              </p>
+              </p></details>
             </div>
           ) : (
             <div className="space-y-3">

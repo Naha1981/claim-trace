@@ -176,9 +176,9 @@ export const AgentAnalyticsDashboard: React.FC<
               Agent Analytics &amp; Efficiency Reporting
             </h2>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
             Sample seeded runs plus activity in this workspace. Not real insurer productivity, fraud accuracy or compliance evidence.
-          </p>
+          </p></details>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto min-w-0">

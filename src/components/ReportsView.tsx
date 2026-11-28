@@ -67,7 +67,7 @@ export const ReportsView: React.FC<{
     <section aria-label="Reports">
       <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Reports &amp; assurance · Sample</p>
       <h1 className="text-2xl font-semibold text-slate-100 mt-2">Reports from auditable state</h1>
-      <p className="text-sm text-slate-300 mt-1 max-w-prose">Every report is a snapshot of the system state you can inspect elsewhere in this workspace. No figure is typed by hand; every number links to its source.</p>
+      <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Every report is a snapshot of the system state you can inspect elsewhere in this workspace. No figure is typed by hand; every number links to its source.</p></details>
 
       <div className="mt-4 grid gap-3">
         {FORMATS.map((f) => (
@@ -110,7 +110,7 @@ export const ReportsView: React.FC<{
             </li>
             <li className="rounded-lg border border-slate-700 bg-slate-950 p-3">
               <p className="text-xs text-slate-400">Slide 5 · Assurance and boundaries</p>
-              <p className="text-sm text-slate-200 mt-1">Sample workspace. Internally generated; not a regulator certification or independent assurance. Backtest value of {formatZar(summary.would_have_protected_backtest)} is excluded from live outcomes.</p>
+              <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Sample workspace. Internally generated; not a regulator certification or independent assurance. Backtest value of {formatZar(summary.would_have_protected_backtest)} is excluded from live outcomes.</p></details>
               <Source label="Audit & assurance" route="/compliance" />
             </li>
           </ol>

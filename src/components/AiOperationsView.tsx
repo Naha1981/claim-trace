@@ -180,7 +180,7 @@ export const AiOperationsView: React.FC<{
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 min-w-0">
                     <Icon className="w-5 h-5 text-emerald-400 shrink-0" aria-hidden />
-                    <p className="text-sm font-semibold text-slate-100 truncate">{plain.name}</p>
+                    <p className="text-sm font-semibold text-slate-100 break-words min-w-0">{plain.name}</p>
                   </span>
                   <span className="rounded-full border border-slate-600 px-2 py-0.5 text-[11px] font-semibold text-slate-300 shrink-0">Ready · sample</span>
                 </div>
