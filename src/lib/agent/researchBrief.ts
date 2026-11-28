@@ -64,26 +64,21 @@ async function getJson(url: string): Promise<unknown> {
   }
 }
 
-/** Live: search Wikipedia and return up to `limit` cited findings. */
+/** Live: full-text search Wikipedia and return up to `limit` cited findings. */
 export async function researchWikipedia(question: string, limit = 3): Promise<ResearchFinding[]> {
   const accessedAt = new Date().toISOString();
-  const search = (await getJson(
-    'https://en.wikipedia.org/w/api.php?action=opensearch&format=json&origin=*&limit=' + limit + '&search=' + encodeURIComponent(question),
-  )) as [string, string[], string[], string[]];
-  const titles = search[1] || [];
-  const urls = search[3] || [];
+  // Full-text search answers natural questions; opensearch only matches titles.
+  const d = (await getJson(
+    'https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=' + limit +
+    '&prop=extracts%7Cinfo&exintro&explaintext&inprop=url&format=json&origin=*&gsrsearch=' +
+    encodeURIComponent(question),
+  )) as { query?: { pages?: Record<string, { title?: string; fullurl?: string; extract?: string; index?: number }> } };
+  const pages = Object.values(d.query?.pages || {}).sort((a, b) => (a.index ?? 99) - (b.index ?? 99));
   const findings: ResearchFinding[] = [];
-  for (let i = 0; i < titles.length && findings.length < limit; i++) {
-    const title = titles[i];
-    const url = urls[i];
-    if (!title || !url) continue;
-    try {
-      const s = (await getJson('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title))) as { extract?: string };
-      const extract = (s.extract || '').trim().slice(0, 600);
-      if (extract) findings.push({ title, url, extract, accessedAt });
-    } catch {
-      /* skip an unreadable page, keep the others */
-    }
+  for (const p of pages) {
+    if (findings.length >= limit) break;
+    const extract = (p.extract || '').trim().slice(0, 600);
+    if (p.title && p.fullurl && extract) findings.push({ title: p.title, url: p.fullurl, extract, accessedAt });
   }
   if (!findings.length) throw Error('NO_PUBLIC_SOURCE_MATCH');
   return findings;
