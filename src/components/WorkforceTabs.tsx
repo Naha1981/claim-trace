@@ -7,6 +7,7 @@ import React from 'react';
 import {Bot, FileText, Mail, Globe, MapPin, Smartphone, Command, ChevronLeft, MessageCircle, ShieldCheck, Fingerprint, FolderLock} from 'lucide-react';
 import{HostedExecutionPanel}from'./HostedExecutionPanel';
 import{FetchDataPanel}from'./FetchDataPanel';
+import{BotGroupChat}from'./BotGroupChat';
 import { WorkforceView } from './WorkforceView';
 import { SynthMessagesPanel } from './SynthMessagesPanel';
 
@@ -18,7 +19,7 @@ export function WorkforceTabs({ onRecorded, activeRole }: { onRecorded: () => vo
   const tasks = [
     ['fetch','Fetch portal data','Agent signs in, fetches + screenshots',Globe,'#dcf0e8'],
     ['docs','Read a file','Try built-in fictional files',FileText,'#e2f2ff'],
-    ['chat','Ask the team','Ask the 6 specialist agents',MessageCircle,'#eee8ff'],
+    ['chat','Ask the team','Group room + 12 specialists',MessageCircle,'#eee8ff'],
     ['maps','Check an address','Inspect public maps & images',MapPin,'#dcf5ec'],
     ['messages','Review messages','Named reviewer inbox',Mail,'#fff0d9'],
     ['browser','Run a browser task','Named reviewer tool',Globe,'#e1f1ff'],
@@ -36,7 +37,7 @@ export function WorkforceTabs({ onRecorded, activeRole }: { onRecorded: () => vo
     </> : <>
       <button className="visual-back" onClick={()=>setTab('home')}><ChevronLeft size={18}/> All tasks</button>
       <details><summary>Switch task</summary><div role="tablist" aria-label="Work tools" className="flex flex-wrap gap-1 mb-4">{tasks.map(([id,title,,Icon])=><button key={id} role="tab" aria-selected={tab===id} className={b(tab===id)} onClick={()=>setTab(id)}><Icon className="inline-block mr-2" size={16}/>{title}</button>)}</div></details>
-    {tab === 'fetch' ? <FetchDataPanel/> : tab === 'chat'? <WorkforceIntroduction/> : tab === 'maps'?<><PublicMapPreview embedded/></>:tab === 'voice' ? <VoiceCommandPanel/> : tab === 'telecom' ? <TelecomRiskPanel activeRole={activeRole}/> : tab === 'browser' ? activeRole==='finance_cfo'?<p className="p-5 text-amber-200">Browser actions disabled in CFO sample view.</p>:<HostedExecutionPanel key="browser"/> : tab === 'docs' ? <WorkforceView onRecorded={onRecorded} /> : <div className="text-slate-100">{activeRole==='finance_cfo'?<p role="note" className="p-5 rounded border border-amber-600">Messages are disabled in the CFO sample view. The private reviewer sign-in is the named owner account, not a CFO identity. This role selector is a sample filter, not account authentication.</p>:<SynthMessagesPanel />}</div>}
+    {tab === 'fetch' ? <FetchDataPanel/> : tab === 'chat'? <><BotGroupChat/><WorkforceIntroduction/></> : tab === 'maps'?<><PublicMapPreview embedded/></>:tab === 'voice' ? <VoiceCommandPanel/> : tab === 'telecom' ? <TelecomRiskPanel activeRole={activeRole}/> : tab === 'browser' ? activeRole==='finance_cfo'?<p className="p-5 text-amber-200">Browser actions disabled in CFO sample view.</p>:<HostedExecutionPanel key="browser"/> : tab === 'docs' ? <WorkforceView onRecorded={onRecorded} /> : <div className="text-slate-100">{activeRole==='finance_cfo'?<p role="note" className="p-5 rounded border border-amber-600">Messages are disabled in the CFO sample view. The private reviewer sign-in is the named owner account, not a CFO identity. This role selector is a sample filter, not account authentication.</p>:<SynthMessagesPanel />}</div>}
     <details className="mt-6 rounded-lg border p-4"><summary>How it works & safeguards</summary><GovernanceReadiness/></details></>}
   </div>;
 }

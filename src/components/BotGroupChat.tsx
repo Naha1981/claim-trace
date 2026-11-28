@@ -1,0 +1,154 @@
+import React from 'react';
+import { Users, MessageSquare, ExternalLink, Send, Loader2 } from 'lucide-react';
+import { WORKFORCE_TEAM } from '../lib/agent/team';
+import { buildRoomTurns, localSampleReply, CLAIMS_AGENTS_URL, type RoomMessage } from '../lib/agent/groupRoom';
+
+const STARTER = 'SYNTHETIC / FICTIONAL TEST DATA. SYN-CASE-01 has an unsigned form and no issuer confirmation. What should a human reviewer check?';
+
+async function fetchTeamIds(): Promise<Record<string, string>> {
+  const r = await fetch('/api/insurance-team');
+  if (!r.ok) throw Error('TEAM_API_UNAVAILABLE');
+  const j = await r.json();
+  const map: Record<string, string> = {};
+  for (const a of j.agents || []) map[a.name] = a.id;
+  return map;
+}
+
+async function apiReply(agentId: string, text: string): Promise<string> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const r = await fetch('/api/insurance-team/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ agent_id: agentId, text, synthetic_only: true, history: [] }),
+      signal: ctrl.signal,
+    });
+    const j = await r.json();
+    if (!r.ok || typeof j.text !== 'string') throw Error('NO_REPLY');
+    return j.text;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+/**
+ * One room, several bots, one manager question: each picked specialist
+ * answers in turn. Honestly labelled: live AI draft where the team API
+ * answers, local sample reply where it does not (the static preview).
+ */
+export function BotGroupChat() {
+  const [picked, setPicked] = React.useState<string[]>([WORKFORCE_TEAM[0][0], WORKFORCE_TEAM[2][0], WORKFORCE_TEAM[3][0]]);
+  const [text, setText] = React.useState(STARTER);
+  const [confirmed, setConfirmed] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const [messages, setMessages] = React.useState<RoomMessage[]>([]);
+  const teamIds = React.useRef<Record<string, string> | null>(null);
+
+  React.useEffect(() => {
+    fetchTeamIds()
+      .then((m) => { teamIds.current = m; })
+      .catch(() => { teamIds.current = null; });
+  }, []);
+
+  const toggle = (name: string) =>
+    setPicked((p) => (p.includes(name) ? p.filter((x) => x !== name) : [...p, name]));
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    let turns;
+    try {
+      turns = buildRoomTurns(picked, text);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      return;
+    }
+    setBusy(true);
+    const question = text;
+    setMessages((m) => [...m, { author: 'manager', text: question, at: new Date().toISOString(), source: 'manager' }]);
+    setText('');
+    for (const turn of turns) {
+      await new Promise((r) => setTimeout(r, 550));
+      let msg: RoomMessage;
+      const id = teamIds.current?.[turn.agentName];
+      if (id) {
+        try {
+          const reply = await apiReply(id, turn.question);
+          msg = { author: 'agent', agentName: turn.agentName, text: reply, at: new Date().toISOString(), source: 'api' };
+        } catch {
+          msg = { author: 'agent', agentName: turn.agentName, text: localSampleReply(turn.agentName, turn.question), at: new Date().toISOString(), source: 'sample' };
+        }
+      } else {
+        msg = { author: 'agent', agentName: turn.agentName, text: localSampleReply(turn.agentName, turn.question), at: new Date().toISOString(), source: 'sample' };
+      }
+      setMessages((m) => [...m, msg]);
+    }
+    setBusy(false);
+  };
+
+  const chip = (on: boolean) =>
+    `px-3 py-2 rounded-full text-xs font-semibold border ${on ? 'bg-emerald-800 border-emerald-600 text-white' : 'bg-slate-800 border-slate-600 text-slate-300'}`;
+
+  return (
+    <section className="rounded-xl border border-emerald-800 bg-slate-900 p-5 mb-6 text-slate-100" aria-label="Group room">
+      <header>
+        <p className="text-sm text-emerald-300 font-semibold">GROUP ROOM · SAMPLE</p>
+        <h2 className="text-2xl font-bold mt-1 flex items-center gap-2"><Users size={22} /> One question, several bots answer</h2>
+        <p className="text-slate-300 mt-1">Pick the specialists, ask once, each bot replies in turn. AI drafts for human review; no bot decides a claim.</p>
+      </header>
+
+      <div className="flex flex-wrap gap-2 mt-4" aria-label="Pick the specialists">
+        {WORKFORCE_TEAM.map(([name]) => (
+          <button key={name} className={chip(picked.includes(name))} disabled={busy} onClick={() => toggle(name)}>
+            {name}
+          </button>
+        ))}
+      </div>
+
+      <form onSubmit={send} className="mt-4">
+        <label className="block">
+          Your fictional question to the room
+          <textarea aria-label="Your fictional question to the room" className="block w-full rounded bg-slate-800 p-3 mt-2" rows={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
+        </label>
+        <label className="block mt-3 text-sm">
+          <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> I am using fictional data only.
+        </label>
+        <button className="bg-emerald-700 hover:bg-emerald-600 rounded px-6 py-3 mt-3 font-bold flex items-center gap-2 disabled:opacity-40" disabled={busy || !confirmed || !picked.length || text.trim().length < 3}>
+          {busy ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
+          {busy ? 'Bots answering in turns...' : 'Send to the room'}
+        </button>
+        {error && <p role="alert" className="text-amber-200 mt-3">{error}</p>}
+      </form>
+
+      {messages.length > 0 && (
+        <div className="space-y-3 mt-5" aria-live="polite">
+          {messages.map((m, i) => (
+            <article key={i} className={`rounded border p-4 ${m.author === 'manager' ? 'border-emerald-700 bg-emerald-950' : 'border-slate-700 bg-slate-800'}`}>
+              <p className="font-semibold text-sm flex items-center gap-2">
+                <MessageSquare size={14} />
+                {m.author === 'manager' ? 'You, to the room' : m.agentName}
+              </p>
+              <p className="mt-2 text-sm whitespace-pre-wrap">{m.text}</p>
+              {m.source === 'api' && <p className="text-xs text-slate-400 mt-2">AI draft · team model · for human review · no tools used</p>}
+              {m.source === 'sample' && <p className="text-xs text-amber-200 mt-2">Sample reply · no model run · illustrative only</p>}
+            </article>
+          ))}
+        </div>
+      )}
+
+      <div className="rounded-lg border border-slate-600 bg-slate-800 p-4 mt-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-semibold flex items-center gap-2"><ExternalLink size={15} /> Full bot chat and group chat</p>
+          <p className="text-xs text-slate-300 mt-1">The separate Claims-Agents app (OpenMausBot core), hosted on its own Railway service. Sample chat only; it is not part of ClaimTrace.</p>
+        </div>
+        <a className="bg-emerald-700 hover:bg-emerald-600 rounded px-5 py-3 font-semibold whitespace-nowrap" href={CLAIMS_AGENTS_URL} target="_blank" rel="noreferrer">
+          Open Claims-Agents
+        </a>
+      </div>
+
+      <p className="text-xs text-slate-400 mt-3">Prefer one bot? <a className="text-emerald-300 underline" href="#agent-chat">Chat 1:1 with a specialist</a> below. The room resets on reload; nothing is sealed or sent to another person.</p>
+    </section>
+  );
+}
