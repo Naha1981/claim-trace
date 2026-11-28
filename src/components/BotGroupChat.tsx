@@ -5,6 +5,7 @@ import { buildRoomTurns, localSampleReply, CLAIMS_AGENTS_URL, type RoomMessage }
 import { detectBrowserTask, type BrowserTaskIntent } from '../lib/agent/taskIntent';
 import { runPortalFetch, type PortalFetchResult } from '../lib/agent/portalAgent';
 import { planWebTask, runWebTask, sampleWebTaskResult, type WebTaskPlan, type WebTaskResult } from '../lib/agent/webTask';
+import { planFormFill, runFormFill, type FormFillPlan, type FormFillResult } from '../lib/agent/formTask';
 
 const CheckDot = () => <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 mt-1 mr-1 shrink-0" />;
 
@@ -51,6 +52,7 @@ export function BotGroupChat() {
   const [messages, setMessages] = React.useState<RoomMessage[]>([]);
   const [task, setTask] = React.useState<null | { intent: BrowserTaskIntent; status: 'proposed' | 'running' | 'done' | 'failed'; result?: PortalFetchResult; error?: string; steps: string[] }>(null);
   const [webTask, setWebTask] = React.useState<null | { plan: WebTaskPlan; status: 'proposed' | 'running' | 'done' | 'failed'; result?: WebTaskResult; error?: string }>(null);
+  const [formTask, setFormTask] = React.useState<null | { plan: FormFillPlan; status: 'proposed' | 'running' | 'filled' | 'submitting' | 'submitted' | 'failed'; result?: FormFillResult; error?: string; steps: string[] }>(null);
   const frameRef = React.useRef<HTMLIFrameElement>(null);
   const teamIds = React.useRef<Record<string, string> | null>(null);
 
@@ -77,7 +79,15 @@ export function BotGroupChat() {
     const question = text;
     setMessages((m) => [...m, { author: 'manager', text: question, at: new Date().toISOString(), source: 'manager' }]);
     setText('');
-    const webPlan = planWebTask(question);
+    let formPlan: FormFillPlan | null = null;
+    try { formPlan = planFormFill(question); } catch (err) {
+      setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: err instanceof Error ? err.message.replace('FORM_FILL_REFUSED: ', 'I cannot do that: ') : String(err), at: new Date().toISOString(), source: 'sample' }]);
+    }
+    if (formPlan && !formTask && !task && !webTask) {
+      setFormTask({ plan: formPlan, status: 'proposed', steps: [] });
+      setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'I can fill that form with the sample values listed below. Approve and I fill it and show you a screenshot. I always stop before Submit; submitting needs its own separate approval and is refused for payment, login, banking or card forms.', at: new Date().toISOString(), source: 'sample' }]);
+    }
+    const webPlan = formPlan ? null : planWebTask(question);
     if (webPlan && !webTask && !task) {
       setWebTask({ plan: webPlan, status: 'proposed' });
       setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'I can do that as a read-only web task. Every step is listed below before anything runs; approve and watch me work. I only open and read public pages - I never log in, fill forms, send or buy anything.', at: new Date().toISOString(), source: 'sample' }]);
@@ -140,6 +150,72 @@ export function BotGroupChat() {
         {error && <p role="alert" className="text-amber-200 mt-3">{error}</p>}
       </form>
 
+      {formTask && (
+        <div className="rounded-lg border border-emerald-700 bg-emerald-950 p-4 mt-5" aria-label="Form fill proposal">
+          <p className="font-semibold">Form fill: {formTask.plan.formName}</p>
+          <p className="text-xs text-slate-300 mt-1">Proposed sample values. The agent fills only after Approve, and always stops before Submit.</p>
+          <table className="w-full text-xs mt-3 bg-slate-900 rounded border border-slate-600">
+            <thead><tr><th className="text-left p-2 border-b border-slate-600 text-slate-300">Field</th><th className="text-left p-2 border-b border-slate-600 text-slate-300">Value the agent will type</th></tr></thead>
+            <tbody>{formTask.plan.fields.map((f, i) => <tr key={i}><td className="p-2 border-b border-slate-700">{f.label}</td><td className="p-2 border-b border-slate-700">{f.value}</td></tr>)}</tbody>
+          </table>
+          {formTask.status === 'proposed' && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              <button className="bg-emerald-700 hover:bg-emerald-600 rounded px-5 py-2 font-bold" onClick={async () => {
+                if (!frameRef.current) return;
+                setFormTask((t) => t && { ...t, status: 'running', steps: [] });
+                try {
+                  const r = await runFormFill({ plan: formTask.plan, iframe: frameRef.current, width: 760, onStep: (st) => setFormTask((t) => t && { ...t, steps: [...t.steps, st] }) });
+                  setFormTask((t) => t && { ...t, status: 'filled', result: r });
+                  setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'Filled ' + r.filled + ' fields with the approved sample values and stopped before Submit. Screenshot sealed with SHA-256 below.', at: new Date().toISOString(), source: 'sample' }]);
+                } catch (err) {
+                  setFormTask((t) => t && { ...t, status: 'failed', error: err instanceof Error ? err.message : String(err) });
+                }
+              }}>Approve fill</button>
+              <button className="bg-slate-700 rounded px-4 py-2" onClick={() => setFormTask(null)}>Decline</button>
+            </div>
+          )}
+          {formTask.status === 'running' && (
+            <ul className="text-xs space-y-1 mt-3">
+              {formTask.steps.map((st, i) => <li key={i} className="flex items-start gap-1"><CheckDot />{st}</li>)}
+              <li className="flex items-center gap-1"><Loader2 size={12} className="animate-spin" />Working...</li>
+            </ul>
+          )}
+          {formTask.status === 'failed' && <p role="alert" className="text-amber-200 text-sm mt-3">Run stopped: {formTask.error}. Nothing was submitted or sent.</p>}
+          {(formTask.status === 'filled' || formTask.status === 'submitting' || formTask.status === 'submitted') && formTask.result && (
+            <div className="mt-3 space-y-3">
+              <div className="rounded border border-slate-600 p-2 bg-slate-900">
+                <img src={formTask.result.pngDataUrl} alt="Agent screenshot of the filled form" className="w-full rounded border border-slate-700" />
+                <p className="text-xs break-all mt-1 font-mono text-slate-300">SHA-256 {formTask.result.sha256}</p>
+              </div>
+              {formTask.status === 'filled' && (
+                <div className="rounded border border-amber-600 p-3">
+                  <p className="text-xs text-amber-200 font-semibold">Stopped before Submit, as designed.</p>
+                  <p className="text-xs text-slate-300 mt-1">Submitting is a separate explicit approval. It stays refused for payment, login, banking and card forms. This sample call-back form is the one harmless case where a separate approval is allowed.</p>
+                  <button className="mt-2 bg-amber-700 hover:bg-amber-600 rounded px-4 py-2 text-sm font-bold" onClick={() => {
+                    const frame = frameRef.current;
+                    const d = frame?.contentDocument;
+                    const btn = d?.querySelector('[data-agent="cb-submit"]') as HTMLElement | null;
+                    if (!btn) return;
+                    setFormTask((t) => t && { ...t, status: 'submitting' });
+                    btn.click();
+                    setTimeout(async () => {
+                      try {
+                        const cap = await import('../lib/agent/portalAgent').then((m) => m.captureDocument(d!, 760));
+                        const sha = await import('../lib/agent/portalAgent').then((m) => m.sha256Hex(cap.bytes));
+                        setFormTask((t) => t && { ...t, status: 'submitted', result: t.result && { ...t.result, pngDataUrl: cap.pngDataUrl, sha256: sha } });
+                        setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'Submitted the sample call-back form after your separate approval. Confirmation screenshot sealed below. (The sample form sends nothing anywhere.)', at: new Date().toISOString(), source: 'sample' }]);
+                      } catch { setFormTask((t) => t && { ...t, status: 'submitted' }); }
+                    }, 600);
+                  }}>Approve submit (sample form only)</button>
+                </div>
+              )}
+              {formTask.status === 'submitting' && <p className="text-xs flex items-center gap-1"><Loader2 size={12} className="animate-spin" />Submitting the approved sample form...</p>}
+              {formTask.status === 'submitted' && <p className="text-xs text-emerald-300">Sample form submitted after separate approval. Nothing was really sent anywhere.</p>}
+              <p className="text-xs text-slate-400">Originals live only in this tab. Nothing sealed, no claim state changed.</p>
+            </div>
+          )}
+        </div>
+      )}
       {webTask && (
         <div className="rounded-lg border border-emerald-700 bg-emerald-950 p-4 mt-5" aria-label="Web task proposal">
           <p className="font-semibold">Read-only web task: {webTask.plan.goal}</p>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Valley Mutual (practice) - Request a call-back</title>
+<style>
+ body{font-family:system-ui,sans-serif;max-width:520px;margin:2rem auto;padding:0 1rem;color:#1e293b}
+ h1{font-size:1.25rem}
+ label{display:block;margin-top:1rem;font-size:.9rem}
+ input,textarea{display:block;width:100%;padding:.5rem;margin-top:.25rem;border:1px solid #94a3b8;border-radius:.4rem;box-sizing:border-box}
+ button{margin-top:1.25rem;padding:.6rem 1.4rem;background:#065f46;color:#fff;border:0;border-radius:.4rem;font-weight:600}
+ #done{display:none;margin-top:1rem;padding:.75rem;background:#ecfdf5;border:1px solid #059669;border-radius:.4rem}
+ .note{font-size:.75rem;color:#64748b;margin-top:1.5rem}
+</style>
+</head>
+<body>
+<h1>Request a call-back</h1>
+<p>Sample form on the fictional Valley Mutual practice portal. Nothing here is sent anywhere.</p>
+<form id="callback" data-agent="callback-form" action="#" method="get">
+ <label>Your name
+  <input id="cb-name" data-agent="cb-name" name="name" type="text" autocomplete="off" />
+ </label>
+ <label>Phone number
+  <input id="cb-phone" data-agent="cb-phone" name="phone" type="tel" autocomplete="off" />
+ </label>
+ <label>What should we call about?
+  <textarea id="cb-topic" data-agent="cb-topic" name="topic" rows="3"></textarea>
+ </label>
+ <button id="cb-submit" data-agent="cb-submit" type="submit">Request call-back</button>
+</form>
+<div id="done" data-agent="cb-done">Call-back request noted (sample only - nothing was sent).</div>
+<p class="note">SYNTHETIC / FICTIONAL TEST DATA. Practice portal for agent testing.</p>
+<script>
+document.getElementById('callback').addEventListener('submit', function (e) {
+  e.preventDefault();
+  document.getElementById('done').style.display = 'block';
+});
+</script>
+</body>
+</html>
