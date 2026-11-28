@@ -47,3 +47,16 @@ describe('team registry', () => {
     assert.match(CLAIMS_AGENTS_URL, /^https:\/\/claims-agents-production\.up\.railway\.app\//);
   });
 });
+
+describe('Claims-Agents roster merge', () => {
+  it('maps eleven specialists to their Claims-Agents keys with real missions', async () => {
+    const { TEAM_KEYS, WORKFORCE_TEAM } = await import('../../src/lib/agent/team');
+    assert.equal(Object.keys(TEAM_KEYS).length, 11);
+    for (const [name, key] of Object.entries(TEAM_KEYS)) {
+      assert.match(key, /^[a-z-]+$/);
+      const job = WORKFORCE_TEAM.find(([n]) => n === name)?.[1] || '';
+      assert.ok(job.length > 60, name + ' should carry its Claims-Agents mission');
+    }
+    assert.equal(WORKFORCE_TEAM.length, 12);
+  });
+});
