@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronLeft } from 'lucide-react';
 import {formatZar, formatZarCompact} from '../utils/format';
+import{fallbackBoardClaims}from'../lib/demo/investigatorBoard';
 import type {RoleId} from '../lib/engine/types';
 
 // Investigator home + case workspace from Thabiso's spec 2 section 9.
@@ -38,6 +39,7 @@ export function InvestigatorView({activeRole,onOpenExample}:{activeRole:RoleId;o
  const[notice,setNotice]=React.useState('');
  const[draft,setDraft]=React.useState<{body:string;status:string}|null>(null);
  const[insurerName,setInsurerName]=React.useState('');
+ const[figSource,setFigSource]=React.useState<''|'sample'|'file'>('');
 
  const load=React.useCallback(async()=>{
   try{
@@ -48,8 +50,13 @@ export function InvestigatorView({activeRole,onOpenExample}:{activeRole:RoleId;o
    if(filters.min_amount_cents)q.set('min_amount_cents',String(Number(filters.min_amount_cents)*100));
    q.set('sort',sort);q.set('order','desc');q.set('page_size','100');
    const data=await api(activeRole,'GET',`/api/v1/claims?${q}`) as {items:ClaimRow[]};
-   setClaims(data.items);setError('');
-  }catch(e){setError((e as Error).message);}
+   setClaims(data.items);setFigSource('');setError('');
+  }catch{
+   // No backend on this host (static preview): show real figures from the
+   // imported six-month file when one was analysed here, else the sample set.
+   const fb=fallbackBoardClaims();
+   setClaims(fb.items as ClaimRow[]);setFigSource(fb.sample?'sample':'file');setError('');
+  }
  },[activeRole,filters,sort]);
  React.useEffect(()=>{void load();},[load]);
 
@@ -100,8 +107,8 @@ export function InvestigatorView({activeRole,onOpenExample}:{activeRole:RoleId;o
  });
 
  const kpiCard=(label:string,value:string,tone:string='')=>(
-  <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 text-center">
-   <div className={`text-3xl font-bold ${tone}`}>{value}</div>
+  <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-3 text-center">
+   <div className={`text-2xl font-bold whitespace-nowrap ${tone||'text-emerald-700'}`}>{value}</div>
    <div className="text-xs text-slate-500 mt-1">{label}</div>
   </div>
  );
@@ -204,6 +211,7 @@ export function InvestigatorView({activeRole,onOpenExample}:{activeRole:RoleId;o
     {kpiCard('Overdue',String(kpis.overdue),'text-amber-600')}
     {kpiCard('At stake',formatZarCompact(kpis.atStake/100))}
    </div>
+   {figSource&&<p className="text-xs text-slate-500">{figSource==='file'?'Figures from your analysed claims file in this browser.':'Sample figures - SYNTHETIC / FICTIONAL TEST DATA.'}</p>}
    {/* FilterPanel */}
    <div className="flex flex-wrap gap-2 text-sm">
     <select className="rounded-lg border border-slate-300 p-2" value={filters.status} onChange={e=>setFilters(f=>({...f,status:e.target.value}))}>
