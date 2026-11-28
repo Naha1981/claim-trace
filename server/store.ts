@@ -1294,6 +1294,13 @@ export class NahaShieldStore {
         'Vault integrity failed closed: restore verified chain before appending new evidence',
       );
     }
+    // WORM guard: never extend a corrupted history, even if corruption happened
+    // outside the tamper flag. Append-only holds or the write is refused.
+    if (!verifyEvidenceChain(this.state.evidence_items).valid) {
+      throw new Error(
+        'Vault integrity failed closed: chain verification failed before append',
+      );
+    }
 
     const prev_chain_hash =
       this.state.evidence_items.length > 0
