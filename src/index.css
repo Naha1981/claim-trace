@@ -75,11 +75,9 @@ html[data-theme="light"] section.rounded-xl,html[data-theme="light"] article.rou
 html[data-theme="light"] [class*="bg-emerald-9"] {background-color:#edf8f4!important;}
 html[data-theme="light"] [class*="bg-red-9"],html[data-theme="light"] [class*="bg-rose-9"] {background-color:#fff0f1!important;}
 html[data-theme="light"] [class*="bg-amber-9"],html[data-theme="light"] [class*="bg-orange-9"] {background-color:#fff8e9!important;}
-html[data-theme="light"] [class*="bg-sky-9"],html[data-theme="light"] [class*="bg-blue-9"] {background-color:#edf5fd!important;}
 html[data-theme="light"] [class*="text-emerald-"] {color:#08694f!important;}
 html[data-theme="light"] [class*="text-red-"],html[data-theme="light"] [class*="text-rose-"] {color:#b42337!important;}
 html[data-theme="light"] [class*="text-amber-"],html[data-theme="light"] [class*="text-orange-"] {color:#86530c!important;}
-html[data-theme="light"] [class*="text-sky-"],html[data-theme="light"] [class*="text-blue-"] {color:#17649b!important;}
 html[data-theme="light"] button,html[data-theme="light"] a[class*="bg-"] {border-radius:8px;}
 html[data-theme="light"] button[class*="bg-emerald-5"],html[data-theme="light"] button[class*="bg-emerald-6"],html[data-theme="light"] button[class*="bg-emerald-7"],html[data-theme="light"] button[class*="bg-emerald-8"],html[data-theme="light"] button[class*="bg-sky-7"],html[data-theme="light"] button[class*="bg-sky-8"],html[data-theme="light"] a[class*="bg-sky-8"],html[data-theme="light"] a[class*="bg-emerald-5"],html[data-theme="light"] a[class*="bg-emerald-6"],html[data-theme="light"] a[class*="bg-emerald-7"],html[data-theme="light"] a[class*="bg-emerald-8"],html[data-theme="light"] a[class*="bg-emerald-9"],html[data-theme="light"] button[class*="bg-sky-9"],html[data-theme="light"] a[class*="bg-sky-9"] {background-color:#087864!important;color:#fff!important;border-color:#087864!important;box-shadow:0 2px 3px #0c4f3f15;}
 html[data-theme="light"] button[class*="bg-red-6"] {background-color:#b42337!important;color:#fff!important;}
@@ -96,7 +94,7 @@ html[data-theme="light"] nav[aria-label="Primary modules"] button {background:#f
 html[data-theme="light"] nav[aria-label="Primary modules"] button[class*="bg-emerald-"] {background:#e4f3ed!important;color:#065e4e!important;box-shadow:inset 3px 0 #087864;}
 html[data-theme="light"] nav[aria-label="Primary modules"] button[class*="bg-emerald-"] * {color:#065e4e!important;}
 html[data-theme="light"] nav[aria-label="Primary modules"] button:hover {background:#f1f5f9!important;}
-html[data-theme="light"] .screen-guide {background-color:#edf5fd!important;box-shadow:none!important;}
+html[data-theme="light"] .screen-guide {background-color:#f1f7f4!important;box-shadow:none!important;}
 html[data-theme="light"] h2.font-display {font-size:22px!important;}
 
 /* Institutional hierarchy shared across the existing operational modules. */
@@ -245,7 +243,7 @@ html[data-theme="light"] button[class*="bg-emerald-"]:enabled:hover,html[data-th
 .dark .ns-page-note { color:#9db3c7; }
 
 /* Dark-theme AA contrast for the Today hero accents and vault strip. */
-.dark .today-hero [data-tone="blue"]{color:#60a5fa}
+.dark .today-hero [data-tone="blue"]{color:#34d399}
 .dark .today-hero [data-tone="green"]{color:#34d399}
 .dark .today-hero [data-tone="purple"]{color:#d3b969}
 .dark .today-foot a{color:#93b8fa}

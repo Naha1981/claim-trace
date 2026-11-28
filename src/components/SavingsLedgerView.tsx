@@ -166,7 +166,7 @@ export const SavingsLedgerView: React.FC<{
           </table>
         </div>
         <details className="mt-3">
-          <summary className="cursor-pointer text-sm text-sky-300">Traceability detail for every row</summary>
+          <summary className="cursor-pointer text-sm text-emerald-300">Traceability detail for every row</summary>
           <ul className="mt-2 space-y-2">
             {rows.map(({ entry, out }) => (
               <li key={entry.entry_id} className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs text-slate-300 break-words">
@@ -231,7 +231,7 @@ export const RandFoundView: React.FC<{
               <p className="text-lg font-semibold text-slate-100 shrink-0 whitespace-nowrap">{formatZarExact(out.live_protected + out.net_cash_recovered + out.futile_spend_avoided)}</p>
             </div>
             <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-semibold">
-              <span className={`rounded-full border px-2 py-0.5 ${vaultValid ? 'border-sky-700 bg-sky-950 text-sky-300' : 'border-slate-600 bg-slate-800 text-slate-300'}`}>{vaultValid ? 'Vault-sealed' : 'Vault seal unverified'}</span>
+              <span className={`rounded-full border px-2 py-0.5 ${vaultValid ? 'border-emerald-700 bg-emerald-950 text-emerald-300' : 'border-slate-600 bg-slate-800 text-slate-300'}`}>{vaultValid ? 'Vault-sealed' : 'Vault seal unverified'}</span>
               <span className="rounded-full border border-emerald-700 bg-emerald-950 text-emerald-300 px-2 py-0.5">Dual sign-off</span>
               <span className={`rounded-full border px-2 py-0.5 ${entry.bank_reconciled ? 'border-emerald-700 bg-emerald-950 text-emerald-300' : 'border-slate-600 bg-slate-800 text-slate-300'}`}>{entry.bank_reconciled ? 'Bank-reconciled' : 'Not yet bank-reconciled'}</span>
             </div>
@@ -240,7 +240,7 @@ export const RandFoundView: React.FC<{
       </ul>
 
       <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
-        <button className="rounded-lg border border-sky-700 bg-sky-900 text-sky-100 px-4 py-3 text-sm font-semibold w-full sm:w-auto" onClick={exportPdf}>
+        <button className="rounded-lg border border-emerald-700 bg-emerald-900 text-emerald-100 px-4 py-3 text-sm font-semibold w-full sm:w-auto" onClick={exportPdf}>
           Export PDF statement
         </button>
         <p className="text-xs text-slate-400 mt-2">Every export is logged in the audit trail with a report ID. Amounts are exact cents from integer-cents arithmetic. Sample statement; never a financial claim against a real insurer.</p>

@@ -30,7 +30,7 @@ const TOPIC_TABS: Array<{ id: RegulatoryTopic; label: string }> = [
 function getAuthorityTone(authority: RegulatorAuthority): string {
   if (authority === 'FSCA') return 'text-emerald-400';
   if (authority === 'POPIA') return 'text-amber-300';
-  return 'text-sky-300';
+  return 'text-emerald-300';
 }
 
 export const RegulatoryNewsFeedWidget: React.FC<
@@ -101,7 +101,7 @@ export const RegulatoryNewsFeedWidget: React.FC<
                 <span
                   className={
                     feed.source_mode === 'open-source-rss-fallback'
-                      ? 'text-sky-300 font-medium'
+                      ? 'text-emerald-300 font-medium'
                       : 'text-emerald-400 font-medium'
                   }
                 >

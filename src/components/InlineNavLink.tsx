@@ -13,7 +13,7 @@ export const InlineNavLink: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className="inline font-medium text-sky-400 underline decoration-sky-500/40 underline-offset-2 rounded-sm transition-colors hover:text-sky-300 hover:decoration-sky-300 focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:outline-offset-2"
+    className="inline font-medium text-emerald-400 underline decoration-emerald-500/40 underline-offset-2 rounded-sm transition-colors hover:text-emerald-300 hover:decoration-emerald-300 focus-visible:outline-2 focus-visible:outline-emerald-400 focus-visible:outline-offset-2"
   >
     {children}
   </button>

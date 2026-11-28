@@ -174,7 +174,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
                               </span>
                             )}
                             {clm.certifier_cluster_id && (
-                              <span className="px-1.5 py-0.5 rounded border border-sky-500/40 bg-sky-950/40 text-sky-200 font-mono whitespace-nowrap">
+                              <span className="px-1.5 py-0.5 rounded border border-emerald-500/40 bg-emerald-950/40 text-emerald-200 font-mono whitespace-nowrap">
                                 {clm.certifier_cluster_id}
                               </span>
                             )}

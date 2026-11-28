@@ -308,7 +308,7 @@ export const ConsentDeskView: React.FC<ConsentDeskViewProps> = ({
                 type="button"
                 disabled={simBusy}
                 onClick={() => handleTriggerOutcome('confirm')}
-                className="px-3.5 py-2 text-xs font-semibold rounded bg-emerald-600 hover:bg-emerald-500 text-white"
+                className="px-3.5 py-2 text-xs font-semibold rounded bg-emerald-600 hover:bg-emerald-500 text-white whitespace-normal break-words text-left max-w-full"
               >
                 Confirm + Comprehension Answer
               </button>
@@ -316,7 +316,7 @@ export const ConsentDeskView: React.FC<ConsentDeskViewProps> = ({
                 type="button"
                 disabled={simBusy}
                 onClick={() => handleTriggerOutcome('decline')}
-                className="px-3.5 py-2 text-xs font-semibold rounded border border-amber-600/60 bg-amber-950/40 text-amber-200 hover:bg-amber-900/50"
+                className="px-3.5 py-2 text-xs font-semibold rounded border border-amber-600/60 bg-amber-950/40 text-amber-200 hover:bg-amber-900/50 whitespace-normal break-words text-left max-w-full"
               >
                 Decline / Unrecognised
               </button>
@@ -324,7 +324,7 @@ export const ConsentDeskView: React.FC<ConsentDeskViewProps> = ({
                 type="button"
                 disabled={simBusy}
                 onClick={() => handleTriggerOutcome('duress')}
-                className="px-3.5 py-2 text-xs font-semibold rounded border border-red-600/60 bg-red-950/50 text-red-200 hover:bg-red-900/50"
+                className="px-3.5 py-2 text-xs font-semibold rounded border border-red-600/60 bg-red-950/50 text-red-200 hover:bg-red-900/50 whitespace-normal break-words text-left max-w-full"
               >
                 Silent Duress ("Not Me")
               </button>
@@ -408,7 +408,7 @@ export const ConsentDeskView: React.FC<ConsentDeskViewProps> = ({
           <h2 className="font-display text-base font-semibold text-white">
             Portfolio Consent-Gap Audit ({evaluatedPolicies.length} policies)
           </h2>
-          <div className="flex gap-1 p-1 bg-slate-900 rounded-md border border-slate-800">
+          <div className="flex flex-wrap gap-1 p-1 bg-slate-900 rounded-md border border-slate-800">
             {(
               [
                 ['all', 'All Policies'],

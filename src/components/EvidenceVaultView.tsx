@@ -360,7 +360,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
                   : item.evidence_tag === 'Documented Allegation'
                     ? 'border-amber-500/40 bg-amber-950/40 text-amber-300'
                     : item.evidence_tag === 'Inference'
-                      ? 'border-sky-500/40 bg-sky-950/40 text-sky-300'
+                      ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-300'
                       : 'border-slate-700 bg-slate-900 text-slate-300';
 
               return (

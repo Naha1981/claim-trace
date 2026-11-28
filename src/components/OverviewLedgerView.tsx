@@ -382,7 +382,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
             Litigation halted on PTO / nulla bona targets
           </div>
         </div>
-      </section><aside className="insights-rail"><div className="context-label">Review insights</div><h3>Financial evidence first</h3><p>{entries.length} sample entries. Values remain separate by evidence and review state.</p><dl><div><dt>Source basis</dt><dd>Seeded ledger and case records</dd></div><div><dt>Required control</dt><dd>Finance and forensic sign-off</dd></div><div><dt>Actual cash collected by this app</dt><dd className="insight-value">R 0</dd></div></dl><a href="#financial-ledger" className="inline-flex items-center gap-1 font-medium text-sky-400 underline decoration-sky-500/40 underline-offset-2 rounded-sm transition-colors hover:text-sky-300 hover:decoration-sky-300">Inspect underlying records ↓</a></aside></div>
+      </section><aside className="insights-rail"><div className="context-label">Review insights</div><h3>Financial evidence first</h3><p>{entries.length} sample entries. Values remain separate by evidence and review state.</p><dl><div><dt>Source basis</dt><dd>Seeded ledger and case records</dd></div><div><dt>Required control</dt><dd>Finance and forensic sign-off</dd></div><div><dt>Actual cash collected by this app</dt><dd className="insight-value">R 0</dd></div></dl><a href="#financial-ledger" className="inline-flex items-center gap-1 font-medium text-emerald-400 underline decoration-emerald-500/40 underline-offset-2 rounded-sm transition-colors hover:text-emerald-300 hover:decoration-emerald-300">Inspect underlying records ↓</a></aside></div>
 
       {/* Non-Cash & Friction Separation Strip */}
       <section aria-label="Non-cash and operational metrics" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -526,15 +526,15 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
           <table id="financial-ledger" className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-800 bg-slate-900/60 text-slate-400">
-                <th className="py-2.5 px-4 font-medium">Entry</th>
-                <th className="py-2.5 px-4 font-medium">Event & Description</th>
-                <th className="py-2.5 px-4 font-medium">Basis</th>
-                <th className="py-2.5 px-4 font-medium text-right">At Stake / Cost</th>
-                <th className="py-2.5 px-4 font-medium text-right">Counted (ZAR)</th>
-                <th className="py-2.5 px-4 font-medium">Language Lock</th>
-                <th className="py-2.5 px-4 font-medium">Approval Status</th>
-                <th className="py-2.5 px-4 font-medium text-center">Forensics</th>
-                <th className="py-2.5 px-4 font-medium text-center">Finance CFO</th>
+                <th className="py-2 px-1 sm:px-3 font-medium">Entry</th>
+                <th className="py-2 px-1 sm:px-3 font-medium">Event & Description</th>
+                <th className="py-2 px-1 sm:px-3 font-medium hidden lg:table-cell">Basis</th>
+                <th className="py-2 px-1 sm:px-3 font-medium text-right hidden sm:table-cell">At Stake / Cost</th>
+                <th className="py-2 px-1 sm:px-3 font-medium text-right">Counted (ZAR)</th>
+                <th className="py-2 px-1 sm:px-3 font-medium hidden min-[1350px]:table-cell">Language Lock</th>
+                <th className="py-2 px-1 sm:px-3 font-medium hidden md:table-cell">Approval Status</th>
+                <th className="py-2 px-1 sm:px-3 font-medium text-center">Forensics</th>
+                <th className="py-2 px-1 sm:px-3 font-medium text-center">Finance CFO</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/80">
@@ -550,7 +550,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
                     : evalOut.language_label === 'awaiting dual sign-off'
                       ? 'text-amber-300 border-amber-500/40 bg-amber-950/40'
                       : evalOut.language_label === 'would have protected'
-                        ? 'text-sky-300 border-sky-500/40 bg-sky-950/40'
+                        ? 'text-emerald-300 border-emerald-500/40 bg-emerald-950/40'
                         : 'text-slate-300 border-slate-700 bg-slate-900/60';
 
                 return (
@@ -558,11 +558,11 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
                     key={entry.entry_id}
                     className="hover:bg-slate-800/35 transition-colors"
                   >
-                    <td className="py-3 px-4 align-top font-mono text-slate-200 whitespace-nowrap">
+                    <td className="py-2 px-1 sm:px-3 align-top font-mono text-slate-200">
                       <div>{entry.entry_id}</div>
                       <div className="text-[13px] text-slate-400">{entry.case_ref}</div>
                     </td>
-                    <td className="py-3 px-4 align-top max-w-md">
+                    <td className="py-2 px-1 sm:px-3 align-top max-w-24 sm:max-w-[10rem] lg:max-w-xs break-words">
                       <div className="font-semibold text-slate-100">
                         {entry.event_type}
                       </div>
@@ -575,13 +575,13 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4 align-top whitespace-nowrap text-slate-300">
+                    <td className="py-2 px-1 sm:px-3 align-top whitespace-nowrap text-slate-300 hidden lg:table-cell">
                       <div>{entry.basis}</div>
                       <div className="text-[13px] text-slate-500 font-mono">
                         {entry.event_date}
                       </div>
                     </td>
-                    <td className="py-3 px-4 align-top text-right font-mono tabular-nums whitespace-nowrap">
+                    <td className="py-2 px-1 sm:px-3 align-top text-right font-mono tabular-nums hidden sm:table-cell">
                       <div className="text-slate-200">
                         {formatZar(entry.amount_at_stake)}
                       </div>
@@ -591,7 +591,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4 align-top text-right font-mono tabular-nums whitespace-nowrap">
+                    <td className="py-2 px-1 sm:px-3 align-top text-right font-mono tabular-nums">
                       <div
                         className={`font-semibold ${
                           countedAmount > 0 ? 'text-emerald-400' : 'text-slate-500'
@@ -600,24 +600,24 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
                         {formatZar(countedAmount)}
                       </div>
                       {evalOut.would_have_protected > 0 && (
-                        <div className="text-[13px] text-sky-300">
+                        <div className="text-[13px] text-emerald-300 hidden lg:block">
                           Backtest: {formatZar(evalOut.would_have_protected)}
                         </div>
                       )}
                       {evalOut.fp_review_cost > 0 && (
-                        <div className="text-[13px] text-amber-300">
+                        <div className="text-[13px] text-amber-300 hidden lg:block">
                           FP cost: {formatZar(evalOut.fp_review_cost)}
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4 align-top whitespace-nowrap">
+                    <td className="py-2 px-1 sm:px-3 align-top whitespace-nowrap hidden min-[1350px]:table-cell">
                       <span
                         className={`inline-block px-2 py-0.5 rounded border text-[13px] font-medium ${labelStyle}`}
                       >
                         {evalOut.language_label}
                       </span>
                     </td>
-                    <td className="py-3 px-4 align-top whitespace-nowrap">
+                    <td className="py-2 px-1 sm:px-3 align-top hidden md:table-cell">
                       {(() => {
                         const wf = approvalWorkflows[entry.entry_id];
                         const verified = isLedgerEntryVerified(wf);
@@ -642,7 +642,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
                         );
                       })()}
                     </td>
-                    <td className="py-3 px-4 align-top text-center whitespace-nowrap">
+                    <td className="py-2 px-1 sm:px-3 align-top text-center whitespace-nowrap">
                       <button
                         type="button"
                         disabled={busyId === `${entry.entry_id}-forensics`}
@@ -654,17 +654,17 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
                             !entry.forensics_signoff,
                           )
                         }
-                        className={`px-2.5 py-1 rounded border text-[13px] font-medium inline-flex items-center gap-1 transition-colors ${
+                        className={`px-1 sm:px-2.5 py-1 rounded border text-[11px] sm:text-[13px] font-medium inline-flex items-center gap-0.5 sm:gap-1 transition-colors ${
                           entry.forensics_signoff
                             ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/60'
                             : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
                         }`}
                       >
-                        {entry.forensics_signoff && <Check className="w-3 h-3" />}
+                        {entry.forensics_signoff && <Check className="w-3 h-3 hidden sm:block" />}
                         {entry.forensics_signoff ? 'Signed' : 'Sign'}
                       </button>
                     </td>
-                    <td className="py-3 px-4 align-top text-center whitespace-nowrap">
+                    <td className="py-2 px-1 sm:px-3 align-top text-center whitespace-nowrap">
                       <button
                         type="button"
                         disabled={busyId === `${entry.entry_id}-finance`}
@@ -676,13 +676,13 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
                             !entry.finance_signoff,
                           )
                         }
-                        className={`px-2.5 py-1 rounded border text-[13px] font-medium inline-flex items-center gap-1 transition-colors ${
+                        className={`px-1 sm:px-2.5 py-1 rounded border text-[11px] sm:text-[13px] font-medium inline-flex items-center gap-0.5 sm:gap-1 transition-colors ${
                           entry.finance_signoff
                             ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/60'
                             : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
                         }`}
                       >
-                        {entry.finance_signoff && <Check className="w-3 h-3" />}
+                        {entry.finance_signoff && <Check className="w-3 h-3 hidden sm:block" />}
                         {entry.finance_signoff ? 'Signed' : 'Sign'}
                       </button>
                     </td>

@@ -138,7 +138,7 @@ export const AnomalyDensityHeatmap: React.FC<AnomalyDensityHeatmapProps> = ({
           <div
             role="group"
             aria-label="Anomaly Alert Threshold"
-            className="inline-flex items-center gap-1 p-1 rounded-md bg-slate-900 border border-slate-800 self-start"
+            className="flex flex-wrap items-center gap-1 p-1 rounded-md bg-slate-900 border border-slate-800 self-start max-w-full"
           >
             <span className="text-[11px] text-slate-400 px-1.5 whitespace-nowrap">
               Threshold:
@@ -199,7 +199,7 @@ export const AnomalyDensityHeatmap: React.FC<AnomalyDensityHeatmapProps> = ({
                   {pattern.shortLabel}
                 </th>
               ))}
-              <th className="py-1.5 px-2 font-medium text-right w-32">
+              <th className="py-1.5 px-2 font-medium text-center w-32">
                 Composite Index
               </th>
             </tr>
@@ -226,7 +226,7 @@ export const AnomalyDensityHeatmap: React.FC<AnomalyDensityHeatmapProps> = ({
                   const breached = cell.densityPct >= anomalyThresholdPct && cell.count > 0;
 
                   return (
-                    <td key={pattern.id} className="p-0 align-middle">
+                    <td key={pattern.id} className="p-0 align-middle h-1">
                       <button
                         type="button"
                         onClick={() =>
@@ -236,7 +236,7 @@ export const AnomalyDensityHeatmap: React.FC<AnomalyDensityHeatmapProps> = ({
                           })
                         }
                         title={`${breached?(alert?.acknowledged?'ACK ':'ALERT '):''}${cell.densityPct}% ${cell.count}/${cell.totalInSegment}, ${seg.productType} ${pattern.label}`}
-                        className={`relative w-full py-2.5 px-2 rounded border text-center transition-all cursor-pointer ${getCellHeatClasses(
+                        className={`relative w-full h-full py-2.5 px-2 rounded border text-center transition-all cursor-pointer ${getCellHeatClasses(
                           cell.densityPct,
                           isSelected,
                           breached && !alert?.acknowledged,
@@ -264,7 +264,7 @@ export const AnomalyDensityHeatmap: React.FC<AnomalyDensityHeatmapProps> = ({
                   );
                 })}
 
-                <td className="py-2 px-2.5 rounded bg-[#0F172A] border border-slate-800 text-right align-middle">
+                <td className="py-2 px-2.5 rounded bg-[#0F172A] border border-slate-800 text-center align-middle">
                   <div
                     className={`font-mono text-sm font-bold tabular-nums ${
                       seg.compositeDensityPct >= 50

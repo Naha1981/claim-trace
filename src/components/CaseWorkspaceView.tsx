@@ -67,7 +67,7 @@ function stateTone(state: EvidenceRecord['state']): string {
     case 'Flagged':
       return 'border-amber-700 bg-amber-950 text-amber-300';
     case 'Sealed':
-      return 'border-sky-700 bg-sky-950 text-sky-300';
+      return 'border-emerald-700 bg-emerald-950 text-emerald-300';
     default:
       return 'border-slate-600 bg-slate-800 text-slate-300';
   }
@@ -197,7 +197,7 @@ export const CaseWorkspaceView: React.FC<{
         <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${stateTone(record.state)}`}>{record.state}</span>
         <button
           type="button"
-          className="rounded-md border border-slate-600 px-2.5 py-2 min-h-[36px] text-xs font-medium text-sky-300 hover:bg-slate-800 hover:border-sky-700 transition-colors"
+          className="rounded-md border border-slate-600 px-2.5 py-2 min-h-[36px] text-xs font-medium text-emerald-300 hover:bg-slate-800 hover:border-emerald-700 transition-colors"
           onClick={() => openInspector(record)}
           aria-label={`Inspect evidence: ${record.title}`}
         >
@@ -428,7 +428,7 @@ export const CaseWorkspaceView: React.FC<{
         {tab === 'geospatial' && (
           <ul className="space-y-2">
             {geoRecords.map((r) => <Record key={r.id} record={r} />)}
-            <li className="text-xs text-slate-400 pt-1">Physical address checking: <a className="font-medium text-sky-400 underline decoration-sky-500/40 underline-offset-2 rounded-sm transition-colors hover:text-sky-300 hover:decoration-sky-300" href="/map-preview">open the maps checker</a>.</li>
+            <li className="text-xs text-slate-400 pt-1">Physical address checking: <a className="font-medium text-emerald-400 underline decoration-emerald-500/40 underline-offset-2 rounded-sm transition-colors hover:text-emerald-300 hover:decoration-emerald-300" href="/map-preview">open the maps checker</a>.</li>
           </ul>
         )}
 

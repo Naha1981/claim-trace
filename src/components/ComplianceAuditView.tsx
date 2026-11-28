@@ -223,7 +223,7 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({
                       href={s.uri}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center gap-1 text-[13px] text-emerald-400 hover:underline truncate"
+                      className="flex items-center gap-1 text-[13px] text-emerald-400 hover:underline break-words min-w-0"
                     >
                       <ExternalLink className="w-3 h-3 shrink-0" />
                       {s.title || s.uri}
@@ -245,7 +245,7 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({
                   className="text-[13px] text-slate-400 flex justify-between gap-2 border-b border-slate-800/60 pb-1"
                 >
                   <span className="font-mono text-slate-200">{r.rule_id}</span>
-                  <span className="truncate flex-1">{r.title}</span>
+                  <span className="flex-1 break-words min-w-0">{r.title}</span>
                   <span className="font-mono text-slate-500 shrink-0">
                     {r.statute_ref}
                   </span>

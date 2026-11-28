@@ -18,7 +18,7 @@ function Badge({ children, tone }: { children: string; tone: 'sample' | 'pending
     tone === 'reconciled'
       ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
       : tone === 'confirmed'
-        ? 'bg-sky-950 text-sky-300 border-sky-700'
+        ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
         : tone === 'pending'
           ? 'bg-amber-950 text-amber-300 border-amber-700'
           : 'bg-slate-800 text-slate-300 border-slate-600';

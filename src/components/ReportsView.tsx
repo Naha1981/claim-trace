@@ -57,7 +57,7 @@ export const ReportsView: React.FC<{
   };
 
   const Source: React.FC<{ label: string; route: import('../routes').NavRoute }> = ({ label, route }) => (
-    <button type="button" className="inline-flex items-center gap-1 ml-2 whitespace-nowrap rounded-md border border-slate-700 bg-slate-800/60 px-2.5 py-1.5 text-xs font-medium text-sky-300 hover:bg-slate-800 hover:border-sky-700 transition-colors" onClick={() => onNavigate(route)}>Source: {label}</button>
+    <button type="button" className="inline-flex items-center gap-1 ml-2 whitespace-nowrap rounded-md border border-slate-700 bg-slate-800/60 px-2.5 py-1.5 text-xs font-medium text-emerald-300 hover:bg-slate-800 hover:border-emerald-700 transition-colors" onClick={() => onNavigate(route)}>Source: {label}</button>
   );
 
   const flagged = claims.filter((c) => c.avs_r_status === 'MISMATCH' || c.agent_churn_flag || c.living_person_signal || c.dha_office_outlier || c.bi1663_box24_word_of_mouth);
@@ -73,7 +73,7 @@ export const ReportsView: React.FC<{
         {FORMATS.map((f) => (
           <button
             key={f.id}
-            className={`text-left rounded-xl border p-4 ${format === f.id ? 'border-sky-500 bg-slate-800' : 'border-slate-700 bg-slate-900'}`}
+            className={`text-left rounded-xl border p-4 ${format === f.id ? 'border-emerald-500 bg-slate-800' : 'border-slate-700 bg-slate-900'}`}
             onClick={() => { setFormat(f.id); setReceipt(''); }}
             aria-pressed={format === f.id}
           >
@@ -167,7 +167,7 @@ export const ReportsView: React.FC<{
 
         <div className="mt-4 border-t border-slate-700 pt-3">
           <button
-            className="rounded-lg border border-sky-700 bg-sky-900 text-sky-100 px-4 py-3 text-sm font-semibold w-full sm:w-auto"
+            className="rounded-lg border border-emerald-700 bg-emerald-900 text-emerald-100 px-4 py-3 text-sm font-semibold w-full sm:w-auto"
             onClick={() => exportReport(active.filter, format === 'finance' ? entries.length : format === 'forensic' ? flagged.length : 5)}
           >
             Export {active.title} as PDF

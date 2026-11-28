@@ -194,7 +194,7 @@ export const KpiSummaryWidget: React.FC<KpiSummaryWidgetProps> = ({
         label: 'Unverified Contact',
         count: contactUnverified,
         pct: Math.round((contactUnverified / total) * 100),
-        barClass: 'bg-sky-400',
+        barClass: 'bg-emerald-400',
       },
       {
         id: 'duress',
@@ -319,7 +319,7 @@ export const KpiSummaryWidget: React.FC<KpiSummaryWidgetProps> = ({
           {/* Pipeline Proportion Chart */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
-              <span className="truncate">Collectable vs Unsecured Gap</span>
+              <span className="break-words min-w-0">Collectable vs Unsecured Gap</span>
               <span className="font-mono text-amber-300 tabular-nums whitespace-nowrap shrink-0">
                 {formatZarCompact(pipelineStats.futileAvoided)} futile halted
               </span>
@@ -358,12 +358,12 @@ export const KpiSummaryWidget: React.FC<KpiSummaryWidgetProps> = ({
                       : ''
                   }`}
                 >
-                  <span className="flex items-center gap-1.5 text-slate-300 truncate">
+                  <span className="flex items-center gap-1.5 text-slate-300 min-w-0">
                     <span
                       className="w-2 h-2 rounded-xs shrink-0"
                       style={{ backgroundColor: r.color }}
                     />
-                    <span className="truncate">{r.label}</span>
+                    <span className="break-words min-w-0">{r.label}</span>
                   </span>
                   <span className="font-mono font-semibold text-white tabular-nums ml-1">
                     {r.count}

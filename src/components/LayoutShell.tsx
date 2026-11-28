@@ -171,7 +171,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
     NAV_ITEMS.find((n) => n.route === activeRoute)?.label ?? 'ClaimTrace';
 
   return (
-    <div className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col overflow-x-hidden">
+    <div className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col overflow-x-clip">
       <WorkspaceNotice />
       {/* Environment marker: one honest pill, approved Screen Designs borrow (28 Nov) */}
 
@@ -215,29 +215,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           </span>
         </div>
 
-        {/* Zone 2: Sample RBAC Role Switcher */}
-        <div className="hidden sm:flex items-center gap-2 sm:gap-3 min-w-0 flex-1 justify-end sm:flex-initial sm:basis-auto">
-          <label
-            htmlFor="role-switcher"
-            className="hidden md:inline text-xs text-slate-400 whitespace-nowrap"
-          >
-            Sample view
-          </label>
-          <select
-            id="role-switcher"
-            aria-label="Sample role view, not account permissions"
-            value={activeRole}
-            onChange={(e) => {const role=e.target.value as RoleId;void fetch('/api/demo-view-audit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({role})});onChangeRole(role)}}
-            className="w-full max-w-[240px] sm:max-w-none sm:w-auto truncate bg-slate-900 border border-slate-700 text-slate-100 text-[13px] sm:text-xs font-medium rounded-md px-1.5 sm:px-3 py-1 sm:py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          >
-            {(Object.keys(ROLE_LABELS) as RoleId[]).map((roleKey) => (
-              <option key={roleKey} value={roleKey}>
-                {ROLE_LABELS[roleKey]}
-              </option>
-            ))}
-          </select>
-        </div>
-
+        
         {/* Zone 3: Persistent Anomaly Alert Badge + Primary Action */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <button
@@ -427,24 +405,11 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
         <aside
           className={`${
             mobileMenuOpen ? 'fixed inset-y-0 left-0 z-40 overflow-y-auto' : 'hidden'
-          } lg:block lg:static ${collapsed?'lg:w-24':'lg:w-60'} ns-sidebar w-64 shrink-0 bg-[#0F172A] border-r border-slate-800 flex flex-col justify-between`}
+          } lg:block lg:static ${collapsed?'lg:w-24':'lg:w-72'} ns-sidebar w-72 shrink-0 bg-[#0F172A] border-r border-slate-800 flex flex-col justify-between`}
         >
           <div className="p-4 space-y-6">
             <div className="lg:hidden pb-3 mb-3 border-b border-slate-800 space-y-3">
-              <label className="block text-xs text-slate-400" htmlFor="role-switcher-mobile">Sample view</label>
-              <select
-                id="role-switcher-mobile"
-                aria-label="Sample role view, not account permissions"
-                value={activeRole}
-                onChange={(e) => {const role=e.target.value as RoleId;void fetch('/api/demo-view-audit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({role})});onChangeRole(role)}}
-                className="w-full truncate bg-slate-900 border border-slate-700 text-slate-100 text-[13px] font-medium rounded-md px-1.5 py-1 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              >
-                {(Object.keys(ROLE_LABELS) as RoleId[]).map((roleKey) => (
-                  <option key={roleKey} value={roleKey}>
-                    {ROLE_LABELS[roleKey]}
-                  </option>
-                ))}
-              </select>
+              
               {activeRoute!=='/network' && (
                 <button
                   type="button"
@@ -531,10 +496,10 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                   </div>
                 </div>
               ))}
-            </nav><a href="/map-preview" className="mt-3 flex rounded-lg border border-emerald-700 bg-emerald-800 px-4 py-3 font-semibold text-white">Maps &amp; address evidence</a>
+            </nav><a href="/map-preview" className={`mt-3 rounded-lg border border-emerald-700 bg-emerald-800 px-4 py-3 font-semibold text-white text-sm leading-snug break-words ${collapsed ? 'lg:hidden' : 'flex'}`}>Maps &amp; address evidence</a>
 
             {/* Vault Integrity & Phase 3 Locked Status */}
-            <details className="group"><summary className="flex items-center justify-between gap-2 text-sm font-medium text-slate-400 cursor-pointer rounded-md px-3 min-h-[44px] hover:bg-slate-800/60 hover:text-slate-200 transition-colors [&::-webkit-details-marker]:hidden list-none">Evidence &amp; safeguards<ChevronDown className="w-4 h-4 shrink-0 transition-transform group-open:rotate-180"/></summary><div className="pt-4 border-t border-slate-800 space-y-3">
+            <details className={`group ${collapsed ? 'lg:hidden' : ''}`}><summary className="flex items-center justify-between gap-2 text-sm font-medium text-slate-400 cursor-pointer rounded-md px-3 min-h-[44px] hover:bg-slate-800/60 hover:text-slate-200 transition-colors [&::-webkit-details-marker]:hidden list-none">Evidence &amp; safeguards<ChevronDown className="w-4 h-4 shrink-0 transition-transform group-open:rotate-180"/></summary><div className="pt-4 border-t border-slate-800 space-y-3">
               <div className="px-3 py-2.5 rounded-md bg-slate-900/80 border border-slate-800">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-slate-400">Evidence hash chain</span>
@@ -560,14 +525,14 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             </div></details>
           </div>
 
-          <div className="p-4 border-t border-slate-800 text-[13px] text-slate-500">
+          <div className={`p-4 border-t border-slate-800 text-[13px] text-slate-500 break-words leading-snug ${collapsed ? 'lg:hidden' : ''}`}>
             NahaLabs (Pty) Ltd · AI recommendations require named human review
           </div>
         </aside>
 
         {/* Main Viewport */}
         <main className="ns-main flex-1 min-w-0 p-4 lg:p-8 max-w-[1840px]">
-          <div className="flex flex-wrap items-start justify-between gap-3 mb-4"><div><p className="text-sm text-slate-400">ClaimTrace / {currentTitle}</p><h1 className="text-2xl font-semibold text-slate-100 mt-1">{currentTitle}</h1></div><details className="rounded border border-slate-700 p-3 text-sm text-slate-200"><summary className="cursor-pointer">Workspace and account</summary><p className="mt-2 max-w-sm">{orgName}. Named reviewer sign-in is under Documents or Messages. The role selector is a sample view, not account access.</p><p className="mt-2 max-w-sm">No account invitation, password reset or company onboarding is provided here. Do not enter real claimant data.</p></details></div><a href="/map-preview" className="inline-flex items-center rounded-lg border border-emerald-700 bg-emerald-800 text-white px-4 py-3 mb-4 font-semibold">Maps · Check a physical address</a><ScreenGuide route={activeRoute}/>{children}
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-4"><div><p className="text-sm text-slate-400">ClaimTrace / {currentTitle}</p><h1 className="text-2xl font-semibold text-slate-100 mt-1">{currentTitle}</h1></div><details className="rounded border border-slate-700 p-3 text-sm text-slate-200"><summary className="cursor-pointer">Workspace and account</summary><p className="mt-2 max-w-sm">Role: <strong>{ROLE_LABELS[activeRole]}</strong> (sample default, assigned at sign-up in the live product). </p><p className="mt-2 max-w-sm">{orgName}. Named reviewer sign-in is under Documents or Messages. The role selector is a sample view, not account access.</p><p className="mt-2 max-w-sm">No account invitation, password reset or company onboarding is provided here. Do not enter real claimant data.</p></details></div><a href="/map-preview" className="inline-flex items-center rounded-lg border border-emerald-700 bg-emerald-800 text-white px-4 py-3 mb-4 font-semibold">Maps · Check a physical address</a><ScreenGuide route={activeRoute}/>{children}
         </main>
       </div>
     </div>

@@ -113,7 +113,10 @@ export default function App() {
   }, [activeRole, route, loadState]);
 
   React.useEffect(() => {
-    const onPopState = () => setRoute(parseRouteFromLocation());
+    const onPopState = () => {
+      setRoute(parseRouteFromLocation());
+      window.scrollTo(0, 0);
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -137,6 +140,9 @@ export default function App() {
   function navigate(nextRoute: NavRoute) {
     if (nextRoute === route) focusTopOfPage();
     setRoute(nextRoute);
+    // Route change always lands at the top of the new page: no blank gap
+    // carried over from the previous scroll position.
+    window.scrollTo(0, 0);
     if (window.location.pathname !== nextRoute) {
       window.history.pushState({}, '', nextRoute);
     }

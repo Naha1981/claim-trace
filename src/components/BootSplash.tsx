@@ -18,7 +18,7 @@ export function BootSplash() {
       <noscript>
         <p className="text-sm text-slate-400 text-center max-w-xs">
           JavaScript is off.{' '}
-          <a className="underline text-sky-300" href="/review">
+          <a className="underline text-emerald-300" href="/review">
             Open the readable public review
           </a>
           .

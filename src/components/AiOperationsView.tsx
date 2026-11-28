@@ -136,7 +136,7 @@ export const AiOperationsView: React.FC<{
                 </div>
               </button>
               {openRunId === r.run_id && openRun && (
-                <div className="mt-2 rounded-lg border border-sky-800 bg-slate-950 p-4" aria-label={`Check detail ${r.run_id}`}>
+                <div className="mt-2 rounded-lg border border-emerald-800 bg-slate-950 p-4" aria-label={`Check detail ${r.run_id}`}>
                   <dl className="space-y-2 text-[13px]">
                     <div><dt className="text-xs text-slate-400">Run ID</dt><dd className="text-slate-100 break-all">{openRun.run_id}</dd></div>
                     <div><dt className="text-xs text-slate-400">Helper</dt><dd className="text-slate-100">{openRun.agent_name}</dd></div>
@@ -188,7 +188,7 @@ export const AiOperationsView: React.FC<{
                 <button
                   type="button"
                   onClick={() => onNavigate('/workforce')}
-                  className="mt-2 min-h-[44px] w-full rounded-md border border-slate-600 px-3 py-2 text-sm font-medium text-sky-300 hover:bg-slate-800 transition-colors"
+                  className="mt-2 min-h-[44px] w-full rounded-md border border-slate-600 px-3 py-2 text-sm font-medium text-emerald-300 hover:bg-slate-800 transition-colors"
                 >
                   Open the AI team
                 </button>

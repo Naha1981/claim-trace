@@ -426,7 +426,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                           {triage.recommended_route}
                         </div>
                         {triage.s300_forum && (
-                          <div className="text-[13px] text-sky-300 font-mono mt-0.5">
+                          <div className="text-[13px] text-emerald-300 font-mono mt-0.5">
                             {triage.s300_forum}
                           </div>
                         )}
@@ -490,7 +490,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                 </div>
               )}
               {liveTriage.state_referral_pack && (
-                <div className="p-3 rounded bg-sky-950/40 border border-sky-600/50 text-xs text-sky-200">
+                <div className="p-3 rounded bg-emerald-950/40 border border-emerald-600/50 text-xs text-emerald-200">
                   <span className="font-semibold">Syndicate Ring Referral: </span>
                   {liveTriage.state_referral_pack}
                 </div>
