@@ -73,6 +73,7 @@ import {
   SYNTHETIC_RECOVERY_CASES,
 } from '../../../db/seeds/syntheticData';
 import type { LedgerEntryInput } from './types';
+import { buildLegalPack } from './legalPack';
 
 test('triage: Communal/PTO and None estates yield 0 accessible and 0 practically recoverable', () => {
   const pto = evaluateRecoveryCase(SYNTHETIC_RECOVERY_CASES[1]); // SYN-RC-002 PTO
@@ -1133,3 +1134,22 @@ test('agentAnalytics CSV export: builds RFC 4180 formula-safe CSV matching activ
 
 
 
+
+test('legal pack: sample drafts carry case data and the sample banner', () => {
+  const home = SYNTHETIC_RECOVERY_CASES.find((c) => c.primary_residence)!;
+  const other = SYNTHETIC_RECOVERY_CASES.find((c) => !c.primary_residence)!;
+
+  const pack = buildLegalPack(home);
+  assert.ok(pack.some((d) => d.kind === 'rule46a_notice'), 'primary residence gets the Rule 46A draft');
+  for (const doc of pack) {
+    assert.ok(doc.body.includes(home.case_id), `${doc.kind} carries the case ref`);
+    assert.ok(doc.body.includes(home.defendant_alias), `${doc.kind} names the defendant`);
+    assert.ok(doc.body.includes('SAMPLE DRAFT'), `${doc.kind} is labelled a sample`);
+    assert.ok(doc.body.includes('NOT LEGAL ADVICE'), `${doc.kind} disclaims legal advice`);
+  }
+
+  const packNoHome = buildLegalPack(other);
+  assert.ok(!packNoHome.some((d) => d.kind === 'rule46a_notice'), 'no Rule 46A draft without a primary residence');
+  assert.ok(packNoHome.some((d) => d.kind === 'letter_of_demand'));
+  assert.ok(packNoHome.some((d) => d.kind === 's300_referral_memo'));
+});

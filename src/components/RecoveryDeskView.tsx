@@ -15,6 +15,7 @@ import type {
 } from '../lib/engine/types';
 import { apiFetch, formatZar } from '../utils/format';
 import { TRACING_SOURCES } from '../lib/engine/tracingSources';
+import { buildLegalPack } from '../lib/engine/legalPack';
 
 interface RecoveryDeskViewProps {
   cases: RecoveryCaseInput[];
@@ -660,6 +661,18 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                 <AgentText text={aiBrief}/>
               </div>
             )}
+
+            {/* Legal pack · sample drafts generated from case data */}
+            <div className="space-y-2">
+              <h3 className="font-semibold">Legal pack · sample drafts</h3>
+              <p className="text-xs text-slate-400">Generated from this case's synthetic data. Sample drafts only, not legal advice; the insurer's legal panel must review before any use.</p>
+              {buildLegalPack(selectedCase).map((doc) => (
+                <details key={doc.kind} className="rounded border border-slate-800 px-3 py-2">
+                  <summary className="cursor-pointer text-sm">{doc.title}</summary>
+                  <pre className="mt-2 whitespace-pre-wrap text-xs text-slate-300 max-h-72 overflow-y-auto">{doc.body}</pre>
+                </details>
+              ))}
+            </div>
 
             </section><section id="recovery-panel-decision" role="tabpanel" aria-labelledby="recovery-tab-decision" hidden={detailTab!=='decision'} className="space-y-4">
             {/* Mandatory Human Decision Form (POPIA s71) */}
