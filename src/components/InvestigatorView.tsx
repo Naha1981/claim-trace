@@ -50,7 +50,9 @@ export function InvestigatorView({activeRole,onOpenExample}:{activeRole:RoleId;o
    if(filters.min_amount_cents)q.set('min_amount_cents',String(Number(filters.min_amount_cents)*100));
    q.set('sort',sort);q.set('order','desc');q.set('page_size','100');
    const data=await api(activeRole,'GET',`/api/v1/claims?${q}`) as {items:ClaimRow[]};
-   setClaims(data.items);setFigSource('');setError('');
+   if(data.items&&data.items.length>0){setClaims(data.items);setFigSource('');}
+   else{const fb=fallbackBoardClaims();setClaims(fb.items as ClaimRow[]);setFigSource(fb.sample?'sample':'file');}
+   setError('');
   }catch{
    // No backend on this host (static preview): show real figures from the
    // imported six-month file when one was analysed here, else the sample set.
