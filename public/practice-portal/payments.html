@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Valley Mutual Practice Portal · Payments</title>
+<style>
+  body { margin:0; font-family: Arial, Helvetica, sans-serif; background:#f4f1ea; color:#20303c; }
+  .bar { background:#7a1f2b; color:#fff; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; }
+  .bar h1 { margin:0; font-size:18px; }
+  .nav { background:#5d1620; padding:0 20px; }
+  .nav a { display:inline-block; color:#f3d9dc; text-decoration:none; padding:10px 14px; font-size:13px; }
+  .nav a.on { color:#fff; font-weight:bold; border-bottom:3px solid #fff; }
+  .wrap { max-width:760px; margin:24px auto; background:#fff; border:1px solid #d9d2c4; border-radius:8px; padding:20px; }
+  .tag { display:inline-block; background:#fff3cd; color:#6b5300; border:1px solid #e8d48b; font-size:11px; font-weight:bold; padding:4px 8px; border-radius:4px; margin-bottom:12px; }
+  h2 { margin:0 0 12px; font-size:16px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; background:#efe9dd; padding:8px; border:1px solid #d9d2c4; }
+  td { padding:8px; border:1px solid #e4ded2; }
+  td.amt { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .who { font-size:12px; color:#8a8175; margin-bottom:12px; }
+</style>
+</head>
+<body>
+<div class="bar"><h1>Valley Mutual · Practice claims portal</h1><span style="font-size:12px">Signed in: agent@practice.example</span></div>
+<div class="nav"><a href="claims.html">Claims</a><a class="on" href="payments.html">Payments</a><a data-agent="logout" href="index.html">Sign out</a></div>
+<div class="wrap">
+  <span class="tag">SYNTHETIC / FICTIONAL TEST DATA</span>
+  <h2>Payment history</h2>
+  <p class="who" data-agent="session-note">Session: agent@practice.example · Practice branch: Limpopo Valley</p>
+  <table data-agent="payments-table">
+    <thead>
+      <tr><th>Payment ref</th><th>Claim no</th><th>Beneficiary (fictional)</th><th>Method</th><th style="text-align:right">Amount</th><th>Paid on</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>SYN-PAY-501</td><td>SYN-CLM-1003</td><td>Naledi Kgomo</td><td>EFT</td><td class="amt">R 60 000</td><td>2026-11-21</td></tr>
+      <tr><td>SYN-PAY-502</td><td>SYN-CLM-0998</td><td>Refilwe Sithole</td><td>EFT</td><td class="amt">R 38 200</td><td>2026-11-14</td></tr>
+      <tr><td>SYN-PAY-503</td><td>SYN-CLM-0995</td><td>Bongani Zulu</td><td>Debit order refund</td><td class="amt">R 4 860</td><td>2026-11-07</td></tr>
+      <tr><td>SYN-PAY-504</td><td>SYN-CLM-0991</td><td>Karabo Molefe</td><td>EFT</td><td class="amt">R 112 000</td><td>2026-10-30</td></tr>
+    </tbody>
+  </table>
+</div>
+<script>
+  if (!sessionStorage.getItem('pp_session')) { location.href = 'index.html'; }
+  document.querySelector('[data-agent="logout"]').addEventListener('click', function () { sessionStorage.removeItem('pp_session'); });
+</script>
+</body>
+</html>
