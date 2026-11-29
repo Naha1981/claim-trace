@@ -1,3 +1,4 @@
+import { ENTERPRISE_ROUTES, EnterpriseWorkspace } from './components/enterprise/EnterpriseWorkspace';
 import { saveAuth } from './lib/auth/clientAuth';
 import {RelationshipGraph} from './components/RelationshipGraph';
 import {BootSplash} from './components/BootSplash';
@@ -366,6 +367,7 @@ export default function App() {
       onInspectHeatmap={handleInspectHeatmap}
       onOpenReadout={handleOpenReadout}
     >
+      {ENTERPRISE_ROUTES.includes(route) && <EnterpriseWorkspace key={route} route={route} claims={data.claims_preview ?? []} entries={data.ledger_entries ?? []} cases={data.recovery_cases ?? []} onNavigate={navigate} />}
       {route === '/workforce' && <React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading workforce…</div>}><WorkforceTabs activeRole={activeRole} onRecorded={()=>loadState(activeRole)}/></React.Suspense>}
       {route === '/needs-ok' && <NeedsOkView claims={data.claims_preview ?? []} activeRole={activeRole} onChanged={()=>loadState(activeRole)}/>}
       {route === '/reports' && <ReportsView claims={data.claims_preview ?? []} entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} decisions={data.decisions ?? []} agentRuns={data.agent_runs ?? []} activeRole={activeRole} onNavigate={navigate}/>}

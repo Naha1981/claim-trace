@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const routes = ['/', '/needs-ok', '/case-workspace', '/savings-ledger', '/rand-found', '/recovery', '/vault', '/consent', '/claims', '/compliance', '/ai-ops', '/reports', '/intake', '/investigator', '/network', '/leakage', '/workforce', '/tools', '/login', '/see-worked-case-example'];
+const routes = ['/risk-radar', '/inquiries', '/bank-reconciliation', '/legal-escalation', '/dispatch', '/finance', '/document-studio', '/', '/needs-ok', '/case-workspace', '/savings-ledger', '/rand-found', '/recovery', '/vault', '/consent', '/claims', '/compliance', '/ai-ops', '/reports', '/intake', '/investigator', '/network', '/leakage', '/workforce', '/tools', '/login', '/see-worked-case-example'];
 
 for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
   test.describe(`${viewport.width}px new visitor`, () => {

@@ -36,7 +36,7 @@ export default defineConfig({
       NAHASHIELD_LOGIN: 'off', NAHASHIELD_DATA_DIR: '.data/browser-tests',
       GEMINI_API_KEY: '', COMPOSIO_API_KEY: '',
       NAHASHIELD_AUTH_SECRET: 'synthetic-browser-signing-secret-not-for-deployment',
-      NAHASHIELD_USERS_JSON: JSON.stringify([{ user_id: 'synthetic-admin', email: 'synthetic-admin@example.invalid', password: 'SYNTHETIC-browser-test-only', role: 'insurer_admin', tenant_id: 'synthetic-browser-tenant' }]),
+      NAHASHIELD_USERS_JSON: JSON.stringify([{ user_id: 'synthetic-admin', email: 'synthetic-admin@example.invalid', password: 'SYNTHETIC-browser-test-only', role: 'insurer_admin', tenant_id: 'synthetic-browser-tenant' }, { user_id: 'synthetic-reviewer', email: 'synthetic-reviewer@example.invalid', password: 'SYNTHETIC-browser-test-only', role: 'insurer_admin', tenant_id: 'synthetic-browser-tenant' }]),
     },
   },
 });

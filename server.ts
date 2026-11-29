@@ -1,3 +1,4 @@
+import { enterpriseOperationsRoutes } from './server/enterpriseOperations';
 import { assertDeploymentConfig } from './server/deploymentConfig';
 import { legacyIdentity } from './server/legacyIdentity';
 import { dataPath } from './server/dataPaths';
@@ -171,6 +172,8 @@ async function startServer() {
   app.use('/api/v1', workedCasesRoutes());
   const workspaceApi = workspaceApiRoutes({ database: dataPath('versioned-api.sqlite') });
   app.use('/api/v1', workspaceApi);
+  const enterpriseOperations = enterpriseOperationsRoutes({ database: dataPath('enterprise-operations.sqlite') });
+  app.use('/api/enterprise', enterpriseOperations);
   app.use('/api/ops', incidentControlRoutes());
   // Synthetic test inbox: in-memory, no external sends. Auth = the shared private reviewer session; no header-based roles.
   const synthChat = new SynthChat({
@@ -1464,7 +1467,7 @@ async function startServer() {
     const deadline = setTimeout(() => { console.error('[NahaShield] Graceful shutdown deadline exceeded.'); process.exit(1); }, 30_000);
     deadline.unref();
     httpServer.close(async () => {
-      try { workspaceApi.closeStore?.(); recoveryApi.closeStore?.(); await originalStore.close(); process.exit(0); }
+      try { enterpriseOperations.closeStore(); workspaceApi.closeStore?.(); recoveryApi.closeStore?.(); await originalStore.close(); process.exit(0); }
       catch { console.error('[NahaShield] Storage shutdown failed.'); process.exit(1); }
     });
   };

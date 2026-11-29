@@ -58,6 +58,8 @@ type NavItem = {
 const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
   { group: 'Operations & Intel', items: [
     { route: '/', label: 'Executive Value Board', sublabel: 'Computed ledger · Sample outcomes', icon: FileSpreadsheet },
+    { route: '/risk-radar', label: 'Risk Radar', sublabel: 'Source-linked signals · Provider review', icon: ShieldAlert },
+    { route: '/inquiries', label: 'Inquiries & WhatsApp', sublabel: 'Draft requests · Content review', icon: FileSearch },
     { route: '/intake', label: 'Intake', sublabel: 'Files · APIs · Webhooks', icon: FileSpreadsheet },
     { route: '/needs-ok', label: 'Needs Your OK', sublabel: 'Review queue · Human decisions', icon: ShieldAlert },
     { route: '/claims', label: 'Claims', sublabel: 'Timing and payment checks', icon: ShieldAlert },
@@ -71,6 +73,11 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/see-worked-case-example', label: 'Example', sublabel: 'Worked case · Sample data', icon: FileSearch },
   ] },
   { group: 'Governance & Finance', items: [
+    { route: '/bank-reconciliation', label: 'Bank Reconciliation', sublabel: 'CSV imports · Match proposals', icon: FileSpreadsheet },
+    { route: '/legal-escalation', label: 'Legal Escalation', sublabel: 'NRV scenarios · Counsel packs', icon: Scale },
+    { route: '/dispatch', label: 'Dispatch Centre', sublabel: 'Reviewed packs · Delivery readiness', icon: FileSearch },
+    { route: '/finance', label: 'Finance & Invoices', sublabel: 'Contract lines · Draft arithmetic', icon: FileSpreadsheet },
+    { route: '/document-studio', label: 'Document Studio', sublabel: 'Board snapshots · Draft PDFs', icon: FileSpreadsheet },
     { route: '/savings-ledger', label: 'Savings Ledger', sublabel: 'Money states · Reconciliation', icon: FileSpreadsheet },
     { route: '/rand-found', label: 'Rand found', sublabel: 'Sealed savings statement', icon: FileSpreadsheet },
     { route: '/reports', label: 'Board ROI & Reports', sublabel: 'Briefings · Forensic · Finance', icon: FileSpreadsheet },

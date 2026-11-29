@@ -19,7 +19,7 @@ if (Object.keys(process.env).some(key => key.startsWith('VITE_') && process.env[
 execFileSync('npm', ['run', 'build'], { stdio: 'inherit', env: { ...process.env, VITE_STATIC_PREVIEW: '' } });
 const revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 const manifest = { format: 1, revision, created_at: new Date().toISOString(), node: '24.13.0', live_claims_approved: false, files: [] };
-const inputs = ['dist', 'server', 'src', 'db', 'deploy', 'server.ts', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts', 'firebase-applet-config.json', 'README.md', 'docs/deployment-runbook.md', 'docs/reports/2026-11-29-release-candidate.md', 'docs/ci', 'NOTICE', '.node-version', '.env.example', 'scripts/backup-data.mjs', 'scripts/restore-data.mjs', 'scripts/deployment-preflight.ts', 'scripts/verify-release.mjs'];
+const inputs = ['dist', 'server', 'src', 'db', 'deploy', 'server.ts', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts', 'firebase-applet-config.json', 'README.md', 'docs/deployment-runbook.md', 'docs/reports/2026-11-29-release-candidate.md', 'docs/reports/2026-11-29-enterprise-ui-phase-one.md', 'docs/reports/2026-11-29-enterprise-new-workspaces.md', 'docs/ci', 'NOTICE', '.node-version', '.env.example', 'scripts/backup-data.mjs', 'scripts/restore-data.mjs', 'scripts/deployment-preflight.ts', 'scripts/verify-release.mjs'];
 if (inputs.some(input => output === path.join(root, input) || output.startsWith(path.join(root, input) + path.sep))) throw Error('Release output cannot be inside a packaged input.');
 const tracked = new Set(execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0'));
 fs.mkdirSync(output, { recursive: true, mode: 0o700 });

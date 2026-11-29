@@ -2,6 +2,13 @@
 // this list. Add a route here, never in two places.
 export type NavRoute =
   | '/'
+  | '/risk-radar'
+  | '/inquiries'
+  | '/bank-reconciliation'
+  | '/legal-escalation'
+  | '/dispatch'
+  | '/finance'
+  | '/document-studio'
   | '/needs-ok'
   | '/case-workspace'
   | '/ai-ops'
@@ -24,6 +31,14 @@ export type NavRoute =
 
 export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/' },
+  { route: '/risk-radar' },
+  { route: '/inquiries' },
+  { route: '/bank-reconciliation' },
+  { route: '/legal-escalation' },
+  { route: '/dispatch' },
+  { route: '/finance' },
+  { route: '/document-studio' },
+
   { route: '/intake' },
   { route: '/needs-ok' },
   { route: '/case-workspace' },
