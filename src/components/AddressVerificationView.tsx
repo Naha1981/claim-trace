@@ -5,8 +5,33 @@
 // creates an approval card - it never sends anything.
 
 import React from 'react';
+import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import { MapPin, Loader2, ShieldCheck, AlertTriangle, FileText } from 'lucide-react';
 import { authHeader } from '../lib/auth/clientAuth';
+
+maplibregl.setWorkerUrl('/maplibre-worker.mjs');
+
+function GeocodedMap({ lat, lon, label }: { lat: number; lon: number; label: string }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!ref.current) return;
+    const map = new maplibregl.Map({
+      container: ref.current,
+      style: 'https://tiles.openfreemap.org/styles/liberty',
+      center: [lon, lat], zoom: 15,
+    });
+    new maplibregl.Marker().setLngLat([lon, lat]).addTo(map);
+    map.addControl(new maplibregl.NavigationControl(), 'top-right');
+    return () => map.remove();
+  }, [lat, lon]);
+  return (
+    <div>
+      <div ref={ref} style={{ height: 320 }} className="rounded-xl overflow-hidden border border-slate-200" aria-label={`Map of geocoded address: ${label}`} />
+      <p className="text-xs text-slate-500 mt-1">OpenFreeMap (c) OpenMapTiles. Data (c) OpenStreetMap contributors. A map match is not proof of residence or occupancy.</p>
+    </div>
+  );
+}
 
 interface EvidenceRef { evidence_id: string; sha256: string; provider: string; licence: string; attribution: string; capture_time: string; image_date: string | null; mode: string }
 interface Verification {
@@ -110,6 +135,7 @@ export function AddressVerificationView(props: { claimId?: string }) {
             <p className="text-xs text-slate-600">
               {result.geocode.lat.toFixed(5)}, {result.geocode.lon.toFixed(5)} · geocoder confidence {result.geocode.confidence_label} · imagery coverage {result.geocode.coverage_confidence} · mode {result.mode}
             </p>
+            <GeocodedMap lat={result.geocode.lat} lon={result.geocode.lon} label={result.geocode.normalized_address} />
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-2 text-sm">

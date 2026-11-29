@@ -19,15 +19,58 @@ import path from 'node:path';
 import { canAccessObject, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
 
-type Mode = 'live' | 'simulated' | 'unavailable';
+type Mode = 'live' | 'simulated' | 'unavailable' | 'nominatim';
 const sha256Hex = (s: string | Buffer) => createHash('sha256').update(s).digest('hex');
 
 export function mapsAdapterMode(env: NodeJS.ProcessEnv = process.env): Mode {
-  return env.GOOGLE_MAPS_API_KEY ? 'live' : 'simulated';
+  if (env.GOOGLE_MAPS_API_KEY) return 'live';
+  // Free, keyless live geocoding via OpenStreetMap Nominatim. Enabled with
+  // MAPS_ADAPTER=nominatim; NOMINATIM_URL can point at a self-hosted instance.
+  if (env.MAPS_ADAPTER === 'nominatim' || env.NOMINATIM_URL) return 'nominatim';
+  return 'simulated';
 }
+
+// ---- Nominatim adapter: free, no key, policy-respecting -------------------
+// Usage policy: max 1 request/second, identifying User-Agent, attribution.
+// Requests are serialized through a single queue with 1s spacing.
+let nomQueue: Promise<unknown> = Promise.resolve();
+let nomLastAt = 0;
+const NOM_SPACING_MS = 1000;
 
 interface GeoPoint { lat: number; lon: number }
 interface GeoResult extends GeoPoint { normalized_address: string; confidence_label: 'high' | 'medium' | 'low'; coverage_confidence: 'good' | 'limited' | 'unknown'; mode: Mode; provider: string }
+
+export async function nominatimGeocode(
+  address: string,
+  env: NodeJS.ProcessEnv = process.env,
+  fetchImpl: typeof fetch = fetch,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+  now: () => number = () => Date.now(),
+): Promise<GeoResult | null> {
+  const base = (env.NOMINATIM_URL ?? 'https://nominatim.openstreetmap.org').replace(/\/$/, '');
+  const ua = env.NOMINATIM_USER_AGENT ?? `ClaimTrace address check (${env.NOMINATIM_CONTACT ?? 'https://claimtrace.nahalabs.co.za'})`;
+  const task = nomQueue.then(async () => {
+    const wait = NOM_SPACING_MS - (now() - nomLastAt);
+    if (wait > 0) await sleep(wait);
+    nomLastAt = now();
+    const url = `${base}/search?format=jsonv2&limit=1&addressdetails=0&q=${encodeURIComponent(address)}`;
+    const r = await fetchImpl(url, { headers: { 'user-agent': ua, 'accept-language': 'en' } });
+    if (!r.ok) return null;
+    const j = await r.json() as Array<{ lat: string; lon: string; display_name: string; importance?: number }>;
+    const first = j?.[0];
+    if (!first) return null;
+    return {
+      lat: Number(first.lat), lon: Number(first.lon),
+      normalized_address: first.display_name,
+      confidence_label: ((first.importance ?? 0) >= 0.5 ? 'high' : 'medium') as 'high' | 'medium',
+      coverage_confidence: 'unknown' as const, mode: 'nominatim' as Mode,
+      provider: 'nominatim (OpenStreetMap)',
+    };
+  });
+  nomQueue = task.catch(() => undefined);
+  return task;
+}
+
 interface EvidenceRecord {
   evidence_id: string; tenant_id: string; claim_id?: string; kind: string;
   sha256: string; evidence_class: 'Verified Fact' | 'Documented Allegation' | 'Inference' | 'Hypothesis' | 'Unknown';
@@ -183,11 +226,22 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
     return null;
   }
 
-  async function geocode(address: string): Promise<GeoResult> {
+  async function geocode(address: string): Promise<GeoResult | { data_gap: string; mode: Mode }> {
     if (mode() === 'live') {
       const live = await liveGeocode(address, env.GOOGLE_MAPS_API_KEY ?? '');
       if (live) return live;
       // fail safe: fall back to simulated and say so, never invent "live"
+    }
+    if (mode() === 'nominatim') {
+      // Honest live path: a real open-data answer, a data gap, or an
+      // unavailable adapter. Never a simulated answer dressed as live.
+      try {
+        const g = await nominatimGeocode(address, env);
+        if (g) return g;
+        return { data_gap: 'No match from OpenStreetMap Nominatim for this address. A person verifies it against source records.', mode: 'nominatim' };
+      } catch {
+        return { data_gap: 'Nominatim adapter unavailable. The claim can still be processed manually.', mode: 'unavailable' };
+      }
     }
     return simulatedGeocode(address);
   }
@@ -211,7 +265,8 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
     if (query.length < 3) return err(res, 400, 'VALIDATION_ERROR', 'query must be at least 3 characters.');
     const g = await geocode(query);
     audit(s.tenant_id, s.user_id, 'maps.search', { query_len: query.length, mode: g.mode });
-    res.json({ mode: g.mode, banner: g.mode === 'simulated' ? 'SIMULATED results - set GOOGLE_MAPS_API_KEY on the server for live Google data. Free/open-source rendering (OSM/MapLibre) is used in the UI.' : undefined, candidates: [{ ...g, display: g.normalized_address }] });
+    if ('data_gap' in g) return res.json({ status: 'data_gap', reason: g.data_gap, mode: g.mode, candidates: [] });
+    res.json({ mode: g.mode, banner: g.mode === 'simulated' ? 'SIMULATED results - set GOOGLE_MAPS_API_KEY on the server for live Google data, or MAPS_ADAPTER=nominatim for free live open-data results. Free/open-source rendering (OSM/MapLibre) is used in the UI.' : undefined, candidates: [{ ...g, display: g.normalized_address }] });
   });
 
   // POST /maps/geocode
@@ -220,8 +275,12 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
     const address = String(req.body?.address ?? '').trim();
     if (address.length < 3) return err(res, 400, 'VALIDATION_ERROR', 'address is required.');
     const g = await geocode(address);
+    if ('data_gap' in g) {
+      audit(s.tenant_id, s.user_id, 'maps.geocode_data_gap', { mode: g.mode });
+      return res.json({ status: 'data_gap', reason: g.data_gap, mode: g.mode });
+    }
     audit(s.tenant_id, s.user_id, 'maps.geocode', { mode: g.mode, confidence_label: g.confidence_label });
-    res.json({ ...g, banner: g.mode === 'simulated' ? 'SIMULATED geocode - not verified against a live provider.' : undefined });
+    res.json({ ...g, banner: g.mode === 'simulated' ? 'SIMULATED geocode - not verified against a live provider.' : undefined, attribution: g.mode === 'nominatim' ? 'Geocoding (c) OpenStreetMap contributors, via Nominatim. https://www.openstreetmap.org/copyright' : undefined });
   });
 
   // POST /maps/static-map - satellite image evidence (simulated bytes in
@@ -317,6 +376,10 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
     const address = String(req.body?.address ?? '').trim();
     if (address.length < 3) return err(res, 400, 'VALIDATION_ERROR', 'address is required.');
     const g = await geocode(address);
+    if ('data_gap' in g) {
+      audit(s.tenant_id, s.user_id, 'maps.address_verification_data_gap', { mode: g.mode });
+      return res.json({ status: 'data_gap', reason: g.data_gap, mode: g.mode, verdict: null, note: 'No automatic address verdict. A person verifies against source records.' });
+    }
 
     const svH = createHash('sha256').update(`sv-meta:${g.lat.toFixed(3)},${g.lon.toFixed(3)}`).digest();
     const svGap = mode() === 'simulated' && svH[0] % 3 === 0;
