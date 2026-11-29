@@ -15,6 +15,7 @@ import { authUserOf } from './auth';
 import { runDuplicateCheck, type ClaimFacts } from '../src/lib/engine/crossClaimMatching';
 import { renderDraft, wordingProblems, MESSAGE_TEMPLATES, type TemplateId, type TemplateVars } from './messageTemplates';
 import { documentSetComplete, evaluateClock, extendDeadlineBusinessDays, MAX_PAUSE_BUSINESS_DAYS, pprDeadline, requiredDocumentsFor } from './pprClock';
+import { corroborateDeath, type DeathEvidence, type EvidenceGroup } from '../src/lib/engine/deathCorroboration';
 
 const KNOWN_ROLES: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
 interface Subject { role: SpecRole; tenant_id: string; user_id: string }
@@ -219,6 +220,56 @@ export function workspaceApiRoutes(): express.Router {
     if (s) refreshClock(c);
     return s ? { c, s } : null;
   };
+
+  // P1-3 (Test 3): death corroboration across the tenant's own records.
+  // >=2 independent evidence groups to corroborate; conflicts open
+  // human-review indicators; never a verdict, never "fake death".
+  const DOC_GROUPS: Record<string, EvidenceGroup> = {
+    death_certificate: 'medical', doctor_letter: 'medical', hospital_record: 'medical',
+    mortuary_register: 'mortuary', funeral_parlour_confirmation: 'mortuary',
+    police_report: 'police', saps_entry: 'police',
+    community_letter: 'community', employer_confirmation: 'community', family_statement: 'community',
+    bank_statement: 'financial', estate_account: 'financial',
+    rica_record: 'telecom', network_deregistration: 'telecom',
+  };
+  r.post('/claims/:claimId/death-corroboration', (req, res) => {
+    const got = getClaim(req, res, ['raise_indicator', 'view_claim_indicators']); if (!got) return;
+    const { c, s } = got;
+    const evidenceItems: DeathEvidence[] = [];
+    for (const d of c.documents) {
+      const g = DOC_GROUPS[d.document_type];
+      if (g) evidenceItems.push({ evidence_id: d.document_id, group: g, source: d.document_type, description: `${d.document_type} on file`, death_certificate_hash: d.sha256_hash });
+    }
+    for (const link of c.evidence_links) {
+      const e = evidence.get(link.evidence_id);
+      if (!e) continue;
+      const g = DOC_GROUPS[e.evidence_type];
+      if (g) evidenceItems.push({ evidence_id: e.evidence_id, group: g, source: e.source, description: e.description ?? e.evidence_type, death_certificate_hash: e.hash });
+    }
+    // Cross-claim correlation inside this tenant only.
+    const others = [...claims.values()].filter((o) => o.tenant_id === c.tenant_id && o.claim_id !== c.claim_id);
+    const myCertHashes = new Set(evidenceItems.map((e) => e.death_certificate_hash).filter(Boolean));
+    const sameCert = others.filter((o) => o.documents.some((d) => d.sha256_hash && myCertHashes.has(d.sha256_hash))).map((o) => o.claim_id);
+    const sameMortuary = others.filter((o) => o.documents.some((d) => d.document_type === 'mortuary_register' && c.documents.some((m) => m.document_type === 'mortuary_register' && m.storage_reference && m.storage_reference === d.storage_reference))).map((o) => o.claim_id);
+    const result = corroborateDeath(
+      {
+        claim_id: c.claim_id, deceased_person_id: c.deceased_person_id ?? '', date_of_death: c.date_of_death,
+        other_claims: others.map((o) => ({ claim_id: o.claim_id, deceased_person_id: o.deceased_person_id ?? '' })),
+        post_death_activity: [], // sample feeds surface through the telecom engine; none claim live data
+      },
+      evidenceItems,
+      { same_certificate_hash: sameCert, same_mortuary: sameMortuary },
+    );
+    for (const conflict of result.conflicts) {
+      c.indicators.push({ indicator_id: nid('ind'), rule_id: 'DC-' + conflict.kind.toUpperCase().replace(/_/g, '-'), severity: 'review', status: 'open', summary: `${conflict.summary} ${conflict.innocent_explanations[0] ?? ''}`.trim() });
+    }
+    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.death_corroboration_run', { status: result.status, independent_group_count: result.independent_group_count, conflict_count: result.conflicts.length });
+    res.json({
+      claim_id: c.claim_id, ...result,
+      evidence_class_note: 'Each contributing item keeps its own evidence class; this assessment is an Inference, never a Verified Fact.',
+      next_human_step: result.human_review_required ? 'A person works the review tasks before the claim moves.' : 'A person may proceed; corroboration is recorded in the timeline.',
+    });
+  });
 
   // 2.2 Get claim
   r.get('/claims/:claimId', (req, res) => {
