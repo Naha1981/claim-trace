@@ -112,6 +112,12 @@ Status legend: DONE (with proof) / IN PROGRESS / NOT DONE. Every DONE links to p
 - [ ] Wording corrections: PRECCA s34 = "Reporting and Referral Workflow"; remove LTIA s59 as current control; "Evidence integrity verified, prepared for independent legal review"; FSCA output = "Regulatory Readiness and Evidence Assessment"; retention by record category, not blanket 7 years.
 - [ ] Three role views, with server-side permissions if feasible.
 
+## Insurer hand-off prerequisites (Thabiso 29 Nov 07:32 "The app doesn't have analytics and reporting bugs capabilities", 07:33 "We cant ship a software to an insurance company without all these"; branch insurer-handoff-observability, based on fix 80d19671; NO merge/deploy without fresh Go sure on the tested commit)
+- [x] Railway deploy fix (80d19671): bun.lock regenerated with Bun 1.4.4 for @playwright/test (+ license-checker transitive pin corrections); bun install --frozen-lockfile passes; npm ci/build/405 tests/prod boot with build hash C5gyrwgX all verified. Awaits Go sure naming 80d19671.
+- [x] Self-hosted error logging + admin view (observabilityApi.ts, Ops screen section, client window.onerror/unhandledrejection wiring, server 500 capture with hashed stacks). Proof: server/observabilityApi.test.ts suite 1.
+- [x] Privacy-safe usage analytics (allowlisted events, PII rejection 422, daily-hashed sessions, admin summary, tenant-scoped). Proof: suite 2.
+- [x] In-app Report a bug with screenshot (summary/steps/severity/PNG-JPEG <=2MB hashed, evidence class user_report, masking, admin triage). Proof: suite 3 + Playwright modal e2e (7/7).
+
 ## Final gates (all passing)
 
 - [DONE] Route refresh + theme-switch regression on all seven routes ('/', needs-ok, case-workspace, savings-ledger, rand-found, ai-ops, reports) in both initial themes: hard reload clean, theme toggle switches body background, zero page errors (scripts/rc-final-gates.cjs: 14/14 REGRESSION-OK).

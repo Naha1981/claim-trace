@@ -16,6 +16,7 @@ const WorkforceView = React.lazy(() => import('./components/WorkforceView').then
 const WorkforceTabs = React.lazy(() => import('./components/WorkforceTabs').then(m => ({ default: m.WorkforceTabs })));
 import React from 'react';
 import { LayoutShell, type NavRoute } from './components/LayoutShell';
+import { installErrorReporting, trackEvent } from './lib/observability';
 import { OpsView } from './components/OpsView';
 import { parseRouteFromLocation } from './routes';
 import { OverviewLedgerView } from './components/OverviewLedgerView';
@@ -87,6 +88,7 @@ interface AppBootstrapPayload {
 
 export default function App() {
   React.useEffect(()=>{fetch('/api/health',{cache:'no-store'}).then(r=>r.json()).then(j=>{const mine=document.querySelector('script[src*="/assets/index-"]')?.getAttribute('src')?.match(/index-([A-Za-z0-9_-]+)\.js/)?.[1];if(mine&&j.build_id&&j.build_id!==mine&&!sessionStorage.getItem('ct-reloaded')){sessionStorage.setItem('ct-reloaded','1');const u=new URL(location.href);u.searchParams.set('v',j.build_id);location.replace(u.toString())}}).catch(()=>{})},[]);
+  React.useEffect(() => { installErrorReporting(); }, []);
   const [route, setRoute] = React.useState<NavRoute>(() =>
     parseRouteFromLocation(),
   );
@@ -144,6 +146,7 @@ export default function App() {
   }, [route, focusTopOfPage]);
 
   function navigate(nextRoute: NavRoute) {
+    trackEvent('screen_view', { screen: nextRoute });
     if (nextRoute === route) focusTopOfPage();
     setRoute(nextRoute);
     // Route change always lands at the top of the new page: no blank gap
@@ -296,7 +299,7 @@ export default function App() {
   if(route==='/network')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sample graph preview" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RelationshipGraph/></LayoutShell>;
   if(route==='/recovery'&&import.meta.env.VITE_STATIC_PREVIEW)return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sample recovery preview" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RecoveryDeskView cases={SYNTHETIC_RECOVERY_CASES} decisions={[]} activeRole={activeRole} activeActorName="Sample reviewer" onCaseAdded={async()=>{}} onDecisionRecorded={async()=>{}}/></LayoutShell>;
   if(route==='/leakage')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sample leakage preview" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RetrospectiveLeakageView onNavigate={navigate} activeRole={activeRole}/></LayoutShell>;
-  if(route==='/ops')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Scheduled checks" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><OpsView/></LayoutShell>;
+  if(route==='/ops')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Scheduled checks" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><OpsView activeRole={activeRole}/></LayoutShell>;
   if(route==='/intake')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Insurer intake" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><IntakeView onNavigate={navigate} activeRole={activeRole}/></LayoutShell>;
   if(route==='/address-verification')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Address verification" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><AddressVerificationView/></LayoutShell>;
   if(route==='/settings')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Settings" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><SettingsView onSignIn={()=>navigate('/login')}/></LayoutShell>;

@@ -27,3 +27,15 @@ test('sample labelling is present on the home screen', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.getByText(/sample/i).first()).toBeVisible({ timeout: 15_000 });
 });
+
+test('report a bug modal submits and confirms', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Report a bug' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Report a bug' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel(/What went wrong/).fill('E2E sample: save button does nothing');
+  await dialog.getByLabel(/Steps/).fill('1. Open a claim\n2. Click Save\n3. Nothing happens');
+  await dialog.getByLabel(/Severity/).selectOption('blocking');
+  await dialog.getByRole('button', { name: 'Send report' }).click();
+  await expect(dialog.getByRole('status')).toBeVisible({ timeout: 10_000 });
+});

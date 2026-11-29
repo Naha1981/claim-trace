@@ -8,6 +8,7 @@ import {workspaceApiRoutes, initWorkspacePersistence} from './server/workspaceAp
 import {agentsApiRoutes, initAgentsPersistence} from './server/agentsApi';
 import {schedulerRoutes, startScheduler} from './server/scheduler';
 import {popiaRoutes} from './server/popiaApi';
+import {observabilityRoutes, initObservabilityPersistence, logServerError} from './server/observabilityApi';
 import {identityRoutes, initIdentityPersistence} from './server/identity';
 import {mapsApiRoutes, initMapsPersistence} from './server/mapsApi';
 import {telcoApiRoutes, initTelcoPersistence} from './server/telcoApi';
@@ -131,6 +132,7 @@ async function startServer() {
   // notification drafts, idempotency keys) persist to a local store and
   // reload on boot, so a restart never loses a claim.
   initWorkspacePersistence(process.env.NAHASHIELD_WORKSPACE_DATA);
+  initObservabilityPersistence(process.env.NAHASHIELD_OBSERVABILITY_DATA);
   initAgentsPersistence(process.env.NAHASHIELD_AGENTS_DATA);
   // P0-7: authenticated tenants, users, roles and MFA persist too.
   initIdentityPersistence(process.env.NAHASHIELD_IDENTITY_DATA);
@@ -193,6 +195,7 @@ async function startServer() {
   // P2: scheduled jobs (drafts only; external effects approval-gated).
   app.use('/api/v1', schedulerRoutes());
   app.use('/api/v1', popiaRoutes());
+  app.use('/api/v1', observabilityRoutes());
   if (process.env.NAHASHIELD_SCHEDULER !== 'off') startScheduler(process.env.NAHASHIELD_SCHEDULER_TENANT ?? 'ten_demo');
   app.use('/api/ops', incidentControlRoutes());
   // Synthetic test inbox: in-memory, no external sends. Auth = the shared private reviewer session; no header-based roles.
@@ -1457,6 +1460,16 @@ async function startServer() {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }
+
+  // Fail safe: any unhandled route error is logged self-hosted (stack is
+  // hashed, never stored) and the caller gets a neutral 500. The claim can
+  // still be worked manually.
+  app.use((err: Error, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    const tenant = String(req.headers['x-tenant-id'] ?? 'ten_demo');
+    logServerError(tenant, err?.message ?? 'unknown error', req.path, err?.stack);
+    if (res.headersSent) return;
+    res.status(500).json({ error: { code: 'INTERNAL', message: 'Something went wrong on our side. It has been logged for a person to review.', request_id: res.getHeader('x-request-id') ?? null } });
+  });
 
   const port = Number(process.env.PORT || 3000);
   app.listen(port, '0.0.0.0', () => {

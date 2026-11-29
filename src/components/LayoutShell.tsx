@@ -30,6 +30,7 @@ import type { RoleId } from '../lib/engine/types';
 import { formatZarCompact, ROLE_LABELS } from '../utils/format';
 
 import type { NavRoute } from '../routes';
+import { ReportBugButton } from './ReportBug';
 export type { NavRoute };
 
 interface LayoutShellProps {
@@ -226,6 +227,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
         
         {/* Zone 3: Persistent Anomaly Alert Badge + Primary Action */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          <ReportBugButton />
           <button
             type="button"
             onClick={() => setTheme((value) => value === 'dark' ? 'light' : 'dark')}
