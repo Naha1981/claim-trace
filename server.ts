@@ -7,6 +7,7 @@ import {recoveryRoutes} from './server/recoveryApi';
 import {workspaceApiRoutes, initWorkspacePersistence} from './server/workspaceApi';
 import {identityRoutes, initIdentityPersistence} from './server/identity';
 import {mapsApiRoutes, initMapsPersistence} from './server/mapsApi';
+import {telcoApiRoutes, initTelcoPersistence} from './server/telcoApi';
 import {incidentControlRoutes} from './server/incidentControl';
 import {workedExampleRoutes, workedCasesRoutes} from './server/workedExample';
 import {reviewerGate} from './server/reviewerGate';
@@ -131,6 +132,8 @@ async function startServer() {
   initIdentityPersistence(process.env.NAHASHIELD_IDENTITY_DATA);
   // P1-1: address-verification records persist too.
   initMapsPersistence(process.env.NAHASHIELD_MAPS_DATA);
+  // P1-2: telco reports persist too.
+  initTelcoPersistence(process.env.NAHASHIELD_TELCO_DATA);
   const isolation=workspaceIsolation(originalStore);
   const store=isolation.store;
   const healthMonitor = new InfrastructureHealthMonitor();
@@ -178,6 +181,8 @@ async function startServer() {
   // P1-1: address verification (adapter mode live|simulated|unavailable,
   // every response labelled; simulated is the default without a Google key).
   app.use('/api/v1', mapsApiRoutes());
+  // P1-2: SIM / RICA checks (simulated adapter, CAMARA-ready).
+  app.use('/api/v1', telcoApiRoutes());
   app.use('/api/v1', workspaceApiRoutes());
   app.use('/api/ops', incidentControlRoutes());
   // Synthetic test inbox: in-memory, no external sends. Auth = the shared private reviewer session; no header-based roles.
