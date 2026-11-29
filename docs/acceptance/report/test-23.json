@@ -1,0 +1,13 @@
+{
+  "test": 23,
+  "title": "Appeals lifecycle: lodge, list, review",
+  "probe": "appeals",
+  "evidence": {
+    "status": 200,
+    "body": {
+      "items": [],
+      "total_count": 0
+    }
+  },
+  "captured_at": "2026-11-29T07:47:06.775Z"
+}

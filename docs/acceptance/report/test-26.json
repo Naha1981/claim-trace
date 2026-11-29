@@ -1,0 +1,27 @@
+{
+  "test": 26,
+  "title": "Audit trail recorded for every action and durable",
+  "probe": "audit",
+  "evidence": {
+    "status": 200,
+    "body": {
+      "claim_id": "clm_0000000d",
+      "items": [
+        {
+          "audit_id": "aud_0000000e",
+          "tenant_id": "ten_demo",
+          "claim_id": "clm_0000000d",
+          "actor_id": "usr_demo",
+          "action": "claim.created",
+          "details": {
+            "claim_type": "funeral",
+            "amount_claimed_cents": 300000,
+            "clock_status": "waiting_documents"
+          },
+          "at": "2026-11-29T07:47:08.366Z"
+        }
+      ]
+    }
+  },
+  "captured_at": "2026-11-29T07:47:08.369Z"
+}

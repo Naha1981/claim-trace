@@ -1,0 +1,73 @@
+{
+  "test": 16,
+  "title": "RBAC, MFA and POPIA masking",
+  "probe": "popia",
+  "evidence": {
+    "status": 200,
+    "body": {
+      "consent": {
+        "claims_total": 5,
+        "claims_with_consent": 3,
+        "coverage_note": "A claim without consent is a data gap, never a pass."
+      },
+      "retention_by_category": [
+        {
+          "category": "claim_records",
+          "retention": "5 years after the claim closes",
+          "basis": "Policyholder Protection Rules record-keeping",
+          "on_expiry": "A person reviews for deletion or restriction."
+        },
+        {
+          "category": "evidence_vault_entries",
+          "retention": "life of the claim + 5 years",
+          "basis": "Evidence integrity for dispute and ombud windows",
+          "on_expiry": "Hash chain stays; payloads reviewed for deletion."
+        },
+        {
+          "category": "audit_events",
+          "retention": "5 years",
+          "basis": "Accountability (POPIA s23 conditions)",
+          "on_expiry": "A person reviews for deletion or anonymisation."
+        },
+        {
+          "category": "voice_transcripts",
+          "retention": "redacted text only, life of the claim",
+          "basis": "Raw audio is never stored; transcripts are redacted before preview",
+          "on_expiry": "Deleted with the claim record."
+        },
+        {
+          "category": "consent_records",
+          "retention": "life of the policy + 5 years",
+          "basis": "Proof of consent",
+          "on_expiry": "A person reviews for deletion or restriction."
+        },
+        {
+          "category": "notification_drafts",
+          "retention": "90 days",
+          "basis": "Working records; sending is disabled",
+          "on_expiry": "Auto-flagged for deletion review."
+        }
+      ],
+      "breach_alerts": [],
+      "data_subject_requests": [],
+      "pii_masking": {
+        "role": "claims_manager",
+        "visible_in_clear": [
+          "claim_id",
+          "status",
+          "amounts",
+          "dates"
+        ],
+        "always_masked": [
+          "sa_id_number",
+          "phone",
+          "bank_account",
+          "email",
+          "full_address"
+        ],
+        "rule": "Sensitive personal fields render masked ([SA ID], [phone], [bank account], [email], [address]) unless a person opens them with a reason, which is audited."
+      }
+    }
+  },
+  "captured_at": "2026-11-29T07:47:01.371Z"
+}

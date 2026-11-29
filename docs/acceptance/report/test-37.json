@@ -1,0 +1,14 @@
+{
+  "test": 37,
+  "title": "Error log and analytics mask PII; event allowlist enforced",
+  "probe": "observability",
+  "evidence": {
+    "status": 201,
+    "body": {
+      "error_id": "err_00000001",
+      "status": "open",
+      "note": "Stored on this server only. Any ID numbers, phones or emails in the text were masked before saving."
+    }
+  },
+  "captured_at": "2026-11-29T07:47:14.874Z"
+}

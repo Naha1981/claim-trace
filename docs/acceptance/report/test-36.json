@@ -1,0 +1,70 @@
+{
+  "test": 36,
+  "title": "Scheduled jobs run drafts-only and are visible in Ops",
+  "probe": "scheduler",
+  "evidence": {
+    "status": 200,
+    "body": {
+      "jobs": [
+        {
+          "job_id": "hourly_ppr_sweep",
+          "cadence": "hourly",
+          "description": "Re-evaluates every PPR clock; drafts escalation notifications for due/breached claims.",
+          "external_effects": "drafts_only"
+        },
+        {
+          "job_id": "daily_scoring",
+          "cadence": "daily",
+          "description": "Refreshes agent and provider integrity scores from current claim state.",
+          "external_effects": "drafts_only"
+        },
+        {
+          "job_id": "daily_missing_docs",
+          "cadence": "daily",
+          "description": "Finds claims with incomplete required document sets; drafts document requests.",
+          "external_effects": "drafts_only"
+        },
+        {
+          "job_id": "weekly_duplicate_audit",
+          "cadence": "weekly",
+          "description": "Re-runs duplicate checks across open claims; drafts a summary report.",
+          "external_effects": "drafts_only"
+        },
+        {
+          "job_id": "weekly_graph_audit",
+          "cadence": "weekly",
+          "description": "Audits the relationship graph for unreviewed clusters; drafts a report.",
+          "external_effects": "drafts_only"
+        },
+        {
+          "job_id": "monthly_retrospective",
+          "cadence": "monthly",
+          "description": "Month retrospective: decisions, overturns, false-flag learnings.",
+          "external_effects": "drafts_only"
+        },
+        {
+          "job_id": "monthly_finance_pack",
+          "cadence": "monthly",
+          "description": "Finance pack: savings ledger statement + fee summary for the month.",
+          "external_effects": "drafts_only"
+        },
+        {
+          "job_id": "monthly_popia_review",
+          "cadence": "monthly",
+          "description": "POPIA review: consent coverage, retention by category, open rights requests.",
+          "external_effects": "drafts_only"
+        },
+        {
+          "job_id": "monthly_security_review",
+          "cadence": "monthly",
+          "description": "Security review: access patterns, cross-tenant denials, audit coverage.",
+          "external_effects": "drafts_only"
+        }
+      ],
+      "recent_runs": [],
+      "external_effects": "approval_gated",
+      "note": "Jobs prepare drafts only. Nothing sends, holds or books by itself."
+    }
+  },
+  "captured_at": "2026-11-29T07:47:14.360Z"
+}

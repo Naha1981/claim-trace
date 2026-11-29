@@ -1,0 +1,21 @@
+{
+  "test": 5,
+  "title": "Duplicate and cross-claim matching",
+  "probe": "duplicates",
+  "evidence": {
+    "status": 201,
+    "body": {
+      "duplicate_check_id": "dupchk_00000008",
+      "claim_id": "clm_00000006",
+      "duplicate_risk_score": 0,
+      "risk_level": "low",
+      "matches": [],
+      "innocent_explanations": [],
+      "human_review_required": false,
+      "automatic_adverse_action": false,
+      "accusation_wording": false,
+      "appeal_available": true
+    }
+  },
+  "captured_at": "2026-11-29T07:46:55.651Z"
+}

@@ -1,0 +1,57 @@
+{
+  "test": 38,
+  "title": "End-to-end journey: intake, checks, decision proposal, appeal, audit",
+  "probe": "worked",
+  "evidence": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "case_id": "worked_case_001",
+          "title": "Valid funeral claim approved quickly",
+          "case_type": "no_fraud",
+          "insurer": "Sample Insurer",
+          "product": "Funeral cover",
+          "claim_reference": "CLM-2026-00421",
+          "amount_claimed": 2500000,
+          "fraud_risk": "low",
+          "duplicate_risk": "low",
+          "evidence_strength": "strong",
+          "decision": "approved",
+          "outcome": "cleared",
+          "outcome_label": "Cleared - no fraud",
+          "revenue_protected": 0,
+          "revenue_saved": 0,
+          "revenue_recovered": 0,
+          "summary": "A valid claim was verified and paid quickly without any fraud indicators."
+        },
+        {
+          "case_id": "worked_case_002",
+          "title": "Fraud pattern detected before payment",
+          "case_type": "fraud_detected",
+          "insurer": "Sample Insurer",
+          "product": "Funeral cover",
+          "claim_reference": "CLM-2026-00887",
+          "amount_claimed": 7500000,
+          "fraud_risk": "high",
+          "duplicate_risk": "high",
+          "evidence_strength": "strong",
+          "decision": "declined",
+          "outcome": "fraud_prevented",
+          "outcome_label": "Fraud prevented",
+          "revenue_protected": 7500000,
+          "revenue_saved": 7500000,
+          "revenue_recovered": 0,
+          "summary": "Multiple high-risk indicators were detected and payment was held before payout."
+        }
+      ],
+      "meta": {
+        "page": 1,
+        "page_size": 20,
+        "total": 2,
+        "total_pages": 1
+      }
+    }
+  },
+  "captured_at": "2026-11-29T07:47:15.382Z"
+}

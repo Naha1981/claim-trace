@@ -1,0 +1,22 @@
+{
+  "test": 21,
+  "title": "Claims intake validation and idempotent replay",
+  "probe": "intake",
+  "evidence": {
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "One or more fields are invalid.",
+        "details": [
+          {
+            "field": "amount_claimed_cents",
+            "issue": "must_be_positive_integer"
+          }
+        ],
+        "request_id": "req_e82cde27-a773-42b4-9ce1-fdab4fc28e4e"
+      }
+    }
+  },
+  "captured_at": "2026-11-29T07:47:05.202Z"
+}
