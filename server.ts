@@ -2,6 +2,7 @@ import {graphRoutes} from './server/syntheticGraph';
 import {leakageRoutes} from './server/retrospectiveLeakage';
 import {intakeRoutes} from './server/insurerIntake';
 import {authRoutes, requireAuth} from './server/auth';
+import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
 import {workspaceApiRoutes} from './server/workspaceApi';
 import {incidentControlRoutes} from './server/incidentControl';
@@ -139,7 +140,7 @@ async function startServer() {
   // bearer token from /api/auth/login; the bootstrap access code
   // (NAHASHIELD_ACCESS_CODE) still works as a fallback.
   const LOGIN_ON = process.env.NAHASHIELD_LOGIN === 'on';
-  app.use('/api/auth',authRoutes());
+  app.use('/api/auth',authRoutes(),googleAuthRoutes());
   app.use('/api',(req,res,next)=>{
     if(!LOGIN_ON)return next();
     if(req.path==='/health'||req.path.startsWith('/mock-insurer/')||req.path.startsWith('/auth/'))return next();
@@ -169,7 +170,7 @@ async function startServer() {
   app.use('/api/workforce/chat', synthChatRoutes(synthChat, { authorize: (req) => workforce.principal(req) }));
   app.use('/api/workforce/telecom',telecomRoutes(req=>workforce.principal(req),store));
   app.use('/api/workforce/hosted',hostedExecutorRoutes(req=>workforce.principal(req),store,(q,s)=>workforce.hostedSkills(q,s)));
-  app.use('/api/tools',toolsConnectRoutes(req=>workforce.principal(req)));
+  app.use('/api/tools',toolsConnectRoutes(req=>workforce.principal(req)||bearerPrincipal(req)));
 
   // Original reviewer records require the named authenticated principal, never a role header.
   app.use('/api',reviewerGate(isolation.current,workforce.principal));
