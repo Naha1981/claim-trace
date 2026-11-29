@@ -78,16 +78,16 @@ export function analyticsApiRoutes(adminRoles: ReadonlySet<string> = new Set(['i
     if (!PAGE_RE.test(page)) return res.status(400).json({ error: 'page must be an app path.' });
     const visitor = String(b.visitor ?? '');
     if (!/^[a-f0-9-]{16,40}$/.test(visitor)) return res.status(400).json({ error: 'visitor must be the anonymous browser id.' });
-    const tag = b.tag == null ? undefined : String(b.tag);
+    const tag = b.tag === null || b.tag === undefined ? undefined : String(b.tag);
     if (tag !== undefined && !TAG_RE.test(tag)) return res.status(400).json({ error: 'invalid tag.' });
-    const duration = b.duration_ms == null ? undefined : Number(b.duration_ms);
+    const duration = b.duration_ms === null || b.duration_ms === undefined ? undefined : Number(b.duration_ms);
     if (duration !== undefined && (!Number.isFinite(duration) || duration < 0 || duration > 3600000)) return res.status(400).json({ error: 'invalid duration.' });
     const auth = authUserOf(req);
     events.push({
       at: new Date().toISOString(),
       type: type as AnalyticsEvent['type'],
       page,
-      feature: b.feature == null ? undefined : String(b.feature).slice(0, 60),
+      feature: b.feature === null || b.feature === undefined ? undefined : String(b.feature).slice(0, 60),
       duration_ms: duration,
       tag,
       visitor,
