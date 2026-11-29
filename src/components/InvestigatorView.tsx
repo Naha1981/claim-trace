@@ -1,3 +1,4 @@
+import {authHeader, storedAuth} from '../lib/auth/clientAuth';
 import React from 'react';
 import { ChevronLeft } from 'lucide-react';
 import {formatZar, formatZarCompact} from '../utils/format';
@@ -13,13 +14,12 @@ type ClaimRow={claim_id:string;policy_id:string;status:string;amount_claimed_cen
 type Signal={duplicate_signal_id:string;match_type:string;match_confidence:number;recommended_action:string;status:string};
 type Evidence={evidence_id:string;evidence_type:string;source:string;evidence_class?:string;strength?:{evidence_strength_score:number;label:string}};
 
-const riskBand=(s:number|null)=>'high'/*placeholder*/;
-const band=(s:number|null)=>s==null?'-':s>=85?'HIGH':s>=70?'MED':'LOW';
-const bandClass=(s:number|null)=>s==null?'':s>=85?'text-red-600':s>=70?'text-amber-600':'text-emerald-600';
+const band=(s:number|null)=>s===null?'-':s>=85?'HIGH':s>=70?'MED':'LOW';
+const bandClass=(s:number|null)=>s===null?'':s>=85?'text-red-600':s>=70?'text-amber-600':'text-emerald-600';
 
 async function api(role:RoleId,method:string,url:string,body?:unknown){
  let code='';try{code=localStorage.getItem('nahashield-access-code')??'';}catch{/* unavailable */}
- const headers:Record<string,string>={'x-nahashield-role':role,'x-nahashield-demo-role':role,...(code?{'x-nahashield-access-code':code}:{})};
+ const headers:Record<string,string>={'x-nahashield-role':role,'x-nahashield-demo-role':role,...authHeader(),...(code?{'x-nahashield-access-code':code}:{})};
  if(body!==undefined){headers['Content-Type']='application/json';headers['Idempotency-Key']=crypto.randomUUID();}
  const res=await fetch(url,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
  const data=await res.json().catch(()=>({}));
@@ -51,9 +51,11 @@ export function InvestigatorView({activeRole,onOpenExample}:{activeRole:RoleId;o
    q.set('sort',sort);q.set('order','desc');q.set('page_size','100');
    const data=await api(activeRole,'GET',`/api/v1/claims?${q}`) as {items:ClaimRow[]};
    if(data.items&&data.items.length>0){setClaims(data.items);setFigSource('');}
+   else if(storedAuth()){setClaims([]);setFigSource('');}
    else{const fb=fallbackBoardClaims();setClaims(fb.items as ClaimRow[]);setFigSource(fb.sample?'sample':'file');}
    setError('');
-  }catch{
+  }catch(error){
+   if(storedAuth()){setClaims([]);setFigSource('');setError(error instanceof Error?error.message:'Claims could not be loaded.');return;}
    // No backend on this host (static preview): show real figures from the
    // imported six-month file when one was analysed here, else the sample set.
    const fb=fallbackBoardClaims();
@@ -84,7 +86,7 @@ export function InvestigatorView({activeRole,onOpenExample}:{activeRole:RoleId;o
  },[claims]);
 
  const holdClaim=()=>act('hold',async()=>{
-  const a=await api(activeRole,'POST','/api/v1/adverse-actions',{claim_id:selected!.claim_id,action_type:'hold',reason_code:'duplicate_claim_detected',reason_text:'A potential duplicate claim requires review before payment.',proposed_by:'usr_demo'}) as {adverse_action_id:string;status:string};
+  const a=await api(activeRole,'POST','/api/v1/adverse-actions',{claim_id:selected!.claim_id,action_type:'hold',reason_code:'duplicate_claim_detected',reason_text:'A potential duplicate claim requires review before payment.',proposed_by:storedAuth()?.userId||'usr_demo'}) as {adverse_action_id:string;status:string};
   return `Hold proposed (${a.adverse_action_id}). Nothing changed yet: a claims manager must approve it.`;
  });
  const requestDocs=()=>act('docs',async()=>{

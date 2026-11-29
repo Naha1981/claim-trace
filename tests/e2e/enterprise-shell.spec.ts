@@ -8,8 +8,12 @@ test('module search supports shortcuts, keyboard navigation and honest empty sta
   await page.goto('/');
   const search = page.getByRole('combobox', { name: 'Search modules' });
   await expect(search).toBeVisible();
-  await page.keyboard.press('Control+k');
-  await expect(search).toBeFocused();
+  // The global shortcut listener attaches during app boot, after first paint.
+  // Retry the press until the listener is live; still proves Ctrl+K focuses search.
+  await expect(async () => {
+    await page.keyboard.press('Control+k');
+    await expect(search).toBeFocused({ timeout: 500 });
+  }).toPass({ timeout: 10000 });
   await search.fill('POPIA');
   await expect(page.getByRole('listbox', { name: 'Matching modules' }).getByRole('option')).toHaveCount(1);
   await page.keyboard.press('ArrowDown');
