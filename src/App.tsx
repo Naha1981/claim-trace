@@ -8,6 +8,7 @@ import {FirstRunChecklist} from './components/FirstRunChecklist';
 import {LoginView} from './components/LoginView';
 import {SettingsView} from './components/SettingsView';
 import {AddressVerificationView} from './components/AddressVerificationView';
+import {VisitAnalyticsView} from './components/VisitAnalyticsView';
 import { saveAuth } from './lib/auth/clientAuth';
 import {WorkedCaseLanding} from './pages/WorkedCaseLanding';
 import {WorkedCaseDetailPage} from './pages/WorkedCaseDetailPage';
@@ -303,6 +304,7 @@ export default function App() {
   if(route==='/leakage')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sample leakage preview" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RetrospectiveLeakageView onNavigate={navigate} activeRole={activeRole}/></LayoutShell>;
   if(route==='/ops')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Scheduled checks" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><OpsView activeRole={activeRole}/></LayoutShell>;
   if(route==='/intake')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Insurer intake" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><IntakeView onNavigate={navigate} activeRole={activeRole}/></LayoutShell>;
+  if(route==='/visit-analytics')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Visit analytics" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><VisitAnalyticsView/></LayoutShell>;
   if(route==='/address-verification')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Address verification" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><AddressVerificationView/></LayoutShell>;
   if(route==='/settings')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Settings" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><SettingsView onSignIn={()=>navigate('/login')}/></LayoutShell>;
   if(route==='/login')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sign in" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><LoginView onSignedIn={(s)=>{saveAuth(s); navigate('/tools');}} onContinueAsVisitor={()=>navigate('/')}/></LayoutShell>;

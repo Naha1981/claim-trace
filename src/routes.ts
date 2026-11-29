@@ -25,6 +25,7 @@ export type NavRoute =
   | '/login'
   | '/settings'
   | '/address-verification'
+  | '/visit-analytics'
   | '/network'
   | '/leakage'
   | '/intake'
@@ -63,6 +64,7 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/login' },
   { route: '/settings' },
   { route: '/address-verification' },
+  { route: '/visit-analytics' },
   { route: '/see-worked-case-example', prefix: true },
 ];
 

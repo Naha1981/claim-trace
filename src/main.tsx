@@ -12,6 +12,8 @@ import './index.css';
 import './enterprise.css';
 import {installChunkReload} from './lib/chunkReload.ts';
 installChunkReload();
+import {installVisitAnalytics} from './lib/analytics';
+installVisitAnalytics();
 
 try { const theme=localStorage.getItem('nahashield-theme')==='dark'?'dark':'light';document.documentElement.dataset.theme=theme;document.documentElement.classList.toggle('dark',theme==='dark'); } catch {document.documentElement.dataset.theme='light';}
 async function mount(){
