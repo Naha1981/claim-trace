@@ -5,6 +5,7 @@ import {authRoutes, requireAuth} from './server/auth';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
 import {workspaceApiRoutes, initWorkspacePersistence} from './server/workspaceApi';
+import {agentsApiRoutes, initAgentsPersistence} from './server/agentsApi';
 import {identityRoutes, initIdentityPersistence} from './server/identity';
 import {mapsApiRoutes, initMapsPersistence} from './server/mapsApi';
 import {telcoApiRoutes, initTelcoPersistence} from './server/telcoApi';
@@ -128,6 +129,7 @@ async function startServer() {
   // notification drafts, idempotency keys) persist to a local store and
   // reload on boot, so a restart never loses a claim.
   initWorkspacePersistence(process.env.NAHASHIELD_WORKSPACE_DATA);
+  initAgentsPersistence(process.env.NAHASHIELD_AGENTS_DATA);
   // P0-7: authenticated tenants, users, roles and MFA persist too.
   initIdentityPersistence(process.env.NAHASHIELD_IDENTITY_DATA);
   // P1-1: address-verification records persist too.
@@ -183,6 +185,8 @@ async function startServer() {
   app.use('/api/v1', mapsApiRoutes());
   // P1-2: SIM / RICA checks (simulated adapter, CAMARA-ready).
   app.use('/api/v1', telcoApiRoutes());
+  // P1-9: agents registry, group chat, browser tasks, integration auditor.
+  app.use('/api/v1', agentsApiRoutes());
   app.use('/api/v1', workspaceApiRoutes());
   app.use('/api/ops', incidentControlRoutes());
   // Synthetic test inbox: in-memory, no external sends. Auth = the shared private reviewer session; no header-based roles.

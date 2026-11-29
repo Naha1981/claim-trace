@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import { workspaceApiRoutes, resetWorkspaceStore } from './workspaceApi';
+import { agentsApiRoutes, resetAgentsStore, integrationAudit } from './agentsApi';
+
+let base = '';
+async function withServer(fn: () => Promise<void>) {
+  resetWorkspaceStore();
+  resetAgentsStore();
+  const a = express();
+  a.use(express.json());
+  a.use('/v1', agentsApiRoutes());
+  a.use('/v1', workspaceApiRoutes());
+  const srv = a.listen(0);
+  await new Promise((r) => srv.once('listening', r));
+  base = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
+  try { await fn(); } finally { srv.close(); }
+}
+let k = 0;
+async function call(method: string, p: string, body?: unknown, headers: Record<string, string> = {}) {
+  const res = await fetch(`${base}${p}`, { method, headers: { 'content-type': 'application/json', 'idempotency-key': `ag-${++k}`, ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
+  return { status: res.status, body: await res.json() };
+}
+
+test('P1-9: honest 14-agent registry, chat + group chat structure, browser task blocks/stops-before-submit, integration matrix', () => withServer(async () => {
+  const reg = await call('GET', '/v1/agents');
+  assert.equal(reg.body.total, 14);
+  assert.equal(reg.body.available, 8);
+  assert.ok(reg.body.items.every((a: { status: string }) => a.status === 'available' || a.status === 'planned'));
+  // Chat with an available agent over a real claim.
+  const mk = await call('POST', '/v1/claims', { policy_id: 'pol_ag', claim_type: 'funeral', deceased_person_id: 'psn_dag', claimant_person_id: 'psn_cag', date_of_death: '2026-11-20', amount_claimed_cents: 7500000, channel: 'branch', consent_id: 'cns_ag' });
+  const id = mk.body.claim_id;
+  const chat = await call('POST', '/v1/agents/investigator_lead/chat', { case_ref: id, message: 'Where is this claim?' });
+  assert.equal(chat.status, 200, JSON.stringify(chat.body));
+  assert.equal(chat.body.case_ref, id);
+  assert.ok(chat.body.checks_run.length >= 1);
+  assert.ok(chat.body.findings.every((f: { evidence_class: string }) => f.evidence_class));
+  assert.equal(chat.body.approval_card.status, 'awaiting_human_approval');
+  assert.equal(chat.body.approval_card.send_disabled, true);
+  assert.ok(chat.body.audit_refs.length >= 1);
+  assert.ok(chat.body.next_human_step.startsWith('A person'));
+  // Planned agent says so honestly.
+  const planned = await call('POST', '/v1/agents/payout_operations/chat', { message: 'Pay this claim' });
+  assert.equal(planned.body.agent_status, 'planned');
+  assert.match(planned.body.findings[0].summary, /planned, not built/);
+  // Group chat with @mentions.
+  const grp = await call('POST', '/v1/group-chat', { case_ref: id, message: '@sla_coordinator what is the clock doing? @document_evidence_analyst any findings?' });
+  assert.equal(grp.status, 200, JSON.stringify(grp.body));
+  assert.equal(grp.body.responses.length, 2);
+  assert.ok(grp.body.responses.every((x: { approval_card: { status: string } }) => x.approval_card.status === 'awaiting_human_approval'));
+  // Browser task: no connector -> blocked, 503, nothing invented.
+  const bt = await call('POST', '/v1/agents/entity_geospatial_analyst/browser-task', { register: 'CIPC', query: 'Sample Parlour (Pty) Ltd' });
+  assert.equal(bt.status, 503);
+  assert.equal(bt.body.status, 'blocked');
+  assert.match(bt.body.reason, /not run and no result was invented/);
+  // Simulated walkthrough stops before submit.
+  const sim = await call('POST', '/v1/agents/entity_geospatial_analyst/browser-task', { register: 'HPCSA', query: 'Dr A. Sample', mode: 'simulated' });
+  assert.equal(sim.body.status, 'awaiting_approval');
+  assert.ok(sim.body.steps.some((st: { state: string }) => st.state === 'stopped_before_submit'));
+  assert.equal(sim.body.approval_required, true);
+  // Voice task redacts PII; scheduled task records.
+  const vt = await call('POST', '/v1/agents/investigator_lead/voice-task', { transcript_text: 'Brief me on the claim, my ID is 8001015009087' });
+  assert.equal(vt.status, 201);
+  assert.ok(!vt.body.instruction.includes('8001015009087'));
+  const st = await call('POST', '/v1/agents/claims_sla_coordinator/scheduled-task', { instruction: 'Morning clock sweep', schedule: 'daily 08:00' });
+  assert.equal(st.status, 201);
+  assert.equal(st.body.external_effects_require_approval, true);
+  // Agent audit.
+  const aud = await call('GET', '/v1/agents/investigator_lead/audit');
+  assert.ok(aud.body.items.length >= 2);
+  // Integration matrix.
+  const matrix = integrationAudit({});
+  const modes = Object.fromEntries(matrix.integrations.map((i) => [i.name, i.mode]));
+  assert.equal(modes.google_maps, 'simulated');
+  assert.equal(modes.cipc_register, 'unavailable');
+  assert.equal(modes.voice_transcription, 'live-local');
+  // Tenant isolation on chat history.
+  const other = { 'x-tenant-id': 'ten_other' };
+  const hist = await call('GET', '/v1/agents/investigator_lead/chat', undefined, other);
+  assert.equal(hist.body.items.length, 0);
+}));
