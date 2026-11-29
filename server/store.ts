@@ -204,7 +204,7 @@ export class NahaShieldStore {
         return;
       } catch (err) {
         console.warn(
-          '[NahaShield] Postgres connection unavailable, falling back to local persistent store:',
+          '[ClaimTrace] Postgres connection unavailable, falling back to local persistent store:',
           err instanceof Error ? err.message : String(err),
         );
         this.pool = null;

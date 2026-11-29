@@ -39,3 +39,14 @@ test('report a bug modal submits and confirms', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Send report' }).click();
   await expect(dialog.getByRole('status')).toBeVisible({ timeout: 10_000 });
 });
+
+test('one product name everywhere: ClaimTrace, never NahaShield', async ({ page }) => {
+  for (const path of ['/', '/claims', '/ops']) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(1200);
+    await expect(page).toHaveTitle(/ClaimTrace/);
+    await expect(page.locator('header a', { hasText: 'ClaimTrace' }).first()).toBeVisible({ timeout: 15_000 });
+    const text = await page.locator('body').innerText();
+    expect(text, `visible text on ${path}`).not.toMatch(/NahaShield/i);
+  }
+});

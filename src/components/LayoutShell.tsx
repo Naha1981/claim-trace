@@ -194,7 +194,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               aria-hidden="true"
               className="claimtrace-mark w-9 h-9 sm:w-10 sm:h-10 shrink-0"
             />
-            NahaShield
+            ClaimTrace
           </a>
           <span className="hidden md:inline text-slate-600" aria-hidden="true">
             /
@@ -423,7 +423,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             </div>
             <div className="flex items-center justify-between lg:hidden pb-3 border-b border-slate-800">
               <span className="font-display text-sm font-bold text-white">
-                NahaShield Navigation
+                ClaimTrace Navigation
               </span>
               <button
                 type="button"
@@ -536,7 +536,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
 
         {/* Main Viewport */}
         <main className="ns-main flex-1 min-w-0 p-4 lg:p-8 max-w-[1840px]">
-          <div className="enterprise-page-heading"><div><p>NAHASHIELD / {NAV_GROUPS.find(group => group.items.some(item => item.route === activeRoute))?.group.toUpperCase() || 'WORKSPACE'}</p><h1>{currentTitle}</h1></div>
+          <div className="enterprise-page-heading"><div><p>CLAIMTRACE / {NAV_GROUPS.find(group => group.items.some(item => item.route === activeRoute))?.group.toUpperCase() || 'WORKSPACE'}</p><h1>{currentTitle}</h1></div>
             <details className="enterprise-account"><summary>Workspace and account</summary><p>{orgName}. {identity ? `Session: ${identity.name}.` : 'Visitor session.'} View role: {ROLE_LABELS[activeRole]}. Server authorization controls access; navigation and view roles do not grant permissions. Synthetic data only.</p></details>
           </div><div className="enterprise-assurance-strip"><span className="enterprise-chip">Sample data · No live payments</span><span className="enterprise-chip">Named approval gates</span><a href="/map-preview">Maps &amp; address evidence <ArrowUpRight size={14} aria-hidden="true" /></a></div><ScreenGuide route={activeRoute}/>{children}
         </main>
