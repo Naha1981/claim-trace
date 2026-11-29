@@ -140,6 +140,34 @@ test('1.11/1.12 cash counts only after reconciliation clears it', () => withServ
   assert.equal(kase.amount_recovered_cents, 2500000, 'cleared payment is recovered cash');
 }));
 
+test('P0-3 negative NRV blocks every route except write_off and internal_review, and the block is audited', () => withServer(async () => {
+  const id = await makeCase();
+  await post(`/v1/recovery-cases/${id}/valuation`, { asset_type: 'rural_property', tenure_type: 'permission_to_occupy', estimated_sale_proceeds_cents: 1500000, legal_costs_cents: 4500000, auction_costs_cents: 0, outstanding_bond_cents: 0, arrears_cents: 0, probability_of_recovery: 0.15, time_to_recovery_months: 18 });
+  for (const route of ['civil_claim', 'demand_letter', 'compensation_order', 'criminal_referral']) {
+    const blocked = await post(`/v1/recovery-cases/${id}/route-approval`, { route, decision: 'approve', approver_id: 'usr_forged' });
+    assert.equal(blocked.status, 422, `${route} blocked`);
+    assert.equal(blocked.body.error.code, 'NEGATIVE_NRV_BLOCKED');
+  }
+  const kase = (await get(`/v1/recovery-cases/${id}`)).body;
+  assert.notEqual(kase.status, 'pursuing', 'blocked attempts never move the case to pursuing');
+  for (const route of ['write_off', 'internal_review']) {
+    const ok = await post(`/v1/recovery-cases/${id}/route-approval`, { route, decision: 'approve' });
+    assert.equal(ok.status, 200, `${route} allowed`);
+  }
+  const trail = await get(`/v1/recovery-cases/${id}/audit`, { 'x-nahashield-demo-role': 'compliance' });
+  const blockedEvents = trail.body.entries.filter((e: { action: string }) => e.action === 'recovery_case.route_blocked_negative_nrv');
+  assert.equal(blockedEvents.length, 4, 'every blocked attempt is in the hash-chained audit trail');
+}));
+
+test('P0-3 route approver is the signed-in session user, not the request body', () => withServer(async () => {
+  const id = await makeCase();
+  const ok = await post(`/v1/recovery-cases/${id}/route-approval`, { route: 'civil_claim', decision: 'approve', approver_id: 'usr_forged' }, { 'x-nahashield-demo-user': 'usr_head1' });
+  assert.equal(ok.status, 200);
+  const trail = await get(`/v1/recovery-cases/${id}/audit`, { 'x-nahashield-demo-role': 'compliance' });
+  const decision = trail.body.entries.find((e: { action: string }) => e.action === 'recovery_case.route_decision');
+  assert.equal(decision.actor_id, 'usr_head1', 'session user recorded, body value ignored');
+}));
+
 test('1.13 write-off and 1.14 close with approver recorded', () => withServer(async () => {
   const id = await makeCase();
   const w = await post(`/v1/recovery-cases/${id}/write-off`, { amount_written_off_cents: 5500000, reason: 'Net realisable value is negative and no viable recovery route exists.', approver_id: 'usr_01H7', evidence_ids: ['evd_01H1'] });

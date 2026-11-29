@@ -201,6 +201,19 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
       );
       return;
     }
+    // P0-3: a negative-NRV case may only be written off or reviewed
+    // internally. The recovery API enforces the same block server-side
+    // (422 NEGATIVE_NRV_BLOCKED); this guard mirrors it in the desk.
+    if (liveTriage?.early_write_off) {
+      const actionText = selectedAction.trim().toLowerCase();
+      const allowed = actionText.includes('write') || actionText.includes('internal review');
+      if (!allowed) {
+        setDecisionError(
+          'Estimated recovery is below estimated cost for this case. Only write-off or internal review can be approved. The recovery API enforces the same block (422 NEGATIVE_NRV_BLOCKED).',
+        );
+        return;
+      }
+    }
 
     try {
       await apiFetch('/api/decisions', activeRole, {
@@ -688,6 +701,12 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                   No auto-litigation permitted
                 </span>
               </div>
+
+              {liveTriage?.early_write_off && (
+                <div className="text-xs text-amber-200 bg-amber-950/40 border border-amber-700/50 rounded p-2.5">
+                  Estimated recovery is below estimated cost for this case. Only write-off or internal review can be approved; every other route is blocked here and by the recovery API (422 NEGATIVE_NRV_BLOCKED).
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>

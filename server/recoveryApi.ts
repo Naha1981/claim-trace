@@ -45,7 +45,10 @@ function subjectOf(req: express.Request): { role: SpecRole; tenant_id: string; u
   const demoHeader = String(req.headers['x-nahashield-demo-role'] ?? '');
   const role = (DEMO_ROLE_MAP[demoHeader] ?? demoHeader) as SpecRole;
   const known: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
-  return { role: known.includes(role) ? role : 'head_of_recoveries', tenant_id: String(req.headers['x-tenant-id'] ?? 'ten_demo'), user_id: 'usr_demo' };
+  // Sample mode (login off): the demo user header lets a walkthrough show
+  // two-person approvals. A signed-in token always wins over demo headers.
+  const demoUser = String(req.headers['x-nahashield-demo-user'] ?? 'usr_demo');
+  return { role: known.includes(role) ? role : 'head_of_recoveries', tenant_id: String(req.headers['x-tenant-id'] ?? 'ten_demo'), user_id: demoUser };
 }
 
 export function recoveryRoutes(): express.Router {
@@ -243,13 +246,22 @@ export function recoveryRoutes(): express.Router {
     res.json({ recommended_route: recommended, alternative_routes: alternatives, reason, evidence_gaps, human_approval_required: true });
   });
 
-  // 1.8 Approve recovery route
+  // 1.8 Approve recovery route. P0-3 / hard rule 1: the approver is the
+  // signed-in session user (body approver_id ignored), and when the net
+  // realisable or expected value is negative every route except write_off and
+  // internal_review is blocked - the attempt is audited.
   r.post('/:id/route-approval', (req, res) => {
     const got = getCase(req, res, 'approve_recovery_route'); if (!got) return;
     const { k, s } = got;
     const b = req.body ?? {};
-    if (!b.route || !b.decision || !b.approver_id) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'route, decision and approver_id are required.' } });
-    k.route_decision = { route: b.route, decision: String(b.decision), approver_id: String(b.approver_id), reason: b.reason, at: now() };
+    if (!b.route || !b.decision) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'route and decision are required. The approver is taken from the signed-in session; approver_id in the body is ignored.' } });
+    const v = k.valuation;
+    if (b.decision === 'approve' && v && (v.net_realisable_value_cents < 0 || v.expected_value_cents < 0) && !['write_off', 'internal_review'].includes(String(b.route))) {
+      audit(k, s, 'recovery_case.route_blocked_negative_nrv', { attempted_route: String(b.route), net_realisable_value_cents: v.net_realisable_value_cents, expected_value_cents: v.expected_value_cents });
+      emit(k, 'recovery_case.route_blocked_negative_nrv');
+      return res.status(422).json({ error: { code: 'NEGATIVE_NRV_BLOCKED', message: 'The estimated recovery is below the estimated cost, so this route cannot be approved. Only write-off or internal review is allowed.', net_realisable_value_cents: v.net_realisable_value_cents, expected_value_cents: v.expected_value_cents, allowed_routes: ['write_off', 'internal_review'] } });
+    }
+    k.route_decision = { route: b.route, decision: String(b.decision), approver_id: s.user_id, reason: b.reason, at: now() };
     if (b.decision === 'approve') { k.route = b.route; k.status = 'pursuing'; }
     audit(k, s, 'recovery_case.route_decision', { route: b.route, decision: b.decision });
     emit(k, 'recovery_case.route_approved');
@@ -277,8 +289,8 @@ export function recoveryRoutes(): express.Router {
     const a = k.actions.find((x) => x.action_id === req.params.actionId);
     if (!a) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Recovery action not found.' } });
     const b = req.body ?? {};
-    if (!b.decision || !b.approver_id) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'decision and approver_id are required.' } });
-    a.decision = { decision: String(b.decision), approver_id: String(b.approver_id), reason: b.reason, at: now() };
+    if (!b.decision) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'decision is required. The approver is taken from the signed-in session; approver_id in the body is ignored.' } });
+    a.decision = { decision: String(b.decision), approver_id: s.user_id, reason: b.reason, at: now() };
     a.status = b.decision === 'approve' ? 'approved' : 'rejected';
     audit(k, s, 'recovery_case.action_decision', { action_id: a.action_id, decision: b.decision });
     emit(k, 'recovery_case.action_approved');
@@ -318,9 +330,9 @@ export function recoveryRoutes(): express.Router {
     const got = getCase(req, res, 'write_off_recovery'); if (!got) return;
     const { k, s } = got;
     const b = req.body ?? {};
-    if (typeof b.amount_written_off_cents !== 'number' || !b.reason || !b.approver_id) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'amount_written_off_cents, reason and approver_id are required.' } });
+    if (typeof b.amount_written_off_cents !== 'number' || !b.reason) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'amount_written_off_cents and reason are required. The approver is taken from the signed-in session; approver_id in the body is ignored.' } });
     k.amount_written_off_cents = b.amount_written_off_cents;
-    audit(k, s, 'recovery_case.written_off', { amount_written_off_cents: b.amount_written_off_cents, approver_id: b.approver_id });
+    audit(k, s, 'recovery_case.written_off', { amount_written_off_cents: b.amount_written_off_cents, approver_id: s.user_id });
     emit(k, 'recovery_case.written_off');
     res.json(publicCase(k));
   });
@@ -330,9 +342,9 @@ export function recoveryRoutes(): express.Router {
     const got = getCase(req, res, 'approve_recovery_route'); if (!got) return;
     const { k, s } = got;
     const b = req.body ?? {};
-    if (!b.closure_reason || !b.approver_id) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'closure_reason and approver_id are required.' } });
+    if (!b.closure_reason) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'closure_reason is required. The approver is taken from the signed-in session; approver_id in the body is ignored.' } });
     k.status = b.closure_reason === 'recovered' ? 'closed_recovered' : 'closed_written_off';
-    audit(k, s, 'recovery_case.closed', { closure_reason: b.closure_reason, approver_id: b.approver_id });
+    audit(k, s, 'recovery_case.closed', { closure_reason: b.closure_reason, approver_id: s.user_id });
     emit(k, 'recovery_case.closed');
     res.json(publicCase(k));
   });
