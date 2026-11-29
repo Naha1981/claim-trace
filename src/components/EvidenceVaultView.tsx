@@ -42,34 +42,6 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
     'Manual Investigator Upload',
   );
   const [formError, setFormError] = React.useState<string | null>(null);
-  const downloadOriginal = async (evidenceId: string) => {
-    setFormError(null);
-    try {
-      let accessCode = '';
-      try { accessCode = localStorage.getItem('nahashield-access-code') ?? ''; } catch { /* storage unavailable */ }
-      const res = await fetch(`/api/vault/evidence/${evidenceId}/original`, {
-        headers: {
-          'x-nahashield-role': activeRole,
-          ...(accessCode ? { 'x-nahashield-access-code': accessCode } : {}),
-        },
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      const dispo = res.headers.get('Content-Disposition') || '';
-      const match = dispo.match(/filename="?([^";]+)/);
-      a.download = match ? match[1] : 'evidence-original';
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Download failed');
-    }
-  };
   const [busy, setBusy] = React.useState(false);
 
   const uniqueCases = React.useMemo(() => {
@@ -164,7 +136,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
             Evidence records & chain of custody
           </h2>
           <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
-            Record seals detect changes to bound content and metadata. Retained original downloads are separately SHA-256 checked. This sample store is not a certified legal evidence or WORM service.
+            Every record is fingerprinted, so any change to a stored file shows up. This is a sample store, not a legal evidence system.
           </p></details>
         </div>
 
@@ -444,15 +416,6 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
                         File: {item.attachment_meta.filename} (
                         {shortHash(item.attachment_meta.binary_sha256)})
                       </span>
-                    )}
-                    {item.original_stored && (
-                      <button
-                        type="button"
-                        onClick={() => void downloadOriginal(item.evidence_id)}
-                        className="text-emerald-300 hover:text-emerald-200 underline decoration-dotted"
-                      >
-                        Download verified original
-                      </button>
                     )}
                     <span>Content SHA-256: {shortHash(item.sha256_content)}</span>
                     <span>Prev: {shortHash(item.prev_chain_hash)}</span>

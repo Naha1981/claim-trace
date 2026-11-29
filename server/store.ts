@@ -60,7 +60,6 @@ import { evaluateClaimTimers } from '../src/lib/engine/timers';
 import { lintOutboundMessage } from '../src/lib/engine/lint';
 import { buildSeedAgentTelemetry } from '../src/lib/engine/agentAnalytics';
 import { ADAPTER_INVENTORY } from '../src/lib/adapters';
-import { EvidenceOriginals } from './evidenceOriginals';
 
 function sha256Hex(input: string): string {
   return createHash('sha256').update(input).digest('hex');
@@ -97,7 +96,6 @@ export class NahaShieldStore {
 
   private stateFile:string;
   private workspaceId:string;
-  private originals = new EvidenceOriginals();
   constructor(workspaceId='original') {
     if(!/^(original|ws_[a-f0-9]{32})$/.test(workspaceId))throw Error('Invalid workspace');
     this.workspaceId=workspaceId;
@@ -199,11 +197,6 @@ export class NahaShieldStore {
         );
         const sql = fs.readFileSync(migrationPath, 'utf8');
         await this.pool.query(sql);
-        const originalsMigration = path.resolve(
-          process.cwd(),
-          'db/migrations/002_evidence_originals.sql',
-        );
-        await this.pool.query(fs.readFileSync(originalsMigration, 'utf8'));
         await this.seedPostgresIfEmpty();
         await this.loadFromPostgres();
         this.ensureAnomalyStateInitialized();
@@ -641,8 +634,6 @@ export class NahaShieldStore {
       access_authority: r.access_authority,
       custody_log: r.custody_log,
       created_at: new Date(r.created_at).toISOString(),
-      ...(r.attachment_meta ? { attachment_meta: r.attachment_meta } : {}),
-      ...(r.original_stored ? { original_stored: true } : {}),
     }));
 
     this.state.decisions = decRes.rows.map((r) => ({
@@ -1284,12 +1275,6 @@ export class NahaShieldStore {
     return record;
   }
 
-  readEvidenceOriginal(evidenceId: string): { bytes: Buffer; item: EvidenceItemRecord } {
-    const item = this.state.evidence_items.find((e) => e.evidence_id === evidenceId);
-    if (!item?.original_stored || !item.attachment_meta) throw new Error('No retained original is available for this evidence record');
-    return { bytes: this.originals.read(this.workspaceId, item.attachment_meta.binary_sha256), item };
-  }
-
   async appendEvidence(params: {
     case_ref: string;
     title: string;
@@ -1300,8 +1285,6 @@ export class NahaShieldStore {
     actor_role: RoleId;
     access_authority: string;
     attachment_meta?: EvidenceItemRecord['attachment_meta'];
-    /** Retained original document bytes, hash-checked before storage. */
-    original_bytes?: Uint8Array;
   }): Promise<EvidenceItemRecord> {
     if (!params.evidence_tag || !VALID_EVIDENCE_TAGS.has(params.evidence_tag)) {
       throw new Error('Mandatory evidence_tag missing or invalid');
@@ -1339,11 +1322,6 @@ export class NahaShieldStore {
       created_at,
     });
 
-    if (params.attachment_meta && params.original_bytes) {
-      this.originals.put(this.workspaceId, params.attachment_meta.binary_sha256, params.original_bytes);
-    }
-    const originalStored = Boolean(params.attachment_meta && params.original_bytes);
-
     const item: EvidenceItemRecord = {
       evidence_id,
       org_id: DEFAULT_ORG_ID,
@@ -1370,7 +1348,6 @@ export class NahaShieldStore {
       ...(params.attachment_meta
         ? { attachment_meta: params.attachment_meta }
         : {}),
-      ...(originalStored ? { original_stored: true } : {}),
     };
 
     if (this.pool) {
@@ -1378,9 +1355,8 @@ export class NahaShieldStore {
         `INSERT INTO evidence_items (
           evidence_id, org_id, case_ref, title, content_summary, evidence_tag,
           source_adapter, sha256_content, prev_chain_hash, chain_hash,
-          uploader_id, access_authority, custody_log, created_at,
-          attachment_meta, original_stored
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15::jsonb,$16)`,
+          uploader_id, access_authority, custody_log, created_at
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14)`,
         [
           item.evidence_id,
           item.org_id,
@@ -1396,8 +1372,6 @@ export class NahaShieldStore {
           item.access_authority,
           JSON.stringify(item.custody_log),
           item.created_at,
-          JSON.stringify(item.attachment_meta ?? null),
-          item.original_stored === true,
         ],
       );
     }
