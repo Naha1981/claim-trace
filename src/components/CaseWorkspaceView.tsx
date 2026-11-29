@@ -155,7 +155,7 @@ export const CaseWorkspaceView: React.FC<{
   activeRole: RoleId;
   onNavigate: (route: NavRoute) => void;
 }> = ({ claims, decisions, auditLog, evidenceItems, activeRole, onNavigate }) => {
-  const [selectedId, setSelectedId] = React.useState<string | null>(claims[0]?.claim_id ?? null);
+  const [selectedId, setSelectedId] = React.useState<string | null>(() => { const requested = new URLSearchParams(window.location.search).get('claim'); return claims.find(item => item.claim_id === requested)?.claim_id ?? claims[0]?.claim_id ?? null; });
   const claim = claims.find((c) => c.claim_id === selectedId) ?? claims[0];
   const [tab, setTab] = React.useState<TabId>('overview');
   const [inspector, setInspector] = React.useState<EvidenceRecord | null>(null);
@@ -320,7 +320,7 @@ export const CaseWorkspaceView: React.FC<{
             <select
               className="ml-2 rounded border border-slate-600 bg-slate-800 text-slate-100 px-2 py-1 text-sm"
               value={claim.claim_id}
-              onChange={(e) => setSelectedId(e.target.value)}
+              onChange={(e) => { setSelectedId(e.target.value); const url = new URL(window.location.href); url.searchParams.set('claim', e.target.value); window.history.replaceState({}, '', url.pathname + url.search); }}
               aria-label="Choose sample case"
             >
               {claims.map((c) => (
