@@ -6,6 +6,8 @@
 
 import React from 'react';
 import { Plug, Check, ExternalLink, Loader2, ShieldCheck, Unplug } from 'lucide-react';
+import { LogIn } from 'lucide-react';
+import { storedAuth, clearAuth } from '../lib/auth/clientAuth';
 import {
   TOOL_CATALOG,
   listToolStatus,
@@ -27,6 +29,7 @@ export function ConnectToolsView({ onSignIn }: { onSignIn?: () => void }) {
   const [error, setError] = React.useState('');
   const [returned, setReturned] = React.useState('');
   const [returnedGeneric, setReturnedGeneric] = React.useState(false);
+  const [session, setSession] = React.useState(() => storedAuth());
 
   const refresh = React.useCallback(async () => {
     try {
@@ -128,6 +131,18 @@ export function ConnectToolsView({ onSignIn }: { onSignIn?: () => void }) {
             confirms.
           </p>
         )}
+        {session && (
+          <p className="text-xs text-slate-600 mt-3">
+            Signed in as <strong>{session.email}</strong>
+            {' · '}
+            <button
+              className="underline font-semibold text-emerald-700"
+              onClick={() => { clearAuth(); setSession(null); void refresh(); }}
+            >
+              Sign out
+            </button>
+          </p>
+        )}
         {sample && apiState === 'not-configured' && (
           <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded p-2 mt-3">
             Sample states - SYNTHETIC / FICTIONAL TEST DATA. The connection service is not switched on yet on this
@@ -147,12 +162,12 @@ export function ConnectToolsView({ onSignIn }: { onSignIn?: () => void }) {
       {apiState === 'sign-in-required' ? (
         <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-6 text-center">
           <p className="text-sm font-semibold">Sign in to connect your tools.</p>
-          <p className="text-sm text-slate-600 mt-1">Connections stay private to the signed-in reviewer.</p>
+          <p className="text-sm text-slate-600 mt-1">Connections stay private to your sign-in.</p>
           <button
-            className="mt-3 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-2 text-sm font-bold"
-            onClick={() => (onSignIn ? onSignIn() : window.location.assign('/workforce'))}
+            className="mt-3 inline-flex items-center gap-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-2 text-sm font-bold"
+            onClick={() => (onSignIn ? onSignIn() : window.location.assign('/login'))}
           >
-            Go to sign-in
+            <LogIn size={14} /> Go to sign-in
           </button>
         </div>
       ) : (

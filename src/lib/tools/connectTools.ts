@@ -7,6 +7,8 @@
  * Approve before any send or write.
  */
 
+import { authHeader } from '../auth/clientAuth';
+
 export interface ToolEntry {
   toolkit: string; // Composio toolkit slug
   name: string;
@@ -35,7 +37,7 @@ export const TOOL_CATALOG: ToolEntry[] = [
 ];
 
 async function getJson(url: string): Promise<unknown> {
-  const r = await fetch(url, { headers: { accept: 'application/json' } });
+  const r = await fetch(url, { headers: { accept: 'application/json', ...authHeader() } });
   if (!r.ok) {
     const body = (await r.json().catch(() => ({}))) as { error?: string };
     throw Error(body.error || 'TOOLS_API_' + r.status);
@@ -101,7 +103,7 @@ export async function listToolStatus(): Promise<ToolStatus[]> {
 export async function startConnect(toolkit: string): Promise<string> {
   const r = await fetch('/api/tools/connect', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...authHeader() },
     body: JSON.stringify({ toolkit }),
   });
   const j = (await r.json()) as { redirect_url?: string; error?: string };
@@ -113,7 +115,7 @@ export async function startConnect(toolkit: string): Promise<string> {
 export async function disconnectTool(toolkit: string): Promise<void> {
   const r = await fetch('/api/tools/disconnect', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...authHeader() },
     body: JSON.stringify({ toolkit }),
   });
   if (!r.ok) throw Error('DISCONNECT_FAILED');
