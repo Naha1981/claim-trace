@@ -1,0 +1,363 @@
+// P0-7: sign-up, tenant, user, role and MFA flows for authenticated tenants.
+// The no-login visitor sample mode (demo headers) stays untouched and
+// separate: a signed-in bearer token always wins over demo headers, and
+// visitor mode never creates tenants or users.
+//
+// - scrypt password hashing and HMAC access tokens reuse server/auth.ts
+// - TOTP (RFC 6238) is implemented here with node:crypto only, no new deps
+// - write-through local persistence (same pattern as P0-5); tenants, users,
+//   refresh sessions and the identity audit trail survive restarts
+// - RBAC: user creation and role assignment are insurer_admin only; every
+//   admin action is tenant-scoped and audited (hard rules 7 and 8)
+
+import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { hashPassword, verifyPassword, signToken, verifyToken, authSecret, type AuthUser } from './auth';
+import type { SpecRole } from './rbacMatrix';
+
+const ASSIGNABLE_ROLES: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
+
+interface Tenant { tenant_id: string; name: string; created_at: string }
+interface MfaState { enabled: boolean; secret_base32?: string }
+interface IdentityUser { user_id: string; tenant_id: string; email: string; password_hash: string; role: SpecRole; mfa: MfaState; status: 'active' | 'disabled'; created_at: string }
+interface RefreshSession { session_id: string; token_hash: string; user_id: string; tenant_id: string; expires_at: string; created_at: string }
+interface IdentityAudit { audit_id: string; tenant_id: string; actor_id: string; action: string; details?: Record<string, unknown>; at: string }
+
+const tenants = new Map<string, Tenant>();
+const users = new Map<string, IdentityUser>();
+const sessions = new Map<string, RefreshSession>();
+const identityAudit: IdentityAudit[] = [];
+let seq = 0;
+const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
+const now = () => new Date().toISOString();
+
+// ---- persistence (write-through, same contract as P0-5) ------------------
+let persistFile: string | null = null;
+
+interface IdentitySnapshot { version: 1; seq: number; tenants: Tenant[]; users: IdentityUser[]; sessions: RefreshSession[]; audit: IdentityAudit[] }
+
+export function initIdentityPersistence(file?: string) {
+  persistFile = file ?? path.resolve('.data', 'identity.json');
+  if (fs.existsSync(persistFile)) rehydrateIdentity(persistFile);
+}
+export function disableIdentityPersistence() { persistFile = null; }
+
+function persistIdentity() {
+  if (!persistFile) return;
+  const snap: IdentitySnapshot = {
+    version: 1, seq,
+    tenants: [...tenants.values()], users: [...users.values()],
+    sessions: [...sessions.values()], audit: identityAudit.slice(-5000),
+  };
+  fs.mkdirSync(path.dirname(persistFile), { recursive: true });
+  const tmp = `${persistFile}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(snap));
+  fs.renameSync(tmp, persistFile);
+}
+
+export function rehydrateIdentity(file: string) {
+  let snap: IdentitySnapshot;
+  try {
+    snap = JSON.parse(fs.readFileSync(file, 'utf8')) as IdentitySnapshot;
+    if (snap.version !== 1 || !Array.isArray(snap.users)) throw new Error('bad snapshot');
+  } catch (e) {
+    fs.renameSync(file, `${file}.corrupt-${Date.now()}`);
+    console.error(`[identity] persisted state at ${file} was unreadable and was quarantined: ${(e as Error).message}`);
+    return;
+  }
+  resetIdentityStore();
+  for (const t of snap.tenants) tenants.set(t.tenant_id, t);
+  for (const u of snap.users) users.set(u.user_id, u);
+  for (const s of snap.sessions) sessions.set(s.session_id, s);
+  identityAudit.push(...snap.audit);
+  seq = snap.seq;
+}
+
+export function resetIdentityStore() {
+  tenants.clear(); users.clear(); sessions.clear(); identityAudit.length = 0; seq = 0;
+}
+
+function audit(tenant_id: string, actor_id: string, action: string, details?: Record<string, unknown>) {
+  identityAudit.push({ audit_id: nid('aud'), tenant_id, actor_id, action, details, at: now() });
+}
+
+// ---- TOTP (RFC 6238, HMAC-SHA1, 30s step, 6 digits) ----------------------
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+export function base32Encode(buf: Buffer): string {
+  let bits = 0, value = 0, out = '';
+  for (const byte of buf) {
+    value = (value << 8) | byte; bits += 8;
+    while (bits >= 5) { out += B32[(value >>> (bits - 5)) & 31]; bits -= 5; }
+  }
+  if (bits > 0) out += B32[(value << (5 - bits)) & 31];
+  return out;
+}
+export function base32Decode(s: string): Buffer {
+  const clean = s.toUpperCase().replace(/=+$/, '').replace(/\s+/g, '');
+  let bits = 0, value = 0;
+  const out: number[] = [];
+  for (const ch of clean) {
+    const idx = B32.indexOf(ch);
+    if (idx < 0) throw new Error('invalid base32 secret');
+    value = (value << 5) | idx; bits += 5;
+    if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; }
+  }
+  return Buffer.from(out);
+}
+export function hotp(secret: Buffer, counter: number, digits = 6): string {
+  const msg = Buffer.alloc(8);
+  msg.writeBigUInt64BE(BigInt(counter));
+  const h = createHmac('sha1', secret).update(msg).digest();
+  const offset = h[h.length - 1] & 0xf;
+  const code = ((h[offset] & 0x7f) << 24) | (h[offset + 1] << 16) | (h[offset + 2] << 8) | h[offset + 3];
+  return String(code % 10 ** digits).padStart(digits, '0');
+}
+export function totp(secretBase32: string, atMs = Date.now()): string {
+  return hotp(base32Decode(secretBase32), Math.floor(atMs / 1000 / 30));
+}
+export function totpMatches(secretBase32: string, code: string, atMs = Date.now()): boolean {
+  const step = Math.floor(atMs / 1000 / 30);
+  const secret = base32Decode(secretBase32);
+  for (const w of [-1, 0, 1]) {
+    const expected = hotp(secret, step + w);
+    if (expected.length === code.length && timingSafeEqual(Buffer.from(expected), Buffer.from(code))) return true;
+  }
+  return false;
+}
+
+// ---- tokens ---------------------------------------------------------------
+const sha256 = (s: string) => createHmac('sha256', authSecret()).update(s).digest('hex');
+const ACCESS_TTL = 3600; // 1 hour; refresh rotates
+const REFRESH_TTL_MS = 30 * 24 * 3600 * 1000;
+
+function issueTokens(user: IdentityUser) {
+  const authUser: AuthUser = { user_id: user.user_id, email: user.email, role: user.role, tenant_id: user.tenant_id };
+  const access_token = signToken(authUser, authSecret(), ACCESS_TTL);
+  const refresh_token = randomBytes(32).toString('base64url');
+  const session: RefreshSession = {
+    session_id: nid('ses'), token_hash: sha256(refresh_token), user_id: user.user_id, tenant_id: user.tenant_id,
+    expires_at: new Date(Date.now() + REFRESH_TTL_MS).toISOString(), created_at: now(),
+  };
+  sessions.set(session.session_id, session);
+  return { access_token, refresh_token, token_type: 'Bearer', expires_in: ACCESS_TTL, user: publicUser(user) };
+}
+
+const publicUser = (u: IdentityUser) => ({ user_id: u.user_id, tenant_id: u.tenant_id, email: u.email, role: u.role, mfa_enabled: u.mfa.enabled, status: u.status, created_at: u.created_at });
+
+// MFA pending tokens: HMAC-signed, 5 minutes, purpose-bound
+function signMfaToken(user: IdentityUser): string {
+  const body = { sub: user.user_id, purpose: 'mfa', exp: Date.now() + 5 * 60 * 1000 };
+  const payload = Buffer.from(JSON.stringify(body)).toString('base64url');
+  const sig = createHmac('sha256', authSecret()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+function verifyMfaToken(token: string): IdentityUser | null {
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig) return null;
+  const expected = createHmac('sha256', authSecret()).update(payload).digest('base64url');
+  if (!timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  try {
+    const body = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (body.purpose !== 'mfa' || Date.now() > body.exp) return null;
+    return users.get(String(body.sub)) ?? null;
+  } catch { return null; }
+}
+
+// ---- routes ---------------------------------------------------------------
+export function identityRoutes(): express.Router {
+  const r = express.Router();
+
+  r.use((req, res, next) => {
+    res.setHeader('x-request-id', String(req.headers['x-request-id'] ?? `req_${randomBytes(8).toString('hex')}`));
+    next();
+  });
+  const err = (res: express.Response, status: number, code: string, message: string, details?: unknown) =>
+    res.status(status).json({ error: { code, message, details, request_id: res.getHeader('x-request-id') } });
+
+  const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  const validPassword = (p: unknown): p is string => typeof p === 'string' && p.length >= 10;
+
+  function bearerUser(req: express.Request): IdentityUser | null {
+    const m = /^Bearer (.+)$/.exec(String(req.headers.authorization ?? ''));
+    if (!m) return null;
+    const auth = verifyToken(m[1], authSecret());
+    if (!auth) return null;
+    const u = users.get(auth.user_id);
+    return u && u.status === 'active' ? u : null;
+  }
+  function requireUser(req: express.Request, res: express.Response): IdentityUser | null {
+    const u = bearerUser(req);
+    if (!u) { err(res, 401, 'AUTH_REQUIRED', 'Sign in first. Visitor sample mode uses demo headers and never touches real tenants.'); return null; }
+    return u;
+  }
+  function requireAdmin(req: express.Request, res: express.Response): IdentityUser | null {
+    const u = requireUser(req, res);
+    if (!u) return null;
+    if (u.role !== 'insurer_admin') { err(res, 403, 'ADMIN_REQUIRED', 'Only an insurer admin manages users and roles.'); return null; }
+    return u;
+  }
+
+  // Sign up: creates a tenant and its first insurer_admin user.
+  r.post('/signup', (req, res) => {
+    const { email, password, tenant_name, display_name } = req.body ?? {};
+    if (!EMAIL_RE.test(String(email ?? ''))) return err(res, 400, 'INVALID_EMAIL', 'A valid email address is required.');
+    if (!validPassword(password)) return err(res, 400, 'WEAK_PASSWORD', 'Password must be at least 10 characters.');
+    if (!tenant_name || String(tenant_name).trim().length < 2) return err(res, 400, 'TENANT_NAME_REQUIRED', 'Name the organisation (tenant).');
+    const existing = [...users.values()].find((u) => u.email === String(email).toLowerCase());
+    if (existing) return err(res, 409, 'EMAIL_TAKEN', 'An account with this email already exists. Log in instead.');
+    const tenant: Tenant = { tenant_id: nid('ten'), name: String(tenant_name).trim(), created_at: now() };
+    tenants.set(tenant.tenant_id, tenant);
+    const user: IdentityUser = {
+      user_id: nid('usr'), tenant_id: tenant.tenant_id, email: String(email).toLowerCase(),
+      password_hash: hashPassword(password), role: 'insurer_admin', mfa: { enabled: false }, status: 'active', created_at: now(),
+    };
+    users.set(user.user_id, user);
+    audit(tenant.tenant_id, user.user_id, 'identity.signup', { tenant_name: tenant.name, display_name: display_name ? String(display_name).slice(0, 120) : undefined });
+    persistIdentity();
+    res.status(201).json({ tenant, ...issueTokens(user) });
+  });
+
+  // Login: step 1. With MFA enabled, returns a short-lived mfa_token.
+  r.post('/login', (req, res) => {
+    const { email, password } = req.body ?? {};
+    const user = [...users.values()].find((u) => u.email === String(email ?? '').toLowerCase());
+    if (!user || user.status !== 'active' || !verifyPassword(String(password ?? ''), user.password_hash)) {
+      if (user) audit(user.tenant_id, user.user_id, 'identity.login_failed', {});
+      return err(res, 401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
+    }
+    if (user.mfa.enabled) {
+      audit(user.tenant_id, user.user_id, 'identity.login_mfa_challenge', {});
+      persistIdentity();
+      return res.json({ mfa_required: true, mfa_token: signMfaToken(user) });
+    }
+    audit(user.tenant_id, user.user_id, 'identity.login', {});
+    persistIdentity();
+    res.json(issueTokens(user));
+  });
+
+  // Login: step 2, TOTP code.
+  r.post('/login/mfa', (req, res) => {
+    const { mfa_token, code } = req.body ?? {};
+    const user = verifyMfaToken(String(mfa_token ?? ''));
+    if (!user) return err(res, 401, 'MFA_TOKEN_INVALID', 'The sign-in challenge expired. Log in again.');
+    if (!totpMatches(user.mfa.secret_base32 ?? '', String(code ?? ''))) {
+      audit(user.tenant_id, user.user_id, 'identity.login_mfa_failed', {});
+      return err(res, 401, 'MFA_CODE_INVALID', 'That authenticator code did not match.');
+    }
+    audit(user.tenant_id, user.user_id, 'identity.login', { mfa: true });
+    persistIdentity();
+    res.json(issueTokens(user));
+  });
+
+  r.post('/logout', (req, res) => {
+    const u = bearerUser(req);
+    const { refresh_token } = req.body ?? {};
+    if (refresh_token) {
+      const hash = sha256(String(refresh_token));
+      const session = [...sessions.values()].find((s) => s.token_hash === hash);
+      if (session) sessions.delete(session.session_id);
+    }
+    if (u) { audit(u.tenant_id, u.user_id, 'identity.logout', {}); persistIdentity(); }
+    res.json({ logged_out: true });
+  });
+
+  r.post('/refresh', (req, res) => {
+    const { refresh_token } = req.body ?? {};
+    const hash = sha256(String(refresh_token ?? ''));
+    const session = [...sessions.values()].find((s) => s.token_hash === hash);
+    if (!session || session.expires_at < now()) return err(res, 401, 'REFRESH_INVALID', 'Refresh token is unknown or expired. Log in again.');
+    const user = users.get(session.user_id);
+    if (!user || user.status !== 'active') return err(res, 401, 'REFRESH_INVALID', 'Refresh token is unknown or expired. Log in again.');
+    sessions.delete(session.session_id); // rotate: one use only
+    persistIdentity();
+    res.json(issueTokens(user));
+  });
+
+  r.get('/me', (req, res) => {
+    const u = requireUser(req, res); if (!u) return;
+    const t = tenants.get(u.tenant_id);
+    res.json({ user: publicUser(u), tenant: t ?? null });
+  });
+
+  // Admin: create a user in the same tenant.
+  r.post('/users', (req, res) => {
+    const admin = requireAdmin(req, res); if (!admin) return;
+    const { email, password, role } = req.body ?? {};
+    if (!EMAIL_RE.test(String(email ?? ''))) return err(res, 400, 'INVALID_EMAIL', 'A valid email address is required.');
+    if (!validPassword(password)) return err(res, 400, 'WEAK_PASSWORD', 'Password must be at least 10 characters.');
+    if (!ASSIGNABLE_ROLES.includes(role)) return err(res, 400, 'ROLE_UNKNOWN', `Role must be one of: ${ASSIGNABLE_ROLES.join(', ')}.`);
+    if ([...users.values()].some((u) => u.email === String(email).toLowerCase())) return err(res, 409, 'EMAIL_TAKEN', 'An account with this email already exists.');
+    const user: IdentityUser = {
+      user_id: nid('usr'), tenant_id: admin.tenant_id, email: String(email).toLowerCase(),
+      password_hash: hashPassword(password), role, mfa: { enabled: false }, status: 'active', created_at: now(),
+    };
+    users.set(user.user_id, user);
+    audit(admin.tenant_id, admin.user_id, 'identity.user_created', { created_user_id: user.user_id, role });
+    persistIdentity();
+    res.status(201).json({ user: publicUser(user) });
+  });
+
+  // Admin: list users in the same tenant.
+  r.get('/users', (req, res) => {
+    const admin = requireAdmin(req, res); if (!admin) return;
+    res.json({ users: [...users.values()].filter((u) => u.tenant_id === admin.tenant_id).map(publicUser) });
+  });
+
+  // Admin: assign a role. Tenant-scoped: a user from another tenant is 404.
+  r.post('/users/:id/role', (req, res) => {
+    const admin = requireAdmin(req, res); if (!admin) return;
+    const { role } = req.body ?? {};
+    if (!ASSIGNABLE_ROLES.includes(role)) return err(res, 400, 'ROLE_UNKNOWN', `Role must be one of: ${ASSIGNABLE_ROLES.join(', ')}.`);
+    const target = users.get(String(req.params.id));
+    if (!target || target.tenant_id !== admin.tenant_id) return err(res, 404, 'NOT_FOUND', 'User not found in this organisation.');
+    const before = target.role;
+    target.role = role;
+    audit(admin.tenant_id, admin.user_id, 'identity.role_assigned', { target_user_id: target.user_id, from: before, to: role });
+    persistIdentity();
+    res.json({ user: publicUser(target) });
+  });
+
+  // MFA setup: generates a secret (not yet enabled until a code verifies).
+  r.post('/mfa/setup', (req, res) => {
+    const u = requireUser(req, res); if (!u) return;
+    u.mfa.secret_base32 = base32Encode(randomBytes(20));
+    persistIdentity();
+    const issuer = 'ClaimTrace';
+    res.json({
+      secret_base32: u.mfa.secret_base32,
+      otpauth_url: `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(u.email)}?secret=${u.mfa.secret_base32}&issuer=${encodeURIComponent(issuer)}&digits=6&period=30`,
+      message: 'Add this to any RFC 6238 authenticator app, then confirm with a code via /mfa/enable. MFA is off until confirmed.',
+    });
+  });
+
+  r.post('/mfa/enable', (req, res) => {
+    const u = requireUser(req, res); if (!u) return;
+    if (!u.mfa.secret_base32) return err(res, 400, 'MFA_SETUP_REQUIRED', 'Call /mfa/setup first.');
+    if (!totpMatches(u.mfa.secret_base32, String(req.body?.code ?? ''))) return err(res, 401, 'MFA_CODE_INVALID', 'That authenticator code did not match.');
+    u.mfa.enabled = true;
+    audit(u.tenant_id, u.user_id, 'identity.mfa_enabled', {});
+    persistIdentity();
+    res.json({ mfa_enabled: true });
+  });
+
+  r.post('/mfa/disable', (req, res) => {
+    const u = requireUser(req, res); if (!u) return;
+    if (u.mfa.enabled && !totpMatches(u.mfa.secret_base32 ?? '', String(req.body?.code ?? ''))) {
+      return err(res, 401, 'MFA_CODE_INVALID', 'Confirm with a current authenticator code to switch MFA off.');
+    }
+    u.mfa = { enabled: false };
+    audit(u.tenant_id, u.user_id, 'identity.mfa_disabled', {});
+    persistIdentity();
+    res.json({ mfa_enabled: false });
+  });
+
+  // Tenant-scoped identity audit readback (hard rule 7).
+  r.get('/audit', (req, res) => {
+    const admin = requireAdmin(req, res); if (!admin) return;
+    res.json({ items: identityAudit.filter((a) => a.tenant_id === admin.tenant_id) });
+  });
+
+  return r;
+}

@@ -1,0 +1,172 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  identityRoutes, resetIdentityStore, initIdentityPersistence, disableIdentityPersistence,
+  rehydrateIdentity, hotp, totp,
+} from './identity';
+
+// P0-7 (test 19): sign up, log in, create tenant, create user, assign role,
+// MFA. Plus tenant isolation, RBAC and restart persistence.
+
+const tmpFile = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'identity-')), 'identity.json');
+
+let base = '';
+async function withServer(fn: () => Promise<void>, file?: string) {
+  resetIdentityStore();
+  initIdentityPersistence(file ?? tmpFile());
+  const a = express();
+  a.use(express.json());
+  a.use('/api/v1/auth', identityRoutes());
+  const srv = a.listen(0);
+  await new Promise((r) => srv.once('listening', r));
+  base = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
+  try { await fn(); } finally { srv.close(); disableIdentityPersistence(); resetIdentityStore(); }
+}
+
+async function call(method: string, p: string, body?: unknown, token?: string) {
+  const res = await fetch(`${base}${p}`, {
+    method,
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return { status: res.status, body: await res.json() };
+}
+const post = (p: string, b?: unknown, t?: string) => call('POST', p, b, t);
+const get = (p: string, t?: string) => call('GET', p, undefined, t);
+
+const ADMIN = { email: 'Admin@PrideLife.example', password: 'correct horse 9', tenant_name: 'Pride Life (synthetic pilot)' };
+
+async function signup(email = ADMIN.email) {
+  const r = await post('/api/v1/auth/signup', { ...ADMIN, email });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  return r.body;
+}
+
+test('RFC 4226 HOTP known-answer vectors (the TOTP core)', () => {
+  const secret = Buffer.from('12345678901234567890', 'ascii');
+  const expected = ['755224', '287082', '359152', '969429', '338314', '254676', '287922', '162583', '399871', '520489'];
+  expected.forEach((code, i) => assert.equal(hotp(secret, i), code));
+});
+
+test('signup creates tenant + admin user and returns tokens; duplicate email 409', () => withServer(async () => {
+  const r = await post('/api/v1/auth/signup', ADMIN);
+  assert.equal(r.status, 201);
+  assert.ok(r.body.tenant.tenant_id.startsWith('ten_'));
+  assert.equal(r.body.user.role, 'insurer_admin');
+  assert.ok(r.body.access_token && r.body.refresh_token);
+  const dup = await post('/api/v1/auth/signup', ADMIN);
+  assert.equal(dup.status, 409);
+  const weak = await post('/api/v1/auth/signup', { ...ADMIN, email: 'x@y.za', password: 'short' });
+  assert.equal(weak.status, 400);
+}));
+
+test('login, me, refresh rotation, logout', () => withServer(async () => {
+  const s = await signup();
+  const login = await post('/api/v1/auth/login', { email: ADMIN.email, password: ADMIN.password });
+  assert.equal(login.status, 200);
+  assert.ok(login.body.access_token);
+
+  const me = await get('/api/v1/auth/me', login.body.access_token);
+  assert.equal(me.status, 200);
+  assert.equal(me.body.user.email, ADMIN.email.toLowerCase());
+  assert.equal(me.body.tenant.name, ADMIN.tenant_name);
+
+  const refreshed = await post('/api/v1/auth/refresh', { refresh_token: login.body.refresh_token });
+  assert.equal(refreshed.status, 200);
+  const reuse = await post('/api/v1/auth/refresh', { refresh_token: login.body.refresh_token });
+  assert.equal(reuse.status, 401, 'refresh tokens rotate: one use only');
+
+  const out = await post('/api/v1/auth/logout', { refresh_token: refreshed.body.refresh_token }, refreshed.body.access_token);
+  assert.equal(out.status, 200);
+  const afterLogout = await post('/api/v1/auth/refresh', { refresh_token: refreshed.body.refresh_token });
+  assert.equal(afterLogout.status, 401);
+
+  const bad = await post('/api/v1/auth/login', { email: ADMIN.email, password: 'wrong password' });
+  assert.equal(bad.status, 401);
+}));
+
+test('TOTP MFA: setup, enable with code, login requires second step', () => withServer(async () => {
+  const s = await signup();
+  const setup = await post('/api/v1/auth/mfa/setup', {}, s.access_token);
+  assert.equal(setup.status, 200);
+  const secret = setup.body.secret_base32 as string;
+  assert.ok(setup.body.otpauth_url.startsWith('otpauth://totp/'));
+
+  const badEnable = await post('/api/v1/auth/mfa/enable', { code: '000000' }, s.access_token);
+  assert.equal(badEnable.status, 401);
+  const enable = await post('/api/v1/auth/mfa/enable', { code: totp(secret) }, s.access_token);
+  assert.equal(enable.status, 200);
+
+  // Login now stops at the MFA challenge; password alone is not enough.
+  const step1 = await post('/api/v1/auth/login', { email: ADMIN.email, password: ADMIN.password });
+  assert.equal(step1.status, 200);
+  assert.equal(step1.body.mfa_required, true);
+  assert.equal(step1.body.access_token, undefined);
+
+  const badCode = await post('/api/v1/auth/login/mfa', { mfa_token: step1.body.mfa_token, code: '000000' });
+  assert.equal(badCode.status, 401);
+  const step2 = await post('/api/v1/auth/login/mfa', { mfa_token: step1.body.mfa_token, code: totp(secret) });
+  assert.equal(step2.status, 200);
+  assert.ok(step2.body.access_token);
+  const me = await get('/api/v1/auth/me', step2.body.access_token);
+  assert.equal(me.body.user.mfa_enabled, true);
+}));
+
+test('admin creates users and assigns roles; non-admin is 403; cross-tenant is 404', () => withServer(async () => {
+  const a = await signup('admin-a@tenant-a.example');
+  const made = await post('/api/v1/auth/users', { email: 'assessor@tenant-a.example', password: 'long password 1', role: 'assessor' }, a.access_token);
+  assert.equal(made.status, 201);
+  assert.equal(made.body.user.tenant_id, a.user.tenant_id);
+
+  const list = await get('/api/v1/auth/users', a.access_token);
+  assert.equal(list.body.users.length, 2);
+
+  const changed = await post(`/api/v1/auth/users/${made.body.user.user_id}/role`, { role: 'claims_manager' }, a.access_token);
+  assert.equal(changed.status, 200);
+  assert.equal(changed.body.user.role, 'claims_manager');
+
+  // The new user is not an admin: user management is denied.
+  const login = await post('/api/v1/auth/login', { email: 'assessor@tenant-a.example', password: 'long password 1' });
+  const forbidden = await post('/api/v1/auth/users', { email: 'sneaky@tenant-a.example', password: 'long password 2', role: 'finance' }, login.body.access_token);
+  assert.equal(forbidden.status, 403);
+  const forbiddenRole = await post(`/api/v1/auth/users/${made.body.user.user_id}/role`, { role: 'finance' }, login.body.access_token);
+  assert.equal(forbiddenRole.status, 403);
+
+  // A second tenant's admin cannot see or touch tenant A's users.
+  const b = await signup('admin-b@tenant-b.example');
+  const crossList = await get('/api/v1/auth/users', b.access_token);
+  assert.equal(crossList.body.users.length, 1, 'tenant B sees only its own users');
+  const crossRole = await post(`/api/v1/auth/users/${made.body.user.user_id}/role`, { role: 'finance' }, b.access_token);
+  assert.equal(crossRole.status, 404, 'cross-tenant role assignment is denied');
+  const crossAudit = await get('/api/v1/auth/audit', b.access_token);
+  assert.ok(crossAudit.body.items.every((e: { tenant_id: string }) => e.tenant_id === b.user.tenant_id));
+
+  // Unauthenticated calls are 401.
+  const anon = await get('/api/v1/auth/users');
+  assert.equal(anon.status, 401);
+}));
+
+test('restart persistence (real file)', async () => {
+  const file = tmpFile();
+  let claimToken = '';
+  await withServer(async () => {
+    const s = await signup();
+    claimToken = s.refresh_token;
+    const made = await post('/api/v1/auth/users', { email: 'second@tenant.example', password: 'long password 3', role: 'compliance' }, s.access_token);
+    assert.equal(made.status, 201);
+  }, file);
+
+  // Simulate restart: wipe memory, reload from disk, serve again.
+  resetIdentityStore();
+  rehydrateIdentity(file);
+  await withServer(async () => {
+    const login = await post('/api/v1/auth/login', { email: 'second@tenant.example', password: 'long password 3' });
+    assert.equal(login.status, 200, 'user created before the restart can still log in');
+    const refreshed = await post('/api/v1/auth/refresh', { refresh_token: claimToken });
+    assert.equal(refreshed.status, 200, 'refresh session survived the restart');
+  }, file);
+});

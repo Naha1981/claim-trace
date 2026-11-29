@@ -5,6 +5,7 @@ import {authRoutes, requireAuth} from './server/auth';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
 import {workspaceApiRoutes, initWorkspacePersistence} from './server/workspaceApi';
+import {identityRoutes, initIdentityPersistence} from './server/identity';
 import {incidentControlRoutes} from './server/incidentControl';
 import {workedExampleRoutes, workedCasesRoutes} from './server/workedExample';
 import {reviewerGate} from './server/reviewerGate';
@@ -125,6 +126,8 @@ async function startServer() {
   // notification drafts, idempotency keys) persist to a local store and
   // reload on boot, so a restart never loses a claim.
   initWorkspacePersistence(process.env.NAHASHIELD_WORKSPACE_DATA);
+  // P0-7: authenticated tenants, users, roles and MFA persist too.
+  initIdentityPersistence(process.env.NAHASHIELD_IDENTITY_DATA);
   const isolation=workspaceIsolation(originalStore);
   const store=isolation.store;
   const healthMonitor = new InfrastructureHealthMonitor();
@@ -147,7 +150,7 @@ async function startServer() {
   app.use('/api/auth',authRoutes(),googleAuthRoutes());
   app.use('/api',(req,res,next)=>{
     if(!LOGIN_ON)return next();
-    if(req.path==='/health'||req.path.startsWith('/mock-insurer/')||req.path.startsWith('/auth/'))return next();
+    if(req.path==='/health'||req.path.startsWith('/mock-insurer/')||req.path.startsWith('/auth/')||req.path.startsWith('/v1/auth/'))return next();
     // Insurer webhook pushes authenticate with their shared secret, not a user login.
     if(req.path.startsWith('/intake/webhook/'))return next();
     return requireAuth()(req,res,next);
@@ -165,6 +168,10 @@ async function startServer() {
   app.use('/api/v1/recovery-cases', recoveryRoutes());
   app.use('/api/v1/worked-example', workedExampleRoutes());
   app.use('/api/v1', workedCasesRoutes());
+  // P0-7: signup / login / refresh / me / users / roles / MFA. Visitor sample
+  // mode stays separate - demo headers never reach these routes. Mounted
+  // before workspaceApiRoutes so its idempotency middleware does not apply.
+  app.use('/api/v1/auth', identityRoutes());
   app.use('/api/v1', workspaceApiRoutes());
   app.use('/api/ops', incidentControlRoutes());
   // Synthetic test inbox: in-memory, no external sends. Auth = the shared private reviewer session; no header-based roles.
