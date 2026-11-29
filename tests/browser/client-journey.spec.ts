@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { ROUTE_REGISTRY } from '../../src/routes';
 
-const routes = ['/risk-radar', '/inquiries', '/bank-reconciliation', '/legal-escalation', '/dispatch', '/finance', '/document-studio', '/', '/needs-ok', '/case-workspace', '/savings-ledger', '/rand-found', '/recovery', '/vault', '/consent', '/claims', '/compliance', '/ai-ops', '/reports', '/intake', '/investigator', '/network', '/leakage', '/workforce', '/tools', '/login', '/see-worked-case-example'];
+// Every registered screen is covered, including former standalone entry points.
+const routes = ROUTE_REGISTRY.map(entry => entry.route);
 
 for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
   test.describe(`${viewport.width}px new visitor`, () => {
@@ -15,6 +17,8 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
         await page.route('**/*', r => new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort());
         await page.goto(route);
         await expect(page.locator('h1,h2').first()).toBeVisible();
+        await expect(page.locator('.enterprise-shell')).toBeVisible();
+        await expect(page.locator('main.ns-main')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Retry Connection' })).toHaveCount(0);
         await page.reload();
         await expect(page.locator('h1,h2').first()).toBeVisible();

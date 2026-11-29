@@ -76,3 +76,21 @@ for (const width of [390, 1440]) {
     }
   });
 }
+
+test('map entry point uses the app shell and is reachable through command search', async ({ page }) => {
+  await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+  await page.goto('/map-preview');
+  await expect(page.locator('.enterprise-shell')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Maps & Address Evidence', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Back to AI Workforce', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Physical address review', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Export overview', exact: true })).toBeHidden();
+  await page.goto('/');
+  const search = page.getByRole('combobox', { name: 'Search modules' });
+  await search.fill('Maps & Address');
+  await page.getByRole('option', { name: /Maps & Address Evidence/ }).click();
+  await expect(page).toHaveURL(/\/map-preview$/);
+  await expect(page.getByRole('region', { name: 'Physical address review', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.enterprise-shell')).toBeVisible();
+});

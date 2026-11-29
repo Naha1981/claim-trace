@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   UserCheck,
   LogIn,
+  MapPin,
   Menu,
   X,
   PanelLeftClose,
@@ -38,7 +39,7 @@ interface LayoutShellProps {
   activeRole: RoleId;
   onChangeRole: (role: RoleId) => void;
   orgName: string;
-  vaultValid: boolean;
+  vaultValid: boolean | null;
   anomalyAlerts: AnomalyAlertRecord[];
   anomalyThresholdPct: number;
   onAcknowledgeAlert: (alertId: string) => Promise<void>;
@@ -58,6 +59,7 @@ type NavItem = {
 const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
   { group: 'Operations & Intel', items: [
     { route: '/', label: 'Executive Value Board', sublabel: 'Computed ledger · Sample outcomes', icon: FileSpreadsheet },
+    { route: '/map-preview', label: 'Maps & Address Evidence', sublabel: 'Public-source context · Review captures', icon: MapPin },
     { route: '/risk-radar', label: 'Risk Radar', sublabel: 'Source-linked signals · Provider review', icon: ShieldAlert },
     { route: '/inquiries', label: 'Inquiries & WhatsApp', sublabel: 'Draft requests · Content review', icon: FileSearch },
     { route: '/intake', label: 'Intake', sublabel: 'Files · APIs · Webhooks', icon: FileSpreadsheet },
@@ -382,7 +384,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           <button
             type="button"
             onClick={onOpenReadout}
-            hidden={activeRoute==='/network'}
+            hidden={activeRoute==='/network'||activeRoute==='/map-preview'}
             className="enterprise-primary hidden sm:inline-flex px-2 sm:px-4 py-1 sm:py-1.5 text-[13px] sm:text-xs font-semibold rounded-md bg-emerald-600 hover:bg-emerald-500 text-white transition-colors whitespace-nowrap shrink-0"
           >
             <span>Export overview</span>
@@ -410,7 +412,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           <div className="p-4 space-y-6">
             <div className="lg:hidden pb-3 mb-3 border-b border-slate-800 space-y-3">
               
-              {activeRoute!=='/network' && (
+              {activeRoute!=='/network' && activeRoute!=='/map-preview' && (
                 <button
                   type="button"
                   onClick={() => { setMobileMenuOpen(false); onOpenReadout(); }}
@@ -506,10 +508,10 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                   <span className="text-slate-400">Evidence hash chain</span>
                   <span
                     className={`font-mono font-semibold ${
-                      vaultValid ? 'text-emerald-400' : 'text-red-400'
+                      vaultValid === null ? 'text-slate-400' : vaultValid ? 'text-emerald-400' : 'text-red-400'
                     }`}
                   >
-                    {vaultValid ? 'CHAIN VALID' : 'CHAIN CHECK FAILED'}
+                    {vaultValid === null ? 'NOT CHECKED' : vaultValid ? 'CHAIN VALID' : 'CHAIN CHECK FAILED'}
                   </span>
                 </div>
               </div>
