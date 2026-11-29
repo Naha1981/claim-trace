@@ -97,10 +97,12 @@ test('2.8 decision approves with amount; 2.9 payment instruction only on approve
   const id = await makeClaim();
   const early = await post(`/v1/claims/${id}/payment-instruction`, { beneficiary_id: 'psn_cl1', amount_cents: 100, approved_by: 'usr_f' }, { 'x-nahashield-demo-role': 'finance_cfo' });
   assert.equal(early.status, 422);
-  const d = await post(`/v1/claims/${id}/decision`, { decision: 'approve', amount_approved_cents: 7000000, reason_code: 'valid_claim', approver_id: 'usr_cm1' });
+  const d = await post(`/v1/claims/${id}/decision`, { decision: 'approve', amount_approved_cents: 7000000, reason_code: 'valid_claim', approver_id: 'usr_evil' });
   assert.equal(d.status, 200);
   assert.equal(d.body.status, 'approved');
   assert.equal(d.body.amount_approved_cents, 7000000);
+  assert.equal(d.body.decided_by, 'usr_demo', 'P0-2: body-supplied approver_id is ignored; the session user approves');
+  assert.equal(d.body.appeal_route, '/api/v1/appeals');
   const over = await post(`/v1/claims/${id}/payment-instruction`, { beneficiary_id: 'psn_cl1', amount_cents: 8000000, approved_by: 'usr_f' }, { 'x-nahashield-demo-role': 'finance_cfo' });
   assert.equal(over.status, 422);
   const ok = await post(`/v1/claims/${id}/payment-instruction`, { beneficiary_id: 'psn_cl1', amount_cents: 7000000, payment_method: 'eft', bank_account_token: 'tok_01H', approved_by: 'usr_f' }, { 'x-nahashield-demo-role': 'finance_cfo' });
@@ -138,6 +140,7 @@ test('3.2 get duplicate check + 3.3 resolve signal with reason', () => withServe
   const res = await post(`/v1/duplicate-signals/${sig.duplicate_signal_id}/resolution`, { resolution: 'false_positive', reason: 'Claimant confirmed the second policy belongs to a different family member.', reviewer_id: 'usr_01H9', evidence_ids: [] });
   assert.equal(res.status, 200);
   assert.equal(res.body.status, 'resolved');
+  assert.equal(res.body.resolution.reviewer_id, 'usr_demo', 'P0-2: reviewer is the session user, not the body value');
   const bad = await post(`/v1/duplicate-signals/${sig.duplicate_signal_id}/resolution`, { resolution: 'whatever', reason: 'x', reviewer_id: 'u' });
   assert.equal(bad.status, 422);
 }));
@@ -159,30 +162,66 @@ test('4. evidence: add, get, link, strength; executive sees summary only', () =>
 
 test('5. adverse actions: proposal needs approval, proposer cannot self-approve, hold sets claim on_hold', () => withServer(async () => {
   const id = await makeClaim();
-  const a = await post('/v1/adverse-actions', { claim_id: id, action_type: 'hold', reason_code: 'duplicate_claim_detected', reason_text: 'A potential duplicate claim requires review before payment.', proposed_by: 'usr_inv1', expires_at: '2026-12-02T16:00:00Z' });
+  const a = await post('/v1/adverse-actions', { claim_id: id, action_type: 'hold', reason_code: 'duplicate_claim_detected', reason_text: 'A potential duplicate claim requires review before payment.', proposed_by: 'usr_forged', expires_at: '2026-12-02T16:00:00Z' }, { 'x-nahashield-demo-user': 'usr_inv1' });
   assert.equal(a.status, 201);
   assert.equal(a.body.status, 'proposed');
+  assert.equal(a.body.proposed_by, 'usr_inv1', 'P0-2: proposer is the session user, not the body value');
   assert.equal(a.body.automatic, false);
   assert.equal(a.body.appeal_available, true);
   assert.equal((await get(`/v1/claims/${id}`)).body.status, 'received', 'no state change before approval');
-  const selfApprove = await post(`/v1/adverse-actions/${a.body.adverse_action_id}/approval`, { decision: 'approve', approver_id: 'usr_inv1' });
-  assert.equal(selfApprove.status, 422);
-  const ok = await post(`/v1/adverse-actions/${a.body.adverse_action_id}/approval`, { decision: 'approve', approver_id: 'usr_cm1', reason: 'Duplicate signal requires human review.' });
+  const selfApprove = await post(`/v1/adverse-actions/${a.body.adverse_action_id}/approval`, { decision: 'approve', approver_id: 'usr_someone_else' }, { 'x-nahashield-demo-user': 'usr_inv1' });
+  assert.equal(selfApprove.status, 403);
+  assert.equal(selfApprove.body.error.code, 'PROPOSER_CANNOT_APPROVE');
+  const ok = await post(`/v1/adverse-actions/${a.body.adverse_action_id}/approval`, { decision: 'approve', approver_id: 'usr_forged', reason: 'Duplicate signal requires human review.' }, { 'x-nahashield-demo-user': 'usr_cm1' });
   assert.equal(ok.body.status, 'active');
+  assert.equal(ok.body.approval.approver_id, 'usr_cm1');
+  assert.equal(ok.body.appeal_route, '/api/v1/appeals');
   assert.equal((await get(`/v1/claims/${id}`)).body.status, 'on_hold');
+}));
+
+test('P0-2 decline/reduce are adverse: propose -> approve by a different user, claim unchanged until then', () => withServer(async () => {
+  const id = await makeClaim();
+  const d = await post(`/v1/claims/${id}/decision`, { decision: 'decline', reason_code: 'duplicate_cover', approver_id: 'usr_forged' }, { 'x-nahashield-demo-user': 'usr_cm1' });
+  assert.equal(d.status, 202);
+  assert.equal(d.body.claim.status, 'received', 'claim unchanged before approval');
+  assert.equal(d.body.adverse_action.proposed_by, 'usr_cm1', 'proposer is the session user, not the body value');
+  assert.equal(d.body.appeal_route, '/api/v1/appeals');
+  const aid = d.body.adverse_action.adverse_action_id;
+  const self = await post(`/v1/adverse-actions/${aid}/approval`, { decision: 'approve' }, { 'x-nahashield-demo-user': 'usr_cm1' });
+  assert.equal(self.status, 403, 'proposer cannot approve their own decline');
+  const other = await post(`/v1/adverse-actions/${aid}/approval`, { decision: 'approve', reason: 'Confirmed with the underwriter.' }, { 'x-nahashield-demo-user': 'usr_head1' });
+  assert.equal(other.status, 200);
+  const c = (await get(`/v1/claims/${id}`)).body;
+  assert.equal(c.status, 'declined');
+  const audit = (await get(`/v1/claims/${id}/audit`)).body;
+  for (const action of ['claim.decision_proposed.decline', 'adverse_action.approved', 'claim.decision_applied.decline']) {
+    assert.ok(audit.items.some((e: { action: string }) => e.action === action), `audit has ${action}`);
+  }
+  const id2 = await makeClaim();
+  const dr = await post(`/v1/claims/${id2}/decision`, { decision: 'reduce', reason_code: 'partial_cover', amount_approved_cents: 5000000 }, { 'x-nahashield-demo-user': 'usr_cm1' });
+  assert.equal(dr.status, 202);
+  const approveReduce = await post(`/v1/adverse-actions/${dr.body.adverse_action.adverse_action_id}/approval`, { decision: 'approve' }, { 'x-nahashield-demo-user': 'usr_head1' });
+  assert.equal(approveReduce.status, 200);
+  const c2 = (await get(`/v1/claims/${id2}`)).body;
+  assert.equal(c2.status, 'approved');
+  assert.equal(c2.amount_approved_cents, 5000000);
+  const id3 = await makeClaim();
+  const noAmount = await post(`/v1/claims/${id3}/decision`, { decision: 'reduce', reason_code: 'partial_cover' });
+  assert.equal(noAmount.status, 400, 'a reduction needs the reduced amount');
 }));
 
 test('5.3/5.4 appeal: always available, separate reviewer, overturn reverses the action', () => withServer(async () => {
   const id = await makeClaim();
-  const a = await post('/v1/adverse-actions', { claim_id: id, action_type: 'hold', reason_code: 'duplicate_claim_detected', reason_text: 'Review needed.', proposed_by: 'usr_inv1' });
-  await post(`/v1/adverse-actions/${a.body.adverse_action_id}/approval`, { decision: 'approve', approver_id: 'usr_cm1' });
+  const a = await post('/v1/adverse-actions', { claim_id: id, action_type: 'hold', reason_code: 'duplicate_claim_detected', reason_text: 'Review needed.' }, { 'x-nahashield-demo-user': 'usr_inv1' });
+  await post(`/v1/adverse-actions/${a.body.adverse_action_id}/approval`, { decision: 'approve' }, { 'x-nahashield-demo-user': 'usr_cm1' });
   const ap = await post('/v1/appeals', { claim_id: id, adverse_action_id: a.body.adverse_action_id, claimant_id: 'psn_cl1', appeal_reason: 'The second policy belongs to a different family member.', supporting_document_ids: ['doc_03H'] }, { 'x-nahashield-demo-role': 'beneficiary' });
   assert.equal(ap.status, 201);
   assert.equal(ap.body.status, 'received');
-  const sameReviewer = await post(`/v1/appeals/${ap.body.appeal_id}/decision`, { outcome: 'overturned', reviewer_id: 'usr_cm1' });
+  const sameReviewer = await post(`/v1/appeals/${ap.body.appeal_id}/decision`, { outcome: 'overturned', reviewer_id: 'usr_forged' }, { 'x-nahashield-demo-user': 'usr_cm1' });
   assert.equal(sameReviewer.status, 422, 'appeal reviewer must differ from the approver');
-  const d = await post(`/v1/appeals/${ap.body.appeal_id}/decision`, { outcome: 'overturned', reviewer_id: 'usr_legal1', outcome_reason: 'Independent evidence confirms no duplicate cover.', evidence_ids: ['evd_04H'] });
+  const d = await post(`/v1/appeals/${ap.body.appeal_id}/decision`, { outcome: 'overturned', outcome_reason: 'Independent evidence confirms no duplicate cover.', evidence_ids: ['evd_04H'] }, { 'x-nahashield-demo-user': 'usr_legal1' });
   assert.equal(d.body.status, 'overturned');
+  assert.equal(d.body.decision.reviewer_id, 'usr_legal1', 'P0-2: reviewer is the session user');
   assert.equal((await get(`/v1/claims/${id}`)).body.status, 'under_review', 'hold reversed on overturn');
 }));
 

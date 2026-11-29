@@ -36,7 +36,7 @@ interface Claim {
 interface DupCheck { duplicate_check_id: string; tenant_id: string; claim_id: string; check_scope: string[]; status: string; result?: ReturnType<typeof runDuplicateCheck>; created_at: string }
 interface DupSignal { duplicate_signal_id: string; tenant_id: string; claim_id: string; duplicate_check_id: string; match_type: string; match_confidence: number; recommended_action: string; status: 'open' | 'resolved'; resolution?: { resolution: string; reason: string; reviewer_id: string; at: string } }
 interface EvidenceItem { evidence_id: string; tenant_id: string; claim_id: string; evidence_type: string; source: string; document_id?: string; description?: string; evidence_class?: string; hash?: string; strength?: Record<string, unknown>; created_at: string }
-interface AdverseAction { adverse_action_id: string; tenant_id: string; claim_id: string; action_type: string; reason_code: string; reason_text: string; evidence_ids: string[]; proposed_by: string; status: 'proposed' | 'active' | 'rejected' | 'reversed'; expires_at?: string; approval?: { decision: string; approver_id: string; reason?: string; at: string }; automatic: false; appeal_available: true; created_at: string }
+interface AdverseAction { adverse_action_id: string; tenant_id: string; claim_id: string; action_type: string; reason_code: string; reason_text: string; evidence_ids: string[]; amount_cents?: number; proposed_by: string; status: 'proposed' | 'active' | 'rejected' | 'reversed'; expires_at?: string; approval?: { decision: string; approver_id: string; reason?: string; at: string }; automatic: false; appeal_available: true; created_at: string }
 interface Appeal { appeal_id: string; tenant_id: string; claim_id: string; adverse_action_id: string; claimant_id: string; appeal_reason: string; status: 'received' | 'overturned' | 'upheld'; decision?: { outcome: string; reviewer_id: string; outcome_reason?: string; at: string }; created_at: string }
 interface Notification { notification_id: string; tenant_id: string; claim_id: string; recipient_id: string; channel: string; template_id: string; language: string; status: string; rendered_body?: string; wording_warnings: string[]; approved_by?: string; send_disabled: true; created_at: string }
 interface AuditEvent { audit_id: string; tenant_id: string; claim_id: string; actor_id: string; action: string; details?: Record<string, unknown>; at: string }
@@ -59,7 +59,10 @@ function subjectOf(req: express.Request): Subject {
   if (auth) return { role: auth.user.role as SpecRole, tenant_id: auth.user.tenant_id, user_id: auth.user.user_id };
   const demoHeader = String(req.headers['x-nahashield-demo-role'] ?? '');
   const role = (DEMO_ROLE_MAP[demoHeader] ?? demoHeader) as SpecRole;
-  return { role: KNOWN_ROLES.includes(role) ? role : 'claims_manager', tenant_id: String(req.headers['x-tenant-id'] ?? 'ten_demo'), user_id: 'usr_demo' };
+  // Sample mode (login off): the demo user header lets a walkthrough show the
+  // two-person approve/review flow. A signed-in token always wins over this.
+  const demoUser = String(req.headers['x-nahashield-demo-user'] ?? 'usr_demo');
+  return { role: KNOWN_ROLES.includes(role) ? role : 'claims_manager', tenant_id: String(req.headers['x-tenant-id'] ?? 'ten_demo'), user_id: demoUser };
 }
 
 export function workspaceApiRoutes(): express.Router {
@@ -334,19 +337,38 @@ export function workspaceApiRoutes(): express.Router {
     res.json({ claim_id: c.claim_id, checks: results, synthetic: true, automatic_adverse_action: false });
   });
 
-  // 2.8 Claim decision (human decision only; evidence-based)
+  // 2.8 Claim decision (human decision only; evidence-based). P0-2 / hard rule 1:
+  // the approver is ALWAYS the signed-in session user; any approver_id in the
+  // request body is ignored. A decline or reduction is adverse, so it only
+  // takes effect through propose -> approve by a DIFFERENT user (5.1/5.2).
   r.post('/claims/:claimId/decision', (req, res) => {
     const got = getClaim(req, res, ['decline_claim', 'reduce_claim', 'approve_hold']); if (!got) return;
-    const { c } = got;
+    const { c, s } = got;
     const b = req.body ?? {};
-    if (!b.decision || !b.approver_id || !b.reason_code) return err(res, 400, 'VALIDATION_ERROR', 'decision, reason_code and approver_id are required.');
+    if (!b.decision || !b.reason_code) return err(res, 400, 'VALIDATION_ERROR', 'decision and reason_code are required. The approver is taken from the signed-in session; approver_id in the body is ignored.');
     if (!['approve', 'decline', 'reduce'].includes(b.decision)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'decision must be approve, decline or reduce.');
-    if (b.decision === 'approve') { c.status = 'approved'; c.amount_approved_cents = Number(b.amount_approved_cents ?? c.amount_claimed_cents); }
-    if (b.decision === 'decline') c.status = 'declined';
-    if (b.decision === 'reduce') { c.status = 'approved'; c.amount_approved_cents = Number(b.amount_approved_cents ?? 0); }
-    c.decided_at = now();
-    c.notes.push({ note_id: nid('nte'), note_type: 'decision', content: `${b.decision}: ${String(b.reason_text ?? b.reason_code)}`, visibility: 'internal', author_id: String(b.approver_id), created_at: now() });
-    res.json({ ...publicClaim(c), appeal_available: true });
+    if (b.decision === 'approve') {
+      c.status = 'approved';
+      c.amount_approved_cents = Number(b.amount_approved_cents ?? c.amount_claimed_cents);
+      c.decided_at = now();
+      c.notes.push({ note_id: nid('nte'), note_type: 'decision', content: `approve: ${String(b.reason_text ?? b.reason_code)}`, visibility: 'internal', author_id: s.user_id, created_at: now() });
+      audit(c.tenant_id, c.claim_id, s.user_id, 'claim.decision.approved', { amount_approved_cents: c.amount_approved_cents, reason_code: String(b.reason_code) });
+      return res.json({ ...publicClaim(c), decided_by: s.user_id, appeal_available: true, appeal_route: '/api/v1/appeals' });
+    }
+    if (b.decision === 'reduce' && typeof b.amount_approved_cents !== 'number') return err(res, 400, 'VALIDATION_ERROR', 'amount_approved_cents is required for a reduction.');
+    const a: AdverseAction = {
+      adverse_action_id: nid('adv'), tenant_id: c.tenant_id, claim_id: c.claim_id, action_type: String(b.decision),
+      reason_code: String(b.reason_code), reason_text: String(b.reason_text ?? b.reason_code), evidence_ids: b.evidence_ids ?? [],
+      amount_cents: b.decision === 'reduce' ? Number(b.amount_approved_cents) : undefined,
+      proposed_by: s.user_id, status: 'proposed', automatic: false, appeal_available: true, created_at: now(),
+    };
+    adverseActions.set(a.adverse_action_id, a);
+    audit(c.tenant_id, c.claim_id, s.user_id, `claim.decision_proposed.${a.action_type}`, { adverse_action_id: a.adverse_action_id, reason_code: a.reason_code, amount_cents: a.amount_cents });
+    return res.status(202).json({
+      adverse_action: { ...a, human_approval_required: true }, claim: publicClaim(c),
+      message: 'A decline or reduction takes effect only after a different user approves it at POST /v1/adverse-actions/:id/approval. The claim is unchanged.',
+      appeal_available: true, appeal_route: '/api/v1/appeals',
+    });
   });
 
   // 2.9 Claim payment instruction (records an instruction; no money moves here)
@@ -354,10 +376,11 @@ export function workspaceApiRoutes(): express.Router {
     const got = getClaim(req, res, ['record_recovery_payment', 'confirm_saving']); if (!got) return;
     const { c } = got;
     const b = req.body ?? {};
-    if (!b.beneficiary_id || typeof b.amount_cents !== 'number' || !b.approved_by) return err(res, 400, 'VALIDATION_ERROR', 'beneficiary_id, amount_cents and approved_by are required.');
+    if (!b.beneficiary_id || typeof b.amount_cents !== 'number') return err(res, 400, 'VALIDATION_ERROR', 'beneficiary_id and amount_cents are required. The approver is taken from the signed-in session; approved_by in the body is ignored.');
     if (c.status !== 'approved') return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'Only an approved claim can receive a payment instruction.');
     if (b.amount_cents > c.amount_approved_cents) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'Payment cannot exceed the approved amount.');
-    c.payment_instruction = { payment_id: nid('payi'), beneficiary_id: b.beneficiary_id, amount_cents: b.amount_cents, payment_method: b.payment_method ?? 'eft', approved_by: b.approved_by, instructed_at: now(), status: 'instructed_not_dispatched' };
+    c.payment_instruction = { payment_id: nid('payi'), beneficiary_id: b.beneficiary_id, amount_cents: b.amount_cents, payment_method: b.payment_method ?? 'eft', approved_by: got.s.user_id, instructed_at: now(), status: 'instructed_not_dispatched' };
+    audit(c.tenant_id, c.claim_id, got.s.user_id, 'claim.payment_instructed', { payment_id: (c.payment_instruction as { payment_id: string }).payment_id, amount_cents: b.amount_cents });
     res.status(201).json(c.payment_instruction);
   });
 
@@ -413,10 +436,11 @@ export function workspaceApiRoutes(): express.Router {
     if (!sig) return err(res, 404, 'NOT_FOUND', 'Duplicate signal not found.');
     if (sig.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
     const b = req.body ?? {};
-    if (!b.resolution || !b.reason || !b.reviewer_id) return err(res, 400, 'VALIDATION_ERROR', 'resolution, reason and reviewer_id are required.');
+    if (!b.resolution || !b.reason) return err(res, 400, 'VALIDATION_ERROR', 'resolution and reason are required. The reviewer is taken from the signed-in session; reviewer_id in the body is ignored.');
     if (!['false_positive', 'confirmed_duplicate', 'legitimate_link'].includes(b.resolution)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'resolution must be false_positive, confirmed_duplicate or legitimate_link.');
     sig.status = 'resolved';
-    sig.resolution = { resolution: String(b.resolution), reason: String(b.reason), reviewer_id: String(b.reviewer_id), at: now() };
+    sig.resolution = { resolution: String(b.resolution), reason: String(b.reason), reviewer_id: s.user_id, at: now() };
+    audit(sig.tenant_id, sig.claim_id, s.user_id, 'duplicate_signal.resolved', { duplicate_signal_id: sig.duplicate_signal_id, resolution: String(b.resolution) });
     res.json(sig);
   });
 
@@ -483,12 +507,13 @@ export function workspaceApiRoutes(): express.Router {
   r.post('/adverse-actions', (req, res) => {
     const s = authorize(req, res, ['hold_claim', 'raise_indicator']); if (!s) return;
     const b = req.body ?? {};
-    if (!b.claim_id || !b.action_type || !b.reason_code || !b.reason_text || !b.proposed_by) return err(res, 400, 'VALIDATION_ERROR', 'claim_id, action_type, reason_code, reason_text and proposed_by are required.');
+    if (!b.claim_id || !b.action_type || !b.reason_code || !b.reason_text) return err(res, 400, 'VALIDATION_ERROR', 'claim_id, action_type, reason_code and reason_text are required. The proposer is taken from the signed-in session; proposed_by in the body is ignored.');
     const c = claims.get(String(b.claim_id));
     if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
     if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
-    const a: AdverseAction = { adverse_action_id: nid('adv'), tenant_id: s.tenant_id, claim_id: c.claim_id, action_type: String(b.action_type), reason_code: String(b.reason_code), reason_text: String(b.reason_text), evidence_ids: b.evidence_ids ?? [], proposed_by: String(b.proposed_by), status: 'proposed', expires_at: b.expires_at, automatic: false, appeal_available: true, created_at: now() };
+    const a: AdverseAction = { adverse_action_id: nid('adv'), tenant_id: s.tenant_id, claim_id: c.claim_id, action_type: String(b.action_type), reason_code: String(b.reason_code), reason_text: String(b.reason_text), evidence_ids: b.evidence_ids ?? [], amount_cents: typeof b.amount_cents === 'number' ? b.amount_cents : undefined, proposed_by: s.user_id, status: 'proposed', expires_at: b.expires_at, automatic: false, appeal_available: true, created_at: now() };
     adverseActions.set(a.adverse_action_id, a);
+    audit(c.tenant_id, c.claim_id, s.user_id, 'adverse_action.proposed', { adverse_action_id: a.adverse_action_id, action_type: a.action_type, reason_code: a.reason_code });
     res.status(201).json({ ...a, human_approval_required: true });
   });
 
@@ -499,13 +524,22 @@ export function workspaceApiRoutes(): express.Router {
     if (!a) return err(res, 404, 'NOT_FOUND', 'Adverse action not found.');
     if (a.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
     const b = req.body ?? {};
-    if (!b.decision || !b.approver_id) return err(res, 400, 'VALIDATION_ERROR', 'decision and approver_id are required.');
-    if (a.proposed_by === String(b.approver_id)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'The proposer cannot approve their own adverse action.');
-    a.approval = { decision: String(b.decision), approver_id: String(b.approver_id), reason: b.reason, at: now() };
+    if (!b.decision) return err(res, 400, 'VALIDATION_ERROR', 'decision is required. The approver is taken from the signed-in session; approver_id in the body is ignored.');
+    if (a.proposed_by === s.user_id) return err(res, 403, 'PROPOSER_CANNOT_APPROVE', 'The proposer cannot approve their own adverse action; a different signed-in user must approve it.');
+    a.approval = { decision: String(b.decision), approver_id: s.user_id, reason: b.reason, at: now() };
     a.status = b.decision === 'approve' ? 'active' : 'rejected';
     const c = claims.get(a.claim_id);
-    if (c && a.status === 'active' && a.action_type === 'hold') c.status = 'on_hold';
-    res.json({ ...a, appeal_available: true });
+    if (c && a.status === 'active') {
+      if (a.action_type === 'hold') c.status = 'on_hold';
+      if (a.action_type === 'decline') { c.status = 'declined'; c.decided_at = now(); }
+      if (a.action_type === 'reduce') { c.status = 'approved'; c.amount_approved_cents = Number(a.amount_cents ?? 0); c.decided_at = now(); }
+    }
+    audit(a.tenant_id, a.claim_id, s.user_id, a.status === 'active' ? 'adverse_action.approved' : 'adverse_action.rejected', { adverse_action_id: a.adverse_action_id, action_type: a.action_type, reason: b.reason ? String(b.reason) : undefined });
+    if (c && a.status === 'active' && (a.action_type === 'decline' || a.action_type === 'reduce')) {
+      audit(a.tenant_id, a.claim_id, s.user_id, `claim.decision_applied.${a.action_type}`, { adverse_action_id: a.adverse_action_id, amount_approved_cents: c.amount_approved_cents });
+      c.notes.push({ note_id: nid('nte'), note_type: 'decision', content: `${a.action_type}: ${a.reason_text}`, visibility: 'internal', author_id: s.user_id, created_at: now() });
+    }
+    res.json({ ...a, appeal_available: true, appeal_route: '/api/v1/appeals' });
   });
 
   // 5.3 Create appeal (always available to claimant side)
@@ -528,12 +562,13 @@ export function workspaceApiRoutes(): express.Router {
     if (!ap) return err(res, 404, 'NOT_FOUND', 'Appeal not found.');
     if (ap.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
     const b = req.body ?? {};
-    if (!b.outcome || !b.reviewer_id) return err(res, 400, 'VALIDATION_ERROR', 'outcome and reviewer_id are required.');
+    if (!b.outcome) return err(res, 400, 'VALIDATION_ERROR', 'outcome is required. The reviewer is taken from the signed-in session; reviewer_id in the body is ignored.');
     if (!['overturned', 'upheld'].includes(b.outcome)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'outcome must be overturned or upheld.');
     const a = adverseActions.get(ap.adverse_action_id);
-    if (a?.approval?.approver_id === String(b.reviewer_id)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'The appeal reviewer must be different from the original approver.');
+    if (a?.approval?.approver_id === s.user_id) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'The appeal reviewer must be different from the original approver.');
     ap.status = b.outcome;
-    ap.decision = { outcome: String(b.outcome), reviewer_id: String(b.reviewer_id), outcome_reason: b.outcome_reason, at: now() };
+    ap.decision = { outcome: String(b.outcome), reviewer_id: s.user_id, outcome_reason: b.outcome_reason, at: now() };
+    audit(ap.tenant_id, ap.claim_id, s.user_id, `appeal.${b.outcome}`, { appeal_id: ap.appeal_id, adverse_action_id: ap.adverse_action_id });
     if (b.outcome === 'overturned' && a) {
       a.status = 'reversed';
       const c = claims.get(a.claim_id);
@@ -561,11 +596,24 @@ export function workspaceApiRoutes(): express.Router {
       notification_id: nid('ntf'), tenant_id: s.tenant_id, claim_id: c.claim_id, recipient_id: String(b.recipient_id),
       channel: String(b.channel), template_id: String(b.template_id), language: String(b.language ?? 'en'),
       status: warnings.length ? 'draft_needs_rewording' : draft.status,
-      rendered_body: draft.body, wording_warnings: warnings, approved_by: b.approved_by,
+      rendered_body: draft.body, wording_warnings: warnings,
       send_disabled: true, created_at: now(),
     };
     notifications.set(n.notification_id, n);
+    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.notification_drafted', { notification_id: n.notification_id, template_id: n.template_id });
     res.status(201).json({ ...n, message: 'Draft only. ClaimTrace never sends SMS or email to claimants; a person sends approved wording from the insurer\'s own systems.' });
+  });
+
+  // 6.1b Approve a notification draft (approver from the signed-in session; the draft is still never sent by the app)
+  r.post('/notifications/:id/approval', (req, res) => {
+    const s = authorize(req, res, ['request_documents', 'raise_indicator']); if (!s) return;
+    const n = notifications.get(String(req.params.id));
+    if (!n) return err(res, 404, 'NOT_FOUND', 'Notification not found.');
+    if (n.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    n.approved_by = s.user_id;
+    n.status = 'draft_approved_not_sent';
+    audit(n.tenant_id, n.claim_id, s.user_id, 'claim.notification_approved', { notification_id: n.notification_id });
+    res.json({ ...n, message: 'Approved wording only. ClaimTrace still never sends it; a person sends it from the insurer\'s own systems.' });
   });
 
   // 6.2 Get notification status
