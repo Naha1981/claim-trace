@@ -5,8 +5,7 @@
 // states so the flow is reviewable.
 
 import React from 'react';
-import { Plug, Check, ExternalLink, Loader2, ShieldCheck, Unplug } from 'lucide-react';
-import { LogIn } from 'lucide-react';
+import { Plug, Check, ExternalLink, Loader2, LogIn, ShieldCheck, Unplug } from 'lucide-react';
 import { storedAuth, clearAuth } from '../lib/auth/clientAuth';
 import {
   TOOL_CATALOG,
