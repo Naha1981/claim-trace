@@ -1,4 +1,5 @@
 import React from 'react';
+import {authHeader} from '../lib/auth/clientAuth';
 import {formatZar} from '../utils/format';
 import {FileCheckCard} from './RetrospectiveLeakageView';
 import type {IngestReport} from '../lib/engine/claimsFileIngest';
@@ -18,14 +19,14 @@ const time=(iso:string)=>{try{return new Date(iso).toLocaleTimeString('en-ZA',{h
 
 async function postJson(url:string,role:RoleId,body:unknown){
  let code='';try{code=localStorage.getItem('nahashield-access-code')??'';}catch{/* unavailable */}
- const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-nahashield-role':role,...(code?{'x-nahashield-access-code':code}:{})},body:JSON.stringify(body)});
+ const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-nahashield-role':role,...authHeader(),...(code?{'x-nahashield-access-code':code}:{})},body:JSON.stringify(body)});
  const data=await res.json().catch(()=>({}));
  if(!res.ok)throw new Error((data as {error?:string}).error||`Request failed (${res.status})`);
  return data;
 }
 async function getJson(url:string,role:RoleId){
  let code='';try{code=localStorage.getItem('nahashield-access-code')??'';}catch{/* unavailable */}
- const res=await fetch(url,{headers:{'x-nahashield-role':role,...(code?{'x-nahashield-access-code':code}:{})}});
+ const res=await fetch(url,{headers:{'x-nahashield-role':role,...authHeader(),...(code?{'x-nahashield-access-code':code}:{})}});
  const data=await res.json().catch(()=>({}));
  if(!res.ok)throw new Error((data as {error?:string}).error||`Request failed (${res.status})`);
  return data;

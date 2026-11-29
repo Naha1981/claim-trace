@@ -1,3 +1,4 @@
+import { useCurrentTime } from '../lib/useCurrentTime';
 import {useQueueView, QueueControls} from './QueueControls';
 import React from 'react';
 import { Clock, ShieldAlert, AlertTriangle, CheckCircle2 } from 'lucide-react';
@@ -32,7 +33,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const referenceNowIso = '2026-11-25T12:00:00Z';
+  const referenceNowIso = useCurrentTime();
   const [selectedClaimId, setSelectedClaimId] = React.useState(
     claims[0]?.claim_id ?? '',
   );

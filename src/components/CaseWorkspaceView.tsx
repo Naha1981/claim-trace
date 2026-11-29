@@ -1,3 +1,4 @@
+import { useCurrentTime } from '../lib/useCurrentTime';
 // Constraint brief (refactoring-ui Workflow B, steps 1-3):
 // Content ranking: PRIMARY = the case the investigator is working (header + active tab).
 // SECONDARY = the ten workspace tabs. TERTIARY = the case switcher.
@@ -20,8 +21,6 @@ import { evaluateClaimTimers } from '../lib/engine/timers';
 import { CLAIM_AGENT_REGISTRY } from '../lib/engine/claimsAgents';
 import { apiFetch, formatZar, ROLE_LABELS } from '../utils/format';
 import type { NavRoute } from '../routes';
-
-const REFERENCE_NOW_ISO = '2026-11-25T12:00:00Z';
 
 type TabId =
   | 'overview'
@@ -155,6 +154,7 @@ export const CaseWorkspaceView: React.FC<{
   activeRole: RoleId;
   onNavigate: (route: NavRoute) => void;
 }> = ({ claims, decisions, auditLog, evidenceItems, activeRole, onNavigate }) => {
+  const referenceNowIso = useCurrentTime();
   const [selectedId, setSelectedId] = React.useState<string | null>(claims[0]?.claim_id ?? null);
   const claim = claims.find((c) => c.claim_id === selectedId) ?? claims[0];
   const [tab, setTab] = React.useState<TabId>('overview');
@@ -178,8 +178,8 @@ export const CaseWorkspaceView: React.FC<{
     );
   }
 
-  const timer = evaluateClaimTimers(claim, REFERENCE_NOW_ISO);
-  const ageDays = Math.max(0, Math.round((Date.parse(REFERENCE_NOW_ISO) - Date.parse(claim.submitted_at)) / 86400000));
+  const timer = evaluateClaimTimers(claim, referenceNowIso);
+  const ageDays = Math.max(0, Math.round((Date.parse(referenceNowIso) - Date.parse(claim.submitted_at)) / 86400000));
   const flags = claimFlags(claim);
   const caseDecisions = decisions.filter((d) => d.target_ref === claim.claim_id);
   const caseAudit = auditLog.filter((a) => a.object_id === claim.claim_id || String(a.object_id).includes(claim.claim_id));
