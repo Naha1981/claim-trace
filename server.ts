@@ -1,7 +1,7 @@
 import {graphRoutes} from './server/syntheticGraph';
 import {leakageRoutes} from './server/retrospectiveLeakage';
 import {intakeRoutes} from './server/insurerIntake';
-import {authRoutes, requireAuth} from './server/auth';
+import {authRoutes, requireAuth, attachSignedInScope} from './server/auth';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
 import {workspaceApiRoutes, initWorkspacePersistence} from './server/workspaceApi';
@@ -167,6 +167,7 @@ async function startServer() {
     if(req.path.startsWith('/intake/webhook/'))return next();
     return requireAuth()(req,res,next);
   });
+  app.use('/api',attachSignedInScope());
 
   app.use('/api',isolation.middleware);
   app.use('/api/insurance-team',insuranceTeamRoutes());

@@ -140,3 +140,25 @@ export function requireAuth(env: NodeJS.ProcessEnv = process.env): express.Reque
 export function authUserOf(req: express.Request): AuthContext | null {
   return (req as express.Request & { authUser?: AuthContext }).authUser ?? null;
 }
+
+/**
+ * Signed-in scope for every /api route, whether or not LOGIN is enforced.
+ * A valid Bearer token attaches the user, and the tenant header is then
+ * overwritten from the token so no route can fall back to the shared sample
+ * tenant or accept a client-chosen tenant for a signed-in user. Requests with
+ * no token are untouched (visitor sample mode).
+ */
+export function attachSignedInScope(env: NodeJS.ProcessEnv = process.env): express.RequestHandler {
+  return (req, _res, next) => {
+    const r = req as express.Request & { authUser?: AuthContext };
+    if (!r.authUser) {
+      const header = String(req.headers.authorization ?? '');
+      if (header.startsWith('Bearer ')) {
+        const user = verifyToken(header.slice(7), authSecret(env));
+        if (user) r.authUser = { user, via: 'token' };
+      }
+    }
+    if (r.authUser && r.authUser.via === 'token') req.headers['x-tenant-id'] = r.authUser.user.tenant_id;
+    next();
+  };
+}
