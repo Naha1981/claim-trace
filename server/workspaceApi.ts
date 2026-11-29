@@ -22,6 +22,7 @@ import {
   signatureReuseFindings, balanceMathFindings, type DocumentFinding, type DocDateFacts, type SerialFacts,
   type SignatureFact, type BankStatementFacts,
 } from '../src/lib/engine/docForensics';
+import { agentIntegrityScore, providerIntegrityScore, leaderboard, type AgentFacts, type ProviderFacts, type IntegrityScore } from '../src/lib/engine/integrityScores';
 
 const KNOWN_ROLES: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
 interface Subject { role: SpecRole; tenant_id: string; user_id: string }
@@ -63,6 +64,8 @@ const appeals = new Map<string, Appeal>();
 const notifications = new Map<string, Notification>();
 const auditEvents = new Map<string, AuditEvent>();
 const docRegistry = new Map<string, DocRegistryEntry>();
+// P1-6: integrity scores per tenant, keyed kind:subject. Bands recommend only.
+const riskScores = new Map<string, { tenant_id: string; kind: 'agent' | 'provider'; score: IntegrityScore; scored_at: string }>();
 const idem = new Map<string, { status: number; body: unknown }>();
 let seq = 0;
 const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
@@ -319,6 +322,36 @@ export function workspaceApiRoutes(): express.Router {
     docRegistry.set(entry.entry_id, entry);
     audit(c.tenant_id, c.claim_id, s.user_id, 'claim.document_findings_run', { finding_count: findings.length, kinds: [...new Set(findings.map((f) => f.kind))], registry_entry_id: entry.entry_id });
     res.json({ claim_id: c.claim_id, findings, perceptual_hash: entry.perceptual_hash ?? null, automatic_adverse_action: false, next_human_step: findings.length ? 'A person works each finding as a lead, starting with any priority_review.' : 'No inconsistencies found by the checks that were run.' });
+  });
+
+  // P1-6 (Tests 7, 8): agent + provider integrity scores and leaderboards.
+  // Bands recommend review only; a score never blocks anyone automatically.
+  r.post('/agent-risk/score', (req, res) => {
+    const s = authorize(req, res, ['raise_indicator']); if (!s) return;
+    const facts = { ...(req.body ?? {}), tenant_id: s.tenant_id } as AgentFacts;
+    if (!facts.agent_id) return err(res, 400, 'VALIDATION_ERROR', 'agent_id is required.', [{ field: 'agent_id', issue: 'required' }]);
+    const score = agentIntegrityScore(facts);
+    riskScores.set(`${s.tenant_id}:agent:${facts.agent_id}`, { tenant_id: s.tenant_id, kind: 'agent', score, scored_at: now() });
+    audit(s.tenant_id, 'portfolio', s.user_id, 'agent_risk_scored', { agent_id: facts.agent_id, score: score.score, band: score.band, detection_count: score.detections.length });
+    res.json(score);
+  });
+  r.post('/provider-risk/score', (req, res) => {
+    const s = authorize(req, res, ['raise_indicator']); if (!s) return;
+    const facts = { ...(req.body ?? {}), tenant_id: s.tenant_id } as ProviderFacts;
+    if (!facts.provider_id) return err(res, 400, 'VALIDATION_ERROR', 'provider_id is required.', [{ field: 'provider_id', issue: 'required' }]);
+    const score = providerIntegrityScore(facts);
+    riskScores.set(`${s.tenant_id}:provider:${facts.provider_id}`, { tenant_id: s.tenant_id, kind: 'provider', score, scored_at: now() });
+    audit(s.tenant_id, 'portfolio', s.user_id, 'provider_risk_scored', { provider_id: facts.provider_id, provider_type: facts.provider_type, score: score.score, band: score.band, detection_count: score.detections.length });
+    res.json(score);
+  });
+  const board = (kind: 'agent' | 'provider', tenantId: string) => leaderboard([...riskScores.values()].filter((x) => x.tenant_id === tenantId && x.kind === kind).map((x) => x.score));
+  r.get('/agent-risk/leaderboard', (req, res) => {
+    const s = authorize(req, res, ['view_claim_indicators']); if (!s) return;
+    res.json({ kind: 'agent', items: board('agent', s.tenant_id), bands_recommend_only: true, automatic_action: false });
+  });
+  r.get('/provider-risk/leaderboard', (req, res) => {
+    const s = authorize(req, res, ['view_claim_indicators']); if (!s) return;
+    res.json({ kind: 'provider', items: board('provider', s.tenant_id), bands_recommend_only: true, automatic_action: false });
   });
 
   // 2.2 Get claim
@@ -835,6 +868,7 @@ interface WorkspaceSnapshot {
   claims: Claim[]; dupChecks: DupCheck[]; dupSignals: DupSignal[]; evidence: EvidenceItem[];
   adverseActions: AdverseAction[]; appeals: Appeal[]; notifications: Notification[]; auditEvents: AuditEvent[];
   docRegistry: DocRegistryEntry[];
+  riskScores: [string, { tenant_id: string; kind: 'agent' | 'provider'; score: IntegrityScore; scored_at: string }][];
   idem: [string, { status: number; body: unknown }][];
 }
 
@@ -846,7 +880,7 @@ export function persistWorkspaceState(file?: string) {
     claims: [...claims.values()], dupChecks: [...dupChecks.values()], dupSignals: [...dupSignals.values()],
     evidence: [...evidence.values()], adverseActions: [...adverseActions.values()], appeals: [...appeals.values()],
     notifications: [...notifications.values()], auditEvents: [...auditEvents.values()],
-    docRegistry: [...docRegistry.values()], idem: [...idem.entries()],
+    docRegistry: [...docRegistry.values()], riskScores: [...riskScores.entries()], idem: [...idem.entries()],
   };
   fs.mkdirSync(path.dirname(f), { recursive: true });
   const tmp = `${f}.tmp`;
@@ -877,13 +911,14 @@ export function rehydrateWorkspaceState(file: string) {
   for (const n of snap.notifications) notifications.set(n.notification_id, n);
   for (const a of snap.auditEvents) auditEvents.set(a.audit_id, a);
   for (const d of snap.docRegistry ?? []) docRegistry.set(d.entry_id, d);
+  for (const [k, v] of snap.riskScores ?? []) riskScores.set(k, v);
   for (const [k, v] of snap.idem) idem.set(k, v);
   seq = snap.seq;
 }
 
 export function resetWorkspaceStore() {
   claims.clear(); dupChecks.clear(); dupSignals.clear(); evidence.clear();
-  adverseActions.clear(); appeals.clear(); notifications.clear(); auditEvents.clear(); docRegistry.clear(); idem.clear(); seq = 0;
+  adverseActions.clear(); appeals.clear(); notifications.clear(); auditEvents.clear(); docRegistry.clear(); riskScores.clear(); idem.clear(); seq = 0;
 }
 // Exported for the duplicate-checks tests that seed claims directly.
 export const workspaceStore = { claims, dupSignals, dupChecks };
