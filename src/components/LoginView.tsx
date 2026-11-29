@@ -13,6 +13,7 @@ import {
   googleClientId,
   type AuthSession,
 } from '../lib/auth/clientAuth';
+import { OrgAccountAuth } from './OrgAccountAuth';
 
 export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onContinueAsVisitor: () => void }) {
   const googleRef = React.useRef<HTMLDivElement>(null);
@@ -108,6 +109,8 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
 
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       </div>
+
+      <OrgAccountAuth onSignedIn={props.onSignedIn} />
 
       <p className="text-sm text-slate-600 flex items-start gap-1 px-1">
         <ShieldCheck size={16} className="mt-0.5 shrink-0 text-emerald-700" />
