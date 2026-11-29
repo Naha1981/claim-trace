@@ -7,6 +7,7 @@
 // available; notifications are DRAFTS ONLY - the app never sends SMS or email.
 
 import express from 'express';
+import { DurableApiState } from './durableApiState';
 import { safeIdempotency, bindActorIdentity, sampleTenant, isCents, validSha256, EVIDENCE_CLASSES, type ReplayRecord } from './apiSafety';
 import { randomUUID, createHash } from 'node:crypto';
 import { accessOf, canAccessObject, DEMO_ROLE_MAP, type Access, type Capability, type SpecRole } from './rbacMatrix';
@@ -48,7 +49,6 @@ const appeals = new Map<string, Appeal>();
 const notifications = new Map<string, Notification>();
 const idem = new Map<string, ReplayRecord>();
 let seq = 0;
-const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
 const now = () => new Date().toISOString();
 
 function subjectOf(req: express.Request): Subject {
@@ -59,8 +59,18 @@ function subjectOf(req: express.Request): Subject {
   return { role: KNOWN_ROLES.includes(role) ? role : 'claims_manager', tenant_id: sampleTenant(req) ?? String(req.headers['x-tenant-id'] ?? 'ten_demo'), user_id: 'usr_demo' };
 }
 
-export function workspaceApiRoutes(): express.Router {
-  const r = express.Router();
+const defaultCollections = { claims, dupChecks, dupSignals, evidence, adverseActions, appeals, notifications, idem };
+export function workspaceApiRoutes(options: { database?: string } = {}): express.Router & { closeStore?: () => void } {
+  const r: express.Router & { closeStore?: () => void } = express.Router();
+  const { claims, dupChecks, dupSignals, evidence, adverseActions, appeals, notifications, idem } = options.database
+    ? { claims: new Map<string, Claim>(), dupChecks: new Map<string, DupCheck>(), dupSignals: new Map<string, DupSignal>(), evidence: new Map<string, EvidenceItem>(), adverseActions: new Map<string, AdverseAction>(), appeals: new Map<string, Appeal>(), notifications: new Map<string, Notification>(), idem: new Map<string, ReplayRecord>() }
+    : defaultCollections;
+  const nid = options.database ? (prefix: string) => `${prefix}_${randomUUID().replaceAll('-', '')}` : (prefix: string) => `${prefix}_${(++seq).toString(36).padStart(8, '0')}`;
+  if (options.database) {
+    const durable = new DurableApiState(options.database, 'workspace-v1', { claims, dupChecks, dupSignals, evidence, adverseActions, appeals, notifications, idem });
+    r.use(durable.middleware);
+    r.closeStore = () => durable.close();
+  }
 
   r.use((req, res, next) => {
     res.setHeader('x-request-id', String(req.headers['x-request-id'] ?? `req_${randomUUID()}`));
@@ -148,9 +158,16 @@ export function workspaceApiRoutes(): express.Router {
     if (q.submitted_to) items = items.filter((c) => c.submitted_at <= String(q.submitted_to) + 'T23:59:59Z');
     const sort = String(q.sort ?? 'submitted_at');
     const dir = q.order === 'asc' ? 1 : -1;
-    items.sort((a, b) => dir * String((a as unknown as Record<string, unknown>)[sort] ?? '').localeCompare(String((b as unknown as Record<string, unknown>)[sort] ?? '')));
+    if (!['submitted_at', 'created_at', 'amount_claimed_cents', 'duplicate_risk_score', 'fraud_risk_score', 'evidence_strength_score', 'clock_due_at', 'status'].includes(sort)) return err(res, 400, 'VALIDATION_ERROR', 'Unsupported sort field.');
+    items.sort((a, b) => {
+      const av = (a as unknown as Record<string, unknown>)[sort];
+      const bv = (b as unknown as Record<string, unknown>)[sort];
+      if (typeof av === 'number' && typeof bv === 'number') return dir * (av - bv);
+      return dir * String(av ?? '').localeCompare(String(bv ?? ''));
+    });
     const page = Math.max(1, Number(q.page ?? 1));
     const pageSize = Math.min(100, Math.max(1, Number(q.page_size ?? 25)));
+    if (!Number.isSafeInteger(page) || !Number.isSafeInteger(pageSize)) return err(res, 400, 'VALIDATION_ERROR', 'Pagination must use whole numbers.');
     const total = items.length;
     items = items.slice((page - 1) * pageSize, page * pageSize);
     res.json({ items: items.map(publicClaim), page, page_size: pageSize, total_count: total });

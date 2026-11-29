@@ -156,3 +156,11 @@ test('team chat blocks PII in history before inference and validates model outpu
     assert.equal(events[0].action, 'AGENT_INPUT_BLOCKED'); assert.equal(events[1].action, 'AGENT_OUTPUT_BLOCKED');
   } finally { await new Promise<void>(r => server.close(() => r())); }
 });
+
+
+test('claim amount sorting is numeric and invalid pagination is rejected', () => run(async request => {
+  for (const amount of [100, 2000, 300]) await request('/demo/claims', { ...claim, amount_claimed_cents: amount });
+  const sorted = await request('/demo/claims?sort=amount_claimed_cents&order=desc', undefined, {}, 'GET');
+  assert.deepEqual(sorted.body.items.map((item: any) => item.amount_claimed_cents), [2000, 300, 100]);
+  assert.equal((await request('/demo/claims?page=not-a-number', undefined, {}, 'GET')).status, 400);
+}));

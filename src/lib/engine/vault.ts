@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import type {
   EvidenceItemRecord,
   EvidenceTag,
@@ -17,7 +18,7 @@ export const VALID_EVIDENCE_TAGS: ReadonlySet<EvidenceTag> = new Set([
 ]);
 
 export function sha256Hex(input: string): string {
-  return createHash('sha256').update(input, 'utf8').digest('hex');
+  return bytesToHex(sha256(new TextEncoder().encode(input)));
 }
 
 export function computeContentHash(contentSummary: string): string {
@@ -25,6 +26,12 @@ export function computeContentHash(contentSummary: string): string {
 }
 
 export function computeChainHash(params: {
+  seal_version?: 2;
+  title?: string;
+  source_adapter?: string;
+  access_authority?: string;
+  attachment_meta?: EvidenceItemRecord['attachment_meta'];
+  original_stored?: boolean;
   prev_chain_hash: string;
   sha256_content: string;
   evidence_id: string;
@@ -41,6 +48,11 @@ export function computeChainHash(params: {
     evidence_tag: params.evidence_tag,
     uploader_id: params.uploader_id,
     created_at: params.created_at,
+    ...(params.seal_version === 2 ? {
+      seal_version: 2, title: params.title, source_adapter: params.source_adapter,
+      access_authority: params.access_authority, attachment_meta: params.attachment_meta ? Object.fromEntries(Object.entries(params.attachment_meta).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) : null,
+      original_stored: params.original_stored === true,
+    } : {}),
   });
   return sha256Hex(
     `${params.prev_chain_hash}|${params.sha256_content}|${canonicalMetadata}`,
@@ -96,6 +108,8 @@ export function verifyEvidenceChain(
     }
 
     const expectedChainHash = computeChainHash({
+      seal_version: item.seal_version, title: item.title, source_adapter: item.source_adapter,
+      access_authority: item.access_authority, attachment_meta: item.attachment_meta, original_stored: item.original_stored,
       prev_chain_hash: item.prev_chain_hash,
       sha256_content: item.sha256_content,
       evidence_id: item.evidence_id,
@@ -197,4 +211,22 @@ export function verifyMerkleProof(
         : sha256Hex(`${step.hash}|${acc}`);
   }
   return acc === root;
+}
+
+
+/** Recover append order from sealed links, never from event timestamps or IDs. */
+export function orderEvidenceChain(items: EvidenceItemRecord[]): EvidenceItemRecord[] {
+  const successors = new Map<string, EvidenceItemRecord>();
+  for (const item of items) {
+    if (successors.has(item.prev_chain_hash)) throw new Error('Evidence chain has a fork or multiple roots');
+    successors.set(item.prev_chain_hash, item);
+  }
+  const ordered: EvidenceItemRecord[] = [];
+  let previous = GENESIS_CHAIN_HASH;
+  while (successors.has(previous)) {
+    const item = successors.get(previous)!;
+    successors.delete(previous); ordered.push(item); previous = item.chain_hash;
+  }
+  if (successors.size || !verifyEvidenceChain(ordered).valid) throw new Error('Evidence chain is incomplete, cyclic or invalid');
+  return ordered;
 }

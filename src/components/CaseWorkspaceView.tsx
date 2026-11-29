@@ -1,3 +1,4 @@
+import { useCurrentTime } from '../lib/useCurrentTime';
 // Constraint brief (refactoring-ui Workflow B, steps 1-3):
 // Content ranking: PRIMARY = the case the investigator is working (header + active tab).
 // SECONDARY = the ten workspace tabs. TERTIARY = the case switcher.
@@ -153,6 +154,7 @@ export const CaseWorkspaceView: React.FC<{
   activeRole: RoleId;
   onNavigate: (route: NavRoute) => void;
 }> = ({ claims, decisions, auditLog, evidenceItems, activeRole, onNavigate }) => {
+  const referenceNowIso = useCurrentTime();
   const [selectedId, setSelectedId] = React.useState<string | null>(claims[0]?.claim_id ?? null);
   const claim = claims.find((c) => c.claim_id === selectedId) ?? claims[0];
   const [tab, setTab] = React.useState<TabId>('overview');
@@ -176,7 +178,6 @@ export const CaseWorkspaceView: React.FC<{
     );
   }
 
-  const referenceNowIso = new Date().toISOString();
   const timer = evaluateClaimTimers(claim, referenceNowIso);
   const ageDays = Math.max(0, Math.round((Date.parse(referenceNowIso) - Date.parse(claim.submitted_at)) / 86400000));
   const flags = claimFlags(claim);

@@ -11,11 +11,17 @@
     "test": "tsx --test src/lib/engine/*.test.ts src/lib/tools/*.test.ts src/lib/auth/*.test.ts server/*.test.ts tests/worked-cases/*.spec.ts tests/fuzz/*.spec.ts tests/connectors/*.spec.ts tests/agent/*.spec.ts",
     "clean": "rm -rf dist server.js",
     "lint": "node --stack-size=8000 node_modules/typescript/bin/tsc --noEmit",
-    "lint:eslint": "eslint ."
+    "lint:eslint": "eslint .",
+    "test:browser": "playwright test",
+    "check": "npm run lint && npm run lint:eslint && npm audit --audit-level=moderate && npm test && npm run build && npm run test:browser",
+    "test:postgres": "tsx --test tests/integration/postgres.spec.ts",
+    "backup:data": "node scripts/backup-data.mjs",
+    "restore:data": "node scripts/restore-data.mjs"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@google/genai": "^3.6.1",
+    "@noble/hashes": "^2.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/pg": "^8.23.1",
     "@vitejs/plugin-react": "^6.1.1",
@@ -40,6 +46,8 @@
     "vite": "^8.3.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@sparticuz/chromium": "^158.0.0",
     "@types/adm-zip": "^0.5.8",
     "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
@@ -53,5 +61,14 @@
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": ">=24.12.0 <25"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7",
+    "exceljs": {
+      "uuid": "^11.1.1"
+    }
   }
 }

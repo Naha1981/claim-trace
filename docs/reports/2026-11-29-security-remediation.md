@@ -1,5 +1,7 @@
 # Security and integrity remediation — 29 November 2026
 
+Historical status at commit `48574f2`. Subsequent persistence, browser, original-evidence, dependency and database work is recorded in [the release-candidate verification report](2026-11-29-release-candidate.md).
+
 ## Scope and release status
 
 This is a targeted remediation of confirmed review findings, not completion of the full product acceptance brief. Existing synthetic/demo workflows are retained; unsafe API requests now intentionally fail validation or authorization. No live claim, external message, production deployment, schema migration or real integration verification was performed. Changes are intended for the working branch, not a direct merge into main.

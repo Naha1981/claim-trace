@@ -1,7 +1,9 @@
+import { legacyIdentity } from './server/legacyIdentity';
+import { dataPath } from './server/dataPaths';
 import {graphRoutes} from './server/syntheticGraph';
 import {leakageRoutes} from './server/retrospectiveLeakage';
 import {intakeRoutes} from './server/insurerIntake';
-import {authRoutes, requireAuth} from './server/auth';
+import {authRoutes, requireAuth, authUserOf} from './server/auth';
 import {apiIdentity} from './server/apiIdentity';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
@@ -150,6 +152,7 @@ async function startServer() {
     return requireAuth()(req,res,next);
   });
 
+  app.use('/api', (req, res, next) => req.headers.authorization && !authUserOf(req) ? requireAuth()(req, res, next) : next());
   app.use('/api',isolation.middleware);
   const workforce = workforceRoutes(store);
   app.use('/api',apiIdentity(isolation.current, workforce.principal));
@@ -160,10 +163,10 @@ async function startServer() {
   app.use('/api/intake',intake.router);
   app.use('/api/mock-insurer',intake.mockRouter);
   app.use('/api/workforce', workforce);
-  app.use('/api/v1/recovery-cases', recoveryRoutes());
+  app.use('/api/v1/recovery-cases', recoveryRoutes({ database: dataPath('versioned-api.sqlite') }));
   app.use('/api/v1/worked-example', workedExampleRoutes());
   app.use('/api/v1', workedCasesRoutes());
-  app.use('/api/v1', workspaceApiRoutes());
+  app.use('/api/v1', workspaceApiRoutes({ database: dataPath('versioned-api.sqlite') }));
   app.use('/api/ops', incidentControlRoutes());
   // Synthetic test inbox: in-memory, no external sends. Auth = the shared private reviewer session; no header-based roles.
   const synthChat = new SynthChat({
@@ -175,6 +178,7 @@ async function startServer() {
   app.use('/api/tools',toolsConnectRoutes(req=>workforce.principal(req)||bearerPrincipal(req)));
 
   // Original reviewer records require the named authenticated principal, never a role header.
+  app.use('/api',legacyIdentity);
   app.use('/api',reviewerGate(isolation.current,workforce.principal));
 
   app.post('/api/demo-view-audit',async(req,res)=>{const role=String(req.body?.role||'');if(!VALID_ROLES.has(role as RoleId))return res.status(400).json({error:'Unknown sample view'});await store.logAudit({actor_role:'head_of_forensics',actor_id:'demo-view-session',action:'DEMO_VIEW_FILTER_CHANGED_NOT_AUTHORITY',object_type:'claim',object_id:'SYN-DEMO-VIEW',details:{selected_view:role,permission_changed:false}});res.json({ok:true,permission_changed:false})});
@@ -701,6 +705,18 @@ async function startServer() {
     }
   });
 
+  app.get('/api/vault/evidence/:evidenceId/original', async (req, res) => {
+    const actor = getActorContext(req);
+    if (!['head_of_forensics', 'legal_recoveries', 'compliance_dpo'].includes(actor.role)) return res.status(403).json({ error: 'Original evidence access requires an authorized evidence-review role.' });
+    try {
+      const { bytes, item } = store.readEvidenceOriginal(String(req.params.evidenceId));
+      await store.logAudit({ actor_role: actor.role, actor_id: actor.userId, action: 'EVIDENCE_ORIGINAL_READ', object_type: 'evidence_item', object_id: item.evidence_id, details: { binary_sha256: item.attachment_meta!.binary_sha256 } });
+      res.setHeader('Content-Disposition', 'attachment; filename="evidence-original"');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.type('application/octet-stream').send(bytes);
+    } catch { res.status(404).json({ error: 'Original unavailable or integrity verification failed. No replacement was generated.' }); }
+  });
+
   // Secure Document & Camera Capture Evidence Ingestion (C1)
   app.post('/api/vault/ingest', async (req, res) => {
     const actor = getActorContext(req);
@@ -779,6 +795,7 @@ async function startServer() {
           req.body?.access_authority || 'Internal SIU Mandate — POPIA s11(1)(f)',
         ).slice(0, 120),
         attachment_meta: processed.meta,
+        original_bytes: bytes,
       });
 
       await store.logAudit({

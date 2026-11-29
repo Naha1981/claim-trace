@@ -1,3 +1,4 @@
+import { dataPath } from './dataPaths';
 import express from'express';
 import{validateHostedSkill,validateHostedBatch}from'./hostedSkills';
 import AdmZip from'adm-zip';
@@ -9,7 +10,7 @@ import{verifyEvidenceChain}from'../src/lib/engine/vault';
 // Hosted sample acceptance jobs, not a general remote browser proxy.
 const REPO='Naha1981/naha-shield-claims',WORKFLOW='sample-approved-batch.yml';
 export function hostedExecutorRoutes(authorize:(q:express.Request)=>{id:string;role:string}|null,store?:NahaShieldStore,remoteSkills?:(q:express.Request,skill?:unknown)=>Promise<any>){
- const r=express.Router(),root=path.resolve('.data/hosted-executor');mkdirSync(root,{recursive:true});
+ const r=express.Router(),root=dataPath('hosted-executor');mkdirSync(root,{recursive:true});
  let sealLock=Promise.resolve();
  const digest=(x:unknown)=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
  const token=()=>{const t=process.env.GITHUB_ACTIONS_TOKEN;if(!t)throw Error('HOSTED_EXECUTOR_NEEDS_SETUP');return t};

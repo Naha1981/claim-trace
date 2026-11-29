@@ -1,3 +1,4 @@
+import {authHeader} from '../lib/auth/clientAuth';
 import {useQueueView, QueueControls} from './QueueControls';
 import React from 'react';
 import { CheckCircle2, RotateCcw, ShieldAlert, ShieldCheck, Plus } from 'lucide-react';
@@ -58,6 +59,17 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   }, [items, caseFilter]);
 
   const evidenceQueue=useQueueView('vault',visibleItems,{filters:{caseFilter},onRestore:f=>setCaseFilter(f.caseFilter||'ALL')});
+  async function downloadOriginal(item: EvidenceItemRecord) {
+    setFormError(null);
+    try {
+      const response = await fetch(`/api/vault/evidence/${encodeURIComponent(item.evidence_id)}/original`, { headers: { ...authHeader(), 'x-nahashield-role': activeRole } });
+      if (!response.ok) throw new Error('Original unavailable or access denied. No replacement was generated.');
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a'); link.href = url; link.download = item.attachment_meta?.filename || 'evidence-original';
+      link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) { setFormError(error instanceof Error ? error.message : 'Original download failed.'); }
+  }
+
   async function handleRunVerify() {
     setBusy(true);
     try {
@@ -136,7 +148,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
             Evidence records & chain of custody
           </h2>
           <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
-            Every record is fingerprinted, so any change to a stored file shows up. This is a sample store, not a legal evidence system.
+            Record seals detect changes to bound content and metadata. Retained original downloads are separately SHA-256 checked. This sample store is not a certified legal evidence or WORM service.
           </p></details>
         </div>
 
@@ -411,6 +423,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
                   </details>
                   <div className="pt-1 flex flex-wrap gap-x-6 gap-y-1 text-[13px] font-mono text-slate-400">
                     <span>Source: {item.source_adapter}</span>
+                    {item.original_stored && <button type="button" onClick={() => void downloadOriginal(item)} className="text-emerald-300 underline text-sm">Download verified original</button>}
                     {item.attachment_meta && (
                       <span>
                         File: {item.attachment_meta.filename} (

@@ -11,6 +11,7 @@
 // external contact).
 
 import express from 'express';
+import { DurableApiState } from './durableApiState';
 import { safeIdempotency, bindActorIdentity, sampleTenant, isCents, validSha256, type ReplayRecord } from './apiSafety';
 import { createHash, randomUUID } from 'node:crypto';
 import { accessOf, canAccessObject, DEMO_ROLE_MAP, type Access, type Capability, type SpecRole } from './rbacMatrix';
@@ -36,7 +37,6 @@ interface RecoveryCase {
 const cases = new Map<string, RecoveryCase>();
 const idempotency = new Map<string, ReplayRecord>();
 let seq = 0;
-const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
 const now = () => new Date().toISOString();
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -49,8 +49,16 @@ function subjectOf(req: express.Request): { role: SpecRole; tenant_id: string; u
   return { role: known.includes(role) ? role : 'head_of_recoveries', tenant_id: sampleTenant(req) ?? String(req.headers['x-tenant-id'] ?? 'ten_demo'), user_id: 'usr_demo' };
 }
 
-export function recoveryRoutes(): express.Router {
-  const r = express.Router();
+const defaultCollections = { cases, idempotency };
+export function recoveryRoutes(options: { database?: string } = {}): express.Router & { closeStore?: () => void } {
+  const r: express.Router & { closeStore?: () => void } = express.Router();
+  const { cases, idempotency } = options.database ? { cases: new Map<string, RecoveryCase>(), idempotency: new Map<string, ReplayRecord>() } : defaultCollections;
+  const nid = options.database ? (prefix: string) => `${prefix}_${randomUUID().replaceAll('-', '')}` : (prefix: string) => `${prefix}_${(++seq).toString(36).padStart(8, '0')}`;
+  if (options.database) {
+    const durable = new DurableApiState(options.database, 'recovery-v1', { cases, idempotency });
+    r.use(durable.middleware);
+    r.closeStore = () => durable.close();
+  }
 
   // Correlation ID on every response.
   r.use((req, res, next) => {

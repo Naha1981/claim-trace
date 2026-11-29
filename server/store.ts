@@ -1,3 +1,5 @@
+import { EvidenceOriginals } from './evidenceOriginals';
+import { dataPath } from './dataPaths';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -35,6 +37,7 @@ import {
   GENESIS_CHAIN_HASH,
   VALID_EVIDENCE_TAGS,
   verifyEvidenceChain,
+  orderEvidenceChain,
 } from '../src/lib/engine/vault';
 import {
   evaluateAnomalyThresholdAlerts,
@@ -86,12 +89,14 @@ export interface AppStateSnapshot {
   agent_proposals: ClaimAgentProposalRecord[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), '.data');
+const DATA_DIR = dataPath();
 const STATE_FILE = path.join(DATA_DIR, 'nahashield-state.json');
 
 export class NahaShieldStore {
   private state: AppStateSnapshot;
   private pool: Pool | null = null;
+  private originals = new EvidenceOriginals();
+  private evidenceAppendQueue: Promise<unknown> = Promise.resolve();
   public dbMode: 'postgres' | 'local-persistent' = 'local-persistent';
 
   private stateFile:string;
@@ -181,6 +186,12 @@ export class NahaShieldStore {
     };
   }
 
+  async close(): Promise<void> {
+    await this.evidenceAppendQueue;
+    await this.pool?.end();
+    this.pool = null;
+  }
+
   async init(): Promise<void> {
     if (process.env.DATABASE_URL && this.workspaceId==='original') {
       try {
@@ -197,6 +208,7 @@ export class NahaShieldStore {
         );
         const sql = fs.readFileSync(migrationPath, 'utf8');
         await this.pool.query(sql);
+        await this.pool.query(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/002_evidence_originals.sql'), 'utf8'));
         await this.seedPostgresIfEmpty();
         await this.loadFromPostgres();
         this.ensureAnomalyStateInitialized();
@@ -207,7 +219,9 @@ export class NahaShieldStore {
           '[NahaShield] Postgres connection unavailable, falling back to local persistent store:',
           err instanceof Error ? err.message : String(err),
         );
+        await this.pool?.end().catch(() => {});
         this.pool = null;
+        if (process.env.NODE_ENV === 'production') throw new Error('Configured PostgreSQL is unavailable; refusing production fallback to a different store.');
       }
     }
 
@@ -231,8 +245,9 @@ export class NahaShieldStore {
           return;
         }
       } catch {
-        // Re-seed if corrupted
+        throw new Error('Persisted workspace could not be read. Restore a verified backup; no seed replacement was written.');
       }
+      throw new Error('Persisted workspace organization mismatch. No seed replacement was written.');
     }
     this.persistLocal();
   }
@@ -620,6 +635,9 @@ export class NahaShieldStore {
     }));
 
     this.state.evidence_items = evRes.rows.map((r) => ({
+      ...(r.seal_version === 2 ? { seal_version: 2 as const } : {}),
+      ...(r.attachment_meta ? { attachment_meta: r.attachment_meta } : {}),
+      ...(r.original_stored ? { original_stored: true } : {}),
       evidence_id: r.evidence_id,
       org_id: r.org_id,
       case_ref: r.case_ref,
@@ -635,6 +653,8 @@ export class NahaShieldStore {
       custody_log: r.custody_log,
       created_at: new Date(r.created_at).toISOString(),
     }));
+
+    this.state.evidence_items = orderEvidenceChain(this.state.evidence_items);
 
     this.state.decisions = decRes.rows.map((r) => ({
       decision_id: r.decision_id,
@@ -668,7 +688,13 @@ export class NahaShieldStore {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
     fs.mkdirSync(path.dirname(this.stateFile),{recursive:true});
-    fs.writeFileSync(this.stateFile, JSON.stringify(this.state, null, 2), 'utf8');
+    const temporary = `${this.stateFile}.${process.pid}.tmp`;
+    const fd = fs.openSync(temporary, 'w', 0o600);
+    try {
+      fs.writeFileSync(fd, JSON.stringify(this.state, null, 2), 'utf8');
+      fs.fsyncSync(fd);
+    } finally { fs.closeSync(fd); }
+    fs.renameSync(temporary, this.stateFile);
   }
 
   getSnapshot(): AppStateSnapshot & {
@@ -1275,7 +1301,13 @@ export class NahaShieldStore {
     return record;
   }
 
-  async appendEvidence(params: {
+  appendEvidence(params: Parameters<NahaShieldStore['appendEvidenceNow']>[0]): Promise<EvidenceItemRecord> {
+    const operation = this.evidenceAppendQueue.then(() => this.appendEvidenceNow(params));
+    this.evidenceAppendQueue = operation.catch(() => undefined);
+    return operation;
+  }
+
+  private async appendEvidenceNow(params: {
     case_ref: string;
     title: string;
     content_summary: string;
@@ -1285,6 +1317,7 @@ export class NahaShieldStore {
     actor_role: RoleId;
     access_authority: string;
     attachment_meta?: EvidenceItemRecord['attachment_meta'];
+    original_bytes?: Uint8Array;
   }): Promise<EvidenceItemRecord> {
     if (!params.evidence_tag || !VALID_EVIDENCE_TAGS.has(params.evidence_tag)) {
       throw new Error('Mandatory evidence_tag missing or invalid');
@@ -1302,6 +1335,8 @@ export class NahaShieldStore {
       );
     }
 
+    if (params.attachment_meta && !params.original_bytes) throw new Error('Original document bytes are required for an attachment seal');
+    if (params.original_bytes && params.attachment_meta) this.originals.put(this.state.org_id, params.attachment_meta.binary_sha256, params.original_bytes);
     const prev_chain_hash =
       this.state.evidence_items.length > 0
         ? this.state.evidence_items[this.state.evidence_items.length - 1]
@@ -1312,10 +1347,13 @@ export class NahaShieldStore {
     const created_at = new Date().toISOString();
     const sha256_content = computeContentHash(params.content_summary);
     const chain_hash = computeChainHash({
+      seal_version: 2, title: params.title, source_adapter: params.source_adapter,
+      access_authority: params.access_authority, attachment_meta: params.attachment_meta,
+      original_stored: Boolean(params.attachment_meta),
       prev_chain_hash,
       sha256_content,
       evidence_id,
-      org_id: DEFAULT_ORG_ID,
+      org_id: this.state.org_id,
       case_ref: params.case_ref,
       evidence_tag: params.evidence_tag,
       uploader_id: params.uploader_id,
@@ -1323,8 +1361,10 @@ export class NahaShieldStore {
     });
 
     const item: EvidenceItemRecord = {
+      seal_version: 2,
+      ...(params.attachment_meta ? { original_stored: true } : {}),
       evidence_id,
-      org_id: DEFAULT_ORG_ID,
+      org_id: this.state.org_id,
       case_ref: params.case_ref,
       title: params.title,
       content_summary: params.content_summary,
@@ -1355,8 +1395,8 @@ export class NahaShieldStore {
         `INSERT INTO evidence_items (
           evidence_id, org_id, case_ref, title, content_summary, evidence_tag,
           source_adapter, sha256_content, prev_chain_hash, chain_hash,
-          uploader_id, access_authority, custody_log, created_at
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14)`,
+          uploader_id, access_authority, custody_log, created_at, seal_version, attachment_meta, original_stored
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,$16::jsonb,$17)`,
         [
           item.evidence_id,
           item.org_id,
@@ -1371,7 +1411,7 @@ export class NahaShieldStore {
           item.uploader_id,
           item.access_authority,
           JSON.stringify(item.custody_log),
-          item.created_at,
+          item.created_at, item.seal_version, JSON.stringify(item.attachment_meta ?? null), item.original_stored === true,
         ],
       );
     }
@@ -1391,6 +1431,13 @@ export class NahaShieldStore {
       },
     });
     return item;
+  }
+
+  readEvidenceOriginal(evidenceId: string): { bytes: Buffer; item: EvidenceItemRecord } {
+    const item = this.state.evidence_items.find(item => item.evidence_id === evidenceId && item.org_id === this.state.org_id);
+    if (!item?.original_stored || !item.attachment_meta) throw new Error('No retained original is available for this evidence record');
+    if (!verifyEvidenceChain(this.state.evidence_items).valid) throw new Error('Vault integrity verification failed');
+    return { bytes: this.originals.read(this.state.org_id, item.attachment_meta.binary_sha256), item };
   }
 
   async simulateTamperAttack(actor_role: RoleId, actor_id: string) {
