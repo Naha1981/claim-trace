@@ -10,6 +10,8 @@ import '@fontsource/ibm-plex-sans/latin-500.css';
 import '@fontsource/ibm-plex-sans/latin-600.css';
 import './index.css';
 import './enterprise.css';
+import {installChunkReload} from './lib/chunkReload.ts';
+installChunkReload();
 
 try { const theme=localStorage.getItem('nahashield-theme')==='dark'?'dark':'light';document.documentElement.dataset.theme=theme;document.documentElement.classList.toggle('dark',theme==='dark'); } catch {document.documentElement.dataset.theme='light';}
 async function mount(){
