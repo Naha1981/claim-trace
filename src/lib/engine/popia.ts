@@ -14,7 +14,11 @@ export function sanitizePopiaText(input: string): string {
     .replace(
       /(?<!\d)(?:\+27\s?\d{2}|0[6-8]\d)[\s-]?\d{3}[\s-]?\d{4}(?!\d)/g,
       '[PHONE-REDACTED]',
-    );
+    )
+    // Bank account numbers: any remaining standalone run of 8-12 digits is
+    // treated as account-like and masked. Logs over-mask on purpose; the
+    // unmasked value never belongs in a log line.
+    .replace(/(?<!\d)\d{8,12}(?!\d)/g, '[ACCOUNT-REDACTED]');
 }
 
 export function normalizeKpiAuditNoteContent(raw: unknown): string {

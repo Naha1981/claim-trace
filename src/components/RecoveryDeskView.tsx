@@ -73,7 +73,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
     defendant_alias: 'Def. New (Imported Case)',
     payout_date: '2026-11-10',
     original_payout: 350000,
-    fraud_basis: 'Forged DHA-1663 death registration',
+    fraud_basis: 'DHA-1663 death registration inconsistency (sample)',
     title_type: 'Freehold',
     primary_residence: true,
     est_sale_proceeds: 1100000,

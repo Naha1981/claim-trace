@@ -485,11 +485,18 @@ export function workspaceApiRoutes(): express.Router {
     const s = authorize(req, res, ['upload_claim_document', 'raise_indicator']); if (!s) return;
     const b = req.body ?? {};
     if (!b.claim_id || !b.evidence_type || !b.source) return err(res, 400, 'VALIDATION_ERROR', 'claim_id, evidence_type and source are required.');
+    // Hard rule 7: every evidence item carries a SHA-256 hash and an
+    // evidence class. No class or no hash = not evidence, 400.
+    const EVIDENCE_CLASSES: Record<string, string> = { verified_fact: 'Verified Fact', documented_allegation: 'Documented Allegation', inference: 'Inference', hypothesis: 'Hypothesis', unknown: 'Unknown' };
+    const classKey = String(b.evidence_class ?? '').toLowerCase();
+    if (!EVIDENCE_CLASSES[classKey]) return err(res, 400, 'EVIDENCE_CLASS_REQUIRED', `evidence_class must be one of: ${Object.keys(EVIDENCE_CLASSES).join(', ')}.`);
+    if (!b.hash || !/^sha256:[0-9a-f]{4,64}$/i.test(String(b.hash))) return err(res, 400, 'EVIDENCE_HASH_REQUIRED', 'hash must be the SHA-256 of the content, formatted sha256:<hex>.');
     const c = claims.get(String(b.claim_id));
     if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
     if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
-    const e: EvidenceItem = { evidence_id: nid('evd'), tenant_id: s.tenant_id, claim_id: c.claim_id, evidence_type: String(b.evidence_type), source: String(b.source), document_id: b.document_id, description: b.description, evidence_class: b.evidence_class, hash: b.hash, created_at: now() };
+    const e: EvidenceItem = { evidence_id: nid('evd'), tenant_id: s.tenant_id, claim_id: c.claim_id, evidence_type: String(b.evidence_type), source: String(b.source), document_id: b.document_id, description: b.description, evidence_class: classKey, hash: String(b.hash), created_at: now() };
     evidence.set(e.evidence_id, e);
+    audit(s.tenant_id, e.claim_id, s.user_id, 'claim.evidence_added', { evidence_id: e.evidence_id, evidence_class: classKey });
     res.status(201).json(e);
   });
 

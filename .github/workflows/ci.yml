@@ -7,7 +7,7 @@ name: ClaimTrace CI
 
 on:
   push:
-    branches: [main, claims-ingest, mega-rc]
+    branches: [main, claims-ingest, mega-rc, pilot-ready]
   pull_request:
 
 jobs:
@@ -24,7 +24,11 @@ jobs:
         run: node --stack-size=8000 node_modules/typescript/bin/tsc --noEmit
       - name: ESLint
         run: npx eslint .
-      - name: Unit, integration and fuzz tests
+      - name: Licence gate (no AGPL/BUSL/SSPL/NC in production deps)
+        run: npm run check:licenses
+      - name: Wording gate (no accusatory language in user-facing copy)
+        run: npm run check:wording
+      - name: Unit, integration, fuzz and CI-gate tests
         run: npm test
       - name: Build
         run: npx vite build

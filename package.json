@@ -8,10 +8,12 @@
     "build": "vite build",
     "start": "tsx server.ts",
     "preview": "vite preview",
-    "test": "tsx --test src/lib/engine/*.test.ts src/lib/tools/*.test.ts src/lib/auth/*.test.ts server/*.test.ts tests/worked-cases/*.spec.ts tests/fuzz/*.spec.ts tests/connectors/*.spec.ts tests/agent/*.spec.ts",
+    "test": "tsx --test src/lib/engine/*.test.ts src/lib/tools/*.test.ts src/lib/auth/*.test.ts server/*.test.ts tests/worked-cases/*.spec.ts tests/fuzz/*.spec.ts tests/connectors/*.spec.ts tests/agent/*.spec.ts tests/ci-gates/*.spec.ts",
     "clean": "rm -rf dist server.js",
     "lint": "node --stack-size=8000 node_modules/typescript/bin/tsc --noEmit",
-    "lint:eslint": "eslint ."
+    "lint:eslint": "eslint .",
+    "check:licenses": "node scripts/check-licenses.cjs",
+    "check:wording": "node scripts/check-wording.cjs"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
@@ -50,6 +52,7 @@
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.28.0",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "license-checker": "^25.0.1",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^6.0.3"
