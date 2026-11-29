@@ -16,6 +16,7 @@ import { runDuplicateCheck, type ClaimFacts } from '../src/lib/engine/crossClaim
 import { renderDraft, wordingProblems, MESSAGE_TEMPLATES, type TemplateId, type TemplateVars } from './messageTemplates';
 import { documentSetComplete, evaluateClock, extendDeadlineBusinessDays, MAX_PAUSE_BUSINESS_DAYS, pprDeadline, requiredDocumentsFor } from './pprClock';
 import { corroborateDeath, type DeathEvidence, type EvidenceGroup } from '../src/lib/engine/deathCorroboration';
+import { evaluatePolicyRisk, type PolicyFacts } from '../src/lib/engine/policyRisk';
 
 const KNOWN_ROLES: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
 interface Subject { role: SpecRole; tenant_id: string; user_id: string }
@@ -269,6 +270,31 @@ export function workspaceApiRoutes(): express.Router {
       evidence_class_note: 'Each contributing item keeps its own evidence class; this assessment is an Inference, never a Verified Fact.',
       next_human_step: result.human_review_required ? 'A person works the review tasks before the claim moves.' : 'A person may proceed; corroboration is recorded in the timeline.',
     });
+  });
+
+  // P1-4 (Tests 4, 12): consent / insurable-interest / coordinated-harm
+  // indicators. Body facts merge over claim-derived facts. Every indicator
+  // is a lead with innocent explanations; the claim is never blocked here.
+  r.post('/claims/:claimId/policy-risk-indicators', (req, res) => {
+    const got = getClaim(req, res, ['raise_indicator', 'view_claim_indicators']); if (!got) return;
+    const { c, s } = got;
+    const b = (req.body ?? {}) as Partial<PolicyFacts>;
+    const sameDeceased = c.deceased_person_id
+      ? [...claims.values()].filter((o) => o.tenant_id === c.tenant_id && o.claim_id !== c.claim_id && o.deceased_person_id === c.deceased_person_id).length
+      : 0;
+    const facts: PolicyFacts = {
+      claim_id: c.claim_id,
+      date_of_death: c.date_of_death,
+      other_policies_on_deceased: sameDeceased,
+      consent_captured: c.consent_ids.length > 0,
+      ...Object.fromEntries(Object.entries(b).filter(([, v]) => v !== undefined)),
+    } as PolicyFacts;
+    const { indicators, never_a_verdict } = evaluatePolicyRisk(facts);
+    for (const ind of indicators) {
+      c.indicators.push({ indicator_id: nid('ind'), rule_id: ind.rule_id, severity: ind.severity, status: 'open', summary: `${ind.flag} ${ind.innocent_explanations[0] ?? ''}`.trim() });
+    }
+    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.policy_indicators_run', { indicator_count: indicators.length, rule_ids: indicators.map((i) => i.rule_id) });
+    res.json({ claim_id: c.claim_id, indicators, never_a_verdict, automatic_adverse_action: false, next_human_step: indicators.length ? 'A person works each indicator as a lead, starting with any priority_review.' : 'No indicators; a person may proceed.' });
   });
 
   // 2.2 Get claim
