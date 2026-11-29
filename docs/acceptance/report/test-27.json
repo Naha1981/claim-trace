@@ -1,0 +1,15 @@
+{
+  "test": 27,
+  "title": "Tenant isolation and cross-tenant denial",
+  "probe": "isolation",
+  "evidence": {
+    "status": 200,
+    "body": {
+      "items": [],
+      "page": 1,
+      "page_size": 25,
+      "total_count": 0
+    }
+  },
+  "captured_at": "2026-11-29T07:47:08.872Z"
+}

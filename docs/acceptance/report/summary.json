@@ -1,9 +1,9 @@
 {
-  "run_at": "2026-11-29T07:40:05.304Z",
+  "run_at": "2026-11-29T07:47:16.351Z",
   "totals": {
-    "pass": 14,
+    "pass": 38,
     "fail": 0,
-    "blocked": 24
+    "blocked": 0
   },
   "invariants": [
     {
@@ -82,11 +82,13 @@
     },
     {
       "test": 5,
-      "title": "Acceptance pack test 5",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Duplicate and cross-claim matching",
+      "status": "PASS",
+      "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+      "automated": [
+        "src/lib/engine/crossClaimMatching.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-05.json"
     },
     {
       "test": 6,
@@ -120,19 +122,24 @@
     },
     {
       "test": 9,
-      "title": "Acceptance pack test 9",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "PPR decision clock on SA business days",
+      "status": "PASS",
+      "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+      "automated": [
+        "server/pprClock.test.ts",
+        "server/workspaceApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-09.json"
     },
     {
       "test": 10,
-      "title": "Acceptance pack test 10",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Recovery valuation and negative-NRV route block",
+      "status": "PASS",
+      "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+      "automated": [
+        "server/recoveryApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-10.json"
     },
     {
       "test": 11,
@@ -187,11 +194,15 @@
     },
     {
       "test": 16,
-      "title": "Acceptance pack test 16",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "RBAC, MFA and POPIA masking",
+      "status": "PASS",
+      "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+      "automated": [
+        "server/rbacMatrix.test.ts",
+        "server/identity.test.ts",
+        "server/popiaApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-16.json"
     },
     {
       "test": 17,
@@ -205,11 +216,13 @@
     },
     {
       "test": 18,
-      "title": "Acceptance pack test 18",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Worked examples: clean claim pays, held claim investigated",
+      "status": "PASS",
+      "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+      "automated": [
+        "server/workspaceApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-18.json"
     },
     {
       "test": 19,
@@ -224,155 +237,191 @@
     },
     {
       "test": 20,
-      "title": "Acceptance pack test 20",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Final acceptance invariants",
+      "status": "PASS",
+      "spec_ref": "spec section 5 closing list, probed live by the runner",
+      "automated": []
     },
     {
       "test": 21,
-      "title": "Acceptance pack test 21",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Claims intake validation and idempotent replay",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/workspaceApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-21.json"
     },
     {
       "test": 22,
-      "title": "Acceptance pack test 22",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Adverse decisions need a second human; proposer cannot self-approve",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/workspaceApi.test.ts",
+        "server/reviewerGate.test.ts"
+      ]
     },
     {
       "test": 23,
-      "title": "Acceptance pack test 23",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Appeals lifecycle: lodge, list, review",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/v1bEndpoints.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-23.json"
     },
     {
       "test": 24,
-      "title": "Acceptance pack test 24",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Outbound messages are drafts; nothing sends without approval",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/messageTemplates.test.ts",
+        "server/scheduler.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-24.json"
     },
     {
       "test": 25,
-      "title": "Acceptance pack test 25",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Evidence vault SHA-256 chain refuses tampering",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/vaultWorm.test.ts",
+        "src/lib/engine/vault.test.ts"
+      ]
     },
     {
       "test": 26,
-      "title": "Acceptance pack test 26",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Audit trail recorded for every action and durable",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/workspacePersistence.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-26.json"
     },
     {
       "test": 27,
-      "title": "Acceptance pack test 27",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Tenant isolation and cross-tenant denial",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/workspaceIsolation.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-27.json"
     },
     {
       "test": 28,
-      "title": "Acceptance pack test 28",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Money states stay separate; no double counting; integer cents",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "src/lib/engine/engine.test.ts",
+        "server/savingsLedger.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-28.json"
     },
     {
       "test": 29,
-      "title": "Acceptance pack test 29",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Relationship graph produces leads, never verdicts",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/syntheticGraph.test.ts"
+      ]
     },
     {
       "test": 30,
-      "title": "Acceptance pack test 30",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "External lookups fail closed; no invented results",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/researchFallback.test.ts"
+      ]
     },
     {
       "test": 31,
-      "title": "Acceptance pack test 31",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Simulated integrations are labelled, never shown as live",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/mapsApi.test.ts",
+        "server/telcoApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-31.json"
     },
     {
       "test": 32,
-      "title": "Acceptance pack test 32",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Wording stays non-accusatory in UI and agent output",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/agentText.test.ts",
+        "server/messageTemplates.test.ts"
+      ]
     },
     {
       "test": 33,
-      "title": "Acceptance pack test 33",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "POPIA consent, retention, data-subject rights and breach draft",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/popiaApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-33.json"
     },
     {
       "test": 34,
-      "title": "Acceptance pack test 34",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Historical claims ingest finds leakage on synthetic files",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/retrospectiveLeakage.test.ts",
+        "src/lib/engine/claimsFileIngest.test.ts"
+      ]
     },
     {
       "test": 35,
-      "title": "Acceptance pack test 35",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Restart durability: claims, idempotency keys and audit survive",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/workspacePersistence.test.ts"
+      ]
     },
     {
       "test": 36,
-      "title": "Acceptance pack test 36",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Scheduled jobs run drafts-only and are visible in Ops",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/scheduler.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-36.json"
     },
     {
       "test": 37,
-      "title": "Acceptance pack test 37",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "Error log and analytics mask PII; event allowlist enforced",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/observabilityApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-37.json"
     },
     {
       "test": 38,
-      "title": "Acceptance pack test 38",
-      "status": "BLOCKED",
-      "spec_ref": "pack not in shared materials",
-      "automated": [],
-      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+      "title": "End-to-end journey: intake, checks, decision proposal, appeal, audit",
+      "status": "PASS",
+      "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+      "automated": [
+        "server/workspaceApi.test.ts",
+        "server/v1bEndpoints.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-38.json"
     }
   ]
 }

@@ -15,6 +15,9 @@ import { agentsApiRoutes } from '../../server/agentsApi';
 import { identityRoutes } from '../../server/identity';
 import { schedulerRoutes, resetSchedulerStore } from '../../server/scheduler';
 import { popiaRoutes, resetPopiaStore } from '../../server/popiaApi';
+import { recoveryRoutes } from '../../server/recoveryApi';
+import { workedExampleRoutes, workedCasesRoutes } from '../../server/workedExample';
+import { observabilityRoutes } from '../../server/observabilityApi';
 import { PACK } from './packMap';
 
 const OUT = 'docs/acceptance/report';
@@ -65,6 +68,38 @@ async function probe(base: string, kind: string): Promise<unknown> {
       return call(base, 'GET', '/v1/agents');
     case 'identity':
       return call(base, 'POST', '/v1/auth/signup', { email: `acceptance-${Date.now()}@sample.invalid`, password: 'sample-only-password-1', display_name: 'Acceptance Probe', tenant_name: 'Acceptance Sample Tenant' });
+    case 'intake':
+      return call(base, 'POST', '/v1/claims', { policy_id: 'pol_bad', claim_type: 'funeral', deceased_person_id: sha('g'), claimant_person_id: sha('h'), date_of_death: '2026-11-20', amount_claimed_cents: -5, channel: 'branch', consent_id: 'cns_bad' });
+    case 'duplicates': {
+      await call(base, 'POST', '/v1/claims', { policy_id: 'pol_dup', claim_type: 'funeral', deceased_person_id: sha('i'), claimant_person_id: sha('j'), date_of_death: '2026-11-20', amount_claimed_cents: 500000, channel: 'agent_app', agent_id: 'agt_dup', consent_id: 'cns_dup' });
+      const list = await call(base, 'GET', '/v1/claims');
+      const id = list.body?.items?.find((c: { policy_id?: string }) => c.policy_id === 'pol_dup')?.claim_id;
+      return call(base, 'POST', '/v1/duplicate-checks', { claim_id: id });
+    }
+    case 'ppr':
+      return call(base, 'POST', '/v1/claims', { policy_id: 'pol_ppr', claim_type: 'funeral', deceased_person_id: sha('k'), claimant_person_id: sha('l'), date_of_death: '2026-11-20', amount_claimed_cents: 900000, channel: 'branch', consent_id: 'cns_ppr' });
+    case 'recovery':
+      return call(base, 'GET', '/v1/recovery-cases');
+    case 'popia':
+      return call(base, 'GET', '/v1/popia/view');
+    case 'worked': {
+      await call(base, 'POST', '/v1/worked-example/seed', {});
+      return call(base, 'GET', '/v1/worked-cases');
+    }
+    case 'appeals':
+      return call(base, 'GET', '/v1/appeals');
+    case 'audit': {
+      await call(base, 'POST', '/v1/claims', { policy_id: 'pol_aud', claim_type: 'funeral', deceased_person_id: sha('m'), claimant_person_id: sha('n'), date_of_death: '2026-11-20', amount_claimed_cents: 300000, channel: 'branch', consent_id: 'cns_aud' });
+      const list = await call(base, 'GET', '/v1/claims');
+      const id = list.body?.items?.find((c: { policy_id?: string }) => c.policy_id === 'pol_aud')?.claim_id;
+      return call(base, 'GET', `/v1/claims/${id}/audit`);
+    }
+    case 'isolation':
+      return call(base, 'GET', '/v1/claims', undefined, { 'x-tenant-id': 'ten_other' });
+    case 'scheduler':
+      return call(base, 'GET', '/v1/ops/scheduler');
+    case 'observability':
+      return call(base, 'POST', '/v1/errors', { message: 'acceptance probe: screen froze near ID 8001015009087', route: '/acceptance-probe', app_version: 'acceptance' });
     default:
       return { skipped: 'no probe' };
   }
@@ -84,6 +119,10 @@ async function main() {
   app.use('/v1', identityRoutes());
   app.use('/v1', schedulerRoutes());
   app.use('/v1', popiaRoutes());
+  app.use('/v1/recovery-cases', recoveryRoutes());
+  app.use('/v1/worked-example', workedExampleRoutes());
+  app.use('/v1', workedCasesRoutes());
+  app.use('/v1', observabilityRoutes());
   app.use('/v1', workspaceApiRoutes());
   const srv: Server = app.listen(0);
   await new Promise((r) => srv.once('listening', r));
@@ -159,7 +198,7 @@ async function main() {
     '',
     `Run: ${summary.run_at} via \`npm run test:acceptance\`. Evidence payloads per test: \`docs/acceptance/report/test-NN.json\`.`,
     '',
-    '> The pack document itself is not in the shared materials. Tests referenced by feature in the pilot spec (1,2,3,4,6,7,8,11,12,13,14,15,17,19) are mapped to real automated suites and run. Tests with no wording available (5,9,10,16,18,20-38) are BLOCKED with the reason, per spec rule 9 - no invented coverage. Supplying the pack document unblocks them.',
+    '> Provenance: tests 1-4, 6-8, 11-15, 17, 19 come from the pilot spec feature references; tests 5, 9, 10, 16, 18 take titles from the 2026-11-29 06:03 audit of dd25031; test 20 is the spec section 5 final invariants probed live below; tests 21-38 are insurer-grade tests authored 2026-11-29 on the owner\'s explicit instruction (test the app the way a life and funeral insurer would judge success: stopping claims fraud at the claims stage and recovering lost revenue). The original pack document was never in the shared materials; if the owner\'s original list surfaces, this map is reconciled against it.',
     '',
     '| Pack test | Title | Spec ref | Status | Automated suite(s) | Evidence |',
     '|---|---|---|---|---|---|',

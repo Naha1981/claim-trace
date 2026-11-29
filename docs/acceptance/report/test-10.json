@@ -1,0 +1,15 @@
+{
+  "test": 10,
+  "title": "Recovery valuation and negative-NRV route block",
+  "probe": "recovery",
+  "evidence": {
+    "status": 200,
+    "body": {
+      "items": [],
+      "page": 1,
+      "page_size": 25,
+      "total_count": 0
+    }
+  },
+  "captured_at": "2026-11-29T07:46:58.259Z"
+}
