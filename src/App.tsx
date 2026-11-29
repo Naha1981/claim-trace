@@ -53,6 +53,7 @@ import type {
 } from './components/StakeholderApprovalWorkflow';
 import type { SimulatedAdapterMeta } from './lib/adapters';
 import { apiFetch } from './utils/format';
+import { ENTERPRISE_ROUTES, EnterpriseWorkspace } from './components/enterprise/EnterpriseWorkspace';
 
 interface AppBootstrapPayload {
   org_id: string;
@@ -441,6 +442,8 @@ export default function App() {
           onRefresh={() => loadState(activeRole)}
         />
       )}
+
+      {ENTERPRISE_ROUTES.includes(route) && <EnterpriseWorkspace key={route} route={route} claims={data.claims_preview ?? []} entries={data.ledger_entries ?? []} cases={data.recovery_cases ?? []} onNavigate={navigate} />}
 
       {route === '/compliance' && (
         <React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading governance…</div>}>
