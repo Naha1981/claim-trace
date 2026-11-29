@@ -9,11 +9,15 @@ export interface TranscriberHandle {
   stop: () => void;
 }
 
+interface VoskResultMessage { result?: { text?: string } }
 interface VoskGlobal {
+  // The vendored build is the async worker-based vosk-browser: results are
+  // EVENTS ('result' / 'partialresult'), never return values.
   createModel: (url: string) => Promise<{
     KaldiRecognizer: new (sampleRate: number) => {
-      acceptWaveform: (audio: Float32Array) => void;
-      retrieveFinalResult: () => string;
+      acceptWaveform: (audio: AudioBuffer) => void;
+      on: (event: 'result' | 'partialresult', listener: (message: VoskResultMessage) => void) => void;
+      retrieveFinalResult: () => void;
       remove?: () => void;
     };
     setLogLevel?: (n: number) => void;
@@ -56,22 +60,25 @@ export interface TranscribeCallbacks {
 export async function startLocalTranscription(cb: TranscribeCallbacks): Promise<TranscriberHandle> {
   const model = await loadModel();
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  const ctx = new AudioContext();
+  const ctx = new AudioContext({ sampleRate: 16000 });
   const source = ctx.createMediaStreamSource(stream);
   const recognizer = new model.KaldiRecognizer(ctx.sampleRate);
+  // Results arrive asynchronously as 'result' events (endpointed utterances).
+  recognizer.on('result', (message) => {
+    const text = message?.result?.text;
+    if (text?.trim()) cb.onFinal(text.trim());
+  });
   const processor = ctx.createScriptProcessor(4096, 1, 1);
   processor.onaudioprocess = (e) => {
     try {
-      recognizer.acceptWaveform(e.inputBuffer.getChannelData(0));
-      const out = recognizer.retrieveFinalResult();
-      const parsed = JSON.parse(out) as { text?: string };
-      if (parsed.text?.trim()) cb.onFinal(parsed.text.trim());
+      recognizer.acceptWaveform(e.inputBuffer);
     } catch { /* keep listening; a bad frame is not a failure */ }
   };
   source.connect(processor);
   processor.connect(ctx.destination);
   return {
     stop: () => {
+      try { recognizer.retrieveFinalResult(); recognizer.remove?.(); } catch { /* already gone */ }
       processor.disconnect();
       source.disconnect();
       stream.getTracks().forEach((t) => t.stop());
