@@ -23,6 +23,7 @@ import {
   type SignatureFact, type BankStatementFacts,
 } from '../src/lib/engine/docForensics';
 import { agentIntegrityScore, providerIntegrityScore, leaderboard, type AgentFacts, type ProviderFacts, type IntegrityScore } from '../src/lib/engine/integrityScores';
+import * as savings from './savingsLedger';
 
 const KNOWN_ROLES: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
 interface Subject { role: SpecRole; tenant_id: string; user_id: string }
@@ -352,6 +353,61 @@ export function workspaceApiRoutes(): express.Router {
   r.get('/provider-risk/leaderboard', (req, res) => {
     const s = authorize(req, res, ['view_claim_indicators']); if (!s) return;
     res.json({ kind: 'provider', items: board('provider', s.tenant_id), bands_recommend_only: true, automatic_action: false });
+  });
+
+  // P1-7 (Test 11): savings ledger. Money is integer cents; confirmations
+  // need the Finance approver capability; protected money never pays a fee.
+  r.post('/savings-ledger', (req, res) => {
+    const s = authorize(req, res, ['confirm_saving']); if (!s) return;
+    try {
+      const b = (req.body ?? {}) as { claim_id?: string; kind?: savings.SavingsKind; savings_class?: savings.SavingsClass; gross_cents?: number; description?: string };
+      const e = savings.proposeEntry({ tenant_id: s.tenant_id, claim_id: b.claim_id, kind: b.kind ?? 'saving', savings_class: b.savings_class, gross_cents: Number(b.gross_cents), description: String(b.description ?? ''), proposed_by: s.user_id });
+      audit(s.tenant_id, e.claim_id ?? 'portfolio', s.user_id, 'savings.entry_proposed', { entry_id: e.entry_id, kind: e.kind, savings_class: e.savings_class, gross_cents: e.gross_cents, credited_cents: e.credited_cents, fee_cents: e.fee_cents });
+      res.status(201).json({ ...e, class_b_fee_note: e.savings_class === 'B' ? savings.CLASS_B_FEE_NOTE : undefined });
+    } catch (e2) {
+      const er = e2 as Error & { code?: string; existing_entry_id?: string };
+      err(res, er.code === 'DUPLICATE_SAVING' ? 409 : 400, er.code ?? 'VALIDATION_ERROR', er.message, er.existing_entry_id ? { existing_entry_id: er.existing_entry_id } : undefined);
+    }
+  });
+  r.get('/savings-ledger', (req, res) => {
+    const s = authorize(req, res, ['view_savings_ledger']); if (!s) return;
+    res.json({ items: savings.listEntries(s.tenant_id), money_unit: 'integer_cents', protected_fee: 0, class_b_fee_note: savings.CLASS_B_FEE_NOTE });
+  });
+  r.post('/savings-ledger/:entryId/confirm', (req, res) => {
+    const s = authorize(req, res, ['confirm_saving']); if (!s) return;
+    try {
+      const e = savings.confirmEntry(s.tenant_id, req.params.entryId, s.user_id);
+      audit(s.tenant_id, e.claim_id ?? 'portfolio', s.user_id, 'savings.entry_confirmed', { entry_id: e.entry_id, receipt_id: e.receipt?.receipt_id, receipt_sha256: e.receipt?.sha256, finance_approver: s.user_id });
+      res.json(e);
+    } catch (e2) { const er = e2 as Error & { code?: string }; err(res, er.code === 'NOT_FOUND' ? 404 : 400, er.code ?? 'VALIDATION_ERROR', er.message); }
+  });
+  r.post('/savings-ledger/:entryId/reverse', (req, res) => {
+    const s = authorize(req, res, ['confirm_saving']); if (!s) return;
+    try {
+      const e = savings.reverseEntry(s.tenant_id, req.params.entryId, s.user_id, String((req.body ?? {}).reason ?? ''));
+      audit(s.tenant_id, e.claim_id ?? 'portfolio', s.user_id, 'savings.entry_reversed', { entry_id: e.entry_id, reason: e.reversal?.reason });
+      res.json(e);
+    } catch (e2) { const er = e2 as Error & { code?: string }; err(res, er.code === 'NOT_FOUND' ? 404 : 400, er.code ?? 'VALIDATION_ERROR', er.message); }
+  });
+  r.get('/savings-ledger/statements', (req, res) => {
+    const s = authorize(req, res, ['view_savings_ledger']); if (!s) return;
+    res.json({ items: savings.listStatements(s.tenant_id) });
+  });
+  r.post('/savings-ledger/statements/build', (req, res) => {
+    const s = authorize(req, res, ['view_savings_ledger']); if (!s) return;
+    try {
+      const st = savings.buildStatement(s.tenant_id, String((req.body ?? {}).month ?? ''));
+      audit(s.tenant_id, 'portfolio', s.user_id, 'savings.statement_built', { statement_id: st.statement_id, month: st.month, entries: st.totals.entries });
+      res.json(st);
+    } catch (e2) { const er = e2 as Error & { code?: string }; err(res, 400, er.code ?? 'VALIDATION_ERROR', er.message); }
+  });
+  r.post('/savings-ledger/statements/:statementId/freeze', (req, res) => {
+    const s = authorize(req, res, ['confirm_saving']); if (!s) return;
+    try {
+      const st = savings.freezeStatement(s.tenant_id, req.params.statementId, s.user_id);
+      audit(s.tenant_id, 'portfolio', s.user_id, 'savings.statement_frozen', { statement_id: st.statement_id, frozen_hash: st.frozen_hash });
+      res.json(st);
+    } catch (e2) { const er = e2 as Error & { code?: string }; err(res, er.code === 'NOT_FOUND' ? 404 : 400, er.code ?? 'VALIDATION_ERROR', er.message); }
   });
 
   // 2.2 Get claim
