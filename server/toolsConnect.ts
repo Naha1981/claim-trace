@@ -9,19 +9,29 @@ import express from 'express';
 
 const BASE = 'https://backend.composio.dev/api/v3';
 
-// toolkit slug -> env var holding its Composio auth config id
-const AUTH_CONFIG_ENV: Record<string, string> = {
-  gmail: 'COMPOSIO_AC_GMAIL',
-  outlook: 'COMPOSIO_AC_OUTLOOK',
-  googlecalendar: 'COMPOSIO_AC_GOOGLECALENDAR',
-  googledrive: 'COMPOSIO_AC_GOOGLEDRIVE',
-  googlesheets: 'COMPOSIO_AC_GOOGLESHEETS',
-  googledocs: 'COMPOSIO_AC_GOOGLEDOCS',
-  slack: 'COMPOSIO_AC_SLACK',
-  whatsapp: 'COMPOSIO_AC_WHATSAPP',
-  notion: 'COMPOSIO_AC_NOTION',
-  github: 'COMPOSIO_AC_GITHUB',
+// toolkit slug -> Composio auth config id. The baked ids are non-secret
+// identifiers for this project's managed auth configs; the matching env var
+// overrides them (rotation without a redeploy). They stay server-side: this
+// module is imported only by server.ts, never by the browser bundle.
+const AUTH_CONFIGS: Record<string, { env: string; id: string }> = {
+  gmail: { env: 'COMPOSIO_AC_GMAIL', id: 'ac_4QVe8XJW2NPp' },
+  outlook: { env: 'COMPOSIO_AC_OUTLOOK', id: 'ac_-n7gllAYUpYC' },
+  googlecalendar: { env: 'COMPOSIO_AC_GOOGLECALENDAR', id: 'ac__sta0ek30427' },
+  googledrive: { env: 'COMPOSIO_AC_GOOGLEDRIVE', id: 'ac_QQIGBTyH8Jtk' },
+  googlesheets: { env: 'COMPOSIO_AC_GOOGLESHEETS', id: 'ac_qEe0lLkirSCc' },
+  googledocs: { env: 'COMPOSIO_AC_GOOGLEDOCS', id: 'ac_V87nN0DF-ApH' },
+  slack: { env: 'COMPOSIO_AC_SLACK', id: 'ac_SjG8UB790DB8' },
+  whatsapp: { env: 'COMPOSIO_AC_WHATSAPP', id: 'ac_YAZ3q9UqSu_i' },
+  notion: { env: 'COMPOSIO_AC_NOTION', id: 'ac_1EFQ20XWYFzC' },
+  github: { env: 'COMPOSIO_AC_GITHUB', id: 'ac_X6BXb4Qo7RvN' },
 };
+
+/** Auth config id for a toolkit: env override wins, then the baked id. */
+export function resolveAuthConfigId(toolkit: string, env: NodeJS.ProcessEnv = process.env): string | null {
+  const entry = AUTH_CONFIGS[toolkit];
+  if (!entry) return null;
+  return env[entry.env] || entry.id;
+}
 
 function key(): string {
   const k = process.env.COMPOSIO_API_KEY;
@@ -59,7 +69,7 @@ export function toolsConnectRoutes(authorize: (q: express.Request) => { id: stri
     const userId = (q as any).principal.id;
     const j = await composio('/connected_accounts?user_id=' + encodeURIComponent(userId) + '&status=ACTIVE&limit=100');
     const items: any[] = j.items || j.connected_accounts || [];
-    const tools = Object.keys(AUTH_CONFIG_ENV).map((toolkit) => {
+    const tools = Object.keys(AUTH_CONFIGS).map((toolkit) => {
       const hit = items.find((a: any) => (a.toolkit?.slug || a.toolkit || '').toLowerCase() === toolkit);
       return {
         toolkit,
@@ -74,9 +84,8 @@ export function toolsConnectRoutes(authorize: (q: express.Request) => { id: stri
   // Connect: create a hosted auth link session; browser only gets the URL.
   r.post('/connect', wrap(async (q) => {
     const toolkit = String(q.body?.toolkit || '');
-    const envName = AUTH_CONFIG_ENV[toolkit];
-    if (!envName) throw Error('UNKNOWN_TOOLKIT');
-    const authConfigId = process.env[envName];
+    if (!AUTH_CONFIGS[toolkit]) throw Error('UNKNOWN_TOOLKIT');
+    const authConfigId = resolveAuthConfigId(toolkit);
     if (!authConfigId) throw Error('TOOLKIT_NOT_CONFIGURED:' + toolkit);
     const userId = (q as any).principal.id;
     const callback = `${q.protocol}://${q.get('host')}${(process.env.BASE_PATH || '')}/tools?connected=${encodeURIComponent(toolkit)}`;
@@ -92,7 +101,7 @@ export function toolsConnectRoutes(authorize: (q: express.Request) => { id: stri
   // Disconnect: disable this user's connected account for the toolkit.
   r.post('/disconnect', wrap(async (q) => {
     const toolkit = String(q.body?.toolkit || '');
-    if (!AUTH_CONFIG_ENV[toolkit]) throw Error('UNKNOWN_TOOLKIT');
+    if (!AUTH_CONFIGS[toolkit]) throw Error('UNKNOWN_TOOLKIT');
     const userId = (q as any).principal.id;
     const j = await composio('/connected_accounts?user_id=' + encodeURIComponent(userId) + '&status=ACTIVE&limit=100');
     const items: any[] = j.items || j.connected_accounts || [];
