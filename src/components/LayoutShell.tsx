@@ -1,3 +1,5 @@
+import { ModuleCommandSearch } from './ModuleCommandSearch';
+import { storedAuth } from '../lib/auth/clientAuth';
 import {ScreenGuide} from './ScreenGuide';
 import {WorkspaceNotice} from './WorkspaceNotice';
 import React from 'react';
@@ -55,58 +57,36 @@ type NavItem = {
   icon: React.ComponentType<{ className?: string }>;
 };
 
-// Enterprise navigation: five workspaces per the 28 Nov alignment review.
-// New destinations (Needs Your OK, Case Workspace, Savings Ledger, Reports)
-// join their group as those screens land on the audit-rc branch.
+// Keep every existing destination; group by operational versus governance work.
 const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
-  {
-    group: '01 · Overview',
-    items: [
-      { route: '/', label: 'Executive Board', sublabel: 'Money states · Sample', icon: FileSpreadsheet },
-    ],
-  },
-  {
-    group: '02 · Claims Operations',
-    items: [
-      { route: '/intake', label: 'Intake', sublabel: 'Files · APIs · Webhooks', icon: FileSpreadsheet },
-      { route: '/ops', label: 'Ops', sublabel: 'Scheduled checks · Drafts only', icon: ShieldCheck },
-      { route: '/needs-ok', label: 'Needs Your OK', sublabel: 'Review queue · Human decisions', icon: ShieldAlert },
-      { route: '/claims', label: 'Claims', sublabel: 'Timing and payment checks', icon: ShieldAlert },
-      { route: '/investigator', label: 'Investigate', sublabel: 'Queue · Cases · Decisions', icon: FileSearch },
-    ],
-  },
-  {
-    group: '03 · Investigation Intelligence',
-    items: [
-      { route: '/case-workspace', label: 'Case Workspace', sublabel: 'Investigation workbench', icon: FileSearch },
-      { route: '/network', label: 'Relationships', sublabel: 'Fictional graph · Review leads', icon: ShieldAlert },
-      { route: '/leakage', label: 'Leakage scan', sublabel: 'Past claims · Review leads', icon: FileSearch },
-      { route: '/see-worked-case-example', label: 'Example', sublabel: 'Worked case · Sample data', icon: FileSearch },
-    ],
-  },
-  {
-    group: '04 · Financial Recovery',
-    items: [
-      { route: '/savings-ledger', label: 'Savings Ledger', sublabel: 'Money states · Reconciliation', icon: FileSpreadsheet },
-      { route: '/rand-found', label: 'Rand found', sublabel: 'Sealed savings statement', icon: FileSpreadsheet },
-      { route: '/recovery', label: 'Recovery', sublabel: 'Assess recovery options', icon: Scale },
-    ],
-  },
-  {
-    group: '05 · Governance & Control',
-    items: [
-      { route: '/ai-ops', label: 'AI checks', sublabel: 'What ran · Needs your OK', icon: ShieldCheck },
-      { route: '/workforce', label: 'AI team', sublabel: 'The six helpers · Their tools', icon: ShieldCheck },
-      { route: '/tools', label: 'Connect tools', sublabel: 'Your accounts · Tap Allow', icon: ShieldCheck },
-      { route: '/login', label: 'Sign in', sublabel: 'Google · Email', icon: LogIn },
-      { route: '/settings', label: 'Settings', sublabel: 'Users · Roles · MFA', icon: Settings },
-      { route: '/address-verification', label: 'Address check', sublabel: 'Verify an address · Sample', icon: MapPin },
-      { route: '/vault', label: 'Evidence', sublabel: 'Sources and evidence history', icon: FolderLock },
-      { route: '/consent', label: 'Consent', sublabel: 'Review consent evidence', icon: UserCheck },
-      { route: '/compliance', label: 'Audit', sublabel: 'Review actions and safeguards', icon: ShieldCheck },
-      { route: '/reports', label: 'Reports', sublabel: 'Briefings · Forensic · Finance', icon: FileSpreadsheet },
-    ],
-  },
+  { group: 'Operations & Intel', items: [
+    { route: '/', label: 'Executive Value Board', sublabel: 'Computed ledger · Sample outcomes', icon: FileSpreadsheet },
+    { route: '/intake', label: 'Intake', sublabel: 'Files · APIs · Webhooks', icon: FileSpreadsheet },
+    { route: '/ops', label: 'Ops', sublabel: 'Scheduled checks · Drafts only', icon: ShieldCheck },
+    { route: '/needs-ok', label: 'Needs Your OK', sublabel: 'Review queue · Human decisions', icon: ShieldAlert },
+    { route: '/claims', label: 'Claims', sublabel: 'Timing and payment checks', icon: ShieldAlert },
+    { route: '/case-workspace', label: 'Claims Workspace', sublabel: 'Evidence · Investigation workbench', icon: FileSearch },
+    { route: '/network', label: 'Syndicate & Network Graph', sublabel: 'Fictional relationships · Review leads', icon: ShieldAlert },
+    { route: '/recovery', label: 'Recovery Desk & NRV', sublabel: 'Assess recovery options', icon: Scale },
+    { route: '/ai-ops', label: 'Claims-Agents & AI', sublabel: 'What ran · Needs your OK', icon: ShieldCheck },
+    { route: '/workforce', label: 'AI team', sublabel: 'Helpers · Tools · Human approvals', icon: ShieldCheck },
+    { route: '/investigator', label: 'Investigate', sublabel: 'Queue · Cases · Decisions', icon: FileSearch },
+    { route: '/leakage', label: 'Leakage scan', sublabel: 'Past claims · Review leads', icon: FileSearch },
+    { route: '/address-verification', label: 'Address check', sublabel: 'Verify an address · Sample', icon: MapPin },
+    { route: '/see-worked-case-example', label: 'Example', sublabel: 'Worked case · Sample data', icon: FileSearch },
+  ] },
+  { group: 'Governance & Finance', items: [
+    { route: '/savings-ledger', label: 'Savings Ledger', sublabel: 'Money states · Reconciliation', icon: FileSpreadsheet },
+    { route: '/rand-found', label: 'Rand found', sublabel: 'Sealed savings statement', icon: FileSpreadsheet },
+    { route: '/reports', label: 'Board ROI & Reports', sublabel: 'Briefings · Forensic · Finance', icon: FileSpreadsheet },
+    { route: '/compliance', label: 'POPIA & Audit Trail', sublabel: 'Review actions and safeguards', icon: ShieldCheck },
+    { route: '/vault', label: 'Evidence', sublabel: 'Sources and evidence history', icon: FolderLock },
+    { route: '/consent', label: 'Consent', sublabel: 'Review consent evidence', icon: UserCheck },
+    { route: '/tools', label: 'Connected Apps', sublabel: 'Your accounts · Connection status', icon: ShieldCheck },
+    { route: '/settings', label: 'Settings', sublabel: 'Users · Roles · MFA', icon: Settings },
+    { route: '/login', label: 'Sign in', sublabel: 'Google · Email', icon: LogIn },
+  ] },
+
 ];
 
 const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
@@ -115,7 +95,6 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   activeRoute,
   onNavigate,
   activeRole,
-  onChangeRole,
   orgName,
   vaultValid,
   anomalyAlerts,
@@ -135,6 +114,13 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
     try { localStorage.setItem('nahashield-theme', theme); } catch { /* Storage may be unavailable. */ }
   }, [theme]);
   const [collapsed,setCollapsed]=React.useState(false);
+  const [identity, setIdentity] = React.useState(storedAuth);
+  React.useEffect(() => {
+    const update = () => setIdentity(storedAuth());
+    window.addEventListener('claimtrace-auth-changed', update);
+    window.addEventListener('storage', update);
+    return () => { window.removeEventListener('claimtrace-auth-changed', update); window.removeEventListener('storage', update); };
+  }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [alertsOpen, setAlertsOpen] = React.useState(false);
   const [ackBusyId, setAckBusyId] = React.useState<string | null>(null);
@@ -180,7 +166,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
     NAV_ITEMS.find((n) => n.route === activeRoute)?.label ?? 'ClaimTrace';
 
   return (
-    <div className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col overflow-x-clip">
+    <div className="enterprise-shell min-h-screen bg-[#0B1120] text-slate-100 flex flex-col overflow-x-clip">
       <WorkspaceNotice />
       {/* Environment marker: one honest pill, approved Screen Designs borrow (28 Nov) */}
 
@@ -208,7 +194,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               aria-hidden="true"
               className="claimtrace-mark w-9 h-9 sm:w-10 sm:h-10 shrink-0"
             />
-            ClaimTrace
+            NahaShield
           </a>
           <span className="hidden md:inline text-slate-600" aria-hidden="true">
             /
@@ -225,6 +211,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
         </div>
 
         
+        <ModuleCommandSearch destinations={NAV_ITEMS} onNavigate={onNavigate} />
         {/* Zone 3: Persistent Anomaly Alert Badge + Primary Action */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <ReportBugButton />
@@ -390,11 +377,14 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             )}
           </div>
 
+          <button type="button" className="enterprise-profile" onClick={() => onNavigate('/login')} title="Open sign-in and account">
+            <UserCheck size={18} aria-hidden="true" /><span><strong>{identity?.name || 'Visitor'}</strong><small>{identity ? 'Signed-in session' : 'Synthetic workspace'}</small></span>
+          </button>
           <button
             type="button"
             onClick={onOpenReadout}
             hidden={activeRoute==='/network'}
-            className="hidden sm:inline-flex px-2 sm:px-4 py-1 sm:py-1.5 text-[13px] sm:text-xs font-semibold rounded-md bg-emerald-600 hover:bg-emerald-500 text-white transition-colors whitespace-nowrap shrink-0"
+            className="enterprise-primary hidden sm:inline-flex px-2 sm:px-4 py-1 sm:py-1.5 text-[13px] sm:text-xs font-semibold rounded-md bg-emerald-600 hover:bg-emerald-500 text-white transition-colors whitespace-nowrap shrink-0"
           >
             <span>Export overview</span>
           </button>
@@ -413,9 +403,10 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
 
         {/* Sidebar Navigation */}
         <aside
+          data-collapsed={collapsed}
           className={`${
             mobileMenuOpen ? 'fixed inset-y-0 left-0 z-40 overflow-y-auto' : 'hidden'
-          } lg:block lg:static ${collapsed?'lg:w-24':'lg:w-72'} ns-sidebar w-72 shrink-0 bg-[#0F172A] border-r border-slate-800 flex flex-col justify-between`}
+          } lg:block lg:static ${collapsed?'lg:w-[52px]':'lg:w-60'} ns-sidebar w-72 shrink-0 bg-[#0F172A] border-r border-slate-800 flex flex-col justify-between`}
         >
           <div className="p-4 space-y-6">
             <div className="lg:hidden pb-3 mb-3 border-b border-slate-800 space-y-3">
@@ -424,7 +415,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                 <button
                   type="button"
                   onClick={() => { setMobileMenuOpen(false); onOpenReadout(); }}
-                  className="w-full px-3 py-2 text-[13px] font-semibold rounded-md bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
+                  className="enterprise-primary w-full px-3 py-2 text-[13px] font-semibold rounded-md bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
                 >
                   Export overview
                 </button>
@@ -432,7 +423,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             </div>
             <div className="flex items-center justify-between lg:hidden pb-3 border-b border-slate-800">
               <span className="font-display text-sm font-bold text-white">
-                ClaimTrace Navigation
+                NahaShield Navigation
               </span>
               <button
                 type="button"
@@ -478,6 +469,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                       return (
                         <button
                           key={item.route}
+                          aria-current={active ? 'page' : undefined}
                           title={item.label+": "+item.sublabel}
                           aria-label={item.label}
                           type="button"
@@ -487,7 +479,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                           }}
                           className={`w-full text-left px-3 py-2.5 rounded-md flex items-start gap-3 transition-colors ${
                             active
-                              ? 'bg-emerald-500/12 text-emerald-300 border border-emerald-500/30'
+                              ? 'enterprise-nav-active'
                               : 'text-slate-300 hover:bg-slate-800/60 border border-transparent'
                           }`}
                         >
@@ -535,14 +527,18 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             </div></details>
           </div>
 
-          <div className={`p-4 border-t border-slate-800 text-[13px] text-slate-500 break-words leading-snug ${collapsed ? 'lg:hidden' : ''}`}>
-            NahaLabs (Pty) Ltd · AI recommendations require named human review
+          <div className={`enterprise-sidebar-footer p-4 border-t border-slate-800 text-[13px] text-slate-500 break-words leading-snug ${collapsed ? 'lg:hidden' : ''}`}>
+            <span className="enterprise-chip">Human review required</span>
+            <p className="mt-2">SLA measured per docket. No portfolio compliance percentage or hosting region has been verified.</p>
+            <p className="mt-2">NahaLabs (Pty) Ltd</p>
           </div>
         </aside>
 
         {/* Main Viewport */}
         <main className="ns-main flex-1 min-w-0 p-4 lg:p-8 max-w-[1840px]">
-          <div className="flex flex-wrap items-start justify-between gap-3 mb-4"><div><p className="text-sm text-slate-400">ClaimTrace / {currentTitle}</p><h1 className="text-2xl font-semibold text-slate-100 mt-1">{currentTitle}</h1></div><details className="rounded border border-slate-700 p-3 text-sm text-slate-200"><summary className="cursor-pointer">Workspace and account</summary><p className="mt-2 max-w-sm">Role: <strong>{ROLE_LABELS[activeRole]}</strong> (sample default, assigned at sign-up in the live product). </p><p className="mt-2 max-w-sm">{orgName}. Named reviewer sign-in is under Documents or Messages. The role selector is a sample view, not account access.</p><p className="mt-2 max-w-sm">No account invitation, password reset or company onboarding is provided here. Do not enter real claimant data.</p></details></div><a href="/map-preview" className="inline-flex items-center rounded-lg border border-emerald-700 bg-emerald-800 text-white px-4 py-3 mb-4 font-semibold">Maps · Check a physical address</a><ScreenGuide route={activeRoute}/>{children}
+          <div className="enterprise-page-heading"><div><p>NAHASHIELD / {NAV_GROUPS.find(group => group.items.some(item => item.route === activeRoute))?.group.toUpperCase() || 'WORKSPACE'}</p><h1>{currentTitle}</h1></div>
+            <details className="enterprise-account"><summary>Workspace and account</summary><p>{orgName}. {identity ? `Session: ${identity.name}.` : 'Visitor session.'} View role: {ROLE_LABELS[activeRole]}. Server authorization controls access; navigation and view roles do not grant permissions. Synthetic data only.</p></details>
+          </div><div className="enterprise-assurance-strip"><span className="enterprise-chip">Sample data · No live payments</span><span className="enterprise-chip">Named approval gates</span><a href="/map-preview">Maps &amp; address evidence <ArrowUpRight size={14} aria-hidden="true" /></a></div><ScreenGuide route={activeRoute}/>{children}
         </main>
       </div>
     </div>

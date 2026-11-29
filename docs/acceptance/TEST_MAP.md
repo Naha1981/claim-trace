@@ -1,6 +1,6 @@
 # Acceptance pack TEST_MAP (38 tests)
 
-Run: 2026-11-29T05:20:00.818Z via `npm run test:acceptance`. Evidence payloads per test: `docs/acceptance/report/test-NN.json`.
+Run: 2026-11-29T07:40:05.304Z via `npm run test:acceptance`. Evidence payloads per test: `docs/acceptance/report/test-NN.json`.
 
 > The pack document itself is not in the shared materials. Tests referenced by feature in the pilot spec (1,2,3,4,6,7,8,11,12,13,14,15,17,19) are mapped to real automated suites and run. Tests with no wording available (5,9,10,16,18,20-38) are BLOCKED with the reason, per spec rule 9 - no invented coverage. Supplying the pack document unblocks them.
 
