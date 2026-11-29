@@ -12,6 +12,7 @@ import { accessOf, canAccessObject, DEMO_ROLE_MAP, type Access, type Capability,
 import { authUserOf } from './auth';
 import { runDuplicateCheck, type ClaimFacts } from '../src/lib/engine/crossClaimMatching';
 import { renderDraft, wordingProblems, MESSAGE_TEMPLATES, type TemplateId, type TemplateVars } from './messageTemplates';
+import { documentSetComplete, evaluateClock, extendDeadlineBusinessDays, MAX_PAUSE_BUSINESS_DAYS, pprDeadline, requiredDocumentsFor } from './pprClock';
 
 const KNOWN_ROLES: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
 interface Subject { role: SpecRole; tenant_id: string; user_id: string }
@@ -22,7 +23,9 @@ interface Claim {
   amount_claimed_cents: number; amount_approved_cents: number; amount_paid_cents: number;
   channel?: string; agent_id?: string; owner_id?: string;
   fraud_risk_score: number | null; duplicate_risk_score: number | null; evidence_strength_score: number | null;
-  clock_status: string; clock_due_at: string;
+  clock_status: string; clock_started_at: string | null; clock_due_at: string | null; clock_paused_at: string | null;
+  required_documents: string[]; escalations_sent: string[];
+  pauses: { paused_at: string; business_days: number; reason: string; by: string }[];
   documents: { document_id: string; document_type: string; storage_reference?: string; sha256_hash?: string; uploaded_by?: string }[];
   notes: { note_id: string; note_type: string; content: string; visibility: string; author_id: string; created_at: string }[];
   indicators: { indicator_id: string; rule_id: string; severity: string; status: string; summary: string }[];
@@ -36,6 +39,7 @@ interface EvidenceItem { evidence_id: string; tenant_id: string; claim_id: strin
 interface AdverseAction { adverse_action_id: string; tenant_id: string; claim_id: string; action_type: string; reason_code: string; reason_text: string; evidence_ids: string[]; proposed_by: string; status: 'proposed' | 'active' | 'rejected' | 'reversed'; expires_at?: string; approval?: { decision: string; approver_id: string; reason?: string; at: string }; automatic: false; appeal_available: true; created_at: string }
 interface Appeal { appeal_id: string; tenant_id: string; claim_id: string; adverse_action_id: string; claimant_id: string; appeal_reason: string; status: 'received' | 'overturned' | 'upheld'; decision?: { outcome: string; reviewer_id: string; outcome_reason?: string; at: string }; created_at: string }
 interface Notification { notification_id: string; tenant_id: string; claim_id: string; recipient_id: string; channel: string; template_id: string; language: string; status: string; rendered_body?: string; wording_warnings: string[]; approved_by?: string; send_disabled: true; created_at: string }
+interface AuditEvent { audit_id: string; tenant_id: string; claim_id: string; actor_id: string; action: string; details?: Record<string, unknown>; at: string }
 
 const claims = new Map<string, Claim>();
 const dupChecks = new Map<string, DupCheck>();
@@ -44,6 +48,7 @@ const evidence = new Map<string, EvidenceItem>();
 const adverseActions = new Map<string, AdverseAction>();
 const appeals = new Map<string, Appeal>();
 const notifications = new Map<string, Notification>();
+const auditEvents = new Map<string, AuditEvent>();
 const idem = new Map<string, { status: number; body: unknown }>();
 let seq = 0;
 const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
@@ -79,6 +84,39 @@ export function workspaceApiRoutes(): express.Router {
   const err = (res: express.Response, status: number, code: string, message: string, details?: unknown) =>
     res.status(status).json({ error: { code, message, details, request_id: res.getHeader('x-request-id') } });
 
+  // Every action writes an audit event (hard rule 7). GET /claims/:id/audit reads them back, tenant-scoped.
+  const audit = (tenantId: string, claimId: string, actorId: string, action: string, details?: Record<string, unknown>): AuditEvent => {
+    const e: AuditEvent = { audit_id: nid('aud'), tenant_id: tenantId, claim_id: claimId, actor_id: actorId, action, details, at: now() };
+    auditEvents.set(e.audit_id, e);
+    return e;
+  };
+
+  // PPR clock escalation: audit the event and create a neutral claimant DRAFT
+  // (approval required; sending stays disabled by design).
+  const escalateClock = (c: Claim, esc: string) => {
+    c.escalations_sent.push(esc);
+    audit(c.tenant_id, c.claim_id, 'system', `claim.clock_escalation.${esc}`, { clock_due_at: c.clock_due_at });
+    if (esc === 'breached') return;
+    const draft = renderDraft('claim_clock_update_v1', { insurer_name: 'Your insurer', claim_reference: c.claim_id, due_date: c.clock_due_at ?? undefined });
+    const n: Notification = {
+      notification_id: nid('ntf'), tenant_id: c.tenant_id, claim_id: c.claim_id, recipient_id: c.claimant_person_id ?? 'claimant',
+      channel: 'sms', template_id: 'claim_clock_update_v1', language: 'en',
+      status: draft.status, rendered_body: draft.body, wording_warnings: wordingProblems(draft.body),
+      send_disabled: true, created_at: now(),
+    };
+    notifications.set(n.notification_id, n);
+    audit(c.tenant_id, c.claim_id, 'system', 'claim.notification_drafted', { notification_id: n.notification_id, template_id: n.template_id, trigger: esc });
+  };
+
+  // Recompute clock state on read; fires each escalation threshold once. The
+  // clock never resets automatically: only the document-set completion starts
+  // it, and only an explicit pause/resume changes its course.
+  const refreshClock = (c: Claim) => {
+    const evaluation = evaluateClock(c, now());
+    if (c.clock_status !== 'paused') c.clock_status = evaluation.status;
+    for (const esc of evaluation.newEscalations) escalateClock(c, esc);
+  };
+
   const authorize = (req: express.Request, res: express.Response, capabilities: Capability[], object?: { tenant_id: string }): (Subject & { access: Access }) | null => {
     const s = subjectOf(req);
     const best = capabilities.reduce<Access>((a, c) => {
@@ -95,7 +133,7 @@ export function workspaceApiRoutes(): express.Router {
     claim_id: c.claim_id, policy_id: c.policy_id, tenant_id: c.tenant_id, claim_type: c.claim_type, status: c.status,
     amount_claimed_cents: c.amount_claimed_cents, amount_approved_cents: c.amount_approved_cents, amount_paid_cents: c.amount_paid_cents,
     fraud_risk_score: c.fraud_risk_score, duplicate_risk_score: c.duplicate_risk_score, evidence_strength_score: c.evidence_strength_score,
-    clock_status: c.clock_status, clock_due_at: c.clock_due_at, owner_id: c.owner_id ?? null, agent_id: c.agent_id ?? null,
+    clock_status: c.clock_status, clock_started_at: c.clock_started_at, clock_due_at: c.clock_due_at, required_documents: c.required_documents, owner_id: c.owner_id ?? null, agent_id: c.agent_id ?? null,
     indicators: c.indicators, documents: c.documents.map((d) => ({ ...d, storage_reference: undefined })), notes_count: c.notes.length,
     next_action: c.indicators.some((i) => i.status === 'open') ? 'review_duplicate_signal' : null,
     automatic_adverse_action: false, appeal_available: true,
@@ -112,19 +150,31 @@ export function workspaceApiRoutes(): express.Router {
       return err(res, 400, 'VALIDATION_ERROR', 'One or more fields are invalid.', [{ field: 'amount_claimed_cents', issue: 'must_be_positive_integer' }]);
     }
     const created = now();
-    const due = new Date(Date.parse(created) + 4 * 24 * 3600 * 1000).toISOString();
+    const requiredDocuments = Array.isArray(b.required_documents) && (b.required_documents as unknown[]).every((x) => typeof x === 'string')
+      ? (b.required_documents as string[]).map(String)
+      : requiredDocumentsFor(String(b.claim_type));
+    const initialDocs = ((b.documents ?? []) as { document_type: string; storage_reference?: string; sha256_hash?: string }[]).map((d) => ({ document_id: nid('doc'), ...d }));
+    // P0-1: the PPR clock runs on SA business days and starts only once the
+    // required document set is complete - not at claim creation.
+    const setComplete = documentSetComplete(requiredDocuments, initialDocs.map((d) => d.document_type));
     const c: Claim = {
       claim_id: nid('clm'), tenant_id: s.tenant_id, policy_id: String(b.policy_id), claim_type: String(b.claim_type), status: 'received',
       deceased_person_id: b.deceased_person_id, claimant_person_id: b.claimant_person_id, date_of_death: b.date_of_death,
       amount_claimed_cents: b.amount_claimed_cents, amount_approved_cents: 0, amount_paid_cents: 0,
       channel: b.channel, agent_id: b.agent_id,
       fraud_risk_score: null, duplicate_risk_score: null, evidence_strength_score: null,
-      clock_status: 'running', clock_due_at: due,
-      documents: ((b.documents ?? []) as { document_type: string; storage_reference?: string; sha256_hash?: string }[]).map((d) => ({ document_id: nid('doc'), ...d })),
+      clock_status: setComplete ? 'running' : 'waiting_documents',
+      clock_started_at: setComplete ? created : null,
+      clock_due_at: setComplete ? pprDeadline(created).toISOString() : null,
+      clock_paused_at: null,
+      required_documents: requiredDocuments, escalations_sent: [], pauses: [],
+      documents: initialDocs,
       notes: [], indicators: [], evidence_links: [], consent_ids: b.consent_id ? [String(b.consent_id)] : [],
       submitted_at: created, created_at: created,
     };
     claims.set(c.claim_id, c);
+    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.created', { claim_type: c.claim_type, amount_claimed_cents: c.amount_claimed_cents, clock_status: c.clock_status });
+    if (setComplete) audit(c.tenant_id, c.claim_id, s.user_id, 'claim.clock_started', { reason: 'required_documents_complete', clock_due_at: c.clock_due_at });
     res.status(201).json(publicClaim(c));
   });
 
@@ -133,6 +183,7 @@ export function workspaceApiRoutes(): express.Router {
     const s = authorize(req, res, ['view_own_claim']); if (!s) return;
     const q = req.query;
     let items = [...claims.values()].filter((c) => c.tenant_id === s.tenant_id);
+    for (const c of items) refreshClock(c);
     if (q.status) items = items.filter((c) => c.status === q.status);
     if (q.clock_status) items = items.filter((c) => c.clock_status === q.clock_status);
     if (q.owner_id) items = items.filter((c) => c.owner_id === q.owner_id);
@@ -156,6 +207,7 @@ export function workspaceApiRoutes(): express.Router {
     const c = claims.get(String(req.params.claimId ?? req.params.id));
     if (!c) { err(res, 404, 'NOT_FOUND', 'Claim not found.'); return null; }
     const s = authorize(req, res, caps, c);
+    if (s) refreshClock(c);
     return s ? { c, s } : null;
   };
 
@@ -195,7 +247,55 @@ export function workspaceApiRoutes(): express.Router {
     if (!b.document_type) return err(res, 400, 'VALIDATION_ERROR', 'document_type is required.');
     const d = { document_id: nid('doc'), document_type: String(b.document_type), storage_reference: b.storage_reference, sha256_hash: b.sha256_hash, uploaded_by: b.uploaded_by };
     c.documents.push(d);
+    audit(c.tenant_id, c.claim_id, got.s.user_id, 'claim.document_added', { document_id: d.document_id, document_type: d.document_type });
+    // P0-1: the clock starts when the required set first completes; it is
+    // never reset automatically by later uploads.
+    if (!c.clock_started_at && documentSetComplete(c.required_documents, c.documents.map((x) => x.document_type))) {
+      c.clock_started_at = now();
+      c.clock_due_at = pprDeadline(now()).toISOString();
+      c.clock_status = 'running';
+      audit(c.tenant_id, c.claim_id, got.s.user_id, 'claim.clock_started', { reason: 'required_documents_complete', clock_due_at: c.clock_due_at });
+    }
     res.status(201).json(d);
+  });
+
+  // 2.6b Pause the PPR clock for investigation (capped at 2 business days)
+  r.post('/claims/:claimId/clock/pause', (req, res) => {
+    const got = getClaim(req, res, ['escalate_claim', 'hold_claim']); if (!got) return;
+    const { c, s } = got;
+    const b = req.body ?? {};
+    const days = Number(b.pause_business_days);
+    if (!Number.isInteger(days) || days < 1) return err(res, 400, 'VALIDATION_ERROR', 'pause_business_days must be a positive integer of business days.');
+    if (days > MAX_PAUSE_BUSINESS_DAYS) return err(res, 422, 'PAUSE_CAP_EXCEEDED', 'An investigation pause cannot exceed 2 business days.');
+    if (!b.reason) return err(res, 400, 'VALIDATION_ERROR', 'reason is required.');
+    if (!c.clock_started_at || !c.clock_due_at) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'The PPR clock has not started; the required document set is incomplete.');
+    if (c.clock_status === 'paused') return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'The PPR clock is already paused. Resume it before pausing again.');
+    c.clock_status = 'paused';
+    c.clock_paused_at = now();
+    c.clock_due_at = extendDeadlineBusinessDays(c.clock_due_at, days).toISOString();
+    c.pauses.push({ paused_at: c.clock_paused_at, business_days: days, reason: String(b.reason), by: s.user_id });
+    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.clock_paused', { business_days: days, reason: String(b.reason), clock_due_at: c.clock_due_at });
+    res.json(publicClaim(c));
+  });
+
+  // 2.6c Resume a paused PPR clock
+  r.post('/claims/:claimId/clock/resume', (req, res) => {
+    const got = getClaim(req, res, ['escalate_claim', 'hold_claim']); if (!got) return;
+    const { c, s } = got;
+    if (c.clock_status !== 'paused') return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'The PPR clock is not paused.');
+    c.clock_paused_at = null;
+    c.clock_status = evaluateClock(c, now()).status;
+    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.clock_resumed', { clock_status: c.clock_status, clock_due_at: c.clock_due_at });
+    res.json(publicClaim(c));
+  });
+
+  // 2.6d Claim audit trail (every action on the claim, tenant-scoped)
+  r.get('/claims/:claimId/audit', (req, res) => {
+    const got = getClaim(req, res, ['view_claim_indicators']); if (!got) return;
+    const items = [...auditEvents.values()]
+      .filter((e) => e.tenant_id === got.c.tenant_id && e.claim_id === got.c.claim_id)
+      .sort((a, b) => a.at.localeCompare(b.at));
+    res.json({ claim_id: got.c.claim_id, items });
   });
 
   const factsOf = (c: Claim): ClaimFacts => ({
@@ -482,7 +582,7 @@ export function workspaceApiRoutes(): express.Router {
 
 export function resetWorkspaceStore() {
   claims.clear(); dupChecks.clear(); dupSignals.clear(); evidence.clear();
-  adverseActions.clear(); appeals.clear(); notifications.clear(); idem.clear(); seq = 0;
+  adverseActions.clear(); appeals.clear(); notifications.clear(); auditEvents.clear(); idem.clear(); seq = 0;
 }
 // Exported for the duplicate-checks tests that seed claims directly.
 export const workspaceStore = { claims, dupSignals, dupChecks };

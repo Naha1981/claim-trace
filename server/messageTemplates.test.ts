@@ -10,8 +10,8 @@ const vars: TemplateVars = {
   phone_number: '011 000 0000',
 };
 
-test('all ten templates render with the insurer name as a variable', () => {
-  assert.equal(MESSAGE_TEMPLATES.length, 10);
+test('all eleven templates render with the insurer name as a variable', () => {
+  assert.equal(MESSAGE_TEMPLATES.length, 11);
   for (const t of MESSAGE_TEMPLATES) {
     const draft = renderDraft(t.id, vars);
     assert.equal(draft.status, 'draft_requires_human_approval');

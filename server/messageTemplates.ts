@@ -17,7 +17,8 @@ export type TemplateId =
   | 'claim_reduced_v1'
   | 'appeal_received_v1'
   | 'appeal_outcome_v1'
-  | 'duplicate_cover_query_v1';
+  | 'duplicate_cover_query_v1'
+  | 'claim_clock_update_v1';
 
 export type TemplateVars = {
   insurer_name: string; // required, always a variable
@@ -45,6 +46,7 @@ export const MESSAGE_TEMPLATES: Renderable[] = [
   { id: 'appeal_received_v1', channel: 'sms', render: (v) => `${v.insurer_name}: We have received your review request for claim ${ref(v)}. A separate reviewer will assess it and contact you with the outcome.` },
   { id: 'appeal_outcome_v1', channel: 'sms', render: (v) => `${v.insurer_name}: Your review request for claim ${ref(v)} has been completed. A written outcome has been sent to your registered contact details.` },
   { id: 'duplicate_cover_query_v1', channel: 'sms', render: (v) => `${v.insurer_name}: We need to confirm whether there is existing funeral cover for the person on claim ${ref(v)}. Please call ${phone(v)}. Reference: ${ref(v)}.` },
+  { id: 'claim_clock_update_v1', channel: 'sms', render: (v) => `${v.insurer_name}: Claim ${ref(v)} is still being reviewed. We expect an update by ${v.due_date ?? 'the date in our letter'}. No action is needed from you right now. Reply HELP for assistance.` },
 ];
 
 // Renders a DRAFT for human review. The result is always marked as a draft;

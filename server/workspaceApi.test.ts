@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { workspaceApiRoutes, resetWorkspaceStore } from './workspaceApi';
+import { workspaceApiRoutes, resetWorkspaceStore, workspaceStore } from './workspaceApi';
+import { isSaBusinessDay } from '../src/lib/engine/timers';
 
 // Spec 2 sections 2-6. Synthetic data, sample mode (login off).
 
@@ -34,12 +35,14 @@ async function makeClaim(extra: Record<string, unknown> = {}): Promise<string> {
   return r.body.claim_id;
 }
 
-test('2.1 create claim: 201, clock running, scores null, idempotent replay', () => withServer(async () => {
+test('2.1 create claim: 201, clock waiting for documents, scores null, idempotent replay', () => withServer(async () => {
   const id = await makeClaim();
   const c = (await get(`/v1/claims/${id}`)).body;
   assert.equal(c.status, 'received');
-  assert.equal(c.clock_status, 'running');
-  assert.ok(c.clock_due_at > c.created_at);
+  // P0-1: the PPR clock starts only once the required document set is complete.
+  assert.equal(c.clock_status, 'waiting_documents');
+  assert.equal(c.clock_due_at, null);
+  assert.deepEqual(c.required_documents, ['death_certificate', 'claimant_id']);
   assert.equal(c.fraud_risk_score, null);
   assert.equal(c.appeal_available, true);
   assert.equal(c.automatic_adverse_action, false);
@@ -196,6 +199,101 @@ test('6. notifications: drafts only, insurer name is a variable, forbidden wordi
   assert.equal(status.body.send_disabled, true);
   const badTemplate = await post('/v1/notifications', { claim_id: id, recipient_id: 'psn_cl1', channel: 'sms', template_id: 'not_a_template' });
   assert.equal(badTemplate.status, 400);
+}));
+
+function businessDaysBefore(iso: string, n: number): string {
+  let cursor = new Date(iso);
+  let remaining = n;
+  while (remaining > 0) {
+    cursor = new Date(cursor.getTime() - 86400000);
+    if (isSaBusinessDay(cursor)) remaining -= 1;
+  }
+  return cursor.toISOString();
+}
+
+async function makeClaimWithCompleteDocuments(): Promise<string> {
+  const id = await makeClaim();
+  await post(`/v1/claims/${id}/documents`, { document_type: 'death_certificate', sha256_hash: 'sha256:dc1' });
+  await post(`/v1/claims/${id}/documents`, { document_type: 'claimant_id', sha256_hash: 'sha256:id1' });
+  return id;
+}
+
+test('P0-1 clock starts when the required document set completes, and never resets on later uploads', () => withServer(async () => {
+  const id = await makeClaim();
+  let c = (await get(`/v1/claims/${id}`)).body;
+  assert.equal(c.clock_status, 'waiting_documents');
+  await post(`/v1/claims/${id}/documents`, { document_type: 'death_certificate' });
+  c = (await get(`/v1/claims/${id}`)).body;
+  assert.equal(c.clock_status, 'waiting_documents', 'set still incomplete');
+  await post(`/v1/claims/${id}/documents`, { document_type: 'claimant_id' });
+  c = (await get(`/v1/claims/${id}`)).body;
+  assert.equal(c.clock_status, 'running');
+  assert.ok(c.clock_started_at);
+  assert.ok(c.clock_due_at > c.clock_started_at);
+  const startedAt = c.clock_started_at;
+  const dueAt = c.clock_due_at;
+  await post(`/v1/claims/${id}/documents`, { document_type: 'bank_details' });
+  c = (await get(`/v1/claims/${id}`)).body;
+  assert.equal(c.clock_started_at, startedAt, 'no automatic reset');
+  assert.equal(c.clock_due_at, dueAt, 'no automatic reset');
+  const audit = (await get(`/v1/claims/${id}/audit`)).body;
+  assert.equal(audit.items.filter((e: { action: string }) => e.action === 'claim.clock_started').length, 1, 'clock started exactly once');
+}));
+
+test('P0-1 investigation pause is capped at 2 business days, and pause/resume are audited', () => withServer(async () => {
+  const id = await makeClaimWithCompleteDocuments();
+  const running = (await get(`/v1/claims/${id}`)).body;
+  assert.equal(running.clock_status, 'running');
+  const tooLong = await post(`/v1/claims/${id}/clock/pause`, { pause_business_days: 3, reason: 'waiting on records' });
+  assert.equal(tooLong.status, 422);
+  assert.equal(tooLong.body.error.code, 'PAUSE_CAP_EXCEEDED');
+  const noReason = await post(`/v1/claims/${id}/clock/pause`, { pause_business_days: 1 });
+  assert.equal(noReason.status, 400);
+  const ok = await post(`/v1/claims/${id}/clock/pause`, { pause_business_days: 2, reason: 'waiting on records' });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.clock_status, 'paused');
+  assert.ok(ok.body.clock_due_at > running.clock_due_at, 'deadline extended by the pause');
+  const again = await post(`/v1/claims/${id}/clock/pause`, { pause_business_days: 1, reason: 'more time' });
+  assert.equal(again.status, 422, 'no stacking a second pause');
+  const resumed = await post(`/v1/claims/${id}/clock/resume`, {});
+  assert.equal(resumed.body.clock_status, 'running');
+  const audit = (await get(`/v1/claims/${id}/audit`)).body;
+  assert.ok(audit.items.some((e: { action: string }) => e.action === 'claim.clock_paused'));
+  assert.ok(audit.items.some((e: { action: string }) => e.action === 'claim.clock_resumed'));
+}));
+
+test('P0-1 escalation fires once before breach and drafts a neutral claimant message needing approval', () => withServer(async () => {
+  const id = await makeClaimWithCompleteDocuments();
+  const running = (await get(`/v1/claims/${id}`)).body;
+  const storeClaim = workspaceStore.claims.get(id)!;
+  // Move the start back so about 80% of business time has elapsed (due stays in the future).
+  storeClaim.clock_started_at = businessDaysBefore(running.clock_due_at, 10);
+  const c = (await get(`/v1/claims/${id}`)).body;
+  assert.equal(c.clock_status, 'due_soon');
+  let audit = (await get(`/v1/claims/${id}/audit`)).body;
+  assert.ok(audit.items.some((e: { action: string }) => e.action === 'claim.clock_escalation.elapsed_75pct'));
+  assert.ok(audit.items.some((e: { action: string }) => e.action === 'claim.notification_drafted'), 'neutral claimant draft created');
+  await get(`/v1/claims/${id}`);
+  audit = (await get(`/v1/claims/${id}/audit`)).body;
+  assert.equal(
+    audit.items.filter((e: { action: string }) => e.action === 'claim.clock_escalation.elapsed_75pct').length,
+    1,
+    'each escalation fires once, never repeatedly',
+  );
+}));
+
+test('P0-1 a breached clock is audited once, and the audit trail is tenant-scoped', () => withServer(async () => {
+  const id = await makeClaimWithCompleteDocuments();
+  const storeClaim = workspaceStore.claims.get(id)!;
+  storeClaim.clock_started_at = '2020-01-01T08:00:00Z';
+  storeClaim.clock_due_at = '2020-01-05T15:00:00.000Z';
+  const c = (await get(`/v1/claims/${id}`)).body;
+  assert.equal(c.clock_status, 'overdue');
+  await get(`/v1/claims/${id}`);
+  const audit = (await get(`/v1/claims/${id}/audit`)).body;
+  assert.equal(audit.items.filter((e: { action: string }) => e.action === 'claim.clock_escalation.breached').length, 1);
+  const other = await get(`/v1/claims/${id}/audit`, { 'x-tenant-id': 'ten_other' });
+  assert.equal(other.status, 403, 'cross-tenant denial on the audit endpoint');
 }));
 
 test('conventions: mutation without Idempotency-Key is 400; X-Request-ID on every response', () => withServer(async () => {
