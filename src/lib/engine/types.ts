@@ -214,6 +214,8 @@ export interface EvidenceItemRecord {
   custody_log: Array<{ actor: string; action: string; ts: string }>;
   created_at: string;
   attachment_meta?: IngestedAttachmentMeta;
+  /** True when the original document bytes are retained and hash-verified. */
+  original_stored?: boolean;
 }
 
 export interface VaultVerificationResult {
