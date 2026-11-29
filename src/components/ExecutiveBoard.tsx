@@ -1,109 +1,31 @@
-// Constraint brief (refactoring-ui Workflow B, steps 1-3):
-// Content ranking: PRIMARY = Net attributable savings (one big number).
-// SECONDARY = the waterfall legs that explain it (gross prevented, deductions).
-// TERTIARY = outcome states (cash reconciled, still held, illustrative fee fields).
-// One primary action: none on this panel (it is a readout; actions stay in
-// "Needs you" below). Tokens: project Tailwind scale only (slate/emerald/sky/
-// amber), text sizes from the existing hero scale, two weights (400/600),
-// three text colors (slate-100 / slate-300 / slate-400). All figures are
-// computed from the live sample ledger summary so the arithmetic always ties.
 import React from 'react';
+import { ArrowDownRight, ArrowUpRight, Wallet, ShieldCheck, Scale, ClipboardCheck } from 'lucide-react';
 import type { LedgerSummary } from '../lib/engine/types';
+import { executiveAttribution } from '../lib/engine/executiveValue';
 import { formatZar } from '../utils/format';
 
-const FEE_RATE = 0.15;
-
-function Badge({ children, tone }: { children: string; tone: 'sample' | 'pending' | 'confirmed' | 'reconciled' }) {
-  const cls =
-    tone === 'reconciled'
-      ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
-      : tone === 'confirmed'
-        ? 'bg-emerald-950 text-emerald-300 border-emerald-700'
-        : tone === 'pending'
-          ? 'bg-amber-950 text-amber-300 border-amber-700'
-          : 'bg-slate-800 text-slate-300 border-slate-600';
-  return (
-    <span className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold tracking-wide ${cls}`}>
-      {children}
-    </span>
-  );
-}
-
 export const ExecutiveBoard: React.FC<{ summary: LedgerSummary }> = ({ summary }) => {
-  const grossPrevented = summary.incremental_protected_live + summary.futile_spend_avoided;
-  const deductions = summary.fp_review_cost_total + summary.legal_costs_spent;
-  const netAttributable = Math.max(0, grossPrevented - deductions);
-  const cashReceived = summary.bank_reconciled_cash_received;
-  const stillHeld = Math.max(0, netAttributable - cashReceived);
-  const feeBase = netAttributable;
-  const feeFinal = Math.round(feeBase * FEE_RATE * 100) / 100;
-
-  return (
-    <section aria-label="Executive intelligence board" className="rounded-xl border border-slate-700 bg-slate-900 p-4 sm:p-6 mb-6">
-      <div className="flex flex-wrap items-center gap-2 mb-1">
-        <p className="text-[13px] font-semibold tracking-widest text-slate-400 uppercase">Executive intelligence board</p>
-        <Badge tone="sample">SAMPLE · illustrative composition</Badge>
-      </div>
-      <p className="text-sm text-slate-300 mb-5">Money states from the sample ledger. Every figure is computed, never typed.</p>
-
-      <div className="space-y-5">
-        <div>
-          <p className="text-[13px] text-slate-400 mb-2">Financial attribution</p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
-            <div className="rounded-lg bg-slate-800 p-2 sm:p-3 min-w-0">
-              <p className="text-[13px] text-slate-400">Gross prevented</p>
-              <p className="text-base sm:text-lg font-semibold text-slate-100 mt-1 whitespace-nowrap tabular-nums">{formatZar(grossPrevented)}</p>
-              <p className="text-[13px] text-slate-400 mt-1">Protected + saved</p>
-            </div>
-            <div className="rounded-lg bg-slate-800 p-2 sm:p-3 min-w-0">
-              <p className="text-[13px] text-slate-400">Less deductions</p>
-              <p className="text-base sm:text-lg font-semibold text-slate-100 mt-1 whitespace-nowrap tabular-nums">−{formatZar(deductions)}</p>
-              <p className="text-[13px] text-slate-400 mt-1">Review + legal costs</p>
-            </div>
-            <div className="rounded-lg border border-emerald-700 bg-emerald-950 p-2 sm:p-3 min-w-0 overflow-hidden">
-              <p className="text-[13px] text-emerald-300">Net attributable</p>
-              <p className="text-lg sm:text-2xl font-semibold text-emerald-200 mt-1 whitespace-nowrap tabular-nums leading-tight">{formatZar(netAttributable)}</p>
-              <p className="text-[13px] text-emerald-300/80 mt-1">Waterfall, not three pools</p>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <p className="text-[13px] text-slate-400 mb-2">Financial outcome states</p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <div className="rounded-lg bg-slate-800 p-3 space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[13px] text-slate-400">Cash received</p>
-                <Badge tone="reconciled">Reconciled</Badge>
-              </div>
-              <p className="text-lg font-semibold text-slate-100">{formatZar(cashReceived)}</p>
-              <p className="text-[13px] text-slate-400">Bank reconciled · dual-signed</p>
-            </div>
-            <div className="rounded-lg bg-slate-800 p-3 space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[13px] text-slate-400">Still held</p>
-                <Badge tone="pending">Pending</Badge>
-              </div>
-              <p className="text-lg font-semibold text-slate-100">{formatZar(stillHeld)}</p>
-              <p className="text-[13px] text-slate-400">Being checked · not cash yet</p>
-            </div>
-            <div className="rounded-lg bg-slate-800 p-3 space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[13px] text-slate-400">Performance fee</p>
-                <Badge tone="sample">Illustrative</Badge>
-              </div>
-              <p className="text-lg font-semibold text-slate-100">{formatZar(feeFinal)}</p>
-              <p className="text-[13px] text-slate-400">
-                Base {formatZar(feeBase)} × 15% · adjustments {formatZar(0)} · nothing settled
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <p className="text-[13px] text-slate-400">
-          {summary.awaiting_signoff_count} ledger row(s) awaiting dual sign-off · Backtest value {formatZar(summary.would_have_protected_backtest)} is excluded from live outcomes · Ledger arithmetic and bank reconciliation are separate measurements.
-        </p>
-      </div>
-    </section>
-  );
+  const { gross, deductions, net } = executiveAttribution(summary);
+  return <section aria-label="Executive intelligence board" className="executive-board">
+    <div className="executive-board-intro"><div><p className="enterprise-eyebrow">Executive intelligence</p><h2>Value, with the evidence attached.</h2><p>Computed from the sample ledger. Prevention, recovery and cash are separate measurements.</p></div><span className="enterprise-chip">SAMPLE · Not a financial statement</span></div>
+    <div className="executive-kpis">
+      <article className="executive-kpi executive-kpi-primary"><div><span>Net attributable value</span><ShieldCheck size={20} aria-hidden="true" /></div><strong data-testid="executive-net">{formatZar(net)}</strong><p>Protected + avoided spend − review and legal costs</p><small>Calculated value · not cash or an invoice</small></article>
+      <article className="executive-kpi"><div><span>Bank-reconciled cash</span><Wallet size={20} aria-hidden="true" /></div><strong data-testid="executive-cash">{formatZar(summary.bank_reconciled_cash_received)}</strong><p>Reconciled entries in this sample ledger</p><small>Not added to net attributable value</small></article>
+      <article className="executive-kpi"><div><span>Agreed repayment plans</span><Scale size={20} aria-hidden="true" /></div><strong>{formatZar(summary.agreed_repayment_plans)}</strong><p>Recorded plans · not cash received</p><small>Realisation is not guaranteed</small></article>
+      <article className="executive-kpi"><div><span>Awaiting dual sign-off</span><ClipboardCheck size={20} aria-hidden="true" /></div><strong>{summary.awaiting_signoff_count}<em>ledger rows</em></strong><p>Human review remains required</p><small>No decision or payment triggered here</small></article>
+    </div>
+    <div className="executive-detail-grid">
+      <article className="executive-attribution"><div className="executive-panel-heading"><h3>Financial attribution</h3><span>Ledger calculation</span></div><dl>
+        <div><dt><ArrowUpRight size={17} aria-hidden="true" />Incremental protected value</dt><dd>{formatZar(summary.incremental_protected_live)}</dd></div>
+        <div><dt><ArrowUpRight size={17} aria-hidden="true" />Futile spend avoided</dt><dd>{formatZar(summary.futile_spend_avoided)}</dd></div>
+        <div className="executive-subtotal"><dt>Gross attributable value</dt><dd>{formatZar(gross)}</dd></div>
+        <div><dt><ArrowDownRight size={17} aria-hidden="true" />Review and legal costs</dt><dd>− {formatZar(deductions)}</dd></div>
+        <div className="executive-total"><dt>Net attributable value</dt><dd>{formatZar(net)}</dd></div>
+      </dl><p>Costs can exceed prevention value; a negative result is shown rather than hidden.</p></article>
+      <article className="executive-boundaries"><div className="executive-panel-heading"><h3>What is—and isn’t—counted</h3><span className="enterprise-chip">No inferred outcomes</span></div><dl>
+        <div><dt>Backtest opportunity</dt><dd>{formatZar(summary.would_have_protected_backtest)}</dd></div>
+        <div><dt>Judgment / order value</dt><dd>{formatZar(summary.judgment_order_value)}</dd></div>
+      </dl><p>Backtests are excluded from the net calculation. Orders, repayment plans and reconciled cash are reported independently; they must not be summed as distinct recovery pools.</p><p>No escrow balance, performance fee, invoice or compliance score is inferred. Commercial terms and live provider evidence require separate verification.</p></article>
+    </div>
+  </section>;
 };
