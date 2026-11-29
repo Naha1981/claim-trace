@@ -1,3 +1,4 @@
+import { assertDeploymentConfig } from './server/deploymentConfig';
 import { legacyIdentity } from './server/legacyIdentity';
 import { dataPath } from './server/dataPaths';
 import {graphRoutes} from './server/syntheticGraph';
@@ -122,6 +123,7 @@ function getGeminiClient(): GoogleGenAI {
 }
 
 async function startServer() {
+  const deploymentMode = assertDeploymentConfig();
   const originalStore = new NahaShieldStore();
   await originalStore.init();
   const isolation=workspaceIsolation(originalStore);
@@ -163,10 +165,12 @@ async function startServer() {
   app.use('/api/intake',intake.router);
   app.use('/api/mock-insurer',intake.mockRouter);
   app.use('/api/workforce', workforce);
-  app.use('/api/v1/recovery-cases', recoveryRoutes({ database: dataPath('versioned-api.sqlite') }));
+  const recoveryApi = recoveryRoutes({ database: dataPath('versioned-api.sqlite') });
+  app.use('/api/v1/recovery-cases', recoveryApi);
   app.use('/api/v1/worked-example', workedExampleRoutes());
   app.use('/api/v1', workedCasesRoutes());
-  app.use('/api/v1', workspaceApiRoutes({ database: dataPath('versioned-api.sqlite') }));
+  const workspaceApi = workspaceApiRoutes({ database: dataPath('versioned-api.sqlite') });
+  app.use('/api/v1', workspaceApi);
   app.use('/api/ops', incidentControlRoutes());
   // Synthetic test inbox: in-memory, no external sends. Auth = the shared private reviewer session; no header-based roles.
   const synthChat = new SynthChat({
@@ -195,6 +199,8 @@ async function startServer() {
     res.json({
       status: 'ok',
       service: 'nahashield',
+      deployment_mode: deploymentMode,
+      live_claims_approved: false,
       build_id: buildId,
       db_mode: snap.db_mode,
       vault_valid: snap.vault_verification.valid,
@@ -1446,11 +1452,23 @@ async function startServer() {
   }
 
   const port = Number(process.env.PORT || 3000);
-  app.listen(port, '0.0.0.0', () => {
+  const httpServer = app.listen(port, '0.0.0.0', () => {
     console.log(
       `[NahaShield] Running on http://0.0.0.0:${port} (db_mode=${store.dbMode})`,
     );
   });
+  let stopping = false;
+  const shutdown = () => {
+    if (stopping) return;
+    stopping = true;
+    const deadline = setTimeout(() => { console.error('[NahaShield] Graceful shutdown deadline exceeded.'); process.exit(1); }, 30_000);
+    deadline.unref();
+    httpServer.close(async () => {
+      try { workspaceApi.closeStore?.(); recoveryApi.closeStore?.(); await originalStore.close(); process.exit(0); }
+      catch { console.error('[NahaShield] Storage shutdown failed.'); process.exit(1); }
+    });
+  };
+  process.once('SIGTERM', shutdown); process.once('SIGINT', shutdown);
 }
 
 startServer().catch((err) => {

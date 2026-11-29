@@ -1,3 +1,4 @@
+import { protectedDeployment } from './deploymentConfig';
 // Google sign-in (free, Google Identity Services): the browser sends the ID
 // token that Google's button issued; the server verifies it with Google and
 // mints the app's own HMAC bearer token, so every downstream route sees one
@@ -7,7 +8,7 @@
 
 import express from 'express';
 import { createHash } from 'node:crypto';
-import { signToken, verifyToken, authSecret, type AuthUser } from './auth';
+import { signToken, verifyToken, authSecret, loadSeedUsers, type AuthUser } from './auth';
 import type { SpecRole } from './rbacMatrix';
 
 const TOKENINFO = 'https://oauth2.googleapis.com/tokeninfo?id_token=';
@@ -69,7 +70,9 @@ export function googleAuthRoutes(
     try {
       const identity = await verifyGoogleIdToken(credential, clientId, fetchImpl);
       if (!identity) return res.status(401).json({ error: 'Google sign-in failed. Please try again.' });
-      const user = googleUser(identity, env);
+      const provisioned = protectedDeployment(env) ? loadSeedUsers(env).find(user => user.email.toLowerCase().trim() === identity.email) : undefined;
+      if (protectedDeployment(env) && !provisioned) return res.status(403).json({ error: 'This verified identity has not been provisioned for this deployment.' });
+      const user: AuthUser = provisioned ? { user_id: provisioned.user_id, email: provisioned.email, role: provisioned.role, tenant_id: provisioned.tenant_id } : googleUser(identity, env);
       res.json({
         access_token: signToken(user, authSecret(env)),
         token_type: 'Bearer',

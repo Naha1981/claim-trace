@@ -16,3 +16,6 @@ test-results/
 
 # Local verification tool caches
 .cache/
+
+# Operator release archives (never source-controlled)
+/releases/

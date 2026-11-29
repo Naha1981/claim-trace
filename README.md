@@ -52,3 +52,5 @@ Stop the app for a consistent cross-file backup and before restore. Backups incl
 ## Client handoff
 
 See [release verification and deployment/rollback procedure](docs/reports/2026-11-29-release-candidate.md) for measured results, data-path migration and client acceptance requirements. A green synthetic test suite is not verification of live external providers, approval of Finance fees, POPIA compliance or authorization for production claims decisions. No automated external contact or fraud/claim decision is enabled by these release checks.
+
+For a **separate SA-hosted staging → dedicated client production** setup, see the [deployment runbook](docs/deployment-runbook.md) and templates in `deploy/`. `npm run deployment:preflight` checks protected configuration without printing values. `npm run release:package -- NEW_DIRECTORY` builds a clean, checksummed release; it does not provision infrastructure or approve real claims. The existing public site remains untouched.

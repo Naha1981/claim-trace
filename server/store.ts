@@ -1,3 +1,4 @@
+import { protectedDeployment } from './deploymentConfig';
 import { EvidenceOriginals } from './evidenceOriginals';
 import { dataPath } from './dataPaths';
 import fs from 'node:fs';
@@ -198,9 +199,9 @@ export class NahaShieldStore {
         this.pool = new Pool({
           connectionString: process.env.DATABASE_URL,
           ssl:
-            process.env.NODE_ENV === 'production'
-              ? { rejectUnauthorized: false }
-              : undefined,
+            protectedDeployment()
+              ? { rejectUnauthorized: true, ...(process.env.NAHASHIELD_DB_CA ? { ca: process.env.NAHASHIELD_DB_CA } : {}) }
+              : process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : undefined,
         });
         const migrationPath = path.resolve(
           process.cwd(),
@@ -215,13 +216,12 @@ export class NahaShieldStore {
         this.dbMode = 'postgres';
         return;
       } catch (err) {
-        console.warn(
-          '[NahaShield] Postgres connection unavailable, falling back to local persistent store:',
-          err instanceof Error ? err.message : String(err),
-        );
+        const refuseFallback = protectedDeployment() || process.env.NODE_ENV === 'production';
+        if (refuseFallback) console.warn('[NahaShield] Configured PostgreSQL initialization failed; startup refused (no local fallback).');
+        else console.warn('[NahaShield] Postgres connection unavailable, falling back to local persistent store:', err instanceof Error ? err.message : String(err));
         await this.pool?.end().catch(() => {});
         this.pool = null;
-        if (process.env.NODE_ENV === 'production') throw new Error('Configured PostgreSQL is unavailable; refusing production fallback to a different store.');
+        if (refuseFallback) throw new Error('Configured PostgreSQL is unavailable; refusing production fallback to a different store.');
       }
     }
 

@@ -1,0 +1,14 @@
+# One dedicated host per environment. Set these non-secret variables for Caddy.
+# Staging example: CLAIMTRACE_HOST=approved-staging-host CLAIMTRACE_PORT=3101
+# Production example: CLAIMTRACE_HOST=approved-client-host CLAIMTRACE_PORT=3102
+# Never point the existing public evaluation hostname here.
+{$CLAIMTRACE_HOST} {
+	encode zstd gzip
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Strict-Transport-Security "max-age=31536000"
+	}
+	reverse_proxy 127.0.0.1:{$CLAIMTRACE_PORT}
+}
