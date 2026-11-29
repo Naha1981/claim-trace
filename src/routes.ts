@@ -21,12 +21,14 @@ export type NavRoute =
   | '/network'
   | '/leakage'
   | '/intake'
+  | '/ops'
   | '/investigator'
   | '/see-worked-case-example';
 
 export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/' },
   { route: '/intake' },
+  { route: '/ops' },
   { route: '/needs-ok' },
   { route: '/case-workspace' },
   { route: '/ai-ops' },
