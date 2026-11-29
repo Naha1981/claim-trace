@@ -88,7 +88,11 @@ export function toolsConnectRoutes(authorize: (q: express.Request) => { id: stri
     const authConfigId = resolveAuthConfigId(toolkit);
     if (!authConfigId) throw Error('TOOLKIT_NOT_CONFIGURED:' + toolkit);
     const userId = (q as any).principal.id;
-    const callback = `${q.protocol}://${q.get('host')}${(process.env.BASE_PATH || '')}/tools?connected=${encodeURIComponent(toolkit)}`;
+    // Public origin: behind Railway's custom-domain proxy the Host header is
+    // the internal railway.app name; req.hostname honours X-Forwarded-Host
+    // (app.set('trust proxy', 1) in server.ts), so the Composio return lands
+    // back on the domain the user actually used.
+    const callback = `${q.protocol}://${q.hostname}${(process.env.BASE_PATH || '')}/tools?connected=${encodeURIComponent(toolkit)}`;
     const j = await composio('/connected_accounts/link', {
       method: 'POST',
       body: { auth_config_id: authConfigId, user_id: userId, callback_url: callback },

@@ -12,7 +12,7 @@ import {
   startConnect,
   disconnectTool,
   sampleToolStatus,
-  readConnectedCallback,
+  readComposioReturn,
   cleanCallbackUrl,
   classifyToolsError,
   type ToolStatus,
@@ -26,6 +26,7 @@ export function ConnectToolsView({ onSignIn }: { onSignIn?: () => void }) {
   const [busy, setBusy] = React.useState('');
   const [error, setError] = React.useState('');
   const [returned, setReturned] = React.useState('');
+  const [returnedGeneric, setReturnedGeneric] = React.useState(false);
 
   const refresh = React.useCallback(async () => {
     try {
@@ -48,13 +49,14 @@ export function ConnectToolsView({ onSignIn }: { onSignIn?: () => void }) {
     }
   }, []);
 
-  // Landing back from the Composio hosted flow: the URL carries
-  // ?connected=<toolkit>. Note the return, strip the param, and re-check
-  // status so a confirmed connection shows immediately.
+  // Landing back from the Composio hosted flow: the URL carries either our
+  // ?connected=<toolkit> or Composio's own ?status=success&connected_account_id=...
+  // Note the return, strip the params, and re-check status so a confirmed
+  // connection shows immediately.
   React.useEffect(() => {
-    const toolkit = readConnectedCallback(window.location.search);
-    if (toolkit) {
-      setReturned(toolkit);
+    const ret = readComposioReturn(window.location.search);
+    if (ret.returned) {
+      if (ret.toolkit) setReturned(ret.toolkit); else setReturnedGeneric(true);
       window.history.replaceState(null, '', cleanCallbackUrl(window.location.pathname, window.location.search));
     }
   }, []);
@@ -118,6 +120,12 @@ export function ConnectToolsView({ onSignIn }: { onSignIn?: () => void }) {
           <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded p-2 mt-3">
             Back from Composio - if you tapped Allow, {returnedEntry?.name || returned} shows Connected below as
             soon as the connection confirms.
+          </p>
+        )}
+        {returnedGeneric && (
+          <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded p-2 mt-3">
+            Back from Composio - if you tapped Allow, the tool shows Connected below as soon as the connection
+            confirms.
           </p>
         )}
         {sample && apiState === 'not-configured' && (

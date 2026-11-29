@@ -63,12 +63,32 @@ export function readConnectedCallback(search: string): string | null {
   return TOOL_CATALOG.some((t) => t.toolkit === toolkit) ? toolkit : null;
 }
 
-/** URL with only the connected param removed (path + remaining query). */
+/** URL with only the Composio return params removed (path + remaining query). */
 export function cleanCallbackUrl(pathname: string, search: string): string {
   const params = new URLSearchParams(search);
-  params.delete('connected');
+  for (const k of ['connected', 'status', 'connected_account_id']) params.delete(k);
   const rest = params.toString();
   return rest ? `${pathname}?${rest}` : pathname;
+}
+
+export interface ComposioReturn {
+  returned: boolean;
+  toolkit: string | null; // null when Composio returned its own params without the toolkit
+}
+
+/**
+ * Detect landing back from the Composio hosted flow. Our callback asks for
+ * ?connected=<toolkit>, but Composio may return with its own params
+ * (?status=success&connected_account_id=...) and drop ours - accept both.
+ */
+export function readComposioReturn(search: string): ComposioReturn {
+  const toolkit = readConnectedCallback(search);
+  if (toolkit) return { returned: true, toolkit };
+  const params = new URLSearchParams(search);
+  if (params.get('status') === 'success' && params.get('connected_account_id')) {
+    return { returned: true, toolkit: null };
+  }
+  return { returned: false, toolkit: null };
 }
 
 /** Live: connection status per toolkit for the signed-in user. */

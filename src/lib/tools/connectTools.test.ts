@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import {
   readConnectedCallback,
   cleanCallbackUrl,
+  readComposioReturn,
   classifyToolsError,
   TOOL_CATALOG,
 } from './connectTools';
@@ -23,13 +24,27 @@ test('connected callback is read alongside other params', () => {
   assert.equal(readConnectedCallback('?foo=1&connected=notion&bar=2'), 'notion');
 });
 
-test('cleanCallbackUrl removes only the connected param', () => {
+test('cleanCallbackUrl removes only the Composio return params', () => {
   assert.equal(cleanCallbackUrl('/tools', '?connected=gmail'), '/tools');
   assert.equal(cleanCallbackUrl('/tools', '?connected=gmail&tab=mine'), '/tools?tab=mine');
   assert.equal(cleanCallbackUrl('/tools', '?tab=mine&connected=gmail'), '/tools?tab=mine');
   assert.equal(cleanCallbackUrl('/tools', ''), '/tools');
+  // Composio's own return params are stripped too
+  assert.equal(cleanCallbackUrl('/tools', '?status=success&connected_account_id=ca_123'), '/tools');
+  assert.equal(cleanCallbackUrl('/tools', '?status=success&connected_account_id=ca_123&tab=mine'), '/tools?tab=mine');
   // base path (static preview) is preserved untouched
   assert.equal(cleanCallbackUrl('/claim-trace/tools', '?connected=slack'), '/claim-trace/tools');
+});
+
+test('readComposioReturn accepts our connected param and Composio-owned params', () => {
+  assert.deepEqual(readComposioReturn('?connected=gmail'), { returned: true, toolkit: 'gmail' });
+  assert.deepEqual(readComposioReturn('?connected=nope'), { returned: false, toolkit: null });
+  assert.deepEqual(
+    readComposioReturn('?status=success&connected_account_id=ca_LCY-3QqnyykK'),
+    { returned: true, toolkit: null },
+  );
+  assert.deepEqual(readComposioReturn('?status=failed'), { returned: false, toolkit: null });
+  assert.deepEqual(readComposioReturn(''), { returned: false, toolkit: null });
 });
 
 test('classifyToolsError separates sign-in, key-not-configured and preview/network', () => {

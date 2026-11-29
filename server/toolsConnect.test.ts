@@ -31,7 +31,7 @@ interface CapturedCall { url: string; method: string; apiKey?: string; body?: an
 
 function withServer(
   composioResponder: (call: CapturedCall) => { status?: number; json: unknown },
-  opts: { key?: string; principal?: { id: string; role: string } | null } = {},
+  opts: { key?: string; principal?: { id: string; role: string } | null; trustProxy?: boolean } = {},
 ): Promise<{ base: string; calls: CapturedCall[]; close: () => void }> {
   const calls: CapturedCall[] = [];
   const realFetch = globalThis.fetch;
@@ -51,6 +51,7 @@ function withServer(
   }) as any;
   if (opts.key) process.env.COMPOSIO_API_KEY = opts.key; else delete process.env.COMPOSIO_API_KEY;
   const app = express();
+  if (opts.trustProxy) app.set('trust proxy', 1);
   app.use(express.json());
   app.use('/api/tools', toolsConnectRoutes(() => (opts.principal === undefined ? { id: 'user-1', role: 'admin' } : opts.principal)));
   return new Promise((resolve) => {
@@ -88,6 +89,26 @@ test('connect issues the exact Composio link request and returns only the redire
     assert.equal(c.body.auth_config_id, 'ac_4QVe8XJW2NPp');
     assert.equal(c.body.user_id, 'user-1');
     assert.match(c.body.callback_url, /\/tools\?connected=gmail$/);
+  } finally { close(); }
+});
+
+test('connect callback uses X-Forwarded-Host behind the custom-domain proxy', async () => {
+  const { base, calls, close } = await withServer(
+    () => ({ json: { redirect_url: 'https://links.composio.dev/connect/session-2' } }),
+    { key: 'test-key', trustProxy: true },
+  );
+  try {
+    const r = await fetch(base + '/api/tools/connect', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-forwarded-host': 'claimtrace.nahalabs.co.za',
+        'x-forwarded-proto': 'https',
+      },
+      body: JSON.stringify({ toolkit: 'gmail' }),
+    });
+    assert.equal(r.status, 200);
+    assert.equal(calls[0].body.callback_url, 'https://claimtrace.nahalabs.co.za/tools?connected=gmail');
   } finally { close(); }
 });
 
