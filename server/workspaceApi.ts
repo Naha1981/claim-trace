@@ -17,6 +17,11 @@ import { renderDraft, wordingProblems, MESSAGE_TEMPLATES, type TemplateId, type 
 import { documentSetComplete, evaluateClock, extendDeadlineBusinessDays, MAX_PAUSE_BUSINESS_DAYS, pprDeadline, requiredDocumentsFor } from './pprClock';
 import { corroborateDeath, type DeathEvidence, type EvidenceGroup } from '../src/lib/engine/deathCorroboration';
 import { evaluatePolicyRisk, type PolicyFacts } from '../src/lib/engine/policyRisk';
+import {
+  scanPdfForEdits, dHashFromRgba, perceptualHashesSimilar, perceptualMatchFinding, dateConflictFindings, serialFindings,
+  signatureReuseFindings, balanceMathFindings, type DocumentFinding, type DocDateFacts, type SerialFacts,
+  type SignatureFact, type BankStatementFacts,
+} from '../src/lib/engine/docForensics';
 
 const KNOWN_ROLES: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
 interface Subject { role: SpecRole; tenant_id: string; user_id: string }
@@ -34,6 +39,7 @@ interface Claim {
   notes: { note_id: string; note_type: string; content: string; visibility: string; author_id: string; created_at: string }[];
   indicators: { indicator_id: string; rule_id: string; severity: string; status: string; summary: string }[];
   evidence_links: { evidence_id: string; link_type: string; indicator_id?: string }[];
+  document_findings: DocumentFinding[];
   consent_ids: string[];
   submitted_at: string; created_at: string; decided_at?: string; payment_instruction?: Record<string, unknown>;
 }
@@ -44,6 +50,9 @@ interface AdverseAction { adverse_action_id: string; tenant_id: string; claim_id
 interface Appeal { appeal_id: string; tenant_id: string; claim_id: string; adverse_action_id: string; claimant_id: string; appeal_reason: string; status: 'received' | 'overturned' | 'upheld'; decision?: { outcome: string; reviewer_id: string; outcome_reason?: string; at: string }; created_at: string }
 interface Notification { notification_id: string; tenant_id: string; claim_id: string; recipient_id: string; channel: string; template_id: string; language: string; status: string; rendered_body?: string; wording_warnings: string[]; approved_by?: string; send_disabled: true; created_at: string }
 interface AuditEvent { audit_id: string; tenant_id: string; claim_id: string; actor_id: string; action: string; details?: Record<string, unknown>; at: string }
+// P1-5: document registry per tenant: perceptual hashes + doctor-signature
+// facts recorded during document-findings runs, used for cross-claim checks.
+interface DocRegistryEntry { entry_id: string; tenant_id: string; claim_id: string; document_label?: string; perceptual_hash?: string; signatures: SignatureFact[] }
 
 const claims = new Map<string, Claim>();
 const dupChecks = new Map<string, DupCheck>();
@@ -53,6 +62,7 @@ const adverseActions = new Map<string, AdverseAction>();
 const appeals = new Map<string, Appeal>();
 const notifications = new Map<string, Notification>();
 const auditEvents = new Map<string, AuditEvent>();
+const docRegistry = new Map<string, DocRegistryEntry>();
 const idem = new Map<string, { status: number; body: unknown }>();
 let seq = 0;
 const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
@@ -146,6 +156,7 @@ export function workspaceApiRoutes(): express.Router {
     fraud_risk_score: c.fraud_risk_score, duplicate_risk_score: c.duplicate_risk_score, evidence_strength_score: c.evidence_strength_score,
     clock_status: c.clock_status, clock_started_at: c.clock_started_at, clock_due_at: c.clock_due_at, required_documents: c.required_documents, owner_id: c.owner_id ?? null, agent_id: c.agent_id ?? null,
     indicators: c.indicators, documents: c.documents.map((d) => ({ ...d, storage_reference: undefined })), notes_count: c.notes.length,
+    document_findings: c.document_findings,
     next_action: c.indicators.some((i) => i.status === 'open') ? 'review_duplicate_signal' : null,
     automatic_adverse_action: false, appeal_available: true,
     submitted_at: c.submitted_at, created_at: c.created_at, decided_at: c.decided_at ?? null,
@@ -180,7 +191,7 @@ export function workspaceApiRoutes(): express.Router {
       clock_paused_at: null,
       required_documents: requiredDocuments, escalations_sent: [], pauses: [],
       documents: initialDocs,
-      notes: [], indicators: [], evidence_links: [], consent_ids: b.consent_id ? [String(b.consent_id)] : [],
+      notes: [], indicators: [], evidence_links: [], document_findings: [], consent_ids: b.consent_id ? [String(b.consent_id)] : [],
       submitted_at: created, created_at: created,
     };
     claims.set(c.claim_id, c);
@@ -295,6 +306,19 @@ export function workspaceApiRoutes(): express.Router {
     }
     audit(c.tenant_id, c.claim_id, s.user_id, 'claim.policy_indicators_run', { indicator_count: indicators.length, rule_ids: indicators.map((i) => i.rule_id) });
     res.json({ claim_id: c.claim_id, indicators, never_a_verdict, automatic_adverse_action: false, next_human_step: indicators.length ? 'A person works each indicator as a lead, starting with any priority_review.' : 'No indicators; a person may proceed.' });
+  });
+
+  // P1-5 (Test 6): document and media forensics. Findings are leads; the
+  // claim is never held or decided here.
+  r.post('/claims/:claimId/document-findings', (req, res) => {
+    const got = getClaim(req, res, ['raise_indicator', 'view_claim_indicators']); if (!got) return;
+    const { c, s } = got;
+    const { findings, entry, error } = runDocumentFindings(c, (req.body ?? {}) as DocFindingsBody);
+    if (error) return err(res, 400, error.code, error.message);
+    c.document_findings.push(...findings);
+    docRegistry.set(entry.entry_id, entry);
+    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.document_findings_run', { finding_count: findings.length, kinds: [...new Set(findings.map((f) => f.kind))], registry_entry_id: entry.entry_id });
+    res.json({ claim_id: c.claim_id, findings, perceptual_hash: entry.perceptual_hash ?? null, automatic_adverse_action: false, next_human_step: findings.length ? 'A person works each finding as a lead, starting with any priority_review.' : 'No inconsistencies found by the checks that were run.' });
   });
 
   // 2.2 Get claim
@@ -746,6 +770,49 @@ export function workspaceApiRoutes(): express.Router {
   return r;
 }
 
+// ---- P1-5: document and media forensics ----------------------------------
+// Pure per-claim checks at module level (keeps the router closure small).
+// Findings are neutral leads with evidence classes; nothing here holds or
+// decides a claim. Cross-claim perceptual and signature matches read the
+// tenant-scoped document registry.
+interface DocFindingsBody {
+  pdf_base64?: string;
+  image_rgba?: { width: number; height: number; pixels: number[]; document_label?: string };
+  doc_dates?: Omit<DocDateFacts, 'claim_id' | 'claim_date_of_death'>;
+  serial?: Omit<SerialFacts, 'claim_id'>;
+  signature_facts?: SignatureFact[];
+  bank_statement?: BankStatementFacts;
+}
+
+function runDocumentFindings(c: Claim, b: DocFindingsBody): { findings: DocumentFinding[]; entry: DocRegistryEntry; error?: { code: string; message: string } } {
+  const findings: DocumentFinding[] = [];
+  const entry: DocRegistryEntry = { entry_id: nid('dreg'), tenant_id: c.tenant_id, claim_id: c.claim_id, document_label: b.image_rgba?.document_label ?? b.doc_dates?.document_label, signatures: [] };
+  if (b.pdf_base64) {
+    try { findings.push(...scanPdfForEdits(Buffer.from(b.pdf_base64, 'base64')).findings); }
+    catch { return { findings, entry, error: { code: 'PDF_UNREADABLE', message: 'The PDF bytes could not be read. Upload the original file.' } }; }
+  }
+  if (b.image_rgba) {
+    let hash: string;
+    try { hash = dHashFromRgba(b.image_rgba.width, b.image_rgba.height, b.image_rgba.pixels); }
+    catch { return { findings, entry, error: { code: 'IMAGE_UNREADABLE', message: 'The image pixels could not be read. Supply width, height and RGBA pixels.' } }; }
+    entry.perceptual_hash = hash;
+    for (const o of docRegistry.values()) {
+      if (o.tenant_id === c.tenant_id && o.claim_id !== c.claim_id && o.perceptual_hash && /^[0-9a-f]{16}$/i.test(o.perceptual_hash)) {
+        const { similar, distance } = perceptualHashesSimilar(o.perceptual_hash, hash);
+        if (similar) findings.push(perceptualMatchFinding(o.claim_id, distance));
+      }
+    }
+  }
+  if (b.doc_dates) findings.push(...dateConflictFindings({ claim_id: c.claim_id, claim_date_of_death: c.date_of_death ?? '', ...b.doc_dates }));
+  if (b.serial) findings.push(...serialFindings({ claim_id: c.claim_id, ...b.serial }));
+  const sigFacts: SignatureFact[] = [...(b.signature_facts ?? [])];
+  for (const o of docRegistry.values()) if (o.tenant_id === c.tenant_id) sigFacts.push(...o.signatures.map((sf) => ({ ...sf, claim_id: o.claim_id })));
+  if (b.signature_facts) entry.signatures = b.signature_facts;
+  findings.push(...signatureReuseFindings(sigFacts));
+  if (b.bank_statement) findings.push(...balanceMathFindings(b.bank_statement));
+  return { findings, entry };
+}
+
 // ---- P0-5: local persistent store for workspace records -----------------
 // Records stay tenant-scoped in the maps above (every route checks
 // tenant_id); persistence snapshots those maps to disk atomically so a
@@ -767,6 +834,7 @@ interface WorkspaceSnapshot {
   seq: number;
   claims: Claim[]; dupChecks: DupCheck[]; dupSignals: DupSignal[]; evidence: EvidenceItem[];
   adverseActions: AdverseAction[]; appeals: Appeal[]; notifications: Notification[]; auditEvents: AuditEvent[];
+  docRegistry: DocRegistryEntry[];
   idem: [string, { status: number; body: unknown }][];
 }
 
@@ -777,7 +845,8 @@ export function persistWorkspaceState(file?: string) {
     version: 1, seq,
     claims: [...claims.values()], dupChecks: [...dupChecks.values()], dupSignals: [...dupSignals.values()],
     evidence: [...evidence.values()], adverseActions: [...adverseActions.values()], appeals: [...appeals.values()],
-    notifications: [...notifications.values()], auditEvents: [...auditEvents.values()], idem: [...idem.entries()],
+    notifications: [...notifications.values()], auditEvents: [...auditEvents.values()],
+    docRegistry: [...docRegistry.values()], idem: [...idem.entries()],
   };
   fs.mkdirSync(path.dirname(f), { recursive: true });
   const tmp = `${f}.tmp`;
@@ -807,13 +876,14 @@ export function rehydrateWorkspaceState(file: string) {
   for (const a of snap.appeals) appeals.set(a.appeal_id, a);
   for (const n of snap.notifications) notifications.set(n.notification_id, n);
   for (const a of snap.auditEvents) auditEvents.set(a.audit_id, a);
+  for (const d of snap.docRegistry ?? []) docRegistry.set(d.entry_id, d);
   for (const [k, v] of snap.idem) idem.set(k, v);
   seq = snap.seq;
 }
 
 export function resetWorkspaceStore() {
   claims.clear(); dupChecks.clear(); dupSignals.clear(); evidence.clear();
-  adverseActions.clear(); appeals.clear(); notifications.clear(); auditEvents.clear(); idem.clear(); seq = 0;
+  adverseActions.clear(); appeals.clear(); notifications.clear(); auditEvents.clear(); docRegistry.clear(); idem.clear(); seq = 0;
 }
 // Exported for the duplicate-checks tests that seed claims directly.
 export const workspaceStore = { claims, dupSignals, dupChecks };

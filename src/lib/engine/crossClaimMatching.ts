@@ -7,6 +7,8 @@
 // Fairness controls follow spec 3's innocent-control and fairness sections.
 // The engine only recommends. It never holds, declines or refers by itself.
 
+import { perceptualHashesSimilar } from './docForensics';
+
 export type MatchAction =
   | 'no_action'
   | 'monitor_only'
@@ -393,7 +395,17 @@ export function runDuplicateCheck(claim: ClaimFacts, all: ClaimFacts[], opts: Du
   if (claim.document?.sha256_hash && (hit = first((o) => o.document?.sha256_hash === claim.document?.sha256_hash))) {
     add('same_document_hash', ['document_sha256_hash'], hit);
   }
-  if (claim.document?.perceptual_hash && (hit = first((o) => o.document?.perceptual_hash === claim.document?.perceptual_hash))) {
+  // dHash values are 16 hex chars: compare by Hamming distance so visually
+  // near-identical documents match. Anything else falls back to equality.
+  if (claim.document?.perceptual_hash && (hit = first((o) => {
+    const other = o.document?.perceptual_hash;
+    if (!other) return false;
+    if (other === claim.document?.perceptual_hash) return true;
+    if (/^[0-9a-f]{16}$/i.test(other) && /^[0-9a-f]{16}$/i.test(claim.document?.perceptual_hash ?? '')) {
+      return perceptualHashesSimilar(other, claim.document!.perceptual_hash!).similar;
+    }
+    return false;
+  }))) {
     add('same_document_perceptual_hash', ['document_perceptual_hash'], hit);
   }
 
