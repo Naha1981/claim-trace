@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import express from 'express';
-import {toolsConnectRoutes, resolveAuthConfigId} from './toolsConnect';
+import {toolsConnectRoutes, resolveAuthConfigId, ownActiveAccounts} from './toolsConnect';
 
 const BAKED: Record<string, string> = {
   gmail: 'ac_4QVe8XJW2NPp',
@@ -135,7 +135,7 @@ test('connect fails closed without the key and rejects unknown toolkits', async 
 
 test('status maps ACTIVE connected accounts to catalog toolkits', async () => {
   const { base, close } = await withServer(
-    () => ({ json: { items: [{ id: 'ca_1', toolkit: { slug: 'gmail' }, data: { email: 'real-user@example.com' } }] } }),
+    () => ({ json: { items: [{ id: 'ca_1', user_id: 'user-1', status: 'ACTIVE', toolkit: { slug: 'gmail' }, data: { email: 'real-user@example.com' } }] } }),
     { key: 'test-key' },
   );
   try {
@@ -153,7 +153,7 @@ test('status maps ACTIVE connected accounts to catalog toolkits', async () => {
 test('disconnect disables the connected account and is idempotent when absent', async () => {
   const { base, calls, close } = await withServer(
     (call) => call.url.includes('/connected_accounts?')
-      ? { json: { items: [{ id: 'ca_1', toolkit: 'slack' }] } }
+      ? { json: { items: [{ id: 'ca_1', user_id: 'user-1', status: 'ACTIVE', toolkit: 'slack' }] } }
       : { json: {} },
     { key: 'test-key' },
   );
@@ -176,4 +176,47 @@ test('all tools routes require an authenticated principal', async () => {
     assert.equal((await r.json()).error, 'AUTH_REQUIRED');
     assert.equal(calls.length, 0);
   } finally { close(); }
+});
+
+test('tenant scope: status asks Composio with plural user filter and drops other users\' accounts', async () => {
+  const { base, calls, close } = await withServer(
+    () => ({ json: { items: [
+      { id: 'ca_owner', user_id: 'owner', status: 'ACTIVE', toolkit: { slug: 'gmail' } },
+      { id: 'ca_old', user_id: 'user-1', status: 'EXPIRED', toolkit: { slug: 'slack' } },
+      { id: 'ca_mine', user_id: 'user-1', status: 'ACTIVE', toolkit: { slug: 'notion' } },
+    ] } }),
+    { key: 'test-key' },
+  );
+  try {
+    const r = await fetch(base + '/api/tools/status');
+    const j = await r.json();
+    const by = Object.fromEntries(j.tools.map((t: any) => [t.toolkit, t]));
+    assert.equal(by.gmail.connected, false, 'another user\'s Gmail must not show as connected');
+    assert.equal(by.slack.connected, false, 'expired account is not connected');
+    assert.equal(by.notion.connected, true);
+    assert.match(calls[0].url, /user_ids=user-1/);
+    assert.match(calls[0].url, /statuses=ACTIVE/);
+    assert.doesNotMatch(calls[0].url, /[?&]user_id=/);
+  } finally { close(); }
+});
+
+test('tenant scope: disconnect never disables another user\'s account', async () => {
+  const { base, calls, close } = await withServer(
+    (c) => c.method === 'GET'
+      ? { json: { items: [{ id: 'ca_owner', user_id: 'owner', status: 'ACTIVE', toolkit: { slug: 'gmail' } }] } }
+      : { json: {} },
+    { key: 'test-key' },
+  );
+  try {
+    const r = await fetch(base + '/api/tools/disconnect', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ toolkit: 'gmail' }),
+    });
+    const j = await r.json();
+    assert.equal(j.already, true);
+    assert.equal(calls.filter((c) => c.method === 'POST').length, 0, 'no disable call was made');
+  } finally { close(); }
+});
+
+test('ownActiveAccounts fails closed on rows without a matching user or status', () => {
+  assert.deepEqual(ownActiveAccounts([{ id: 'a' }, { id: 'b', user_id: 'u' }, { id: 'c', user_id: 'u', status: 'active' }], 'u').map((a) => a.id), ['c']);
 });

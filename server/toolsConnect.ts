@@ -50,6 +50,27 @@ async function composio(path: string, init?: { method?: string; body?: unknown }
   return j;
 }
 
+/**
+ * Active connected accounts that belong to exactly this user. Composio's list
+ * API filters on `user_ids` and `statuses` (plural); the singular names are
+ * ignored and return every account in the project, which would show one
+ * user's connection to another. We query with the plural filters and also
+ * re-check each returned row, failing closed on any row that is not this
+ * user's ACTIVE account.
+ */
+export function ownActiveAccounts(items: any[], userId: string): any[] {
+  return (items || []).filter(
+    (a: any) => a && a.user_id === userId && String(a.status || '').toUpperCase() === 'ACTIVE',
+  );
+}
+
+async function listOwnActive(userId: string): Promise<any[]> {
+  const j = await composio(
+    '/connected_accounts?user_ids=' + encodeURIComponent(userId) + '&statuses=ACTIVE&limit=100',
+  );
+  return ownActiveAccounts(j.items || j.connected_accounts || [], userId);
+}
+
 export function toolsConnectRoutes(authorize: (q: express.Request) => { id: string; role: string } | null): express.Router {
   const r = express.Router();
   r.use((q, res, next) => {
@@ -67,8 +88,7 @@ export function toolsConnectRoutes(authorize: (q: express.Request) => { id: stri
   // Status: which toolkits have an ACTIVE connected account for this user.
   r.get('/status', wrap(async (q) => {
     const userId = (q as any).principal.id;
-    const j = await composio('/connected_accounts?user_id=' + encodeURIComponent(userId) + '&status=ACTIVE&limit=100');
-    const items: any[] = j.items || j.connected_accounts || [];
+    const items: any[] = await listOwnActive(userId);
     const tools = Object.keys(AUTH_CONFIGS).map((toolkit) => {
       const hit = items.find((a: any) => (a.toolkit?.slug || a.toolkit || '').toLowerCase() === toolkit);
       return {
@@ -107,8 +127,7 @@ export function toolsConnectRoutes(authorize: (q: express.Request) => { id: stri
     const toolkit = String(q.body?.toolkit || '');
     if (!AUTH_CONFIGS[toolkit]) throw Error('UNKNOWN_TOOLKIT');
     const userId = (q as any).principal.id;
-    const j = await composio('/connected_accounts?user_id=' + encodeURIComponent(userId) + '&status=ACTIVE&limit=100');
-    const items: any[] = j.items || j.connected_accounts || [];
+    const items: any[] = await listOwnActive(userId);
     const hit = items.find((a: any) => (a.toolkit?.slug || a.toolkit || '').toLowerCase() === toolkit);
     if (!hit) return { ok: true, already: true };
     const id = String(hit.id || '').replace(/[^A-Za-z0-9_-]/g, '');
