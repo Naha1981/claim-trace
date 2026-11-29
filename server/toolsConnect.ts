@@ -3,7 +3,7 @@
 // server environment variables ONLY. They are never shipped to the browser:
 // this router is the sole caller of Composio, and it returns only a hosted
 // redirect URL and per-toolkit connection status. Agents act read-only by
-// default; sends/writes are approved per action elsewhere in the app.
+// execution is not implemented by this connection-only router.
 
 import express from 'express';
 
@@ -30,7 +30,7 @@ const AUTH_CONFIGS: Record<string, { env: string; id: string }> = {
 export function resolveAuthConfigId(toolkit: string, env: NodeJS.ProcessEnv = process.env): string | null {
   const entry = AUTH_CONFIGS[toolkit];
   if (!entry) return null;
-  return env[entry.env] || entry.id;
+  return env[entry.env] || entry.id || null;
 }
 
 function key(): string {
@@ -73,6 +73,10 @@ export function toolsConnectRoutes(authorize: (q: express.Request) => { id: stri
       const hit = items.find((a: any) => (a.toolkit?.slug || a.toolkit || '').toLowerCase() === toolkit);
       return {
         toolkit,
+        configured: Boolean(resolveAuthConfigId(toolkit)),
+        agent_execution_available: false,
+        scopes: null,
+        quota: null,
         connected: Boolean(hit),
         accountLabel: hit ? (hit.data?.email || hit.data?.user || hit.id || '') : undefined,
         connectedAccountId: hit?.id,
@@ -98,7 +102,9 @@ export function toolsConnectRoutes(authorize: (q: express.Request) => { id: stri
       body: { auth_config_id: authConfigId, user_id: userId, callback_url: callback },
     });
     const redirect = j.redirect_url || j.redirectUrl || j.link_url;
-    if (!redirect || !/^https:\/\/[^/]*composio\.dev\//.test(redirect)) throw Error('CONNECT_LINK_REFUSED');
+    if (!redirect) throw Error('CONNECT_LINK_REFUSED');
+    const url = new URL(redirect);
+    if (url.protocol !== 'https:' || url.username || url.password || !(url.hostname === 'composio.dev' || url.hostname.endsWith('.composio.dev'))) throw Error('CONNECT_LINK_REFUSED');
     return { redirect_url: redirect, toolkit };
   }));
 

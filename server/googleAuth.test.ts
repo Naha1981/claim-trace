@@ -38,7 +38,8 @@ test('verifyGoogleIdToken rejects wrong audience, issuer, unverified email, expi
 test('googleUser derives a stable per-user id and tenant, role defaults conservatively', () => {
   const u = googleUser({ sub: '123456789', email: 'lawrence@example.com', name: 'L' }, {} as NodeJS.ProcessEnv);
   assert.equal(u.user_id, 'g_123456789');
-  assert.equal(u.tenant_id, 'ten_example_com');
+  assert.match(u.tenant_id, /^ten_google_[a-f0-9]{32}$/);
+  assert.notEqual(u.tenant_id, googleUser({ sub: 'different', email: 'other@example.com', name: 'Other' }, {}).tenant_id);
   assert.equal(u.role, 'agent');
   const custom = googleUser({ sub: '1', email: 'a@b.c', name: 'A' }, { NAHASHIELD_GOOGLE_ROLE: 'claims_manager' } as NodeJS.ProcessEnv);
   assert.equal(custom.role, 'claims_manager');

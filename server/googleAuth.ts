@@ -6,6 +6,7 @@
 // the audience check; no Google secret is needed for the GIS button flow.
 
 import express from 'express';
+import { createHash } from 'node:crypto';
 import { signToken, verifyToken, authSecret, type AuthUser } from './auth';
 import type { SpecRole } from './rbacMatrix';
 
@@ -43,12 +44,14 @@ export async function verifyGoogleIdToken(
 
 /** Map a verified Google identity to an app user. */
 export function googleUser(identity: GoogleIdentity, env: NodeJS.ProcessEnv = process.env): AuthUser {
-  const domain = (identity.email.split('@')[1] || 'unknown').replace(/[^a-z0-9]/g, '_');
+  // A verified email is not insurer membership. Each unprovisioned identity
+  // receives its own stable namespace, including public email domains.
+  const identityHash = createHash('sha256').update(identity.sub).digest('hex').slice(0, 32);
   return {
     user_id: 'g_' + identity.sub.replace(/[^A-Za-z0-9]/g, ''),
     email: identity.email,
     role: (env.NAHASHIELD_GOOGLE_ROLE as SpecRole) || DEFAULT_ROLE,
-    tenant_id: 'ten_' + domain,
+    tenant_id: 'ten_google_' + identityHash,
   };
 }
 

@@ -523,7 +523,7 @@ export class NahaShieldStore {
           [DEFAULT_ORG_ID],
         ),
         this.pool.query(
-          'SELECT * FROM audit_log WHERE org_id = $1 ORDER BY created_at DESC LIMIT 120',
+          'SELECT * FROM audit_log WHERE org_id = $1 ORDER BY created_at DESC',
           [DEFAULT_ORG_ID],
         ),
       ]);
@@ -698,7 +698,7 @@ export class NahaShieldStore {
   }): Promise<AuditLogRecord> {
     const record: AuditLogRecord = {
       audit_id: `AUD-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
-      org_id: DEFAULT_ORG_ID,
+      org_id: this.state.org_id,
       actor_role: entry.actor_role,
       actor_id: entry.actor_id,
       action: entry.action,
@@ -726,7 +726,7 @@ export class NahaShieldStore {
       );
     }
 
-    this.state.audit_log = [record, ...this.state.audit_log].slice(0, 150);
+    this.state.audit_log = [record, ...this.state.audit_log];
     this.persistLocal();
     return record;
   }

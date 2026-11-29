@@ -2,6 +2,7 @@ import {graphRoutes} from './server/syntheticGraph';
 import {leakageRoutes} from './server/retrospectiveLeakage';
 import {intakeRoutes} from './server/insurerIntake';
 import {authRoutes, requireAuth} from './server/auth';
+import {apiIdentity} from './server/apiIdentity';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
 import {workspaceApiRoutes} from './server/workspaceApi';
@@ -150,13 +151,14 @@ async function startServer() {
   });
 
   app.use('/api',isolation.middleware);
-  app.use('/api/insurance-team',insuranceTeamRoutes());
+  const workforce = workforceRoutes(store);
+  app.use('/api',apiIdentity(isolation.current, workforce.principal));
+  app.use('/api/insurance-team',insuranceTeamRoutes(undefined, event => store.logAudit({ actor_role: 'head_of_forensics', actor_id: 'synthetic-chat', action: event.action, object_type: 'claim', object_id: event.agent_id, details: { reason: event.reason, synthetic_only: true } })));
   app.use('/api/synthetic-graph',graphRoutes());
   app.use('/api/leakage',leakageRoutes());
   const intake=intakeRoutes();
   app.use('/api/intake',intake.router);
   app.use('/api/mock-insurer',intake.mockRouter);
-  const workforce = workforceRoutes(store);
   app.use('/api/workforce', workforce);
   app.use('/api/v1/recovery-cases', recoveryRoutes());
   app.use('/api/v1/worked-example', workedExampleRoutes());

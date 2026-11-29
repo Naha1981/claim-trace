@@ -177,3 +177,15 @@ test('all tools routes require an authenticated principal', async () => {
     assert.equal(calls.length, 0);
   } finally { close(); }
 });
+
+
+test('connect rejects lookalike redirect hosts and embedded credentials', async () => {
+  for (const redirect_url of ['https://attackercomposio.dev/connect/1', 'https://composio.dev.attacker.invalid/connect/1', 'https://user:pass@links.composio.dev/connect/1', 'http://links.composio.dev/connect/1']) {
+    const { base, close } = await withServer(() => ({ json: { redirect_url } }), { key: 'test-key' });
+    try {
+      const r = await fetch(base + '/api/tools/connect', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ toolkit: 'gmail' }) });
+      assert.equal(r.status, 400);
+      assert.equal((await r.json()).error, 'CONNECT_LINK_REFUSED');
+    } finally { close(); }
+  }
+});

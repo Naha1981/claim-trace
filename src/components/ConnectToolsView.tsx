@@ -116,7 +116,7 @@ export function ConnectToolsView({ onSignIn }: { onSignIn?: () => void }) {
         </p>
         <p className="text-sm text-slate-600 mt-2 flex items-start gap-1">
           <ShieldCheck size={16} className="mt-0.5 shrink-0 text-emerald-700" />
-          Agents read connected tools by default. Every send, post, upload or edit asks for your Approve first.
+          Connection status only: agent tool execution is not implemented here. No connected-tool messages or writes are sent by this screen.
         </p>
         {returned && !returnedConnected && (
           <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded p-2 mt-3">

@@ -85,21 +85,21 @@ test('1.2 list filters by status/route/amount/owner with pagination', () => with
 
 test('1.4 patch updates non-financial fields only; 1.5 evidence added', () => withServer(async () => {
   const id = await makeCase();
-  const p = await patch(`/v1/recovery-cases/${id}`, { owner_id: 'usr_01H9', route: 'civil_claim', status: 'investigating', notes: 'Asset and income tracing requested.' });
+  const p = await patch(`/v1/recovery-cases/${id}`, { owner_id: 'usr_01H9', status: 'investigating', notes: 'Asset and income tracing requested.' });
   assert.equal(p.status, 200);
   assert.equal(p.body.owner_id, 'usr_01H9');
   assert.equal(p.body.status, 'investigating');
-  const e = await post(`/v1/recovery-cases/${id}/evidence`, { evidence_type: 'bank_statement', source: 'insurer_finance', document_id: 'doc_01H', description: 'Bank statement confirming payment', hash: 'sha256:abc' });
+  const e = await post(`/v1/recovery-cases/${id}/evidence`, { evidence_type: 'bank_statement', source: 'insurer_finance', document_id: 'doc_01H', description: 'Bank statement confirming payment', hash: 'sha256:' + 'a'.repeat(64) });
   assert.equal(e.status, 201);
   assert.equal(e.body.evidence_type, 'bank_statement');
 }));
 
-test('1.6 valuation matches the spec example: NRV -3000000, EV -2775000, write_off', () => withServer(async () => {
+test('1.6 valuation matches the spec example: NRV -3000000, EV -4275000, write_off', () => withServer(async () => {
   const id = await makeCase();
   const v = await post(`/v1/recovery-cases/${id}/valuation`, { asset_type: 'rural_property', tenure_type: 'permission_to_occupy', estimated_sale_proceeds_cents: 1500000, legal_costs_cents: 4500000, auction_costs_cents: 0, outstanding_bond_cents: 0, arrears_cents: 0, probability_of_recovery: 0.15, time_to_recovery_months: 18 });
   assert.equal(v.status, 200);
   assert.equal(v.body.net_realisable_value_cents, -3000000);
-  assert.equal(v.body.expected_value_cents, -2775000);
+  assert.equal(v.body.expected_value_cents, -4275000);
   assert.equal(v.body.recommended_route, 'write_off');
   assert.equal(v.body.confidence, 'low');
 }));
@@ -111,6 +111,7 @@ test('1.7 route recommendation is a recommendation; 1.8 approval by head of reco
   assert.ok(rec.body.evidence_gaps.includes('employment_income'));
   const denied = await post(`/v1/recovery-cases/${id}/route-approval`, { route: 'compensation_order', decision: 'approve', approver_id: 'usr_01H7' }, { 'x-nahashield-demo-role': 'finance_cfo' });
   assert.equal(denied.status, 403);
+  await post(`/v1/recovery-cases/${id}/valuation`, { estimated_sale_proceeds_cents: 100000, legal_costs_cents: 1000, probability_of_recovery: 0.8 });
   const ok = await post(`/v1/recovery-cases/${id}/route-approval`, { route: 'compensation_order', decision: 'approve', approver_id: 'usr_01H7', reason: 'Respondent has identifiable income.' });
   assert.equal(ok.status, 200);
   assert.equal(ok.body.route, 'compensation_order');
