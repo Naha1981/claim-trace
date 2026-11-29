@@ -4,7 +4,7 @@ import {intakeRoutes} from './server/insurerIntake';
 import {authRoutes, requireAuth} from './server/auth';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
-import {workspaceApiRoutes} from './server/workspaceApi';
+import {workspaceApiRoutes, initWorkspacePersistence} from './server/workspaceApi';
 import {incidentControlRoutes} from './server/incidentControl';
 import {workedExampleRoutes, workedCasesRoutes} from './server/workedExample';
 import {reviewerGate} from './server/reviewerGate';
@@ -121,6 +121,10 @@ function getGeminiClient(): GoogleGenAI {
 async function startServer() {
   const originalStore = new NahaShieldStore();
   await originalStore.init();
+  // P0-5: workspace records (claims, evidence, adverse actions, appeals,
+  // notification drafts, idempotency keys) persist to a local store and
+  // reload on boot, so a restart never loses a claim.
+  initWorkspacePersistence(process.env.NAHASHIELD_WORKSPACE_DATA);
   const isolation=workspaceIsolation(originalStore);
   const store=isolation.store;
   const healthMonitor = new InfrastructureHealthMonitor();

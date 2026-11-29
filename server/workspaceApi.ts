@@ -8,6 +8,8 @@
 
 import express from 'express';
 import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { accessOf, canAccessObject, DEMO_ROLE_MAP, type Access, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
 import { runDuplicateCheck, type ClaimFacts } from '../src/lib/engine/crossClaimMatching';
@@ -81,6 +83,10 @@ export function workspaceApiRoutes(): express.Router {
     if (seen) return res.status(seen.status).json(seen.body);
     const json = res.json.bind(res);
     res.json = ((body: unknown) => { idem.set(scoped, { status: res.statusCode, body }); return json(body); }) as typeof res.json;
+    // P0-5: write-through persistence. Every successful mutation lands on
+    // disk when persistence is enabled, so a restart never loses a claim,
+    // an evidence record or an idempotency key.
+    res.on('finish', () => { if (persistFile && res.statusCode < 500) persistWorkspaceState(); });
     next();
   });
 
@@ -654,6 +660,71 @@ export function workspaceApiRoutes(): express.Router {
   });
 
   return r;
+}
+
+// ---- P0-5: local persistent store for workspace records -----------------
+// Records stay tenant-scoped in the maps above (every route checks
+// tenant_id); persistence snapshots those maps to disk atomically so a
+// restart retains claims, evidence, adverse actions, appeals, notifications
+// and idempotency keys. Postgres-backed storage via DATABASE_URL is the
+// documented follow-up (docs/LIMITATIONS.md); the write-through contract and
+// the restart-retains behaviour are identical either way.
+let persistFile: string | null = null;
+
+export function initWorkspacePersistence(file?: string) {
+  persistFile = file ?? path.resolve('.data', 'workspace-api.json');
+  if (fs.existsSync(persistFile)) rehydrateWorkspaceState(persistFile);
+}
+
+export function disableWorkspacePersistence() { persistFile = null; }
+
+interface WorkspaceSnapshot {
+  version: 1;
+  seq: number;
+  claims: Claim[]; dupChecks: DupCheck[]; dupSignals: DupSignal[]; evidence: EvidenceItem[];
+  adverseActions: AdverseAction[]; appeals: Appeal[]; notifications: Notification[]; auditEvents: AuditEvent[];
+  idem: [string, { status: number; body: unknown }][];
+}
+
+export function persistWorkspaceState(file?: string) {
+  const f = file ?? persistFile;
+  if (!f) return;
+  const snap: WorkspaceSnapshot = {
+    version: 1, seq,
+    claims: [...claims.values()], dupChecks: [...dupChecks.values()], dupSignals: [...dupSignals.values()],
+    evidence: [...evidence.values()], adverseActions: [...adverseActions.values()], appeals: [...appeals.values()],
+    notifications: [...notifications.values()], auditEvents: [...auditEvents.values()], idem: [...idem.entries()],
+  };
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  const tmp = `${f}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(snap));
+  fs.renameSync(tmp, f);
+}
+
+// Replaces all in-memory state with the file contents (a simulated restart).
+// A corrupt file is quarantined and the workspace starts empty, loudly,
+// rather than serving half-loaded records.
+export function rehydrateWorkspaceState(file: string) {
+  let snap: WorkspaceSnapshot;
+  try {
+    snap = JSON.parse(fs.readFileSync(file, 'utf8')) as WorkspaceSnapshot;
+    if (snap.version !== 1 || !Array.isArray(snap.claims)) throw new Error('bad snapshot');
+  } catch (e) {
+    fs.renameSync(file, `${file}.corrupt-${Date.now()}`);
+    console.error(`[workspace] persisted state at ${file} was unreadable and was quarantined: ${(e as Error).message}`);
+    return;
+  }
+  resetWorkspaceStore();
+  for (const c of snap.claims) claims.set(c.claim_id, c);
+  for (const d of snap.dupChecks) dupChecks.set(d.duplicate_check_id, d);
+  for (const d of snap.dupSignals) dupSignals.set(d.duplicate_signal_id, d);
+  for (const e of snap.evidence) evidence.set(e.evidence_id, e);
+  for (const a of snap.adverseActions) adverseActions.set(a.adverse_action_id, a);
+  for (const a of snap.appeals) appeals.set(a.appeal_id, a);
+  for (const n of snap.notifications) notifications.set(n.notification_id, n);
+  for (const a of snap.auditEvents) auditEvents.set(a.audit_id, a);
+  for (const [k, v] of snap.idem) idem.set(k, v);
+  seq = snap.seq;
 }
 
 export function resetWorkspaceStore() {
