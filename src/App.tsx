@@ -1,3 +1,5 @@
+import { ENTERPRISE_ROUTES, EnterpriseWorkspace } from './components/enterprise/EnterpriseWorkspace';
+import { saveAuth } from './lib/auth/clientAuth';
 import {RelationshipGraph} from './components/RelationshipGraph';
 import {BootSplash} from './components/BootSplash';
 import {RetrospectiveLeakageView} from './components/RetrospectiveLeakageView';
@@ -8,11 +10,11 @@ import {FirstRunChecklist} from './components/FirstRunChecklist';
 import {LoginView} from './components/LoginView';
 import {SettingsView} from './components/SettingsView';
 import {AddressVerificationView} from './components/AddressVerificationView';
-import { saveAuth } from './lib/auth/clientAuth';
 import {WorkedCaseLanding} from './pages/WorkedCaseLanding';
 import {WorkedCaseDetailPage} from './pages/WorkedCaseDetailPage';
 import { SYNTHETIC_RECOVERY_CASES } from '../db/seeds/syntheticData';
 import './network.css';
+const PublicMapPreview = React.lazy(() => import('./components/PublicMapPreview').then(m => ({ default: m.PublicMapPreview })));
 const WorkforceView = React.lazy(() => import('./components/WorkforceView').then(m => ({ default: m.WorkforceView })));
 const WorkforceTabs = React.lazy(() => import('./components/WorkforceTabs').then(m => ({ default: m.WorkforceTabs })));
 import React from 'react';
@@ -53,7 +55,6 @@ import type {
 } from './components/StakeholderApprovalWorkflow';
 import type { SimulatedAdapterMeta } from './lib/adapters';
 import { apiFetch } from './utils/format';
-import { ENTERPRISE_ROUTES, EnterpriseWorkspace } from './components/enterprise/EnterpriseWorkspace';
 
 interface AppBootstrapPayload {
   org_id: string;
@@ -119,8 +120,14 @@ export default function App() {
   }, []);
 
   React.useEffect(() => {
-    if(route!=='/network'&&route!=='/leakage'&&!(import.meta.env.VITE_STATIC_PREVIEW&&route==='/recovery'))loadState(activeRole);
+    if(route!=='/map-preview'&&route!=='/network'&&route!=='/leakage'&&!(import.meta.env.VITE_STATIC_PREVIEW&&route==='/recovery'))loadState(activeRole);
   }, [activeRole, route, loadState]);
+
+  React.useEffect(() => {
+    const changed = () => { setData(null); setLoading(true); void loadState(activeRole); };
+    window.addEventListener('claimtrace-auth-changed', changed);
+    return () => window.removeEventListener('claimtrace-auth-changed', changed);
+  }, [activeRole, loadState]);
 
   React.useEffect(() => {
     const onPopState = () => {
@@ -298,6 +305,7 @@ export default function App() {
     }, 60);
   }
 
+  if(route==='/map-preview')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Public-source map workspace" vaultValid={null} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><React.Suspense fallback={<p role="status">Loading map workspace…</p>}><PublicMapPreview embedded/></React.Suspense></LayoutShell>;
   if(route==='/network')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sample graph preview" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RelationshipGraph/></LayoutShell>;
   if(route==='/recovery'&&import.meta.env.VITE_STATIC_PREVIEW)return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sample recovery preview" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RecoveryDeskView cases={SYNTHETIC_RECOVERY_CASES} decisions={[]} activeRole={activeRole} activeActorName="Sample reviewer" onCaseAdded={async()=>{}} onDecisionRecorded={async()=>{}}/></LayoutShell>;
   if(route==='/leakage')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sample leakage preview" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RetrospectiveLeakageView onNavigate={navigate} activeRole={activeRole}/></LayoutShell>;
@@ -305,7 +313,7 @@ export default function App() {
   if(route==='/intake')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Insurer intake" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><IntakeView onNavigate={navigate} activeRole={activeRole}/></LayoutShell>;
   if(route==='/address-verification')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Address verification" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><AddressVerificationView/></LayoutShell>;
   if(route==='/settings')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Settings" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><SettingsView onSignIn={()=>navigate('/login')}/></LayoutShell>;
-  if(route==='/login')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sign in" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><LoginView onSignedIn={(s)=>{saveAuth(s); navigate('/tools');}} onContinueAsVisitor={()=>navigate('/')}/></LayoutShell>;
+  if(route==='/login')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sign in" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><LoginView onSignedIn={(session)=>{saveAuth(session);setData(null);void loadState(activeRole);navigate('/tools')}} onContinueAsVisitor={()=>navigate('/')}/></LayoutShell>;
   if(route==='/tools')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Connect your tools" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><><FirstRunChecklist onNavigate={navigate}/><ConnectToolsView onSignIn={()=>navigate('/login')}/></></LayoutShell>;
   if(route==='/investigator')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Claims investigation" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><InvestigatorView activeRole={activeRole} onOpenExample={()=>navigate('/see-worked-case-example')}/></LayoutShell>;
   if(route==='/see-worked-case-example')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Worked example" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><WorkedCaseLanding onOpenCase={(id)=>navigate(`/see-worked-case-example/${id}` as NavRoute)} onSeed={()=>navigate('/investigator')}/></LayoutShell>;
@@ -345,6 +353,7 @@ export default function App() {
             </button>
           </form>
         )}
+        <button type="button" onClick={() => navigate('/login')} className="underline">Sign in to your workspace</button>
         <button
           type="button"
           onClick={() => loadState(activeRole)}
@@ -370,6 +379,7 @@ export default function App() {
       onInspectHeatmap={handleInspectHeatmap}
       onOpenReadout={handleOpenReadout}
     >
+      {ENTERPRISE_ROUTES.includes(route) && <EnterpriseWorkspace key={route} route={route} claims={data.claims_preview ?? []} entries={data.ledger_entries ?? []} cases={data.recovery_cases ?? []} onNavigate={navigate} />}
       {route === '/workforce' && <React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading workforce…</div>}><WorkforceTabs activeRole={activeRole} onRecorded={()=>loadState(activeRole)}/></React.Suspense>}
       {route === '/needs-ok' && <NeedsOkView claims={data.claims_preview ?? []} activeRole={activeRole} onChanged={()=>loadState(activeRole)}/>}
       {route === '/reports' && <ReportsView claims={data.claims_preview ?? []} entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} decisions={data.decisions ?? []} agentRuns={data.agent_runs ?? []} activeRole={activeRole} onNavigate={navigate}/>}

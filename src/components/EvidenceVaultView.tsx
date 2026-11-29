@@ -1,3 +1,4 @@
+import {authHeader} from '../lib/auth/clientAuth';
 import {useQueueView, QueueControls} from './QueueControls';
 import React from 'react';
 import { CheckCircle2, RotateCcw, ShieldAlert, ShieldCheck, Plus } from 'lucide-react';
@@ -42,34 +43,6 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
     'Manual Investigator Upload',
   );
   const [formError, setFormError] = React.useState<string | null>(null);
-  const downloadOriginal = async (evidenceId: string) => {
-    setFormError(null);
-    try {
-      let accessCode = '';
-      try { accessCode = localStorage.getItem('nahashield-access-code') ?? ''; } catch { /* storage unavailable */ }
-      const res = await fetch(`/api/vault/evidence/${evidenceId}/original`, {
-        headers: {
-          'x-nahashield-role': activeRole,
-          ...(accessCode ? { 'x-nahashield-access-code': accessCode } : {}),
-        },
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      const dispo = res.headers.get('Content-Disposition') || '';
-      const match = dispo.match(/filename="?([^";]+)/);
-      a.download = match ? match[1] : 'evidence-original';
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Download failed');
-    }
-  };
   const [busy, setBusy] = React.useState(false);
 
   const uniqueCases = React.useMemo(() => {
@@ -86,6 +59,17 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   }, [items, caseFilter]);
 
   const evidenceQueue=useQueueView('vault',visibleItems,{filters:{caseFilter},onRestore:f=>setCaseFilter(f.caseFilter||'ALL')});
+  async function downloadOriginal(item: EvidenceItemRecord) {
+    setFormError(null);
+    try {
+      const response = await fetch(`/api/vault/evidence/${encodeURIComponent(item.evidence_id)}/original`, { headers: { ...authHeader(), 'x-nahashield-role': activeRole } });
+      if (!response.ok) throw new Error('Original unavailable or access denied. No replacement was generated.');
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a'); link.href = url; link.download = item.attachment_meta?.filename || 'evidence-original';
+      link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) { setFormError(error instanceof Error ? error.message : 'Original download failed.'); }
+  }
+
   async function handleRunVerify() {
     setBusy(true);
     try {
@@ -439,6 +423,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
                   </details>
                   <div className="pt-1 flex flex-wrap gap-x-6 gap-y-1 text-[13px] font-mono text-slate-400">
                     <span>Source: {item.source_adapter}</span>
+                    {item.original_stored && <button type="button" onClick={() => void downloadOriginal(item)} className="text-emerald-300 underline text-sm">Download verified original</button>}
                     {item.attachment_meta && (
                       <span>
                         File: {item.attachment_meta.filename} (
@@ -448,7 +433,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
                     {item.original_stored && (
                       <button
                         type="button"
-                        onClick={() => void downloadOriginal(item.evidence_id)}
+                        onClick={() => void downloadOriginal(item)}
                         className="text-emerald-300 hover:text-emerald-200 underline decoration-dotted"
                       >
                         Download verified original

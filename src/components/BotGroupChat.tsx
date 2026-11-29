@@ -3,7 +3,7 @@ import { Users, MessageSquare, ExternalLink, Send, Loader2 } from 'lucide-react'
 import { WORKFORCE_TEAM } from '../lib/agent/team';
 import { buildRoomTurns, localSampleReply, CLAIMS_AGENTS_URL, type RoomMessage } from '../lib/agent/groupRoom';
 import { detectBrowserTask, type BrowserTaskIntent } from '../lib/agent/taskIntent';
-import { runPortalFetch, type PortalFetchResult } from '../lib/agent/portalAgent';
+import { runPortalFetch, captureDocument, sha256Hex, type PortalFetchResult } from '../lib/agent/portalAgent';
 import { planWebTask, runWebTask, sampleWebTaskResult, type WebTaskPlan, type WebTaskResult } from '../lib/agent/webTask';
 import { planFormFill, runFormFill, type FormFillPlan, type FormFillResult } from '../lib/agent/formTask';
 
@@ -200,8 +200,8 @@ export function BotGroupChat() {
                     btn.click();
                     setTimeout(async () => {
                       try {
-                        const cap = await import('../lib/agent/portalAgent').then((m) => m.captureDocument(d!, 760));
-                        const sha = await import('../lib/agent/portalAgent').then((m) => m.sha256Hex(cap.bytes));
+                        const cap = await captureDocument(d!, 760);
+                        const sha = await sha256Hex(cap.bytes);
                         setFormTask((t) => t && { ...t, status: 'submitted', result: t.result && { ...t.result, pngDataUrl: cap.pngDataUrl, sha256: sha } });
                         setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'Submitted the sample call-back form after your separate approval. Confirmation screenshot sealed below. (The sample form sends nothing anywhere.)', at: new Date().toISOString(), source: 'sample' }]);
                       } catch { setFormTask((t) => t && { ...t, status: 'submitted' }); }

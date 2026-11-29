@@ -9,3 +9,13 @@ coverage/
 
 # Local synthetic runtime, never publish
 .data/
+
+# Browser verification output (synthetic only)
+playwright-report/
+test-results/
+
+# Local verification tool caches
+.cache/
+
+# Operator release archives (never source-controlled)
+/releases/

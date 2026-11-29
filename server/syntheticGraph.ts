@@ -1,3 +1,4 @@
+import { dataPath } from './dataPaths';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,4 +46,4 @@ export class SyntheticGraph {
  return flags;}
  close(){this.db.close();}
 }
-export function graphRoutes(){const r=express.Router();const dir=path.resolve('.data');fs.mkdirSync(dir,{recursive:true});const graph=new SyntheticGraph(path.join(dir,'sample-relationship-graph.sqlite'));r.get('/',(_req,res)=>res.json({...graph.snapshot(),flags:graph.analyse(),death_checklist:DEATH_VERIFICATION_CHECKLIST,tracing_sources:TRACING_SOURCES,database:'SQLite property graph',read_only:true,synthetic_only:true,live_connectors:0,limits:['Fixed fictional fixture, not insurer data','Identity matches and household labels are assumed fixtures','Thresholds illustrative, not calibrated','No live cross-insurer sharing or personal data input','No automated fraud, eligibility, contact or payment action']}));return r;}
+export function graphRoutes(){const r=express.Router();const dir=dataPath();fs.mkdirSync(dir,{recursive:true});const graph=new SyntheticGraph(path.join(dir,'sample-relationship-graph.sqlite'));r.get('/',(_req,res)=>res.json({...graph.snapshot(),flags:graph.analyse(),death_checklist:DEATH_VERIFICATION_CHECKLIST,tracing_sources:TRACING_SOURCES,database:'SQLite property graph',read_only:true,synthetic_only:true,live_connectors:0,limits:['Fixed fictional fixture, not insurer data','Identity matches and household labels are assumed fixtures','Thresholds illustrative, not calibrated','No live cross-insurer sharing or personal data input','No automated fraud, eligibility, contact or payment action']}));return r;}

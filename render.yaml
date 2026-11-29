@@ -3,10 +3,18 @@ services:
     name: nahashield-web
     runtime: node
     plan: starter
-    buildCommand: npm install && npm run build
+    buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
+    disk:
+      name: claimtrace-private-data
+      mountPath: /var/data
+      sizeGB: 10
     envVars:
+      - key: NODE_VERSION
+        value: 24.13.0
+      - key: NAHASHIELD_DATA_DIR
+        value: /var/data/claimtrace
       - key: NODE_ENV
         value: production
       - key: NAHASHIELD_REGION

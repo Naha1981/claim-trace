@@ -1,10 +1,89 @@
-import{AsyncLocalStorage}from'node:async_hooks';import{createHmac,randomBytes,timingSafeEqual}from'node:crypto';import fs from'node:fs';import path from'node:path';import type express from'express';import{NahaShieldStore}from'./store';import{verifyToken,authSecret}from'./auth';
-export function workspaceIsolation(original:NahaShieldStore){const context=new AsyncLocalStorage<{id:string,store:NahaShieldStore}>(),stores=new Map<string,Promise<NahaShieldStore>>();const dir=path.resolve('.data');fs.mkdirSync(dir,{recursive:true});const keyFile=path.join(dir,'workspace-signing-key');if(!fs.existsSync(keyFile))fs.writeFileSync(keyFile,randomBytes(32),{mode:0o600});const key=fs.readFileSync(keyFile);const sign=(id:string)=>id+'.'+createHmac('sha256',key).update(id).digest('hex');const decode=(token:string)=>{const[id,mac]=token.split('.');if(!/^(original|ws_[a-f0-9]{32})$/.test(id||'')||!mac||mac.length!==64)return null;const expected=sign(id).split('.')[1];return timingSafeEqual(Buffer.from(mac),Buffer.from(expected))?id:null};const set=(req:express.Request,res:express.Response,id:string)=>res.append('Set-Cookie',`nahashield_workspace=${sign(id)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400${req.secure?'; Secure':''}`);const proxy=new Proxy(original,{get(target,p){const active=context.getStore()?.store||target;const value=Reflect.get(active,p);return typeof value==='function'?value.bind(active):value}});
-const middleware:express.RequestHandler=async(req,res,next)=>{try{res.setHeader('Cache-Control','private, no-store');if(req.originalUrl.split('?')[0]==='/api/health')return next();if(!['GET','HEAD','OPTIONS'].includes(req.method)&&!req.originalUrl.startsWith('/api/intake/webhook/')&&req.headers.origin!==`${req.protocol}://${req.get('host')}`)return res.status(403).json({error:'Same-origin required'});const token=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('nahashield_workspace='))?.slice(21)||'';let id=decode(token);if(!id){
-// A signed-in user without a workspace cookie must still land in ONE stable
-// workspace: derive it from the bearer identity (tenant+user) so evidence
-// sealed in one request is readable in the next. Visitors keep random
-// per-session sample workspaces.
-const bearer=String(req.headers.authorization||'');
-if(bearer.startsWith('Bearer ')){const user=verifyToken(bearer.slice(7),authSecret());if(user){id='ws_'+createHmac('sha256',key).update(user.tenant_id+':'+user.user_id).digest('hex').slice(0,32);set(req,res,id)}}
-if(!id){id='ws_'+randomBytes(16).toString('hex');set(req,res,id)}}let selected=original;if(id!=='original'){if(stores.has(id)){const live=stores.get(id)!;stores.delete(id);stores.set(id,live)}else{while(stores.size>=200){const oldest=stores.keys().next().value;if(oldest===undefined)break;stores.delete(oldest)}stores.set(id,(async()=>{const s=new NahaShieldStore(id!);await s.init();return s})())}selected=await stores.get(id)!;}context.run({id,store:selected},()=>{if(req.originalUrl.split('?')[0]==='/api/workspace'&&req.method==='GET')return res.json({id,mode:'isolated_synthetic_session',private_reviewer:id==='original',real_data_allowed:false,account_identity:false});if(req.originalUrl.split('?')[0]==='/api/workforce/login'&&req.method==='POST'){const oldJson=res.json.bind(res);res.json=((body:any)=>{if(body?.ok)set(req,res,'original');return oldJson(body)})as any;return next()}const workforcePath=req.originalUrl.split('?')[0];const visitorSampleRun=req.method==='POST'&&(workforcePath==='/api/workforce/register'||workforcePath==='/api/workforce/communications');if(req.originalUrl.startsWith('/api/workforce')&&id!=='original'&&!visitorSampleRun)return res.status(401).json({error:'Sign in as the named reviewer for private tools. Visitor workspaces cannot access private jobs, skills or messages.'});next()});}catch{res.status(503).json({error:'Workspace unavailable. No shared fallback was used.'})}};return{middleware,store:proxy,current:()=>context.getStore()?.id||'original'};}
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import type express from 'express';
+import { NahaShieldStore } from './store';
+import { dataPath } from './dataPaths';
+import { verifyToken, authSecret } from './auth';
+
+export function workspaceIsolation(original: NahaShieldStore) {
+  const context = new AsyncLocalStorage<{ id: string; store: NahaShieldStore }>();
+  const stores = new Map<string, { store: Promise<NahaShieldStore>; active: number; used: number }>();
+  const dir = dataPath(); fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const keyFile = path.join(dir, 'workspace-signing-key');
+  try { fs.writeFileSync(keyFile, randomBytes(32), { mode: 0o600, flag: 'wx' }); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; }
+  const key = fs.readFileSync(keyFile);
+  if (key.length !== 32) throw Error('Invalid workspace signing key; restore it from a verified backup.');
+  const sign = (id: string) => id + '.' + createHmac('sha256', key).update(id).digest('hex');
+  const decode = (token: string) => {
+    const [id, mac, extra] = token.split('.');
+    if (extra !== undefined || !/^(original|ws_[a-f0-9]{32})$/.test(id || '') || !/^[a-f0-9]{64}$/.test(mac || '')) return null;
+    return timingSafeEqual(Buffer.from(mac, 'hex'), Buffer.from(sign(id).split('.')[1], 'hex')) ? id : null;
+  };
+  const set = (req: express.Request, res: express.Response, id: string) => res.append('Set-Cookie', `nahashield_workspace=${sign(id)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400${req.secure ? '; Secure' : ''}`);
+  const proxy = new Proxy(original, {
+    get(target, property) {
+      const active = context.getStore()?.store || target;
+      const value = Reflect.get(active, property);
+      return typeof value === 'function' ? value.bind(active) : value;
+    },
+  });
+  const middleware: express.RequestHandler = async (req, res, next) => {
+    try {
+      res.setHeader('Cache-Control', 'private, no-store');
+      const requestPath = req.originalUrl.split('?')[0];
+      if (requestPath === '/api/health') return next();
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !requestPath.startsWith('/api/intake/webhook/') && req.headers.origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).json({ error: 'Same-origin required' });
+      const token = String(req.headers.cookie || '').split(';').map(x => x.trim()).find(x => x.startsWith('nahashield_workspace='))?.slice(21) || '';
+      const bearer = String(req.headers.authorization || '');
+      const bearerUser = bearer.startsWith('Bearer ') ? verifyToken(bearer.slice(7), authSecret()) : null;
+      let id = decode(token);
+      if (!id) {
+        // A signed-in user without a workspace cookie must still land in ONE stable
+        // workspace: derive it from the bearer identity (tenant+user) so evidence
+        // sealed in one request is readable in the next. Visitors keep random
+        // per-session sample workspaces.
+        if (bearerUser) {
+          id = 'ws_' + createHmac('sha256', key).update(bearerUser.tenant_id + ':' + bearerUser.user_id).digest('hex').slice(0, 32);
+          set(req, res, id);
+        }
+        if (!id) { id = 'ws_' + randomBytes(16).toString('hex'); set(req, res, id); }
+      }
+      let selected = original;
+      if (id !== 'original') {
+        if (!stores.has(id) && stores.size >= 200) {
+          // Evict only idle cached objects, never delete their persisted data or
+          // instantiate a second store while a request is still using the first.
+          const idle = [...stores.entries()].filter(([, entry]) => entry.active === 0).sort((a, b) => a[1].used - b[1].used)[0];
+          if (!idle) return res.status(503).json({ error: 'Workspace capacity reached. No data was mixed.' });
+          stores.delete(idle[0]);
+        }
+        if (!stores.has(id)) {
+          const store = new NahaShieldStore(id);
+          stores.set(id, { store: store.init().then(() => store), active: 0, used: Date.now() });
+        }
+        const entry = stores.get(id)!; entry.active++; entry.used = Date.now();
+        let released = false;
+        const release = () => { if (!released) { released = true; entry.active--; entry.used = Date.now(); } };
+        res.once('finish', release); res.once('close', release);
+        try { selected = await entry.store; }
+        catch (error) { release(); stores.delete(id); throw error; }
+      }
+      const accountIdentity = Boolean(bearerUser);
+      context.run({ id, store: selected }, () => {
+        if (requestPath === '/api/workspace' && req.method === 'GET') return res.json({ id, mode: 'isolated_synthetic_session', private_reviewer: id === 'original', real_data_allowed: false, account_identity: accountIdentity });
+        if (requestPath === '/api/workforce/login' && req.method === 'POST') {
+          const json = res.json.bind(res);
+          res.json = ((body: any) => { if (body?.ok) set(req, res, 'original'); return json(body); }) as typeof res.json;
+          return next();
+        }
+        const visitorSampleRun = req.method === 'POST' && ['/api/workforce/register', '/api/workforce/communications'].includes(requestPath);
+        if (requestPath.startsWith('/api/workforce') && id !== 'original' && !visitorSampleRun) return res.status(401).json({ error: 'Sign in as the named reviewer for private tools. Visitor workspaces cannot access private jobs, skills or messages.' });
+        next();
+      });
+    } catch { if (!res.headersSent) res.status(503).json({ error: 'Workspace unavailable. No shared fallback was used.' }); }
+  };
+  return { middleware, store: proxy, current: () => context.getStore()?.id || 'original' };
+}

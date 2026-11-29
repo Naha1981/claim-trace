@@ -1,3 +1,4 @@
+import { authHeader } from '../lib/auth/clientAuth';
 import type { RoleId } from '../lib/engine/types';
 
 export function formatZar(amount: number): string {
@@ -62,6 +63,7 @@ export async function apiFetch<T>(
     headers: {
       'Content-Type': 'application/json',
       'x-nahashield-role': role,
+      ...authHeader(),
       ...(accessCode ? { 'x-nahashield-access-code': accessCode } : {}),
       ...(options?.headers ?? {}),
     },

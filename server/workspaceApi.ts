@@ -7,11 +7,14 @@
 // available; notifications are DRAFTS ONLY - the app never sends SMS or email.
 
 import express from 'express';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { DurableApiState } from './durableApiState';
+import { safeIdempotency, bindActorIdentity, isCents, sampleTenant, type ReplayRecord } from './apiSafety';
 import { accessOf, canAccessObject, DEMO_ROLE_MAP, type Access, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
+import { addSaBusinessDays } from '../src/lib/engine/timers';
 import { runDuplicateCheck, type ClaimFacts } from '../src/lib/engine/crossClaimMatching';
 import { renderDraft, wordingProblems, MESSAGE_TEMPLATES, type TemplateId, type TemplateVars } from './messageTemplates';
 import { documentSetComplete, evaluateClock, extendDeadlineBusinessDays, MAX_PAUSE_BUSINESS_DAYS, pprDeadline, requiredDocumentsFor } from './pprClock';
@@ -35,7 +38,7 @@ interface Claim {
   claim_id: string; tenant_id: string; policy_id: string; claim_type: string; status: string;
   deceased_person_id?: string; claimant_person_id?: string; date_of_death?: string;
   amount_claimed_cents: number; amount_approved_cents: number; amount_paid_cents: number;
-  channel?: string; agent_id?: string; owner_id?: string;
+  channel?: string; agent_id?: string; owner_id?: string; created_by?: string;
   fraud_risk_score: number | null; duplicate_risk_score: number | null; evidence_strength_score: number | null;
   clock_status: string; clock_started_at: string | null; clock_due_at: string | null; clock_paused_at: string | null;
   required_documents: string[]; escalations_sent: string[];
@@ -48,7 +51,7 @@ interface Claim {
   consent_ids: string[];
   submitted_at: string; created_at: string; decided_at?: string; payment_instruction?: Record<string, unknown>;
 }
-interface DupCheck { duplicate_check_id: string; tenant_id: string; claim_id: string; check_scope: string[]; status: string; result?: ReturnType<typeof runDuplicateCheck>; created_at: string }
+interface DupCheck { duplicate_check_id: string; tenant_id: string; claim_id: string; check_scope: string[]; input_digest?: string; status: string; result?: ReturnType<typeof runDuplicateCheck>; created_at: string }
 interface DupSignal { duplicate_signal_id: string; tenant_id: string; claim_id: string; duplicate_check_id: string; match_type: string; match_confidence: number; recommended_action: string; status: 'open' | 'resolved'; resolution?: { resolution: string; reason: string; reviewer_id: string; at: string } }
 interface EvidenceItem { evidence_id: string; tenant_id: string; claim_id: string; evidence_type: string; source: string; document_id?: string; description?: string; evidence_class?: string; hash?: string; strength?: Record<string, unknown>; created_at: string }
 interface AdverseAction { adverse_action_id: string; tenant_id: string; claim_id: string; action_type: string; reason_code: string; reason_text: string; evidence_ids: string[]; amount_cents?: number; proposed_by: string; status: 'proposed' | 'active' | 'rejected' | 'reversed'; expires_at?: string; approval?: { decision: string; approver_id: string; reason?: string; at: string }; automatic: false; appeal_available: true; created_at: string }
@@ -70,9 +73,8 @@ const auditEvents = new Map<string, AuditEvent>();
 const docRegistry = new Map<string, DocRegistryEntry>();
 // P1-6: integrity scores per tenant, keyed kind:subject. Bands recommend only.
 const riskScores = new Map<string, { tenant_id: string; kind: 'agent' | 'provider'; score: IntegrityScore; scored_at: string }>();
-const idem = new Map<string, { status: number; body: unknown }>();
+const idem = new Map<string, ReplayRecord>();
 let seq = 0;
-const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
 const now = () => new Date().toISOString();
 
 function subjectOf(req: express.Request): Subject {
@@ -83,28 +85,37 @@ function subjectOf(req: express.Request): Subject {
   // Sample mode (login off): the demo user header lets a walkthrough show the
   // two-person approve/review flow. A signed-in token always wins over this.
   const demoUser = String(req.headers['x-nahashield-demo-user'] ?? 'usr_demo');
-  return { role: KNOWN_ROLES.includes(role) ? role : 'claims_manager', tenant_id: String(req.headers['x-tenant-id'] ?? 'ten_demo'), user_id: demoUser };
+  // PR #1 hardening: a server-issued workspace identity wins over any
+  // caller-supplied tenant header.
+  return { role: KNOWN_ROLES.includes(role) ? role : 'claims_manager', tenant_id: sampleTenant(req) ?? String(req.headers['x-tenant-id'] ?? 'ten_demo'), user_id: demoUser };
 }
 
-export function workspaceApiRoutes(): express.Router {
-  const r = express.Router();
+const defaultCollections = { claims, dupChecks, dupSignals, evidence, adverseActions, appeals, notifications, idem };
+export function workspaceApiRoutes(options: { database?: string } = {}): express.Router & { closeStore?: () => void } {
+  const r: express.Router & { closeStore?: () => void } = express.Router();
+  const { claims, dupChecks, dupSignals, evidence, adverseActions, appeals, notifications, idem } = options.database
+    ? { claims: new Map<string, Claim>(), dupChecks: new Map<string, DupCheck>(), dupSignals: new Map<string, DupSignal>(), evidence: new Map<string, EvidenceItem>(), adverseActions: new Map<string, AdverseAction>(), appeals: new Map<string, Appeal>(), notifications: new Map<string, Notification>(), idem: new Map<string, ReplayRecord>() }
+    : defaultCollections;
+  const nid = options.database ? (prefix: string) => `${prefix}_${randomUUID().replaceAll('-', '')}` : (prefix: string) => `${prefix}_${(++seq).toString(36).padStart(8, '0')}`;
+  if (options.database) {
+    const durable = new DurableApiState(options.database, 'workspace-v1', { claims, dupChecks, dupSignals, evidence, adverseActions, appeals, notifications, idem });
+    r.use(durable.middleware);
+    r.closeStore = () => durable.close();
+  }
 
   r.use((req, res, next) => {
     res.setHeader('x-request-id', String(req.headers['x-request-id'] ?? `req_${randomUUID()}`));
     next();
   });
+  // PR #1 hardening: actor binding (a signed-in user cannot post another
+  // user's actor id) and identity+payload-scoped idempotent replay.
+  r.use(bindActorIdentity);
+  r.use(safeIdempotency(idem, subjectOf));
+  // P0-5: write-through persistence. Every successful mutation lands on
+  // disk when persistence is enabled, so a restart never loses a claim,
+  // an evidence record or an idempotency key.
   r.use((req, res, next) => {
     if (req.method === 'GET') return next();
-    const key = String(req.headers['idempotency-key'] ?? '');
-    if (!key) return res.status(400).json({ error: { code: 'IDEMPOTENCY_KEY_REQUIRED', message: 'Mutating calls need an Idempotency-Key header so a retry never repeats an action.', request_id: res.getHeader('x-request-id') } });
-    const scoped = `${req.method} ${req.path} ${key}`;
-    const seen = idem.get(scoped);
-    if (seen) return res.status(seen.status).json(seen.body);
-    const json = res.json.bind(res);
-    res.json = ((body: unknown) => { idem.set(scoped, { status: res.statusCode, body }); return json(body); }) as typeof res.json;
-    // P0-5: write-through persistence. Every successful mutation lands on
-    // disk when persistence is enabled, so a restart never loses a claim,
-    // an evidence record or an idempotency key.
     res.on('finish', () => { if (persistFile && res.statusCode < 500) persistWorkspaceState(); });
     next();
   });
@@ -145,7 +156,7 @@ export function workspaceApiRoutes(): express.Router {
     for (const esc of evaluation.newEscalations) escalateClock(c, esc);
   };
 
-  const authorize = (req: express.Request, res: express.Response, capabilities: Capability[], object?: { tenant_id: string }): (Subject & { access: Access }) | null => {
+  const authorize = (req: express.Request, res: express.Response, capabilities: Capability[], object?: { tenant_id: string; created_by?: string; owner_id?: string; agent_id?: string; claimant_person_id?: string }): (Subject & { access: Access }) | null => {
     const s = subjectOf(req);
     const best = capabilities.reduce<Access>((a, c) => {
       const order: Access[] = ['no', 'summary', 'limited', 'yes'];
@@ -153,6 +164,12 @@ export function workspaceApiRoutes(): express.Router {
       return order.indexOf(cur) > order.indexOf(a) ? cur : a;
     }, 'no');
     if (best === 'no') { err(res, 403, 'FORBIDDEN', 'Your role does not have permission for this action.'); return null; }
+    if (object && authUserOf(req) && ['agent', 'policyholder', 'beneficiary', 'investigator', 'senior_investigator'].includes(s.role)) {
+      const owned = s.role === 'agent' ? object.created_by === s.user_id || object.agent_id === s.user_id
+        : ['investigator', 'senior_investigator'].includes(s.role) ? object.owner_id === s.user_id
+        : object.claimant_person_id === s.user_id;
+      if (!owned) { err(res, 403, 'OBJECT_ACCESS_DENIED', 'This record is not assigned to you.'); return null; }
+    }
     if (object && !canAccessObject(s.role, capabilities[0], object, s)) { err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.'); return null; }
     return { ...s, access: best };
   };
@@ -175,7 +192,7 @@ export function workspaceApiRoutes(): express.Router {
   r.post('/claims', (req, res) => {
     const s = authorize(req, res, ['submit_claim', 'escalate_claim']); if (!s) return;
     const b = req.body ?? {};
-    if (!b.policy_id || !b.claim_type || typeof b.amount_claimed_cents !== 'number' || b.amount_claimed_cents <= 0) {
+    if (!b.policy_id || !b.claim_type || !isCents(b.amount_claimed_cents) || b.amount_claimed_cents <= 0) {
       return err(res, 400, 'VALIDATION_ERROR', 'One or more fields are invalid.', [{ field: 'amount_claimed_cents', issue: 'must_be_positive_integer' }]);
     }
     const created = now();
@@ -187,7 +204,7 @@ export function workspaceApiRoutes(): express.Router {
     // required document set is complete - not at claim creation.
     const setComplete = documentSetComplete(requiredDocuments, initialDocs.map((d) => d.document_type));
     const c: Claim = {
-      claim_id: nid('clm'), tenant_id: s.tenant_id, policy_id: String(b.policy_id), claim_type: String(b.claim_type), status: 'received',
+      claim_id: nid('clm'), tenant_id: s.tenant_id, created_by: s.user_id, policy_id: String(b.policy_id), claim_type: String(b.claim_type), status: 'received',
       deceased_person_id: b.deceased_person_id, claimant_person_id: b.claimant_person_id, date_of_death: b.date_of_death,
       amount_claimed_cents: b.amount_claimed_cents, amount_approved_cents: 0, amount_paid_cents: 0,
       channel: b.channel, agent_id: b.agent_id,
@@ -213,6 +230,12 @@ export function workspaceApiRoutes(): express.Router {
     const q = req.query;
     let items = [...claims.values()].filter((c) => c.tenant_id === s.tenant_id);
     for (const c of items) refreshClock(c);
+    // PR #1 hardening: a signed-in non-staff caller only sees their own rows.
+    if (authUserOf(req)) {
+      if (s.role === 'agent') items = items.filter(c => c.created_by === s.user_id || c.agent_id === s.user_id);
+      if (['policyholder', 'beneficiary'].includes(s.role)) items = items.filter(c => c.claimant_person_id === s.user_id);
+      if (['investigator', 'senior_investigator'].includes(s.role)) items = items.filter(c => c.owner_id === s.user_id);
+    }
     if (q.status) items = items.filter((c) => c.status === q.status);
     if (q.clock_status) items = items.filter((c) => c.clock_status === q.clock_status);
     if (q.owner_id) items = items.filter((c) => c.owner_id === q.owner_id);
@@ -224,9 +247,16 @@ export function workspaceApiRoutes(): express.Router {
     if (q.submitted_to) items = items.filter((c) => c.submitted_at <= String(q.submitted_to) + 'T23:59:59Z');
     const sort = String(q.sort ?? 'submitted_at');
     const dir = q.order === 'asc' ? 1 : -1;
-    items.sort((a, b) => dir * String((a as unknown as Record<string, unknown>)[sort] ?? '').localeCompare(String((b as unknown as Record<string, unknown>)[sort] ?? '')));
+    if (!['submitted_at', 'created_at', 'amount_claimed_cents', 'duplicate_risk_score', 'fraud_risk_score', 'evidence_strength_score', 'clock_due_at', 'status'].includes(sort)) return err(res, 400, 'VALIDATION_ERROR', 'Unsupported sort field.');
+    items.sort((a, b) => {
+      const av = (a as unknown as Record<string, unknown>)[sort];
+      const bv = (b as unknown as Record<string, unknown>)[sort];
+      if (typeof av === 'number' && typeof bv === 'number') return dir * (av - bv);
+      return dir * String(av ?? '').localeCompare(String(bv ?? ''));
+    });
     const page = Math.max(1, Number(q.page ?? 1));
     const pageSize = Math.min(100, Math.max(1, Number(q.page_size ?? 25)));
+    if (!Number.isSafeInteger(page) || !Number.isSafeInteger(pageSize)) return err(res, 400, 'VALIDATION_ERROR', 'Pagination must use whole numbers.');
     const total = items.length;
     items = items.slice((page - 1) * pageSize, page * pageSize);
     res.json({ items: items.map(publicClaim), page, page_size: pageSize, total_count: total });
@@ -573,6 +603,7 @@ export function workspaceApiRoutes(): express.Router {
     const got = getClaim(req, res, ['view_claim_indicators']); if (!got) return;
     const { c } = got;
     const wanted: string[] = (req.body?.checks ?? ['identity', 'death', 'beneficiary', 'duplicate', 'fraud', 'documents', 'clock']) as string[];
+    if (!Array.isArray(wanted)) return err(res, 400, 'VALIDATION_ERROR', 'checks must be a list of check names.');
     const results = wanted.map((check) => {
       if (check === 'duplicate') {
         const others = [...claims.values()].filter((o) => o.tenant_id === c.tenant_id && o.claim_id !== c.claim_id).map(factsOf);
@@ -632,6 +663,7 @@ export function workspaceApiRoutes(): express.Router {
     const b = req.body ?? {};
     if (!b.decision || !b.reason_code) return err(res, 400, 'VALIDATION_ERROR', 'decision and reason_code are required. The approver is taken from the signed-in session; approver_id in the body is ignored.');
     if (!['approve', 'decline', 'reduce'].includes(b.decision)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'decision must be approve, decline or reduce.');
+    if (b.amount_approved_cents !== undefined && (!isCents(b.amount_approved_cents) || b.amount_approved_cents > c.amount_claimed_cents)) return err(res, 422, 'VALIDATION_ERROR', 'Approved amount must be integer cents within the claimed amount.');
     if (b.decision === 'approve') {
       c.status = 'approved';
       c.amount_approved_cents = Number(b.amount_approved_cents ?? c.amount_claimed_cents);
@@ -661,7 +693,7 @@ export function workspaceApiRoutes(): express.Router {
     const got = getClaim(req, res, ['record_recovery_payment', 'confirm_saving']); if (!got) return;
     const { c } = got;
     const b = req.body ?? {};
-    if (!b.beneficiary_id || typeof b.amount_cents !== 'number') return err(res, 400, 'VALIDATION_ERROR', 'beneficiary_id and amount_cents are required. The approver is taken from the signed-in session; approved_by in the body is ignored.');
+    if (!b.beneficiary_id || !isCents(b.amount_cents) || b.amount_cents <= 0) return err(res, 400, 'VALIDATION_ERROR', 'beneficiary_id and a positive integer-cents amount_cents are required. The approver is taken from the signed-in session; approved_by in the body is ignored.');
     if (c.status !== 'approved') return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'Only an approved claim can receive a payment instruction.');
     if (b.amount_cents > c.amount_approved_cents) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'Payment cannot exceed the approved amount.');
     c.payment_instruction = { payment_id: nid('payi'), beneficiary_id: b.beneficiary_id, amount_cents: b.amount_cents, payment_method: b.payment_method ?? 'eft', approved_by: got.s.user_id, instructed_at: now(), status: 'instructed_not_dispatched' };
@@ -679,9 +711,11 @@ export function workspaceApiRoutes(): express.Router {
     const c = claims.get(String(b.claim_id));
     if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
     if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    if (authUserOf(req) && !authorize(req, res, ['view_claim_indicators'], c)) return;
     const scope: string[] = b.check_scope ?? ['same_deceased', 'same_claimant', 'same_beneficiary', 'same_bank_account', 'same_phone', 'same_device', 'same_address', 'same_agent', 'same_provider', 'same_document'];
+    const inputDigest = createHash('sha256').update(JSON.stringify([...claims.values()].filter(o => o.tenant_id === s.tenant_id).map(o => ({ ...factsOf(o), consent_id: undefined })))).digest('hex');
     // TC-DUP-031: a repeat submission returns the existing check (202), one job only.
-    const existing = [...dupChecks.values()].find((d) => d.tenant_id === s.tenant_id && d.claim_id === c.claim_id && JSON.stringify(d.check_scope) === JSON.stringify(scope));
+    const existing = [...dupChecks.values()].find((d) => d.tenant_id === s.tenant_id && d.claim_id === c.claim_id && d.input_digest === inputDigest && JSON.stringify(d.check_scope) === JSON.stringify(scope));
     if (existing) return res.status(202).json({ duplicate_check_id: existing.duplicate_check_id, status: existing.status, idempotent: true });
     const facts = factsOf(c);
     if (b.consent_id && !c.consent_ids.includes(String(b.consent_id))) c.consent_ids.push(String(b.consent_id));
@@ -689,7 +723,7 @@ export function workspaceApiRoutes(): express.Router {
     const others = [...claims.values()].filter((o) => o.tenant_id === c.tenant_id && o.claim_id !== c.claim_id).map(factsOf);
     const result = runDuplicateCheck(facts, others, { require_consent: true, requesting_tenant: s.tenant_id });
     if (result.error) return err(res, result.error.status, result.error.code, result.error.code === 'CONSENT_REQUIRED' ? 'Consent is required before a duplicate check can run.' : 'The claim data is not valid for a duplicate check.', result.error.field ? [{ field: result.error.field, issue: result.error.code }] : undefined);
-    const d: DupCheck = { duplicate_check_id: nid('dupchk'), tenant_id: s.tenant_id, claim_id: c.claim_id, check_scope: scope, status: 'completed', result, created_at: now() };
+    const d: DupCheck = { duplicate_check_id: nid('dupchk'), tenant_id: s.tenant_id, claim_id: c.claim_id, check_scope: scope, input_digest: inputDigest, status: 'completed', result, created_at: now() };
     dupChecks.set(d.duplicate_check_id, d);
     for (const m of result.matches) {
       const sig: DupSignal = { duplicate_signal_id: nid('dup'), tenant_id: s.tenant_id, claim_id: c.claim_id, duplicate_check_id: d.duplicate_check_id, match_type: m.match_type, match_confidence: m.match_confidence, recommended_action: m.recommended_action, status: 'open' };
@@ -739,6 +773,9 @@ export function workspaceApiRoutes(): express.Router {
     const d = dupChecks.get(String(req.params.id));
     if (!d) return err(res, 404, 'NOT_FOUND', 'Duplicate check not found.');
     if (d.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    const parent = claims.get(d.claim_id);
+    if (!parent) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
+    if (authUserOf(req) && !authorize(req, res, ['view_own_claim'], parent)) return;
     res.json({ duplicate_check_id: d.duplicate_check_id, claim_id: d.claim_id, check_scope: d.check_scope, status: d.status, created_at: d.created_at, result: d.result ?? null, signals: [...dupSignals.values()].filter((x) => x.duplicate_check_id === d.duplicate_check_id) });
   });
 
@@ -748,6 +785,9 @@ export function workspaceApiRoutes(): express.Router {
     const sig = dupSignals.get(String(req.params.id));
     if (!sig) return err(res, 404, 'NOT_FOUND', 'Duplicate signal not found.');
     if (sig.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    const parent = claims.get(sig.claim_id);
+    if (!parent) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
+    if (authUserOf(req) && !authorize(req, res, ['view_own_claim'], parent)) return;
     const b = req.body ?? {};
     if (!b.resolution || !b.reason) return err(res, 400, 'VALIDATION_ERROR', 'resolution and reason are required. The reviewer is taken from the signed-in session; reviewer_id in the body is ignored.');
     if (!['false_positive', 'confirmed_duplicate', 'legitimate_link'].includes(b.resolution)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'resolution must be false_positive, confirmed_duplicate or legitimate_link.');
@@ -773,6 +813,7 @@ export function workspaceApiRoutes(): express.Router {
     const c = claims.get(String(b.claim_id));
     if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
     if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    if (authUserOf(req) && !authorize(req, res, ['upload_claim_document', 'raise_indicator'], c)) return;
     const e: EvidenceItem = { evidence_id: nid('evd'), tenant_id: s.tenant_id, claim_id: c.claim_id, evidence_type: String(b.evidence_type), source: String(b.source), document_id: b.document_id, description: b.description, evidence_class: classKey, hash: String(b.hash), created_at: now() };
     evidence.set(e.evidence_id, e);
     audit(s.tenant_id, e.claim_id, s.user_id, 'claim.evidence_added', { evidence_id: e.evidence_id, evidence_class: classKey });
@@ -785,6 +826,10 @@ export function workspaceApiRoutes(): express.Router {
     const e = evidence.get(String(req.params.id));
     if (!e) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
     if (e.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    const parent = claims.get(e.claim_id);
+    if (!parent) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
+    if (authUserOf(req) && !authorize(req, res, ['view_own_claim'], parent)) return;
+    if (s.access === 'limited') return res.json({ evidence_id: e.evidence_id, claim_id: e.claim_id, evidence_type: e.evidence_type, evidence_class: e.evidence_class, created_at: e.created_at, limited: true });
     if (s.access === 'summary') return res.json({ evidence_id: e.evidence_id, claim_id: e.claim_id, evidence_type: e.evidence_type, evidence_class: e.evidence_class ?? null, created_at: e.created_at, summary_only: true });
     res.json(e);
   });
@@ -798,7 +843,7 @@ export function workspaceApiRoutes(): express.Router {
     const e = evidence.get(String(b.evidence_id));
     if (!e || e.tenant_id !== c.tenant_id) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
     const link = { evidence_id: e.evidence_id, link_type: String(b.link_type), indicator_id: b.indicator_id };
-    c.evidence_links.push(link);
+    if (!c.evidence_links.some(l => l.evidence_id === link.evidence_id && l.link_type === link.link_type && l.indicator_id === link.indicator_id)) c.evidence_links.push(link);
     res.status(201).json(link);
   });
 
@@ -808,6 +853,10 @@ export function workspaceApiRoutes(): express.Router {
     const e = evidence.get(String(req.params.id));
     if (!e) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
     if (e.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    const parent = claims.get(e.claim_id);
+    if (!parent) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
+    if (authUserOf(req) && !authorize(req, res, ['view_own_claim'], parent)) return;
+    if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full evidence access is required to evaluate evidence.');
     const sourceReliability = ({ insurer_finance: 90, home_affairs: 95, bank: 90, claimant: 50, agent: 60, insurer: 80 } as Record<string, number>)[e.source] ?? 50;
     const linkedClaim = claims.get(e.claim_id);
     const corroboration = Math.min(100, 40 + 20 * (linkedClaim?.evidence_links.filter((l) => l.evidence_id === e.evidence_id).length ?? 0) + (linkedClaim?.documents.length ?? 0) * 5);
@@ -845,6 +894,7 @@ export function workspaceApiRoutes(): express.Router {
     if (a.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
     const b = req.body ?? {};
     if (!b.decision) return err(res, 400, 'VALIDATION_ERROR', 'decision is required. The approver is taken from the signed-in session; approver_id in the body is ignored.');
+    if (!['approve', 'reject'].includes(b.decision) || a.status !== 'proposed') return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'Only a proposed action can be approved or rejected.');
     if (a.proposed_by === s.user_id) return err(res, 403, 'PROPOSER_CANNOT_APPROVE', 'The proposer cannot approve their own adverse action; a different signed-in user must approve it.');
     a.approval = { decision: String(b.decision), approver_id: s.user_id, reason: b.reason, at: now() };
     a.status = b.decision === 'approve' ? 'active' : 'rejected';
@@ -870,6 +920,7 @@ export function workspaceApiRoutes(): express.Router {
     const a = adverseActions.get(String(b.adverse_action_id));
     if (!a) return err(res, 404, 'NOT_FOUND', 'Adverse action not found.');
     if (a.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    if (a.claim_id !== String(b.claim_id)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'The appeal must reference the adverse action claim.');
     const ap: Appeal = { appeal_id: nid('apl'), tenant_id: s.tenant_id, claim_id: String(b.claim_id), adverse_action_id: a.adverse_action_id, claimant_id: String(b.claimant_id), appeal_reason: String(b.appeal_reason), status: 'received', created_at: now() };
     appeals.set(ap.appeal_id, ap);
     res.status(201).json(ap);
@@ -969,7 +1020,7 @@ interface DocFindingsBody {
 
 function runDocumentFindings(c: Claim, b: DocFindingsBody): { findings: DocumentFinding[]; entry: DocRegistryEntry; error?: { code: string; message: string } } {
   const findings: DocumentFinding[] = [];
-  const entry: DocRegistryEntry = { entry_id: nid('dreg'), tenant_id: c.tenant_id, claim_id: c.claim_id, document_label: b.image_rgba?.document_label ?? b.doc_dates?.document_label, signatures: [] };
+  const entry: DocRegistryEntry = { entry_id: `dreg_${randomUUID().replaceAll('-', '')}`, tenant_id: c.tenant_id, claim_id: c.claim_id, document_label: b.image_rgba?.document_label ?? b.doc_dates?.document_label, signatures: [] };
   if (b.pdf_base64) {
     try { findings.push(...scanPdfForEdits(Buffer.from(b.pdf_base64, 'base64')).findings); }
     catch { return { findings, entry, error: { code: 'PDF_UNREADABLE', message: 'The PDF bytes could not be read. Upload the original file.' } }; }
@@ -1019,7 +1070,7 @@ interface WorkspaceSnapshot {
   adverseActions: AdverseAction[]; appeals: Appeal[]; notifications: Notification[]; auditEvents: AuditEvent[];
   docRegistry: DocRegistryEntry[];
   riskScores: [string, { tenant_id: string; kind: 'agent' | 'provider'; score: IntegrityScore; scored_at: string }][];
-  idem: [string, { status: number; body: unknown }][];
+  idem: [string, ReplayRecord][];
 }
 
 export function persistWorkspaceState(file?: string) {

@@ -1,3 +1,4 @@
+import { protectedDeployment } from './deploymentConfig';
 // Google sign-in (free, Google Identity Services): the browser sends the ID
 // token that Google's button issued; the server verifies it with Google and
 // mints the app's own HMAC bearer token, so every downstream route sees one
@@ -6,7 +7,8 @@
 // the audience check; no Google secret is needed for the GIS button flow.
 
 import express from 'express';
-import { signToken, verifyToken, authSecret, type AuthUser } from './auth';
+import { createHash } from 'node:crypto';
+import { signToken, verifyToken, authSecret, loadSeedUsers, type AuthUser } from './auth';
 import type { SpecRole } from './rbacMatrix';
 
 const TOKENINFO = 'https://oauth2.googleapis.com/tokeninfo?id_token=';
@@ -43,12 +45,14 @@ export async function verifyGoogleIdToken(
 
 /** Map a verified Google identity to an app user. */
 export function googleUser(identity: GoogleIdentity, env: NodeJS.ProcessEnv = process.env): AuthUser {
-  const domain = (identity.email.split('@')[1] || 'unknown').replace(/[^a-z0-9]/g, '_');
+  // A verified email is not insurer membership. Each unprovisioned identity
+  // receives its own stable namespace, including public email domains.
+  const identityHash = createHash('sha256').update(identity.sub).digest('hex').slice(0, 32);
   return {
     user_id: 'g_' + identity.sub.replace(/[^A-Za-z0-9]/g, ''),
     email: identity.email,
     role: (env.NAHASHIELD_GOOGLE_ROLE as SpecRole) || DEFAULT_ROLE,
-    tenant_id: 'ten_' + domain,
+    tenant_id: 'ten_google_' + identityHash,
   };
 }
 
@@ -66,7 +70,9 @@ export function googleAuthRoutes(
     try {
       const identity = await verifyGoogleIdToken(credential, clientId, fetchImpl);
       if (!identity) return res.status(401).json({ error: 'Google sign-in failed. Please try again.' });
-      const user = googleUser(identity, env);
+      const provisioned = protectedDeployment(env) ? loadSeedUsers(env).find(user => user.email.toLowerCase().trim() === identity.email) : undefined;
+      if (protectedDeployment(env) && !provisioned) return res.status(403).json({ error: 'This verified identity has not been provisioned for this deployment.' });
+      const user: AuthUser = provisioned ? { user_id: provisioned.user_id, email: provisioned.email, role: provisioned.role, tenant_id: provisioned.tenant_id } : googleUser(identity, env);
       res.json({
         access_token: signToken(user, authSecret(env)),
         token_type: 'Bearer',

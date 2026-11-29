@@ -1,0 +1,38 @@
+[Unit]
+Description=ClaimTrace %i
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=claimtrace-%i
+Group=claimtrace-%i
+WorkingDirectory=/opt/claimtrace/%i/current
+Environment=NODE_ENV=production
+Environment=NAHASHIELD_DEPLOYMENT=%i
+Environment=NAHASHIELD_DATA_DIR=/var/lib/claimtrace-%i
+EnvironmentFile=/etc/claimtrace/%i.env
+StateDirectory=claimtrace-%i
+StateDirectoryMode=0700
+ExecStartPre=/usr/bin/node scripts/verify-release.mjs .
+ExecStartPre=/usr/bin/node --import tsx scripts/deployment-preflight.ts %i
+ExecStart=/usr/bin/node --import tsx server.ts
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=35
+KillSignal=SIGTERM
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/claimtrace-%i
+RestrictSUIDSGID=true
+LimitNOFILE=8192
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

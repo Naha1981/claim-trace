@@ -1,3 +1,6 @@
+import { protectedDeployment } from './deploymentConfig';
+import { EvidenceOriginals } from './evidenceOriginals';
+import { dataPath } from './dataPaths';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -35,6 +38,7 @@ import {
   GENESIS_CHAIN_HASH,
   VALID_EVIDENCE_TAGS,
   verifyEvidenceChain,
+  orderEvidenceChain,
 } from '../src/lib/engine/vault';
 import {
   evaluateAnomalyThresholdAlerts,
@@ -60,7 +64,6 @@ import { evaluateClaimTimers } from '../src/lib/engine/timers';
 import { lintOutboundMessage } from '../src/lib/engine/lint';
 import { buildSeedAgentTelemetry } from '../src/lib/engine/agentAnalytics';
 import { ADAPTER_INVENTORY } from '../src/lib/adapters';
-import { EvidenceOriginals } from './evidenceOriginals';
 
 function sha256Hex(input: string): string {
   return createHash('sha256').update(input).digest('hex');
@@ -87,17 +90,18 @@ export interface AppStateSnapshot {
   agent_proposals: ClaimAgentProposalRecord[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), '.data');
+const DATA_DIR = dataPath();
 const STATE_FILE = path.join(DATA_DIR, 'nahashield-state.json');
 
 export class NahaShieldStore {
   private state: AppStateSnapshot;
   private pool: Pool | null = null;
+  private originals = new EvidenceOriginals();
+  private evidenceAppendQueue: Promise<unknown> = Promise.resolve();
   public dbMode: 'postgres' | 'local-persistent' = 'local-persistent';
 
   private stateFile:string;
   private workspaceId:string;
-  private originals = new EvidenceOriginals();
   constructor(workspaceId='original') {
     if(!/^(original|ws_[a-f0-9]{32})$/.test(workspaceId))throw Error('Invalid workspace');
     this.workspaceId=workspaceId;
@@ -183,15 +187,21 @@ export class NahaShieldStore {
     };
   }
 
+  async close(): Promise<void> {
+    await this.evidenceAppendQueue;
+    await this.pool?.end();
+    this.pool = null;
+  }
+
   async init(): Promise<void> {
     if (process.env.DATABASE_URL && this.workspaceId==='original') {
       try {
         this.pool = new Pool({
           connectionString: process.env.DATABASE_URL,
           ssl:
-            process.env.NODE_ENV === 'production'
-              ? { rejectUnauthorized: false }
-              : undefined,
+            protectedDeployment()
+              ? { rejectUnauthorized: true, ...(process.env.NAHASHIELD_DB_CA ? { ca: process.env.NAHASHIELD_DB_CA } : {}) }
+              : process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : undefined,
         });
         const migrationPath = path.resolve(
           process.cwd(),
@@ -199,22 +209,19 @@ export class NahaShieldStore {
         );
         const sql = fs.readFileSync(migrationPath, 'utf8');
         await this.pool.query(sql);
-        const originalsMigration = path.resolve(
-          process.cwd(),
-          'db/migrations/002_evidence_originals.sql',
-        );
-        await this.pool.query(fs.readFileSync(originalsMigration, 'utf8'));
+        await this.pool.query(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/002_evidence_originals.sql'), 'utf8'));
         await this.seedPostgresIfEmpty();
         await this.loadFromPostgres();
         this.ensureAnomalyStateInitialized();
         this.dbMode = 'postgres';
         return;
       } catch (err) {
-        console.warn(
-          '[ClaimTrace] Postgres connection unavailable, falling back to local persistent store:',
-          err instanceof Error ? err.message : String(err),
-        );
+        const refuseFallback = protectedDeployment() || process.env.NODE_ENV === 'production';
+        if (refuseFallback) console.warn('[ClaimTrace] Configured PostgreSQL initialization failed; startup refused (no local fallback).');
+        else console.warn('[ClaimTrace] Postgres connection unavailable, falling back to local persistent store:', err instanceof Error ? err.message : String(err));
+        await this.pool?.end().catch(() => {});
         this.pool = null;
+        if (refuseFallback) throw new Error('Configured PostgreSQL is unavailable; refusing production fallback to a different store.');
       }
     }
 
@@ -238,8 +245,9 @@ export class NahaShieldStore {
           return;
         }
       } catch {
-        // Re-seed if corrupted
+        throw new Error('Persisted workspace could not be read. Restore a verified backup; no seed replacement was written.');
       }
+      throw new Error('Persisted workspace organization mismatch. No seed replacement was written.');
     }
     this.persistLocal();
   }
@@ -530,7 +538,7 @@ export class NahaShieldStore {
           [DEFAULT_ORG_ID],
         ),
         this.pool.query(
-          'SELECT * FROM audit_log WHERE org_id = $1 ORDER BY created_at DESC LIMIT 120',
+          'SELECT * FROM audit_log WHERE org_id = $1 ORDER BY created_at DESC',
           [DEFAULT_ORG_ID],
         ),
       ]);
@@ -627,6 +635,9 @@ export class NahaShieldStore {
     }));
 
     this.state.evidence_items = evRes.rows.map((r) => ({
+      ...(r.seal_version === 2 ? { seal_version: 2 as const } : {}),
+      ...(r.attachment_meta ? { attachment_meta: r.attachment_meta } : {}),
+      ...(r.original_stored ? { original_stored: true } : {}),
       evidence_id: r.evidence_id,
       org_id: r.org_id,
       case_ref: r.case_ref,
@@ -644,6 +655,8 @@ export class NahaShieldStore {
       ...(r.attachment_meta ? { attachment_meta: r.attachment_meta } : {}),
       ...(r.original_stored ? { original_stored: true } : {}),
     }));
+
+    this.state.evidence_items = orderEvidenceChain(this.state.evidence_items);
 
     this.state.decisions = decRes.rows.map((r) => ({
       decision_id: r.decision_id,
@@ -677,7 +690,13 @@ export class NahaShieldStore {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
     fs.mkdirSync(path.dirname(this.stateFile),{recursive:true});
-    fs.writeFileSync(this.stateFile, JSON.stringify(this.state, null, 2), 'utf8');
+    const temporary = `${this.stateFile}.${process.pid}.tmp`;
+    const fd = fs.openSync(temporary, 'w', 0o600);
+    try {
+      fs.writeFileSync(fd, JSON.stringify(this.state, null, 2), 'utf8');
+      fs.fsyncSync(fd);
+    } finally { fs.closeSync(fd); }
+    fs.renameSync(temporary, this.stateFile);
   }
 
   getSnapshot(): AppStateSnapshot & {
@@ -707,7 +726,7 @@ export class NahaShieldStore {
   }): Promise<AuditLogRecord> {
     const record: AuditLogRecord = {
       audit_id: `AUD-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
-      org_id: DEFAULT_ORG_ID,
+      org_id: this.state.org_id,
       actor_role: entry.actor_role,
       actor_id: entry.actor_id,
       action: entry.action,
@@ -735,7 +754,7 @@ export class NahaShieldStore {
       );
     }
 
-    this.state.audit_log = [record, ...this.state.audit_log].slice(0, 150);
+    this.state.audit_log = [record, ...this.state.audit_log];
     this.persistLocal();
     return record;
   }
@@ -1284,13 +1303,13 @@ export class NahaShieldStore {
     return record;
   }
 
-  readEvidenceOriginal(evidenceId: string): { bytes: Buffer; item: EvidenceItemRecord } {
-    const item = this.state.evidence_items.find((e) => e.evidence_id === evidenceId);
-    if (!item?.original_stored || !item.attachment_meta) throw new Error('No retained original is available for this evidence record');
-    return { bytes: this.originals.read(this.workspaceId, item.attachment_meta.binary_sha256), item };
+  appendEvidence(params: Parameters<NahaShieldStore['appendEvidenceNow']>[0]): Promise<EvidenceItemRecord> {
+    const operation = this.evidenceAppendQueue.then(() => this.appendEvidenceNow(params));
+    this.evidenceAppendQueue = operation.catch(() => undefined);
+    return operation;
   }
 
-  async appendEvidence(params: {
+  private async appendEvidenceNow(params: {
     case_ref: string;
     title: string;
     content_summary: string;
@@ -1329,10 +1348,13 @@ export class NahaShieldStore {
     const created_at = new Date().toISOString();
     const sha256_content = computeContentHash(params.content_summary);
     const chain_hash = computeChainHash({
+      seal_version: 2, title: params.title, source_adapter: params.source_adapter,
+      access_authority: params.access_authority, attachment_meta: params.attachment_meta,
+      original_stored: Boolean(params.attachment_meta && params.original_bytes),
       prev_chain_hash,
       sha256_content,
       evidence_id,
-      org_id: DEFAULT_ORG_ID,
+      org_id: this.state.org_id,
       case_ref: params.case_ref,
       evidence_tag: params.evidence_tag,
       uploader_id: params.uploader_id,
@@ -1345,8 +1367,9 @@ export class NahaShieldStore {
     const originalStored = Boolean(params.attachment_meta && params.original_bytes);
 
     const item: EvidenceItemRecord = {
+      seal_version: 2,
       evidence_id,
-      org_id: DEFAULT_ORG_ID,
+      org_id: this.state.org_id,
       case_ref: params.case_ref,
       title: params.title,
       content_summary: params.content_summary,
@@ -1378,9 +1401,8 @@ export class NahaShieldStore {
         `INSERT INTO evidence_items (
           evidence_id, org_id, case_ref, title, content_summary, evidence_tag,
           source_adapter, sha256_content, prev_chain_hash, chain_hash,
-          uploader_id, access_authority, custody_log, created_at,
-          attachment_meta, original_stored
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15::jsonb,$16)`,
+          uploader_id, access_authority, custody_log, created_at, seal_version, attachment_meta, original_stored
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,$16::jsonb,$17)`,
         [
           item.evidence_id,
           item.org_id,
@@ -1395,9 +1417,7 @@ export class NahaShieldStore {
           item.uploader_id,
           item.access_authority,
           JSON.stringify(item.custody_log),
-          item.created_at,
-          JSON.stringify(item.attachment_meta ?? null),
-          item.original_stored === true,
+          item.created_at, item.seal_version, JSON.stringify(item.attachment_meta ?? null), item.original_stored === true,
         ],
       );
     }
@@ -1417,6 +1437,13 @@ export class NahaShieldStore {
       },
     });
     return item;
+  }
+
+  readEvidenceOriginal(evidenceId: string): { bytes: Buffer; item: EvidenceItemRecord } {
+    const item = this.state.evidence_items.find(item => item.evidence_id === evidenceId && item.org_id === this.state.org_id);
+    if (!item?.original_stored || !item.attachment_meta) throw new Error('No retained original is available for this evidence record');
+    if (!verifyEvidenceChain(this.state.evidence_items).valid) throw new Error('Vault integrity verification failed');
+    return { bytes: this.originals.read(this.workspaceId, item.attachment_meta.binary_sha256), item };
   }
 
   async simulateTamperAttack(actor_role: RoleId, actor_id: string) {

@@ -171,7 +171,7 @@ test('3.2 get duplicate check + 3.3 resolve signal with reason', () => withServe
 
 test('4. evidence: add, get, link, strength; executive sees summary only', () => withServer(async () => {
   const id = await makeClaim();
-  const e = await post('/v1/evidence', { claim_id: id, evidence_type: 'bank_statement', source: 'insurer_finance', document_id: 'doc_01H', description: 'Bank statement confirming payment', evidence_class: 'verified_fact', hash: 'sha256:abcd1234' });
+  const e = await post('/v1/evidence', { claim_id: id, evidence_type: 'bank_statement', source: 'insurer_finance', document_id: 'doc_01H', description: 'Bank statement confirming payment', evidence_class: 'verified_fact', hash: 'sha256:' + 'a'.repeat(64) });
   assert.equal(e.status, 201);
   const l = await post(`/v1/claims/${id}/evidence-links`, { evidence_id: e.body.evidence_id, link_type: 'supports_indicator', indicator_id: 'ind_01H' });
   assert.equal(l.status, 201);

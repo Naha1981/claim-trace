@@ -199,6 +199,7 @@ export interface ConsentPolicyEvaluation {
 }
 
 export interface EvidenceItemRecord {
+  seal_version?: 2;
   evidence_id: string;
   org_id: string;
   case_ref: string;

@@ -1,7 +1,11 @@
+import { enterpriseOperationsRoutes } from './server/enterpriseOperations';
+import { assertDeploymentConfig } from './server/deploymentConfig';
+import { legacyIdentity } from './server/legacyIdentity';
+import { dataPath } from './server/dataPaths';
 import {graphRoutes} from './server/syntheticGraph';
 import {leakageRoutes} from './server/retrospectiveLeakage';
 import {intakeRoutes} from './server/insurerIntake';
-import {authRoutes, requireAuth, attachSignedInScope} from './server/auth';
+import {authRoutes, requireAuth, attachSignedInScope, authUserOf} from './server/auth';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
 import {workspaceApiRoutes, initWorkspacePersistence} from './server/workspaceApi';
@@ -13,8 +17,6 @@ import {identityRoutes, initIdentityPersistence} from './server/identity';
 import {mapsApiRoutes, initMapsPersistence} from './server/mapsApi';
 import {telcoApiRoutes, initTelcoPersistence} from './server/telcoApi';
 import {incidentControlRoutes} from './server/incidentControl';
-import {enterpriseOperationsRoutes} from './server/enterpriseOperations';
-import {dataPath} from './server/dataPaths';
 import {apiIdentity} from './server/apiIdentity';
 import {evidenceOriginalsRoutes} from './server/evidenceOriginals';
 import {workedExampleRoutes, workedCasesRoutes} from './server/workedExample';
@@ -130,6 +132,7 @@ function getGeminiClient(): GoogleGenAI {
 }
 
 async function startServer() {
+  const deploymentMode = assertDeploymentConfig();
   const originalStore = new NahaShieldStore();
   await originalStore.init();
   // P0-5: workspace records (claims, evidence, adverse actions, appeals,
@@ -173,16 +176,19 @@ async function startServer() {
   });
   app.use('/api',attachSignedInScope());
 
+  app.use('/api', (req, res, next) => req.headers.authorization && !authUserOf(req) ? requireAuth()(req, res, next) : next());
   app.use('/api',isolation.middleware);
-  app.use('/api/insurance-team',insuranceTeamRoutes());
+  const workforce = workforceRoutes(store);
+  app.use('/api',apiIdentity(isolation.current, workforce.principal));
+  app.use('/api/insurance-team',insuranceTeamRoutes(undefined, event => store.logAudit({ actor_role: 'head_of_forensics', actor_id: 'synthetic-chat', action: event.action, object_type: 'claim', object_id: event.agent_id, details: { reason: event.reason, synthetic_only: true } })));
   app.use('/api/synthetic-graph',graphRoutes());
   app.use('/api/leakage',leakageRoutes());
   const intake=intakeRoutes();
   app.use('/api/intake',intake.router);
   app.use('/api/mock-insurer',intake.mockRouter);
-  const workforce = workforceRoutes(store);
   app.use('/api/workforce', workforce);
-  app.use('/api/v1/recovery-cases', recoveryRoutes());
+  const recoveryApi = recoveryRoutes({ database: dataPath('versioned-api.sqlite') });
+  app.use('/api/v1/recovery-cases', recoveryApi);
   app.use('/api/v1/worked-example', workedExampleRoutes());
   app.use('/api/v1', workedCasesRoutes());
   // P0-7: signup / login / refresh / me / users / roles / MFA. Visitor sample
@@ -192,13 +198,15 @@ async function startServer() {
   // P1-1: address verification (adapter mode live|simulated|unavailable,
   // every response labelled; simulated is the default without a Google key).
   app.use('/api/v1', mapsApiRoutes());
-  app.use('/api/enterprise', apiIdentity(isolation.current, workforce.principal), enterpriseOperationsRoutes({ database: dataPath('enterprise-operations.sqlite') }));
+  const enterpriseOperations = enterpriseOperationsRoutes({ database: dataPath('enterprise-operations.sqlite') });
+  app.use('/api/enterprise', apiIdentity(isolation.current, workforce.principal), enterpriseOperations);
   app.use('/api/vault', evidenceOriginalsRoutes(() => isolation.store, getActorContext));
   // P1-2: SIM / RICA checks (simulated adapter, CAMARA-ready).
   app.use('/api/v1', telcoApiRoutes());
   // P1-9: agents registry, group chat, browser tasks, integration auditor.
   app.use('/api/v1', agentsApiRoutes());
-  app.use('/api/v1', workspaceApiRoutes());
+  const workspaceApi = workspaceApiRoutes();
+  app.use('/api/v1', workspaceApi);
   // P2: scheduled jobs (drafts only; external effects approval-gated).
   app.use('/api/v1', schedulerRoutes());
   app.use('/api/v1', popiaRoutes());
@@ -215,6 +223,7 @@ async function startServer() {
   app.use('/api/tools',toolsConnectRoutes(req=>workforce.principal(req)||bearerPrincipal(req)));
 
   // Original reviewer records require the named authenticated principal, never a role header.
+  app.use('/api',legacyIdentity);
   app.use('/api',reviewerGate(isolation.current,workforce.principal));
 
   app.post('/api/demo-view-audit',async(req,res)=>{const role=String(req.body?.role||'');if(!VALID_ROLES.has(role as RoleId))return res.status(400).json({error:'Unknown sample view'});await store.logAudit({actor_role:'head_of_forensics',actor_id:'demo-view-session',action:'DEMO_VIEW_FILTER_CHANGED_NOT_AUTHORITY',object_type:'claim',object_id:'SYN-DEMO-VIEW',details:{selected_view:role,permission_changed:false}});res.json({ok:true,permission_changed:false})});
@@ -231,6 +240,8 @@ async function startServer() {
     res.json({
       status: 'ok',
       service: 'nahashield',
+      deployment_mode: deploymentMode,
+      live_claims_approved: false,
       build_id: buildId,
       db_mode: snap.db_mode,
       vault_valid: snap.vault_verification.valid,
@@ -739,6 +750,18 @@ async function startServer() {
         error: err instanceof Error ? err.message : 'Failed to append evidence',
       });
     }
+  });
+
+  app.get('/api/vault/evidence/:evidenceId/original', async (req, res) => {
+    const actor = getActorContext(req);
+    if (!['head_of_forensics', 'legal_recoveries', 'compliance_dpo'].includes(actor.role)) return res.status(403).json({ error: 'Original evidence access requires an authorized evidence-review role.' });
+    try {
+      const { bytes, item } = store.readEvidenceOriginal(String(req.params.evidenceId));
+      await store.logAudit({ actor_role: actor.role, actor_id: actor.userId, action: 'EVIDENCE_ORIGINAL_READ', object_type: 'evidence_item', object_id: item.evidence_id, details: { binary_sha256: item.attachment_meta!.binary_sha256 } });
+      res.setHeader('Content-Disposition', 'attachment; filename="evidence-original"');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.type('application/octet-stream').send(bytes);
+    } catch { res.status(404).json({ error: 'Original unavailable or integrity verification failed. No replacement was generated.' }); }
   });
 
   // Secure Document & Camera Capture Evidence Ingestion (C1)
@@ -1480,11 +1503,23 @@ async function startServer() {
   });
 
   const port = Number(process.env.PORT || 3000);
-  app.listen(port, '0.0.0.0', () => {
+  const httpServer = app.listen(port, '0.0.0.0', () => {
     console.log(
       `[NahaShield] Running on http://0.0.0.0:${port} (db_mode=${store.dbMode})`,
     );
   });
+  let stopping = false;
+  const shutdown = () => {
+    if (stopping) return;
+    stopping = true;
+    const deadline = setTimeout(() => { console.error('[NahaShield] Graceful shutdown deadline exceeded.'); process.exit(1); }, 30_000);
+    deadline.unref();
+    httpServer.close(async () => {
+      try { enterpriseOperations.closeStore(); workspaceApi.closeStore?.(); recoveryApi.closeStore?.(); await originalStore.close(); process.exit(0); }
+      catch { console.error('[NahaShield] Storage shutdown failed.'); process.exit(1); }
+    });
+  };
+  process.once('SIGTERM', shutdown); process.once('SIGINT', shutdown);
 }
 
 startServer().catch((err) => {

@@ -25,17 +25,20 @@ export interface StorageLike {
 const SESSION_KEY = 'nahashield-auth-session';
 
 function store(s?: StorageLike): StorageLike | null {
-  return s ?? (typeof localStorage !== 'undefined' ? localStorage : null);
+  try { return s ?? (typeof localStorage !== 'undefined' ? localStorage : null); } catch { return null; }
 }
 
 export function saveAuth(session: AuthSession, s?: StorageLike): void {
-  store(s)?.setItem(SESSION_KEY, JSON.stringify(session));
+  const storage = store(s);
+  if (!storage) throw new Error('Browser storage is unavailable. Enable storage to keep your sign-in.');
+  storage.setItem(SESSION_KEY, JSON.stringify(session));
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('claimtrace-auth-changed'));
 }
 
 export function storedAuth(s?: StorageLike): AuthSession | null {
-  const raw = store(s)?.getItem(SESSION_KEY);
-  if (!raw) return null;
   try {
+    const raw = store(s)?.getItem(SESSION_KEY);
+    if (!raw) return null;
     const p = JSON.parse(raw) as AuthSession;
     if (!p.token || !p.userId || !(p.expiresAt > Date.now())) return null;
     return p;
@@ -45,7 +48,8 @@ export function storedAuth(s?: StorageLike): AuthSession | null {
 }
 
 export function clearAuth(s?: StorageLike): void {
-  store(s)?.removeItem(SESSION_KEY);
+  try { store(s)?.removeItem(SESSION_KEY); } catch { /* Unavailable storage is already signed out. */ }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('claimtrace-auth-changed'));
 }
 
 /** Authorization header for API calls that accept a signed-in user. */
