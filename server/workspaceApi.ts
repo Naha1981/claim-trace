@@ -24,6 +24,9 @@ import {
 } from '../src/lib/engine/docForensics';
 import { agentIntegrityScore, providerIntegrityScore, leaderboard, type AgentFacts, type ProviderFacts, type IntegrityScore } from '../src/lib/engine/integrityScores';
 import * as savings from './savingsLedger';
+import { redactPii } from '../src/lib/voice/piiRedact';
+import { resolveVoiceCommand, VOICE_COMMANDS } from '../src/lib/voice/voiceCommands';
+import * as voiceStore from './voiceStore';
 
 const KNOWN_ROLES: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
 interface Subject { role: SpecRole; tenant_id: string; user_id: string }
@@ -408,6 +411,47 @@ export function workspaceApiRoutes(): express.Router {
       audit(s.tenant_id, 'portfolio', s.user_id, 'savings.statement_frozen', { statement_id: st.statement_id, frozen_hash: st.frozen_hash });
       res.json(st);
     } catch (e2) { const er = e2 as Error & { code?: string }; err(res, er.code === 'NOT_FOUND' ? 404 : 400, er.code ?? 'VALIDATION_ERROR', er.message); }
+  });
+
+  // P1-8 (Test 13): voice. Transcription happens on the device (Vosk, local);
+  // the API only ever sees text, redacted before preview. Voice can never
+  // approve, reject, pay, send, hold or delete.
+  r.post('/voice/transcribe', (req, res) => {
+    const s = authorize(req, res, ['view_own_claim']); if (!s) return;
+    const b = (req.body ?? {}) as { transcript_text?: string; engine?: string };
+    if (!b.transcript_text?.trim()) return err(res, 400, 'VALIDATION_ERROR', 'transcript_text is required. Audio never belongs in this call: transcription happens on the device.', [{ field: 'transcript_text', issue: 'required' }]);
+    const red = redactPii(b.transcript_text);
+    audit(s.tenant_id, 'voice', s.user_id, 'voice.transcript_redacted', { pii_count: red.pii_found.length, engine: b.engine ?? 'vosk-browser' });
+    res.json({ redacted_transcript: red.redacted, pii_found: red.pii_found, engine: b.engine ?? 'vosk-browser', mode: 'live-local', raw_audio_stored: false, next_human_step: 'Check the redacted text, edit it if needed, then confirm the command.' });
+  });
+  r.post('/voice/command', (req, res) => {
+    const s = authorize(req, res, ['view_own_claim']); if (!s) return;
+    const b = (req.body ?? {}) as { command_text?: string; confirmed?: boolean };
+    if (!b.command_text?.trim()) return err(res, 400, 'VALIDATION_ERROR', 'command_text is required.', [{ field: 'command_text', issue: 'required' }]);
+    const resolved = resolveVoiceCommand(b.command_text);
+    if (!resolved) return res.json({ resolved: false, reason: 'No safe command matched. Voice can open pages and prepare reads or drafts; it can never approve, reject, pay, send, hold or delete.', available_commands: VOICE_COMMANDS.map((c) => ({ name: c.name, example: c.example })) });
+    if (resolved.claim_ref) {
+      const target = claims.get(resolved.claim_ref);
+      if (!target || target.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'That claim reference is not on record for your organisation.');
+    }
+    if (b.confirmed !== true) return res.json({ resolved: true, confirmed: false, command: resolved.command, claim_ref: resolved.claim_ref ?? null, preview: resolved.preview, href: resolved.href ?? null, next_human_step: 'A person confirms before anything happens.' });
+    audit(s.tenant_id, resolved.claim_ref ?? 'voice', s.user_id, 'voice.command_confirmed', { command_id: resolved.command.command_id, claim_ref: resolved.claim_ref ?? null });
+    res.json({ resolved: true, confirmed: true, command: resolved.command, claim_ref: resolved.claim_ref ?? null, href: resolved.href ?? null, executed: resolved.command.kind === 'navigate', automatic_adverse_action: false });
+  });
+  r.post('/voice/reply', (req, res) => {
+    const s = authorize(req, res, ['submit_claim']); if (!s) return;
+    const b = (req.body ?? {}) as { claim_id?: string; transcript_text?: string };
+    const c = b.claim_id ? claims.get(b.claim_id) : undefined;
+    if (!c || c.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'That claim reference is not on record for your organisation.');
+    if (!b.transcript_text?.trim()) return err(res, 400, 'VALIDATION_ERROR', 'transcript_text is required.', [{ field: 'transcript_text', issue: 'required' }]);
+    const red = redactPii(b.transcript_text);
+    const draft = voiceStore.addVoiceReply({ tenant_id: c.tenant_id, claim_id: c.claim_id, redacted_transcript: red.redacted, pii_found: red.pii_found, created_by: s.user_id });
+    audit(c.tenant_id, c.claim_id, s.user_id, 'voice.reply_drafted', { reply_id: draft.reply_id, pii_count: red.pii_found.length });
+    res.status(201).json({ ...draft, raw_audio_stored: false, next_human_step: 'A person reviews this draft. Sending stays disabled by design.' });
+  });
+  r.get('/voice/commands', (req, res) => {
+    const s = authorize(req, res, ['view_own_claim']); if (!s) return;
+    res.json({ items: VOICE_COMMANDS, count: VOICE_COMMANDS.length, never_by_voice: ['approve', 'reject', 'pay', 'send', 'delete', 'hold', 'transfer', 'decline', 'reverse', 'freeze'] });
   });
 
   // 2.2 Get claim
