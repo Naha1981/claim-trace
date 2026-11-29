@@ -12,29 +12,59 @@ import {
   startConnect,
   disconnectTool,
   sampleToolStatus,
+  readConnectedCallback,
+  cleanCallbackUrl,
+  classifyToolsError,
   type ToolStatus,
+  type ToolsApiState,
 } from '../lib/tools/connectTools';
 
 export function ConnectToolsView() {
   const [status, setStatus] = React.useState<ToolStatus[]>([]);
   const [sample, setSample] = React.useState(false);
+  const [apiState, setApiState] = React.useState<ToolsApiState>('live');
   const [busy, setBusy] = React.useState('');
   const [error, setError] = React.useState('');
+  const [returned, setReturned] = React.useState('');
 
   const refresh = React.useCallback(async () => {
     try {
       const tools = await listToolStatus();
       setStatus(tools);
       setSample(false);
+      setApiState('live');
       setError('');
-    } catch {
+    } catch (e) {
       setStatus(sampleToolStatus());
       setSample(true);
+      setApiState(classifyToolsError(e));
     }
   }, []);
+
+  // Landing back from the Composio hosted flow: the URL carries
+  // ?connected=<toolkit>. Note the return, strip the param, and re-check
+  // status so a confirmed connection shows immediately.
+  React.useEffect(() => {
+    const toolkit = readConnectedCallback(window.location.search);
+    if (toolkit) {
+      setReturned(toolkit);
+      window.history.replaceState(null, '', cleanCallbackUrl(window.location.pathname, window.location.search));
+    }
+  }, []);
+
   React.useEffect(() => { void refresh(); }, [refresh]);
 
+  // The Composio Allow page opens in a new tab; re-check status when the
+  // user comes back to this one.
+  React.useEffect(() => {
+    const onFocus = () => { void refresh(); };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [refresh]);
+
   const st = (toolkit: string) => status.find((s) => s.toolkit === toolkit);
+  const returnedEntry = TOOL_CATALOG.find((t) => t.toolkit === returned);
+  const returnedConnected = returned ? Boolean(st(returned)?.connected) : false;
 
   const connect = async (toolkit: string) => {
     setBusy(toolkit);
@@ -74,10 +104,22 @@ export function ConnectToolsView() {
           <ShieldCheck size={16} className="mt-0.5 shrink-0 text-emerald-700" />
           Agents read connected tools by default. Every send, post, upload or edit asks for your Approve first.
         </p>
-        {sample && (
+        {returned && !returnedConnected && (
+          <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded p-2 mt-3">
+            Back from Composio - if you tapped Allow, {returnedEntry?.name || returned} shows Connected below as
+            soon as the connection confirms.
+          </p>
+        )}
+        {sample && apiState === 'not-configured' && (
           <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded p-2 mt-3">
-            Sample states - SYNTHETIC / FICTIONAL TEST DATA. The tools service is not answering yet on this host
-            (preview, or the connection service not switched on). When it is, this screen shows your real connections.
+            Sample states - SYNTHETIC / FICTIONAL TEST DATA. The connection service is not switched on yet on this
+            host. When it is, this screen shows your real connections.
+          </p>
+        )}
+        {sample && apiState === 'unavailable' && (
+          <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded p-2 mt-3">
+            Sample states - SYNTHETIC / FICTIONAL TEST DATA. The tools service is not answering on this host
+            (preview). When it is, this screen shows your real connections.
           </p>
         )}
       </div>

@@ -36,8 +36,38 @@ export const TOOL_CATALOG: ToolEntry[] = [
 
 async function getJson(url: string): Promise<unknown> {
   const r = await fetch(url, { headers: { accept: 'application/json' } });
-  if (!r.ok) throw Error('TOOLS_API_' + r.status);
+  if (!r.ok) {
+    const body = (await r.json().catch(() => ({}))) as { error?: string };
+    throw Error(body.error || 'TOOLS_API_' + r.status);
+  }
   return r.json();
+}
+
+/** Where the tools API answer leaves the screen. */
+export type ToolsApiState = 'live' | 'not-configured' | 'unavailable';
+
+/** Map a listToolStatus failure to what the banner should say. */
+export function classifyToolsError(e: unknown): Exclude<ToolsApiState, 'live'> {
+  const msg = e instanceof Error ? e.message : String(e);
+  if (msg === 'COMPOSIO_NOT_CONFIGURED') return 'not-configured';
+  return 'unavailable';
+}
+
+/**
+ * Composio returns the user to /tools?connected=<toolkit> after the hosted
+ * Allow flow. Returns the toolkit slug when it is one we know, else null.
+ */
+export function readConnectedCallback(search: string): string | null {
+  const toolkit = new URLSearchParams(search).get('connected') || '';
+  return TOOL_CATALOG.some((t) => t.toolkit === toolkit) ? toolkit : null;
+}
+
+/** URL with only the connected param removed (path + remaining query). */
+export function cleanCallbackUrl(pathname: string, search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete('connected');
+  const rest = params.toString();
+  return rest ? `${pathname}?${rest}` : pathname;
 }
 
 /** Live: connection status per toolkit for the signed-in user. */
