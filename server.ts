@@ -6,6 +6,7 @@ import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
 import {workspaceApiRoutes, initWorkspacePersistence} from './server/workspaceApi';
 import {identityRoutes, initIdentityPersistence} from './server/identity';
+import {mapsApiRoutes, initMapsPersistence} from './server/mapsApi';
 import {incidentControlRoutes} from './server/incidentControl';
 import {workedExampleRoutes, workedCasesRoutes} from './server/workedExample';
 import {reviewerGate} from './server/reviewerGate';
@@ -128,6 +129,8 @@ async function startServer() {
   initWorkspacePersistence(process.env.NAHASHIELD_WORKSPACE_DATA);
   // P0-7: authenticated tenants, users, roles and MFA persist too.
   initIdentityPersistence(process.env.NAHASHIELD_IDENTITY_DATA);
+  // P1-1: address-verification records persist too.
+  initMapsPersistence(process.env.NAHASHIELD_MAPS_DATA);
   const isolation=workspaceIsolation(originalStore);
   const store=isolation.store;
   const healthMonitor = new InfrastructureHealthMonitor();
@@ -172,6 +175,9 @@ async function startServer() {
   // mode stays separate - demo headers never reach these routes. Mounted
   // before workspaceApiRoutes so its idempotency middleware does not apply.
   app.use('/api/v1/auth', identityRoutes());
+  // P1-1: address verification (adapter mode live|simulated|unavailable,
+  // every response labelled; simulated is the default without a Google key).
+  app.use('/api/v1', mapsApiRoutes());
   app.use('/api/v1', workspaceApiRoutes());
   app.use('/api/ops', incidentControlRoutes());
   // Synthetic test inbox: in-memory, no external sends. Auth = the shared private reviewer session; no header-based roles.
