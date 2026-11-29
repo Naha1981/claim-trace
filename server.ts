@@ -16,6 +16,7 @@ import {incidentControlRoutes} from './server/incidentControl';
 import {enterpriseOperationsRoutes} from './server/enterpriseOperations';
 import {dataPath} from './server/dataPaths';
 import {apiIdentity} from './server/apiIdentity';
+import {evidenceOriginalsRoutes} from './server/evidenceOriginals';
 import {workedExampleRoutes, workedCasesRoutes} from './server/workedExample';
 import {reviewerGate} from './server/reviewerGate';
 import {toolsConnectRoutes} from './server/toolsConnect';
@@ -192,6 +193,7 @@ async function startServer() {
   // every response labelled; simulated is the default without a Google key).
   app.use('/api/v1', mapsApiRoutes());
   app.use('/api/enterprise', apiIdentity(isolation.current, workforce.principal), enterpriseOperationsRoutes({ database: dataPath('enterprise-operations.sqlite') }));
+  app.use('/api/vault', evidenceOriginalsRoutes(() => isolation.store, getActorContext));
   // P1-2: SIM / RICA checks (simulated adapter, CAMARA-ready).
   app.use('/api/v1', telcoApiRoutes());
   // P1-9: agents registry, group chat, browser tasks, integration auditor.
@@ -817,6 +819,7 @@ async function startServer() {
           req.body?.access_authority || 'Internal SIU Mandate — POPIA s11(1)(f)',
         ).slice(0, 120),
         attachment_meta: processed.meta,
+        original_bytes: bytes,
       });
 
       await store.logAudit({
