@@ -30,6 +30,12 @@ jobs:
         run: npm run check:wording
       - name: Unit, integration, fuzz and CI-gate tests
         run: npm test
+      - name: Acceptance pack run (38-test map, synthetic data only)
+        run: npm run test:acceptance
+      - name: Playwright e2e (local server, synthetic data only)
+        run: |
+          npx playwright install chromium
+          npm run test:e2e
       - name: Build
         run: npx vite build
 

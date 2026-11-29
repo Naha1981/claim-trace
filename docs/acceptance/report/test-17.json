@@ -1,0 +1,129 @@
+{
+  "test": 17,
+  "title": "Integration auditor matrix",
+  "probe": "integrations",
+  "evidence": {
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "agent_id": "investigator_lead",
+          "name": "Investigator Lead",
+          "role_title": "Coordinator",
+          "status": "available",
+          "backed_by": "workspace claims + audit store",
+          "scope_summary": "Balances clock, evidence, indicators and next steps into one brief."
+        },
+        {
+          "agent_id": "claims_sla_coordinator",
+          "name": "Claims SLA Coordinator",
+          "role_title": "Specialist",
+          "status": "available",
+          "backed_by": "PPR clock engine",
+          "scope_summary": "Tracks the 2+14 business-day clocks and escalations."
+        },
+        {
+          "agent_id": "document_evidence_analyst",
+          "name": "Document & Evidence Analyst",
+          "role_title": "Specialist",
+          "status": "available",
+          "backed_by": "document forensics engine",
+          "scope_summary": "Runs document findings and evidence classes."
+        },
+        {
+          "agent_id": "entity_geospatial_analyst",
+          "name": "Entity & Geospatial Analyst",
+          "role_title": "Specialist",
+          "status": "available",
+          "backed_by": "maps adapter (simulated by default)",
+          "scope_summary": "Address verification with labelled adapter modes."
+        },
+        {
+          "agent_id": "network_payout_analyst",
+          "name": "Network & Payout Analyst",
+          "role_title": "Specialist",
+          "status": "available",
+          "backed_by": "cross-claim matching + integrity scores",
+          "scope_summary": "Duplicate networks, agent and provider signals."
+        },
+        {
+          "agent_id": "tool_integration_auditor",
+          "name": "Tool & Integration Auditor",
+          "role_title": "Specialist",
+          "status": "available",
+          "backed_by": "integration audit matrix",
+          "scope_summary": "Reports live vs simulated vs unavailable per integration."
+        },
+        {
+          "agent_id": "death_event_corroboration",
+          "name": "Death-Event Corroboration",
+          "role_title": "Specialist",
+          "status": "available",
+          "backed_by": "death corroboration engine",
+          "scope_summary": "Corroborates a death event across independent evidence groups."
+        },
+        {
+          "agent_id": "recovery_and_asset",
+          "name": "Recovery and Asset",
+          "role_title": "Specialist",
+          "status": "available",
+          "backed_by": "recovery API + savings ledger",
+          "scope_summary": "Recovery cases, savings ledger and value trail."
+        },
+        {
+          "agent_id": "intake_fnol_triage",
+          "name": "Intake & FNOL Triage",
+          "role_title": "Specialist",
+          "status": "planned",
+          "backed_by": "not built yet",
+          "scope_summary": "First-notice intake triage. Planned; a person does this today."
+        },
+        {
+          "agent_id": "policy_servicing",
+          "name": "Policy Servicing",
+          "role_title": "Specialist",
+          "status": "planned",
+          "backed_by": "not built yet",
+          "scope_summary": "Endorsements and servicing requests. Planned."
+        },
+        {
+          "agent_id": "payout_operations",
+          "name": "Payout Operations",
+          "role_title": "Specialist",
+          "status": "planned",
+          "backed_by": "not built yet",
+          "scope_summary": "Payment preparation. Planned; payments stay fully human."
+        },
+        {
+          "agent_id": "provider_network_liaison",
+          "name": "Provider Network Liaison",
+          "role_title": "Specialist",
+          "status": "planned",
+          "backed_by": "not built yet",
+          "scope_summary": "Parlour and doctor network coordination. Planned."
+        },
+        {
+          "agent_id": "ombud_complaints",
+          "name": "Ombud & Complaints",
+          "role_title": "Specialist",
+          "status": "planned",
+          "backed_by": "not built yet",
+          "scope_summary": "Complaint and ombud case tracking. Planned."
+        },
+        {
+          "agent_id": "retention_lapse_watch",
+          "name": "Retention & Lapse Watch",
+          "role_title": "Specialist",
+          "status": "planned",
+          "backed_by": "not built yet",
+          "scope_summary": "Lapse and retention monitoring. Planned."
+        }
+      ],
+      "total": 14,
+      "available": 8,
+      "honest_registry": true,
+      "note": "Only agents marked available have a real engine or store behind them in this build."
+    }
+  },
+  "captured_at": "2026-11-29T05:19:58.887Z"
+}

@@ -1,0 +1,10 @@
+{
+  "test": 15,
+  "title": "Group chat with approval cards",
+  "probe": "groupchat",
+  "evidence": {
+    "status": 404,
+    "body": null
+  },
+  "captured_at": "2026-11-29T05:19:58.388Z"
+}

@@ -1,0 +1,25 @@
+{
+  "test": 1,
+  "title": "Address verification",
+  "probe": "maps",
+  "evidence": {
+    "status": 200,
+    "body": {
+      "mode": "simulated",
+      "banner": "SIMULATED results - set GOOGLE_MAPS_API_KEY on the server for live Google data. Free/open-source rendering (OSM/MapLibre) is used in the UI.",
+      "candidates": [
+        {
+          "lat": -26.187629411764707,
+          "lon": 27.942986274509803,
+          "normalized_address": "1 Main Road, Johannesburg",
+          "confidence_label": "medium",
+          "coverage_confidence": "good",
+          "mode": "simulated",
+          "provider": "simulated-open-data (OSM/Nominatim-style fixture; set GOOGLE_MAPS_API_KEY for live)",
+          "display": "1 Main Road, Johannesburg"
+        }
+      ]
+    }
+  },
+  "captured_at": "2026-11-29T05:19:52.307Z"
+}

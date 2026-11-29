@@ -1,0 +1,10 @@
+{
+  "test": 19,
+  "title": "Signup, tenant, user, role and MFA",
+  "probe": "identity",
+  "evidence": {
+    "status": 404,
+    "body": null
+  },
+  "captured_at": "2026-11-29T05:19:59.383Z"
+}

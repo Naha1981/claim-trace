@@ -1,0 +1,116 @@
+{
+  "test": 13,
+  "title": "Voice transcription, redaction and commands",
+  "probe": "voice",
+  "evidence": {
+    "status": 200,
+    "body": {
+      "items": [
+        {
+          "command_id": "open_documents",
+          "name": "Open documents",
+          "kind": "navigate",
+          "example": "open documents",
+          "href": "/workforce#workforce-tools",
+          "description": "Opens the documents and evidence tools."
+        },
+        {
+          "command_id": "open_vault",
+          "name": "Open vault",
+          "kind": "navigate",
+          "example": "open vault",
+          "href": "/vault",
+          "description": "Opens the evidence vault."
+        },
+        {
+          "command_id": "open_claims",
+          "name": "Open claims",
+          "kind": "navigate",
+          "example": "open claims",
+          "href": "/claims",
+          "description": "Opens the claims list."
+        },
+        {
+          "command_id": "open_consent",
+          "name": "Open consent",
+          "kind": "navigate",
+          "example": "open consent",
+          "href": "/consent",
+          "description": "Opens consent records."
+        },
+        {
+          "command_id": "open_recovery",
+          "name": "Open recovery",
+          "kind": "navigate",
+          "example": "open recovery",
+          "href": "/recovery",
+          "description": "Opens recovery cases."
+        },
+        {
+          "command_id": "open_agents",
+          "name": "Open AI team",
+          "kind": "navigate",
+          "example": "open agents",
+          "href": "/workforce#agent-chat",
+          "description": "Opens the AI team chat."
+        },
+        {
+          "command_id": "claim_status",
+          "name": "Check claim status",
+          "kind": "read",
+          "example": "check claim status CLM-2026-00421",
+          "description": "Reads back the status, clock and next step for a claim. Read-only."
+        },
+        {
+          "command_id": "claim_summary",
+          "name": "Summarise a claim",
+          "kind": "read",
+          "example": "summarise claim CLM-2026-00421",
+          "description": "Summarises a claim file for a person. Read-only."
+        },
+        {
+          "command_id": "claim_audit",
+          "name": "Read the audit trail",
+          "kind": "read",
+          "example": "read audit for CLM-2026-00421",
+          "description": "Reads the audit events for a claim. Read-only."
+        },
+        {
+          "command_id": "my_tasks",
+          "name": "List my tasks",
+          "kind": "read",
+          "example": "list my tasks",
+          "description": "Lists the signed-in person's open work. Read-only."
+        },
+        {
+          "command_id": "callback_draft",
+          "name": "Draft a callback request",
+          "kind": "draft",
+          "example": "draft a callback request for CLM-2026-00421",
+          "description": "Prepares a callback request draft. A person reviews it; sending stays disabled."
+        },
+        {
+          "command_id": "investigation_brief",
+          "name": "Start an investigation brief",
+          "kind": "draft",
+          "example": "start an investigation brief for CLM-2026-00421",
+          "description": "Starts a balanced brief draft: evidence, unknowns, next human step."
+        }
+      ],
+      "count": 12,
+      "never_by_voice": [
+        "approve",
+        "reject",
+        "pay",
+        "send",
+        "delete",
+        "hold",
+        "transfer",
+        "decline",
+        "reverse",
+        "freeze"
+      ]
+    }
+  },
+  "captured_at": "2026-11-29T05:19:57.329Z"
+}

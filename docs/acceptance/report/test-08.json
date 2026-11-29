@@ -1,0 +1,15 @@
+{
+  "test": 8,
+  "title": "Provider integrity score",
+  "probe": "integrity",
+  "evidence": {
+    "status": 200,
+    "body": {
+      "kind": "agent",
+      "items": [],
+      "bands_recommend_only": true,
+      "automatic_action": false
+    }
+  },
+  "captured_at": "2026-11-29T05:19:55.712Z"
+}

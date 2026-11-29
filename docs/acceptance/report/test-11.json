@@ -1,0 +1,15 @@
+{
+  "test": 11,
+  "title": "Savings ledger and fee rules",
+  "probe": "savings",
+  "evidence": {
+    "status": 200,
+    "body": {
+      "items": [],
+      "money_unit": "integer_cents",
+      "protected_fee": 0,
+      "class_b_fee_note": "Class B fee is 7.5% of the 50% credited value (3.75% of gross). Kept as the current code does it; Decision D1 asks the owner to confirm."
+    }
+  },
+  "captured_at": "2026-11-29T05:19:56.206Z"
+}

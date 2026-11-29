@@ -1,0 +1,21 @@
+{
+  "test": 3,
+  "title": "Death corroboration and fake-death review",
+  "probe": "death",
+  "evidence": {
+    "status": 200,
+    "body": {
+      "claim_id": "clm_00000001",
+      "status": "data_gap",
+      "independent_groups_found": [],
+      "independent_group_count": 0,
+      "conflicts": [],
+      "innocent_explanations": [],
+      "human_review_required": true,
+      "never_a_verdict": true,
+      "evidence_class_note": "Each contributing item keeps its own evidence class; this assessment is an Inference, never a Verified Fact.",
+      "next_human_step": "A person works the review tasks before the claim moves."
+    }
+  },
+  "captured_at": "2026-11-29T05:19:53.576Z"
+}

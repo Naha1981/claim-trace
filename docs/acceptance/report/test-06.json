@@ -1,0 +1,19 @@
+{
+  "test": 6,
+  "title": "Document and media forensics",
+  "probe": "docs",
+  "evidence": {
+    "status": 200,
+    "body": {
+      "lat": -26.187629411764707,
+      "lon": 27.942986274509803,
+      "normalized_address": "1 Main Road, Johannesburg",
+      "confidence_label": "medium",
+      "coverage_confidence": "good",
+      "mode": "simulated",
+      "provider": "simulated-open-data (OSM/Nominatim-style fixture; set GOOGLE_MAPS_API_KEY for live)",
+      "banner": "SIMULATED geocode - not verified against a live provider."
+    }
+  },
+  "captured_at": "2026-11-29T05:19:54.710Z"
+}

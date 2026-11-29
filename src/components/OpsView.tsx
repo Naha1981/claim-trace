@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { ShieldCheck } from 'lucide-react';
 
-type Job = { job_id: string; label: string; cadence: string; external_effects: string; output_kinds: string[] };
+type Job = { job_id: string; description: string; cadence: string; external_effects: string };
 type Run = { run_id: string; job_id: string; status: string; started_at: string; finished_at?: string; outputs: { kind: string; ref: string; status: string }[] };
 type OpsData = { jobs: Job[]; recent_runs: Run[]; external_effects: string };
 
@@ -55,15 +55,15 @@ export function OpsView() {
             <tbody>
               {data.jobs.map((j) => (
                 <tr key={j.job_id} style={{ borderBottom: '1px solid #eee' }}>
-                  <td style={{ padding: 6 }}>{j.label}</td>
+                  <td style={{ padding: 6 }}><strong>{j.job_id}</strong><div style={{ color: '#555' }}>{j.description}</div></td>
                   <td style={{ padding: 6 }}>{j.cadence}</td>
-                  <td style={{ padding: 6 }}>{j.output_kinds.join(', ')} · drafts only</td>
+                  <td style={{ padding: 6 }}>drafts only</td>
                   <td style={{ padding: 6 }}>
                     <button
                       type="button"
                       disabled={busy === j.job_id}
                       onClick={async () => { setBusy(j.job_id); try { await runJob(j.job_id); await refresh(); } catch (e) { setError(e instanceof Error ? e.message : 'Run failed'); } finally { setBusy(null); } }}
-                      aria-label={`Run ${j.label} now`}
+                      aria-label={`Run ${j.job_id} now`}
                     >
                       {busy === j.job_id ? 'Running…' : 'Run now'}
                     </button>

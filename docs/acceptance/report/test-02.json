@@ -1,0 +1,63 @@
+{
+  "test": 2,
+  "title": "SIM / RICA telecom risk",
+  "probe": "telco",
+  "evidence": {
+    "status": 200,
+    "body": {
+      "adapter": "simulated",
+      "camara": {
+        "sim_swap": "sim-swap/v0 (ready, not connected)",
+        "device_status": "device-status/v0 (ready, not connected)",
+        "kyc_match": "kyc-match/v0 (ready, not connected)"
+      },
+      "banner": "SIMULATED telco check - not a live network lookup. No automatic adverse action follows from any of these signals.",
+      "automatic_adverse_action": false,
+      "report_id": "tcr_00000001",
+      "status": "simulated",
+      "swap_recency_hours": 400,
+      "windows": {
+        "within_72h_of_bank_change": false,
+        "within_168h_of_claim": false,
+        "sim_age_under_30d": true
+      },
+      "risk": {
+        "score": 60,
+        "band": "High",
+        "state": "STEP_UP_PENDING_REVIEW",
+        "points": [
+          {
+            "rule": "Swap or port recency",
+            "points": 5,
+            "source": "Simulated"
+          },
+          {
+            "rule": "Post-swap sensitive event",
+            "points": 30,
+            "source": "Sample internal event"
+          },
+          {
+            "rule": "Number-change velocity",
+            "points": 10,
+            "source": "Sample internal records"
+          },
+          {
+            "rule": "Channel or device event",
+            "points": 15,
+            "source": "Sample channel event"
+          }
+        ]
+      },
+      "otp_lock_proposed": true,
+      "payment_hold_proposed": false,
+      "proposals_note": "Proposals only. A person decides; nothing is locked, held or sent automatically.",
+      "innocent_explanations": [
+        "A legitimate SIM swap after a lost or damaged phone",
+        "Network porting when the claimant changed providers",
+        "A family member managing the phone account"
+      ],
+      "next_human_step": "A person reviews the swap timing against the claim timeline and decides whether to step up verification."
+    }
+  },
+  "captured_at": "2026-11-29T05:19:52.804Z"
+}

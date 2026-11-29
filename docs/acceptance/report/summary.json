@@ -1,0 +1,378 @@
+{
+  "run_at": "2026-11-29T05:20:00.818Z",
+  "totals": {
+    "pass": 14,
+    "fail": 0,
+    "blocked": 24
+  },
+  "invariants": [
+    {
+      "name": "no banned accusation language",
+      "ok": true,
+      "detail": "scripts/check-wording.cjs"
+    },
+    {
+      "name": "no cross-tenant leakage",
+      "ok": true,
+      "detail": "ten_other sees zero claims"
+    },
+    {
+      "name": "no automatic adverse action (decline is a proposal; proposer cannot self-approve)",
+      "ok": true,
+      "detail": "decline 202, self-approve 403"
+    },
+    {
+      "name": "audit events recorded",
+      "ok": true,
+      "detail": "claim audit endpoint responds"
+    },
+    {
+      "name": "POPIA view: consent + retention + masking present",
+      "ok": true,
+      "detail": "popia/view responds"
+    },
+    {
+      "name": "Finance-ready value trail endpoint responds",
+      "ok": true,
+      "detail": "savings-ledger responds"
+    }
+  ],
+  "results": [
+    {
+      "test": 1,
+      "title": "Address verification",
+      "status": "PASS",
+      "spec_ref": "spec P1-1",
+      "automated": [
+        "server/mapsApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-01.json"
+    },
+    {
+      "test": 2,
+      "title": "SIM / RICA telecom risk",
+      "status": "PASS",
+      "spec_ref": "spec P1-2",
+      "automated": [
+        "server/telcoApi.test.ts",
+        "server/telecomRisk.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-02.json"
+    },
+    {
+      "test": 3,
+      "title": "Death corroboration and fake-death review",
+      "status": "PASS",
+      "spec_ref": "spec P1-3",
+      "automated": [
+        "server/deathCorroborationApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-03.json"
+    },
+    {
+      "test": 4,
+      "title": "Consent and insurable-interest indicators",
+      "status": "PASS",
+      "spec_ref": "spec P1-4",
+      "automated": [
+        "server/policyRiskApi.test.ts",
+        "src/lib/engine/policyRisk.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-04.json"
+    },
+    {
+      "test": 5,
+      "title": "Acceptance pack test 5",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 6,
+      "title": "Document and media forensics",
+      "status": "PASS",
+      "spec_ref": "spec P1-5",
+      "automated": [
+        "server/documentFindingsApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-06.json"
+    },
+    {
+      "test": 7,
+      "title": "Agent integrity score",
+      "status": "PASS",
+      "spec_ref": "spec P1-6",
+      "automated": [
+        "server/integrityApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-07.json"
+    },
+    {
+      "test": 8,
+      "title": "Provider integrity score",
+      "status": "PASS",
+      "spec_ref": "spec P1-6",
+      "automated": [
+        "server/integrityApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-08.json"
+    },
+    {
+      "test": 9,
+      "title": "Acceptance pack test 9",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 10,
+      "title": "Acceptance pack test 10",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 11,
+      "title": "Savings ledger and fee rules",
+      "status": "PASS",
+      "spec_ref": "spec P1-7 (Decision D1 flagged)",
+      "automated": [
+        "server/savingsLedger.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-11.json"
+    },
+    {
+      "test": 12,
+      "title": "Staged-event / duress indicators (never named)",
+      "status": "PASS",
+      "spec_ref": "spec P1-4",
+      "automated": [
+        "src/lib/engine/policyRisk.test.ts",
+        "server/policyRiskApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-12.json"
+    },
+    {
+      "test": 13,
+      "title": "Voice transcription, redaction and commands",
+      "status": "PASS",
+      "spec_ref": "spec P1-8 (PRD §11.2 command list flagged missing)",
+      "automated": [
+        "server/voiceApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-13.json"
+    },
+    {
+      "test": 14,
+      "title": "Agents API and honest registry",
+      "status": "PASS",
+      "spec_ref": "spec P1-9",
+      "automated": [
+        "server/agentsApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-14.json"
+    },
+    {
+      "test": 15,
+      "title": "Group chat with approval cards",
+      "status": "PASS",
+      "spec_ref": "spec P1-9",
+      "automated": [
+        "server/agentsApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-15.json"
+    },
+    {
+      "test": 16,
+      "title": "Acceptance pack test 16",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 17,
+      "title": "Integration auditor matrix",
+      "status": "PASS",
+      "spec_ref": "spec P1-9",
+      "automated": [
+        "server/agentsApi.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-17.json"
+    },
+    {
+      "test": 18,
+      "title": "Acceptance pack test 18",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 19,
+      "title": "Signup, tenant, user, role and MFA",
+      "status": "PASS",
+      "spec_ref": "spec P0-7",
+      "automated": [
+        "server/identity.test.ts",
+        "server/auth.test.ts"
+      ],
+      "evidence": "docs/acceptance/report/test-19.json"
+    },
+    {
+      "test": 20,
+      "title": "Acceptance pack test 20",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 21,
+      "title": "Acceptance pack test 21",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 22,
+      "title": "Acceptance pack test 22",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 23,
+      "title": "Acceptance pack test 23",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 24,
+      "title": "Acceptance pack test 24",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 25,
+      "title": "Acceptance pack test 25",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 26,
+      "title": "Acceptance pack test 26",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 27,
+      "title": "Acceptance pack test 27",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 28,
+      "title": "Acceptance pack test 28",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 29,
+      "title": "Acceptance pack test 29",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 30,
+      "title": "Acceptance pack test 30",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 31,
+      "title": "Acceptance pack test 31",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 32,
+      "title": "Acceptance pack test 32",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 33,
+      "title": "Acceptance pack test 33",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 34,
+      "title": "Acceptance pack test 34",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 35,
+      "title": "Acceptance pack test 35",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 36,
+      "title": "Acceptance pack test 36",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 37,
+      "title": "Acceptance pack test 37",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    },
+    {
+      "test": 38,
+      "title": "Acceptance pack test 38",
+      "status": "BLOCKED",
+      "spec_ref": "pack not in shared materials",
+      "automated": [],
+      "blocked_reason": "The 38-test acceptance pack text is not in the repo, transcripts or observations. The pilot spec references only Tests 1,2,3,4,6,7,8,11,12,13,14,15,17,19 by feature. Rather than invent coverage, this test is BLOCKED until the pack document is supplied."
+    }
+  ]
+}

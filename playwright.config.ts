@@ -1,0 +1,19 @@
+import { defineConfig } from '@playwright/test';
+
+// E2E against a local server, synthetic data only (spec §5).
+export default defineConfig({
+  testDir: 'tests/e2e',
+  timeout: 45_000,
+  retries: 0,
+  reporter: [['list'], ['html', { outputFolder: 'docs/acceptance/report/playwright', open: 'never' }]],
+  use: {
+    baseURL: 'http://127.0.0.1:3100',
+    screenshot: 'only-on-failure',
+  },
+  webServer: {
+    command: 'PORT=3100 NAHASHIELD_SCHEDULER=off npm run dev',
+    url: 'http://127.0.0.1:3100',
+    reuseExistingServer: false,
+    timeout: 90_000,
+  },
+});

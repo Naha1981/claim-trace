@@ -1,0 +1,41 @@
+{
+  "test": 4,
+  "title": "Consent and insurable-interest indicators",
+  "probe": "policyrisk",
+  "evidence": {
+    "status": 201,
+    "body": {
+      "claim_id": "clm_00000004",
+      "policy_id": "pol_acc2",
+      "tenant_id": "ten_demo",
+      "claim_type": "funeral",
+      "status": "received",
+      "amount_claimed_cents": 100000,
+      "amount_approved_cents": 0,
+      "amount_paid_cents": 0,
+      "fraud_risk_score": null,
+      "duplicate_risk_score": null,
+      "evidence_strength_score": null,
+      "clock_status": "waiting_documents",
+      "clock_started_at": null,
+      "clock_due_at": null,
+      "required_documents": [
+        "death_certificate",
+        "claimant_id"
+      ],
+      "owner_id": null,
+      "agent_id": null,
+      "indicators": [],
+      "documents": [],
+      "notes_count": 0,
+      "document_findings": [],
+      "next_action": null,
+      "automatic_adverse_action": false,
+      "appeal_available": true,
+      "submitted_at": "2026-11-29T05:19:54.128Z",
+      "created_at": "2026-11-29T05:19:54.128Z",
+      "decided_at": null
+    }
+  },
+  "captured_at": "2026-11-29T05:19:54.129Z"
+}
