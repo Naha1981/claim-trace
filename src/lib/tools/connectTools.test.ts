@@ -32,7 +32,8 @@ test('cleanCallbackUrl removes only the connected param', () => {
   assert.equal(cleanCallbackUrl('/claim-trace/tools', '?connected=slack'), '/claim-trace/tools');
 });
 
-test('classifyToolsError separates key-not-configured from preview/network', () => {
+test('classifyToolsError separates sign-in, key-not-configured and preview/network', () => {
+  assert.equal(classifyToolsError(Error('AUTH_REQUIRED')), 'sign-in-required');
   assert.equal(classifyToolsError(Error('COMPOSIO_NOT_CONFIGURED')), 'not-configured');
   assert.equal(classifyToolsError(Error('TOOLS_API_404')), 'unavailable');
   assert.equal(classifyToolsError(Error('Failed to fetch')), 'unavailable');

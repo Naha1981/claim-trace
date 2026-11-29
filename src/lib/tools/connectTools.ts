@@ -44,11 +44,12 @@ async function getJson(url: string): Promise<unknown> {
 }
 
 /** Where the tools API answer leaves the screen. */
-export type ToolsApiState = 'live' | 'not-configured' | 'unavailable';
+export type ToolsApiState = 'live' | 'not-configured' | 'sign-in-required' | 'unavailable';
 
-/** Map a listToolStatus failure to what the banner should say. */
+/** Map a listToolStatus failure to what the screen should say. */
 export function classifyToolsError(e: unknown): Exclude<ToolsApiState, 'live'> {
   const msg = e instanceof Error ? e.message : String(e);
+  if (msg === 'AUTH_REQUIRED') return 'sign-in-required';
   if (msg === 'COMPOSIO_NOT_CONFIGURED') return 'not-configured';
   return 'unavailable';
 }

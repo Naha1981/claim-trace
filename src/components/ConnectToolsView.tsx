@@ -19,7 +19,7 @@ import {
   type ToolsApiState,
 } from '../lib/tools/connectTools';
 
-export function ConnectToolsView() {
+export function ConnectToolsView({ onSignIn }: { onSignIn?: () => void }) {
   const [status, setStatus] = React.useState<ToolStatus[]>([]);
   const [sample, setSample] = React.useState(false);
   const [apiState, setApiState] = React.useState<ToolsApiState>('live');
@@ -35,9 +35,16 @@ export function ConnectToolsView() {
       setApiState('live');
       setError('');
     } catch (e) {
-      setStatus(sampleToolStatus());
-      setSample(true);
-      setApiState(classifyToolsError(e));
+      const state = classifyToolsError(e);
+      setApiState(state);
+      if (state === 'sign-in-required') {
+        // Signed out on a live host: no fake states, just the sign-in ask.
+        setStatus([]);
+        setSample(false);
+      } else {
+        setStatus(sampleToolStatus());
+        setSample(true);
+      }
     }
   }, []);
 
@@ -54,8 +61,9 @@ export function ConnectToolsView() {
 
   React.useEffect(() => { void refresh(); }, [refresh]);
 
-  // The Composio Allow page opens in a new tab; re-check status when the
-  // user comes back to this one.
+  // Belt-and-braces: the Composio Allow flow runs in this same tab and returns
+  // via ?connected=, but a refocus also re-checks status if the user comes
+  // back some other way.
   React.useEffect(() => {
     const onFocus = () => { void refresh(); };
     window.addEventListener('focus', onFocus);
@@ -71,7 +79,9 @@ export function ConnectToolsView() {
     setError('');
     try {
       const url = await startConnect(toolkit);
-      window.open(url, '_blank', 'noopener');
+      // Same-tab: mobile popup blockers kill window.open, and the Composio
+      // callback returns here with ?connected=<toolkit> anyway.
+      window.location.assign(url);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -126,6 +136,18 @@ export function ConnectToolsView() {
 
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
+      {apiState === 'sign-in-required' ? (
+        <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-6 text-center">
+          <p className="text-sm font-semibold">Sign in to connect your tools.</p>
+          <p className="text-sm text-slate-600 mt-1">Connections stay private to the signed-in reviewer.</p>
+          <button
+            className="mt-3 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-2 text-sm font-bold"
+            onClick={() => (onSignIn ? onSignIn() : window.location.assign('/workforce'))}
+          >
+            Go to sign-in
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {TOOL_CATALOG.map((t) => {
           const s = st(t.toolkit);
@@ -171,6 +193,7 @@ export function ConnectToolsView() {
           );
         })}
       </div>
+      )}
     </div>
   );
 }
