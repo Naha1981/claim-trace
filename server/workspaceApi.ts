@@ -460,6 +460,23 @@ export function workspaceApiRoutes(): express.Router {
     res.json(publicClaim(got.c));
   });
 
+  // P1-9b: PATCH /claims/:id - narrow editable fields only. Status, approved
+  // and paid amounts move only through the decision and payment endpoints.
+  r.patch('/claims/:claimId', (req, res) => {
+    const got = getClaim(req, res, ['escalate_claim']); if (!got) return;
+    const { c, s } = got;
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const blocked = ['status', 'amount_approved_cents', 'amount_paid_cents', 'fraud_risk_score', 'duplicate_risk_score', 'clock_status'].filter((f) => f in b);
+    if (blocked.length) return err(res, 400, 'FIELD_NOT_PATCHABLE', `These fields change only through their own endpoints: ${blocked.join(', ')}.`);
+    const changed: string[] = [];
+    if (typeof b.owner_id === 'string') { c.owner_id = b.owner_id; changed.push('owner_id'); }
+    if (typeof b.agent_id === 'string') { c.agent_id = b.agent_id; changed.push('agent_id'); }
+    if (typeof b.channel === 'string') { c.channel = b.channel; changed.push('channel'); }
+    if (!changed.length) return err(res, 400, 'VALIDATION_ERROR', 'Nothing patchable supplied. Editable fields: owner_id, agent_id, channel.');
+    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.updated', { fields: changed });
+    res.json(publicClaim(c));
+  });
+
   // 2.4 Assign claim
   r.post('/claims/:claimId/assignment', (req, res) => {
     const got = getClaim(req, res, ['escalate_claim']); if (!got) return;
@@ -689,6 +706,34 @@ export function workspaceApiRoutes(): express.Router {
   });
 
   // 3.2 Get duplicate check
+  // P1-9b: list + audit reads for duplicate checks and appeals.
+  r.get('/duplicate-checks', (req, res) => {
+    const s = authorize(req, res, ['view_claim_indicators']); if (!s) return;
+    const items = [...dupChecks.values()].filter((d) => d.tenant_id === s.tenant_id).map((d) => ({ duplicate_check_id: d.duplicate_check_id, claim_id: d.claim_id, status: d.status, check_scope: d.check_scope, created_at: d.created_at }));
+    res.json({ items, total_count: items.length });
+  });
+
+  r.get('/duplicate-checks/:id/audit', (req, res) => {
+    const s = authorize(req, res, ['view_audit_log']); if (!s) return;
+    const d = dupChecks.get(req.params.id);
+    if (!d || d.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Duplicate check not found.');
+    const items = [...auditEvents.values()].filter((e) => e.tenant_id === s.tenant_id && e.claim_id === d.claim_id && e.action.includes('duplicate'));
+    res.json({ duplicate_check_id: d.duplicate_check_id, items });
+  });
+
+  r.get('/appeals', (req, res) => {
+    const s = authorize(req, res, ['view_claim_indicators']); if (!s) return;
+    const items = [...appeals.values()].filter((a) => a.tenant_id === s.tenant_id);
+    res.json({ items, total_count: items.length });
+  });
+
+  r.get('/appeals/:id', (req, res) => {
+    const s = authorize(req, res, ['view_claim_indicators']); if (!s) return;
+    const a = appeals.get(req.params.id);
+    if (!a || a.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Appeal not found.');
+    res.json(a);
+  });
+
   r.get('/duplicate-checks/:id', (req, res) => {
     const s = authorize(req, res, ['view_claim_indicators']); if (!s) return;
     const d = dupChecks.get(String(req.params.id));
@@ -900,6 +945,11 @@ export function workspaceApiRoutes(): express.Router {
     res.json(n);
   });
 
+  // P1-9b: machine-readable API description.
+  r.get('/openapi.json', (_req, res) => {
+    res.json(openApiSpec());
+  });
+
   return r;
 }
 
@@ -1022,3 +1072,67 @@ export function resetWorkspaceStore() {
 }
 // Exported for the duplicate-checks tests that seed claims directly.
 export const workspaceStore = { claims, dupSignals, dupChecks };
+
+// P1-9b: compact OpenAPI 3.0 description of the workspace v1 surface.
+export function openApiSpec() {
+  const p = (summary: string, caps: string[]) => ({ summary, 'x-required-capabilities': caps, responses: { '200': { description: 'OK' }, '400': { description: 'Validation error' }, '403': { description: 'Forbidden / cross-tenant' }, '404': { description: 'Not found' } } });
+  return {
+    openapi: '3.0.3',
+    info: { title: 'ClaimTrace workspace API', version: 'pilot-ready', description: 'Sample data only. Humans decide; adverse actions need approval; notifications are drafts only; sending is disabled. Money is integer cents.' },
+    paths: {
+      '/claims': { post: p('Create a claim', ['submit_claim']), get: p('List claims', ['view_own_claim']) },
+      '/claims/{claimId}': { get: p('Get a claim', ['view_own_claim']), patch: p('Patch owner_id/agent_id/channel only', ['escalate_claim']) },
+      '/claims/{claimId}/audit': { get: p('Claim audit trail', ['view_audit_log']) },
+      '/claims/{claimId}/assignment': { post: p('Assign a claim', ['escalate_claim']) },
+      '/claims/{claimId}/notes': { post: p('Add a note', ['view_own_claim']) },
+      '/claims/{claimId}/documents': { post: p('Register a document', ['upload_claim_document']) },
+      '/claims/{claimId}/clock/pause': { post: p('Pause the PPR clock', ['escalate_claim']) },
+      '/claims/{claimId}/clock/resume': { post: p('Resume the PPR clock', ['escalate_claim']) },
+      '/claims/{claimId}/checks': { post: p('Run claim checks', ['raise_indicator']) },
+      '/claims/{claimId}/decision': { post: p('Record a human decision', ['approve_hold']) },
+      '/claims/{claimId}/payment-instruction': { post: p('Record a payment instruction', ['approve_hold']) },
+      '/claims/{claimId}/death-corroboration': { post: p('Death corroboration', ['raise_indicator']) },
+      '/claims/{claimId}/policy-risk-indicators': { post: p('Consent / insurable-interest indicators', ['raise_indicator']) },
+      '/claims/{claimId}/document-findings': { post: p('Document forensics findings', ['raise_indicator']) },
+      '/claims/{claimId}/evidence-links': { post: p('Link evidence', ['raise_indicator']) },
+      '/duplicate-checks': { post: p('Run a duplicate check', ['raise_indicator']), get: p('List duplicate checks', ['view_claim_indicators']) },
+      '/duplicate-checks/{id}': { get: p('Get a duplicate check', ['view_claim_indicators']) },
+      '/duplicate-checks/{id}/audit': { get: p('Duplicate check audit', ['view_audit_log']) },
+      '/duplicate-signals/{id}/resolution': { post: p('Resolve a duplicate signal', ['raise_indicator']) },
+      '/evidence': { post: p('Add evidence (class + sha256 required)', ['upload_claim_document']) },
+      '/evidence/{id}': { get: p('Get evidence', ['view_evidence']) },
+      '/evidence/{id}/strength': { post: p('Assess evidence strength', ['raise_indicator']) },
+      '/adverse-actions': { post: p('Propose an adverse action (approval required, never automatic)', ['hold_claim']) },
+      '/adverse-actions/{id}/approval': { post: p('Approve or reject an adverse action', ['approve_hold']) },
+      '/appeals': { post: p('Lodge an appeal', ['submit_claim']), get: p('List appeals', ['view_claim_indicators']) },
+      '/appeals/{id}': { get: p('Get an appeal', ['view_claim_indicators']) },
+      '/appeals/{id}/decision': { post: p('Decide an appeal', ['approve_hold']) },
+      '/notifications': { post: p('Draft a notification (sending disabled)', ['request_documents']) },
+      '/notifications/{id}': { get: p('Get a notification draft', ['view_own_claim']) },
+      '/notifications/{id}/approval': { post: p('Approve a notification draft (still not sent)', ['approve_hold']) },
+      '/agent-risk/score': { post: p('Agent integrity score (band recommends only)', ['raise_indicator']) },
+      '/provider-risk/score': { post: p('Provider integrity score (band recommends only)', ['raise_indicator']) },
+      '/agent-risk/leaderboard': { get: p('Agent leaderboard', ['view_claim_indicators']) },
+      '/provider-risk/leaderboard': { get: p('Provider leaderboard', ['view_claim_indicators']) },
+      '/savings-ledger': { post: p('Propose a savings entry', ['confirm_saving']), get: p('List savings entries', ['view_savings_ledger']) },
+      '/savings-ledger/{entryId}/confirm': { post: p('Finance confirms a saving (receipt with sha256)', ['confirm_saving']) },
+      '/savings-ledger/{entryId}/reverse': { post: p('Reverse a savings entry', ['confirm_saving']) },
+      '/savings-ledger/statements': { get: p('List statements', ['view_savings_ledger']) },
+      '/savings-ledger/statements/build': { post: p('Build a monthly statement', ['view_savings_ledger']) },
+      '/savings-ledger/statements/{statementId}/freeze': { post: p('Freeze a statement (sha256)', ['confirm_saving']) },
+      '/voice/transcribe': { post: p('Redacted transcript preview (no audio, ever)', ['view_own_claim']) },
+      '/voice/command': { post: p('Resolve a voice command (confirm-gated)', ['view_own_claim']) },
+      '/voice/reply': { post: p('Voice-memo reply draft (send disabled)', ['submit_claim']) },
+      '/voice/commands': { get: p('List the 12 voice commands', ['view_own_claim']) },
+      '/agents': { get: p('Honest agent registry', ['view_claim_indicators']) },
+      '/agents/{agentId}': { get: p('Agent detail', ['view_claim_indicators']) },
+      '/agents/{agentId}/chat': { post: p('Chat with an agent', ['raise_indicator']), get: p('Agent chat history', ['view_claim_indicators']) },
+      '/agents/{agentId}/audit': { get: p('Agent audit', ['view_audit_log']) },
+      '/agents/{agentId}/browser-task': { post: p('CIPC/HPCSA browser task (stop-before-submit or blocked)', ['raise_indicator']) },
+      '/agents/{agentId}/voice-task': { post: p('Voice instruction for an agent', ['raise_indicator']) },
+      '/agents/{agentId}/scheduled-task': { post: p('Scheduled agent task', ['raise_indicator']) },
+      '/agents/integrations/audit': { get: p('Integration auditor matrix', ['manage_integrations']) },
+      '/group-chat': { post: p('Group chat with @mentions', ['raise_indicator']) },
+    },
+  };
+}
