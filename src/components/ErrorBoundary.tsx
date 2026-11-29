@@ -23,7 +23,7 @@ export class ErrorBoundary extends React.Component<
   }
 
   override componentDidCatch(error: Error): void {
-    console.error('[NahaShield ErrorBoundary]', error);
+    console.error('[ClaimTrace ErrorBoundary]', error);
   }
 
   private handleReset = () => {
