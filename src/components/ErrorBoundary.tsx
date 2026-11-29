@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { isChunkLoadError, reloadOnceForChunkError } from '../lib/chunkReload.ts';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -24,6 +25,7 @@ export class ErrorBoundary extends React.Component<
 
   override componentDidCatch(error: Error): void {
     console.error('[ClaimTrace ErrorBoundary]', error);
+    if (isChunkLoadError(error)) reloadOnceForChunkError({ get: (k) => sessionStorage.getItem(k), set: (k, v) => sessionStorage.setItem(k, v), reload: () => location.reload(), now: () => Date.now() });
   }
 
   private handleReset = () => {
