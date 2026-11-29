@@ -330,9 +330,37 @@ export function workspaceApiRoutes(): express.Router {
         return { check_type: check, status: 'passed', result: 'no_duplicate_found' };
       }
       if (check === 'documents') return { check_type: check, status: c.documents.length > 0 ? 'passed' : 'failed', result: c.documents.length > 0 ? 'documents_present' : 'documents_missing' };
-      if (check === 'clock') return { check_type: check, status: 'passed', result: c.clock_status };
-      // identity, death, beneficiary, fraud: sample stand-ins until real integrations exist.
-      return { check_type: check, status: 'passed', result: 'synthetic_pass' };
+      if (check === 'clock') return { check_type: check, status: c.clock_status === 'overdue' ? 'failed' : 'passed', result: c.clock_status };
+      // P0-4 / hard rule 3: identity, death, beneficiary and fraud are
+      // stand-ins until real integrations exist. They NEVER report 'passed':
+      // missing data is a data_gap, otherwise the result is labelled
+      // simulated with the reason, so no UI can show a green tick.
+      const simulated: Record<string, { gap: (cl: Claim) => string | null; reason: string }> = {
+        identity: {
+          gap: (cl) => (!cl.claimant_person_id && !cl.deceased_person_id) ? 'no claimant or deceased person on the claim' : (!cl.documents.some((d) => d.document_type === 'claimant_id') ? 'claimant_id document not on file' : null),
+          reason: 'Simulated stand-in: no live identity verification (e.g. Home Affairs) is connected.',
+        },
+        death: {
+          gap: (cl) => (!cl.date_of_death && !cl.documents.some((d) => d.document_type === 'death_certificate')) ? 'no date of death or death certificate on file' : null,
+          reason: 'Simulated stand-in: no live death-registration corroboration is connected.',
+        },
+        beneficiary: {
+          gap: (cl) => (!cl.claimant_person_id ? 'no claimant on the claim' : null),
+          reason: 'Simulated stand-in: beneficiary verification is not connected to a live source.',
+        },
+        fraud: {
+          gap: () => null,
+          reason: 'Simulated stand-in: fraud scoring engines are not connected; no live evaluation ran.',
+        },
+      };
+      const def = simulated[check];
+      if (def) {
+        const gap = def.gap(c);
+        return gap
+          ? { check_type: check, status: 'data_gap', result: 'not_run', reason: `Missing data: ${gap}.` }
+          : { check_type: check, status: 'simulated', result: 'not_run', reason: def.reason };
+      }
+      return { check_type: check, status: 'data_gap', result: 'unknown_check', reason: 'Unknown check type.' };
     });
     res.json({ claim_id: c.claim_id, checks: results, synthetic: true, automatic_adverse_action: false });
   });

@@ -93,6 +93,30 @@ test('2.7 claim checks: duplicate check runs the real engine and flags a matched
   assert.equal(clean.body.checks[0].result, 'documents_missing');
 }));
 
+test('P0-4 stand-in checks never report passed: simulated with reason, or data_gap when data is missing', () => withServer(async () => {
+  const bare = await post('/v1/claims', { policy_id: 'pol_bare', claim_type: 'funeral', amount_claimed_cents: 100000 });
+  const id = bare.body.claim_id;
+  const r = await post(`/v1/claims/${id}/checks`, { checks: ['identity', 'death', 'beneficiary', 'fraud', 'nonsense'] });
+  assert.equal(r.status, 200);
+  for (const check of r.body.checks as { check_type: string; status: string }[]) {
+    assert.notEqual(check.status, 'passed', `${check.check_type} must never fake a pass`);
+  }
+  const byType = Object.fromEntries((r.body.checks as { check_type: string; status: string; reason?: string }[]).map((c) => [c.check_type, c]));
+  assert.equal(byType.identity.status, 'data_gap');
+  assert.equal(byType.death.status, 'data_gap');
+  assert.equal(byType.beneficiary.status, 'data_gap');
+  assert.equal(byType.fraud.status, 'simulated');
+  assert.ok(byType.fraud.reason);
+  assert.equal(byType.nonsense.status, 'data_gap');
+  const withData = await makeClaim();
+  await post(`/v1/claims/${withData}/documents`, { document_type: 'claimant_id', sha256_hash: 'sha256:id1' });
+  const r2 = await post(`/v1/claims/${withData}/checks`, { checks: ['identity', 'death', 'beneficiary'] });
+  for (const check of r2.body.checks as { check_type: string; status: string; reason?: string }[]) {
+    assert.equal(check.status, 'simulated', `${check.check_type} simulated with data present`);
+    assert.ok(check.reason && check.reason.includes('Simulated'), 'reason says it is a stand-in');
+  }
+}));
+
 test('2.8 decision approves with amount; 2.9 payment instruction only on approved claims, capped at approved amount', () => withServer(async () => {
   const id = await makeClaim();
   const early = await post(`/v1/claims/${id}/payment-instruction`, { beneficiary_id: 'psn_cl1', amount_cents: 100, approved_by: 'usr_f' }, { 'x-nahashield-demo-role': 'finance_cfo' });
