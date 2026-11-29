@@ -284,31 +284,50 @@ export function agentsApiRoutes(): express.Router {
     res.json({ case_ref: b.case_ref ?? null, responses, approval_required: true, note: 'Nothing here has an external effect until a person approves the card.' });
   });
 
-  // Browser tasks: CIPC / HPCSA public registers. There is no live register
-  // connector in this build, so a real lookup is 'blocked' with the reason.
-  // A simulated walkthrough (mode: 'simulated') shows the steps and stops
-  // before submit; results are never invented.
+  // Browser tasks: CIPC / HPCSA public registers. Owner decision 2026-11-29:
+  // ship clearly labelled SIMULATED PLACEHOLDER adapters until real register
+  // access is arranged; the adapter interface is swap-ready (same request/
+  // response shape, mode flips to 'live' when a connector is configured).
+  // A placeholder result is never real register data; the task fills the
+  // form and STOPS BEFORE SUBMIT awaiting a person's approval. If a live
+  // connector exists but the register is unreachable, the task is 'blocked'
+  // and no result is invented.
   r.post('/agents/:agentId/browser-task', (req, res) => {
     const s = authorize(req, res, ['raise_indicator', 'escalate_claim']); if (!s) return;
     const a = AGENTS.find((x) => x.agent_id === req.params.agentId);
     if (!a) return err(res, 404, 'NOT_FOUND', 'No agent with that id.');
-    const b = (req.body ?? {}) as { register?: string; query?: string; mode?: 'blocked' | 'simulated' };
+    const b = (req.body ?? {}) as { register?: string; query?: string };
     const register = String(b.register ?? '').toUpperCase();
     if (register !== 'CIPC' && register !== 'HPCSA') return err(res, 400, 'VALIDATION_ERROR', 'register must be CIPC or HPCSA.');
     if (!b.query?.trim()) return err(res, 400, 'VALIDATION_ERROR', 'query is required.');
-    const simulated = b.mode === 'simulated';
+    const adapter = registerAdapter(register);
+    if (adapter.mode === 'live_unreachable') {
+      const t: BrowserTask = {
+        task_id: nid('brt'), tenant_id: s.tenant_id, agent_id: a.agent_id, register, query: b.query.trim(),
+        status: 'blocked', steps: [{ step: 'Open the register', state: 'not_run' }],
+        reason: `The live ${register} connector could not reach the register. The check was not run and no result was invented.`,
+        approval_required: true, created_by: s.user_id, created_at: now(),
+      };
+      browserTasks.set(t.task_id, t);
+      audit(s, a.agent_id, 'agent.browser_task', { task_id: t.task_id, register, status: t.status });
+      return res.status(503).json({ ...t, mode: 'unavailable', next_human_step: 'A person checks the register manually.' });
+    }
+    // Simulated placeholder: labelled on every field, swap-ready shape.
     const t: BrowserTask = {
       task_id: nid('brt'), tenant_id: s.tenant_id, agent_id: a.agent_id, register, query: b.query.trim(),
-      status: simulated ? 'awaiting_approval' : 'blocked',
-      steps: simulated
-        ? [{ step: `Open the public ${register} register`, state: 'done' }, { step: `Search for "${b.query.trim()}"`, state: 'done' }, { step: 'Fill the lookup form', state: 'done' }, { step: 'Submit the lookup', state: 'stopped_before_submit' }]
-        : [{ step: 'Open the register', state: 'not_run' }],
-      reason: simulated ? undefined : `No live ${register} register connector is configured in this build. The check was not run and no result was invented. A person can check the public register directly.`,
+      status: 'awaiting_approval',
+      steps: [{ step: `Open the public ${register} register (placeholder adapter)`, state: 'done' }, { step: `Search for "${b.query.trim()}" (placeholder)`, state: 'done' }, { step: 'Fill the lookup form (placeholder)', state: 'done' }, { step: 'Submit the lookup', state: 'stopped_before_submit' }],
       approval_required: true, created_by: s.user_id, created_at: now(),
     };
     browserTasks.set(t.task_id, t);
-    audit(s, a.agent_id, 'agent.browser_task', { task_id: t.task_id, register, status: t.status });
-    res.status(simulated ? 200 : 503).json({ ...t, mode: simulated ? 'simulated' : 'unavailable', next_human_step: simulated ? 'A person approves before anything is submitted.' : 'A person checks the register manually.' });
+    audit(s, a.agent_id, 'agent.browser_task', { task_id: t.task_id, register, status: t.status, mode: 'simulated_placeholder' });
+    res.json({
+      ...t, mode: 'simulated',
+      placeholder: true,
+      placeholder_notice: `SIMULATED PLACEHOLDER - not a real ${register} register result. This adapter stands in until real ${register} access is arranged; no register was contacted and nothing here is evidence.`,
+      result: null,
+      next_human_step: 'A person approves before anything is submitted, and treats the placeholder walkthrough as a dry run only.',
+    });
   });
 
   r.post('/agents/:agentId/voice-task', (req, res) => {
@@ -339,6 +358,14 @@ export function agentsApiRoutes(): express.Router {
   return r;
 }
 
+// Register adapters: swap-ready. 'simulated_placeholder' until real access is
+// arranged; a live connector that cannot reach the register is
+// 'live_unreachable' (task blocks, nothing invented). Live mode is future.
+export function registerAdapter(register: 'CIPC' | 'HPCSA', env: NodeJS.ProcessEnv = process.env): { mode: 'simulated_placeholder' | 'live' | 'live_unreachable' } {
+  void register;
+  return { mode: env[`${register}_CONNECTOR`] === 'live' ? 'live_unreachable' : 'simulated_placeholder' };
+}
+
 // Integration auditor matrix: honest per-integration mode, tool permissions,
 // masked key names, quotas and failures. Nothing here grants a capability.
 export function integrationAudit(env: NodeJS.ProcessEnv = process.env) {
@@ -351,8 +378,8 @@ export function integrationAudit(env: NodeJS.ProcessEnv = process.env) {
       { name: 'voice_transcription', mode: 'live-local', key: 'none needed', tool_permissions: ['on_device_transcription'], quotas: 'n/a', failures: 0, note: 'Vosk runs on the device; audio never leaves the tab.' },
       { name: 'evidence_vault', mode: 'live', key: 'none needed', tool_permissions: ['append', 'verify_chain'], quotas: 'n/a', failures: 0 },
       { name: 'workspace_persistence', mode: 'live', key: 'none needed', tool_permissions: ['read_write_local_file'], quotas: 'n/a', failures: 0 },
-      { name: 'cipc_register', mode: 'unavailable', key: 'not set', tool_permissions: [], quotas: 'n/a', failures: 0, note: 'No connector; browser tasks return blocked.' },
-      { name: 'hpcsa_register', mode: 'unavailable', key: 'not set', tool_permissions: [], quotas: 'n/a', failures: 0, note: 'No connector; browser tasks return blocked.' },
+      { name: 'cipc_register', mode: 'simulated', key: 'not set', tool_permissions: ['placeholder_walkthrough (stop-before-submit)'], quotas: 'n/a', failures: 0, note: 'Placeholder adapter until real CIPC access is arranged; swap-ready.' },
+      { name: 'hpcsa_register', mode: 'simulated', key: 'not set', tool_permissions: ['placeholder_walkthrough (stop-before-submit)'], quotas: 'n/a', failures: 0, note: 'Placeholder adapter until real HPCSA access is arranged; swap-ready.' },
       { name: 'composio', mode: env.COMPOSIO_API_KEY ? 'configured' : 'unavailable', key: mask(env.COMPOSIO_API_KEY), tool_permissions: ['tool_execution (not exercised in this build)'], quotas: 'unknown', failures: 0 },
     ],
   };

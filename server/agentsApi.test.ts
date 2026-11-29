@@ -49,16 +49,20 @@ test('P1-9: honest 14-agent registry, chat + group chat structure, browser task 
   assert.equal(grp.status, 200, JSON.stringify(grp.body));
   assert.equal(grp.body.responses.length, 2);
   assert.ok(grp.body.responses.every((x: { approval_card: { status: string } }) => x.approval_card.status === 'awaiting_human_approval'));
-  // Browser task: no connector -> blocked, 503, nothing invented.
+  // Browser task: labelled simulated placeholder by default (owner decision:
+  // placeholders until real register access), stop-before-submit, no result.
   const bt = await call('POST', '/v1/agents/entity_geospatial_analyst/browser-task', { register: 'CIPC', query: 'Sample Parlour (Pty) Ltd' });
-  assert.equal(bt.status, 503);
-  assert.equal(bt.body.status, 'blocked');
-  assert.match(bt.body.reason, /not run and no result was invented/);
-  // Simulated walkthrough stops before submit.
-  const sim = await call('POST', '/v1/agents/entity_geospatial_analyst/browser-task', { register: 'HPCSA', query: 'Dr A. Sample', mode: 'simulated' });
+  assert.equal(bt.status, 200, JSON.stringify(bt.body));
+  assert.equal(bt.body.mode, 'simulated');
+  assert.equal(bt.body.placeholder, true);
+  assert.equal(bt.body.result, null);
+  assert.match(bt.body.placeholder_notice, /SIMULATED PLACEHOLDER/);
+  assert.equal(bt.body.status, 'awaiting_approval');
+  assert.ok(bt.body.steps.some((st: { state: string }) => st.state === 'stopped_before_submit'));
+  assert.equal(bt.body.approval_required, true);
+  const sim = await call('POST', '/v1/agents/entity_geospatial_analyst/browser-task', { register: 'HPCSA', query: 'Dr A. Sample' });
   assert.equal(sim.body.status, 'awaiting_approval');
   assert.ok(sim.body.steps.some((st: { state: string }) => st.state === 'stopped_before_submit'));
-  assert.equal(sim.body.approval_required, true);
   // Voice task redacts PII; scheduled task records.
   const vt = await call('POST', '/v1/agents/investigator_lead/voice-task', { transcript_text: 'Brief me on the claim, my ID is 8001015009087' });
   assert.equal(vt.status, 201);
@@ -73,7 +77,7 @@ test('P1-9: honest 14-agent registry, chat + group chat structure, browser task 
   const matrix = integrationAudit({});
   const modes = Object.fromEntries(matrix.integrations.map((i) => [i.name, i.mode]));
   assert.equal(modes.google_maps, 'simulated');
-  assert.equal(modes.cipc_register, 'unavailable');
+  assert.equal(modes.cipc_register, 'simulated');
   assert.equal(modes.voice_transcription, 'live-local');
   // Tenant isolation on chat history.
   const other = { 'x-tenant-id': 'ten_other' };

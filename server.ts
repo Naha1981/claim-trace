@@ -6,6 +6,8 @@ import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
 import {workspaceApiRoutes, initWorkspacePersistence} from './server/workspaceApi';
 import {agentsApiRoutes, initAgentsPersistence} from './server/agentsApi';
+import {schedulerRoutes, startScheduler} from './server/scheduler';
+import {popiaRoutes} from './server/popiaApi';
 import {identityRoutes, initIdentityPersistence} from './server/identity';
 import {mapsApiRoutes, initMapsPersistence} from './server/mapsApi';
 import {telcoApiRoutes, initTelcoPersistence} from './server/telcoApi';
@@ -188,6 +190,10 @@ async function startServer() {
   // P1-9: agents registry, group chat, browser tasks, integration auditor.
   app.use('/api/v1', agentsApiRoutes());
   app.use('/api/v1', workspaceApiRoutes());
+  // P2: scheduled jobs (drafts only; external effects approval-gated).
+  app.use('/api/v1', schedulerRoutes());
+  app.use('/api/v1', popiaRoutes());
+  if (process.env.NAHASHIELD_SCHEDULER !== 'off') startScheduler(process.env.NAHASHIELD_SCHEDULER_TENANT ?? 'ten_demo');
   app.use('/api/ops', incidentControlRoutes());
   // Synthetic test inbox: in-memory, no external sends. Auth = the shared private reviewer session; no header-based roles.
   const synthChat = new SynthChat({
