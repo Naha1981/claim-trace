@@ -23,3 +23,32 @@ test('capacity: the oldest idle sample workspace is evicted, new visitors are ne
     assert.equal((await again.json()).org, firstOrg);
   } finally { server.close(); }
 });
+
+test('signed-in bearer requests with no cookie land in ONE stable workspace per user', async () => {
+  const { signToken, authSecret } = await import('./auth.ts');
+  const iso = workspaceIsolation(new NahaShieldStore());
+  const app = express();
+  app.use('/api', iso.middleware);
+  app.get('/api/probe', (_q, s) => s.json({ org: iso.store.getSnapshot().org_id }));
+  const server = app.listen(0);
+  try {
+    const base = 'http://127.0.0.1:' + (server.address() as any).port;
+    const secret = authSecret();
+    const t1 = signToken({ user_id: 'usr_a', tenant_id: 'ten_x', email: 'a@example.invalid', role: 'claims_manager', name: 'A' } as any, secret);
+    const t2 = signToken({ user_id: 'usr_b', tenant_id: 'ten_x', email: 'b@example.invalid', role: 'claims_manager', name: 'B' } as any, secret);
+    // The regression: two cookie-less requests by the same user used to mint
+    // two different workspaces, so an original sealed in request 1 404'd in
+    // request 2. Now they must resolve to one stable workspace.
+    const r1 = await (await fetch(base + '/api/probe', { headers: { authorization: `Bearer ${t1}` } })).json();
+    const r2 = await (await fetch(base + '/api/probe', { headers: { authorization: `Bearer ${t1}` } })).json();
+    assert.equal(r1.org, r2.org);
+    assert.match(r1.org, /^ws_[a-f0-9]{32}$/);
+    // A different user gets a different workspace (isolation holds).
+    const r3 = await (await fetch(base + '/api/probe', { headers: { authorization: `Bearer ${t2}` } })).json();
+    assert.notEqual(r3.org, r1.org);
+    // A bad token is not trusted: falls back to a random visitor workspace.
+    const r4 = await (await fetch(base + '/api/probe', { headers: { authorization: 'Bearer invalid' } })).json();
+    assert.match(r4.org, /^ws_/);
+    assert.notEqual(r4.org, r1.org);
+  } finally { server.close(); }
+});
