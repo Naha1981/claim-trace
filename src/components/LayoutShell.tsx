@@ -4,6 +4,7 @@ import { storedAuth } from '../lib/auth/clientAuth';
 import { getSession } from '../lib/engine/tenantAccess';
 import {ScreenGuide} from './ScreenGuide';
 import {WorkspaceNotice} from './WorkspaceNotice';
+import { getLedgerAlerts } from '../lib/engine/ledgerAlerts';
 import React from 'react';
 import {
   AlertTriangle,
@@ -149,6 +150,8 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [alertsOpen, setAlertsOpen] = React.useState(false);
+  const [ledgerAlerts, setLedgerAlerts] = React.useState<string[]>(() => getLedgerAlerts());
+  React.useEffect(() => { const f = () => setLedgerAlerts(getLedgerAlerts()); window.addEventListener('ct-ledger-alerts', f); return () => window.removeEventListener('ct-ledger-alerts', f); }, []);
   const [ackBusyId, setAckBusyId] = React.useState<string | null>(null);
   const alertMenuRef = React.useRef<HTMLDivElement | null>(null);
 
@@ -251,6 +254,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
           </button>
+          <span data-testid="ledger-alert-badge" title={ledgerAlerts.join(' | ') || 'No ledger alerts'} className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-700 text-[13px] sm:text-xs text-slate-300 shrink-0"><span className="hidden lg:inline">Ledger alerts</span><span className="font-mono font-bold">{ledgerAlerts.length}</span></span>
           <div ref={alertMenuRef} className="relative">
             <button
               type="button"

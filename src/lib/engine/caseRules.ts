@@ -60,3 +60,28 @@ export function propertyChecks(f: PropFacts): Rule[] {
     { id: 'P4', rule: 'Address looks like vacant land', fired: f.landUse === 'vacant', detail: f.landUse, innocent: 'A plot may be bought before it is built on.' },
   ];
 }
+// Staged-incident indicators (body placed to look like a road accident). Fictional inputs. Every result is a lead for a named person to decide.
+export interface StagedFacts {
+  postMortemDeathAt: string | null; claimedAccidentAt: string | null; // ISO local times, null = not provided
+  bodyFoundKmFromPhone: number | null; // distance between where the body was found and the last phone/SIM location, null = no telco data
+  injuryPatternMatchesDamage: boolean | null; // injury pattern vs vehicle damage report, null = no report
+  coverStartedOrRaisedDaysBeforeDeath: number | null;
+  policiesOnLife: number;
+  claimsSharingBeneficiaryAddressOrPayer: number; // other claims with the same beneficiary, address or payer
+}
+export const STAGED_DECIDER = 'Senior claims investigator (named in the case file)';
+export function stagedIncidentChecks(f: StagedFacts): (Rule & { gap: boolean; decider: string })[] {
+  const gap = (id: string, rule: string, what: string) => ({ id, rule, fired: false, gap: true, detail: `Data gap: ${what}. Unknown is not a finding.`, innocent: 'The record may simply not have been requested or received yet.', decider: STAGED_DECIDER });
+  const out: (Rule & { gap: boolean; decider: string })[] = [];
+  if (f.postMortemDeathAt === null || f.claimedAccidentAt === null) out.push(gap('X1', 'Post-mortem time of death differs from the claimed accident time', 'post-mortem or accident time missing'));
+  else { const h = Math.abs(new Date(f.claimedAccidentAt).getTime() - new Date(f.postMortemDeathAt).getTime()) / 3600000; out.push({ id: 'X1', rule: 'Post-mortem time of death differs from the claimed accident time by more than 6 hours', fired: h > 6, gap: false, detail: `${h.toFixed(1)} hours apart`, innocent: 'Estimating time of death is imprecise, and the accident time may be reported loosely.', decider: STAGED_DECIDER }); }
+  if (f.bodyFoundKmFromPhone === null) out.push(gap('X2', 'Body found far from the last phone or SIM location', 'no phone or SIM location data'));
+  else out.push({ id: 'X2', rule: 'Body found more than 5 km from the last phone or SIM location', fired: f.bodyFoundKmFromPhone > 5, gap: false, detail: `${f.bodyFoundKmFromPhone} km apart`, innocent: 'The phone may have been off, left behind, or have poor coverage on that road.', decider: STAGED_DECIDER });
+  if (f.injuryPatternMatchesDamage === null) out.push(gap('X3', 'Injury pattern does not fit the vehicle damage report', 'no vehicle damage report'));
+  else out.push({ id: 'X3', rule: 'Injury pattern does not fit the vehicle damage report', fired: !f.injuryPatternMatchesDamage, gap: false, detail: f.injuryPatternMatchesDamage ? 'Consistent' : 'Does not fit', innocent: 'Reports are written by different people and may describe different parts of the same event.', decider: STAGED_DECIDER });
+  if (f.coverStartedOrRaisedDaysBeforeDeath === null) out.push(gap('X4', 'Cover started or raised shortly before death', 'policy dates missing'));
+  else out.push({ id: 'X4', rule: 'Cover started or raised within 30 days before death', fired: f.coverStartedOrRaisedDaysBeforeDeath <= 30, gap: false, detail: `${f.coverStartedOrRaisedDaysBeforeDeath} days before death`, innocent: 'Families raise cover after a birth, a marriage or a loan.', decider: STAGED_DECIDER });
+  out.push({ id: 'X5', rule: 'More than one policy on the same life', fired: f.policiesOnLife > 1, gap: false, detail: `${f.policiesOnLife} policies`, innocent: 'People often hold cover with several insurers.', decider: STAGED_DECIDER });
+  out.push({ id: 'X6', rule: 'Same beneficiary, address or payer on other claims', fired: f.claimsSharingBeneficiaryAddressOrPayer > 0, gap: false, detail: `${f.claimsSharingBeneficiaryAddressOrPayer} other claims share one`, innocent: 'Relatives share addresses, and one person often pays for the family.', decider: STAGED_DECIDER });
+  return out;
+}

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 const lock = JSON.parse(fs.readFileSync('docs/LOCKED.json', 'utf8'));
 let bad = 0;
 if (lock.locked.length !== 32) { console.error(`LOCKED list must hold 32 tests, has ${lock.locked.length}`); bad++; }
-for (const t of lock.locked) {
+for (const t of [...lock.locked, ...(lock.also_locked || [])].map((x, i) => ({ n: x.n ?? `extra-${i}`, ...x }))) {
   const src = fs.readFileSync(`tests/e2e/${t.spec}`, 'utf8');
   const i = src.indexOf(`test('${t.title}'`);
   if (i < 0) { console.error(`Lock ${t.n} ${t.name}: test "${t.title}" not found in ${t.spec}`); bad++; }

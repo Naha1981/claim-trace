@@ -202,7 +202,7 @@ test('recovery desk: payment needs a bank ref, close only when recovered, write-
   await expect(page.getByTestId('rec-state')).toContainText('state recovered');
   await page.getByRole('button', { name: 'Close recovery' }).click();
   await expect(page.getByTestId('rec-state')).toContainText('state closed');
-  await page.getByRole('button', { name: 'Write off' }).click();
+  await page.getByRole('button', { name: 'Write off', exact: true }).click();
   await expect(page.getByTestId('rec-msg')).toContainText('already closed');
 });
 test('death, murder-for-hire and consent rules; server board PDF', async ({ page }) => {
@@ -255,4 +255,35 @@ test('POPIA sample controls: masking, consent, requests, breach alert', async ({
   await expect(page.getByTestId('consent-out')).toContainText('No consent recorded'); await page.getByLabel('Claimant consent').check(); await expect(page.getByTestId('consent-out')).toContainText('Consent captured');
   await page.getByRole('button', { name: 'Log deletion request' }).click(); await expect(page.getByTestId('dsr')).toContainText('Deletion request logged');
   await page.getByRole('button', { name: 'Simulate a breach alert' }).click(); await expect(page.getByTestId('breach')).toContainText('Nothing was sent');
+});
+test('freeze raises a ledger alert in the header, one-click note, recovery close and write-off, wrong code, PDF contents', async ({ page }) => {
+  await signIn(page, 'sipho@sample-insurer-a.test');
+  await page.goto('/checks', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByTestId('ledger-alert-badge')).toContainText('0');
+  await page.getByRole('button', { name: /Savings approval/ }).click();
+  await page.getByRole('button', { name: 'Add draft entry' }).click(); await page.getByRole('button', { name: 'Request approval' }).click(); await page.getByRole('button', { name: 'Approve', exact: true }).click();
+  await page.getByRole('button', { name: 'Freeze October 2026' }).click();
+  await expect(page.getByTestId('ledger-alert-badge')).toContainText('1');
+  await page.goto('/case-desk', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Add sample note C2' }).click(); await expect(page.getByTestId('cases')).toContainText('Sample note: asked claimant for bank letter');
+  await page.getByRole('button', { name: 'Sample: pay the rest' }).click(); await page.getByRole('button', { name: 'Close recovery' }).click();
+  await expect(page.getByTestId('rec-state')).toContainText('state closed');
+  await page.getByRole('button', { name: 'Start a new sample recovery' }).click(); await page.getByRole('button', { name: 'Sample: write off with a reason' }).click();
+  await expect(page.getByTestId('rec-state')).toContainText('state written_off'); await expect(page.getByTestId('rec-log')).toContainText('not recovered');
+  await page.getByRole('button', { name: 'Download board PDF from the server' }).click();
+  await expect(page.getByTestId('pdf-contents')).toContainText('Finance statement'); await expect(page.getByTestId('pdf-contents')).toContainText('Finance-approved value');
+  await page.goto('/tenant', { waitUntil: 'domcontentloaded' }); await page.getByRole('button', { name: 'Switch sample account' }).click();
+  await page.getByLabel('Email').fill('maria@sample-insurer-a.test'); await page.getByLabel('Password').fill('Sample#2026'); await page.getByTestId('tenant-lab').getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Try a wrong code (sample)' }).click();
+  await expect(page.getByTestId('tenant-msg')).toContainText('Wrong or expired code');
+});
+test('staged-incident indicators on /rule-checks: leads, data gaps, named decider', async ({ page }) => {
+  await page.goto('/rule-checks', { waitUntil: 'domcontentloaded' });
+  const t = page.getByTestId('staged-rules'); const row = (x: string) => t.locator('tr', { hasText: x });
+  await expect(row('more than 6 hours')).toContainText('Lead for review'); await expect(row('more than 5 km')).toContainText('Lead for review'); await expect(row('vehicle damage')).toContainText('Lead for review');
+  await expect(t).toContainText('Senior claims investigator'); await expect(t).toContainText('Innocent explanation'.replace('Innocent explanation', 'Innocent'));
+  await page.getByLabel('Body to phone km').fill(''); await page.getByLabel('Injury fit').selectOption('unknown'); await page.getByLabel('Cover days').fill('');
+  await expect(row('last phone or SIM')).toContainText('Data gap'); await expect(row('vehicle damage')).toContainText('Data gap'); await expect(row('Cover started')).toContainText('Data gap');
+  await expect(row('last phone or SIM')).not.toContainText('Lead for review');
+  await page.getByLabel('Accident time').fill('2026-10-03T08:00'); await expect(row('more than 6 hours')).toContainText('Not triggered');
 });

@@ -1,3 +1,4 @@
+import { pushLedgerAlert } from '../lib/engine/ledgerAlerts';
 import React from 'react';
 import '../manager.css';
 import * as L from '../lib/engine/lawrenceChecks';
@@ -55,7 +56,7 @@ function Ledger() {
   const [l, setL] = React.useState(L.newLedger); const [msg, setMsg] = React.useState('');
   const [amt, setAmt] = React.useState('85000'); const [cls, setCls] = React.useState<L.Cls>('A'); const [who, setWho] = React.useState('Finance Lead (sample)'); const [reason, setReason] = React.useState('');
   const sess = getSession(); const mayApprove = !!sess && can(sess, "approve_savings");
-  const run = (fn: () => L.Ledger, ok: string) => { try { setL(fn()); setMsg(ok); } catch (e: any) { setMsg(({ APPROVER_REQUIRED: 'A named approver is needed.', REASON_REQUIRED: 'Write a reason first.', MONTH_FROZEN: 'This month is frozen. Nothing can change.', ONLY_APPROVED: 'Only an approved entry can be reversed, once.', OPEN_ENTRIES: 'Approve or reject every open entry before freezing.', AMOUNT_POSITIVE: 'Enter an amount above zero.' } as any)[e.message] || e.message); } };
+  const run = (fn: () => L.Ledger, ok: string) => { try { setL(fn()); setMsg(ok); if (ok.includes('frozen')) pushLedgerAlert(ok); } catch (e: any) { setMsg(({ APPROVER_REQUIRED: 'A named approver is needed.', REASON_REQUIRED: 'Write a reason first.', MONTH_FROZEN: 'This month is frozen. Nothing can change.', ONLY_APPROVED: 'Only an approved entry can be reversed, once.', OPEN_ENTRIES: 'Approve or reject every open entry before freezing.', AMOUNT_POSITIVE: 'Enter an amount above zero.' } as any)[e.message] || e.message); } };
   return <section className="mw-panel"><h2>Savings ledger (sample)</h2>
     <p className="mw-grey">Entries start as drafts. Finance approves or rejects. A reversal adds a new line and never deletes. A frozen month cannot change.</p>
     <div className="mw-form">
@@ -64,7 +65,7 @@ function Ledger() {
       <label>Approver<input aria-label="Approver" value={who} onChange={e => setWho(e.target.value)} /></label>
       <label style={{ gridColumn: '1/-1' }}>Reason (for reject or reverse)<input aria-label="Reason" value={reason} onChange={e => setReason(e.target.value)} /></label>
       <div className="mw-actions"><button className="mw-btn" onClick={() => run(() => L.addEntry(l, { id: `E${l.entries.filter(x => !x.reverses).length + 1}`, month: MONTH, label: `Sample saving, class ${cls}`, cls, amount: Number(amt) }), 'Draft entry created.')}>Add draft entry</button>
-        <button className="mw-btn ghost" disabled={!mayApprove} title={mayApprove ? '' : 'Sign in at /tenant as a manager or finance user'} onClick={() => run(() => L.freeze(l, MONTH, who), 'October 2026 frozen. The statement is sealed.')}>Freeze October 2026</button></div>
+        <button className="mw-btn ghost" disabled={!mayApprove} title={mayApprove ? '' : 'Sign in at /tenant as a manager or finance user'} onClick={() => { run(() => L.freeze(l, MONTH, who), 'October 2026 frozen. The statement is sealed.'); }}>Freeze October 2026</button></div>
     </div>
     {msg && <p role="alert" data-testid="ledger-msg" style={{ border: "2px solid #b45309", borderRadius: 8, padding: 10, fontWeight: 600 }}>{msg}</p>}
     <table className="mw-table" data-testid="ledger-table"><thead><tr><th>Entry</th><th>Class</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead><tbody>{l.entries.map(e => <tr key={e.id}><td>{e.label} ({e.id})</td><td>{e.cls}</td><td>{formatZar(e.amount)}</td><td>{e.status}{e.approver ? ` by ${e.approver}` : ''}</td><td>

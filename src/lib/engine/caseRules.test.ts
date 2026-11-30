@@ -26,3 +26,11 @@ test('property existence: radius, imagery age, vacant land, rural safeguard', ()
   assert.deepEqual(f({ buildingFound: false }), [true, false, false, false]);
   assert.deepEqual(f({ buildingFound: false, landUse: 'farm', footprintDistanceM: 900 }), [false, false, false, false]);
 });
+test('staged incident indicators: boundaries, data gaps, named decider', () => {
+  const base: C.StagedFacts = { postMortemDeathAt: '2026-10-03T02:00', claimedAccidentAt: '2026-10-03T08:00', bodyFoundKmFromPhone: 5, injuryPatternMatchesDamage: true, coverStartedOrRaisedDaysBeforeDeath: 31, policiesOnLife: 1, claimsSharingBeneficiaryAddressOrPayer: 0 };
+  assert.deepEqual(C.stagedIncidentChecks(base).map(r => r.fired), [false, false, false, false, false, false]);
+  assert.deepEqual(C.stagedIncidentChecks({ ...base, claimedAccidentAt: '2026-10-03T08:01', bodyFoundKmFromPhone: 6, injuryPatternMatchesDamage: false, coverStartedOrRaisedDaysBeforeDeath: 30, policiesOnLife: 2, claimsSharingBeneficiaryAddressOrPayer: 1 }).map(r => r.fired), [true, true, true, true, true, true]);
+  const gaps = C.stagedIncidentChecks({ ...base, postMortemDeathAt: null, bodyFoundKmFromPhone: null, injuryPatternMatchesDamage: null, coverStartedOrRaisedDaysBeforeDeath: null });
+  assert.deepEqual(gaps.map(r => r.gap), [true, true, true, true, false, false]); assert.ok(gaps.slice(0, 4).every(r => !r.fired && /Data gap/.test(r.detail)));
+  assert.ok(gaps.every(r => /named/.test(r.decider)));
+});

@@ -1,5 +1,6 @@
 import React from 'react';
 import '../manager.css';
+import * as C from '../lib/engine/caseRules';
 import * as S from '../lib/engine/simRules';
 import { formatZar } from '../utils/format';
 
@@ -16,6 +17,8 @@ export function RulesLab() {
   const [age, setAge] = React.useState(29); const [nums, setNums] = React.useState(2); const [shared, setShared] = React.useState(false);
   const [rn, setRn] = React.useState('A Dlamini'); const [cn, setCn] = React.useState('A Dlamini'); const [ra, setRa] = React.useState('12 Main Rd, Soweto'); const [ca, setCa] = React.useState('9 Hill St, Soweto');
   const [acc, setAcc] = React.useState(45); const [cr, setCr] = React.useState(6); const [py, setPy] = React.useState(4); const [out, setOut] = React.useState(true);
+  const [sf, setSf] = React.useState<{ pm: string; acc: string; km: string; inj: string; cover: string; pol: number; shared: number }>({ pm: '2026-10-03T02:00', acc: '2026-10-03T09:00', km: '12', inj: 'no', cover: '10', pol: 2, shared: 1 });
+  const staged = C.stagedIncidentChecks({ postMortemDeathAt: sf.pm || null, claimedAccidentAt: sf.acc || null, bodyFoundKmFromPhone: sf.km === '' ? null : Number(sf.km), injuryPatternMatchesDamage: sf.inj === 'unknown' ? null : sf.inj === 'yes', coverStartedOrRaisedDaysBeforeDeath: sf.cover === '' ? null : Number(sf.cover), policiesOnLife: sf.pol, claimsSharingBeneficiaryAddressOrPayer: sf.shared });
   const sim = S.simRules({ swapAt: swap, bankChangeAt: bank, claimAt: claim, simAgeDays: age, numbersIn90Days: nums, sharedNumber: shared });
   const rica = S.ricaMatch(rn, cn, ra, ca); const mule = S.muleRules({ accountAgeDays: acc, creditsLast30Days: cr, distinctPayers: py, paidOutWithin48h: out });
   return <div className="mw-page" data-testid="rules-lab">
@@ -31,6 +34,10 @@ export function RulesLab() {
     <section className="mw-panel"><h2>Mule-account rules: age and velocity</h2>
       <label>Account age (days) <input type="number" aria-label="Account age" value={acc} onChange={e => setAcc(Number(e.target.value))} /></label> <label>Credits in 30 days <input type="number" aria-label="Credits" value={cr} onChange={e => setCr(Number(e.target.value))} /></label> <label>Unrelated payers <input type="number" aria-label="Payers" value={py} onChange={e => setPy(Number(e.target.value))} /></label> <label><input type="checkbox" checked={out} onChange={e => setOut(e.target.checked)} /> Paid out within 48 hours</label>
       <Rules rows={mule} id="mule-rules" /></section>
+    <section className="mw-panel" data-testid="staged"><h2>Staged-incident indicators (a death made to look like a road accident)</h2>
+      <p className="mw-grey">Fictional inputs. Each result is a lead for a named person to decide. Missing data is shown as a data gap, never as a clean or a bad result.</p>
+      <label>Post-mortem time of death <input type="datetime-local" aria-label="Post-mortem time" value={sf.pm} onChange={e => setSf({ ...sf, pm: e.target.value })} /></label> <label>Claimed accident time <input type="datetime-local" aria-label="Accident time" value={sf.acc} onChange={e => setSf({ ...sf, acc: e.target.value })} /></label> <label>Km between body and last phone location (blank if no data) <input aria-label="Body to phone km" value={sf.km} onChange={e => setSf({ ...sf, km: e.target.value })} /></label> <label>Injuries fit the damage report <select aria-label="Injury fit" value={sf.inj} onChange={e => setSf({ ...sf, inj: e.target.value })}><option>yes</option><option>no</option><option>unknown</option></select></label> <label>Days from cover start or raise to death (blank if unknown) <input aria-label="Cover days" value={sf.cover} onChange={e => setSf({ ...sf, cover: e.target.value })} /></label> <label>Policies on the life <input type="number" aria-label="Policies on life" value={sf.pol} onChange={e => setSf({ ...sf, pol: Number(e.target.value) })} /></label> <label>Other claims sharing beneficiary, address or payer <input type="number" aria-label="Shared claims" value={sf.shared} onChange={e => setSf({ ...sf, shared: Number(e.target.value) })} /></label>
+      <table className="mw-table" data-testid="staged-rules"><thead><tr><th>Rule</th><th>Result</th><th>Detail</th><th>Innocent explanation</th><th>Who decides</th></tr></thead><tbody>{staged.map(r => <tr key={r.id}><td>{r.rule}</td><td>{r.gap ? 'Data gap' : r.fired ? 'Lead for review' : 'Not triggered'}</td><td>{r.detail}</td><td>{r.innocent}</td><td>{r.decider}</td></tr>)}</tbody></table></section>
     <section className="mw-panel"><h2>Requested, approved and paid per claim</h2>
       <table className="mw-table" data-testid="split"><thead><tr><th>Claim</th><th>Requested</th><th>Approved</th><th>Paid</th><th>Paid above approved</th><th>Note</th></tr></thead><tbody>{SPLIT.map(s => <tr key={s.claim}><td>{s.claim}</td><td>{formatZar(s.requested)}</td><td>{formatZar(s.approved)}</td><td>{formatZar(s.paid)}</td><td>{formatZar(Math.max(0, s.paid - s.approved))}</td><td>{s.note}</td></tr>)}</tbody></table>
       <p className="mw-grey">Amounts paid above the approved figure are candidates for a person to review, not recoveries.</p></section>
