@@ -368,6 +368,11 @@
       "name": "Leakage and Intake share one file reader; failures name the step (v16 diagnostics)",
       "spec": "tenant.spec.ts",
       "title": "leakage page: when every read of the chosen file fails, the banner names each step and error, and the console logs it"
+    },
+    {
+      "name": "Leakage page reads a CDP-set file first-thing (v16)",
+      "spec": "tenant.spec.ts",
+      "title": "leakage page: a file set with CDP DOM.setFileInputFiles (path on disk), page opened first, is read and analysed"
     }
   ]
 }

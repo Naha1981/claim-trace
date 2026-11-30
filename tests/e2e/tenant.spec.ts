@@ -521,3 +521,18 @@ test('leakage page: when every read of the chosen file fails, the banner names e
   await expect(alert).toContainText('Blob.text: NotFoundError');
   await expect.poll(() => logged.some((l) => /file read failed/i.test(l))).toBe(true);
 });
+test('leakage page: a file set with CDP DOM.setFileInputFiles (path on disk), page opened first, is read and analysed', async ({ page }) => {
+  const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+  const file = path.join(os.tmpdir(), `cdp-38-claims-${Date.now()}.csv`);
+  fs.writeFileSync(file, demoCsv(), 'utf8');
+  await page.goto('/leakage', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByLabel('Upload claims file')).toBeVisible();
+  const cdp = await page.context().newCDPSession(page);
+  const { root } = await cdp.send('DOM.getDocument', { depth: 1 });
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[aria-label="Upload claims file"]' });
+  await cdp.send('DOM.setFileInputFiles', { files: [file], nodeId });
+  await page.getByLabel('Upload claims file').dispatchEvent('change');
+  await expect(page.getByText(/37 claims/).first()).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText(/Could not read/)).toHaveCount(0);
+  fs.unlinkSync(file);
+});
