@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { signIn } from './helpers';
 test('risk scores for the planted claim, agent and provider', async ({ page }) => {
   await page.goto('/checks',{waitUntil:'domcontentloaded'});
   for (const id of ['CLM-2026-00887','AGT-001','PRV-001']) await expect(page.getByTestId(`score-${id}`)).toBeVisible({timeout:30000});
@@ -25,6 +26,7 @@ test('class A B C totals, no double counting', async ({ page }) => {
   await expect(t).toContainText(/Creditable/);
 });
 test('savings ledger: approve, reverse, freeze and sealed month', async ({ page }) => {
+  await signIn(page, 'sipho@sample-insurer-a.test');
   await page.goto('/checks',{waitUntil:'domcontentloaded'});
   await page.getByRole('button',{name:/Savings approval/}).click();
   await page.getByRole('button',{name:'Add draft entry'}).click();

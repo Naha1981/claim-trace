@@ -1,0 +1,48 @@
+import React from 'react';
+import '../manager.css';
+import * as D from '../lib/engine/docForensics';
+import { sha256Hex } from '../lib/engine/lawrenceChecks';
+
+function Findings({ f, id }: { f: D.DocumentFinding[]; id: string }) {
+  if (f.length === 0) return <p data-testid={id}>Nothing to review on this check. That is not proof the document is genuine.</p>;
+  return <div data-testid={id}>{f.map(x => <div key={x.finding_id} className="mw-panel"><p><b>{x.kind.replace(/_/g, ' ')}</b> <span className="mw-pill">{x.evidence_class.replace(/_/g, ' ')}</span></p><p>{x.summary}</p><p><b>Innocent explanations:</b> {x.innocent_explanations.join(' ')}</p><p><b>What resolves it:</b> {x.next_human_step}</p></div>)}</div>;
+}
+const samplePdf = () => new TextEncoder().encode('%PDF-1.4\n1 0 obj<</Producer (Sample Editor 9)/CreationDate (D:20261001090000)/ModDate (D:20261020150000)>>endobj\ntrailer<<>>\n%%EOF\nupdate\n%%EOF\n');
+const grid = (flip: boolean) => Array.from({ length: 72 }, (_, i) => ((i * 37 + (flip && i % 11 === 0 ? 90 : 0)) % 256));
+
+export function DocForensicsLab() {
+  const [pdf, setPdf] = React.useState<{ name: string; sha: string; scan: D.PdfEditScan } | null>(null);
+  const [dod, setDod] = React.useState('2026-10-02');
+  const [claimDod, setClaimDod] = React.useState('2026-10-04');
+  const [issued, setIssued] = React.useState('2026-11-20');
+  const [sid, setSid] = React.useState('8001015009087');
+  const [ser, setSer] = React.useState('DC-77120'); const [ref, setRef] = React.useState('DC-77102');
+  async function scan(name: string, bytes: Uint8Array) { setPdf({ name, sha: await sha256Hex(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer), scan: D.scanPdfForEdits(bytes) }); }
+  async function onFile(e: React.ChangeEvent<HTMLInputElement>) { const x = e.target.files?.[0]; if (x) await scan(x.name, new Uint8Array(await x.arrayBuffer())); }
+  const dates = D.dateConflictFindings({ claim_id: 'CLM-2026-00887', claim_date_of_death: claimDod, document_label: 'Death certificate', document_date_of_death: dod, document_issue_date: issued, claim_submitted_at: '2026-10-20' });
+  const serial = D.serialFindings({ claim_id: 'CLM-2026-00887', document_label: 'Death certificate', serial_number: ser, reference_serial_number: ref });
+  const sig = D.signatureReuseFindings([{ claim_id: 'CLM-A', doctor_id: 'DR-1', signature_hash: 'h1' }, { claim_id: 'CLM-B', doctor_id: 'DR-2', signature_hash: 'h1' }, { claim_id: 'CLM-C', doctor_id: 'DR-3', signature_hash: 'h2' }]);
+  const dh1 = D.dHashFromGray(9, 8, grid(false)), dh2 = D.dHashFromGray(9, 8, grid(true));
+  const sim = D.perceptualHashesSimilar(dh1, dh2);
+  const valid = D.saIdChecksumValid(sid);
+  return <div className="mw-page" data-testid="doc-lab">
+    <h1>Document forensics</h1>
+    <p className="mw-grey">Fictional sample inputs. Every result is an inconsistency to review, with innocent explanations and what resolves it. Nothing is rejected or sent by this screen, and no check alone proves a document is false.</p>
+    <section className="mw-panel"><h2>PDF edit scan and file fingerprint</h2>
+      <input type="file" accept="application/pdf" aria-label="Upload a PDF" onChange={onFile} /> <button className="mw-btn" onClick={() => scan('sample-edited.pdf', samplePdf())}>Use the sample edited PDF</button>
+      {pdf && <div data-testid="pdf-out"><p>{pdf.name}: SHA-256 <code>{pdf.sha}</code>. Incremental updates: {pdf.scan.incremental_update_count}. Producer: {pdf.scan.producer || 'not stated'}. Created {pdf.scan.creation_date || 'n/a'}, modified {pdf.scan.mod_date || 'n/a'}.</p><Findings f={pdf.scan.findings} id="pdf-findings" /></div>}
+    </section>
+    <section className="mw-panel"><h2>Dates on the document against the claim</h2>
+      <label>Date of death on certificate <input type="date" aria-label="Certificate date" value={dod} onChange={e => setDod(e.target.value)} /></label> <label>Date of death on claim <input type="date" aria-label="Claim date" value={claimDod} onChange={e => setClaimDod(e.target.value)} /></label> <label>Certificate issued <input type="date" aria-label="Issue date" value={issued} onChange={e => setIssued(e.target.value)} /></label>
+      <Findings f={dates} id="date-findings" /></section>
+    <section className="mw-panel"><h2>Serial number against the reference record</h2>
+      <label>Serial on document <input aria-label="Serial" value={ser} onChange={e => setSer(e.target.value)} /></label> <label>Reference serial <input aria-label="Reference serial" value={ref} onChange={e => setRef(e.target.value)} /></label>
+      <Findings f={serial} id="serial-findings" /></section>
+    <section className="mw-panel"><h2>SA ID number checksum</h2>
+      <label>ID number (sample) <input aria-label="ID number" value={sid} onChange={e => setSid(e.target.value)} /></label>
+      <p data-testid="id-out">{valid ? 'The check digit is consistent.' : 'The check digit does not match, an inconsistency to review. Common cause: a typing slip when the number was captured.'}</p></section>
+    <section className="mw-panel"><h2>Same signature image under different doctors (sample)</h2><Findings f={sig} id="sig-findings" /></section>
+    <section className="mw-panel"><h2>Image similarity (perceptual hash, sample images)</h2>
+      <p data-testid="img-out">Distance {sim.distance} of 64 bits: {sim.similar ? 'visually similar, so the same photo may have been re-saved or reused. Ordinary re-saves and crops do this.' : 'not similar.'}</p></section>
+  </div>;
+}

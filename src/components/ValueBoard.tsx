@@ -6,12 +6,13 @@ import { getSession, can } from '../lib/engine/tenantAccess';
 
 const COST = 10000;
 export function ValueBoard() {
-  const [es, setEs] = React.useState<V.Entry[]>(V.SAMPLE);
+  const [es, setEs] = React.useState<V.Entry[]>(() => { try { const v = sessionStorage.getItem('ct-value-ledger'); return v ? JSON.parse(v) as V.Entry[] : V.SAMPLE; } catch { return V.SAMPLE; } });
+  React.useEffect(() => { try { sessionStorage.setItem('ct-value-ledger', JSON.stringify(es)); } catch { /* storage unavailable */ } }, [es]);
   const [lastDoc, setLastDoc] = React.useState('2026-11-27');
   const [today, setToday] = React.useState('2026-11-30');
-  const sess = getSession(); const mayApprove = !sess || can(sess, 'approve_savings');
+  const sess = getSession(); const mayApprove = !!sess && can(sess, 'approve_savings');
   const t = V.totals(es);
-  const ppr = V.pprStatus(lastDoc, today, []);
+  const ppr = V.pprStatus(lastDoc, today);
   const missing = es.filter(e => (e.kind === 'saved' || e.kind === 'found' || e.kind === 'recovered') && !V.billable(e));
   const csv = () => { const rows = ['id,claim,kind,class,amount,evidence,sha256_prefix,human_approved,finance_signed,bank_matched,fee', ...es.map(e => [e.id, e.claim, e.kind, e.cls, e.amount, `"${e.evidence}"`, e.sha, e.humanApproved, e.financeSigned, e.bankMatched, V.fee(e)].join(','))]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' })); a.download = 'claimtrace-value-ledger.csv'; a.click(); };
   const M = ({ id, label, v, note }: { id: string; label: string; v: number; note: string }) => <div className="mw-panel" data-testid={`m-${id}`}><b>{label}</b><p className="mw-num">{formatZar(v)}</p><small className="mw-grey">{note}</small></div>;
@@ -30,14 +31,15 @@ export function ValueBoard() {
     </div>
     <section className="mw-panel"><h2>ROI</h2><p data-testid="roi">Confirmed value {formatZar(t.financeApproved)} against platform cost {formatZar(COST)} (sample) = <b>{V.roi(t.financeApproved, COST).toFixed(1)}x</b>. Monthly trend: Aug 2.1x, Sep 4.3x, Oct {V.roi(t.financeApproved, COST).toFixed(1)}x (sample).</p></section>
     <section className="mw-panel"><h2>Ledger: evidence, approval, Finance sign-off, bank reconciliation</h2>
-      <table className="mw-table" data-testid="ledger"><thead><tr><th>Id</th><th>Claim</th><th>Type</th><th>Class</th><th>Amount</th><th>Evidence and hash</th><th>Human</th><th>Finance</th><th>Bank</th><th>Fee</th><th></th></tr></thead><tbody>{es.map(e => <tr key={e.id}><td>{e.id}</td><td>{e.claim}</td><td>{e.kind}</td><td>{e.cls}</td><td>{formatZar(e.amount)}</td><td>{e.evidence} <code>{e.sha}</code></td><td>{e.humanApproved ? 'yes' : 'no'}</td><td>{e.financeSigned ? 'signed' : 'not signed'}</td><td>{e.kind === 'recovered' ? (e.bankMatched ? 'matched' : 'not matched') : 'n/a'}</td><td>{formatZar(V.fee(e))}</td>
-        <td>{!e.financeSigned && e.humanApproved && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Needs the manager role'} onClick={() => setEs(V.signOff(es, e.id, 'finance'))}>Finance sign-off {e.id}</button>}{e.kind === 'recovered' && !e.bankMatched && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Needs the manager role'} onClick={() => setEs(V.signOff(es, e.id, 'bank'))}>Match bank line {e.id}</button>}</td></tr>)}</tbody></table>
+      <table className="mw-table" data-testid="ledger"><thead><tr><th>Id</th><th>Claim</th><th>Type</th><th>Class</th><th>Amount</th><th>Evidence and hash</th><th>Human</th><th>Finance</th><th>Bank</th><th>Fee</th><th></th></tr></thead><tbody>{es.map(e => <tr key={e.id}><td>{e.id}</td><td>{e.claim}</td><td>{e.kind}</td><td>{e.cls}</td><td>{formatZar(e.amount)}</td><td>{e.evidence} <code>{e.sha}</code></td><td>{e.humanApproved ? 'yes' : 'no'}</td><td>{e.financeSigned ? 'signed by 2' : `${e.signers.length} of 2 signatures`}</td><td>{e.kind === 'recovered' ? (e.bankMatched ? 'matched' : 'not matched') : 'n/a'}</td><td>{formatZar(V.fee(e))}</td>
+        <td>{!e.financeSigned && e.humanApproved && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Sign in at /tenant as a manager or finance user'} onClick={() => setEs(V.signOff(es, e.id, 'finance', sess?.email ?? ''))}>Finance sign-off {e.id}</button>}{e.kind === 'recovered' && !e.bankMatched && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Sign in at /tenant as a manager or finance user'} onClick={() => setEs(V.signOff(es, e.id, 'bank', sess?.email ?? ''))}>Match bank line {e.id}</button>}</td></tr>)}</tbody></table>
+      {!mayApprove && <p data-testid="signin-needed" className="mw-grey">Sign-off and bank match need a signed-in manager or finance user. Sign in at the sample sign-in page. Two different people must sign.</p>}
       <p><button className="mw-btn" onClick={csv}>Export CSV</button> <button className="mw-btn" onClick={() => window.print()}>Print or save board PDF</button></p>
     </section>
     <section className="mw-panel" data-testid="ppr"><h2>PPR clock (funeral claims)</h2>
       <p>Decide within 2 business days after the last document is received, or dispute and notify.</p>
       <label>Last document received <input type="date" aria-label="Last document received" value={lastDoc} onChange={e => setLastDoc(e.target.value)} /></label> <label>Today <input type="date" aria-label="Today" value={today} onChange={e => setToday(e.target.value)} /></label>
-      <p data-testid="ppr-out">Decision due <b>{ppr.due}</b>: <b>{ppr.state}</b>. Weekends skipped. Public holidays are not in this sample.</p>
+      <p data-testid="ppr-out">Decision due <b>{ppr.due}</b>: <b>{ppr.state}</b>. Weekends and South African public holidays (including 16, 25 and 26 December) are skipped.</p>
     </section>
     <section className="mw-panel" data-testid="verdict"><h2>Did Lawrence get what he is paying for?</h2>
       {missing.length === 0 ? <p>Yes for the items shown: every billable value has evidence, a hash, human approval and Finance sign-off, and recovered cash is bank-matched.</p> : <p>Lawrence would not pay for this yet. Missing: {missing.map(m => `${m.id} (${!m.financeSigned ? 'Finance sign-off' : 'bank match'})`).join(', ')}.</p>}

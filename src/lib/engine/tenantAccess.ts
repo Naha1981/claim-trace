@@ -1,11 +1,12 @@
 // Sample-tenant sign-in, roles, MFA and tenant isolation. Fictional accounts only; runs in the browser.
-export type Role = 'handler' | 'manager' | 'auditor' | 'admin';
+export type Role = 'handler' | 'manager' | 'auditor' | 'admin' | 'finance';
 export type Perm = 'view_claims' | 'add_note' | 'approve_savings' | 'freeze_month' | 'view_audit' | 'manage_users';
 export const ROLE_PERMS: Record<Role, Perm[]> = {
   handler: ['view_claims', 'add_note'],
   manager: ['view_claims', 'add_note', 'approve_savings', 'freeze_month', 'view_audit'],
   auditor: ['view_claims', 'view_audit'],
   admin: ['view_claims', 'view_audit', 'manage_users'],
+  finance: ['view_claims', 'approve_savings', 'view_audit'],
 };
 export interface SampleUser { email: string; name: string; tenant: 'A' | 'B'; role: Role }
 export const SAMPLE_PASSWORD = 'Sample#2026';
@@ -14,6 +15,7 @@ export const USERS: SampleUser[] = [
   { email: 'maria@sample-insurer-a.test', name: 'Maria (claims handler)', tenant: 'A', role: 'handler' },
   { email: 'sipho@sample-insurer-a.test', name: 'Sipho (claims manager)', tenant: 'A', role: 'manager' },
   { email: 'thandi@sample-insurer-a.test', name: 'Thandi (auditor, read only)', tenant: 'A', role: 'auditor' },
+  { email: 'finance@sample-insurer-a.test', name: 'Fatima (finance)', tenant: 'A', role: 'finance' },
   { email: 'admin@sample-insurer-a.test', name: 'Admin A', tenant: 'A', role: 'admin' },
   { email: 'lerato@sample-insurer-b.test', name: 'Lerato (claims manager)', tenant: 'B', role: 'manager' },
 ];

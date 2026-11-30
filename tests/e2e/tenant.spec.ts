@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { signIn } from './helpers';
 test('sample sign-in with MFA, RBAC and tenant isolation', async ({ page }) => {
   await page.goto('/tenant');
   await page.getByLabel('Password').fill('wrong'); await page.getByTestId('tenant-lab').getByRole('button', { name: 'Sign in' }).click();
@@ -44,16 +45,30 @@ test('browser agent: allow list, approval gates, never submits', async ({ page }
   await page.getByRole('button', { name: 'Run this step' }).click();
   await expect(page.getByTestId('ba-msg')).toContainText('allow list');
 });
-test('value board: separate metrics, finance sign-off, bank match, PPR clock', async ({ page }) => {
+test('value board: separate metrics, visitor blocked, dual finance sign-off, PPR clock with holidays', async ({ page }) => {
   await page.goto('/value-board');
   await expect(page.getByTestId('m-flagged')).toContainText('80');
   await expect(page.getByTestId('verdict')).toContainText('would not pay for this yet');
+  await expect(page.getByRole('button', { name: 'Finance sign-off V4' })).toBeDisabled();
+  await expect(page.getByTestId('signin-needed')).toBeVisible();
+  await signIn(page, 'maria@sample-insurer-a.test'); await page.goto('/value-board');
+  await expect(page.getByRole('button', { name: 'Finance sign-off V4' })).toBeDisabled();
+  await signIn(page, 'sipho@sample-insurer-a.test'); await page.goto('/value-board');
+  await page.getByRole('button', { name: 'Finance sign-off V4' }).click();
+  await expect(page.getByTestId('verdict')).toContainText('V4');
+  await expect(page.getByTestId('ledger')).toContainText('1 of 2 signatures');
+  await expect(page.getByRole('button', { name: 'Finance sign-off V4' })).toBeVisible();
+  await page.getByRole('button', { name: 'Finance sign-off V4' }).click();
+  await expect(page.getByTestId('ledger')).toContainText('1 of 2 signatures');
+  await signIn(page, 'finance@sample-insurer-a.test'); await page.goto('/value-board');
   await page.getByRole('button', { name: 'Finance sign-off V4' }).click();
   await expect(page.getByTestId('verdict')).not.toContainText('V4');
+  await expect(page.getByTestId('ledger')).toContainText('signed by 2');
   await expect(page.getByTestId('m-flagged')).toContainText('80');
-  await page.getByLabel('Last document received').fill('2026-11-27'); await page.getByLabel('Today').fill('2026-11-30');
-  await expect(page.getByTestId('ppr-out')).toContainText('2026-12-01');
-  await expect(page.getByTestId('ppr-out')).toContainText('on track');
+  await page.getByLabel('Last document received').fill('2026-12-15'); await page.getByLabel('Today').fill('2026-12-15');
+  await expect(page.getByTestId('ppr-out')).toContainText('2026-12-18');
+  await page.getByLabel('Last document received').fill('2026-12-24'); await page.getByLabel('Today').fill('2026-12-24');
+  await expect(page.getByTestId('ppr-out')).toContainText('2026-12-29');
 });
 test('dark is the default, sign-in reaches the nav and gates approvals, lockout stops audit', async ({ page }) => {
   await page.goto('/value-board');
@@ -71,4 +86,25 @@ test('dark is the default, sign-in reaches the nav and gates approvals, lockout 
   await expect(page.getByText('Sample tenant A · handler').first()).toBeVisible();
   await page.goto('/value-board');
   await expect(page.getByRole('button', { name: 'Finance sign-off V4' })).toBeDisabled();
+});
+test('six-month retrospective in 5,000-row chunks with class A, B, C', async ({ page }) => {
+  await page.goto('/retro-audit');
+  await page.getByRole('button', { name: 'Run the six-month audit' }).click();
+  await expect(page.getByTestId('retro-out')).toBeVisible({ timeout: 30000 });
+  await expect(page.getByTestId('retro-out')).toContainText('5,000');
+  await expect(page.getByTestId('retro-classes')).toContainText('15%');
+  await expect(page.getByTestId('retro-out')).toContainText('Protected R 0');
+  await expect(page.getByTestId('retro-recall')).toContainText('of');
+});
+test('document forensics: sample edited PDF, dates, ID checksum, serial', async ({ page }) => {
+  await page.goto('/document-forensics');
+  await page.getByRole('button', { name: 'Use the sample edited PDF' }).click();
+  await expect(page.getByTestId('pdf-out')).toContainText('Incremental updates: 1');
+  await expect(page.getByTestId('pdf-out')).toContainText('SHA-256');
+  await expect(page.getByTestId('date-findings')).toContainText('inconsistency to review');
+  await expect(page.getByTestId('serial-findings')).toContainText('Innocent explanations');
+  await expect(page.getByTestId('id-out')).toContainText('consistent');
+  await page.getByLabel('ID number').fill('8001015009088');
+  await expect(page.getByTestId('id-out')).toContainText('does not match');
+  await expect(page.getByTestId('sig-findings')).toContainText('Innocent explanations');
 });

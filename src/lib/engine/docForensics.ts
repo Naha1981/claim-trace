@@ -50,8 +50,8 @@ const pdfDateToIso = (d: string | undefined): string | undefined => {
   return m ? `${m[1]}-${m[2]}-${m[3]}` : undefined;
 };
 
-export function scanPdfForEdits(pdfBytes: Buffer | Uint8Array): PdfEditScan {
-  const text = Buffer.from(pdfBytes).toString('latin1');
+export function scanPdfForEdits(pdfBytes: Uint8Array): PdfEditScan {
+  const text = new TextDecoder('latin1').decode(pdfBytes);
   const eofCount = (text.match(/%%EOF/g) ?? []).length;
   const incrementalUpdates = Math.max(0, eofCount - 1);
   const producer = readInfoField(text, 'Producer');

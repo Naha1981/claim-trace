@@ -80,6 +80,8 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/address-verification', label: 'Address check', sublabel: 'Verify an address · Sample', icon: MapPin },
     { route: '/map-check', label: 'Map & building check', sublabel: 'Does the property exist · Public maps', icon: MapPin },
     { route: '/checks', label: 'Risk scores & forensics', sublabel: 'Claim · Agent · Provider · Statements', icon: ShieldAlert },
+    { route: '/retro-audit', label: 'Six-month audit', sublabel: '5,000-row chunks · Class A, B, C', icon: ShieldCheck },
+    { route: '/document-forensics', label: 'Document forensics', sublabel: 'PDF · Dates · ID · Signatures', icon: ShieldCheck },
     { route: '/value-board', label: 'Value board', sublabel: 'Finance sign-off · Bank match · PPR', icon: ShieldCheck },
     { route: '/tenant', label: 'Sample sign-in', sublabel: 'Roles · MFA · Tenants', icon: ShieldCheck },
     { route: '/connected-agents', label: 'Connected apps', sublabel: '13 sample agents · Approval gates', icon: ShieldCheck },
