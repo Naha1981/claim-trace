@@ -63,3 +63,25 @@ export function describeReadFailure(e: unknown): string {
   if (e instanceof ChosenFileReadError) return e.failures.map((x) => `${x.step}: ${x.name}: ${x.message}`).join(' | ');
   return `${(e as Error)?.name || 'Error'}: ${(e as Error)?.message || String(e)}`;
 }
+
+/**
+ * Reads the file chosen in an input. The first attempt starts at once, on the File the event handed over. If it fails
+ * (some tools stage the file a moment after the events fire, so the first File can be empty or unreadable), the file is
+ * fetched again from input.files after 400 ms and after 1.5 s and read again. Every attempt logs its size to the console.
+ */
+export async function readChosenInput(input: { files: FileList | null }, first: Blob & { name?: string }): Promise<Uint8Array> {
+  const waits = [0, 400, 1100];
+  let lastErr: unknown;
+  for (let n = 0; n < waits.length; n++) {
+    if (waits[n]) await new Promise((r) => setTimeout(r, waits[n]));
+    const f = n === 0 ? first : (input.files?.[0] as (Blob & { name?: string }) | undefined);
+    if (!f) { lastErr = new Error('the browser no longer holds the chosen file'); continue; }
+    try { console.info('ClaimTrace file read attempt', { attempt: n + 1, file: f.name, size: f.size, lastModified: (f as File).lastModified }); } catch { /* no console */ }
+    try {
+      const bytes = await readChosenFileBytes(f);
+      if (bytes.length === 0 && f.size === 0 && n < waits.length - 1) { lastErr = new Error('the browser reports the file as empty (0 bytes)'); continue; }
+      return bytes;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}

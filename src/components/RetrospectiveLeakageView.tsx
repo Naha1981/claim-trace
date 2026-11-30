@@ -7,7 +7,7 @@ import type {RecoveryCaseInput, RoleId} from '../lib/engine/types';
 import type {NavRoute} from './LayoutShell';
 import {SixMonthReviewPanel} from './SixMonthReviewPanel';
 import type {SixMonthReview} from '../lib/engine/sixMonthReview';
-import {bytesToBase64,decodeCsvBytes,describeReadFailure,readChosenFileBytes} from '../lib/intake/readUpload';
+import {bytesToBase64,decodeCsvBytes,describeReadFailure,readChosenFileBytes,readChosenInput} from '../lib/intake/readUpload';
 
 type Row=Record<string,string>;
 type Candidate={subject:string;claims:string[];paid_zar:number;rules:string[];suggested_next_step:string};
@@ -49,12 +49,13 @@ export function RetrospectiveLeakageView({onNavigate,activeRole}:{onNavigate?:(r
  const onFileOnce=(e:React.FormEvent<HTMLInputElement>)=>{const f=e.currentTarget.files?.[0];if(!f)return;onFile(e as unknown as React.ChangeEvent<HTMLInputElement>);};
  const onFile=(e:React.ChangeEvent<HTMLInputElement>)=>{
   const f=e.target.files?.[0];if(!f)return;
-  const key=f.name+':'+f.size+':'+f.lastModified;
+  const input=e.currentTarget;
+  const key=f.name;
   // The browser can fire both input and change for one choice: read the file once only.
   if(lastKey.current===key&&Date.now()-lastAt.current<5000)return;
   lastKey.current=key;lastAt.current=Date.now();
   // First statement that touches the file: start reading its bytes now, before any state change or re-render (same as Intake).
-  const bytesP=readChosenFileBytes(f);bytesP.catch(()=>{});
+  const bytesP=readChosenInput(input,f);bytesP.catch(()=>{});
   setBusy(true);setError('');setSentCase('');
   const isExcel=/\.(xlsx|xlsm)$/i.test(f.name);
   if(isExcel){
@@ -63,10 +64,10 @@ export function RetrospectiveLeakageView({onNavigate,activeRole}:{onNavigate?:(r
      .then(setData)
      .catch(err=>setError('Could not analyse this workbook: '+(err as Error).message))
      .finally(()=>setBusy(false)),
-     err=>{setError('Could not read the file from this device ('+describeReadFailure(err)+'). Choose it again, or use the sample file.');setBusy(false);});
+     err=>{lastAt.current=0;setError('Could not read the file from this device ('+describeReadFailure(err)+'). Choose it again, or use the sample file.');setBusy(false);});
    return;
   }
-  bytesP.then(decodeCsvBytes).then(csv=>{const ac=new AbortController();const to=setTimeout(()=>ac.abort(),60000);fetch('/api/leakage/analyse',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csv,file_name:f.name})}).then(async r=>{const body=await r.json().catch(()=>({}));if(!r.ok)throw Error((body as {error?:string}).error||'api unavailable');return body as Analysis;}).then(setData).catch(err=>{try{const ingested=ingestCsvText(csv,f.name,parseCsv);try{localStorage.setItem('nahashield-imported-claims',JSON.stringify(ingested.rows));}catch{/* storage unavailable */}setData({file_name:f.name,synthetic:false,format:'csv',ingest_report:ingested.report,...analyseRows(ingested.rows)})}catch(e2){setError('Could not read this file: '+(err as Error).message)}}).finally(()=>{clearTimeout(to);setBusy(false);});}).catch(err=>{setError('Could not read this file ('+describeReadFailure(err)+'). Choose it again, or use the sample file.');setBusy(false);});
+  bytesP.then(decodeCsvBytes).then(csv=>{const ac=new AbortController();const to=setTimeout(()=>ac.abort(),60000);fetch('/api/leakage/analyse',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csv,file_name:f.name})}).then(async r=>{const body=await r.json().catch(()=>({}));if(!r.ok)throw Error((body as {error?:string}).error||'api unavailable');return body as Analysis;}).then(setData).catch(err=>{try{const ingested=ingestCsvText(csv,f.name,parseCsv);try{localStorage.setItem('nahashield-imported-claims',JSON.stringify(ingested.rows));}catch{/* storage unavailable */}setData({file_name:f.name,synthetic:false,format:'csv',ingest_report:ingested.report,...analyseRows(ingested.rows)})}catch(e2){setError('Could not read this file: '+(err as Error).message)}}).finally(()=>{clearTimeout(to);setBusy(false);});}).catch(err=>{lastAt.current=0;setError('Could not read this file ('+describeReadFailure(err)+'). Choose it again, or use the sample file.');setBusy(false);});
  };
  React.useEffect(()=>{if(window.location.hash==='#sample'||window.location.hash==='#demo')sample();},[]);
  // Handoff from the Intake screen: an analysis produced there opens here.

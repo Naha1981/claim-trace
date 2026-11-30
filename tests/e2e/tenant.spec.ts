@@ -536,3 +536,34 @@ test('leakage page: a file set with CDP DOM.setFileInputFiles (path on disk), pa
   await expect(page.getByText(/Could not read/)).toHaveCount(0);
   fs.unlinkSync(file);
 });
+test('leakage page: a file that is unreadable at first (size 0, NotFoundError) but readable a moment later is read on retry', async ({ page }) => {
+  const attempts: string[] = [];
+  page.on('console', (m) => { if (/file read attempt/.test(m.text())) attempts.push(m.text()); });
+  await page.addInitScript(() => {
+    const nf = () => new DOMException('A requested file or directory could not be found at the time an operation was processed.', 'NotFoundError');
+    const born = Date.now();
+    const ab = Blob.prototype.arrayBuffer;
+    Blob.prototype.arrayBuffer = function () { return Date.now() - born < 0 || (window as unknown as { __firstDone?: number }).__firstDone === undefined && ((window as unknown as { __firstDone?: number }).__firstDone = 1, true) ? Promise.reject(nf()) : ab.call(this); };
+    Blob.prototype.text = () => Promise.reject(nf());
+    FileReader.prototype.readAsArrayBuffer = function () { setTimeout(() => { Object.defineProperty(this, 'error', { value: nf() }); this.dispatchEvent(new ProgressEvent('error')); }, 0); };
+  });
+  await page.goto('/leakage', { waitUntil: 'domcontentloaded' });
+  const fc = page.waitForEvent('filechooser');
+  await page.getByLabel('Upload claims file').click();
+  await (await fc).setFiles({ name: 'late-38-claims.csv', mimeType: 'text/csv', buffer: Buffer.from(demoCsv(), 'utf8') });
+  await expect(page.getByText(/37 claims/).first()).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText(/Could not read/)).toHaveCount(0);
+  expect(attempts.length).toBeGreaterThanOrEqual(2);
+});
+test('leakage page: input and change events carrying different File objects start only one read', async ({ page }) => {
+  const attempts: string[] = [];
+  page.on('console', (m) => { if (/file read attempt/.test(m.text())) attempts.push(m.text()); });
+  await page.goto('/leakage', { waitUntil: 'domcontentloaded' });
+  await page.getByLabel('Upload claims file').evaluate((el: HTMLInputElement, csv: string) => {
+    const mk = (t: number) => { const dt = new DataTransfer(); dt.items.add(new File([csv], 'two-events.csv', { type: 'text/csv', lastModified: t })); el.files = dt.files; };
+    mk(1000); el.dispatchEvent(new Event('input', { bubbles: true }));
+    mk(2000); el.dispatchEvent(new Event('change', { bubbles: true }));
+  }, demoCsv());
+  await expect(page.getByText(/37 claims/).first()).toBeVisible({ timeout: 30000 });
+  expect(attempts.length).toBe(1);
+});

@@ -373,6 +373,11 @@
       "name": "Leakage page reads a CDP-set file first-thing (v16)",
       "spec": "tenant.spec.ts",
       "title": "leakage page: a file set with CDP DOM.setFileInputFiles (path on disk), page opened first, is read and analysed"
+    },
+    {
+      "name": "Leakage page retries an unreadable-at-first chooser file and starts one read per choice (v17)",
+      "spec": "tenant.spec.ts",
+      "title": "leakage page: a file that is unreadable at first (size 0, NotFoundError) but readable a moment later is read on retry"
     }
   ]
 }
