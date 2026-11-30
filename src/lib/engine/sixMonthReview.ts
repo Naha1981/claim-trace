@@ -80,6 +80,8 @@ export type SuspiciousClaim = {
 
 /** Funeral claims still open, measured against the two-business-day clock. The clock here starts at the claim date in the file. */
 export type PprClock = { as_of: string; open_funeral: number; past_two_business_days: number; within_two_business_days: number; note: string };
+/** One originator, funeral parlour or certifying doctor. Counts only; a high share is a lead, not a finding about a person. */
+export type GroupRow = { name: string; claims: number; value_zar: number; share_of_claims: number; flagged: number; high: number; flagged_rate: number };
 export type MonthRow = { month: string; claims: number; value_zar: number; flagged: number };
 
 export type ProductSplit = { product: string; claims: number; value_zar: number; paid: number; flagged: number };
@@ -113,6 +115,7 @@ export type SixMonthReview = {
     rejected: { count: number; value_zar: number };
     pending: { count: number; value_zar: number };
     products: ProductSplit[] | null; // null when the file has no product column
+    groups: { agents: GroupRow[] | null; parlours: GroupRow[] | null; doctors: GroupRow[] | null }; // null when the file has no such column
     ppr: PprClock | null; // null when the file has no product column or no dates
     missing_documentation: number | null; // null when the file has no document column
     duplicate_records: { export_rows_removed: number; repeated_claim_refs: number };
@@ -205,6 +208,28 @@ function queueRecommendation(claims: number, value: number) {
     detail: 'Every flagged claim still needs a person to accept, reject or escalate it and record why. Start with High risk.',
     basis: `${claims} flagged claims worth R${Math.round(value).toLocaleString('en-ZA')} are awaiting a human decision.`,
   };
+}
+
+function groupBoard(rows: ClaimRow[], field: 'agent' | 'funeral_parlour' | 'doctor', suspicious: SuspiciousClaim[], amountOf: (r: ClaimRow) => number): GroupRow[] | null {
+  if (!rows.some((r) => ((r[field] as string) || '').trim() !== '')) return null;
+  const tierByRef = new Map(suspicious.map((s) => [s.claim_ref, s.risk_tier]));
+  const seen = new Set<string>();
+  const m = new Map<string, GroupRow>();
+  let total = 0;
+  for (const r of rows) {
+    const name = ((r[field] as string) || '').trim();
+    if (!name) continue;
+    total++;
+    const g = m.get(name) ?? { name, claims: 0, value_zar: 0, share_of_claims: 0, flagged: 0, high: 0, flagged_rate: 0 };
+    g.claims++;
+    g.value_zar += amountOf(r);
+    const key = field + '|' + name + '|' + r.claim_ref;
+    const tier = tierByRef.get(r.claim_ref);
+    if (tier && !seen.has(key)) { seen.add(key); g.flagged++; if (tier === 'High') g.high++; }
+    m.set(name, g);
+  }
+  return [...m.values()].map((g) => ({ ...g, value_zar: round2(g.value_zar), share_of_claims: Math.round((g.claims / total) * 10000) / 10000, flagged_rate: g.claims ? Math.round((g.flagged / g.claims) * 10000) / 10000 : 0 }))
+    .sort((a, b) => b.flagged - a.flagged || b.high - a.high || b.claims - a.claims || a.name.localeCompare(b.name));
 }
 
 function pprClock(rows: ClaimRow[], hasProduct: boolean, asOf: string | null, kindOf: (r: ClaimRow) => 'paid' | 'rejected' | 'pending'): PprClock | null {
@@ -447,6 +472,11 @@ export function buildSixMonthReview(
       rejected: { count: bucket.rejected.count, value_zar: round2(bucket.rejected.value_zar) },
       pending: { count: bucket.pending.count, value_zar: round2(bucket.pending.value_zar) },
       products: hasProduct ? [...productMap.values()].map((p) => ({ ...p, value_zar: round2(p.value_zar) })).sort((a, b) => b.claims - a.claims) : null,
+      groups: {
+        agents: groupBoard(rows, 'agent', suspicious, amountOf),
+        parlours: groupBoard(rows, 'funeral_parlour', suspicious, amountOf),
+        doctors: groupBoard(rows, 'doctor', suspicious, amountOf),
+      },
       ppr: pprClock(rows, hasProduct, periodEnd, kindOf),
       missing_documentation: hasDocument ? rows.filter((r) => !(r.document_hash || '').trim()).length : null,
       duplicate_records: { export_rows_removed: ingest?.duplicate_rows_removed ?? 0, repeated_claim_refs: repeatedRefs },

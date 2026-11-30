@@ -83,6 +83,7 @@ export function ManagerWorkspace({onNavigate}:{onNavigate:(r:NavRoute)=>void}){
     {r&&ledger&&area==='governance'&&<Governance r={r} decisions={decisions} events={events} ledger={ledger} handoffs={handoffs}/>}
    </main>
   </div>
+  {r&&ledger&&<BoardSheet r={r} ledger={ledger}/>}
  </div>;
 }
 
@@ -134,7 +135,23 @@ function Claims({r,tier,setTier,open,setOpen,all,setAll}:{r:SixMonthReview;tier:
   </li>)}</ul>
   <p className="mw-grey" data-testid="claims-count">Showing {shown.length} of {list.length}</p>
   {list.length>20&&<button className="mw-btn ghost" onClick={()=>setAll(!all)}>{all?'Show first 20':`Show all ${list.length}`}</button>}
+  <Boards r={r}/>
  </>;
+}
+
+function Boards({r}:{r:SixMonthReview}){
+ const[which,setWhich]=React.useState<'agents'|'parlours'|'doctors'>('agents');
+ const[by,setBy]=React.useState<'flagged'|'share'>('flagged');
+ const board=r.overview.groups[which];
+ const names={agents:'Originators',parlours:'Funeral parlours',doctors:'Certifying doctors'};
+ const rows=board?[...board].sort((a,b)=>by==='share'?b.claims-a.claims||b.flagged-a.flagged||a.name.localeCompare(b.name):0).slice(0,8):[];
+ const top=board&&by==='flagged'?board.slice(0,8):rows;
+ return <section className="mw-panel" data-testid="boards"><h2>Who the claims come through</h2>
+  <p className="mw-grey">Counts only. A high number can be a big book or a busy provider. It is a lead to look at, not a finding about a person.</p>
+  <div className="mw-bar"><label>Group<select aria-label="Board group" value={which} onChange={e=>setWhich(e.target.value as 'agents')}><option value="agents">Originators</option><option value="parlours">Funeral parlours</option><option value="doctors">Certifying doctors</option></select></label><label>Order by<select aria-label="Board order" value={by} onChange={e=>setBy(e.target.value as 'flagged')}><option value="flagged">Most flagged claims</option><option value="share">Largest share of claims</option></select></label></div>
+  {!board?<p className="mw-grey" data-testid="board-empty">This file has no {names[which].toLowerCase()} column, so there is no board.</p>:<table className="mw-table" data-testid="board-table"><thead><tr><th>{names[which].replace(/s$/,'')}</th><th>Claims</th><th>Share of claims</th><th>Flagged</th><th>High</th><th>Flagged rate</th></tr></thead><tbody>{top.map(x=><tr key={x.name}><td>{x.name}</td><td>{x.claims}</td><td>{(x.share_of_claims*100).toFixed(1)}%</td><td>{x.flagged}</td><td>{x.high}</td><td>{(x.flagged_rate*100).toFixed(0)}%</td></tr>)}</tbody></table>}
+  {board&&<p className="mw-grey" data-testid="board-count">Top {top.length} of {board.length}. Groups with few claims can show a high rate by chance.</p>}
+ </section>;
 }
 
 function Investigations({r,decisions,setD,handoffs,setH}:{r:SixMonthReview;decisions:Decisions;setD:(d:Decisions)=>void;handoffs:Handoff[];setH:(h:Handoff[])=>void}){
@@ -187,7 +204,7 @@ function Financial({r,decided,decisions,setD,events,setE,ledger}:{r:SixMonthRevi
     <label>Amount (R)<input aria-label="Amount" inputMode="decimal" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})}/></label>
     <label>Proof<input aria-label="Proof" value={form.evidence} onChange={e=>setForm({...form,evidence:e.target.value})} placeholder="Letter, receipt or bank line"/></label>
     <label>By<input aria-label="Recorded by" value={form.by} onChange={e=>setForm({...form,by:e.target.value})}/></label>
-    <div className="mw-actions"><button type="submit" className="mw-btn">Record</button><button type="button" className="mw-btn ghost" onClick={()=>{const s=sampleLedgerEvents(decided,decisions);const own=Object.entries(decisions).filter(([,d])=>!d.rationale.startsWith('SAMPLE')).length;setD({...decisions,...s.decisions});setE([...events.filter(x=>!x.id.startsWith('S-')),...s.events]);setMsg(`SAMPLE steps loaded: ${Object.keys(s.decisions).length} fictional claims got a SAMPLE decision and steps, labelled SAMPLE in the Decision log. Your own ${own} decision${own===1?'':'s'} ${own===1?'was':'were'} not changed.`);}}>Load SAMPLE steps</button>{events.length>0&&<button type="button" className="mw-btn ghost" onClick={()=>{setE([]);setMsg('Cleared.');}}>Clear</button>}</div>
+    <div className="mw-actions"><button type="submit" className="mw-btn">Record</button><button type="button" className="mw-btn ghost" onClick={()=>{const s=sampleLedgerEvents(decided,decisions);const own=Object.entries(decisions).filter(([,d])=>!d.rationale.startsWith('SAMPLE')).length;setD({...decisions,...s.decisions});setE([...events.filter(x=>!x.id.startsWith('S-')),...s.events]);setMsg(`SAMPLE steps loaded: ${Object.keys(s.decisions).length} fictional claims got a SAMPLE decision and steps, labelled SAMPLE in the Decision log. Your own ${own} decision${own===1?'':'s'} ${own===1?'was':'were'} not changed.`);}}>Load SAMPLE steps</button>{events.length>0&&<button type="button" className="mw-btn ghost" onClick={()=>{const keep=Object.fromEntries(Object.entries(decisions).filter(([,d])=>!d.rationale.startsWith('SAMPLE')));const dropped=Object.keys(decisions).length-Object.keys(keep).length;const n=events.length;setE([]);setD(keep);setMsg(`Cleared ${n} recorded step${n===1?'':'s'} and ${dropped} SAMPLE decision${dropped===1?'':'s'}. Your own ${Object.keys(keep).length} decision${Object.keys(keep).length===1?'':'s'} ${Object.keys(keep).length===1?'was':'were'} kept.`);}}>Clear steps and SAMPLE decisions</button>}</div>
    </form>
    {msg&&<p role="status" data-testid="fin-msg" className={msg.startsWith('Refused')?'mw-bad':'mw-ok'}>{msg}</p>}
   </section>
@@ -214,7 +231,7 @@ function MonthlyKpis({decided,ledger}:{decided:SixMonthReview;ledger:ReturnType<
    <li><span>False-positive rate<small>Decided as not substantiated, of decided</small></span><b data-testid="kpi-fp">{pct(k.false_positive_rate)}</b></li>
    <li><span>Recovery rate<small>Cash received of recovery started</small></span><b>{pct(k.recovery_rate)}</b></li>
    <li><span>Bank reconciliation<small>Reconciled of cash received</small></span><b>{pct(k.reconciliation_rate)}</b></li>
-   <li><span>Cost per rand saved<small>Needs the review cost below</small></span><b data-testid="kpi-cpr">{k.cost_per_rand_saved==null?'Not recorded yet':formatZar(k.cost_per_rand_saved)}</b></li>
+   <li><span>Cost per rand saved<small>Needs the review cost below</small></span><b data-testid="kpi-cpr">{k.cost_per_rand_saved==null?'Not recorded yet':k.cost_per_rand_saved<0.01?'Less than R 0.01':'R '+k.cost_per_rand_saved.toFixed(2)}</b></li>
    <li><span>Net value after review cost<small>Counted as saved minus cost</small></span><b data-testid="kpi-net">{k.net_value_zar==null?'Not recorded yet':formatZar(k.net_value_zar)}</b></li>
    <li><span>Return on review cost<small>Net value divided by cost</small></span><b data-testid="kpi-roi">{k.roi_ratio==null?'Not recorded yet':k.roi_ratio+' to 1'}</b></li>
   </ul>
@@ -224,6 +241,44 @@ function MonthlyKpis({decided,ledger}:{decided:SixMonthReview;ledger:ReturnType<
   <div className="mw-actions"><button disabled={rows.length===0} onClick={csv} data-testid="monthly-csv">Download monthly report (CSV)</button></div>
  </section>;
 }
+function BoardSheet({r,ledger}:{r:SixMonthReview;ledger:ReturnType<typeof replayLedger>}){
+ const o=r.overview, f=r.financial, s=r.suspicious_summary;
+ const money=(x:number|null)=>x==null?'Not recorded yet':formatZar(x);
+ let cost:number|null=null;try{const c=localStorage.getItem('claimtrace-review-cost');cost=c?Number(c):null;}catch{}
+ const k=insurerKpis(r,ledger,cost!=null&&Number.isFinite(cost)?cost:null);
+ const months=ledgerByMonth(ledger.accepted);
+ return <section className="mw-board-print" data-testid="board-print" aria-hidden="true">
+  <h1>ClaimTrace board summary</h1>
+  <p><b>FICTIONAL SAMPLE DATA.</b> {o.period_start} to {o.period_end}. Build {BUILD_COMMIT}. Printed {new Date().toLocaleDateString('en-ZA')}. Flags are leads for a person to check. Nothing here is a finding of fraud.</p>
+  <h2>The book</h2>
+  <table><tbody>
+   <tr><td>Claims received</td><td>{o.claims_received.toLocaleString('en-ZA')}</td></tr>
+   <tr><td>Total claim value</td><td>{formatZar(o.total_claim_value_zar)}</td></tr>
+   <tr><td>Flagged claims (High / Medium / Low)</td><td>{s.claims} ({s.high} / {s.medium} / {s.low})</td></tr>
+   <tr><td>Decisions still open</td><td>{r.awaiting_decision.claims}</td></tr>
+   <tr><td>Funeral claims past 2 business days</td><td>{o.ppr?`${o.ppr.past_two_business_days} of ${o.ppr.open_funeral} open`:'Not available'}</td></tr>
+  </tbody></table>
+  <h2>Money, by stage (never added together)</h2>
+  <table><tbody>
+   <tr><td>Paid on flagged claims (upper bound, not a loss)</td><td>{formatZar(f.paid_on_flagged_zar)}</td></tr>
+   <tr><td>Payment prevented</td><td>{money(f.payment_prevented_zar)}</td></tr>
+   <tr><td>Recovery started</td><td>{money(f.recovery_initiated_zar)}</td></tr>
+   <tr><td>Cash received</td><td>{money(f.cash_received_zar)}</td></tr>
+   <tr><td>Bank reconciled</td><td>{money(f.bank_reconciled_zar)}</td></tr>
+   <tr><td>Counted as saved (prevented plus bank reconciled)</td><td>{ledger.accepted.length?formatZar(ledger.totals.creditable_zar):'Not recorded yet'}</td></tr>
+  </tbody></table>
+  <h2>Insurer KPIs</h2>
+  <table><tbody>
+   <tr><td>Flagged claims decided</td><td>{k.decided} of {k.flagged}</td></tr>
+   <tr><td>False-positive rate</td><td>{pct(k.false_positive_rate)}</td></tr>
+   <tr><td>Recovery rate</td><td>{pct(k.recovery_rate)}</td></tr>
+   <tr><td>Return on review cost</td><td>{k.roi_ratio==null?'Not recorded yet':k.roi_ratio+' to 1'}</td></tr>
+  </tbody></table>
+  {months.length>0&&<><h2>By month</h2><table><thead><tr><th>Month</th><th>Counted as saved</th></tr></thead><tbody>{months.map(x=><tr key={x.month}><td>{monthName(x.month)}</td><td>{formatZar(x.creditable_zar)}</td></tr>)}</tbody></table></>}
+  <p className="mw-print-foot">Fictional insurer. No real claims. Each figure shows "Not recorded yet" until a person records the step behind it.</p>
+ </section>;
+}
+
 function Governance({r,decisions,events,ledger,handoffs}:{r:SixMonthReview;decisions:Decisions;events:LedgerEvent[];ledger:ReturnType<typeof replayLedger>;handoffs:Handoff[]}){
  const[hash,setHash]=React.useState('');
  const[when,setWhen]=React.useState('');
@@ -244,7 +299,7 @@ function Governance({r,decisions,events,ledger,handoffs}:{r:SixMonthReview;decis
     <div className="mw-actions col">
      <button className="mw-btn" onClick={async()=>{const text=snapshot();const h=await sha256(text);setHash(h);setWhen(new Date().toLocaleString('en-ZA'));save('claimtrace-snapshot.json',text,'application/json');setMsg(`Downloaded claimtrace-snapshot.json (${text.length.toLocaleString('en-ZA')} characters).`);}}>Create snapshot</button>
      <button className="mw-btn ghost" onClick={()=>{const text=csvOf(r.suspicious);save('flagged-claims.csv',text,'text/csv');setMsg(`Downloaded flagged-claims.csv (${r.suspicious.length} claims).`);}}>Export flagged claims (CSV)</button>
-     <button className="mw-btn ghost" onClick={()=>window.print()}>Print or save as PDF</button>
+     <button className="mw-btn ghost" data-testid="print-btn" onClick={()=>window.print()}>Print board summary (PDF)</button>
     </div>
     {hash&&<p className="mw-hash" data-testid="snapshot-hash">SHA-256 {hash}<small>{when}</small></p>}
     {msg&&<p role="status" className="mw-ok" data-testid="gov-msg">{msg}</p>}

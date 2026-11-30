@@ -165,3 +165,14 @@ test('funeral two-business-day clock counts open funeral claims past the window'
   assert.equal(ppr!.open_funeral, ppr!.past_two_business_days + ppr!.within_two_business_days);
   assert.ok(ppr!.open_funeral > 0);
 });
+
+test('agent, parlour and doctor boards add up and are null without the column', () => {
+  const g = buildSixMonthReview(synRows, { synthetic: true }).overview.groups;
+  for (const board of [g.agents, g.parlours, g.doctors]) {
+    assert.ok(board && board.length > 0);
+    assert.equal(board!.reduce((t, x) => t + x.claims, 0), synRows.length);
+    for (const x of board!) assert.ok(x.high <= x.flagged && x.flagged <= x.claims);
+  }
+  const stripped = synRows.map((r) => { const c = { ...r }; (c as Record<string, string>).agent = ''; return c; });
+  assert.equal(buildSixMonthReview(stripped, { synthetic: true }).overview.groups.agents, null);
+});
