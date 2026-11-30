@@ -44,3 +44,14 @@ test('browser agent: allow list, approval gates, never submits', async ({ page }
   await page.getByRole('button', { name: 'Run this step' }).click();
   await expect(page.getByTestId('ba-msg')).toContainText('allow list');
 });
+test('value board: separate metrics, finance sign-off, bank match, PPR clock', async ({ page }) => {
+  await page.goto('/value-board');
+  await expect(page.getByTestId('m-flagged')).toContainText('80');
+  await expect(page.getByTestId('verdict')).toContainText('would not pay for this yet');
+  await page.getByRole('button', { name: 'Finance sign-off V4' }).click();
+  await expect(page.getByTestId('verdict')).not.toContainText('V4');
+  await expect(page.getByTestId('m-flagged')).toContainText('80');
+  await page.getByLabel('Last document received').fill('2026-11-27'); await page.getByLabel('Today').fill('2026-11-30');
+  await expect(page.getByTestId('ppr-out')).toContainText('2026-12-01');
+  await expect(page.getByTestId('ppr-out')).toContainText('on track');
+});

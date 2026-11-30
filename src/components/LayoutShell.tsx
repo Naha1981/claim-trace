@@ -79,6 +79,7 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/address-verification', label: 'Address check', sublabel: 'Verify an address · Sample', icon: MapPin },
     { route: '/map-check', label: 'Map & building check', sublabel: 'Does the property exist · Public maps', icon: MapPin },
     { route: '/checks', label: 'Risk scores & forensics', sublabel: 'Claim · Agent · Provider · Statements', icon: ShieldAlert },
+    { route: '/value-board', label: 'Value board', sublabel: 'Finance sign-off · Bank match · PPR', icon: ShieldCheck },
     { route: '/tenant', label: 'Sample sign-in', sublabel: 'Roles · MFA · Tenants', icon: ShieldCheck },
     { route: '/connected-agents', label: 'Connected apps', sublabel: '13 sample agents · Approval gates', icon: ShieldCheck },
     { route: '/browser-agent', label: 'Browser agent', sublabel: 'Sample · Approval gates', icon: ShieldCheck },

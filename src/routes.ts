@@ -29,6 +29,7 @@ export type NavRoute =
   | '/sim-rica'
   | '/checks'
   | '/tenant'
+  | '/value-board'
   | '/browser-agent'
   | '/connected-agents'
   | '/voice'
@@ -78,6 +79,7 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/sim-rica' },
   { route: '/checks' },
   { route: '/tenant' },
+  { route: '/value-board' },
   { route: '/browser-agent' },
   { route: '/connected-agents' },
   { route: '/voice' },

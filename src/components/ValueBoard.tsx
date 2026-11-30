@@ -1,0 +1,44 @@
+import React from 'react';
+import '../manager.css';
+import * as V from '../lib/engine/valueBoard';
+import { formatZar } from '../utils/format';
+
+const COST = 10000;
+export function ValueBoard() {
+  const [es, setEs] = React.useState<V.Entry[]>(V.SAMPLE);
+  const [lastDoc, setLastDoc] = React.useState('2026-11-27');
+  const [today, setToday] = React.useState('2026-11-30');
+  const t = V.totals(es);
+  const ppr = V.pprStatus(lastDoc, today, []);
+  const missing = es.filter(e => (e.kind === 'saved' || e.kind === 'found' || e.kind === 'recovered') && !V.billable(e));
+  const csv = () => { const rows = ['id,claim,kind,class,amount,evidence,sha256_prefix,human_approved,finance_signed,bank_matched,fee', ...es.map(e => [e.id, e.claim, e.kind, e.cls, e.amount, `"${e.evidence}"`, e.sha, e.humanApproved, e.financeSigned, e.bankMatched, V.fee(e)].join(','))]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' })); a.download = 'claimtrace-value-ledger.csv'; a.click(); };
+  const M = ({ id, label, v, note }: { id: string; label: string; v: number; note: string }) => <div className="mw-panel" data-testid={`m-${id}`}><b>{label}</b><p className="mw-num">{formatZar(v)}</p><small className="mw-grey">{note}</small></div>;
+  return <div className="mw-page" data-testid="value-board">
+    <h1>Value board</h1>
+    <p className="mw-grey">Fictional sample ledger. Each value type is shown on its own line and never added together. Flagged exposure is never counted as savings. Only Finance-approved items can be billed. Recovered cash counts only after it matches a bank line.</p>
+    <div className="mw-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 8 }}>
+      <M id="protected" label="Protected revenue" v={t.protected} note="No fee on its own" />
+      <M id="saved" label="Saved revenue" v={t.saved} note="Verified before payout" />
+      <M id="found" label="Found revenue" v={t.found} note="Already paid wrongly" />
+      <M id="recovered" label="Recovered (bank-reconciled)" v={t.recovered} note={`Unreconciled, not counted: ${formatZar(t.recoveredUnreconciled)}`} />
+      <M id="flagged" label="Flagged exposure" v={t.flagged} note="A lead, never a saving" />
+      <M id="cleared" label="Cleared value" v={t.cleared} note="Innocent explanation confirmed" />
+      <M id="finance" label="Finance-approved (billable)" v={t.financeApproved} note="Evidence, approval and sign-off present" />
+      <M id="fees" label="Fees due" v={t.fees} note="A 15%, B 7.5%, C and D 0%, found 10%, recovered 20%" />
+    </div>
+    <section className="mw-panel"><h2>ROI</h2><p data-testid="roi">Confirmed value {formatZar(t.financeApproved)} against platform cost {formatZar(COST)} (sample) = <b>{V.roi(t.financeApproved, COST).toFixed(1)}x</b>. Monthly trend: Aug 2.1x, Sep 4.3x, Oct {V.roi(t.financeApproved, COST).toFixed(1)}x (sample).</p></section>
+    <section className="mw-panel"><h2>Ledger: evidence, approval, Finance sign-off, bank reconciliation</h2>
+      <table className="mw-table" data-testid="ledger"><thead><tr><th>Id</th><th>Claim</th><th>Type</th><th>Class</th><th>Amount</th><th>Evidence and hash</th><th>Human</th><th>Finance</th><th>Bank</th><th>Fee</th><th></th></tr></thead><tbody>{es.map(e => <tr key={e.id}><td>{e.id}</td><td>{e.claim}</td><td>{e.kind}</td><td>{e.cls}</td><td>{formatZar(e.amount)}</td><td>{e.evidence} <code>{e.sha}</code></td><td>{e.humanApproved ? 'yes' : 'no'}</td><td>{e.financeSigned ? 'signed' : 'not signed'}</td><td>{e.kind === 'recovered' ? (e.bankMatched ? 'matched' : 'not matched') : 'n/a'}</td><td>{formatZar(V.fee(e))}</td>
+        <td>{!e.financeSigned && e.humanApproved && <button className="mw-btn" onClick={() => setEs(V.signOff(es, e.id, 'finance'))}>Finance sign-off {e.id}</button>}{e.kind === 'recovered' && !e.bankMatched && <button className="mw-btn" onClick={() => setEs(V.signOff(es, e.id, 'bank'))}>Match bank line {e.id}</button>}</td></tr>)}</tbody></table>
+      <p><button className="mw-btn" onClick={csv}>Export CSV</button> <button className="mw-btn" onClick={() => window.print()}>Print or save board PDF</button></p>
+    </section>
+    <section className="mw-panel" data-testid="ppr"><h2>PPR clock (funeral claims)</h2>
+      <p>Decide within 2 business days after the last document is received, or dispute and notify.</p>
+      <label>Last document received <input type="date" aria-label="Last document received" value={lastDoc} onChange={e => setLastDoc(e.target.value)} /></label> <label>Today <input type="date" aria-label="Today" value={today} onChange={e => setToday(e.target.value)} /></label>
+      <p data-testid="ppr-out">Decision due <b>{ppr.due}</b>: <b>{ppr.state}</b>. Weekends skipped. Public holidays are not in this sample.</p>
+    </section>
+    <section className="mw-panel" data-testid="verdict"><h2>Did Lawrence get what he is paying for?</h2>
+      {missing.length === 0 ? <p>Yes for the items shown: every billable value has evidence, a hash, human approval and Finance sign-off, and recovered cash is bank-matched.</p> : <p>Lawrence would not pay for this yet. Missing: {missing.map(m => `${m.id} (${!m.financeSigned ? 'Finance sign-off' : 'bank match'})`).join(', ')}.</p>}
+    </section>
+  </div>;
+}
