@@ -13,7 +13,7 @@ import './enterprise.css';
 import {installChunkReload} from './lib/chunkReload.ts';
 installChunkReload();
 
-try { const theme=localStorage.getItem('nahashield-theme')==='dark'?'dark':'light';document.documentElement.dataset.theme=theme;document.documentElement.classList.toggle('dark',theme==='dark'); } catch {document.documentElement.dataset.theme='light';}
+try { const theme=localStorage.getItem('nahashield-theme')==='light'?'light':'dark';document.documentElement.dataset.theme=theme;document.documentElement.classList.toggle('dark',theme==='dark'); } catch {document.documentElement.dataset.theme='light';}
 async function mount(){
 await fetch('/api/workspace');
 createRoot(document.getElementById('root')!).render(

@@ -1,6 +1,7 @@
 import {BUILD_COMMIT} from '../buildInfo';
 import { ModuleCommandSearch } from './ModuleCommandSearch';
 import { storedAuth } from '../lib/auth/clientAuth';
+import { getSession } from '../lib/engine/tenantAccess';
 import {ScreenGuide} from './ScreenGuide';
 import {WorkspaceNotice} from './WorkspaceNotice';
 import React from 'react';
@@ -132,6 +133,8 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
     try { localStorage.setItem('nahashield-theme', theme); } catch { /* Storage may be unavailable. */ }
   }, [theme]);
   const [collapsed,setCollapsed]=React.useState(false);
+  const [sample, setSample] = React.useState(getSession());
+  React.useEffect(() => { const f = () => setSample(getSession()); window.addEventListener('ct-session', f); return () => window.removeEventListener('ct-session', f); }, []);
   const [identity, setIdentity] = React.useState(storedAuth);
   React.useEffect(() => {
     const update = () => setIdentity(storedAuth());
@@ -396,7 +399,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           </div>
 
           <button type="button" className="enterprise-profile" onClick={() => onNavigate('/login')} title="Open sign-in and account">
-            <UserCheck size={18} aria-hidden="true" /><span><strong>{identity?.name || 'Visitor'}</strong><small>{identity ? 'Signed-in session' : 'Synthetic workspace'}</small></span>
+            <UserCheck size={18} aria-hidden="true" /><span><strong>{identity?.name || sample?.name || 'Visitor'}</strong><small>{identity ? 'Signed-in session' : sample ? `Sample tenant ${sample.tenant} · ${sample.role}` : 'Synthetic workspace'}</small></span>
           </button>
           <button
             type="button"

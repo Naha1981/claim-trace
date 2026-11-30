@@ -2,12 +2,14 @@ import React from 'react';
 import '../manager.css';
 import * as V from '../lib/engine/valueBoard';
 import { formatZar } from '../utils/format';
+import { getSession, can } from '../lib/engine/tenantAccess';
 
 const COST = 10000;
 export function ValueBoard() {
   const [es, setEs] = React.useState<V.Entry[]>(V.SAMPLE);
   const [lastDoc, setLastDoc] = React.useState('2026-11-27');
   const [today, setToday] = React.useState('2026-11-30');
+  const sess = getSession(); const mayApprove = !sess || can(sess, 'approve_savings');
   const t = V.totals(es);
   const ppr = V.pprStatus(lastDoc, today, []);
   const missing = es.filter(e => (e.kind === 'saved' || e.kind === 'found' || e.kind === 'recovered') && !V.billable(e));
@@ -29,7 +31,7 @@ export function ValueBoard() {
     <section className="mw-panel"><h2>ROI</h2><p data-testid="roi">Confirmed value {formatZar(t.financeApproved)} against platform cost {formatZar(COST)} (sample) = <b>{V.roi(t.financeApproved, COST).toFixed(1)}x</b>. Monthly trend: Aug 2.1x, Sep 4.3x, Oct {V.roi(t.financeApproved, COST).toFixed(1)}x (sample).</p></section>
     <section className="mw-panel"><h2>Ledger: evidence, approval, Finance sign-off, bank reconciliation</h2>
       <table className="mw-table" data-testid="ledger"><thead><tr><th>Id</th><th>Claim</th><th>Type</th><th>Class</th><th>Amount</th><th>Evidence and hash</th><th>Human</th><th>Finance</th><th>Bank</th><th>Fee</th><th></th></tr></thead><tbody>{es.map(e => <tr key={e.id}><td>{e.id}</td><td>{e.claim}</td><td>{e.kind}</td><td>{e.cls}</td><td>{formatZar(e.amount)}</td><td>{e.evidence} <code>{e.sha}</code></td><td>{e.humanApproved ? 'yes' : 'no'}</td><td>{e.financeSigned ? 'signed' : 'not signed'}</td><td>{e.kind === 'recovered' ? (e.bankMatched ? 'matched' : 'not matched') : 'n/a'}</td><td>{formatZar(V.fee(e))}</td>
-        <td>{!e.financeSigned && e.humanApproved && <button className="mw-btn" onClick={() => setEs(V.signOff(es, e.id, 'finance'))}>Finance sign-off {e.id}</button>}{e.kind === 'recovered' && !e.bankMatched && <button className="mw-btn" onClick={() => setEs(V.signOff(es, e.id, 'bank'))}>Match bank line {e.id}</button>}</td></tr>)}</tbody></table>
+        <td>{!e.financeSigned && e.humanApproved && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Needs the manager role'} onClick={() => setEs(V.signOff(es, e.id, 'finance'))}>Finance sign-off {e.id}</button>}{e.kind === 'recovered' && !e.bankMatched && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Needs the manager role'} onClick={() => setEs(V.signOff(es, e.id, 'bank'))}>Match bank line {e.id}</button>}</td></tr>)}</tbody></table>
       <p><button className="mw-btn" onClick={csv}>Export CSV</button> <button className="mw-btn" onClick={() => window.print()}>Print or save board PDF</button></p>
     </section>
     <section className="mw-panel" data-testid="ppr"><h2>PPR clock (funeral claims)</h2>

@@ -54,3 +54,7 @@ export function login(email: string, password: string, fails: number): { ok: boo
   if (!u || password !== SAMPLE_PASSWORD) return { ok: false, reason: 'Wrong email or password' };
   return { ok: true, user: u, reason: 'Password accepted, enter the 6-digit code' };
 }
+
+const KEY = 'ct-sample-session';
+export function getSession(): SampleUser | null { try { const v = sessionStorage.getItem(KEY); return v ? JSON.parse(v) as SampleUser : null; } catch { return null; } }
+export function setSession(u: SampleUser | null) { try { if (u) sessionStorage.setItem(KEY, JSON.stringify(u)); else sessionStorage.removeItem(KEY); window.dispatchEvent(new Event('ct-session')); } catch { /* storage unavailable */ } }

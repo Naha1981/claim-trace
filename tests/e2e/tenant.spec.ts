@@ -55,3 +55,20 @@ test('value board: separate metrics, finance sign-off, bank match, PPR clock', a
   await expect(page.getByTestId('ppr-out')).toContainText('2026-12-01');
   await expect(page.getByTestId('ppr-out')).toContainText('on track');
 });
+test('dark is the default, sign-in reaches the nav and gates approvals, lockout stops audit', async ({ page }) => {
+  await page.goto('/value-board');
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await page.goto('/tenant');
+  await page.getByLabel('Email').fill('maria@sample-insurer-a.test');
+  for (let i = 0; i < 5; i++) { await page.getByLabel('Password').fill('bad'); await page.getByTestId('tenant-lab').getByRole('button', { name: 'Sign in' }).click(); }
+  await expect(page.getByTestId('tenant-msg')).toContainText('Locked');
+  await expect(page.getByTestId('audit').locator('tbody tr')).toHaveCount(3);
+  await page.reload();
+  await page.getByLabel('Email').fill('maria@sample-insurer-a.test');
+  await page.getByLabel('Password').fill('Sample#2026'); await page.getByTestId('tenant-lab').getByRole('button', { name: 'Sign in' }).click();
+  await page.getByLabel('Authenticator code').fill(await page.getByTestId('sample-code').innerText()); await page.getByRole('button', { name: 'Verify code' }).click();
+  await expect(page.getByTestId('signed-in')).toBeVisible();
+  await expect(page.getByText('Sample tenant A · handler').first()).toBeVisible();
+  await page.goto('/value-board');
+  await expect(page.getByRole('button', { name: 'Finance sign-off V4' })).toBeDisabled();
+});
