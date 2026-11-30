@@ -1,4 +1,5 @@
 import React from 'react';
+import { loadWebhook, saveWebhook, forgetWebhook, slackMessage, postToSlack } from '../lib/agent/slackPost';
 import { checkTranscript, extractMeeting, actionsToCsv, actionsToText, MAX_TRANSCRIPT, type MeetingResult } from '../lib/agent/meetingActions';
 
 const SAMPLE = `Naledi: Morning all. We are looking at SYN-CLM-021, a fictional duplicate payment.
@@ -14,6 +15,17 @@ export function MeetingActions() {
   const [result, setResult] = React.useState<MeetingResult | null>(null);
   const [error, setError] = React.useState('');
   const [copied, setCopied] = React.useState('');
+  const [hook, setHook] = React.useState(() => loadWebhook());
+  const [remember, setRemember] = React.useState(() => !!loadWebhook());
+  const [approve, setApprove] = React.useState(false);
+  const [slackBusy, setSlackBusy] = React.useState(false);
+  const [slackMsg, setSlackMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
+  async function toSlack() {
+    if (!result) return; setSlackBusy(true); setSlackMsg(null);
+    const r = await postToSlack(hook, slackMessage(result), approve);
+    if (r.ok && remember) saveWebhook(hook);
+    setSlackMsg({ ok: r.ok, text: r.message }); setSlackBusy(false); if (r.ok) setApprove(false);
+  }
   function run() {
     const err = checkTranscript(text); setCopied('');
     if (err) { setError(err); setResult(null); return; }
@@ -58,6 +70,20 @@ export function MeetingActions() {
           <div className="flex flex-wrap gap-2 mt-3">
             <button type="button" className="bg-slate-700 rounded px-3 py-1.5 text-sm" onClick={copy}>Copy as text</button>
             <button type="button" className="bg-slate-700 rounded px-3 py-1.5 text-sm" onClick={download}>Download CSV</button>
+          </div>
+          <div className="mt-4 rounded border border-slate-700 bg-slate-900 p-3" data-testid="slack-post">
+            <p className="font-semibold">Post to Slack (incoming webhook)</p>
+            <p className="text-xs text-amber-200 mt-1">Tested against a stand-in Slack receiver, not a live Slack workspace. It posts once, only when you tick the approval and press the button. You paste your own Slack incoming-webhook address. It is a secret: it goes to our page only to make this one post, is not stored on our server, and is kept in this browser only if you tick Remember.</p>
+            <label className="block mt-2 text-xs">Slack incoming-webhook address
+              <input type="password" autoComplete="off" spellCheck={false} aria-label="Slack incoming-webhook address" className="block w-full rounded bg-slate-800 p-2 mt-1 text-sm" value={hook} placeholder="https://hooks.slack.com/services/..." onChange={(e) => { setHook(e.target.value); setSlackMsg(null); }} />
+            </label>
+            <label className="block mt-2 text-xs"><input type="checkbox" checked={remember} onChange={(e) => { setRemember(e.target.checked); if (!e.target.checked) forgetWebhook(); }} /> Remember this address in this browser</label>
+            <label className="block mt-1 text-xs"><input type="checkbox" checked={approve} onChange={(e) => setApprove(e.target.checked)} /> I approve posting these action points to that Slack channel (fictional data only)</label>
+            <div className="flex gap-2 mt-2">
+              <button type="button" className="bg-emerald-800 hover:bg-emerald-700 rounded px-3 py-1.5 text-sm disabled:opacity-40" disabled={slackBusy || !approve || hook.trim().length < 10} onClick={toSlack}>{slackBusy ? 'Posting...' : 'Post to Slack'}</button>
+              <button type="button" className="bg-slate-700 rounded px-3 py-1.5 text-sm" onClick={() => { forgetWebhook(); setHook(''); setRemember(false); setSlackMsg(null); }}>Forget the address</button>
+            </div>
+            {slackMsg && <p role={slackMsg.ok ? 'status' : 'alert'} className={'text-sm mt-2 ' + (slackMsg.ok ? 'text-emerald-200' : 'text-amber-200')} data-testid="slack-result">{slackMsg.text}</p>}
           </div>
           {copied && <p role="status" className="text-emerald-200 text-xs mt-2" data-testid="meeting-copied">{copied}</p>}
         </div>

@@ -22,6 +22,7 @@ import {reviewerGate} from './server/reviewerGate';
 import {toolsConnectRoutes} from './server/toolsConnect';
 import {workspaceIsolation} from './server/workspaceIsolation';
 import {insuranceTeamRoutes} from './server/insuranceTeam';
+import {slackRelayRoutes} from './server/slackRelay';
 import React from'react';
 import{renderToString}from'react-dom/server';
 import{PublicReview}from'./src/components/PublicReview';
@@ -175,6 +176,7 @@ async function startServer() {
 
   app.use('/api',isolation.middleware);
   app.use('/api/insurance-team',insuranceTeamRoutes());
+  app.use('/api/slack-relay',slackRelayRoutes({allowLocalTestHost:process.env.SLACK_RELAY_ALLOW_LOCAL_TEST==='1'}));
   app.use('/api/synthetic-graph',graphRoutes());
   app.use('/api/leakage',leakageRoutes());
   const intake=intakeRoutes();
