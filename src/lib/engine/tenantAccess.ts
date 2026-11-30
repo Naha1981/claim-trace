@@ -60,3 +60,7 @@ export function login(email: string, password: string, fails: number): { ok: boo
 const KEY = 'ct-sample-session';
 export function getSession(): SampleUser | null { try { const v = sessionStorage.getItem(KEY); return v ? JSON.parse(v) as SampleUser : null; } catch { return null; } }
 export function setSession(u: SampleUser | null) { try { if (u) sessionStorage.setItem(KEY, JSON.stringify(u)); else sessionStorage.removeItem(KEY); window.dispatchEvent(new Event('ct-session')); } catch { /* storage unavailable */ } }
+
+const TKEY = 'ct-sample-token';
+export function getToken(): string { try { return sessionStorage.getItem(TKEY) ?? ''; } catch { return ''; } }
+export function setToken(t: string | null) { try { if (t) sessionStorage.setItem(TKEY, t); else sessionStorage.removeItem(TKEY); } catch { /* storage unavailable */ } }

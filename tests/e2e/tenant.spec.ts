@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { signIn } from './helpers';
+import { signIn, resetLedger } from './helpers';
 test('sample sign-in with MFA, RBAC and tenant isolation', async ({ page }) => {
   await page.goto('/tenant');
   await page.getByLabel('Password').fill('wrong'); await page.getByTestId('tenant-lab').getByRole('button', { name: 'Sign in' }).click();
@@ -55,7 +55,7 @@ test('value board: separate metrics, visitor blocked, dual finance sign-off, PPR
   await expect(page.getByTestId('signin-needed')).toBeVisible();
   await signIn(page, 'maria@sample-insurer-a.test'); await page.goto('/value-board');
   await expect(page.getByRole('button', { name: 'Finance sign-off V4' })).toBeDisabled();
-  await signIn(page, 'sipho@sample-insurer-a.test'); await page.goto('/value-board');
+  await signIn(page, 'sipho@sample-insurer-a.test'); await resetLedger(page);
   await page.getByRole('button', { name: 'Finance sign-off V4' }).click();
   await expect(page.getByTestId('verdict')).toContainText('V4');
   await expect(page.getByTestId('ledger')).toContainText('1 of 2 signatures');
@@ -109,4 +109,18 @@ test('document forensics: sample edited PDF, dates, ID checksum, serial', async 
   await page.getByLabel('ID number').fill('8001015009088');
   await expect(page.getByTestId('id-out')).toContainText('does not match');
   await expect(page.getByTestId('sig-findings')).toContainText('Innocent explanations');
+});
+test('dual sign-off is shared on the server across two browsers', async ({ browser }) => {
+  const a = await (await browser.newContext()).newPage(); const b = await (await browser.newContext()).newPage();
+  await signIn(a, 'sipho@sample-insurer-a.test'); await resetLedger(a);
+  const id = 'V4';
+  await a.getByRole('button', { name: `Finance sign-off ${id}` }).click();
+  await expect(a.getByTestId('ledger')).toContainText('1 of 2 signatures');
+  await signIn(b, 'finance@sample-insurer-a.test'); await b.goto('/value-board');
+  await expect(b.getByTestId('ledger')).toContainText('1 of 2 signatures');
+  await b.getByRole('button', { name: `Finance sign-off ${id}` }).click();
+  await expect(b.getByTestId('ledger')).toContainText('signed by 2');
+  await expect(a.getByTestId('ledger')).toContainText('signed by 2', { timeout: 15000 });
+  const c = await (await browser.newContext()).newPage(); await signIn(c, 'lerato@sample-insurer-b.test'); await c.goto('/value-board');
+  await expect(c.getByTestId('ledger').locator('tbody tr')).toHaveCount(0);
 });

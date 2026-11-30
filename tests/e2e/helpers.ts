@@ -9,3 +9,9 @@ export async function signIn(page: Page, email: string) {
   await page.getByLabel('Authenticator code').fill(await page.getByTestId('sample-code').innerText()); await page.getByRole('button', { name: 'Verify code' }).click();
   await expect(page.getByTestId('signed-in')).toBeVisible();
 }
+
+export async function resetLedger(page: Page) {
+  await page.goto('/value-board');
+  await page.getByRole('button', { name: 'Reset sample ledger' }).click();
+  await expect(page.getByTestId('ledger')).toContainText('0 of 2 signatures');
+}

@@ -7,4 +7,5 @@ test('chunked retrospective: >10k rows in 5,000-row chunks, candidates only, rec
   assert.equal(r.counts.A + r.counts.B + r.counts.C, r.candidates.length);
   console.log('recall', r.recall.toFixed(2), 'planted', r.planted, 'tier1', r.tier1, 'tier1 planted', r.tier1PlantedOrFlagged, r.counts, r.exposure, r.ppr);
   assert.ok(r.recall >= 0.9, 'recall ' + r.recall);
+  assert.ok(r.chunks.every(c => c.flagged > 0), 'every chunk has flags: ' + JSON.stringify(r.chunks));
 });

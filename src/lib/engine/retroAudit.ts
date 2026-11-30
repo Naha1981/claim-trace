@@ -21,7 +21,10 @@ export function classify(s: SuspiciousClaim): Candidate {
   return { claim_ref: s.claim_ref, cls, amount_zar: s.amount_zar, tier: s.risk_tier, rules: s.rules, why };
 }
 export function runRetro(baseClaims = 12000, onChunk?: (c: ChunkStat) => void): RetroResult {
-  const { rows, truth } = syntheticSixMonthRows(20261130, baseClaims);
+  const gen = syntheticSixMonthRows(20261130, baseClaims); const truth = gen.truth;
+  // Deterministic shuffle so planted cases spread across the chunks, as a real file would.
+  const rows = [...gen.rows]; let seed = 20261130;
+  for (let i = rows.length - 1; i > 0; i--) { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; const j = seed % (i + 1); [rows[i], rows[j]] = [rows[j], rows[i]]; }
   const chunks: ChunkStat[] = [];
   for (let i = 0, n = 1; i < rows.length; i += CHUNK, n++) {
     const t0 = Date.now(); const part = rows.slice(i, i + CHUNK);

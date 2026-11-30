@@ -26,7 +26,7 @@
 .mw-panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px;min-width:0}.mw-panel h2{font-size:15px;margin:0 0 2px}.mw-panel h3{font-size:14px;margin:16px 0 8px}
 .mw-bars{display:flex;gap:14px;align-items:flex-end;height:190px;margin-top:18px}.mw-bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}.mw-bars span{width:100%;max-width:56px;background:#0a8f6c;border-radius:6px 6px 0 0}.mw-bars small{color:var(--grey)}
 .mw-list{list-style:none;margin:12px 0;padding:0}.mw-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.mw-list li:last-child{border:0}.mw-list small{display:block;color:var(--grey);font-size:12px;margin-top:2px}.mw-list b{font-family:'Space Grotesk',sans-serif;font-size:18px;white-space:nowrap}
-.mw-btn{border:0;background:var(--green);color:#fff;border-radius:9px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}.mw-btn:disabled{opacity:.45;cursor:not-allowed}.mw-btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.mw-btn{border:0;background:var(--green,#065f46);color:#fff;border-radius:9px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}.mw-btn:disabled{opacity:.45;cursor:not-allowed}.mw-btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
 .mw-bar{display:flex;align-items:center;gap:16px;margin-bottom:12px}.mw-bar select,.mw-app input,.mw-app select,.mw-app textarea{border:1px solid #c5d6ce;border-radius:8px;padding:9px 10px;font:inherit;background:#fff;color:var(--ink)}
 .mw-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.mw-rows li{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .mw-rows li>button{width:100%;display:grid;grid-template-columns:70px 1.3fr 1fr 1fr 80px;gap:10px;align-items:center;text-align:left;border:0;background:transparent;padding:12px 16px;font:inherit;cursor:pointer}.mw-rows.compact li>button{grid-template-columns:70px 1fr auto}.mw-rows li>button.on{background:#e9f2ed}
@@ -79,3 +79,4 @@
 .dark .mw-app.embed .mw-chip{background:#143329}
 .ns-main .mw-app .mw-table th{padding:9px 8px!important}.ns-main .mw-app .mw-table td{line-height:1.35}.ns-main .mw-app .mw-table{font-size:13px}
 .dark .mw-pill{background:#1f2937;color:#e5e7eb;border-color:#374151}
+.mw-btn:not(.ghost){background-color:#065f46;color:#fff}

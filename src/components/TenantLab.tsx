@@ -18,7 +18,7 @@ export function TenantLab() {
   React.useEffect(() => { const u = T.getSession(); if (u) setUser(u); }, []);
   React.useEffect(() => { const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, []);
   React.useEffect(() => { T.totp(T.MFA_SECRET, now).then(setSample); }, [Math.floor(now / 30000)]);
-  function submitPw(e: React.FormEvent) {
+  async function submitPw(e: React.FormEvent) {
     e.preventDefault(); const r = T.login(email, pw, fails); setMsg(r.reason);
     if (fails >= 3) return;
     if (!r.ok) { setFails(f => f + 1); log(email, 'password sign-in', 'failed'); return; }
@@ -26,8 +26,10 @@ export function TenantLab() {
   }
   async function submitCode(e: React.FormEvent) {
     e.preventDefault(); if (!pending) return;
-    if (await T.verifyTotp(code.trim(), Date.now())) { setUser(pending); T.setSession(pending); setPending(null); setMsg(''); log(pending.email, 'MFA code accepted, signed in', 'ok'); }
-    else { setMsg('Wrong or expired code'); log(pending.email, 'MFA code', 'failed'); }
+    const res = await fetch('/api/sample-tenant/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: pending.email, password: pw, code: code.trim() }) });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j.token) { setUser(pending); T.setSession(pending); T.setToken(j.token); setPending(null); setMsg(''); log(pending.email, 'MFA code accepted, signed in (server session)', 'ok'); }
+    else { setMsg(j.error || 'Wrong or expired code'); log(pending.email, 'MFA code', 'failed'); }
   }
   function act(p: T.Perm, label: string) {
     if (!user) return; const ok = T.can(user, p);
@@ -52,7 +54,7 @@ export function TenantLab() {
       <h3>Claims in tenant {user.tenant}</h3>
       <ul>{T.TENANT_CLAIMS[user.tenant].map(c => <li key={c.id}>{c.id}: {c.note}</li>)}</ul>
       <p><label>Try to open claim <input aria-label="Claim id" value={claimId} onChange={e => setClaimId(e.target.value)} /></label> <button className="mw-btn" onClick={tryOpen}>Open claim</button> <span className="mw-grey">(B-CLM-101 belongs to tenant B)</span></p>
-      <button className="mw-btn" onClick={() => { log(user.email, 'sign out (this sample page only)', 'ok'); setUser(null); T.setSession(null); setPw(''); setCode(''); }}>Switch sample account</button>
+      <button className="mw-btn" onClick={() => { log(user.email, 'sign out (this sample page only)', 'ok'); setUser(null); T.setSession(null); T.setToken(null); setPw(''); setCode(''); }}>Switch sample account</button>
     </section>}
     <p role="status" data-testid="tenant-msg">{msg}</p>
     <section className="mw-panel"><h2>Audit trail</h2>

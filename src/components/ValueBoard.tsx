@@ -2,15 +2,22 @@ import React from 'react';
 import '../manager.css';
 import * as V from '../lib/engine/valueBoard';
 import { formatZar } from '../utils/format';
-import { getSession, can } from '../lib/engine/tenantAccess';
+import { getSession, can, getToken } from '../lib/engine/tenantAccess';
 
 const COST = 10000;
 export function ValueBoard() {
-  const [es, setEs] = React.useState<V.Entry[]>(() => { try { const v = sessionStorage.getItem('ct-value-ledger'); return v ? JSON.parse(v) as V.Entry[] : V.SAMPLE; } catch { return V.SAMPLE; } });
-  React.useEffect(() => { try { sessionStorage.setItem('ct-value-ledger', JSON.stringify(es)); } catch { /* storage unavailable */ } }, [es]);
+  const [es, setEs] = React.useState<V.Entry[]>(V.SAMPLE);
+  const [srvMsg, setSrvMsg] = React.useState('');
+  const load = React.useCallback(async () => { const t = getToken(); if (!t) return; const r = await fetch('/api/sample-tenant/ledger', { headers: { Authorization: `Bearer ${t}` } }); if (r.ok) setEs((await r.json()).entries); }, []);
+  React.useEffect(() => { void load(); const i = setInterval(() => void load(), 4000); return () => clearInterval(i); }, [load]);
+  async function reset() { const r = await fetch('/api/sample-tenant/ledger/reset', { method: 'POST', headers: { Authorization: `Bearer ${getToken()}` } }); if (r.ok) setEs((await r.json()).entries); }
+  async function sign(id: string, kind: 'finance' | 'bank') {
+    const r = await fetch('/api/sample-tenant/ledger/sign', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` }, body: JSON.stringify({ id, kind }) });
+    const j = await r.json().catch(() => ({})); if (r.ok) { setEs(j.entries); setSrvMsg(''); } else setSrvMsg(j.error || 'Not allowed');
+  }
   const [lastDoc, setLastDoc] = React.useState('2026-11-27');
   const [today, setToday] = React.useState('2026-11-30');
-  const sess = getSession(); const mayApprove = !!sess && can(sess, 'approve_savings');
+  const sess = getSession(); const mayApprove = !!sess && !!getToken() && can(sess, 'approve_savings');
   const t = V.totals(es);
   const ppr = V.pprStatus(lastDoc, today);
   const missing = es.filter(e => (e.kind === 'saved' || e.kind === 'found' || e.kind === 'recovered') && !V.billable(e));
@@ -32,9 +39,11 @@ export function ValueBoard() {
     <section className="mw-panel"><h2>ROI</h2><p data-testid="roi">Confirmed value {formatZar(t.financeApproved)} against platform cost {formatZar(COST)} (sample) = <b>{V.roi(t.financeApproved, COST).toFixed(1)}x</b>. Monthly trend: Aug 2.1x, Sep 4.3x, Oct {V.roi(t.financeApproved, COST).toFixed(1)}x (sample).</p></section>
     <section className="mw-panel"><h2>Ledger: evidence, approval, Finance sign-off, bank reconciliation</h2>
       <table className="mw-table" data-testid="ledger"><thead><tr><th>Id</th><th>Claim</th><th>Type</th><th>Class</th><th>Amount</th><th>Evidence and hash</th><th>Human</th><th>Finance</th><th>Bank</th><th>Fee</th><th></th></tr></thead><tbody>{es.map(e => <tr key={e.id}><td>{e.id}</td><td>{e.claim}</td><td>{e.kind}</td><td>{e.cls}</td><td>{formatZar(e.amount)}</td><td>{e.evidence} <code>{e.sha}</code></td><td>{e.humanApproved ? 'yes' : 'no'}</td><td>{e.financeSigned ? 'signed by 2' : `${e.signers.length} of 2 signatures`}</td><td>{e.kind === 'recovered' ? (e.bankMatched ? 'matched' : 'not matched') : 'n/a'}</td><td>{formatZar(V.fee(e))}</td>
-        <td>{!e.financeSigned && e.humanApproved && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Sign in at /tenant as a manager or finance user'} onClick={() => setEs(V.signOff(es, e.id, 'finance', sess?.email ?? ''))}>Finance sign-off {e.id}</button>}{e.kind === 'recovered' && !e.bankMatched && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Sign in at /tenant as a manager or finance user'} onClick={() => setEs(V.signOff(es, e.id, 'bank', sess?.email ?? ''))}>Match bank line {e.id}</button>}</td></tr>)}</tbody></table>
+        <td>{!e.financeSigned && e.humanApproved && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Sign in at /tenant as a manager or finance user'} onClick={() => void sign(e.id, 'finance')}>Finance sign-off {e.id}</button>}{e.kind === 'recovered' && !e.bankMatched && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Sign in at /tenant as a manager or finance user'} onClick={() => void sign(e.id, 'bank')}>Match bank line {e.id}</button>}</td></tr>)}</tbody></table>
       {!mayApprove && <p data-testid="signin-needed" className="mw-grey">Sign-off and bank match need a signed-in manager or finance user. Sign in at the sample sign-in page. Two different people must sign.</p>}
-      <p><button className="mw-btn" onClick={csv}>Export CSV</button> <button className="mw-btn" onClick={() => window.print()}>Print or save board PDF</button></p>
+      {srvMsg && <p role="alert">{srvMsg}</p>}
+      <p className="mw-grey">Sign-offs are saved on the server for the tenant, so a second person on another device sees the first signature.</p>
+      <p><button className="mw-btn" onClick={csv}>Export CSV</button> {mayApprove && <button className="mw-btn ghost" onClick={() => void reset()}>Reset sample ledger</button>} <button className="mw-btn" onClick={() => window.print()}>Print or save board PDF</button></p>
     </section>
     <section className="mw-panel" data-testid="ppr"><h2>PPR clock (funeral claims)</h2>
       <p>Decide within 2 business days after the last document is received, or dispute and notify.</p>
