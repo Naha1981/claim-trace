@@ -5,6 +5,7 @@ import { buildRoomTurns, localSampleReply, CLAIMS_AGENTS_URL, type RoomMessage }
 import { detectBrowserTask, type BrowserTaskIntent } from '../lib/agent/taskIntent';
 import { runPortalFetch, type PortalFetchResult } from '../lib/agent/portalAgent';
 import { planWebTask, runWebTask, sampleWebTaskResult, type WebTaskPlan, type WebTaskResult } from '../lib/agent/webTask';
+import { memoryPayload } from '../lib/agent/botMemory';
 import { recordTask, loadSkills, findSkill, saveSkill, markRun, deleteSkill, defaultSkillName, skillSteps, type SavedSkill } from '../lib/agent/savedSkills';
 import { planFormFill, runFormFill, type FormFillPlan, type FormFillResult } from '../lib/agent/formTask';
 
@@ -28,7 +29,7 @@ async function apiReply(agentId: string, text: string): Promise<string> {
     const r = await fetch('/api/insurance-team/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ agent_id: agentId, text, synthetic_only: true, history: [] }),
+      body: JSON.stringify({ agent_id: agentId, text, synthetic_only: true, history: [], memory: memoryPayload(agentId) }),
       signal: ctrl.signal,
     });
     const j = await r.json();
