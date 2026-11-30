@@ -1,0 +1,471 @@
+import { analyseRows, claimStatusKind, parseAmount, type ClaimRow, type Finding } from './leakageEngine';
+import type { IngestReport } from './claimsFileIngest';
+
+// Six-month claims intelligence review.
+// Turns the claim rows and the rule findings into the five sections a claims
+// manager asks for: portfolio overview, suspicious claims, investigation
+// outcomes, financial position and recommendations. Everything is computed
+// from the supplied file only. Where the file does not carry a field, the
+// review says "not in this file" and never guesses a number. A flag is a lead
+// until a person decides; nothing here is ever labelled confirmed fraud.
+
+export type Analysis = ReturnType<typeof analyseRows>;
+
+export type OutcomeId =
+  | 'confirmed_fraud'
+  | 'possible_fraud_open'
+  | 'administrative_error'
+  | 'duplicate_payment'
+  | 'policy_administration_error'
+  | 'recoverable_overpayment'
+  | 'unsubstantiated';
+
+export const OUTCOME_LABELS: Record<OutcomeId, string> = {
+  confirmed_fraud: 'Confirmed fraud',
+  possible_fraud_open: 'Possible fraud, still open',
+  administrative_error: 'Administrative error',
+  duplicate_payment: 'Duplicate payment',
+  policy_administration_error: 'Incorrect policy administration',
+  recoverable_overpayment: 'Recoverable overpayment',
+  unsubstantiated: 'Alert not substantiated',
+};
+
+// What a person records after looking at a flagged claim. Saved by the screen.
+export type Decision = {
+  outcome: OutcomeId;
+  action: 'accept' | 'reject' | 'escalate';
+  rationale: string;
+  decided_at: string;
+};
+export type Decisions = Record<string, Decision>;
+
+export type RiskTier = 'High' | 'Medium' | 'Low';
+
+// Weight per rule. A strong rule points straight at money or documents; a weak
+// one is a concentration that has many innocent explanations.
+const RULE_WEIGHT: Record<string, number> = {
+  'Possible duplicate payment': 3,
+  'Same insured, date and amount on different references': 3,
+  'Shared bank account across unrelated claims': 3,
+  'Reused document across claims': 3,
+  'Beneficiary across unrelated lives': 2,
+  'Same insured identity paid more than once': 2,
+  'Claim soon after policy start': 2,
+  "Cover held over another person's life": 2,
+  'Originator concentration': 1,
+  'Funeral parlour across many claims': 1,
+  'Certifying doctor across many claims': 1,
+};
+
+export type SuspiciousClaim = {
+  claim_ref: string;
+  policy_ref: string;
+  product: string;
+  status: 'paid' | 'rejected' | 'pending';
+  amount_zar: number;
+  claim_date: string;
+  rules: string[];
+  finding_ids: string[];
+  evidence_rows: number;
+  risk_score: number;
+  risk_tier: RiskTier;
+  tier_basis: string;
+  corroboration: string;
+  limitation: string;
+  recommended_next_step: string;
+  review_status: 'Awaiting human decision' | 'Decided';
+  decision?: Decision;
+};
+
+export type MonthRow = { month: string; claims: number; value_zar: number; flagged: number };
+
+export type ProductSplit = { product: string; claims: number; value_zar: number; paid: number; flagged: number };
+
+export type SourceCheck = {
+  declared_rows?: number;
+  declared_total_zar?: number;
+};
+
+export type Reconciliation = {
+  status: 'no_source_totals' | 'matches' | 'differs';
+  rows_in_file: number;
+  total_in_file_zar: number;
+  declared_rows: number | null;
+  declared_total_zar: number | null;
+  rows_difference: number | null;
+  total_difference_zar: number | null;
+  note: string;
+};
+
+export type SixMonthReview = {
+  label: 'SYNTHETIC' | 'UPLOADED';
+  overview: {
+    period_start: string | null;
+    period_end: string | null;
+    months_covered: number | null;
+    claims_received: number;
+    rows_read: number | null;
+    total_claim_value_zar: number;
+    paid: { count: number; value_zar: number };
+    rejected: { count: number; value_zar: number };
+    pending: { count: number; value_zar: number };
+    products: ProductSplit[] | null; // null when the file has no product column
+    missing_documentation: number | null; // null when the file has no document column
+    duplicate_records: { export_rows_removed: number; repeated_claim_refs: number };
+    import_exceptions: string[];
+    reconciliation: Reconciliation;
+    months: MonthRow[];
+  };
+  suspicious: SuspiciousClaim[];
+  suspicious_summary: { claims: number; high: number; medium: number; low: number; by_rule: Record<string, number> };
+  outcomes: Array<{ id: OutcomeId; label: string; claims: number; value_zar: number }>;
+  awaiting_decision: { claims: number; value_zar: number };
+  financial: {
+    potential_exposure_zar: number; // paid value on flagged claims, upper bound
+    paid_on_flagged_zar: number;
+    pending_flagged_zar: number; // flagged but not yet paid: payment could still be held
+    duplicate_payment_surplus_zar: number; // the repeat payments only
+    // Stages that need real events. They stay empty until the ledger records them.
+    payment_prevented_zar: number | null;
+    recovery_initiated_zar: number | null;
+    cash_received_zar: number | null;
+    bank_reconciled_zar: number | null;
+    note: string;
+  };
+  recommendations: Array<{ title: string; detail: string; basis: string }>;
+  limits: string[];
+};
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monthLabel = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1] ?? ym.slice(5, 7)} ${ym.slice(0, 4)}`;
+
+function tierOf(score: number): RiskTier {
+  if (score >= 5) return 'High';
+  if (score >= 3) return 'Medium';
+  return 'Low';
+}
+
+
+export function reconcileSource(rowsInFile: number, totalInFile: number, declared: SourceCheck): Reconciliation {
+  const haveDeclared = declared.declared_rows != null || declared.declared_total_zar != null;
+  const rowsDiff = declared.declared_rows != null ? rowsInFile - declared.declared_rows : null;
+  const totalDiff = declared.declared_total_zar != null ? round2(totalInFile - declared.declared_total_zar) : null;
+  const matches = (rowsDiff === null || rowsDiff === 0) && (totalDiff === null || Math.abs(totalDiff) < 0.005);
+  return {
+    status: !haveDeclared ? 'no_source_totals' : matches ? 'matches' : 'differs',
+    rows_in_file: rowsInFile,
+    total_in_file_zar: round2(totalInFile),
+    declared_rows: declared.declared_rows ?? null,
+    declared_total_zar: declared.declared_total_zar ?? null,
+    rows_difference: rowsDiff,
+    total_difference_zar: totalDiff,
+    note: !haveDeclared
+      ? 'No source totals entered. Enter the row count and total from the insurer system to check this file against it.'
+      : matches
+        ? 'The file matches the totals you entered.'
+        : 'The file does not match the totals you entered. Find out why before relying on any figure below.',
+  };
+}
+
+// Overlay the decisions a person has recorded onto a review. Pure, so the
+// screen can apply it again each time a decision is saved.
+export function applyDecisions(review: SixMonthReview, decisions: Decisions): SixMonthReview {
+  const suspicious = review.suspicious.map((s) => {
+    const decision = decisions[s.claim_ref];
+    return { ...s, decision, review_status: decision ? ('Decided' as const) : ('Awaiting human decision' as const) };
+  });
+  const buckets = new Map<OutcomeId, { claims: number; value_zar: number }>();
+  for (const id of Object.keys(OUTCOME_LABELS) as OutcomeId[]) buckets.set(id, { claims: 0, value_zar: 0 });
+  let awaitingClaims = 0;
+  let awaitingValue = 0;
+  for (const s of suspicious) {
+    if (s.decision) {
+      const b = buckets.get(s.decision.outcome)!;
+      b.claims++;
+      b.value_zar += s.amount_zar;
+    } else {
+      awaitingClaims++;
+      awaitingValue += s.amount_zar;
+    }
+  }
+  const outcomes = [...buckets.entries()].map(([id, v]) => ({ id, label: OUTCOME_LABELS[id], claims: v.claims, value_zar: round2(v.value_zar) }));
+  const recommendations = review.recommendations.filter((r) => r.title !== 'Clear the review queue');
+  if (awaitingClaims > 0) recommendations.push(queueRecommendation(awaitingClaims, awaitingValue));
+  return { ...review, suspicious, outcomes, awaiting_decision: { claims: awaitingClaims, value_zar: round2(awaitingValue) }, recommendations };
+}
+
+function queueRecommendation(claims: number, value: number) {
+  return {
+    title: 'Clear the review queue',
+    detail: 'Every flagged claim still needs a person to accept, reject or escalate it and record why. Start with High risk.',
+    basis: `${claims} flagged claims worth R${Math.round(value).toLocaleString('en-ZA')} are awaiting a human decision.`,
+  };
+}
+
+export function buildSixMonthReview(
+  rows: ClaimRow[],
+  options: {
+    analysis?: Analysis;
+    ingest?: IngestReport | null;
+    synthetic?: boolean;
+    source?: SourceCheck;
+    decisions?: Decisions;
+  } = {},
+): SixMonthReview {
+  const analysis = options.analysis ?? analyseRows(rows);
+  const decisions = options.decisions ?? {};
+  const ingest = options.ingest ?? null;
+  const amountOf = (r: ClaimRow) => parseAmount(r.amount_zar || '');
+  const kindOf = (r: ClaimRow) => claimStatusKind(r.status || '');
+
+  // ---------- A. Portfolio overview ----------
+  const dates = rows.map((r) => r.claim_date).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  const periodStart = ingest?.first_claim_date ?? dates[0] ?? null;
+  const periodEnd = ingest?.last_claim_date ?? dates[dates.length - 1] ?? null;
+  const monthsCovered =
+    ingest?.months_covered ??
+    (periodStart && periodEnd
+      ? Math.max(1, (Number(periodEnd.slice(0, 4)) - Number(periodStart.slice(0, 4))) * 12 + (Number(periodEnd.slice(5, 7)) - Number(periodStart.slice(5, 7))) + 1)
+      : null);
+
+  const bucket = { paid: { count: 0, value_zar: 0 }, rejected: { count: 0, value_zar: 0 }, pending: { count: 0, value_zar: 0 } };
+  let totalValue = 0;
+  for (const r of rows) {
+    const k = kindOf(r);
+    const a = amountOf(r);
+    bucket[k].count++;
+    bucket[k].value_zar += a;
+    totalValue += a;
+  }
+
+  const refCounts = new Map<string, number>();
+  for (const r of rows) refCounts.set(r.claim_ref, (refCounts.get(r.claim_ref) ?? 0) + 1);
+  const repeatedRefs = [...refCounts.values()].filter((c) => c > 1).length;
+
+  const hasProduct = rows.some((r) => (r.product || '').trim() !== '');
+  const hasDocument = rows.some((r) => (r.document_hash || '').trim() !== '');
+
+  // Which claims are flagged, used by several sections.
+  const flaggedByRef = new Map<string, Finding[]>();
+  for (const f of analysis.findings) {
+    for (const ref of f.claim_refs) {
+      if (!flaggedByRef.has(ref)) flaggedByRef.set(ref, []);
+      flaggedByRef.get(ref)!.push(f);
+    }
+  }
+
+  const flagCounted = new Set<string>(); // each flagged claim reference counts once, even if the file repeats it
+  const productMap = new Map<string, ProductSplit>();
+  if (hasProduct) {
+    for (const r of rows) {
+      const key = (r.product || '').trim() || 'Not stated';
+      if (!productMap.has(key)) productMap.set(key, { product: key, claims: 0, value_zar: 0, paid: 0, flagged: 0 });
+      const p = productMap.get(key)!;
+      p.claims++;
+      p.value_zar += amountOf(r);
+      if (kindOf(r) === 'paid') p.paid++;
+      if (flaggedByRef.has(r.claim_ref) && !flagCounted.has('p' + r.claim_ref)) { flagCounted.add('p' + r.claim_ref); p.flagged++; }
+    }
+  }
+
+  const monthMap = new Map<string, MonthRow>();
+  for (const r of rows) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(r.claim_date || '')) continue;
+    const ym = r.claim_date.slice(0, 7);
+    if (!monthMap.has(ym)) monthMap.set(ym, { month: ym, claims: 0, value_zar: 0, flagged: 0 });
+    const m = monthMap.get(ym)!;
+    m.claims++;
+    m.value_zar += amountOf(r);
+    if (flaggedByRef.has(r.claim_ref) && !flagCounted.has('m' + r.claim_ref)) { flagCounted.add('m' + r.claim_ref); m.flagged++; }
+  }
+  const months = [...monthMap.values()]
+    .sort((a, b) => a.month.localeCompare(b.month))
+    .map((m) => ({ ...m, month: monthLabel(m.month), value_zar: round2(m.value_zar) }));
+
+  const reconciliation = reconcileSource(rows.length, totalValue, options.source ?? {});
+
+  // ---------- B. Suspicious claims ----------
+  const rowByRef = new Map<string, ClaimRow[]>();
+  for (const r of rows) {
+    if (!rowByRef.has(r.claim_ref)) rowByRef.set(r.claim_ref, []);
+    rowByRef.get(r.claim_ref)!.push(r);
+  }
+  const suspicious: SuspiciousClaim[] = [];
+  for (const [ref, findings] of flaggedByRef) {
+    const claimRows = rowByRef.get(ref) ?? [];
+    const first = claimRows[0];
+    if (!first) continue;
+    const rules = [...new Set(findings.map((f) => f.rule))];
+    const score = rules.reduce((t, rule) => t + (RULE_WEIGHT[rule] ?? 1), 0);
+    const strongest = findings.slice().sort((a, b) => (RULE_WEIGHT[b.rule] ?? 1) - (RULE_WEIGHT[a.rule] ?? 1))[0];
+    const decision = decisions[ref];
+    // A claim made twice shows its latest payment as the amount at risk.
+    const amount = Math.max(...claimRows.map(amountOf));
+    suspicious.push({
+      claim_ref: ref,
+      policy_ref: first.policy_ref || '',
+      product: (first.product || '').trim() || (hasProduct ? 'Not stated' : 'Not in file'),
+      status: kindOf(first),
+      amount_zar: round2(amount),
+      claim_date: first.claim_date || '',
+      rules,
+      finding_ids: findings.map((f) => f.id),
+      evidence_rows: new Set(findings.flatMap((f) => f.evidence_rows)).size,
+      risk_score: score,
+      risk_tier: tierOf(score),
+      tier_basis: `Score ${score}: ${rules.map((r) => `${r} (${RULE_WEIGHT[r] ?? 1})`).join(' + ')}. 5 or more is High, 3 to 4 Medium, below 3 Low.`,
+      corroboration: rules.length >= 3 ? 'Three or more separate rules point here' : rules.length === 2 ? 'Two separate rules point here' : 'One rule only',
+      limitation: strongest.innocent_explanation,
+      recommended_next_step: strongest.next_check,
+      review_status: decision ? 'Decided' : 'Awaiting human decision',
+      decision,
+    });
+  }
+  suspicious.sort((a, b) => b.risk_score - a.risk_score || b.amount_zar - a.amount_zar || a.claim_ref.localeCompare(b.claim_ref));
+
+  const by_rule: Record<string, number> = {};
+  for (const s of suspicious) for (const rule of s.rules) by_rule[rule] = (by_rule[rule] ?? 0) + 1;
+
+  // ---------- C. Investigation outcomes ----------
+  const outcomeBuckets = new Map<OutcomeId, { claims: number; value_zar: number }>();
+  for (const id of Object.keys(OUTCOME_LABELS) as OutcomeId[]) outcomeBuckets.set(id, { claims: 0, value_zar: 0 });
+  let awaitingClaims = 0;
+  let awaitingValue = 0;
+  for (const s of suspicious) {
+    if (s.decision) {
+      const b = outcomeBuckets.get(s.decision.outcome)!;
+      b.claims++;
+      b.value_zar += s.amount_zar;
+    } else {
+      awaitingClaims++;
+      awaitingValue += s.amount_zar;
+    }
+  }
+  const outcomes = [...outcomeBuckets.entries()].map(([id, v]) => ({ id, label: OUTCOME_LABELS[id], claims: v.claims, value_zar: round2(v.value_zar) }));
+
+  // ---------- D. Financial position ----------
+  let paidOnFlagged = 0;
+  let pendingFlagged = 0;
+  for (const s of suspicious) {
+    const claimRows = rowByRef.get(s.claim_ref) ?? [];
+    for (const r of claimRows) {
+      const k = kindOf(r);
+      if (k === 'paid') paidOnFlagged += amountOf(r);
+      else if (k === 'pending') pendingFlagged += amountOf(r);
+    }
+  }
+  // The repeat payments only: every payment of a reference after the first.
+  let dupSurplus = 0;
+  for (const [, claimRows] of rowByRef) {
+    if (claimRows.length < 2) continue;
+    const paidRows = claimRows.filter((r) => kindOf(r) === 'paid').sort((a, b) => (a.claim_date || '').localeCompare(b.claim_date || ''));
+    for (const r of paidRows.slice(1)) dupSurplus += amountOf(r);
+  }
+
+  // ---------- E. Recommendations (each one cites the count it comes from) ----------
+  const recs: SixMonthReview['recommendations'] = [];
+  const rc = (rule: string) => by_rule[rule] ?? 0;
+  if (rc('Possible duplicate payment') + rc('Same insured, date and amount on different references') > 0) {
+    recs.push({
+      title: 'Check for duplicate payment before every payout',
+      detail: 'Block a second payment for the same claim reference, and for the same insured, date and amount. Recover the repeat payments listed in the review.',
+      basis: `${rc('Possible duplicate payment')} claims with a repeated reference and ${rc('Same insured, date and amount on different references')} with the same insured, date and amount; repeat payments total R${Math.round(dupSurplus).toLocaleString('en-ZA')}.`,
+    });
+  }
+  if (rc('Shared bank account across unrelated claims') + rc('Beneficiary across unrelated lives') > 0) {
+    recs.push({
+      title: 'Verify payout accounts and beneficiaries before release',
+      detail: 'Confirm account ownership for any account or beneficiary that appears on more than one unrelated claim. Hold payment while checked.',
+      basis: `${rc('Shared bank account across unrelated claims')} claims share a bank account and ${rc('Beneficiary across unrelated lives')} share a beneficiary across unrelated lives.`,
+    });
+  }
+  if (rc('Reused document across claims') > 0) {
+    recs.push({
+      title: 'Compare documents against each other at intake',
+      detail: 'Check document fingerprints across claims when a certificate arrives, so a reused certificate is caught before payment.',
+      basis: `${rc('Reused document across claims')} claims share a document fingerprint with another claim.`,
+    });
+  }
+  if (rc('Claim soon after policy start') > 0) {
+    recs.push({
+      title: 'Review early claims before payment',
+      detail: 'Check waiting periods and cause of death on claims made within a year of policy start. Timing alone proves nothing, so treat it as a prompt to look.',
+      basis: `${rc('Claim soon after policy start')} claims were made within 365 days of the policy start.`,
+    });
+  }
+  if (rc("Cover held over another person's life") > 0) {
+    recs.push({
+      title: 'Look at policyholders who hold cover on many other lives',
+      detail: 'Confirm insurable interest and the link between policyholder and insured for these policies.',
+      basis: `${rc("Cover held over another person's life")} claims sit under a policyholder who holds cover over several other lives.`,
+    });
+  }
+  const concentration = rc('Funeral parlour across many claims') + rc('Certifying doctor across many claims') + rc('Originator concentration');
+  if (concentration > 0) {
+    recs.push({
+      title: 'Review providers and originators with a large share of claims',
+      detail: 'A busy provider is often innocent. Compare their claims against the book for pricing, speed and document quality.',
+      basis: `${concentration} claims sit with a funeral parlour, doctor or originator that has an unusually large share of the book.`,
+    });
+  }
+  if (awaitingClaims > 0) recs.push(queueRecommendation(awaitingClaims, awaitingValue));
+  if (recs.length === 0) {
+    recs.push({ title: 'No pattern found in this file', detail: 'None of the rules fired. That does not prove the claims are clean; the rules only see what the file contains.', basis: `${rows.length} claims checked.` });
+  }
+
+  const importExceptions: string[] = [];
+  if (ingest) importExceptions.push(...ingest.warnings);
+  if (!hasProduct) importExceptions.push('No product column in this file, so life and funeral cannot be split.');
+  if (!hasDocument) importExceptions.push('No document column in this file, so missing documentation cannot be counted.');
+
+  return {
+    label: options.synthetic ? 'SYNTHETIC' : 'UPLOADED',
+    overview: {
+      period_start: periodStart,
+      period_end: periodEnd,
+      months_covered: monthsCovered,
+      claims_received: rows.length,
+      rows_read: ingest?.rows_read ?? null,
+      total_claim_value_zar: round2(totalValue),
+      paid: { count: bucket.paid.count, value_zar: round2(bucket.paid.value_zar) },
+      rejected: { count: bucket.rejected.count, value_zar: round2(bucket.rejected.value_zar) },
+      pending: { count: bucket.pending.count, value_zar: round2(bucket.pending.value_zar) },
+      products: hasProduct ? [...productMap.values()].map((p) => ({ ...p, value_zar: round2(p.value_zar) })).sort((a, b) => b.claims - a.claims) : null,
+      missing_documentation: hasDocument ? rows.filter((r) => !(r.document_hash || '').trim()).length : null,
+      duplicate_records: { export_rows_removed: ingest?.duplicate_rows_removed ?? 0, repeated_claim_refs: repeatedRefs },
+      import_exceptions: importExceptions,
+      reconciliation,
+      months,
+    },
+    suspicious,
+    suspicious_summary: {
+      claims: suspicious.length,
+      high: suspicious.filter((s) => s.risk_tier === 'High').length,
+      medium: suspicious.filter((s) => s.risk_tier === 'Medium').length,
+      low: suspicious.filter((s) => s.risk_tier === 'Low').length,
+      by_rule,
+    },
+    outcomes,
+    awaiting_decision: { claims: awaitingClaims, value_zar: round2(awaitingValue) },
+    financial: {
+      potential_exposure_zar: round2(paidOnFlagged),
+      paid_on_flagged_zar: round2(paidOnFlagged),
+      pending_flagged_zar: round2(pendingFlagged),
+      duplicate_payment_surplus_zar: round2(dupSurplus),
+      payment_prevented_zar: null,
+      recovery_initiated_zar: null,
+      cash_received_zar: null,
+      bank_reconciled_zar: null,
+      note:
+        'Potential exposure is the paid value on flagged claims. It is an upper bound: a flagged claim can still be genuine. Prevented, recovery, cash and bank figures stay empty until a person records them as events with proof.',
+    },
+    recommendations: recs,
+    limits: [
+      'Leads, not proof. A flag becomes a finding only after a person decides, and nothing here is labelled confirmed fraud automatically.',
+      'Figures come from the supplied file only. Nothing is joined from outside and nothing is estimated.',
+      'Rule thresholds are illustrative and not calibrated to any insurer book.',
+      'The file is analysed in memory and discarded. Decisions you record stay in this browser only.',
+    ],
+  };
+}

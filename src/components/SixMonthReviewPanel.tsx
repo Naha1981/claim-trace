@@ -1,0 +1,119 @@
+import React from 'react';
+import {formatZar} from '../utils/format';
+import {applyDecisions,reconcileSource,OUTCOME_LABELS,type Decision,type Decisions,type OutcomeId,type SixMonthReview,type SuspiciousClaim} from '../lib/engine/sixMonthReview';
+
+// Six-month claims intelligence review: five sections for a claims manager.
+// Everything shown comes from the uploaded or synthetic file. A flag is a lead
+// until a person records a decision, which stays in this browser only.
+
+const KEY='claimtrace-six-month-decisions:';
+const fmtDate=(d:string|null)=>d?new Date(d+'T00:00:00').toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'}):'Not in file';
+const money=(v:number|null)=>v==null?'Not recorded yet':formatZar(v);
+
+function csvOf(rows:SuspiciousClaim[]){
+ const esc=(v:string|number)=>{const s=String(v);return /[",\n]/.test(s)?'"'+s.replaceAll('"','""')+'"':s;};
+ const head=['claim_ref','policy_ref','product','status','amount_zar','claim_date','risk_tier','risk_score','rules','review_status','decision_outcome','decision_action','decision_rationale','recommended_next_step'];
+ return [head.join(','),...rows.map(s=>[s.claim_ref,s.policy_ref,s.product,s.status,s.amount_zar,s.claim_date,s.risk_tier,s.risk_score,s.rules.join('; '),s.review_status,s.decision?OUTCOME_LABELS[s.decision.outcome]:'',s.decision?.action??'',s.decision?.rationale??'',s.recommended_next_step].map(esc).join(','))].join('\n');
+}
+function download(name:string,text:string){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+
+const tierClass=(t:string)=>t==='High'?'sm-tier sm-high':t==='Medium'?'sm-tier sm-med':'sm-tier sm-low';
+
+function DecisionForm({claim,onSave,onClear}:{claim:SuspiciousClaim;onSave:(d:Decision)=>void;onClear:()=>void}){
+ const[outcome,setOutcome]=React.useState<OutcomeId>(claim.decision?.outcome??'possible_fraud_open');
+ const[action,setAction]=React.useState<Decision['action']>(claim.decision?.action??'escalate');
+ const[why,setWhy]=React.useState(claim.decision?.rationale??'');
+ return <form className="sm-decide" onSubmit={e=>{e.preventDefault();if(why.trim().length<5)return;onSave({outcome,action,rationale:why.trim(),decided_at:new Date().toISOString()});}}>
+  <label>Outcome<select aria-label={`Outcome for ${claim.claim_ref}`} value={outcome} onChange={e=>setOutcome(e.target.value as OutcomeId)}>{(Object.keys(OUTCOME_LABELS) as OutcomeId[]).map(o=><option key={o} value={o}>{OUTCOME_LABELS[o]}</option>)}</select></label>
+  <label>Action<select aria-label={`Action for ${claim.claim_ref}`} value={action} onChange={e=>setAction(e.target.value as Decision['action'])}><option value="accept">Accept the claim</option><option value="reject">Reject the claim</option><option value="escalate">Escalate to investigation</option></select></label>
+  <label>Why (required)<textarea aria-label={`Reason for ${claim.claim_ref}`} value={why} onChange={e=>setWhy(e.target.value)} rows={2} placeholder="What you checked and what you found"/></label>
+  <div className="sm-row"><button type="submit" className="network-cta" disabled={why.trim().length<5}>Save decision</button>{claim.decision&&<button type="button" onClick={onClear}>Clear decision</button>}</div>
+  {claim.decision&&<small>Saved {new Date(claim.decision.decided_at).toLocaleString('en-ZA')} · this browser only</small>}
+ </form>;
+}
+
+export function SixMonthReviewPanel({review,fileName}:{review:SixMonthReview;fileName:string}){
+ const storeKey=KEY+fileName;
+ const[decisions,setDecisions]=React.useState<Decisions>(()=>{try{return JSON.parse(localStorage.getItem(storeKey)||'{}') as Decisions;}catch{return {};}});
+ const[tier,setTier]=React.useState('all');
+ const[showAll,setShowAll]=React.useState(false);
+ const[open,setOpen]=React.useState('');
+ const[declRows,setDeclRows]=React.useState('');
+ const[declTotal,setDeclTotal]=React.useState('');
+ React.useEffect(()=>{try{setDecisions(JSON.parse(localStorage.getItem(storeKey)||'{}') as Decisions);}catch{setDecisions({});}},[storeKey]);
+ const save=(next:Decisions)=>{setDecisions(next);try{localStorage.setItem(storeKey,JSON.stringify(next));}catch{/* storage unavailable */}};
+ const r=React.useMemo(()=>applyDecisions(review,decisions),[review,decisions]);
+ const o=r.overview;
+ const rec=React.useMemo(()=>reconcileSource(o.claims_received,o.total_claim_value_zar,{declared_rows:declRows.trim()===''?undefined:Number(declRows),declared_total_zar:declTotal.trim()===''?undefined:Number(declTotal.replace(/[R\s,]/g,''))}),[o.claims_received,o.total_claim_value_zar,declRows,declTotal]);
+ const list=r.suspicious.filter(s=>tier==='all'||s.risk_tier===tier);
+ const shown=showAll?list:list.slice(0,25);
+ const maxMonth=Math.max(1,...o.months.map(m=>m.claims));
+ const f=r.financial;
+ return <section className="network-box sm-review" id="six-month-review" aria-label="Six-month claims review">
+  <header><span className="network-kicker">SIX-MONTH CLAIMS REVIEW</span>
+   <h3>What happened in the last {o.months_covered??'?'} months of claims</h3>
+   <p className="network-muted"><span className={r.label==='SYNTHETIC'?'sm-badge sm-syn':'sm-badge sm-up'}>{r.label==='SYNTHETIC'?'SYNTHETIC · fictional data':'UPLOADED · not verified by anyone'}</span> {fileName} · analysed in memory · leads for a person to decide, never proof</p></header>
+
+  <h4>1. Portfolio overview</h4>
+  <div className="sm-cards">
+   <span><b>{fmtDate(o.period_start)} to {fmtDate(o.period_end)}</b><small>Period in file</small></span>
+   <span><b>{o.claims_received.toLocaleString('en-ZA')}</b><small>Claims received</small></span>
+   <span><b>{formatZar(o.total_claim_value_zar)}</b><small>Total claim value</small></span>
+   <span><b>{o.paid.count.toLocaleString('en-ZA')} · {formatZar(o.paid.value_zar)}</b><small>Paid</small></span>
+   <span><b>{o.rejected.count.toLocaleString('en-ZA')} · {formatZar(o.rejected.value_zar)}</b><small>Rejected</small></span>
+   <span><b>{o.pending.count.toLocaleString('en-ZA')} · {formatZar(o.pending.value_zar)}</b><small>Pending</small></span>
+  </div>
+  {o.products?<table className="sm-table"><caption>Life and funeral</caption><thead><tr><th>Product</th><th>Claims</th><th>Value</th><th>Paid</th><th>Flagged</th></tr></thead><tbody>{o.products.map(p=><tr key={p.product}><td>{p.product}</td><td>{p.claims}</td><td>{formatZar(p.value_zar)}</td><td>{p.paid}</td><td>{p.flagged}</td></tr>)}</tbody></table>:<p className="network-muted">No product column in this file, so life and funeral are not split.</p>}
+  <table className="sm-table"><caption>By month</caption><thead><tr><th>Month</th><th>Claims</th><th>Value</th><th>Flagged</th></tr></thead><tbody>{o.months.map(m=><tr key={m.month}><td>{m.month}</td><td><span className="sm-bar" style={{width:`${Math.round(m.claims/maxMonth*100)}%`}}/>{m.claims}</td><td>{formatZar(m.value_zar)}</td><td>{m.flagged}</td></tr>)}</tbody></table>
+  <ul className="sm-facts">
+   <li><strong>Missing documents:</strong> {o.missing_documentation==null?'document column not in this file':o.missing_documentation}</li>
+   <li><strong>Repeated claim references:</strong> {o.duplicate_records.repeated_claim_refs} · <strong>duplicate export rows removed:</strong> {o.duplicate_records.export_rows_removed}</li>
+  </ul>
+  <div className="sm-recon"><h5>Check against the insurer system</h5>
+   <div className="network-controls"><label>Rows in source<input aria-label="Rows in source system" inputMode="numeric" value={declRows} onChange={e=>setDeclRows(e.target.value)} placeholder="e.g. 2000"/></label><label>Total in source (R)<input aria-label="Total in source system" inputMode="decimal" value={declTotal} onChange={e=>setDeclTotal(e.target.value)} placeholder="e.g. 61250000"/></label></div>
+   <p role="status" className={rec.status==='differs'?'sm-bad':rec.status==='matches'?'sm-ok':'network-muted'}>{rec.note}{rec.rows_difference!=null&&rec.rows_difference!==0?` Rows differ by ${rec.rows_difference}.`:''}{rec.total_difference_zar!=null&&Math.abs(rec.total_difference_zar)>=0.005?` Total differs by ${formatZar(rec.total_difference_zar)}.`:''}</p></div>
+  {o.import_exceptions.length>0&&<details className="network-info"><summary>Import exceptions ({o.import_exceptions.length})</summary><ul>{o.import_exceptions.map(w=><li key={w}>{w}</li>)}</ul></details>}
+
+  <h4>2. Suspicious claims</h4>
+  <p className="network-muted"><b>{r.suspicious_summary.claims}</b> flagged · {r.suspicious_summary.high} High · {r.suspicious_summary.medium} Medium · {r.suspicious_summary.low} Low. Each shows the rule that fired, the evidence rows, and an innocent explanation to rule out first.</p>
+  <div className="network-controls"><label>Risk tier<select aria-label="Filter by risk tier" value={tier} onChange={e=>{setTier(e.target.value);setShowAll(false);}}><option value="all">All tiers</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select></label><button type="button" aria-label="Download flagged claims (CSV)" onClick={()=>download('flagged-claims.csv',csvOf(r.suspicious))}>Download flagged claims (CSV)</button></div>
+  <ul className="sm-list">{shown.map(s=><li key={s.claim_ref} className="sm-item">
+   <button type="button" aria-expanded={open===s.claim_ref} aria-label={`Claim ${s.claim_ref}, ${s.risk_tier} risk`} onClick={()=>setOpen(open===s.claim_ref?'':s.claim_ref)}>
+    <span className={tierClass(s.risk_tier)}>{s.risk_tier}</span> <strong>{s.claim_ref}</strong> · {s.product} · {formatZar(s.amount_zar)} · {s.status} · {s.rules.length} rule{s.rules.length===1?'':'s'} <span className={s.review_status==='Decided'?'sm-ok':'network-muted'}>· {s.review_status}</span>
+   </button>
+   {open===s.claim_ref&&<div className="sm-detail">
+    <p><strong>Why flagged:</strong> {s.rules.join('; ')}.</p>
+    <p><strong>Score:</strong> {s.tier_basis}</p>
+    <p><strong>Corroboration:</strong> {s.corroboration}. This is a lead, not a probability.</p>
+    <p><strong>Rule out first:</strong> {s.limitation}</p>
+    <p><strong>Next check:</strong> {s.recommended_next_step}</p>
+    <p className="network-muted">Policy {s.policy_ref||'not in file'} · claim date {s.claim_date||'not in file'} · {s.evidence_rows} evidence row{s.evidence_rows===1?'':'s'} in the file</p>
+    <DecisionForm claim={s} onSave={d=>save({...decisions,[s.claim_ref]:d})} onClear={()=>{const n={...decisions};delete n[s.claim_ref];save(n);}}/>
+   </div>}
+  </li>)}</ul>
+  {list.length>25&&<button type="button" onClick={()=>setShowAll(!showAll)}>{showAll?'Show the first 25':`Show all ${list.length}`}</button>}
+  {list.length===0&&<p className="network-muted">No claims in this tier.</p>}
+
+  <h4>3. Investigation outcomes</h4>
+  <p className="network-muted">A flag is never counted as fraud. Only a person's recorded decision moves a claim into an outcome. {r.awaiting_decision.claims} claims worth {formatZar(r.awaiting_decision.value_zar)} are still awaiting a decision.</p>
+  <table className="sm-table"><thead><tr><th>Outcome</th><th>Claims</th><th>Value</th></tr></thead><tbody>
+   <tr><td>Awaiting human decision</td><td>{r.awaiting_decision.claims}</td><td>{formatZar(r.awaiting_decision.value_zar)}</td></tr>
+   {r.outcomes.map(x=><tr key={x.id}><td>{x.label}</td><td>{x.claims}</td><td>{formatZar(x.value_zar)}</td></tr>)}</tbody></table>
+
+  <h4>4. Financial position</h4>
+  <div className="sm-cards">
+   <span><b>{formatZar(f.paid_on_flagged_zar)}</b><small>Potential exposure: paid on flagged claims (upper bound)</small></span>
+   <span><b>{formatZar(f.pending_flagged_zar)}</b><small>Flagged but not yet paid: could still be held</small></span>
+   <span><b>{formatZar(f.duplicate_payment_surplus_zar)}</b><small>Repeat payments of the same claim</small></span>
+   <span><b>{money(f.payment_prevented_zar)}</b><small>Payment prevented</small></span>
+   <span><b>{money(f.recovery_initiated_zar)}</b><small>Recovery initiated</small></span>
+   <span><b>{money(f.cash_received_zar)}</b><small>Cash received</small></span>
+   <span><b>{money(f.bank_reconciled_zar)}</b><small>Bank reconciled</small></span>
+  </div>
+  <p className="network-muted">{f.note}</p>
+
+  <h4>5. What to do next</h4>
+  <ol className="sm-recs">{r.recommendations.map(x=><li key={x.title}><strong>{x.title}.</strong> {x.detail}<small>Based on: {x.basis}</small></li>)}</ol>
+  <details className="network-box"><summary>Limits</summary><ul>{r.limits.map(x=><li key={x}>{x}</li>)}</ul></details>
+ </section>;
+}

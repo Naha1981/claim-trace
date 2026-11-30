@@ -2,6 +2,8 @@ import express from 'express';
 import { analyseLeakage, analyseRows, demoCsv, parseCsv } from '../src/lib/engine/leakageEngine';
 import { ingestCsvText, ingestClaimRows } from '../src/lib/engine/claimsFileIngest';
 import { rowsFromXlsx } from './claimsFileParse';
+import { buildSixMonthReview } from '../src/lib/engine/sixMonthReview';
+import { syntheticSixMonthCsv } from '../src/lib/engine/syntheticSixMonth';
 
 // Retrospective claims-file leakage review routes.
 // Read-only and in-memory: an uploaded file is analysed and discarded. Nothing
@@ -10,6 +12,7 @@ import { rowsFromXlsx } from './claimsFileParse';
 // column names, gaps and duplicate rows are handled by claimsFileIngest.
 
 export * from '../src/lib/engine/leakageEngine';
+export * from '../src/lib/engine/sixMonthReview';
 
 const MAX_CSV_CHARS = 6_000_000;
 const MAX_FILE_BASE64_CHARS = 14_000_000; // about 10 MB decoded
@@ -21,6 +24,22 @@ export function leakageRoutes() {
     res.json({ file_name: 'sample-6-month-claims.csv', synthetic: true, ...analyseLeakage(demoCsv()) });
   });
 
+  // Synthetic six-month book (about 2,000 fictional life and funeral claims with
+  // known planted patterns). It goes through the same ingest path as an upload.
+  r.get('/six-month-demo', (_req, res) => {
+    const fileName = 'synthetic-six-month-claims.csv';
+    const { rows, report } = ingestCsvText(syntheticSixMonthCsv(), fileName, parseCsv);
+    const analysis = analyseRows(rows);
+    res.json({
+      file_name: fileName,
+      synthetic: true,
+      format: 'csv',
+      ingest_report: report,
+      ...analysis,
+      review: buildSixMonthReview(rows, { analysis, ingest: report, synthetic: true }),
+    });
+  });
+
   r.post('/analyse', (req, res) => {
     const csv = String(req.body?.csv ?? '');
     if (!csv.trim()) return res.status(400).json({ error: 'CSV text is required' });
@@ -28,7 +47,8 @@ export function leakageRoutes() {
     const fileName = String(req.body?.file_name ?? 'uploaded.csv');
     try {
       const { rows, report } = ingestCsvText(csv, fileName, parseCsv);
-      res.json({ file_name: fileName, synthetic: false, format: 'csv', ingest_report: report, ...analyseRows(rows) });
+      const analysis = analyseRows(rows);
+      res.json({ file_name: fileName, synthetic: false, format: 'csv', ingest_report: report, ...analysis, review: buildSixMonthReview(rows, { analysis, ingest: report }) });
     } catch (e) {
       res.status(400).json({ error: 'Could not read this file: ' + (e as Error).message });
     }
@@ -46,13 +66,15 @@ export function leakageRoutes() {
       const buffer = Buffer.from(b64, 'base64');
       const sheet = await rowsFromXlsx(buffer, req.body?.sheet ? String(req.body.sheet) : undefined);
       const { rows, report } = ingestClaimRows(sheet.headers, sheet.rows, fileName);
+      const analysis = analyseRows(rows);
       res.json({
         file_name: fileName,
         synthetic: false,
         format: 'xlsx',
         sheet_name: sheet.sheet_name,
         ingest_report: report,
-        ...analyseRows(rows),
+        ...analysis,
+        review: buildSixMonthReview(rows, { analysis, ingest: report }),
       });
     } catch (e) {
       res.status(400).json({ error: 'Could not read this workbook: ' + (e as Error).message });

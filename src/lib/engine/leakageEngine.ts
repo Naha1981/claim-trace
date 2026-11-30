@@ -34,6 +34,7 @@ export const SHORT_WINDOW_DAYS = 365; // illustrative, not calibrated
 export const AGENT_MIN_CLAIMS = 5; // illustrative, not calibrated
 export const AGENT_MIN_SHARE = 0.3; // illustrative, not calibrated
 export const PROVIDER_MIN_CLAIMS = 3; // illustrative, not calibrated
+export const PROVIDER_MIN_SHARE = 0.05; // illustrative; applied only to files of 100+ claims so a big book is not all flagged
 
 export type Finding = {
   id: string;
@@ -124,7 +125,17 @@ const days = (a: string, b: string) => {
   return Math.round((db - da) / dayMs);
 };
 
-const paid = (r: ClaimRow) => norm(r.status || '') !== 'declined';
+// Status words, case-insensitive. Pending claims have not been paid yet; declined
+// and rejected claims never were. Anything else (paid, approved, settled, blank)
+// counts as paid, as before.
+const NOT_PAID_STATUS = /^(declined|rejected|repudiated|pending|open|in_progress|inprogress|under_review|awaiting|awaiting_documents|referred)$/;
+export const claimStatusKind = (status: string): 'paid' | 'rejected' | 'pending' => {
+  const s = norm(status || '');
+  if (/^(declined|rejected|repudiated)$/.test(s)) return 'rejected';
+  if (NOT_PAID_STATUS.test(s)) return 'pending';
+  return 'paid';
+};
+const paid = (r: ClaimRow) => claimStatusKind(r.status || '') === 'paid';
 const ref = (r: ClaimRow, i: number) => r.claim_ref || `row-${i + 1}`;
 const householdOf = (r: ClaimRow) => norm(r.household || '') || `unknown-${norm(r.claimant_name || r.claim_ref)}`;
 
@@ -344,7 +355,7 @@ export function analyseRows(rows: ClaimRow[]) {
   // 9. Service provider concentration (funeral parlour or doctor).
   for (const [field, label] of [['funeral_parlour', 'Funeral parlour across many claims'], ['doctor', 'Certifying doctor across many claims']] as const) {
     for (const [k, g] of by((r) => norm(r[field]))) {
-      if (k && g.length >= PROVIDER_MIN_CLAIMS && distinct(g.map(householdOf)) >= PROVIDER_MIN_CLAIMS) {
+      if (k && g.length >= PROVIDER_MIN_CLAIMS && distinct(g.map(householdOf)) >= PROVIDER_MIN_CLAIMS && (rows.length < 100 || g.length / rows.length >= PROVIDER_MIN_SHARE)) {
         add(label, g[0][field], g, `One fictional ${field.replace('_', ' ')} appears on ${g.length} unrelated claims. Association is not wrongdoing.`, 'High service volume or a popular provider explains most concentrations.', 'Confirm each service directly with the provider using independently found contact details.', true, false);
       }
     }

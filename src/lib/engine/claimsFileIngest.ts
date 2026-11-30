@@ -25,6 +25,7 @@ export const CANONICAL_COLUMNS = [
   'policy_inception_date',
   'status',
   'household',
+  'product',
 ] as const;
 
 export type CanonicalColumn = (typeof CANONICAL_COLUMNS)[number];
@@ -104,6 +105,7 @@ const ALIASES: Record<CanonicalColumn, string[]> = {
   ],
   status: ['status', 'claimstatus', 'state', 'claimstate'],
   household: ['household', 'householdid', 'familyid', 'family', 'hh', 'hhid'],
+  product: ['product', 'producttype', 'claimtype', 'policytype', 'producttype', 'benefittype', 'coverttype', 'covertype', 'cover', 'line', 'lineofbusiness'],
 };
 
 const normaliseHeader = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -138,6 +140,7 @@ const CONTAINS_RULES: Array<[RegExp, CanonicalColumn]> = [
   [/date/, 'claim_date'],
   [/status/, 'status'],
   [/household|family/, 'household'],
+  [/product|claimtype|policytype|benefittype/, 'product'],
 ];
 
 export type HeaderMapping = {
