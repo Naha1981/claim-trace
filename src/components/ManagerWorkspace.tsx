@@ -1,4 +1,5 @@
 import React from 'react';
+import ReactDOM from 'react-dom';
 import '../manager.css';
 import {BUILD_COMMIT} from '../buildInfo';
 import {formatZar} from '../utils/format';
@@ -64,15 +65,12 @@ export function ManagerWorkspace({onNavigate}:{onNavigate:(r:NavRoute)=>void}){
  const r=React.useMemo(()=>decided&&ledger?applyLedger(decided,ledger):null,[decided,ledger]);
  const go=(a:Area)=>{setArea(a);setNavOpen(false);window.scrollTo({top:0});};
 
- return <div className="mw-app">
-  <aside className={'mw-rail'+(navOpen?' open':'')} aria-label="Manager areas">
-   <div className="mw-brand"><span className="mw-logo" aria-hidden="true"/><div><b>ClaimTrace</b><small>CLAIMS INTELLIGENCE</small></div></div>
-   <p className="mw-section">AREAS</p>
-   <nav>{AREAS.map(a=><button key={a.id} className={area===a.id?'on':''} aria-current={area===a.id?'page':undefined} onClick={()=>go(a.id)}><span>{a.label}</span>{a.id==='investigations'&&r&&r.awaiting_decision.claims>0&&<em>{r.awaiting_decision.claims}</em>}</button>)}</nav>
-   <div className="mw-rail-foot"><button onClick={()=>onNavigate('/leakage')}>Upload your own file</button><button onClick={()=>onNavigate('/')}>Full workspace</button><small>Fictional preview. No insurer systems connected.</small><small data-testid="build-commit">Build {BUILD_COMMIT}</small></div>
-  </aside>
+ return <div className="mw-app embed">
+  <div className="mw-embed-bar">
+   <nav className="mw-tabs" aria-label="Manager areas">{AREAS.map(a=><button key={a.id} className={area===a.id?'on':''} aria-current={area===a.id?'page':undefined} onClick={()=>go(a.id)}><span>{a.label}</span>{a.id==='investigations'&&r&&r.awaiting_decision.claims>0&&<em>{r.awaiting_decision.claims}</em>}</button>)}</nav>
+   <span className="mw-pill"><i/>SAMPLE · fictional data</span>
+  </div>
   <div className="mw-main">
-   <header className="mw-top"><button className="mw-burger" aria-label="Open areas" onClick={()=>setNavOpen(!navOpen)}>Menu</button><span className="mw-crumb">Sample insurer › {AREAS.find(a=>a.id===area)!.label}</span><span className="mw-pill"><i/>SAMPLE · fictional data</span></header>
    <main className="mw-content">
     {error&&<p role="alert" className="mw-bad">{error}</p>}
     {!r&&!error&&<p className="mw-grey">Loading the sample book...</p>}
@@ -83,7 +81,7 @@ export function ManagerWorkspace({onNavigate}:{onNavigate:(r:NavRoute)=>void}){
     {r&&ledger&&area==='governance'&&<Governance r={r} decisions={decisions} events={events} ledger={ledger} handoffs={handoffs}/>}
    </main>
   </div>
-  {r&&ledger&&<BoardSheet r={r} ledger={ledger}/>}
+  {r&&ledger&&ReactDOM.createPortal(<BoardSheet r={r} ledger={ledger}/>,document.body)}
  </div>;
 }
 
@@ -248,7 +246,7 @@ function BoardSheet({r,ledger}:{r:SixMonthReview;ledger:ReturnType<typeof replay
  const k=insurerKpis(r,ledger,cost!=null&&Number.isFinite(cost)?cost:null);
  const months=ledgerByMonth(ledger.accepted);
  return <section className="mw-board-print" data-testid="board-print" aria-hidden="true">
-  <h1>ClaimTrace board summary</h1>
+  <div className="mw-print-head"><img src="/claimtrace-logo.png" alt="ClaimTrace logo" data-testid="print-logo" width="40" height="40"/><h1>ClaimTrace board summary</h1></div>
   <p><b>FICTIONAL SAMPLE DATA.</b> {o.period_start} to {o.period_end}. Build {BUILD_COMMIT}. Printed {new Date().toLocaleDateString('en-ZA')}. Flags are leads for a person to check. Nothing here is a finding of fraud.</p>
   <h2>The book</h2>
   <table><tbody>
