@@ -7,6 +7,7 @@ import type {RecoveryCaseInput, RoleId} from '../lib/engine/types';
 import type {NavRoute} from './LayoutShell';
 import {SixMonthReviewPanel} from './SixMonthReviewPanel';
 import type {SixMonthReview} from '../lib/engine/sixMonthReview';
+import {decodeCsvBytes,describeReadFailure,readChosenFileBytes} from '../lib/intake/readUpload';
 
 type Row=Record<string,string>;
 type Candidate={subject:string;claims:string[];paid_zar:number;rules:string[];suggested_next_step:string};
@@ -40,16 +41,7 @@ export function FileCheckCard({report,sheetName}:{report:IngestReport;sheetName?
 
 // Reads a chosen file as text. Some browsers and automation tools hand over a file whose text() never settles,
 // so try FileReader as well and give up after 15 seconds with a clear error instead of spinning forever.
-function readFileText(f:File):Promise<string>{
- // Read the chosen file exactly once, the way the Intake screen does: arrayBuffer() at once. Some chooser files can be
- // read only a single time, so no second or parallel read is made unless the first one has failed. Fallbacks run one
- // after the other. Gives up after 15 seconds with a clear error.
- const withTimeout=<T,>(p:Promise<T>):Promise<T>=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('the browser did not return the file contents')),15000);p.then(v=>{clearTimeout(t);res(v);},e=>{clearTimeout(t);rej(e);});});
- const viaBuffer=()=>withTimeout(f.arrayBuffer().then(b=>new TextDecoder('utf-8').decode(new Uint8Array(b))));
- const viaReader=()=>withTimeout(new Promise<string>((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result??''));r.onerror=()=>rej(r.error||new Error('read failed'));r.readAsText(f);}));
- const viaText=()=>withTimeout(f.text());
- return viaBuffer().catch(e1=>viaReader().catch(()=>viaText().catch(()=>{throw e1;})));
-}
+function readFileText(f:File):Promise<string>{return readChosenFileBytes(f).then(decodeCsvBytes);}
 export function RetrospectiveLeakageView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)=>void;activeRole?:RoleId}){
  const[data,setData]=React.useState<Analysis|null>(null),[error,setError]=React.useState(''),[busy,setBusy]=React.useState(false),[ruleFilter,setRuleFilter]=React.useState('all'),[sentCase,setSentCase]=React.useState('');
  const sample=()=>{setBusy(true);setError('');fetch('/api/leakage/demo').then(r=>{if(!r.ok)throw Error('api unavailable');return r.json()}).then(setData).catch(()=>{try{setData({file_name:'sample-6-month-claims.csv',synthetic:true,...analyseLeakage(demoCsv())})}catch(e){setError((e as Error).message)}}).finally(()=>setBusy(false));};
@@ -78,7 +70,7 @@ export function RetrospectiveLeakageView({onNavigate,activeRole}:{onNavigate?:(r
    reader.readAsDataURL(f);
    return;
   }
-  readFileText(f).then(csv=>{const ac=new AbortController();const to=setTimeout(()=>ac.abort(),60000);fetch('/api/leakage/analyse',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csv,file_name:f.name})}).then(async r=>{const body=await r.json().catch(()=>({}));if(!r.ok)throw Error((body as {error?:string}).error||'api unavailable');return body as Analysis;}).then(setData).catch(err=>{try{const ingested=ingestCsvText(csv,f.name,parseCsv);try{localStorage.setItem('nahashield-imported-claims',JSON.stringify(ingested.rows));}catch{/* storage unavailable */}setData({file_name:f.name,synthetic:false,format:'csv',ingest_report:ingested.report,...analyseRows(ingested.rows)})}catch(e2){setError('Could not read this file: '+(err as Error).message)}}).finally(()=>{clearTimeout(to);setBusy(false);});}).catch(err=>{setError('Could not read this file ('+(err as Error).message+'). Choose it again, or use the sample file.');setBusy(false);});
+  readFileText(f).then(csv=>{const ac=new AbortController();const to=setTimeout(()=>ac.abort(),60000);fetch('/api/leakage/analyse',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csv,file_name:f.name})}).then(async r=>{const body=await r.json().catch(()=>({}));if(!r.ok)throw Error((body as {error?:string}).error||'api unavailable');return body as Analysis;}).then(setData).catch(err=>{try{const ingested=ingestCsvText(csv,f.name,parseCsv);try{localStorage.setItem('nahashield-imported-claims',JSON.stringify(ingested.rows));}catch{/* storage unavailable */}setData({file_name:f.name,synthetic:false,format:'csv',ingest_report:ingested.report,...analyseRows(ingested.rows)})}catch(e2){setError('Could not read this file: '+(err as Error).message)}}).finally(()=>{clearTimeout(to);setBusy(false);});}).catch(err=>{setError('Could not read this file ('+describeReadFailure(err)+'). Choose it again, or use the sample file.');setBusy(false);});
  };
  React.useEffect(()=>{if(window.location.hash==='#sample'||window.location.hash==='#demo')sample();},[]);
  // Handoff from the Intake screen: an analysis produced there opens here.

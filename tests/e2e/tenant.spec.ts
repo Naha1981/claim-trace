@@ -502,3 +502,22 @@ test('leakage page: a chooser file that can be read only once is read once (no p
   await expect(page.getByText(/37 claims/).first()).toBeVisible({ timeout: 30000 });
   await expect(page.getByText(/Could not read this file/)).toHaveCount(0);
 });
+test('leakage page: when every read of the chosen file fails, the banner names each step and error, and the console logs it', async ({ page }) => {
+  const logged: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') logged.push(m.text()); });
+  await page.addInitScript(() => {
+    const nf = () => new DOMException('gone', 'NotFoundError');
+    Blob.prototype.arrayBuffer = () => Promise.reject(nf());
+    Blob.prototype.text = () => Promise.reject(nf());
+    FileReader.prototype.readAsArrayBuffer = function () { setTimeout(() => { Object.defineProperty(this, 'error', { value: nf() }); this.dispatchEvent(new ProgressEvent('error')); }, 0); };
+  });
+  await page.goto('/leakage', { waitUntil: 'domcontentloaded' });
+  const fc = page.waitForEvent('filechooser');
+  await page.getByLabel('Upload claims file').click();
+  await (await fc).setFiles({ name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from('a,b\n1,2\n') });
+  const alert = page.getByRole('alert').filter({ hasText: /Could not read this file/ });
+  await expect(alert).toContainText('Blob.arrayBuffer: NotFoundError');
+  await expect(alert).toContainText('FileReader.readAsArrayBuffer: NotFoundError');
+  await expect(alert).toContainText('Blob.text: NotFoundError');
+  await expect.poll(() => logged.some((l) => /file read failed/i.test(l))).toBe(true);
+});

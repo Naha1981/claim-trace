@@ -5,7 +5,7 @@ import {FileCheckCard} from './RetrospectiveLeakageView';
 import type {IngestReport} from '../lib/engine/claimsFileIngest';
 import type {NavRoute} from './LayoutShell';
 import type {RoleId} from '../lib/engine/types';
-import {bytesToBase64,countCsvRows,decodeCsvBytes,isCsvName,isExcelName} from '../lib/intake/readUpload';
+import {bytesToBase64,countCsvRows,decodeCsvBytes,describeReadFailure,isCsvName,isExcelName,readChosenFileBytes} from '../lib/intake/readUpload';
 
 // Insurer intake: one screen to bring claims in by file (CSV, Excel, PDF,
 // scan), by API pull, or by webhook push, driven by connector profiles. Every
@@ -68,8 +68,8 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
   void run('file',async()=>{
    // Step 1: read the file on this device. Only a failure here says the file could not be read.
    let bytes:Uint8Array;
-   try{bytes=new Uint8Array(await f.arrayBuffer());}
-   catch{throw new Error('Could not read the file from this device. Pick the file again, or save a copy and retry.');}
+   try{bytes=await readChosenFileBytes(f);}
+   catch(e){throw new Error('Could not read the file from this device. Pick the file again, or save a copy and retry. ('+describeReadFailure(e)+')');}
    // Step 2: send it for analysis. A failure here is a server or file-format problem, not a read problem.
    let r:AnalysisResult;
    let rows=0;

@@ -363,6 +363,11 @@
       "name": "Leakage page reads a single-read chooser file once (v15 bug)",
       "spec": "tenant.spec.ts",
       "title": "leakage page: a chooser file that can be read only once is read once (no parallel or repeated reads) and analysed"
+    },
+    {
+      "name": "Leakage and Intake share one file reader; failures name the step (v16 diagnostics)",
+      "spec": "tenant.spec.ts",
+      "title": "leakage page: when every read of the chosen file fails, the banner names each step and error, and the console logs it"
     }
   ]
 }
