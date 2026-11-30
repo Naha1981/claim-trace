@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark" class="dark">
   <head>
     <meta charset="UTF-8" />
     <script>
       try {
-        const theme = localStorage.getItem('nahashield-theme') === 'dark' ? 'dark' : 'light';
+        const theme = localStorage.getItem('nahashield-theme') === 'light' ? 'light' : 'dark';
         document.documentElement.dataset.theme = theme;
         document.documentElement.classList.toggle('dark', theme === 'dark');
       } catch {}
@@ -20,13 +20,13 @@
     <link rel="apple-touch-icon" href="/claim-trace/claimtrace-icon-180.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;650;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="/claim-trace/assets/index-DZmQA6Jb.js"></script>
-    <link rel="modulepreload" crossorigin href="/claim-trace/assets/rolldown-runtime-COiEfhsA.js">
-    <link rel="modulepreload" crossorigin href="/claim-trace/assets/react-vendor-i1_lYWzg.js">
-    <link rel="modulepreload" crossorigin href="/claim-trace/assets/shield-check-wmYTS7HD.js">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;650;700&family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="/claim-trace/assets/index-MSXSUBsv.js"></script>
+    <link rel="modulepreload" crossorigin href="/claim-trace/assets/rolldown-runtime-9C0vUP4u.js">
+    <link rel="modulepreload" crossorigin href="/claim-trace/assets/react-vendor-T6YQ3dhs.js">
     <link rel="modulepreload" crossorigin href="/claim-trace/assets/rules-dF8XsDjD.js">
-    <link rel="stylesheet" crossorigin href="/claim-trace/assets/index-CKdPqE5L.css">
+    <link rel="modulepreload" crossorigin href="/claim-trace/assets/shield-check-Dgl3bsrF.js">
+    <link rel="stylesheet" crossorigin href="/claim-trace/assets/index-DLEzrufp.css">
   </head>
   <body class="bg-[#0B1120] text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-100">
     <script>if("serviceWorker"in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{})}</script><div id="root"></div>
