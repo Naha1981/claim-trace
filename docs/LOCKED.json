@@ -1,5 +1,5 @@
 {
-  "source": "Tester PDF v5 on build 67bbb019: every test marked PASS (scoped). Locked 30 Nov 2026 at Thabiso's request.",
+  "source": "Tester PDF v6 on build eec6a0ea: every test marked PASS (37). 32 from v5 plus 15,16,17,25,46. Locked 30 Nov 2026 on Thabiso's instruction relayed by main.",
   "rule": "Do not change a locked feature's behaviour unless its lock test is updated in the same commit. A build is not promoted unless npm run gate:lock passes.",
   "locked": [
     {
@@ -51,6 +51,24 @@
       "title": "map and building check and address check load"
     },
     {
+      "n": 15,
+      "name": "Death corroboration",
+      "spec": "tenant.spec.ts",
+      "title": "death, murder-for-hire and consent rules; server board PDF"
+    },
+    {
+      "n": 16,
+      "name": "Murder-for-hire indicators",
+      "spec": "tenant.spec.ts",
+      "title": "death, murder-for-hire and consent rules; server board PDF"
+    },
+    {
+      "n": 17,
+      "name": "Consent and insurable interest",
+      "spec": "tenant.spec.ts",
+      "title": "death, murder-for-hire and consent rules; server board PDF"
+    },
+    {
       "n": 18,
       "name": "Document forensics",
       "spec": "tenant.spec.ts",
@@ -79,6 +97,12 @@
       "name": "Provider-risk scoring",
       "spec": "checks.spec.ts",
       "title": "risk scores for the planted claim, agent and provider"
+    },
+    {
+      "n": 25,
+      "name": "Recovery desk",
+      "spec": "tenant.spec.ts",
+      "title": "recovery desk: payment needs a bank ref, close only when recovered, write-off needs a reason"
     },
     {
       "n": 26,
@@ -193,6 +217,18 @@
       "name": "Group-chat agent",
       "spec": "features.spec.ts",
       "title": "AI group chat: named specialists answer from the fictional case"
+    },
+    {
+      "n": 46,
+      "name": "RBAC and POPIA",
+      "spec": "tenant.spec.ts",
+      "title": "POPIA sample controls: masking, consent, requests, breach alert"
+    },
+    {
+      "n": 46,
+      "name": "RBAC and POPIA (roles and tenant isolation)",
+      "spec": "tenant.spec.ts",
+      "title": "every role signs in: handler, admin, finance, auditor, tenant B manager"
     }
   ],
   "also_locked": [
