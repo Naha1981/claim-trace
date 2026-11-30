@@ -51,3 +51,4 @@
 .mw-bars small{white-space:nowrap}
 @media(max-width:1180px){.mw-app .mw-split{grid-template-columns:1fr}}
 .mw-app .mw-panel .sm-decide{grid-template-columns:minmax(0,1fr)}
+.mw-field{display:flex;flex-direction:column;gap:6px;margin:14px 0;font-size:13px;color:#4b5b52}.mw-field input{padding:10px 12px;border:1px solid #cfd8d2;border-radius:10px;font:inherit;max-width:260px}

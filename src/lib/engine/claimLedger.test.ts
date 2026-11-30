@@ -76,3 +76,32 @@ describe('sample events and own decisions', () => {
     assert.ok(s.events.every((e) => e.claim_ref !== 'A'));
   });
 });
+
+import { insurerKpis, ledgerByMonth } from './claimLedger';
+describe('insurer KPIs and monthly report', () => {
+  it('KPIs are null without data, and ROI needs the typed review cost', () => {
+    const none = insurerKpis(review, replayLedger(review, {}, []), null);
+    assert.equal(none.false_positive_rate, null);
+    assert.equal(none.recovery_rate, null);
+    assert.equal(none.roi_ratio, null);
+    const d: Decisions = { P1: dec(), N1: dec('unsubstantiated', 'accept') };
+    const r = replayLedger(review, d, [ev('P1', 'recovery_initiated', 1000), ev('P1', 'cash_received', 500), ev('P1', 'bank_reconciled', 400)]);
+    const withDec = { ...review, suspicious: review.suspicious.map((x) => ({ ...x, decision: d[x.claim_ref] })) } as unknown as SixMonthReview;
+    const k = insurerKpis(withDec, r, 100);
+    // total flagged is 3 in this fixture, 2 decided
+    assert.equal(k.decided, 2);
+    assert.equal(k.decision_rate, 0.6667);
+    assert.equal(k.false_positive_rate, 0.5);
+    assert.equal(k.recovery_rate, 0.5);
+    assert.equal(k.reconciliation_rate, 0.8);
+    assert.equal(k.cost_per_rand_saved, 0.25);
+    assert.equal(k.net_value_zar, 300);
+    assert.equal(k.roi_ratio, 3);
+  });
+  it('monthly report groups by month and creditable matches totals', () => {
+    const r = replayLedger(review, decisions, [ev('P1', 'recovery_initiated', 1000, { at: '2026-10-05T08:00:00Z' }), ev('P1', 'cash_received', 600, { at: '2026-11-05T08:00:00Z' }), ev('P1', 'bank_reconciled', 600, { at: '2026-11-20T08:00:00Z' })]);
+    const rows = ledgerByMonth(r.accepted);
+    assert.deepEqual(rows.map((x) => x.month), ['2026-10', '2026-11']);
+    assert.equal(rows.reduce((a, x) => a + x.creditable_zar, 0), r.totals.creditable_zar);
+  });
+});

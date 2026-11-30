@@ -134,3 +134,62 @@ export function sampleLedgerEvents(review: SixMonthReview, existing: Decisions =
   });
   return { decisions, events, skipped_own_decisions: skipped };
 }
+
+export type MonthlyLedgerRow = { month: string; prevented_zar: number; recovery_initiated_zar: number; cash_received_zar: number; bank_reconciled_zar: number; creditable_zar: number };
+
+/** Accepted events grouped by the month they were recorded (YYYY-MM, UTC). Oldest first. */
+export function ledgerByMonth(accepted: LedgerEvent[]): MonthlyLedgerRow[] {
+  const m = new Map<string, MonthlyLedgerRow>();
+  for (const e of accepted) {
+    const key = e.at.slice(0, 7);
+    const row = m.get(key) ?? { month: key, prevented_zar: 0, recovery_initiated_zar: 0, cash_received_zar: 0, bank_reconciled_zar: 0, creditable_zar: 0 };
+    if (e.type === 'prevented') row.prevented_zar += e.amount_zar;
+    else if (e.type === 'recovery_initiated') row.recovery_initiated_zar += e.amount_zar;
+    else if (e.type === 'cash_received') row.cash_received_zar += e.amount_zar;
+    else row.bank_reconciled_zar += e.amount_zar;
+    m.set(key, row);
+  }
+  return [...m.values()].sort((a, b) => a.month.localeCompare(b.month)).map((x) => ({
+    ...x,
+    prevented_zar: r2(x.prevented_zar), recovery_initiated_zar: r2(x.recovery_initiated_zar), cash_received_zar: r2(x.cash_received_zar), bank_reconciled_zar: r2(x.bank_reconciled_zar),
+    creditable_zar: r2(x.prevented_zar + x.bank_reconciled_zar),
+  }));
+}
+
+export type InsurerKpis = {
+  flagged: number;
+  decided: number;
+  decision_rate: number | null; // decided / flagged
+  not_substantiated: number;
+  false_positive_rate: number | null; // not substantiated / decided; null until a person has decided
+  recovery_rate: number | null; // cash received / recovery initiated
+  reconciliation_rate: number | null; // bank reconciled / cash received
+  review_cost_zar: number | null; // entered by the user, never estimated
+  cost_per_rand_saved: number | null; // review cost / counted as saved
+  net_value_zar: number | null; // counted as saved minus review cost
+  roi_ratio: number | null; // net value / review cost
+};
+
+const ratio = (a: number, b: number): number | null => (b > 0 ? Math.round((a / b) * 10000) / 10000 : null);
+
+/** Insurer KPIs. A KPI with no data behind it is null, never zero. Review cost is only what the user typed. */
+export function insurerKpis(review: SixMonthReview, result: LedgerResult, reviewCostZar: number | null): InsurerKpis {
+  const flagged = review.suspicious.length;
+  const decided = review.suspicious.filter((s) => s.decision).length;
+  const notSub = review.suspicious.filter((s) => s.decision?.outcome === 'unsubstantiated').length;
+  const t = result.totals;
+  const cost = reviewCostZar != null && Number.isFinite(reviewCostZar) && reviewCostZar > 0 ? reviewCostZar : null;
+  const saved = t.creditable_zar;
+  return {
+    flagged, decided,
+    decision_rate: ratio(decided, flagged),
+    not_substantiated: notSub,
+    false_positive_rate: ratio(notSub, decided),
+    recovery_rate: ratio(t.cash_received_zar, t.recovery_initiated_zar),
+    reconciliation_rate: ratio(t.bank_reconciled_zar, t.cash_received_zar),
+    review_cost_zar: cost,
+    cost_per_rand_saved: cost != null && saved > 0 ? Math.round((cost / saved) * 10000) / 10000 : null,
+    net_value_zar: cost != null ? r2(saved - cost) : null,
+    roi_ratio: cost != null ? Math.round(((saved - cost) / cost) * 10000) / 10000 : null,
+  };
+}

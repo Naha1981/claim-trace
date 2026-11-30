@@ -4,7 +4,7 @@ import {BUILD_COMMIT} from '../buildInfo';
 import {formatZar} from '../utils/format';
 import {DecisionForm} from './SixMonthReviewPanel';
 import {applyDecisions,OUTCOME_LABELS,type Decision,type Decisions,type SixMonthReview,type SuspiciousClaim} from '../lib/engine/sixMonthReview';
-import {applyLedger,replayLedger,sampleLedgerEvents,EVENT_LABELS,type LedgerEvent,type LedgerEventType} from '../lib/engine/claimLedger';
+import {insurerKpis,ledgerByMonth,applyLedger,replayLedger,sampleLedgerEvents,EVENT_LABELS,type LedgerEvent,type LedgerEventType} from '../lib/engine/claimLedger';
 import type {NavRoute} from '../routes';
 
 // Manager view: five areas, one idea per screen, little text.
@@ -111,7 +111,7 @@ function Overview({r,go}:{r:SixMonthReview;go:(a:Area)=>void}){
    <section className="mw-panel"><h2>At a glance</h2><p className="mw-grey">From the sample book</p>
     <ul className="mw-list">
      <li><span>Flagged claims<small>All tiers</small></span><b>{r.suspicious.length}</b></li>
-     <li><span>High risk<small>Check first</small></span><b>{high}</b></li>
+     <li><span>High risk<small>Score 5 or more</small></span><b>{high}</b></li>
      <li><span>Decisions due<small>Still open</small></span><b>{r.awaiting_decision.claims}</b></li>
      <li><span>Funeral claims past 2 days<small>{ppr?`of ${ppr.open_funeral} open`:'No product column'}</small></span><b data-testid="ppr-past">{ppr?ppr.past_two_business_days:'n/a'}</b></li>
     </ul>
@@ -127,6 +127,7 @@ function Claims({r,tier,setTier,open,setOpen,all,setAll}:{r:SixMonthReview;tier:
  return <>
   <Head kicker="CLAIMS INTELLIGENCE" title="What looks off" line={`${r.suspicious.length} flagged of ${r.overview.claims_received.toLocaleString('en-ZA')} claims. Highest risk first.`}/>
   <div className="mw-bar"><label>Risk<select aria-label="Risk tier" value={tier} onChange={e=>{setTier(e.target.value);setAll(false);}}><option value="all">All</option><option>High</option><option>Medium</option><option>Low</option></select></label><span className="mw-grey">{r.suspicious_summary.high} High · {r.suspicious_summary.medium} Medium · {r.suspicious_summary.low} Low</span></div>
+  <p className="mw-strip" data-testid="tier-note">How tiers work: each rule that fires adds points. Strong rules (duplicate payment, shared bank account, reused document) add 3, medium rules (early claim, shared identity, beneficiary or cover patterns) add 2, concentration rules add 1. 5 or more is High, 3 to 4 Medium, below 3 Low. A claim held before payout was not paid twice, so it scores lower.</p>
   <ul className="mw-rows">{shown.map(s=><li key={s.claim_ref}>
    <button aria-expanded={open===s.claim_ref} aria-label={`Claim ${s.claim_ref}`} onClick={()=>setOpen(open===s.claim_ref?'':s.claim_ref)}><span className={tierClass(s.risk_tier)}>{s.risk_tier}</span><b>{s.claim_ref}</b><span>{s.product}</span><span>{formatZar(s.amount_zar)}</span><span className="mw-grey">{s.status}</span></button>
    {open===s.claim_ref&&<div className="mw-detail"><p><b>Why:</b> {s.rules.join('; ')}.</p><p><b>Rule out first:</b> {s.limitation}</p><p><b>Next check:</b> {s.recommended_next_step}</p></div>}
@@ -190,10 +191,39 @@ function Financial({r,decided,decisions,setD,events,setE,ledger}:{r:SixMonthRevi
    </form>
    {msg&&<p role="status" data-testid="fin-msg" className={msg.startsWith('Refused')?'mw-bad':'mw-ok'}>{msg}</p>}
   </section>
+  <MonthlyKpis decided={decided} ledger={ledger}/>
   {ledger.accepted.length>0&&<section className="mw-panel"><h2>Recorded steps</h2><table className="mw-table" data-testid="event-table"><thead><tr><th>Claim</th><th>Step</th><th>Amount</th><th>Proof</th></tr></thead><tbody>{ledger.accepted.map(x=><tr key={x.id}><td>{x.claim_ref}</td><td>{EVENT_LABELS[x.type]}</td><td>{formatZar(x.amount_zar)}</td><td>{x.evidence}</td></tr>)}</tbody></table></section>}
  </>;
 }
 
+
+const pct=(x:number|null)=>x==null?'Not recorded yet':(Math.round(x*1000)/10)+'%';
+const monthName=(ym:string)=>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(ym.slice(5,7))-1]+' '+ym.slice(0,4);
+function MonthlyKpis({decided,ledger}:{decided:SixMonthReview;ledger:ReturnType<typeof replayLedger>}){
+ const CK='claimtrace-review-cost';
+ const[cost,setCost]=React.useState(()=>{try{return localStorage.getItem(CK)||''}catch{return ''}});
+ const n=cost.trim()===''?null:Number(cost);
+ const k=insurerKpis(decided,ledger,n!=null&&Number.isFinite(n)?n:null);
+ const rows=ledgerByMonth(ledger.accepted);
+ const setC=(v:string)=>{setCost(v);try{localStorage.setItem(CK,v)}catch{}};
+ const csv=()=>{const h='month,prevented_zar,recovery_initiated_zar,cash_received_zar,bank_reconciled_zar,counted_as_saved_zar';save('claimtrace-monthly-report-SYNTHETIC.csv',[h,...rows.map(x=>[x.month,x.prevented_zar,x.recovery_initiated_zar,x.cash_received_zar,x.bank_reconciled_zar,x.creditable_zar].join(','))].join('\n'),'text/csv');};
+ return <section className="mw-panel" data-testid="kpi-panel"><h2>Insurer KPIs and monthly report</h2>
+  <p className="mw-grey">Fictional data. A figure shows "Not recorded yet" until a person has recorded what it needs.</p>
+  <ul className="mw-list" data-testid="kpi-list">
+   <li><span>Flagged claims decided<small>{k.decided} of {k.flagged}</small></span><b>{pct(k.decision_rate)}</b></li>
+   <li><span>False-positive rate<small>Decided as not substantiated, of decided</small></span><b data-testid="kpi-fp">{pct(k.false_positive_rate)}</b></li>
+   <li><span>Recovery rate<small>Cash received of recovery started</small></span><b>{pct(k.recovery_rate)}</b></li>
+   <li><span>Bank reconciliation<small>Reconciled of cash received</small></span><b>{pct(k.reconciliation_rate)}</b></li>
+   <li><span>Cost per rand saved<small>Needs the review cost below</small></span><b data-testid="kpi-cpr">{k.cost_per_rand_saved==null?'Not recorded yet':formatZar(k.cost_per_rand_saved)}</b></li>
+   <li><span>Net value after review cost<small>Counted as saved minus cost</small></span><b data-testid="kpi-net">{k.net_value_zar==null?'Not recorded yet':formatZar(k.net_value_zar)}</b></li>
+   <li><span>Return on review cost<small>Net value divided by cost</small></span><b data-testid="kpi-roi">{k.roi_ratio==null?'Not recorded yet':k.roi_ratio+' to 1'}</b></li>
+  </ul>
+  <label className="mw-field">Review cost in rand (you enter this, it is never estimated)<input data-testid="kpi-cost" inputMode="decimal" value={cost} onChange={e=>setC(e.target.value)} placeholder="e.g. 50000"/></label>
+  <h3>By month</h3>
+  {rows.length===0?<p className="mw-grey" data-testid="monthly-empty">No money steps recorded yet, so there is no monthly report.</p>:<table className="mw-table" data-testid="monthly-table"><thead><tr><th>Month</th><th>Prevented</th><th>Recovery started</th><th>Cash received</th><th>Bank reconciled</th><th>Counted as saved</th></tr></thead><tbody>{rows.map(x=><tr key={x.month}><td>{monthName(x.month)}</td><td>{formatZar(x.prevented_zar)}</td><td>{formatZar(x.recovery_initiated_zar)}</td><td>{formatZar(x.cash_received_zar)}</td><td>{formatZar(x.bank_reconciled_zar)}</td><td>{formatZar(x.creditable_zar)}</td></tr>)}</tbody></table>}
+  <div className="mw-actions"><button disabled={rows.length===0} onClick={csv} data-testid="monthly-csv">Download monthly report (CSV)</button></div>
+ </section>;
+}
 function Governance({r,decisions,events,ledger,handoffs}:{r:SixMonthReview;decisions:Decisions;events:LedgerEvent[];ledger:ReturnType<typeof replayLedger>;handoffs:Handoff[]}){
  const[hash,setHash]=React.useState('');
  const[when,setWhen]=React.useState('');
@@ -205,7 +235,7 @@ function Governance({r,decisions,events,ledger,handoffs}:{r:SixMonthReview;decis
  return <>
   <Head kicker="GOVERNANCE AND EVIDENCE" title="Audit and snapshot" line="Who decided what, and a fingerprint you can check later."/>
   <div className="mw-split">
-   <section className="mw-panel"><h2>Decision log</h2><p className="mw-grey">{log.length} decisions and {handoffs.length} hand-offs in this browser, newest first</p>
+   <section className="mw-panel"><h2>Decision log</h2><p className="mw-grey">{log.length} decision{log.length===1?'':'s'} and {handoffs.length} hand-off{handoffs.length===1?'':'s'} in this browser, newest first</p>
     {entries.length===0?<p className="mw-grey">Nothing recorded yet.</p>:<ul className="mw-list" data-testid="decision-log">{entries.slice(0,all?entries.length:15).map(e=><li key={e.key}><span>{e.ref}<small>{e.text}</small></span><b>{new Date(e.at).toLocaleDateString('en-ZA')}</b></li>)}</ul>}
     {entries.length>15&&<button className="mw-btn ghost" onClick={()=>setAllLog(!all)}>{all?'Show 15':`Show all ${entries.length}`}</button>}
     {ledger.rejected.length>0&&<p className="mw-grey">{ledger.rejected.length} step{ledger.rejected.length===1?'':'s'} refused by the ledger rules.</p>}
