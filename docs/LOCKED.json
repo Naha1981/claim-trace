@@ -108,7 +108,7 @@
       "n": 25,
       "name": "Recovery desk",
       "spec": "tenant.spec.ts",
-      "title": "recovery desk: payment needs a bank ref, close only when recovered, write-off needs a reason"
+      "title": "recovery desk state survives a reload and matches the board"
     },
     {
       "n": 26,
@@ -292,6 +292,11 @@
       "name": "Typed case note and tenant freeze alert",
       "spec": "tenant.spec.ts",
       "title": "typed case note saves; tenant freeze raises a ledger alert"
+    },
+    {
+      "name": "Recovery desk rules (bank ref, close, write-off)",
+      "spec": "tenant.spec.ts",
+      "title": "recovery desk: payment needs a bank ref, close only when recovered, write-off needs a reason"
     }
   ]
 }

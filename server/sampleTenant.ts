@@ -15,6 +15,8 @@ function userOf(tok: string | undefined): T.SampleUser | null {
 const fails = new Map<string, number>();
 const ledgers = new Map<string, Entry[]>();
 const ledgerFor = (tenant: string) => { if (!ledgers.has(tenant)) ledgers.set(tenant, tenant === 'A' ? structuredClone(SAMPLE) : []); return ledgers.get(tenant)!; };
+const recoveries = new Map<string, unknown>();
+const recDefault = () => ({ id: 'R1', claim: 'CLM-2026-00412', owed: 30000, paid: 0, state: 'open', log: [] as string[] });
 const audit: { at: string; who: string; action: string; result: string; tenant: string }[] = [];
 const log = (u: T.SampleUser | null, who: string, action: string, result: string) => { audit.unshift({ at: new Date().toISOString(), who, action, result, tenant: u?.tenant ?? '-' }); audit.length = Math.min(audit.length, 200); };
 
@@ -42,6 +44,20 @@ export function sampleTenantRoutes() {
     const cur = ledgerFor(u.tenant); const next = signOff(cur, id, kind, u.email); ledgers.set(u.tenant, next);
     log(u, u.email, `${kind} sign-off ${id}`, 'allowed'); res.json({ tenant: u.tenant, entries: next });
   });
+  r.get('/recovery', (q, res) => {
+    const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
+    if (!u) return res.status(401).json({ error: 'Sign in first' });
+    res.json({ rec: recoveries.get(u.tenant) ?? recDefault() });
+  });
+  r.put('/recovery', (q, res) => {
+    const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
+    if (!u) return res.status(401).json({ error: 'Sign in first' });
+    if (!T.can(u, 'approve_savings')) { log(u, u.email, 'save recovery desk', 'denied'); return res.status(403).json({ error: 'Your role cannot change the recovery desk' }); }
+    const b = q.body?.rec; const states = ['open', 'part_paid', 'recovered', 'closed', 'written_off'];
+    if (!b || typeof b.claim !== 'string' || !(b.owed > 0) || !(b.paid >= 0) || b.paid > b.owed || !states.includes(b.state) || !Array.isArray(b.log)) return res.status(400).json({ error: 'Bad recovery record' });
+    const rec = { id: String(b.id).slice(0, 20), claim: b.claim.slice(0, 40), owed: Number(b.owed), paid: Number(b.paid), state: b.state, log: b.log.slice(-50).map((x: unknown) => String(x).slice(0, 200)) };
+    recoveries.set(u.tenant, rec); log(u, u.email, `recovery desk saved (${rec.state})`, 'allowed'); res.json({ rec });
+  });
   r.post('/ledger/recovery', (q, res) => {
     const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
     if (!u) return res.status(401).json({ error: 'Sign in first' });
@@ -56,7 +72,7 @@ export function sampleTenantRoutes() {
   r.post('/ledger/reset', (q, res) => {
     const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
     if (!u || !T.can(u, 'approve_savings')) return res.status(403).json({ error: 'Your role cannot reset the sample ledger' });
-    ledgers.set(u.tenant, u.tenant === 'A' ? structuredClone(SAMPLE) : []); log(u, u.email, 'reset sample ledger', 'allowed'); res.json({ tenant: u.tenant, entries: ledgerFor(u.tenant) });
+    recoveries.delete(u.tenant); ledgers.set(u.tenant, u.tenant === 'A' ? structuredClone(SAMPLE) : []); log(u, u.email, 'reset sample ledger', 'allowed'); res.json({ tenant: u.tenant, entries: ledgerFor(u.tenant) });
   });
   r.post('/session/expire-demo', (q, res) => {
     const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));

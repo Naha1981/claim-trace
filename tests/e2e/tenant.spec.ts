@@ -312,3 +312,21 @@ test('typed case note saves; tenant freeze raises a ledger alert', async ({ page
   await page.getByRole('button', { name: 'Freeze month' }).click();
   await expect(page.getByTestId('ledger-alert-badge')).toContainText('1');
 });
+test('recovery desk state survives a reload and matches the board', async ({ page }) => {
+  await signIn(page, 'sipho@sample-insurer-a.test'); await resetLedger(page);
+  await page.goto('/case-desk', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Record payment' }).click();
+  await expect(page.getByTestId('rec-state')).toContainText('state part_paid');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByTestId('rec-state')).toContainText('recovered R 10', { timeout: 15000 }); await expect(page.getByTestId('rec-state')).toContainText('state part_paid');
+  await page.getByRole('button', { name: 'Sample: pay the rest' }).click(); await page.getByRole('button', { name: 'Close recovery' }).click();
+  await expect(page.getByTestId('ledger-post')).toContainText('Posted to the shared ledger');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByTestId('rec-state')).toContainText('state closed', { timeout: 15000 }); await expect(page.getByTestId('rec-state')).toContainText(/recovered R\s*30\D?000/);
+  await expect(page.getByTestId('rec-log')).toContainText('Closed after full bank-matched recovery');
+  await page.goto('/value-board', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByTestId('ledger')).toContainText('R-CLM-2026-00412');
+  await page.goto('/case-desk', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Download board PDF from the server' }).click();
+  await expect(page.getByTestId('pdf-contents')).toContainText(/Recovered \(bank-matched only\): R\s*50\D?000/);
+});
