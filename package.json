@@ -8,7 +8,7 @@
     "build": "vite build",
     "start": "tsx server.ts",
     "preview": "vite preview",
-    "test": "tsx --test src/lib/document-intelligence/*.test.ts src/lib/intake/*.test.ts src/lib/maps/*.test.ts src/lib/agent/savedSkills.test.ts src/lib/agent/botMemory.test.ts src/lib/agent/marketplaceTemplates.test.ts src/lib/engine/*.test.ts src/lib/tools/*.test.ts src/lib/auth/*.test.ts src/lib/voice/*.test.ts server/*.test.ts tests/worked-cases/*.spec.ts tests/fuzz/*.spec.ts tests/connectors/*.spec.ts tests/agent/*.spec.ts tests/ci-gates/*.spec.ts",
+    "test": "tsx --test src/lib/document-intelligence/*.test.ts src/lib/intake/*.test.ts src/lib/maps/*.test.ts src/lib/agent/savedSkills.test.ts src/lib/agent/botMemory.test.ts src/lib/agent/marketplaceTemplates.test.ts src/lib/agent/meetingActions.test.ts src/lib/engine/*.test.ts src/lib/tools/*.test.ts src/lib/auth/*.test.ts src/lib/voice/*.test.ts server/*.test.ts tests/worked-cases/*.spec.ts tests/fuzz/*.spec.ts tests/connectors/*.spec.ts tests/agent/*.spec.ts tests/ci-gates/*.spec.ts",
     "clean": "rm -rf dist server.js",
     "lint": "node --stack-size=8000 node_modules/typescript/bin/tsc --noEmit",
     "lint:eslint": "eslint .",
