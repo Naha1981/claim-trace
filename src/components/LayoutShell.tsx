@@ -78,6 +78,7 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/leakage', label: 'Leakage scan', sublabel: 'Past claims · Review leads', icon: FileSearch },
     { route: '/address-verification', label: 'Address check', sublabel: 'Verify an address · Sample', icon: MapPin },
     { route: '/map-check', label: 'Map & building check', sublabel: 'Does the property exist · Public maps', icon: MapPin },
+    { route: '/checks', label: 'Risk scores & forensics', sublabel: 'Claim · Agent · Provider · Statements', icon: ShieldAlert },
     { route: '/sim-rica', label: 'SIM swap & RICA check', sublabel: 'Sample signals · Human decision', icon: ShieldAlert },
     { route: '/ai-chat', label: 'AI team chat', sublabel: '12 specialists · Evidence · Your OK', icon: ShieldCheck },
     { route: '/voice', label: 'Voice commands', sublabel: 'Speak or type · Open a tool', icon: ShieldCheck },

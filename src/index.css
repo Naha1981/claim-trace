@@ -273,3 +273,13 @@ html[data-theme="light"] button[class*="bg-amber-7"]{background-color:#86530c!im
 }
 /* Programmatic scroll-to-top focus on route change is not keyboard focus: no ring. Keyboard users still get the green focus ring via :focus-visible elsewhere. */
 .ns-main h1[tabindex="-1"]:focus,.ns-main h1[tabindex="-1"]:focus-visible{outline:none!important}
+
+/* Dark mode for the cards that were fixed light: Investigate, Example, Connected Apps, Address check. */
+.dark .ns-light-surface{background-color:#0f1c2e!important;color:#e2e8f0!important;border-color:#27415c!important}
+.dark .ns-light-surface h1,.dark .ns-light-surface h2,.dark .ns-light-surface h3,.dark .ns-light-surface h4,.dark .ns-light-surface strong,.dark .ns-light-surface summary{color:#f1f5f9!important}
+.dark .ns-light-surface .text-slate-400,.dark .ns-light-surface .text-slate-500,.dark .ns-light-surface .text-slate-600,.dark .ns-light-surface .text-slate-700,.dark .ns-light-surface .text-slate-800,.dark .ns-light-surface .text-slate-900{color:#b6c4d6!important}
+.dark .ns-light-surface .text-emerald-600,.dark .ns-light-surface .text-emerald-700{color:#6ee7b7!important}
+.dark .ns-light-surface .text-red-600{color:#fca5a5!important}
+.dark .ns-light-surface .text-amber-600,.dark .ns-light-surface .text-amber-800{color:#fcd34d!important}
+.dark .ns-light-surface input,.dark .ns-light-surface select,.dark .ns-light-surface textarea,.dark input.ns-light-surface{background-color:#0b1626!important;color:#e2e8f0!important;border-color:#36506e!important}
+.dark .ns-light-surface .bg-white,.dark .ns-light-surface .bg-slate-50,.dark .ns-light-surface .bg-amber-50,.dark .ns-light-surface .bg-emerald-50{background-color:#13263b!important}

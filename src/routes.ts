@@ -27,6 +27,7 @@ export type NavRoute =
   | '/settings'
   | '/address-verification'
   | '/sim-rica'
+  | '/checks'
   | '/voice'
   | '/ai-chat'
   | '/map-check'
@@ -72,6 +73,7 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/settings' },
   { route: '/address-verification' },
   { route: '/sim-rica' },
+  { route: '/checks' },
   { route: '/voice' },
   { route: '/ai-chat' },
   { route: '/map-check' },
