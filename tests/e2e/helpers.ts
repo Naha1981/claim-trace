@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 export async function signIn(page: Page, email: string) {
-  await page.goto('/tenant');
+  await page.goto('/tenant',{waitUntil:'domcontentloaded'});
   const sw = page.getByRole('button', { name: 'Switch sample account' });
   await page.getByLabel('Email').or(sw).first().waitFor();
   if (await sw.count()) await sw.click();
@@ -11,7 +11,7 @@ export async function signIn(page: Page, email: string) {
 }
 
 export async function resetLedger(page: Page) {
-  await page.goto('/value-board');
+  await page.goto('/value-board',{waitUntil:'domcontentloaded'});
   await page.getByRole('button', { name: 'Reset sample ledger' }).click();
   await expect(page.getByTestId('ledger')).toContainText('0 of 2 signatures');
 }

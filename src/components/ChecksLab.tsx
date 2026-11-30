@@ -66,7 +66,7 @@ function Ledger() {
       <div className="mw-actions"><button className="mw-btn" onClick={() => run(() => L.addEntry(l, { id: `E${l.entries.filter(x => !x.reverses).length + 1}`, month: MONTH, label: `Sample saving, class ${cls}`, cls, amount: Number(amt) }), 'Draft entry created.')}>Add draft entry</button>
         <button className="mw-btn ghost" disabled={!mayApprove} title={mayApprove ? '' : 'Sign in at /tenant as a manager or finance user'} onClick={() => run(() => L.freeze(l, MONTH, who), 'October 2026 frozen. The statement is sealed.')}>Freeze October 2026</button></div>
     </div>
-    {msg && <p role="status" data-testid="ledger-msg">{msg}</p>}
+    {msg && <p role="alert" data-testid="ledger-msg" style={{ border: "2px solid #b45309", borderRadius: 8, padding: 10, fontWeight: 600 }}>{msg}</p>}
     <table className="mw-table" data-testid="ledger-table"><thead><tr><th>Entry</th><th>Class</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead><tbody>{l.entries.map(e => <tr key={e.id}><td>{e.label} ({e.id})</td><td>{e.cls}</td><td>{formatZar(e.amount)}</td><td>{e.status}{e.approver ? ` by ${e.approver}` : ''}</td><td>
       {e.status === 'draft' && <button className="mw-btn ghost" onClick={() => run(() => L.setStatus(l, e.id, 'pending'), 'Sent for approval.')}>Request approval</button>}
       {e.status === 'pending' && <><button className="mw-btn ghost" disabled={!mayApprove} title={mayApprove ? '' : 'Sign in at /tenant as a manager or finance user'} onClick={() => run(() => L.setStatus(l, e.id, 'approved', who), 'Approved.')}>Approve</button> <button className="mw-btn ghost" onClick={() => run(() => L.setStatus(l, e.id, 'rejected', undefined, reason), 'Rejected.')}>Reject</button></>}

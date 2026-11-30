@@ -14,6 +14,7 @@ import {ValueBoard} from './components/ValueBoard';
 import {RetroAudit} from './components/RetroAudit';
 import {DocForensicsLab} from './components/DocForensicsLab';
 import {AcceptanceMap} from './components/AcceptanceMap';
+import {RulesLab} from './components/RulesLab';
 import {TenantLab} from './components/TenantLab';
 import {ConnectorsLab} from './components/ConnectorsLab';
 import {AddressVerificationView} from './components/AddressVerificationView';
@@ -321,6 +322,7 @@ export default function App() {
   if(route==='/retro-audit')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Retrospective audit" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RetroAudit/></LayoutShell>;
   if(route==='/document-forensics')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Document forensics" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><DocForensicsLab/></LayoutShell>;
   if(route==='/acceptance')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Acceptance map" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><AcceptanceMap/></LayoutShell>;
+  if(route==='/rule-checks')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="SIM, RICA and mule rules" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RulesLab/></LayoutShell>;
   if(route==='/connected-agents')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Connected apps" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><ConnectorsLab/></LayoutShell>;
   if(route==='/manager')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Manager view" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><ManagerWorkspace onNavigate={navigate}/></LayoutShell>;
   if(route==='/leakage')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sample leakage preview" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RetrospectiveLeakageView onNavigate={navigate} activeRole={activeRole}/></LayoutShell>;
