@@ -74,6 +74,7 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/ai-ops', label: 'Claims-Agents & AI', sublabel: 'What ran · Needs your OK', icon: ShieldCheck },
     { route: '/workforce', label: 'AI team', sublabel: 'Helpers · Tools · Human approvals', icon: ShieldCheck },
     { route: '/investigator', label: 'Investigate', sublabel: 'Queue · Cases · Decisions', icon: FileSearch },
+    { route: '/manager', label: 'Manager view', sublabel: 'Five areas · Sample book', icon: ShieldCheck },
     { route: '/leakage', label: 'Leakage scan', sublabel: 'Past claims · Review leads', icon: FileSearch },
     { route: '/address-verification', label: 'Address check', sublabel: 'Verify an address · Sample', icon: MapPin },
     { route: '/see-worked-case-example', label: 'Example', sublabel: 'Worked case · Sample data', icon: FileSearch },

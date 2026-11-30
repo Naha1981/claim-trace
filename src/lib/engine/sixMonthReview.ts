@@ -1,4 +1,5 @@
 import { analyseRows, claimStatusKind, parseAmount, type ClaimRow, type Finding } from './leakageEngine';
+import { addSaBusinessDays } from './timers';
 import type { IngestReport } from './claimsFileIngest';
 
 // Six-month claims intelligence review.
@@ -77,6 +78,8 @@ export type SuspiciousClaim = {
   decision?: Decision;
 };
 
+/** Funeral claims still open, measured against the two-business-day clock. The clock here starts at the claim date in the file. */
+export type PprClock = { as_of: string; open_funeral: number; past_two_business_days: number; within_two_business_days: number; note: string };
 export type MonthRow = { month: string; claims: number; value_zar: number; flagged: number };
 
 export type ProductSplit = { product: string; claims: number; value_zar: number; paid: number; flagged: number };
@@ -110,6 +113,7 @@ export type SixMonthReview = {
     rejected: { count: number; value_zar: number };
     pending: { count: number; value_zar: number };
     products: ProductSplit[] | null; // null when the file has no product column
+    ppr: PprClock | null; // null when the file has no product column or no dates
     missing_documentation: number | null; // null when the file has no document column
     duplicate_records: { export_rows_removed: number; repeated_claim_refs: number };
     import_exceptions: string[];
@@ -201,6 +205,17 @@ function queueRecommendation(claims: number, value: number) {
     detail: 'Every flagged claim still needs a person to accept, reject or escalate it and record why. Start with High risk.',
     basis: `${claims} flagged claims worth R${Math.round(value).toLocaleString('en-ZA')} are awaiting a human decision.`,
   };
+}
+
+function pprClock(rows: ClaimRow[], hasProduct: boolean, asOf: string | null, kindOf: (r: ClaimRow) => 'paid' | 'rejected' | 'pending'): PprClock | null {
+  if (!hasProduct || !asOf) return null;
+  let open = 0, past = 0;
+  for (const r of rows) {
+    if (!/funeral/i.test(r.product || '') || kindOf(r) !== 'pending' || !/^\d{4}-\d{2}-\d{2}$/.test(r.claim_date || '')) continue;
+    open++;
+    if (addSaBusinessDays(r.claim_date, 2).getTime() < new Date(asOf).getTime()) past++;
+  }
+  return { as_of: asOf, open_funeral: open, past_two_business_days: past, within_two_business_days: open - past, note: 'Clock starts at the claim date in the file. The real start is when every document is received, so treat this as a prompt to check.' };
 }
 
 export function buildSixMonthReview(
@@ -432,6 +447,7 @@ export function buildSixMonthReview(
       rejected: { count: bucket.rejected.count, value_zar: round2(bucket.rejected.value_zar) },
       pending: { count: bucket.pending.count, value_zar: round2(bucket.pending.value_zar) },
       products: hasProduct ? [...productMap.values()].map((p) => ({ ...p, value_zar: round2(p.value_zar) })).sort((a, b) => b.claims - a.claims) : null,
+      ppr: pprClock(rows, hasProduct, periodEnd, kindOf),
       missing_documentation: hasDocument ? rows.filter((r) => !(r.document_hash || '').trim()).length : null,
       duplicate_records: { export_rows_removed: ingest?.duplicate_rows_removed ?? 0, repeated_claim_refs: repeatedRefs },
       import_exceptions: importExceptions,

@@ -28,6 +28,7 @@ export type NavRoute =
   | '/address-verification'
   | '/network'
   | '/leakage'
+  | '/manager'
   | '/intake'
   | '/ops'
   | '/investigator'
@@ -56,6 +57,7 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/investigator' },
   { route: '/network' },
   { route: '/leakage' },
+  { route: '/manager' },
   { route: '/recovery' },
   { route: '/vault' },
   { route: '/consent' },

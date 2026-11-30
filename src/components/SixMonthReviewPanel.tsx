@@ -20,7 +20,7 @@ function download(name:string,text:string){const a=document.createElement('a');a
 
 const tierClass=(t:string)=>t==='High'?'sm-tier sm-high':t==='Medium'?'sm-tier sm-med':'sm-tier sm-low';
 
-function DecisionForm({claim,onSave,onClear}:{claim:SuspiciousClaim;onSave:(d:Decision)=>void;onClear:()=>void}){
+export function DecisionForm({claim,onSave,onClear}:{claim:SuspiciousClaim;onSave:(d:Decision)=>void;onClear:()=>void}){
  const[outcome,setOutcome]=React.useState<OutcomeId>(claim.decision?.outcome??'possible_fraud_open');
  const[action,setAction]=React.useState<Decision['action']>(claim.decision?.action??'escalate');
  const[why,setWhy]=React.useState(claim.decision?.rationale??'');

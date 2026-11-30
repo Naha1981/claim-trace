@@ -158,3 +158,10 @@ test('applyDecisions on a review equals building it with the same decisions', ()
   assert.equal(a.suspicious.filter((s) => s.review_status === 'Decided').length, 2);
   assert.deepEqual(applyDecisions(a, {}).outcomes.map((o) => o.claims), new Array(7).fill(0));
 });
+
+test('funeral two-business-day clock counts open funeral claims past the window', () => {
+  const ppr = buildSixMonthReview(synRows as never, { synthetic: true } as never).overview.ppr;
+  assert.ok(ppr);
+  assert.equal(ppr!.open_funeral, ppr!.past_two_business_days + ppr!.within_two_business_days);
+  assert.ok(ppr!.open_funeral > 0);
+});
