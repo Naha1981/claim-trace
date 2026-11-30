@@ -229,6 +229,12 @@ async function startServer() {
     const idx = readFileSync(path.resolve(__dirname, 'dist', 'index.html'), 'utf8');
     buildId = idx.match(/index-([A-Za-z0-9_-]+)\.js/)?.[1] || '';
   } catch { /* dev mode: no dist */ }
+  app.get('/api/locked-features', (_req, res) => {
+    try {
+      const j = JSON.parse(readFileSync(path.resolve(__dirname, 'docs', 'LOCKED.json'), 'utf8'));
+      res.json({ count: Array.isArray(j.locked) ? j.locked.length : 0, rule: j.rule, source: j.source, locked: j.locked });
+    } catch { res.status(404).json({ error: 'Lock list not available in this build' }); }
+  });
   app.get('/api/health', (_req, res) => {
     const snap = store.getSnapshot();
     res.setHeader('Cache-Control', 'no-store');
