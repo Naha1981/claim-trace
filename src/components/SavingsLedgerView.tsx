@@ -10,10 +10,10 @@ import { InlineNavLink } from './InlineNavLink';
 import React from 'react';
 import type { LedgerEntryInput, RecoveryCaseInput, RoleId } from '../lib/engine/types';
 import { evaluateLedgerEntry, summarizeLedger } from '../lib/engine/ledger';
+import { lifecycleStages, randFoundParts } from '../lib/engine/ledgerStages';
 import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
 import { apiFetch, formatZar, ROLE_LABELS } from '../utils/format';
 
-const NON_MONEY = new Set(['Criminal arrest / conviction', 'False positive review']);
 
 function formatZarExact(amount: number): string {
   const cents = Math.round(amount * 100);
@@ -22,38 +22,6 @@ function formatZarExact(amount: number): string {
   const rands = Math.floor(abs / 100).toLocaleString('en-ZA');
   const rem = String(abs % 100).padStart(2, '0');
   return `${neg ? '-' : ''}R ${rands}.${rem}`;
-}
-
-type LifecycleStage = {
-  n: number;
-  label: string;
-  meaning: string;
-  amount: number;
-  isCost?: boolean;
-};
-
-function lifecycleStages(entries: LedgerEntryInput[], summary: ReturnType<typeof summarizeLedger>): LifecycleStage[] {
-  let potential = 0;
-  let cashReceivedUnreconciled = 0;
-  for (const e of entries) {
-    if (e.cleared_fp || NON_MONEY.has(e.event_type)) continue;
-    const dualSigned = e.forensics_signoff && e.finance_signoff;
-    if (!dualSigned) {
-      potential += e.amount_at_stake;
-      continue;
-    }
-    if (e.event_type === 'Cash recovered' && !e.bank_reconciled) {
-      cashReceivedUnreconciled += e.amount_at_stake;
-    }
-  }
-  return [
-    { n: 1, label: 'Potentially protected', meaning: 'Estimated opportunity, awaiting dual sign-off', amount: Math.round(potential * 100) / 100 },
-    { n: 2, label: 'Human-confirmed protected', meaning: 'Verified against the attribution rules', amount: summary.incremental_protected_live },
-    { n: 3, label: 'Recovery initiated', meaning: 'Judgment, order or repayment plan under way', amount: Math.round((summary.judgment_order_value + summary.agreed_repayment_plans) * 100) / 100 },
-    { n: 4, label: 'Cash received', meaning: 'Funds received with transaction evidence, not yet bank-reconciled', amount: Math.round(cashReceivedUnreconciled * 100) / 100 },
-    { n: 5, label: 'Bank reconciled', meaning: 'Receipt matched against banking evidence', amount: summary.bank_reconciled_cash_received },
-    { n: 6, label: 'Fees settled', meaning: 'Legal costs and fees paid (a cost, never a saving)', amount: summary.legal_costs_spent, isCost: true },
-  ];
 }
 
 function approvalState(e: LedgerEntryInput): { label: string; tone: string } {
@@ -198,6 +166,7 @@ export const RandFoundView: React.FC<{
     const total = countable.reduce((acc, { out }) => acc + out.live_protected + out.net_cash_recovered + out.futile_spend_avoided, 0);
     return { countable, total: Math.round(total * 100) / 100 };
   }, [entries]);
+  const parts = React.useMemo(() => randFoundParts(entries), [entries]);
   const [receipt, setReceipt] = React.useState('');
 
   const exportPdf = async () => {
@@ -218,6 +187,9 @@ export const RandFoundView: React.FC<{
       <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Rand found · Sample statement</p>
       <h1 className="text-2xl font-semibold text-slate-100 mt-2">Savings found in the sample book</h1>
       <p className="text-4xl font-semibold text-slate-100 mt-3 break-words">{formatZarExact(found.total)}</p>
+      <p className="text-xs text-slate-400 mt-2 break-words" data-testid="rand-found-breakdown">
+        Made up of {formatZarExact(parts.protected_live)} human-confirmed protected + {formatZarExact(parts.bank_reconciled_cash)} bank-reconciled cash + {formatZarExact(parts.futile_spend_avoided)} futile spend avoided. It excludes cash that is received but not yet reconciled, and estimates still awaiting sign-off. The Savings ledger states 2 and 5 are the first two parts.
+      </p>
       <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Protected, found and recovered are separate. Found value below is human-confirmed and dual-signed; it counts as recovered cash only after bank reconciliation clears ({formatZar(summary.bank_reconciled_cash_received)} reconciled so far).</p></details>
 
       <ul className="mt-4 space-y-2">

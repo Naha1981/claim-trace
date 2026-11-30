@@ -5,6 +5,7 @@ import {FileCheckCard} from './RetrospectiveLeakageView';
 import type {IngestReport} from '../lib/engine/claimsFileIngest';
 import type {NavRoute} from './LayoutShell';
 import type {RoleId} from '../lib/engine/types';
+import {bytesToBase64,countCsvRows,decodeCsvBytes,isCsvName,isExcelName} from '../lib/intake/readUpload';
 
 // Insurer intake: one screen to bring claims in by file (CSV, Excel, PDF,
 // scan), by API pull, or by webhook push, driven by connector profiles. Every
@@ -38,6 +39,7 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
  const[events,setEvents]=React.useState<IntakeEvent[]>([]);
  const[result,setResult]=React.useState<AnalysisResult|null>(null);
  const[error,setError]=React.useState('');
+ const[notice,setNotice]=React.useState('');
  const[busy,setBusy]=React.useState('');
  const[testResults,setTestResults]=React.useState<Record<string,string>>({});
  const[baseUrls,setBaseUrls]=React.useState<Record<string,string>>({});
@@ -60,21 +62,30 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
  const run=async(key:string,fn:()=>Promise<void>)=>{setBusy(key);setError('');try{await fn();}catch(e){setError((e as Error).message);}finally{setBusy('');void refresh();}};
 
  const onFile=(e:React.ChangeEvent<HTMLInputElement>)=>{
-  const f=e.target.files?.[0];if(!f)return;
-  const reader=new FileReader();
-  reader.onload=()=>void run('file',async()=>{
-   const b64=String(reader.result||'').split(',')[1]||'';
-   if(/\.(csv)$/i.test(f.name)){
-    const text=atob(b64);
-    showResult(await postJson('/api/leakage/analyse',activeRole,{csv:text,file_name:f.name}) as AnalysisResult);
-   }else if(/\.(xlsx|xlsm)$/i.test(f.name)){
-    showResult(await postJson('/api/leakage/analyse-file',activeRole,{file_name:f.name,content_base64:b64}) as AnalysisResult);
+  const input=e.target;
+  const f=input.files?.[0];if(!f)return;
+  setNotice('');
+  void run('file',async()=>{
+   // Step 1: read the file on this device. Only a failure here says the file could not be read.
+   let bytes:Uint8Array;
+   try{bytes=new Uint8Array(await f.arrayBuffer());}
+   catch{throw new Error('Could not read the file from this device. Pick the file again, or save a copy and retry.');}
+   // Step 2: send it for analysis. A failure here is a server or file-format problem, not a read problem.
+   let r:AnalysisResult;
+   let rows=0;
+   if(isCsvName(f.name)){
+    const text=decodeCsvBytes(bytes);
+    rows=countCsvRows(text);
+    if(rows===0)throw new Error('The file was read but it has no data rows under the header line.');
+    r=await postJson('/api/leakage/analyse',activeRole,{csv:text,file_name:f.name}) as AnalysisResult;
+   }else if(isExcelName(f.name)){
+    r=await postJson('/api/leakage/analyse-file',activeRole,{file_name:f.name,content_base64:bytesToBase64(bytes)}) as AnalysisResult;
    }else{
-    showResult(await postJson('/api/intake/file',activeRole,{file_name:f.name,content_base64:b64}) as AnalysisResult);
+    r=await postJson('/api/intake/file',activeRole,{file_name:f.name,content_base64:bytesToBase64(bytes)}) as AnalysisResult;
    }
-  });
-  reader.onerror=()=>setError('Could not read the file from this device.');
-  reader.readAsDataURL(f);
+   showResult(r);
+   setNotice(rows>0?`${rows} rows imported from ${f.name}. ${r.summary.claims_analysed} claims analysed.`:`${f.name} analysed: ${r.summary.claims_analysed} claims.`);
+  }).finally(()=>{try{input.value='';}catch{/* ignore */}});
  };
 
  const testConnection=(p:ProfileCard)=>void run('test-'+p.id,async()=>{
@@ -142,6 +153,7 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
  </section>
 
  {error&&<p role="alert">{error}</p>}
+ {notice&&!error&&<p role="status" className="network-muted">{notice}</p>}
  {result&&<>
  <section className="network-box"><h3>What came in</h3>
  <div className="network-stats"><span><b>{result.summary.claims_analysed}</b> claims</span><span><b>{formatZar(result.summary.total_paid_zar)}</b> paid</span><span><b>{result.summary.findings_count}</b> findings</span><span><b>{formatZar(result.summary.flagged_paid_zar)}</b> flagged</span></div>
