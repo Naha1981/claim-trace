@@ -39,6 +39,8 @@ test('browser agent: allow list, approval gates, never submits', async ({ page }
   await page.getByRole('button', { name: 'Run this step' }).click();
   await page.getByRole('button', { name: 'Approve this step' }).click();
   await page.getByRole('button', { name: 'Approve this step' }).click();
+  await expect(page.getByTestId('shots').locator('img')).toHaveCount(4);
+  await expect(page.getByTestId('shots').locator('code').first()).toHaveText(/^[0-9a-f]{64}$/);
   await page.getByRole('button', { name: 'Try the submit step' }).click();
   await expect(page.getByTestId('ba-msg')).toContainText('never submits');
   await page.getByLabel('Site').fill('evil.example');
