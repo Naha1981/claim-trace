@@ -119,7 +119,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   children,
 }) => {
   const [theme, setTheme] = React.useState<'dark' | 'light'>(() => {
-    try { return localStorage.getItem('nahashield-theme') === 'dark' ? 'dark' : 'light'; }
+    try { return localStorage.getItem('nahashield-theme') === 'light' ? 'light' : 'dark'; }
     catch { return 'light'; }
   });
   React.useEffect(() => {

@@ -37,3 +37,17 @@ test('voice can never approve, pay, send, hold or delete', () => {
     assert.equal(resolveVoiceCommand(bad), null, bad);
   }
 });
+
+test('extra phrases open the new pages and lists, and never act', async () => {
+  const { resolveVoiceCommand: r, EXTRA_VOICE_COMMANDS: X } = await import('./voiceCommands');
+  assert.equal(r('claims due tomorrow')?.href, '/claims');
+  assert.equal(r('show high risk claims')?.href, '/manager');
+  assert.equal(r('open SIM swap check')?.href, '/sim-rica');
+  assert.equal(r('check CLM-2026-00887')?.href, '/checks');
+  assert.equal(r('agent risk and provider risk leaderboard')?.href, '/checks');
+  assert.equal(r('check Stand 909 building footprints')?.href, '/map-check');
+  assert.equal(r('check Eternal Rest Funeral Parlours on CIPC')?.href, '/workforce');
+  assert.equal(r('open the AI group chat')?.href, '/ai-chat');
+  assert.equal(r('approve claim CLM-2026-00887'), null);
+  for (const c of X) assert.ok(r(c.example), c.example);
+});

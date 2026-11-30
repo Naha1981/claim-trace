@@ -1,7 +1,7 @@
 import React from 'react';
 import { startLocalTranscription, VoiceSetupError, type TranscriberHandle } from '../lib/voice/voskTranscriber';
 import { redactPii } from '../lib/voice/piiRedact';
-import { resolveVoiceCommand, VOICE_COMMANDS, type ResolvedVoiceCommand } from '../lib/voice/voiceCommands';
+import { resolveVoiceCommand, VOICE_COMMANDS, EXTRA_VOICE_COMMANDS, type ResolvedVoiceCommand } from '../lib/voice/voiceCommands';
 
 export { resolveVoiceCommand };
 
@@ -86,6 +86,11 @@ export function VoiceCommandPanel() {
           <button type="button" className="rounded-xl border border-slate-600 px-3 py-2 text-sm" key={c.command_id} onClick={() => { setText(c.example); setPreview(null); setMessage(''); }}>
             {c.command_id === 'open_agents' ? 'AI team' : c.name.replace('Open ', '')}
           </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2 mt-3" aria-label="More commands" data-testid="more-commands">
+        {EXTRA_VOICE_COMMANDS.map((c) => (
+          <button type="button" className="rounded-xl border border-slate-600 px-3 py-2 text-xs" key={c.command_id} onClick={() => { setText(c.example); setPreview(null); setMessage(''); }}>{c.example}</button>
         ))}
       </div>
       <button className="bg-emerald-800 rounded-xl px-5 py-3 mt-5 disabled:opacity-40" disabled={!text.trim()} onClick={() => { const v = resolveVoiceCommand(text); setPreview(v); setMessage(v ? '' : 'Try "open documents". No action taken.'); }}>
