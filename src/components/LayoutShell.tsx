@@ -81,6 +81,7 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/map-check', label: 'Map & building check', sublabel: 'Does the property exist · Public maps', icon: MapPin },
     { route: '/checks', label: 'Risk scores & forensics', sublabel: 'Claim · Agent · Provider · Statements', icon: ShieldAlert },
     { route: '/rule-checks', label: 'SIM, RICA, mule rules', sublabel: '72h · 168h · 30 days · Velocity', icon: ShieldCheck },
+    { route: '/case-desk', label: 'Case and recovery desk', sublabel: 'Assign · Recover · Death · Consent', icon: ShieldCheck },
     { route: '/acceptance', label: 'Acceptance map', sublabel: '50 tests · Where to see each', icon: ShieldCheck },
     { route: '/retro-audit', label: 'Six-month audit', sublabel: '5,000-row chunks · Class A, B, C', icon: ShieldCheck },
     { route: '/document-forensics', label: 'Document forensics', sublabel: 'PDF · Dates · ID · Signatures', icon: ShieldCheck },
