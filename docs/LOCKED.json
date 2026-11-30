@@ -297,6 +297,16 @@
       "name": "Recovery desk rules (bank ref, close, write-off)",
       "spec": "tenant.spec.ts",
       "title": "recovery desk: payment needs a bank ref, close only when recovered, write-off needs a reason"
+    },
+    {
+      "name": "Alerts bell counts ledger alerts; integration auditor keys and quotas",
+      "spec": "tenant.spec.ts",
+      "title": "Alerts bell counts a ledger freeze and lists it; integration auditor shows keys and quotas on the connectors page"
+    },
+    {
+      "name": "Voice typed command result",
+      "spec": "tenant.spec.ts",
+      "title": "voice: typed high-risk command explains itself, nothing runs, Open lands on Claims Intelligence"
     }
   ]
 }

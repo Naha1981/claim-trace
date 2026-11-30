@@ -4,7 +4,7 @@ import { storedAuth } from '../lib/auth/clientAuth';
 import { getSession } from '../lib/engine/tenantAccess';
 import {ScreenGuide} from './ScreenGuide';
 import {WorkspaceNotice} from './WorkspaceNotice';
-import { getLedgerAlerts } from '../lib/engine/ledgerAlerts';
+import { clearLedgerAlerts, getLedgerAlerts } from '../lib/engine/ledgerAlerts';
 import React from 'react';
 import {
   AlertTriangle,
@@ -160,6 +160,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
     [anomalyAlerts],
   );
   const unacknowledgedCount = unacknowledgedAlerts.length;
+  const bellCount = unacknowledgedCount + ledgerAlerts.length;
 
   React.useEffect(() => {
     if (!alertsOpen) return;
@@ -264,26 +265,26 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               title="Unacknowledged anomaly alerts"
               data-testid="header-anomaly-alert-button"
               className={`relative inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-md border text-[13px] sm:text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                unacknowledgedCount > 0
+                bellCount > 0
                   ? 'bg-red-950/70 border-red-500/60 text-red-200 hover:bg-red-900/70'
                   : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'
               }`}
             >
               <Bell
                 className={`w-3.5 h-3.5 shrink-0 ${
-                  unacknowledgedCount > 0 ? 'text-red-400' : 'text-slate-400'
+                  bellCount > 0 ? 'text-red-400' : 'text-slate-400'
                 }`}
               />
               <span className="hidden lg:inline">Alerts</span>
               <span
                 data-testid="header-anomaly-alert-badge"
                 className={`font-mono text-[10px] sm:text-[13px] font-bold tabular-nums px-1.5 py-0.5 rounded-xs leading-none ${
-                  unacknowledgedCount > 0
+                  bellCount > 0
                     ? 'bg-red-600 text-white'
                     : 'bg-slate-800 text-slate-400'
                 }`}
               >
-                {unacknowledgedCount}
+                {bellCount}
               </span>
             </button>
 
@@ -317,6 +318,13 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                   )}
                 </div>
 
+                {ledgerAlerts.length > 0 && (
+                  <div data-testid="bell-ledger-alerts" className="px-3.5 py-2 border-b border-slate-800 text-xs text-amber-200">
+                    <div className="font-semibold mb-1">Ledger alerts ({ledgerAlerts.length})</div>
+                    <ul className="list-disc pl-4">{ledgerAlerts.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                    <button type="button" className="mt-1 px-2 py-0.5 rounded border border-slate-700 text-slate-200" onClick={() => clearLedgerAlerts()}>Clear ledger alerts</button>
+                  </div>
+                )}
                 <div className="max-h-80 overflow-y-auto divide-y divide-slate-800/80">
                   {anomalyAlerts.length === 0 ? (
                     <div className="p-4 text-xs text-slate-400">

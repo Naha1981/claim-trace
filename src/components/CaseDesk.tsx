@@ -16,6 +16,9 @@ const CASES: Case[] = [
   { id: 'C3', claim: 'CLM-2026-00501', agent: 'AG-12', provider: 'Provider South', status: 'open', assignee: '', notes: [] },
 ];
 const EDGES = [['CLM-2026-00887', 'AG-12', 'handled by'], ['CLM-2026-00501', 'AG-12', 'handled by'], ['CLM-2026-00412', 'AG-07', 'handled by'], ['CLM-2026-00412', 'ACC-5521', 'paid to'], ['CLM-2026-00501', 'ACC-5521', 'paid to']];
+export function IntegrationAuditor() {
+  return <section className="mw-panel"><h2>Integration auditor: keys and quotas</h2><table className="mw-table" data-testid="integ"><thead><tr><th>Integration</th><th>State</th><th>API key held</th><th>Quota used</th><th>Permissions</th></tr></thead><tbody>{['Gmail', 'Calendar', 'Slack', 'Salesforce', 'OpenStreetMap address check'].map(n => <tr key={n}><td>{n}</td><td>{n.startsWith('Open') ? 'Live, free, public' : 'Sample only, not connected'}</td><td>None</td><td>{n.startsWith('Open') ? 'Public rate limit, about 1 request per second' : 'None'}</td><td>{n.startsWith('Open') ? 'Read only' : 'Read only if connected later, approval for any send'}</td></tr>)}</tbody></table></section>;
+}
 export function CaseDesk() {
   const [cases, setCases] = React.useState(CASES); const [fs, setFs] = React.useState('all'); const [fa, setFa] = React.useState('all'); const [fp, setFp] = React.useState('all'); const [note, setNote] = React.useState(''); const noteRef = React.useRef<HTMLInputElement>(null); const [msg, setMsg] = React.useState('');
   const upd = (id: string, f: (c: Case) => Case, m: string) => { setCases(cs => cs.map(c => c.id === id ? f(c) : c)); setMsg(m); };
@@ -75,6 +78,6 @@ export function CaseDesk() {
     </section>
     <section className="mw-panel"><h2>Network graph report</h2><ul>{EDGES.map((e, i) => <li key={i}>{e[0]} {e[2]} {e[1]}</li>)}</ul><button className="mw-btn" onClick={() => save('claimtrace-network-report.csv', ['from,to,relation', ...EDGES.map(e => e.join(','))].join('\n'), 'text/csv')}>Export network report CSV</button> <p className="mw-grey">Shared payee ACC-5521 is a lead. Families share accounts.</p></section>
     <section className="mw-panel"><h2>Board PDF and Finance statement</h2><button className="mw-btn" onClick={() => void pdf()}>Download board PDF from the server</button> <p role="status" data-testid="pdf-msg">{pdfMsg}</p>{pdfLines.length > 0 && <div data-testid="pdf-contents"><h3>What the PDF contains</h3><ul>{pdfLines.map((l, i) => <li key={i}>{l}</li>)}</ul></div>}</section>
-    <section className="mw-panel"><h2>Integration auditor: keys and quotas</h2><table className="mw-table" data-testid="integ"><thead><tr><th>Integration</th><th>State</th><th>API key held</th><th>Quota used</th><th>Permissions</th></tr></thead><tbody>{['Gmail', 'Calendar', 'Slack', 'Salesforce', 'OpenStreetMap address check'].map(n => <tr key={n}><td>{n}</td><td>{n.startsWith('Open') ? 'Live, free, public' : 'Sample only, not connected'}</td><td>None</td><td>{n.startsWith('Open') ? 'Public rate limit, about 1 request per second' : 'None'}</td><td>{n.startsWith('Open') ? 'Read only' : 'Read only if connected later, approval for any send'}</td></tr>)}</tbody></table></section>
+    <IntegrationAuditor />
   </div>;
 }

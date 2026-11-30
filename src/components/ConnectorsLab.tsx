@@ -1,3 +1,4 @@
+import { IntegrationAuditor } from './CaseDesk';
 import React from 'react';
 import '../manager.css';
 import * as C from '../lib/engine/connectors';
@@ -38,5 +39,6 @@ export function ConnectorsLab() {
       {x && <div data-testid="cross-out"><p>Sources: {x.sources.join(', ')}</p><ul>{x.lines.map(l => <li key={l}>{l}</li>)}</ul><p><b>Innocent explanations:</b> {C.INNOCENT.join(' ')}</p><p><b>Recommendation:</b> {x.recommendation}</p></div>}
     </section>
     <section className="mw-panel"><h2>Evidence Vault (sample)</h2>{vault.length === 0 ? <p>Empty. Hash an attachment above.</p> : <ul data-testid="vault">{vault.map(v => <li key={v.sha}>{v.id}: {v.sha}</li>)}</ul>}</section>
+    <IntegrationAuditor />
   </div>;
 }

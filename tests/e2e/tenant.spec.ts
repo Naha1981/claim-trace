@@ -330,3 +330,23 @@ test('recovery desk state survives a reload and matches the board', async ({ pag
   await page.getByRole('button', { name: 'Download board PDF from the server' }).click();
   await expect(page.getByTestId('pdf-contents')).toContainText(/Recovered \(bank-matched only\): R\s*50\D?000/);
 });
+test('Alerts bell counts a ledger freeze and lists it; integration auditor shows keys and quotas on the connectors page', async ({ page }) => {
+  await page.goto('/connected-agents', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByTestId('integ')).toContainText('Sample only, not connected'); await expect(page.getByTestId('integ')).toContainText('None');
+  await signIn(page, 'sipho@sample-insurer-a.test');
+  const bell = page.getByTestId('header-anomaly-alert-badge'); const before = Number((await bell.innerText()).trim());
+  await page.getByRole('button', { name: 'Freeze month' }).click();
+  await expect(bell).toHaveText(String(before + 1));
+  await page.getByTestId('header-anomaly-alert-button').click();
+  await expect(page.getByTestId('bell-ledger-alerts')).toContainText('Freeze month');
+  await page.getByRole('button', { name: 'Clear ledger alerts' }).click();
+  await expect(bell).toHaveText(String(before));
+});
+test('voice: typed high-risk command explains itself, nothing runs, Open lands on Claims Intelligence', async ({ page }) => {
+  await page.goto('/voice', { waitUntil: 'domcontentloaded' });
+  await page.getByLabel(/Your command/i).fill('show high risk claims');
+  await page.getByRole('button', { name: 'Check command' }).click();
+  await expect(page.getByText(/Nothing runs until you press Open/)).toBeVisible();
+  await page.getByRole('link', { name: /^Open /i }).first().click();
+  await expect(page).toHaveURL(/\/manager/, { timeout: 20000 });
+});
