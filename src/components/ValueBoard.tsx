@@ -49,6 +49,10 @@ export function ValueBoard() {
       <p>Decide within 2 business days after the last document is received, or dispute and notify.</p>
       <label>Last document received <input type="date" aria-label="Last document received" value={lastDoc} onChange={e => setLastDoc(e.target.value)} /></label> <label>Today <input type="date" aria-label="Today" value={today} onChange={e => setToday(e.target.value)} /></label>
       <p data-testid="ppr-out">Decision due <b>{ppr.due}</b>: <b>{ppr.state}</b>. Weekends and South African public holidays (including 16, 25 and 26 December) are skipped.</p>
+      <table className="mw-table" data-testid="ppr-cases"><caption>Changed-date and holiday-boundary cases (computed live)</caption><thead><tr><th>Last document received</th><th>Why it matters</th><th>Decision due</th></tr></thead><tbody>
+        {[['2026-12-15','Day after: 16 Dec is a holiday'],['2026-12-24','25 Dec holiday, 26 Dec holiday and Saturday, 27 Dec Sunday'],['2026-12-31','1 Jan holiday'],['2026-11-27','Friday: weekend skipped'],['2026-11-30','Changed date: a later document restarts the clock']].map(([d,w])=><tr key={d}><td>{d}</td><td>{w}</td><td>{V.pprStatus(d,today).due}</td></tr>)}
+      </tbody></table>
+      <p className="mw-grey">If a later document arrives, change "Last document received" and the clock restarts from that date.</p>
     </section>
     <section className="mw-panel" data-testid="verdict"><h2>Did Lawrence get what he is paying for?</h2>
       {missing.length === 0 ? <p>Yes for the items shown: every billable value has evidence, a hash, human approval and Finance sign-off, and recovered cash is bank-matched.</p> : <p>Lawrence would not pay for this yet. Missing: {missing.map(m => `${m.id} (${!m.financeSigned ? 'Finance sign-off' : 'bank match'})`).join(', ')}.</p>}

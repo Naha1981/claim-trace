@@ -367,6 +367,13 @@ export const CaseWorkspaceView: React.FC<{
                   <li key={f} className="text-[13px] text-slate-300">· {f}</li>
                 ))}
               </ul>
+              <div data-testid="rule-hits" className="mt-3 rounded-lg border border-slate-700 p-3">
+                <p className="text-[13px] font-semibold text-slate-100">Rule hits: {flags.length} of 6 sample rules</p>
+                <table className="w-full text-left text-[13px] mt-2"><thead><tr><th>Rule</th><th>Hit</th></tr></thead><tbody>
+                  {['AVS-R bank verification mismatch','Agent movement pattern','Living-person signal','DHA office outlier','BI-1663 box 24 word-of-mouth','Deterministic sample review rule'].map((r) => <tr key={r}><td>{r}</td><td>{flags.includes(r) ? 'Yes' : 'No'}</td></tr>)}
+                </tbody></table>
+                <p className="text-xs text-slate-400 mt-2">Scored by rule: this is a count of rules that fired, not a probability and not a calibrated fraud score. Duplicate and evidence checks are on the Documents and Relationships tabs. A person decides.</p>
+              </div>
               <p className="text-[13px] text-slate-400 mt-3">Flags are leads, not findings. The innocent explanation and supporting material sit on the relevant tabs.</p>
             </div>
             <dl className="grid grid-cols-2 gap-3">

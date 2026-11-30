@@ -350,3 +350,21 @@ test('voice: typed high-risk command explains itself, nothing runs, Open lands o
   await page.getByRole('link', { name: /^Open /i }).first().click();
   await expect(page).toHaveURL(/\/manager/, { timeout: 20000 });
 });
+test('PPR boundary cases, rule-hit view and graph lead export', async ({ page }) => {
+  await page.goto('/value-board', { waitUntil: 'domcontentloaded' });
+  const rows = page.getByTestId('ppr-cases');
+  const due = async (d: string) => rows.locator('tr', { hasText: d }).first().locator('td').last().innerText();
+  expect(await due('2026-12-15')).toBe('2026-12-18');
+  expect(await due('2026-12-24')).toBe('2026-12-29');
+  expect(await due('2026-12-31')).toBe('2027-01-05');
+  expect(await due('2026-11-27')).toBe('2026-12-01');
+  await page.goto('/case-workspace', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByTestId('rule-hits')).toContainText('not a probability');
+  await expect(page.getByTestId('rule-hits')).toContainText('of 6 sample rules');
+});
+test('graph leads export to CSV', async ({ page }) => {
+  await page.goto('/network', { waitUntil: 'domcontentloaded' });
+  const dl = page.waitForEvent('download');
+  await page.getByTestId('graph-export').click();
+  const f = await dl; expect(f.suggestedFilename()).toBe('graph-leads-sample.csv');
+});
