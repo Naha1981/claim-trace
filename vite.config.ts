@@ -3,9 +3,18 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {execSync} from 'child_process';
+
+// Short commit of the code in this build, shown in the page footer so a tester can name the exact version.
+function buildCommit(): string {
+  const fromHost = process.env.RENDER_GIT_COMMIT || process.env.RAILWAY_GIT_COMMIT_SHA || process.env.BUILD_COMMIT;
+  if (fromHost) return fromHost.slice(0, 8);
+  try { return execSync('git rev-parse --short=8 HEAD', {stdio: ['ignore', 'pipe', 'ignore']}).toString().trim() || 'dev'; } catch { return 'dev'; }
+}
 
 export default defineConfig(() => {
   return {
+    define: {__BUILD_COMMIT__: JSON.stringify(buildCommit())},
     plugins: [
       react(),
       tailwindcss(),

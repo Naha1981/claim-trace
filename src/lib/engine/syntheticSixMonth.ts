@@ -128,7 +128,7 @@ export function syntheticSixMonthRows(seed = 20261130, baseClaims = 1800): { row
     const src = rows[25 + i * 61];
     if (planted.has(src.claim_ref)) continue;
     src.status = 'Paid';
-    const dup = makeClaim({ claim_date: src.claim_date, amount_zar: src.amount_zar, insured_id: src.insured_id, insured_name: src.insured_name, policy_inception_date: src.policy_inception_date, status: 'Paid' });
+    const dup = makeClaim({ claim_date: src.claim_date, amount_zar: src.amount_zar, insured_id: src.insured_id, insured_name: src.insured_name, policy_inception_date: src.policy_inception_date, status: i >= 6 ? 'Pending' : 'Paid' }); // the last three second claims are still held, so payment can still be prevented
     mark(truth.same_insured_date_amount_refs, src.claim_ref, dup.claim_ref);
   }
 

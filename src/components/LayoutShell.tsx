@@ -1,3 +1,4 @@
+import {BUILD_COMMIT} from '../buildInfo';
 import { ModuleCommandSearch } from './ModuleCommandSearch';
 import { storedAuth } from '../lib/auth/clientAuth';
 import {ScreenGuide} from './ScreenGuide';
@@ -538,6 +539,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             <span className="enterprise-chip">Human review required</span>
             <p className="mt-2">SLA measured per docket. No portfolio compliance percentage or hosting region has been verified.</p>
             <p className="mt-2">NahaLabs (Pty) Ltd</p>
+            <p className="mt-1" data-testid="build-commit">Build {BUILD_COMMIT}</p>
           </div>
         </aside>
 

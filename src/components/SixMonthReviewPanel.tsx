@@ -60,7 +60,7 @@ export function SixMonthReviewPanel({review,fileName,findingsCount}:{review:SixM
  const shown=showAll?list:list.slice(0,25);
  const maxMonth=Math.max(1,...o.months.map(m=>m.claims));
  const f=r.financial;
- const flaggedValue=Math.round(r.suspicious.reduce((a,x)=>a+x.amount_zar,0)*100)/100;
+ const paidFlaggedValue=Math.round(r.suspicious.filter(x=>x.status==='paid').reduce((a,x)=>a+x.amount_zar,0)*100)/100;
  return <section className="network-box sm-review" id="six-month-review" aria-label="Six-month claims review">
   <header><span className="network-kicker">SIX-MONTH CLAIMS REVIEW</span>
    <h3>What happened in the last {o.months_covered??'?'} months of claims</h3>
@@ -125,7 +125,7 @@ export function SixMonthReviewPanel({review,fileName,findingsCount}:{review:SixM
    <span><b>{money(f.bank_reconciled_zar)}</b><small>Bank reconciled</small></span>
   </div>
   <p className="network-muted">{f.note}</p>
-  <p className="network-muted" data-testid="exposure-note">Why the first figure ({formatZar(f.paid_on_flagged_zar)}) is larger than the value of the flagged claims ({formatZar(flaggedValue)}): when a file pays the same claim reference twice, each payment row counts as paid money, while the claim is listed once. The difference of {formatZar(Math.round((f.paid_on_flagged_zar-flaggedValue)*100)/100)} is the repeat payments plus any flagged claims not yet paid.</p>
+  <p className="network-muted" data-testid="exposure-note">Why the first figure ({formatZar(f.paid_on_flagged_zar)}) is larger than the value of the flagged claims that were paid ({formatZar(paidFlaggedValue)}): when a file pays the same claim reference twice, each payment row counts as paid money, while the claim is listed once. The difference of {formatZar(Math.round((f.paid_on_flagged_zar-paidFlaggedValue)*100)/100)} is the repeat payments.</p>
 
   <h4>Money events</h4>
   <p className="network-muted">Record each step with proof. A step that would count the same rand twice is refused with the reason.</p>
