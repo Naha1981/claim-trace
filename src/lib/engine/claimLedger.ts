@@ -1,0 +1,133 @@
+// Event ledger for flagged claims. A person records each money event with proof.
+// Nothing is estimated and nothing is inferred: totals are sums of accepted events.
+// Rules keep one rand from being counted twice across stages.
+import type { Decisions, SixMonthReview } from './sixMonthReview';
+
+export type LedgerEventType = 'prevented' | 'recovery_initiated' | 'cash_received' | 'bank_reconciled';
+export const EVENT_LABELS: Record<LedgerEventType, string> = {
+  prevented: 'Payment prevented',
+  recovery_initiated: 'Recovery initiated',
+  cash_received: 'Cash received',
+  bank_reconciled: 'Bank reconciled',
+};
+
+export type LedgerEvent = {
+  id: string;
+  claim_ref: string;
+  type: LedgerEventType;
+  amount_zar: number;
+  evidence: string; // what proves it: letter, receipt number, bank line reference
+  recorded_by: string;
+  at: string; // ISO timestamp
+};
+
+export type RejectedEvent = { event: LedgerEvent; reason: string };
+
+export type LedgerTotals = {
+  prevented_zar: number;
+  recovery_initiated_zar: number;
+  cash_received_zar: number;
+  bank_reconciled_zar: number;
+  /** Counts only money with proof it is real: prevented payments plus bank-reconciled cash. */
+  creditable_zar: number;
+  /** Every recorded stage added together. Shown only to explain why it is not the saving. */
+  gross_recorded_zar: number;
+};
+
+export type LedgerResult = {
+  accepted: LedgerEvent[];
+  rejected: RejectedEvent[];
+  totals: LedgerTotals;
+  per_claim: Record<string, { prevented: number; recovery_initiated: number; cash_received: number; bank_reconciled: number }>;
+};
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+const EPS = 0.005;
+const ORDER: LedgerEventType[] = ['prevented', 'recovery_initiated', 'cash_received', 'bank_reconciled'];
+
+/**
+ * Replays events in time order. An event that breaks a rule is rejected with a reason and never
+ * counted. The same input always gives the same result.
+ */
+export function replayLedger(review: SixMonthReview, decisions: Decisions, events: LedgerEvent[]): LedgerResult {
+  const claims = new Map(review.suspicious.map((s) => [s.claim_ref, s]));
+  const sorted = [...events].sort((a, b) => a.at.localeCompare(b.at) || ORDER.indexOf(a.type) - ORDER.indexOf(b.type) || a.id.localeCompare(b.id));
+  const seen = new Set<string>();
+  const accepted: LedgerEvent[] = [];
+  const rejected: RejectedEvent[] = [];
+  const per: LedgerResult['per_claim'] = {};
+  const reject = (event: LedgerEvent, reason: string) => rejected.push({ event, reason });
+
+  for (const e of sorted) {
+    if (seen.has(e.id)) { reject(e, 'This event was already recorded (same id). Counted once.'); continue; }
+    seen.add(e.id);
+    const claim = claims.get(e.claim_ref);
+    if (!claim) { reject(e, 'This claim is not in the flagged list.'); continue; }
+    const decision = decisions[e.claim_ref];
+    if (!decision) { reject(e, 'A person must record a decision on this claim first.'); continue; }
+    if (decision.outcome === 'unsubstantiated' || decision.action === 'accept') { reject(e, 'The recorded decision accepted the claim or found the alert not substantiated, so no money event applies.'); continue; }
+    if (!Number.isFinite(e.amount_zar) || e.amount_zar <= 0) { reject(e, 'The amount must be more than zero.'); continue; }
+    if (!e.evidence || e.evidence.trim().length < 3) { reject(e, 'Proof is required: add the letter, receipt or bank line reference.'); continue; }
+    if (!e.recorded_by || e.recorded_by.trim().length < 2) { reject(e, 'Say who recorded this event.'); continue; }
+    const p = (per[e.claim_ref] ??= { prevented: 0, recovery_initiated: 0, cash_received: 0, bank_reconciled: 0 });
+    const amount = claim.amount_zar;
+    if (e.type === 'prevented') {
+      if (claim.status !== 'pending') { reject(e, 'Only a claim that was not yet paid can have its payment prevented.'); continue; }
+      if (p.prevented + e.amount_zar > amount + EPS) { reject(e, 'Prevented value would go above the claim amount.'); continue; }
+    } else if (e.type === 'recovery_initiated') {
+      if (claim.status !== 'paid') { reject(e, 'Recovery applies to money that was paid out.'); continue; }
+      if (p.recovery_initiated + e.amount_zar > amount + EPS) { reject(e, 'Recovery would go above the amount paid on this claim.'); continue; }
+    } else if (e.type === 'cash_received') {
+      if (p.cash_received + e.amount_zar > p.recovery_initiated + EPS) { reject(e, 'Cash received cannot be more than the recovery initiated on this claim.'); continue; }
+    } else {
+      if (p.bank_reconciled + e.amount_zar > p.cash_received + EPS) { reject(e, 'Bank-reconciled cannot be more than the cash received on this claim.'); continue; }
+    }
+    p[e.type] = r2(p[e.type] + e.amount_zar);
+    accepted.push(e);
+  }
+
+  let prevented = 0, init = 0, cash = 0, bank = 0;
+  for (const p of Object.values(per)) { prevented += p.prevented; init += p.recovery_initiated; cash += p.cash_received; bank += p.bank_reconciled; }
+  const totals: LedgerTotals = {
+    prevented_zar: r2(prevented), recovery_initiated_zar: r2(init), cash_received_zar: r2(cash), bank_reconciled_zar: r2(bank),
+    creditable_zar: r2(prevented + bank), gross_recorded_zar: r2(prevented + init + cash + bank),
+  };
+  return { accepted, rejected, totals, per_claim: per };
+}
+
+/** Puts ledger totals into the review. Stages with no accepted event stay null, shown as "Not recorded yet". */
+export function applyLedger(review: SixMonthReview, result: LedgerResult): SixMonthReview {
+  const has = (t: LedgerEventType) => result.accepted.some((e) => e.type === t);
+  return {
+    ...review,
+    financial: {
+      ...review.financial,
+      payment_prevented_zar: has('prevented') ? result.totals.prevented_zar : null,
+      recovery_initiated_zar: has('recovery_initiated') ? result.totals.recovery_initiated_zar : null,
+      cash_received_zar: has('cash_received') ? result.totals.cash_received_zar : null,
+      bank_reconciled_zar: has('bank_reconciled') ? result.totals.bank_reconciled_zar : null,
+    },
+  };
+}
+
+/** Labelled sample events for the synthetic book, so the ledger can be seen working. Marked SAMPLE by the screen. */
+export function sampleLedgerEvents(review: SixMonthReview): { decisions: Decisions; events: LedgerEvent[] } {
+  const decisions: Decisions = {};
+  const events: LedgerEvent[] = [];
+  const paid = review.suspicious.filter((s) => s.status === 'paid' && s.risk_tier === 'High').slice(0, 3);
+  const pending = review.suspicious.filter((s) => s.status === 'pending').slice(0, 1);
+  const at = (n: number) => `2026-11-${String(10 + n).padStart(2, '0')}T09:00:00.000Z`;
+  let n = 0;
+  const when = () => at(n++);
+  paid.forEach((s, i) => {
+    decisions[s.claim_ref] = { outcome: 'duplicate_payment', action: 'reject', rationale: 'SAMPLE: repeat payment confirmed against the first payment', decided_at: when() };
+    events.push({ id: `S-${i}-init`, claim_ref: s.claim_ref, type: 'recovery_initiated', amount_zar: s.amount_zar, evidence: 'SAMPLE letter of demand', recorded_by: 'Sample reviewer', at: when() });
+    if (i < 2) events.push({ id: `S-${i}-cash`, claim_ref: s.claim_ref, type: 'cash_received', amount_zar: s.amount_zar, evidence: 'SAMPLE receipt', recorded_by: 'Sample finance', at: when() });
+    if (i < 1) events.push({ id: `S-${i}-bank`, claim_ref: s.claim_ref, type: 'bank_reconciled', amount_zar: s.amount_zar, evidence: 'SAMPLE bank line', recorded_by: 'Sample finance', at: when() });
+  });
+  pending.forEach((s, i) => {
+    decisions[s.claim_ref] = { outcome: 'possible_fraud_open', action: 'reject', rationale: 'SAMPLE: payment held after review', decided_at: when() };
+    events.push({ id: `S-p${i}`, claim_ref: s.claim_ref, type: 'prevented', amount_zar: s.amount_zar, evidence: 'SAMPLE hold notice', recorded_by: 'Sample reviewer', at: when() });
+  });
+  return { decisions, events };
+}
