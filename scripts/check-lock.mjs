@@ -3,7 +3,7 @@ import fs from 'node:fs';
 const lock = JSON.parse(fs.readFileSync('docs/LOCKED.json', 'utf8'));
 let bad = 0;
 const uniq = new Set(lock.locked.map(t => t.n)).size;
-if (uniq !== 41) { console.error(`LOCKED list must cover 41 tests, covers ${uniq}`); bad++; }
+if (uniq !== 44) { console.error(`LOCKED list must cover 44 tests, covers ${uniq}`); bad++; }
 for (const t of [...lock.locked, ...(lock.also_locked || [])].map((x, i) => ({ n: x.n ?? `extra-${i}`, ...x }))) {
   const src = fs.readFileSync(`tests/e2e/${t.spec}`, 'utf8');
   const i = src.indexOf(`test('${t.title}'`);

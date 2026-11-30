@@ -253,6 +253,24 @@
       "name": "Claim workspace (v11 PASS)",
       "spec": "tenant.spec.ts",
       "title": "PPR boundary cases, rule-hit view and graph lead export"
+    },
+    {
+      "n": 13,
+      "name": "Address verification (v13 PASS)",
+      "spec": "tenant.spec.ts",
+      "title": "found address shows a SHA-256 evidence record and a street-level photo link"
+    },
+    {
+      "n": 48,
+      "name": "Worked examples (v13 PASS)",
+      "spec": "tenant.spec.ts",
+      "title": "worked example: net return is 534% and the net benefit build is shown"
+    },
+    {
+      "n": 49,
+      "name": "End-to-end journey panel (v13 PASS for panel; real chooser fixed separately)",
+      "spec": "tenant.spec.ts",
+      "title": "audit actor is the signed-in user, journey is on the first screen, sidebar pages never show the previous body, real file chooser works"
     }
   ],
   "also_locked": [
@@ -325,6 +343,16 @@
       "name": "Voice typed command result",
       "spec": "tenant.spec.ts",
       "title": "voice: typed high-risk command explains itself, nothing runs, Open lands on Claims Intelligence"
+    },
+    {
+      "name": "Audit actor is the signed-in user, sidebar remount (v13 PASS)",
+      "spec": "tenant.spec.ts",
+      "title": "audit actor is the signed-in user, journey is on the first screen, sidebar pages never show the previous body, real file chooser works"
+    },
+    {
+      "name": "Leakage page real chooser upload never hangs",
+      "spec": "tenant.spec.ts",
+      "title": "leakage page: a real chooser upload of the sample claims file renders results, even when File.text() never settles, and when only an input event fires"
     }
   ]
 }

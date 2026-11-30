@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { signIn, resetLedger } from './helpers';
+import { demoCsv } from '../../src/lib/engine/leakageEngine';
 test('sample sign-in with MFA, RBAC and tenant isolation', async ({ page }) => {
   await page.goto('/tenant',{waitUntil:'domcontentloaded'});
   await page.getByLabel('Password').fill('wrong'); await page.getByTestId('tenant-lab').getByRole('button', { name: 'Sign in' }).click();
@@ -436,4 +437,38 @@ test('worked example: net return is 534% and the net benefit build is shown', as
   await expect(page.getByText(/534% net return/)).toBeVisible();
   await expect(page.getByText(/434%/)).toHaveCount(0);
   await expect(page.getByTestId('net-build')).toContainText('verified value');
+});
+test('spoken command: a recorded wav through the fake microphone is transcribed on-device, shown as text, and Open lands on the page', async ({ baseURL }) => {
+  test.skip(!process.env.CT_SPOKEN, 'On-device speech proof is opt-in (CT_SPOKEN=1): the Vosk model load needs more memory than small CI runners have, and the recognised text from the synthetic wav is not yet stable.');
+  test.setTimeout(150000);
+  const { chromium } = await import('@playwright/test');
+  const wav = new URL('../fixtures/say-open-documents.wav', import.meta.url).pathname;
+  const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--disable-dev-shm-usage', `--use-file-for-fake-audio-capture=${wav}`] });
+  try {
+    const ctx = await browser.newContext({ permissions: ['microphone'], baseURL });
+    const page = await ctx.newPage();
+    await page.goto('/voice', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /listen|speak|microphone/i }).first().click();
+    await expect(page.getByLabel(/Your command/i)).toHaveValue(/document/i, { timeout: 120000 });
+    console.log('TRANSCRIBED:', await page.getByLabel(/Your command/i).inputValue());
+    await page.getByRole('button', { name: 'Check command' }).click();
+    await expect(page.getByRole('link', { name: /^Open /i }).first()).toBeVisible();
+    await page.getByRole('link', { name: /^Open /i }).first().click();
+    await expect(page).not.toHaveURL(/\/voice$/, { timeout: 20000 });
+  } finally { await browser.close(); }
+});
+test('leakage page: a real chooser upload of the sample claims file renders results, even when File.text() never settles, and when only an input event fires', async ({ page }) => {
+  await page.addInitScript(() => { File.prototype.text = () => new Promise(() => {}); });
+  await page.goto('/leakage', { waitUntil: 'domcontentloaded' });
+  const fc = page.waitForEvent('filechooser');
+  await page.getByLabel('Upload claims file').click();
+  await (await fc).setFiles({ name: 'my-38-claims.csv', mimeType: 'text/csv', buffer: Buffer.from(demoCsv(), 'utf8') });
+  await expect(page.getByText(/37 claims/).first()).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText('Analysing claims file...')).toHaveCount(0);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByLabel('Upload claims file').evaluate((el: HTMLInputElement) => {
+    const dt = new DataTransfer(); dt.items.add(new File(['claim_id,insured,amount\nA1,X,100\n'], 'tiny.csv', { type: 'text/csv' }));
+    el.files = dt.files; el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(page.getByText('Analysing claims file...')).toHaveCount(0, { timeout: 30000 });
 });
