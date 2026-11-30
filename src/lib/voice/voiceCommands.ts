@@ -47,7 +47,7 @@ export const EXTRA_VOICE_COMMANDS: (VoiceCommand & { match: RegExp })[] = [
   { command_id: 'x_sim', name: 'SIM swap and RICA check', kind: 'navigate', example: 'open SIM swap check', href: '/sim-rica', description: 'Opens the sample SIM swap and RICA check.', match: /sim|rica|swap/ },
   { command_id: 'x_map', name: 'Map and building check', kind: 'navigate', example: 'check building footprints', href: '/map-check', description: 'Opens the OpenStreetMap address and building check.', match: /footprint|building|map|address|stand \d+/ },
   { command_id: 'x_chat', name: 'AI team chat', kind: 'navigate', example: 'open the AI group chat', href: '/ai-chat', description: 'Opens the group chat with the named specialists.', match: /group chat|chat|specialist/ },
-  { command_id: 'x_browser', name: 'Browser check (CIPC)', kind: 'navigate', example: 'check Eternal Rest Funeral Parlours on CIPC', href: '/workforce', description: 'Opens the AI team tools. The browser task stops before any submit.', match: /cipc|hpcsa|browser/ },
+  { command_id: 'x_browser', name: 'Browser check (CIPC)', kind: 'navigate', example: 'check Eternal Rest Funeral Parlours on CIPC', href: '/browser-agent', description: 'Opens the AI team tools. The browser task stops before any submit.', match: /cipc|hpcsa|browser/ },
   { command_id: 'x_forms', name: 'Neutral document request', kind: 'navigate', example: 'neutral document request', href: '/inquiries', description: 'Opens draft requests. Nothing is sent without a person.', match: /document request|neutral/ },
   { command_id: 'x_check', name: 'Risk scores', kind: 'navigate', example: 'check CLM-2026-00887', href: '/checks', description: 'Opens the risk score for the claim.', match: /^check\b.*\d{5}/ },
 ];

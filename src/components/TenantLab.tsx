@@ -1,0 +1,60 @@
+import React from 'react';
+import '../manager.css';
+import * as T from '../lib/engine/tenantAccess';
+
+export function TenantLab() {
+  const [email, setEmail] = React.useState('sipho@sample-insurer-a.test');
+  const [pw, setPw] = React.useState('');
+  const [fails, setFails] = React.useState(0);
+  const [pending, setPending] = React.useState<T.SampleUser | null>(null);
+  const [user, setUser] = React.useState<T.SampleUser | null>(null);
+  const [code, setCode] = React.useState('');
+  const [msg, setMsg] = React.useState('');
+  const [audit, setAudit] = React.useState<T.Audit[]>([]);
+  const [now, setNow] = React.useState(Date.now());
+  const [sample, setSample] = React.useState('......');
+  const [claimId, setClaimId] = React.useState('B-CLM-101');
+  const log = (who: string, action: string, result: T.Audit['result']) => setAudit(a => [{ at: new Date().toISOString().slice(11, 19), who, action, result }, ...a].slice(0, 30));
+  React.useEffect(() => { const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, []);
+  React.useEffect(() => { T.totp(T.MFA_SECRET, now).then(setSample); }, [Math.floor(now / 30000)]);
+  function submitPw(e: React.FormEvent) {
+    e.preventDefault(); const r = T.login(email, pw, fails); setMsg(r.reason);
+    if (!r.ok) { setFails(f => f + 1); log(email, 'password sign-in', 'failed'); return; }
+    setPending(r.user!); log(email, 'password accepted', 'ok');
+  }
+  async function submitCode(e: React.FormEvent) {
+    e.preventDefault(); if (!pending) return;
+    if (await T.verifyTotp(code.trim(), Date.now())) { setUser(pending); setPending(null); setMsg(''); log(pending.email, 'MFA code accepted, signed in', 'ok'); }
+    else { setMsg('Wrong or expired code'); log(pending.email, 'MFA code', 'failed'); }
+  }
+  function act(p: T.Perm, label: string) {
+    if (!user) return; const ok = T.can(user, p);
+    log(user.email, label, ok ? 'allowed' : 'denied'); setMsg(ok ? `${label}: allowed for ${user.role}` : `${label}: denied, role ${user.role} does not have ${p}`);
+  }
+  function tryOpen() { if (!user) return; const r = T.openClaim(user, claimId.trim()); log(user.email, `open ${claimId}`, r.ok ? 'allowed' : 'denied'); setMsg(r.reason); }
+  const secs = 30 - Math.floor((now / 1000) % 30);
+  return <div className="mw-page" data-testid="tenant-lab">
+    <h1>Sample tenant sign-in</h1>
+    <p className="mw-grey">Fictional accounts on a sample tenant. Password sign-in, a 6-digit authenticator code (real time-based code, RFC 6238), roles that block actions, and tenant separation. No real people or data.</p>
+    {!user && <section className="mw-panel">
+      <h2>Sample accounts</h2>
+      <table className="mw-table"><thead><tr><th>Email</th><th>Role</th><th>Tenant</th></tr></thead><tbody>{T.USERS.map(u => <tr key={u.email}><td><button type="button" className="mw-btn" onClick={() => setEmail(u.email)}>{u.email}</button></td><td>{u.role}</td><td>{u.tenant}</td></tr>)}</tbody></table>
+      <p>Sample password for all: <code data-testid="sample-password">{T.SAMPLE_PASSWORD}</code>. Sample authenticator secret: <code>{T.MFA_SECRET}</code>. Current code <b data-testid="sample-code">{sample}</b> (changes in {secs}s). In a real tenant the code comes from the user's own authenticator app.</p>
+      {!pending && <form onSubmit={submitPw}><label>Email <input aria-label="Email" value={email} onChange={e => setEmail(e.target.value)} /></label> <label>Password <input aria-label="Password" type="password" value={pw} onChange={e => setPw(e.target.value)} /></label> <button className="mw-btn" type="submit">Sign in</button></form>}
+      {pending && <form onSubmit={submitCode}><label>6-digit code <input aria-label="Authenticator code" inputMode="numeric" value={code} onChange={e => setCode(e.target.value)} /></label> <button className="mw-btn" type="submit">Verify code</button></form>}
+    </section>}
+    {user && <section className="mw-panel" data-testid="signed-in">
+      <h2>Signed in: {user.name}</h2>
+      <p>Tenant <b>{user.tenant}</b> · role <b>{user.role}</b> · allowed: {T.ROLE_PERMS[user.role].join(', ')}</p>
+      <p><button className="mw-btn" onClick={() => act('add_note', 'Add claim note')}>Add claim note</button> <button className="mw-btn" onClick={() => act('approve_savings', 'Approve savings')}>Approve savings</button> <button className="mw-btn" onClick={() => act('freeze_month', 'Freeze month')}>Freeze month</button> <button className="mw-btn" onClick={() => act('manage_users', 'Manage users')}>Manage users</button></p>
+      <h3>Claims in tenant {user.tenant}</h3>
+      <ul>{T.TENANT_CLAIMS[user.tenant].map(c => <li key={c.id}>{c.id}: {c.note}</li>)}</ul>
+      <p><label>Try to open claim <input aria-label="Claim id" value={claimId} onChange={e => setClaimId(e.target.value)} /></label> <button className="mw-btn" onClick={tryOpen}>Open claim</button> <span className="mw-grey">(B-CLM-101 belongs to tenant B)</span></p>
+      <button className="mw-btn" onClick={() => { log(user.email, 'sign out (this sample page only)', 'ok'); setUser(null); setPw(''); setCode(''); }}>Switch sample account</button>
+    </section>}
+    <p role="status" data-testid="tenant-msg">{msg}</p>
+    <section className="mw-panel"><h2>Audit trail</h2>
+      {(!user || T.can(user, 'view_audit')) ? <table className="mw-table" data-testid="audit"><thead><tr><th>Time</th><th>Who</th><th>Action</th><th>Result</th></tr></thead><tbody>{audit.map((a, i) => <tr key={i}><td>{a.at}</td><td>{a.who}</td><td>{a.action}</td><td>{a.result}</td></tr>)}</tbody></table> : <p>Denied: role {user.role} cannot view the audit trail.</p>}
+    </section>
+  </div>;
+}

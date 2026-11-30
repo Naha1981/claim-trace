@@ -17,8 +17,11 @@ test('RICA and SIM swap: sample, human decision, missing data is not a clean che
 });
 test('map and building check and address check load', async ({ page }) => {
   await page.goto('/map-check',{waitUntil:'domcontentloaded'});
-  await expect(page.getByText('Check a questionable physical address')).toBeVisible({timeout:30000});
-  await expect(page.getByText('A missing building or stale map never proves fraud.')).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Address verification'})).toBeVisible({timeout:30000});
+  await page.getByPlaceholder('Street address to verify').fill('Johannesburg City Hall, Johannesburg');
+  await page.getByRole('button',{name:'Verify address'}).click();
+  await expect(page.getByText(/building footprint/i).first()).toBeVisible({timeout:40000});
+  await expect(page.locator('a[href*="google"]')).toHaveCount(0);
   await page.goto('/address-verification',{waitUntil:'domcontentloaded'});
   await expect(page.getByRole('heading',{name:'Address check'})).toBeVisible({timeout:30000});
 });
