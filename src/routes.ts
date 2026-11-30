@@ -9,6 +9,7 @@ export type NavRoute =
   | '/dispatch'
   | '/finance'
   | '/document-studio'
+  | '/document-intelligence'
   | '/needs-ok'
   | '/case-workspace'
   | '/ai-ops'
@@ -41,6 +42,7 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/dispatch' },
   { route: '/finance' },
   { route: '/document-studio' },
+  { route: '/document-intelligence' },
 
   { route: '/intake' },
   { route: '/ops' },

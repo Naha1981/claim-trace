@@ -1,0 +1,266 @@
+{
+  "documents": [
+    {
+      "name": "claim-form.pdf",
+      "sha256": "f686a1555220f84b222707b0b022a11c28e9c3bfea2c358bbf9988ca826dc8fc",
+      "fields": [
+        {
+          "label": "Claim reference",
+          "value": "DEMO-CLM-001",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 243.38799999999995,
+            "b": 553.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        },
+        {
+          "label": "Policy reference",
+          "value": "DEMO-POL-001",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 243.38799999999995,
+            "b": 553.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        },
+        {
+          "label": "Insured reference",
+          "value": "DEMO-PERSON-A",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 243.38799999999995,
+            "b": 553.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        },
+        {
+          "label": "Beneficiary reference",
+          "value": "DEMO-BEN-A",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 243.38799999999995,
+            "b": 553.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        },
+        {
+          "label": "Requested amount ZAR",
+          "value": "25000.00",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 243.38799999999995,
+            "b": 553.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        },
+        {
+          "label": "Claim date",
+          "value": "2026-10-20",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 243.38799999999995,
+            "b": 553.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        },
+        {
+          "label": "Bank reference",
+          "value": "DEMO-BANK-A",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 243.38799999999995,
+            "b": 553.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        }
+      ],
+      "markdown": "## CLAIM FORM | FICTIONAL SAMPLE\n\nClaim reference: DEMO-CLM-001 Policy reference: DEMO-POL-001 Insured reference: DEMO-PERSON-A Beneficiary reference: DEMO-BEN-A Requested amount ZAR: 25000.00 Claim date: 2026-10-20 Bank reference: DEMO-BANK-A",
+      "engine": "Docling",
+      "status": "unreviewed"
+    },
+    {
+      "name": "payment-advice.pdf",
+      "sha256": "b52865c7bea9e99b16994c652b12f326c95c7eb17dec0a9e0b0e918372fc402c",
+      "fields": [
+        {
+          "label": "Claim reference",
+          "value": "DEMO-CLM-001",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 236.06799999999998,
+            "b": 587.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        },
+        {
+          "label": "Policy reference",
+          "value": "DEMO-POL-001",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 236.06799999999998,
+            "b": 587.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        },
+        {
+          "label": "Paid amount ZAR",
+          "value": "25000.00",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 236.06799999999998,
+            "b": 587.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        },
+        {
+          "label": "Payment date",
+          "value": "2026-10-22",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 236.06799999999998,
+            "b": 587.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        },
+        {
+          "label": "Bank reference",
+          "value": "DEMO-BANK-B",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 236.06799999999998,
+            "b": 587.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        },
+        {
+          "label": "Payment reference",
+          "value": "DEMO-PAY-001",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 236.06799999999998,
+            "b": 587.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        }
+      ],
+      "markdown": "## PAYMENT ADVICE | FICTIONAL SAMPLE\n\nClaim reference: DEMO-CLM-001 Policy reference: DEMO-POL-001 Paid amount ZAR: 25000.00 Payment date: 2026-10-22 Bank reference: DEMO-BANK-B Payment reference: DEMO-PAY-001",
+      "engine": "Docling",
+      "status": "unreviewed"
+    },
+    {
+      "name": "policy-schedule.pdf",
+      "sha256": "8a9bd4bdd6a64754f3f870ab2c29d1f428cbab590be3bdaf4407552d7a19c9c3",
+      "fields": [
+        {
+          "label": "Policy reference",
+          "value": "DEMO-POL-001",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 243.38799999999995,
+            "b": 621.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        },
+        {
+          "label": "Insured reference",
+          "value": "DEMO-PERSON-A",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 243.38799999999995,
+            "b": 621.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        },
+        {
+          "label": "Beneficiary reference",
+          "value": "DEMO-BEN-A",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 243.38799999999995,
+            "b": 621.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        },
+        {
+          "label": "Benefit amount ZAR",
+          "value": "25000.00",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 243.38799999999995,
+            "b": 621.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        },
+        {
+          "label": "Inception date",
+          "value": "2026-06-01",
+          "page": 1,
+          "bbox": {
+            "l": 40.0,
+            "t": 768.616,
+            "r": 243.38799999999995,
+            "b": 621.516,
+            "coord_origin": "BOTTOMLEFT"
+          },
+          "provenance_scope": "text block"
+        }
+      ],
+      "markdown": "## POLICY SCHEDULE | FICTIONAL SAMPLE\n\nPolicy reference: DEMO-POL-001 Insured reference: DEMO-PERSON-A Beneficiary reference: DEMO-BEN-A Benefit amount ZAR: 25000.00 Inception date: 2026-06-01",
+      "engine": "Docling",
+      "status": "unreviewed"
+    }
+  ],
+  "elapsed_seconds": 6.44
+}

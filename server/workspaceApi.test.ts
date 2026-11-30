@@ -329,8 +329,9 @@ test('P0-1 escalation fires once before breach and drafts a neutral claimant mes
   const id = await makeClaimWithCompleteDocuments();
   const running = (await get(`/v1/claims/${id}`)).body;
   const storeClaim = workspaceStore.claims.get(id)!;
-  // Move the start back so about 80% of business time has elapsed (due stays in the future).
-  storeClaim.clock_started_at = businessDaysBefore(running.clock_due_at, 10);
+  // Move the start back so well over 75% of business time has elapsed whatever the time of day the test runs (due stays in the future).
+  // The deadline is 2 business days ahead, so 10 days back only reached 75% late in the working day (flaky mornings).
+  storeClaim.clock_started_at = businessDaysBefore(running.clock_due_at, 30);
   const c = (await get(`/v1/claims/${id}`)).body;
   assert.equal(c.clock_status, 'due_soon');
   let audit = (await get(`/v1/claims/${id}/audit`)).body;
