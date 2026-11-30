@@ -162,7 +162,7 @@ export function AddressVerificationView(props: { claimId?: string }) {
 
           <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-2 text-sm">
             <h3 className="font-bold">Building footprint</h3>
-            <p>{result.building_footprint.status === 'found' ? 'A building footprint exists at these coordinates.' : 'No building footprint at these coordinates.'} <span className="text-xs text-slate-500">Source: {result.building_footprint.source}.</span></p>
+            <p>{result.building_footprint.status === 'found' ? 'A building footprint exists at these coordinates.' : `No building outline found in the source data at these coordinates. That is a data gap, not a finding about the address.`} <span className="text-xs text-slate-500">Source: {result.building_footprint.source}.</span></p>
           </div>
 
           {result.innocent_explanations.length > 0 && (

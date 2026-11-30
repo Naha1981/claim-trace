@@ -6,6 +6,7 @@ import type {
   RecoveryCaseInput,
 } from '../../lib/engine/types';
 import { summarizeLedger } from '../../lib/engine/ledger';
+import { randFoundParts } from '../../lib/engine/ledgerStages';
 import { executiveAttribution } from '../../lib/engine/executiveValue';
 import { formatCents } from '../../lib/enterprise/format';
 import { zarToCents } from '../../lib/engine/enterpriseOperations';
@@ -173,6 +174,8 @@ function SavedDocuments({
   const { state, error, load } = useOperations();
   const summary = summarizeLedger(entries, 0);
   const attribution = executiveAttribution(summary);
+  const randFound = randFoundParts(entries);
+  const netVsRandFound = `Net attributable value ${formatZar(attribution.net)} is the attribution rules' gross ${formatZar(attribution.gross)} less review and legal costs ${formatZar(attribution.deductions)}. Rand found ${formatZar(randFound.total)} (Rand found page) is a different measure: protected ${formatZar(randFound.protected_live)} + bank-reconciled cash ${formatZar(randFound.bank_reconciled_cash)} + spend avoided ${formatZar(randFound.futile_spend_avoided)}. The two are not meant to match.`;
   const now = new Date().toISOString();
   const sources: DraftSource[] =
     state?.drafts
@@ -217,7 +220,7 @@ function SavedDocuments({
       {
         id: 'SYN-BOARD-SNAPSHOT',
         title: 'Board financial snapshot · sample ledger',
-        body: `SAMPLE BOARD BRIEFING — NOT A FINANCIAL STATEMENT\nSnapshot prepared: ${now}\nSource: current sample ledger, not a live bank or regulator feed.\n\nNet attributable value: ${formatZar(attribution.net)}\nGross protected plus avoided spend: ${formatZar(attribution.gross)}\nReview and legal costs: ${formatZar(attribution.deductions)}\nBank-reconciled sample cash: ${formatZar(summary.bank_reconciled_cash_received)}\nAgreed repayment plans: ${formatZar(summary.agreed_repayment_plans)}\nBacktest opportunity (excluded from net): ${formatZar(summary.would_have_protected_backtest)}\nAwaiting sign-off: ${summary.awaiting_signoff_count} ledger rows\n\nLedger source IDs: ${entries.map((entry) => entry.entry_id).join(', ') || 'None'}\nClaim source count: ${claims.length}\nRecovery scenario source count: ${cases.length}\n\nMEASUREMENT BOUNDARIES\nCash, plans and orders may overlap and must not be summed as distinct pools. No escrow, provider certification or commercial fee is inferred. Verify each original source before circulation. No claim decision or external delivery is authorised.`,
+        body: `SAMPLE BOARD BRIEFING — NOT A FINANCIAL STATEMENT\nSnapshot prepared: ${now}\nSource: current sample ledger, not a live bank or regulator feed.\n\nNet attributable value: ${formatZar(attribution.net)}\nGross protected plus avoided spend: ${formatZar(attribution.gross)}\nReview and legal costs: ${formatZar(attribution.deductions)}\nBank-reconciled sample cash: ${formatZar(summary.bank_reconciled_cash_received)}\nAgreed repayment plans: ${formatZar(summary.agreed_repayment_plans)}\nBacktest opportunity (excluded from net): ${formatZar(summary.would_have_protected_backtest)}\nAwaiting sign-off: ${summary.awaiting_signoff_count} ledger rows\n\nLedger source IDs: ${entries.map((entry) => entry.entry_id).join(', ') || 'None'}\nClaim source count: ${claims.length}\nRecovery scenario source count: ${cases.length}\n\nNET VS RAND FOUND\n${netVsRandFound}\n\nMEASUREMENT BOUNDARIES\nCash, plans and orders may overlap and must not be summed as distinct pools. No escrow, provider certification or commercial fee is inferred. Verify each original source before circulation. No claim decision or external delivery is authorised.`,
       },
       ...claims.map((claim) => ({
         id: claim.claim_id,
@@ -227,6 +230,8 @@ function SavedDocuments({
     );
   }
   return (
+    <>
+    {!dispatch && <p role="note" data-testid="net-vs-rand-found" className="ops-note" style={{ margin: '0 0 12px', fontSize: 13 }}>{netVsRandFound}</p>}
     <DraftDesk
       kind={dispatch ? 'dispatch' : 'document'}
       sources={sources}
@@ -236,6 +241,7 @@ function SavedDocuments({
           : 'Create board and investigation documents from current source records. Save revisions, review content independently and export clearly marked draft PDFs.'
       }
     />
+    </>
   );
 }
 

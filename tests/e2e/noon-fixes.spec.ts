@@ -162,3 +162,39 @@ test('/board-roi export: button is readable and shows a report ID receipt', asyn
   await expect(page.getByTestId('export-receipt')).toContainText(/report ID|Export failed/, { timeout: 15_000 });
   console.log('RECEIPT:', await page.getByTestId('export-receipt').innerText());
 });
+
+test('/vault: a simulated source is never tagged Verified Fact on screen', async ({ page }) => {
+  await page.goto('/vault', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('EVD-0006').first()).toBeVisible({ timeout: 20_000 });
+  const row = page.locator('div', { hasText: 'EVD-0006' }).filter({ hasText: 'Source:' }).last();
+  const t = await row.innerText();
+  expect(t).toMatch(/SIMULATED ADAPTER/);
+  expect(t).not.toMatch(/Verified Fact/);
+  expect(t).toMatch(/Sample record \(simulated source\), not verified/);
+});
+
+test('/document-studio: net value is explained against Rand found, and exports show a visible receipt', async ({ page }) => {
+  await page.goto('/document-studio', { waitUntil: 'domcontentloaded' });
+  const note = page.getByTestId('net-vs-rand-found');
+  await expect(note).toBeVisible({ timeout: 20_000 });
+  await expect(note).toContainText('Net attributable value');
+  await expect(note).toContainText('Rand found');
+  await expect(note).toContainText(/R\s?890\s?500/);
+  await page.getByRole('button', { name: 'New draft' }).first().click();
+  await page.getByRole('button', { name: 'Save draft' }).first().click();
+  const rec = page.getByRole('button', { name: 'Export record' });
+  await expect(rec).toBeEnabled({ timeout: 15_000 });
+  await rec.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Record exported' })).toBeVisible();
+  await page.getByRole('button', { name: 'Download draft PDF' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Draft PDF created' })).toBeVisible({ timeout: 15_000 });
+});
+
+test('/address-verification: a missing OSM outline is a data gap, never "rural or informal"', async ({ page }) => {
+  await page.goto('/address-verification', { waitUntil: 'domcontentloaded' });
+  await page.getByPlaceholder('Street address to verify').fill('1 Jan Smuts Avenue, Braamfontein, Johannesburg');
+  await page.getByRole('button', { name: /Verify address/i }).click();
+  await expect(page.getByTestId('external-map-links')).toBeVisible({ timeout: 60_000 });
+  const t = await page.locator('body').innerText();
+  expect(t).not.toMatch(/rural|informal/i);
+});

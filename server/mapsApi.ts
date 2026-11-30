@@ -187,6 +187,14 @@ const INNOCENT_EXPLANATIONS = [
   'Stale imagery predating the building',
 ];
 
+/** Plain, data-aware reasons. "Rural or informal" is only suggested when the geocoder itself is unsure. */
+export function explanationsFor(kind: 'footprint' | 'street_view', openData: boolean): string[] {
+  if (!openData) return INNOCENT_EXPLANATIONS;
+  return kind === 'footprint'
+    ? ['No building outline was found in OpenStreetMap at these coordinates. OpenStreetMap is volunteer-mapped, so a missing outline is a data gap and says nothing about the address itself', 'A new building may not be mapped yet', 'The coordinates may be a street point rather than the building']
+    : ['No free street-level imagery source is available here. Use the Google Street View link to look', 'Imagery can be blurred for privacy or out of date'];
+}
+
 async function liveGeocode(address: string, key: string): Promise<GeoResult | null> {
   try {
     const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${encodeURIComponent(key)}`;
@@ -451,14 +459,14 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
     const innocent = [
       ...(g.confidence_label === 'low' ? ['Low geocoder confidence: the address may be incomplete, new, rural or informal'] : []),
       ...(g.coverage_confidence !== 'good' ? ['Limited imagery coverage in this area'] : []),
-      ...(street_view.status === 'data_gap' ? INNOCENT_EXPLANATIONS : []),
-      ...(footprintStatus !== 'found' ? INNOCENT_EXPLANATIONS : []),
+      ...(street_view.status === 'data_gap' ? explanationsFor('street_view', mode() !== 'simulated') : []),
+      ...(footprintStatus !== 'found' ? explanationsFor('footprint', mode() !== 'simulated') : []),
     ];
 
     const v: VerificationRecord = {
       verification_id: nid('adv'), tenant_id: s.tenant_id, claim_id, address_input: address,
       geocode: g, street_view,
-      building_footprint: { status: footprintStatus, source: footprintSource, innocent_explanations: footprintFound ? [] : INNOCENT_EXPLANATIONS },
+      building_footprint: { status: footprintStatus, source: footprintSource, innocent_explanations: footprintFound ? [] : explanationsFor('footprint', mode() !== 'simulated') },
       evidence_ids, innocent_explanations: [...new Set(innocent)],
       human_actions: ['request_proof_of_residence', 'mark_address_confirmed', 'flag_for_field_visit'],
       mode: mode(), created_at: now(),

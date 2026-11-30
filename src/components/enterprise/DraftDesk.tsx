@@ -510,9 +510,10 @@ export function DraftDesk({
                   <button
                     type="button"
                     disabled={dirty}
-                    onClick={() =>
-                      downloadJson(current, `draft-${current.id}.json`)
-                    }
+                    onClick={() => {
+                      downloadJson(current, `draft-${current.id}.json`);
+                      setNotice(`Record exported: draft-${current.id}.json was sent to your browser's downloads (${new Date().toLocaleTimeString()}). It is a sample draft, not for issue.`);
+                    }}
                   >
                     <Download size={15} />
                     Export record
@@ -521,9 +522,11 @@ export function DraftDesk({
                     type="button"
                     disabled={dirty}
                     onClick={() => {
-                      void exportPdf(current).catch(() =>
-                        setError('PDF export failed. No document was issued.'),
-                      );
+                      void exportPdf(current)
+                        .then(() => setNotice(`Draft PDF created: sample-draft-${current.id}.pdf was sent to your browser's downloads (${new Date().toLocaleTimeString()}). It is marked SAMPLE DRAFT, not for issue.`))
+                        .catch(() =>
+                          setError('PDF export failed. No document was issued.'),
+                        );
                     }}
                   >
                     Download draft PDF

@@ -1,3 +1,4 @@
+import { displayEvidenceTag, isSimulatedSource } from '../lib/engine/evidenceDisplay';
 import {useQueueView, QueueControls} from './QueueControls';
 import React from 'react';
 import { CheckCircle2, RotateCcw, ShieldAlert, ShieldCheck, Plus } from 'lucide-react';
@@ -383,7 +384,9 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
                 verification.failed_evidence_id === item.evidence_id;
 
               const tagStyle =
-                item.evidence_tag === 'Verified Fact'
+                item.evidence_tag === 'Verified Fact' && isSimulatedSource(item.source_adapter)
+                  ? 'border-slate-500 bg-slate-900 text-slate-200'
+                  : item.evidence_tag === 'Verified Fact'
                   ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-300'
                   : item.evidence_tag === 'Documented Allegation'
                     ? 'border-amber-500/40 bg-amber-950/40 text-amber-300'
@@ -411,7 +414,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
                       <span
                         className={`px-2 py-0.5 rounded border text-[13px] font-medium ${tagStyle}`}
                       >
-                        {item.evidence_tag}
+                        {displayEvidenceTag(item.evidence_tag, item.source_adapter)}
                       </span>
                     </div>
                     <span className="font-mono text-[13px] text-slate-400">

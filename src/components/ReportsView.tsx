@@ -179,7 +179,7 @@ export const ReportsView: React.FC<{
             {exporting ? 'Exporting…' : `Export ${active.title} as PDF`}
           </button>
           <p className="text-xs text-slate-400 mt-2">Every export is audit-logged with a report ID. The snapshot above is exactly what exports.</p>
-          {receipt && <p role={receiptIsError ? 'alert' : 'status'} data-testid="export-receipt" className="text-[13px] mt-2 break-words" style={{ color: receiptIsError ? '#fecaca' : '#a7f3d0' }}>{receipt}</p>}
+          {receipt && <p role={receiptIsError ? 'alert' : 'status'} data-testid="export-receipt" className="text-sm mt-2 break-words rounded-md px-3 py-2 font-medium" style={{ color: '#ffffff', backgroundColor: receiptIsError ? '#991b1b' : '#065f46', border: '1px solid ' + (receiptIsError ? '#fecaca' : '#6ee7b7') }}>{receipt}</p>}
         </div>
       </div>
     </section>

@@ -227,7 +227,7 @@ export const KpiSummaryWidget: React.FC<KpiSummaryWidgetProps> = ({
       totalLinks > 0 ? Math.round((intactLinks / totalLinks) * 100) : 100;
 
     const verifiedFacts = evidenceItems.filter(
-      (i) => i.evidence_tag === 'Verified Fact',
+      (i) => i.evidence_tag === 'Verified Fact' && !/simulated/i.test(i.source_adapter ?? ''),
     ).length;
     const allegations = evidenceItems.filter(
       (i) => i.evidence_tag === 'Documented Allegation',

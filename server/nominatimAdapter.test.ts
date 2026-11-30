@@ -58,3 +58,12 @@ test('OSM footprint: found, not found, and data gap on failure', async () => {
   const boom = (async () => { throw new Error('net'); }) as unknown as typeof fetch;
   assert.equal((await osmBuildingFootprint(-26.19, 28.03, {} as NodeJS.ProcessEnv, boom)).status, 'data_gap');
 });
+
+import { explanationsFor } from './mapsApi';
+test('open-data explanations never call a central address rural or informal', () => {
+  for (const k of ['footprint', 'street_view'] as const) {
+    assert.doesNotMatch(explanationsFor(k, true).join(' '), /rural|informal/i);
+  }
+  assert.match(explanationsFor('footprint', true).join(' '), /OpenStreetMap/);
+  assert.match(explanationsFor('footprint', false).join(' '), /Rural or informal/);
+});
