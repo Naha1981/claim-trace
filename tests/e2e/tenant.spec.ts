@@ -245,6 +245,7 @@ test('session expiry is enforced by the server', async ({ page }) => {
   await signIn(page, 'maria@sample-insurer-a.test');
   await page.getByRole('button', { name: 'Check my session' }).click(); await expect(page.getByTestId('tenant-msg')).toContainText('Session is valid');
   await page.getByRole('button', { name: 'Expire my session now (demo)' }).click();
+  await expect(page.getByTestId('tenant-msg')).toContainText('Session expired on the server');
   await page.getByRole('button', { name: 'Check my session' }).click();
   await expect(page.getByTestId('tenant-msg')).toContainText('Session expired');
   await expect(page.getByLabel('Email')).toBeVisible();
