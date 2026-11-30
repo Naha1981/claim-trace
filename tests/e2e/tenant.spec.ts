@@ -367,6 +367,8 @@ test('graph leads export to CSV', async ({ page }) => {
   const dl = page.waitForEvent('download');
   await page.getByTestId('graph-export').click();
   const f = await dl; expect(f.suggestedFilename()).toBe('graph-leads-sample.csv');
+  await expect(page.getByTestId('graph-export-msg')).toContainText(/Downloaded graph-leads-sample.csv, \d+ rows/);
+  await expect(page.getByRole('link', { name: /save the file here/ })).toBeVisible();
 });
 test('the voice page can open a microphone stream (fake audio device); speech recognition itself is not proven here', async ({ baseURL }) => {
   const { chromium } = await import('@playwright/test');

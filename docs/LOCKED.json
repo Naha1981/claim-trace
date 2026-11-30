@@ -241,6 +241,18 @@
       "name": "Integration auditor (v10 PASS)",
       "spec": "tenant.spec.ts",
       "title": "Alerts bell counts a ledger freeze and lists it; integration auditor shows keys and quotas on the connectors page"
+    },
+    {
+      "n": 24,
+      "name": "PPR clock (v11 PASS)",
+      "spec": "tenant.spec.ts",
+      "title": "PPR boundary cases, rule-hit view and graph lead export"
+    },
+    {
+      "n": 5,
+      "name": "Claim workspace (v11 PASS)",
+      "spec": "tenant.spec.ts",
+      "title": "PPR boundary cases, rule-hit view and graph lead export"
     }
   ],
   "also_locked": [
