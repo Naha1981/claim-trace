@@ -124,3 +124,8 @@ test('dual sign-off is shared on the server across two browsers', async ({ brows
   const c = await (await browser.newContext()).newPage(); await signIn(c, 'lerato@sample-insurer-b.test'); await c.goto('/value-board');
   await expect(c.getByTestId('ledger').locator('tbody tr')).toHaveCount(0);
 });
+test('acceptance map lists all 50 tests and claims no pass', async ({ page }) => {
+  await page.goto('/acceptance');
+  await expect(page.getByTestId('acceptance').locator('tbody tr')).toHaveCount(50);
+  await expect(page.getByTestId('acceptance')).toContainText('does not mark any test as passed');
+});
