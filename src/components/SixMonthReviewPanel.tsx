@@ -23,16 +23,18 @@ function DecisionForm({claim,onSave,onClear}:{claim:SuspiciousClaim;onSave:(d:De
  const[outcome,setOutcome]=React.useState<OutcomeId>(claim.decision?.outcome??'possible_fraud_open');
  const[action,setAction]=React.useState<Decision['action']>(claim.decision?.action??'escalate');
  const[why,setWhy]=React.useState(claim.decision?.rationale??'');
- return <form className="sm-decide" onSubmit={e=>{e.preventDefault();if(why.trim().length<5)return;onSave({outcome,action,rationale:why.trim(),decided_at:new Date().toISOString()});}}>
+ const[err,setErr]=React.useState('');
+ return <form className="sm-decide" onSubmit={e=>{e.preventDefault();if(why.trim().length<5){setErr('Add a reason of at least 5 characters before saving. Say what you checked and what you found.');return;}setErr('');onSave({outcome,action,rationale:why.trim(),decided_at:new Date().toISOString()});}}>
   <label>Outcome<select aria-label={`Outcome for ${claim.claim_ref}`} value={outcome} onChange={e=>setOutcome(e.target.value as OutcomeId)}>{(Object.keys(OUTCOME_LABELS) as OutcomeId[]).map(o=><option key={o} value={o}>{OUTCOME_LABELS[o]}</option>)}</select></label>
   <label>Action<select aria-label={`Action for ${claim.claim_ref}`} value={action} onChange={e=>setAction(e.target.value as Decision['action'])}><option value="accept">Accept the claim</option><option value="reject">Reject the claim</option><option value="escalate">Escalate to investigation</option></select></label>
-  <label>Why (required)<textarea aria-label={`Reason for ${claim.claim_ref}`} value={why} onChange={e=>setWhy(e.target.value)} rows={2} placeholder="What you checked and what you found"/></label>
-  <div className="sm-row"><button type="submit" className="network-cta" disabled={why.trim().length<5}>Save decision</button>{claim.decision&&<button type="button" onClick={onClear}>Clear decision</button>}</div>
+  <label>Why (required)<textarea aria-label={`Reason for ${claim.claim_ref}`} value={why} onChange={e=>{setWhy(e.target.value);if(err)setErr('');}} rows={2} placeholder="What you checked and what you found"/></label>
+  <div className="sm-row"><button type="submit" className="network-cta">Save decision</button>{claim.decision&&<button type="button" onClick={onClear}>Clear decision</button>}</div>
+  {err&&<p role="alert" className="sm-bad" style={{gridColumn:'1/-1',margin:0}}>{err}</p>}
   {claim.decision&&<small>Saved {new Date(claim.decision.decided_at).toLocaleString('en-ZA')} · this browser only</small>}
  </form>;
 }
 
-export function SixMonthReviewPanel({review,fileName}:{review:SixMonthReview;fileName:string}){
+export function SixMonthReviewPanel({review,fileName,findingsCount}:{review:SixMonthReview;fileName:string;findingsCount?:number}){
  const storeKey=KEY+fileName;
  const[decisions,setDecisions]=React.useState<Decisions>(()=>{try{return JSON.parse(localStorage.getItem(storeKey)||'{}') as Decisions;}catch{return {};}});
  const[tier,setTier]=React.useState('all');
@@ -40,6 +42,7 @@ export function SixMonthReviewPanel({review,fileName}:{review:SixMonthReview;fil
  const[open,setOpen]=React.useState('');
  const[declRows,setDeclRows]=React.useState('');
  const[declTotal,setDeclTotal]=React.useState('');
+ const[receipt,setReceipt]=React.useState('');
  React.useEffect(()=>{try{setDecisions(JSON.parse(localStorage.getItem(storeKey)||'{}') as Decisions);}catch{setDecisions({});}},[storeKey]);
  const save=(next:Decisions)=>{setDecisions(next);try{localStorage.setItem(storeKey,JSON.stringify(next));}catch{/* storage unavailable */}};
  const r=React.useMemo(()=>applyDecisions(review,decisions),[review,decisions]);
@@ -49,6 +52,7 @@ export function SixMonthReviewPanel({review,fileName}:{review:SixMonthReview;fil
  const shown=showAll?list:list.slice(0,25);
  const maxMonth=Math.max(1,...o.months.map(m=>m.claims));
  const f=r.financial;
+ const flaggedValue=Math.round(r.suspicious.reduce((a,x)=>a+x.amount_zar,0)*100)/100;
  return <section className="network-box sm-review" id="six-month-review" aria-label="Six-month claims review">
   <header><span className="network-kicker">SIX-MONTH CLAIMS REVIEW</span>
    <h3>What happened in the last {o.months_covered??'?'} months of claims</h3>
@@ -76,7 +80,9 @@ export function SixMonthReviewPanel({review,fileName}:{review:SixMonthReview;fil
 
   <h4>2. Suspicious claims</h4>
   <p className="network-muted"><b>{r.suspicious_summary.claims}</b> flagged · {r.suspicious_summary.high} High · {r.suspicious_summary.medium} Medium · {r.suspicious_summary.low} Low. Each shows the rule that fired, the evidence rows, and an innocent explanation to rule out first.</p>
-  <div className="network-controls"><label>Risk tier<select aria-label="Filter by risk tier" value={tier} onChange={e=>{setTier(e.target.value);setShowAll(false);}}><option value="all">All tiers</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select></label><button type="button" aria-label="Download flagged claims (CSV)" onClick={()=>download('flagged-claims.csv',csvOf(r.suspicious))}>Download flagged claims (CSV)</button></div>
+  <div className="network-controls"><label>Risk tier<select aria-label="Filter by risk tier" value={tier} onChange={e=>{setTier(e.target.value);setShowAll(false);}}><option value="all">All tiers</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select></label><button type="button" aria-label="Download flagged claims (CSV)" onClick={()=>{const text=csvOf(r.suspicious);download('flagged-claims.csv',text);setReceipt(`Downloaded flagged-claims.csv: ${r.suspicious.length} flagged claims, ${text.length.toLocaleString('en-ZA')} characters, at ${new Date().toLocaleTimeString('en-ZA')}. Check your Downloads folder.`);}}>Download flagged claims (CSV)</button></div>
+  {receipt&&<p role="status" className="sm-ok" data-testid="csv-receipt">{receipt}</p>}
+  {findingsCount!=null&&<p className="network-muted" data-testid="findings-note">Why {findingsCount} findings but {r.suspicious_summary.claims} flagged claims: this review counts distinct claims, and adds rules the Findings list further down does not use (shared payout account, shared beneficiary, early claims, cover over other lives, provider share). One claim can carry several findings, and one finding can involve several claims.</p>}
   <ul className="sm-list">{shown.map(s=><li key={s.claim_ref} className="sm-item">
    <button type="button" aria-expanded={open===s.claim_ref} aria-label={`Claim ${s.claim_ref}, ${s.risk_tier} risk`} onClick={()=>setOpen(open===s.claim_ref?'':s.claim_ref)}>
     <span className={tierClass(s.risk_tier)}>{s.risk_tier}</span> <strong>{s.claim_ref}</strong> · {s.product} · {formatZar(s.amount_zar)} · {s.status} · {s.rules.length} rule{s.rules.length===1?'':'s'} <span className={s.review_status==='Decided'?'sm-ok':'network-muted'}>· {s.review_status}</span>
@@ -111,6 +117,7 @@ export function SixMonthReviewPanel({review,fileName}:{review:SixMonthReview;fil
    <span><b>{money(f.bank_reconciled_zar)}</b><small>Bank reconciled</small></span>
   </div>
   <p className="network-muted">{f.note}</p>
+  <p className="network-muted" data-testid="exposure-note">Why the first figure ({formatZar(f.paid_on_flagged_zar)}) is larger than the value of the flagged claims ({formatZar(flaggedValue)}): when a file pays the same claim reference twice, each payment row counts as paid money, while the claim is listed once. The difference of {formatZar(Math.round((f.paid_on_flagged_zar-flaggedValue)*100)/100)} is the repeat payments plus any flagged claims not yet paid.</p>
 
   <h4>5. What to do next</h4>
   <ol className="sm-recs">{r.recommendations.map(x=><li key={x.title}><strong>{x.title}.</strong> {x.detail}<small>Based on: {x.basis}</small></li>)}</ol>
