@@ -111,11 +111,14 @@ export function applyLedger(review: SixMonthReview, result: LedgerResult): SixMo
 }
 
 /** Labelled sample events for the synthetic book, so the ledger can be seen working. Marked SAMPLE by the screen. */
-export function sampleLedgerEvents(review: SixMonthReview): { decisions: Decisions; events: LedgerEvent[] } {
+export function sampleLedgerEvents(review: SixMonthReview, existing: Decisions = {}): { decisions: Decisions; events: LedgerEvent[]; skipped_own_decisions: number } {
   const decisions: Decisions = {};
   const events: LedgerEvent[] = [];
-  const paid = review.suspicious.filter((s) => s.status === 'paid' && s.risk_tier === 'High').slice(0, 3);
-  const pending = review.suspicious.filter((s) => s.status === 'pending').slice(0, 1);
+  // A person's own decision is never replaced: sample steps only use claims that have no decision, or only a SAMPLE one.
+  const free = review.suspicious.filter((s) => !existing[s.claim_ref] || existing[s.claim_ref].rationale.startsWith('SAMPLE'));
+  const skipped = review.suspicious.length - free.length;
+  const paid = free.filter((s) => s.status === 'paid' && s.risk_tier === 'High').slice(0, 3);
+  const pending = free.filter((s) => s.status === 'pending').slice(0, 1);
   const at = (n: number) => `2026-11-${String(10 + n).padStart(2, '0')}T09:00:00.000Z`;
   let n = 0;
   const when = () => at(n++);
@@ -129,5 +132,5 @@ export function sampleLedgerEvents(review: SixMonthReview): { decisions: Decisio
     decisions[s.claim_ref] = { outcome: 'possible_fraud_open', action: 'reject', rationale: 'SAMPLE: payment held after review', decided_at: when() };
     events.push({ id: `S-p${i}`, claim_ref: s.claim_ref, type: 'prevented', amount_zar: s.amount_zar, evidence: 'SAMPLE hold notice', recorded_by: 'Sample reviewer', at: when() });
   });
-  return { decisions, events };
+  return { decisions, events, skipped_own_decisions: skipped };
 }

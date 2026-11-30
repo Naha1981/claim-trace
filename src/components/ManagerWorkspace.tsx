@@ -106,7 +106,7 @@ function Overview({r,go}:{r:SixMonthReview;go:(a:Area)=>void}){
   <p className="mw-strip">Flags are leads, not findings. A person decides every one.</p>
   <div className="mw-split">
    <section className="mw-panel"><h2>Flagged claims by month</h2><p className="mw-grey">Distinct claims with at least one rule</p>
-    <div className="mw-bars" role="img" aria-label="Flagged claims by month">{r.overview.months.map(m=><div key={m.month}><span style={{height:`${Math.max(4,Math.round(m.flagged/max*100))}%`}}/><b>{m.flagged}</b><small>{m.month.slice(5)}</small></div>)}</div>
+    <div className="mw-bars" role="img" aria-label="Flagged claims by month">{r.overview.months.map(m=><div key={m.month}><span style={{height:`${Math.max(4,Math.round(m.flagged/max*100))}%`}}/><b>{m.flagged}</b><small>{m.month.slice(0,3)}</small></div>)}</div>
    </section>
    <section className="mw-panel"><h2>At a glance</h2><p className="mw-grey">From the sample book</p>
     <ul className="mw-list">
@@ -131,7 +131,8 @@ function Claims({r,tier,setTier,open,setOpen,all,setAll}:{r:SixMonthReview;tier:
    <button aria-expanded={open===s.claim_ref} aria-label={`Claim ${s.claim_ref}`} onClick={()=>setOpen(open===s.claim_ref?'':s.claim_ref)}><span className={tierClass(s.risk_tier)}>{s.risk_tier}</span><b>{s.claim_ref}</b><span>{s.product}</span><span>{formatZar(s.amount_zar)}</span><span className="mw-grey">{s.status}</span></button>
    {open===s.claim_ref&&<div className="mw-detail"><p><b>Why:</b> {s.rules.join('; ')}.</p><p><b>Rule out first:</b> {s.limitation}</p><p><b>Next check:</b> {s.recommended_next_step}</p></div>}
   </li>)}</ul>
-  {list.length>20&&<button className="mw-btn ghost" onClick={()=>setAll(!all)}>{all?'Show 20':`Show all ${list.length}`}</button>}
+  <p className="mw-grey" data-testid="claims-count">Showing {shown.length} of {list.length}</p>
+  {list.length>20&&<button className="mw-btn ghost" onClick={()=>setAll(!all)}>{all?'Show first 20':`Show all ${list.length}`}</button>}
  </>;
 }
 
@@ -185,7 +186,7 @@ function Financial({r,decided,decisions,setD,events,setE,ledger}:{r:SixMonthRevi
     <label>Amount (R)<input aria-label="Amount" inputMode="decimal" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})}/></label>
     <label>Proof<input aria-label="Proof" value={form.evidence} onChange={e=>setForm({...form,evidence:e.target.value})} placeholder="Letter, receipt or bank line"/></label>
     <label>By<input aria-label="Recorded by" value={form.by} onChange={e=>setForm({...form,by:e.target.value})}/></label>
-    <div className="mw-actions"><button type="submit" className="mw-btn">Record</button><button type="button" className="mw-btn ghost" onClick={()=>{const s=sampleLedgerEvents(decided);setD({...decisions,...s.decisions});setE([...events.filter(x=>!x.id.startsWith('S-')),...s.events]);setMsg('SAMPLE steps loaded on fictional claims.');}}>Load SAMPLE steps</button>{events.length>0&&<button type="button" className="mw-btn ghost" onClick={()=>{setE([]);setMsg('Cleared.');}}>Clear</button>}</div>
+    <div className="mw-actions"><button type="submit" className="mw-btn">Record</button><button type="button" className="mw-btn ghost" onClick={()=>{const s=sampleLedgerEvents(decided,decisions);const own=Object.entries(decisions).filter(([,d])=>!d.rationale.startsWith('SAMPLE')).length;setD({...decisions,...s.decisions});setE([...events.filter(x=>!x.id.startsWith('S-')),...s.events]);setMsg(`SAMPLE steps loaded: ${Object.keys(s.decisions).length} fictional claims got a SAMPLE decision and steps, labelled SAMPLE in the Decision log. Your own ${own} decision${own===1?'':'s'} ${own===1?'was':'were'} not changed.`);}}>Load SAMPLE steps</button>{events.length>0&&<button type="button" className="mw-btn ghost" onClick={()=>{setE([]);setMsg('Cleared.');}}>Clear</button>}</div>
    </form>
    {msg&&<p role="status" data-testid="fin-msg" className={msg.startsWith('Refused')?'mw-bad':'mw-ok'}>{msg}</p>}
   </section>
@@ -197,13 +198,16 @@ function Governance({r,decisions,events,ledger,handoffs}:{r:SixMonthReview;decis
  const[hash,setHash]=React.useState('');
  const[when,setWhen]=React.useState('');
  const[msg,setMsg]=React.useState('');
- const log=Object.entries(decisions).sort((a,b)=>b[1].decided_at.localeCompare(a[1].decided_at));
+ const[all,setAllLog]=React.useState(false);
+ const log=Object.entries(decisions);
+ const entries=[...log.map(([ref,d])=>({key:'d'+ref,ref,at:d.decided_at,text:`Decision: ${OUTCOME_LABELS[d.outcome]} · ${d.action} · ${d.rationale}`})),...handoffs.map((h,i)=>({key:'h'+i,ref:h.claim_ref,at:h.at,text:`Hand-off for review · ${h.note||'no note'}`}))].sort((a,b)=>b.at.localeCompare(a.at));
  const snapshot=()=>JSON.stringify({file:FILE,label:'SYNTHETIC',build:BUILD_COMMIT,decisions,events:ledger.accepted,totals:ledger.totals,handoffs,flagged:r.suspicious.map(s=>({ref:s.claim_ref,tier:s.risk_tier,rules:s.rules}))},null,1);
  return <>
   <Head kicker="GOVERNANCE AND EVIDENCE" title="Audit and snapshot" line="Who decided what, and a fingerprint you can check later."/>
   <div className="mw-split">
-   <section className="mw-panel"><h2>Decision log</h2><p className="mw-grey">{log.length} recorded in this browser</p>
-    {log.length===0?<p className="mw-grey">No decisions yet.</p>:<ul className="mw-list" data-testid="decision-log">{log.slice(0,10).map(([ref,d])=><li key={ref}><span>{ref}<small>{OUTCOME_LABELS[d.outcome]} · {d.action} · {d.rationale}</small></span><b>{new Date(d.decided_at).toLocaleDateString('en-ZA')}</b></li>)}</ul>}
+   <section className="mw-panel"><h2>Decision log</h2><p className="mw-grey">{log.length} decisions and {handoffs.length} hand-offs in this browser, newest first</p>
+    {entries.length===0?<p className="mw-grey">Nothing recorded yet.</p>:<ul className="mw-list" data-testid="decision-log">{entries.slice(0,all?entries.length:15).map(e=><li key={e.key}><span>{e.ref}<small>{e.text}</small></span><b>{new Date(e.at).toLocaleDateString('en-ZA')}</b></li>)}</ul>}
+    {entries.length>15&&<button className="mw-btn ghost" onClick={()=>setAllLog(!all)}>{all?'Show 15':`Show all ${entries.length}`}</button>}
     {ledger.rejected.length>0&&<p className="mw-grey">{ledger.rejected.length} step{ledger.rejected.length===1?'':'s'} refused by the ledger rules.</p>}
    </section>
    <section className="mw-panel"><h2>Snapshot</h2><p className="mw-grey">Read-only copy with a SHA-256 fingerprint</p>

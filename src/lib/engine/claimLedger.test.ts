@@ -65,3 +65,14 @@ describe('claim ledger', () => {
     assert.equal(r.totals.bank_reconciled_zar, 100000);
   });
 });
+
+describe('sample events and own decisions', () => {
+  it('never replace a person\'s own decision', () => {
+    const rv = { suspicious: [claim('A', 'paid', 100000), claim('B', 'paid', 50000), claim('C', 'paid', 20000), claim('D', 'paid', 10000)] } as unknown as SixMonthReview;
+    const own: Decisions = { A: { outcome: 'administrative_error', action: 'accept', rationale: 'my own reason', decided_at: '2026-11-01T00:00:00Z' } };
+    const s = sampleLedgerEvents(rv, own);
+    assert.equal(s.decisions.A, undefined);
+    assert.equal(s.skipped_own_decisions, 1);
+    assert.ok(s.events.every((e) => e.claim_ref !== 'A'));
+  });
+});

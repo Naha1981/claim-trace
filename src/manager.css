@@ -42,3 +42,12 @@
 @media(max-width:900px){.mw-rail{position:fixed;left:0;top:0;z-index:20;transform:translateX(-100%);transition:transform .2s}.mw-rail.open{transform:none}.mw-burger{display:inline-block;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font:inherit}.mw-cards,.mw-cards.four,.mw-split,.mw-form{grid-template-columns:1fr}.mw-content{padding:24px 16px 48px}.mw-top{padding:0 16px}.mw-rows li>button{grid-template-columns:60px 1fr auto}.mw-rows li>button span:nth-child(3),.mw-rows li>button span:nth-child(5){display:none}.mw-num{font-size:26px}.sm-decide{grid-template-columns:1fr}}
 @media print{.mw-rail,.mw-top{display:none}.mw-app{display:block}.mw-actions{display:none}}
 .mw-app .mw-content>header.mw-head{background:none!important;background-color:transparent!important;padding:0!important;border:0!important;box-shadow:none!important}
+.mw-app .mw-split>*{min-width:0}
+.mw-app .mw-panel input,.mw-app .mw-panel select,.mw-app .mw-panel textarea{width:100%;max-width:100%;min-width:0}
+.mw-app .mw-check input{width:auto}
+.mw-app .mw-panel{overflow-wrap:anywhere}
+.mw-app .sm-decide{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.mw-app .sm-row{flex-wrap:wrap}
+.mw-bars small{white-space:nowrap}
+@media(max-width:1180px){.mw-app .mw-split{grid-template-columns:1fr}}
+.mw-app .mw-panel .sm-decide{grid-template-columns:minmax(0,1fr)}
