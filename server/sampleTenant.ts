@@ -8,7 +8,7 @@ import { jsPDF } from 'jspdf';
 const secret = randomBytes(32);
 const sign = (p: string) => createHmac('sha256', secret).update(p).digest('base64url');
 const mint = (u: T.SampleUser) => { const p = Buffer.from(JSON.stringify({ e: u.email, x: Date.now() + 8 * 3600_000 })).toString('base64url'); return `${p}.${sign(p)}`; };
-function userOf(tok: string | undefined): T.SampleUser | null {
+export function userOf(tok: string | undefined): T.SampleUser | null {
   if (!tok) return null; const [p, s] = tok.split('.'); if (!p || !s || sign(p) !== s) return null;
   try { const o = JSON.parse(Buffer.from(p, 'base64url').toString()); if (o.x < Date.now()) return null; return T.USERS.find(u => u.email === o.e) ?? null; } catch { return null; }
 }

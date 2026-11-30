@@ -35,6 +35,23 @@ function GeocodedMap({ lat, lon, label }: { lat: number; lon: number; label: str
   );
 }
 
+function GeocodeRecord({ g, verificationId }: { g: { lat: number; lon: number; normalized_address: string; provider?: string }; verificationId: string }) {
+  const [hash, setHash] = React.useState('');
+  const [at] = React.useState(() => new Date().toISOString());
+  React.useEffect(() => {
+    const rec = JSON.stringify({ verification_id: verificationId, address: g.normalized_address, lat: g.lat, lon: g.lon, source: g.provider ?? 'nominatim (OpenStreetMap)', captured_at: at });
+    void crypto.subtle.digest('SHA-256', new TextEncoder().encode(rec)).then(b => setHash(Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('')));
+  }, [g, verificationId, at]);
+  return (
+    <div className="text-xs mt-2 rounded-lg border border-slate-300 p-3" data-testid="geocode-evidence">
+      <p className="font-semibold">Evidence record for this lookup</p>
+      <p className="font-mono break-all" data-testid="geocode-sha">sha256: {hash || 'computing...'}</p>
+      <p>Computed in your browser over the address, coordinates, source and capture time ({at}). It proves this record was not edited afterwards. It is not an image and does not prove the address is real.</p>
+      <p><a className="underline text-blue-700" href={`https://www.mapillary.com/app/?lat=${g.lat.toFixed(6)}&lng=${g.lon.toFixed(6)}&z=17`} target="_blank" rel="noopener noreferrer">Look for street-level photos on Mapillary (free, external, coverage varies)</a></p>
+    </div>
+  );
+}
+
 interface EvidenceRef { evidence_id: string; sha256: string; provider: string; licence: string; attribution: string; capture_time: string; image_date: string | null; mode: string }
 interface Verification {
   verification_id: string; mode: 'live' | 'simulated' | 'unavailable' | 'nominatim'; banner?: string; never_a_verdict?: string;
@@ -151,6 +168,7 @@ export function AddressVerificationView(props: { claimId?: string }) {
             </p>
             <GeocodedMap lat={result.geocode.lat} lon={result.geocode.lon} label={result.geocode.normalized_address} />
             <ExternalMapLinks lat={result.geocode.lat} lon={result.geocode.lon} />
+            <GeocodeRecord g={result.geocode} verificationId={result.verification_id} />
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-2 text-sm">

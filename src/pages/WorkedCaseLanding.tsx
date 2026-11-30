@@ -101,9 +101,10 @@ export function WorkedCaseLanding({ onOpenCase, onSeed }: { onOpenCase: (caseId:
           <div><div style={big}>{fmtR(ROI.feeCents)}</div><div style={lab}>Sample fee, six months</div></div>
           <div><div style={big}>{fmtR(ROI.netBenefitCents)}</div><div style={lab}>Net benefit</div></div>
         </div>
+        <p data-testid="net-build" style={{ fontSize: 13, color: '#475569', margin: '12px 0 0' }}>How net benefit is built: saved R3,420,000 + recovered R610,000 - overlap R684,000 = verified value {fmtR(ROI.totalValueCents)}. Less the fee {fmtR(ROI.feeCents)} (the fee lines above added up) = net benefit {fmtR(ROI.netBenefitCents)}.</p>
         <p style={{ fontSize: 15, fontWeight: 700, margin: '12px 0 0' }}>{ROI.multiple} back on every rand of fee</p>
         <p style={{ fontSize: 13, color: '#475569', margin: '4px 0 0' }}>
-          Net benefit {fmtR(ROI.netBenefitCents)} / fee {fmtR(ROI.feeCents)} = {ROI.multiple}, the same as a {ROI.roiPct} return over the fee. Fee is {ROI.feePctOfValue} of verified value and {ROI.feePctOfClaimsPaid} of claims paid.
+          Net benefit {fmtR(ROI.netBenefitCents)} / fee {fmtR(ROI.feeCents)} = {ROI.multiple}, a {ROI.roiPct} net return over the fee (net benefit divided by fee, times 100). Fee is {ROI.feePctOfValue} of verified value and {ROI.feePctOfClaimsPaid} of claims paid.
         </p>
         <details style={{ marginTop: 8 }}>
           <summary style={{ fontSize: 13, fontWeight: 700, color: '#0f766e', cursor: 'pointer' }}>Market context (third party)</summary>

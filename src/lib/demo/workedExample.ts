@@ -135,8 +135,8 @@ export const ROI = {
   totalValueCents: 334_600_000, // saved 3.42m + recovered 610k - 684k overlap
   feeCents: 52_750_000,
   netBenefitCents: 281_850_000,
-  multiple: '5.34x', // net benefit / fee; equals a 434% return over the fee
-  roiPct: '434%',
+  multiple: '5.34x', // net benefit / fee
+  roiPct: '534%', // (net benefit / fee) x 100, computed in workedExample.test.ts
   feePctOfValue: '15.8%',
   feePctOfClaimsPaid: '0.18%',
 };

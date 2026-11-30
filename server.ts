@@ -22,7 +22,7 @@ import {reviewerGate} from './server/reviewerGate';
 import {toolsConnectRoutes} from './server/toolsConnect';
 import {workspaceIsolation} from './server/workspaceIsolation';
 import {insuranceTeamRoutes} from './server/insuranceTeam';
-import {sampleTenantRoutes} from './server/sampleTenant';
+import {sampleTenantRoutes, userOf as sampleTenantUserOf} from './server/sampleTenant';
 import {slackRelayRoutes} from './server/slackRelay';
 import React from'react';
 import{renderToString}from'react-dom/server';
@@ -100,6 +100,12 @@ function getActorContext(req: express.Request): {
   userId: string;
   displayName: string;
 } {
+  // A signed-in sample-tenant user is the actor: audit rows must name the person who is signed in.
+  const tenantUser = sampleTenantUserOf(String(req.header('x-sample-tenant-token') || ''));
+  if (tenantUser) {
+    const roleMap: Record<string, RoleId> = { finance: 'finance_cfo', admin: 'compliance_dpo', auditor: 'compliance_dpo', manager: 'head_of_forensics', handler: 'head_of_forensics' };
+    return { role: roleMap[tenantUser.role] ?? 'head_of_forensics', userId: tenantUser.email, displayName: tenantUser.name };
+  }
   const named=(req as any).namedReviewer as {id:string;role:RoleId}|undefined;
   const rawRole = named?.role || String(req.header('x-nahashield-role') || 'head_of_forensics');
   const role: RoleId = VALID_ROLES.has(rawRole as RoleId)
