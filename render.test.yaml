@@ -1,0 +1,24 @@
+# Free test copy for stranger testing. No database, no persistent disk, no paid plan.
+# Free web services sleep after 15 minutes without traffic and take about a minute to wake.
+# Data on this copy is not kept across restarts. Fictional data only.
+services:
+  - type: web
+    name: claimtrace-test
+    runtime: node
+    plan: free
+    branch: feature/slack-webhook-20261130
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: NAHASHIELD_REGION
+        value: demo-render-synthetic-only
+      - key: NAHASHIELD_ORG_ID
+        value: org_sa_partner_01
+      - key: GEMINI_API_KEY
+        sync: false
