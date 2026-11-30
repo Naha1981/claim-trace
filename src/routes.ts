@@ -26,6 +26,10 @@ export type NavRoute =
   | '/login'
   | '/settings'
   | '/address-verification'
+  | '/sim-rica'
+  | '/voice'
+  | '/ai-chat'
+  | '/map-check'
   | '/network'
   | '/leakage'
   | '/manager'
@@ -67,6 +71,10 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/login' },
   { route: '/settings' },
   { route: '/address-verification' },
+  { route: '/sim-rica' },
+  { route: '/voice' },
+  { route: '/ai-chat' },
+  { route: '/map-check' },
   { route: '/see-worked-case-example', prefix: true },
 ];
 

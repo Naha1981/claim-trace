@@ -75,7 +75,7 @@ export function ManagerWorkspace({onNavigate}:{onNavigate:(r:NavRoute)=>void}){
     {error&&<p role="alert" className="mw-bad">{error}</p>}
     {!r&&!error&&<p className="mw-grey">Loading the sample book...</p>}
     {r&&ledger&&area==='overview'&&<Overview r={r} go={go}/>}
-    {r&&area==='claims'&&<Claims r={r} tier={tier} setTier={setTier} open={open} setOpen={setOpen} all={all} setAll={setAll}/>}
+    {r&&area==='claims'&&<Claims onGo={onNavigate} r={r} tier={tier} setTier={setTier} open={open} setOpen={setOpen} all={all} setAll={setAll}/>}
     {r&&area==='investigations'&&<Investigations r={r} decisions={decisions} setD={setD} handoffs={handoffs} setH={h=>{setHandoffs(h);write(HKEY,h);}}/>}
     {r&&ledger&&decided&&area==='financial'&&<Financial r={r} decided={decided} decisions={decisions} setD={setD} events={events} setE={setE} ledger={ledger}/>}
     {r&&ledger&&area==='governance'&&<Governance r={r} decisions={decisions} events={events} ledger={ledger} handoffs={handoffs}/>}
@@ -120,7 +120,7 @@ function Overview({r,go}:{r:SixMonthReview;go:(a:Area)=>void}){
  </>;
 }
 
-function Claims({r,tier,setTier,open,setOpen,all,setAll}:{r:SixMonthReview;tier:string;setTier:(t:string)=>void;open:string;setOpen:(s:string)=>void;all:boolean;setAll:(b:boolean)=>void}){
+function Claims({r,tier,setTier,open,setOpen,all,setAll,onGo}:{onGo:(r:NavRoute)=>void;r:SixMonthReview;tier:string;setTier:(t:string)=>void;open:string;setOpen:(s:string)=>void;all:boolean;setAll:(b:boolean)=>void}){
  const list=r.suspicious.filter(s=>tier==='all'||s.risk_tier===tier);
  const shown=all?list:list.slice(0,20);
  return <>
@@ -129,7 +129,7 @@ function Claims({r,tier,setTier,open,setOpen,all,setAll}:{r:SixMonthReview;tier:
   <p className="mw-strip" data-testid="tier-note">How tiers work: each rule that fires adds points. Strong rules (duplicate payment, shared bank account, reused document) add 3, medium rules (early claim, shared identity, beneficiary or cover patterns) add 2, concentration rules add 1. 5 or more is High, 3 to 4 Medium, below 3 Low. A claim held before payout was not paid twice, so it scores lower.</p>
   <ul className="mw-rows">{shown.map(s=><li key={s.claim_ref}>
    <button aria-expanded={open===s.claim_ref} aria-label={`Claim ${s.claim_ref}`} onClick={()=>setOpen(open===s.claim_ref?'':s.claim_ref)}><span className={tierClass(s.risk_tier)}>{s.risk_tier}</span><b>{s.claim_ref}</b><span>{s.product}</span><span>{formatZar(s.amount_zar)}</span><span className="mw-grey">{s.status}</span></button>
-   {open===s.claim_ref&&<div className="mw-detail"><p><b>Why:</b> {s.rules.join('; ')}.</p><p><b>Rule out first:</b> {s.limitation}</p><p><b>Next check:</b> {s.recommended_next_step}</p></div>}
+   {open===s.claim_ref&&<div className="mw-detail"><p><b>Why:</b> {s.rules.join('; ')}.</p><p><b>Rule out first:</b> {s.limitation}</p><p><b>Next check:</b> {s.recommended_next_step}</p><div className="mw-actions" data-testid="claim-checks"><button className="mw-btn ghost" onClick={()=>onGo('/sim-rica')}>SIM swap and RICA check (sample)</button><button className="mw-btn ghost" onClick={()=>onGo('/map-check')}>Check the address on the map</button><button className="mw-btn ghost" onClick={()=>onGo('/ai-chat')}>Ask the AI team</button><button className="mw-btn ghost" onClick={()=>onGo('/voice')}>Speak a command</button></div><p className="mw-grey">Missing data is not fraud. A person decides every flag.</p></div>}
   </li>)}</ul>
   <p className="mw-grey" data-testid="claims-count">Showing {shown.length} of {list.length}</p>
   {list.length>20&&<button className="mw-btn ghost" onClick={()=>setAll(!all)}>{all?'Show first 20':`Show all ${list.length}`}</button>}
