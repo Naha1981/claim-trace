@@ -1,5 +1,6 @@
 import React from 'react';
 import '../manager.css';
+import { pushLedgerAlert } from '../lib/engine/ledgerAlerts';
 import * as T from '../lib/engine/tenantAccess';
 
 export function TenantLab() {
@@ -33,7 +34,7 @@ export function TenantLab() {
   }
   function act(p: T.Perm, label: string) {
     if (!user) return; const ok = T.can(user, p);
-    log(user.email, label, ok ? 'allowed' : 'denied'); setMsg(ok ? `${label}: allowed for ${user.role}` : `${label}: denied, role ${user.role} does not have ${p}`);
+    log(user.email, label, ok ? 'allowed' : 'denied'); if (ok && p === 'freeze_month') pushLedgerAlert(`${label} by ${user.email}`); setMsg(ok ? `${label}: allowed for ${user.role}` : `${label}: denied, role ${user.role} does not have ${p}`);
   }
   async function expireDemo() { const r = await fetch('/api/sample-tenant/session/expire-demo', { method: 'POST', headers: { Authorization: `Bearer ${T.getToken()}` } }); if (r.ok) { T.setToken((await r.json()).token); setMsg('Session expired on the server (demo). Check it to see what the server says.'); } }
   async function checkSession() { const r = await fetch('/api/sample-tenant/ledger', { headers: { Authorization: `Bearer ${T.getToken()}` } }); if (r.status === 401) { setUser(null); T.setSession(null); T.setToken(null); setMsg('Session expired. Sign in again with your password and code.'); } else setMsg('Session is valid.'); }

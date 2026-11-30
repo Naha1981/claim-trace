@@ -1,5 +1,5 @@
 import express from 'express';
-import { createHmac, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import * as T from '../src/lib/engine/tenantAccess';
 import { SAMPLE, signOff, totals, fee, billable, type Entry } from '../src/lib/engine/valueBoard';
 import { jsPDF } from 'jspdf';
@@ -41,6 +41,17 @@ export function sampleTenantRoutes() {
     if (!T.can(u, 'approve_savings')) { log(u, u.email, `${kind} sign-off ${id}`, 'denied'); return res.status(403).json({ error: 'Your role cannot approve savings' }); }
     const cur = ledgerFor(u.tenant); const next = signOff(cur, id, kind, u.email); ledgers.set(u.tenant, next);
     log(u, u.email, `${kind} sign-off ${id}`, 'allowed'); res.json({ tenant: u.tenant, entries: next });
+  });
+  r.post('/ledger/recovery', (q, res) => {
+    const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
+    if (!u) return res.status(401).json({ error: 'Sign in first' });
+    if (!T.can(u, 'approve_savings')) { log(u, u.email, 'post recovery', 'denied'); return res.status(403).json({ error: 'Your role cannot post a recovery' }); }
+    const claim = String(q.body?.claim || '').slice(0, 40); const amount = Number(q.body?.amount); const ref = String(q.body?.bankRef || '').trim().slice(0, 40);
+    if (!claim || !(amount > 0) || !ref) return res.status(400).json({ error: 'Claim, amount and bank reference are needed' });
+    const id = `R-${claim}`; const evidence = `Recovery desk closed, bank ref ${ref}`;
+    const entry: Entry = { id, claim, kind: 'recovered', cls: 'B', amount, evidence, sha: createHash('sha256').update(`${claim}|${amount}|${ref}`).digest('hex').slice(0, 16), humanApproved: true, financeSigned: false, signers: [], bankMatched: true, basis: 'recovery' };
+    const next = [...ledgerFor(u.tenant).filter(e => e.id !== id), entry]; ledgers.set(u.tenant, next);
+    log(u, u.email, `recovery posted ${claim}`, 'allowed'); res.json({ tenant: u.tenant, entries: next });
   });
   r.post('/ledger/reset', (q, res) => {
     const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));

@@ -288,3 +288,27 @@ test('staged-incident indicators on /rule-checks: leads, data gaps, named decide
   await expect(row('last phone or SIM')).not.toContainText('Lead for review');
   await page.getByLabel('Accident time').fill('2026-10-03T08:00'); await expect(row('more than 6 hours')).toContainText('Not triggered');
 });
+test('recovery desk closing posts to the shared ledger, so the board PDF and value board agree', async ({ page }) => {
+  await page.goto('/case-desk', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Sample: pay the rest' }).click(); await page.getByRole('button', { name: 'Close recovery' }).click();
+  await expect(page.getByTestId('ledger-post')).toContainText('Not posted to the shared ledger');
+  await signIn(page, 'sipho@sample-insurer-a.test'); await resetLedger(page);
+  await page.goto('/case-desk', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Sample: pay the rest' }).click(); await page.getByRole('button', { name: 'Close recovery' }).click();
+  await expect(page.getByTestId('ledger-post')).toContainText('Posted to the shared ledger');
+  await page.getByRole('button', { name: 'Download board PDF from the server' }).click();
+  await expect(page.getByTestId('pdf-contents')).toContainText(/Recovered \(bank-matched only\): R\s*50\D?000/);
+  await page.goto('/value-board', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByTestId('ledger')).toContainText('CLM-2026-00412');
+  await expect(page.getByTestId('ledger')).toContainText('R-CLM-2026-00412');
+});
+test('typed case note saves; tenant freeze raises a ledger alert', async ({ page }) => {
+  await page.goto('/case-desk', { waitUntil: 'domcontentloaded' });
+  await page.getByLabel('Case note').pressSequentially('Called the family');
+  await page.getByRole('button', { name: 'Add note C1' }).click();
+  await expect(page.getByTestId('cases')).toContainText('Called the family');
+  await signIn(page, 'sipho@sample-insurer-a.test');
+  await expect(page.getByTestId('ledger-alert-badge')).toContainText('0');
+  await page.getByRole('button', { name: 'Freeze month' }).click();
+  await expect(page.getByTestId('ledger-alert-badge')).toContainText('1');
+});

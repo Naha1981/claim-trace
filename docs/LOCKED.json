@@ -1,5 +1,5 @@
 {
-  "source": "Tester PDF v6 on build eec6a0ea: every test marked PASS (37). 32 from v5 plus 15,16,17,25,46. Locked 30 Nov 2026 on Thabiso's instruction relayed by main.",
+  "source": "Tester PDF v7 on build 74f04f19: 38 PASS (37 from v6 plus test 4). Locked 30 Nov 2026 on Thabiso's instruction relayed by main.",
   "rule": "Do not change a locked feature's behaviour unless its lock test is updated in the same commit. A build is not promoted unless npm run gate:lock passes.",
   "locked": [
     {
@@ -19,6 +19,12 @@
       "name": "Six-month retrospective audit",
       "spec": "tenant.spec.ts",
       "title": "six-month retrospective in 5,000-row chunks with class A, B, C"
+    },
+    {
+      "n": 4,
+      "name": "Claims queue (v7 PASS)",
+      "spec": "tenant.spec.ts",
+      "title": "case desk: filter, assign, note, hold, escalate, export"
     },
     {
       "n": 8,
@@ -276,6 +282,16 @@
       "name": "Every role signs in",
       "spec": "tenant.spec.ts",
       "title": "every role signs in: handler, admin, finance, auditor, tenant B manager"
+    },
+    {
+      "name": "Recovery close posts to shared ledger; PDF and value board agree",
+      "spec": "tenant.spec.ts",
+      "title": "recovery desk closing posts to the shared ledger, so the board PDF and value board agree"
+    },
+    {
+      "name": "Typed case note and tenant freeze alert",
+      "spec": "tenant.spec.ts",
+      "title": "typed case note saves; tenant freeze raises a ledger alert"
     }
   ]
 }

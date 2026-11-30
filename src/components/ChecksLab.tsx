@@ -56,7 +56,7 @@ function Ledger() {
   const [l, setL] = React.useState(L.newLedger); const [msg, setMsg] = React.useState('');
   const [amt, setAmt] = React.useState('85000'); const [cls, setCls] = React.useState<L.Cls>('A'); const [who, setWho] = React.useState('Finance Lead (sample)'); const [reason, setReason] = React.useState('');
   const sess = getSession(); const mayApprove = !!sess && can(sess, "approve_savings");
-  const run = (fn: () => L.Ledger, ok: string) => { try { setL(fn()); setMsg(ok); if (ok.includes('frozen')) pushLedgerAlert(ok); } catch (e: any) { setMsg(({ APPROVER_REQUIRED: 'A named approver is needed.', REASON_REQUIRED: 'Write a reason first.', MONTH_FROZEN: 'This month is frozen. Nothing can change.', ONLY_APPROVED: 'Only an approved entry can be reversed, once.', OPEN_ENTRIES: 'Approve or reject every open entry before freezing.', AMOUNT_POSITIVE: 'Enter an amount above zero.' } as any)[e.message] || e.message); } };
+  const run = (fn: () => L.Ledger, ok: string) => { try { setL(fn()); setMsg(ok); if (ok.includes('frozen') || ok.toLowerCase().includes('revers')) pushLedgerAlert(ok); } catch (e: any) { setMsg(({ APPROVER_REQUIRED: 'A named approver is needed.', REASON_REQUIRED: 'Write a reason first.', MONTH_FROZEN: 'This month is frozen. Nothing can change.', ONLY_APPROVED: 'Only an approved entry can be reversed, once.', OPEN_ENTRIES: 'Approve or reject every open entry before freezing.', AMOUNT_POSITIVE: 'Enter an amount above zero.' } as any)[e.message] || e.message); } };
   return <section className="mw-panel"><h2>Savings ledger (sample)</h2>
     <p className="mw-grey">Entries start as drafts. Finance approves or rejects. A reversal adds a new line and never deletes. A frozen month cannot change.</p>
     <div className="mw-form">
