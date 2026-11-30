@@ -232,3 +232,27 @@ test('property existence rules: radius, imagery, vacant land, rural safeguard', 
   await expect(page.getByTestId('prop-rules')).toContainText('safeguard applies'); await expect(page.getByTestId('prop-rules')).not.toContainText('Lead for review');
   await page.getByLabel('Land use').selectOption('vacant'); await expect(row('vacant land')).toContainText('Lead for review');
 });
+test('one-click sample PDF and photo uploads, hashes shown', async ({ page }) => {
+  await page.goto('/document-forensics', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Upload the sample PDF file' }).click();
+  await expect(page.getByTestId('pdf-out')).toContainText('claim-sample-edited.pdf'); await expect(page.getByTestId('pdf-out')).toContainText(/Incremental updates: [1-9]/);
+  await page.getByRole('button', { name: 'Upload the sample photo file' }).click();
+  await expect(page.getByTestId('photo-hash-out').locator('code')).toHaveText(/^[0-9a-f]{64}$/);
+  await page.getByLabel('Upload a photo').setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: Buffer.from('abc') });
+  await expect(page.getByTestId('photo-hash-out')).toContainText('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+});
+test('session expiry is enforced by the server', async ({ page }) => {
+  await signIn(page, 'maria@sample-insurer-a.test');
+  await page.getByRole('button', { name: 'Check my session' }).click(); await expect(page.getByTestId('tenant-msg')).toContainText('Session is valid');
+  await page.getByRole('button', { name: 'Expire my session now (demo)' }).click();
+  await page.getByRole('button', { name: 'Check my session' }).click();
+  await expect(page.getByTestId('tenant-msg')).toContainText('Session expired');
+  await expect(page.getByLabel('Email')).toBeVisible();
+});
+test('POPIA sample controls: masking, consent, requests, breach alert', async ({ page }) => {
+  await page.goto('/case-desk', { waitUntil: 'domcontentloaded' });
+  const out = page.getByTestId('pii-out'); await expect(out).toContainText('Masked: Call Thandi'); await expect(out).not.toContainText('8001015009087'); await expect(out).not.toContainText('0821234567'); await expect(out).not.toContainText('thandi@example.com');
+  await expect(page.getByTestId('consent-out')).toContainText('No consent recorded'); await page.getByLabel('Claimant consent').check(); await expect(page.getByTestId('consent-out')).toContainText('Consent captured');
+  await page.getByRole('button', { name: 'Log deletion request' }).click(); await expect(page.getByTestId('dsr')).toContainText('Deletion request logged');
+  await page.getByRole('button', { name: 'Simulate a breach alert' }).click(); await expect(page.getByTestId('breach')).toContainText('Nothing was sent');
+});

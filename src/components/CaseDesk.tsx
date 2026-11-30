@@ -1,5 +1,6 @@
 import React from 'react';
 import '../manager.css';
+import { redactPii } from '../lib/voice/piiRedact';
 import * as C from '../lib/engine/caseRules';
 import { getToken } from '../lib/engine/tenantAccess';
 import { formatZar } from '../utils/format';
@@ -25,6 +26,8 @@ export function CaseDesk() {
   const [d, setD] = React.useState<C.DeathFacts>({ registryConfirmed: false, policeReportOnFile: false, telecomActiveAfterDeath: true, bankActiveAfterDeath: false, policyActivityAfterDeath: false, sameCertificateHashOnOtherClaim: false });
   const [rf, setRf] = React.useState<C.RiskFacts>({ issuedAt: '2026-10-01T10:00', deathAt: '2026-10-03T10:00', coverIncreasedAt: '2026-09-20T10:00', policiesOnLife: 2, payerFundsUnrelatedLives: 3, beneficiaryImmediateFamily: false, proposerIsThirdParty: true, consentOnFile: false, waitingPeriodDays: 6, insurableInterestShown: false, independentContactChannels: 1 });
   const [pf, setPf] = React.useState<C.PropFacts>({ buildingFound: true, footprintDistanceM: 80, imageryAgeMonths: 30, landUse: 'residential' });
+  const [pii, setPii] = React.useState('Call Thandi on 0821234567, ID 8001015009087, email thandi@example.com'); const [consent, setConsent] = React.useState<string | null>(null);
+  const [dsr, setDsr] = React.useState<string[]>([]); const [breach, setBreach] = React.useState(false);
   const [pdfMsg, setPdfMsg] = React.useState('');
   async function pdf() { const t = getToken(); if (!t) { setPdfMsg('Sign in at /tenant first. The server makes the PDF for your tenant.'); return; } const r = await fetch('/api/sample-tenant/board.pdf', { headers: { Authorization: `Bearer ${t}` } }); if (!r.ok) { setPdfMsg('The server refused the request.'); return; } const b = await r.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'claimtrace-board-report.pdf'; a.click(); setPdfMsg(`PDF made by the server, ${b.size} bytes.`); }
   const dk = (k: keyof C.DeathFacts, label: string) => <label key={k}><input type="checkbox" aria-label={label} checked={d[k]} onChange={e => setD({ ...d, [k]: e.target.checked })} /> {label}</label>;
@@ -49,6 +52,17 @@ export function CaseDesk() {
     <section className="mw-panel"><h2>Property existence</h2>
       <label><input type="checkbox" aria-label="Building found" checked={pf.buildingFound} onChange={e => setPf({ ...pf, buildingFound: e.target.checked })} /> Building found</label> <label>Distance to footprint (m) <input type="number" aria-label="Footprint distance" value={pf.footprintDistanceM} onChange={e => setPf({ ...pf, footprintDistanceM: Number(e.target.value) })} /></label> <label>Imagery age (months) <input type="number" aria-label="Imagery age" value={pf.imageryAgeMonths} onChange={e => setPf({ ...pf, imageryAgeMonths: Number(e.target.value) })} /></label> <label>Land use <select aria-label="Land use" value={pf.landUse} onChange={e => setPf({ ...pf, landUse: e.target.value as C.PropFacts['landUse'] })}><option>residential</option><option>vacant</option><option>farm</option><option>informal</option></select></label>
       <Rules rows={C.propertyChecks(pf)} id="prop-rules" /><p className="mw-grey">The live OpenStreetMap lookup is on the map check page. This panel shows the rules on inputs you set.</p></section>
+    <section className="mw-panel" data-testid="popia"><h2>POPIA controls (sample)</h2>
+      <p className="mw-grey">Sample controls on fictional data. This is a demo of the screens, not legal advice.</p>
+      <label>Text with personal details <input aria-label="Text with personal details" value={pii} onChange={e => setPii(e.target.value)} /></label>
+      <p data-testid="pii-out">Masked: {redactPii(pii).redacted}</p>
+      <p><label><input type="checkbox" aria-label="Claimant consent" checked={!!consent} onChange={e => setConsent(e.target.checked ? new Date().toISOString() : null)} /> Claimant consented to this processing</label> <span data-testid="consent-out">{consent ? `Consent captured ${consent.slice(0, 19)}Z` : 'No consent recorded. Evidence cannot be used for this claimant.'}</span></p>
+      <p data-testid="retention">Retention (sample setting): claim records are kept 5 years after closure, then reviewed for deletion by a person.</p>
+      <p>{['Access', 'Correction', 'Deletion'].map(k => <button key={k} className="mw-btn" onClick={() => setDsr(d => [...d, `${k} request logged for review by the information officer`])}>Log {k.toLowerCase()} request</button>)}</p>
+      <ul data-testid="dsr">{dsr.map((x, i) => <li key={i}>{x}</li>)}</ul>
+      <p><button className="mw-btn" onClick={() => setBreach(true)}>Simulate a breach alert</button></p>
+      {breach && <p role="alert" data-testid="breach">Sample breach alert: raised to the information officer. A person decides who must be told and when. Nothing was sent.</p>}
+    </section>
     <section className="mw-panel"><h2>Network graph report</h2><ul>{EDGES.map((e, i) => <li key={i}>{e[0]} {e[2]} {e[1]}</li>)}</ul><button className="mw-btn" onClick={() => save('claimtrace-network-report.csv', ['from,to,relation', ...EDGES.map(e => e.join(','))].join('\n'), 'text/csv')}>Export network report CSV</button> <p className="mw-grey">Shared payee ACC-5521 is a lead. Families share accounts.</p></section>
     <section className="mw-panel"><h2>Board PDF and Finance statement</h2><button className="mw-btn" onClick={() => void pdf()}>Download board PDF from the server</button> <p role="status" data-testid="pdf-msg">{pdfMsg}</p></section>
     <section className="mw-panel"><h2>Integration auditor: keys and quotas</h2><table className="mw-table" data-testid="integ"><thead><tr><th>Integration</th><th>State</th><th>API key held</th><th>Quota used</th><th>Permissions</th></tr></thead><tbody>{['Gmail', 'Calendar', 'Slack', 'Salesforce', 'OpenStreetMap address check'].map(n => <tr key={n}><td>{n}</td><td>{n.startsWith('Open') ? 'Live, free, public' : 'Sample only, not connected'}</td><td>None</td><td>{n.startsWith('Open') ? 'Public rate limit, about 1 request per second' : 'None'}</td><td>{n.startsWith('Open') ? 'Read only' : 'Read only if connected later, approval for any send'}</td></tr>)}</tbody></table></section>

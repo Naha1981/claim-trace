@@ -47,6 +47,12 @@ export function sampleTenantRoutes() {
     if (!u || !T.can(u, 'approve_savings')) return res.status(403).json({ error: 'Your role cannot reset the sample ledger' });
     ledgers.set(u.tenant, u.tenant === 'A' ? structuredClone(SAMPLE) : []); log(u, u.email, 'reset sample ledger', 'allowed'); res.json({ tenant: u.tenant, entries: ledgerFor(u.tenant) });
   });
+  r.post('/session/expire-demo', (q, res) => {
+    const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
+    if (!u) return res.status(401).json({ error: 'Sign in first' });
+    const p = Buffer.from(JSON.stringify({ e: u.email, x: Date.now() - 1000 })).toString('base64url'); log(u, u.email, 'session expiry demo', 'ok');
+    res.json({ token: `${p}.${sign(p)}` });
+  });
   r.get('/board.pdf', (q, res) => {
     const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
     if (!u) return res.status(401).json({ error: 'Sign in first' });

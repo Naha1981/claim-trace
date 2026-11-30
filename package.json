@@ -16,7 +16,8 @@
     "check:wording": "node scripts/check-wording.cjs",
     "test:e2e": "playwright test",
     "test:acceptance": "tsx tests/acceptance/run-acceptance.mts",
-    "test:all": "npm test && npm run test:acceptance && npm run test:e2e"
+    "test:all": "npm test && npm run test:acceptance && npm run test:e2e",
+    "gate:lock": "node scripts/check-lock.mjs && playwright test -c playwright.config.ts tests/e2e/checks.spec.ts tests/e2e/features.spec.ts tests/e2e/tenant.spec.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

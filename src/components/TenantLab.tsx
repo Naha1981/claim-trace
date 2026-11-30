@@ -35,6 +35,8 @@ export function TenantLab() {
     if (!user) return; const ok = T.can(user, p);
     log(user.email, label, ok ? 'allowed' : 'denied'); setMsg(ok ? `${label}: allowed for ${user.role}` : `${label}: denied, role ${user.role} does not have ${p}`);
   }
+  async function expireDemo() { const r = await fetch('/api/sample-tenant/session/expire-demo', { method: 'POST', headers: { Authorization: `Bearer ${T.getToken()}` } }); if (r.ok) { T.setToken((await r.json()).token); setMsg('Session expired on the server (demo). Check it to see what the server says.'); } }
+  async function checkSession() { const r = await fetch('/api/sample-tenant/ledger', { headers: { Authorization: `Bearer ${T.getToken()}` } }); if (r.status === 401) { setUser(null); T.setSession(null); T.setToken(null); setMsg('Session expired. Sign in again with your password and code.'); } else setMsg('Session is valid.'); }
   function tryOpen() { if (!user) return; const r = T.openClaim(user, claimId.trim()); log(user.email, `open ${claimId}`, r.ok ? 'allowed' : 'denied'); setMsg(r.reason); }
   const secs = 30 - Math.floor((now / 1000) % 30);
   return <div className="mw-page" data-testid="tenant-lab">
@@ -54,6 +56,7 @@ export function TenantLab() {
       <h3>Claims in tenant {user.tenant}</h3>
       <ul>{T.TENANT_CLAIMS[user.tenant].map(c => <li key={c.id}>{c.id}: {c.note}</li>)}</ul>
       <p><label>Try to open claim <input aria-label="Claim id" value={claimId} onChange={e => setClaimId(e.target.value)} /></label> <button className="mw-btn" onClick={tryOpen}>Open claim</button> <span className="mw-grey">(B-CLM-101 belongs to tenant B)</span></p>
+      <p><button className="mw-btn" onClick={() => void expireDemo()}>Expire my session now (demo)</button> <button className="mw-btn" onClick={() => void checkSession()}>Check my session</button></p>
       <button className="mw-btn" onClick={() => { log(user.email, 'sign out (this sample page only)', 'ok'); setUser(null); T.setSession(null); T.setToken(null); setPw(''); setCode(''); }}>Switch sample account</button>
     </section>}
     <p role="status" data-testid="tenant-msg">{msg}</p>
