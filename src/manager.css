@@ -55,3 +55,6 @@
 .mw-field{display:flex;flex-direction:column;gap:6px;margin:14px 0;font-size:13px;color:#4b5b52}.mw-field input{padding:10px 12px;border:1px solid #cfd8d2;border-radius:10px;font:inherit;max-width:260px}
 
 .mw-scroll{overflow-x:auto;max-width:100%}.mw-scroll table{min-width:560px}.mw-scroll th{white-space:nowrap}
+
+.mw-hash{border:1px solid var(--green);font-size:13px;color:var(--ink)}.mw-hash strong{display:block;font-family:'Space Grotesk',sans-serif;font-size:13px;margin-bottom:4px;color:var(--green)}
+.mw-hash small{word-break:normal;overflow-wrap:break-word;font-family:'DM Sans',sans-serif}

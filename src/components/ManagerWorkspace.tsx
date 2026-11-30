@@ -297,11 +297,11 @@ function Governance({r,decisions,events,ledger,handoffs}:{r:SixMonthReview;decis
    </section>
    <section className="mw-panel"><h2>Snapshot</h2><p className="mw-grey">Read-only copy with a SHA-256 fingerprint</p>
     <div className="mw-actions col">
-     <button className="mw-btn" onClick={async()=>{const text=snapshot();const h=await sha256(text);setHash(h);setWhen(new Date().toLocaleString('en-ZA'));save('claimtrace-snapshot.json',text,'application/json');setMsg(`Downloaded claimtrace-snapshot.json (${text.length.toLocaleString('en-ZA')} characters).`);}}>Create snapshot</button>
+     <button className="mw-btn" onClick={async()=>{const text=snapshot();let h='';try{h=await sha256(text);}catch{setHash('');setMsg('Could not make a fingerprint here: this browser blocks hashing on non-secure pages. Open the https address and try again.');return;}setHash(h);setTimeout(()=>document.querySelector('[data-testid=snapshot-hash]')?.scrollIntoView({block:'nearest',behavior:'smooth'}),50);setWhen(new Date().toLocaleString('en-ZA'));save('claimtrace-snapshot.json',text,'application/json');setMsg(`Downloaded claimtrace-snapshot.json (${text.length.toLocaleString('en-ZA')} characters).`);}}>Create snapshot</button>
      <button className="mw-btn ghost" onClick={()=>{const text=csvOf(r.suspicious);save('flagged-claims.csv',text,'text/csv');setMsg(`Downloaded flagged-claims.csv (${r.suspicious.length} claims).`);}}>Export flagged claims (CSV)</button>
      <button className="mw-btn ghost" data-testid="print-btn" onClick={()=>window.print()}>Print board summary (PDF)</button>
     </div>
-    {hash&&<p className="mw-hash" data-testid="snapshot-hash">SHA-256 {hash}<small>{when}</small></p>}
+    {hash&&<p className="mw-hash" data-testid="snapshot-hash"><strong>Fingerprint</strong>SHA-256 {hash}<small>Made {when}. Keep this with the downloaded file; any change to the file changes the fingerprint.</small></p>}
     {msg&&<p role="status" className="mw-ok" data-testid="gov-msg">{msg}</p>}
    </section>
   </div>
