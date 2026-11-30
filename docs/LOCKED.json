@@ -353,6 +353,11 @@
       "name": "Leakage page real chooser upload never hangs",
       "spec": "tenant.spec.ts",
       "title": "leakage page: a real chooser upload of the sample claims file renders results, even when File.text() never settles, and when only an input event fires"
+    },
+    {
+      "name": "Leakage page reads a chooser file whose text() and FileReader fail (v14 bug)",
+      "spec": "tenant.spec.ts",
+      "title": "leakage page: a chooser file whose text() and FileReader fail with NotFoundError is still read (as Intake does) and analysed"
     }
   ]
 }

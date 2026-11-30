@@ -41,10 +41,16 @@ export function FileCheckCard({report,sheetName}:{report:IngestReport;sheetName?
 // Reads a chosen file as text. Some browsers and automation tools hand over a file whose text() never settles,
 // so try FileReader as well and give up after 15 seconds with a clear error instead of spinning forever.
 function readFileText(f:File):Promise<string>{
+ // Same first step as the Intake screen: start arrayBuffer() at once, while the chooser's file is still readable.
+ // Then fall back to FileReader and text(). Gives up after 15 seconds with a clear error.
  return new Promise((resolve,reject)=>{
-  let done=false;const fin=(fn:()=>void)=>{if(!done){done=true;clearTimeout(t);fn();}};
+  let done=false;let fails=0;const errs:string[]=[];
+  const fin=(fn:()=>void)=>{if(!done){done=true;clearTimeout(t);fn();}};
   const t=setTimeout(()=>fin(()=>reject(new Error('the browser did not return the file contents'))),15000);
-  try{const r=new FileReader();r.onload=()=>fin(()=>resolve(String(r.result??'')));r.onerror=()=>{try{f.text().then(x=>fin(()=>resolve(x))).catch(e=>fin(()=>reject(e as Error)));}catch(e){fin(()=>reject(e as Error));}};r.readAsText(f);}catch(e){try{f.text().then(x=>fin(()=>resolve(x))).catch(er=>fin(()=>reject(er as Error)));}catch(e2){fin(()=>reject(e2 as Error));}}
+  const bad=(e:unknown)=>{errs.push((e as Error)?.message||String(e));fails+=1;if(fails>=3)fin(()=>reject(new Error(errs[0])));};
+  try{f.arrayBuffer().then(b=>fin(()=>resolve(new TextDecoder('utf-8').decode(new Uint8Array(b))))).catch(bad);}catch(e){bad(e);}
+  try{const r=new FileReader();r.onload=()=>fin(()=>resolve(String(r.result??'')));r.onerror=()=>bad(r.error);r.readAsText(f);}catch(e){bad(e);}
+  try{f.text().then(x=>fin(()=>resolve(x))).catch(bad);}catch(e){bad(e);}
  });
 }
 export function RetrospectiveLeakageView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)=>void;activeRole?:RoleId}){

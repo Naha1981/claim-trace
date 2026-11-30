@@ -472,3 +472,16 @@ test('leakage page: a real chooser upload of the sample claims file renders resu
   });
   await expect(page.getByText('Analysing claims file...')).toHaveCount(0, { timeout: 30000 });
 });
+test('leakage page: a chooser file whose text() and FileReader fail with NotFoundError is still read (as Intake does) and analysed', async ({ page }) => {
+  await page.addInitScript(() => {
+    const nf = () => new DOMException('A requested file or directory could not be found at the time an operation was processed.', 'NotFoundError');
+    File.prototype.text = () => Promise.reject(nf());
+    FileReader.prototype.readAsText = function () { setTimeout(() => { Object.defineProperty(this, 'error', { value: nf() }); this.dispatchEvent(new ProgressEvent('error')); }, 0); };
+  });
+  await page.goto('/leakage', { waitUntil: 'domcontentloaded' });
+  const fc = page.waitForEvent('filechooser');
+  await page.getByLabel('Upload claims file').click();
+  await (await fc).setFiles({ name: 'fresh-38-claims.csv', mimeType: 'text/csv', buffer: Buffer.from(demoCsv(), 'utf8') });
+  await expect(page.getByText(/37 claims/).first()).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText(/Could not read this file/)).toHaveCount(0);
+});
