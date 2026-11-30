@@ -41,27 +41,27 @@ export function FileCheckCard({report,sheetName}:{report:IngestReport;sheetName?
 // Reads a chosen file as text. Some browsers and automation tools hand over a file whose text() never settles,
 // so try FileReader as well and give up after 15 seconds with a clear error instead of spinning forever.
 function readFileText(f:File):Promise<string>{
- // Same first step as the Intake screen: start arrayBuffer() at once, while the chooser's file is still readable.
- // Then fall back to FileReader and text(). Gives up after 15 seconds with a clear error.
- return new Promise((resolve,reject)=>{
-  let done=false;let fails=0;const errs:string[]=[];
-  const fin=(fn:()=>void)=>{if(!done){done=true;clearTimeout(t);fn();}};
-  const t=setTimeout(()=>fin(()=>reject(new Error('the browser did not return the file contents'))),15000);
-  const bad=(e:unknown)=>{errs.push((e as Error)?.message||String(e));fails+=1;if(fails>=3)fin(()=>reject(new Error(errs[0])));};
-  try{f.arrayBuffer().then(b=>fin(()=>resolve(new TextDecoder('utf-8').decode(new Uint8Array(b))))).catch(bad);}catch(e){bad(e);}
-  try{const r=new FileReader();r.onload=()=>fin(()=>resolve(String(r.result??'')));r.onerror=()=>bad(r.error);r.readAsText(f);}catch(e){bad(e);}
-  try{f.text().then(x=>fin(()=>resolve(x))).catch(bad);}catch(e){bad(e);}
- });
+ // Read the chosen file exactly once, the way the Intake screen does: arrayBuffer() at once. Some chooser files can be
+ // read only a single time, so no second or parallel read is made unless the first one has failed. Fallbacks run one
+ // after the other. Gives up after 15 seconds with a clear error.
+ const withTimeout=<T,>(p:Promise<T>):Promise<T>=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('the browser did not return the file contents')),15000);p.then(v=>{clearTimeout(t);res(v);},e=>{clearTimeout(t);rej(e);});});
+ const viaBuffer=()=>withTimeout(f.arrayBuffer().then(b=>new TextDecoder('utf-8').decode(new Uint8Array(b))));
+ const viaReader=()=>withTimeout(new Promise<string>((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result??''));r.onerror=()=>rej(r.error||new Error('read failed'));r.readAsText(f);}));
+ const viaText=()=>withTimeout(f.text());
+ return viaBuffer().catch(e1=>viaReader().catch(()=>viaText().catch(()=>{throw e1;})));
 }
 export function RetrospectiveLeakageView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)=>void;activeRole?:RoleId}){
  const[data,setData]=React.useState<Analysis|null>(null),[error,setError]=React.useState(''),[busy,setBusy]=React.useState(false),[ruleFilter,setRuleFilter]=React.useState('all'),[sentCase,setSentCase]=React.useState('');
  const sample=()=>{setBusy(true);setError('');fetch('/api/leakage/demo').then(r=>{if(!r.ok)throw Error('api unavailable');return r.json()}).then(setData).catch(()=>{try{setData({file_name:'sample-6-month-claims.csv',synthetic:true,...analyseLeakage(demoCsv())})}catch(e){setError((e as Error).message)}}).finally(()=>setBusy(false));};
  const sixMonth=()=>{setBusy(true);setError('');setSentCase('');fetch('/api/leakage/six-month-demo').then(async r=>{const b=await r.json().catch(()=>({}));if(!r.ok)throw Error((b as {error?:string}).error||'api unavailable');return b as Analysis;}).then(setData).catch(err=>setError('Could not load the six-month sample: '+(err as Error).message)).finally(()=>setBusy(false));};
- const lastKey=React.useRef('');
- const onFileOnce=(e:React.FormEvent<HTMLInputElement>)=>{const f=e.currentTarget.files?.[0];if(!f)return;const key=f.name+':'+f.size+':'+f.lastModified;if(lastKey.current===key)return;onFile(e as unknown as React.ChangeEvent<HTMLInputElement>);};
+ const lastKey=React.useRef('');const lastAt=React.useRef(0);
+ const onFileOnce=(e:React.FormEvent<HTMLInputElement>)=>{const f=e.currentTarget.files?.[0];if(!f)return;onFile(e as unknown as React.ChangeEvent<HTMLInputElement>);};
  const onFile=(e:React.ChangeEvent<HTMLInputElement>)=>{
   const f=e.target.files?.[0];if(!f)return;
-  lastKey.current=f.name+':'+f.size+':'+f.lastModified;
+  const key=f.name+':'+f.size+':'+f.lastModified;
+  // The browser can fire both input and change for one choice: read the file once only.
+  if(lastKey.current===key&&Date.now()-lastAt.current<5000)return;
+  lastKey.current=key;lastAt.current=Date.now();
   setBusy(true);setError('');setSentCase('');
   const isExcel=/\.(xlsx|xlsm)$/i.test(f.name);
   if(isExcel){

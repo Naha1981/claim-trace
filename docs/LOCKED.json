@@ -358,6 +358,11 @@
       "name": "Leakage page reads a chooser file whose text() and FileReader fail (v14 bug)",
       "spec": "tenant.spec.ts",
       "title": "leakage page: a chooser file whose text() and FileReader fail with NotFoundError is still read (as Intake does) and analysed"
+    },
+    {
+      "name": "Leakage page reads a single-read chooser file once (v15 bug)",
+      "spec": "tenant.spec.ts",
+      "title": "leakage page: a chooser file that can be read only once is read once (no parallel or repeated reads) and analysed"
     }
   ]
 }

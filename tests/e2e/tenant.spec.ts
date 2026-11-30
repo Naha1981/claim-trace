@@ -485,3 +485,20 @@ test('leakage page: a chooser file whose text() and FileReader fail with NotFoun
   await expect(page.getByText(/37 claims/).first()).toBeVisible({ timeout: 30000 });
   await expect(page.getByText(/Could not read this file/)).toHaveCount(0);
 });
+test('leakage page: a chooser file that can be read only once is read once (no parallel or repeated reads) and analysed', async ({ page }) => {
+  await page.addInitScript(() => {
+    const nf = () => new DOMException('A requested file or directory could not be found at the time an operation was processed.', 'NotFoundError');
+    const used = new WeakSet<Blob>();
+    const take = (b: Blob) => { if (used.has(b)) return false; used.add(b); return true; };
+    const ab = Blob.prototype.arrayBuffer, tx = Blob.prototype.text, ra = FileReader.prototype.readAsText;
+    Blob.prototype.arrayBuffer = function () { return take(this) ? ab.call(this) : Promise.reject(nf()); };
+    Blob.prototype.text = function () { return take(this) ? tx.call(this) : Promise.reject(nf()); };
+    FileReader.prototype.readAsText = function (b: Blob) { if (take(b)) return ra.call(this, b); setTimeout(() => { Object.defineProperty(this, 'error', { value: nf() }); this.dispatchEvent(new ProgressEvent('error')); }, 0); };
+  });
+  await page.goto('/leakage', { waitUntil: 'domcontentloaded' });
+  const fc = page.waitForEvent('filechooser');
+  await page.getByLabel('Upload claims file').click();
+  await (await fc).setFiles({ name: 'once-38-claims.csv', mimeType: 'text/csv', buffer: Buffer.from(demoCsv(), 'utf8') });
+  await expect(page.getByText(/37 claims/).first()).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText(/Could not read this file/)).toHaveCount(0);
+});
