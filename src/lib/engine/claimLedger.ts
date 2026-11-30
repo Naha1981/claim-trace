@@ -180,6 +180,7 @@ export function insurerKpis(review: SixMonthReview, result: LedgerResult, review
   const t = result.totals;
   const cost = reviewCostZar != null && Number.isFinite(reviewCostZar) && reviewCostZar > 0 ? reviewCostZar : null;
   const saved = t.creditable_zar;
+  const counted = result.accepted.some((e) => e.type === 'prevented' || e.type === 'bank_reconciled'); // net value needs a counted step
   return {
     flagged, decided,
     decision_rate: ratio(decided, flagged),
@@ -189,7 +190,7 @@ export function insurerKpis(review: SixMonthReview, result: LedgerResult, review
     reconciliation_rate: ratio(t.bank_reconciled_zar, t.cash_received_zar),
     review_cost_zar: cost,
     cost_per_rand_saved: cost != null && saved > 0 ? Math.round((cost / saved) * 10000) / 10000 : null,
-    net_value_zar: cost != null ? r2(saved - cost) : null,
-    roi_ratio: cost != null ? Math.round(((saved - cost) / cost) * 10000) / 10000 : null,
+    net_value_zar: cost != null && counted ? r2(saved - cost) : null,
+    roi_ratio: cost != null && counted ? Math.round(((saved - cost) / cost) * 10000) / 10000 : null,
   };
 }

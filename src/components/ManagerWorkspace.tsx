@@ -149,7 +149,7 @@ function Boards({r}:{r:SixMonthReview}){
  return <section className="mw-panel" data-testid="boards"><h2>Who the claims come through</h2>
   <p className="mw-grey">Counts only. A high number can be a big book or a busy provider. It is a lead to look at, not a finding about a person.</p>
   <div className="mw-bar"><label>Group<select aria-label="Board group" value={which} onChange={e=>setWhich(e.target.value as 'agents')}><option value="agents">Originators</option><option value="parlours">Funeral parlours</option><option value="doctors">Certifying doctors</option></select></label><label>Order by<select aria-label="Board order" value={by} onChange={e=>setBy(e.target.value as 'flagged')}><option value="flagged">Most flagged claims</option><option value="share">Largest share of claims</option></select></label></div>
-  {!board?<p className="mw-grey" data-testid="board-empty">This file has no {names[which].toLowerCase()} column, so there is no board.</p>:<table className="mw-table" data-testid="board-table"><thead><tr><th>{names[which].replace(/s$/,'')}</th><th>Claims</th><th>Share of claims</th><th>Flagged</th><th>High</th><th>Flagged rate</th></tr></thead><tbody>{top.map(x=><tr key={x.name}><td>{x.name}</td><td>{x.claims}</td><td>{(x.share_of_claims*100).toFixed(1)}%</td><td>{x.flagged}</td><td>{x.high}</td><td>{(x.flagged_rate*100).toFixed(0)}%</td></tr>)}</tbody></table>}
+  {!board?<p className="mw-grey" data-testid="board-empty">This file has no {names[which].toLowerCase()} column, so there is no board.</p>:<div className="mw-scroll"><table className="mw-table" data-testid="board-table"><thead><tr><th>{names[which].replace(/s$/,'')}</th><th>Claims</th><th>Share of claims</th><th>Flagged</th><th>High</th><th>Flagged rate</th></tr></thead><tbody>{top.map(x=><tr key={x.name}><td>{x.name}</td><td>{x.claims}</td><td>{(x.share_of_claims*100).toFixed(1)}%</td><td>{x.flagged}</td><td>{x.high}</td><td>{(x.flagged_rate*100).toFixed(0)}%</td></tr>)}</tbody></table></div>}
   {board&&<p className="mw-grey" data-testid="board-count">Top {top.length} of {board.length}. Groups with few claims can show a high rate by chance.</p>}
  </section>;
 }
@@ -237,7 +237,7 @@ function MonthlyKpis({decided,ledger}:{decided:SixMonthReview;ledger:ReturnType<
   </ul>
   <label className="mw-field">Review cost in rand (you enter this, it is never estimated)<input data-testid="kpi-cost" inputMode="decimal" value={cost} onChange={e=>setC(e.target.value)} placeholder="e.g. 50000"/></label>
   <h3>By month</h3>
-  {rows.length===0?<p className="mw-grey" data-testid="monthly-empty">No money steps recorded yet, so there is no monthly report.</p>:<table className="mw-table" data-testid="monthly-table"><thead><tr><th>Month</th><th>Prevented</th><th>Recovery started</th><th>Cash received</th><th>Bank reconciled</th><th>Counted as saved</th></tr></thead><tbody>{rows.map(x=><tr key={x.month}><td>{monthName(x.month)}</td><td>{formatZar(x.prevented_zar)}</td><td>{formatZar(x.recovery_initiated_zar)}</td><td>{formatZar(x.cash_received_zar)}</td><td>{formatZar(x.bank_reconciled_zar)}</td><td>{formatZar(x.creditable_zar)}</td></tr>)}</tbody></table>}
+  {rows.length===0?<p className="mw-grey" data-testid="monthly-empty">No money steps recorded yet, so there is no monthly report.</p>:<div className="mw-scroll"><table className="mw-table" data-testid="monthly-table"><thead><tr><th>Month</th><th>Prevented</th><th>Recovery started</th><th>Cash received</th><th>Bank reconciled</th><th>Counted as saved</th></tr></thead><tbody>{rows.map(x=><tr key={x.month}><td>{monthName(x.month)}</td><td>{formatZar(x.prevented_zar)}</td><td>{formatZar(x.recovery_initiated_zar)}</td><td>{formatZar(x.cash_received_zar)}</td><td>{formatZar(x.bank_reconciled_zar)}</td><td>{formatZar(x.creditable_zar)}</td></tr>)}</tbody></table></div>}
   <div className="mw-actions"><button disabled={rows.length===0} onClick={csv} data-testid="monthly-csv">Download monthly report (CSV)</button></div>
  </section>;
 }
@@ -274,7 +274,7 @@ function BoardSheet({r,ledger}:{r:SixMonthReview;ledger:ReturnType<typeof replay
    <tr><td>Recovery rate</td><td>{pct(k.recovery_rate)}</td></tr>
    <tr><td>Return on review cost</td><td>{k.roi_ratio==null?'Not recorded yet':k.roi_ratio+' to 1'}</td></tr>
   </tbody></table>
-  {months.length>0&&<><h2>By month</h2><table><thead><tr><th>Month</th><th>Counted as saved</th></tr></thead><tbody>{months.map(x=><tr key={x.month}><td>{monthName(x.month)}</td><td>{formatZar(x.creditable_zar)}</td></tr>)}</tbody></table></>}
+  {months.length>0&&<><h2>By month{months.length>6?' (latest 6)':''}</h2><table><thead><tr><th>Month</th><th>Counted as saved</th></tr></thead><tbody>{months.slice(-6).map(x=><tr key={x.month}><td>{monthName(x.month)}</td><td>{formatZar(x.creditable_zar)}</td></tr>)}</tbody></table></>}
   <p className="mw-print-foot">Fictional insurer. No real claims. Each figure shows "Not recorded yet" until a person records the step behind it.</p>
  </section>;
 }

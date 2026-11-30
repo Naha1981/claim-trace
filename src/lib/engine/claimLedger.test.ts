@@ -80,6 +80,9 @@ describe('sample events and own decisions', () => {
 import { insurerKpis, ledgerByMonth } from './claimLedger';
 describe('insurer KPIs and monthly report', () => {
   it('KPIs are null without data, and ROI needs the typed review cost', () => {
+    const noSteps = insurerKpis(review, replayLedger(review, {}, []), 1000);
+    assert.equal(noSteps.net_value_zar, null);
+    assert.equal(noSteps.roi_ratio, null);
     const none = insurerKpis(review, replayLedger(review, {}, []), null);
     assert.equal(none.false_positive_rate, null);
     assert.equal(none.recovery_rate, null);
