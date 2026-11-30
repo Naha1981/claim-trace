@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyLedger, replayLedger, sampleLedgerEvents, type LedgerEvent } from './claimLedger';
+import { applyLedger, insurerKpis, ledgerByMonth, replayLedger, sampleLedgerEvents, type LedgerEvent } from './claimLedger';
 import type { Decisions, SixMonthReview, SuspiciousClaim } from './sixMonthReview';
 
 const claim = (ref: string, status: SuspiciousClaim['status'], amount: number) => ({ claim_ref: ref, status, amount_zar: amount, risk_tier: 'High' }) as unknown as SuspiciousClaim;
@@ -77,7 +77,6 @@ describe('sample events and own decisions', () => {
   });
 });
 
-import { insurerKpis, ledgerByMonth } from './claimLedger';
 describe('insurer KPIs and monthly report', () => {
   it('KPIs are null without data, and ROI needs the typed review cost', () => {
     const noSteps = insurerKpis(review, replayLedger(review, {}, []), 1000);

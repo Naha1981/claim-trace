@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { analyseRows, parseCsv, claimStatusKind } from './leakageEngine';
 import { ingestCsvText } from './claimsFileIngest';
 import { syntheticSixMonthCsv, syntheticSixMonthRows } from './syntheticSixMonth';
-import { buildSixMonthReview, OUTCOME_LABELS } from './sixMonthReview';
+import { applyDecisions, buildSixMonthReview, OUTCOME_LABELS } from './sixMonthReview';
 
 const { rows: synRows, truth } = syntheticSixMonthRows();
 
@@ -143,7 +143,6 @@ test('every recommendation cites the count it comes from', () => {
   for (const r of review.recommendations) assert(/\d/.test(r.basis), r.title);
 });
 
-import { applyDecisions } from './sixMonthReview';
 test('applyDecisions on a review equals building it with the same decisions', () => {
   const base = buildSixMonthReview(synRows, { synthetic: true });
   const d = {

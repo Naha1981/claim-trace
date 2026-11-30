@@ -42,7 +42,7 @@ test('nominatim adapter: requests are spaced at least 1 second apart (usage poli
   assert.ok(calls[1] - calls[0] >= 1000, `spacing was ${calls[1] - calls[0]}ms`);
 });
 
-import { osmBuildingFootprint } from './mapsApi';
+import { explanationsFor, osmBuildingFootprint } from './mapsApi';
 
 test('production defaults to live open data, never simulated; explicit simulated still works', () => {
   assert.equal(mapsAdapterMode({ NODE_ENV: 'production' } as NodeJS.ProcessEnv), 'nominatim');
@@ -59,7 +59,6 @@ test('OSM footprint: found, not found, and data gap on failure', async () => {
   assert.equal((await osmBuildingFootprint(-26.19, 28.03, {} as NodeJS.ProcessEnv, boom)).status, 'data_gap');
 });
 
-import { explanationsFor } from './mapsApi';
 test('open-data explanations never call a central address rural or informal', () => {
   for (const k of ['footprint', 'street_view'] as const) {
     assert.doesNotMatch(explanationsFor(k, true).join(' '), /rural|informal/i);
