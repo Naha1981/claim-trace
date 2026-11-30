@@ -59,6 +59,7 @@ export function WorkedCaseLanding({ onOpenCase, onSeed }: { onOpenCase: (caseId:
           flaggedAmount={BOARD.flaggedUnconfirmedCents}
           clearedAmount={BOARD.clearedLegitimateCents}
         />
+        <p data-testid="worked-tie" style={{ fontSize: 13, color: '#334155', marginTop: 8 }}>These figures are a designed worked example, not read from a real book. To see the same value types move on real ledger rows with evidence, approval, Finance sign-off and bank match, open the <a href="/value-board">Value board</a> and the <a href="/rule-checks">rule checks</a>.</p>
         <details style={{ marginTop: 8 }}>
           <summary style={{ fontSize: 13, fontWeight: 700, color: '#0f766e', cursor: 'pointer' }}>How the counts add up</summary>
           <div style={{ fontSize: 13, color: '#334155', marginTop: 4 }}>

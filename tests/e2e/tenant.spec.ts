@@ -368,3 +368,32 @@ test('graph leads export to CSV', async ({ page }) => {
   await page.getByTestId('graph-export').click();
   const f = await dl; expect(f.suggestedFilename()).toBe('graph-leads-sample.csv');
 });
+test('the voice page can open a microphone stream (fake audio device); speech recognition itself is not proven here', async ({ baseURL }) => {
+  const { chromium } = await import('@playwright/test');
+  const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  try {
+    const ctx = await browser.newContext({ permissions: ['microphone'], baseURL });
+    const page = await ctx.newPage();
+    await page.goto('/voice', { waitUntil: 'domcontentloaded' });
+    const n = await page.evaluate(async () => { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); const c = st.getAudioTracks().length; st.getTracks().forEach(t => t.stop()); return c; });
+    expect(n).toBeGreaterThan(0);
+    await expect(page.getByLabel(/Your command/i)).toBeVisible();
+  } finally { await browser.close(); }
+});
+test('board PDF and Finance statement from the value board; duplicate-rule view; journey; worked example tie-out', async ({ page }) => {
+  await signIn(page, 'maria@sample-insurer-a.test'); await page.goto('/value-board', { waitUntil: 'domcontentloaded' });
+  const dl = page.waitForEvent('download');
+  await page.getByTestId('board-pdf-btn').click(); await dl;
+  await expect(page.getByTestId('board-pdf-msg')).toContainText('made by the server');
+  await expect(page.getByTestId('finance-statement')).toContainText(/R/);
+  await page.goto('/leakage', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByTestId('dup-rules')).toContainText('Cross-insurer matching');
+  await expect(page.getByTestId('dup-rules')).toContainText('Locked');
+  await page.goto('/tenant', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByTestId('journey')).toContainText('board PDF and Finance statement');
+  await page.goto('/map-check', { waitUntil: 'domcontentloaded' });
+  await page.getByTestId('sample-address').click();
+  await expect(page.getByPlaceholder('Street address to verify')).toHaveValue('1 Adderley Street, Cape Town');
+  await page.goto('/see-worked-case-example', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByTestId('worked-tie')).toContainText('designed worked example');
+});

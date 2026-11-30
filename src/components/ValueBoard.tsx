@@ -15,6 +15,13 @@ export function ValueBoard() {
     const r = await fetch('/api/sample-tenant/ledger/sign', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` }, body: JSON.stringify({ id, kind }) });
     const j = await r.json().catch(() => ({})); if (r.ok) { setEs(j.entries); setSrvMsg(''); } else setSrvMsg(j.error || 'Not allowed');
   }
+  const [pdfMsg, setPdfMsg] = React.useState(''); const [stmt, setStmt] = React.useState<string[]>([]);
+  async function boardPdf() {
+    const tk = getToken(); if (!tk) { setPdfMsg('Sign in at /tenant first. The server makes the PDF and the Finance statement for your tenant.'); return; }
+    const r = await fetch('/api/sample-tenant/board.pdf', { headers: { Authorization: `Bearer ${tk}` } }); if (!r.ok) { setPdfMsg('The server refused the request.'); return; }
+    const tx = await fetch('/api/sample-tenant/board.txt', { headers: { Authorization: `Bearer ${tk}` } }); if (tx.ok) setStmt((await tx.json()).lines);
+    const bl = await r.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'claimtrace-board-report.pdf'; a.click(); setPdfMsg(`Board PDF made by the server, ${bl.size} bytes. The Finance statement is below. Finance validates exposure before it is reported.`);
+  }
   const [lastDoc, setLastDoc] = React.useState('2026-11-27');
   const [today, setToday] = React.useState('2026-11-30');
   const sess = getSession(); const mayApprove = !!sess && !!getToken() && can(sess, 'approve_savings');
@@ -44,6 +51,12 @@ export function ValueBoard() {
       {srvMsg && <p role="alert">{srvMsg}</p>}
       <p className="mw-grey">Sign-offs are saved on the server for the tenant, so a second person on another device sees the first signature.</p>
       <p><button className="mw-btn" onClick={csv}>Export CSV</button> {mayApprove && <button className="mw-btn ghost" onClick={() => void reset()}>Reset sample ledger</button>} <button className="mw-btn" onClick={() => window.print()}>Print or save board PDF</button></p>
+    </section>
+    <section className="mw-panel" data-testid="board-pack"><h2>Board PDF and Finance statement</h2>
+      <p className="mw-grey">Made by the server from the same ledger as this page. Sample figures. Exposure is an upper bound until Finance validates it.</p>
+      <button className="mw-btn" data-testid="board-pdf-btn" onClick={() => void boardPdf()}>Generate board PDF and Finance statement</button>
+      {pdfMsg && <p data-testid="board-pdf-msg">{pdfMsg}</p>}
+      {stmt.length > 0 && <pre data-testid="finance-statement" style={{ whiteSpace: 'pre-wrap' }}>{stmt.join('\n')}</pre>}
     </section>
     <section className="mw-panel" data-testid="ppr"><h2>PPR clock (funeral claims)</h2>
       <p>Decide within 2 business days after the last document is received, or dispute and notify.</p>

@@ -118,6 +118,8 @@ export function AddressVerificationView(props: { claimId?: string }) {
           <input required className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Street address to verify" />
         </label>
+        <button type="button" data-testid="sample-address" className="text-xs underline text-slate-600" onClick={() => { setAddress('1 Adderley Street, Cape Town'); if (!claimId) setClaimId('CLM-2026-00421'); }}>Use a sample address that OpenStreetMap can find</button>
+        <p className="text-xs text-slate-500">A found address shows the map, Street View and satellite links, and a SHA-256 of the evidence record. A failed lookup is a data gap, not a finding.</p>
         <button type="submit" disabled={busy}
           className="w-full inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-2 text-sm font-bold disabled:opacity-40">
           {busy && <Loader2 size={14} className="animate-spin" />} Verify address

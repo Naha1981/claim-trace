@@ -61,6 +61,17 @@ export function TenantLab() {
       <button className="mw-btn" onClick={() => { log(user.email, 'sign out (this sample page only)', 'ok'); setUser(null); T.setSession(null); T.setToken(null); setPw(''); setCode(''); }}>Switch sample account</button>
     </section>}
     <p role="status" data-testid="tenant-msg">{msg}</p>
+    <section className="mw-panel" data-testid="journey"><h2>End-to-end journey (sample data)</h2>
+      <p className="mw-grey">Each step is a real page on this site. Sign-in is a sample sign-in. Real insurer data needs owner agreement first. Every step that changes state writes a line in the audit trail below.</p>
+      <ol>
+        <li>Sign up and sign in: {user ? <b>done as {user.email}</b> : 'use a sample account above (with MFA)'}.</li>
+        <li><a href="/intake">Upload a claims file</a> (CSV, Excel, PDF or scan), or use the sample file button.</li>
+        <li><a href="/leakage">Run the leakage and duplicate scan</a>, then <a href="/case-desk">open the case desk</a> to assign, note, hold or escalate.</li>
+        <li><a href="/value-board">Approve and sign off savings</a> (two different people), then match recovered cash to a bank reference.</li>
+        <li><a href="/value-board">Generate the board PDF and Finance statement</a>.</li>
+        <li>Come back here to read the audit trail: each step above is listed with who did it.</li>
+      </ol>
+    </section>
     <section className="mw-panel"><h2>Audit trail</h2>
       {(!user || T.can(user, 'view_audit')) ? <table className="mw-table" data-testid="audit"><thead><tr><th>Time</th><th>Who</th><th>Action</th><th>Result</th></tr></thead><tbody>{audit.map((a, i) => <tr key={i}><td>{a.at}</td><td>{a.who}</td><td>{a.action}</td><td>{a.result}</td></tr>)}</tbody></table> : <p>Denied: role {user.role} cannot view the audit trail.</p>}
     </section>
