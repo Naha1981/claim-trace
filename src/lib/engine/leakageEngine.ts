@@ -230,6 +230,7 @@ export function analyseLeakage(csvText: string) {
 // or a messy insurer export already mapped by claimsFileIngest).
 export function analyseRows(rows: ClaimRow[]) {
   const findings: Finding[] = [];
+  const rowIndices = new Map(rows.map((row, index) => [row, index]));
   const add = (
     rule: string,
     subject: string,
@@ -240,7 +241,7 @@ export function analyseRows(rows: ClaimRow[]) {
     death_checklist: boolean,
     tracing: boolean,
   ) => {
-    const refs = [...new Set(group.map((r, i) => ref(r, rows.indexOf(r))))];
+    const refs = [...new Set(group.map((r, i) => ref(r, rowIndices.get(r) ?? 0)))];
     findings.push({
       id: `LEAK-${String(findings.length + 1).padStart(3, '0')}`,
       rule,

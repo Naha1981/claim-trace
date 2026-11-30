@@ -1,11 +1,12 @@
 import express from 'express';
+import { BANNED_ACCUSATIONS } from '../src/lib/engine/lint';
 import { readFileSync } from 'node:fs';
 import { runFreeModelChain } from './freeModelChain';
 import { sanitizePopiaText } from '../src/lib/engine/popia';
 
 const team = JSON.parse(readFileSync(new URL('./insuranceTeam.json', import.meta.url), 'utf8')) as { id: string; name: string; instructions: string }[];
 const containsPii = (text: string) => sanitizePopiaText(text) !== text || /\b\d{9,}\b|\b\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{4}\b/.test(text);
-const accusation = /\b(fraudster|criminal|guilty|scammer|thief|cheat|liar)s?\b/i;
+const accusation = BANNED_ACCUSATIONS;
 
 async function teamModel(prompt: string) {
   if (process.env.GEMINI_API_KEY) {

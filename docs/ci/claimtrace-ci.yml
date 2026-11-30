@@ -20,18 +20,22 @@ jobs:
           node-version-file: '.node-version'
           cache: npm
       - run: npm ci
+      - name: Declared banned dependency licence gate
+        run: npm run check:licenses
       - name: Typecheck
         run: node --stack-size=8000 node_modules/typescript/bin/tsc --noEmit
       - name: ESLint
         run: npx eslint .
       - name: Unit, integration and fuzz tests
-        run: npm test
+        run: npm run test:logged
       - name: Dependency vulnerabilities
         run: npm audit --audit-level=moderate
       - name: Build
         run: npm run build
       - name: Browser acceptance (desktop and mobile, synthetic only)
         run: npm run test:browser
+      - name: Lawrence commercial acceptance (fails until gaps are closed)
+        run: npm run report:lawrence -- --require-acceptance
       - name: Browser proof
         uses: actions/upload-artifact@v4
         if: always()
@@ -40,6 +44,8 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            .data/lawrence-acceptance/
+            .data/lawrence-evidence.zip
           retention-days: 7
 
   postgres:

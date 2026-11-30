@@ -34,7 +34,7 @@ export default defineConfig({
     env: {
       NODE_ENV: 'production', PORT: '3100', DATABASE_URL: '',
       NAHASHIELD_LOGIN: 'off', NAHASHIELD_DATA_DIR: '.data/browser-tests',
-      GEMINI_API_KEY: '', COMPOSIO_API_KEY: '',
+      GEMINI_API_KEY: '', COMPOSIO_API_KEY: '', GROQ_API_KEY: '', OPENROUTER_API_KEY: '', GROQ_FREE_TIER_CONFIRMED: 'false',
       NAHASHIELD_AUTH_SECRET: 'synthetic-browser-signing-secret-not-for-deployment',
       NAHASHIELD_USERS_JSON: JSON.stringify([{ user_id: 'synthetic-admin', email: 'synthetic-admin@example.invalid', password: 'SYNTHETIC-browser-test-only', role: 'insurer_admin', tenant_id: 'synthetic-browser-tenant' }, { user_id: 'synthetic-reviewer', email: 'synthetic-reviewer@example.invalid', password: 'SYNTHETIC-browser-test-only', role: 'insurer_admin', tenant_id: 'synthetic-browser-tenant' }]),
     },

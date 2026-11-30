@@ -49,3 +49,8 @@ test('adverse templates point at review options without accusation', () => {
     assert.ok(!d.body.includes('not approved because'));
   }
 });
+
+
+test('notification wording guard also rejects the full Lawrence accusation list', () => {
+  for (const word of ['fraudster', 'criminal', 'guilty', 'scammer', 'thief', 'cheat', 'liar', 'thieves', 'liars']) assert(wordingProblems(`The person is a ${word}.`).length > 0);
+});

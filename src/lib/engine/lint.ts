@@ -1,5 +1,7 @@
 import type { TippingOffLintResult } from './types';
 
+export const BANNED_ACCUSATIONS = /\b(?:fraudsters?|criminals?|guilty|scammers?|thieves|thief|cheaters?|cheats?|liars?)\b/i;
+
 export const BANNED_TIPPING_OFF_TERMS: Array<{
   pattern: RegExp;
   label: string;
@@ -23,6 +25,7 @@ export const BANNED_TIPPING_OFF_TERMS: Array<{
  */
 export function lintOutboundMessage(message: string): TippingOffLintResult {
   const violations: string[] = [];
+  if (BANNED_ACCUSATIONS.test(message)) violations.push('Accusatory wording');
 
   for (const rule of BANNED_TIPPING_OFF_TERMS) {
     if (rule.pattern.test(message)) {

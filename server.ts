@@ -3,6 +3,7 @@ import { assertDeploymentConfig } from './server/deploymentConfig';
 import { legacyIdentity } from './server/legacyIdentity';
 import { dataPath } from './server/dataPaths';
 import {graphRoutes} from './server/syntheticGraph';
+import { lawrenceAuditRoutes } from './server/lawrenceAudit';
 import {leakageRoutes} from './server/retrospectiveLeakage';
 import {intakeRoutes} from './server/insurerIntake';
 import {authRoutes, requireAuth, authUserOf} from './server/auth';
@@ -162,6 +163,8 @@ async function startServer() {
   app.use('/api/insurance-team',insuranceTeamRoutes(undefined, event => store.logAudit({ actor_role: 'head_of_forensics', actor_id: 'synthetic-chat', action: event.action, object_type: 'claim', object_id: event.agent_id, details: { reason: event.reason, synthetic_only: true } })));
   app.use('/api/synthetic-graph',graphRoutes());
   app.use('/api/leakage',leakageRoutes());
+  const lawrenceAudit = lawrenceAuditRoutes(dataPath('lawrence-audit.sqlite'));
+  app.use('/api/retrospective', lawrenceAudit);
   const intake=intakeRoutes();
   app.use('/api/intake',intake.router);
   app.use('/api/mock-insurer',intake.mockRouter);
@@ -1467,7 +1470,7 @@ async function startServer() {
     const deadline = setTimeout(() => { console.error('[NahaShield] Graceful shutdown deadline exceeded.'); process.exit(1); }, 30_000);
     deadline.unref();
     httpServer.close(async () => {
-      try { enterpriseOperations.closeStore(); workspaceApi.closeStore?.(); recoveryApi.closeStore?.(); await originalStore.close(); process.exit(0); }
+      try { lawrenceAudit.closeStore(); enterpriseOperations.closeStore(); workspaceApi.closeStore?.(); recoveryApi.closeStore?.(); await originalStore.close(); process.exit(0); }
       catch { console.error('[NahaShield] Storage shutdown failed.'); process.exit(1); }
     });
   };

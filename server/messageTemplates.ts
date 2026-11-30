@@ -7,6 +7,8 @@
 //   * Neutral tone, no accusation, no fraud language, plain language, a clear
 //     action, a deadline where one applies, and the appeal route.
 
+import { BANNED_ACCUSATIONS } from '../src/lib/engine/lint';
+
 export type TemplateId =
   | 'claim_received_v1'
   | 'claim_documents_required_v1'
@@ -64,5 +66,5 @@ export const FORBIDDEN_WORDING = ['fraud', 'fraudulent', 'scam', 'criminal', 'gu
 
 export function wordingProblems(body: string): string[] {
   const lower = body.toLowerCase();
-  return FORBIDDEN_WORDING.filter((w) => lower.includes(w));
+  return [...FORBIDDEN_WORDING.filter((w) => lower.includes(w)), ...(BANNED_ACCUSATIONS.test(body) ? ['Accusatory wording'] : [])];
 }
