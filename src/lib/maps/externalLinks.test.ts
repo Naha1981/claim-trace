@@ -23,4 +23,5 @@ test('Verified Fact only for live evidence', () => {
   assert.equal(evidenceLabel('simulated', 'simulated'), 'Simulated sample, not a verified fact');
   assert.equal(evidenceLabel('live', 'simulated'), 'Simulated sample, not a verified fact');
   assert.equal(evidenceLabel('unavailable'), 'Simulated sample, not a verified fact');
+  assert.equal(evidenceLabel('nominatim', 'nominatim'), 'Open data record (OpenStreetMap), not proof of residence');
 });

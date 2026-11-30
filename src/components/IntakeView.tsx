@@ -163,8 +163,8 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
  {result.ingest_report&&<FileCheckCard report={result.ingest_report} sheetName={result.sheet_name}/>}
  </>}
 
- <section className="network-box"><h3>Intake status</h3><p className="network-muted">Counts and rands only: no names, claim numbers or account details are logged.</p>
- {events.length===0?<p className="network-muted">Nothing has come in yet.</p>:<ul className="network-links">{events.slice(0,20).map((e,i)=><li key={i}>{time(e.at)} · {e.source} · {e.status==='ok'?'OK':'Error'} · {e.message}</li>)}</ul>}
+ <section className="network-box"><h3>Feed and connector log</h3><p className="network-muted">Deliveries from insurer feeds and connectors only. A file you upload above is analysed for this view and not saved, so it is not listed here. Counts and rands only: no names, claim numbers or account details are logged.</p>
+ {events.length===0?<p className="network-muted">No feed or connector deliveries yet. Your uploaded file, if any, is shown above under "What came in".</p>:<ul className="network-links">{events.slice(0,20).map((e,i)=><li key={i}>{time(e.at)} · {e.source} · {e.status==='ok'?'OK':'Error'} · {e.message}</li>)}</ul>}
  </section>
  </div>;
 }

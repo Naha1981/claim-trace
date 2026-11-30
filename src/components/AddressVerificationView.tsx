@@ -37,7 +37,7 @@ function GeocodedMap({ lat, lon, label }: { lat: number; lon: number; label: str
 
 interface EvidenceRef { evidence_id: string; sha256: string; provider: string; licence: string; attribution: string; capture_time: string; image_date: string | null; mode: string }
 interface Verification {
-  verification_id: string; mode: 'live' | 'simulated' | 'unavailable'; banner?: string; never_a_verdict?: string;
+  verification_id: string; mode: 'live' | 'simulated' | 'unavailable' | 'nominatim'; banner?: string; never_a_verdict?: string;
   geocode: { lat: number; lon: number; normalized_address: string; confidence_label: string; coverage_confidence: string; provider?: string };
   street_view: { status: 'captured' | 'data_gap'; reason?: string; evidence_id?: string };
   building_footprint: { status: string; source: string; innocent_explanations: string[] };
@@ -71,7 +71,11 @@ export function AddressVerificationView(props: { claimId?: string }) {
     ev.preventDefault();
     setBusy(true); setError(''); setResult(null); setEvidence([]); setDraftNote('');
     try {
-      const v = await post<Verification>(`/api/v1/claims/${encodeURIComponent(claimId || 'clm_walkthrough')}/address-verification`, { address });
+      const v = await post<Verification & { status?: string; reason?: string }>(`/api/v1/claims/${encodeURIComponent(claimId || 'clm_walkthrough')}/address-verification`, { address });
+      if (v.status === 'data_gap' || !v.geocode) {
+        setError(`${v.reason ?? 'The address could not be matched.'} This is a data gap, not a finding. A person checks the address against source records.`);
+        return;
+      }
       setResult(v);
       const refs = await Promise.all(v.evidence_ids.map(async (id) => {
         const r = await fetch(`/api/v1/maps/evidence/${id}`, { headers: authHeader() });
@@ -131,11 +135,17 @@ export function AddressVerificationView(props: { claimId?: string }) {
             </p>
           )}
 
+          {result.mode === 'nominatim' && (
+            <p role="note" className="text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+              Live open data: the address was matched by OpenStreetMap Nominatim and buildings come from OpenStreetMap. Nothing here is simulated. A map match is not proof of residence.
+            </p>
+          )}
+
           <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-2 text-sm">
             <h3 className="font-bold">Where the address resolves</h3>
             <p>{result.geocode.normalized_address}</p>
             <p className="text-xs text-slate-600">
-              {result.geocode.lat.toFixed(5)}, {result.geocode.lon.toFixed(5)} · geocoder confidence {result.geocode.confidence_label} · imagery coverage {result.geocode.coverage_confidence} · mode {result.mode}
+              {result.geocode.lat.toFixed(5)}, {result.geocode.lon.toFixed(5)} · geocoder confidence {result.geocode.confidence_label} · {result.mode === 'simulated' ? 'stand-in coordinates, not a real geocode' : `source ${result.geocode.provider ?? result.mode}`}
             </p>
             <GeocodedMap lat={result.geocode.lat} lon={result.geocode.lon} label={result.geocode.normalized_address} />
             <ExternalMapLinks lat={result.geocode.lat} lon={result.geocode.lon} />

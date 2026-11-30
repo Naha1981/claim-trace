@@ -41,19 +41,23 @@ export const ReportsView: React.FC<{
   );
   const [format, setFormat] = React.useState<Format>('briefing');
   const [receipt, setReceipt] = React.useState('');
+  const [receiptIsError, setReceiptIsError] = React.useState(false);
+  const [exporting, setExporting] = React.useState(false);
 
   const exportReport = async (filter: string, rowCount: number) => {
-    setReceipt('');
+    setReceipt(''); setReceiptIsError(false); setExporting(true);
     try {
       const j = await apiFetch<{ ok: boolean; report_id?: string }>('/api/audit/export-pdf', activeRole, {
         method: 'POST',
         body: JSON.stringify({ filter, row_count: rowCount }),
       });
-      setReceipt(`Export logged${j.report_id ? ` · report ${j.report_id}` : ''}. Your browser print dialog opens next; choose Save as PDF.`);
-      window.print();
+      setReceipt(`Export logged${j.report_id ? ` · report ID ${j.report_id}` : ' (no report ID returned)'}. The print window opens now. Choose "Save as PDF" in it. If nothing opens, allow pop-ups and print windows for this site and press the button again.`);
+      setExporting(false);
+      setTimeout(() => { try { window.print(); } catch { /* the receipt above stays visible */ } }, 400);
     } catch (e) {
-      setReceipt(String(e instanceof Error ? e.message : e));
-    }
+      setReceiptIsError(true);
+      setReceipt(`Export failed, nothing was logged: ${String(e instanceof Error ? e.message : e)}`);
+    } finally { setExporting(false); }
   };
 
   const Source: React.FC<{ label: string; route: import('../routes').NavRoute }> = ({ label, route }) => (
@@ -167,13 +171,15 @@ export const ReportsView: React.FC<{
 
         <div className="mt-4 border-t border-slate-700 pt-3">
           <button
-            className="rounded-lg border border-emerald-700 bg-emerald-900 text-emerald-100 px-4 py-3 text-sm font-semibold w-full sm:w-auto"
+            className="rounded-lg border border-emerald-300 bg-emerald-700 text-white px-4 py-3 text-sm font-semibold w-full sm:w-auto disabled:opacity-60"
+            style={{ color: '#ffffff', backgroundColor: '#047857' }}
+            disabled={exporting}
             onClick={() => exportReport(active.filter, format === 'finance' ? entries.length : format === 'forensic' ? flagged.length : 5)}
           >
-            Export {active.title} as PDF
+            {exporting ? 'Exporting…' : `Export ${active.title} as PDF`}
           </button>
           <p className="text-xs text-slate-400 mt-2">Every export is audit-logged with a report ID. The snapshot above is exactly what exports.</p>
-          {receipt && <p className="text-[13px] text-emerald-300 mt-2 break-words">{receipt}</p>}
+          {receipt && <p role={receiptIsError ? 'alert' : 'status'} data-testid="export-receipt" className="text-[13px] mt-2 break-words" style={{ color: receiptIsError ? '#fecaca' : '#a7f3d0' }}>{receipt}</p>}
         </div>
       </div>
     </section>

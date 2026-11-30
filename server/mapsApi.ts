@@ -27,6 +27,9 @@ export function mapsAdapterMode(env: NodeJS.ProcessEnv = process.env): Mode {
   // Free, keyless live geocoding via OpenStreetMap Nominatim. Enabled with
   // MAPS_ADAPTER=nominatim; NOMINATIM_URL can point at a self-hosted instance.
   if (env.MAPS_ADAPTER === 'nominatim' || env.NOMINATIM_URL) return 'nominatim';
+  // A production server never serves simulated address results by default: it uses free live OpenStreetMap data.
+  // MAPS_ADAPTER=simulated switches the labelled fixtures back on (tests and demos only).
+  if (env.NODE_ENV === 'production' && env.MAPS_ADAPTER !== 'simulated') return 'nominatim';
   return 'simulated';
 }
 
@@ -69,6 +72,26 @@ export async function nominatimGeocode(
   });
   nomQueue = task.catch(() => undefined);
   return task;
+}
+
+// ---- OpenStreetMap building footprint via the Overpass API (free, no key) ----
+export interface FootprintResult { status: 'found' | 'not_found' | 'data_gap'; count: number; raw: string; source: string }
+export async function osmBuildingFootprint(
+  lat: number, lon: number, env: NodeJS.ProcessEnv = process.env, fetchImpl: typeof fetch = fetch,
+): Promise<FootprintResult> {
+  const base = env.OVERPASS_URL ?? 'https://overpass-api.de/api/interpreter';
+  const source = 'OpenStreetMap buildings via Overpass API (ODbL 1.0)';
+  const q = `[out:json][timeout:20];(way["building"](around:40,${lat.toFixed(6)},${lon.toFixed(6)}););out ids tags 5;`;
+  try {
+    const r = await fetchImpl(base, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': env.NOMINATIM_USER_AGENT ?? 'ClaimTrace address check (https://claimtrace.nahalabs.co.za)' }, body: `data=${encodeURIComponent(q)}`, signal: AbortSignal.timeout(25_000) });
+    if (!r.ok) return { status: 'data_gap', count: 0, raw: `overpass http ${r.status}`, source };
+    const text = await r.text();
+    const j = JSON.parse(text) as { elements?: unknown[] };
+    const count = Array.isArray(j.elements) ? j.elements.length : 0;
+    return { status: count > 0 ? 'found' : 'not_found', count, raw: text, source };
+  } catch {
+    return { status: 'data_gap', count: 0, raw: 'overpass unavailable', source };
+  }
 }
 
 interface EvidenceRecord {
@@ -246,10 +269,10 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
     return simulatedGeocode(address);
   }
 
-  function recordEvidence(s: Subject, kind: string, claim_id: string | undefined, point: GeoPoint, payload: Buffer, provider: string, licence: string, attribution: string, image_date: string | null): EvidenceRecord {
+  function recordEvidence(s: Subject, kind: string, claim_id: string | undefined, point: GeoPoint, payload: Buffer, provider: string, licence: string, attribution: string, image_date: string | null, evidence_class: EvidenceRecord['evidence_class'] = 'Verified Fact'): EvidenceRecord {
     const e: EvidenceRecord = {
       evidence_id: nid('evd'), tenant_id: s.tenant_id, claim_id, kind,
-      sha256: sha256Hex(payload), evidence_class: 'Verified Fact',
+      sha256: sha256Hex(payload), evidence_class,
       provider, licence, attribution, capture_time: now(),
       coordinates: point, image_date, mode: mode(), created_at: now(),
     };
@@ -290,6 +313,9 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
     const { lat, lon, claim_id } = req.body ?? {};
     if (typeof lat !== 'number' || typeof lon !== 'number') return err(res, 400, 'VALIDATION_ERROR', 'lat and lon numbers are required.');
     const point = { lat, lon };
+    if (mode() === 'nominatim' || mode() === 'unavailable') {
+      return res.json({ status: 'data_gap', mode: mode(), reason: 'No free satellite-image source is connected, so no image was captured. Use the external Google Maps link for a view. This is a data gap, not a finding.' });
+    }
     const payload = mode() === 'live'
       ? Buffer.from(`live-static-map-not-fetched-in-this-build ${lat},${lon}`) // live fetch lands with the Google key rollout; see LIMITATIONS
       : createHash('sha256').update(`sim-static-map:${lat.toFixed(5)},${lon.toFixed(5)}`).digest();
@@ -308,6 +334,9 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
     const { lat, lon, claim_id } = req.body ?? {};
     if (typeof lat !== 'number' || typeof lon !== 'number') return err(res, 400, 'VALIDATION_ERROR', 'lat and lon numbers are required.');
     const point = { lat, lon };
+    if (mode() === 'nominatim' || mode() === 'unavailable') {
+      return res.json({ status: 'data_gap', mode: mode(), reason: 'No free street-level imagery source is connected, so none was captured. Use the external Google Street View link; coverage can be missing. This is a data gap, not a finding.' });
+    }
     if (mode() === 'live') {
       try {
         const metaUrl = `https://maps.googleapis.com/maps/api/streetview/metadata?location=${lat},${lon}&key=${encodeURIComponent(env.GOOGLE_MAPS_API_KEY ?? '')}`;
@@ -343,6 +372,11 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
     const s = authorize(req, res, ['upload_claim_document', 'raise_indicator']); if (!s) return;
     const { lat, lon } = req.body ?? {};
     if (typeof lat !== 'number' || typeof lon !== 'number') return err(res, 400, 'VALIDATION_ERROR', 'lat and lon numbers are required.');
+    if (mode() === 'nominatim') {
+      const fp = await osmBuildingFootprint(lat, lon, env);
+      audit(s.tenant_id, s.user_id, 'maps.building_footprint', { status: fp.status, mode: mode() });
+      return res.json({ status: fp.status, source: fp.source, mode: mode(), count: fp.count, innocent_explanations: fp.status === 'found' ? [] : INNOCENT_EXPLANATIONS, note: fp.status === 'found' ? 'OpenStreetMap lists a building within 40 m. This is open data, not proof of residence.' : 'No OpenStreetMap building within 40 m, or the lookup failed. That is a data gap, not a finding.' });
+    }
     const h = createHash('sha256').update(`footprint:${lat.toFixed(3)},${lon.toFixed(3)}`).digest();
     const found = h[0] % 4 !== 0;
     audit(s.tenant_id, s.user_id, 'maps.building_footprint', { found, mode: mode() });
@@ -381,36 +415,50 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
       return res.json({ status: 'data_gap', reason: g.data_gap, mode: g.mode, verdict: null, note: 'No automatic address verdict. A person verifies against source records.' });
     }
 
-    const svH = createHash('sha256').update(`sv-meta:${g.lat.toFixed(3)},${g.lon.toFixed(3)}`).digest();
-    const svGap = mode() === 'simulated' && svH[0] % 3 === 0;
+    const realOpenData = mode() === 'nominatim';
     const evidence_ids: string[] = [];
     let street_view: VerificationRecord['street_view'];
-    if (svGap) {
-      street_view = { status: 'data_gap', reason: 'No Street View coverage (metadata check first; no image requested).' };
+    let footprintStatus: 'found' | 'not_found' | 'data_gap';
+    let footprintSource: string;
+    if (realOpenData) {
+      street_view = { status: 'data_gap', reason: 'No free street-level imagery source is connected, so none was captured. Use the external Google Street View link; coverage can be missing.' };
+      const fp = await osmBuildingFootprint(g.lat, g.lon, env);
+      footprintStatus = fp.status; footprintSource = fp.source;
+      if (fp.status !== 'data_gap') {
+        const e = recordEvidence(s, 'building_footprint', claim_id, g, Buffer.from(fp.raw), 'OpenStreetMap via Overpass API', 'ODbL 1.0', '(c) OpenStreetMap contributors', null, 'Inference');
+        evidence_ids.push(e.evidence_id);
+      }
     } else {
-      const e = recordEvidence(s, 'street_view', claim_id, g,
-        createHash('sha256').update(`sim-street-view:${g.lat.toFixed(5)},${g.lon.toFixed(5)}`).digest(),
-        mode() === 'live' ? 'google-street-view' : 'simulated-open-data',
-        mode() === 'live' ? 'Google Maps Platform Terms' : 'Simulated fixture (open-data model, no external call)',
-        mode() === 'live' ? 'Google' : 'OpenStreetMap contributors (UI tiles); simulated imagery payload', null);
-      evidence_ids.push(e.evidence_id);
-      street_view = { status: 'captured', evidence_id: e.evidence_id };
+      const svH = createHash('sha256').update(`sv-meta:${g.lat.toFixed(3)},${g.lon.toFixed(3)}`).digest();
+      const svGap = mode() === 'simulated' && svH[0] % 3 === 0;
+      if (svGap) {
+        street_view = { status: 'data_gap', reason: 'No Street View coverage (metadata check first; no image requested).' };
+      } else {
+        const e = recordEvidence(s, 'street_view', claim_id, g,
+          createHash('sha256').update(`sim-street-view:${g.lat.toFixed(5)},${g.lon.toFixed(5)}`).digest(),
+          mode() === 'live' ? 'google-street-view' : 'simulated-open-data',
+          mode() === 'live' ? 'Google Maps Platform Terms' : 'Simulated fixture (open-data model, no external call)',
+          mode() === 'live' ? 'Google' : 'OpenStreetMap contributors (UI tiles); simulated imagery payload', null);
+        evidence_ids.push(e.evidence_id);
+        street_view = { status: 'captured', evidence_id: e.evidence_id };
+      }
+      const fH = createHash('sha256').update(`footprint:${g.lat.toFixed(3)},${g.lon.toFixed(3)}`).digest();
+      footprintStatus = fH[0] % 4 !== 0 ? 'found' : 'not_found';
+      footprintSource = mode() === 'live' ? 'google-open-buildings' : 'simulated (Google Open Buildings / OSM polygons model)';
     }
-
-    const fH = createHash('sha256').update(`footprint:${g.lat.toFixed(3)},${g.lon.toFixed(3)}`).digest();
-    const footprintFound = fH[0] % 4 !== 0;
+    const footprintFound = footprintStatus === 'found';
 
     const innocent = [
       ...(g.confidence_label === 'low' ? ['Low geocoder confidence: the address may be incomplete, new, rural or informal'] : []),
       ...(g.coverage_confidence !== 'good' ? ['Limited imagery coverage in this area'] : []),
       ...(street_view.status === 'data_gap' ? INNOCENT_EXPLANATIONS : []),
-      ...(!footprintFound ? INNOCENT_EXPLANATIONS : []),
+      ...(footprintStatus !== 'found' ? INNOCENT_EXPLANATIONS : []),
     ];
 
     const v: VerificationRecord = {
       verification_id: nid('adv'), tenant_id: s.tenant_id, claim_id, address_input: address,
       geocode: g, street_view,
-      building_footprint: { status: footprintFound ? 'found' : 'not_found', source: mode() === 'live' ? 'google-open-buildings' : 'simulated (Google Open Buildings / OSM polygons model)', innocent_explanations: footprintFound ? [] : INNOCENT_EXPLANATIONS },
+      building_footprint: { status: footprintStatus, source: footprintSource, innocent_explanations: footprintFound ? [] : INNOCENT_EXPLANATIONS },
       evidence_ids, innocent_explanations: [...new Set(innocent)],
       human_actions: ['request_proof_of_residence', 'mark_address_confirmed', 'flag_for_field_visit'],
       mode: mode(), created_at: now(),

@@ -15,8 +15,11 @@ export function googleMapsLinks(lat: number, lon: number): { map: string; street
 export const NO_IMAGERY_NOTE =
   'Street-level imagery can be missing or out of date at any address, including this one. If Google shows no photo, that is a coverage gap. It says nothing about whether the address is real.';
 
-/** The evidence-row label. "Verified Fact" only for a live provider capture; anything else says what it is. */
+/** The evidence-row label. "Verified Fact" only for a live licensed provider capture. Open data says what it is. */
 export function evidenceLabel(verificationMode: string, evidenceMode?: string): string {
-  const live = verificationMode === 'live' && (evidenceMode === undefined || evidenceMode === 'live');
-  return live ? 'Verified Fact' : 'Simulated sample, not a verified fact';
+  const mode = evidenceMode ?? verificationMode;
+  if (verificationMode === 'simulated' || mode === 'simulated') return 'Simulated sample, not a verified fact';
+  if (mode === 'nominatim') return 'Open data record (OpenStreetMap), not proof of residence';
+  if (verificationMode === 'live' && mode === 'live') return 'Verified Fact';
+  return 'Simulated sample, not a verified fact';
 }

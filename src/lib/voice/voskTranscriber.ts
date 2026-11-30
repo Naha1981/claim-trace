@@ -41,14 +41,41 @@ async function loadVoskScript(): Promise<void> {
   });
 }
 
-function loadModel() {
-  modelPromise ??= (async () => {
+export const MODEL_LOAD_TIMEOUT_MS = 60_000;
+
+export class VoiceSetupError extends Error {
+  constructor(public readonly kind: 'no_mic' | 'denied' | 'timeout' | 'engine', message: string) { super(message); }
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new VoiceSetupError('timeout', 'The local speech model did not finish loading.')), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
+
+function loadModel(timeoutMs = MODEL_LOAD_TIMEOUT_MS) {
+  modelPromise ??= withTimeout((async () => {
     await loadVoskScript();
     const model = await window.Vosk!.createModel('/voice-models/vosk-model-small-en-us-0.15.tar.gz');
     model.setLogLevel?.(-1);
     return model;
-  })();
+  })(), timeoutMs);
+  // A failed or timed-out load must not be cached, so a later try starts fresh.
+  modelPromise.catch(() => { modelPromise = null; });
   return modelPromise;
+}
+
+/** Opens the microphone first, so a missing or blocked mic is reported at once, before any large download. */
+async function openMic(): Promise<MediaStream> {
+  if (!navigator.mediaDevices?.getUserMedia) throw new VoiceSetupError('no_mic', 'No microphone is available in this browser.');
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    const name = (e as { name?: string })?.name ?? '';
+    if (name === 'NotAllowedError' || name === 'SecurityError') throw new VoiceSetupError('denied', 'Microphone access is blocked.');
+    throw new VoiceSetupError('no_mic', 'No microphone was found.');
+  }
 }
 
 export interface TranscribeCallbacks {
@@ -58,8 +85,14 @@ export interface TranscribeCallbacks {
 
 // Start local transcription. Resolves to a handle once the mic is live.
 export async function startLocalTranscription(cb: TranscribeCallbacks): Promise<TranscriberHandle> {
-  const model = await loadModel();
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const stream = await openMic();
+  let model: Awaited<ReturnType<typeof loadModel>>;
+  try {
+    model = await loadModel();
+  } catch (e) {
+    stream.getTracks().forEach((t) => t.stop());
+    throw e instanceof VoiceSetupError ? e : new VoiceSetupError('engine', 'The local speech engine could not start.');
+  }
   const ctx = new AudioContext({ sampleRate: 16000 });
   const source = ctx.createMediaStreamSource(stream);
   const recognizer = new model.KaldiRecognizer(ctx.sampleRate);

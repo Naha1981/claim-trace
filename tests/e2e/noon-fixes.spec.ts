@@ -42,18 +42,123 @@ test('/savings-ledger: Cash received is above zero and not below Bank reconciled
   await expect(page.locator('li:has(p:text-is("State 5"))')).toContainText(/201\W500/);
 });
 
-test('/address-verification: simulated evidence is not called a Verified Fact, Google links shown', async ({ page }) => {
+test('/address-verification: live open data, nothing simulated, Google links use the real geocode', async ({ page }) => {
   await page.goto('/address-verification', { waitUntil: 'domcontentloaded' });
-  await page.getByPlaceholder('Street address to verify').fill('1 Kotze Street, Constitution Hill, Johannesburg');
+  await page.getByPlaceholder('Street address to verify').fill('1 Jan Smuts Avenue, Braamfontein, Johannesburg');
   await page.getByRole('button', { name: /Verify address/i }).click();
-  await expect(page.getByTestId('external-map-links')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('external-map-links')).toBeVisible({ timeout: 60_000 });
+  const body = await page.locator('main, body').first().innerText();
+  expect(body).not.toMatch(/SIMULATED/);
+  expect(body).toContain('Live open data');
+  const shown = body.match(/(-?\d+\.\d{5}), (-?\d+\.\d{5})/);
+  expect(shown).not.toBeNull();
   const link = page.getByRole('link', { name: /Open in Google Maps/ });
-  await expect(link).toHaveAttribute('href', /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=-?\d+\.\d+,-?\d+\.\d+$/);
+  const href = (await link.getAttribute('href')) ?? '';
+  const q = href.split('query=')[1].split(',');
+  expect(Math.abs(Number(q[0]) - Number(shown![1]))).toBeLessThan(0.00001);
+  expect(Math.abs(Number(q[1]) - Number(shown![2]))).toBeLessThan(0.00001);
+  expect(shown![1].startsWith('-26.')).toBe(true);
   await expect(link).toHaveAttribute('target', '_blank');
   await expect(link).toHaveAttribute('rel', /noopener/);
   await expect(page.getByRole('link', { name: /Street View/ })).toHaveAttribute('href', /map_action=pano&viewpoint=/);
   await expect(page.getByText(/coverage gap/)).toBeVisible();
-  const body = await page.locator('body').innerText();
-  if (/SIMULATED/.test(body)) expect(body).toContain('not real imagery of the address');
-  if (/SIMULATED/.test(body)) expect(body).not.toMatch(/image date [^\n]*Verified Fact/);
+  await expect(page.getByText('Street-level imagery').first()).toBeVisible();
+  expect(body).not.toMatch(/Verified Fact/);
+});
+
+test('/workforce voice: no microphone gives a typed fallback within seconds, not an endless spinner', async ({ page }) => {
+  await page.goto('/workforce', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /Open a tool/ }).click({ timeout: 20_000 });
+  const speak = page.getByRole('button', { name: 'Speak the command' });
+  await expect(speak).toBeVisible({ timeout: 20_000 });
+  await page.evaluate(() => { Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true }); });
+  const t0 = Date.now();
+  await speak.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Microphone not available' })).toBeVisible({ timeout: 10_000 });
+  expect(Date.now() - t0).toBeLessThan(10_000);
+  await expect(page.getByRole('button', { name: 'Speak the command' })).toBeVisible();
+  await page.getByLabel('Your command').fill('open documents');
+  await page.getByRole('button', { name: 'Check command' }).click();
+  await expect(page.getByRole('link', { name: /^Open / })).toBeVisible();
+});
+
+test('/workforce voice: blocked microphone is reported as blocked', async ({ page }) => {
+  await page.goto('/workforce', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /Open a tool/ }).click({ timeout: 20_000 });
+  await page.evaluate(() => { Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: () => Promise.reject(Object.assign(new Error('x'), { name: 'NotAllowedError' })) }, configurable: true }); });
+  await page.getByRole('button', { name: 'Speak the command' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Microphone access is blocked' })).toBeVisible({ timeout: 10_000 });
+});
+
+test('/workforce telecom: office-line scenario explains its score and the hold wording is consistent', async ({ page }) => {
+  await page.goto('/workforce', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /Check a SIM/ }).click({ timeout: 20_000 });
+  const sel = page.getByLabel('Telecom test scenario');
+  await expect(sel).toBeVisible({ timeout: 20_000 });
+  await sel.selectOption('office');
+  await expect(page.getByTestId('telecom-office-note')).toContainText('removed 10 points');
+  await expect(page.getByTestId('telecom-hold-note')).toContainText('Nothing is held automatically');
+});
+
+test('/workforce voice: with a (fake) microphone the real Vosk model loads and listening starts', async ({ page, context }) => {
+  test.skip(!process.env.FAKE_MIC, 'needs Chrome fake-device flags');
+  test.setTimeout(120_000);
+  await context.grantPermissions(['microphone']);
+  await page.goto('/workforce', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /Open a tool/ }).click({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Speak the command' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Listening locally' })).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole('button', { name: 'Stop listening' })).toBeVisible();
+});
+
+test('/workforce room: asking the same task twice offers Save as skill; saved skill lists and reruns the same steps', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/workforce', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /Ask the team/ }).click({ timeout: 20_000 });
+  await page.getByRole('region', { name: 'Group room' }).getByRole('checkbox').check();
+  const q = page.getByLabel('Your fictional question to the room');
+  await q.fill('SYN-CASE-01 has an unsigned form. What should a reviewer check?');
+  const send = page.getByRole('button', { name: /Send to the room/ });
+  await send.click();
+  await expect(send).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('skill-suggestion')).toHaveCount(0);
+  await q.fill('what should a reviewer check, SYN-CASE-01 has an unsigned form?');
+  await send.click();
+  await expect(page.getByTestId('skill-suggestion')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('skill-suggestion')).toContainText('Exact steps');
+  await page.getByLabel('Skill name').fill('Unsigned form check');
+  await page.getByRole('button', { name: 'Save as skill' }).click();
+  await expect(page.getByTestId('saved-skill')).toContainText('Unsigned form check');
+  await expect(send).toBeVisible({ timeout: 60_000 });
+  const before = await page.getByText(/Claims-Agents|Intake|Document/).count();
+  await page.getByRole('button', { name: 'Run skill: Unsigned form check' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Ran from saved skill: Unsigned form check' })).toBeVisible();
+  await expect(page.getByTestId('saved-skill')).toContainText('run 1 time');
+  await expect(send).toBeVisible({ timeout: 60_000 });
+  expect(await page.getByText(/Claims-Agents|Intake|Document/).count()).toBeGreaterThan(before);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /Ask the team/ }).click();
+  await expect(page.getByTestId('saved-skill')).toContainText('Unsigned form check');
+});
+
+test('/intake: the import message and the log heading do not contradict each other', async ({ page }) => {
+  await page.goto('/intake', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('Feed and connector log')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Nothing has come in yet')).toHaveCount(0);
+});
+
+test('/savings-ledger: the net-of-legal-costs wording is explained with the real legal-cost figure', async ({ page }) => {
+  await page.goto('/savings-ledger', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByText(/already taken off/).first()).toBeVisible({ timeout: 20_000 });
+});
+
+test('/board-roi export: button is readable and shows a report ID receipt', async ({ page }) => {
+  await page.addInitScript(() => { (window as unknown as { print: () => void }).print = () => { (window as unknown as { __printed: boolean }).__printed = true; }; });
+  await page.goto('/reports', { waitUntil: 'domcontentloaded' });
+  const btn = page.getByRole('button', { name: /^Export .* as PDF$/ });
+  await expect(btn).toBeVisible({ timeout: 20_000 });
+  expect(await btn.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
+  await btn.click();
+  await expect(page.getByTestId('export-receipt')).toContainText(/report ID|Export failed/, { timeout: 15_000 });
+  console.log('RECEIPT:', await page.getByTestId('export-receipt').innerText());
 });

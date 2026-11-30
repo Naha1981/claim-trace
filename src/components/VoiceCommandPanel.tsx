@@ -1,5 +1,5 @@
 import React from 'react';
-import { startLocalTranscription, type TranscriberHandle } from '../lib/voice/voskTranscriber';
+import { startLocalTranscription, VoiceSetupError, type TranscriberHandle } from '../lib/voice/voskTranscriber';
 import { redactPii } from '../lib/voice/piiRedact';
 import { resolveVoiceCommand, VOICE_COMMANDS, type ResolvedVoiceCommand } from '../lib/voice/voiceCommands';
 
@@ -9,6 +9,14 @@ export { resolveVoiceCommand };
 // before the editable preview; a person checks the text and confirms before
 // anything happens. Voice can never approve, reject, pay, send, hold or
 // delete. Raw audio never leaves the tab and is never stored.
+export function voiceFailureMessage(e: unknown): string {
+  const kind = e instanceof VoiceSetupError ? e.kind : 'engine';
+  if (kind === 'no_mic') return 'Microphone not available on this device or browser. Type the command below instead.';
+  if (kind === 'denied') return 'Microphone access is blocked. Allow the microphone for this site in your browser settings, or type the command below.';
+  if (kind === 'timeout') return 'The speech model took too long to load. Type the command below instead, or try again on a faster connection.';
+  return 'The local speech engine could not start here. Type the command below instead.';
+}
+
 export function VoiceCommandPanel() {
   const [text, setText] = React.useState('');
   const [message, setMessage] = React.useState('');
@@ -20,7 +28,7 @@ export function VoiceCommandPanel() {
   React.useEffect(() => () => handleRef.current?.stop(), []);
 
   async function startListening() {
-    setMessage('Loading the local speech model (first time can take a moment)...');
+    setMessage('Checking the microphone, then loading the local speech model (about 40 MB the first time, up to a minute)...');
     try {
       const handle = await startLocalTranscription({
         onFinal: (said) => {
@@ -41,9 +49,7 @@ export function VoiceCommandPanel() {
       setMessage('Listening locally. Say for example: open documents.');
     } catch (e) {
       setListening(false);
-      setMessage(e instanceof Error && /denied|allowed/i.test(e.message)
-        ? 'Microphone access is blocked. Allow the microphone for this site in your browser settings, or type the command below.'
-        : 'The local speech engine could not start here. Type the command below instead.');
+      setMessage(voiceFailureMessage(e));
     }
   }
 

@@ -5,6 +5,7 @@ import { buildRoomTurns, localSampleReply, CLAIMS_AGENTS_URL, type RoomMessage }
 import { detectBrowserTask, type BrowserTaskIntent } from '../lib/agent/taskIntent';
 import { runPortalFetch, type PortalFetchResult } from '../lib/agent/portalAgent';
 import { planWebTask, runWebTask, sampleWebTaskResult, type WebTaskPlan, type WebTaskResult } from '../lib/agent/webTask';
+import { recordTask, loadSkills, findSkill, saveSkill, markRun, deleteSkill, defaultSkillName, skillSteps, type SavedSkill } from '../lib/agent/savedSkills';
 import { planFormFill, runFormFill, type FormFillPlan, type FormFillResult } from '../lib/agent/formTask';
 
 const CheckDot = () => <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 mt-1 mr-1 shrink-0" />;
@@ -53,6 +54,9 @@ export function BotGroupChat() {
   const [task, setTask] = React.useState<null | { intent: BrowserTaskIntent; status: 'proposed' | 'running' | 'done' | 'failed'; result?: PortalFetchResult; error?: string; steps: string[] }>(null);
   const [webTask, setWebTask] = React.useState<null | { plan: WebTaskPlan; status: 'proposed' | 'running' | 'done' | 'failed'; result?: WebTaskResult; error?: string }>(null);
   const [formTask, setFormTask] = React.useState<null | { plan: FormFillPlan; status: 'proposed' | 'running' | 'filled' | 'submitting' | 'submitted' | 'failed'; result?: FormFillResult; error?: string; steps: string[] }>(null);
+  const [skills, setSkills] = React.useState<SavedSkill[]>(() => loadSkills());
+  const [suggest, setSuggest] = React.useState<null | { question: string; agents: string[]; name: string }>(null);
+  const [ranFrom, setRanFrom] = React.useState('');
   const frameRef = React.useRef<HTMLIFrameElement>(null);
   const teamIds = React.useRef<Record<string, string> | null>(null);
 
@@ -65,20 +69,31 @@ export function BotGroupChat() {
   const toggle = (name: string) =>
     setPicked((p) => (p.includes(name) ? p.filter((x) => x !== name) : [...p, name]));
 
-  const send = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const send = (e: React.FormEvent) => { e.preventDefault(); return runRoom(picked, text, null); };
+
+  const runSkill = (s: SavedSkill) => {
+    markRun(s.id); setSkills(loadSkills());
+    return runRoom(s.agents, s.question, s);
+  };
+
+  const runRoom = async (pickedNames: string[], questionText: string, fromSkill: SavedSkill | null) => {
     setError('');
+    setRanFrom(fromSkill ? fromSkill.name : '');
     let turns;
     try {
-      turns = buildRoomTurns(picked, text);
+      turns = buildRoomTurns(pickedNames, questionText);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       return;
     }
     setBusy(true);
-    const question = text;
+    const question = questionText;
+    if (!fromSkill) {
+      const repeat = recordTask(question, pickedNames);
+      setSuggest(repeat && !findSkill(question, pickedNames) ? { question, agents: [...pickedNames], name: defaultSkillName(question) } : null);
+    }
     setMessages((m) => [...m, { author: 'manager', text: question, at: new Date().toISOString(), source: 'manager' }]);
-    setText('');
+    if (!fromSkill) setText('');
     let formPlan: FormFillPlan | null = null;
     try { formPlan = planFormFill(question); } catch (err) {
       setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: err instanceof Error ? err.message.replace('FORM_FILL_REFUSED: ', 'I cannot do that: ') : String(err), at: new Date().toISOString(), source: 'sample' }]);
@@ -149,6 +164,38 @@ export function BotGroupChat() {
         </button>
         {error && <p role="alert" className="text-amber-200 mt-3">{error}</p>}
       </form>
+
+      {suggest && (
+        <div className="rounded-lg border border-emerald-500 bg-emerald-950 p-4 mt-5" aria-label="Save as skill" data-testid="skill-suggestion">
+          <p className="font-semibold">You asked this twice. Save it as a reusable skill?</p>
+          <label className="block text-sm mt-2">Skill name
+            <input aria-label="Skill name" className="block w-full rounded bg-slate-800 p-2 mt-1" value={suggest.name} maxLength={60} onChange={(e) => setSuggest({ ...suggest, name: e.target.value })} />
+          </label>
+          <p className="text-xs text-slate-300 mt-3">Exact steps it will replay:</p>
+          <ol className="text-sm mt-1 list-decimal pl-5">{skillSteps(suggest).map((st, i) => <li key={i}>{st.replace(/^\d+\. /, '')}</li>)}</ol>
+          <div className="flex gap-2 mt-3">
+            <button type="button" className="bg-emerald-700 hover:bg-emerald-600 rounded px-5 py-2 font-bold" disabled={!suggest.name.trim()} onClick={() => { saveSkill(suggest.name, suggest.question, suggest.agents); setSkills(loadSkills()); setSuggest(null); }}>Save as skill</button>
+            <button type="button" className="bg-slate-700 rounded px-4 py-2" onClick={() => setSuggest(null)}>Not now</button>
+          </div>
+        </div>
+      )}
+
+      <div className="rounded-lg border border-slate-700 bg-slate-950 p-4 mt-5" aria-label="Saved skills" data-testid="saved-skills">
+        <p className="font-semibold">Saved skills</p>
+        {skills.length === 0 && <p className="text-sm text-slate-300 mt-1">None yet. Ask the same question twice and ClaimTrace offers to save it.</p>}
+        {skills.map((s) => (
+          <div key={s.id} className="mt-3 border-t border-slate-700 pt-3" data-testid="saved-skill">
+            <p className="font-semibold">{s.name} <span className="text-xs text-slate-400">· run {s.runs} time{s.runs === 1 ? '' : 's'}</span></p>
+            <ol className="text-xs text-slate-300 mt-1 list-decimal pl-5">{skillSteps(s).map((st, i) => <li key={i}>{st.replace(/^\d+\. /, '')}</li>)}</ol>
+            <div className="flex gap-2 mt-2">
+              <button type="button" className="bg-emerald-700 hover:bg-emerald-600 rounded px-4 py-2 text-sm font-bold disabled:opacity-40" disabled={busy || !confirmed} onClick={() => runSkill(s)}>Run skill: {s.name}</button>
+              <button type="button" className="bg-slate-700 rounded px-3 py-2 text-sm" onClick={() => { deleteSkill(s.id); setSkills(loadSkills()); }}>Delete</button>
+            </div>
+          </div>
+        ))}
+        {skills.length > 0 && !confirmed && <p className="text-xs text-amber-200 mt-2">Tick "I am using fictional data only" above to run a skill.</p>}
+        {ranFrom && <p role="status" className="text-sm text-emerald-300 mt-2">Ran from saved skill: {ranFrom}. Same steps, replies below.</p>}
+      </div>
 
       {formTask && (
         <div className="rounded-lg border border-emerald-700 bg-emerald-950 p-4 mt-5" aria-label="Form fill proposal">

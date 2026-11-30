@@ -41,3 +41,20 @@ test('nominatim adapter: requests are spaced at least 1 second apart (usage poli
   assert.equal(calls.length, 2);
   assert.ok(calls[1] - calls[0] >= 1000, `spacing was ${calls[1] - calls[0]}ms`);
 });
+
+import { osmBuildingFootprint } from './mapsApi';
+
+test('production defaults to live open data, never simulated; explicit simulated still works', () => {
+  assert.equal(mapsAdapterMode({ NODE_ENV: 'production' } as NodeJS.ProcessEnv), 'nominatim');
+  assert.equal(mapsAdapterMode({ NODE_ENV: 'production', MAPS_ADAPTER: 'simulated' } as NodeJS.ProcessEnv), 'simulated');
+  assert.equal(mapsAdapterMode({ NODE_ENV: 'production', GOOGLE_MAPS_API_KEY: 'k' } as NodeJS.ProcessEnv), 'live');
+});
+
+test('OSM footprint: found, not found, and data gap on failure', async () => {
+  const mk = (body: unknown, ok = true) => (async () => ({ ok, status: ok ? 200 : 504, text: async () => JSON.stringify(body) })) as unknown as typeof fetch;
+  assert.equal((await osmBuildingFootprint(-26.19, 28.03, {} as NodeJS.ProcessEnv, mk({ elements: [{ id: 1 }] }))).status, 'found');
+  assert.equal((await osmBuildingFootprint(-26.19, 28.03, {} as NodeJS.ProcessEnv, mk({ elements: [] }))).status, 'not_found');
+  assert.equal((await osmBuildingFootprint(-26.19, 28.03, {} as NodeJS.ProcessEnv, mk({}, false))).status, 'data_gap');
+  const boom = (async () => { throw new Error('net'); }) as unknown as typeof fetch;
+  assert.equal((await osmBuildingFootprint(-26.19, 28.03, {} as NodeJS.ProcessEnv, boom)).status, 'data_gap');
+});
