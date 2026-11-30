@@ -99,7 +99,7 @@ export function VoiceCommandPanel() {
       {preview && (
         <div className="mt-4 rounded-xl border border-emerald-700 p-4">
           <p>{preview.preview}</p>
-          <button type="button" className="underline" onClick={() => { try { if ('speechSynthesis' in window) { window.speechSynthesis.speak(new SpeechSynthesisUtterance(preview.preview)); setMessage('Reading aloud.'); } else setMessage('Spoken answers are not available in this browser. The text above is the answer.'); } catch { setMessage('Spoken answers are not available in this browser. The text above is the answer.'); } }}>Read aloud</button>
+          <button type="button" className="underline inline-block mb-3 py-1" onClick={() => { try { if ('speechSynthesis' in window) { window.speechSynthesis.speak(new SpeechSynthesisUtterance(preview.preview)); setMessage('Reading aloud.'); } else setMessage('Spoken answers are not available in this browser. The text above is the answer.'); } catch { setMessage('Spoken answers are not available in this browser. The text above is the answer.'); } }}>Read aloud</button>
           {preview.href && <a className="inline-block bg-emerald-800 rounded-xl px-5 py-3 mt-3" href={preview.href}>Open {preview.command.name.replace('Open ', '')}</a>}
         </div>
       )}

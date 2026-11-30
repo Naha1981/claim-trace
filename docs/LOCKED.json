@@ -235,6 +235,12 @@
       "name": "RBAC and POPIA (roles and tenant isolation)",
       "spec": "tenant.spec.ts",
       "title": "every role signs in: handler, admin, finance, auditor, tenant B manager"
+    },
+    {
+      "n": 47,
+      "name": "Integration auditor (v10 PASS)",
+      "spec": "tenant.spec.ts",
+      "title": "Alerts bell counts a ledger freeze and lists it; integration auditor shows keys and quotas on the connectors page"
     }
   ],
   "also_locked": [
