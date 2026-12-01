@@ -73,11 +73,11 @@ test('value board: separate metrics, visitor blocked, dual finance sign-off, PPR
   await page.getByLabel('Last document received').fill('2026-12-24'); await page.getByLabel('Today').fill('2026-12-24');
   await expect(page.getByTestId('ppr-out')).toContainText('2026-12-29');
 });
-test('dark is the default, sign-in reaches the nav and gates approvals, lockout stops audit', async ({ page }) => {
+test('light is the default, sign-in reaches the nav and gates approvals, lockout stops audit', async ({ page }) => {
   await signIn(page, 'finance@sample-insurer-a.test'); await resetLedger(page);
   await page.goto('/tenant',{waitUntil:'domcontentloaded'}); await page.getByRole('button', { name: 'Switch sample account' }).click();
   await page.goto('/value-board',{waitUntil:'domcontentloaded'});
-  await expect(page.locator('html')).toHaveClass(/dark/);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.goto('/tenant',{waitUntil:'domcontentloaded'});
   await page.getByLabel('Email').fill('maria@sample-insurer-a.test');
   for (let i = 0; i < 5; i++) { await page.getByLabel('Password').fill('bad'); await page.getByTestId('tenant-lab').getByRole('button', { name: 'Sign in' }).click(); }
