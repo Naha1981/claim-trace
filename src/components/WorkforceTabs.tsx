@@ -16,6 +16,7 @@ import { SynthMessagesPanel } from './SynthMessagesPanel';
 export function WorkforceTabs({ onRecorded, activeRole, initialTab, focused }: { onRecorded: () => void; activeRole: string; initialTab?: 'docs' | 'messages' | 'browser' | 'maps' | 'telecom' | 'voice' | 'chat' | 'fetch' | 'research'; focused?: boolean }) {
   const [tab, setTab] = React.useState<'docs' | 'messages' | 'browser' | 'maps' | 'telecom' | 'voice' | 'home' | 'chat' | 'fetch' | 'research'>(()=>initialTab?initialTab:location.hash==='#agent-chat'?'chat':location.hash==='#workforce-tools'?'docs':location.hash==='#commands'?'voice':'home');
   React.useEffect(()=>{const change=()=>{if(location.hash==='#agent-chat')setTab('chat');if(location.hash==='#workforce-tools')setTab('docs');if(location.hash==='#commands')setTab('voice')};window.addEventListener('hashchange',change);return()=>window.removeEventListener('hashchange',change)},[]);
+  React.useLayoutEffect(()=>{document.querySelectorAll('[data-anchor-stub]').forEach(e=>e.remove())},[tab]);
   const b = (on: boolean) => `px-4 py-2 rounded-t-lg text-sm ${on ? 'bg-slate-900 text-white border border-b-0 border-slate-700' : 'text-slate-400 hover:text-slate-200'}`;
   const tasks = [
     ['fetch','Fetch portal data','Agent signs in, fetches + screenshots',Globe,'#dcf0e8'],
