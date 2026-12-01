@@ -79,7 +79,7 @@ function claimFlags(claim: ClaimPreviewRecord): string[] {
   if (claim.living_person_signal) flags.push('Living-person signal');
   if (claim.dha_office_outlier) flags.push('DHA office outlier');
   if (claim.bi1663_box24_word_of_mouth) flags.push('BI-1663 box 24 word-of-mouth');
-  if (flags.length === 0) flags.push('Deterministic sample review rule');
+  if (flags.length === 0) flags.push('Deterministic review rule');
   return flags;
 }
 
@@ -331,11 +331,11 @@ export const CaseWorkspaceView: React.FC<{
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="min-w-0"><dt className="text-xs text-slate-400">Case status</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5">Under investigation</dd></div>
-          <div className="min-w-0"><dt className="text-xs text-slate-400">Assigned investigator</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{ROLE_LABELS[activeRole]} (sample view)</dd></div>
+          <div className="min-w-0"><dt className="text-xs text-slate-400">Assigned investigator</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{ROLE_LABELS[activeRole]}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">Claim value</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5 break-words">{formatZar(claim.claim_amount)}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">Age</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5">{ageDays} days</dd></div>
         </dl>
-        <p className="text-xs text-slate-400 mt-3 break-words">Regulatory clock: {timer.clock_label}. Sample claim; never a real person, payout or insurer.</p>
+        <p className="text-xs text-slate-400 mt-3 break-words">Regulatory clock: {timer.clock_label}. Never a real person, payout or insurer.</p>
       </div>
 
       {/* Tabs */}
@@ -370,7 +370,7 @@ export const CaseWorkspaceView: React.FC<{
               <div data-testid="rule-hits" className="mt-3 rounded-lg border border-slate-700 p-3">
                 <p className="text-[13px] font-semibold text-slate-100">Rule hits: {flags.length} of 6 sample rules</p>
                 <table className="w-full text-left text-[13px] mt-2"><thead><tr><th>Rule</th><th>Hit</th></tr></thead><tbody>
-                  {['AVS-R bank verification mismatch','Agent movement pattern','Living-person signal','DHA office outlier','BI-1663 box 24 word-of-mouth','Deterministic sample review rule'].map((r) => <tr key={r}><td>{r}</td><td>{flags.includes(r) ? 'Yes' : 'No'}</td></tr>)}
+                  {['AVS-R bank verification mismatch','Agent movement pattern','Living-person signal','DHA office outlier','BI-1663 box 24 word-of-mouth','Deterministic review rule'].map((r) => <tr key={r}><td>{r}</td><td>{flags.includes(r) ? 'Yes' : 'No'}</td></tr>)}
                 </tbody></table>
                 <p className="text-xs text-slate-400 mt-2">Scored by rule: this is a count of rules that fired, not a probability and not a calibrated fraud score. Duplicate and evidence checks are on the Documents and Relationships tabs. A person decides.</p>
               </div>

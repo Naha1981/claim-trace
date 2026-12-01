@@ -73,7 +73,7 @@ type LedgerFilter = 'all' | 'counted' | 'awaiting' | 'excluded' | 'backtest';
 
 const FILTER_LABELS: Record<LedgerFilter, string> = {
   all: 'All Rows',
-  counted: 'Counted (sample)',
+  counted: 'Counted',
   awaiting: 'Awaiting Sign-Off',
   excluded: 'Excluded / Not Money',
   backtest: 'Backtest',
@@ -268,7 +268,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
       <div id="savings-detail" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h2 className="font-display text-2xl font-bold text-white tracking-tight">
-            Sample financial overview
+            Financial overview
           </h2>
           <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
             Arrests, judgments, and repayment promises are excluded from Rand totals. Only bank-reconciled cash and dual-signed incremental saves count.
@@ -285,7 +285,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
             className="px-3.5 py-1.5 text-xs font-semibold rounded-md border border-emerald-500/40 bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-300 inline-flex items-center gap-2 transition-colors whitespace-nowrap"
           >
             <FileDown className="w-3.5 h-3.5" />
-            {pdfBusy ? 'Generating PDF...' : 'Export sample PDF'}
+            {pdfBusy ? 'Generating PDF...' : 'Export PDF'}
           </button>
         </div>
       </div>
@@ -382,7 +382,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
             Litigation halted on PTO / nulla bona targets
           </div>
         </div>
-      </section><aside className="insights-rail"><div className="context-label">Review insights</div><h3>Financial evidence first</h3><p>{entries.length} sample entries. Values remain separate by evidence and review state.</p><dl><div><dt>Source basis</dt><dd>Seeded ledger and case records</dd></div><div><dt>Required control</dt><dd>Finance and forensic sign-off</dd></div><div><dt>Actual cash collected by this app</dt><dd className="insight-value">R 0</dd></div></dl><a href="#financial-ledger" className="inline-flex items-center gap-1 font-medium text-emerald-400 underline decoration-emerald-500/40 underline-offset-2 rounded-sm transition-colors hover:text-emerald-300 hover:decoration-emerald-300">Inspect underlying records ↓</a></aside></div>
+      </section><aside className="insights-rail"><div className="context-label">Review insights</div><h3>Financial evidence first</h3><p>{entries.length} entries. Values remain separate by evidence and review state.</p><dl><div><dt>Source basis</dt><dd>Seeded ledger and case records</dd></div><div><dt>Required control</dt><dd>Finance and forensic sign-off</dd></div><div><dt>Actual cash collected by this app</dt><dd className="insight-value">R 0</dd></div></dl><a href="#financial-ledger" className="inline-flex items-center gap-1 font-medium text-emerald-400 underline decoration-emerald-500/40 underline-offset-2 rounded-sm transition-colors hover:text-emerald-300 hover:decoration-emerald-300">Inspect underlying records ↓</a></aside></div>
 
       {/* Non-Cash & Friction Separation Strip */}
       <section aria-label="Non-cash and operational metrics" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -499,7 +499,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
             {(
               [
                 ['all', 'All Rows'],
-                ['counted', 'Counted (sample)'],
+                ['counted', 'Counted'],
                 ['awaiting', `Awaiting Sign-Off (${summary.awaiting_signoff_count})`],
                 ['excluded', 'Excluded / Not Money'],
                 ['backtest', 'Backtest'],

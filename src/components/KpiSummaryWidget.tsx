@@ -284,7 +284,7 @@ export const KpiSummaryWidget: React.FC<KpiSummaryWidgetProps> = ({
           </p></details>
         </div>
         <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap">
-          SAMPLE ENGINE VIEW · NOT BOOKED CASH
+          Engine view · not booked cash
         </span>
       </div>
 

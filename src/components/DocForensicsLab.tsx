@@ -31,7 +31,7 @@ export function DocForensicsLab() {
   const valid = D.saIdChecksumValid(sid);
   return <div className="mw-page" data-testid="doc-lab">
     <h1>Document forensics</h1>
-    <p className="mw-grey">Fictional sample inputs. Every result is an inconsistency to review, with innocent explanations and what resolves it. Nothing is rejected or sent by this screen, and no check alone proves a document is false.</p>
+    <p className="mw-grey">Every result is an inconsistency to review, with innocent explanations and what resolves it. Nothing is rejected or sent by this screen, and no check alone proves a document is false.</p>
     <section className="mw-panel"><h2>PDF edit scan and file fingerprint</h2>
       <input type="file" accept="application/pdf" aria-label="Upload a PDF" onChange={onFile} /> <button className="mw-btn" onClick={() => scan('sample-edited.pdf', samplePdf())}>Use the sample edited PDF</button> <button className="mw-btn" onClick={() => void fetchSamplePdf()}>Upload the sample PDF file</button>
       {pdf && <div data-testid="pdf-out"><p>{pdf.name}: SHA-256 <code>{pdf.sha}</code>. Incremental updates: {pdf.scan.incremental_update_count}. Producer: {pdf.scan.producer || 'not stated'}. Created {pdf.scan.creation_date || 'n/a'}, modified {pdf.scan.mod_date || 'n/a'}.</p><Findings f={pdf.scan.findings} id="pdf-findings" /></div>}
@@ -47,10 +47,10 @@ export function DocForensicsLab() {
       <label>Serial on document <input aria-label="Serial" value={ser} onChange={e => setSer(e.target.value)} /></label> <label>Reference serial <input aria-label="Reference serial" value={ref} onChange={e => setRef(e.target.value)} /></label>
       <Findings f={serial} id="serial-findings" /></section>
     <section className="mw-panel"><h2>SA ID number checksum</h2>
-      <label>ID number (sample) <input aria-label="ID number" value={sid} onChange={e => setSid(e.target.value)} /></label>
+      <label>ID number <input aria-label="ID number" value={sid} onChange={e => setSid(e.target.value)} /></label>
       <p data-testid="id-out">{valid ? 'The check digit is consistent.' : 'The check digit does not match, an inconsistency to review. Common cause: a typing slip when the number was captured.'}</p></section>
-    <section className="mw-panel"><h2>Same signature image under different doctors (sample)</h2><Findings f={sig} id="sig-findings" /></section>
-    <section className="mw-panel"><h2>Image similarity (perceptual hash, sample images)</h2>
+    <section className="mw-panel"><h2>Same signature image under different doctors</h2><Findings f={sig} id="sig-findings" /></section>
+    <section className="mw-panel"><h2>Image similarity (perceptual hash)</h2>
       <p data-testid="img-out">Distance {sim.distance} of 64 bits: {sim.similar ? 'visually similar, so the same photo may have been re-saved or reused. Ordinary re-saves and crops do this.' : 'not similar.'}</p></section>
   </div>;
 }
