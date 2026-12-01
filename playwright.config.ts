@@ -7,10 +7,11 @@ export default defineConfig({
   retries: 0,
   reporter: [['list'], ['html', { outputFolder: 'docs/acceptance/report/playwright', open: 'never' }]],
   use: {
-    baseURL: 'http://127.0.0.1:3100',
+    baseURL: process.env.CT_URL || 'http://127.0.0.1:3100',
     screenshot: 'only-on-failure',
+    ...(process.env.CT_CHROME ? { launchOptions: { executablePath: process.env.CT_CHROME, args: ['--no-sandbox'] } } : {}),
   },
-  webServer: {
+  webServer: process.env.CT_URL ? undefined : {
     command: 'PORT=3100 NAHASHIELD_SCHEDULER=off SLACK_RELAY_ALLOW_LOCAL_TEST=1 CLAIMTRACE_SAMPLE_MODEL_STUB=1 MAPS_ADAPTER=nominatim npm run dev',
     url: 'http://127.0.0.1:3100',
     reuseExistingServer: false,

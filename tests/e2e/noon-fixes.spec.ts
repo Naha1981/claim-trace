@@ -218,3 +218,15 @@ test('/address-verification: a missing OSM outline is a data gap, never "rural o
   const t = await page.locator('body').innerText();
   expect(t).not.toMatch(/rural|informal/i);
 });
+
+test('voice "open documents" link lands on the documents tool, not the AI team page', async ({ page }) => {
+  await page.goto('/voice', { waitUntil: 'domcontentloaded' });
+  await page.getByLabel('Your command').fill('open documents');
+  await page.getByRole('button', { name: 'Check command' }).click();
+  const link = page.getByRole('link', { name: /^Open / });
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(page).toHaveURL(/\/workforce#workforce-tools$/);
+  await expect(page.locator('#workforce-tools')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: /All tasks/ })).toBeVisible();
+});
