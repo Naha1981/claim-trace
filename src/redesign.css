@@ -1,0 +1,18 @@
+/* ClaimTrace redesign tokens: forest green brand, restrained gold, flat surfaces, small radii, hairline borders.
+   Loaded after enterprise.css. Light is the default theme; dark is the toggle. No gradients, glow or glass. */
+html[data-theme="light"] { --ns-ground:#F7F5F0; --ns-surface:#FFFFFF; --ns-ink:#26292B; --ns-secondary:#5F6468; --ns-rule:#DAD6CD; --ns-accent:#355241; --enterprise-muted:#EFECE5; --enterprise-olive:#355241; --enterprise-tint:#E6ECE7; --ct-gold:#A8863A; --ct-red:#A93226; --ct-amber:#9A6A12; --ct-green:#2E6B45; }
+html[data-theme="dark"] { --ns-ground:#121518; --ns-surface:#1A1E22; --ns-ink:#E7E5E0; --ns-secondary:#9AA0A4; --ns-rule:#2D3338; --ns-accent:#6FA183; --enterprise-muted:#161A1D; --enterprise-olive:#8DBBA0; --enterprise-tint:#212A25; --ct-gold:#C9A55A; --ct-red:#E0786C; --ct-amber:#D9A441; --ct-green:#6FA183; }
+html[data-theme="light"] body { background:#F7F5F0!important; color:#26292B!important; }
+html[data-theme="dark"] body { background:#121518!important; color:#E7E5E0!important; }
+.enterprise-shell * { box-shadow:none; }
+.enterprise-shell [class*="rounded-2xl"], .enterprise-shell [class*="rounded-3xl"], .enterprise-shell [class*="rounded-xl"] { border-radius:8px!important; }
+.enterprise-shell .backdrop-blur, .enterprise-shell [class*="backdrop-blur"] { backdrop-filter:none!important; -webkit-backdrop-filter:none!important; }
+.enterprise-shell [style*="gradient"], .enterprise-shell [class*="bg-gradient"] { background-image:none!important; }
+.enterprise-assurance-strip { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+.cs-banner { flex:1; margin:0; border:1px solid var(--ns-rule); border-left:3px solid var(--ct-gold); background:var(--ns-surface); padding:7px 10px; border-radius:4px; color:var(--ns-secondary); font-size:12.5px; line-height:1.4; }
+.enterprise-assurance-strip a { margin-left:0; white-space:nowrap; }
+.enterprise-page-heading h1 { font-size:22px!important; margin-top:2px; }
+.enterprise-page-heading > div > p { text-transform:none; letter-spacing:0; font-size:12px; font-weight:400; }
+html .enterprise-shell .ns-sidebar nav[aria-label="Primary modules"] button[aria-current="page"] { border-left:3px solid var(--ct-gold)!important; border-radius:6px!important; }
+.menu-section > summary { font-size:11px!important; letter-spacing:.08em; }
+@media (max-width:767px) { .enterprise-assurance-strip { flex-wrap:wrap; gap:6px; } .enterprise-assurance-strip a { font-size:12px; } .enterprise-page-heading h1 { font-size:20px!important; } }

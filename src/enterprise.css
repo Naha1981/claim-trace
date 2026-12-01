@@ -93,7 +93,6 @@ html .enterprise-shell button.enterprise-primary:hover { background:#435226!impo
   .phone-info { display:block; margin:0 0 10px; font-size:12px; }
   .phone-info > summary { cursor:pointer; color:var(--enterprise-olive); display:inline-block; padding:4px 0; }
   .phone-info .enterprise-account, .phone-info .enterprise-assurance-strip, .phone-info .screen-guide { display:block; }
-  .enterprise-page-heading .enterprise-account, .ns-main > .enterprise-assurance-strip, .ns-main > .screen-guide { display:none; }
   .executive-board-intro .board-note { display:none; }
   .executive-board-intro .board-note-fold { display:block; margin:0; }
 }

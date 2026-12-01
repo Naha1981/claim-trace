@@ -119,13 +119,11 @@ const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 // Shorter menu: the same pages, grouped. Everything stays reachable (each group opens in one tap, and the group
 // holding the current page is open). Voice opens any of them by name. The Voice page itself is opened from the mic.
 const MENU_SECTIONS: Array<{ group: string; routes: string[] }> = [
-  { group: 'Main', routes: ['/', '/needs-ok', '/claims', '/risk-radar', '/investigator', '/intake', '/manager'] },
-  { group: 'Detect & check', routes: ['/checks', '/rule-checks', '/sim-rica', '/document-forensics', '/address-verification', '/map-check', '/network', '/leakage', '/retro-audit', '/inquiries'] },
-  { group: 'Cases & recovery', routes: ['/case-workspace', '/case-desk', '/recovery', '/legal-escalation', '/ops'] },
-  { group: 'AI team & apps', routes: ['/workforce', '/ai-chat', '/ai-ops', '/browser-agent', '/connected-agents', '/tools'] },
-  { group: 'Finance & reports', routes: ['/value-board', '/bank-reconciliation', '/dispatch', '/finance', '/document-studio', '/savings-ledger', '/rand-found', '/reports'] },
-  { group: 'Evidence & admin', routes: ['/vault', '/consent', '/compliance', '/settings', '/tenant', '/login'] },
-  { group: 'Samples & guides', routes: ['/see-worked-case-example', '/acceptance'] },
+  { group: 'Main', routes: ['/', '/needs-ok', '/claims', '/case-workspace', '/investigator', '/intake', '/manager', '/risk-radar', '/inquiries'] },
+  { group: 'Recovery', routes: ['/leakage', '/retro-audit', '/recovery', '/legal-escalation', '/case-desk', '/savings-ledger', '/rand-found', '/bank-reconciliation', '/value-board', '/finance', '/dispatch', '/reports', '/document-studio'] },
+  { group: 'Evidence', routes: ['/vault', '/document-forensics', '/checks', '/rule-checks', '/address-verification', '/map-check', '/network'] },
+  { group: 'Consent', routes: ['/consent', '/sim-rica'] },
+  { group: 'Audit & Governance', routes: ['/compliance', '/settings', '/ops', '/ai-ops', '/workforce', '/ai-chat', '/browser-agent', '/connected-agents', '/tools', '/tenant', '/acceptance', '/see-worked-case-example', '/login'] },
 ];
 const MENU_GROUPS: Array<{ group: string; items: NavItem[] }> = MENU_SECTIONS.map((sec) => ({ group: sec.group, items: sec.routes.map((r) => NAV_ITEMS.find((i) => i.route === r)).filter(Boolean) as NavItem[] }));
 export const MENU_ROUTE_COUNT = MENU_GROUPS.reduce((n, g) => n + g.items.length, 0);
@@ -146,7 +144,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   children,
 }) => {
   const [theme, setTheme] = React.useState<'dark' | 'light'>(() => {
-    try { return localStorage.getItem('nahashield-theme') === 'light' ? 'light' : 'dark'; }
+    try { return localStorage.getItem('nahashield-theme') === 'dark' ? 'dark' : 'light'; }
     catch { return 'light'; }
   });
   React.useEffect(() => {
@@ -594,7 +592,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
         <main className="ns-main flex-1 min-w-0 p-4 lg:p-8 max-w-[1840px]">
           <div className="enterprise-page-heading"><div><p>CLAIMTRACE / {NAV_GROUPS.find(group => group.items.some(item => item.route === activeRoute))?.group.toUpperCase() || 'WORKSPACE'}</p><h1>{currentTitle}</h1></div>
             <details className="enterprise-account"><summary>Workspace and account</summary><p>{orgName}. {identity ? `Session: ${identity.name}.` : 'Visitor session.'} View role: {ROLE_LABELS[activeRole]}. Server authorization controls access; navigation and view roles do not grant permissions. Synthetic data only.</p></details>
-          </div><details className="phone-info" aria-label="Info and safety"><summary aria-label="Info and safety">ⓘ Info</summary><details className="phone-info-account"><summary>Workspace and account</summary><p>{orgName}. {identity ? `Session: ${identity.name}.` : 'Visitor session.'} View role: {ROLE_LABELS[activeRole]}. Server authorization controls access; navigation and view roles do not grant permissions. Synthetic data only.</p></details><div className="enterprise-assurance-strip"><span className="enterprise-chip">Sample data · No live payments</span><span className="enterprise-chip">Named approval gates</span><a href="/map-preview">Maps &amp; address evidence <ArrowUpRight size={14} aria-hidden="true" /></a></div><ScreenGuide route={activeRoute}/></details><div className="enterprise-assurance-strip"><span className="enterprise-chip">Sample data · No live payments</span><span className="enterprise-chip">Named approval gates</span><a href="/map-preview">Maps &amp; address evidence <ArrowUpRight size={14} aria-hidden="true" /></a></div><ScreenGuide route={activeRoute}/><React.Fragment key={activeRoute}>{children}</React.Fragment>
+          </div><div className="enterprise-assurance-strip"><p className="cs-banner">Sample data. Fictional records, no live payments. Every flag is a lead for a person to decide.</p><a href="/map-preview">Maps &amp; address evidence <ArrowUpRight size={14} aria-hidden="true" /></a></div><ScreenGuide route={activeRoute}/><React.Fragment key={activeRoute}>{children}</React.Fragment>
         </main>
       </div>
     </div>
