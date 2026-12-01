@@ -65,7 +65,11 @@ for (const width of [390, 1440]) {
     await expect(board.getByText('Not added to net attributable value', { exact: true })).toBeVisible();
     await expect(board.getByText('Still held', { exact: true })).toHaveCount(0);
     for (const theme of ['light', 'dark']) {
-      if (await page.locator('html').getAttribute('data-theme') !== theme) await page.getByRole('button', { name: /Switch to .* mode/ }).click();
+      if (await page.locator('html').getAttribute('data-theme') !== theme) {
+        const sw = page.getByRole('button', { name: /Switch to .* mode/ });
+        if (!(await sw.isVisible())) await page.getByRole('button', { name: 'More options' }).click();
+        await sw.click();
+      }
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       const rect = await board.boundingBox();
       expect(rect!.x).toBeGreaterThanOrEqual(0);

@@ -143,6 +143,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   onOpenReadout,
   children,
 }) => {
+  const [utilOpen, setUtilOpen] = React.useState(false);
   const [theme, setTheme] = React.useState<'dark' | 'light'>(() => {
     try { return localStorage.getItem('nahashield-theme') === 'dark' ? 'dark' : 'light'; }
     catch { return 'light'; }
@@ -258,7 +259,8 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
         <ModuleCommandSearch destinations={NAV_ITEMS} onNavigate={onNavigate} />
         <VoiceMic pages={VOICE_PAGES} onGo={(href) => { const [path, hash] = href.split('#'); onNavigate(path as NavRoute); if (hash) setTimeout(() => { window.location.hash = hash; }, 60); }} />
         {/* Zone 3: Persistent Anomaly Alert Badge + Primary Action */}
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        <button type="button" className="util-toggle" aria-label="More options" aria-expanded={utilOpen} onClick={() => setUtilOpen((v) => !v)}>⋯</button>
+        <div className={`util-zone flex items-center gap-1.5 sm:gap-3 shrink-0${utilOpen ? ' is-open' : ''}`}>
           <ReportBugButton />
           <button
             type="button"
@@ -594,6 +596,14 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             <details className="enterprise-account"><summary>Workspace and account</summary><p>{orgName}. {identity ? `Session: ${identity.name}.` : 'Visitor session.'} View role: {ROLE_LABELS[activeRole]}. Server authorization controls access; navigation and view roles do not grant permissions. Synthetic data only.</p></details>
           </div><div className="enterprise-assurance-strip"><p className="cs-banner">Sample data. Fictional records, no live payments. Every flag is a lead for a person to decide.</p><a href="/map-preview">Maps &amp; address evidence <ArrowUpRight size={14} aria-hidden="true" /></a></div><ScreenGuide route={activeRoute}/><React.Fragment key={activeRoute}>{children}</React.Fragment>
         </main>
+        <nav className="cs-tabbar" aria-label="Main tabs">
+          {([['/', 'Overview'], ['/claims', 'Claims'], ['/vault', 'Evidence']] as const).map(([r, l]) => (
+            <a key={r} role="link" href={r} className={activeRoute === r ? 'on' : ''} aria-current={activeRoute === r ? 'page' : undefined} onClick={(e) => { e.preventDefault(); onNavigate(r as NavRoute); }}>{l}</a>
+          ))}
+          <a role="link" href="#voice" className="cs-tab-mic" onClick={(e) => { e.preventDefault(); (document.querySelector('.voice-mic-btn') as HTMLButtonElement | null)?.click(); }}><span className="sr-only">Speak</span></a>
+          <a role="link" href="/recovery" className={activeRoute === '/recovery' ? 'on' : ''} onClick={(e) => { e.preventDefault(); onNavigate('/recovery' as NavRoute); }}>Recovery</a>
+          <a role="link" href="#menu" onClick={(e) => { e.preventDefault(); setMobileMenuOpen((v) => !v); }}>More</a>
+        </nav>
       </div>
     </div>
   );
