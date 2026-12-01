@@ -90,3 +90,37 @@ export function resolveVoiceCommand(input: string): ResolvedVoiceCommand | null 
   if (has('investigation brief', 'investigate', 'brief') && ref) return { command: nav('investigation_brief'), claim_ref: ref, preview: `Start an investigation brief draft for ${ref}.` };
   return null;
 }
+
+// ---- Page commands: every menu page can be opened by name ("open claims", "go to bank reconciliation").
+export interface VoicePage { route: string; label: string }
+// A page whose label is shared with another page gets its own spoken name.
+const SPOKEN_NAME: Record<string, string> = { '/tools': 'Connected accounts' };
+export function spokenName(p: VoicePage): string { return SPOKEN_NAME[p.route] || p.label; }
+const norm = (s: string) => s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/\b(the|a|page|screen|please)\b/g, ' ').replace(/\s+/g, ' ').trim();
+const stripVerb = (s: string) => norm(s).replace(/^(open|show me|show|go to|take me to|take me|navigate to|switch to)\s+/, '').trim();
+
+export function resolvePageExact(input: string, pages: VoicePage[]): VoicePage | null {
+  const q = stripVerb(input.replace(/[.!?]/g, ''));
+  if (!q || BLOCKED.test(input.toLowerCase())) return null;
+  return pages.find((p) => norm(spokenName(p)) === q) || null;
+}
+export function resolvePageLoose(input: string, pages: VoicePage[]): VoicePage | null {
+  const raw = input.toLowerCase();
+  if (BLOCKED.test(raw) || !/^(open|show|go to|take me|navigate|switch)\b/.test(raw.trim())) return null;
+  const q = stripVerb(input.replace(/[.!?]/g, ''));
+  if (q.length < 3) return null;
+  const hit = pages.filter((p) => { const n = norm(spokenName(p)); return n.includes(q) || q.includes(n); });
+  hit.sort((a, b) => norm(spokenName(a)).length - norm(spokenName(b)).length);
+  return hit[0] || null;
+}
+/** One resolver for the top-bar mic: exact page name, then the existing commands, then a close page match. */
+export function resolveSpoken(input: string, pages: VoicePage[]): { href?: string; label: string; note?: string } | null {
+  const exact = resolvePageExact(input, pages);
+  if (exact) return { href: exact.route, label: spokenName(exact) };
+  const r = resolveVoiceCommand(input);
+  if (r && r.href) return { href: r.href, label: r.command.name };
+  if (r) return { label: r.command.name, note: r.preview };
+  const loose = resolvePageLoose(input, pages);
+  if (loose) return { href: loose.route, label: spokenName(loose) };
+  return null;
+}

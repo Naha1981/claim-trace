@@ -413,10 +413,12 @@ test('audit actor is the signed-in user, journey is on the first screen, sidebar
   expect(JSON.stringify(j)).not.toContain('usr_forensics_01');
   await page.goto('/manager', { waitUntil: 'domcontentloaded' });
   const present = { chat: () => page.getByRole('heading', { name: 'One question, several bots answer' }), voice: () => page.getByLabel(/Your command/i) };
+  await page.locator('summary', { hasText: 'AI team & apps' }).click();
   await page.getByRole('button', { name: /AI team chat/ }).first().click();
   await expect(page).toHaveURL(/\/ai-chat/); await expect(present.chat()).toBeVisible(); await expect(present.voice()).toHaveCount(0);
-  await page.getByRole('button', { name: /Voice commands/ }).first().click();
+  await page.goto('/voice', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/voice/); await expect(present.voice()).toBeVisible(); await expect(present.chat()).toHaveCount(0);
+  await page.locator('summary', { hasText: 'Detect & check' }).click();
   await page.getByRole('button', { name: /SIM swap/ }).first().click();
   await expect(page).toHaveURL(/\/sim-rica/); await expect(present.voice()).toHaveCount(0); await expect(present.chat()).toHaveCount(0);
   await page.goto('/intake', { waitUntil: 'domcontentloaded' });

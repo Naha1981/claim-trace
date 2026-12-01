@@ -1,5 +1,6 @@
 import {BUILD_COMMIT} from '../buildInfo';
 import { ModuleCommandSearch } from './ModuleCommandSearch';
+import { VoiceMic } from './VoiceMic';
 import { storedAuth } from '../lib/auth/clientAuth';
 import { getSession } from '../lib/engine/tenantAccess';
 import {ScreenGuide} from './ScreenGuide';
@@ -92,7 +93,6 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/browser-agent', label: 'Browser agent', sublabel: 'Sample · Approval gates', icon: ShieldCheck },
     { route: '/sim-rica', label: 'SIM swap & RICA check', sublabel: 'Sample signals · Human decision', icon: ShieldAlert },
     { route: '/ai-chat', label: 'AI team chat', sublabel: '12 specialists · Evidence · Your OK', icon: ShieldCheck },
-    { route: '/voice', label: 'Voice commands', sublabel: 'Speak or type · Open a tool', icon: ShieldCheck },
     { route: '/see-worked-case-example', label: 'Example', sublabel: 'Worked case · Sample data', icon: FileSearch },
   ] },
   { group: 'Governance & Finance', items: [
@@ -115,6 +115,22 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
 ];
 
 const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
+
+// Shorter menu: the same pages, grouped. Everything stays reachable (each group opens in one tap, and the group
+// holding the current page is open). Voice opens any of them by name. The Voice page itself is opened from the mic.
+const MENU_SECTIONS: Array<{ group: string; routes: string[] }> = [
+  { group: 'Main', routes: ['/', '/needs-ok', '/claims', '/risk-radar', '/investigator', '/intake', '/manager'] },
+  { group: 'Detect & check', routes: ['/checks', '/rule-checks', '/sim-rica', '/document-forensics', '/address-verification', '/map-check', '/network', '/leakage', '/retro-audit', '/inquiries'] },
+  { group: 'Cases & recovery', routes: ['/case-workspace', '/case-desk', '/recovery', '/legal-escalation', '/ops'] },
+  { group: 'AI team & apps', routes: ['/workforce', '/ai-chat', '/ai-ops', '/browser-agent', '/connected-agents', '/tools'] },
+  { group: 'Finance & reports', routes: ['/value-board', '/bank-reconciliation', '/dispatch', '/finance', '/document-studio', '/savings-ledger', '/rand-found', '/reports'] },
+  { group: 'Evidence & admin', routes: ['/vault', '/consent', '/compliance', '/settings', '/tenant', '/login'] },
+  { group: 'Samples & guides', routes: ['/see-worked-case-example', '/acceptance'] },
+];
+const MENU_GROUPS: Array<{ group: string; items: NavItem[] }> = MENU_SECTIONS.map((sec) => ({ group: sec.group, items: sec.routes.map((r) => NAV_ITEMS.find((i) => i.route === r)).filter(Boolean) as NavItem[] }));
+export const MENU_ROUTE_COUNT = MENU_GROUPS.reduce((n, g) => n + g.items.length, 0);
+export const NAV_ROUTE_COUNT = NAV_ITEMS.length;
+export const VOICE_PAGES = [...NAV_ITEMS.map((i) => ({ route: i.route as string, label: i.label })), { route: '/voice', label: 'Voice commands' }];
 
 export const LayoutShell: React.FC<LayoutShellProps> = ({
   activeRoute,
@@ -242,6 +258,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
 
         
         <ModuleCommandSearch destinations={NAV_ITEMS} onNavigate={onNavigate} />
+        <VoiceMic pages={VOICE_PAGES} onGo={(href) => { const [path, hash] = href.split('#'); onNavigate(path as NavRoute); if (hash) setTimeout(() => { window.location.hash = hash; }, 60); }} />
         {/* Zone 3: Persistent Anomaly Alert Badge + Primary Action */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <ReportBugButton />
@@ -495,11 +512,11 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               {collapsed?<PanelLeftOpen className="w-5 h-5 shrink-0"/>:<PanelLeftClose className="w-5 h-5 shrink-0"/>}
               <span className={`text-sm font-medium ${collapsed?'lg:hidden':''}`}>Collapse navigation</span>
             </button><nav aria-label="Primary modules" className="space-y-4">
-              {NAV_GROUPS.map((section) => (
-                <div key={section.group}>
-                  <p className={`text-[11px] font-semibold tracking-widest uppercase text-slate-500 px-2 mb-1 ${collapsed?'lg:hidden':''}`}>
+              {MENU_GROUPS.map((section, si) => { const hasActive = section.items.some((i) => i.route === activeRoute); return (
+                <details className="menu-section" key={section.group} open={si === 0 || hasActive || undefined}>
+                  <summary className={`menu-section-title text-[11px] font-semibold tracking-widest uppercase text-slate-500 px-2 mb-1 ${collapsed?'lg:hidden':''}`}>
                     {section.group}
-                  </p>
+                  </summary>
                   <div className="space-y-1">
                     {section.items.map((item) => {
                       const Icon = item.icon;
@@ -534,8 +551,8 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                       );
                     })}
                   </div>
-                </div>
-              ))}
+                </details>
+              ); })}
             </nav><a href="/map-preview" className={`mt-3 rounded-lg border border-emerald-700 bg-emerald-800 px-4 py-3 font-semibold text-white text-sm leading-snug break-words ${collapsed ? 'lg:hidden' : 'flex'}`}>Maps &amp; address evidence</a>
 
             {/* Vault Integrity & Phase 3 Locked Status */}
