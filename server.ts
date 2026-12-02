@@ -1479,7 +1479,7 @@ async function startServer() {
       const html=readFileSync(path.join(distDir,'index.html'),'utf8').replace('<html lang="en">','<html lang="en" data-theme="light">').replace('<div id="root"></div>','<div id="root">'+snapshot+'</div>');
       res.setHeader('Cache-Control','no-store');res.type('html').send(html);
     });
-    app.use(express.static(distDir,{index:false}));
+    app.use(express.static(distDir,{index:false,setHeaders:(res,fp)=>{if(/[\\/](voice-models|vendor)[\\/]/.test(fp))res.setHeader('Cache-Control','public, max-age=604800');}}));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });

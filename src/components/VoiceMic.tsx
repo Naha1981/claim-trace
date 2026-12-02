@@ -16,7 +16,8 @@ export function VoiceMic({ pages, onGo }: { pages: VoicePage[]; onGo: (href: str
   React.useEffect(() => () => handle.current?.stop(), []);
 
   function act(said: string) {
-    const red = redactPii(said).redacted;
+    // The small on-device model often hears "open" as "been", "opened" or "oven". Only the first word is fixed.
+    const red = redactPii(said).redacted.replace(/^\s*(been|opened|opens|oven|open up|up in|owen|ope in)\b/i, 'open');
     const r = resolveSpoken(red, pages);
     if (r?.href) { setMsg(`Opening ${r.label}.`); setOpen(false); setText(''); onGo(r.href); return; }
     if (r) { setMsg(`${r.label}: ${r.note} Open the Voice page to run it.`); return; }
@@ -26,13 +27,14 @@ export function VoiceMic({ pages, onGo }: { pages: VoicePage[]; onGo: (href: str
     setOpen(true);
     if (listening) { handle.current?.stop(); handle.current = null; setListening(false); setMsg('Stopped.'); return; }
     setMsg('Loading the local speech model (about 40 MB the first time)...');
+    const slow = setTimeout(() => setMsg('Still loading the speech model (about 40 MB). You can type a command below instead, for example: open documents.'), 12000);
     try {
       const h = await startLocalTranscription({
         onFinal: (said) => { setListening(false); handle.current?.stop(); handle.current = null; act(said); },
         onError: (m) => { setListening(false); setMsg(m); },
       });
-      handle.current = h; setListening(true); setMsg('Listening. Say for example: open documents.');
-    } catch (e) { setListening(false); setMsg(voiceFailureMessage(e)); }
+      clearTimeout(slow); handle.current = h; setListening(true); setMsg('Listening. Say for example: open documents.');
+    } catch (e) { clearTimeout(slow); setListening(false); setMsg(voiceFailureMessage(e)); }
   }
   return (
     <div className="voice-mic">
