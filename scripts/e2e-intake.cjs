@@ -12,7 +12,7 @@ const BASE = 'http://localhost:3100';
   let text = await page.evaluate(() => document.body.innerText);
   check('intake: header', text.includes('Bring claims in'));
   check('intake: sign-in OFF warning text', text.includes('Sign-in is OFF') && text.includes('only go in once sign-in is ON and Thabiso agrees'));
-  check('intake: connector cards listed', text.includes('Liberty') && text.includes('Momentum') && text.includes('Any insurer'));
+  check('intake: connector cards listed', text.includes('Harbour Mutual') && text.includes('Summit Life') && text.includes('Any insurer'));
   check('intake: mock-proven badges', (text.match(/Proven on mock feed/g)||[]).length >= 3);
   // Test connection on Liberty (mock endpoint prefilled).
   await page.evaluate(() => {

@@ -185,7 +185,7 @@ const MAX_FILE_BASE64_CHARS = 14_000_000;
 function realDataGate(baseUrl: string): { ok: true } | { ok: false; message: string } {
   if (/\/mock-insurer\//.test(baseUrl)) return { ok: true };
   if (process.env.NAHASHIELD_LOGIN === 'on') return { ok: true }; // auth enforced by the global middleware
-  return { ok: false, message: 'Sign-in is OFF. Real insurer data only comes in once the login switch is ON and Thabiso agrees. Test with the mock feed.' };
+  return { ok: false, message: 'Sign-in is OFF. Real insurer data only comes in once the login switch is ON and the account owner agrees. Test with the mock feed.' };
 }
 
 export function intakeRoutes() {

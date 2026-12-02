@@ -11,6 +11,7 @@ import {LoginView} from './components/LoginView';
 import {SettingsView} from './components/SettingsView';
 import {BrowserAgentLab} from './components/BrowserAgentLab';
 import {ValueBoard} from './components/ValueBoard';
+import {LandingIntro} from './components/LandingIntro';
 import {RetroAudit} from './components/RetroAudit';
 import {DocForensicsLab} from './components/DocForensicsLab';
 import {AcceptanceMap} from './components/AcceptanceMap';
@@ -405,6 +406,7 @@ export default function App() {
       {route === '/savings-ledger' && <SavingsLedgerView entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} activeRole={activeRole} onNavigate={navigate}/>}
       {route === '/rand-found' && <RandFoundView entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} vaultValid={Boolean(data.vault_verification?.valid)} activeRole={activeRole}/>}
       {route === '/case-workspace' && <CaseWorkspaceView claims={data.claims_preview ?? []} decisions={data.decisions ?? []} auditLog={data.audit_log ?? []} evidenceItems={data.evidence_items ?? []} activeRole={activeRole} onNavigate={navigate}/>}
+      {route === '/' && <LandingIntro onOpenWorkedCase={()=>navigate('/see-worked-case-example')} onOpenMap={()=>navigate('/map-check')}/>}
       {route === '/' && (
         <OverviewLedgerView
           orgId={data.org_id}

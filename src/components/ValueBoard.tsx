@@ -67,8 +67,8 @@ export function ValueBoard() {
       </tbody></table>
       <p className="mw-grey">If a later document arrives, change "Last document received" and the clock restarts from that date.</p>
     </section>
-    <section className="mw-panel" data-testid="verdict"><h2>Did Lawrence get what he is paying for?</h2>
-      {missing.length === 0 ? <p>Yes for the items shown: every billable value has evidence, a hash, human approval and Finance sign-off, and recovered cash is bank-matched.</p> : <p>Lawrence would not pay for this yet. Missing: {missing.map(m => `${m.id} (${!m.financeSigned ? 'Finance sign-off' : 'bank match'})`).join(', ')}.</p>}
+    <section className="mw-panel" data-testid="verdict"><h2>Did the insurer get what it is paying for?</h2>
+      {missing.length === 0 ? <p>Yes for the items shown: every billable value has evidence, a hash, human approval and Finance sign-off, and recovered cash is bank-matched.</p> : <p>The insurer would not pay for this yet. Missing: {missing.map(m => `${m.id} (${!m.financeSigned ? 'Finance sign-off' : 'bank match'})`).join(', ')}.</p>}
     </section>
   </div>;
 }
