@@ -164,11 +164,11 @@ function mockGenericClaims(): Array<Record<string, unknown>> {
 }
 
 const MOCK_FEEDS: Record<string, (page: number, size: number) => { key: string; rows: Array<Record<string, unknown>>; total: number }> = {
-  liberty: (page, size) => {
+  'harbour-mutual': (page, size) => {
     const all = mockLibertyClaims();
     return { key: 'claims', rows: all.slice((page - 1) * size, page * size), total: all.length };
   },
-  momentum: (page, size) => {
+  'summit-life': (page, size) => {
     const all = mockMomentumClaims();
     return { key: 'data', rows: all.slice((page - 1) * size, page * size), total: all.length };
   },
@@ -339,7 +339,7 @@ export function intakeRoutes() {
   const mockRouter = express.Router();
   mockRouter.get('/:profileId/claims', (req, res) => {
     const feed = MOCK_FEEDS[String(req.params.profileId)];
-    if (!feed) return res.status(404).json({ error: 'No mock feed for this profile. Available: liberty, momentum, generic.' });
+    if (!feed) return res.status(404).json({ error: 'No mock feed for this profile. Available: harbour-mutual, summit-life, generic.' });
     const page = Math.max(1, Number(req.query.page ?? 1) || 1);
     const offset = Math.max(0, Number(req.query.offset ?? 0) || 0);
     const size = Math.min(1000, Math.max(1, Number(req.query.pageSize ?? req.query.limit ?? 500) || 500));

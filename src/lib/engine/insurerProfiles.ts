@@ -46,12 +46,12 @@ export type InsurerProfile = {
 
 export const BUILT_IN_PROFILES: InsurerProfile[] = [
   {
-    id: 'liberty',
+    id: 'harbour-mutual',
     label: 'Harbour Mutual',
     insurer: 'Harbour Mutual (example profile)',
     protocol: 'rest_json',
     status: 'mock-proven',
-    auth: { type: 'api_key_header', header: 'x-api-key', env_var: 'INSURER_LIBERTY_API_KEY' },
+    auth: { type: 'api_key_header', header: 'x-api-key', env_var: 'INSURER_HARBOUR_MUTUAL_API_KEY' },
     claims_path: '/claims',
     claims_list_key: 'claims',
     field_map: {
@@ -74,16 +74,16 @@ export const BUILT_IN_PROFILES: InsurerProfile[] = [
     },
     paging: { style: 'page_param', page_param: 'page', size_param: 'pageSize', page_size: 500, max_pages: 20 },
     schedule: { enabled: false, interval_minutes: 1440 },
-    webhook_secret_env: 'INSURER_LIBERTY_WEBHOOK_SECRET',
+    webhook_secret_env: 'INSURER_HARBOUR_MUTUAL_WEBHOOK_SECRET',
     notes: 'Pull claims as JSON, or receive pushes on the Harbour Mutual webhook path. Proven against the built-in mock Harbour Mutual feed.',
   },
   {
-    id: 'momentum',
+    id: 'summit-life',
     label: 'Summit Life',
     insurer: 'Summit Life (example profile)',
     protocol: 'rest_json',
     status: 'mock-proven',
-    auth: { type: 'bearer', env_var: 'INSURER_MOMENTUM_TOKEN' },
+    auth: { type: 'bearer', env_var: 'INSURER_SUMMIT_LIFE_TOKEN' },
     claims_path: '/claims',
     claims_list_key: 'data',
     field_map: {
@@ -106,7 +106,7 @@ export const BUILT_IN_PROFILES: InsurerProfile[] = [
     },
     paging: { style: 'offset_param', offset_param: 'offset', limit_param: 'limit', page_size: 500, max_pages: 20 },
     schedule: { enabled: false, interval_minutes: 1440 },
-    webhook_secret_env: 'INSURER_MOMENTUM_WEBHOOK_SECRET',
+    webhook_secret_env: 'INSURER_SUMMIT_LIFE_WEBHOOK_SECRET',
     notes: 'Pull claims as JSON with offset paging, or receive pushes on the Summit Life webhook path. Proven against the built-in mock Summit Life feed.',
   },
   {

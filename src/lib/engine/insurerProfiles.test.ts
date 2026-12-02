@@ -11,8 +11,8 @@ import {
   type InsurerProfile,
 } from './insurerProfiles';
 
-const liberty = BUILT_IN_PROFILES.find((p) => p.id === 'liberty')!;
-const momentum = BUILT_IN_PROFILES.find((p) => p.id === 'momentum')!;
+const liberty = BUILT_IN_PROFILES.find((p) => p.id === 'harbour-mutual')!;
+const momentum = BUILT_IN_PROFILES.find((p) => p.id === 'summit-life')!;
 const generic = BUILT_IN_PROFILES.find((p) => p.id === 'generic')!;
 
 test('built-in profiles are valid and distinct', () => {
@@ -39,7 +39,7 @@ test('normaliseProfile fills defaults for a minimal custom profile', () => {
 });
 
 test('getProfile finds built-ins and runtime additions', () => {
-  assert.equal(getProfile('liberty')?.id, 'liberty');
+  assert.equal(getProfile('harbour-mutual')?.id, 'harbour-mutual');
   assert.equal(getProfile('nope'), null);
   const extra = normaliseProfile({ id: 'acme-life', label: 'Acme', insurer: 'Acme', protocol: 'webhook', auth: { type: 'none' } } as InsurerProfile);
   assert.equal(getProfile('acme-life', [extra])?.protocol, 'webhook');

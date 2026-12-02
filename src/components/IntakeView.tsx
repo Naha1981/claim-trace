@@ -96,7 +96,7 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
   showResult(await postJson('/api/intake/fetch',activeRole,{profile_id:p.id,base_url:baseUrls[p.id]||''}) as AnalysisResult);
  });
  const testPush=(p:ProfileCard)=>void run('push-'+p.id,async()=>{
-  const feed=await getJson(baseUrls[p.id]+(p.id==='momentum'?'/claims?limit=3':'/claims?pageSize=3'),activeRole) as Record<string,unknown>;
+  const feed=await getJson(baseUrls[p.id]+(p.id==='summit-life'?'/claims?limit=3':'/claims?pageSize=3'),activeRole) as Record<string,unknown>;
   const list=(Array.isArray(feed)?feed:(feed.claims??feed.data??[])) as unknown[];
   showResult(await postJson(`/api/intake/webhook/${p.id}`,activeRole,list) as AnalysisResult);
  });
