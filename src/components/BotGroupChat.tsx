@@ -1,11 +1,12 @@
 import React from 'react';
-import { Users, MessageSquare, ExternalLink, Send, Loader2 } from 'lucide-react';
+import { Users, MessageSquare, Send, Loader2 } from 'lucide-react';
 import { WORKFORCE_TEAM } from '../lib/agent/team';
-import { buildRoomTurns, localSampleReply, CLAIMS_AGENTS_URL, type RoomMessage } from '../lib/agent/groupRoom';
+import { buildRoomTurns, localSampleReply, type RoomMessage } from '../lib/agent/groupRoom';
 import { detectBrowserTask, type BrowserTaskIntent } from '../lib/agent/taskIntent';
 import { runPortalFetch, type PortalFetchResult } from '../lib/agent/portalAgent';
 import { planWebTask, runWebTask, sampleWebTaskResult, type WebTaskPlan, type WebTaskResult } from '../lib/agent/webTask';
 import { memoryPayload } from '../lib/agent/botMemory';
+import { CasePicker, useClaimsList } from './CasePicker';
 import { recordTask, loadSkills, findSkill, saveSkill, markRun, deleteSkill, defaultSkillName, skillSteps, type SavedSkill } from '../lib/agent/savedSkills';
 import { planFormFill, runFormFill, type FormFillPlan, type FormFillResult } from '../lib/agent/formTask';
 
@@ -22,14 +23,14 @@ async function fetchTeamIds(): Promise<Record<string, string>> {
   return map;
 }
 
-async function apiReply(agentId: string, text: string): Promise<string> {
+async function apiReply(agentId: string, text: string, caseRef: string): Promise<string> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 12000);
   try {
     const r = await fetch('/api/insurance-team/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ agent_id: agentId, text, synthetic_only: true, history: [], memory: memoryPayload(agentId) }),
+      body: JSON.stringify({ agent_id: agentId, text, synthetic_only: true, case_ref: caseRef, history: [], memory: memoryPayload(agentId) }),
       signal: ctrl.signal,
     });
     const j = await r.json();
@@ -60,6 +61,8 @@ export function BotGroupChat() {
   const [ranFrom, setRanFrom] = React.useState('');
   const frameRef = React.useRef<HTMLIFrameElement>(null);
   const teamIds = React.useRef<Record<string, string> | null>(null);
+  const claims = useClaimsList();
+  const [caseRef, setCaseRef] = React.useState('SYN-CLM-001');
 
   React.useEffect(() => {
     fetchTeamIds()
@@ -119,7 +122,7 @@ export function BotGroupChat() {
       const id = teamIds.current?.[turn.agentName];
       if (id) {
         try {
-          const reply = await apiReply(id, turn.question);
+          const reply = await apiReply(id, turn.question, caseRef);
           msg = { author: 'agent', agentName: turn.agentName, text: reply, at: new Date().toISOString(), source: 'api' };
         } catch {
           msg = { author: 'agent', agentName: turn.agentName, text: localSampleReply(turn.agentName, turn.question), at: new Date().toISOString(), source: 'sample' };
@@ -142,6 +145,8 @@ export function BotGroupChat() {
         <h2 className="text-2xl font-bold mt-1 flex items-center gap-2"><Users size={22} /> One question, several bots answer</h2>
         <p className="text-slate-300 mt-1">Pick the specialists, ask once, each bot replies in turn. AI drafts for human review; no bot decides a claim.</p>
       </header>
+      <CasePicker value={caseRef} onChange={setCaseRef} claims={claims} />
+      {claims && claims.length > 0 && <p className="text-xs text-slate-400 mt-2">The room answers about {caseRef} only. Its fields come from this workspace's fictional seed data.</p>}
 
       <div className="flex flex-wrap gap-2 mt-4" aria-label="Pick the specialists">
         {WORKFORCE_TEAM.map(([name]) => (
@@ -377,15 +382,7 @@ export function BotGroupChat() {
         </div>
       )}
 
-      <div className="rounded-lg border border-slate-600 bg-slate-800 p-4 mt-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="font-semibold flex items-center gap-2"><ExternalLink size={15} /> Full bot chat and group chat</p>
-          <p className="text-xs text-slate-300 mt-1">The separate Claims-Agents app (OpenMausBot core), hosted on its own Railway service. Sample chat only; it is not part of ClaimTrace.</p>
-        </div>
-        <a className="bg-emerald-700 hover:bg-emerald-600 rounded px-5 py-3 font-semibold whitespace-nowrap" href={CLAIMS_AGENTS_URL} target="_blank" rel="noreferrer">
-          Open Claims-Agents
-        </a>
-      </div>
+      <p className="text-xs text-slate-400 mt-5">This room runs inside ClaimTrace on the selected sample case. There is no separate chat app.</p>
 
       <p className="text-xs text-slate-400 mt-3">Prefer one bot? <a className="text-emerald-300 underline" href="#agent-chat">Chat 1:1 with a specialist</a> below. The room resets on reload; nothing is sealed or sent to another person.</p>
     </section>

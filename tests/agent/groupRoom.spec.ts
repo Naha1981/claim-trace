@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildRoomTurns, localSampleReply, CLAIMS_AGENTS_URL } from '../../src/lib/agent/groupRoom';
+import { buildRoomTurns, localSampleReply } from '../../src/lib/agent/groupRoom';
 import { WORKFORCE_TEAM } from '../../src/lib/agent/team';
 
 describe('group room turns', () => {
@@ -43,9 +43,6 @@ describe('team registry', () => {
     assert.equal(WORKFORCE_TEAM.length, 12);
   });
 
-  it('points the full chat link at the separate Claims-Agents app', () => {
-    assert.match(CLAIMS_AGENTS_URL, /^https:\/\/claims-agents-production\.up\.railway\.app\//);
-  });
 });
 
 describe('Claims-Agents roster merge', () => {
