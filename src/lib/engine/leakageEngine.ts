@@ -49,6 +49,7 @@ export type Finding = {
   tracing: boolean;
   evidence_rows: ClaimRow[];
   status: 'Needs human investigation';
+  evidence_class?: 'Inference';
 };
 
 export function parseCsv(text: string): string[][] {
@@ -84,12 +85,13 @@ export function parseCsv(text: string): string[][] {
       field += ch;
     }
   }
+  if (inQuotes) throw new Error('Unclosed CSV quote; no partial analysis was performed.');
   row.push(field);
   if (row.some((c) => c.trim() !== '')) rows.push(row);
   return rows;
 }
 
-const norm = (s: string) => s.trim().toLowerCase().replace(/[\s-]+/g, '_');
+const norm = (s: string = '') => s.trim().toLowerCase().replace(/[\s-]+/g, '_');
 
 export function rowsFromCsv(text: string): ClaimRow[] {
   const table = parseCsv(text);
@@ -137,7 +139,7 @@ export const claimStatusKind = (status: string): 'paid' | 'rejected' | 'pending'
 };
 const paid = (r: ClaimRow) => claimStatusKind(r.status || '') === 'paid';
 const ref = (r: ClaimRow, i: number) => r.claim_ref || `row-${i + 1}`;
-const householdOf = (r: ClaimRow) => norm(r.household || '') || `unknown-${norm(r.claimant_name || r.claim_ref)}`;
+const householdOf = (r: ClaimRow) => norm(r.household || '') || `unknown-life-${norm(r.insured_id || r.claim_ref)}`;
 
 function sumPaid(rows: ClaimRow[]): number {
   return Math.round(rows.filter(paid).reduce((t, r) => t + parseAmount(r.amount_zar), 0) * 100) / 100;
@@ -241,6 +243,7 @@ export function analyseLeakage(csvText: string) {
 // or a messy insurer export already mapped by claimsFileIngest).
 export function analyseRows(rows: ClaimRow[]) {
   const findings: Finding[] = [];
+  const rowIndices = new Map(rows.map((row, index) => [row, index]));
   const add = (
     rule: string,
     subject: string,
@@ -251,7 +254,7 @@ export function analyseRows(rows: ClaimRow[]) {
     death_checklist: boolean,
     tracing: boolean,
   ) => {
-    const refs = [...new Set(group.map((r, i) => ref(r, rows.indexOf(r))))];
+    const refs = [...new Set(group.map((r, i) => ref(r, rowIndices.get(r) ?? 0)))];
     findings.push({
       id: `LEAK-${String(findings.length + 1).padStart(3, '0')}`,
       rule,
@@ -265,6 +268,7 @@ export function analyseRows(rows: ClaimRow[]) {
       tracing,
       evidence_rows: group,
       status: 'Needs human investigation',
+      evidence_class: 'Inference',
     });
   };
 
@@ -284,10 +288,10 @@ export function analyseRows(rows: ClaimRow[]) {
   // same insured, date and amount twice.
   for (const [k, g] of by((r) => norm(r.claim_ref))) {
     if (k && g.length > 1) {
-      add('Possible duplicate payment', g[0].claim_ref || k, g, `Claim reference ${k} appears ${g.length} times in the file. A second payment of one claim is direct leakage.`, 'A corrected re-submission or a system export duplication can look identical. Check payment run IDs.', 'Match both rows to bank payment runs; if one claim was paid twice, quantify and start recovery.', false, true);
+      add('Possible duplicate payment', g[0].claim_ref || k, g, `Claim reference ${k} appears ${g.length} times in the file. Repeated rows may describe one payment or multiple benefits; no duplicate settlement is established.`, 'A corrected re-submission or a system export duplication can look identical. Check payment run IDs.', 'Match both rows to bank payment runs; if one claim was paid twice, quantify and start recovery.', false, true);
     }
   }
-  for (const [k, g] of by((r) => [norm(r.insured_id), norm(r.claim_date), String(parseAmount(r.amount_zar))].filter(Boolean).join('|'))) {
+  for (const [k, g] of by((r) => r.insured_id && r.claim_date && r.amount_zar ? [norm(r.insured_id), norm(r.claim_date), String(parseAmount(r.amount_zar))].join('|') : '')) {
     const refs = new Set(g.map((r) => norm(r.claim_ref)));
     if (k && g.length > 1 && refs.size > 1) {
       add('Same insured, date and amount on different references', g[0].insured_name || g[0].insured_id, g, `${g.length} differently referenced claims share one insured identity, date and amount. This is how duplicates hide after re-capture.`, 'Two genuine benefits (for example funeral and life) can pay on the same day. Check policy types.', 'Compare the supporting documents line by line before treating one as a duplicate.', false, true);
@@ -296,19 +300,19 @@ export function analyseRows(rows: ClaimRow[]) {
 
   // 2. Shared bank account across unrelated claimants.
   for (const [acc, g] of by((r) => norm(r.bank_account))) {
-    const claimants = g.map((r) => norm(r.claimant_name));
+    const lives = g.map((r) => norm(r.insured_id || r.insured_name || r.claim_ref));
     const households = g.map(householdOf);
-    if (distinct(claimants) >= 2 && distinct(households) >= 2) {
-      add('Shared bank account across unrelated claims', g[0].bank_account, g, `One bank account received money for ${distinct(claimants)} unrelated fictional claimants. Shared payout accounts are a classic syndicate marker.`, 'Family representatives, funeral schemes and administrators lawfully receive money for others.', 'Confirm the account holder and their relationship to each claimant; trace with the free sources below.', false, true);
+    if (distinct(lives) >= 2 && distinct(households) >= 2) {
+      add('Shared bank account across unrelated claims', g[0].bank_account, g, `One bank account received money for ${distinct(lives)} claim/life aliases with different or unknown household links. This needs verification, not an allegation.`, 'Family representatives, funeral schemes and administrators lawfully receive money for others.', 'Confirm the account holder and their relationship to each claimant; trace with the free sources below.', false, true);
     }
   }
 
   // 3. Beneficiary across unrelated deceased lives.
   for (const [b, g] of by((r) => norm(r.beneficiary_name))) {
-    const lives = distinct(g.map((r) => norm(r.insured_id)));
+    const lives = distinct(g.map((r) => norm(r.insured_id || r.insured_name)));
     const households = distinct(g.map(householdOf));
     if (b && lives >= 2 && households >= 2) {
-      add('Beneficiary across unrelated lives', g[0].beneficiary_name, g, `One fictional beneficiary is named on claims over ${lives} unrelated insured lives. A repeat pattern needs source verification first.`, 'Executors, family representatives and funeral schemes appear on several claims lawfully.', 'Verify identity and relationship on each claim; run the death-verification checklist for each life.', true, true);
+      add('Beneficiary across unrelated lives', g[0].beneficiary_name, g, `One fictional beneficiary is named on claims over ${lives} different or unverified insured-life aliases. Names alone do not establish distinct identity. A repeat pattern needs source verification first.`, 'Executors, family representatives and funeral schemes appear on several claims lawfully.', 'Verify identity and relationship on each claim; run the death-verification checklist for each life.', true, true);
     }
   }
 
@@ -339,7 +343,7 @@ export function analyseRows(rows: ClaimRow[]) {
   for (const [ins, g] of by((r) => norm(r.insured_id))) {
     const paidClaims = g.filter(paid);
     if (ins && paidClaims.length >= 2 && new Set(paidClaims.map((r) => norm(r.claim_ref))).size >= 2) {
-      add('Same insured identity paid more than once', g[0].insured_name || ins, paidClaims, `One fictional insured identity was paid out on ${paidClaims.length} claims. A life is claimed once; repeats need a human check.`, 'Rider benefits or two genuine policies can both pay. Check whether both claims are death claims.', 'Verify the death once through Home Affairs, then reconcile every policy that paid.', true, true);
+      add('Same insured identity paid more than once', g[0].insured_name || ins, paidClaims, `One fictional insured identity was paid out on ${paidClaims.length} claims. Separate policies and rider benefits can lawfully pay for one death; verify entitlement before any action.`, 'Rider benefits or two genuine policies can both pay. Check whether both claims are death claims.', 'Verify the death once through Home Affairs, then reconcile every policy that paid.', true, true);
     }
   }
 
@@ -361,6 +365,27 @@ export function analyseRows(rows: ClaimRow[]) {
     }
   }
 
+  // Peer-relative early-claim review. Illustrative 90-day window, not a
+  // waiting-period ruling. Require sample support and peers outside the group.
+  const early = (row: ClaimRow) => { const age = days(row.policy_inception_date, row.claim_date); return Number.isFinite(age) && age >= 0 && age <= 90; };
+  const dated = rows.filter(row => Number.isFinite(days(row.policy_inception_date, row.claim_date)));
+  const totalEarly = dated.filter(early).length;
+  for (const field of ['agent', 'funeral_parlour', 'doctor'] as const) {
+    for (const [key, group] of by(row => norm(row[field]))) {
+      const usable = group.filter(row => Number.isFinite(days(row.policy_inception_date, row.claim_date)));
+      const earlyGroup = usable.filter(early);
+      const peerN = dated.length - usable.length;
+      const peerEarly = totalEarly - earlyGroup.length;
+      const peerRate = peerN ? peerEarly / peerN : 0;
+      if (key && usable.length >= 10 && peerN >= 30 && earlyGroup.length >= 5 && earlyGroup.length / usable.length >= 0.5 && earlyGroup.length / usable.length >= peerRate + 0.3) {
+        add('Elevated early-claim rate against peers', `${field}: ${group[0][field]}`, earlyGroup,
+          `${earlyGroup.length}/${usable.length} dated records fall within an illustrative 90-day window versus ${peerEarly}/${peerN} outside this group. Not adjusted for product or book mix.`,
+          'New distribution books, product mix, genuine early deaths and incomplete inception dates can explain the rate.',
+          'Obtain exposure denominators, match product/tenure/region cohorts and independently review original policy terms and death-event evidence. Do not infer conduct or guilt from concentration.', false, false);
+      }
+    }
+  }
+
   // Post-payment recovery candidates: paid claims inside any finding, grouped by claimant.
   const flaggedRefs = new Map<ClaimRow, Set<string>>();
   const recoveryRefs = new Map<ClaimRow, Set<string>>();
@@ -374,19 +399,25 @@ export function analyseRows(rows: ClaimRow[]) {
       }
     }
   }
-  const candidates = new Map<string, { subject: string; claims: string[]; paid_zar: number; rules: Set<string> }>();
+  const candidates = new Map<string, { subject: string; claims: Set<string>; paid_zar: number; rules: Set<string> }>();
+  const candidateSource = new Set<string>();
+  const financialKey = (r: ClaimRow) => r.payment_ref ? JSON.stringify([r.claim_ref, r.payment_ref]) : JSON.stringify(Object.entries(r).filter(([key]) => !['source_row', 'duplicate_export_row'].includes(key)).sort(([a], [b]) => a.localeCompare(b)));
   for (const [r, rules] of recoveryRefs) {
-    if (!paid(r)) continue;
+    if (!paid(r) || r.duplicate_export_row === 'true') continue;
+    const sourceKey = financialKey(r);
+    if (candidateSource.has(sourceKey)) continue;
+    candidateSource.add(sourceKey);
     const key = norm(r.claimant_name) || 'unknown';
-    if (!candidates.has(key)) candidates.set(key, { subject: r.claimant_name || 'Unknown claimant', claims: [], paid_zar: 0, rules: new Set() });
+    if (!candidates.has(key)) candidates.set(key, { subject: r.claimant_name || 'Unknown claimant', claims: new Set(), paid_zar: 0, rules: new Set() });
     const c = candidates.get(key)!;
-    if (!c.claims.includes(r.claim_ref)) c.claims.push(r.claim_ref);
+    c.claims.add(r.claim_ref);
     c.paid_zar += parseAmount(r.amount_zar);
     for (const x of rules) c.rules.add(x);
   }
   const recovery_candidates = [...candidates.values()]
     .map((c) => ({
       ...c,
+      claims: [...c.claims],
       rules: [...c.rules],
       paid_zar: Math.round(c.paid_zar * 100) / 100,
       suggested_next_step: 'Capture asset and tenure fields, then run the Recovery NRV triage before any legal spend. Trace first with the free sources below.',
@@ -395,9 +426,14 @@ export function analyseRows(rows: ClaimRow[]) {
 
   const flaggedPaidRefs = new Set<string>();
   for (const [r] of flaggedRefs) if (paid(r)) flaggedPaidRefs.add(r.claim_ref);
-  const flaggedPaidZar = Math.round(
-    rows.filter((r) => flaggedPaidRefs.has(r.claim_ref)).reduce((t, r) => t + parseAmount(r.amount_zar), 0) * 100,
-  ) / 100;
+  const flaggedSource = new Set<string>();
+  let flaggedValue = 0;
+  for (const r of rows) {
+    if (!paid(r) || !flaggedPaidRefs.has(r.claim_ref) || r.duplicate_export_row === 'true') continue;
+    const key = financialKey(r); if (flaggedSource.has(key)) continue;
+    flaggedSource.add(key); flaggedValue += parseAmount(r.amount_zar);
+  }
+  const flaggedPaidZar = Math.round(flaggedValue * 100) / 100;
 
   const by_rule: Record<string, number> = {};
   for (const f of findings) by_rule[f.rule] = (by_rule[f.rule] ?? 0) + 1;

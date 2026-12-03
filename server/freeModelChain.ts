@@ -1,3 +1,4 @@
+import { modelMode, assertSyntheticExternalAllowed, approvedEndpointReply } from './modelPolicy';
 import { GoogleGenAI } from '@google/genai';
 
 export interface FreeModelChainReply {
@@ -44,6 +45,8 @@ export async function runFreeModelChain(
   fetcher: typeof fetch = fetch,
   gemini: (p: string) => Promise<string> = geminiFreeSummary,
 ): Promise<FreeModelChainReply> {
+  if (modelMode() === 'approved_endpoint') return approvedEndpointReply(prompt, fetcher);
+  assertSyntheticExternalAllowed(prompt);
   const attempts: string[] = [];
 
   const options = [

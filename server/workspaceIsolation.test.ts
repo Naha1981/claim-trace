@@ -24,7 +24,7 @@ test('capacity: the oldest idle sample workspace is evicted, new visitors are ne
   } finally { server.close(); }
 });
 
-test('signed-in bearer requests with no cookie land in ONE stable workspace per user', async () => {
+test('signed-in bearer requests with no cookie land in ONE stable workspace per tenant, ignoring unrelated cookies', async () => {
   const { signToken, authSecret } = await import('./auth.ts');
   const iso = workspaceIsolation(new NahaShieldStore());
   const app = express();
@@ -43,12 +43,20 @@ test('signed-in bearer requests with no cookie land in ONE stable workspace per 
     const r2 = await (await fetch(base + '/api/probe', { headers: { authorization: `Bearer ${t1}` } })).json();
     assert.equal(r1.org, r2.org);
     assert.match(r1.org, /^ws_[a-f0-9]{32}$/);
-    // A different user gets a different workspace (isolation holds).
+    // Authorised colleagues share the tenant, not separate per-user copies.
     const r3 = await (await fetch(base + '/api/probe', { headers: { authorization: `Bearer ${t2}` } })).json();
-    assert.notEqual(r3.org, r1.org);
+    assert.equal(r3.org, r1.org);
     // A bad token is not trusted: falls back to a random visitor workspace.
-    const r4 = await (await fetch(base + '/api/probe', { headers: { authorization: 'Bearer invalid' } })).json();
-    assert.match(r4.org, /^ws_/);
-    assert.notEqual(r4.org, r1.org);
+    const r4 = await fetch(base + '/api/probe', { headers: { authorization: 'Bearer invalid' } });
+    assert.equal(r4.status, 401);
+    const foreign = await fetch(base + '/api/probe');
+    const cookie = foreign.headers.get('set-cookie')!.split(';')[0];
+    const r5 = await (await fetch(base + '/api/probe', { headers: { authorization: `Bearer ${t1}`, cookie } })).json();
+    assert.equal(r5.org, r1.org, 'visitor cookie cannot override authenticated tenant');
+    const otherToken = signToken({ user_id: 'usr_c', tenant_id: 'ten_y', email: 'c@example.invalid', role: 'claims_manager' }, secret);
+    const other = await (await fetch(base + '/api/probe', { headers: { authorization: `Bearer ${otherToken}`, cookie } })).json();
+    assert.notEqual(other.org, r1.org, 'switching account in one browser changes tenant scope');
+    const signed = await fetch(base + '/api/probe', { headers: { authorization: `Bearer ${t1}` } });
+    assert.equal(signed.headers.get('set-cookie'), null, 'tenant identity must not become a visitor capability cookie');
   } finally { server.close(); }
 });

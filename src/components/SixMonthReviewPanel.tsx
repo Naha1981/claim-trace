@@ -79,7 +79,7 @@ export function SixMonthReviewPanel({review,fileName,findingsCount}:{review:SixM
   <table className="sm-table"><caption>By month</caption><thead><tr><th>Month</th><th>Claims</th><th>Value</th><th>Flagged</th></tr></thead><tbody>{o.months.map(m=><tr key={m.month}><td>{m.month}</td><td><span className="sm-bar" style={{width:`${Math.round(m.claims/maxMonth*100)}%`}}/>{m.claims}</td><td>{formatZar(m.value_zar)}</td><td>{m.flagged}</td></tr>)}</tbody></table>
   <ul className="sm-facts">
    <li><strong>Missing documents:</strong> {o.missing_documentation==null?'document column not in this file':o.missing_documentation}</li>
-   <li><strong>Repeated claim references:</strong> {o.duplicate_records.repeated_claim_refs} · <strong>duplicate export rows removed:</strong> {o.duplicate_records.export_rows_removed}</li>
+   <li><strong>Repeated claim references:</strong> {o.duplicate_records.repeated_claim_refs} · <strong>identical export rows retained:</strong> {o.duplicate_records.export_rows_retained ?? 0} · payment-run verification required</li>
   </ul>
   <div className="sm-recon"><h5>Check against the insurer system</h5>
    <div className="network-controls"><label>Rows in source<input aria-label="Rows in source system" inputMode="numeric" value={declRows} onChange={e=>setDeclRows(e.target.value)} placeholder="e.g. 2000"/></label><label>Total in source (R)<input aria-label="Total in source system" inputMode="decimal" value={declTotal} onChange={e=>setDeclTotal(e.target.value)} placeholder="e.g. 61250000"/></label></div>
@@ -118,7 +118,7 @@ export function SixMonthReviewPanel({review,fileName,findingsCount}:{review:SixM
   <div className="sm-cards">
    <span><b>{formatZar(f.paid_on_flagged_zar)}</b><small>Potential exposure: paid on flagged claims (upper bound)</small></span>
    <span><b>{formatZar(f.pending_flagged_zar)}</b><small>Flagged but not yet paid: could still be held</small></span>
-   <span><b>{formatZar(f.duplicate_payment_surplus_zar)}</b><small>Repeat payments of the same claim</small></span>
+   <span><b>{formatZar(f.duplicate_payment_surplus_zar)}</b><small>Candidate repeat value · distinct supplied payment references, not bank proof</small></span>
    <span><b>{money(f.payment_prevented_zar)}</b><small>Payment prevented</small></span>
    <span><b>{money(f.recovery_initiated_zar)}</b><small>Recovery initiated</small></span>
    <span><b>{money(f.cash_received_zar)}</b><small>Cash received</small></span>
