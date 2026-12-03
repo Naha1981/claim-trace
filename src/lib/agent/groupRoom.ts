@@ -36,4 +36,3 @@ export function buildRoomTurns(agentNames: string[], question: string): Array<{ 
   return agentNames.map((agentName) => ({ agentName, question }));
 }
 
-export const CLAIMS_AGENTS_URL = 'https://claims-agents-production.up.railway.app/';

@@ -196,7 +196,7 @@ async function startServer() {
   app.use('/api',enforceIdentitySession());
 
   app.use('/api',isolation.middleware);
-  app.use('/api/insurance-team',insuranceTeamRoutes());
+  app.use('/api/insurance-team',insuranceTeamRoutes(undefined,(ref:string)=>store.getSnapshot().claims_preview.find(c=>c.claim_id===ref)));
   app.use('/api/slack-relay',slackRelayRoutes({allowLocalTestHost:process.env.SLACK_RELAY_ALLOW_LOCAL_TEST==='1'}));
   app.use('/api/synthetic-graph',graphRoutes());
   app.use('/api/leakage',leakageRoutes());
