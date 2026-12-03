@@ -48,6 +48,8 @@ test('Excel workbook with banner, messy headers, dates and gaps ingests cleanly'
   const buf = await buildMessyWorkbook();
   const sheet = await rowsFromXlsx(buf);
   assert.equal(sheet.sheet_name, 'Claims Export');
+  assert.equal(sheet.source_rows[0], 4, 'physical worksheet row includes the banner and empty row');
+  assert.deepEqual(sheet.ignored_sheets, []);
   assert(sheet.headers.includes('Claim No'));
   assert(sheet.headers.includes('Amount Paid (R)'));
   // Banner rows above the table are skipped; only claim rows arrive.
@@ -56,7 +58,8 @@ test('Excel workbook with banner, messy headers, dates and gaps ingests cleanly'
   assert.match(sheet.rows[0]['Date of Loss'], /^2026-06-10$/);
 
   const { rows, report } = ingestClaimRows(sheet.headers, sheet.rows, 'messy.xlsx');
-  assert.equal(report.duplicate_rows_removed, 1);
+  assert.equal(report.duplicate_rows_removed, 0);
+  assert.equal(report.duplicate_rows_retained, 1);
   assert.equal(report.rows_missing_ref, 1);
   assert.equal(report.rows_missing_amount, 1);
   assert(report.months_covered && report.months_covered >= 5);
@@ -65,7 +68,7 @@ test('Excel workbook with banner, messy headers, dates and gaps ingests cleanly'
   const rules = new Set(out.findings.map((f) => f.rule));
   assert(rules.has('Possible duplicate payment'), [...rules].join('; '));
   assert(rules.has('Shared bank account across unrelated claims'));
-  const dup = out.findings.find((f) => f.rule === 'Possible duplicate payment');
+  const dup = out.findings.find((f) => f.rule === 'Possible duplicate payment' && f.claim_refs.includes('SYN-X-009'));
   assert.equal(dup?.amount_flagged_zar, 600000);
   assert(out.recovery_candidates.length > 0);
   assert(out.recovery_candidates.every((c) => c.paid_zar > 0));

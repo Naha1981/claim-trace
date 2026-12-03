@@ -170,3 +170,29 @@ test('restart persistence (real file)', async () => {
     assert.equal(refreshed.status, 200, 'refresh session survived the restart');
   }, file);
 });
+
+test('sessions persist after issuance and revocation, role changes and disablement take effect immediately', () => withServer(async () => {
+  const admin = await signup();
+  const made = await post('/api/v1/auth/users', { email: 'worker@synthetic.invalid', password: 'synthetic pass 23', role: 'investigator' }, admin.access_token);
+  const worker = await post('/api/v1/auth/login', { email: 'worker@synthetic.invalid', password: 'synthetic pass 23' });
+  assert.equal((await get('/api/v1/auth/me', worker.body.access_token)).status, 200);
+  assert.equal((await post(`/api/v1/auth/users/${made.body.user.user_id}/role`, { role: 'finance' }, admin.access_token)).status, 200);
+  assert.equal((await get('/api/v1/auth/me', worker.body.access_token)).status, 401);
+  assert.equal((await post('/api/v1/auth/refresh', { refresh_token: worker.body.refresh_token })).status, 401);
+  const fresh = await post('/api/v1/auth/login', { email: 'worker@synthetic.invalid', password: 'synthetic pass 23' });
+  assert.equal((await post(`/api/v1/auth/users/${made.body.user.user_id}/status`, { status: 'disabled' }, admin.access_token)).status, 200);
+  assert.equal((await get('/api/v1/auth/me', fresh.body.access_token)).status, 401);
+  assert.equal((await post('/api/v1/auth/login', { email: 'worker@synthetic.invalid', password: 'synthetic pass 23' })).status, 401);
+  await post('/api/v1/auth/logout', { refresh_token: admin.refresh_token }, admin.access_token);
+  assert.equal((await get('/api/v1/auth/me', admin.access_token)).status, 401);
+}));
+
+test('malformed MFA signatures return neutral 401, never a timingSafeEqual exception', () => withServer(async () => {
+  const admin = await signup();
+  for (const mfa_token of ['a.b', 'a.' + 'x'.repeat(50), 'a.b.c', '', 'null']) {
+    const result = await post('/api/v1/auth/login/mfa', { mfa_token, code: '000000' });
+    assert.equal(result.status, 401);
+    assert.equal(result.body.error.code, 'MFA_TOKEN_INVALID');
+  }
+  assert.equal((await get('/api/v1/auth/me', admin.access_token)).status, 200);
+}));

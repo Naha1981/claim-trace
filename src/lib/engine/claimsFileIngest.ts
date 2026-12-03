@@ -26,12 +26,20 @@ export const CANONICAL_COLUMNS = [
   'status',
   'household',
   'product',
+  'payment_ref',
+  'payment_date',
+  'payment_run_id',
+  'payment_amount_zar',
 ] as const;
 
 export type CanonicalColumn = (typeof CANONICAL_COLUMNS)[number];
 
 // Normalised alias lookup: lowercase, letters and digits only.
 const ALIASES: Record<CanonicalColumn, string[]> = {
+  payment_ref: ['paymentref', 'paymentreference', 'paymentid', 'eftreference', 'transactionid'],
+  payment_date: ['paymentdate', 'datepaid', 'eftdate', 'settlementdate'],
+  payment_run_id: ['paymentrunid', 'paymentrun', 'batchid', 'paymentbatch'],
+  payment_amount_zar: ['paymentamountzar', 'paymentamount', 'eftamount'],
   claim_ref: [
     'claimref', 'claimno', 'claimnumber', 'claimid', 'claim', 'claimnr',
     'reference', 'referenceno', 'refno', 'ref', 'claimreference',
@@ -183,6 +191,8 @@ const MONTHS: Record<string, number> = {
 
 const iso = (y: number, m: number, d: number): string | null => {
   if (y < 1990 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null;
   return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 };
 
@@ -231,7 +241,10 @@ export type IngestReport = {
   rows_missing_amount: number;
   rows_missing_date: number;
   dates_not_understood: number;
-  duplicate_rows_removed: number;
+  duplicate_rows_removed: number; // legacy compatibility; always zero
+  duplicate_rows_retained?: number;
+  rows_rejected?: number;
+  rejected_rows?: Array<{ source_row: number; reason: string }>;
   first_claim_date: string | null;
   last_claim_date: string | null;
   months_covered: number | null;
@@ -247,6 +260,7 @@ export function ingestClaimRows(
   headers: string[],
   rawRows: Array<Record<string, string>>,
   fileName: string,
+  sourceRows?: number[],
 ): IngestResult {
   const mapping = mapHeaders(headers);
   const warnings: string[] = [];
@@ -269,7 +283,8 @@ export function ingestClaimRows(
 
   const rows: ClaimRow[] = [];
   const seenSignatures = new Set<string>();
-  let duplicateRowsRemoved = 0;
+  let duplicateRowsRetained = 0;
+  const rejected: Array<{ source_row: number; reason: string }> = [];
   let rowsMissingRef = 0;
   let rowsMissingAmount = 0;
   let rowsMissingDate = 0;
@@ -277,19 +292,20 @@ export function ingestClaimRows(
   let firstDate: string | null = null;
   let lastDate: string | null = null;
 
-  for (const raw of rawRows) {
+  for (const [sourceIndex, raw] of rawRows.entries()) {
     const row: ClaimRow = {};
     for (const c of CANONICAL_COLUMNS) row[c] = '';
     for (const [canonical, source] of Object.entries(mapping.matched) as [CanonicalColumn, string][]) {
       row[canonical] = String(raw[source] ?? '').trim();
     }
     const hasAnyValue = Object.values(row).some((v) => v !== '');
-    if (!hasAnyValue) continue;
+    if (!hasAnyValue) { rejected.push({ source_row: sourceRows?.[sourceIndex] ?? sourceIndex + 2, reason: 'No mapped claim values. Original record remains in the uploaded source.' }); continue; }
+    row.source_row = String(sourceRows?.[sourceIndex] ?? sourceIndex + 2);
 
-    const signature = CANONICAL_COLUMNS.map((c) => row[c] ?? '').join('\u0001');
+    const signature = JSON.stringify(CANONICAL_COLUMNS.map((c) => row[c] ?? ''));
     if (seenSignatures.has(signature)) {
-      duplicateRowsRemoved++;
-      continue;
+      duplicateRowsRetained++;
+      row.duplicate_export_row = 'true';
     }
     seenSignatures.add(signature);
 
@@ -303,6 +319,11 @@ export function ingestClaimRows(
         datesNotUnderstood++;
         row.claim_date = '';
       }
+    }
+    if (row.payment_date) {
+      const parsed = parseClaimDate(row.payment_date);
+      if (parsed) row.payment_date = parsed;
+      else { datesNotUnderstood++; row.payment_date = ''; }
     }
     if (row.policy_inception_date) {
       const parsed = parseClaimDate(row.policy_inception_date);
@@ -335,7 +356,8 @@ export function ingestClaimRows(
   if (rowsMissingAmount > 0) warnings.push(`${rowsWord(rowsMissingAmount)} had no amount; counted as R0.`);
   if (rowsMissingDate > 0) warnings.push(`${rowsWord(rowsMissingDate)} had no readable claim date.`);
   if (datesNotUnderstood > 0) warnings.push(`${datesNotUnderstood} date${datesNotUnderstood === 1 ? '' : 's'} not understood; skipped in date checks.`);
-  if (duplicateRowsRemoved > 0) warnings.push(`${duplicateRowsRemoved} duplicate export row${duplicateRowsRemoved === 1 ? '' : 's'} removed.`);
+  if (duplicateRowsRetained > 0) warnings.push(`${duplicateRowsRetained} identical export rows retained for payment-run verification; not proof of additional payments.`);
+  if (rejected.length) warnings.push(`${rejected.length} rows excluded from analysis: see rejected_rows. No original source is overwritten.`);
 
   return {
     rows,
@@ -351,7 +373,10 @@ export function ingestClaimRows(
       rows_missing_amount: rowsMissingAmount,
       rows_missing_date: rowsMissingDate,
       dates_not_understood: datesNotUnderstood,
-      duplicate_rows_removed: duplicateRowsRemoved,
+      duplicate_rows_removed: 0,
+      duplicate_rows_retained: duplicateRowsRetained,
+      rows_rejected: rejected.length,
+      rejected_rows: rejected,
       first_claim_date: firstDate,
       last_claim_date: lastDate,
       months_covered: monthsCovered,
@@ -365,6 +390,8 @@ export function ingestCsvText(csvText: string, fileName: string, parseCsv: (t: s
   const table = parseCsv(csvText);
   if (table.length < 2) throw new Error('The file needs a header row and at least one claim row.');
   const headers = table[0].map((h) => h.trim());
+  if (headers.some(h => !h) || new Set(headers.map(h => h.toLowerCase())).size !== headers.length) throw Error('CSV headers must be nonempty and unique. No source columns were overwritten.');
+  if (table.slice(1).some(cells => cells.length > headers.length)) throw Error('A source record has more fields than the header. No partial analysis was performed.');
   const rawRows = table.slice(1).map((cells) => {
     const rec: Record<string, string> = {};
     headers.forEach((h, i) => {

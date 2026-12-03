@@ -65,7 +65,7 @@ export function leakageRoutes() {
     try {
       const buffer = Buffer.from(b64, 'base64');
       const sheet = await rowsFromXlsx(buffer, req.body?.sheet ? String(req.body.sheet) : undefined);
-      const { rows, report } = ingestClaimRows(sheet.headers, sheet.rows, fileName);
+      const { rows, report } = ingestClaimRows(sheet.headers, sheet.rows, fileName, sheet.source_rows);
       const analysis = analyseRows(rows);
       res.json({
         file_name: fileName,
