@@ -98,11 +98,11 @@ test('human decisions move claims out of the queue into named outcomes', () => {
 test('financial stages: exposure is computed, later stages stay empty', () => {
   const review = buildSixMonthReview(synRows, { synthetic: true });
   const f = review.financial;
-  const paidFlagged = synRows
+  const paidFlagged = [...new Map(synRows.map(row => [JSON.stringify(row), row])).values()]
     .filter((r) => truth.all_planted_refs.includes(r.claim_ref) && r.status === 'Paid')
     .reduce((t, r) => t + Number(r.amount_zar), 0);
   assert.equal(f.paid_on_flagged_zar, paidFlagged);
-  assert(f.duplicate_payment_surplus_zar > 0);
+  assert.equal(f.duplicate_payment_surplus_zar, 0, 'repeated exports without transaction references are not repeat bank payments');
   assert(f.duplicate_payment_surplus_zar < f.paid_on_flagged_zar);
   assert.equal(f.payment_prevented_zar, null);
   assert.equal(f.recovery_initiated_zar, null);
@@ -174,4 +174,15 @@ test('agent, parlour and doctor boards add up and are null without the column', 
   }
   const stripped = synRows.map((r) => { const c = { ...r }; (c as Record<string, string>).agent = ''; return c; });
   assert.equal(buildSixMonthReview(stripped, { synthetic: true }).overview.groups.agents, null);
+});
+
+test('retained export copies never create candidate repeat debits; distinct payment references remain unverified candidates', () => {
+  const row = { claim_ref: 'SYN-PAY', insured_id: 'SYN-LIFE', amount_zar: '100.01', status: 'paid', claim_date: '2026-01-05', payment_ref: 'SYN-P1' };
+  const copies = buildSixMonthReview([row, { ...row, source_row: '3', duplicate_export_row: 'true' }], { synthetic: true });
+  assert.equal(copies.overview.total_claim_value_zar, 200.02, 'source row totals retain the original accounting');
+  assert.equal(copies.financial.paid_on_flagged_zar, 100.01);
+  assert.equal(copies.financial.duplicate_payment_surplus_zar, 0);
+  const payments = buildSixMonthReview([row, { ...row, payment_ref: 'SYN-P2' }], { synthetic: true });
+  assert.equal(payments.financial.duplicate_payment_surplus_zar, 100.01);
+  assert.equal(payments.financial.bank_reconciled_zar, null);
 });

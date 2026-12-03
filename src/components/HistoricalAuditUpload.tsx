@@ -1,0 +1,84 @@
+import React from 'react';
+import { authHeader } from '../lib/auth/clientAuth';
+import type { SixMonthReview } from '../lib/engine/sixMonthReview';
+
+type Job = { id: string; state: string; expected_bytes: number; received_bytes: number; next_chunk: number; error?: string; result_sha256?: string };
+async function api(path: string, init: RequestInit = {}) {
+  const response = await fetch('/api/historical-audits' + path, { ...init, headers: { ...authHeader(), ...init.headers } });
+  if (!response.ok) { const result = await response.json().catch(() => ({})); throw Error(result.error || `Request failed (${response.status}). No successful result claimed.`); }
+  return response;
+}
+export function HistoricalAuditUpload({ onResult }: { onResult(result: any): void }) {
+  const [file, setFile] = React.useState<File | null>(null);
+  const [job, setJob] = React.useState<Job | null>(null);
+  const [id, setId] = React.useState('');
+  const [consent, setConsent] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const [message, setMessage] = React.useState('');
+  const key = React.useRef(crypto.randomUUID());
+  const lock = React.useRef(false);
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mounted = React.useRef(true);
+  React.useEffect(() => { mounted.current = true; return () => { mounted.current = false; if (timer.current) clearTimeout(timer.current); }; }, []);
+  async function task(run: () => Promise<void>) {
+    if (lock.current) return; lock.current = true; setBusy(true); setError('');
+    try { await run(); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Audit unavailable.'); } finally { lock.current = false; if (mounted.current) setBusy(false); }
+  }
+  async function refresh(jobId: string) {
+    const saved: Job = await (await api(`/jobs/${encodeURIComponent(jobId)}`)).json();
+    if (!mounted.current) return;
+    setJob(saved); setId(saved.id); setMessage(`${saved.state}: ${saved.received_bytes.toLocaleString()} / ${saved.expected_bytes.toLocaleString()} source bytes saved.`);
+    if (saved.state === 'completed') {
+      const result = await (await api(`/jobs/${encodeURIComponent(jobId)}/result`)).json();
+      onResult(result); setMessage(`Audit completed. ${result.ingest_report.rows_used.toLocaleString()} source rows analysed; no verified money booked.`);
+    } else if (saved.state === 'running') {
+      timer.current = setTimeout(() => { void refresh(jobId).catch(cause => setError(String(cause))); }, 750);
+    } else if (saved.error) setError(saved.error);
+  }
+  async function upload() {
+    if (!file) return;
+    await task(async () => {
+      const format = /\.xlsx$/i.test(file.name) ? 'xlsx' : /\.json$/i.test(file.name) ? 'json' : /\.csv$/i.test(file.name) ? 'csv' : '';
+      if (!format || file.size < 1 || file.size > 250 * 1024 * 1024) throw Error('Choose CSV, flat JSON or XLSX up to 250 MiB. Evaluation limit: 150,000 source rows.');
+      let current: Job;
+      if (id) current = await (await api(`/jobs/${encodeURIComponent(id)}`)).json();
+      else current = await (await api('/jobs', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': key.current }, body: JSON.stringify({ file_name: file.name, source_bytes: file.size, format, synthetic_only: true }) })).json();
+      setJob(current); setId(current.id);
+      if (current.expected_bytes !== file.size) throw Error('Selected file size differs from saved source. Start a new job, never replace an existing upload.');
+      // Replay earlier chunks too: a different same-size file must not silently
+      // append a suffix to a saved source. Server hashes bind every byte chunk.
+      const size = 2 * 1024 * 1024;
+      for (let index = 0; index * size < file.size; index++) {
+        const chunk = file.slice(index * size, Math.min((index + 1) * size, file.size));
+        current = await (await api(`/jobs/${current.id}/chunks/${index}`, { method: 'PUT', headers: { 'content-type': 'application/octet-stream' }, body: chunk })).json();
+        setJob(current); setMessage(`Saved ${current.received_bytes.toLocaleString()} / ${file.size.toLocaleString()} source bytes.`);
+      }
+      await api(`/jobs/${current.id}/run`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      await refresh(current.id);
+    });
+  }
+  async function download(format: 'pdf' | 'xlsx' | 'source') {
+    await task(async () => {
+      const response = await api(`/jobs/${encodeURIComponent(id)}/${format === 'source' ? 'source' : 'export/' + format}`);
+      const blob = await response.blob(); const url = URL.createObjectURL(blob);
+      const link = document.createElement('a'); link.href = url; link.download = `historical-audit-${id}.${format === 'source' ? 'bin' : format}`; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setMessage(format === 'source' ? 'Original uploaded source downloaded.' : `Server-generated ${format.toUpperCase()} review pack. SHA-256: ${response.headers.get('X-Content-SHA256')}. Not Finance signed.`);
+    });
+  }
+  return <section className="network-box" aria-label="Resumable historical audit">
+    <h3>6–12 month historical audit · resumable upload</h3>
+    <p>CSV, XLSX or flat JSON · 2 MiB byte chunks · 250 MiB maximum / 150,000 source rows. A background worker analyses the whole file, including matches across chunks. No model receives this source.</p>
+    <p><strong>Synthetic evaluation only.</strong> This stores original source bytes and audit results on the application server. It does not create a verified finding, claims decision, Finance sign-off or recovered cash. Do not upload real claimant information.</p>
+    <label>Synthetic historical source<input aria-label="Synthetic historical source" type="file" accept=".csv,.xlsx,.json" disabled={busy || job?.state === 'running'} onChange={event => { setFile(event.target.files?.[0] || null); setError(''); }}/></label>
+    <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/> I confirm this is fictional test data and understand that saved candidates are not proven outcomes.</label>
+    <div className="network-controls"><button type="button" disabled={busy || !file || !consent || job?.state === 'running'} onClick={() => void upload()}>Upload or resume audit</button>
+      <button type="button" disabled={busy || job?.state === 'running'} onClick={() => { key.current = crypto.randomUUID(); setId(''); setJob(null); setMessage('New audit selected. Earlier saved jobs remain unchanged.'); }}>Start another audit</button></div>
+    <label>Saved historical audit ID<input aria-label="Saved historical audit ID" value={id} disabled={busy || job?.state === 'running'} onChange={event => setId(event.target.value)}/></label>
+    <button type="button" disabled={busy || !id} onClick={() => void task(async () => { await refresh(id); })}>Reload saved historical audit</button>
+    {job?.state === 'completed' && <div className="network-controls"><button type="button" disabled={busy} onClick={() => void download('pdf')}>Download server PDF review pack</button><button type="button" disabled={busy} onClick={() => void download('xlsx')}>Download server Excel review pack</button><button type="button" disabled={busy} onClick={() => void download('source')}>Download original audit source</button></div>}
+    <p role="status">{message}</p>{error && <p role="alert">{error}</p>}
+  </section>;
+}
+export type HistoricalAuditReview = SixMonthReview;

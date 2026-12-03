@@ -93,12 +93,14 @@ test('ingest reports gaps, removes exact duplicate rows and covers six months', 
   assert(rows.some((r) => r.claim_ref.startsWith('row-')));
 });
 
-test('exact duplicate export rows are removed once and counted', () => {
+test('exact duplicate export rows are preserved and counted without asserting bank settlement', () => {
   const headers = ['Claim No', 'Amount Paid (R)', 'Date of Loss'];
   const row = { 'Claim No': 'SYN-DUP-1', 'Amount Paid (R)': '1000', 'Date of Loss': '2026-10-01' };
   const { rows, report } = ingestClaimRows(headers, [row, { ...row }, { ...row, 'Claim No': 'SYN-DUP-2' }], 'dups.csv');
-  assert.equal(rows.length, 2);
-  assert.equal(report.duplicate_rows_removed, 1);
+  assert.equal(rows.length, 3);
+  assert.equal(rows[1].duplicate_export_row, 'true');
+  assert.equal(report.duplicate_rows_removed, 0);
+  assert.equal(report.duplicate_rows_retained, 1);
 });
 
 test('a file without a claim reference column fails with the columns it saw', () => {
@@ -122,4 +124,8 @@ test('end to end: messy CSV still finds the leakage and the money to recover', (
   assert(out.recovery_candidates.length > 0);
   assert(out.recovery_candidates.every((c) => c.paid_zar > 0 && c.suggested_next_step));
   assert(out.summary.flagged_paid_zar > 0);
+});
+
+test('ambiguous CSV columns, surplus cells and unfinished quotes fail without partial results', () => {
+  for (const text of ['claim_ref,amount,amount\nSYN-1,100,200', 'claim_ref,amount\nSYN-1,100,discarded', 'claim_ref,amount\nSYN-1,"100']) assert.throws(() => ingestCsvText(text, 'synthetic.csv', parseCsv));
 });

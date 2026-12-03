@@ -166,7 +166,7 @@ export async function pullClaimsFile(
   let ingested;
   if (/\.(xlsx|xlsm)(\?|$)/i.test(url)) {
     const sheet = await rowsFromXlsx(buf);
-    ingested = ingestClaimRows(sheet.headers, sheet.rows, `${profile.label} file drop`);
+    ingested = ingestClaimRows(sheet.headers, sheet.rows, `${profile.label} file drop`, sheet.source_rows);
   } else {
     ingested = ingestClaimRowsFromCsvText(buf.toString('utf8'), `${profile.label} file drop`);
   }

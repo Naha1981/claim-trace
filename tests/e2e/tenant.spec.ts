@@ -465,7 +465,7 @@ test('leakage page: a real chooser upload of the sample claims file renders resu
   const fc = page.waitForEvent('filechooser');
   await page.getByLabel('Upload claims file').click();
   await (await fc).setFiles({ name: 'my-38-claims.csv', mimeType: 'text/csv', buffer: Buffer.from(demoCsv(), 'utf8') });
-  await expect(page.getByText(/37 claims/).first()).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText(/38 claims/).first()).toBeVisible({ timeout: 30000 });
   await expect(page.getByText('Analysing claims file...')).toHaveCount(0);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.getByLabel('Upload claims file').evaluate((el: HTMLInputElement) => {
@@ -484,7 +484,7 @@ test('leakage page: a chooser file whose text() and FileReader fail with NotFoun
   const fc = page.waitForEvent('filechooser');
   await page.getByLabel('Upload claims file').click();
   await (await fc).setFiles({ name: 'fresh-38-claims.csv', mimeType: 'text/csv', buffer: Buffer.from(demoCsv(), 'utf8') });
-  await expect(page.getByText(/37 claims/).first()).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText(/38 claims/).first()).toBeVisible({ timeout: 30000 });
   await expect(page.getByText(/Could not read this file/)).toHaveCount(0);
 });
 test('leakage page: a chooser file that can be read only once is read once (no parallel or repeated reads) and analysed', async ({ page }) => {
@@ -501,7 +501,7 @@ test('leakage page: a chooser file that can be read only once is read once (no p
   const fc = page.waitForEvent('filechooser');
   await page.getByLabel('Upload claims file').click();
   await (await fc).setFiles({ name: 'once-38-claims.csv', mimeType: 'text/csv', buffer: Buffer.from(demoCsv(), 'utf8') });
-  await expect(page.getByText(/37 claims/).first()).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText(/38 claims/).first()).toBeVisible({ timeout: 30000 });
   await expect(page.getByText(/Could not read this file/)).toHaveCount(0);
 });
 test('leakage page: when every read of the chosen file fails, the banner names each step and error, and the console logs it', async ({ page }) => {
@@ -534,7 +534,7 @@ test('leakage page: a file set with CDP DOM.setFileInputFiles (path on disk), pa
   const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'input[aria-label="Upload claims file"]' });
   await cdp.send('DOM.setFileInputFiles', { files: [file], nodeId });
   await page.getByLabel('Upload claims file').dispatchEvent('change');
-  await expect(page.getByText(/37 claims/).first()).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText(/38 claims/).first()).toBeVisible({ timeout: 30000 });
   await expect(page.getByText(/Could not read/)).toHaveCount(0);
   fs.unlinkSync(file);
 });
@@ -553,7 +553,7 @@ test('leakage page: a file that is unreadable at first (size 0, NotFoundError) b
   const fc = page.waitForEvent('filechooser');
   await page.getByLabel('Upload claims file').click();
   await (await fc).setFiles({ name: 'late-38-claims.csv', mimeType: 'text/csv', buffer: Buffer.from(demoCsv(), 'utf8') });
-  await expect(page.getByText(/37 claims/).first()).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText(/38 claims/).first()).toBeVisible({ timeout: 30000 });
   await expect(page.getByText(/Could not read/)).toHaveCount(0);
   expect(attempts.length).toBeGreaterThanOrEqual(2);
 });
@@ -566,6 +566,6 @@ test('leakage page: input and change events carrying different File objects star
     mk(1000); el.dispatchEvent(new Event('input', { bubbles: true }));
     mk(2000); el.dispatchEvent(new Event('change', { bubbles: true }));
   }, demoCsv());
-  await expect(page.getByText(/37 claims/).first()).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText(/38 claims/).first()).toBeVisible({ timeout: 30000 });
   expect(attempts.length).toBe(1);
 });

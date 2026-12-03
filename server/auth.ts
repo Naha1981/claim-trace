@@ -15,7 +15,7 @@ import type { SpecRole } from './rbacMatrix';
 // No existing account or password is ever changed by this module: it only
 // reads what the environment provides.
 
-export type AuthUser = { user_id: string; email: string; role: SpecRole; tenant_id: string };
+export type AuthUser = { user_id: string; email: string; role: SpecRole; tenant_id: string; session_id?: string };
 
 type SeedUser = { user_id: string; email: string; password?: string; password_hash?: string; role: SpecRole; tenant_id: string };
 
@@ -42,7 +42,7 @@ function b64url(buf: Buffer | string): string {
 export function signToken(user: AuthUser, secret: string, ttlSeconds = 8 * 3600): string {
   const header = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
   const now = Math.floor(Date.now() / 1000);
-  const payload = b64url(JSON.stringify({ sub: user.user_id, email: user.email, role: user.role, tenant: user.tenant_id, iat: now, exp: now + ttlSeconds }));
+  const payload = b64url(JSON.stringify({ sub: user.user_id, email: user.email, role: user.role, tenant: user.tenant_id, iat: now, exp: now + ttlSeconds, ...(user.session_id ? { sid: user.session_id } : {}) }));
   const sig = crypto.createHmac('sha256', secret).update(`${header}.${payload}`).digest('base64url');
   return `${header}.${payload}.${sig}`;
 }
@@ -56,10 +56,14 @@ export function verifyToken(token: string, secret: string): AuthUser | null {
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
   try {
+    const head = JSON.parse(Buffer.from(header, 'base64url').toString('utf8'));
+    if (head.alg !== 'HS256' || head.typ !== 'JWT') return null;
     const body = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (!body.sub || !body.role || !body.tenant) return null;
-    if (typeof body.exp === 'number' && body.exp < Math.floor(Date.now() / 1000)) return null;
-    return { user_id: String(body.sub), email: String(body.email ?? ''), role: body.role as SpecRole, tenant_id: String(body.tenant) };
+    const now = Math.floor(Date.now() / 1000);
+    if (!Number.isSafeInteger(body.exp) || body.exp <= now || !Number.isSafeInteger(body.iat) || body.iat > now + 30 || body.exp <= body.iat) return null;
+    if (typeof body.sub !== 'string' || typeof body.tenant !== 'string' || typeof body.role !== 'string' || (body.sid !== undefined && typeof body.sid !== 'string')) return null;
+    return { user_id: String(body.sub), email: String(body.email ?? ''), role: body.role as SpecRole, tenant_id: String(body.tenant), ...(body.sid ? { session_id: body.sid } : {}) };
   } catch {
     return null;
   }
@@ -124,7 +128,9 @@ export function requireAuth(env: NodeJS.ProcessEnv = process.env): express.Reque
         (req as express.Request & { authUser?: AuthContext }).authUser = { user, via: 'token' };
         return next();
       }
+      return res.status(401).json({ error: 'Invalid or expired session. No access-code fallback.' });
     }
+    if (header) return res.status(401).json({ error: 'Unsupported authorization scheme.' });
     const accessCode = env.NAHASHIELD_ACCESS_CODE;
     if (accessCode && String(req.headers['x-nahashield-access-code'] ?? '') === accessCode) {
       (req as express.Request & { authUser?: AuthContext }).authUser = {
@@ -149,13 +155,15 @@ export function authUserOf(req: express.Request): AuthContext | null {
  * no token are untouched (visitor sample mode).
  */
 export function attachSignedInScope(env: NodeJS.ProcessEnv = process.env): express.RequestHandler {
-  return (req, _res, next) => {
+  return (req, res, next) => {
     const r = req as express.Request & { authUser?: AuthContext };
     if (!r.authUser) {
       const header = String(req.headers.authorization ?? '');
+      if (header && !header.startsWith('Bearer ')) return res.status(401).json({ error: 'Unsupported authorization scheme.' });
       if (header.startsWith('Bearer ')) {
         const user = verifyToken(header.slice(7), authSecret(env));
-        if (user) r.authUser = { user, via: 'token' };
+        if (!user) return res.status(401).json({ error: 'Invalid or expired session. Sign in again.' });
+        r.authUser = { user, via: 'token' };
       }
     }
     if (r.authUser && r.authUser.via === 'token') req.headers['x-tenant-id'] = r.authUser.user.tenant_id;

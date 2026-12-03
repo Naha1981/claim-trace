@@ -1,4 +1,7 @@
+import { assertEvaluationRelease } from './server/releasePolicy';
 import {graphRoutes} from './server/syntheticGraph';
+import { historicalAuditJobs } from './server/historicalAuditJobs';
+import { assertSyntheticExternalAllowed } from './server/modelPolicy';
 import {leakageRoutes} from './server/retrospectiveLeakage';
 import {intakeRoutes} from './server/insurerIntake';
 import {authRoutes, requireAuth, attachSignedInScope} from './server/auth';
@@ -9,7 +12,7 @@ import {agentsApiRoutes, initAgentsPersistence} from './server/agentsApi';
 import {schedulerRoutes, startScheduler} from './server/scheduler';
 import {popiaRoutes} from './server/popiaApi';
 import {observabilityRoutes, initObservabilityPersistence, logServerError} from './server/observabilityApi';
-import {identityRoutes, initIdentityPersistence} from './server/identity';
+import {identityRoutes, initIdentityPersistence, enforceIdentitySession} from './server/identity';
 import {mapsApiRoutes, initMapsPersistence} from './server/mapsApi';
 import {telcoApiRoutes, initTelcoPersistence} from './server/telcoApi';
 import {incidentControlRoutes} from './server/incidentControl';
@@ -120,7 +123,8 @@ function getActorContext(req: express.Request): {
   };
 }
 
-function getGeminiClient(): GoogleGenAI {
+function getGeminiClient(prompt: string): GoogleGenAI {
+  assertSyntheticExternalAllowed(prompt);
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     throw new Error(
@@ -138,20 +142,21 @@ function getGeminiClient(): GoogleGenAI {
 }
 
 async function startServer() {
+  assertEvaluationRelease();
   const originalStore = new NahaShieldStore();
   await originalStore.init();
   // P0-5: workspace records (claims, evidence, adverse actions, appeals,
   // notification drafts, idempotency keys) persist to a local store and
   // reload on boot, so a restart never loses a claim.
-  initWorkspacePersistence(process.env.NAHASHIELD_WORKSPACE_DATA);
-  initObservabilityPersistence(process.env.NAHASHIELD_OBSERVABILITY_DATA);
-  initAgentsPersistence(process.env.NAHASHIELD_AGENTS_DATA);
+  initWorkspacePersistence(process.env.NAHASHIELD_WORKSPACE_DATA || dataPath('workspace-api.json'));
+  initObservabilityPersistence(process.env.NAHASHIELD_OBSERVABILITY_DATA || dataPath('observability.json'));
+  initAgentsPersistence(process.env.NAHASHIELD_AGENTS_DATA || dataPath('agents-api.json'));
   // P0-7: authenticated tenants, users, roles and MFA persist too.
-  initIdentityPersistence(process.env.NAHASHIELD_IDENTITY_DATA);
+  initIdentityPersistence(process.env.NAHASHIELD_IDENTITY_DATA || dataPath('identity.json'));
   // P1-1: address-verification records persist too.
-  initMapsPersistence(process.env.NAHASHIELD_MAPS_DATA);
+  initMapsPersistence(process.env.NAHASHIELD_MAPS_DATA || dataPath('maps-api.json'));
   // P1-2: telco reports persist too.
-  initTelcoPersistence(process.env.NAHASHIELD_TELCO_DATA);
+  initTelcoPersistence(process.env.NAHASHIELD_TELCO_DATA || dataPath('telco-api.json'));
   const isolation=workspaceIsolation(originalStore);
   const store=isolation.store;
   const healthMonitor = new InfrastructureHealthMonitor();
@@ -172,6 +177,14 @@ async function startServer() {
   // (NAHASHIELD_ACCESS_CODE) still works as a fallback.
   const LOGIN_ON = process.env.NAHASHIELD_LOGIN === 'on';
   app.use('/api/auth',authRoutes(),googleAuthRoutes());
+  // Sample-tenant bearer tokens are a separate two-part demonstration
+  // credential, never an account JWT. Keep their verifier confined to this
+  // router, before account-token enforcement; do not downgrade invalid JWTs.
+  app.use('/api/sample-tenant', (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).json({ error: 'Same-origin required' });
+    next();
+  }, sampleTenantRoutes());
   app.use('/api',(req,res,next)=>{
     if(!LOGIN_ON)return next();
     if(req.path==='/health'||req.path.startsWith('/mock-insurer/')||req.path.startsWith('/auth/')||req.path.startsWith('/v1/auth/'))return next();
@@ -180,13 +193,15 @@ async function startServer() {
     return requireAuth()(req,res,next);
   });
   app.use('/api',attachSignedInScope());
+  app.use('/api',enforceIdentitySession());
 
   app.use('/api',isolation.middleware);
   app.use('/api/insurance-team',insuranceTeamRoutes());
-  app.use('/api/sample-tenant',sampleTenantRoutes());
   app.use('/api/slack-relay',slackRelayRoutes({allowLocalTestHost:process.env.SLACK_RELAY_ALLOW_LOCAL_TEST==='1'}));
   app.use('/api/synthetic-graph',graphRoutes());
   app.use('/api/leakage',leakageRoutes());
+  const auditJobs = historicalAuditJobs(dataPath('historical-audits.sqlite'), isolation.current);
+  app.use('/api/historical-audits', auditJobs);
   const intake=intakeRoutes();
   app.use('/api/intake',intake.router);
   app.use('/api/mock-insurer',intake.mockRouter);
@@ -1242,11 +1257,12 @@ async function startServer() {
     const geminiStart = performance.now();
 
     try {
-      const ai = getGeminiClient();
       const todayIso = new Date().toISOString().slice(0, 10);
+      const prompt = buildRegulatoryFeedPrompt(topic, todayIso);
+      const ai = getGeminiClient(prompt);
       const response = await ai.models.generateContent({
         model: 'gemini-4-hydrogen',
-        contents: buildRegulatoryFeedPrompt(topic, todayIso),
+        contents: prompt,
         config: {
           systemInstruction:
             'You are a South African insurance regulatory intelligence analyst. Retrieve real, current FSCA and POPIA updates using Google Search and format them strictly as requested JSON. Never invent circular numbers, dates, or URLs.',
@@ -1423,10 +1439,11 @@ async function startServer() {
     );
 
     try {
-      const ai = getGeminiClient();
+      const prompt = `Draft a structured South African Forensic & Legal Counsel Handover Brief (marked "DRAFT FOR HUMAN COUNSEL REVIEW — POPIA s71"). Do NOT invent facts outside the JSON payload. Highlight: (1) Chronology & Evidence Tags, (2) Asset Tenure & NRV Recoverability, (3) Statutory Guardrails (Rule 46A, IPILRA, CPA s300(5)(b) 60-day bar, Masindi delict check), and (4) Recommended Next Human Steps.\n\nCASE:\n${JSON.stringify(targetCase)}\n\nTRIAGE OUTPUT:\n${JSON.stringify(triage)}\n\nEVIDENCE VAULT ITEMS:\n${JSON.stringify(caseEvidence)}`;
+      const ai = getGeminiClient(prompt);
       const response = await ai.models.generateContent({
         model: 'gemini-4-carbon',
-        contents: `Draft a structured South African Forensic & Legal Counsel Handover Brief (marked "DRAFT FOR HUMAN COUNSEL REVIEW — POPIA s71"). Do NOT invent facts outside the JSON payload. Highlight: (1) Chronology & Evidence Tags, (2) Asset Tenure & NRV Recoverability, (3) Statutory Guardrails (Rule 46A, IPILRA, CPA s300(5)(b) 60-day bar, Masindi delict check), and (4) Recommended Next Human Steps.\n\nCASE:\n${JSON.stringify(targetCase)}\n\nTRIAGE OUTPUT:\n${JSON.stringify(triage)}\n\nEVIDENCE VAULT ITEMS:\n${JSON.stringify(caseEvidence)}`,
+        contents: prompt,
         config: {
           thinkingConfig: {
             thinkingLevel: ThinkingLevel.HIGH,
@@ -1496,11 +1513,14 @@ async function startServer() {
   });
 
   const port = Number(process.env.PORT || 3000);
-  app.listen(port, '0.0.0.0', () => {
+  const httpServer = app.listen(port, '0.0.0.0', () => {
     console.log(
       `[NahaShield] Running on http://0.0.0.0:${port} (db_mode=${store.dbMode})`,
     );
   });
+  let stopping = false;
+  const stop = () => { if (stopping) return; stopping = true; const deadline = setTimeout(() => process.exit(1), 30000); deadline.unref(); httpServer.close(() => { void auditJobs.closeStore().then(() => process.exit(0), () => process.exit(1)); }); };
+  process.once('SIGTERM', stop); process.once('SIGINT', stop);
 }
 
 startServer().catch((err) => {

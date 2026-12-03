@@ -27,7 +27,7 @@ let seq = 0;
 async function call(base: string, method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
   const res = await fetch(`${base}${path}`, {
     method,
-    headers: { 'content-type': 'application/json', 'idempotency-key': `acc-${Date.now()}-${++seq}`, ...headers },
+    headers: { connection: 'close', 'content-type': 'application/json', 'idempotency-key': `acc-${Date.now()}-${++seq}`, ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const json = await res.json().catch(() => null);

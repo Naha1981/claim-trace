@@ -14,7 +14,7 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { hashPassword, verifyPassword, signToken, verifyToken, authSecret, type AuthUser } from './auth';
+import { hashPassword, verifyPassword, signToken, verifyToken, authSecret, type AuthUser, authUserOf } from './auth';
 import type { SpecRole } from './rbacMatrix';
 
 const ASSIGNABLE_ROLES: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
@@ -51,9 +51,9 @@ function persistIdentity() {
     tenants: [...tenants.values()], users: [...users.values()],
     sessions: [...sessions.values()], audit: identityAudit.slice(-5000),
   };
-  fs.mkdirSync(path.dirname(persistFile), { recursive: true });
+  fs.mkdirSync(path.dirname(persistFile), { recursive: true, mode: 0o700 });
   const tmp = `${persistFile}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(snap));
+  fs.writeFileSync(tmp, JSON.stringify(snap), { mode: 0o600 });
   fs.renameSync(tmp, persistFile);
 }
 
@@ -63,9 +63,7 @@ export function rehydrateIdentity(file: string) {
     snap = JSON.parse(fs.readFileSync(file, 'utf8')) as IdentitySnapshot;
     if (snap.version !== 1 || !Array.isArray(snap.users)) throw new Error('bad snapshot');
   } catch (e) {
-    fs.renameSync(file, `${file}.corrupt-${Date.now()}`);
-    console.error(`[identity] persisted state at ${file} was unreadable and was quarantined: ${(e as Error).message}`);
-    return;
+    throw new Error('Identity persistence unreadable. Startup refused; restore a verified backup.');
   }
   resetIdentityStore();
   for (const t of snap.tenants) tenants.set(t.tenant_id, t);
@@ -134,13 +132,15 @@ const REFRESH_TTL_MS = 30 * 24 * 3600 * 1000;
 
 function issueTokens(user: IdentityUser) {
   const authUser: AuthUser = { user_id: user.user_id, email: user.email, role: user.role, tenant_id: user.tenant_id };
-  const access_token = signToken(authUser, authSecret(), ACCESS_TTL);
+
   const refresh_token = randomBytes(32).toString('base64url');
   const session: RefreshSession = {
     session_id: nid('ses'), token_hash: sha256(refresh_token), user_id: user.user_id, tenant_id: user.tenant_id,
     expires_at: new Date(Date.now() + REFRESH_TTL_MS).toISOString(), created_at: now(),
   };
   sessions.set(session.session_id, session);
+  const access_token = signToken({ ...authUser, session_id: session.session_id }, authSecret(), ACCESS_TTL);
+  persistIdentity();
   return { access_token, refresh_token, token_type: 'Bearer', expires_in: ACCESS_TTL, user: publicUser(user) };
 }
 
@@ -155,13 +155,14 @@ function signMfaToken(user: IdentityUser): string {
 }
 function verifyMfaToken(token: string): IdentityUser | null {
   const [payload, sig] = token.split('.');
-  if (!payload || !sig) return null;
+  if (!payload || !sig || token.split('.').length !== 2) return null;
   const expected = createHmac('sha256', authSecret()).update(payload).digest('base64url');
-  if (!timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
   try {
     const body = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (body.purpose !== 'mfa' || Date.now() > body.exp) return null;
-    return users.get(String(body.sub)) ?? null;
+    if (body.purpose !== 'mfa' || !Number.isSafeInteger(body.exp) || Date.now() >= body.exp) return null;
+    const user = users.get(String(body.sub));
+    return user?.status === 'active' && user.mfa.enabled ? user : null;
   } catch { return null; }
 }
 
@@ -185,7 +186,7 @@ export function identityRoutes(): express.Router {
     const auth = verifyToken(m[1], authSecret());
     if (!auth) return null;
     const u = users.get(auth.user_id);
-    return u && u.status === 'active' ? u : null;
+    return u && sessionValid(auth) ? u : null;
   }
   function requireUser(req: express.Request, res: express.Response): IdentityUser | null {
     const u = bearerUser(req);
@@ -254,12 +255,16 @@ export function identityRoutes(): express.Router {
   r.post('/logout', (req, res) => {
     const u = bearerUser(req);
     const { refresh_token } = req.body ?? {};
+    const bearer = /^Bearer (.+)$/.exec(String(req.headers.authorization || ''));
+    const auth = bearer ? verifyToken(bearer[1], authSecret()) : null;
+    if (auth?.session_id) sessions.delete(auth.session_id);
     if (refresh_token) {
       const hash = sha256(String(refresh_token));
       const session = [...sessions.values()].find((s) => s.token_hash === hash);
       if (session) sessions.delete(session.session_id);
     }
-    if (u) { audit(u.tenant_id, u.user_id, 'identity.logout', {}); persistIdentity(); }
+    if (u) audit(u.tenant_id, u.user_id, 'identity.logout', {});
+    persistIdentity();
     res.json({ logged_out: true });
   });
 
@@ -314,7 +319,23 @@ export function identityRoutes(): express.Router {
     if (!target || target.tenant_id !== admin.tenant_id) return err(res, 404, 'NOT_FOUND', 'User not found in this organisation.');
     const before = target.role;
     target.role = role;
+    for (const [id, session] of sessions) if (session.user_id === target.user_id) sessions.delete(id);
     audit(admin.tenant_id, admin.user_id, 'identity.role_assigned', { target_user_id: target.user_id, from: before, to: role });
+    persistIdentity();
+    res.json({ user: publicUser(target) });
+  });
+
+  // Disablement is explicit, tenant-scoped and immediately revokes sessions.
+  r.post('/users/:id/status', (req, res) => {
+    const admin = requireAdmin(req, res); if (!admin) return;
+    const target = users.get(String(req.params.id));
+    if (!target || target.tenant_id !== admin.tenant_id) return err(res, 404, 'NOT_FOUND', 'User not found in this organisation.');
+    const status = req.body?.status;
+    if (!['active', 'disabled'].includes(status)) return err(res, 400, 'STATUS_INVALID', 'Choose active or disabled.');
+    if (target.user_id === admin.user_id) return err(res, 409, 'SELF_STATUS_BLOCKED', 'Another authorised administrator must change your account status.');
+    target.status = status;
+    for (const [id, session] of sessions) if (session.user_id === target.user_id) sessions.delete(id);
+    audit(admin.tenant_id, admin.user_id, 'identity.user_status_changed', { target_user_id: target.user_id, status });
     persistIdentity();
     res.json({ user: publicUser(target) });
   });
@@ -322,6 +343,7 @@ export function identityRoutes(): express.Router {
   // MFA setup: generates a secret (not yet enabled until a code verifies).
   r.post('/mfa/setup', (req, res) => {
     const u = requireUser(req, res); if (!u) return;
+    if (u.mfa.enabled) return err(res, 409, 'MFA_ALREADY_ENABLED', 'Confirm a current code to disable MFA before replacing the secret.');
     u.mfa.secret_base32 = base32Encode(randomBytes(20));
     persistIdentity();
     const issuer = 'ClaimTrace';
@@ -360,4 +382,18 @@ export function identityRoutes(): express.Router {
   });
 
   return r;
+}
+
+function sessionValid(auth: AuthUser) {
+  const user = users.get(auth.user_id);
+  if (!user) return !auth.session_id; // independently provisioned static roster
+  const session = auth.session_id ? sessions.get(auth.session_id) : undefined;
+  return Boolean(user.status === 'active' && user.tenant_id === auth.tenant_id && user.role === auth.role && session && session.user_id === user.user_id && session.tenant_id === user.tenant_id && session.expires_at > now());
+}
+export function enforceIdentitySession(): express.RequestHandler {
+  return (req, res, next) => {
+    const auth = authUserOf(req)?.user;
+    if (auth && !sessionValid(auth)) return res.status(401).json({ error: 'Session revoked, expired or role changed. Sign in again.' });
+    next();
+  };
 }

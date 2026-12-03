@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { dataPath } from './dataPaths';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { Pool } from 'pg';
@@ -87,7 +88,7 @@ export interface AppStateSnapshot {
   agent_proposals: ClaimAgentProposalRecord[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), '.data');
+const DATA_DIR = dataPath();
 const STATE_FILE = path.join(DATA_DIR, 'nahashield-state.json');
 
 export class NahaShieldStore {

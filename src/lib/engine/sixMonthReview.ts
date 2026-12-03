@@ -49,11 +49,12 @@ const RULE_WEIGHT: Record<string, number> = {
   'Same insured, date and amount on different references': 3,
   'Shared bank account across unrelated claims': 3,
   'Reused document across claims': 3,
-  'Beneficiary across unrelated lives': 2,
-  'Same insured identity paid more than once': 2,
+  'Beneficiary across unrelated lives': 3,
+  'Same insured identity paid more than once': 3,
   'Claim soon after policy start': 2,
   "Cover held over another person's life": 2,
   'Originator concentration': 1,
+  'Elevated early-claim rate against peers': 4,
   'Funeral parlour across many claims': 1,
   'Certifying doctor across many claims': 1,
 };
@@ -118,7 +119,7 @@ export type SixMonthReview = {
     groups: { agents: GroupRow[] | null; parlours: GroupRow[] | null; doctors: GroupRow[] | null }; // null when the file has no such column
     ppr: PprClock | null; // null when the file has no product column or no dates
     missing_documentation: number | null; // null when the file has no document column
-    duplicate_records: { export_rows_removed: number; repeated_claim_refs: number };
+    duplicate_records: { export_rows_removed: number; export_rows_retained?: number; repeated_claim_refs: number };
     import_exceptions: string[];
     reconciliation: Reconciliation;
     months: MonthRow[];
@@ -337,11 +338,13 @@ export function buildSixMonthReview(
     const first = claimRows[0];
     if (!first) continue;
     const rules = [...new Set(findings.map((f) => f.rule))];
-    const score = rules.reduce((t, rule) => t + (RULE_WEIGHT[rule] ?? 1), 0);
+    const baseScore = rules.reduce((t, rule) => t + (RULE_WEIGHT[rule] ?? 1), 0);
+    const cluster = findings.some(f => ['Shared bank account across unrelated claims', 'Reused document across claims', 'Beneficiary across unrelated lives', 'Same insured identity paid more than once'].includes(f.rule) && f.claim_refs.length >= 4);
+    const score = Math.max(baseScore, cluster ? 5 : 0);
     const strongest = findings.slice().sort((a, b) => (RULE_WEIGHT[b.rule] ?? 1) - (RULE_WEIGHT[a.rule] ?? 1))[0];
     const decision = decisions[ref];
     // A claim made twice shows its latest payment as the amount at risk.
-    const amount = Math.max(...claimRows.map(amountOf));
+    const amount = claimRows.reduce((max, row) => Math.max(max, amountOf(row)), 0);
     suspicious.push({
       claim_ref: ref,
       policy_ref: first.policy_ref || '',
@@ -354,8 +357,8 @@ export function buildSixMonthReview(
       evidence_rows: new Set(findings.flatMap((f) => f.evidence_rows)).size,
       risk_score: score,
       risk_tier: tierOf(score),
-      tier_basis: `Score ${score}: ${rules.map((r) => `${r} (${RULE_WEIGHT[r] ?? 1})`).join(' + ')}. 5 or more is High, 3 to 4 Medium, below 3 Low.`,
-      corroboration: rules.length >= 3 ? 'Three or more separate rules point here' : rules.length === 2 ? 'Two separate rules point here' : 'One rule only',
+      tier_basis: `Score ${score}: ${rules.map((r) => `${r} (${RULE_WEIGHT[r] ?? 1})`).join(' + ')}${cluster ? '; cluster of at least four claim references raises review priority to 5' : ''}. 5 or more is High, 3 to 4 Medium, below 3 Low.`,
+      corroboration: `${rules.length} rule(s); related rules may share the same source and are not independent corroboration`,
       limitation: strongest.innocent_explanation,
       recommended_next_step: strongest.next_check,
       review_status: decision ? 'Decided' : 'Awaiting human decision',
@@ -389,17 +392,24 @@ export function buildSixMonthReview(
   let pendingFlagged = 0;
   for (const s of suspicious) {
     const claimRows = rowByRef.get(s.claim_ref) ?? [];
+    const seenSource = new Set<string>();
     for (const r of claimRows) {
+      const signature = r.payment_ref ? `payment:${r.payment_ref}` : JSON.stringify(Object.entries(r).filter(([key]) => !['source_row', 'duplicate_export_row'].includes(key)).sort(([a], [b]) => a.localeCompare(b)));
+      if (r.duplicate_export_row === 'true' || seenSource.has(signature)) continue;
+      seenSource.add(signature);
       const k = kindOf(r);
       if (k === 'paid') paidOnFlagged += amountOf(r);
       else if (k === 'pending') pendingFlagged += amountOf(r);
     }
   }
-  // The repeat payments only: every payment of a reference after the first.
+  // Candidate repeat transactions only where distinct payment references are
+  // supplied. Repeated export rows are not additional debits or recoveries.
   let dupSurplus = 0;
   for (const [, claimRows] of rowByRef) {
     if (claimRows.length < 2) continue;
-    const paidRows = claimRows.filter((r) => kindOf(r) === 'paid').sort((a, b) => (a.claim_date || '').localeCompare(b.claim_date || ''));
+    const payments = new Map<string, ClaimRow>();
+    for (const row of claimRows) if (kindOf(row) === 'paid' && row.payment_ref && row.duplicate_export_row !== 'true' && !payments.has(row.payment_ref)) payments.set(row.payment_ref, row);
+    const paidRows = [...payments.values()].sort((a, b) => (a.payment_date || a.claim_date || '').localeCompare(b.payment_date || b.claim_date || ''));
     for (const r of paidRows.slice(1)) dupSurplus += amountOf(r);
   }
 
@@ -409,8 +419,8 @@ export function buildSixMonthReview(
   if (rc('Possible duplicate payment') + rc('Same insured, date and amount on different references') > 0) {
     recs.push({
       title: 'Check for duplicate payment before every payout',
-      detail: 'Block a second payment for the same claim reference, and for the same insured, date and amount. Recover the repeat payments listed in the review.',
-      basis: `${rc('Possible duplicate payment')} claims with a repeated reference and ${rc('Same insured, date and amount on different references')} with the same insured, date and amount; repeat payments total R${Math.round(dupSurplus).toLocaleString('en-ZA')}.`,
+      detail: 'Ask an authorised reviewer to reconcile repeated references and the same insured, date and amount against actual payment transactions. Export copies, instalments and legitimate multiple benefits may explain a match. No automatic payment stop or recovery is authorised.',
+      basis: `${rc('Possible duplicate payment')} claims with a repeated reference and ${rc('Same insured, date and amount on different references')} with the same insured, date and amount; distinct-reference candidate repeat value totals R${Math.round(dupSurplus).toLocaleString('en-ZA')}.`,
     });
   }
   if (rc('Shared bank account across unrelated claims') + rc('Beneficiary across unrelated lives') > 0) {
@@ -479,7 +489,7 @@ export function buildSixMonthReview(
       },
       ppr: pprClock(rows, hasProduct, periodEnd, kindOf),
       missing_documentation: hasDocument ? rows.filter((r) => !(r.document_hash || '').trim()).length : null,
-      duplicate_records: { export_rows_removed: ingest?.duplicate_rows_removed ?? 0, repeated_claim_refs: repeatedRefs },
+      duplicate_records: { export_rows_removed: ingest?.duplicate_rows_removed ?? 0, export_rows_retained: ingest?.duplicate_rows_retained ?? 0, repeated_claim_refs: repeatedRefs },
       import_exceptions: importExceptions,
       reconciliation,
       months,
@@ -504,7 +514,7 @@ export function buildSixMonthReview(
       cash_received_zar: null,
       bank_reconciled_zar: null,
       note:
-        'Potential exposure is the paid value on flagged claims. It is an upper bound: a flagged claim can still be genuine. Prevented, recovery, cash and bank figures stay empty until a person records them as events with proof.',
+        'Source overview totals include all retained source rows, not verified distinct payments. Exposure excludes exact export copies and repeated payment references; other overlaps remain unverified. Candidate repeat value requires distinct supplied payment references, not bank proof. Potential exposure is the supplied paid value on flagged claims. It is an upper bound: a flagged claim can still be genuine. Prevented, recovery, cash and bank figures stay empty until a person records them as events with proof.',
     },
     recommendations: recs,
     limits: [

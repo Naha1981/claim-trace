@@ -53,7 +53,8 @@ test('a signed-in user cannot choose another tenant with the x-tenant-id header'
   assert.deepEqual(spoof.body.items, [], 'header cannot override the token tenant');
 }));
 
-test('an invalid token falls back to visitor sample mode, never to a tenant', () => withApp(async (base) => {
+test('an invalid token is denied, never silently downgraded to visitor mode', () => withApp(async (base) => {
   const bad = await call(base, 'POST', '/api/v1/claims', claim('pol_BAD'), { authorization: 'Bearer not-a-real-token' });
-  assert.equal(bad.body.tenant_id, 'ten_demo');
+  assert.equal(bad.status, 401);
+  assert.equal(bad.body.tenant_id, undefined);
 }));

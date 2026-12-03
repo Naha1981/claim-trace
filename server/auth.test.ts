@@ -83,3 +83,15 @@ test('authSecret is stable within a boot and honours the env', () => {
   const b = authSecret({} as NodeJS.ProcessEnv);
   assert.equal(a, b);
 });
+
+test('signed malformed JWT claims, missing expiry and wrong header are rejected', async () => {
+  const { createHmac } = await import('node:crypto');
+  const now = Math.floor(Date.now() / 1000);
+  const valid = { sub: user.user_id, tenant: user.tenant_id, role: user.role, iat: now, exp: now + 60 };
+  const signed = (body: object, head: object = { alg: 'HS256', typ: 'JWT' }) => {
+    const data = [head, body].map(value => Buffer.from(JSON.stringify(value)).toString('base64url')).join('.');
+    return data + '.' + createHmac('sha256', secret).update(data).digest('base64url');
+  };
+  for (const change of [{ exp: undefined }, { exp: '9999999999' }, { exp: now }, { iat: now + 300 }, { tenant: { id: 'ten_x' } }, { sub: [] }, { sid: 123 }]) assert.equal(verifyToken(signed({ ...valid, ...change }), secret), null);
+  assert.equal(verifyToken(signed(valid, { alg: 'none', typ: 'JWT' }), secret), null);
+});
