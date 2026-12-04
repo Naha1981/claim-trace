@@ -1,5 +1,6 @@
 import React from 'react';
-import { WorkforceTabs } from './WorkforceTabs';
+const WorkforceTabs = React.lazy(() => import('./WorkforceTabs').then(m => ({ default: m.WorkforceTabs })));
+const Loading = <div className="p-6 text-sm" role="status">Loading...</div>;
 import { AiOperationsView } from './AiOperationsView';
 import { BrowserAgentLab } from './BrowserAgentLab';
 
@@ -44,8 +45,8 @@ export function AIAgentsView({
           </button>
         ))}
       </div>
-      {active === 'team' && <WorkforceTabs activeRole={activeRole} onRecorded={onRecorded} />}
-      {active === 'chat' && <WorkforceTabs activeRole={activeRole} onRecorded={onRecorded} initialTab="chat" focused />}
+      {active === 'team' && <React.Suspense fallback={Loading}><WorkforceTabs activeRole={activeRole} onRecorded={onRecorded} /></React.Suspense>}
+      {active === 'chat' && <React.Suspense fallback={Loading}><WorkforceTabs activeRole={activeRole} onRecorded={onRecorded} initialTab="chat" focused /></React.Suspense>}
       {active === 'ops' && (
         <AiOperationsView
           agentRuns={agentRuns}
