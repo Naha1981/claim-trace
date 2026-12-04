@@ -349,6 +349,10 @@ export default function App() {
   if (error || !data) {
     const loginRequired = Boolean(error && error.includes('access code'));
     const signInRequired = Boolean(error && error.includes('Sign-in is required'));
+    if (signInRequired) {
+      // Sign-in is on and this person has no session: show the sign-in page, not an error.
+      return <LayoutShell activeRoute={'/login' as NavRoute} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sign in" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><LoginView onSignedIn={(s)=>{saveAuth(s); window.location.assign('/');}} onContinueAsVisitor={()=>window.location.assign('/review')}/></LayoutShell>;
+    }
     return (
       <div className="min-h-screen bg-[#0B1120] text-red-300 flex flex-col items-center justify-center p-6 gap-4">
         <div className="text-sm font-semibold">
