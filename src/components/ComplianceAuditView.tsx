@@ -151,7 +151,7 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="rounded-md bg-[#131C31] border border-slate-800 p-5 space-y-3">
           <h2 className="font-display text-base font-semibold text-white border-b border-slate-800 pb-2.5">
-            Simulated External Adapters (Credentials Required in Prod)
+            Sample external sources
           </h2>
           <div className="space-y-2.5">
             {adapters.map((a) => (

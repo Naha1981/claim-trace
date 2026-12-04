@@ -74,7 +74,7 @@ function LegalWorkspace({ cases }: { cases: RecoveryCaseInput[] }) {
         </div>
         <p>
           Test the arithmetic before preparing a source-linked legal review
-          pack. These assumptions are not verified valuations.
+          pack.
         </p>
         <label>
           Recovery source
@@ -205,7 +205,7 @@ function SavedDocuments({
           authorised user review its content.
         </p>
         <div className="ops-warning">
-          Provider not configured · Nothing has been sent, filed or paid.
+          Nothing has been sent, filed or paid.
         </div>
         <p>
           The dispatch workbench becomes available after a source document has

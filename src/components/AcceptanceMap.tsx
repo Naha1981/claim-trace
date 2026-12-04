@@ -49,7 +49,7 @@ const ROWS: [number, string, string, string][] = [
   [44, 'Browser agent (CIPC/HPCSA)', '/browser-agent', 'Allow list, approval gates, screenshots with SHA-256'],
   [45, 'Group-chat agent', '/ai-chat', 'Named specialists on the sample case'],
   [46, 'RBAC and POPIA', '/compliance', 'Roles on /tenant, audit trail, evidence chain'],
-  [47, 'Integration auditor', '/tools', 'States what is simulated and what is live'],
+  [47, 'Integration auditor', '/tools', 'Sample and live sources at a glance'],
   [48, 'Worked examples', '/see-worked-case-example', 'Illustrative figures'],
   [49, 'End-to-end journey', '/intake', 'Intake to audit to value board'],
   [50, 'Final acceptance', '/acceptance', 'Needs a person: independent sign-off'],
