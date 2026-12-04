@@ -26,6 +26,7 @@ import {workedExampleRoutes, workedCasesRoutes} from './server/workedExample';
 import {reviewerGate} from './server/reviewerGate';
 import {toolsConnectRoutes} from './server/toolsConnect';
 import {workspaceIsolation} from './server/workspaceIsolation';
+import {ownerAdminRoutes} from './server/ownerAdmin';
 import {durableEnabled,restoreDurableFiles,startDurableMirror,flushDurableFiles,durableStatus} from './server/durableMirror';
 import {insuranceTeamRoutes} from './server/insuranceTeam';
 import {sampleTenantRoutes, userOf as sampleTenantUserOf} from './server/sampleTenant';
@@ -212,6 +213,7 @@ async function startServer() {
   app.use('/api',enforceIdentitySession());
 
   app.use('/api',isolation.middleware);
+  app.use('/api/admin/owner',ownerAdminRoutes(isolation.claimsLoaded));
   app.use('/api/insurance-team',insuranceTeamRoutes(undefined,(ref:string)=>store.getSnapshot().claims_preview.find(c=>c.claim_id===ref)));
   app.use('/api/slack-relay',slackRelayRoutes({allowLocalTestHost:process.env.SLACK_RELAY_ALLOW_LOCAL_TEST==='1'}));
   app.use('/api/synthetic-graph',graphRoutes());

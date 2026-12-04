@@ -78,5 +78,15 @@ export function workspaceIsolation(original: NahaShieldStore) {
       });
     } catch { if (!res.headersSent) res.status(503).json({ error: 'Workspace unavailable. No shared fallback was used.' }); }
   };
-  return { middleware, store: proxy, current: () => context.getStore()?.id || 'original' };
+  const wsIdFor = (tenantId: string) => 'ws_' + createHmac('sha256', key).update('tenant:' + tenantId).digest('hex').slice(0, 32);
+  // Count only. Reads the claim count of a tenant workspace without returning any claim content.
+  const claimsLoaded = async (tenantId: string): Promise<number> => {
+    const id = wsIdFor(tenantId);
+    const live = stores.get(id);
+    if (live) return (await live.store).getSnapshot().claims_preview.length;
+    const file = path.join(dir, 'workspaces', id + '.json');
+    if (!fs.existsSync(file)) return 0;
+    try { const j = JSON.parse(fs.readFileSync(file, 'utf8')); return Array.isArray(j.claims_preview) ? j.claims_preview.length : 0; } catch { return 0; }
+  };
+  return { middleware, store: proxy, current: () => context.getStore()?.id || 'original', claimsLoaded };
 }

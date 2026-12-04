@@ -75,6 +75,27 @@ export function rehydrateIdentity(file: string) {
 
 export function identityTenantName(tenantId: string): string | null { return tenants.get(tenantId)?.name ?? null; }
 
+/** Owner overview: organisations, users, dates and counts only. No claim contents, no password data. */
+export function identityOverview() {
+  const lastLogin = new Map<string, string>();
+  for (const a of identityAudit) if (a.action === 'identity.login' || a.action === 'identity.signup' || a.action === 'identity.login_mfa_challenge') lastLogin.set(a.actor_id, a.at);
+  return [...tenants.values()].map((t) => {
+    const us = [...users.values()].filter((u) => u.tenant_id === t.tenant_id);
+    const last = us.map((u) => lastLogin.get(u.user_id) ?? u.created_at).sort().pop() ?? t.created_at;
+    return {
+      tenant_id: t.tenant_id, name: t.name, signed_up_at: t.created_at, last_active_at: last,
+      users: us.map((u) => ({ email: u.email, role: u.role, status: u.status, created_at: u.created_at, last_active_at: lastLogin.get(u.user_id) ?? u.created_at })),
+    };
+  });
+}
+
+export function identityUserFromBearer(authorization: string | undefined): AuthUser | null {
+  const m = /^Bearer (.+)$/.exec(String(authorization ?? ''));
+  if (!m) return null;
+  const auth = verifyToken(m[1], authSecret());
+  return auth && sessionValid(auth) && users.has(auth.user_id) ? auth : null;
+}
+
 export function resetIdentityStore() {
   tenants.clear(); users.clear(); sessions.clear(); identityAudit.length = 0; seq = 0;
 }
