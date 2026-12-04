@@ -114,3 +114,11 @@ html[data-theme="dark"] { --ct-on-accent: #0F1A14; }
 .ct-history th { text-align: left; font-size: 12px; color: var(--ns-secondary); font-weight: 500; padding: 8px; border-bottom: 1px solid var(--ns-rule); }
 .ct-history td { padding: 8px; border-bottom: 1px solid var(--ns-rule); vertical-align: top; }
 .ct-empty { font-size: 14px; color: var(--ns-secondary); padding: 8px 6px; margin: 0; }
+
+/* Dark mode: first-visit panel follows the theme tokens */
+html[data-theme="dark"] [data-testid="landing-intro"] { background: var(--ns-surface)!important; border-color: var(--ns-rule)!important; color: var(--ns-ink)!important; }
+html[data-theme="dark"] [data-testid="landing-intro"] h2, html[data-theme="dark"] [data-testid="landing-intro"] strong, html[data-theme="dark"] [data-testid="landing-intro"] li, html[data-theme="dark"] [data-testid="landing-intro"] summary { color: var(--ns-ink)!important; }
+html[data-theme="dark"] [data-testid="landing-agent-run"] { background: var(--enterprise-muted)!important; border-color: var(--ns-rule)!important; }
+html[data-theme="dark"] [data-testid="landing-intro"] button:not(:first-of-type) { background: transparent!important; color: var(--ns-accent)!important; border-color: var(--ns-accent)!important; }
+html[data-theme="dark"] [data-testid="landing-intro"] button:first-of-type { background: var(--ns-accent)!important; color: var(--ct-on-accent)!important; }
+html body .enterprise-shell aside.ns-sidebar a[href="/map-preview"] { background: var(--enterprise-muted)!important; border: 1px solid var(--ns-rule)!important; color: var(--ns-ink)!important; font-weight: 500; font-size: 13px; padding: 9px 12px; }
