@@ -1,7 +1,6 @@
 import {DocumentIntelligenceReview} from './components/document-intelligence/DocumentIntelligenceReview';
 import {RelationshipGraph} from './components/RelationshipGraph';
 import {BootSplash} from './components/BootSplash';
-import {ManagerWorkspace} from './components/ManagerWorkspace';
 import {RetrospectiveLeakageView} from './components/RetrospectiveLeakageView';
 import {IntakeView} from './components/IntakeView';
 import {InvestigatorView} from './components/InvestigatorView';
@@ -330,7 +329,7 @@ export default function App() {
   if(route==='/rule-checks')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="SIM, RICA and mule rules" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RulesLab/></LayoutShell>;
   if(route==='/case-desk')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Case desk" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><CaseDesk/></LayoutShell>;
   if(route==='/connected-agents')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Connected apps" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><ConnectorsLab/></LayoutShell>;
-  if(route==='/manager')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Manager view" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><ManagerWorkspace onNavigate={navigate}/></LayoutShell>;
+  if(route==='/manager'){ try{sessionStorage.setItem('ct-valueview','claims')}catch{} window.setTimeout(()=>navigate('/'),0); return null; }
   if(route==='/leakage')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sample leakage preview" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RetrospectiveLeakageView onNavigate={navigate} activeRole={activeRole}/></LayoutShell>;
   if(route==='/ops')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Scheduled checks" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><OpsView activeRole={activeRole}/></LayoutShell>;
   if(route==='/intake')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Insurer intake" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><IntakeView onNavigate={navigate} activeRole={activeRole}/></LayoutShell>;

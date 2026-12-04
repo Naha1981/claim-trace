@@ -16,7 +16,7 @@ export function Fold({ title, hint, open, id, children }: { title: string; hint?
 export type RoleView = 'executive' | 'claims' | 'investigator';
 export const ROLE_VIEWS: { id: RoleView; label: string }[] = [
   { id: 'executive', label: 'Executive' },
-  { id: 'claims', label: 'Claims' },
+  { id: 'claims', label: 'Claims manager' },
   { id: 'investigator', label: 'Investigator' },
 ];
 

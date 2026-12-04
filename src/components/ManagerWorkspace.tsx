@@ -96,7 +96,7 @@ function Overview({r,go}:{r:SixMonthReview;go:(a:Area)=>void}){
  const high=r.suspicious.filter(s=>s.risk_tier==='High').length;
  const ppr=r.overview.ppr;
  return <>
-  <Head kicker="SAMPLE BOOK · MAY TO OCT 2026" title="Value overview" line="Three figures, three meanings. They are never added together."/>
+  <Head kicker="SAMPLE BOOK · MAY TO OCT 2026" title="Six-month book" line="Sample book figures. Workspace-wide figures are in the strip above."/>
   <div className="mw-cards">
    <Card label="Under review" value={formatZar(r.awaiting_decision.value_zar)} line={`${r.awaiting_decision.claims} flagged claims`} sub="Waiting for a person. Not a loss." tone="blue"/>
    <Card label="Saved" value={ledgerHas?formatZar(saved):NOT} line="Prevented plus bank-reconciled" sub="Only after a recorded step with proof." tone="green"/>

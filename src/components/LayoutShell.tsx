@@ -64,7 +64,7 @@ type NavItem = {
 // Keep every existing destination; group by operational versus governance work.
 const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
   { group: 'Operations & Intel', items: [
-    { route: '/', label: 'Executive Value Board', sublabel: 'Computed ledger · Sample outcomes', icon: FileSpreadsheet },
+    { route: '/', label: 'Value', sublabel: 'Executive · Claims manager · Investigator', icon: FileSpreadsheet },
     { route: '/risk-radar', label: 'Risk Radar', sublabel: 'Source-linked signals · Provider review', icon: ShieldAlert },
     { route: '/inquiries', label: 'Inquiries & WhatsApp', sublabel: 'Draft requests · Content review', icon: FileSearch },
     { route: '/intake', label: 'Intake', sublabel: 'Files · APIs · Webhooks', icon: FileSpreadsheet },
@@ -85,7 +85,7 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/acceptance', label: 'Acceptance map', sublabel: '50 tests · Where to see each', icon: ShieldCheck },
     { route: '/retro-audit', label: 'Six-month audit', sublabel: '5,000-row chunks · Class A, B, C', icon: ShieldCheck },
     { route: '/document-forensics', label: 'Document forensics', sublabel: 'PDF · Dates · ID · Signatures', icon: ShieldCheck },
-    { route: '/value-board', label: 'Value board', sublabel: 'Finance sign-off · Bank match · PPR', icon: ShieldCheck },
+    { route: '/value-board', label: 'Finance sign-off', sublabel: 'Two-person sign-off · Bank match · PPR', icon: ShieldCheck },
     { route: '/tenant', label: 'Sample sign-in', sublabel: 'Roles · MFA · Tenants', icon: ShieldCheck },
     { route: '/connected-agents', label: 'Connected apps', sublabel: '13 sample agents · Approval gates', icon: ShieldCheck },
     { route: '/browser-agent', label: 'Browser agent', sublabel: 'Sample · Approval gates', icon: ShieldCheck },
@@ -117,7 +117,7 @@ const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 // Shorter menu: the same pages, grouped. Everything stays reachable (each group opens in one tap, and the group
 // holding the current page is open). Voice opens any of them by name. The Voice page itself is opened from the mic.
 const MENU_SECTIONS: Array<{ group: string; routes: string[] }> = [
-  { group: 'Main', routes: ['/', '/needs-ok', '/claims', '/case-workspace', '/investigator', '/intake', '/manager', '/risk-radar', '/inquiries', '/ai-agents'] },
+  { group: 'Main', routes: ['/', '/needs-ok', '/claims', '/case-workspace', '/investigator', '/intake', '/risk-radar', '/inquiries', '/ai-agents'] },
   { group: 'Recovery', routes: ['/leakage', '/retro-audit', '/recovery', '/legal-escalation', '/case-desk', '/savings-ledger', '/rand-found', '/bank-reconciliation', '/value-board', '/finance', '/dispatch', '/reports', '/document-studio'] },
   { group: 'Evidence', routes: ['/vault', '/document-forensics', '/checks', '/rule-checks', '/address-verification', '/map-check', '/network'] },
   { group: 'Consent', routes: ['/consent', '/sim-rica'] },

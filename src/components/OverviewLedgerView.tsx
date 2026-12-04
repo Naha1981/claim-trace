@@ -16,6 +16,7 @@ import type {
 } from '../lib/engine/types';
 import { TodayHero } from './TodayHero';
 import { Fold, RoleViewTabs } from './Fold';
+import { ManagerWorkspace } from './ManagerWorkspace';
 import type { RoleView } from './Fold';
 import { ExecutiveBoard } from './ExecutiveBoard';
 import { apiFetch, formatZar } from '../utils/format';
@@ -108,7 +109,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
   onCloseReadoutModal,
 }) => {
   const [filter, setFilter] = React.useState<LedgerFilter>('all');
-  const [roleView, setRoleView] = React.useState<RoleView>('executive');
+  const [roleView, setRoleView] = React.useState<RoleView>(() => { try { const v = sessionStorage.getItem('ct-valueview'); sessionStorage.removeItem('ct-valueview'); return v === 'claims' || v === 'investigator' ? v : 'executive'; } catch { return 'executive'; } });
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [rbacError, setRbacError] = React.useState<string | null>(null);
   const [draftAuditNote, setDraftAuditNote] = React.useState<string>('');
@@ -252,7 +253,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
     <div className="space-y-6">
       <RoleViewTabs value={roleView} onChange={setRoleView} />
       {/* Executive intelligence board: 28 Nov alignment review, screen 1 (audit-rc) */}
-      <ExecutiveBoard summary={summary} />
+      <div hidden={roleView === 'claims'}><ExecutiveBoard summary={summary} /></div>
       {/* Today hero: approved Screen Designs borrow (owner Go+Sure 28 Nov) */}
       <TodayHero
         exposure={summary.confirmed_fraudulent_loss}
@@ -267,6 +268,8 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
         onNavigate={onNavigate ? (route) => onNavigate(route) : undefined}
         onOpenApprovals={handleOpenApprovals}
       />
+      {roleView === 'claims' && onNavigate && <ManagerWorkspace onNavigate={onNavigate} />}
+      <div className="space-y-6" hidden={roleView === 'claims'}>
 
       {/* Page Header */}
       <div id="savings-detail" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800 pb-4">
@@ -797,6 +800,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };
