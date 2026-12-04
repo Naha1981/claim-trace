@@ -207,6 +207,13 @@ async function startServer() {
     if(req.path==='/health'||req.path.startsWith('/mock-insurer/')||req.path.startsWith('/auth/')||req.path.startsWith('/v1/auth/'))return next();
     // Insurer webhook pushes authenticate with their shared secret, not a user login.
     if(req.path.startsWith('/intake/webhook/'))return next();
+    // Signed-out visitors may open the sample landing and run the built-in fictional checks.
+    // Only these exact calls; they run in an isolated synthetic workspace (never a tenant's).
+    // A request that carries credentials still goes through normal sign-in checks.
+    const visitorOpen=!req.headers.authorization&&!req.headers['x-nahashield-access-code']&&(
+      (req.method==='GET'&&['/workspace','/state'].includes(req.path))||
+      (req.method==='POST'&&['/workforce/register','/workforce/communications'].includes(req.path)));
+    if(visitorOpen)return next();
     return requireAuth()(req,res,next);
   });
   app.use('/api',attachSignedInScope());
