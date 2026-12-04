@@ -74,7 +74,7 @@ export function ManagerWorkspace({onNavigate,savedZar,recoveredZar}:{onNavigate:
    <main className="mw-content">
     {error&&<p role="alert" className="mw-bad">{error}</p>}
     {!r&&!error&&<p className="mw-grey">Loading the sample book...</p>}
-    {r&&ledger&&area==='overview'&&<Overview r={r} go={go}/>}
+    {r&&ledger&&area==='overview'&&<Overview r={r} go={go} savedZar={savedZar} recoveredZar={recoveredZar}/>}
     {r&&area==='claims'&&<Claims onGo={onNavigate} r={r} tier={tier} setTier={setTier} open={open} setOpen={setOpen} all={all} setAll={setAll}/>}
     {r&&area==='investigations'&&<Investigations r={r} decisions={decisions} setD={setD} handoffs={handoffs} setH={h=>{setHandoffs(h);write(HKEY,h);}}/>}
     {r&&ledger&&decided&&area==='financial'&&<Financial r={r} decided={decided} decisions={decisions} setD={setD} events={events} setE={setE} ledger={ledger}/>}
@@ -89,7 +89,7 @@ function Head({kicker,title,line}:{kicker:string;title:string;line:string}){
  return <header className="mw-head"><p className="mw-kicker">{kicker}</p><h1>{title}</h1><p className="mw-grey">{line}</p></header>;
 }
 
-function Overview({r,go}:{r:SixMonthReview;go:(a:Area)=>void}){
+function Overview({r,go,savedZar,recoveredZar}:{r:SixMonthReview;go:(a:Area)=>void;savedZar?:number;recoveredZar?:number}){
  const f=r.financial; const ledgerHas=f.payment_prevented_zar!=null||f.bank_reconciled_zar!=null;
  const saved=(f.payment_prevented_zar??0)+(f.bank_reconciled_zar??0);
  const max=Math.max(1,...r.overview.months.map(m=>m.flagged));
