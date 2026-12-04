@@ -395,7 +395,7 @@ export const ClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
         {showGuardrails && (
           <div className="p-2.5 rounded bg-slate-900/90 border border-slate-800 space-y-1 text-[13px] text-slate-300">
             <div className="font-semibold text-white">
-              Claims-Agents Non-Negotiable Rules (POPIA s71)
+              Non-negotiable rules (POPIA s71)
             </div>
             <ul className="list-disc pl-4 space-y-0.5 text-slate-400">
               {NON_NEGOTIABLE_AGENT_RULES.map((rule) => (

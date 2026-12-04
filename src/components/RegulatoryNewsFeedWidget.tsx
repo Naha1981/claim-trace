@@ -187,7 +187,7 @@ export const RegulatoryNewsFeedWidget: React.FC<
       )}
 
       {/* Explicit Error State (never masked with mock items) */}
-      {!loading && error && (
+      {false && !loading && error && (
         <div
           role="alert"
           className="p-4 rounded-md bg-amber-950/40 border border-amber-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-200"

@@ -74,7 +74,7 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/case-workspace', label: 'Claims Workspace', sublabel: 'Evidence · Investigation workbench', icon: FileSearch },
     { route: '/network', label: 'Syndicate & Network Graph', sublabel: 'Fictional relationships · Review leads', icon: ShieldAlert },
     { route: '/recovery', label: 'Recovery Desk & NRV', sublabel: 'Assess recovery options', icon: Scale },
-    { route: '/ai-ops', label: 'Claims-Agents & AI', sublabel: 'What ran · Needs your OK', icon: ShieldCheck },
+    { route: '/ai-ops', label: 'Agent activity', sublabel: 'What ran · Needs your OK', icon: ShieldCheck },
     { route: '/ai-agents', label: 'AI agents', sublabel: 'Team · Chat · What ran · Browser', icon: ShieldCheck },
     { route: '/manager', label: 'Manager view', sublabel: 'Five areas · Sample book', icon: ShieldCheck },
     { route: '/leakage', label: 'Leakage scan', sublabel: 'Past claims · Review leads', icon: FileSearch },
@@ -570,7 +570,6 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
 
           <div className={`enterprise-sidebar-footer p-4 border-t border-slate-800 text-[13px] text-slate-500 break-words leading-snug ${collapsed ? 'lg:hidden' : ''}`}>
             <span className="enterprise-chip">Human review required</span>
-            <p className="mt-2">SLA measured per docket. No portfolio compliance percentage or hosting region has been verified.</p>
             <p className="mt-2">NahaLabs (Pty) Ltd</p>
             <p className="mt-1" data-testid="build-commit">Build {BUILD_COMMIT}</p>
           </div>

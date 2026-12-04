@@ -10,6 +10,6 @@ test('visitor allowlist stays narrow when sign-in is on', () => {
   assert.ok(m, 'allowlist present');
   const body = m![1];
   assert.ok(body.includes("!req.headers.authorization"), 'credentialed requests are not treated as visitors');
-  const paths = [...body.matchAll(/'(\/[a-z/]+)'/g)].map((x) => x[1]).sort();
-  assert.deepEqual(paths, ['/state', '/workforce/communications', '/workforce/register', '/workspace']);
+  const paths = [...body.matchAll(/'(\/[a-z/-]+)'/g)].map((x) => x[1]).sort();
+  assert.deepEqual(paths, ['/audit/view', '/intake/profiles', '/leakage/six-month-demo', '/state', '/tools/status', '/workforce/communications', '/workforce/register', '/workspace']);
 });

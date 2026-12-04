@@ -211,8 +211,9 @@ async function startServer() {
     // Only these exact calls; they run in an isolated synthetic workspace (never a tenant's).
     // A request that carries credentials still goes through normal sign-in checks.
     const visitorOpen=!req.headers.authorization&&!req.headers['x-nahashield-access-code']&&(
-      (req.method==='GET'&&['/workspace','/state'].includes(req.path))||
-      (req.method==='POST'&&['/workforce/register','/workforce/communications'].includes(req.path)));
+      (req.method==='GET'&&['/workspace','/state','/leakage/six-month-demo','/intake/profiles','/tools/status'].includes(req.path))||
+      (req.method==='GET'&&/^\/claims\/[A-Za-z0-9_-]+\/agent-context$/.test(req.path))||
+      (req.method==='POST'&&['/workforce/register','/workforce/communications','/audit/view'].includes(req.path)));
     if(visitorOpen)return next();
     return requireAuth()(req,res,next);
   });

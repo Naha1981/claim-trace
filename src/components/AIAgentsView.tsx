@@ -9,7 +9,7 @@ type Section = 'team' | 'chat' | 'ops' | 'browser';
 const TABS: Array<{ id: Section; label: string; path: string }> = [
   { id: 'team', label: 'AI team', path: '/ai-agents' },
   { id: 'chat', label: 'AI team chat', path: '/ai-agents/chat' },
-  { id: 'ops', label: 'Claims-Agents & AI', path: '/ai-agents/ops' },
+  { id: 'ops', label: 'Agent activity', path: '/ai-agents/ops' },
   { id: 'browser', label: 'Browser agent', path: '/ai-agents/browser' },
 ];
 

@@ -13,7 +13,7 @@ export function googleMapsLinks(lat: number, lon: number): { map: string; street
 }
 
 export const NO_IMAGERY_NOTE =
-  'Street-level imagery can be missing or out of date at any address, including this one. No free street-level imagery source is connected, so none is shown. That is a coverage gap. It says nothing about whether the address is real.';
+  'Street-level imagery is not shown here, a coverage gap that says nothing about whether the address is real.';
 
 /** The evidence-row label. "Verified Fact" only for a live licensed provider capture. Open data says what it is. */
 export function evidenceLabel(verificationMode: string, evidenceMode?: string): string {

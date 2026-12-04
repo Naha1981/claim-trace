@@ -11,15 +11,15 @@ import { WORKFORCE_TEAM } from '../../src/lib/agent/team';
 
 describe('group room turns', () => {
   it('orders one turn per picked specialist, in pick order', () => {
-    const turns = buildRoomTurns(['Claims-Agents', 'Document Evidence Analyst'], 'What should a reviewer check?');
-    assert.deepEqual(turns.map((t) => t.agentName), ['Claims-Agents', 'Document Evidence Analyst']);
+    const turns = buildRoomTurns(['ClaimTrace assistant', 'Document Evidence Analyst'], 'What should a reviewer check?');
+    assert.deepEqual(turns.map((t) => t.agentName), ['ClaimTrace assistant', 'Document Evidence Analyst']);
     assert.ok(turns.every((t) => t.question === 'What should a reviewer check?'));
   });
 
   it('rejects empty picks, short questions and oversized rooms', () => {
     assert.throws(() => buildRoomTurns([], 'question'), /PICK_AT_LEAST_ONE_AGENT/);
-    assert.throws(() => buildRoomTurns(['Claims-Agents'], 'hi'), /QUESTION_TOO_SHORT/);
-    assert.throws(() => buildRoomTurns(Array(13).fill('Claims-Agents'), 'a real question'), /TOO_MANY_AGENTS/);
+    assert.throws(() => buildRoomTurns(['ClaimTrace assistant'], 'hi'), /QUESTION_TOO_SHORT/);
+    assert.throws(() => buildRoomTurns(Array(13).fill('ClaimTrace assistant'), 'a real question'), /TOO_MANY_AGENTS/);
   });
 });
 
@@ -33,7 +33,7 @@ describe('local sample reply', () => {
   });
 
   it('truncates very long questions', () => {
-    const r = localSampleReply('Claims-Agents', 'x'.repeat(300));
+    const r = localSampleReply('ClaimTrace assistant', 'x'.repeat(300));
     assert.ok(r.length < 700);
   });
 });
@@ -45,14 +45,14 @@ describe('team registry', () => {
 
 });
 
-describe('Claims-Agents roster merge', () => {
-  it('maps eleven specialists to their Claims-Agents keys with real missions', async () => {
+describe('ClaimTrace assistant roster merge', () => {
+  it('maps eleven specialists to their ClaimTrace assistant keys with real missions', async () => {
     const { TEAM_KEYS, WORKFORCE_TEAM } = await import('../../src/lib/agent/team');
     assert.equal(Object.keys(TEAM_KEYS).length, 11);
     for (const [name, key] of Object.entries(TEAM_KEYS)) {
       assert.match(key, /^[a-z-]+$/);
       const job = WORKFORCE_TEAM.find(([n]) => n === name)?.[1] || '';
-      assert.ok(job.length > 60, name + ' should carry its Claims-Agents mission');
+      assert.ok(job.length > 60, name + ' should carry its ClaimTrace assistant mission');
     }
     assert.equal(WORKFORCE_TEAM.length, 12);
   });

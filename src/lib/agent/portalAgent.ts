@@ -60,7 +60,7 @@ export const PORTAL_CONNECTORS: PortalConnector[] = [
     loginSubmit: '',
     sessionCheck: '',
     scopes: [],
-    note: 'Owner names the portal next. Runs on the Claims-Agents engine (OpenMausBot Apache-2.0 core) on the private hosted worker; sign-in held in worker secrets, never in this app.',
+    note: 'Owner names the portal next. Runs on the private hosted worker; sign-in is held in worker secrets, never in this app.',
   },
 ];
 

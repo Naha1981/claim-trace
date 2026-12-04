@@ -18,7 +18,7 @@ export function ConnectorsLab() {
   const decide = (id: number, s: C.Draft['status']) => setDrafts(d => d.map(e => e.id === id ? { ...e, status: s } : e));
   return <div className="mw-page" data-testid="connectors-lab">
     <h1>Connected apps: investigator agents</h1>
-    <p className="mw-grey">Sample feeds with fictional data. Each panel is read-only. These are not connected to a real account. Real access comes later through Composio with the customer's own sign-in. Every outward action waits for a human approval.</p>
+    <p className="mw-grey">Sample feeds with fictional data. Each panel is read-only.  Every outward action waits for a human approval.</p>
     <p role="tablist">{C.CONNECTORS.map(k => <button key={k.key} className="mw-btn" role="tab" aria-selected={k.key === key} data-testid={`conn-${k.key}`} onClick={() => setKey(k.key)}>{k.name}</button>)}</p>
     <section className="mw-panel" data-testid="conn-panel">
       <h2>{c.name} agent</h2>

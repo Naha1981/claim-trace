@@ -62,7 +62,7 @@ export function BankWorkbench() {
           </p>
         </div>
         <span className="enterprise-chip">
-          <Landmark size={14} /> Bank feed not connected
+          <Landmark size={14} /> Sample bank file
         </span>
       </div>
       <div className="ops-warning">

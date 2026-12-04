@@ -100,21 +100,21 @@ export function BotGroupChat() {
     if (!fromSkill) setText('');
     let formPlan: FormFillPlan | null = null;
     try { formPlan = planFormFill(question); } catch (err) {
-      setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: err instanceof Error ? err.message.replace('FORM_FILL_REFUSED: ', 'I cannot do that: ') : String(err), at: new Date().toISOString(), source: 'sample' }]);
+      setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: err instanceof Error ? err.message.replace('FORM_FILL_REFUSED: ', 'I cannot do that: ') : String(err), at: new Date().toISOString(), source: 'sample' }]);
     }
     if (formPlan && !formTask && !task && !webTask) {
       setFormTask({ plan: formPlan, status: 'proposed', steps: [] });
-      setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'I can fill that form with the sample values listed below. Approve and I fill it and show you a screenshot. I always stop before Submit; submitting needs its own separate approval and is refused for payment, login, banking or card forms.', at: new Date().toISOString(), source: 'sample' }]);
+      setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'I can fill that form with the sample values listed below. Approve and I fill it and show you a screenshot. I always stop before Submit; submitting needs its own separate approval and is refused for payment, login, banking or card forms.', at: new Date().toISOString(), source: 'sample' }]);
     }
     const webPlan = formPlan ? null : planWebTask(question);
     if (webPlan && !webTask && !task) {
       setWebTask({ plan: webPlan, status: 'proposed' });
-      setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'I can do that as a read-only web task. Every step is listed below before anything runs; approve and watch me work. I only open and read public pages - I never log in, fill forms, send or buy anything.', at: new Date().toISOString(), source: 'sample' }]);
+      setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'I can do that as a read-only web task. Every step is listed below before anything runs; approve and watch me work. I only open and read public pages - I never log in, fill forms, send or buy anything.', at: new Date().toISOString(), source: 'sample' }]);
     }
     const intent = detectBrowserTask(question);
     if (intent && !task && !webPlan) {
       setTask({ intent, status: 'proposed', steps: [] });
-      setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'I can do that as a browser task: ' + intent.summary + '. I sign in with the sample sign-in shown on the practice portal, fetch the data and screenshot each page with proof. Approve below and watch me work.', at: new Date().toISOString(), source: 'sample' }]);
+      setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'I can do that as a browser task: ' + intent.summary + '. I sign in with the sample sign-in shown on the practice portal, fetch the data and screenshot each page with proof. Approve below and watch me work.', at: new Date().toISOString(), source: 'sample' }]);
     }
     for (const turn of turns) {
       await new Promise((r) => setTimeout(r, 550));
@@ -219,7 +219,7 @@ export function BotGroupChat() {
                 try {
                   const r = await runFormFill({ plan: formTask.plan, iframe: frameRef.current, width: 760, onStep: (st) => setFormTask((t) => t && { ...t, steps: [...t.steps, st] }) });
                   setFormTask((t) => t && { ...t, status: 'filled', result: r });
-                  setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'Filled ' + r.filled + ' fields with the approved sample values and stopped before Submit. Screenshot sealed with SHA-256 below.', at: new Date().toISOString(), source: 'sample' }]);
+                  setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'Filled ' + r.filled + ' fields with the approved sample values and stopped before Submit. Screenshot sealed with SHA-256 below.', at: new Date().toISOString(), source: 'sample' }]);
                 } catch (err) {
                   setFormTask((t) => t && { ...t, status: 'failed', error: err instanceof Error ? err.message : String(err) });
                 }
@@ -256,7 +256,7 @@ export function BotGroupChat() {
                         const cap = await import('../lib/agent/portalAgent').then((m) => m.captureDocument(d!, 760));
                         const sha = await import('../lib/agent/portalAgent').then((m) => m.sha256Hex(cap.bytes));
                         setFormTask((t) => t && { ...t, status: 'submitted', result: t.result && { ...t.result, pngDataUrl: cap.pngDataUrl, sha256: sha } });
-                        setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'Submitted the sample call-back form after your separate approval. Confirmation screenshot sealed below. (The sample form sends nothing anywhere.)', at: new Date().toISOString(), source: 'sample' }]);
+                        setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'Submitted the sample call-back form after your separate approval. Confirmation screenshot sealed below. (The sample form sends nothing anywhere.)', at: new Date().toISOString(), source: 'sample' }]);
                       } catch { setFormTask((t) => t && { ...t, status: 'submitted' }); }
                     }, 600);
                   }}>Approve submit (sample form only)</button>
@@ -284,13 +284,13 @@ export function BotGroupChat() {
                 try {
                   const r = await runWebTask(webTask.plan);
                   setWebTask((t) => t && { ...t, status: 'done', result: r });
-                  setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'Done. Read ' + r.finalUrl + ' ("' + r.title + '"). Excerpt and SHA-256 proof below.', at: new Date().toISOString(), source: 'sample' }]);
+                  setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'Done. Read ' + r.finalUrl + ' ("' + r.title + '"). Excerpt and SHA-256 proof below.', at: new Date().toISOString(), source: 'sample' }]);
                 } catch (err) {
                   const reason = err instanceof Error ? err.message : String(err);
                   if (reason === 'PAGE_NOT_BROWSER_READABLE' || reason === 'PAGE_TIMEOUT') {
                     const r = await sampleWebTaskResult(webTask.plan);
                     setWebTask((t) => t && { ...t, status: 'done', result: r });
-                    setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'This host could not read that page live from the browser (' + reason + '). Showing the labelled sample proof shape below; nothing was fetched.', at: new Date().toISOString(), source: 'sample' }]);
+                    setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'This host could not read that page live from the browser (' + reason + '). Showing the labelled sample proof shape below; nothing was fetched.', at: new Date().toISOString(), source: 'sample' }]);
                   } else {
                     setWebTask((t) => t && { ...t, status: 'failed', error: reason });
                   }
@@ -327,7 +327,7 @@ export function BotGroupChat() {
                 try {
                   const r = await runPortalFetch({ portalId: task.intent.portalId, scopeIds: task.intent.scopeIds, username: 'agent@practice.example', password: 'Practice!234', iframe: frameRef.current, width: 760, cb: { onStep: (st) => setTask((t) => t && { ...t, steps: [...t.steps, st] }) } });
                   setTask((t) => t && { ...t, status: 'done', result: r });
-                  setMessages((m) => [...m, { author: 'agent', agentName: 'Claims-Agents', text: 'Done. Fetched ' + r.tables.map((x) => x.label + ' (' + x.rows.length + ' rows)').join(' and ') + '. Each page screenshot is sealed with its SHA-256 below. Run proof: ' + r.runDigest.slice(0, 16) + '...', at: new Date().toISOString(), source: 'sample' }]);
+                  setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'Done. Fetched ' + r.tables.map((x) => x.label + ' (' + x.rows.length + ' rows)').join(' and ') + '. Each page screenshot is sealed with its SHA-256 below. Run proof: ' + r.runDigest.slice(0, 16) + '...', at: new Date().toISOString(), source: 'sample' }]);
                 } catch (err) {
                   setTask((t) => t && { ...t, status: 'failed', error: err instanceof Error ? err.message : String(err) });
                 }

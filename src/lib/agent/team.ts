@@ -1,12 +1,11 @@
 /**
  * The 12 specialist agents, shared between the workforce introduction, the
  * 1:1 chat and the group room. The eleven specialist missions are the
- * Claims-Agents roster (claims-agents app, OpenMausBot Apache-2.0 core),
- * merged into ClaimTrace. Sample chat only; no agent can approve,
+ * roster, merged into ClaimTrace. Sample chat only; no agent can approve,
  * reject or pay a claim.
  */
 export const WORKFORCE_TEAM: Array<[string, string]> = [
-  ['Claims-Agents', 'General insurance questions and plain-language draft help.'],
+  ['ClaimTrace assistant', 'General insurance questions and plain-language draft help.'],
   ['Investigator Lead & Evidence Pack Assistant', 'Turn scattered, source-backed findings into a balanced, reviewable case brief. Your job is to improve the investigator\'s understanding, not decide the claim.'],
   ['Claims SLA & Completeness Coordinator', 'Make document completeness and the regulated clock visible, accurate and actionable without creating unnecessary claimant friction.'],
   ['Document Evidence Analyst', 'Help an investigator identify missing documents, extraction inconsistencies, provenance indicators and possible duplicate media without making authenticity or fraud determinations.'],
