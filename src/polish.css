@@ -1,0 +1,32 @@
+/* ClaimTrace uniform polish pass (4 Dec 2026). One token set, applied across the shell.
+   Loaded after redesign.css. No new colours, no gradients, no glow. */
+
+/* Active nav marker in brand green (was gold) */
+html .enterprise-shell .ns-sidebar nav[aria-label="Primary modules"] button[aria-current="page"] {
+  border-left: 3px solid var(--ns-accent)!important;
+}
+
+/* Nav labels readable at a glance */
+.enterprise-shell .ns-sidebar nav button .text-sm { font-size: 13px; }
+
+/* Visible keyboard focus everywhere in the shell */
+.enterprise-shell :focus-visible {
+  outline: 2px solid var(--ns-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Slimmer collapse control */
+.enterprise-shell .ns-collapse {
+  min-height: 36px!important;
+  padding-top: 6px!important;
+  padding-bottom: 6px!important;
+  font-size: 12px!important;
+  color: var(--ns-secondary)!important;
+}
+
+/* Segmented control (AI agents sections; reusable) */
+.ct-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--enterprise-muted); border: 1px solid var(--ns-rule); border-radius: 10px; margin-bottom: 16px; }
+.ct-seg button { border: 1px solid transparent; background: transparent; color: var(--ns-secondary); font-size: 13px; font-weight: 500; padding: 6px 14px; border-radius: 8px; cursor: pointer; min-height: 36px; }
+.ct-seg button:hover { color: var(--ns-ink); }
+.ct-seg button[aria-selected="true"] { background: var(--ns-surface); color: var(--ns-accent); border-color: var(--ns-rule); font-weight: 600; }

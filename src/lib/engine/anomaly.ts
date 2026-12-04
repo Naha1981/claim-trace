@@ -1,6 +1,7 @@
 import { DEFAULT_ORG_RULES } from './rules';
 import { evaluateConsentPolicy } from './consent';
 import type { ConsentPolicyInput } from './types';
+import { round2 } from './num';
 
 export type AnomalyPatternId =
   | 'missing_consent'
@@ -96,9 +97,6 @@ export interface AnomalyAlertRecord {
   triggered_at: string;
 }
 
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
 
 export function buildAnomalyDensityMatrix(
   policies: ConsentPolicyInput[],

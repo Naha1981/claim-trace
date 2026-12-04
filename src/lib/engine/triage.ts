@@ -1,9 +1,7 @@
 import { DEFAULT_ORG_RULES } from './rules';
 import type { RecoveryCaseInput, RecoveryTriageOutput } from './types';
+import { round2 } from './num';
 
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
 
 export function evaluateRecoveryCase(input: RecoveryCaseInput): RecoveryTriageOutput {
   const fsd = input.forced_sale_discount ?? DEFAULT_ORG_RULES.forced_sale_discount;

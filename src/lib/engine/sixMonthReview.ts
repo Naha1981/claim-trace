@@ -1,6 +1,7 @@
 import { analyseRows, claimStatusKind, parseAmount, type ClaimRow, type Finding } from './leakageEngine';
 import { addSaBusinessDays } from './timers';
 import type { IngestReport } from './claimsFileIngest';
+import { round2 } from './num';
 
 // Six-month claims intelligence review.
 // Turns the claim rows and the rule findings into the five sections a claims
@@ -144,7 +145,6 @@ export type SixMonthReview = {
   limits: string[];
 };
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthLabel = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1] ?? ym.slice(5, 7)} ${ym.slice(0, 4)}`;
 

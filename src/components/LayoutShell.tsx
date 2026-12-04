@@ -493,7 +493,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               aria-expanded={!collapsed}
               aria-label={collapsed?'Expand navigation':'Collapse navigation'}
               title={collapsed?'Expand navigation':'Collapse navigation'}
-              className={`hidden lg:flex items-center gap-3 w-full min-h-[44px] px-3 py-2.5 mb-3 rounded-md border border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 hover:border-slate-700 transition-colors ${collapsed?'lg:justify-center lg:px-0':''}`}
+              className={`ns-collapse hidden lg:flex items-center gap-3 w-full min-h-[44px] px-3 py-2.5 mb-3 rounded-md border border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 hover:border-slate-700 transition-colors ${collapsed?'lg:justify-center lg:px-0':''}`}
             >
               {collapsed?<PanelLeftOpen className="w-5 h-5 shrink-0"/>:<PanelLeftClose className="w-5 h-5 shrink-0"/>}
               <span className={`text-sm font-medium ${collapsed?'lg:hidden':''}`}>Collapse navigation</span>

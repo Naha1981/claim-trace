@@ -1,4 +1,5 @@
 import { DEFAULT_ORG_RULES } from './rules';
+import { round2 } from './num';
 import type {
   LedgerEntryEvaluation,
   LedgerEntryInput,
@@ -19,9 +20,6 @@ const NON_MONEY_EVENTS = new Set<LedgerEventType>([
   'Repayment promise',
 ]);
 
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
 
 export function evaluateLedgerEntry(
   entry: LedgerEntryInput,
