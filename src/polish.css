@@ -30,3 +30,53 @@ html .enterprise-shell .ns-sidebar nav[aria-label="Primary modules"] button[aria
 .ct-seg button { border: 1px solid transparent; background: transparent; color: var(--ns-secondary); font-size: 13px; font-weight: 500; padding: 6px 14px; border-radius: 8px; cursor: pointer; min-height: 36px; }
 .ct-seg button:hover { color: var(--ns-ink); }
 .ct-seg button[aria-selected="true"] { background: var(--ns-surface); color: var(--ns-accent); border-color: var(--ns-rule); font-weight: 600; }
+
+/* ---- Step 2: one set of rules across every screen ---- */
+:root { --ct-radius: 8px; --ct-on-accent: #FFFFFF; }
+html[data-theme="dark"] { --ct-on-accent: #0F1A14; }
+
+/* 1. One primary colour: brand green. Replaces the separate emerald/teal buttons. */
+.enterprise-shell button[class*="bg-emerald-"]:not([role="tab"]),
+.enterprise-shell a[class*="bg-emerald-"],
+.enterprise-shell .mw-btn:not(.ghost),
+.enterprise-shell .enterprise-primary {
+  background: var(--ns-accent)!important;
+  border-color: var(--ns-accent)!important;
+  color: var(--ct-on-accent)!important;
+}
+.enterprise-shell button[class*="bg-emerald-"]:hover,
+.enterprise-shell .mw-btn:not(.ghost):hover { filter: brightness(1.08); }
+.enterprise-shell .mw-tabs button.on { background: var(--ns-accent)!important; border-color: var(--ns-accent)!important; color: var(--ct-on-accent)!important; }
+.enterprise-shell .mw-app { --green: var(--ns-accent); }
+.enterprise-shell input[type="checkbox"] { accent-color: var(--ns-accent); }
+
+/* 2. One typeface: Manager view used its own fonts. */
+.enterprise-shell .mw-app, .enterprise-shell .mw-app h1, .enterprise-shell .mw-app h2, .enterprise-shell .mw-app h3,
+.enterprise-shell .mw-num, .enterprise-shell .mw-list b, .enterprise-shell .mw-brand b, .enterprise-shell .mw-hash strong {
+  font-family: 'IBM Plex Sans', Inter, system-ui, sans-serif;
+}
+
+/* 3. One type scale: page title 22, section title 18, body 14, small 12. */
+.enterprise-shell .mw-head h1 { font-size: 22px; }
+.enterprise-shell .ns-main h2 { font-size: 18px; font-weight: 600; }
+.enterprise-shell .ns-main h3 { font-size: 15px; font-weight: 600; }
+
+/* 4. One surface: 8px corners, hairline border, no shadow, same padding. */
+.enterprise-shell .mw-card, .enterprise-shell .mw-panel,
+.enterprise-shell .ns-main [class*="rounded-["] , .enterprise-shell .ns-main [class*="rounded-3xl"] {
+  border-radius: var(--ct-radius)!important;
+  box-shadow: none!important;
+}
+.enterprise-shell .mw-tabs button, .enterprise-shell .mw-btn { border-radius: 8px; }
+.enterprise-shell .mw-card, .enterprise-shell .mw-panel { padding: 18px; }
+
+/* 5. Quiet the sidebar shortcut: it competed with the primary action. */
+.enterprise-shell .ns-sidebar a[href="/map-preview"] {
+  background: var(--enterprise-muted)!important;
+  border: 1px solid var(--ns-rule)!important;
+  color: var(--ns-ink)!important;
+  font-weight: 500; font-size: 13px; padding: 9px 12px;
+}
+
+/* 6. Tabular figures for every money and count value. */
+.enterprise-shell .ns-main strong, .enterprise-shell .mw-num { font-variant-numeric: tabular-nums; }
