@@ -226,7 +226,7 @@ test('voice "open documents" link lands on the documents tool, not the AI team p
   const link = page.getByRole('link', { name: /^Open / });
   await expect(link).toBeVisible();
   await link.click();
-  await expect(page).toHaveURL(/\/workforce#workforce-tools$/);
+  await expect(page).toHaveURL(/\/ai-agents#workforce-tools$/);
   await expect(page.locator('#workforce-tools')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('button', { name: /All tasks/ })).toBeVisible();
 });

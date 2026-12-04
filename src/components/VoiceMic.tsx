@@ -19,7 +19,7 @@ export function VoiceMic({ pages, onGo }: { pages: VoicePage[]; onGo: (href: str
     // The small on-device model often hears "open" as "been", "opened" or "oven". Only the first word is fixed.
     const red = redactPii(said).redacted.replace(/^\s*(been|opened|opens|oven|open up|up in|owen|ope in)\b/i, 'open');
     const r = resolveSpoken(red, pages);
-    if (r?.href) { setMsg(`Opening ${r.label}.`); setOpen(false); setText(''); onGo(r.href); return; }
+    if (r?.href) { setMsg(`Opening ${r.label}.`); setText(''); onGo(r.href); setTimeout(() => setOpen(false), 2500); return; }
     if (r) { setMsg(`${r.label}: ${r.note} Open the Voice page to run it.`); return; }
     setMsg(`No page matched "${red}". Nothing was done. Try "open claims".`);
   }

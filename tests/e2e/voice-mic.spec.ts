@@ -15,7 +15,7 @@ test.describe('top-bar voice mic', () => {
     await page.getByRole('button', { name: 'Speak a command' }).click();
     await page.getByLabel('Type a command').fill('open documents');
     await page.getByLabel('Type a command').press('Enter');
-    await expect(page).toHaveURL(/\/workforce#workforce-tools$/);
+    await expect(page).toHaveURL(/\/ai-agents#workforce-tools$/);
     await expect(page.locator('#workforce-tools')).toBeVisible({ timeout: 20_000 });
   });
 
