@@ -33,7 +33,7 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
     const date = /^\d{4}-\d{2}-\d{2}$/.test(r.claim_date || '') ? r.claim_date : nowIso.slice(0, 10);
     claims.push({
       claim_id: ref, policy_ref: r.policy_ref || '', deceased_alias: 'Uploaded sample record',
-      submitted_at: date + 'T00:00:00Z', death_to_reg_days: 0, inception_to_death_days: 999,
+      submitted_at: nowIso, death_to_reg_days: 0, inception_to_death_days: 999,
       bi1663_box24_word_of_mouth: false, living_person_signal: false, dha_office_outlier: false,
       certifier_cluster_id: null, parlour_name: r.funeral_parlour || '', voluntary_parlour_elected: false,
       avs_r_status: 'UNVERIFIED', agent_churn_flag: false, claim_amount: amount,

@@ -317,6 +317,13 @@ async function startServer() {
   app.get('/api/state', async (req, res) => {
     const actor = getActorContext(req);
     const snap = store.getSnapshot();
+    // Signed in as a policyholder: the investigator queue and the ledger are not theirs to read.
+    const au = authUserOf(req);
+    if (au?.via === 'token' && au.user.role === 'policyholder') {
+      snap.claims_preview = [];
+      snap.ledger_entries = [];
+      snap.agent_proposals = [];
+    }
     res.json({
       ...snap,
       adapters: ADAPTER_INVENTORY,

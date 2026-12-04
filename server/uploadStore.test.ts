@@ -16,7 +16,7 @@ test('uploaded rows become sample claims and exposure-only ledger rows with no c
   assert.equal(r.claims.length, 2);
   assert.equal(r.claims[0].claim_amount, 45000);
   assert.equal(r.claims[0].status, 'UPLOADED_SAMPLE');
-  assert.equal(r.claims[1].submitted_at, '2026-12-04T00:00:00Z');
+  assert.equal(r.claims[0].submitted_at, '2026-12-04T08:00:00Z'); // clock starts when the claim enters the queue, not on the old claim date
   assert.deepEqual(r.skipped.map((s) => s.reason), ['No claim reference', 'Already stored', 'Amount is not a number']);
   const before = summarizeLedger(SYNTHETIC_LEDGER_ENTRIES, 0);
   const after = summarizeLedger([...r.ledger, ...SYNTHETIC_LEDGER_ENTRIES], 0);
