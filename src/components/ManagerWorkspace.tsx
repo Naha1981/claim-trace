@@ -99,8 +99,8 @@ function Overview({r,go}:{r:SixMonthReview;go:(a:Area)=>void}){
   <Head kicker="SAMPLE BOOK · MAY TO OCT 2026" title="Six-month book" line="Sample book figures. Workspace-wide figures are in the strip above."/>
   <div className="mw-cards">
    <Card label="Under review" value={formatZar(r.awaiting_decision.value_zar)} line={`${r.awaiting_decision.claims} flagged claims`} sub="Waiting for a person. Not a loss." tone="blue"/>
-   <Card label="Saved" value={ledgerHas?formatZar(saved):NOT} line="Prevented plus bank-reconciled" sub="Only after a recorded step with proof." tone="green"/>
-   <Card label="Recovered" value={money(f.bank_reconciled_zar)} line="Cash matched to the bank" sub="Counts once the bank line is matched." tone="orange"/>
+   <Card label="Saved in this book" value={ledgerHas?formatZar(saved):NOT} line="Prevented plus bank-reconciled" sub="Only after a recorded step with proof." tone="green"/>
+   <Card label="Recovered in this book" value={money(f.bank_reconciled_zar)} line="Cash matched to the bank" sub="Counts once the bank line is matched." tone="orange"/>
   </div>
   <p className="mw-strip">Flags are leads, not findings. A person decides every one.</p>
   <div className="mw-split">
@@ -187,6 +187,7 @@ function Financial({r,decided,decisions,setD,events,setE,ledger}:{r:SixMonthRevi
  const has=ledger.accepted.length>0;
  return <>
   <Head kicker="RECOVERY AND FINANCIAL IMPACT" title="Money events" line="Each step needs proof. A step that would count a rand twice is refused."/>
+  <p className="mw-grey">Case-level recovery routes, legal steps and the savings ledger live in <a href="/recovery" style={{color:'var(--ns-accent)',textDecoration:'underline'}}>Recovery</a>.</p>
   <div className="mw-cards four" data-testid="ledger-totals">
    <Card label="Prevented" value={money(f.payment_prevented_zar)} line="Payment held" sub="Not yet paid out" tone="green"/>
    <Card label="Recovery initiated" value={money(f.recovery_initiated_zar)} line="Demand or plan" sub="Not cash yet" tone="blue"/>

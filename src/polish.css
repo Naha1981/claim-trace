@@ -122,3 +122,4 @@ html[data-theme="dark"] [data-testid="landing-agent-run"] { background: var(--en
 html[data-theme="dark"] [data-testid="landing-intro"] button:not(:first-of-type) { background: transparent!important; color: var(--ns-accent)!important; border-color: var(--ns-accent)!important; }
 html[data-theme="dark"] [data-testid="landing-intro"] button:first-of-type { background: var(--ns-accent)!important; color: var(--ct-on-accent)!important; }
 html body .enterprise-shell aside.ns-sidebar a[href="/map-preview"] { background: var(--enterprise-muted)!important; border: 1px solid var(--ns-rule)!important; color: var(--ns-ink)!important; font-weight: 500; font-size: 13px; padding: 9px 12px; }
+.ops-module-tabs { display: none!important; } /* duplicated the sidebar */
