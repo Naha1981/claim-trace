@@ -9,6 +9,7 @@ import {ConnectToolsView} from './components/ConnectToolsView';
 import {FirstRunChecklist} from './components/FirstRunChecklist';
 import {LoginView} from './components/LoginView';
 import {SettingsView} from './components/SettingsView';
+import { AIAgentsView } from './components/AIAgentsView';
 import {BrowserAgentLab} from './components/BrowserAgentLab';
 import {ValueBoard} from './components/ValueBoard';
 import {LandingIntro} from './components/LandingIntro';
@@ -315,11 +316,13 @@ export default function App() {
   if(route==='/recovery'&&import.meta.env.VITE_STATIC_PREVIEW)return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sample recovery preview" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RecoveryDeskView cases={SYNTHETIC_RECOVERY_CASES} decisions={[]} activeRole={activeRole} activeActorName="Sample reviewer" onCaseAdded={async()=>{}} onDecisionRecorded={async()=>{}}/></LayoutShell>;
   if(route==='/sim-rica')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="SIM swap and RICA check" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading…</div>}><WorkforceTabs activeRole={activeRole} onRecorded={()=>{}} initialTab="telecom" focused/></React.Suspense></LayoutShell>;
   if(route==='/voice')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Voice commands" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading…</div>}><WorkforceTabs activeRole={activeRole} onRecorded={()=>{}} initialTab="voice" focused/></React.Suspense></LayoutShell>;
-  if(route==='/ai-chat')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="AI team chat" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading…</div>}><WorkforceTabs activeRole={activeRole} onRecorded={()=>{}} initialTab="chat" focused/></React.Suspense></LayoutShell>;
+  if(route==='/ai-chat'){ window.setTimeout(()=>navigate('/ai-agents/chat' as NavRoute),0); }
   if(route==='/map-check'){ window.setTimeout(()=>navigate('/address-verification'),0); return <LayoutShell activeRoute={'/address-verification'} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Address verification" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><AddressVerificationView/></LayoutShell>; }
   if(route==='/checks')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Risk scores and forensics" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><ChecksLab/></LayoutShell>;
   if(route==='/tenant')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sample tenant sign-in" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><TenantLab/></LayoutShell>;
-  if(route==='/browser-agent')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Browser agent" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><BrowserAgentLab/></LayoutShell>;
+  if(route==='/browser-agent'){ window.setTimeout(()=>navigate('/ai-agents/browser' as NavRoute),0); }
+  if(route==='/workforce'){ window.setTimeout(()=>navigate('/ai-agents' as NavRoute),0); }
+  if(route==='/ai-ops'){ window.setTimeout(()=>navigate('/ai-agents/ops' as NavRoute),0); }
   if(route==='/value-board')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Value board" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><ValueBoard/></LayoutShell>;
   if(route==='/retro-audit')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Retrospective audit" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RetroAudit/></LayoutShell>;
   if(route==='/document-forensics')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Document forensics" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><DocForensicsLab/></LayoutShell>;
@@ -386,7 +389,7 @@ export default function App() {
 
   return (
     <LayoutShell
-      activeRoute={route}
+      activeRoute={(route.startsWith('/ai-agents') ? '/ai-agents' : route) as NavRoute}
       onNavigate={navigate}
       activeRole={activeRole}
       onChangeRole={handleChangeRole}
@@ -398,10 +401,11 @@ export default function App() {
       onInspectHeatmap={handleInspectHeatmap}
       onOpenReadout={handleOpenReadout}
     >
-      {route === '/workforce' && <React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading workforce…</div>}><WorkforceTabs activeRole={activeRole} onRecorded={()=>loadState(activeRole)}/></React.Suspense>}
+      {route === '/workforce' && null}
+      {route.startsWith('/ai-agents') && <AIAgentsView section={route.split('/')[2] ?? 'team'} activeRole={activeRole} agentRuns={data.agent_runs ?? []} agentProposals={data.agent_proposals ?? []} claims={data.claims_preview ?? []} onNavigate={(p)=>navigate(p as NavRoute)} onRecorded={()=>loadState(activeRole)}/>}
       {route === '/needs-ok' && <NeedsOkView claims={data.claims_preview ?? []} activeRole={activeRole} onChanged={()=>loadState(activeRole)}/>}
       {route === '/reports' && <ReportsView claims={data.claims_preview ?? []} entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} decisions={data.decisions ?? []} agentRuns={data.agent_runs ?? []} activeRole={activeRole} onNavigate={navigate}/>}
-      {route === '/ai-ops' && <AiOperationsView agentRuns={data.agent_runs ?? []} agentProposals={data.agent_proposals ?? []} claims={data.claims_preview ?? []} activeRole={activeRole} onNavigate={navigate}/>}
+      {route === '/ai-ops' && null}
       {route === '/document-intelligence' && <section style={{background:'white',padding:24,borderRadius:12}}><h1>ClaimTrace document intelligence</h1><p>Fictional retrospective review test copy</p><DocumentIntelligenceReview/></section>}
       {route === '/savings-ledger' && <SavingsLedgerView entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} activeRole={activeRole} onNavigate={navigate}/>}
       {route === '/rand-found' && <RandFoundView entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} vaultValid={Boolean(data.vault_verification?.valid)} activeRole={activeRole}/>}

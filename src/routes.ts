@@ -22,6 +22,7 @@ export type NavRoute =
   | '/claims'
   | '/compliance'
   | '/workforce'
+  | '/ai-agents'
   | '/tools'
   | '/login'
   | '/settings'
@@ -96,6 +97,7 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/ai-chat' },
   { route: '/map-check' },
   { route: '/see-worked-case-example', prefix: true },
+  { route: '/ai-agents', prefix: true },
 ];
 
 export function parseRouteFromLocation(): NavRoute {

@@ -75,7 +75,7 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/network', label: 'Syndicate & Network Graph', sublabel: 'Fictional relationships · Review leads', icon: ShieldAlert },
     { route: '/recovery', label: 'Recovery Desk & NRV', sublabel: 'Assess recovery options', icon: Scale },
     { route: '/ai-ops', label: 'Claims-Agents & AI', sublabel: 'What ran · Needs your OK', icon: ShieldCheck },
-    { route: '/workforce', label: 'AI agents', sublabel: 'Helpers · Tools · Human approvals', icon: ShieldCheck },
+    { route: '/ai-agents', label: 'AI agents', sublabel: 'Team · Chat · What ran · Browser', icon: ShieldCheck },
     { route: '/manager', label: 'Manager view', sublabel: 'Five areas · Sample book', icon: ShieldCheck },
     { route: '/leakage', label: 'Leakage scan', sublabel: 'Past claims · Review leads', icon: FileSearch },
     { route: '/address-verification', label: 'Address check', sublabel: 'Verify an address · Sample', icon: MapPin },
@@ -117,11 +117,11 @@ const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 // Shorter menu: the same pages, grouped. Everything stays reachable (each group opens in one tap, and the group
 // holding the current page is open). Voice opens any of them by name. The Voice page itself is opened from the mic.
 const MENU_SECTIONS: Array<{ group: string; routes: string[] }> = [
-  { group: 'Main', routes: ['/', '/needs-ok', '/claims', '/case-workspace', '/investigator', '/intake', '/manager', '/risk-radar', '/inquiries', '/workforce'] },
+  { group: 'Main', routes: ['/', '/needs-ok', '/claims', '/case-workspace', '/investigator', '/intake', '/manager', '/risk-radar', '/inquiries', '/ai-agents'] },
   { group: 'Recovery', routes: ['/leakage', '/retro-audit', '/recovery', '/legal-escalation', '/case-desk', '/savings-ledger', '/rand-found', '/bank-reconciliation', '/value-board', '/finance', '/dispatch', '/reports', '/document-studio'] },
   { group: 'Evidence', routes: ['/vault', '/document-forensics', '/checks', '/rule-checks', '/address-verification', '/map-check', '/network'] },
   { group: 'Consent', routes: ['/consent', '/sim-rica'] },
-  { group: 'Audit & Governance', routes: ['/compliance', '/settings', '/ops', '/ai-ops', '/ai-chat', '/browser-agent', '/connected-agents', '/tools', '/tenant', '/acceptance', '/see-worked-case-example', '/login'] },
+  { group: 'Audit & Governance', routes: ['/compliance', '/settings', '/ops', '/connected-agents', '/tools', '/tenant', '/acceptance', '/see-worked-case-example', '/login'] },
 ];
 const MENU_GROUPS: Array<{ group: string; items: NavItem[] }> = MENU_SECTIONS.map((sec) => ({ group: sec.group, items: sec.routes.map((r) => NAV_ITEMS.find((i) => i.route === r)).filter(Boolean) as NavItem[] }));
 export const MENU_ROUTE_COUNT = MENU_GROUPS.reduce((n, g) => n + g.items.length, 0);
