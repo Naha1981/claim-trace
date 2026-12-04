@@ -6,6 +6,7 @@ import type express from 'express';
 import { NahaShieldStore } from './store';
 import { authUserOf, verifyToken, authSecret } from './auth';
 import { dataPath } from './dataPaths';
+import { identityTenantName } from './identity';
 
 export function workspaceIsolation(original: NahaShieldStore) {
   const context = new AsyncLocalStorage<{ id: string; store: NahaShieldStore }>();
@@ -54,7 +55,8 @@ export function workspaceIsolation(original: NahaShieldStore) {
           stores.delete(idle[0]);
         }
         if (!stores.has(id)) {
-          const store = new NahaShieldStore(id);
+          const orgName = user ? identityTenantName(user.tenant_id) : null;
+          const store = new NahaShieldStore(id, orgName ? { empty: true, orgName } : undefined);
           stores.set(id, { store: store.init().then(() => store), active: 0, used: Date.now() });
         }
         const entry = stores.get(id)!; entry.active++; entry.used = Date.now();

@@ -73,6 +73,8 @@ export function rehydrateIdentity(file: string) {
   seq = snap.seq;
 }
 
+export function identityTenantName(tenantId: string): string | null { return tenants.get(tenantId)?.name ?? null; }
+
 export function resetIdentityStore() {
   tenants.clear(); users.clear(); sessions.clear(); identityAudit.length = 0; seq = 0;
 }

@@ -99,7 +99,7 @@ export class NahaShieldStore {
   private stateFile:string;
   private workspaceId:string;
   private originals = new EvidenceOriginals();
-  constructor(workspaceId='original') {
+  constructor(workspaceId='original', opts?: { empty?: boolean; orgName?: string }) {
     if(!/^(original|ws_[a-f0-9]{32})$/.test(workspaceId))throw Error('Invalid workspace');
     this.workspaceId=workspaceId;
     this.stateFile=workspaceId==='original'?STATE_FILE:path.join(DATA_DIR,'workspaces',workspaceId+'.json');
@@ -107,6 +107,14 @@ export class NahaShieldStore {
     if(workspaceId!=='original'){
       this.state=JSON.parse(JSON.stringify(this.state).split(DEFAULT_ORG_ID).join(workspaceId));
       this.state.org_name='Private sample workspace';
+      if(opts?.empty){
+        // A self-service organisation starts with nothing: no sample claims, cases, ledger or evidence.
+        const st=this.state;
+        st.org_name=(opts.orgName||'New organisation').slice(0,120);
+        st.recovery_cases=[];st.ledger_entries=[];st.consent_policies=[];st.claims_preview=[];st.evidence_items=[];
+        st.decisions=[];st.audit_log=[];st.tamper_backup_items=null;st.anomaly_alerts=[];st.kpi_audit_notes=[];
+        st.approval_workflows={};st.agent_runs=[];st.agent_proposals=[];
+      }
       let prev=GENESIS_CHAIN_HASH;
       for(const item of this.state.evidence_items){item.sha256_content=computeContentHash(item.content_summary);item.prev_chain_hash=prev;item.chain_hash=computeChainHash(item);prev=item.chain_hash;}
 
