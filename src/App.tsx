@@ -346,6 +346,7 @@ export default function App() {
 
   if (error || !data) {
     const loginRequired = Boolean(error && error.includes('access code'));
+    const signInRequired = Boolean(error && error.includes('Sign-in is required'));
     return (
       <div className="min-h-screen bg-[#0B1120] text-red-300 flex flex-col items-center justify-center p-6 gap-4">
         <div className="text-sm font-semibold">
@@ -374,6 +375,11 @@ export default function App() {
               Sign in
             </button>
           </form>
+        )}
+        {signInRequired && (
+          <a href="/login" className="px-4 py-2 text-xs font-semibold rounded bg-emerald-600 text-white">
+            Sign in
+          </a>
         )}
         <button
           type="button"
