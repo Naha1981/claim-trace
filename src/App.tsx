@@ -351,7 +351,7 @@ export default function App() {
     const signInRequired = Boolean(error && error.includes('Sign-in is required'));
     if (signInRequired) {
       // Sign-in is on and this person has no session: show the sign-in page, not an error.
-      return <LayoutShell activeRoute={'/login' as NavRoute} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sign in" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><LoginView onSignedIn={(s)=>{saveAuth(s); window.location.assign('/');}} onContinueAsVisitor={()=>window.location.assign('/review')}/></LayoutShell>;
+      return <div className="min-h-screen" style={{ background: '#f5f4f0', color: '#1e293b' }}><div className="max-w-xl mx-auto p-6 space-y-4"><h1 className="text-2xl font-bold" style={{ color: '#355241' }}>ClaimTrace</h1><LoginView onSignedIn={(s)=>{saveAuth(s); window.location.assign('/');}} onContinueAsVisitor={()=>window.location.assign('/review')}/></div></div>;
     }
     return (
       <div className="min-h-screen bg-[#0B1120] text-red-300 flex flex-col items-center justify-center p-6 gap-4">
