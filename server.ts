@@ -4,7 +4,9 @@ import { historicalAuditJobs } from './server/historicalAuditJobs';
 import { assertSyntheticExternalAllowed } from './server/modelPolicy';
 import {leakageRoutes} from './server/retrospectiveLeakage';
 import {intakeRoutes} from './server/insurerIntake';
-import {authRoutes, requireAuth, attachSignedInScope} from './server/auth';
+import {uploadStoreRoutes} from './server/uploadStore';
+import {authRoutes, requireAuth, attachSignedInScope, authUserOf} from './server/auth';
+import {DEMO_ROLE_MAP} from './server/rbacMatrix';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
 import {workspaceApiRoutes, initWorkspacePersistence} from './server/workspaceApi';
@@ -109,6 +111,13 @@ function getActorContext(req: express.Request): {
     const roleMap: Record<string, RoleId> = { finance: 'finance_cfo', admin: 'compliance_dpo', auditor: 'compliance_dpo', manager: 'head_of_forensics', handler: 'head_of_forensics' };
     return { role: roleMap[tenantUser.role] ?? 'head_of_forensics', userId: tenantUser.email, displayName: tenantUser.name };
   }
+  // Signed in with a bearer token: the token's role is the actor. A role header can never widen it.
+  const signed = authUserOf(req);
+  if (signed && signed.via === 'token') {
+    const mapped = (Object.keys(DEMO_ROLE_MAP) as RoleId[]).find((r) => DEMO_ROLE_MAP[r] === signed.user.role);
+    // Spec roles with no sample view get the role with the least decision power.
+    return { role: mapped ?? 'finance_cfo', userId: signed.user.user_id, displayName: signed.user.email };
+  }
   const named=(req as any).namedReviewer as {id:string;role:RoleId}|undefined;
   const rawRole = named?.role || String(req.header('x-nahashield-role') || 'head_of_forensics');
   const role: RoleId = VALID_ROLES.has(rawRole as RoleId)
@@ -203,6 +212,7 @@ async function startServer() {
   const auditJobs = historicalAuditJobs(dataPath('historical-audits.sqlite'), isolation.current);
   app.use('/api/historical-audits', auditJobs);
   const intake=intakeRoutes();
+  app.use('/api/intake',uploadStoreRoutes(()=>isolation.store as any,()=>LOGIN_ON));
   app.use('/api/intake',intake.router);
   app.use('/api/mock-insurer',intake.mockRouter);
   const workforce = workforceRoutes(store);
@@ -725,12 +735,26 @@ async function startServer() {
       return;
     }
 
+    {
+      const ref = String(req.body?.target_ref || '').trim();
+      const act = String(req.body?.selected_action || '').trim();
+      const note = String(req.body?.counsel_note ?? '');
+      const bad = (m: string) => res.status(400).json({ error: m });
+      if (!ref) return bad('Choose the case this decision is for.');
+      if (!act) return bad('Choose a decision.');
+      if (note.length > 2000) return bad('Reason is too long (2000 characters).');
+      if (req.body?.target_type === 'claim_review') {
+        if (!store.getSnapshot().claims_preview.some((c) => c.claim_id === ref)) return bad('That claim is not in this workspace.');
+        if (!['cleared_innocent', 'keep_investigating', 'escalate_second_approval'].includes(act)) return bad('Unknown decision for a claim review.');
+        if (note.trim().length < 10) return bad('Write a reason of at least 10 characters.');
+      }
+    }
     try {
       const decision = await store.recordDecision({
         target_type: req.body?.target_type ?? 'recovery_route',
         target_ref: String(req.body?.target_ref || ''),
         selected_action: String(req.body?.selected_action || ''),
-        reviewer_id: String(req.body?.reviewer_id || actor.displayName),
+        reviewer_id: authUserOf(req)?.via === 'token' ? actor.displayName : String(req.body?.reviewer_id || actor.displayName),
         reviewer_role: actor.role,
         objective_reasons: Array.isArray(req.body?.objective_reasons)
           ? req.body.objective_reasons

@@ -1,4 +1,5 @@
 import type { RoleId } from '../lib/engine/types';
+import { authHeader } from '../lib/auth/clientAuth';
 
 function sampleToken(): string { try { return sessionStorage.getItem('ct-sample-token') ?? ''; } catch { return ''; } }
 export function formatZar(amount: number): string {
@@ -64,6 +65,7 @@ export async function apiFetch<T>(
       'Content-Type': 'application/json',
       'x-nahashield-role': role,
       ...(sampleToken() ? { 'x-sample-tenant-token': sampleToken() } : {}),
+      ...authHeader(),
       ...(accessCode ? { 'x-nahashield-access-code': accessCode } : {}),
       ...(options?.headers ?? {}),
     },

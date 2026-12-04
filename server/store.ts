@@ -1285,6 +1285,14 @@ export class NahaShieldStore {
     return record;
   }
 
+  async addUploadedClaims(params: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; actor_role: string; actor_id: string; file_name: string }): Promise<void> {
+    if (this.pool) throw new Error('Upload storage is local-store only in this build.');
+    this.state.claims_preview = [...params.claims, ...this.state.claims_preview];
+    this.state.ledger_entries = [...params.ledger, ...this.state.ledger_entries];
+    this.persistLocal();
+    await this.logAudit({ actor_role: params.actor_role as RoleId, actor_id: params.actor_id, action: 'UPLOAD_STORED_SAMPLE', object_type: 'claim', object_id: params.file_name, details: { claims: params.claims.length } });
+  }
+
   readEvidenceOriginal(evidenceId: string): { bytes: Buffer; item: EvidenceItemRecord } {
     const item = this.state.evidence_items.find((e) => e.evidence_id === evidenceId);
     if (!item?.original_stored || !item.attachment_meta) throw new Error('No retained original is available for this evidence record');

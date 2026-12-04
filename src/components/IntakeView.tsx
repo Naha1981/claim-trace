@@ -1,5 +1,6 @@
 import React from 'react';
 import {authHeader} from '../lib/auth/clientAuth';
+const hasToken=()=>Boolean(authHeader().authorization);
 import {formatZar} from '../utils/format';
 import {FileCheckCard} from './RetrospectiveLeakageView';
 import type {IngestReport} from '../lib/engine/claimsFileIngest';
@@ -35,6 +36,8 @@ async function getJson(url:string,role:RoleId){
 
 export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)=>void;activeRole:RoleId}){
  const[loginOn,setLoginOn]=React.useState<boolean|null>(null);
+ const picked=React.useRef<{name:string;b64:string}|null>(null);
+ const[saveMsg,setSaveMsg]=React.useState('');
  const[profiles,setProfiles]=React.useState<ProfileCard[]>([]);
  const[events,setEvents]=React.useState<IntakeEvent[]>([]);
  const[result,setResult]=React.useState<AnalysisResult|null>(null);
@@ -71,6 +74,7 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
    try{bytes=await readChosenFileBytes(f);}
    catch(e){throw new Error('Could not read the file from this device. Pick the file again, or save a copy and retry. ('+describeReadFailure(e)+')');}
    // Step 2: send it for analysis. A failure here is a server or file-format problem, not a read problem.
+   picked.current={name:f.name,b64:bytesToBase64(bytes)};setSaveMsg('');
    let r:AnalysisResult;
    let rows=0;
    if(isCsvName(f.name)){
@@ -157,7 +161,8 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
  {result&&<>
  <section className="network-box"><h3>What came in</h3>
  <div className="network-stats"><span><b>{result.summary.claims_analysed}</b> claims</span><span><b>{formatZar(result.summary.total_paid_zar)}</b> paid</span><span><b>{result.summary.findings_count}</b> findings</span><span><b>{formatZar(result.summary.flagged_paid_zar)}</b> flagged</span></div>
- <p className="network-muted">{result.file_name}{result.synthetic?' (mock feed, sample)':''}{result.pages_read?` · ${result.pages_read} page(s) read`:''} · analysed in memory, nothing stored</p>
+ <p className="network-muted">{result.file_name}{result.synthetic?' (mock feed, sample)':''}{result.pages_read?` · ${result.pages_read} page(s) read`:''} · {saveMsg?'saved to this workspace':'analysed in memory, nothing stored'}</p>
+ {loginOn&&hasToken()&&picked.current&&result.file_name===picked.current.name&&<p><button type="button" className="network-cta" disabled={busy==='save'} onClick={()=>run('save',async()=>{const r=await postJson('/api/intake/store-file',activeRole,{file_name:picked.current!.name,content_base64:picked.current!.b64}) as {stored:number;skipped:unknown[]};setSaveMsg(`${r.stored} saved${r.skipped.length?`, ${r.skipped.length} skipped`:''}`);})}>{busy==='save'?'Saving...':'Save to my workspace'}</button> {saveMsg&&<span role="status">{saveMsg}. They now show in Claims queue, Needs Your OK and the ledger, labelled sample.</span>}</p>}
  <p><button type="button" className="network-cta" onClick={openInLeakage}>Open findings in Leakage check</button></p>
  </section>
  {result.ingest_report&&<FileCheckCard report={result.ingest_report} sheetName={result.sheet_name}/>}
