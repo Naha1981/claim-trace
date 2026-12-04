@@ -369,7 +369,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
           </div>
 
           <div className="overflow-x-auto max-h-[680px] overflow-y-auto">
-            <QueueControls label="Recovery cases" queue={caseQueue}/>
+            <QueueControls label="Recovery cases" queue={caseQueue} hideSearch/>
             <table className="w-full text-left border-collapse text-xs">
               <thead className="sticky top-0 bg-slate-900 border-b border-slate-800 text-slate-400">
                 <tr>

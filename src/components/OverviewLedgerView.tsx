@@ -15,6 +15,8 @@ import type {
   VaultVerificationResult,
 } from '../lib/engine/types';
 import { TodayHero } from './TodayHero';
+import { Fold, RoleViewTabs } from './Fold';
+import type { RoleView } from './Fold';
 import { ExecutiveBoard } from './ExecutiveBoard';
 import { apiFetch, formatZar } from '../utils/format';
 import { AnomalyDensityHeatmap } from './AnomalyDensityHeatmap';
@@ -106,6 +108,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
   onCloseReadoutModal,
 }) => {
   const [filter, setFilter] = React.useState<LedgerFilter>('all');
+  const [roleView, setRoleView] = React.useState<RoleView>('executive');
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [rbacError, setRbacError] = React.useState<string | null>(null);
   const [draftAuditNote, setDraftAuditNote] = React.useState<string>('');
@@ -247,6 +250,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
 
   return (
     <div className="space-y-6">
+      <RoleViewTabs value={roleView} onChange={setRoleView} />
       {/* Executive intelligence board: 28 Nov alignment review, screen 1 (audit-rc) */}
       <ExecutiveBoard summary={summary} />
       {/* Today hero: approved Screen Designs borrow (owner Go+Sure 28 Nov) */}
@@ -420,6 +424,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
       </section>
 
       {/* KPI Summary Widget (Real-Time Cross-Module Data Visualizations + Timestamped Notes) */}
+      <Fold title="Key figures and audit notes" hint="Open for the executive view" open={roleView==='executive'}>
       <KpiSummaryWidget
         recoveryCases={recoveryCases}
         consentPolicies={consentPolicies}
@@ -435,8 +440,10 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
         onToggleAuditNotePdf={onToggleKpiAuditNotePdf}
         onDeleteAuditNote={onDeleteKpiAuditNote}
       />
+      </Fold>
 
       {/* Anomaly Density Heatmap (Product Segment × Transactional Risk Matrix) */}
+      <Fold title="Anomaly heatmap" hint="Open for the investigator view" open={roleView==='investigator'}>
       <AnomalyDensityHeatmap
         consentPolicies={consentPolicies}
         anomalyThresholdPct={anomalyThresholdPct}
@@ -444,19 +451,24 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
         onUpdateThreshold={onUpdateThreshold}
         onNavigate={onNavigate}
       />
+      </Fold>
 
       {/* Live FSCA & POPIA Regulatory News Feed (Google Search Grounding) */}
+      <Fold title="Regulatory news" hint="Open for the investigator view" open={roleView==='investigator'}>
       <RegulatoryNewsFeedWidget
         activeRole={activeRole}
         onNavigate={onNavigate}
         onSynced={onRefresh}
       />
+      </Fold>
 
       {/* Real-Time Infrastructure Health & Integration Latency Sparklines */}
+      <Fold title="System health" hint="Connections and latency" open={false}>
       <InfrastructureHealthWidget
         activeRole={activeRole}
         onProbed={onRefresh}
       />
+      </Fold>
 
       {/* Stakeholder Dual-Factor Approval Workflow (Head of Forensics + CFO) */}
       <div id="approvals-tray" className="scroll-mt-20">

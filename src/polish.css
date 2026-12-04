@@ -80,3 +80,37 @@ html[data-theme="dark"] { --ct-on-accent: #0F1A14; }
 
 /* 6. Tabular figures for every money and count value. */
 .enterprise-shell .ns-main strong, .enterprise-shell .mw-num { font-variant-numeric: tabular-nums; }
+
+/* ---- Step 3: folds, one font scale, compact filter bar ---- */
+.ct-fold { border: 1px solid var(--ns-rule); border-radius: var(--ct-radius); background: var(--ns-surface); margin: 12px 0; }
+.ct-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 12px; padding: 14px 18px; font-size: 16px; font-weight: 600; color: var(--ns-ink); min-height: 48px; }
+.ct-fold > summary::-webkit-details-marker { display: none; }
+.ct-fold > summary::before { content: "+"; color: var(--ns-accent); font-weight: 700; width: 14px; }
+.ct-fold[open] > summary::before { content: "\2212"; }
+.ct-fold > summary small { color: var(--ns-secondary); font-size: 12px; font-weight: 400; }
+.ct-fold-body { padding: 0 12px 12px; }
+.ct-fold-body > * { margin-top: 0; }
+
+/* Snap stray sizes to the scale 12/14/16/18/22 */
+.enterprise-shell .ns-main [class*="text-[10px]"],.enterprise-shell .ns-main [style*="font-size: 10px"],.enterprise-shell .ns-main [style*="font-size:10px"]{font-size:12px!important}
+.enterprise-shell .ns-main [class*="text-[11px]"],.enterprise-shell .ns-main [style*="font-size: 11px"],.enterprise-shell .ns-main [style*="font-size:11px"]{font-size:12px!important}
+.enterprise-shell .ns-main [class*="text-[11.2px]"],.enterprise-shell .ns-main [style*="font-size: 11.2px"],.enterprise-shell .ns-main [style*="font-size:11.2px"]{font-size:12px!important}
+.enterprise-shell .ns-main [class*="text-[13px]"],.enterprise-shell .ns-main [style*="font-size: 13px"],.enterprise-shell .ns-main [style*="font-size:13px"]{font-size:14px!important}
+.enterprise-shell .ns-main [class*="text-[15px]"],.enterprise-shell .ns-main [style*="font-size: 15px"],.enterprise-shell .ns-main [style*="font-size:15px"]{font-size:16px!important}
+.enterprise-shell .ns-main [class*="text-[17px]"],.enterprise-shell .ns-main [style*="font-size: 17px"],.enterprise-shell .ns-main [style*="font-size:17px"]{font-size:16px!important}
+.enterprise-shell .ns-main [class*="text-[19px]"],.enterprise-shell .ns-main [style*="font-size: 19px"],.enterprise-shell .ns-main [style*="font-size:19px"]{font-size:18px!important}
+.enterprise-shell .ns-main [class*="text-[20px]"],.enterprise-shell .ns-main [style*="font-size: 20px"],.enterprise-shell .ns-main [style*="font-size:20px"]{font-size:22px!important}
+.enterprise-shell .ns-main [class*="text-[21px]"],.enterprise-shell .ns-main [style*="font-size: 21px"],.enterprise-shell .ns-main [style*="font-size:21px"]{font-size:22px!important}
+.enterprise-shell .ns-main [class*="text-[23px]"],.enterprise-shell .ns-main [style*="font-size: 23px"],.enterprise-shell .ns-main [style*="font-size:23px"]{font-size:22px!important}
+.enterprise-shell .ns-main .text-xs{font-size:12px!important}.enterprise-shell .ns-main .text-sm{font-size:14px!important}.enterprise-shell .ns-main .text-base{font-size:16px!important}.enterprise-shell .ns-main .text-lg{font-size:18px!important}.enterprise-shell .ns-main .text-xl{font-size:22px!important}
+.queue-controls { padding: 12px 16px!important; }
+.queue-controls label { font-size: 12px!important; }
+.queue-controls .ct-saved summary { font-size: 13px; color: var(--ns-accent); }
+.ct-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.ct-stage { border: 1px solid var(--ns-rule); border-radius: var(--ct-radius); background: var(--ns-surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.ct-stage strong { font-size: 22px; color: var(--ns-accent); }
+.ct-stage span { font-size: 12px; color: var(--ns-secondary); text-transform: capitalize; }
+.ct-history { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ct-history th { text-align: left; font-size: 12px; color: var(--ns-secondary); font-weight: 500; padding: 8px; border-bottom: 1px solid var(--ns-rule); }
+.ct-history td { padding: 8px; border-bottom: 1px solid var(--ns-rule); vertical-align: top; }
+.ct-empty { font-size: 14px; color: var(--ns-secondary); padding: 8px 6px; margin: 0; }

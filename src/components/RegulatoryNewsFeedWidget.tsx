@@ -122,7 +122,7 @@ export const RegulatoryNewsFeedWidget: React.FC<
             feed.fallback_reason &&
             !loading && (
               <p className="text-[11px] text-slate-400">
-                Using free open-source public RSS feeds (Information Regulator SA &amp; Google News ZA RSS). Primary Gemini grounding paused: {feed.fallback_reason}
+                Using free open-source public RSS feeds (Information Regulator SA &amp; Google News ZA RSS). Primary search paused: {feed.fallback_reason}
               </p>
             )}
         </div>

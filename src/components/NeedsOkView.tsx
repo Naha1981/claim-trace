@@ -9,6 +9,8 @@ import React from 'react';
 import type { ClaimPreviewRecord, RoleId } from '../lib/engine/types';
 import { evaluateClaimTimers } from '../lib/engine/timers';
 import { apiFetch, formatZar, ROLE_LABELS } from '../utils/format';
+import { Fold } from './Fold';
+import type { HumanDecisionRecord } from '../lib/engine/types';
 
 const REFERENCE_NOW_ISO = '2026-11-25T12:00:00Z';
 const DECIDING_ROLES: RoleId[] = ['head_of_forensics', 'legal_recoveries', 'underwriter'];
@@ -73,7 +75,7 @@ function priorityOf(claim: ClaimPreviewRecord): { label: string; tone: string } 
   return { label: 'Normal', tone: 'bg-slate-800 text-slate-300 border-slate-600' };
 }
 
-export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: RoleId; onChanged?: () => void }> = ({ claims, activeRole, onChanged }) => {
+export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: RoleId; onChanged?: () => void; decisions?: HumanDecisionRecord[] }> = ({ claims, activeRole, onChanged, decisions = [] }) => {
   const queue = React.useMemo(
     () =>
       [...claims].sort((a, b) => {
@@ -283,6 +285,28 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
           {receipt && <p role="status" className="text-sm text-emerald-300">{receipt}</p>}
         </div>
       </div>
+      <Fold title="Decision history" hint={`${decisions.filter((d) => d.target_type.startsWith('claim')).length} recorded`}>
+        {(() => {
+          const rows = decisions.filter((d) => d.target_type.startsWith('claim')).sort((a, b) => b.decided_at.localeCompare(a.decided_at));
+          if (!rows.length) return <p className="ct-empty">No claim decisions recorded yet. Each one will list who decided, when, and why.</p>;
+          return (
+            <table className="ct-history">
+              <thead><tr><th>When</th><th>Claim</th><th>Decision</th><th>By</th><th>Reason</th></tr></thead>
+              <tbody>
+                {rows.map((d) => (
+                  <tr key={d.decision_id}>
+                    <td>{new Date(d.decided_at).toLocaleString()}</td>
+                    <td>{d.target_ref}</td>
+                    <td>{d.selected_action.replace(/_/g, ' ')}</td>
+                    <td>{ROLE_LABELS[d.reviewer_role] ?? d.reviewer_role}</td>
+                    <td>{d.objective_reasons.join('; ')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          );
+        })()}
+      </Fold>
     </section>
   );
 };

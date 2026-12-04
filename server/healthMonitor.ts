@@ -458,9 +458,9 @@ export class InfrastructureHealthMonitor {
         },
         {
           id: 'gemini_grounding_api',
-          name: 'Gemini Search Grounding & Counsel AI',
-          category: 'AI · @google/genai Gateway',
-          endpoint_label: 'generativelanguage.googleapis.com',
+          name: 'Web search and counsel assistant',
+          category: 'Assistant gateway',
+          endpoint_label: 'External model service',
           status: geminiProbe.status,
           sync_health: geminiProbe.syncHealth,
           latency_ms: geminiProbe.latencyMs,
