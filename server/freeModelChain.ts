@@ -117,8 +117,8 @@ export async function runFreeModelChain(
         model: data.model || option.model,
         attempts,
       };
-    } catch {
-      attempts.push(`${option.provider}: unavailable or timed out`);
+    } catch (err) {
+      attempts.push(`${option.provider}: unavailable or timed out${err instanceof Error ? ' (' + err.name + ')' : ''}`);
     }
   }
 
@@ -151,6 +151,7 @@ export async function runFreeModelChain(
     }
   }
 
+  console.warn('free model chain failed:', attempts.join('; ') || 'no provider configured');
   throw new Error(
     'All configured free models are unavailable. No paid provider was used. ' +
       attempts.join('; '),

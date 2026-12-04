@@ -5,6 +5,7 @@ import {RetrospectiveLeakageView} from './components/RetrospectiveLeakageView';
 import {IntakeView} from './components/IntakeView';
 import {InvestigatorView} from './components/InvestigatorView';
 import {ConnectToolsView} from './components/ConnectToolsView';
+import {OwnerPage} from './components/OwnerPage';
 import {FirstRunChecklist} from './components/FirstRunChecklist';
 import {LoginView} from './components/LoginView';
 import {SettingsView} from './components/SettingsView';
@@ -20,7 +21,7 @@ import {RulesLab} from './components/RulesLab';
 import {TenantLab} from './components/TenantLab';
 import {ConnectorsLab} from './components/ConnectorsLab';
 const AddressVerificationView = React.lazy(() => import('./components/AddressVerificationView').then(m => ({ default: m.AddressVerificationView })));
-import { saveAuth } from './lib/auth/clientAuth';
+import { saveAuth, storedAuth } from './lib/auth/clientAuth';
 import {WorkedCaseLanding} from './pages/WorkedCaseLanding';
 import {WorkedCaseDetailPage} from './pages/WorkedCaseDetailPage';
 import { SYNTHETIC_RECOVERY_CASES } from '../db/seeds/syntheticData';
@@ -335,7 +336,8 @@ export default function App() {
   if(route==='/intake')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Insurer intake" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><IntakeView onNavigate={navigate} activeRole={activeRole}/></LayoutShell>;
   if(route==='/address-verification')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Address verification" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><React.Suspense fallback={<div className="p-6 text-sm text-slate-500" role="status">Loading map tools...</div>}><AddressVerificationView/></React.Suspense></LayoutShell>;
   if(route==='/settings')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Settings" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><SettingsView onSignIn={()=>navigate('/login')}/></LayoutShell>;
-  if(route==='/login')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sign in" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><LoginView onSignedIn={(s)=>{saveAuth(s); navigate('/tools');}} onContinueAsVisitor={()=>navigate('/')}/></LayoutShell>;
+  if(route==='/login')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sign in" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><LoginView onSignedIn={(s)=>{saveAuth(s); navigate('/');}} onContinueAsVisitor={()=>navigate('/')}/></LayoutShell>;
+  if(route==='/owner')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Platform owner" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><OwnerPage/></LayoutShell>;
   if(route==='/tools')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Connect your tools" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><><FirstRunChecklist onNavigate={navigate}/><ConnectToolsView onSignIn={()=>navigate('/login')}/></></LayoutShell>;
   if(route==='/investigator'){ window.setTimeout(()=>navigate('/case-workspace'),0); }
   if(route==='/see-worked-case-example')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Worked example" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><WorkedCaseLanding onOpenCase={(id)=>navigate(`/see-worked-case-example/${id}` as NavRoute)} onSeed={()=>navigate('/investigator')}/></LayoutShell>;
@@ -346,6 +348,7 @@ export default function App() {
 
   if (error || !data) {
     const loginRequired = Boolean(error && error.includes('access code'));
+    const signInRequired = Boolean(error && error.includes('Sign-in is required'));
     return (
       <div className="min-h-screen bg-[#0B1120] text-red-300 flex flex-col items-center justify-center p-6 gap-4">
         <div className="text-sm font-semibold">
@@ -374,6 +377,11 @@ export default function App() {
               Sign in
             </button>
           </form>
+        )}
+        {signInRequired && (
+          <a href="/login" className="px-4 py-2 text-xs font-semibold rounded bg-emerald-600 text-white">
+            Sign in
+          </a>
         )}
         <button
           type="button"
@@ -409,7 +417,8 @@ export default function App() {
       {route === '/savings-ledger' && <SavingsLedgerView entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} activeRole={activeRole} onNavigate={navigate}/>}
       {route === '/rand-found' && <RandFoundView entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} vaultValid={Boolean(data.vault_verification?.valid)} activeRole={activeRole}/>}
       {route === '/case-workspace' && <CaseWorkspaceView claims={data.claims_preview ?? []} decisions={data.decisions ?? []} auditLog={data.audit_log ?? []} evidenceItems={data.evidence_items ?? []} activeRole={activeRole} onNavigate={navigate}/>}
-      {route === '/' && <LandingIntro onOpenWorkedCase={()=>navigate('/see-worked-case-example')} onOpenMap={()=>navigate('/map-check')}/>}
+      {route === '/' && storedAuth() && <FirstRunChecklist onNavigate={navigate}/>}
+      {route === '/' && !storedAuth() && <LandingIntro onOpenWorkedCase={()=>navigate('/see-worked-case-example')} onOpenMap={()=>navigate('/map-check')}/>}
       {route === '/' && (
         <OverviewLedgerView
           orgId={data.org_id}

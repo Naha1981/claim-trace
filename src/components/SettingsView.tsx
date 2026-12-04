@@ -7,7 +7,7 @@ import React from 'react';
 import { Settings, Users, ShieldCheck, Loader2, Plug, Archive } from 'lucide-react';
 import { storedAuth, type AuthSession } from '../lib/auth/clientAuth';
 import {
-  tenantMe, tenantUsers, tenantCreateUser, tenantAssignRole,
+  tenantMe, tenantUsers, tenantCreateUser, tenantAssignRole, tenantResetLink,
   mfaSetup, mfaEnable, mfaDisable, ASSIGNABLE_ROLES, type TenantUser, type TenantInfo,
 } from '../lib/auth/tenantAuth';
 
@@ -24,6 +24,9 @@ export function SettingsView(props: { onSignIn: () => void }) {
   const [newPassword, setNewPassword] = React.useState('');
   const [newRole, setNewRole] = React.useState<string>('claims_manager');
   const [busy, setBusy] = React.useState(false);
+  const [resetUrl, setResetUrl] = React.useState('');
+  const [isOwner, setIsOwner] = React.useState(false);
+  React.useEffect(() => { if (session) fetch('/api/admin/owner/overview', { headers: { authorization: `Bearer ${session.token}` } }).then((r) => setIsOwner(r.status === 200)).catch(() => {}); }, [session]);
 
   // MFA
   const [mfaSecret, setMfaSecret] = React.useState('');
@@ -131,9 +134,17 @@ export function SettingsView(props: { onSignIn: () => void }) {
                     {ASSIGNABLE_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
                   </select>
                   <span className="text-xs text-slate-500">{u.mfa_enabled ? 'MFA on' : 'MFA off'}</span>
+                  <button type="button" disabled={busy} onClick={() => void act(async () => { const r = await tenantResetLink(session, u.user_id); setResetUrl(`${u.email}: ${r.url}`); }, `Reset link ready for ${u.email}. It works once and lasts 30 minutes.`)}
+                    className="rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold">Reset link</button>
                 </li>
               ))}
             </ul>
+            {resetUrl && (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs space-y-1" role="status">
+                <p className="font-semibold">One-time reset link. Send it to the person yourself. It works once.</p>
+                <input readOnly value={resetUrl.slice(resetUrl.indexOf(': ') + 2)} onFocus={(e) => e.currentTarget.select()} className="w-full rounded border border-slate-300 px-2 py-1 bg-white" aria-label="Reset link" />
+              </div>
+            )}
             <form className="border-t border-slate-100 pt-3 space-y-2" onSubmit={(e) => { e.preventDefault(); void act(async () => {
               await tenantCreateUser(session, newEmail, newPassword, newRole);
               setNewEmail(''); setNewPassword('');
@@ -157,6 +168,13 @@ export function SettingsView(props: { onSignIn: () => void }) {
           </>
         )}
       </div>
+
+      {isOwner && (
+        <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4">
+          <a href="/owner" className="text-sm font-bold underline">Platform owner page</a>
+          <p className="text-xs text-slate-600">Organisations, users and claim counts. No claim contents.</p>
+        </div>
+      )}
 
       <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-2">
         <h3 className="text-sm font-bold flex items-center gap-2"><Plug size={16} /> Integrations</h3>

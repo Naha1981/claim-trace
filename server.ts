@@ -4,7 +4,9 @@ import { historicalAuditJobs } from './server/historicalAuditJobs';
 import { assertSyntheticExternalAllowed } from './server/modelPolicy';
 import {leakageRoutes} from './server/retrospectiveLeakage';
 import {intakeRoutes} from './server/insurerIntake';
-import {authRoutes, requireAuth, attachSignedInScope} from './server/auth';
+import {uploadStoreRoutes} from './server/uploadStore';
+import {authRoutes, requireAuth, attachSignedInScope, authUserOf} from './server/auth';
+import {DEMO_ROLE_MAP} from './server/rbacMatrix';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
 import {workspaceApiRoutes, initWorkspacePersistence} from './server/workspaceApi';
@@ -24,6 +26,8 @@ import {workedExampleRoutes, workedCasesRoutes} from './server/workedExample';
 import {reviewerGate} from './server/reviewerGate';
 import {toolsConnectRoutes} from './server/toolsConnect';
 import {workspaceIsolation} from './server/workspaceIsolation';
+import {ownerAdminRoutes} from './server/ownerAdmin';
+import {durableEnabled,restoreDurableFiles,startDurableMirror,flushDurableFiles,durableStatus} from './server/durableMirror';
 import {insuranceTeamRoutes} from './server/insuranceTeam';
 import {sampleTenantRoutes, userOf as sampleTenantUserOf} from './server/sampleTenant';
 import {slackRelayRoutes} from './server/slackRelay';
@@ -109,6 +113,13 @@ function getActorContext(req: express.Request): {
     const roleMap: Record<string, RoleId> = { finance: 'finance_cfo', admin: 'compliance_dpo', auditor: 'compliance_dpo', manager: 'head_of_forensics', handler: 'head_of_forensics' };
     return { role: roleMap[tenantUser.role] ?? 'head_of_forensics', userId: tenantUser.email, displayName: tenantUser.name };
   }
+  // Signed in with a bearer token: the token's role is the actor. A role header can never widen it.
+  const signed = authUserOf(req);
+  if (signed && signed.via === 'token') {
+    const mapped = (Object.keys(DEMO_ROLE_MAP) as RoleId[]).find((r) => DEMO_ROLE_MAP[r] === signed.user.role);
+    // Spec roles with no sample view get the role with the least decision power.
+    return { role: mapped ?? 'finance_cfo', userId: signed.user.user_id, displayName: signed.user.email };
+  }
   const named=(req as any).namedReviewer as {id:string;role:RoleId}|undefined;
   const rawRole = named?.role || String(req.header('x-nahashield-role') || 'head_of_forensics');
   const role: RoleId = VALID_ROLES.has(rawRole as RoleId)
@@ -143,6 +154,12 @@ function getGeminiClient(prompt: string): GoogleGenAI {
 
 async function startServer() {
   assertEvaluationRelease();
+  // Permanent storage: restore accounts and workspaces from Postgres before anything reads the data directory.
+  if (durableEnabled()) {
+    try { const n = await restoreDurableFiles(); startDurableMirror(); console.log(`[ClaimTrace] durable storage on, ${n} file(s) restored`); }
+    catch (e) { console.warn('[ClaimTrace] durable storage unavailable:', e instanceof Error ? e.message : 'error'); }
+    process.once('SIGTERM', () => { void flushDurableFiles(); });
+  }
   const originalStore = new NahaShieldStore();
   await originalStore.init();
   // P0-5: workspace records (claims, evidence, adverse actions, appeals,
@@ -196,6 +213,7 @@ async function startServer() {
   app.use('/api',enforceIdentitySession());
 
   app.use('/api',isolation.middleware);
+  app.use('/api/admin/owner',ownerAdminRoutes(isolation.claimsLoaded));
   app.use('/api/insurance-team',insuranceTeamRoutes(undefined,(ref:string)=>store.getSnapshot().claims_preview.find(c=>c.claim_id===ref)));
   app.use('/api/slack-relay',slackRelayRoutes({allowLocalTestHost:process.env.SLACK_RELAY_ALLOW_LOCAL_TEST==='1'}));
   app.use('/api/synthetic-graph',graphRoutes());
@@ -203,6 +221,7 @@ async function startServer() {
   const auditJobs = historicalAuditJobs(dataPath('historical-audits.sqlite'), isolation.current);
   app.use('/api/historical-audits', auditJobs);
   const intake=intakeRoutes();
+  app.use('/api/intake',uploadStoreRoutes(()=>isolation.store as any,()=>LOGIN_ON));
   app.use('/api/intake',intake.router);
   app.use('/api/mock-insurer',intake.mockRouter);
   const workforce = workforceRoutes(store);
@@ -264,6 +283,7 @@ async function startServer() {
       service: 'nahashield',
       build_id: buildId,
       db_mode: snap.db_mode,
+      durable_storage: durableStatus(),
       vault_valid: snap.vault_verification.valid,
       psi_phase3_unlocked: snap.psi_phase3_unlocked,
       residency_region: snap.residency_region,
@@ -307,6 +327,13 @@ async function startServer() {
   app.get('/api/state', async (req, res) => {
     const actor = getActorContext(req);
     const snap = store.getSnapshot();
+    // Signed in as a policyholder: the investigator queue and the ledger are not theirs to read.
+    const au = authUserOf(req);
+    if (au?.via === 'token' && au.user.role === 'policyholder') {
+      snap.claims_preview = [];
+      snap.ledger_entries = [];
+      snap.agent_proposals = [];
+    }
     res.json({
       ...snap,
       adapters: ADAPTER_INVENTORY,
@@ -705,6 +732,12 @@ async function startServer() {
 
   // Mandatory Human Decision Endpoint (POPIA s71)
   app.post('/api/decisions', async (req, res) => {
+    // A policyholder cannot record decisions at all: it sees no queue, so it could only decide blind.
+    const au0 = authUserOf(req);
+    if (au0?.via === 'token' && au0.user.role === 'policyholder') {
+      await store.logAudit({ actor_role: 'underwriter', actor_id: au0.user.user_id, action: 'RBAC_DENIED_HUMAN_DECISION', object_type: 'decision', object_id: String(req.body?.target_ref || 'unknown') });
+      return res.status(403).json({ error: 'RBAC Denied: a policyholder cannot record case decisions.' });
+    }
     const actor = getActorContext(req);
     if (
       actor.role !== 'head_of_forensics' &&
@@ -725,12 +758,26 @@ async function startServer() {
       return;
     }
 
+    {
+      const ref = String(req.body?.target_ref || '').trim();
+      const act = String(req.body?.selected_action || '').trim();
+      const note = String(req.body?.counsel_note ?? '');
+      const bad = (m: string) => res.status(400).json({ error: m });
+      if (!ref) return bad('Choose the case this decision is for.');
+      if (!act) return bad('Choose a decision.');
+      if (note.length > 2000) return bad('Reason is too long (2000 characters).');
+      if (req.body?.target_type === 'claim_review') {
+        if (!store.getSnapshot().claims_preview.some((c) => c.claim_id === ref)) return bad('That claim is not in this workspace.');
+        if (!['cleared_innocent', 'keep_investigating', 'escalate_second_approval'].includes(act)) return bad('Unknown decision for a claim review.');
+        if (note.trim().length < 10) return bad('Write a reason of at least 10 characters.');
+      }
+    }
     try {
       const decision = await store.recordDecision({
         target_type: req.body?.target_type ?? 'recovery_route',
         target_ref: String(req.body?.target_ref || ''),
         selected_action: String(req.body?.selected_action || ''),
-        reviewer_id: String(req.body?.reviewer_id || actor.displayName),
+        reviewer_id: authUserOf(req)?.via === 'token' ? actor.displayName : String(req.body?.reviewer_id || actor.displayName),
         reviewer_role: actor.role,
         objective_reasons: Array.isArray(req.body?.objective_reasons)
           ? req.body.objective_reasons

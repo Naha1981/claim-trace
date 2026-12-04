@@ -196,3 +196,23 @@ test('malformed MFA signatures return neutral 401, never a timingSafeEqual excep
   }
   assert.equal((await get('/api/v1/auth/me', admin.access_token)).status, 200);
 }));
+
+test('password reset: admin link works once, expires with use, stays inside the organisation', () => withServer(async () => {
+  const a = await signup('admin-r@tenant-a.example');
+  const mem = await post('/api/v1/auth/users', { email: 'member@tenant-a.example', password: 'old password 11', role: 'assessor' }, a.access_token);
+  assert.equal(mem.status, 201);
+  const other = await post('/api/v1/auth/signup', { email: 'admin@tenant-b.example', password: 'other password 1', tenant_name: 'Tenant B' });
+  const cross = await post(`/api/v1/auth/users/${mem.body.user.user_id}/reset-link`, {}, other.body.access_token);
+  assert.equal(cross.status, 404);
+  const memLogin = await post('/api/v1/auth/login', { email: 'member@tenant-a.example', password: 'old password 11' });
+  const notAdmin = await post(`/api/v1/auth/users/${mem.body.user.user_id}/reset-link`, {}, memLogin.body.access_token);
+  assert.equal(notAdmin.status, 403);
+  const link = await post(`/api/v1/auth/users/${mem.body.user.user_id}/reset-link`, {}, a.access_token);
+  assert.equal(link.status, 200);
+  assert.equal((await post('/api/v1/auth/reset', { token: link.body.reset_token, password: 'short' })).status, 400);
+  assert.equal((await post('/api/v1/auth/reset', { token: 'garbage.token', password: 'new password 22' })).status, 400);
+  assert.equal((await post('/api/v1/auth/reset', { token: link.body.reset_token, password: 'new password 22' })).status, 200);
+  assert.equal((await post('/api/v1/auth/reset', { token: link.body.reset_token, password: 'third password 33' })).status, 400, 'one use only');
+  assert.equal((await post('/api/v1/auth/login', { email: 'member@tenant-a.example', password: 'old password 11' })).status, 401);
+  assert.equal((await post('/api/v1/auth/login', { email: 'member@tenant-a.example', password: 'new password 22' })).status, 200);
+}));

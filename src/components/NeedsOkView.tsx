@@ -13,7 +13,7 @@ import { Fold } from './Fold';
 import type { HumanDecisionRecord } from '../lib/engine/types';
 
 const REFERENCE_NOW_ISO = '2026-11-25T12:00:00Z';
-const DECIDING_ROLES: RoleId[] = ['head_of_forensics', 'legal_recoveries', 'underwriter'];
+const DECIDING_ROLES: RoleId[] = ['head_of_forensics', 'legal_recoveries'];
 
 interface ReasonInfo {
   label: string;

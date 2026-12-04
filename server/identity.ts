@@ -73,6 +73,29 @@ export function rehydrateIdentity(file: string) {
   seq = snap.seq;
 }
 
+export function identityTenantName(tenantId: string): string | null { return tenants.get(tenantId)?.name ?? null; }
+
+/** Owner overview: organisations, users, dates and counts only. No claim contents, no password data. */
+export function identityOverview() {
+  const lastLogin = new Map<string, string>();
+  for (const a of identityAudit) if (a.action === 'identity.login' || a.action === 'identity.signup' || a.action === 'identity.login_mfa_challenge') lastLogin.set(a.actor_id, a.at);
+  return [...tenants.values()].map((t) => {
+    const us = [...users.values()].filter((u) => u.tenant_id === t.tenant_id);
+    const last = us.map((u) => lastLogin.get(u.user_id) ?? u.created_at).sort().pop() ?? t.created_at;
+    return {
+      tenant_id: t.tenant_id, name: t.name, signed_up_at: t.created_at, last_active_at: last,
+      users: us.map((u) => ({ email: u.email, role: u.role, status: u.status, created_at: u.created_at, last_active_at: lastLogin.get(u.user_id) ?? u.created_at })),
+    };
+  });
+}
+
+export function identityUserFromBearer(authorization: string | undefined): AuthUser | null {
+  const m = /^Bearer (.+)$/.exec(String(authorization ?? ''));
+  if (!m) return null;
+  const auth = verifyToken(m[1], authSecret());
+  return auth && sessionValid(auth) && users.has(auth.user_id) ? auth : null;
+}
+
 export function resetIdentityStore() {
   tenants.clear(); users.clear(); sessions.clear(); identityAudit.length = 0; seq = 0;
 }
@@ -163,6 +186,29 @@ function verifyMfaToken(token: string): IdentityUser | null {
     if (body.purpose !== 'mfa' || !Number.isSafeInteger(body.exp) || Date.now() >= body.exp) return null;
     const user = users.get(String(body.sub));
     return user?.status === 'active' && user.mfa.enabled ? user : null;
+  } catch { return null; }
+}
+
+// Password reset: an organisation admin makes a one-time link for a person in
+// the same organisation (no email service). The link is HMAC-signed, valid 30
+// minutes, and bound to the current password hash, so it stops working the
+// moment the password changes.
+function resetFingerprint(u: IdentityUser): string { return sha256(u.password_hash).slice(0, 16); }
+function signResetToken(u: IdentityUser): string {
+  const body = { sub: u.user_id, purpose: 'reset', fp: resetFingerprint(u), exp: Date.now() + 30 * 60 * 1000 };
+  const payload = Buffer.from(JSON.stringify(body)).toString('base64url');
+  return `${payload}.${createHmac('sha256', authSecret()).update(payload).digest('base64url')}`;
+}
+function verifyResetToken(token: string): IdentityUser | null {
+  const parts = token.split('.');
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  const expected = createHmac('sha256', authSecret()).update(parts[0]).digest('base64url');
+  if (parts[1].length !== expected.length || !timingSafeEqual(Buffer.from(parts[1]), Buffer.from(expected))) return null;
+  try {
+    const b = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    if (b.purpose !== 'reset' || !Number.isSafeInteger(b.exp) || Date.now() >= b.exp) return null;
+    const u = users.get(String(b.sub));
+    return u && u.status === 'active' && b.fp === resetFingerprint(u) ? u : null;
   } catch { return null; }
 }
 
@@ -338,6 +384,29 @@ export function identityRoutes(): express.Router {
     audit(admin.tenant_id, admin.user_id, 'identity.user_status_changed', { target_user_id: target.user_id, status });
     persistIdentity();
     res.json({ user: publicUser(target) });
+  });
+
+  // Admin: one-time reset link for a person in the same organisation.
+  r.post('/users/:id/reset-link', (req, res) => {
+    const admin = requireAdmin(req, res); if (!admin) return;
+    const target = users.get(String(req.params.id));
+    if (!target || target.tenant_id !== admin.tenant_id) return err(res, 404, 'NOT_FOUND', 'User not found in this organisation.');
+    audit(admin.tenant_id, admin.user_id, 'identity.reset_link_created', { target_user_id: target.user_id });
+    persistIdentity();
+    res.json({ reset_token: signResetToken(target), expires_in_minutes: 30, email: target.email });
+  });
+
+  // Anyone holding a valid link sets a new password. One use only.
+  r.post('/reset', (req, res) => {
+    const { token, password } = req.body ?? {};
+    if (!validPassword(password)) return err(res, 400, 'WEAK_PASSWORD', 'Password must be at least 10 characters.');
+    const u = verifyResetToken(String(token ?? ''));
+    if (!u) return err(res, 400, 'RESET_LINK_INVALID', 'This reset link is used, expired or not valid. Ask your admin for a new one.');
+    u.password_hash = hashPassword(password);
+    for (const [id, session] of sessions) if (session.user_id === u.user_id) sessions.delete(id);
+    audit(u.tenant_id, u.user_id, 'identity.password_reset', {});
+    persistIdentity();
+    res.json({ ok: true });
   });
 
   // MFA setup: generates a secret (not yet enabled until a code verifies).

@@ -6,6 +6,7 @@ import type express from 'express';
 import { NahaShieldStore } from './store';
 import { authUserOf, verifyToken, authSecret } from './auth';
 import { dataPath } from './dataPaths';
+import { identityTenantName } from './identity';
 
 export function workspaceIsolation(original: NahaShieldStore) {
   const context = new AsyncLocalStorage<{ id: string; store: NahaShieldStore }>();
@@ -54,7 +55,8 @@ export function workspaceIsolation(original: NahaShieldStore) {
           stores.delete(idle[0]);
         }
         if (!stores.has(id)) {
-          const store = new NahaShieldStore(id);
+          const orgName = user ? identityTenantName(user.tenant_id) : null;
+          const store = new NahaShieldStore(id, orgName ? { empty: true, orgName } : undefined);
           stores.set(id, { store: store.init().then(() => store), active: 0, used: Date.now() });
         }
         const entry = stores.get(id)!; entry.active++; entry.used = Date.now();
@@ -76,5 +78,15 @@ export function workspaceIsolation(original: NahaShieldStore) {
       });
     } catch { if (!res.headersSent) res.status(503).json({ error: 'Workspace unavailable. No shared fallback was used.' }); }
   };
-  return { middleware, store: proxy, current: () => context.getStore()?.id || 'original' };
+  const wsIdFor = (tenantId: string) => 'ws_' + createHmac('sha256', key).update('tenant:' + tenantId).digest('hex').slice(0, 32);
+  // Count only. Reads the claim count of a tenant workspace without returning any claim content.
+  const claimsLoaded = async (tenantId: string): Promise<number> => {
+    const id = wsIdFor(tenantId);
+    const live = stores.get(id);
+    if (live) return (await live.store).getSnapshot().claims_preview.length;
+    const file = path.join(dir, 'workspaces', id + '.json');
+    if (!fs.existsSync(file)) return 0;
+    try { const j = JSON.parse(fs.readFileSync(file, 'utf8')); return Array.isArray(j.claims_preview) ? j.claims_preview.length : 0; } catch { return 0; }
+  };
+  return { middleware, store: proxy, current: () => context.getStore()?.id || 'original', claimsLoaded };
 }

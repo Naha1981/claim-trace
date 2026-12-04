@@ -99,7 +99,7 @@ export class NahaShieldStore {
   private stateFile:string;
   private workspaceId:string;
   private originals = new EvidenceOriginals();
-  constructor(workspaceId='original') {
+  constructor(workspaceId='original', opts?: { empty?: boolean; orgName?: string }) {
     if(!/^(original|ws_[a-f0-9]{32})$/.test(workspaceId))throw Error('Invalid workspace');
     this.workspaceId=workspaceId;
     this.stateFile=workspaceId==='original'?STATE_FILE:path.join(DATA_DIR,'workspaces',workspaceId+'.json');
@@ -107,6 +107,14 @@ export class NahaShieldStore {
     if(workspaceId!=='original'){
       this.state=JSON.parse(JSON.stringify(this.state).split(DEFAULT_ORG_ID).join(workspaceId));
       this.state.org_name='Private sample workspace';
+      if(opts?.empty){
+        // A self-service organisation starts with nothing: no sample claims, cases, ledger or evidence.
+        const st=this.state;
+        st.org_name=(opts.orgName||'New organisation').slice(0,120);
+        st.recovery_cases=[];st.ledger_entries=[];st.consent_policies=[];st.claims_preview=[];st.evidence_items=[];
+        st.decisions=[];st.audit_log=[];st.tamper_backup_items=null;st.anomaly_alerts=[];st.kpi_audit_notes=[];
+        st.approval_workflows={};st.agent_runs=[];st.agent_proposals=[];
+      }
       let prev=GENESIS_CHAIN_HASH;
       for(const item of this.state.evidence_items){item.sha256_content=computeContentHash(item.content_summary);item.prev_chain_hash=prev;item.chain_hash=computeChainHash(item);prev=item.chain_hash;}
 
@@ -1283,6 +1291,14 @@ export class NahaShieldStore {
       },
     });
     return record;
+  }
+
+  async addUploadedClaims(params: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; actor_role: string; actor_id: string; file_name: string }): Promise<void> {
+    if (this.pool) throw new Error('Upload storage is local-store only in this build.');
+    this.state.claims_preview = [...params.claims, ...this.state.claims_preview];
+    this.state.ledger_entries = [...params.ledger, ...this.state.ledger_entries];
+    this.persistLocal();
+    await this.logAudit({ actor_role: params.actor_role as RoleId, actor_id: params.actor_id, action: 'UPLOAD_STORED_SAMPLE', object_type: 'claim', object_id: params.file_name, details: { claims: params.claims.length } });
   }
 
   readEvidenceOriginal(evidenceId: string): { bytes: Buffer; item: EvidenceItemRecord } {
