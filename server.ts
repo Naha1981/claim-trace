@@ -722,6 +722,12 @@ async function startServer() {
 
   // Mandatory Human Decision Endpoint (POPIA s71)
   app.post('/api/decisions', async (req, res) => {
+    // A policyholder cannot record decisions at all: it sees no queue, so it could only decide blind.
+    const au0 = authUserOf(req);
+    if (au0?.via === 'token' && au0.user.role === 'policyholder') {
+      await store.logAudit({ actor_role: 'underwriter', actor_id: au0.user.user_id, action: 'RBAC_DENIED_HUMAN_DECISION', object_type: 'decision', object_id: String(req.body?.target_ref || 'unknown') });
+      return res.status(403).json({ error: 'RBAC Denied: a policyholder cannot record case decisions.' });
+    }
     const actor = getActorContext(req);
     if (
       actor.role !== 'head_of_forensics' &&
