@@ -26,6 +26,7 @@ import {workedExampleRoutes, workedCasesRoutes} from './server/workedExample';
 import {reviewerGate} from './server/reviewerGate';
 import {toolsConnectRoutes} from './server/toolsConnect';
 import {workspaceIsolation} from './server/workspaceIsolation';
+import {durableEnabled,restoreDurableFiles,startDurableMirror,flushDurableFiles,durableStatus} from './server/durableMirror';
 import {insuranceTeamRoutes} from './server/insuranceTeam';
 import {sampleTenantRoutes, userOf as sampleTenantUserOf} from './server/sampleTenant';
 import {slackRelayRoutes} from './server/slackRelay';
@@ -152,6 +153,12 @@ function getGeminiClient(prompt: string): GoogleGenAI {
 
 async function startServer() {
   assertEvaluationRelease();
+  // Permanent storage: restore accounts and workspaces from Postgres before anything reads the data directory.
+  if (durableEnabled()) {
+    try { const n = await restoreDurableFiles(); startDurableMirror(); console.log(`[ClaimTrace] durable storage on, ${n} file(s) restored`); }
+    catch (e) { console.warn('[ClaimTrace] durable storage unavailable:', e instanceof Error ? e.message : 'error'); }
+    process.once('SIGTERM', () => { void flushDurableFiles(); });
+  }
   const originalStore = new NahaShieldStore();
   await originalStore.init();
   // P0-5: workspace records (claims, evidence, adverse actions, appeals,
@@ -274,6 +281,7 @@ async function startServer() {
       service: 'nahashield',
       build_id: buildId,
       db_mode: snap.db_mode,
+      durable_storage: durableStatus(),
       vault_valid: snap.vault_verification.valid,
       psi_phase3_unlocked: snap.psi_phase3_unlocked,
       residency_region: snap.residency_region,
