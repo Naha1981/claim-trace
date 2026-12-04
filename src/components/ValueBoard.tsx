@@ -32,7 +32,7 @@ export function ValueBoard() {
   const M = ({ id, label, v, note }: { id: string; label: string; v: number; note: string }) => <div className="mw-panel" data-testid={`m-${id}`}><b>{label}</b><p className="mw-num">{formatZar(v)}</p><small className="mw-grey">{note}</small></div>;
   return <div className="mw-page" data-testid="value-board">
     <h1>Finance sign-off</h1>
-    <p className="mw-grey">Practice ledger for the sign-off steps below, kept apart from the workspace totals on <a href="/" style={{color:'var(--ns-accent)',textDecoration:'underline'}}>Value</a>. Fictional sample ledger. Each value type is shown on its own line and never added together. Flagged exposure is never counted as savings. Only Finance-approved items can be billed. Recovered cash counts only after it matches a bank line.</p>
+    <p className="mw-grey">Protected, Saved and Recovered here are the same figures as on <a href="/" style={{color:'var(--ns-accent)',textDecoration:'underline'}}>Value</a>. The other lines are practice entries for the sign-off steps. Fictional sample ledger. Each value type is shown on its own line and never added together. Flagged exposure is never counted as savings. Only Finance-approved items can be billed. Recovered cash counts only after it matches a bank line.</p>
     <div className="mw-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 8 }}>
       <M id="protected" label="Protected revenue" v={t.protected} note="No fee on its own" />
       <M id="saved" label="Saved revenue" v={t.saved} note="Verified before payout" />

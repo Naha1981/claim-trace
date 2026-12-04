@@ -269,7 +269,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
         onNavigate={onNavigate ? (route) => onNavigate(route) : undefined}
         onOpenApprovals={handleOpenApprovals}
       />
-      {roleView === 'claims' && onNavigate && <ManagerWorkspace onNavigate={onNavigate} />}
+      {roleView === 'claims' && onNavigate && <ManagerWorkspace onNavigate={onNavigate} savedZar={summary.futile_spend_avoided} recoveredZar={summary.bank_reconciled_cash_received} />}
       <div className="space-y-6" hidden={roleView === 'claims'}>
 
       {/* Page Header */}

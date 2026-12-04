@@ -46,7 +46,7 @@ function Card({label,value,line,sub,tone}:{label:string;value:string;line:string
  return <div className="mw-card"><div className="mw-card-top"><span>{label}</span><i className={'mw-chip '+tone} aria-hidden="true"/></div><b className="mw-num">{value}</b><hr/><p className="mw-strong">{line}</p><p className="mw-grey">{sub}</p></div>;
 }
 
-export function ManagerWorkspace({onNavigate}:{onNavigate:(r:NavRoute)=>void}){
+export function ManagerWorkspace({onNavigate,savedZar,recoveredZar}:{onNavigate:(r:NavRoute)=>void;savedZar?:number;recoveredZar?:number}){
  const[area,setArea]=React.useState<Area>('overview');
  const[base,setBase]=React.useState<SixMonthReview|null>(null);
  const[error,setError]=React.useState('');
@@ -99,8 +99,8 @@ function Overview({r,go}:{r:SixMonthReview;go:(a:Area)=>void}){
   <Head kicker="SAMPLE BOOK · MAY TO OCT 2026" title="Six-month book" line="Sample book figures. Workspace-wide figures are in the strip above."/>
   <div className="mw-cards">
    <Card label="Under review" value={formatZar(r.awaiting_decision.value_zar)} line={`${r.awaiting_decision.claims} flagged claims`} sub="Waiting for a person. Not a loss." tone="blue"/>
-   <Card label="Saved in this book" value={ledgerHas?formatZar(saved):NOT} line="Prevented plus bank-reconciled" sub="Only after a recorded step with proof." tone="green"/>
-   <Card label="Recovered in this book" value={money(f.bank_reconciled_zar)} line="Cash matched to the bank" sub="Counts once the bank line is matched." tone="orange"/>
+   <Card label="Saved" value={savedZar!=null?formatZar(savedZar):ledgerHas?formatZar(saved):NOT} line="Spend stopped before it happened" sub="Same figure as the Value strip above." tone="green"/>
+   <Card label="Recovered" value={recoveredZar!=null?formatZar(recoveredZar):money(f.bank_reconciled_zar)} line="Cash matched to the bank" sub="Same figure as the Value strip above." tone="orange"/>
   </div>
   <p className="mw-strip">Flags are leads, not findings. A person decides every one.</p>
   <div className="mw-split">
