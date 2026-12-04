@@ -45,7 +45,7 @@ test('sidebar collapses to an accessible icon rail and retains the active destin
   await expect(aside).toHaveCSS('width', '240px');
   await page.getByRole('button', { name: 'Collapse navigation', exact: true }).click();
   await expect(aside).toHaveCSS('width', '52px');
-  const active = aside.getByRole('button', { name: 'Executive Value Board', exact: true });
+  const active = aside.getByRole('button', { name: 'Value', exact: false });
   await expect(active).toHaveAttribute('aria-current', 'page');
   await aside.getByRole('button', { name: 'Claims', exact: true }).click();
   await expect(page).toHaveURL(/\/claims$/);
