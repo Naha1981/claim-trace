@@ -80,7 +80,6 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/manager', label: 'Manager view', sublabel: 'Five areas · Sample book', icon: ShieldCheck },
     { route: '/leakage', label: 'Leakage scan', sublabel: 'Past claims · Review leads', icon: FileSearch },
     { route: '/address-verification', label: 'Address check', sublabel: 'Verify an address · Sample', icon: MapPin },
-    { route: '/map-check', label: 'Map & building check', sublabel: 'Does the property exist · Public maps', icon: MapPin },
     { route: '/checks', label: 'Risk scores & forensics', sublabel: 'Claim · Agent · Provider · Statements', icon: ShieldAlert },
     { route: '/rule-checks', label: 'SIM, RICA, mule rules', sublabel: '72h · 168h · 30 days · Velocity', icon: ShieldCheck },
     { route: '/case-desk', label: 'Case and recovery desk', sublabel: 'Assign · Recover · Death · Consent', icon: ShieldCheck },
