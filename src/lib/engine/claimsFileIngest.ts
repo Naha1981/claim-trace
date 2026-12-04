@@ -23,6 +23,7 @@ export const CANONICAL_COLUMNS = [
   'amount_zar',
   'claim_date',
   'policy_inception_date',
+  'report_date',
   'status',
   'household',
   'product',
@@ -111,6 +112,10 @@ const ALIASES: Record<CanonicalColumn, string[]> = {
     'startdate', 'coverstartdate', 'commencementdate', 'policystart',
     'coverstart', 'policyinception',
   ],
+  report_date: [
+    'reportdate', 'datereported', 'reporteddate', 'claimreportdate', 'claimreporteddate',
+    'dateclaimreported', 'notificationdate', 'datenotified', 'dateofnotification', 'dateofreport', 'notifieddate',
+  ],
   status: ['status', 'claimstatus', 'state', 'claimstate'],
   household: ['household', 'householdid', 'familyid', 'family', 'hh', 'hhid'],
   product: ['product', 'producttype', 'claimtype', 'policytype', 'producttype', 'benefittype', 'coverttype', 'covertype', 'cover', 'line', 'lineofbusiness'],
@@ -129,6 +134,7 @@ for (const [canonical, aliases] of Object.entries(ALIASES) as [CanonicalColumn, 
 // target column is still unmapped. Ordered by confidence.
 const CONTAINS_RULES: Array<[RegExp, CanonicalColumn]> = [
   [/inception|commencement|coverstart|policystart/, 'policy_inception_date'],
+  [/report.*date|date.*report|notif.*date|date.*notif/, 'report_date'],
   [/lossdate|dateofloss|dateofdeath|incidentdate|claimdate|dateofclaim/, 'claim_date'],
   [/claim.*(no|nr|num|ref|id)|ref.*no/, 'claim_ref'],
   [/policy.*(no|nr|num|ref|id)/, 'policy_ref'],
@@ -324,6 +330,11 @@ export function ingestClaimRows(
       const parsed = parseClaimDate(row.payment_date);
       if (parsed) row.payment_date = parsed;
       else { datesNotUnderstood++; row.payment_date = ''; }
+    }
+    if (row.report_date) {
+      const parsed = parseClaimDate(row.report_date);
+      if (parsed) row.report_date = parsed;
+      else row.report_date = '';
     }
     if (row.policy_inception_date) {
       const parsed = parseClaimDate(row.policy_inception_date);

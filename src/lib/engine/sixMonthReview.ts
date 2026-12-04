@@ -53,6 +53,8 @@ const RULE_WEIGHT: Record<string, number> = {
   'Beneficiary across unrelated lives': 3,
   'Same insured identity paid more than once': 3,
   'Claim soon after policy start': 2,
+  'Amount far above typical claim': 2,
+  'Claim reported long after the event': 2,
   "Cover held over another person's life": 2,
   'Originator concentration': 1,
   'Elevated early-claim rate against peers': 4,
@@ -442,6 +444,20 @@ export function buildSixMonthReview(
       title: 'Review early claims before payment',
       detail: 'Check waiting periods and cause of death on claims made within a year of policy start. Timing alone proves nothing, so treat it as a prompt to look.',
       basis: `${rc('Claim soon after policy start')} claims were made within 365 days of the policy start.`,
+    });
+  }
+  if (rc('Amount far above typical claim') > 0) {
+    recs.push({
+      title: 'Check unusually large payouts against the policy',
+      detail: 'Compare each large payout with the policy schedule and the approval record. A big amount alone proves nothing, so treat it as a prompt to look.',
+      basis: `${rc('Amount far above typical claim')} paid claims were far above the typical claim in the file.`,
+    });
+  }
+  if (rc('Claim reported long after the event') > 0) {
+    recs.push({
+      title: 'Ask why late-reported claims were late',
+      detail: 'Check the death registration date and when the family first made contact. Late reporting has many innocent causes, so treat it as a prompt to look.',
+      basis: `${rc('Claim reported long after the event')} claims were reported more than 180 days after the event.`,
     });
   }
   if (rc("Cover held over another person's life") > 0) {

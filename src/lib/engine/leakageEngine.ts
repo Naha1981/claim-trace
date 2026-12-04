@@ -31,6 +31,9 @@ export const LEAKAGE_COLUMNS = [
 ];
 
 export const SHORT_WINDOW_DAYS = 365; // illustrative, not calibrated
+export const OUTLIER_MIN_CLAIMS = 8; // illustrative, not calibrated
+export const OUTLIER_MULTIPLE = 5; // illustrative, not calibrated
+export const LATE_REPORT_DAYS = 180; // illustrative, not calibrated
 export const AGENT_MIN_CLAIMS = 5; // illustrative, not calibrated
 export const AGENT_MIN_SHARE = 0.3; // illustrative, not calibrated
 export const PROVIDER_MIN_CLAIMS = 3; // illustrative, not calibrated
@@ -328,6 +331,45 @@ export function analyseRows(rows: ClaimRow[]) {
     const d = days(r.policy_inception_date, r.claim_date);
     if (!Number.isNaN(d) && d >= 0 && d <= SHORT_WINDOW_DAYS) {
       add('Claim soon after policy start', r.policy_ref || r.claim_ref, [r], `Claim is dated ${d} days after the policy started. Illustrative threshold: ${SHORT_WINDOW_DAYS} days. Early claims are often valid; timing alone proves nothing.`, 'Genuine early loss happens. Waiting periods and policy terms decide validity, not this review.', 'Check application date disclosures and run the death-verification checklist if this is a death claim.', true, paid(r));
+    }
+  }
+
+  // 5b. Amount far above the file's typical claim. Compared with the median of
+  // paid claims in the same product (or the whole file when no product column).
+  {
+    const seen = new Set<string>();
+    const pool = new Map<string, ClaimRow[]>();
+    for (const r of rows) {
+      if (!paid(r) || r.duplicate_export_row === 'true') continue;
+      if (!(parseAmount(r.amount_zar) > 0)) continue;
+      const k = JSON.stringify([r.claim_ref, r.payment_ref ?? '', r.amount_zar]);
+      if (r.claim_ref && seen.has(k)) continue;
+      seen.add(k);
+      const key = norm(r.product || '') || 'all';
+      if (!pool.has(key)) pool.set(key, []);
+      pool.get(key)!.push(r);
+    }
+    for (const [key, g] of pool) {
+      if (g.length < OUTLIER_MIN_CLAIMS) continue;
+      const sorted = g.map((r) => parseAmount(r.amount_zar)).sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+      if (!(median > 0)) continue;
+      for (const r of g) {
+        const amt = parseAmount(r.amount_zar);
+        if (amt >= median * OUTLIER_MULTIPLE) {
+          add('Amount far above typical claim', r.claim_ref || r.policy_ref, [r], `Paid amount R${amt.toLocaleString('en-ZA')} is ${(amt / median).toFixed(1)} times the median of R${median.toLocaleString('en-ZA')} across ${g.length} paid claims${key === 'all' ? '' : ' in this product'}. Illustrative threshold: ${OUTLIER_MULTIPLE} times the median.`, 'A large sum assured, a bundled benefit, a data entry slip or a legitimately bigger policy can explain it.', 'Compare the paid amount with the policy schedule and the approval record. Check for a keying error or an added benefit.', false, false);
+        }
+      }
+    }
+  }
+
+  // 5c. Claim reported long after the event. Needs a report-date column.
+  for (const r of rows) {
+    if (!r.report_date) continue;
+    const d = days(r.claim_date, r.report_date);
+    if (!Number.isNaN(d) && d > LATE_REPORT_DAYS) {
+      add('Claim reported long after the event', r.claim_ref || r.policy_ref, [r], `The claim was reported ${d} days after the event date. Illustrative threshold: ${LATE_REPORT_DAYS} days.`, 'Families may wait for estate steps, a missing certificate or a delayed death registration before claiming.', 'Ask when the family first knew of the policy. Check the death registration date and any earlier contact. Run the death-verification checklist.', true, paid(r));
     }
   }
 
