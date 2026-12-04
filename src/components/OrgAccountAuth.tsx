@@ -4,7 +4,7 @@
 
 import React from 'react';
 import { Building2, Loader2, KeyRound } from 'lucide-react';
-import { tenantSignup, tenantLogin, tenantLoginMfa } from '../lib/auth/tenantAuth';
+import { tenantSignup, tenantLogin, tenantLoginMfa, tenantResetPassword } from '../lib/auth/tenantAuth';
 import type { AuthSession } from '../lib/auth/clientAuth';
 
 export function OrgAccountAuth(props: { onSignedIn: (s: AuthSession) => void }) {
@@ -16,6 +16,8 @@ export function OrgAccountAuth(props: { onSignedIn: (s: AuthSession) => void }) 
   const [tenantName, setTenantName] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
+  const resetToken = React.useMemo(() => { try { return new URLSearchParams(location.search).get('reset') || ''; } catch { return ''; } }, []);
+  const [resetDone, setResetDone] = React.useState(false);
 
   const run = async (fn: () => Promise<AuthSession>) => {
     setBusy(true);
@@ -45,6 +47,31 @@ export function OrgAccountAuth(props: { onSignedIn: (s: AuthSession) => void }) 
       setBusy(false);
     }
   };
+
+  if (resetToken) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-3">
+        <h3 className="text-sm font-bold flex items-center gap-2"><KeyRound size={16} /> Set a new password</h3>
+        {resetDone ? (
+          <p className="text-sm">Password changed. <a className="font-semibold underline" href="/login">Log in</a></p>
+        ) : (
+          <form className="space-y-3" onSubmit={async (ev) => {
+            ev.preventDefault(); setBusy(true); setError('');
+            try { await tenantResetPassword(resetToken, password); setResetDone(true); }
+            catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+            setBusy(false);
+          }}>
+            <label className="block text-sm font-semibold">New password (at least 10 characters)
+              <input type="password" required minLength={10} autoComplete="new-password" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                value={password} onChange={(e) => setPassword(e.target.value)} />
+            </label>
+            <button type="submit" disabled={busy} className="w-full rounded-lg bg-emerald-700 text-white px-4 py-2 text-sm font-bold disabled:opacity-40">Save new password</button>
+          </form>
+        )}
+        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-3">
@@ -104,6 +131,7 @@ export function OrgAccountAuth(props: { onSignedIn: (s: AuthSession) => void }) 
       </form>
 
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {!mfaToken && mode === 'login' && <p className="text-xs text-slate-600">Forgot your password? Ask your organisation admin for a one-time reset link.</p>}
     </div>
   );
 }

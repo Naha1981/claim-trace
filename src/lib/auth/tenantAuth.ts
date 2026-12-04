@@ -116,3 +116,11 @@ export async function mfaDisable(session: AuthSession, code: string): Promise<vo
 }
 
 export const ASSIGNABLE_ROLES = ['claims_manager', 'assessor', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'agent', 'policyholder', 'beneficiary'] as const;
+
+export async function tenantResetLink(session: AuthSession, userId: string): Promise<{ url: string; email: string; minutes: number }> {
+  const j = await api<{ reset_token: string; email: string; expires_in_minutes: number }>('POST', `/api/v1/auth/users/${encodeURIComponent(userId)}/reset-link`, {}, session.token);
+  return { url: `${location.origin}/login?reset=${encodeURIComponent(j.reset_token)}`, email: j.email, minutes: j.expires_in_minutes };
+}
+export async function tenantResetPassword(token: string, password: string): Promise<void> {
+  await api('POST', '/api/v1/auth/reset', { token, password });
+}

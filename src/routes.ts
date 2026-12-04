@@ -47,6 +47,7 @@ export type NavRoute =
   | '/intake'
   | '/ops'
   | '/investigator'
+  | '/owner'
   | '/see-worked-case-example';
 
 export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
@@ -97,6 +98,7 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/ai-chat' },
   { route: '/map-check' },
   { route: '/see-worked-case-example', prefix: true },
+  { route: '/owner' },
   { route: '/ai-agents', prefix: true },
 ];
 
