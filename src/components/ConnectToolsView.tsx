@@ -111,7 +111,7 @@ export function ConnectToolsView({ onSignIn }: { onSignIn?: () => void }) {
       <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4">
         <h2 className="text-xl font-bold flex items-center gap-2"><Plug size={20} /> Connect your tools</h2>
         <p className="text-sm text-slate-600 mt-1">
-          You connect your own accounts: tap Connect, Composio opens its secure page, you tap Allow.
+          You connect your own accounts: tap Connect, the provider opens its secure page, you tap Allow.
           ClaimTrace never sees your password.
         </p>
         <p className="text-sm text-slate-600 mt-2 flex items-start gap-1">

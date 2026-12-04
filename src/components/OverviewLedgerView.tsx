@@ -109,7 +109,8 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
   onCloseReadoutModal,
 }) => {
   const [filter, setFilter] = React.useState<LedgerFilter>('all');
-  const [roleView, setRoleView] = React.useState<RoleView>(() => { try { const v = sessionStorage.getItem('ct-valueview'); sessionStorage.removeItem('ct-valueview'); return v === 'claims' || v === 'investigator' ? v : 'executive'; } catch { return 'executive'; } });
+  React.useEffect(() => { try { sessionStorage.removeItem('ct-valueview'); } catch { /* ignore */ } }, []);
+  const [roleView, setRoleView] = React.useState<RoleView>(() => { try { const v = sessionStorage.getItem('ct-valueview'); return v === 'claims' || v === 'investigator' ? v : 'executive'; } catch { return 'executive'; } });
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [rbacError, setRbacError] = React.useState<string | null>(null);
   const [draftAuditNote, setDraftAuditNote] = React.useState<string>('');
