@@ -13,3 +13,4 @@ coverage/
 # Browser-run artifacts (baseline tracked files are retained)
 /test-results/
 /docs/acceptance/report/playwright/data/
+models/

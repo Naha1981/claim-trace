@@ -183,6 +183,7 @@ export const CaseWorkspaceView: React.FC<{
   const flags = claimFlags(claim);
   const caseDecisions = decisions.filter((d) => d.target_ref === claim.claim_id);
   const caseAudit = auditLog.filter((a) => a.object_id === claim.claim_id || String(a.object_id).includes(claim.claim_id));
+  const mediaLeads = evidenceItems.filter((e) => e.case_ref === claim.claim_id && e.attachment_meta?.media_check?.status === 'checked' && e.attachment_meta.media_check.verdict_lead === 'possible_synthetic_lead');
 
   const openInspector = (record: EvidenceRecord) => setInspector(record);
 
@@ -444,10 +445,36 @@ export const CaseWorkspaceView: React.FC<{
         )}
 
         {tab === 'documents' && (
-          <ul className="space-y-2">
-            {docRecords.map((r) => <Record key={r.id} record={r} />)}
-            <li className="text-xs text-slate-400 pt-1">Full custody history: <InlineNavLink onClick={() => onNavigate('/vault')}>open the evidence vault</InlineNavLink>. {evidenceItems.length} evidence items sit in this sample workspace.</li>
-          </ul>
+          <div className="space-y-3">
+            {mediaLeads.length > 0 && (
+              <div className="rounded-xl border border-amber-800 bg-amber-950/30 p-4 space-y-3" data-testid="media-check-leads">
+                <div>
+                  <h2 className="text-sm font-semibold text-amber-200">Synthetic-media signal on {mediaLeads.length} evidence item(s) for this case</h2>
+                  <p className="text-xs text-slate-400 mt-1">Lead for human review, not a finding. Compression, filters and screenshots can raise or hide the signal. A person decides.</p>
+                </div>
+                {mediaLeads.map((e) => (
+                  <div key={e.evidence_id} className="rounded-lg border border-slate-700 bg-slate-900 p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full border border-amber-700 bg-amber-950 text-amber-300 px-2 py-0.5 text-[11px] font-semibold">Possible synthetic-media signal</span>
+                      <span className="text-sm font-semibold text-slate-100 break-words">{e.title}</span>
+                      <span className="text-xs font-mono text-slate-400">score {e.attachment_meta?.media_check?.score?.toFixed(3)}{e.attachment_meta?.media_check?.kind === 'video' ? ` · ${e.attachment_meta.media_check.flagged_frames ?? 0} of ${e.attachment_meta.media_check.frames_checked ?? 0} frames flagged` : ''}</span>
+                    </div>
+                    {e.attachment_meta?.media_check?.flagged_thumbs && e.attachment_meta.media_check.flagged_thumbs.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-2">
+                        {e.attachment_meta.media_check.flagged_thumbs.map((thumb, i) => (
+                          <img key={i} src={thumb} alt={`Flagged frame ${i + 1}`} className="h-16 rounded border border-amber-800" />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            <ul className="space-y-2">
+              {docRecords.map((r) => <Record key={r.id} record={r} />)}
+              <li className="text-xs text-slate-400 pt-1">Full custody history: <InlineNavLink onClick={() => onNavigate('/vault')}>open the evidence vault</InlineNavLink>. {evidenceItems.length} evidence items sit in this sample workspace.</li>
+            </ul>
+          </div>
         )}
 
         {tab === 'ai' && (

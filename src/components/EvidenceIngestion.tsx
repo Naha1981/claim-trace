@@ -61,7 +61,7 @@ const POPIA_AUTHORITIES = [
 ];
 
 const ACCEPTED_FILE_EXTENSIONS =
-  '.pdf,.png,.jpg,.jpeg,.webp,.csv,.json,.txt';
+  '.pdf,.png,.jpg,.jpeg,.webp,.mp4,.m4v,.csv,.json,.txt';
 
 function arrayBufferToBase64(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
@@ -207,7 +207,7 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
       const mime = normalizeAllowedMime(params.mimeType, safeName);
       if (!mime) {
         throw new Error(
-          'Unsupported file type. Upload PDF, PNG, JPEG, WebP, CSV, JSON, or TXT documents.',
+          'Unsupported file type. Upload PDF, PNG, JPEG, WebP, MP4, CSV, JSON, or TXT documents.',
         );
       }
 
@@ -621,7 +621,7 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
                     : 'Drop insurance document or claim record here'}
                 </p>
                 <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
-                  Supports BI-1663 scans, policy schedules, sheriff returns, CSV bordereaux, and JSON claim records (PDF, PNG, JPEG, WebP, CSV, JSON, TXT · max 5 MB).
+                  Supports BI-1663 scans, policy schedules, sheriff returns, CSV bordereaux, JSON claim records, and claim photos or clips (PDF, PNG, JPEG, WebP, MP4, CSV, JSON, TXT · max 5 MB).
                 </p></details>
               </div>
 

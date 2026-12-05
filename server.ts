@@ -22,6 +22,7 @@ import {enterpriseOperationsRoutes} from './server/enterpriseOperations';
 import {dataPath} from './server/dataPaths';
 import {apiIdentity} from './server/apiIdentity';
 import {evidenceOriginalsRoutes} from './server/evidenceOriginals';
+import {mediaCheckEvidence} from './server/mediaCheck';
 import {workedExampleRoutes, workedCasesRoutes} from './server/workedExample';
 import {reviewerGate} from './server/reviewerGate';
 import {toolsConnectRoutes} from './server/toolsConnect';
@@ -875,6 +876,15 @@ async function startServer() {
         investigatorNote: String(req.body?.investigator_note || ''),
         imageDimensions,
       });
+
+      // Synthetic-media lead (C1): score photos/videos for the investigator.
+      // A lead only, never a verdict; a check failure never blocks ingestion.
+      if (processed.meta.mime_type.startsWith('image/') || processed.meta.mime_type.startsWith('video/')) {
+        processed.meta.media_check = await mediaCheckEvidence({
+          bytes,
+          mimeType: processed.meta.mime_type,
+        });
+      }
 
       const caseRef = String(
         req.body?.case_ref || processed.suggested_case_ref || 'SYN-RC-004',

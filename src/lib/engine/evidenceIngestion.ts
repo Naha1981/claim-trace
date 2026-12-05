@@ -7,6 +7,7 @@ export type AllowedEvidenceMime =
   | 'image/png'
   | 'image/jpeg'
   | 'image/webp'
+  | 'video/mp4'
   | 'text/csv'
   | 'application/json'
   | 'text/plain';
@@ -21,6 +22,8 @@ export type InsuranceDocumentClass =
   | 'Bank / AVS-R Proof'
   | 'Insurance Document / Statement';
 
+import type { MediaCheckResult } from './mediaCheckTypes';
+
 export interface IngestedAttachmentMeta {
   filename: string;
   mime_type: AllowedEvidenceMime;
@@ -31,6 +34,8 @@ export interface IngestedAttachmentMeta {
   pii_redactions_count: number;
   extracted_refs: string[];
   record_count: number | null;
+  /** Synthetic-media lead from the automated media check (images/videos). */
+  media_check?: MediaCheckResult;
 }
 
 export interface ProcessedEvidenceDocument {
@@ -58,6 +63,7 @@ export const ALLOWED_MIME_EXTENSIONS: Record<AllowedEvidenceMime, string[]> = {
   'image/png': ['.png'],
   'image/jpeg': ['.jpg', '.jpeg'],
   'image/webp': ['.webp'],
+  'video/mp4': ['.mp4', '.m4v'],
   'text/csv': ['.csv'],
   'application/json': ['.json'],
   'text/plain': ['.txt', '.log'],
@@ -91,6 +97,7 @@ export function normalizeAllowedMime(
   if (lower.endsWith('.png')) return 'image/png';
   if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
   if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.mp4') || lower.endsWith('.m4v')) return 'video/mp4';
   return null;
 }
 
@@ -156,6 +163,18 @@ export function verifyMagicBytes(
     return ok
       ? { ok: true }
       : { ok: false, reason: 'WebP RIFF header verification failed.' };
+  }
+
+  if (mime === 'video/mp4') {
+    const ok =
+      bytes.length >= 12 &&
+      bytes[4] === 0x66 &&
+      bytes[5] === 0x74 &&
+      bytes[6] === 0x79 &&
+      bytes[7] === 0x70;
+    return ok
+      ? { ok: true }
+      : { ok: false, reason: 'MP4 ftyp header verification failed.' };
   }
 
   // Text-based formats: block NUL bytes (binary masquerading as CSV/JSON/TXT)
@@ -310,7 +329,7 @@ export function processEvidencePayload(params: {
   const mime = normalizeAllowedMime(params.mimeType, safeFilename);
   if (!mime) {
     throw new Error(
-      'Unsupported file format. Allowed formats: PDF, PNG, JPEG, WebP, CSV, JSON, TXT.',
+      'Unsupported file format. Allowed formats: PDF, PNG, JPEG, WebP, MP4, CSV, JSON, TXT.',
     );
   }
 
@@ -357,7 +376,9 @@ export function processEvidencePayload(params: {
       params.imageDimensions.height > 0
         ? ` (${params.imageDimensions.width}x${params.imageDimensions.height}px)`
         : '';
-    rawExtract = `${params.captureMode === 'camera' ? 'Live camera optical capture' : 'Image scan'} [${mime}]${dims}, ${params.bytes.byteLength.toLocaleString('en-US')} bytes`;
+    rawExtract = mime === 'video/mp4'
+      ? `${params.captureMode === 'camera' ? 'Live camera video capture' : 'Video clip'} [${mime}], ${params.bytes.byteLength.toLocaleString('en-US')} bytes`
+      : `${params.captureMode === 'camera' ? 'Live camera optical capture' : 'Image scan'} [${mime}]${dims}, ${params.bytes.byteLength.toLocaleString('en-US')} bytes`;
   }
 
   const fullTextForScanning =

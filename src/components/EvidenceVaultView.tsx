@@ -429,6 +429,42 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
                     {item.content_summary}
                   </p>
 
+                  {item.attachment_meta?.media_check && (
+                    <div className="rounded-lg border border-slate-700 bg-slate-900 p-3 space-y-1.5" data-testid="media-check">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                          item.attachment_meta.media_check.status !== 'checked'
+                            ? 'border-slate-600 bg-slate-800 text-slate-300'
+                            : item.attachment_meta.media_check.verdict_lead === 'possible_synthetic_lead'
+                              ? 'border-amber-700 bg-amber-950 text-amber-300'
+                              : 'border-emerald-700 bg-emerald-950 text-emerald-300'
+                        }`}>
+                          {item.attachment_meta.media_check.status !== 'checked'
+                            ? 'Media check did not run'
+                            : item.attachment_meta.media_check.verdict_lead === 'possible_synthetic_lead'
+                              ? 'Possible synthetic-media signal'
+                              : 'No synthetic-media signal'}
+                        </span>
+                        {item.attachment_meta.media_check.status === 'checked' && (
+                          <span className="text-xs font-mono text-slate-400">
+                            score {item.attachment_meta.media_check.score?.toFixed(3)} (threshold {item.attachment_meta.media_check.threshold})
+                            {item.attachment_meta.media_check.kind === 'video' && item.attachment_meta.media_check.frames_checked
+                              ? ` · ${item.attachment_meta.media_check.flagged_frames ?? 0} of ${item.attachment_meta.media_check.frames_checked} frames flagged`
+                              : ''}
+                          </span>
+                        )}
+                      </div>
+                      {item.attachment_meta.media_check.flagged_thumbs && item.attachment_meta.media_check.flagged_thumbs.length > 0 && (
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          {item.attachment_meta.media_check.flagged_thumbs.map((thumb, i) => (
+                            <img key={i} src={thumb} alt={`Flagged frame ${i + 1}`} className="h-16 rounded border border-amber-800" />
+                          ))}
+                        </div>
+                      )}
+                      <p className="text-xs text-slate-400 leading-relaxed">{item.attachment_meta.media_check.note}</p>
+                    </div>
+                  )}
+
                   {isFailedRow && (
                     <div className="text-xs font-semibold text-red-300">
                       TAMPER ALERT: {verification.reason}
