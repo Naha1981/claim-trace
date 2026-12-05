@@ -1,0 +1,350 @@
+{
+  "commit": "461c371d",
+  "at": "2026-12-05T02:25:09.253Z",
+  "target": "local build",
+  "served_bundle_has_commit": null,
+  "specs": [
+    "tests/e2e/tenant.spec.ts",
+    "tests/e2e/checks.spec.ts",
+    "tests/e2e/features.spec.ts"
+  ],
+  "locked_tests": 66,
+  "passed": 64,
+  "ok": false,
+  "failures": [
+    "locked test not passing (UNEXPECTED): Property existence",
+    "locked test not passing (UNEXPECTED): Address verification (v13 PASS)"
+  ],
+  "results": [
+    {
+      "name": "Login / onboarding",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Executive value board",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Six-month retrospective audit",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Claims queue (v7 PASS)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Duplicate-payment detection",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Fraud-risk scoring",
+      "spec": "checks.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "SIM-swap",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "RICA verification",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Property existence",
+      "spec": "features.spec.ts",
+      "status": "UNEXPECTED"
+    },
+    {
+      "name": "Death corroboration",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Murder-for-hire indicators",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Consent and insurable interest",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Document forensics",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Bank-statement forensics",
+      "spec": "checks.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Mule-account detection",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Agent-risk scoring",
+      "spec": "checks.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Provider-risk scoring",
+      "spec": "checks.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Recovery desk",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Savings ledger",
+      "spec": "checks.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Finance sign-off",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Bank reconciliation",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Gmail agent",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Calendar agent",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "WhatsApp agent",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Drive agent",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Slack agent",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Teams agent",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Outlook agent",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "OneDrive agent",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Salesforce agent",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "HubSpot agent",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Jira agent",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Trello agent",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Notion agent",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Cross-tool agent",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Browser agent (CIPC/HPCSA)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Group-chat agent",
+      "spec": "features.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "RBAC and POPIA",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "RBAC and POPIA (roles and tenant isolation)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Integration auditor (v10 PASS)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "PPR clock (v11 PASS)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Claim workspace (v11 PASS)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Address verification (v13 PASS)",
+      "spec": "tenant.spec.ts",
+      "status": "UNEXPECTED"
+    },
+    {
+      "name": "Worked examples (v13 PASS)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "End-to-end journey panel (v13 PASS for panel; real chooser fixed separately)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Staged-incident indicators (Thabiso BUILD 19:57)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Case desk, recovery desk, death, consent, property, server board PDF (v6 PASS items)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Recovery desk",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Death, murder-for-hire, consent, board PDF",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Ledger alert, one-click walkthroughs, PDF contents, wrong code",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Sample uploads",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Session expiry",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "POPIA sample controls",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Every role signs in",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Recovery close posts to shared ledger; PDF and value board agree",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Typed case note and tenant freeze alert",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Recovery desk rules (bank ref, close, write-off)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Alerts bell counts ledger alerts; integration auditor keys and quotas",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Voice typed command result",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Audit actor is the signed-in user, sidebar remount (v13 PASS)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Leakage page real chooser upload never hangs",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Leakage page reads a chooser file whose text() and FileReader fail (v14 bug)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Leakage page reads a single-read chooser file once (v15 bug)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Leakage and Intake share one file reader; failures name the step (v16 diagnostics)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Leakage page reads a CDP-set file first-thing (v16)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    },
+    {
+      "name": "Leakage page retries an unreadable-at-first chooser file and starts one read per choice (v17)",
+      "spec": "tenant.spec.ts",
+      "status": "PASS"
+    }
+  ]
+}

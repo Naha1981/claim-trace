@@ -1,0 +1,24 @@
+# Autonomous delivery authorisation and limits
+
+The owner explicitly authorised continuing through the numbered programme one prompt at a time without conversational approval after each completed step, creating review PRs and leaving merging to the owner. This updates the original per-prompt pause rule; it does not alter the preserved source programme or its provenance hash.
+
+## Execution rules
+
+1. Finish the active prompt and its gates before starting the next. If the active prompt remains BLOCKED, resolve it where safely possible; do not silently skip it or label later features finished.
+2. Keep changes small and reversible, with exact commands, exits, failure/skip totals, evidence, unresolved risks, manual steps and rollback. Distinguish feature implementation from insurer acceptance.
+3. Use synthetic data and preserve `server/releasePolicy.ts`. General build authorisation is not exact insurer/environment/data-processing permission.
+4. Do not merge PRs for the owner. No production deployment, customer import, DNS change, destructive infrastructure action or secrets use is authorised by the instruction to work autonomously.
+5. Keep UMA and Liberty isolated. No automatic repudiation/payment, portal submission, claimant contact or recovery demand. Preserve Finance maker-checker requirements and money-state distinctions.
+6. This Arena session is fixed to `arena/d4ca1e25-claim-trace`. GitHub permits only one open PR for the same head/base pair. While PR #7 remains open, completed bounded changes must be separately documented/committed in that PR. Do not create another branch, close the owner's PR or pretend there are independent PRs for every prompt. Once a PR is merged, a subsequent PR can be opened from this same active branch for later changes.
+7. A chat session is not a guaranteed persistent overnight worker. Do not claim the whole programme is running indefinitely or promise a completion time. Leave an honest continuation record when execution stops.
+
+## Run position
+
+- Active prompt: **1 — baseline remediation**.
+- Prompt 2 and later: **not started**. Prior authorisation to continue does not permit skipping an unresolved baseline gate.
+- Review PR: [#7](https://github.com/Naha1981/claim-trace/pull/7), initially the legacy workspace deep-link fix; later Prompt 1 follow-ups are recorded separately.
+- Original evidence: [BASELINE.md](BASELINE.md).
+- Deep-link fix: [PROMPT1-REMEDIATION-01.md](PROMPT1-REMEDIATION-01.md).
+- Current follow-up: [PROMPT1-REMEDIATION-02.md](PROMPT1-REMEDIATION-02.md).
+
+No human review, insurer signoff, Finance approval, live-data authorisation or production acceptance is implied by the autonomous build instruction.

@@ -5,7 +5,7 @@ The owner-supplied [Build Programme](BUILD_PROGRAMME.md) is the delivery sequenc
 ## Working agreement
 
 - Prompt 0's standing engineering rules apply throughout this programme.
-- Work on one numbered outcome at a time; run its focused and regression checks, record exact results, then stop for the owner. A failed, skipped, blocked or unexecuted check is not a pass.
+- Work on one numbered outcome at a time; run its focused and regression checks and record exact results. The owner's later explicit instruction authorises autonomous continuation and review PRs without waiting between completed prompts; it supersedes the per-prompt conversational pause, **not** the test gates, unresolved-blocker stop or deployment approvals. A failed, skipped, blocked or unexecuted check is not a pass.
 - Keep live-data release guards intact. No real claimant documents, identities or payment data without the insurer's explicit authority for the exact environment, purpose and users, plus completed release controls.
 - UMA and Liberty require independently isolated data planes and separately recorded acceptance. Reuse code/templates, never customer data, keys, credentials, queues or backups.
 - Findings, entity matches, graphs and AI/media scores are leads for human review. No automatic adverse decision, claimant message, portal submission or payment/recovery action.
@@ -21,7 +21,8 @@ The owner-supplied [Build Programme](BUILD_PROGRAMME.md) is the delivery sequenc
 | 0 | Working rules recorded and programme preserved byte-for-byte | This file; `BUILD_PROGRAMME.md`; source SHA-256 in baseline record | Applied as standing instructions, not a release approval |
 | 1 | Protect repository; inspect current main/history/deployment boundary; establish test baseline | [Baseline report](BASELINE.md), `baseline.json`, `baseline-checks.json` | BLOCKED: see baseline report; no product feature or production change |
 | 1 follow-up | Legacy workspace tool links retain query/fragment and Back behavior | [Remediation 01](PROMPT1-REMEDIATION-01.md); original document-link test plus new regression coverage | Bounded fix PASS; overall BLOCKED, including remaining browser/native-install gaps |
-| 2–44 | Not started | Owner reviews Prompt 1 and resolves/authorises its remediation first | NOT RUN |
+| 1 autonomous follow-up | Reconcile seven stale browser assertions against recorded UI/ledger changes; pin all current menu destinations and test consolidated routes | [Remediation 02](PROMPT1-REMEDIATION-02.md); [local RED gate proof](remediation-02-gate-proof.json) | Bounded reconciliation PASS; overall BLOCKED: final E2E 113 pass / 2 fail / 4 skip, native install unavailable |
+| 2–44 | Not started | [Autonomous continuation authorised](AUTONOMOUS_RUN.md), but Prompt 1's unresolved gate still prevents advancing | NOT RUN |
 
 The active Arena delivery branch is fixed: `arena/d4ca1e25-claim-trace`. Do not create or switch branches to follow the generic branching advice in the supplied programme. This branch was fast-forwarded to fetched `origin/main` before baseline testing; no feature cherry-picks, history rewrite or remote push was performed for this baseline step.
 

@@ -33,3 +33,18 @@ test('legacy command bookmark opens the command input, never executes a command'
   await expect(page.getByLabel('Your command')).toHaveValue('');
   await expect(page.getByRole('button', { name: 'Check command', exact: true })).toBeVisible();
 });
+
+test('consolidated AI menu retains the retired chat, activity and browser destinations', async ({ page }) => {
+  for (const [legacy, path, tab] of [
+    ['/ai-chat', '/ai-agents/chat', 'AI team chat'],
+    ['/ai-ops', '/ai-agents/ops', 'Agent activity'],
+    ['/browser-agent', '/ai-agents/browser', 'Browser agent'],
+  ]) {
+    await page.goto(legacy, { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(url => url.pathname === path);
+    await expect(page.getByRole('tab', { name: tab, exact: true })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('tab', { name: 'AI team', exact: true }).click();
+    await expect(page).toHaveURL(/\/ai-agents$/);
+    await expect(page.getByRole('heading', { name: 'What shall we check?', exact: true })).toBeVisible();
+  }
+});
