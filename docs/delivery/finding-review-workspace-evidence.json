@@ -1649,5 +1649,215 @@
       "limits": "Local signed synthetic preview restarted at published parent head; not hosted homepage. Follow-up only changes pinned test expectation/evidence, no app sources."
     },
     "merge": "NOT_PERFORMED; await new exact-head green CI"
+  },
+  "publication_follow_up_2": {
+    "head": "b812c4048c59339b55c8742e0a173bf927389d91",
+    "ci": {
+      "conclusion": "failure",
+      "headSha": "b812c4048c59339b55c8742e0a173bf927389d91",
+      "jobs": [
+        {
+          "completedAt": "2026-12-05T16:25:24Z",
+          "conclusion": "failure",
+          "databaseId": 145741814417,
+          "name": "test",
+          "startedAt": "2026-12-05T16:25:09Z",
+          "status": "completed",
+          "steps": [
+            {
+              "conclusion": "success",
+              "name": "Set up job",
+              "number": 1,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Run actions/checkout@v4",
+              "number": 2,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Run actions/setup-node@v4",
+              "number": 3,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Run npm ci",
+              "number": 4,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Typecheck",
+              "number": 5,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "ESLint",
+              "number": 6,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Licence gate (no AGPL/BUSL/SSPL/NC in production deps)",
+              "number": 7,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Provenance register completeness (not legal clearance)",
+              "number": 8,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Wording gate (no accusatory language in user-facing copy)",
+              "number": 9,
+              "status": "completed"
+            },
+            {
+              "conclusion": "failure",
+              "name": "Unit, integration, fuzz and CI-gate tests",
+              "number": 10,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Component helper tests",
+              "number": 11,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Acceptance pack run (38-test map, synthetic data only)",
+              "number": 12,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Playwright e2e (local server, synthetic data only)",
+              "number": 13,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Build",
+              "number": 14,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Retain synthetic unit diagnostics",
+              "number": 15,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Retain synthetic browser failure evidence",
+              "number": 16,
+              "status": "completed"
+            },
+            {
+              "conclusion": "skipped",
+              "name": "Post Run actions/setup-node@v4",
+              "number": 31,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Post Run actions/checkout@v4",
+              "number": 32,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Complete job",
+              "number": 33,
+              "status": "completed"
+            }
+          ],
+          "url": "https://github.com/Naha1981/claim-trace/actions/runs/47541903201/job/145741814417"
+        },
+        {
+          "completedAt": "2026-12-05T16:25:24Z",
+          "conclusion": "success",
+          "databaseId": 145741814569,
+          "name": "mock-data-generator",
+          "startedAt": "2026-12-05T16:25:10Z",
+          "status": "completed",
+          "steps": [
+            {
+              "conclusion": "success",
+              "name": "Set up job",
+              "number": 1,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Run actions/checkout@v4",
+              "number": 2,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Run actions/setup-python@v5",
+              "number": 3,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Seed-42 generator is deterministic",
+              "number": 4,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Post Run actions/setup-python@v5",
+              "number": 7,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Post Run actions/checkout@v4",
+              "number": 8,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Complete job",
+              "number": 9,
+              "status": "completed"
+            }
+          ],
+          "url": "https://github.com/Naha1981/claim-trace/actions/runs/47541903201/job/145741814569"
+        }
+      ],
+      "status": "completed",
+      "url": "https://github.com/Naha1981/claim-trace/actions/runs/47541903201"
+    },
+    "observed": "CI Playwright PASS, unit FAIL. API failure annotation names grouped navigation contract stays complete, distinct and local at tests/ci-gates/navigation-contract.spec.ts:8. Previous correction added pinned destination but omitted its separate exact38 count gate.",
+    "fix": "Update all3exact menu/path/label cardinality assertions38\u219239, comment why. Preserve uniqueness/localURL/labelchecks, exactmenu and blocked voice action checks. Not lower bounds or counts derived from implementation.",
+    "fix_sha256": "03be6b8cda7839d345c90ddb29993c16c6a202a5753f28457ec2101ac60a709e",
+    "focused_navigation_gate": {
+      "exit": 0,
+      "passed": 3,
+      "log": "TAP version 13\n# Subtest: grouped navigation contract stays complete, distinct and local\nok 1 - grouped navigation contract stays complete, distinct and local\n  ---\n  duration_ms: 1.237132\n  type: 'test'\n  ...\n# Subtest: each pinned menu name resolves to its own destination, not a loose partial match\nok 2 - each pinned menu name resolves to its own destination, not a loose partial match\n  ---\n  duration_ms: 2.677657\n  type: 'test'\n  ...\n# Subtest: menu-name commands containing approve, reject, pay, send, hold or delete are refused\nok 3 - menu-name commands containing approve, reject, pay, send, hold or delete are refused\n  ---\n  duration_ms: 1.158189\n  type: 'test'\n  ...\n1..3\n# tests 3\n# suites 0\n# pass 3\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 186.694707\n"
+    },
+    "all_unit": {
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node .cache/review-workspace-all-unit.mjs",
+      "exit": 0,
+      "tests": 912,
+      "passed": 911,
+      "failed": 0,
+      "skipped": 1,
+      "status": "PARTIAL_EXISTING_MEDIA_SKIP",
+      "runner": "import fs from 'node:fs';import {spawnSync} from 'node:child_process';import {baselineEnvironment,unitFiles} from '../scripts/run-test-baseline.mjs';\nconst r=spawnSync(process.execPath,['node_modules/tsx/dist/cli.mjs','--test','--test-reporter=tap',...unitFiles()],{env:baselineEnvironment(fs.mkdtempSync('.cache/review-workspace-unit-')),encoding:'utf8',maxBuffer:16*1024*1024});process.stdout.write(r.stdout??'');process.stderr.write(r.stderr??'');process.exitCode=r.status??1;\n",
+      "log_sha256": "11ce7895a277d66ad1415dbff47a9536e734c362cf15d32f1da30b985f563345",
+      "tail": "C-FUZZ-030 sparse fields, same ID\nok 860 - TC-FUZZ-030 sparse fields, same ID\n  ---\n  duration_ms: 0.060313\n  type: 'test'\n  ...\n# Subtest: landing payload renders both worked cases\nok 861 - landing payload renders both worked cases\n  ---\n  duration_ms: 0.944621\n  type: 'test'\n  ...\n# Subtest: fraud case shows R75,000 protected; clean case shows R0\nok 862 - fraud case shows R75,000 protected; clean case shows R0\n  ---\n  duration_ms: 0.149944\n  type: 'test'\n  ...\n# Subtest: case 1 timeline has the five steps\nok 863 - case 1 timeline has the five steps\n  ---\n  duration_ms: 0.148145\n  type: 'test'\n  ...\n# Subtest: case 2 indicators cover the spec pattern\nok 864 - case 2 indicators cover the spec pattern\n  ---\n  duration_ms: 0.262157\n  type: 'test'\n  ...\n# Subtest: no accusation wording, no real insurer or person names anywhere\nok 865 - no accusation wording, no real insurer or person names anywhere\n  ---\n  duration_ms: 0.805794\n  type: 'test'\n  ...\n# Subtest: money terms stay strictly separate\nok 866 - money terms stay strictly separate\n  ---\n  duration_ms: 0.193541\n  type: 'test'\n  ...\n# Subtest: human decision is present on both cases with appeal-safe wording\nok 867 - human decision is present on both cases with appeal-safe wording\n  ---\n  duration_ms: 0.204825\n  type: 'test'\n  ...\n# Subtest: API serves list and both case details with cents amounts\nok 868 - API serves list and both case details with cents amounts\n  ---\n  duration_ms: 58.260231\n  type: 'test'\n  ...\n1..868\n# tests 912\n# suites 26\n# pass 911\n# fail 0\n# cancelled 0\n# skipped 1\n# todo 0\n# duration_ms 49171.74426\n"
+    },
+    "merge": "NOT_PERFORMED; new exact-head CI required"
   }
 }
