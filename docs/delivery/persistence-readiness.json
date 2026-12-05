@@ -1046,13 +1046,14 @@
     "src/components/DocumentFindingReviewsPanel.tsx": "3f88d7ebe889080abbd3ffb5a3652527038890cabcc5f0e3810ccf6e87b3c334",
     "src/routes.ts": "81785ea6d2899723ea955677b89b6db3311bc91605acc82854ea3f6d5bc4d54a",
     "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
-    "src/components/FindingReviewWorksheet.tsx": "d325affdcf709a8d7d34a3a3e67f573fe1737b88ba74f7506d10d1062734ac34",
+    "src/components/FindingReviewWorksheet.tsx": "e059aa87aa76bfb2327fad5e8a33d98b40d85ea7413ad99065a6cfca2db87fb8",
     "src/components/WorkspaceFindingReviewDesk.tsx": "d3f28d7509b1f4f7383f788eed8df6331d26a86886121c7f9773d6bf5030ed3f",
     "src/components/CaseWorkspaceView.tsx": "9310cd46a581c901e413959a382c4042cb056a62a8c223bce8e9c2f2156a511b",
     "src/components/WorkspaceFindingClaimPicker.tsx": "54ddc6e5dc52d17e1f9f27bad5cd31cb1990897f592e2c3ac62abf1ea3215530",
     "src/components/FindingCitationPicker.tsx": "0a577088fd9c00f10a211ce00ec23ee7bbe218ef357f3d04b884025e8a6a3551",
     "src/components/FindingReviewsWorkspace.tsx": "558ed593a3f4d33b653d71bc9317e9b2933bacbcd6bd3428d07b9ffa743e74f4",
-    "src/polish.css": "9ea04146dc8f5f39aba8d995f88486f6298f45e73b0430fc1041f7529cf97258"
+    "src/polish.css": "9ea04146dc8f5f39aba8d995f88486f6298f45e73b0430fc1041f7529cf97258",
+    "src/components/FindingWorksheetHtml.tsx": "c6b7775b59c08384c156528ff1d880196aa75f727f6750e85f7357ab3a0cd7a0"
   },
   "subsequent_source_reviews": [
     {
@@ -1503,6 +1504,26 @@
           "path": "src/polish.css",
           "previous_sha256": null,
           "sha256": "9ea04146dc8f5f39aba8d995f88486f6298f45e73b0430fc1041f7529cf97258",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Explicit offline printable DRAFT HTML download of existing validated worksheet snapshot; lazy React static renderer, escaped text, restrictive no-network/script CSP, expanded history/limitations and print styling. No new API/store/browser storage, automatic print/upload, source authentication, final/court report or persistence design acceptance.",
+      "source_commit": "fe19adecd8b0e08a47007f12bb09fe696ea0a2b9",
+      "changes": [
+        {
+          "path": "src/components/FindingReviewWorksheet.tsx",
+          "previous_sha256": "d325affdcf709a8d7d34a3a3e67f573fe1737b88ba74f7506d10d1062734ac34",
+          "sha256": "e059aa87aa76bfb2327fad5e8a33d98b40d85ea7413ad99065a6cfca2db87fb8",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/FindingWorksheetHtml.tsx",
+          "previous_sha256": null,
+          "sha256": "c6b7775b59c08384c156528ff1d880196aa75f727f6750e85f7357ab3a0cd7a0",
           "previously_in_source_inventory": false
         }
       ],
