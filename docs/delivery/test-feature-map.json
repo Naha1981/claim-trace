@@ -1,0 +1,1805 @@
+{
+  "schema_version": 1,
+  "prompt": 4,
+  "source_commit": "54f6b82275d31e4983b6ad95ae11376e794fc591",
+  "audit_date_utc": "2026-11-29",
+  "meaning": "Suite-to-capability associations, not measured line/branch coverage or insurer acceptance. Tests can serve multiple features. Model/spec/approval tests do not certify runtime models or actual human approval.",
+  "tests": [
+    {
+      "file": "server/agentText.test.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "45e8c510a33c8287d6b3b8a8bd9937e78d3e1059f96708e7f7311703c33c30b2"
+    },
+    {
+      "file": "server/agentsApi.test.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "5f23c402ab3ba45f9a899bb0794e92c1f718b07235645f870aef098d9585ba82"
+    },
+    {
+      "file": "server/auth.test.ts",
+      "features": [
+        "rbac-mfa"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "c6d4a43a00a38fd8ad81c03408d41794aa896b515cd4aecb54b4d182990dd1eb"
+    },
+    {
+      "file": "server/claimsFileParse.test.ts",
+      "features": [
+        "file-adapters"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "d8956ab5f72bc4c53ce75ff916cd63907a6aeed1a7c7115d852d7d563697f236"
+    },
+    {
+      "file": "server/deathCorroborationApi.test.ts",
+      "features": [
+        "checks-labs"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "04cec6f25b970e49aa6c8e4088c74cdc9dd9613050cdafa8e30d29155f66e94a"
+    },
+    {
+      "file": "server/documentClaimsParse.test.ts",
+      "features": [
+        "file-adapters"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "32e35e827058dd9e221664e417c070a15ce289f77b356291557d6b0468e609c5"
+    },
+    {
+      "file": "server/documentFindingsApi.test.ts",
+      "features": [
+        "checks-labs"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "1db5e80cace398b88749fedb50adb3f9681af8e3b2dc75ef74ad32d2677b7244"
+    },
+    {
+      "file": "server/durableMirror.test.ts",
+      "features": [
+        "backups"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "c85c7f5970ce465da4cf34ed9653c5de9969acd1388849f870ce907a494b99f8"
+    },
+    {
+      "file": "server/emptyWorkspace.test.ts",
+      "features": [
+        "tenant-workspaces"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "1179f6f56250478f5eb75737ae67256f935b3e7889cbea223bea4a30a03c95ee"
+    },
+    {
+      "file": "server/enterpriseOperations.test.ts",
+      "features": [
+        "finance"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "45cb3dd307d5a5e9c27ca3315325dae382693b7e574d3d3aa72ce2243353803d"
+    },
+    {
+      "file": "server/evaluationBackup.test.ts",
+      "features": [
+        "backups"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "aa0c38842ae7c5a8ebbb9d4aa69414b519a9f60b457be5b3839518b907d0093b"
+    },
+    {
+      "file": "server/evidenceOriginals.test.ts",
+      "features": [
+        "evidence-vault"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "de6f22a566f9b0af559070d59205760adb6417498ae6915ddf371afc8b56e98e"
+    },
+    {
+      "file": "server/freeModelChain.test.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "9ad77d9936a700756152f315b20110c26d41a20e7ad5afe52a81ea1301d30bba"
+    },
+    {
+      "file": "server/googleAuth.test.ts",
+      "features": [
+        "rbac-mfa"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "8bb00e099c7b1314eae16c989c0c1f622b66c3b63b60233f8534fad4e2297c23"
+    },
+    {
+      "file": "server/historicalAuditJobs.test.ts",
+      "features": [
+        "historical-upload"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "fee82e5b8a6599e53f03b07790ee9ecbbc8aed314d6b8ea59a5a87c919b24865"
+    },
+    {
+      "file": "server/hostedExecutor.test.ts",
+      "features": [
+        "browser-computer"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "7722cc868009c4a759a4f65cef61525faafb1090a67b933d107b4a253fc5c462"
+    },
+    {
+      "file": "server/hostedSkills.test.ts",
+      "features": [
+        "portal-fetch-fill"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "057c6fb25f4b1dbbf9b128f636f54a5c7a5482a83de5746ca0173aaad5cae4b6"
+    },
+    {
+      "file": "server/identity.test.ts",
+      "features": [
+        "rbac-mfa"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "1d9e645db15dfb6e1a81fea07d024fa1bccb7bfbbdf93fafd125ec3beb8f06ca"
+    },
+    {
+      "file": "server/incidentControl.test.ts",
+      "features": [
+        "logs-analytics"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "68ea4046d610859baaa97821b74b301d35f9132524ba81050b231a66af28413a"
+    },
+    {
+      "file": "server/insuranceTeam.test.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "5f15178903605a56ac1c4911d224c07d09c0f8a58e192f28ff33d29fc1a8aa5d"
+    },
+    {
+      "file": "server/insurerConnector.test.ts",
+      "features": [
+        "tools-connectors"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "6a848eaedc97cc0ff25538b3ab064ea2e98a93a6182307ecd2924730c47c9f0c"
+    },
+    {
+      "file": "server/integrityApi.test.ts",
+      "features": [
+        "checks-labs"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "83a66d7f5bd45c3045e64013de68ef4b6a9d91300cdddbe0d5dc3ff4a046f9f3"
+    },
+    {
+      "file": "server/mapsApi.test.ts",
+      "features": [
+        "maps"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "1d97aafb2aab4d584106e16341829091d315dd43ef1964faa3c43326eb8aaf8c"
+    },
+    {
+      "file": "server/mediaCheck.test.ts",
+      "features": [
+        "fake-media"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "13bff55d338380322986a4707a38401a7e6810578f50cb29f07a761a6b107728"
+    },
+    {
+      "file": "server/messageTemplates.test.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "4c49a5a499619950ba887f303bb058c6c311e91a8298385f7cc517f9f0c0321e"
+    },
+    {
+      "file": "server/modelPolicy.test.ts",
+      "features": [
+        "deployment-release"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "cccc627543bb3dd61552e69d357654c0ee450d7bd86f07220bffc282e5830366"
+    },
+    {
+      "file": "server/nominatimAdapter.test.ts",
+      "features": [
+        "maps"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "84de06bcddd941f03baf1243f5381a63f0f143bbf1ce306989038b36d3619a84"
+    },
+    {
+      "file": "server/observabilityApi.test.ts",
+      "features": [
+        "logs-analytics"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "fc92a4b1b6e934f9884ed9907fd204575235601a972d2a4c0df5c32f268dfacb"
+    },
+    {
+      "file": "server/ownerAdmin.test.ts",
+      "features": [
+        "manager"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "59a7fec8888bf18b7e9f32b41751b267c388b5b51dfd2465f547fd6c6c3e40d3"
+    },
+    {
+      "file": "server/policyRiskApi.test.ts",
+      "features": [
+        "checks-labs"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "c9e8b7284c8fe0f5c4aec57d6fe0ed2cb4c5047a484f2bd1f4a48ba5d7418651"
+    },
+    {
+      "file": "server/popiaApi.test.ts",
+      "features": [
+        "popia"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "e5efa01ee65def6fddf059a2455fe6351cf94b04576edcafcf83c8964d8e2d5a"
+    },
+    {
+      "file": "server/pprClock.test.ts",
+      "features": [
+        "claim-payment-events"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "2d60b704ac4745f343f7cba449451303736eae853f158b1adef3524dba7494c1"
+    },
+    {
+      "file": "server/rbacMatrix.test.ts",
+      "features": [
+        "portfolio-access",
+        "rbac-mfa"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "90623d465e407cd7eb0e2df0278b2a8f47b6ed302bbd821cadc4dae871b6a023"
+    },
+    {
+      "file": "server/recoveryApi.test.ts",
+      "features": [
+        "claim-payment-events",
+        "recovery"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "d03bc7443fe37332c81d6413c507a7b4c17874ec7d0ff3bf20ddcde124869fa0"
+    },
+    {
+      "file": "server/researchFallback.test.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "d6f767bfbc22a8ffd91181a873477b7449696972ebb4b77d081336e17db60ed5"
+    },
+    {
+      "file": "server/retrospectiveLeakage.test.ts",
+      "features": [
+        "historical-upload"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "18f31b8e62c2c395fc32da9adbceb4295815e5f568b6ddbc6425bf27133877e2"
+    },
+    {
+      "file": "server/reviewerGate.test.ts",
+      "features": [
+        "rbac-mfa"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "8f9bf4a9a05831af3c91c7ff202f20bcd4951a9bd253fbd7d71adb84ae42488f"
+    },
+    {
+      "file": "server/savingsLedger.test.ts",
+      "features": [
+        "dashboard-ledger"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "98fe768be9cd89d79f3444ba6be40bdb239931da81e55717ea8cd075ccff4c57"
+    },
+    {
+      "file": "server/scheduler.test.ts",
+      "features": [
+        "tools-connectors"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "e960be8ae4c863ee137d132e600ab47d31e19bc2aa7276fe793005680d34b597"
+    },
+    {
+      "file": "server/signedInScope.test.ts",
+      "features": [
+        "rbac-mfa"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "4700051ac7384b699c7aeec143f779c9d0d7fdca4e93f035428813eb200f277c"
+    },
+    {
+      "file": "server/slackRelay.test.ts",
+      "features": [
+        "tools-connectors"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "f8175dc5473cee7ed9c5f2489aa8622c3eda81937feba7dbe0ec194a0ec17a53"
+    },
+    {
+      "file": "server/synthChat.test.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "d31bb06ecbe2826421af0378d5b3981ec89d37bc6fbc63d3e94a0e62f0d6df9a"
+    },
+    {
+      "file": "server/syntheticGraph.test.ts",
+      "features": [
+        "d3-graph"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "36032316480d3f0bc26a205ea222af01b396b5380f02c106e125ffa325efec84"
+    },
+    {
+      "file": "server/telcoApi.test.ts",
+      "features": [
+        "sim-rica"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "11261a1a6fd9b1c10e65c57828e22d45fa96bbb046dca3540edf4506c1d6f9a2"
+    },
+    {
+      "file": "server/telecomRisk.test.ts",
+      "features": [
+        "sim-rica"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "b4665840b0194fe051f0941aadff8804ec49c17f2027133411aeab73a2b1858d"
+    },
+    {
+      "file": "server/toolsConnect.test.ts",
+      "features": [
+        "tools-connectors"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "f5c600ab43c90ad2edc56562940c3e398e3f907887e1b2c99e4b5cced43274e6"
+    },
+    {
+      "file": "server/uploadStore.test.ts",
+      "features": [
+        "file-adapters"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "2c32c398e420a7209c9fffd5349292d72923c7da599e4ec84ef84d009d7ae377"
+    },
+    {
+      "file": "server/v1bEndpoints.test.ts",
+      "features": [
+        "claim-payment-events"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "94aaa652a2c6f0dff4ab978ad80f46fde75a5f022f9c2b78b59eeaf3d69bc6cd"
+    },
+    {
+      "file": "server/vaultWorm.test.ts",
+      "features": [
+        "evidence-vault"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "4e67f3fdfe8fc32095e7a50ef77dd9397fa4bb0142f0643a9e098d6a2ce4e835"
+    },
+    {
+      "file": "server/videoSummary.test.ts",
+      "features": [
+        "video-summary"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "d3f85e06c8d14946a53ba8d27a14320186b40db42af01e0326b57b0b8f25d949"
+    },
+    {
+      "file": "server/visitorOpen.test.ts",
+      "features": [
+        "rbac-mfa"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "7c404f7727986364abd4d7d7b435daca03fed9087e8ff39145f08ad97d4f89fe"
+    },
+    {
+      "file": "server/voiceApi.test.ts",
+      "features": [
+        "voice"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "96b8816e624a0692354768c388ffdb7f5b283d409ce47e81e0120a6ad789452a"
+    },
+    {
+      "file": "server/voiceCommands.test.ts",
+      "features": [
+        "voice"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "f7e10e63b72af52c4079444ec871afd1597769788cc9c0e1a88eef5d250d1723"
+    },
+    {
+      "file": "server/workforce.test.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "9a8f687be23582330332811a4742ce9feb7c44e59789873b98f47156ae4a4fab"
+    },
+    {
+      "file": "server/workspaceApi.test.ts",
+      "features": [
+        "claim-payment-events",
+        "entity-resolution"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "fcaa86c166b0a31b02b877900d455f82b1a6cf487746f89700455827239ed2b8"
+    },
+    {
+      "file": "server/workspaceIsolation.test.ts",
+      "features": [
+        "tenant-workspaces"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "a18da2fbc9e37e5905d023f9820d3980177af7ed08ea8644793be30531a751fb"
+    },
+    {
+      "file": "server/workspacePersistence.test.ts",
+      "features": [
+        "tenant-workspaces"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "3e9e641c521180c9ac129965da5b3dfb407226ee4bfadf3b3fabf8de168325cb"
+    },
+    {
+      "file": "src/components/FirstRunChecklist.roleline.test.ts",
+      "features": [
+        "rbac-mfa"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "component helper",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "9aefd1ebf815d90df6b8c2a0e6da02ccc1759ad267c3e6fc23c98f46ba797baf"
+    },
+    {
+      "file": "src/components/QueueControls.test.ts",
+      "features": [
+        "manager"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "component helper",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "2570e0bbe61016872f3c818a604193b794a67404ca8412d5254d581c0b57a727"
+    },
+    {
+      "file": "src/lib/agent/botMemory.test.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "9b45dfc26fd83350d07b3ff8c30f4a524aed2318a61f635e685f793915173a45"
+    },
+    {
+      "file": "src/lib/agent/marketplaceTemplates.test.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "fdeb8b7719a5a469819a90b90bb2289e5228ab4bb23b6edf2e9b58a85414b027"
+    },
+    {
+      "file": "src/lib/agent/meetingActions.test.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "f2869bee97671dee67a21e0017cdff3069b752ef320301fab05795955bd7c057"
+    },
+    {
+      "file": "src/lib/agent/savedSkills.test.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "b71bd83c3892a7ab00e789ea8b4051418467f427b3ee6dd1ed45d7b46c6008b1"
+    },
+    {
+      "file": "src/lib/agent/slackPost.test.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "bd26bc4cbd193495dbdb9852d1366db2c81ad7a9a1204bbb1bd2ebfa06c69d56"
+    },
+    {
+      "file": "src/lib/auth/clientAuth.test.ts",
+      "features": [
+        "rbac-mfa"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "a1988a852e04f760a220499de89c2655082058eb5ba952f840a6ba1f7a467388"
+    },
+    {
+      "file": "src/lib/auth/firstRun.test.ts",
+      "features": [
+        "rbac-mfa"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "8ea9dd8cb5951527fc55363449bb08c1accbf29dbea5a460bea0398d51b2f567"
+    },
+    {
+      "file": "src/lib/demo/workedExample.test.ts",
+      "features": [
+        "worked-cases"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "bd6fb5f46a0746e38b1c7a909250aad9571c0be204f8d81b6716e9f881b23ed8"
+    },
+    {
+      "file": "src/lib/document-intelligence/documentIntelligence.test.ts",
+      "features": [
+        "document-intelligence"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "bc887105840d4948fc9877e62a7618981565c329b858f88974a9bdb547f7c11d"
+    },
+    {
+      "file": "src/lib/engine/caseRules.test.ts",
+      "features": [
+        "checks-labs"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "357e6cf4eb3507308bb057907fc33d58648d899f468884815b8e0b966d6382ca"
+    },
+    {
+      "file": "src/lib/engine/chunkReload.test.ts",
+      "features": [
+        "worked-cases"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "00d28c22a67f99470a5a051692635f26d906dadbbc931e6e6aa77be1cedbebca"
+    },
+    {
+      "file": "src/lib/engine/claimLedger.test.ts",
+      "features": [
+        "claim-payment-events"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "387edde67932e2e02de0840a5f84293ad9558ed1b51cff9efc25b8d669ea23f1"
+    },
+    {
+      "file": "src/lib/engine/claimsFileIngest.test.ts",
+      "features": [
+        "file-adapters"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "6ea1a2fb7fa6bf6fe4d5505dd6bd0086614968983cde217e3ce3448b6d64c9e3"
+    },
+    {
+      "file": "src/lib/engine/connectors.test.ts",
+      "features": [
+        "tools-connectors"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "7a87749de5c2ee88e2badca4a2d3a6277b599ad58910e11a6fe1946c8f069835"
+    },
+    {
+      "file": "src/lib/engine/crossClaimMatching.test.ts",
+      "features": [
+        "entity-resolution"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "51d67cbb848562a0991847e4caa749279c2530628f04d3ccc2ffe70ddf00b3a2"
+    },
+    {
+      "file": "src/lib/engine/deathCorroboration.test.ts",
+      "features": [
+        "checks-labs"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "b44e10836cf2b899cc013841675db013de6ed57ceb1da735abfb5aaed9266744"
+    },
+    {
+      "file": "src/lib/engine/docForensics.test.ts",
+      "features": [
+        "checks-labs"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "ebec6b684b5de371bfa698d13bcdf2742d993f6bc4d1767e969235b680322946"
+    },
+    {
+      "file": "src/lib/engine/engine.test.ts",
+      "features": [
+        "dashboard-ledger"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "a3324e8f19f68085cf0d2f90e291e019521b772e2c796a827c181d9684ac2b91"
+    },
+    {
+      "file": "src/lib/engine/enterpriseOperations.test.ts",
+      "features": [
+        "finance"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "c6df9e308bc2a2665f924b47b77b3deec93174fe00523299a9ba3c5f6cdfdfb2"
+    },
+    {
+      "file": "src/lib/engine/evidenceDisplay.test.ts",
+      "features": [
+        "evidence-vault"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "7b7a465128a827a5d82216566ec91eb98e894c73e6652e68dedf5524c587e41e"
+    },
+    {
+      "file": "src/lib/engine/executiveValue.test.ts",
+      "features": [
+        "dashboard-ledger"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "e9a88f7673ede3d7abaf6fb8b389b6479955064711cbcd4cb969a7a0a1ca756f"
+    },
+    {
+      "file": "src/lib/engine/insurerProfiles.test.ts",
+      "features": [
+        "file-adapters"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "1bd183a5a86aaace216c904fe0f2b1062721983ee7d0da10833a55fdac963a74"
+    },
+    {
+      "file": "src/lib/engine/integrityScores.test.ts",
+      "features": [
+        "checks-labs"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "dd3cd5f7dbebefe208388918a34b499bb70d5575961e1094698997eb60c570d0"
+    },
+    {
+      "file": "src/lib/engine/lawrenceChecks.test.ts",
+      "features": [
+        "checks-labs"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "674b99a65a64551a494d4b0e4a86a3725eb140560c96f17e86d89e930b6481b8"
+    },
+    {
+      "file": "src/lib/engine/leakageRules2.test.ts",
+      "features": [
+        "historical-upload"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "73193555cb9306a92093cfe9b6cb27126c38fe8eb762e31aa1d7cbad7d17ed6c"
+    },
+    {
+      "file": "src/lib/engine/ledgerStages.test.ts",
+      "features": [
+        "dashboard-ledger"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "30260717a90462a1595f956c0b78bb3699833ae4f074126fdab4f25ac4a0cfbf"
+    },
+    {
+      "file": "src/lib/engine/legacyWorkforceRoute.test.ts",
+      "features": [
+        "workforce-alias"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "b1ded6249988801006003bba0c92d8df0e559de0754d7cee3498bfa848ed7b5c"
+    },
+    {
+      "file": "src/lib/engine/policyRisk.test.ts",
+      "features": [
+        "checks-labs"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "6ea811f821e09ad1feff4a50cc93e34e06bda43f6031b5b59b08ff8c3d942752"
+    },
+    {
+      "file": "src/lib/engine/retroAudit.test.ts",
+      "features": [
+        "historical-upload"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "f507a347e334c8a9bdecbb3c48c919183edf2de63ddfbbfdc23a579c37987d11"
+    },
+    {
+      "file": "src/lib/engine/simRules.test.ts",
+      "features": [
+        "sim-rica"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "4e057cb926a50101591a3a409f9b055d9bdae80870846b1f8768f59d36eff13a"
+    },
+    {
+      "file": "src/lib/engine/sixMonthReview.test.ts",
+      "features": [
+        "claim-payment-events"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "61a3ec7651ba2a722f1d85a7d3a8d7ea4904d0476daea246c001d56a3954cb93"
+    },
+    {
+      "file": "src/lib/engine/telecomRisk.test.ts",
+      "features": [
+        "sim-rica"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "db5c3487df3e2fd1af80f242729503453097e42395d67ca180ee14a789336959"
+    },
+    {
+      "file": "src/lib/engine/tenantAccess.test.ts",
+      "features": [
+        "portfolio-access"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "4a37ded1699f157660f293c85a3454e629097c15413859359d81db8540ea28da"
+    },
+    {
+      "file": "src/lib/engine/valueBoard.test.ts",
+      "features": [
+        "dashboard-ledger"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "ae93e1b2c4769c3d3c2548dfa7f03b8aaf6204db35405258304f21e49d2b8318"
+    },
+    {
+      "file": "src/lib/engine/vault.test.ts",
+      "features": [
+        "evidence-vault"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "eb5c426dd9660888eaf9c1c375f0df531e93586e5add917215f7aa3288da390c"
+    },
+    {
+      "file": "src/lib/intake/readUpload.test.ts",
+      "features": [
+        "file-adapters"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "f84618014f04e8ecbdcc5d46a7be5d8dab4875afcccd0e06acc313a57f8ec11d"
+    },
+    {
+      "file": "src/lib/maps/externalLinks.test.ts",
+      "features": [
+        "maps"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "3f25dd73b773d86742d01b01213612b51daa02c628209c90cebd7c43918d8793"
+    },
+    {
+      "file": "src/lib/tools/connectTools.test.ts",
+      "features": [
+        "tools-connectors"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "58a89ab2613908340f504ce9c441c4ce273dc199a25187323fbb6c050e87f61c"
+    },
+    {
+      "file": "src/lib/voice/voice.test.ts",
+      "features": [
+        "voice"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "439d6a98fa3a2af8228026c7d37361ffee2cab084ec3161294d922d7b5a0219a"
+    },
+    {
+      "file": "src/lib/voice/voiceFailure.test.ts",
+      "features": [
+        "voice"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "f422d781097e7ec19f4759059bcff03ee2ad721a4241b1e4fdc7956faa922c1a"
+    },
+    {
+      "file": "tests/agent/agentTask.spec.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "6752623e76e98d8165efb262f422176e2fdee708dee0fd48a86988d834ce475d"
+    },
+    {
+      "file": "tests/agent/connectTools.spec.ts",
+      "features": [
+        "tools-connectors"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "bc57992f16a291053eb91e8082655138dd0692b07262e01d154599a27ca7dd00"
+    },
+    {
+      "file": "tests/agent/formTask.spec.ts",
+      "features": [
+        "portal-fetch-fill"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "d3832b5733772486cd3dc99cf4556dd0f86ffa024ce19307d7f217f5edb9f2bc"
+    },
+    {
+      "file": "tests/agent/groupRoom.spec.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "8f3488866df6870415dae408454e49e1ee54aa9e399f216cdc3bcd2b8cdc3942"
+    },
+    {
+      "file": "tests/agent/investigatorBoard.spec.ts",
+      "features": [
+        "manager"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "0852e326692e79cc302f5b5c55168a942922c9d70096b1d6c156010a06f0a071"
+    },
+    {
+      "file": "tests/agent/portalAgent.spec.ts",
+      "features": [
+        "portal-fetch-fill"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "d24d08d3cde6021a05a85830ed263bc693394160826bdac3fcac8b7a7cfde50a"
+    },
+    {
+      "file": "tests/agent/researchBrief.spec.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "8b97328bf8ca7337eb91f1be26b42dd117918a81453f48dbc746355b8ae533d6"
+    },
+    {
+      "file": "tests/agent/taskIntent.spec.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "f728ba5a387ce9d8c38f817a4af2d77474a442b2d4e71eff8cf815f0ca453e77"
+    },
+    {
+      "file": "tests/agent/threadStore.spec.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "8ebfcfd2a05f337497c6c1899ea7b815e30365f5afae71577047f740c93de369"
+    },
+    {
+      "file": "tests/agent/webTask.spec.ts",
+      "features": [
+        "browser-computer"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "576036e2d5e2435926e9c2d2325dba52bf17d25a2c33716e6f63f0879509c6ff"
+    },
+    {
+      "file": "tests/browser/enterprise-workflows.spec.ts",
+      "features": [
+        "finance"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "additional browser suite",
+      "execution": "collected only; NOT RUN",
+      "sha256": "efd873d0d5b7d1fea93d1681607a040b26513972c0fd1832a670ea5b86afcc4b"
+    },
+    {
+      "file": "tests/ci-gates/compliance.spec.ts",
+      "features": [
+        "popia"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "b2c9ebfa10c533fce5b2d07c894c7ccaae6ba3f0de64abaf13f96d264892829d"
+    },
+    {
+      "file": "tests/ci-gates/delivery-baseline.spec.ts",
+      "features": [
+        "deployment-release"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "95f37065fac6785324cf638c9ef856c2183afd68873019c0180f4bb2ffe607b7"
+    },
+    {
+      "file": "tests/ci-gates/navigation-contract.spec.ts",
+      "features": [
+        "worked-cases"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "1f29c35097367ed7193f45b842f0336616981393bd8d9a11426a21a8f8e34312"
+    },
+    {
+      "file": "tests/ci-gates/provenance.spec.ts",
+      "features": [
+        "deployment-release"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "525a29d00a71f37ef921a7134dff21b2c05aca78fc70bdbc53dce5cd6f833e2a"
+    },
+    {
+      "file": "tests/ci-gates/test-baseline.spec.ts",
+      "features": [
+        "deployment-release"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "66577e9dd44e9b7a6ceb8b095978261ec3fc3b7723b7638e704832b5d946f52e"
+    },
+    {
+      "file": "tests/connectors/connectors.spec.ts",
+      "features": [
+        "tools-connectors"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "f39ef9caffc183fa41a88d028ea50d12f5f28474eaf88cedcdbb4e6a68123e72"
+    },
+    {
+      "file": "tests/e2e/bot-memory.spec.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "default browser E2E",
+      "execution": "collected only; NOT RUN",
+      "sha256": "0fb8e476a46d370e9acbd1158a6bfda28e75fd2232ffe23bfdc8fcf82d405c4d"
+    },
+    {
+      "file": "tests/e2e/checks.spec.ts",
+      "features": [
+        "checks-labs"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "default browser E2E",
+      "execution": "collected only; NOT RUN",
+      "sha256": "9218d15204308fa03dced8e26fb3ca13d85cd79ae5f1b1024f845017e1cfd9e7"
+    },
+    {
+      "file": "tests/e2e/enterprise-shell.spec.ts",
+      "features": [
+        "manager"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "default browser E2E",
+      "execution": "collected only; NOT RUN",
+      "sha256": "6aed29b8918c3416ebd51ac988bc52de0382cb38876f135d79568dd5245c97e0"
+    },
+    {
+      "file": "tests/e2e/enterprise-workspaces.spec.ts",
+      "features": [
+        "manager"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "default browser E2E",
+      "execution": "collected only; NOT RUN",
+      "sha256": "1a01ba4f4256b5958c51411053f3d63ccfe2ff71269a418486b529ece4439573"
+    },
+    {
+      "file": "tests/e2e/features.spec.ts",
+      "features": [
+        "maps"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "default browser E2E",
+      "execution": "collected only; NOT RUN",
+      "sha256": "27e459a98f8ba4e49fa01131f887a0d1d596c2f7811bdd3a2245990c10afe45b"
+    },
+    {
+      "file": "tests/e2e/handoff.spec.ts",
+      "features": [
+        "worked-cases"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "default browser E2E",
+      "execution": "collected only; NOT RUN",
+      "sha256": "4d68d3f45d8bc4e5f3d496b27dcd709d98bfe5f06a2a0f92e587ac5aec81a139"
+    },
+    {
+      "file": "tests/e2e/historical-audit.spec.ts",
+      "features": [
+        "historical-upload"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "default browser E2E",
+      "execution": "collected only; NOT RUN",
+      "sha256": "1a4710a18386c1a8eb65adb35de00a0d64374a3c8c5cb39562edf562cce94909"
+    },
+    {
+      "file": "tests/e2e/marketplace.spec.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "default browser E2E",
+      "execution": "collected only; NOT RUN",
+      "sha256": "41b6fb551a41591070835e29679c44daa2f545579c45d229ea8bf54c8ef76a46"
+    },
+    {
+      "file": "tests/e2e/meeting-actions.spec.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "default browser E2E",
+      "execution": "collected only; NOT RUN",
+      "sha256": "71ae2a40d01488adb46b39f9cf316af94918324f931a3b59809e917f4379727b"
+    },
+    {
+      "file": "tests/e2e/navigation-deep-links.spec.ts",
+      "features": [
+        "workforce-alias"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "default browser E2E",
+      "execution": "collected only; NOT RUN",
+      "sha256": "e2f8309f611c3821950d67be51d11ad6fad1d73069bd2c7db604d88b284e0e90"
+    },
+    {
+      "file": "tests/e2e/noon-fixes.spec.ts",
+      "features": [
+        "maps"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "default browser E2E",
+      "execution": "collected only; NOT RUN",
+      "sha256": "b4d3dd2894713a3f468fc2b8979f3fa674dfed73625027e9325cb7257cde0de6"
+    },
+    {
+      "file": "tests/e2e/slack-post.spec.ts",
+      "features": [
+        "claims-agents"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "default browser E2E",
+      "execution": "collected only; NOT RUN",
+      "sha256": "070297a3acddc811e688ecccae0cbed11cad8575e1481f200fd903631b7b9bdb"
+    },
+    {
+      "file": "tests/e2e/smoke.spec.ts",
+      "features": [
+        "deployment-release"
+      ],
+      "basis": "Prompt 4 supplemental suite-purpose association",
+      "kind": "default browser E2E",
+      "execution": "collected only; NOT RUN",
+      "sha256": "2c1590fa17b844db1d7a395ad1ebdd6209a7c20a4093ef0cc98a084e5a3ea2d2"
+    },
+    {
+      "file": "tests/e2e/tenant.spec.ts",
+      "features": [
+        "tenant-workspaces"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "default browser E2E",
+      "execution": "collected only; NOT RUN",
+      "sha256": "540fd6b47c5486a6626d22bf0c8af6e512e6d1fb87c6b408519c59b5fb97dddf"
+    },
+    {
+      "file": "tests/e2e/voice-mic.spec.ts",
+      "features": [
+        "voice"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "default browser E2E",
+      "execution": "collected only; NOT RUN",
+      "sha256": "c620e220cac7a5b4ec87cd1b11ffe3a7a6afbc422e01a064f9266e687b63cab6"
+    },
+    {
+      "file": "tests/fuzz/cross-claim-fuzz.spec.ts",
+      "features": [
+        "entity-resolution"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "f11df75c386dcbe87155b33bba2e1c2cc58c3668c174ec04df6d595fd9ea39ef"
+    },
+    {
+      "file": "tests/worked-cases/worked-cases.spec.ts",
+      "features": [
+        "recovery",
+        "worked-cases"
+      ],
+      "basis": "Prompt 3 feature source references",
+      "kind": "unit/integration/fuzz",
+      "execution": "executed; see aggregate totals, one model-conditional case skipped in server/mediaCheck.test.ts",
+      "sha256": "2ec6febb0570cbbbdb0bd8f9fca98585680780e4bde65eb8ae3981dd9a3dd84e"
+    }
+  ],
+  "features": [
+    {
+      "id": "dashboard-ledger",
+      "tests": [
+        "server/savingsLedger.test.ts",
+        "src/lib/engine/engine.test.ts",
+        "src/lib/engine/executiveValue.test.ts",
+        "src/lib/engine/ledgerStages.test.ts",
+        "src/lib/engine/valueBoard.test.ts"
+      ],
+      "remaining": "Reconcile multiple ledger/event surfaces; identity-bound maker/checker and insurer accounting acceptance; exact authorised data plane."
+    },
+    {
+      "id": "historical-upload",
+      "tests": [
+        "server/historicalAuditJobs.test.ts",
+        "server/retrospectiveLeakage.test.ts",
+        "src/lib/engine/leakageRules2.test.ts",
+        "src/lib/engine/retroAudit.test.ts",
+        "tests/e2e/historical-audit.spec.ts"
+      ],
+      "remaining": "Job lifecycle/load/failure assurance, retention and original-byte chain; authorised insurer mapping, review and outcome acceptance."
+    },
+    {
+      "id": "file-adapters",
+      "tests": [
+        "server/claimsFileParse.test.ts",
+        "server/documentClaimsParse.test.ts",
+        "server/uploadStore.test.ts",
+        "src/lib/engine/claimsFileIngest.test.ts",
+        "src/lib/engine/insurerProfiles.test.ts",
+        "src/lib/intake/readUpload.test.ts"
+      ],
+      "remaining": "Pin OCR assets/rights; malicious-file/resource controls; insurer field and amount/date reconciliation with rejected-row accounting."
+    },
+    {
+      "id": "document-intelligence",
+      "tests": [
+        "src/lib/document-intelligence/documentIntelligence.test.ts"
+      ],
+      "remaining": "Authenticated reviewer receipts and corrections; parser service integration; originals retention; vault/ledger linkage only after accepted controls."
+    },
+    {
+      "id": "docling",
+      "tests": [],
+      "remaining": "Reproducible Python/model lock, notices, isolation, extraction provenance and connected service tests under cleared rights."
+    },
+    {
+      "id": "voice",
+      "tests": [
+        "server/voiceApi.test.ts",
+        "server/voiceCommands.test.ts",
+        "src/lib/voice/voice.test.ts",
+        "src/lib/voice/voiceFailure.test.ts",
+        "tests/e2e/voice-mic.spec.ts"
+      ],
+      "remaining": "Cleared pinned ASR assets; real microphone/language/noise evaluation; permissions/failure UX and privacy verification, retention policy."
+    },
+    {
+      "id": "whisper",
+      "tests": [],
+      "remaining": "Inspect exact preview source/lock/model and licence; controlled integration with identity/privacy review and independent audio evaluation."
+    },
+    {
+      "id": "claim-payment-events",
+      "tests": [
+        "server/pprClock.test.ts",
+        "server/recoveryApi.test.ts",
+        "server/v1bEndpoints.test.ts",
+        "server/workspaceApi.test.ts",
+        "src/lib/engine/claimLedger.test.ts",
+        "src/lib/engine/sixMonthReview.test.ts"
+      ],
+      "remaining": "Canonical payment/claim identity and immutable actor-bound event provenance; bank reconciliation and two-person acceptance across surfaces."
+    },
+    {
+      "id": "evidence-vault",
+      "tests": [
+        "server/evidenceOriginals.test.ts",
+        "server/vaultWorm.test.ts",
+        "src/lib/engine/evidenceDisplay.test.ts",
+        "src/lib/engine/vault.test.ts"
+      ],
+      "remaining": "Per-insurer keys/storage and retention/holds, malware controls, access receipts, signed manifests and independently tested restore/export."
+    },
+    {
+      "id": "rbac-mfa",
+      "tests": [
+        "server/auth.test.ts",
+        "server/googleAuth.test.ts",
+        "server/identity.test.ts",
+        "server/rbacMatrix.test.ts",
+        "server/reviewerGate.test.ts",
+        "server/signedInScope.test.ts",
+        "server/visitorOpen.test.ts",
+        "src/components/FirstRunChecklist.roleline.test.ts",
+        "src/lib/auth/clientAuth.test.ts",
+        "src/lib/auth/firstRun.test.ts"
+      ],
+      "remaining": "Mandatory deployment authentication/MFA policy, session revocation/rotation, secrets handling and complete object-level negative access testing."
+    },
+    {
+      "id": "tenant-workspaces",
+      "tests": [
+        "server/emptyWorkspace.test.ts",
+        "server/workspaceIsolation.test.ts",
+        "server/workspacePersistence.test.ts",
+        "tests/e2e/tenant.spec.ts"
+      ],
+      "remaining": "UMA/Liberty separate deployment/data plane/keys/credentials/storage/queues/backups; fail-closed persistence policy and accepted RLS/session checks."
+    },
+    {
+      "id": "portfolio-access",
+      "tests": [
+        "server/rbacMatrix.test.ts",
+        "src/lib/engine/tenantAccess.test.ts"
+      ],
+      "remaining": "Explicit grants/expiry/revocation; portfolio-scoped reads/exports/background tasks and cross-portfolio negative tests."
+    },
+    {
+      "id": "popia",
+      "tests": [
+        "server/popiaApi.test.ts",
+        "tests/ci-gates/compliance.spec.ts"
+      ],
+      "remaining": "Durable case/retention/legal-hold handling, insurer operator terms and purpose authority, incident execution evidence and data-subject acceptance."
+    },
+    {
+      "id": "sim-rica",
+      "tests": [
+        "server/telcoApi.test.ts",
+        "server/telecomRisk.test.ts",
+        "src/lib/engine/simRules.test.ts",
+        "src/lib/engine/telecomRisk.test.ts"
+      ],
+      "remaining": "Provider agreements/authority, data minimisation, signal quality and innocent-control evaluation with expiry/provenance."
+    },
+    {
+      "id": "maps",
+      "tests": [
+        "server/mapsApi.test.ts",
+        "server/nominatimAdapter.test.ts",
+        "src/lib/maps/externalLinks.test.ts",
+        "tests/e2e/features.spec.ts",
+        "tests/e2e/noon-fixes.spec.ts"
+      ],
+      "remaining": "Final-step provider/browser tests, keys/quotas/privacy/terms and worker/CSP failure recovery; do not erase deferred failures."
+    },
+    {
+      "id": "d3-graph",
+      "tests": [
+        "server/syntheticGraph.test.ts"
+      ],
+      "remaining": "Per-edge source/confidence/consent/expiry, insurer scope and explainability; no cross-insurer matching without exact authority."
+    },
+    {
+      "id": "fabric-evidence",
+      "tests": [],
+      "remaining": "Review and integrate the exact main patch on current branch when authorised by gates, preserve original bytes; independently test reload/export, crop alignment and tenant-bound drafts."
+    },
+    {
+      "id": "entity-resolution",
+      "tests": [
+        "server/workspaceApi.test.ts",
+        "src/lib/engine/crossClaimMatching.test.ts",
+        "tests/fuzz/cross-claim-fuzz.spec.ts"
+      ],
+      "remaining": "Insurer calibration and fairness controls, authorised salted/tokenised linkage and scoped provenance; no demographic/proxy risk."
+    },
+    {
+      "id": "fake-media",
+      "tests": [
+        "server/mediaCheck.test.ts"
+      ],
+      "remaining": "Immutable weight provenance/rights, cleared decoder binary; multi-generator sensitivity/false-positive report and safe wording, memory/time limits."
+    },
+    {
+      "id": "video-summary",
+      "tests": [
+        "server/videoSummary.test.ts"
+      ],
+      "remaining": "Resolve duration contract/copy; native render/playback/resource/error checks after clearance; access/retention and insurer acceptance."
+    },
+    {
+      "id": "claims-agents",
+      "tests": [
+        "server/agentText.test.ts",
+        "server/agentsApi.test.ts",
+        "server/freeModelChain.test.ts",
+        "server/insuranceTeam.test.ts",
+        "server/messageTemplates.test.ts",
+        "server/researchFallback.test.ts",
+        "server/synthChat.test.ts",
+        "server/workforce.test.ts",
+        "src/lib/agent/botMemory.test.ts",
+        "src/lib/agent/marketplaceTemplates.test.ts",
+        "src/lib/agent/meetingActions.test.ts",
+        "src/lib/agent/savedSkills.test.ts",
+        "src/lib/agent/slackPost.test.ts",
+        "tests/agent/agentTask.spec.ts",
+        "tests/agent/groupRoom.spec.ts",
+        "tests/agent/researchBrief.spec.ts",
+        "tests/agent/taskIntent.spec.ts",
+        "tests/agent/threadStore.spec.ts",
+        "tests/e2e/bot-memory.spec.ts",
+        "tests/e2e/marketplace.spec.ts",
+        "tests/e2e/meeting-actions.spec.ts",
+        "tests/e2e/slack-post.spec.ts"
+      ],
+      "remaining": "Rights clearance for inherited agents, scoped credentials/tool allowlists, injection and irreversible-action gates, complete route reconciliation."
+    },
+    {
+      "id": "workforce-alias",
+      "tests": [
+        "src/lib/engine/legacyWorkforceRoute.test.ts",
+        "tests/e2e/navigation-deep-links.spec.ts"
+      ],
+      "remaining": "Keep regression coverage and retired-route compatibility; do not reintroduce a duplicate active workspace."
+    },
+    {
+      "id": "browser-computer",
+      "tests": [
+        "server/hostedExecutor.test.ts",
+        "tests/agent/webTask.spec.ts"
+      ],
+      "remaining": "Resolve ancestry/licence, pin browser binary, isolate executor, scoped egress/session credentials, screenshot/redaction/audit and human approval tests."
+    },
+    {
+      "id": "portal-fetch-fill",
+      "tests": [
+        "server/hostedSkills.test.ts",
+        "tests/agent/formTask.spec.ts",
+        "tests/agent/portalAgent.spec.ts"
+      ],
+      "remaining": "Exact portal/environment/purpose authority, cleared runner, least-privilege session and human approval before any irreversible step; insurer acceptance."
+    },
+    {
+      "id": "tools-connectors",
+      "tests": [
+        "server/insurerConnector.test.ts",
+        "server/scheduler.test.ts",
+        "server/slackRelay.test.ts",
+        "server/toolsConnect.test.ts",
+        "src/lib/engine/connectors.test.ts",
+        "src/lib/tools/connectTools.test.ts",
+        "tests/agent/connectTools.spec.ts",
+        "tests/connectors/connectors.spec.ts"
+      ],
+      "remaining": "Signed webhook/replay protection, endpoint/SSRF/egress review, scoped per-insurer secrets, durable retries/dead-letter and approved contracts."
+    },
+    {
+      "id": "n8n",
+      "tests": [],
+      "remaining": "Remain held; explicit owner/legal licence decision required before considering installation or substitution."
+    },
+    {
+      "id": "recovery",
+      "tests": [
+        "server/recoveryApi.test.ts",
+        "tests/worked-cases/worked-cases.spec.ts"
+      ],
+      "remaining": "Unify durable recovery state, actor-bound legal approval, source/asset authority, insurer counsel review and bank reconciliation."
+    },
+    {
+      "id": "finance",
+      "tests": [
+        "server/enterpriseOperations.test.ts",
+        "src/lib/engine/enterpriseOperations.test.ts",
+        "tests/browser/enterprise-workflows.spec.ts"
+      ],
+      "remaining": "Independent Finance users/segregation/provenance across money surfaces, reconciled bank evidence, tax/terms and insurer acceptance; backup WAL consistency."
+    },
+    {
+      "id": "manager",
+      "tests": [
+        "server/ownerAdmin.test.ts",
+        "src/components/QueueControls.test.ts",
+        "tests/agent/investigatorBoard.spec.ts",
+        "tests/e2e/enterprise-shell.spec.ts",
+        "tests/e2e/enterprise-workspaces.spec.ts"
+      ],
+      "remaining": "Scope aggregation/exports by portfolio, signed reviewer decisions, source freshness and insurer KPI reconciliation."
+    },
+    {
+      "id": "logs-analytics",
+      "tests": [
+        "server/incidentControl.test.ts",
+        "server/observabilityApi.test.ts"
+      ],
+      "remaining": "PII allowlists/redaction, retention and scoped immutable audit export; alert delivery/drills and access review."
+    },
+    {
+      "id": "backups",
+      "tests": [
+        "server/durableMirror.test.ts",
+        "server/evaluationBackup.test.ts"
+      ],
+      "remaining": "Per-insurer encrypted remote copies, key separation, transactionally consistent SQLite/WAL capture, failure alerts and timed independent restore drill."
+    },
+    {
+      "id": "deployment-release",
+      "tests": [
+        "server/modelPolicy.test.ts",
+        "tests/ci-gates/delivery-baseline.spec.ts",
+        "tests/ci-gates/provenance.spec.ts",
+        "tests/ci-gates/test-baseline.spec.ts",
+        "tests/e2e/smoke.spec.ts"
+      ],
+      "remaining": "Reconcile exact domain/origin/repo/SHA and dependency/native build; resolve licence/security/restore/access gates; separate exact UMA/Liberty approvals."
+    },
+    {
+      "id": "checks-labs",
+      "tests": [
+        "server/deathCorroborationApi.test.ts",
+        "server/documentFindingsApi.test.ts",
+        "server/integrityApi.test.ts",
+        "server/policyRiskApi.test.ts",
+        "src/lib/engine/caseRules.test.ts",
+        "src/lib/engine/deathCorroboration.test.ts",
+        "src/lib/engine/docForensics.test.ts",
+        "src/lib/engine/integrityScores.test.ts",
+        "src/lib/engine/lawrenceChecks.test.ts",
+        "src/lib/engine/policyRisk.test.ts",
+        "tests/e2e/checks.spec.ts"
+      ],
+      "remaining": "Broader innocent controls, reproducible scenario provenance, independent insurer signoff and no unverifiable pass labels."
+    },
+    {
+      "id": "worked-cases",
+      "tests": [
+        "src/lib/demo/workedExample.test.ts",
+        "src/lib/engine/chunkReload.test.ts",
+        "tests/ci-gates/navigation-contract.spec.ts",
+        "tests/e2e/handoff.spec.ts",
+        "tests/worked-cases/worked-cases.spec.ts"
+      ],
+      "remaining": "Keep sample labels and navigation/accessibility regression evidence; independent customer acceptance remains separate."
+    }
+  ],
+  "raw_runner_unmapped_count": 54,
+  "supplemental_associations": {
+    "server/agentText.test.ts": "claims-agents",
+    "server/freeModelChain.test.ts": "claims-agents",
+    "server/insuranceTeam.test.ts": "claims-agents",
+    "server/messageTemplates.test.ts": "claims-agents",
+    "server/researchFallback.test.ts": "claims-agents",
+    "server/synthChat.test.ts": "claims-agents",
+    "src/lib/agent/botMemory.test.ts": "claims-agents",
+    "src/lib/agent/marketplaceTemplates.test.ts": "claims-agents",
+    "src/lib/agent/meetingActions.test.ts": "claims-agents",
+    "src/lib/agent/savedSkills.test.ts": "claims-agents",
+    "src/lib/agent/slackPost.test.ts": "claims-agents",
+    "tests/agent/groupRoom.spec.ts": "claims-agents",
+    "tests/agent/researchBrief.spec.ts": "claims-agents",
+    "tests/agent/taskIntent.spec.ts": "claims-agents",
+    "tests/agent/threadStore.spec.ts": "claims-agents",
+    "tests/e2e/bot-memory.spec.ts": "claims-agents",
+    "tests/e2e/marketplace.spec.ts": "claims-agents",
+    "tests/e2e/meeting-actions.spec.ts": "claims-agents",
+    "tests/e2e/slack-post.spec.ts": "claims-agents",
+    "server/deathCorroborationApi.test.ts": "checks-labs",
+    "server/documentFindingsApi.test.ts": "checks-labs",
+    "server/integrityApi.test.ts": "checks-labs",
+    "server/policyRiskApi.test.ts": "checks-labs",
+    "src/lib/engine/caseRules.test.ts": "checks-labs",
+    "src/lib/engine/deathCorroboration.test.ts": "checks-labs",
+    "src/lib/engine/integrityScores.test.ts": "checks-labs",
+    "src/lib/engine/policyRisk.test.ts": "checks-labs",
+    "server/googleAuth.test.ts": "rbac-mfa",
+    "server/visitorOpen.test.ts": "rbac-mfa",
+    "src/components/FirstRunChecklist.roleline.test.ts": "rbac-mfa",
+    "src/lib/auth/clientAuth.test.ts": "rbac-mfa",
+    "src/lib/auth/firstRun.test.ts": "rbac-mfa",
+    "server/hostedSkills.test.ts": "portal-fetch-fill",
+    "server/modelPolicy.test.ts": "deployment-release",
+    "tests/ci-gates/test-baseline.spec.ts": "deployment-release",
+    "tests/e2e/smoke.spec.ts": "deployment-release",
+    "server/nominatimAdapter.test.ts": "maps",
+    "src/lib/maps/externalLinks.test.ts": "maps",
+    "server/pprClock.test.ts": "claim-payment-events",
+    "server/v1bEndpoints.test.ts": "claim-payment-events",
+    "server/slackRelay.test.ts": "tools-connectors",
+    "src/lib/engine/connectors.test.ts": "tools-connectors",
+    "src/lib/tools/connectTools.test.ts": "tools-connectors",
+    "src/components/QueueControls.test.ts": "manager",
+    "tests/e2e/enterprise-shell.spec.ts": "manager",
+    "src/lib/demo/workedExample.test.ts": "worked-cases",
+    "src/lib/engine/chunkReload.test.ts": "worked-cases",
+    "tests/e2e/handoff.spec.ts": "worked-cases",
+    "src/lib/engine/evidenceDisplay.test.ts": "evidence-vault",
+    "src/lib/engine/executiveValue.test.ts": "dashboard-ledger",
+    "src/lib/engine/valueBoard.test.ts": "dashboard-ledger",
+    "src/lib/engine/leakageRules2.test.ts": "historical-upload",
+    "src/lib/engine/telecomRisk.test.ts": "sim-rica",
+    "src/lib/intake/readUpload.test.ts": "file-adapters"
+  },
+  "auxiliary_not_run": [
+    {
+      "file": "portal-runner/tests/approval-security.test.mjs",
+      "features": [
+        "portal-fetch-fill",
+        "rbac-mfa"
+      ],
+      "status": "NOT_RUN",
+      "reason": "Separate inherited runner workspace, not in root scripts; earlier six unit passes are historical, no rights clearance."
+    },
+    {
+      "file": "portal-runner/tests/e2e-proof.mjs",
+      "features": [
+        "portal-fetch-fill",
+        "browser-computer",
+        "evidence-vault"
+      ],
+      "status": "BLOCKED",
+      "reason": "Spawns app/browser/ported worker and writes/seals synthetic evidence; held runtime, not executed."
+    },
+    {
+      "file": "staging-synthetic/tests/imports.mjs",
+      "features": [
+        "file-adapters",
+        "historical-upload"
+      ],
+      "status": "BLOCKED",
+      "reason": "Nonportable upload-ready fixture and absolute /downloads paths; package test script is placeholder exit 1. Not executed."
+    },
+    {
+      "file": "scripts/qa-gate/runner.py",
+      "features": [
+        "deployment-release",
+        "claims-agents"
+      ],
+      "status": "BLOCKED",
+      "reason": "Unpinned OpenHands runtime/external model and terminal/file tools; needs actual approved environment/provider authority; no agent run."
+    },
+    {
+      "file": "load/k6/load.js",
+      "features": [
+        "entity-resolution",
+        "deployment-release"
+      ],
+      "status": "NOT_RUN",
+      "reason": "Separate k6 local load/stress/soak prerequisites; no performance or SLA baseline established."
+    },
+    {
+      "file": "load/k6/stress.js",
+      "features": [
+        "entity-resolution",
+        "deployment-release"
+      ],
+      "status": "NOT_RUN",
+      "reason": "Separate k6 local load/stress/soak prerequisites; no performance or SLA baseline established."
+    },
+    {
+      "file": "load/k6/soak.js",
+      "features": [
+        "entity-resolution",
+        "deployment-release"
+      ],
+      "status": "NOT_RUN",
+      "reason": "Separate k6 local load/stress/soak prerequisites; no performance or SLA baseline established."
+    }
+  ]
+}
