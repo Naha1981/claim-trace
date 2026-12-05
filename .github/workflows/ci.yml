@@ -26,6 +26,8 @@ jobs:
         run: npx eslint .
       - name: Licence gate (no AGPL/BUSL/SSPL/NC in production deps)
         run: npm run check:licenses
+      - name: Provenance register completeness (not legal clearance)
+        run: node scripts/check-provenance.mjs
       - name: Wording gate (no accusatory language in user-facing copy)
         run: npm run check:wording
       - name: Unit, integration, fuzz and CI-gate tests

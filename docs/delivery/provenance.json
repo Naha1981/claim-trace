@@ -1,0 +1,1215 @@
+{
+  "schema_version": 1,
+  "prompt": 2,
+  "source_commit": "01cbecb8c0365f12a26bd10e43b616505bf466f0",
+  "status": "BLOCKED",
+  "legal_clearance": false,
+  "history": {
+    "reachable_commits": 242,
+    "shallow": true,
+    "bounded_deepen": 150
+  },
+  "scope_note": "Source/lock/artifact provenance audit; not security certification, legal clearance, production approval or a full transitive binary/model SBOM.",
+  "workspaces": [
+    {
+      "manifest": "package.json",
+      "lockfile": "package-lock.json",
+      "manifest_sha256": "392bed8735368f9694644f7f8be0da2f7fbf9974d5fb74e768e18a320972b9b5",
+      "lockfile_sha256": "dd5f1b1017124dda2ab55b6007434b5108574ea60ad70b951ef7b2bacb745518",
+      "package_records": 944,
+      "dependencies": [
+        {
+          "name": "@firebase/eslint-plugin-security-rules",
+          "section": "dependencies",
+          "requested": "^0.0.2",
+          "version": "0.0.2",
+          "license": "Apache-2.0",
+          "resolved": "https://registry.npmjs.org/@firebase/eslint-plugin-security-rules/-/eslint-plugin-security-rules-0.0.2.tgz",
+          "integrity": "sha512-vnmzkw5lMkzDm5F8O9x9zhgVwripj6y3Q26aKYE0JOQBdeujurI6gr8FKLDtae4TWOuYzQx82lopv/o/AGQHNw=="
+        },
+        {
+          "name": "@fontsource/ibm-plex-mono",
+          "section": "dependencies",
+          "requested": "^5.3.0",
+          "version": "5.3.0",
+          "license": "OFL-1.1",
+          "resolved": "https://registry.npmjs.org/@fontsource/ibm-plex-mono/-/ibm-plex-mono-5.3.0.tgz",
+          "integrity": "sha512-eTgnZjZEGk1QtD3ZstF+Vclo2HLAni8YMy34/DxllwZvyz1lR/1RF/xTiAquOBO7MvqBx8D2Ig2WCPMVfdZu7Q=="
+        },
+        {
+          "name": "@fontsource/ibm-plex-sans",
+          "section": "dependencies",
+          "requested": "^5.2.8",
+          "version": "5.2.8",
+          "license": "OFL-1.1",
+          "resolved": "https://registry.npmjs.org/@fontsource/ibm-plex-sans/-/ibm-plex-sans-5.2.8.tgz",
+          "integrity": "sha512-eztSXjDhPhcpxNIiGTgMebdLP9qS4rWkysuE1V7c+DjOR0qiezaiDaTwQE7bTnG5HxAY/8M43XKDvs3cYq6ZYQ=="
+        },
+        {
+          "name": "@google/genai",
+          "section": "dependencies",
+          "requested": "^3.6.1",
+          "version": "3.6.1",
+          "license": "Apache-2.0",
+          "resolved": "https://registry.npmjs.org/@google/genai/-/genai-3.6.1.tgz",
+          "integrity": "sha512-DQIkZkl+VoZc+RUSaJ41vRuywjQDpP0t/oUf5/ddQhNW6JsPjVULW2EgHmuJ1mrr6ACtrmUdPlqtNXF1yfKySg=="
+        },
+        {
+          "name": "@playwright/test",
+          "section": "devDependencies",
+          "requested": "^1.65.1",
+          "version": "1.65.1",
+          "license": "Apache-2.0",
+          "resolved": "https://registry.npmjs.org/@playwright/test/-/test-1.65.1.tgz",
+          "integrity": "sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw=="
+        },
+        {
+          "name": "@tailwindcss/vite",
+          "section": "dependencies",
+          "requested": "^4.3.3",
+          "version": "4.3.5",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/@tailwindcss/vite/-/vite-4.3.5.tgz",
+          "integrity": "sha512-BCNiY0a1ZjdOHVqw7kyb7U72BwfMF3dfUuN+tQsLWky/J5JOI/r7abibglXfygrZhVO/3u3V+E25kkKTeMkXaQ=="
+        },
+        {
+          "name": "@types/adm-zip",
+          "section": "devDependencies",
+          "requested": "^0.5.8",
+          "version": "0.5.8",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/@types/adm-zip/-/adm-zip-0.5.8.tgz",
+          "integrity": "sha512-RVVH7QvZYbN+ihqZ4kX/dMiowf6o+Jk1fNwiSdx0NahBJLU787zkULhGhJM8mf/obmLGmgdMM0bXsQTmyfbR7Q=="
+        },
+        {
+          "name": "@types/d3",
+          "section": "devDependencies",
+          "requested": "^7.4.3",
+          "version": "7.4.3",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/@types/d3/-/d3-7.4.3.tgz",
+          "integrity": "sha512-lZXZ9ckh5R8uiFVt8ogUNf+pIrK4EsWrx2Np75WvF/eTpJ0FMHNhjXk8CKEx/+gpHbNQyJWehbFaTvqmHWB3ww=="
+        },
+        {
+          "name": "@types/express",
+          "section": "devDependencies",
+          "requested": "^4.17.21",
+          "version": "4.17.25",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/@types/express/-/express-4.17.25.tgz",
+          "integrity": "sha512-dVd04UKsfpINUnK0yBoYHDF3xu7xVH4BuDotC/xGuycx4CgbP48X/KF/586bcObxT0HENHXEU8Nqtu6NR+eKhw=="
+        },
+        {
+          "name": "@types/node",
+          "section": "devDependencies",
+          "requested": "^22.14.0",
+          "version": "22.20.7",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/@types/node/-/node-22.20.7.tgz",
+          "integrity": "sha512-F/Mcc4pD3YwXQCG50hb8BjB5RmrOere6hge7n2XHf0V8tpkZOVEjwYv9Ql7n0MpMn8Bv7+q12P9w6UHsBm0Sfw=="
+        },
+        {
+          "name": "@types/pg",
+          "section": "dependencies",
+          "requested": "^8.23.1",
+          "version": "8.23.1",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/@types/pg/-/pg-8.23.1.tgz",
+          "integrity": "sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A=="
+        },
+        {
+          "name": "@types/react-dom",
+          "section": "devDependencies",
+          "requested": "^19.3.0",
+          "version": "19.3.0",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/@types/react-dom/-/react-dom-19.3.0.tgz",
+          "integrity": "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q=="
+        },
+        {
+          "name": "@types/react",
+          "section": "devDependencies",
+          "requested": "^19.3.0",
+          "version": "19.3.3",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/@types/react/-/react-19.3.3.tgz",
+          "integrity": "sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog=="
+        },
+        {
+          "name": "@typescript-eslint/eslint-plugin",
+          "section": "devDependencies",
+          "requested": "^8.74.0",
+          "version": "8.74.0",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/@typescript-eslint/eslint-plugin/-/eslint-plugin-8.74.0.tgz",
+          "integrity": "sha512-z3KXk1+Vm+d82ZRplOoC89ho4Rf1da5ju6sx8//92GnN532U62DGPjECXkkVqtYzIv0zoJlpO39SX2Z9tk6LVw=="
+        },
+        {
+          "name": "@typescript-eslint/parser",
+          "section": "devDependencies",
+          "requested": "^8.74.0",
+          "version": "8.74.0",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/@typescript-eslint/parser/-/parser-8.74.0.tgz",
+          "integrity": "sha512-ecr8AYdig7avVkxaHdQvxHnIJ/mOyliO4Gv/uWF8q69vBew/z3sexqBwHUZX5Vql+Ns0w4sH6gBLkICGbOvJkA=="
+        },
+        {
+          "name": "@vitejs/plugin-react",
+          "section": "dependencies",
+          "requested": "^6.1.1",
+          "version": "6.3.0",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/@vitejs/plugin-react/-/plugin-react-6.3.0.tgz",
+          "integrity": "sha512-H9E955aVvD2F4zNHCw4eIZbIfF6xKldlh7MNu+hSU7xwQzh65lI/N+CJWqmfhi0PEjDXIt/H7T7J/4wU63KJiw=="
+        },
+        {
+          "name": "adm-zip",
+          "section": "dependencies",
+          "requested": "^0.6.1",
+          "version": "0.6.1",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/adm-zip/-/adm-zip-0.6.1.tgz",
+          "integrity": "sha512-Xwrja8nx9e5o2N1my4DsKCeKpdrnACyr1wtbPxBDgGzKzKyE9kRtBFA8mWldI+RVlD7CBZNWY/wQ2+ydwOR6kQ=="
+        },
+        {
+          "name": "autoprefixer",
+          "section": "devDependencies",
+          "requested": "^10.4.21",
+          "version": "10.7.0",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/autoprefixer/-/autoprefixer-10.7.0.tgz",
+          "integrity": "sha512-M4rWhYFPp8YSAfqLDT/wRN9trfe/Z/aZLPxrLQJUQRTPrChss2T+hmgaV5770J52bLuGOMzt6Hjl8tEb6YWv5Q=="
+        },
+        {
+          "name": "canvas",
+          "section": "dependencies",
+          "requested": "^3.2.0",
+          "version": "3.2.3",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/canvas/-/canvas-3.2.3.tgz",
+          "integrity": "sha512-PzE5nJZPz72YUAfo8oTp0u3fqqY7IzlTubneAihqDYAUcBk7ryeCmBbdJBEdaH0bptSOe2VT2Zwcb3UaFyaSWw=="
+        },
+        {
+          "name": "d3",
+          "section": "dependencies",
+          "requested": "^7.9.2",
+          "version": "7.9.2",
+          "license": "ISC",
+          "resolved": "https://registry.npmjs.org/d3/-/d3-7.9.2.tgz",
+          "integrity": "sha512-ZKb/mONPVKzaO5UlcWcwN8bS4ezvQaYu+bsou+XgNABdGC800kwH651ADTbbTxMPHW13UlvbQafdmJQDk1w7Mg=="
+        },
+        {
+          "name": "dejavu-fonts-ttf",
+          "section": "dependencies",
+          "requested": "^2.37.3",
+          "version": "2.37.3",
+          "license": "SEE LICENSE IN README.md AND LICENSE",
+          "resolved": "https://registry.npmjs.org/dejavu-fonts-ttf/-/dejavu-fonts-ttf-2.37.3.tgz",
+          "integrity": "sha512-f1hd7jJbeQa1VWcw+K2KrTXS50zTMaHpVC4XIKJpNcDeYR5ajMtj/iLlQDYNvLOKamUB3ARVVCf79lNwNVztSQ=="
+        },
+        {
+          "name": "dotenv",
+          "section": "dependencies",
+          "requested": "^17.2.3",
+          "version": "17.4.2",
+          "license": "BSD-2-Clause",
+          "resolved": "https://registry.npmjs.org/dotenv/-/dotenv-17.4.2.tgz",
+          "integrity": "sha512-nI4U3TottKAcAD9LLud4Cb7b2QztQMUEfHbvhTH09bqXTxnSie8WnjPALV/WMCrJZ6UV/qHJ6L03OqO3LcdYZw=="
+        },
+        {
+          "name": "esbuild",
+          "section": "devDependencies",
+          "requested": "^0.28.0",
+          "version": "0.28.2",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/esbuild/-/esbuild-0.28.2.tgz",
+          "integrity": "sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA=="
+        },
+        {
+          "name": "eslint-plugin-react-hooks",
+          "section": "devDependencies",
+          "requested": "^7.1.1",
+          "version": "7.1.1",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/eslint-plugin-react-hooks/-/eslint-plugin-react-hooks-7.1.1.tgz",
+          "integrity": "sha512-f2I7Gw6JbvCexzIInuSbZpfdQ44D7iqdWX01FKLvrPgqxoE7oMj8clOfto8U6vYiz4yd5oKu39rRSVOe1zRu0g=="
+        },
+        {
+          "name": "eslint",
+          "section": "dependencies",
+          "requested": "^10.15.0",
+          "version": "10.15.0",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/eslint/-/eslint-10.15.0.tgz",
+          "integrity": "sha512-+5Wg4p+ze3sG1WErYgUO/3H1IQIfFBymVUA0Fo/XTeBOLS6UQIUekpSJ8sdRkn7O7wjh84b55w/roqavH2aScg=="
+        },
+        {
+          "name": "exceljs",
+          "section": "dependencies",
+          "requested": "4.4.0",
+          "version": "4.4.0",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/exceljs/-/exceljs-4.4.0.tgz",
+          "integrity": "sha512-XctvKaEMaj1Ii9oDOqbW/6e1gXknSY4g/aLCDicOXqBE4M0nRWkUu0PTp++UPNzoFY12BNHMfs/VadKIS6llvg=="
+        },
+        {
+          "name": "express",
+          "section": "dependencies",
+          "requested": "^4.21.2",
+          "version": "4.22.3",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/express/-/express-4.22.3.tgz",
+          "integrity": "sha512-Bdcs4+3qlpVlx2NRn6fgX2Ue2/gGRaPeawebgclM0ERSCqDpA+owF1fdPwjJUTAJWMTuAaxjDf+hzb0/4eKvvw=="
+        },
+        {
+          "name": "fabric",
+          "section": "dependencies",
+          "requested": "^7.4.0",
+          "version": "7.4.0",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/fabric/-/fabric-7.4.0.tgz",
+          "integrity": "sha512-NalYDc3eifTl1C33zryQwpH6+XA/2ClxQrH9vkASkZw3tbkRmorpikhYMmxhUTmi7O3e9ODz0vOT8qfaCh9IVA=="
+        },
+        {
+          "name": "ffmpeg-static",
+          "section": "dependencies",
+          "requested": "^5.3.0",
+          "version": "5.3.0",
+          "license": "GPL-3.0-or-later",
+          "resolved": "https://registry.npmjs.org/ffmpeg-static/-/ffmpeg-static-5.3.0.tgz",
+          "integrity": "sha512-H+K6sW6TiIX6VGend0KQwthe+kaceeH/luE8dIZyOP35ik7ahYojDuqlTV1bOrtEwl01sy2HFNGQfi5IDJvotg=="
+        },
+        {
+          "name": "firebase",
+          "section": "dependencies",
+          "requested": "^13.4.0",
+          "version": "13.4.0",
+          "license": "Apache-2.0",
+          "resolved": "https://registry.npmjs.org/firebase/-/firebase-13.4.0.tgz",
+          "integrity": "sha512-4B7M7U7eOF4cEaQgmooXNwCm7zAJEuPs+YJdZaGUCe9AGRuZ7Mo5OQhTzlT60Ncr/f3vQsefsxvzJCFK61GM6w=="
+        },
+        {
+          "name": "jspdf-autotable",
+          "section": "dependencies",
+          "requested": "^5.0.9",
+          "version": "5.0.9",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/jspdf-autotable/-/jspdf-autotable-5.0.9.tgz",
+          "integrity": "sha512-wIOG2ggjG6Y7qvqjgFACZZeu+oHxoxrhwCn1lTMxjPhojLVVvu2U2yS2srVCYl0CXe6pqiG/jQMIIS0CFn1ssw=="
+        },
+        {
+          "name": "jspdf",
+          "section": "dependencies",
+          "requested": "^4.2.1",
+          "version": "4.2.1",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/jspdf/-/jspdf-4.2.1.tgz",
+          "integrity": "sha512-YyAXyvnmjTbR4bHQRLzex3CuINCDlQnBqoSYyjJwTP2x9jDLuKDzy7aKUl0hgx3uhcl7xzg32agn5vlie6HIlQ=="
+        },
+        {
+          "name": "license-checker",
+          "section": "devDependencies",
+          "requested": "^25.0.1",
+          "version": "25.0.1",
+          "license": "BSD-3-Clause",
+          "resolved": "https://registry.npmjs.org/license-checker/-/license-checker-25.0.1.tgz",
+          "integrity": "sha512-mET5AIwl7MR2IAKYYoVBBpV0OnkKQ1xGj2IMMeEFIs42QAkEVjRtFZGWmQ28WeU7MP779iAgOaOy93Mn44mn6g=="
+        },
+        {
+          "name": "lucide-react",
+          "section": "dependencies",
+          "requested": "^0.546.0",
+          "version": "0.546.0",
+          "license": "ISC",
+          "resolved": "https://registry.npmjs.org/lucide-react/-/lucide-react-0.546.0.tgz",
+          "integrity": "sha512-Z94u6fKT43lKeYHiVyvyR8fT7pwCzDu7RyMPpTvh054+xahSgj4HFQ+NmflvzdXsoAjYGdCguGaFKYuvq0ThCQ=="
+        },
+        {
+          "name": "maplibre-gl",
+          "section": "dependencies",
+          "requested": "^6.19.0",
+          "version": "6.19.0",
+          "license": "BSD-3-Clause",
+          "resolved": "https://registry.npmjs.org/maplibre-gl/-/maplibre-gl-6.19.0.tgz",
+          "integrity": "sha512-3bOrnfddggUYudLGJFsYFvqulUyvSxy4iQzd/uURI7ZhgYEZifdSrECujRSghaCpc+v/ZsFI0Y6ZsGSilEtE+w=="
+        },
+        {
+          "name": "motion",
+          "section": "dependencies",
+          "requested": "^12.23.24",
+          "version": "12.43.0",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/motion/-/motion-12.43.0.tgz",
+          "integrity": "sha512-BQgQbSa9Hn3/mtbib0MK53y6JSANa+YKUKlaYnWzAVDH424RYQ5LVpV3pNiWH00BA2z4ojsSdMzqT7g2FQwjuQ=="
+        },
+        {
+          "name": "onnxruntime-node",
+          "section": "dependencies",
+          "requested": "^1.31.1",
+          "version": "1.31.1",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/onnxruntime-node/-/onnxruntime-node-1.31.1.tgz",
+          "integrity": "sha512-ijnSghbDHVWaQ2nDPmVccPlCHI8kH1Mx1aJ4a/qzRP16bBcVs4E3EqZQKZCkhWnbqN1tuQWxagimFtDpbPYYQw=="
+        },
+        {
+          "name": "pdfjs-dist",
+          "section": "dependencies",
+          "requested": "6.5.438",
+          "version": "6.5.438",
+          "license": "Apache-2.0",
+          "resolved": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+          "integrity": "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA=="
+        },
+        {
+          "name": "pg",
+          "section": "dependencies",
+          "requested": "^8.23.1",
+          "version": "8.23.1",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/pg/-/pg-8.23.1.tgz",
+          "integrity": "sha512-aL96AHANtWjPLDOLqnhx+ngp9+UK7ETEU8VJrDCGvsSSi/mGLcWYsS6Herg7lmaBJe4uwrfqsa7gTEFaSizDoQ=="
+        },
+        {
+          "name": "react-dom",
+          "section": "dependencies",
+          "requested": "^19.0.1",
+          "version": "19.3.1",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/react-dom/-/react-dom-19.3.1.tgz",
+          "integrity": "sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ=="
+        },
+        {
+          "name": "react-is",
+          "section": "dependencies",
+          "requested": "^19.2.6",
+          "version": "19.3.1",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/react-is/-/react-is-19.3.1.tgz",
+          "integrity": "sha512-RRieF6IyxQBkcK6pP8xOHprLTPW6QjRkbGdImtqNme+/hYVwCZkLQLdlZGOhUqXwkS9IEynaGvPJtv6XB/cz0Q=="
+        },
+        {
+          "name": "react",
+          "section": "dependencies",
+          "requested": "^19.0.1",
+          "version": "19.3.1",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/react/-/react-19.3.1.tgz",
+          "integrity": "sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw=="
+        },
+        {
+          "name": "recharts",
+          "section": "dependencies",
+          "requested": "^3.11.1",
+          "version": "3.11.1",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/recharts/-/recharts-3.11.1.tgz",
+          "integrity": "sha512-3XYqpdvpOYRDbi6NUMUEStTRXLmSmw9GJ/cp3xGbACLt+0PEa5CnWfg5Wi4VN7YLtVA5/hJiIhNPoxntWaTY/g=="
+        },
+        {
+          "name": "tailwindcss",
+          "section": "devDependencies",
+          "requested": "^4.3.3",
+          "version": "4.3.5",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/tailwindcss/-/tailwindcss-4.3.5.tgz",
+          "integrity": "sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ=="
+        },
+        {
+          "name": "tesseract.js",
+          "section": "dependencies",
+          "requested": "^7.0.0",
+          "version": "7.0.0",
+          "license": "Apache-2.0",
+          "resolved": "https://registry.npmjs.org/tesseract.js/-/tesseract.js-7.0.0.tgz",
+          "integrity": "sha512-exPBkd+z+wM1BuMkx/Bjv43OeLBxhL5kKWsz/9JY+DXcXdiBjiAch0V49QR3oAJqCaL5qURE0vx9Eo+G5YE7mA=="
+        },
+        {
+          "name": "tsx",
+          "section": "devDependencies",
+          "requested": "^4.21.0",
+          "version": "4.23.15",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/tsx/-/tsx-4.23.15.tgz",
+          "integrity": "sha512-Yiex1Ovn8z2xPpOWckIiysV1SSyRMY9BkLF++q0yKiDxCqRhosKfMg3janKkiLBwZ5c/YryloKwGZcrEmtwxKw=="
+        },
+        {
+          "name": "typescript",
+          "section": "devDependencies",
+          "requested": "^6.0.3",
+          "version": "6.0.3",
+          "license": "Apache-2.0",
+          "resolved": "https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz",
+          "integrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw=="
+        },
+        {
+          "name": "vite",
+          "section": "dependencies",
+          "requested": "^8.3.0",
+          "version": "8.4.0",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/vite/-/vite-8.4.0.tgz",
+          "integrity": "sha512-X2nUJg+9cutlz3hzqyO6p+WTwk9H257DjwAEf9EQYUFrQbDItmetadi9gYmb+l7VDy4r3VXLUnmLTwuPmzejDw=="
+        }
+      ],
+      "license_reviews": [
+        {
+          "location": "node_modules/buffers",
+          "version": "0.1.1",
+          "license": "UNKNOWN"
+        },
+        {
+          "location": "node_modules/dejavu-fonts-ttf",
+          "version": "2.37.3",
+          "license": "SEE LICENSE IN README.md AND LICENSE"
+        },
+        {
+          "location": "node_modules/ffmpeg-static",
+          "version": "5.3.0",
+          "license": "GPL-3.0-or-later"
+        },
+        {
+          "location": "node_modules/jszip",
+          "version": "3.10.2",
+          "license": "(MIT OR GPL-3.0-or-later)"
+        },
+        {
+          "location": "node_modules/parse-cache-control",
+          "version": "1.0.1",
+          "license": "UNKNOWN"
+        },
+        {
+          "location": "node_modules/rgbcolor",
+          "version": "1.0.1",
+          "license": "MIT OR SEE LICENSE IN FEEL-FREE.md"
+        }
+      ]
+    },
+    {
+      "manifest": "portal-runner/package.json",
+      "lockfile": "portal-runner/package-lock.json",
+      "manifest_sha256": "41edc37e29f00aa902193d6a863a24b0afcdfb98a3f40ed0493bf841b3bbe7b5",
+      "lockfile_sha256": "f2b390998237a8bcc0aee7beb0d3cd4c229e6261f047720ac558144215add683",
+      "package_records": 70,
+      "dependencies": [
+        {
+          "name": "express",
+          "section": "dependencies",
+          "requested": "^4.21.2",
+          "version": "4.22.3",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/express/-/express-4.22.3.tgz",
+          "integrity": "sha512-Bdcs4+3qlpVlx2NRn6fgX2Ue2/gGRaPeawebgclM0ERSCqDpA+owF1fdPwjJUTAJWMTuAaxjDf+hzb0/4eKvvw=="
+        },
+        {
+          "name": "playwright",
+          "section": "dependencies",
+          "requested": "^1.49.0",
+          "version": "1.65.1",
+          "license": "Apache-2.0",
+          "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.65.1.tgz",
+          "integrity": "sha512-vJ1FuoOrNwOKHUIVEvSt3jT1L+wjjDpwhwIstKtfvTh8XIG4FG4bIFuvNdMxi81LGfAhUgUZleVFaOLY4RIUUw=="
+        }
+      ],
+      "license_reviews": []
+    },
+    {
+      "manifest": "staging-synthetic/package.json",
+      "lockfile": "staging-synthetic/package-lock.json",
+      "manifest_sha256": "59309d945f2af832bf794f93650247f5566f5987f0932fc62f30ff4a7f20aa0d",
+      "lockfile_sha256": "af30d6423dac1bc3b006b001a327b239dfe6cedca1f64820aba4b6ea3f2b6b5b",
+      "package_records": 233,
+      "dependencies": [
+        {
+          "name": "esbuild",
+          "section": "dependencies",
+          "requested": "^0.28.2",
+          "version": "0.28.2",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/esbuild/-/esbuild-0.28.2.tgz",
+          "integrity": "sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA=="
+        },
+        {
+          "name": "exceljs",
+          "section": "dependencies",
+          "requested": "^4.4.0",
+          "version": "4.4.0",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/exceljs/-/exceljs-4.4.0.tgz",
+          "integrity": "sha512-XctvKaEMaj1Ii9oDOqbW/6e1gXknSY4g/aLCDicOXqBE4M0nRWkUu0PTp++UPNzoFY12BNHMfs/VadKIS6llvg=="
+        },
+        {
+          "name": "pdfjs-dist",
+          "section": "dependencies",
+          "requested": "^6.5.438",
+          "version": "6.5.438",
+          "license": "Apache-2.0",
+          "resolved": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
+          "integrity": "sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA=="
+        }
+      ],
+      "license_reviews": [
+        {
+          "location": "node_modules/buffers",
+          "version": "0.1.1",
+          "license": "UNKNOWN"
+        },
+        {
+          "location": "node_modules/jszip",
+          "version": "3.10.2",
+          "license": "(MIT OR GPL-3.0-or-later)"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "application-ownership",
+      "purpose": "Application and prior copied source ownership",
+      "paths": [
+        "package.json",
+        "NOTICE"
+      ],
+      "source_urls": [
+        "https://github.com/Naha1981/claim-trace"
+      ],
+      "revision": null,
+      "license": "No application-wide LICENSE found; private:true is not a licence grant",
+      "required_notices": "Retain all existing third-party notices; obtain the owner source/rights record rather than assigning MIT to the whole tree.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Existing application; no replacement or removal",
+      "data_access": "Claim/evidence storage and application capabilities",
+      "security_risk": "Copied-code rights and original upstream obligations remain unknown.",
+      "remediation": "Owner must identify original clone/source archive, exact commits, modifications and rights; qualified reviewer decides distribution terms.",
+      "provenance_status": "unknown",
+      "review_status": "blocked",
+      "evidence": [
+        "242 reachable commits after bounded deepening; history remains shallow.",
+        "NOTICE covers specific design guidance and media components, not an application-wide grant."
+      ]
+    },
+    {
+      "id": "openmanus-lineage",
+      "purpose": "Owner-reported OpenManusBot/computer-use origin",
+      "paths": [
+        "portal-runner/computer-mcp.mjs",
+        "src/lib/agent/portalAgent.ts"
+      ],
+      "source_urls": [
+        "https://github.com/FoundationAgents/OpenManus",
+        "https://github.com/Naha1981/claim-trace"
+      ],
+      "revision": null,
+      "license": "Candidate upstream OpenManus reports MIT; no verified ancestry or source grant for this implementation",
+      "required_notices": "Do not substitute the candidate upstream licence for a verified provenance chain.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Computer/portal integration exists; origin remains unresolved",
+      "data_access": "Portal page content, draft fields, screenshots and potential credentials",
+      "security_risk": "An OpenManus name match or a generic MIT upstream is not proof of lawful copied-code provenance.",
+      "remediation": "Obtain claims-worker-step1 / review/execution-27nov source with exact upstream repo/commit and notices; compare actual imported code before insurer deployment.",
+      "provenance_status": "unknown",
+      "review_status": "blocked",
+      "evidence": [
+        "8e4bed448c2e4ca655ea1e9732484e48fdd22aa3 introduces portalAgent and names an OpenMausBot hosted slot.",
+        "2c5d02e994f23e1dbb91bdb4d80142d191358424 imports portal-runner from review/execution-27nov.",
+        "computer-mcp source header says ported from claims-worker-step1; README mentions base 2607629, unresolved in inspected history.",
+        "FoundationAgents/OpenManus GitHub metadata MIT is candidate context only; no source identity inferred."
+      ]
+    },
+    {
+      "id": "computer-runner",
+      "purpose": "Isolated Playwright browser/MCP-like executor and approval system",
+      "paths": [
+        "portal-runner/computer-mcp.mjs",
+        "portal-runner/approval-security.mjs",
+        "portal-runner/audit.mjs",
+        "portal-runner/staging-server.mjs",
+        "portal-runner/seal-to-vault.mjs",
+        "portal-runner/README.md"
+      ],
+      "source_urls": [
+        "https://github.com/Naha1981/claim-trace/commit/2c5d02e994f23e1dbb91bdb4d80142d191358424",
+        "https://github.com/microsoft/playwright"
+      ],
+      "revision": "2c5d02e994f23e1dbb91bdb4d80142d191358424",
+      "license": "Local implementation ownership unresolved; Playwright Apache-2.0 and Express MIT in nested lock",
+      "required_notices": "Preserve imported source notices and Playwright/Express licences; upstream local-build rights still required.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Stdio JSON-RPC initialize/tools/list/tools/call; no MCP SDK dependency; HTTP/reviewer wrappers",
+      "data_access": "Synthetic assigned-case DOM, draft fills, screenshots, local evidence/approval state",
+      "security_risk": "Browser and file access; capture mode has separately configured remote origins. Controls are inspected, not a security certification.",
+      "remediation": "Preserve loopback/write-denial/approval guards; resolve source rights, pin browser binary and record its notices before approved portal use.",
+      "provenance_status": "declared",
+      "review_status": "blocked",
+      "evidence": [
+        "computer-mcp SHA-256 9fcead66c7ee8421b4a11e3742f18259e69d15dae573253751b3f30b2c2455e5 equals imported file at 2c5d02e.",
+        "Portal runner package-lock pins Playwright 1.65.1 and Express 4.22.3; browser binary revision not recorded here.",
+        "Installed locked playwright-core/browsers.json declares Chromium/headless-shell revision 1255, browserVersion 159.0.8154.6 and an FFmpeg helper revision 1013. These are expected download builds, not proof of actual installed/deployed binaries or their source/notice inventory."
+      ]
+    },
+    {
+      "id": "portal-adapter",
+      "purpose": "In-tab practice portal and hosted worker interface",
+      "paths": [
+        "src/lib/agent/portalAgent.ts",
+        "portal-runner/executor-http.mjs",
+        "portal-runner/hosted-batch.mjs"
+      ],
+      "source_urls": [
+        "https://github.com/Naha1981/claim-trace/commit/8e4bed448c2e4ca655ea1e9732484e48fdd22aa3",
+        "https://github.com/Naha1981/claim-trace/commit/2c5d02e994f23e1dbb91bdb4d80142d191358424"
+      ],
+      "revision": "8e4bed448c2e4ca655ea1e9732484e48fdd22aa3 / 2c5d02e994f23e1dbb91bdb4d80142d191358424",
+      "license": "Local source rights unresolved",
+      "required_notices": "Retain local source headers; identify any imported worker/staging rights.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Practice portal enabled; hosted insurer connector is an unconfigured slot",
+      "data_access": "Practice credentials in browser memory, selected page fields and screenshot evidence",
+      "security_risk": "A configured hosted adapter is not authority to log into insurer portals.",
+      "remediation": "Record source archive and external-action approvals; audit browser isolation under later prompt without removing present functionality.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "git introduction commits and source adapter discriminators inspected; computer-mcp comments refer to src/lib/engine/captureExecutor.ts, which is absent in this checkout, so no shared-module implementation is inferred."
+      ]
+    },
+    {
+      "id": "agent-services",
+      "purpose": "Insurance specialist chat, model chain and agent tools",
+      "paths": [
+        "server/insuranceTeam.ts",
+        "server/freeModelChain.ts",
+        "server/modelPolicy.ts",
+        "src/lib/agent/groupRoom.ts"
+      ],
+      "source_urls": [
+        "https://github.com/Naha1981/claim-trace"
+      ],
+      "revision": null,
+      "license": "Local source ownership unresolved; hosted provider terms separate from SDK licence",
+      "required_notices": "Keep SDK notices; model/service terms are separate from npm licences.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Synthetic specialist chat; tool connectors and research/draft surfaces",
+      "data_access": "Fictional prompts, selected case context, external requests only under current guards",
+      "security_risk": "Free pricing is neither an open-source licence nor a data-processing authorisation.",
+      "remediation": "Record exact model/endpoint terms and provenance; keep rules_only/synthetic restrictions and human review.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "Provider endpoints/model identifiers inspected statically; no provider called or key read."
+      ]
+    },
+    {
+      "id": "openhands-qa",
+      "purpose": "Optional AI-driven terminal/file-editor QA runner",
+      "paths": [
+        "scripts/qa-gate/runner.py",
+        "scripts/qa-gate/README.md"
+      ],
+      "source_urls": [
+        "https://github.com/OpenHands/OpenHands",
+        "https://github.com/OpenHands/software-agent-sdk",
+        "https://pypi.org/project/openhands-ai/",
+        "https://pypi.org/project/agent-client-protocol/"
+      ],
+      "revision": "Local introduction 2a1dad2890789032eb725a7f9a2c3ba0efced04d; installed Python versions unknown",
+      "license": "README installs unpinned openhands-ai and agent-client-protocol<1; fetched current metadata is not installed-version proof",
+      "required_notices": "Collect actual Python distribution licences/NOTICE and transitive tools/model terms from a pinned environment.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Optional manual QA; not ordinary npm test or CI",
+      "data_access": "Can read repository, edit files, execute terminal commands, call external LLM and write event logs",
+      "security_risk": "Prompt-only no-edit restriction is not a sandbox; historical vault fallback exists and must not be exercised for this audit.",
+      "remediation": "Provide locked Python environment/SBOM and source hashes; review terminal permissions, secret fallback and event-log egress before insurer use.",
+      "provenance_status": "declared",
+      "review_status": "blocked",
+      "evidence": [
+        "PyPI current openhands-ai metadata reports MIT; installed revision was not established.",
+        "SDK import paths and unpinned setup command inspected; OpenHands was not installed or executed."
+      ]
+    },
+    {
+      "id": "docling-lab",
+      "purpose": "Document conversion experiment and saved extraction output",
+      "paths": [
+        "document-lab/parse.py",
+        "document-lab/results/pack.json"
+      ],
+      "source_urls": [
+        "https://github.com/docling-project/docling",
+        "https://pypi.org/project/docling/"
+      ],
+      "revision": "Local introduction fa6f8087af082c8cb40c43af075de27b2f48394d; Python package/model versions unknown",
+      "license": "Current PyPI metadata MIT; model weights and actual experimental versions unverified",
+      "required_notices": "Capture exact Docling and dependent model/package licences; saved output is not a licence manifest.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Offline sample experiment; not proven production ingestion",
+      "data_access": "Input PDFs, extracted text, page boxes and markdown",
+      "security_risk": "Unpinned package/models and absent reproducible environment; source extraction remains unreviewed.",
+      "remediation": "Pin package and model revisions with integrity/licences; reproduce synthetic sample output before wider integration.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "parse.py imports docling; no requirements/pyproject lock in document-lab.",
+        "Current metadata reviewed only; no Python install or document processing performed."
+      ]
+    },
+    {
+      "id": "vosk-engine",
+      "purpose": "Bundled browser WASM recogniser",
+      "paths": [
+        "public/vendor/vosk/vosk.js",
+        "src/lib/voice/voskTranscriber.ts"
+      ],
+      "source_urls": [
+        "https://registry.npmjs.org/vosk-browser/0.0.8",
+        "https://github.com/ccoreilly/vosk-browser"
+      ],
+      "revision": "vosk-browser 0.0.8",
+      "license": "Apache-2.0 plus bundled third-party notices",
+      "required_notices": "Retain public/vendor/vosk/COPYING and NOTICE including Kaldi, CLAPACK, libarchive and other bundled notices.",
+      "notice_paths": [
+        "public/vendor/vosk/COPYING",
+        "public/vendor/vosk/NOTICE"
+      ],
+      "modifications": "Bundled vosk.js is byte-identical to npm 0.0.8; local wrapper/cache/error handling remains application code.",
+      "current_use": "Local browser transcription",
+      "data_access": "Microphone audio and recognised text in tab; hash/cache/download paths",
+      "security_risk": "On-device transcription is not proof of model accuracy or permission for real voice data.",
+      "remediation": "Retain notices and checksum; review all bundled dependencies if replacing/rebuilding the engine.",
+      "provenance_status": "verified",
+      "review_status": "documented",
+      "evidence": [
+        "npm archive SHA-512 integrity verified against registry metadata; package/dist/vosk.js exactly matches local SHA-256 29504515526e974f4cb053cf08811c4de5fb2a74007c0a5a957db50eaa8d5d0c."
+      ]
+    },
+    {
+      "id": "vosk-model",
+      "purpose": "Bundled English small speech model",
+      "paths": [
+        "public/voice-models/vosk-model-small-en-us-0.15.tar.gz"
+      ],
+      "source_urls": [
+        "https://alphacephei.com/vosk/models"
+      ],
+      "revision": "Filename vosk-model-small-en-us-0.15; upstream archive hash not verified",
+      "license": "Repository supplies Apache-2.0 COPYING; model-specific upstream terms not independently fetched",
+      "required_notices": "Preserve model COPYING and Alpha Cephei attribution; confirm licence for the exact archived weights.",
+      "notice_paths": [
+        "public/voice-models/COPYING",
+        "public/voice-models/NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Browser model loaded from same-origin static path",
+      "data_access": "On-device voice/audio recognition",
+      "security_risk": "Unverified exact upstream hash and model/data conditions.",
+      "remediation": "Verify original model archive/version/hash and model-specific licence in a permitted environment; preserve notices.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "41,184,862-byte tracked archive; filename alone is not upstream identity proof."
+      ]
+    },
+    {
+      "id": "tesseract-data",
+      "purpose": "OCR runtime and English trained data",
+      "paths": [
+        "eng.traineddata",
+        "src/components/WorkforceView.tsx"
+      ],
+      "source_urls": [
+        "https://github.com/naptha/tesseract.js",
+        "https://github.com/tesseract-ocr/tessdata"
+      ],
+      "revision": null,
+      "license": "tesseract.js 7.0.0 Apache-2.0 in lock; exact eng.traineddata revision/licence not established",
+      "required_notices": "Preserve Tesseract notices and verify trained-data-specific source/licence.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "OCR asset and PDF/document flows; deployed download paths require further inventory",
+      "data_access": "Scanned sample documents and text",
+      "security_risk": "OCR data and any dynamic language-model fetch can differ from package licences.",
+      "remediation": "Record source commit/hash for trained data and any downloaded OCR models, wasm and workers.",
+      "provenance_status": "unknown",
+      "review_status": "manual_review",
+      "evidence": [
+        "Root trained-data hash pinned by this register; no upstream data version inferred."
+      ]
+    },
+    {
+      "id": "media-model",
+      "purpose": "Fake-media ONNX weights and loader",
+      "paths": [
+        "scripts/fetch-media-model.mjs",
+        "server/mediaCheck.ts"
+      ],
+      "source_urls": [
+        "https://huggingface.co/buildborderless/CommunityForensics-DeepfakeDet-ViT"
+      ],
+      "revision": null,
+      "license": "Source comments claim MIT; model-card, training-data rights and exact weight revision unverified",
+      "required_notices": "Obtain exact model-card/licence and dataset limitations for the pinned weights.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Model external to Git; fetched when configured; missing runtime must remain an honest non-run",
+      "data_access": "Claim-media tensors/images/video frames",
+      "security_risk": "Downloader follows mutable main with no expected content hash; licences and multi-generator accuracy cannot be assumed.",
+      "remediation": "Pin immutable weights revision and digest with reviewed licence/provenance before approved model distribution or insurer processing.",
+      "provenance_status": "declared",
+      "review_status": "blocked",
+      "evidence": [
+        "Downloader uses /resolve/main/onnx/model.onnx and skips any existing destination without validation.",
+        "No weights downloaded; host unavailable to this audit."
+      ]
+    },
+    {
+      "id": "ffmpeg",
+      "purpose": "Video decoding/encoding subprocess",
+      "paths": [
+        "server/videoSummary.ts",
+        "server/mediaCheck.ts",
+        "NOTICE"
+      ],
+      "source_urls": [
+        "https://github.com/eugeneware/ffmpeg-static",
+        "https://github.com/FFmpeg/FFmpeg"
+      ],
+      "revision": "ffmpeg-static 5.3.0; configured binary-release b6.1.1; actual binary/build hash unavailable",
+      "license": "GPL-3.0-or-later wrapper/declared GPL binary; exact binary build obligations unresolved",
+      "required_notices": "Carry applicable GPL/codec notices and satisfy exact distribution/source obligations; subprocess use alone is not legal clearance.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Native video workflow (binary absent in diagnostic installation)",
+      "data_access": "Sample media files and generated MP4s through child process",
+      "security_risk": "Wrapper licence and binary build/configuration differ; possible missing redistribution/source materials.",
+      "remediation": "Qualified licensing review must identify actual ffmpeg binary/build/source and codec configuration, fulfil obligations or approve a compatible alternative without removing functionality.",
+      "provenance_status": "declared",
+      "review_status": "blocked",
+      "evidence": [
+        "Installed package.json licence GPL-3.0-or-later; LICENSE inspected; b6.1.1 from package metadata.",
+        "Existing NOTICE acknowledges GPL but is not compliance evidence.",
+        "Playwright also declares an independent FFmpeg helper revision 1013. Its binary/distribution terms must be reviewed separately from ffmpeg-static b6.1.1; neither actual binary was executed or verified here."
+      ]
+    },
+    {
+      "id": "canvas",
+      "purpose": "Native image/slides renderer",
+      "paths": [
+        "server/videoSummary.ts"
+      ],
+      "source_urls": [
+        "https://github.com/Automattic/node-canvas"
+      ],
+      "revision": "canvas 3.2.3",
+      "license": "MIT wrapper; bundled native libraries require their own notices",
+      "required_notices": "Keep MIT notice and identify Cairo/Pango/image-library terms in actual native builds.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Slide rendering for sample video",
+      "data_access": "Document-derived slide text and images",
+      "security_risk": "Native prebuild unavailable; npm wrapper metadata is not a complete binary SBOM.",
+      "remediation": "Inventory the actually deployed native binary and transitive licence notices on a clean permitted runner.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "Root package lock and diagnostic installed manifest inspected."
+      ]
+    },
+    {
+      "id": "fonts",
+      "purpose": "Application and rendered-video typefaces",
+      "paths": [
+        "src/main.tsx",
+        "server/videoSummary.ts",
+        "NOTICE"
+      ],
+      "source_urls": [
+        "https://github.com/fontsource/fontsource",
+        "https://github.com/dejavu-fonts/dejavu-fonts"
+      ],
+      "revision": "IBM Plex Sans/Mono 5.2.8/5.3.0; DejaVu package 2.37.3",
+      "license": "OFL-1.1; Bitstream Vera / Arev permissions",
+      "required_notices": "Include full OFL and DejaVu/Bitstream/Arev notices with distributed fonts; respect reserved names and font-only sale conditions.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "UI and video text",
+      "data_access": "Displayed user/sample text, no independent network access needed",
+      "security_risk": "NOTICE has a summary, not all font licence texts.",
+      "remediation": "Package required font notices alongside shipped assets/build; verify which faces are redistributed.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "Installed DejaVu LICENSE and lockfile OFL fields inspected."
+      ]
+    },
+    {
+      "id": "pdf-worker",
+      "purpose": "Bundled PDF.js parsing worker",
+      "paths": [
+        "public/workforce-pdf.worker.mjs",
+        "staging-synthetic/build.mjs"
+      ],
+      "source_urls": [
+        "https://github.com/mozilla/pdf.js"
+      ],
+      "revision": "pdfjs-dist 6.5.438; esbuild 0.28.0 reproduction",
+      "license": "Apache-2.0 with bundled third-party obligations",
+      "required_notices": "Preserve PDF.js licence and notices for included dependencies in distribution; exact reproduction is not notice completion.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Same-origin worker for sample PDF parsing",
+      "data_access": "Document bytes and parsed text in browser",
+      "security_risk": "PDF parser attack surface and redistribution notice inventory.",
+      "remediation": "Collect applicable PDF.js and bundled notices; keep dependency and generated-worker versions tied by integrity checks.",
+      "provenance_status": "verified",
+      "review_status": "manual_review",
+      "evidence": [
+        "Rebuilding locked pdfjs-dist/legacy/build/pdf.worker.mjs with bundle:false,minify:true,format:esm,legalComments:eof produced exact local bytes SHA-256 cb04499ed44bf1296c5ef5918a7a32cc31908e2507734988f5a78023efdd4504."
+      ]
+    },
+    {
+      "id": "map-worker",
+      "purpose": "Bundled MapLibre worker (audit only; map fixes deferred)",
+      "paths": [
+        "public/maplibre-worker.mjs"
+      ],
+      "source_urls": [
+        "https://github.com/maplibre/maplibre-gl-js"
+      ],
+      "revision": "maplibre-gl 6.19.0",
+      "license": "BSD-3-Clause and bundled dependency notices",
+      "required_notices": "Preserve BSD attribution/disclaimer and applicable bundled notices.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Static worker for existing map view; no map functionality changed",
+      "data_access": "Map geometry/source data",
+      "security_risk": "Package identity is verified; live-map failures are separately deferred, not cleared.",
+      "remediation": "Package complete required notices; defer functional/live-provider remediation to final hardening per owner.",
+      "provenance_status": "verified",
+      "review_status": "manual_review",
+      "evidence": [
+        "Local worker exactly matches node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs."
+      ]
+    },
+    {
+      "id": "graph-evidence-ui",
+      "purpose": "D3 relationship graph and Fabric evidence surface",
+      "paths": [
+        "src/components/ForceGraph.tsx",
+        "src/components/RelationshipGraph.tsx"
+      ],
+      "source_urls": [
+        "https://github.com/d3/d3",
+        "https://github.com/fabricjs/fabric.js"
+      ],
+      "revision": "d3 7.9.2; fabric 7.4.0",
+      "license": "ISC / MIT per root lock",
+      "required_notices": "Retain ISC/MIT notices with copied/bundled graph and canvas code.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Graph UI implemented; package installation is not proof every approved evidence workspace is built",
+      "data_access": "Fictional entities, relationships and annotations",
+      "security_risk": "Edges/annotations are leads, not proof or authority for adverse actions.",
+      "remediation": "Include library notices and verify actual evidence-workspace implementation separately in feature inventory.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "Root dependency locks and graph imports inspected."
+      ]
+    },
+    {
+      "id": "design-guidance",
+      "purpose": "Imported design guidance attribution",
+      "paths": [
+        "NOTICE"
+      ],
+      "source_urls": [
+        "https://github.com/edisonmbli/refactoring-ui-skill"
+      ],
+      "revision": null,
+      "license": "MIT as recorded in existing NOTICE; imported revision not recorded",
+      "required_notices": "Preserve existing full MIT notice; no book content redistribution permission inferred.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Design guidance, not a runtime service",
+      "data_access": "No claim data access",
+      "security_risk": "Revision/provenance of imported design material remains unpinned.",
+      "remediation": "Retain notice and record exact reviewed upstream revision if distributing copied guidance.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "Existing NOTICE retained verbatim."
+      ]
+    },
+    {
+      "id": "public-art-assets",
+      "purpose": "Logos, pasted design references and static images",
+      "paths": [
+        "public/claimtrace-logo.png",
+        "public/assets/aistudio/plan__2__2d949a9a.md"
+      ],
+      "source_urls": [
+        "https://github.com/Naha1981/claim-trace"
+      ],
+      "revision": null,
+      "license": "Authorship/licence of static artwork/reference assets not established",
+      "required_notices": "Obtain artwork/source permissions and any required attribution.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Public application assets and design inputs",
+      "data_access": "Public assets only; review for accidental personal/customer material before distribution",
+      "security_risk": "Git-tracked artwork is not automatically licensed or insurer approved.",
+      "remediation": "Record owner/source/rights per graphic; do not delete or relabel unknown artwork as generated or owned.",
+      "provenance_status": "unknown",
+      "review_status": "manual_review",
+      "evidence": [
+        "Tracked asset paths inspected; no licence claim inferred from filenames."
+      ]
+    },
+    {
+      "id": "map-reference-captures",
+      "purpose": "Existing landmark screenshots/provenance (no map remediation)",
+      "paths": [
+        "public/address-evidence/provenance.json",
+        "public/address-evidence/map-close.png",
+        "public/address-evidence/map-wide.png"
+      ],
+      "source_urls": [
+        "https://github.com/Naha1981/naha-shield-claims/actions/runs/45982811429",
+        "https://github.com/openmaptiles/openmaptiles",
+        "https://github.com/openstreetmap"
+      ],
+      "revision": null,
+      "license": "Recorded OpenFreeMap/OpenMapTiles/OSM attribution; source/style/data licences require separate review",
+      "required_notices": "Preserve map data/style attribution and screenshot origin/limitations.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Fixed public landmark examples, not claimant address evidence",
+      "data_access": "Static public-landmark imagery",
+      "security_risk": "Provenance JSON records source claims; hashes identify content but do not grant rights or validate an address.",
+      "remediation": "Verify source run, exact image hashes and provider attribution terms before redistribution; do not treat captures as live verification.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "Existing provenance labels synthetic case and public landmark; no live provider contacted."
+      ]
+    },
+    {
+      "id": "nested-package-tools",
+      "purpose": "Portal runner and synthetic staging dependencies",
+      "paths": [
+        "portal-runner/package.json",
+        "staging-synthetic/package.json"
+      ],
+      "source_urls": [
+        "https://github.com/microsoft/playwright",
+        "https://github.com/expressjs/express",
+        "https://github.com/evanw/esbuild"
+      ],
+      "revision": null,
+      "license": "Exact direct and transitive lock metadata captured under workspaces; staging ISC field is not an application-wide grant",
+      "required_notices": "Include nested dependency notices and identify browser/distribution terms separately.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
+      "current_use": "Isolated runner and synthetic staging tools",
+      "data_access": "Synthetic files, local browser/session/evidence state",
+      "security_risk": "Root licence-checker does not establish installed nested-workspace completeness; absent Python locks remain separate.",
+      "remediation": "Review each nested lock and browser binary provenance; retain all versions/notices in deployment SBOM.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "Three tracked package.json files and their matching package-lock files inventoried; bun.lock exists but is not this npm installation authority."
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "eng.traineddata",
+      "component": "tesseract-data",
+      "sha256": "5dc5d8d640a212c9d6184921ba103b186f50e0fed9ee716c53e6b312b400d747"
+    },
+    {
+      "path": "public/maplibre-worker.mjs",
+      "component": "map-worker",
+      "sha256": "c8564c4a4147326a587c9cc4c2a871c4b02a6c37c3f1ea51da55be3220d4b112"
+    },
+    {
+      "path": "public/vendor/vosk/COPYING",
+      "component": "vosk-engine",
+      "sha256": "bb618af833c817ab01c1564bd3ec75ba4b4f9cf30910a4a2168e30a674ee8cc6"
+    },
+    {
+      "path": "public/vendor/vosk/NOTICE",
+      "component": "vosk-engine",
+      "sha256": "31dac6be41950e1c649686f51a1fe1b47c9cdcd993def80bd104f85df2badd5c"
+    },
+    {
+      "path": "public/vendor/vosk/vosk.js",
+      "component": "vosk-engine",
+      "sha256": "29504515526e974f4cb053cf08811c4de5fb2a74007c0a5a957db50eaa8d5d0c"
+    },
+    {
+      "path": "public/voice-models/COPYING",
+      "component": "vosk-model",
+      "sha256": "bb618af833c817ab01c1564bd3ec75ba4b4f9cf30910a4a2168e30a674ee8cc6"
+    },
+    {
+      "path": "public/voice-models/NOTICE",
+      "component": "vosk-model",
+      "sha256": "322d24bfdb8e7245f7091155b79cf0ac352a177fc5286ca58565bbd5c2f41c3d"
+    },
+    {
+      "path": "public/voice-models/vosk-model-small-en-us-0.15.tar.gz",
+      "component": "vosk-model",
+      "sha256": "f0b24bb92a48ca575b6a96500d6b543f0f079c573dfe85bbe16001fc0404e1d8"
+    },
+    {
+      "path": "public/workforce-pdf.worker.mjs",
+      "component": "pdf-worker",
+      "sha256": "cb04499ed44bf1296c5ef5918a7a32cc31908e2507734988f5a78023efdd4504"
+    }
+  ]
+}

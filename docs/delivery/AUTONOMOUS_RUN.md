@@ -4,7 +4,7 @@ The owner explicitly authorised continuing through the numbered programme one pr
 
 ## Execution rules
 
-1. Finish the active prompt and its gates before starting the next. If the active prompt remains BLOCKED, resolve it where safely possible; do not silently skip it or label later features finished.
+1. Finish the active prompt and its gates before starting the next. The owner's later explicit instruction, "Continue building we will fix the maps as the last step", authorises deferring live-map fixes while advancing non-map engineering work; it does not mark the baseline, map checks or release gates passed. Native-install limitations remain recorded and diagnostic checks cannot certify native runtime readiness. Other material blockers still require resolution; do not silently skip them or label later features finished.
 2. Keep changes small and reversible, with exact commands, exits, failure/skip totals, evidence, unresolved risks, manual steps and rollback. Distinguish feature implementation from insurer acceptance.
 3. Use synthetic data and preserve `server/releasePolicy.ts`. General build authorisation is not exact insurer/environment/data-processing permission.
 4. Do not merge PRs for the owner. No production deployment, customer import, DNS change, destructive infrastructure action or secrets use is authorised by the instruction to work autonomously.
@@ -14,8 +14,9 @@ The owner explicitly authorised continuing through the numbered programme one pr
 
 ## Run position
 
-- Active prompt: **1 — baseline remediation**.
-- Prompt 2 and later: **not started**. Prior authorisation to continue does not permit skipping an unresolved baseline gate.
+- Active prompt: **2 — source, agent/computer-use and licence provenance audit**; implementation/tests complete, material provenance/distribution reviews still **BLOCKED**. See [PROVENANCE.md](PROVENANCE.md) and [provenance.json](provenance.json).
+- Prompt 1's live-map failures: **explicitly deferred to final hardening by owner**, not fixed/passed. Other native/runtime/production-readiness limitations remain visible.
+- Prompt 3 and later: **not started**. The map deferral does not resolve the separate material source-rights, FFmpeg or media-model provenance holds found during Prompt 2.
 - Review PR: [#7](https://github.com/Naha1981/claim-trace/pull/7), initially the legacy workspace deep-link fix; later Prompt 1 follow-ups are recorded separately.
 - Original evidence: [BASELINE.md](BASELINE.md).
 - Deep-link fix: [PROMPT1-REMEDIATION-01.md](PROMPT1-REMEDIATION-01.md).
