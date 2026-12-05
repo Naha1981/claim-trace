@@ -17,6 +17,15 @@ export function isOnboardingDone(userId: string, storage: Pick<Storage, 'getItem
   try { return storage?.getItem(onboardingDoneKey(userId)) === '1'; } catch { return false; }
 }
 
+// The signed-in line must match the actual account role: an investigator is
+// not the organisation admin. Pure so it can be tested without a DOM.
+export function signedInRoleLine(role: string): string {
+  if (role === 'tenant_admin' || role === 'org_admin' || role === 'admin') {
+    return 'You are the organisation admin and can work claims yourself.';
+  }
+  return `You are signed in with the ${role.replace(/_/g, ' ')} role. Your organisation admin manages team access.`;
+}
+
 export function FirstRunChecklist(props: { onNavigate: (route: NavRoute) => void }) {
   const session = storedAuth();
   const [dismissed, setDismissed] = React.useState(() => (session ? isOnboardingDone(session.userId) : true));
@@ -40,7 +49,7 @@ export function FirstRunChecklist(props: { onNavigate: (route: NavRoute) => void
       <ol className="space-y-3">
         <li className="flex items-center gap-2 text-sm flex-wrap">
           <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
-          <span><strong>Signed in as {session.email}.</strong> You are the organisation admin and can work claims yourself.</span>
+          <span><strong>Signed in as {session.email}.</strong> {signedInRoleLine(session.role)}</span>
         </li>
         <li className="flex items-center gap-2 text-sm flex-wrap">
           <Circle size={18} className="shrink-0" style={{ color: '#94a3b8' }} />
