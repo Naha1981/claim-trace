@@ -1000,7 +1000,7 @@
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
     "server/voiceStore.ts": "3bba60263853535a7294a8baceca0ebbc54f67ff8708bcadd93af48eefec0501",
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
-    "server/workspaceApi.ts": "1ad6d8c6362aecf0eb03ec77142e45c5ed775138594d62111b881f75ceb1ac21",
+    "server/workspaceApi.ts": "9385dfd2c64603307d9e3208b7593b436360781ad6a2d981b76285f5db80b28f",
     "server/workspaceIsolation.ts": "bfcce6d185aae86765122fb8be936e0de25b7816f07270e4b3c80f95e3c9d05b",
     "src/App.tsx": "2bc649a395be0608ca7704cebe31afdece75aa531669211b505dd6504f3303a0",
     "src/components/ClaimsPreviewView.tsx": "31e975ea8201681869e419410c6cf65155e9ac09c04ebdff96d7a0ba31dad44b",
@@ -1203,6 +1203,19 @@
           "previous_sha256": "011d0075612b3b9022dc76427b19fea6b236700cefe1e2dbf01ce6264fe9c900",
           "sha256": "82e844e684a5a469497c90ddb47eea3d305294d857d3125fef7b6c935d65c774",
           "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Existing document-findings input/claim-fact binding: write capability, bounded inputs before clock mutation, retained claim dates, same-claim projected signatures and deduplicated matching same-tenant comparisons; new API findings labelled unverified inferences. No original authentication, completed review workflow or DB acceptance.",
+      "source_commit": "17896c9601a1ac9323adf342a66d08024f2430f6",
+      "changes": [
+        {
+          "path": "server/workspaceApi.ts",
+          "previous_sha256": "1ad6d8c6362aecf0eb03ec77142e45c5ed775138594d62111b881f75ceb1ac21",
+          "sha256": "9385dfd2c64603307d9e3208b7593b436360781ad6a2d981b76285f5db80b28f"
         }
       ],
       "risk_anchor_line_updates": [],

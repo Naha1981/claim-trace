@@ -63,10 +63,14 @@ test('P1-5 endpoint: pdf scan, generated dHash cross-claim match, neutral findin
     assert.ok(f.evidence_class && f.innocent_explanations.length >= 1 && f.next_human_step.startsWith('A person'));
   }
   // Signature reuse across doctor identities.
-  const r3 = await post(`/v1/claims/${c2}/document-findings`, { signature_facts: [
-    { claim_id: c1, doctor_id: 'dr_a', signature_hash: 'sha256:' + 'a'.repeat(16) },
-    { claim_id: c2, doctor_id: 'dr_b', signature_hash: 'sha256:' + 'a'.repeat(16) },
+  const registered = await post(`/v1/claims/${c1}/document-findings`, { signature_facts: [
+    { claim_id: c1, doctor_id: 'dr_a', signature_hash: 'sha256:' + 'a'.repeat(64) },
   ] });
+  assert.equal(registered.status, 200);
+  const r3 = await post(`/v1/claims/${c2}/document-findings`, { signature_facts: [
+    { claim_id: c2, doctor_id: 'dr_b', signature_hash: 'sha256:' + 'a'.repeat(64) },
+  ] });
+  assert.equal(r3.status, 200);
   assert.ok(r3.body.findings.some((f: { kind: string }) => f.kind === 'signature_reuse'));
   // Audit + persistence on claim.
   const audit = await call('GET', `/v1/claims/${c2}/audit`);

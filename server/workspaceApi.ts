@@ -412,14 +412,27 @@ export function workspaceApiRoutes(): express.Router {
   // P1-5 (Test 6): document and media forensics. Findings are leads; the
   // claim is never held or decided here.
   r.post('/claims/:claimId/document-findings', (req, res) => {
-    const got = getClaim(req, res, ['raise_indicator', 'view_claim_indicators']); if (!got) return;
+    const got = getClaim(req, res, ['raise_indicator'], false); if (!got) return;
     const { c, s } = got;
-    const { findings, entry, error } = runDocumentFindings(c, (req.body ?? {}) as DocFindingsBody);
+    if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full finding-generation access is required.');
+    const b: unknown = req.body;
+    if (!validDocFindingsInput(b)) return err(res, 400, 'INVALID_FINDINGS_INPUT', 'Supply at least one supported, bounded document check with valid metadata, bytes/pixels or signed safe-integer statement amounts.');
+    if (b.signature_facts?.some(f => f.claim_id !== c.claim_id)) return err(res, 422, 'FINDINGS_CLAIM_MISMATCH', 'Supplied signature facts must describe this claim. Cross-claim comparison uses retained same-tenant registrations.');
+    if (!Array.isArray(c.document_findings) || (b.doc_dates?.document_date_of_death !== undefined && !validDateOnly(c.date_of_death))
+      || (b.doc_dates?.document_issue_date !== undefined && (typeof c.submitted_at !== 'string' || !Number.isFinite(Date.parse(c.submitted_at))))) return err(res, 409, 'CLAIM_FACT_REVIEW_REQUIRED', 'Retained claim facts need review before recording new findings.');
+    for (const o of docRegistry.values()) {
+      if (o?.tenant_id !== c.tenant_id) continue;
+      const parent = claims.get(o.claim_id);
+      if (!parent || parent.tenant_id !== c.tenant_id || !boundedReference(o.entry_id) || !validSignatureFacts(o.signatures)
+        || o.signatures.some(f => f.claim_id !== o.claim_id) || (o.perceptual_hash !== undefined && (typeof o.perceptual_hash !== 'string' || !/^[0-9a-f]{16}$/i.test(o.perceptual_hash)))) return err(res, 409, 'FINDINGS_REGISTRY_REVIEW_REQUIRED', 'Retained document comparison metadata needs review. No finding or clock change was made.');
+    }
+    const { findings, entry, error } = runDocumentFindings(c, b);
     if (error) return err(res, 400, error.code, error.message);
+    refreshClock(c);
     c.document_findings.push(...findings);
     docRegistry.set(entry.entry_id, entry);
     audit(c.tenant_id, c.claim_id, s.user_id, 'claim.document_findings_run', { finding_count: findings.length, kinds: [...new Set(findings.map((f) => f.kind))], registry_entry_id: entry.entry_id });
-    res.json({ claim_id: c.claim_id, findings, perceptual_hash: entry.perceptual_hash ?? null, automatic_adverse_action: false, next_human_step: findings.length ? 'A person works each finding as a lead, starting with any priority_review.' : 'No inconsistencies found by the checks that were run.' });
+    res.json({ claim_id: c.claim_id, findings, perceptual_hash: entry.perceptual_hash ?? null, method: 'caller_supplied_document_checks_v2', content_hash_verified: false, source_authenticated: false, human_review_required: true, automatic_adverse_action: false, limitation: 'Caller-supplied metadata and bytes are unverified inputs; findings are inferences, not authenticated originals, independent corroboration or adjudication.', next_human_step: findings.length ? 'A person works each finding as a lead, starting with any priority_review.' : 'No inconsistencies found by the checks that were run.' });
   });
 
   // P1-6 (Tests 7, 8): agent + provider integrity scores and leaderboards.
@@ -1152,6 +1165,56 @@ interface DocFindingsBody {
   bank_statement?: BankStatementFacts;
 }
 
+const recordValue = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const optionalBounded = (v: unknown) => v === undefined || boundedReference(v);
+const validDateOnly = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+  && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
+const optionalDate = (v: unknown) => v === undefined || validDateOnly(v);
+const signatureKey = (f: SignatureFact) => JSON.stringify([f.claim_id, f.doctor_id, claimedDigest(f.signature_hash)]);
+const validSignatureFacts = (v: unknown): v is SignatureFact[] => Array.isArray(v) && v.length <= 256
+  && v.every(f => recordValue(f) && boundedReference(f.claim_id) && boundedReference(f.doctor_id) && optionalBounded(f.doctor_name) && validSha256(f.signature_hash))
+  && new Set(v.map(f => signatureKey(f as SignatureFact))).size === v.length;
+
+// Resource bounds and shape/metadata checks only, not a forensic validation standard.
+function validDocFindingsInput(value: unknown): value is DocFindingsBody {
+  if (!recordValue(value)) return false;
+  const b = value;
+  if (b.pdf_base64 !== undefined) {
+    if (typeof b.pdf_base64 !== 'string' || !b.pdf_base64.length || b.pdf_base64.length > 1_398_104
+      || b.pdf_base64.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(b.pdf_base64)) return false;
+    const bytes = Buffer.from(b.pdf_base64, 'base64');
+    if (bytes.length > 1_048_576 || bytes.toString('base64') !== b.pdf_base64 || bytes.subarray(0, 5).toString('ascii') !== '%PDF-') return false;
+  }
+  if (b.image_rgba !== undefined) {
+    const i = b.image_rgba;
+    if (!recordValue(i) || !Number.isSafeInteger(i.width) || !Number.isSafeInteger(i.height)
+      || (i.width as number) < 1 || (i.height as number) < 1 || (i.width as number) * (i.height as number) > 65_536
+      || !Array.isArray(i.pixels) || i.pixels.length !== (i.width as number) * (i.height as number) * 4
+      || !i.pixels.every(p => Number.isInteger(p) && p >= 0 && p <= 255) || !optionalBounded(i.document_label)) return false;
+  }
+  if (b.doc_dates !== undefined) {
+    const d = b.doc_dates;
+    if (!recordValue(d) || !boundedReference(d.document_label) || !optionalDate(d.document_date_of_death) || !optionalDate(d.document_issue_date)
+      || (d.document_date_of_death === undefined && d.document_issue_date === undefined)) return false;
+  }
+  if (b.serial !== undefined) {
+    const s = b.serial;
+    if (!recordValue(s) || !boundedReference(s.document_label) || !optionalBounded(s.serial_number) || !optionalBounded(s.reference_serial_number)
+      || !optionalBounded(s.sa_id_number) || [s.serial_number, s.reference_serial_number, s.sa_id_number].every(v => v === undefined)) return false;
+  }
+  if (b.signature_facts !== undefined && !validSignatureFacts(b.signature_facts)) return false;
+  if (b.bank_statement !== undefined) {
+    const f = b.bank_statement;
+    if (!recordValue(f) || !boundedReference(f.document_label) || !Number.isSafeInteger(f.opening_balance_cents) || !Number.isSafeInteger(f.closing_balance_cents)
+      || !Array.isArray(f.transactions) || f.transactions.length > 4096 || !f.transactions.every(t => recordValue(t) && Number.isSafeInteger(t.amount_cents))) return false;
+    let computed = f.opening_balance_cents as number;
+    for (const t of f.transactions) { computed += t.amount_cents as number; if (!Number.isSafeInteger(computed)) return false; }
+    if (!Number.isSafeInteger((f.closing_balance_cents as number) - computed)) return false;
+  }
+  return b.pdf_base64 !== undefined || b.image_rgba !== undefined || b.doc_dates !== undefined || b.serial !== undefined
+    || (Array.isArray(b.signature_facts) && b.signature_facts.length > 0) || b.bank_statement !== undefined;
+}
+
 function runDocumentFindings(c: Claim, b: DocFindingsBody): { findings: DocumentFinding[]; entry: DocRegistryEntry; error?: { code: string; message: string } } {
   const findings: DocumentFinding[] = [];
   const entry: DocRegistryEntry = { entry_id: nid('dreg'), tenant_id: c.tenant_id, claim_id: c.claim_id, document_label: b.image_rgba?.document_label ?? b.doc_dates?.document_label, signatures: [] };
@@ -1171,14 +1234,19 @@ function runDocumentFindings(c: Claim, b: DocFindingsBody): { findings: Document
       }
     }
   }
-  if (b.doc_dates) findings.push(...dateConflictFindings({ claim_id: c.claim_id, claim_date_of_death: c.date_of_death ?? '', ...b.doc_dates }));
-  if (b.serial) findings.push(...serialFindings({ claim_id: c.claim_id, ...b.serial }));
-  const sigFacts: SignatureFact[] = [...(b.signature_facts ?? [])];
-  for (const o of docRegistry.values()) if (o.tenant_id === c.tenant_id) sigFacts.push(...o.signatures.map((sf) => ({ ...sf, claim_id: o.claim_id })));
-  if (b.signature_facts) entry.signatures = b.signature_facts;
-  findings.push(...signatureReuseFindings(sigFacts));
+  if (b.doc_dates) findings.push(...dateConflictFindings({ document_label: b.doc_dates.document_label, document_date_of_death: b.doc_dates.document_date_of_death, document_issue_date: b.doc_dates.document_issue_date, claim_id: c.claim_id, claim_date_of_death: c.date_of_death ?? '', claim_submitted_at: c.submitted_at }));
+  if (b.serial) findings.push(...serialFindings({ claim_id: c.claim_id, document_label: b.serial.document_label, serial_number: b.serial.serial_number, reference_serial_number: b.serial.reference_serial_number, sa_id_number: b.serial.sa_id_number }));
+  entry.signatures = (b.signature_facts ?? []).map(f => ({ claim_id: c.claim_id, doctor_id: f.doctor_id, ...(f.doctor_name !== undefined ? { doctor_name: f.doctor_name } : {}), signature_hash: 'sha256:' + claimedDigest(f.signature_hash) }));
+  const sigFacts = new Map(entry.signatures.map(f => [signatureKey(f), f]));
+  const currentHashes = new Set(entry.signatures.map(f => claimedDigest(f.signature_hash)));
+  for (const o of docRegistry.values()) if (o.tenant_id === c.tenant_id) for (const f of o.signatures) {
+    if (!currentHashes.has(claimedDigest(f.signature_hash))) continue;
+    const scoped = { claim_id: o.claim_id, doctor_id: f.doctor_id, signature_hash: 'sha256:' + claimedDigest(f.signature_hash) };
+    sigFacts.set(signatureKey(scoped), scoped);
+  }
+  findings.push(...signatureReuseFindings([...sigFacts.values()]));
   if (b.bank_statement) findings.push(...balanceMathFindings(b.bank_statement));
-  return { findings, entry };
+  return { findings: findings.map(f => ({ ...f, evidence_class: 'inference' })), entry };
 }
 
 // ---- P0-5: local persistent store for workspace records -----------------
