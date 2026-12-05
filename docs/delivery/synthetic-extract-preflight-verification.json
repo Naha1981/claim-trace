@@ -1,0 +1,440 @@
+{
+  "schema_version": 1,
+  "purpose": "Bounded synthetic fixture engineering evidence, not production or processing approval",
+  "base_commit": "79fc4ffc15b00cd3c2d28733305affb3ed86e82c",
+  "branch": "arena/d4ca1e25-claim-trace",
+  "session_date": "2026-11-29",
+  "host_timestamp": "2026-12-05T18:21:52.789Z",
+  "clock_note": "Host-generated timestamps differ from the session date; retained verbatim, not used as proof of legal currency.",
+  "node": "24.13.0",
+  "input_sha256": {
+    "src/lib/demo/syntheticExtractPreflight.ts": "8038e2c40822399620c9754f5eb2ef964c8c550f32133cd08799b398614d574e",
+    "src/lib/demo/syntheticExtractPreflight.test.ts": "7478131d57d67fa6206ff1d857a3f579331b8aa0b0545244952de5a920198724",
+    "src/components/SyntheticExtractPreflight.tsx": "45d57392bc07fda06159b3e2c3bed8f353cd92dc0bafc088281da8e886e68f99",
+    "src/components/SyntheticExtractPreflight.test.ts": "509ac64bbab71119eccacbf8e170520b03247696578f2fa627c636affee965b3",
+    "src/components/FindingReviewsWorkspace.tsx": "17e6d7ebd6ceec906758f1e3d4fa3e157e6247e5506d97124d6da28e1cf4aef9",
+    "tests/e2e/synthetic-preflight.spec.ts": "a607caa24aaf83d1e16be95d9c23222d401d59ddde3f9c58f6834408b9d9729d",
+    "docs/delivery/persistence-readiness.json": "4cdfe3f7bf817a764ccf2fb1f10d7838974f71f7aa60dd3ae529947411464a88"
+  },
+  "protected_unchanged_sha256": {
+    "server/releasePolicy.ts": "d835be6863ae9eeccca8959e5224075ec598d6c338277851f4fd4ce01c8322f2",
+    "docs/delivery/privacy-controls.json": "91e20da0e2e240ab8ab24df5a833e556d62ba61aa9e1bd15ffb5923b361e9efb",
+    "docs/delivery/target-architecture.json": "a3dcb84d4c7e3137ca33d7c99a0c363730481ab7328ee1caff51a8c6051ccc59",
+    "docs/delivery/canonical/schema.json": "b87cf81bbe16dce9799e048f48089f44b3bac91b0845964fd2259bb784828df8",
+    "package.json": "392bed8735368f9694644f7f8be0da2f7fbf9974d5fb74e768e18a320972b9b5",
+    "package-lock.json": "dd5f1b1017124dda2ab55b6007434b5108574ea60ad70b951ef7b2bacb745518",
+    ".github/workflows/ci.yml": "ce4c4b12caca5ece842d9ae88cbe2684ad7494960a7533f72dc10d5628460772",
+    "playwright.config.ts": "0e42e0c1d153e7241c3af067ecc1e786a225aa8aa88661b8294380955d3a1dac"
+  },
+  "local_logs": {
+    ".cache/synthetic-preflight-red.log": {
+      "sha256": "483969d5435db948d19a0f82a88e1e42d3c009286895977cb9cc2dcb1bcad5ee",
+      "versioned": false
+    },
+    ".cache/synthetic-preflight-focused-final.log": {
+      "sha256": "97db7b7138097cfa589a6102131167f79a9a43c8eab8efb9ab702f4bd042f6e8",
+      "versioned": false
+    },
+    ".cache/synthetic-preflight-browser-reviewed.log": {
+      "sha256": "1dbc6d52517cff4f63f4d9f245a6f0979b6f308162c506fbf46a18cadf724e8f",
+      "versioned": false
+    },
+    ".cache/synthetic-preflight-baseline-reviewed.log": {
+      "sha256": "5c276f2860e185313c873e4e189de38bfe967475fec83cb115fbdb74f7fd12c2",
+      "versioned": false
+    }
+  },
+  "focused": {
+    "command": "node .cache/second-review-focused.mjs src/lib/demo/syntheticExtractPreflight.test.ts src/components/SyntheticExtractPreflight.test.ts src/components/FindingReviewsWorkspace.test.ts tests/ci-gates/persistence-readiness.spec.ts tests/ci-gates/sa-insurance-research.spec.ts",
+    "runner": "baselineEnvironment with isolated scratch directory, then tsx --test --test-reporter=tap",
+    "exit_code": 0,
+    "tests": 26,
+    "pass": 26,
+    "fail": 0
+  },
+  "browser": {
+    "command": "node .cache/synthetic-preflight-browser.mjs",
+    "runner": "Isolated baselineEnvironment; local Sparticuz Chromium via CT_CHROME; playwright test tests/e2e/finding-worksheet.spec.ts tests/e2e/finding-review-workspace.spec.ts tests/e2e/synthetic-preflight.spec.ts --workers=1 --reporter=list",
+    "exit_code": 0,
+    "tests": 22,
+    "pass": 22,
+    "new_tests": 3,
+    "scope": "Bundled scenarios, no core/v1 API requests or pageerrors during exercise; reset/scenario/reload clearing; status contrast >=4.5 and no horizontal overflow at 390/1440 in light/dark. Not a complete accessibility or product acceptance audit."
+  },
+  "full_diagnostic": {
+    "command": "node scripts/run-test-baseline.mjs",
+    "local_summary": ".cache/test-baseline-AOdVB1/summary.json",
+    "exit_code": 2,
+    "status": "BLOCKED",
+    "checks": [
+      {
+        "id": "typecheck",
+        "command": [
+          "npm",
+          "run",
+          "lint"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "totals": null,
+        "log_sha256": "4c747a1aca7f0ab27e83dcca64170a53ef6ed3ed02fa3d63761e2da18a60eefa"
+      },
+      {
+        "id": "eslint",
+        "command": [
+          "npm",
+          "run",
+          "lint:eslint"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "totals": null,
+        "log_sha256": "b591e4f5151e9beb6de4beac4abdc6672ba16734c84daf75a5bf289bc703f2b2"
+      },
+      {
+        "id": "licenses",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-licenses.cjs"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "totals": null,
+        "log_sha256": "3cb0243e118c7218c6d82d2ac5e08b7f2e800fba137bbb66be72e4bb1cc9f62e"
+      },
+      {
+        "id": "provenance",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-provenance.mjs"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "totals": null,
+        "log_sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616"
+      },
+      {
+        "id": "provenance-strict",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-provenance.mjs",
+          "--strict"
+        ],
+        "exit_code": 2,
+        "status": "BLOCKED",
+        "totals": null,
+        "log_sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616"
+      },
+      {
+        "id": "wording",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-wording.cjs"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "totals": null,
+        "log_sha256": "31c705e754e257d3501abc52f2f6b35235881db972c5d07de4c72332d930eccd"
+      },
+      {
+        "id": "unit",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "node_modules/tsx/dist/cli.mjs",
+          "--test",
+          "--test-reporter=tap",
+          "server/agentText.test.ts",
+          "server/agentsApi.test.ts",
+          "server/auth.test.ts",
+          "server/claimPaymentSafety.test.ts",
+          "server/claimsFileParse.test.ts",
+          "server/deathCorroborationApi.test.ts",
+          "server/documentClaimsParse.test.ts",
+          "server/documentFindingsApi.test.ts",
+          "server/durableMirror.test.ts",
+          "server/emptyWorkspace.test.ts",
+          "server/enterpriseOperations.test.ts",
+          "server/evaluationBackup.test.ts",
+          "server/evidenceOriginals.test.ts",
+          "server/freeModelChain.test.ts",
+          "server/googleAuth.test.ts",
+          "server/historicalAuditJobs.test.ts",
+          "server/hostedExecutor.test.ts",
+          "server/hostedSkills.test.ts",
+          "server/identity.test.ts",
+          "server/incidentControl.test.ts",
+          "server/insuranceTeam.test.ts",
+          "server/insurerConnector.test.ts",
+          "server/integrityApi.test.ts",
+          "server/mapsApi.test.ts",
+          "server/mediaCheck.test.ts",
+          "server/messageTemplates.test.ts",
+          "server/modelPolicy.test.ts",
+          "server/nominatimAdapter.test.ts",
+          "server/observabilityApi.test.ts",
+          "server/ownerAdmin.test.ts",
+          "server/policyRiskApi.test.ts",
+          "server/popiaApi.test.ts",
+          "server/pprClock.test.ts",
+          "server/privacyControlContract.test.ts",
+          "server/productStateContract.test.ts",
+          "server/rbacMatrix.test.ts",
+          "server/recoveryApi.test.ts",
+          "server/recoveryPaymentSafety.test.ts",
+          "server/researchFallback.test.ts",
+          "server/retrospectiveLeakage.test.ts",
+          "server/reviewerGate.test.ts",
+          "server/savingsLedger.test.ts",
+          "server/scheduler.test.ts",
+          "server/signedInScope.test.ts",
+          "server/slackRelay.test.ts",
+          "server/synthChat.test.ts",
+          "server/syntheticGraph.test.ts",
+          "server/telcoApi.test.ts",
+          "server/telecomRisk.test.ts",
+          "server/threatModel.test.ts",
+          "server/toolsConnect.test.ts",
+          "server/uploadStore.test.ts",
+          "server/v1bEndpoints.test.ts",
+          "server/vaultWorm.test.ts",
+          "server/videoSummary.test.ts",
+          "server/visitorOpen.test.ts",
+          "server/voiceApi.test.ts",
+          "server/voiceCommands.test.ts",
+          "server/workedExampleSafety.test.ts",
+          "server/workforce.test.ts",
+          "server/workspaceApi.test.ts",
+          "server/workspaceDocumentBinding.test.ts",
+          "server/workspaceDocumentFindingsSafety.test.ts",
+          "server/workspaceDocumentRegistration.test.ts",
+          "server/workspaceEvidenceSafety.test.ts",
+          "server/workspaceFindingReview.test.ts",
+          "server/workspaceIsolation.test.ts",
+          "server/workspacePersistence.test.ts",
+          "server/workspaceReplaySafety.test.ts",
+          "server/workspaceRequiredDocuments.test.ts",
+          "server/workspaceReviewSafety.test.ts",
+          "src/lib/agent/botMemory.test.ts",
+          "src/lib/agent/marketplaceTemplates.test.ts",
+          "src/lib/agent/meetingActions.test.ts",
+          "src/lib/agent/savedSkills.test.ts",
+          "src/lib/agent/slackPost.test.ts",
+          "src/lib/auth/clientAuth.test.ts",
+          "src/lib/auth/firstRun.test.ts",
+          "src/lib/demo/syntheticExtractPreflight.test.ts",
+          "src/lib/demo/workedExample.test.ts",
+          "src/lib/document-intelligence/documentIntelligence.test.ts",
+          "src/lib/engine/caseRules.test.ts",
+          "src/lib/engine/chunkReload.test.ts",
+          "src/lib/engine/claimLedger.test.ts",
+          "src/lib/engine/claimsFileIngest.test.ts",
+          "src/lib/engine/connectors.test.ts",
+          "src/lib/engine/crossClaimMatching.test.ts",
+          "src/lib/engine/deathCorroboration.test.ts",
+          "src/lib/engine/docForensics.test.ts",
+          "src/lib/engine/engine.test.ts",
+          "src/lib/engine/enterpriseOperations.test.ts",
+          "src/lib/engine/evidenceDisplay.test.ts",
+          "src/lib/engine/executiveValue.test.ts",
+          "src/lib/engine/insurerProfiles.test.ts",
+          "src/lib/engine/integrityScores.test.ts",
+          "src/lib/engine/lawrenceChecks.test.ts",
+          "src/lib/engine/leakageRules2.test.ts",
+          "src/lib/engine/ledgerIntegrity.test.ts",
+          "src/lib/engine/ledgerStages.test.ts",
+          "src/lib/engine/legacyWorkforceRoute.test.ts",
+          "src/lib/engine/policyRisk.test.ts",
+          "src/lib/engine/productRequirements.test.ts",
+          "src/lib/engine/retroAudit.test.ts",
+          "src/lib/engine/simRules.test.ts",
+          "src/lib/engine/sixMonthReview.test.ts",
+          "src/lib/engine/telecomRisk.test.ts",
+          "src/lib/engine/tenantAccess.test.ts",
+          "src/lib/engine/valueBoard.test.ts",
+          "src/lib/engine/vault.test.ts",
+          "src/lib/intake/readUpload.test.ts",
+          "src/lib/maps/externalLinks.test.ts",
+          "src/lib/tools/connectTools.test.ts",
+          "src/lib/voice/voice.test.ts",
+          "src/lib/voice/voiceFailure.test.ts",
+          "tests/agent/agentTask.spec.ts",
+          "tests/agent/connectTools.spec.ts",
+          "tests/agent/formTask.spec.ts",
+          "tests/agent/groupRoom.spec.ts",
+          "tests/agent/investigatorBoard.spec.ts",
+          "tests/agent/portalAgent.spec.ts",
+          "tests/agent/researchBrief.spec.ts",
+          "tests/agent/taskIntent.spec.ts",
+          "tests/agent/threadStore.spec.ts",
+          "tests/agent/webTask.spec.ts",
+          "tests/ci-gates/architecture.spec.ts",
+          "tests/ci-gates/canonical-schema.spec.ts",
+          "tests/ci-gates/ci-unit-diagnostics.spec.ts",
+          "tests/ci-gates/compliance.spec.ts",
+          "tests/ci-gates/delivery-baseline.spec.ts",
+          "tests/ci-gates/navigation-contract.spec.ts",
+          "tests/ci-gates/persistence-readiness.spec.ts",
+          "tests/ci-gates/privacy-controls.spec.ts",
+          "tests/ci-gates/product-requirements.spec.ts",
+          "tests/ci-gates/provenance.spec.ts",
+          "tests/ci-gates/sa-insurance-research.spec.ts",
+          "tests/ci-gates/test-baseline.spec.ts",
+          "tests/ci-gates/threat-model.spec.ts",
+          "tests/connectors/connectors.spec.ts",
+          "tests/fuzz/cross-claim-fuzz.spec.ts",
+          "tests/worked-cases/worked-cases.spec.ts"
+        ],
+        "exit_code": 0,
+        "status": "PARTIAL",
+        "totals": {
+          "tests": 928,
+          "pass": 927,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 1,
+          "todo": 0
+        },
+        "log_sha256": "41f56e3ec416a4abf1523040859c7f4eb315f6fdc86840fd32fa73e96be0787b"
+      },
+      {
+        "id": "components",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "node_modules/tsx/dist/cli.mjs",
+          "--test",
+          "--test-reporter=tap",
+          "src/components/DocumentFindingReviewsPanel.test.ts",
+          "src/components/FindingCitationPicker.test.ts",
+          "src/components/FindingReviewWorksheet.test.ts",
+          "src/components/FindingReviewsWorkspace.test.ts",
+          "src/components/FindingWorksheetHtml.test.ts",
+          "src/components/FirstRunChecklist.roleline.test.ts",
+          "src/components/QueueControls.test.ts",
+          "src/components/SyntheticExtractPreflight.test.ts",
+          "src/components/WorkspaceFindingClaimPicker.test.ts"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "totals": {
+          "tests": 41,
+          "pass": 41,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "log_sha256": "b3d6f2c868d83ccdec95239e2a3449387fca6af40da4508d40a41dc14d6f282e"
+      },
+      {
+        "id": "acceptance",
+        "command": [
+          "npm",
+          "run",
+          "test:acceptance"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "totals": null,
+        "log_sha256": "2e622eacddb45f386662786fb4227f25e8b264f201d77fe847118d5bee542c2b"
+      },
+      {
+        "id": "build",
+        "command": [
+          "npm",
+          "run",
+          "build"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "totals": null,
+        "log_sha256": "02905b41e1c942b4c15822357d6d0f22c9e20fdf8627562ba87d32c76c4db436"
+      },
+      {
+        "id": "lock-static",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-lock.mjs"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "totals": null,
+        "log_sha256": "fc94ffb0b7102946f7e9fce00ad0876e27b59b01f6eec6663e5982bc50df3074"
+      },
+      {
+        "id": "e2e-collection",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "node_modules/@playwright/test/cli.js",
+          "test",
+          "--list",
+          "--reporter=json"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "totals": null,
+        "log_sha256": "a0ee97b22d1516023a6d9259b92e62972d47a25960c38091184e3482d8147a40"
+      }
+    ],
+    "not_run": [
+      {
+        "id": "normal-clean-native-install",
+        "status": "BLOCKED",
+        "task": "P4-NATIVE",
+        "reason": "Install hooks/native binaries not cleared or reproduced; ignore-scripts install is diagnostic only."
+      },
+      {
+        "id": "e2e-browser-execution",
+        "status": "BLOCKED",
+        "task": "P4-BROWSER",
+        "reason": "Browser/helper binary and inherited portal/model rights unresolved. Collection is not execution."
+      },
+      {
+        "id": "gate-lock-runtime",
+        "status": "BLOCKED",
+        "task": "P4-BROWSER",
+        "reason": "Runs browser suite; only lock source integrity checked."
+      },
+      {
+        "id": "gate-promote",
+        "status": "BLOCKED",
+        "task": "P4-BROWSER",
+        "reason": "Runs browser suite; no served-build proof or promotion."
+      },
+      {
+        "id": "live-maps",
+        "status": "DEFERRED",
+        "task": "P4-MAPS",
+        "reason": "Owner defers maps to final hardening; historical two browser failures remain RED."
+      },
+      {
+        "id": "microphone-owner-signoff",
+        "status": "NOT_RUN",
+        "task": "P4-HUMAN",
+        "reason": "Typed/fake audio cannot replace product-owner voice or explicit acceptance."
+      },
+      {
+        "id": "portal-model-media-runtime",
+        "status": "BLOCKED",
+        "task": "P4-RIGHTS",
+        "reason": "No held portal/browser/native media/model executed or external account used."
+      }
+    ],
+    "acceptance": "38 PASS, 0 FAIL, 0 BLOCKED; invariants 6/6; synthetic scope only",
+    "interpretation": "Strict provenance remains BLOCKED with 28 open review items; 927 unit pass and one existing media-model skip, 41 component pass. Browser collection is not execution; separate 22-case execution above does not clear held full-product gates."
+  },
+  "corrected_failures": [
+    "Initial helper test RED: module absent.",
+    "Initial full diagnostic TypeScript unknown controls narrowing error: corrected with local narrowing and early return.",
+    "Initial browser run: 20 pass, 2 selector failures; exact combobox role locator corrected.",
+    "Next browser run: 21 pass, 1 pageerror from HMR socket collision with old preview; old preview stopped, error assertion retained, isolated rerun 22 pass.",
+    "Review added sparse-array materialisation and regression case; final focused/full/browser runs repeated on reviewed sources."
+  ],
+  "publication_ci": {
+    "status": "PENDING_AT_CAPTURE",
+    "requirement": "Exact-head successful CI and bounded engineering review required before merge; not release approval."
+  },
+  "approvals_changed": false,
+  "real_data_accessed": false,
+  "production_deployed": false,
+  "rollback": "See SYNTHETIC_EXTRACT_PREFLIGHT.md; no data migration or stored exercise results."
+}
