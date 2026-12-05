@@ -387,14 +387,15 @@
         "src/components/ManagerWorkspace.tsx",
         "src/components/SixMonthReviewPanel.tsx",
         "src/lib/auth/clientAuth.ts",
-        "src/lib/auth/tenantAuth.ts"
+        "src/lib/auth/tenantAuth.ts",
+        "src/components/EvidenceAnnotator.tsx"
       ],
       "medium": "browser_state",
       "location_expression": "React memory + per-origin localStorage/sessionStorage in enumerated source files",
       "read_path": "UI drafts/review decisions/costs/queues/auth/preferences rehydrate browser data.",
-      "write_path": "Client storage setItem/removeItem; some reviewed states never become server canonical events.",
+      "write_path": "Client storage setItem/removeItem; some reviewed states never become server canonical events. EvidenceAnnotator saves canvas/image JSON and case labels to ct-annotate-drafts (ten-entry cap, shared origin key); export downloads a PNG copy, not a sealed Vault artefact.",
       "restart_behavior": "Memory lost on reload, session state limited to browser session, local storage clearable/device/origin-specific.",
-      "cross_process_behavior": "No trusted server ownership, independent reviewer authority, multi-device consistency or reliable retention.",
+      "cross_process_behavior": "No trusted server ownership, independent reviewer authority, multi-device consistency or reliable retention. Annotation drafts are not tenant/user-scoped and need approved source/claim binding, custody/report reconciliation and privacy controls before live insurer use.",
       "proposed_tables": [
         "review_decisions",
         "cost_events",
@@ -596,6 +597,13 @@
         "sessionStorage"
       ],
       "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/EvidenceAnnotator.tsx",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Source-reviewed /annotate draft copies: localStorage ct-annotate-drafts stores up to ten canvas JSON documents including image data and caller-entered case label, per origin, not tenant/user scoped. Mutable/deletable browser notes; no trusted ownership, source binding, custody seal, retention or server approval. Not authorised for live insurer data."
     },
     {
       "path": "src/components/EvidenceVaultView.tsx",
@@ -1002,7 +1010,7 @@
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
     "server/workspaceApi.ts": "f970cd29ffbdf64842b0dfb76c92d85bcbe6320a760e4600b0fd6d4653d57e18",
     "server/workspaceIsolation.ts": "bfcce6d185aae86765122fb8be936e0de25b7816f07270e4b3c80f95e3c9d05b",
-    "src/App.tsx": "2bc649a395be0608ca7704cebe31afdece75aa531669211b505dd6504f3303a0",
+    "src/App.tsx": "df26a2a23b397e05a341f4067c3e67743c5bd55560e9c4445ada9b6ec2ab11fb",
     "src/components/ClaimsPreviewView.tsx": "31e975ea8201681869e419410c6cf65155e9ac09c04ebdff96d7a0ba31dad44b",
     "src/components/ErrorBoundary.tsx": "dc3eba5bf8b140796b8c997806248a97f486ffcaffcda73c0fccf18da06d9bac",
     "src/components/EvidenceVaultView.tsx": "bf2905a434dfa9524e3515154533c5d04d9deb7d57f37ef93ee089bad3c8d6c9",
@@ -1035,7 +1043,9 @@
     "server/workedExample.ts": "912d5dc6ff37d928fa1ebeab9b303336b5476baaaff2651f687202d439e31563",
     "src/pages/WorkedCaseLanding.tsx": "b618e8d385b8dfddacdcf66ff34217908d90a06fb3b00a0e7091472c4a1452ae",
     "server/pprClock.ts": "82e844e684a5a469497c90ddb47eea3d305294d857d3125fef7b6c935d65c774",
-    "src/components/DocumentFindingReviewsPanel.tsx": "a8e4ce145f7295c715fa08775ceff24b7348025b8d36188f6f7a4f1291267e92"
+    "src/components/DocumentFindingReviewsPanel.tsx": "a8e4ce145f7295c715fa08775ceff24b7348025b8d36188f6f7a4f1291267e92",
+    "src/routes.ts": "bd4ad1c844d97f18e02aa646d41a8dccf77f66c87d96b14aec57554ad94cfd51",
+    "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9"
   },
   "subsequent_source_reviews": [
     {
@@ -1253,6 +1263,33 @@
           "line_at_review": 195
         }
       ],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Reconcile inherited main e851e6c annotation workspace into current branch: PR merge checkout included three source files absent from branch-only local tests. Reproduced both inventory failures before re-review. App only imports/renders /annotate; routes registers it; annotation component stores mutable per-origin canvas/image JSON and case labels, no server trust/custody. No feature removed, no runtime edits or DB acceptance.",
+      "source_commit": "1dbfcd0f0bcb15f1717dbd8353c016a7a2f607c3",
+      "inherited_main_commit": "9a0a75ac6347e61d5d88ce856fdfe42572531a81",
+      "changes": [
+        {
+          "path": "src/App.tsx",
+          "previous_sha256": "2bc649a395be0608ca7704cebe31afdece75aa531669211b505dd6504f3303a0",
+          "sha256": "df26a2a23b397e05a341f4067c3e67743c5bd55560e9c4445ada9b6ec2ab11fb",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/routes.ts",
+          "previous_sha256": null,
+          "sha256": "bd4ad1c844d97f18e02aa646d41a8dccf77f66c87d96b14aec57554ad94cfd51",
+          "previously_in_source_inventory": false
+        },
+        {
+          "path": "src/components/EvidenceAnnotator.tsx",
+          "previous_sha256": null,
+          "sha256": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
       "production_postgresql_acceptance_changed": false
     }
   ]

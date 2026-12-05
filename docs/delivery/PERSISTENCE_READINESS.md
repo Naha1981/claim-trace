@@ -108,3 +108,12 @@ Each requirement has `NOT_ACCEPTED`, integration-executed false and approver nul
 4. **Before any real cutover:** exact insurer/environment/purpose/processing authority, approved independent planes/keys/storage/queues/backups, all feature/report/court/Finance/privacy/restore/insurer checks and earlier holds. No live data authorised now; no migration to real insurer data.
 
 See [verification](PROMPT10-READINESS-VERIFICATION.md) and [evidence](prompt10-readiness-evidence.json). Rollback of this follow-up is a reviewed revert of its added inventory/docs/tests and log updates only; no runtime state/schema/data/external effect needs reversal. Actual future migration rollback/forward recovery must reconcile source IDs, money, approvals and in-flight outbox/exports—not overwrite with a stale snapshot or replay payments.
+
+
+## Inherited main annotation workspace re-review
+
+CI on PR merge checkout exposed two exact inventory regressions absent on branch-only checks: `src/App.tsx` hash changed and `src/components/EvidenceAnnotator.tsx` missing from browser-storage signals. Main `9a0a75a` includes inherited `e851e6c` `/annotate`; current branch has now reconciled those three files without dropping the route or modifying the inherited runtime. Both failures reproduced locally before updating the review.
+
+Reviewed App import/render, route registration, and all 290 lines of EvidenceAnnotator: `ct-annotate-drafts` stores canvas JSON (including image data), case labels and timestamps, up to ten entries, **per origin without tenant/user scope**. User-supplied draft JSON reloads in browser; PNG export is a copy. Nothing establishes source authentication, Vault custody, approved retention, trusted reviewer identity or server report inclusion. Existing copy/sealed-original wording is not independent proof of a sealed original. These unresolved privacy/source/custody/report gaps remain part of browser migration requirements, not production acceptance or authority for live insurer images. No stored value was accessed.
+
+Current inventory has 68 source hashes and 30 lexical browser-storage signals; prior evidence snapshots retain their historical counts. Old/new hashes and inherited-main provenance are appended in `subsequent_source_reviews`; all existing risk anchors and 12 NOT_ACCEPTED DB gates remain unchanged. No test weakened or hash check disabled. See [CI merge-inventory follow-up](CI-MERGE-INVENTORY.md).
