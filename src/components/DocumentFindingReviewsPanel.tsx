@@ -8,10 +8,11 @@ export const FINDING_REVIEW_CHOICES = [
   ['escalate_for_review', 'Escalate for human review'],
 ] as const;
 type ReviewOutcome = typeof FINDING_REVIEW_CHOICES[number][0];
+export type CitationMetadata = { evidence_id: string; hash: string; evidence_class: string; document_id?: string };
 type Review = {
   review_id: string; finding_id: string; outcome: ReviewOutcome; reason: string; evidence_ids: string[];
   reviewed_by: string; reviewed_at: string; source_verified: false; finding_sha256: string;
-  finding_snapshot: DocumentFinding;
+  finding_snapshot: DocumentFinding; citation_snapshots?: CitationMetadata[];
 };
 export type FindingReviewItem = { finding: DocumentFinding; review: Review | null; review_state: 'not_reviewed' | 'recorded' | 'source_changed' };
 type Request = (role: RoleId, method: string, url: string, body?: unknown) => Promise<unknown>;
@@ -41,6 +42,11 @@ export function FindingReviewSummary({ item }: { item: FindingReviewItem }) {
       <p className="mt-1 text-xs">{review.reviewed_by} · {review.reviewed_at}</p>
       <p className="mt-1 text-xs">Citations: {review.evidence_ids.length ? review.evidence_ids.join(', ') : 'None recorded'}</p>
       <p className="mt-1 text-xs">This is a retained lead review, not source verification or a claim decision.</p>
+      {review.evidence_ids.length > 0 && <details className="mt-2 text-xs"><summary className="cursor-pointer">Citation metadata at review time</summary>
+        {review.citation_snapshots === undefined ? <p>Not captured at review time. Current metadata must not be substituted for the historical record.</p>
+          : <><ul>{review.citation_snapshots.map(c => <li key={c.evidence_id} className="break-all">{c.evidence_id} · {c.evidence_class} · {c.hash}{c.document_id ? ` · Registered document: ${c.document_id}` : ''}</li>)}</ul><p>Captured metadata only, not authenticated original bytes or custody proof. Prepare a fresh worksheet to compare with current metadata.</p></>}
+      </details>}
+
       {item.review_state === 'source_changed' && <p role="alert" className="mt-2 font-semibold text-amber-900">Finding changed after review. Original review retained; reconciliation is required before a new review.</p>}
       <details className="mt-2 text-xs"><summary className="cursor-pointer">Original reviewed snapshot</summary>
         <p>{review.finding_snapshot.summary}</p><p className="break-all">Snapshot hash: {review.finding_sha256}</p>

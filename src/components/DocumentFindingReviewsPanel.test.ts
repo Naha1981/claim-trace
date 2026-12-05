@@ -29,3 +29,10 @@ test('panel initial render is a loading state, not a fabricated empty history or
   const html = renderToStaticMarkup(React.createElement(DocumentFindingReviewsPanel, { claimId: 'SYN-claim', role: 'head_of_forensics', request: async () => { throw Error('SSR must not fetch'); } }));
   assert(html.includes('Loading finding review history')); assert(!html.includes('No document findings recorded')); assert(!html.includes('Review recorded — refresh history'));
 });
+
+test('retained review display distinguishes captured citation metadata from unknown legacy history', () => {
+  const review = { review_id: 'SYN-review', finding_id: finding.finding_id, outcome: 'explained' as const, reason: 'SYN retained', evidence_ids: ['SYN-e1'], reviewed_by: 'SYN-reviewer', reviewed_at: '2026-11-29T12:00:00Z', source_verified: false as const, finding_sha256: 'a'.repeat(64), finding_snapshot: finding };
+  const legacy = renderToStaticMarkup(React.createElement(FindingReviewSummary, { item: { finding, review, review_state: 'recorded' } })); assert(legacy.includes('Not captured at review time'));
+  const captured = renderToStaticMarkup(React.createElement(FindingReviewSummary, { item: { finding, review: { ...review, citation_snapshots: [{ evidence_id: 'SYN-e1', hash: 'sha256:' + 'b'.repeat(64), evidence_class: 'inference', document_id: 'SYN-<script>doc</script>' }] }, review_state: 'recorded' } }));
+  assert(captured.includes('b'.repeat(64))); assert(captured.includes('not authenticated original bytes')); assert(!captured.includes('<script>')); assert(captured.includes('&lt;script&gt;'));
+});

@@ -1,8 +1,9 @@
 import React from 'react';
 import type { RoleId } from '../lib/engine/types';
-import { FindingReviewSummary, type FindingReviewItem } from './DocumentFindingReviewsPanel';
+import { FindingReviewSummary, type FindingReviewItem, type CitationMetadata } from './DocumentFindingReviewsPanel';
 
-type Citation = { evidence_id: string; availability: 'available_metadata' | 'unavailable'; hash?: string; evidence_class?: string };
+type Citation = { evidence_id: string; availability: 'available_metadata' | 'unavailable'; hash?: string; evidence_class?: string; document_id?: string;
+  comparison?: 'unchanged_metadata' | 'metadata_changed' | 'unavailable' | 'not_captured'; review_metadata?: CitationMetadata };
 export type FindingWorksheet = {
   schema_version: 1; status: 'draft_only'; claim_id: string; prepared_by: string; generated_at: string;
   counts: { findings: number; not_reviewed: number; recorded: number; source_changed: number; unavailable_citations: number };
@@ -14,6 +15,10 @@ const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v ===
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string');
 const findingShape = (v: unknown) => record(v) && typeof v.finding_id === 'string' && typeof v.kind === 'string' && typeof v.summary === 'string'
   && typeof v.evidence_class === 'string' && strings(v.innocent_explanations) && typeof v.next_human_step === 'string';
+
+const metadataShape = (v: unknown): v is CitationMetadata & Record<string, unknown> => record(v) && typeof v.evidence_id === 'string' && typeof v.hash === 'string'
+  && /^sha256:[0-9a-f]{64}$/i.test(v.hash) && typeof v.evidence_class === 'string' && (v.document_id === undefined || typeof v.document_id === 'string');
+const sameMetadata = (a: CitationMetadata, b: CitationMetadata) => a.evidence_id === b.evidence_id && a.hash.toLowerCase() === b.hash.toLowerCase() && a.evidence_class === b.evidence_class && a.document_id === b.document_id;
 
 // UI shape/scope check, not proof of a source, signature or independent receipt validation.
 export function parseFindingWorksheet(value: unknown, claimId: string): FindingWorksheet {
@@ -33,8 +38,19 @@ export function parseFindingWorksheet(value: unknown, claimId: string): FindingW
         || typeof r.reviewed_at !== 'string' || !strings(r.evidence_ids) || typeof r.finding_sha256 !== 'string' || !findingShape(r.finding_snapshot) || r.source_verified !== false
         || r.evidence_ids.length !== citations.length || r.evidence_ids.some((id, n) => id !== citations[n]?.evidence_id)) return invalid();
     }
-    for (const c of item.citations) if (!record(c) || typeof c.evidence_id !== 'string' || !['available_metadata', 'unavailable'].includes(String(c.availability))
-      || (c.availability === 'available_metadata' && (typeof c.hash !== 'string' || typeof c.evidence_class !== 'string'))) return invalid();
+    const snapshots = record(item.review) ? item.review.citation_snapshots : undefined;
+    if (snapshots !== undefined && (!Array.isArray(snapshots) || snapshots.length !== citations.length || !snapshots.every((v, i) => metadataShape(v) && v.evidence_id === citations[i]?.evidence_id))) return invalid();
+    for (const [i, c] of citations.entries()) {
+      if (!record(c) || typeof c.evidence_id !== 'string' || !['available_metadata', 'unavailable'].includes(String(c.availability))
+        || (c.availability === 'available_metadata' && !metadataShape(c))
+        || (c.availability === 'unavailable' && (c.hash !== undefined || c.evidence_class !== undefined || c.document_id !== undefined))) return invalid();
+      const snapshot = Array.isArray(snapshots) ? snapshots[i] as CitationMetadata : undefined;
+      if (c.comparison === undefined) { if (snapshot || c.review_metadata !== undefined) return invalid(); continue; } // older worksheet, explicitly unknown
+      if (snapshot ? !metadataShape(c.review_metadata) || !sameMetadata(snapshot, c.review_metadata) : c.review_metadata !== undefined) return invalid();
+      const expected = c.availability === 'unavailable' ? 'unavailable' : !snapshot ? 'not_captured' : sameMetadata(c as CitationMetadata, snapshot) ? 'unchanged_metadata' : 'metadata_changed';
+      if (c.comparison !== expected) return invalid();
+    }
+
   }
   const report = value as FindingWorksheet;
   const expected = { findings: report.items.length, not_reviewed: report.items.filter(i => i.review_state === 'not_reviewed').length,
@@ -49,11 +65,16 @@ export function FindingWorksheetContents({ worksheet }: { worksheet: FindingWork
     <h4 className="font-semibold">DRAFT — finding-review worksheet</h4>
     <p className="text-xs">Claim {worksheet.claim_id} · prepared by {worksheet.prepared_by} · {worksheet.generated_at}</p>
     <p>Findings: {worksheet.counts.findings} · Not reviewed: {worksheet.counts.not_reviewed} · Recorded: {worksheet.counts.recorded} · Source changed: {worksheet.counts.source_changed} · Unavailable citations: {worksheet.counts.unavailable_citations}</p>
-    {(worksheet.counts.source_changed > 0 || worksheet.counts.unavailable_citations > 0) && <p role="alert" className="font-semibold text-amber-900">Reconciliation required. Do not treat this worksheet as a final report.</p>}
+    {(worksheet.counts.source_changed > 0 || worksheet.counts.unavailable_citations > 0 || worksheet.items.some(i => i.citations.some(c => c.comparison === 'metadata_changed'))) && <p role="alert" className="font-semibold text-amber-900">Reconciliation required. Do not treat this worksheet as a final report.</p>}
     {!worksheet.items.length && <p>No findings recorded. This does not verify any document.</p>}
     {worksheet.items.map(item => <article key={item.finding.finding_id} className="rounded border p-3">
       <p className="break-all text-xs">Finding {item.finding.finding_id}</p><FindingReviewSummary item={item} />
-      <ul className="mt-2 text-xs">{item.citations.map(c => <li key={c.evidence_id} className="break-all">{c.evidence_id}: {c.availability === 'unavailable' ? 'Unavailable — retained reference only' : `Current metadata only · ${c.evidence_class} · ${c.hash}`}</li>)}</ul>
+      <ul className="mt-2 text-xs">{item.citations.map(c => <li key={c.evidence_id} className="break-all mt-2">
+        <p>{c.evidence_id}: {c.availability === 'unavailable' ? 'Unavailable — retained reference only' : `Current metadata only · ${c.evidence_class} · ${c.hash}${c.document_id ? ` · Registered document: ${c.document_id}` : ''}`}</p>
+        {c.review_metadata ? <p>At review time · {c.review_metadata.evidence_class} · {c.review_metadata.hash}{c.review_metadata.document_id ? ` · Registered document: ${c.review_metadata.document_id}` : ''}</p> : <p>Not captured at review time. Do not infer historical metadata from the current record.</p>}
+        {c.comparison === 'metadata_changed' && <p className="font-semibold text-amber-900">Citation metadata changed after review. Reconciliation required.</p>}
+        {c.comparison === 'unchanged_metadata' && <p>Recorded metadata matches; original bytes and custody are not authenticated.</p>}
+      </li>)}</ul>
     </article>)}
     <h5 className="font-semibold">Limitations and missing report requirements</h5>
     <ul className="ml-5 list-disc text-xs">{worksheet.limitations.map((text, i) => <li key={i}>{text}</li>)}</ul>

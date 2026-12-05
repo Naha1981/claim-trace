@@ -50,9 +50,10 @@ interface Claim {
   consent_ids: string[];
   submitted_at: string; created_at: string; decided_at?: string; payment_instruction?: Record<string, unknown>;
 }
+interface CitationSnapshot { evidence_id: string; hash: string; evidence_class: string; document_id?: string }
 interface FindingReview {
   review_id: string; tenant_id: string; claim_id: string; finding_id: string; finding_sha256: string; finding_snapshot: DocumentFinding;
-  outcome: 'needs_source_check' | 'explained' | 'escalate_for_review'; reason: string; evidence_ids: string[];
+  outcome: 'needs_source_check' | 'explained' | 'escalate_for_review'; reason: string; evidence_ids: string[]; citation_snapshots?: CitationSnapshot[];
   reviewed_by: string; reviewed_at: string; acknowledged_unverified: true; source_verified: false; receipt_sha256: string;
 }
 interface DupCheck { duplicate_check_id: string; tenant_id: string; claim_id: string; check_scope: string[]; status: string; result?: ReturnType<typeof runDuplicateCheck>; created_at: string }
@@ -144,6 +145,12 @@ const validFindingReviewHistory = (c: Claim): boolean => {
       || !boundedReference(r.reviewed_by) || typeof r.reviewed_at !== 'string' || !Number.isFinite(Date.parse(r.reviewed_at))
       || r.acknowledged_unverified !== true || r.source_verified !== false || !Array.isArray(r.evidence_ids) || r.evidence_ids.length > 256
       || !r.evidence_ids.every(boundedReference) || new Set(r.evidence_ids).size !== r.evidence_ids.length) return false;
+    // Absent means legacy/unknown. Never synthesise a review-time snapshot on read.
+    if (r.citation_snapshots !== undefined && (!Array.isArray(r.citation_snapshots) || r.citation_snapshots.length !== r.evidence_ids.length
+      || !r.citation_snapshots.every((e, i) => recordValue(e) && e.evidence_id === r.evidence_ids[i] && validEvidenceHash(e.hash)
+        && typeof e.evidence_class === 'string' && EVIDENCE_CLASSES.has(e.evidence_class)
+        && (e.document_id === undefined || boundedReference(e.document_id))
+        && Object.keys(e).every(key => ['evidence_id', 'hash', 'evidence_class', 'document_id'].includes(key))))) return false;
     const { receipt_sha256, ...receipt } = r;
     return receipt_sha256 === replayHash(receipt);
   });
@@ -494,9 +501,14 @@ export function workspaceApiRoutes(): express.Router {
       const review = reviewsById.get(finding.finding_id) ?? null;
       const citations = (review?.evidence_ids ?? []).map(evidence_id => {
         const e = evidence.get(evidence_id);
-        return e && e.evidence_id === evidence_id && usableEvidence(e, c)
-          ? { evidence_id, availability: 'available_metadata' as const, hash: e.hash, evidence_class: e.evidence_class }
-          : { evidence_id, availability: 'unavailable' as const };
+        const snapshot = review?.citation_snapshots?.find(v => v.evidence_id === evidence_id);
+        const available = e && e.evidence_id === evidence_id && usableEvidence(e, c);
+        // Compare only the minimised registered hash/class/document reference, never original bytes.
+        const comparison = !available ? 'unavailable' : !snapshot ? 'not_captured'
+          : claimedDigest(e.hash) === claimedDigest(snapshot.hash) && e.evidence_class === snapshot.evidence_class && e.document_id === snapshot.document_id ? 'unchanged_metadata' : 'metadata_changed';
+        return { evidence_id, availability: available ? 'available_metadata' as const : 'unavailable' as const, comparison,
+          ...(available ? { hash: e.hash, evidence_class: e.evidence_class, ...(e.document_id === undefined ? {} : { document_id: e.document_id }) } : {}),
+          ...(snapshot ? { review_metadata: snapshot } : {}) };
       });
       return { finding, review, review_state: !review ? 'not_reviewed' : review.finding_sha256 === replayHash(finding) ? 'recorded' : 'source_changed', citations };
     });
@@ -509,7 +521,7 @@ export function workspaceApiRoutes(): express.Router {
       limitations: [
         'DRAFT finding-review worksheet only, not a final insurer report or court-ready submission.',
         'Findings are unverified leads; explained reviews do not authenticate a source or decide a claim.',
-        'Citation metadata is current at preparation, not the original bytes or a snapshot of citations at review time. Unavailable citations remain listed without replacement metadata.',
+        'Current citation metadata is compared with captured review-time hash/class/document-reference metadata when present. Legacy reviews are not backfilled. Unavailable citations retain historical metadata only, never foreign replacement metadata. Neither snapshot authenticates original bytes or detects changes to unrecorded metadata fields.',
         'Source changes require reconciliation. Original reviewer snapshots and local receipt hashes are retained, not independent signatures or custody proof.',
         'This subset omits other feature contributions, financial reconciliation, originals, disclosure review, legal review and required signatures. It is not complete report coverage.',
         'This worksheet is not persisted or sealed. Preparation time is not a source event time; later downloads can differ. No claim, clock, review or audit state is changed.',
@@ -540,7 +552,10 @@ export function workspaceApiRoutes(): express.Router {
     const receipt = {
       review_id: nid('fvr'), tenant_id: c.tenant_id, claim_id: c.claim_id, finding_id: finding.finding_id,
       finding_sha256: hash, finding_snapshot: structuredClone(finding), outcome: b.outcome as FindingReview['outcome'], reason,
-      evidence_ids: citations, reviewed_by: s.user_id, reviewed_at: now(), acknowledged_unverified: true as const, source_verified: false as const,
+      evidence_ids: citations, citation_snapshots: citations.map(evidence_id => {
+        const e = evidence.get(evidence_id)!; // citedEvidence validated same-claim metadata synchronously above.
+        return { evidence_id, hash: e.hash!, evidence_class: e.evidence_class!, ...(e.document_id === undefined ? {} : { document_id: e.document_id }) };
+      }), reviewed_by: s.user_id, reviewed_at: now(), acknowledged_unverified: true as const, source_verified: false as const,
     };
     const recorded: FindingReview = { ...receipt, receipt_sha256: replayHash(receipt) };
     (c.document_finding_reviews ??= []).push(recorded);

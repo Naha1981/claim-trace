@@ -54,3 +54,16 @@ test('a late response from a closed workspace record cannot expose its worksheet
   await expect(desk.getByRole('heading', { name: 'DRAFT — finding-review worksheet', exact: true })).toHaveCount(0);
   await expect(desk.getByRole('button', { name: 'Download DRAFT JSON', exact: true })).toHaveCount(0);
 });
+
+test('changed citation metadata is visible beside retained review-time values and both survive draft download', async ({ page }) => {
+  const old = { evidence_id: 'SYN-citation', hash: 'sha256:' + 'a'.repeat(64), evidence_class: 'documented_allegation' };
+  const finding = { finding_id: 'SYN-finding', kind: 'serial_mismatch', severity: 'review', evidence_class: 'inference', summary: 'SYN changed-citation example', details: {}, innocent_explanations: ['SYN clerical error'], next_human_step: 'Check original issuing record.' };
+  const data = { ...draft, counts: { ...draft.counts, findings: 1, recorded: 1 }, items: [{ finding, review_state: 'recorded', review: { review_id: 'SYN-review', finding_id: finding.finding_id, outcome: 'explained', reason: 'SYN original review reason', evidence_ids: [old.evidence_id], reviewed_by: 'SYN-reviewer', reviewed_at: draft.generated_at, finding_snapshot: finding, finding_sha256: 'c'.repeat(64), source_verified: false, citation_snapshots: [old] }, citations: [{ evidence_id: old.evidence_id, availability: 'available_metadata', hash: 'sha256:' + 'b'.repeat(64), evidence_class: 'inference', comparison: 'metadata_changed', review_metadata: old }] }] };
+  await page.route('**/api/v1/claims/*/document-finding-worksheet', route => route.fulfill({ json: data }));
+  const desk = await openDesk(page); await desk.getByRole('button', { name: 'Prepare draft worksheet', exact: true }).click();
+  await expect(desk.getByText('Citation metadata changed after review. Reconciliation required.', { exact: true })).toBeVisible();
+  await expect(desk.getByText(`At review time · documented_allegation · ${old.hash}`, { exact: true })).toBeVisible();
+  await expect(desk.getByText(`Current metadata only · inference · sha256:${'b'.repeat(64)}`, { exact: false })).toBeVisible();
+  const pending = page.waitForEvent('download'); await desk.getByRole('button', { name: 'Download DRAFT JSON', exact: true }).click();
+  const download = await pending; expect(JSON.parse(await fs.readFile((await download.path())!, 'utf8'))).toEqual(data);
+});

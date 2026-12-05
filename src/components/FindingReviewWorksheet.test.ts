@@ -34,3 +34,41 @@ test('worksheet initial render does not fetch, fabricate output or expose a down
   const html = renderToStaticMarkup(React.createElement(FindingReviewWorksheet, { claimId: 'SYN-claim', role: 'head_of_forensics', request: async () => { throw Error('No SSR fetch'); } }));
   assert(html.includes('Prepare draft worksheet')); assert(!html.includes('Download DRAFT JSON')); assert(!html.includes('No findings recorded')); assert(html.includes('Not a final insurer report'));
 });
+
+function citedDraft(): FindingWorksheet {
+  const snapshot = { evidence_id: 'SYN-e1', hash: 'sha256:' + 'a'.repeat(64), evidence_class: 'documented_allegation' };
+  return { ...draft, counts: { ...draft.counts, findings: 1, recorded: 1 }, items: [{ finding, review_state: 'recorded',
+    review: { review_id: 'SYN-r1', finding_id: finding.finding_id, outcome: 'explained', reason: 'SYN reason', evidence_ids: ['SYN-e1'], reviewed_by: 'SYN-reviewer', reviewed_at: draft.generated_at, finding_sha256: 'c'.repeat(64), finding_snapshot: finding, source_verified: false, citation_snapshots: [snapshot] },
+    citations: [{ evidence_id: 'SYN-e1', availability: 'available_metadata', hash: 'sha256:' + 'b'.repeat(64), evidence_class: 'inference', comparison: 'metadata_changed', review_metadata: snapshot }] }] };
+}
+
+test('worksheet shows both old and new citation metadata and a reconciliation warning', () => {
+  const parsed = parseFindingWorksheet(citedDraft(), 'SYN-claim');
+  const html = renderToStaticMarkup(React.createElement(FindingWorksheetContents, { worksheet: parsed }));
+  assert(html.includes('a'.repeat(64))); assert(html.includes('b'.repeat(64))); assert(html.includes('At review time')); assert(html.includes('Citation metadata changed after review')); assert(html.includes('Reconciliation required'));
+});
+
+test('worksheet parser refuses contradictory comparison labels, substituted snapshots and malformed historical hashes', () => {
+  for (const mode of ['false_unchanged', 'substitution', 'bad_hash', 'missing_snapshot', 'wrong_id', 'unavailable_with_current']) {
+    const data = citedDraft(); const citation = data.items[0].citations[0];
+    if (mode === 'unavailable_with_current') { citation.availability = 'unavailable'; citation.comparison = 'unavailable'; }
+    if (mode === 'false_unchanged') citation.comparison = 'unchanged_metadata';
+    if (mode === 'substitution') citation.review_metadata = { ...citation.review_metadata!, evidence_class: 'inference' };
+    if (mode === 'bad_hash') data.items[0].review!.citation_snapshots![0].hash = 'bad';
+    if (mode === 'missing_snapshot') delete data.items[0].review!.citation_snapshots;
+    if (mode === 'wrong_id') data.items[0].review!.citation_snapshots![0].evidence_id = 'SYN-other';
+    assert.throws(() => parseFindingWorksheet(data, 'SYN-claim'), mode);
+  }
+});
+
+test('legacy citation response remains readable with explicit unknown history, never an inferred snapshot', () => {
+  const data = citedDraft(); delete data.items[0].review!.citation_snapshots; delete data.items[0].citations[0].review_metadata; delete data.items[0].citations[0].comparison;
+  const html = renderToStaticMarkup(React.createElement(FindingWorksheetContents, { worksheet: parseFindingWorksheet(data, 'SYN-claim') }));
+  assert(html.includes('Not captured at review time')); assert(!html.includes('At review time ·')); assert(!html.includes('Recorded metadata matches'));
+});
+
+test('matching recorded metadata is never labelled authenticated original evidence', () => {
+  const data = citedDraft(); data.items[0].citations[0] = { ...data.items[0].citations[0], ...data.items[0].citations[0].review_metadata!, comparison: 'unchanged_metadata' };
+  const html = renderToStaticMarkup(React.createElement(FindingWorksheetContents, { worksheet: parseFindingWorksheet(data, 'SYN-claim') }));
+  assert(html.includes('Recorded metadata matches; original bytes and custody are not authenticated.')); assert(!html.includes('Citation metadata changed after review'));
+});
