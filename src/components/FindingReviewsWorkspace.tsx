@@ -1,6 +1,7 @@
 import React from 'react';
 import type { RoleId } from '../lib/engine/types';
 import { WorkspaceFindingReviewDesk } from './WorkspaceFindingReviewDesk';
+import { NotificationDraftReview } from './NotificationDraftReview';
 import { SyntheticExtractPreflight } from './SyntheticExtractPreflight';
 
 /** Direct entry to the existing signed workspace APIs; never a sample-case join. */
@@ -22,6 +23,7 @@ export function FindingReviewsWorkspace({ role, onSignIn }: { role: RoleId; onSi
       <p className="mt-2 text-xs text-amber-900">Reviews do not authenticate original documents, decide or pay claims, approve reports or produce a court-ready submission. No automatic source linkage or sample success is substituted.</p>
     </section>
     <WorkspaceFindingReviewDesk role={role} sampleCaseShown={false} />
+    <NotificationDraftReview role={role} />
     <SyntheticExtractPreflight />
   </section>;
 }

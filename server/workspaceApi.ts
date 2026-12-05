@@ -67,7 +67,7 @@ interface DupSignal { duplicate_signal_id: string; tenant_id: string; claim_id: 
 interface EvidenceItem { evidence_id: string; tenant_id: string; claim_id: string; evidence_type: string; source: string; document_id?: string; description?: string; evidence_class?: string; hash?: string; strength?: Record<string, unknown>; created_at: string }
 interface AdverseAction { adverse_action_id: string; tenant_id: string; claim_id: string; action_type: string; reason_code: string; reason_text: string; evidence_ids: string[]; amount_cents?: number; proposed_by: string; status: 'proposed' | 'active' | 'rejected' | 'reversed'; expires_at?: string; approval?: { decision: string; approver_id: string; reason?: string; at: string }; automatic: false; appeal_available: true; created_at: string }
 interface Appeal { appeal_id: string; tenant_id: string; claim_id: string; adverse_action_id: string; claimant_id: string; appeal_reason: string; status: 'received' | 'overturned' | 'upheld'; decision?: { outcome: string; reviewer_id: string; outcome_reason?: string; evidence_ids?: string[]; at: string }; created_at: string }
-interface Notification { notification_id: string; tenant_id: string; claim_id: string; recipient_id: string; channel: string; template_id: string; language: string; status: string; rendered_body?: string; wording_warnings: string[]; approved_by?: string; send_disabled: true; created_at: string }
+interface Notification { notification_id: string; tenant_id: string; claim_id: string; recipient_id: string; channel: string; template_id: string; language: string; status: string; rendered_body?: string; wording_warnings: string[]; approved_by?: string; approved_at?: string; approved_draft_sha256?: string; approval_receipt_sha256?: string; send_disabled: true; created_at: string }
 interface AuditEvent { audit_id: string; tenant_id: string; claim_id: string; actor_id: string; action: string; details?: Record<string, unknown>; at: string }
 // P1-5: document registry per tenant: perceptual hashes + doctor-signature
 // facts recorded during document-findings runs, used for cross-claim checks.
@@ -1360,19 +1360,43 @@ export function workspaceApiRoutes(): express.Router {
     res.json(ap);
   });
 
+  // Content/target fingerprints and local receipt consistency only, NOT a
+  // signature, lawful communication approval or immutable source authentication.
+  const notificationDigest = (n: Notification): string | null => {
+    if (![n.notification_id, n.tenant_id, n.claim_id, n.recipient_id, n.template_id].every(boundedReference)
+      || n.channel !== 'sms' || n.language !== 'en' || !MESSAGE_TEMPLATES.some(t => t.id === n.template_id)
+      || typeof n.rendered_body !== 'string' || !n.rendered_body.trim() || n.rendered_body.length > 16384
+      || !Array.isArray(n.wording_warnings) || !n.wording_warnings.every(w => typeof w === 'string')
+      || typeof n.send_disabled !== 'boolean' || typeof n.created_at !== 'string' || !Number.isFinite(Date.parse(n.created_at))) return null;
+    return replayHash([n.notification_id, n.tenant_id, n.claim_id, n.recipient_id, n.channel, n.template_id, n.language,
+      n.rendered_body, n.wording_warnings, n.send_disabled, n.created_at]);
+  };
+  const validNotificationApproval = (n: Notification, digest: string | null) => digest !== null && n.send_disabled === true
+    && n.status === 'draft_approved_not_sent' && n.wording_warnings.length === 0 && wordingProblems(n.rendered_body!).length === 0
+    && boundedReference(n.approved_by) && typeof n.approved_at === 'string' && Number.isFinite(Date.parse(n.approved_at))
+    && n.approved_draft_sha256 === digest && n.approval_receipt_sha256 === replayHash([n.notification_id, digest, n.approved_by, n.approved_at]);
+  const publicNotification = (n: Notification) => {
+    const digest = notificationDigest(n);
+    const recorded = [n.approved_by, n.approved_at, n.approved_draft_sha256, n.approval_receipt_sha256].some(v => v !== undefined);
+    return { ...n, draft_sha256: digest, approval_integrity: validNotificationApproval(n, digest) ? 'recorded_metadata_matches'
+      : recorded || n.status === 'draft_approved_not_sent' ? 'review_required' : 'not_recorded' };
+  };
+
   // ---- 6. Notification API: DRAFTS ONLY. The app never sends SMS or email. ----
 
   // 6.1 Create a notification draft (template rendering; sending is disabled by design)
   r.post('/notifications', (req, res) => {
     const s = authorize(req, res, ['request_documents', 'raise_indicator']); if (!s) return;
     const b = req.body ?? {};
-    if (!b.claim_id || !b.recipient_id || !b.channel || !b.template_id) return err(res, 400, 'VALIDATION_ERROR', 'claim_id, recipient_id, channel and template_id are required.');
+    if (![b.claim_id, b.recipient_id, b.template_id].every(boundedReference) || b.channel !== 'sms' || (b.language !== undefined && b.language !== 'en')) return err(res, 400, 'VALIDATION_ERROR', 'Bounded claim/recipient/template IDs, sms channel and English draft language are supported by the current templates only.');
     if (!MESSAGE_TEMPLATES.some((t) => t.id === b.template_id)) return err(res, 400, 'VALIDATION_ERROR', 'Unknown template_id.');
     const c = claims.get(String(b.claim_id));
     if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
     if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
-    const vars: TemplateVars = { ...(b.variables ?? {}) } as TemplateVars;
-    if (!vars.insurer_name) return err(res, 400, 'VALIDATION_ERROR', 'variables.insurer_name is required. The insurer name is always a variable, never hardcoded.');
+    const variableFields = ['insurer_name', 'claim_reference', 'document_type', 'due_date', 'phone_number', 'office_hours'];
+    if (!recordValue(b.variables) || !boundedReference(b.variables.insurer_name) || Object.keys(b.variables).some(k => !variableFields.includes(k))
+      || Object.values(b.variables).some(v => typeof v !== 'string' || !v.trim() || v.length > 1024 || /[\u0000-\u001f\u007f]/.test(v))) return err(res, 400, 'VALIDATION_ERROR', 'Supply the insurer name and supported plain-text template variables only; no blank, object or control-character values.');
+    const vars = b.variables as TemplateVars;
     const draft = renderDraft(b.template_id as TemplateId, vars);
     const warnings = wordingProblems(draft.body);
     const n: Notification = {
@@ -1384,28 +1408,48 @@ export function workspaceApiRoutes(): express.Router {
     };
     notifications.set(n.notification_id, n);
     audit(c.tenant_id, c.claim_id, s.user_id, 'claim.notification_drafted', { notification_id: n.notification_id, template_id: n.template_id });
-    res.status(201).json({ ...n, message: 'Draft only. ClaimTrace never sends SMS or email to claimants; a person sends approved wording from the insurer\'s own systems.' });
+    res.status(201).json({ ...publicNotification(n), message: 'Draft only. ClaimTrace never sends SMS or email to claimants; a person sends approved wording from the insurer\'s own systems.' });
   });
 
   // 6.1b Approve a notification draft (approver from the signed-in session; the draft is still never sent by the app)
   r.post('/notifications/:id/approval', (req, res) => {
+    if (authUserOf(req)?.via !== 'token') return err(res, 401, 'SIGNED_SESSION_REQUIRED', 'A signed-in session is required for wording approval; no sample approval is substituted.');
     const s = authorize(req, res, ['request_documents', 'raise_indicator']); if (!s) return;
+    if (s.access !== 'yes' || !boundedReference(s.user_id)) return err(res, 403, 'FORBIDDEN', 'Full wording-review permission and a bounded signed actor are required.');
     const n = notifications.get(String(req.params.id));
     if (!n) return err(res, 404, 'NOT_FOUND', 'Notification not found.');
     if (n.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
-    n.approved_by = s.user_id;
-    n.status = 'draft_approved_not_sent';
-    audit(n.tenant_id, n.claim_id, s.user_id, 'claim.notification_approved', { notification_id: n.notification_id });
-    res.json({ ...n, message: 'Approved wording only. ClaimTrace still never sends it; a person sends it from the insurer\'s own systems.' });
+    const c = claims.get(n.claim_id);
+    if (n.notification_id !== String(req.params.id) || !c || c.claim_id !== n.claim_id || c.tenant_id !== n.tenant_id) return err(res, 409, 'LINKED_RECORD_REVIEW_REQUIRED', 'The linked claim needs review before wording approval.');
+    const digest = notificationDigest(n);
+    if (!digest || n.send_disabled !== true || !['draft_requires_human_approval', 'draft_needs_rewording', 'draft_approved_not_sent'].includes(n.status)) return err(res, 409, 'NOTIFICATION_REVIEW_REQUIRED', 'The retained draft needs review. No approval or delivery was recorded.');
+    const b = req.body ?? {};
+    if (n.status === 'draft_approved_not_sent') {
+      if (!validNotificationApproval(n, digest)) return err(res, 409, 'NOTIFICATION_REVIEW_REQUIRED', 'The retained wording approval cannot be verified against this draft. It was not backfilled or replaced.');
+      if (n.approved_by !== s.user_id) return err(res, 409, 'NOTIFICATION_ALREADY_APPROVED', 'The original wording approver is retained; a later request cannot replace that reviewer.');
+    } else if ([n.approved_by, n.approved_at, n.approved_draft_sha256, n.approval_receipt_sha256].some(v => v !== undefined)) return err(res, 409, 'NOTIFICATION_REVIEW_REQUIRED', 'Inconsistent approval metadata needs review; no approval was inferred.');
+    if (b.acknowledged_not_sent !== true || typeof b.expected_draft_sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(b.expected_draft_sha256)) return err(res, 400, 'VALIDATION_ERROR', 'The exact reviewed draft_sha256 and acknowledged_not_sent: true are required.');
+    if (b.expected_draft_sha256 !== digest) return err(res, 409, 'NOTIFICATION_DRAFT_CHANGED', 'This draft differs from the reviewed snapshot. Read and review it again; no approval was recorded.');
+    // Recompute on the current body, even when legacy cached warnings are empty.
+    if (n.status === 'draft_needs_rewording' || n.wording_warnings.length || wordingProblems(n.rendered_body!).length) return err(res, 422, 'WORDING_REVIEW_REQUIRED', 'This draft still needs wording review. Warnings were not cleared and nothing was sent.');
+    if (n.status !== 'draft_approved_not_sent') {
+      n.approved_by = s.user_id; n.approved_at = now(); n.approved_draft_sha256 = digest;
+      n.approval_receipt_sha256 = replayHash([n.notification_id, digest, n.approved_by, n.approved_at]);
+      n.status = 'draft_approved_not_sent';
+      audit(n.tenant_id, n.claim_id, s.user_id, 'claim.notification_approved', { notification_id: n.notification_id, draft_sha256: digest });
+    }
+    res.json({ ...publicNotification(n), message: 'Approved wording only. ClaimTrace still never sends it; a person sends it from the insurer\'s own systems.' });
   });
 
   // 6.2 Get notification status
   r.get('/notifications/:id', (req, res) => {
     const s = authorize(req, res, ['request_documents', 'raise_indicator', 'view_claim_indicators']); if (!s) return;
+    if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full notification access is required to read claimant-message text; summary access does not expose drafts.');
     const n = notifications.get(String(req.params.id));
     if (!n) return err(res, 404, 'NOT_FOUND', 'Notification not found.');
     if (n.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
-    res.json(n);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(publicNotification(n));
   });
 
   // P1-9b: machine-readable API description.
@@ -1644,8 +1688,8 @@ export function openApiSpec() {
       '/appeals/{id}': { get: p('Get an appeal', ['view_claim_indicators']) },
       '/appeals/{id}/decision': { post: p('Decide an appeal', ['approve_hold']) },
       '/notifications': { post: p('Draft a notification (sending disabled)', ['request_documents']) },
-      '/notifications/{id}': { get: p('Get a notification draft', ['view_own_claim']) },
-      '/notifications/{id}/approval': { post: p('Approve a notification draft (still not sent)', ['approve_hold']) },
+      '/notifications/{id}': { get: p('Get a full-access notification draft and current fingerprint (never sent)', ['request_documents', 'raise_indicator', 'view_claim_indicators']) },
+      '/notifications/{id}/approval': { post: p('Signed exact-draft wording approval: expected_draft_sha256 and acknowledged_not_sent true required (never sent)', ['request_documents', 'raise_indicator']) },
       '/agent-risk/score': { post: p('Agent integrity score (band recommends only)', ['raise_indicator']) },
       '/provider-risk/score': { post: p('Provider integrity score (band recommends only)', ['raise_indicator']) },
       '/agent-risk/leaderboard': { get: p('Agent leaderboard', ['view_claim_indicators']) },
