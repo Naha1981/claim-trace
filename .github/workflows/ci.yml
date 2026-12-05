@@ -39,7 +39,7 @@ jobs:
         run: npm run check:wording
       - name: Unit, integration, fuzz and CI-gate tests
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: npm test
+        run: node scripts/run-ci-unit.mjs
       - name: Component helper tests
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: npx tsx --test src/components/*.test.ts
@@ -54,6 +54,14 @@ jobs:
       - name: Build
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: npx vite build
+      - name: Retain synthetic unit diagnostics
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-unit-diagnostics
+          path: .cache/ci-unit/
+          if-no-files-found: error
+          retention-days: 3
       - name: Retain synthetic browser failure evidence
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         uses: actions/upload-artifact@v4
