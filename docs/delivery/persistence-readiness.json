@@ -1008,7 +1008,7 @@
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
     "server/voiceStore.ts": "3bba60263853535a7294a8baceca0ebbc54f67ff8708bcadd93af48eefec0501",
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
-    "server/workspaceApi.ts": "33b89c009a21243b547fb99872f2d686cf1f77029ade6990ad256fc0f0e4b344",
+    "server/workspaceApi.ts": "8766df3215521daac22a311d6ab7a0a45ec18cd39319e8ee4937bab51612b1bf",
     "server/workspaceIsolation.ts": "bfcce6d185aae86765122fb8be936e0de25b7816f07270e4b3c80f95e3c9d05b",
     "src/App.tsx": "f16cfccce4356611a384d4c63240a4e342bd3c148d277caccb984d4241edf022",
     "src/components/ClaimsPreviewView.tsx": "31e975ea8201681869e419410c6cf65155e9ac09c04ebdff96d7a0ba31dad44b",
@@ -1601,6 +1601,20 @@
           "previous_sha256": null,
           "sha256": "86b58ccb9d1f892f2f53306e40d508277e718af03967608fbac069cf8c61082e",
           "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Bounded current workspace active adverse-review coherence guards at direct decision, competing adverse approval and record-only payment instruction. Pending/rejected proposals remain non-binding; compatible independent holds retain separate appeals. No production schema/persistence/approval-policy implementation or automatic adverse action.",
+      "source_commit": "79fdc33bf453a08d71c7c9277c39f6adfff1ce72",
+      "changes": [
+        {
+          "path": "server/workspaceApi.ts",
+          "previous_sha256": "33b89c009a21243b547fb99872f2d686cf1f77029ade6990ad256fc0f0e4b344",
+          "sha256": "8766df3215521daac22a311d6ab7a0a45ec18cd39319e8ee4937bab51612b1bf",
+          "previously_in_source_inventory": true
         }
       ],
       "risk_anchor_line_updates": [],
