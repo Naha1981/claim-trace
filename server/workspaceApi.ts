@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { accessOf, canAccessObject, DEMO_ROLE_MAP, type Access, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
-import { isCents } from './apiSafety';
+import { isCents, EVIDENCE_CLASSES, validSha256 } from './apiSafety';
 import { runDuplicateCheck, type ClaimFacts } from '../src/lib/engine/crossClaimMatching';
 import { renderDraft, wordingProblems, MESSAGE_TEMPLATES, type TemplateId, type TemplateVars } from './messageTemplates';
 import { documentSetComplete, evaluateClock, extendDeadlineBusinessDays, MAX_PAUSE_BUSINESS_DAYS, pprDeadline, requiredDocumentsFor } from './pprClock';
@@ -53,7 +53,7 @@ interface DupCheck { duplicate_check_id: string; tenant_id: string; claim_id: st
 interface DupSignal { duplicate_signal_id: string; tenant_id: string; claim_id: string; duplicate_check_id: string; match_type: string; match_confidence: number; recommended_action: string; status: 'open' | 'resolved'; resolution?: { resolution: string; reason: string; reviewer_id: string; at: string } }
 interface EvidenceItem { evidence_id: string; tenant_id: string; claim_id: string; evidence_type: string; source: string; document_id?: string; description?: string; evidence_class?: string; hash?: string; strength?: Record<string, unknown>; created_at: string }
 interface AdverseAction { adverse_action_id: string; tenant_id: string; claim_id: string; action_type: string; reason_code: string; reason_text: string; evidence_ids: string[]; amount_cents?: number; proposed_by: string; status: 'proposed' | 'active' | 'rejected' | 'reversed'; expires_at?: string; approval?: { decision: string; approver_id: string; reason?: string; at: string }; automatic: false; appeal_available: true; created_at: string }
-interface Appeal { appeal_id: string; tenant_id: string; claim_id: string; adverse_action_id: string; claimant_id: string; appeal_reason: string; status: 'received' | 'overturned' | 'upheld'; decision?: { outcome: string; reviewer_id: string; outcome_reason?: string; at: string }; created_at: string }
+interface Appeal { appeal_id: string; tenant_id: string; claim_id: string; adverse_action_id: string; claimant_id: string; appeal_reason: string; status: 'received' | 'overturned' | 'upheld'; decision?: { outcome: string; reviewer_id: string; outcome_reason?: string; evidence_ids?: string[]; at: string }; created_at: string }
 interface Notification { notification_id: string; tenant_id: string; claim_id: string; recipient_id: string; channel: string; template_id: string; language: string; status: string; rendered_body?: string; wording_warnings: string[]; approved_by?: string; send_disabled: true; created_at: string }
 interface AuditEvent { audit_id: string; tenant_id: string; claim_id: string; actor_id: string; action: string; details?: Record<string, unknown>; at: string }
 // P1-5: document registry per tenant: perceptual hashes + doctor-signature
@@ -102,7 +102,10 @@ let seq = 0;
 const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
 const now = () => new Date().toISOString();
 const positiveCents = (n: unknown): n is number => isCents(n) && n > 0;
-const boundedPaymentReference = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= 256 && !/[\u0000-\u001f\u007f]/.test(v);
+const boundedReference = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= 256 && !/[\u0000-\u001f\u007f]/.test(v);
+const validEvidenceHash = (v: unknown): v is string => typeof v === 'string' && /^sha256:/i.test(v) && validSha256(v);
+const usableEvidence = (e: EvidenceItem, c: Claim) => e.tenant_id === c.tenant_id && e.claim_id === c.claim_id
+  && validEvidenceHash(e.hash) && typeof e.evidence_class === 'string' && EVIDENCE_CLASSES.has(e.evidence_class);
 const publicPaymentInstruction = (p: Record<string, unknown>) => ({
   payment_id: p.payment_id, beneficiary_id: p.beneficiary_id, amount_cents: p.amount_cents, payment_method: p.payment_method,
   ...(p.bank_account_token !== undefined ? { bank_account_token: p.bank_account_token } : {}),
@@ -206,6 +209,16 @@ export function workspaceApiRoutes(): express.Router {
     if (best === 'no') { err(res, 403, 'FORBIDDEN', 'Your role does not have permission for this action.'); return null; }
     if (object && !canAccessObject(s.role, capabilities[0], object, s)) { err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.'); return null; }
     return { ...s, access: best };
+  };
+
+  const citedEvidence = (value: unknown, c: Claim, res: express.Response, persisted = false): string[] | null => {
+    if (!Array.isArray(value) || value.length > 256 || !value.every(boundedReference) || new Set(value).size !== value.length) {
+      err(res, persisted ? 409 : 400, 'INVALID_EVIDENCE_REFERENCES', 'Evidence references must be a bounded unique list of record IDs.'); return null;
+    }
+    if (value.some(id => { const e = evidence.get(id); return !e || !usableEvidence(e, c); })) {
+      err(res, persisted ? 409 : 422, 'EVIDENCE_REVIEW_REQUIRED', 'A referenced evidence record is unavailable or not usable for this claim. No decision was changed.'); return null;
+    }
+    return [...value];
   };
 
   const publicClaim = (c: Claim) => ({
@@ -684,6 +697,7 @@ export function workspaceApiRoutes(): express.Router {
     if (!b.decision || !b.reason_code) return err(res, 400, 'VALIDATION_ERROR', 'decision and reason_code are required. The approver is taken from the signed-in session; approver_id in the body is ignored.');
     if (!['approve', 'decline', 'reduce'].includes(b.decision)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'decision must be approve, decline or reduce.');
     if (c.payment_instruction !== undefined) return err(res, 409, 'PAYMENT_INSTRUCTION_REVIEW_REQUIRED', 'An instruction is already recorded. Reconcile it before changing the claim decision. No instruction or money state was changed.');
+    const citations = citedEvidence(b.evidence_ids === undefined ? [] : b.evidence_ids, c, res); if (!citations) return;
     if (b.decision === 'approve' || b.decision === 'reduce') {
       const amount = b.decision === 'approve' && b.amount_approved_cents === undefined ? c.amount_claimed_cents : b.amount_approved_cents;
       if (!isCents(amount)) return err(res, 400, 'VALIDATION_ERROR', 'amount_approved_cents must be a nonnegative safe integer in minor units.');
@@ -695,17 +709,17 @@ export function workspaceApiRoutes(): express.Router {
       c.amount_approved_cents = b.amount_approved_cents === undefined ? c.amount_claimed_cents : b.amount_approved_cents;
       c.decided_at = now();
       c.notes.push({ note_id: nid('nte'), note_type: 'decision', content: `approve: ${String(b.reason_text ?? b.reason_code)}`, visibility: 'internal', author_id: s.user_id, created_at: now() });
-      audit(c.tenant_id, c.claim_id, s.user_id, 'claim.decision.approved', { amount_approved_cents: c.amount_approved_cents, reason_code: String(b.reason_code) });
+      audit(c.tenant_id, c.claim_id, s.user_id, 'claim.decision.approved', { amount_approved_cents: c.amount_approved_cents, reason_code: String(b.reason_code), evidence_ids: citations });
       return res.json({ ...publicClaim(c), decided_by: s.user_id, appeal_available: true, appeal_route: '/api/v1/appeals' });
     }
     const a: AdverseAction = {
       adverse_action_id: nid('adv'), tenant_id: c.tenant_id, claim_id: c.claim_id, action_type: String(b.decision),
-      reason_code: String(b.reason_code), reason_text: String(b.reason_text ?? b.reason_code), evidence_ids: b.evidence_ids ?? [],
+      reason_code: String(b.reason_code), reason_text: String(b.reason_text ?? b.reason_code), evidence_ids: citations,
       amount_cents: b.decision === 'reduce' ? b.amount_approved_cents : undefined,
       proposed_by: s.user_id, status: 'proposed', automatic: false, appeal_available: true, created_at: now(),
     };
     adverseActions.set(a.adverse_action_id, a);
-    audit(c.tenant_id, c.claim_id, s.user_id, `claim.decision_proposed.${a.action_type}`, { adverse_action_id: a.adverse_action_id, reason_code: a.reason_code, amount_cents: a.amount_cents });
+    audit(c.tenant_id, c.claim_id, s.user_id, `claim.decision_proposed.${a.action_type}`, { adverse_action_id: a.adverse_action_id, reason_code: a.reason_code, amount_cents: a.amount_cents, evidence_ids: citations });
     return res.status(202).json({
       adverse_action: { ...a, human_approval_required: true }, claim: publicClaim(c),
       message: 'A decline or reduction takes effect only after a different user approves it at POST /v1/adverse-actions/:id/approval. The claim is unchanged.',
@@ -719,8 +733,8 @@ export function workspaceApiRoutes(): express.Router {
     const { c, s } = got;
     const b = req.body ?? {};
     const method = b.payment_method === undefined ? 'eft' : b.payment_method;
-    if (!boundedPaymentReference(b.beneficiary_id) || !positiveCents(b.amount_cents) || !boundedPaymentReference(method)
-      || (b.bank_account_token !== undefined && !boundedPaymentReference(b.bank_account_token))) return err(res, 400, 'VALIDATION_ERROR', 'A bounded beneficiary/method, positive safe integer amount_cents and bounded bank token when supplied are required. approved_by in the body is ignored.');
+    if (!boundedReference(b.beneficiary_id) || !positiveCents(b.amount_cents) || !boundedReference(method)
+      || (b.bank_account_token !== undefined && !boundedReference(b.bank_account_token))) return err(res, 400, 'VALIDATION_ERROR', 'A bounded beneficiary/method, positive safe integer amount_cents and bounded bank token when supplied are required. approved_by in the body is ignored.');
     if (c.status !== 'approved') return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'Only an approved claim can receive a payment instruction.');
     if (!positiveCents(c.amount_claimed_cents) || !isCents(c.amount_approved_cents) || c.amount_approved_cents > c.amount_claimed_cents
       || c.amount_paid_cents !== 0) return err(res, 409, 'MONEY_STATE_REVIEW_REQUIRED', 'Existing claim money needs review before an instruction can be recorded.');
@@ -732,7 +746,7 @@ export function workspaceApiRoutes(): express.Router {
       const seen = c.payment_instruction;
       if (seen && seen.version === 1 && seen.replay_scope_key === scope && seen.intent_sha256 === intent && seen.approval_sha256 === approval
         && seen.intent_sha256 === replayHash([seen.approved_by, seen.beneficiary_id, seen.amount_cents, seen.payment_method, seen.bank_account_token ?? null])
-        && seen.status === 'instructed_not_dispatched' && boundedPaymentReference(seen.payment_id)
+        && seen.status === 'instructed_not_dispatched' && boundedReference(seen.payment_id)
         && typeof seen.instructed_at === 'string' && seen.receipt_sha256 === replayHash(publicPaymentInstruction(seen))) return res.json(publicPaymentInstruction(seen));
       return err(res, 409, 'PAYMENT_INSTRUCTION_REVIEW_REQUIRED', 'An existing instruction needs review. It was not overwritten, repeated or automatically promoted.');
     }
@@ -840,13 +854,12 @@ export function workspaceApiRoutes(): express.Router {
   r.post('/evidence', (req, res) => {
     const s = authorize(req, res, ['upload_claim_document', 'raise_indicator']); if (!s) return;
     const b = req.body ?? {};
-    if (!b.claim_id || !b.evidence_type || !b.source) return err(res, 400, 'VALIDATION_ERROR', 'claim_id, evidence_type and source are required.');
+    if (!boundedReference(b.claim_id) || !boundedReference(b.evidence_type) || !boundedReference(b.source)) return err(res, 400, 'VALIDATION_ERROR', 'Bounded claim_id, evidence_type and source are required.');
     // Hard rule 7: every evidence item carries a SHA-256 hash and an
     // evidence class. No class or no hash = not evidence, 400.
-    const EVIDENCE_CLASSES: Record<string, string> = { verified_fact: 'Verified Fact', documented_allegation: 'Documented Allegation', inference: 'Inference', hypothesis: 'Hypothesis', unknown: 'Unknown' };
-    const classKey = String(b.evidence_class ?? '').toLowerCase();
-    if (!EVIDENCE_CLASSES[classKey]) return err(res, 400, 'EVIDENCE_CLASS_REQUIRED', `evidence_class must be one of: ${Object.keys(EVIDENCE_CLASSES).join(', ')}.`);
-    if (!b.hash || !/^sha256:[0-9a-f]{4,64}$/i.test(String(b.hash))) return err(res, 400, 'EVIDENCE_HASH_REQUIRED', 'hash must be the SHA-256 of the content, formatted sha256:<hex>.');
+    const classKey = typeof b.evidence_class === 'string' ? b.evidence_class.toLowerCase() : '';
+    if (!EVIDENCE_CLASSES.has(classKey)) return err(res, 400, 'EVIDENCE_CLASS_REQUIRED', `evidence_class must be one of: ${[...EVIDENCE_CLASSES].join(', ')}.`);
+    if (!validEvidenceHash(b.hash)) return err(res, 400, 'EVIDENCE_HASH_REQUIRED', 'hash must have SHA-256 format sha256:<64 hex characters>. Format alone does not verify content or provenance.');
     const c = claims.get(String(b.claim_id));
     if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
     if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
@@ -869,31 +882,50 @@ export function workspaceApiRoutes(): express.Router {
   // 4.3 Link evidence to claim
   r.post('/claims/:claimId/evidence-links', (req, res) => {
     const got = getClaim(req, res, ['raise_indicator', 'upload_claim_document']); if (!got) return;
-    const { c } = got;
+    const { c, s } = got;
     const b = req.body ?? {};
-    if (!b.evidence_id || !b.link_type) return err(res, 400, 'VALIDATION_ERROR', 'evidence_id and link_type are required.');
-    const e = evidence.get(String(b.evidence_id));
+    if (!boundedReference(b.evidence_id) || !boundedReference(b.link_type) || (b.indicator_id !== undefined && !boundedReference(b.indicator_id))) return err(res, 400, 'VALIDATION_ERROR', 'Bounded evidence_id, link_type and optional indicator_id are required.');
+    const e = evidence.get(b.evidence_id);
     if (!e || e.tenant_id !== c.tenant_id) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
-    const link = { evidence_id: e.evidence_id, link_type: String(b.link_type), indicator_id: b.indicator_id };
+    if (e.claim_id !== c.claim_id) return err(res, 422, 'EVIDENCE_CLAIM_MISMATCH', 'Evidence must belong to this claim. Cross-claim references require a separately reviewed workflow.');
+    if (!usableEvidence(e, c) || !Array.isArray(c.evidence_links)) return err(res, 409, 'EVIDENCE_REVIEW_REQUIRED', 'Existing evidence metadata needs review before a new link can be recorded.');
+    if (b.indicator_id !== undefined && (!Array.isArray(c.indicators) || !c.indicators.some(i => i.indicator_id === b.indicator_id))) return err(res, 422, 'INDICATOR_REFERENCE_INVALID', 'The indicator must belong to this claim.');
+    const existing = c.evidence_links.find(l => l && l.evidence_id === e.evidence_id && l.link_type === b.link_type && l.indicator_id === b.indicator_id);
+    if (existing) return res.json(existing);
+    const link = { evidence_id: e.evidence_id, link_type: b.link_type, ...(b.indicator_id !== undefined ? { indicator_id: b.indicator_id } : {}) };
     c.evidence_links.push(link);
+    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.evidence_linked', link);
     res.status(201).json(link);
   });
 
   // 4.4 Calculate evidence strength (deterministic, explainable)
   r.post('/evidence/:id/strength', (req, res) => {
     const s = authorize(req, res, ['view_evidence']); if (!s) return;
+    if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full evidence access is required to record an assessment.');
     const e = evidence.get(String(req.params.id));
     if (!e) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
     if (e.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
-    const sourceReliability = ({ insurer_finance: 90, home_affairs: 95, bank: 90, claimant: 50, agent: 60, insurer: 80 } as Record<string, number>)[e.source] ?? 50;
     const linkedClaim = claims.get(e.claim_id);
-    const corroboration = Math.min(100, 40 + 20 * (linkedClaim?.evidence_links.filter((l) => l.evidence_id === e.evidence_id).length ?? 0) + (linkedClaim?.documents.length ?? 0) * 5);
-    const provenance = e.hash ? 85 : 40;
+    if (!linkedClaim || !usableEvidence(e, linkedClaim) || !boundedReference(e.source) || !Array.isArray(linkedClaim.evidence_links) || !Array.isArray(linkedClaim.documents)
+      || !Number.isFinite(Date.parse(e.created_at))) return err(res, 409, 'EVIDENCE_REVIEW_REQUIRED', 'Existing evidence metadata needs review before a new assessment.');
+    const sourceScores: Record<string, number> = { insurer_finance: 90, home_affairs: 95, bank: 90, claimant: 50, agent: 60, insurer: 80 };
+    const sourceReliability = Object.hasOwn(sourceScores, e.source) ? sourceScores[e.source] : 50;
+    // Legacy metadata heuristic, NOT independent corroboration or original verification.
+    // Multiple annotations/repeated rows for the same evidence do not add more support.
+    const hasLink = linkedClaim.evidence_links.some(l => l && l.evidence_id === e.evidence_id && boundedReference(l.link_type)
+      && (l.indicator_id === undefined || (Array.isArray(linkedClaim.indicators) && linkedClaim.indicators.some(i => i?.indicator_id === l.indicator_id))));
+    const documents = new Set(linkedClaim.documents.filter(d => d && boundedReference(d.document_id)).map(d => d.document_id)).size;
+    const corroboration = Math.min(100, 40 + (hasLink ? 20 : 0) + documents * 5);
+    // No verified provenance attestation exists in this route; hash syntax earns no points.
+    const provenance = 0;
     const ageDays = (Date.now() - Date.parse(e.created_at)) / 86_400_000;
-    const recency = Math.max(20, Math.round(100 - ageDays * 2));
+    const recency = Math.min(100, Math.max(20, Math.round(100 - ageDays * 2)));
     const score = Math.round(sourceReliability * 0.35 + corroboration * 0.25 + provenance * 0.2 + recency * 0.2);
     const label = score >= 70 ? 'strong' : score >= 40 ? 'moderate' : 'weak';
-    e.strength = { evidence_id: e.evidence_id, evidence_strength_score: score, source_reliability: sourceReliability, corroboration, provenance, recency, label };
+    e.strength = { evidence_id: e.evidence_id, evidence_strength_score: score, source_reliability: sourceReliability, corroboration, provenance, recency, label,
+      method: 'workspace_metadata_heuristic_v2', provenance_basis: 'not_verified_no_points_awarded', content_hash_verified: false, source_authenticated: false,
+      automatic_adverse_action: false, human_review_required: true,
+      limitation: 'Caller metadata and record links are not authenticated originals or independent corroboration. A full-length hash is not content verification.' };
     if (linkedClaim) linkedClaim.evidence_strength_score = score;
     res.json(e.strength);
   });
@@ -908,9 +940,10 @@ export function workspaceApiRoutes(): express.Router {
     const c = claims.get(String(b.claim_id));
     if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
     if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
-    const a: AdverseAction = { adverse_action_id: nid('adv'), tenant_id: s.tenant_id, claim_id: c.claim_id, action_type: String(b.action_type), reason_code: String(b.reason_code), reason_text: String(b.reason_text), evidence_ids: b.evidence_ids ?? [], amount_cents: typeof b.amount_cents === 'number' ? b.amount_cents : undefined, proposed_by: s.user_id, status: 'proposed', expires_at: b.expires_at, automatic: false, appeal_available: true, created_at: now() };
+    const citations = citedEvidence(b.evidence_ids === undefined ? [] : b.evidence_ids, c, res); if (!citations) return;
+    const a: AdverseAction = { adverse_action_id: nid('adv'), tenant_id: s.tenant_id, claim_id: c.claim_id, action_type: String(b.action_type), reason_code: String(b.reason_code), reason_text: String(b.reason_text), evidence_ids: citations, amount_cents: typeof b.amount_cents === 'number' ? b.amount_cents : undefined, proposed_by: s.user_id, status: 'proposed', expires_at: b.expires_at, automatic: false, appeal_available: true, created_at: now() };
     adverseActions.set(a.adverse_action_id, a);
-    audit(c.tenant_id, c.claim_id, s.user_id, 'adverse_action.proposed', { adverse_action_id: a.adverse_action_id, action_type: a.action_type, reason_code: a.reason_code });
+    audit(c.tenant_id, c.claim_id, s.user_id, 'adverse_action.proposed', { adverse_action_id: a.adverse_action_id, action_type: a.action_type, reason_code: a.reason_code, evidence_ids: citations });
     res.status(201).json({ ...a, human_approval_required: true });
   });
 
@@ -934,6 +967,7 @@ export function workspaceApiRoutes(): express.Router {
         && a.approval.approver_id === s.user_id && a.approval.reason === b.reason) return res.json({ ...a, appeal_available: true, appeal_route: '/api/v1/appeals' });
       return err(res, 409, 'REVIEW_ALREADY_DECIDED', 'This review cannot be overwritten or reactivated. Review the original decision and use the appeal process.');
     }
+    if (b.decision === 'approve' && !citedEvidence(a.evidence_ids, c, res, true)) return;
     if (!['hold', 'decline', 'reduce'].includes(a.action_type) || !a.proposed_by
       || (a.action_type === 'reduce' && (typeof a.amount_cents !== 'number' || !Number.isSafeInteger(a.amount_cents) || a.amount_cents < 0
         || !Number.isSafeInteger(c.amount_claimed_cents) || a.amount_cents > c.amount_claimed_cents))) return err(res, 409, 'ACTION_REVIEW_REQUIRED', 'This proposed action needs manual review before a decision can be recorded.');
@@ -946,7 +980,7 @@ export function workspaceApiRoutes(): express.Router {
       if (a.action_type === 'decline') { c.status = 'declined'; c.decided_at = now(); }
       if (a.action_type === 'reduce') { c.status = 'approved'; c.amount_approved_cents = Number(a.amount_cents ?? 0); c.decided_at = now(); }
     }
-    audit(a.tenant_id, a.claim_id, s.user_id, a.status === 'active' ? 'adverse_action.approved' : 'adverse_action.rejected', { adverse_action_id: a.adverse_action_id, action_type: a.action_type, reason: b.reason ? String(b.reason) : undefined });
+    audit(a.tenant_id, a.claim_id, s.user_id, a.status === 'active' ? 'adverse_action.approved' : 'adverse_action.rejected', { adverse_action_id: a.adverse_action_id, action_type: a.action_type, reason: b.reason ? String(b.reason) : undefined, evidence_ids: a.evidence_ids });
     if (c && a.status === 'active' && (a.action_type === 'decline' || a.action_type === 'reduce')) {
       audit(a.tenant_id, a.claim_id, s.user_id, `claim.decision_applied.${a.action_type}`, { adverse_action_id: a.adverse_action_id, amount_approved_cents: c.amount_approved_cents });
       c.notes.push({ note_id: nid('nte'), note_type: 'decision', content: `${a.action_type}: ${a.reason_text}`, visibility: 'internal', author_id: s.user_id, created_at: now() });
@@ -985,9 +1019,10 @@ export function workspaceApiRoutes(): express.Router {
     const c = claims.get(ap.claim_id);
     if (!a || !c || a.tenant_id !== ap.tenant_id || c.tenant_id !== ap.tenant_id || a.claim_id !== c.claim_id) return err(res, 409, 'LINKED_RECORD_REVIEW_REQUIRED', 'The linked review records need manual review. No decision was changed.');
     if (a.approval?.approver_id === s.user_id) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'The appeal reviewer must be different from the original approver.');
+    const citations = citedEvidence(b.evidence_ids === undefined ? [] : b.evidence_ids, c, res); if (!citations) return;
     if (ap.status !== 'received' || ap.decision) {
       if (ap.status === b.outcome && ap.decision && ap.decision.outcome === b.outcome && ap.decision.reviewer_id === s.user_id
-        && ap.decision.outcome_reason === b.outcome_reason) return res.json(ap);
+        && ap.decision.outcome_reason === b.outcome_reason && JSON.stringify(ap.decision.evidence_ids ?? []) === JSON.stringify(citations)) return res.json(ap);
       return err(res, 409, 'REVIEW_ALREADY_DECIDED', 'This completed appeal review cannot be overwritten. Review the original decision.');
     }
     if (a.status !== 'active' || a.approval?.decision !== 'approve' || !a.proposed_by || !a.approval.approver_id
@@ -996,8 +1031,8 @@ export function workspaceApiRoutes(): express.Router {
     // a superseding decision. These need a separately reviewed transition workflow.
     if (b.outcome === 'overturned' && (a.action_type !== 'hold' || c.status !== 'on_hold')) return err(res, 409, 'ACTION_REVIEW_REQUIRED', 'This reversal needs manual claim-state review. The lodged appeal is retained and no decision was changed.');
     ap.status = b.outcome;
-    ap.decision = { outcome: String(b.outcome), reviewer_id: s.user_id, outcome_reason: b.outcome_reason, at: now() };
-    audit(ap.tenant_id, ap.claim_id, s.user_id, `appeal.${b.outcome}`, { appeal_id: ap.appeal_id, adverse_action_id: ap.adverse_action_id });
+    ap.decision = { outcome: String(b.outcome), reviewer_id: s.user_id, outcome_reason: b.outcome_reason, evidence_ids: citations, at: now() };
+    audit(ap.tenant_id, ap.claim_id, s.user_id, `appeal.${b.outcome}`, { appeal_id: ap.appeal_id, adverse_action_id: ap.adverse_action_id, evidence_ids: citations });
     if (b.outcome === 'overturned') {
       a.status = 'reversed';
       const otherActive = [...adverseActions.values()].some(other => other.adverse_action_id !== a.adverse_action_id

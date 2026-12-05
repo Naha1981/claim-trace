@@ -18,6 +18,7 @@ The owner-supplied [Build Programme](BUILD_PROGRAMME.md) is the delivery sequenc
 
 | Prompt | Outcome | Evidence | Decision |
 |---|---|---|---|
+| Existing evidence reference follow-up | Full hash/class checks; same-claim links/citations; duplicate-resistant metadata heuristic with zero unverified provenance points; retained appeal citations | [Evidence remediation](WORKSPACE-EVIDENCE-REMEDIATION.md), [capture](workspace-evidence-evidence.json) | Bounded PASS: 18 new tests, focused140pass; full791unitpass/1skip, baseline exit2/BLOCKED; no original/source verification or DB acceptance |
 | 0 | Working rules recorded and programme preserved byte-for-byte | This file; `BUILD_PROGRAMME.md`; source SHA-256 in baseline record | Applied as standing instructions, not a release approval |
 | 1 | Protect repository; inspect current main/history/deployment boundary; establish test baseline | [Baseline report](BASELINE.md), `baseline.json`, `baseline-checks.json` | BLOCKED: see baseline report; no product feature or production change |
 | 1 follow-up | Legacy workspace tool links retain query/fragment and Back behavior | [Remediation 01](PROMPT1-REMEDIATION-01.md); original document-link test plus new regression coverage | Bounded fix PASS; overall BLOCKED, including remaining browser/native-install gaps |
@@ -47,3 +48,4 @@ The active Arena delivery branch is fixed: `arena/d4ca1e25-claim-trace`. Do not 
 The supplied programme says the public domain is served by `insurance-god-eye-view`. Existing `docs/ops/domain-front-door.md` instead records a historical move to a Cloudflare front door and Railway origin. Neither statement proves the **current** production routing, source repository or served commit. Treat the boundary as unresolved. No DNS, Cloudflare, Railway, Render, customer data or production configuration was queried with credentials or modified during this step.
 
 Do not execute historical deployment/rollback commands merely because they appear in repository documentation. First reconcile the current topology with the owner and obtain an approved change plan.
+

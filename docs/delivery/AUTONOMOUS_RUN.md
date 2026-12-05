@@ -44,3 +44,10 @@ The owner explicitly authorised continuing through the numbered programme one pr
 - Current follow-up: [PROMPT1-REMEDIATION-02.md](PROMPT1-REMEDIATION-02.md).
 
 No human review, insurer signoff, Finance approval, live-data authorisation or production acceptance is implied by the autonomous build instruction.
+
+
+## Existing evidence metadata/reference safety follow-up
+
+18new signed synthetic regressions; initial13allfailed, final focused140pass/0fail-skip-TODO. Final `.cache/test-baseline-iRGuOR`: exit2/BLOCKED,792unit=791pass/1media skip/0fail-TODO; helper6, acceptance38/6invariants, typecheck/lint/buildPASS; strict provenanceBLOCKED, browser119collected/0executed. First full run had two abbreviated-hash fixture failures, corrected with explicit rejection assertion before final rerun.
+
+Full-length hash/class validation; same-claim/indicator links with one audit and exact reload retry; duplicate-resistant metadata heuristic with zero unverified provenance points; bounded citation validation/recheck on fresh approval; retained audit/appeal citations and immutable completed retry. This is not original authentication, independent corroboration, lawful evidence or court acceptance. [Report/commands/risks/rollback](WORKSPACE-EVIDENCE-REMEDIATION.md), [durable capture](workspace-evidence-evidence.json). No dependencies, DB implementation/migration, threat/P5-G01 closure, live action/deploy or merge. Actual architecture/data-design review still required; all full-product/report/court/Finance/rights/privacy/native/release and maps-last requirements remain.
