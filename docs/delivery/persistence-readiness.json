@@ -999,7 +999,7 @@
     "server/mediaCheck.ts": "666b4ca40bdabfb8ae6c7af4c10b951409672f3d9c0c6b6013a400b7cd6d6732",
     "server/observabilityApi.ts": "3d42f67174aa5024aa2b7ac62eac67d2c096df90126ce8d3fe1f593cbbfc3182",
     "server/popiaApi.ts": "9a6a9642dc9fa2128d0bfdc952ca7f6ca3699f2ba911826d7f6b4d22ae984526",
-    "server/recoveryApi.ts": "2f6e389d1a7d2c4048dc77d5aedd43682a41e216330f8718383de57746553f2b",
+    "server/recoveryApi.ts": "17776e1e78f00a30a31aef590b65f78945615022084767d88e81415bf3cb3f98",
     "server/savingsLedger.ts": "a405410a52959c695127b319e249c154d664bdd5a3f976051ac3b5b1cc2212ba",
     "server/scheduler.ts": "64c0b0bb3c6e229296e6db3e1802fc6309a2f775edc0b3a5d7939bee52eee8fa",
     "server/store.ts": "4a4119fb07b7370c2a93303cf54292dc56b418633c491accb92b9585142c7293",
@@ -1022,7 +1022,7 @@
     "src/components/ManagerWorkspace.tsx": "684a2a59fcc901a3051204d0226e677d8f1dd678cfa426899c3065405ae8d8f2",
     "src/components/OverviewLedgerView.tsx": "41884419a367289d1d2579f3d79e153d72dcece94a6d572b15702bff3a7a4238",
     "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",
-    "src/components/RecoveryDeskView.tsx": "bf77a61f666bc37b68d8fe559b377d40c898d31d47675a3346faa4ae4389977b",
+    "src/components/RecoveryDeskView.tsx": "10973bb3f3ad4a25d9566e10b9113b18f848b0f60ca1d526b6c7a752c4290c60",
     "src/components/RetrospectiveLeakageView.tsx": "d8ced52257682348def907dace08bccac1bb66d9d9bd1f9b4f768012fe401f4b",
     "src/components/SixMonthReviewPanel.tsx": "70c651d3a91d0ac30bf1d609e3cfbaefd763e3bbcfa4ff37a1e10d8d4a3236e8",
     "src/components/TodayHero.tsx": "63d29ecd8c2e7b424872f584e71eb9e4c1640a6e3f62ba5c2a7b1cad8b4da086",
@@ -1056,7 +1056,8 @@
     "src/components/FindingWorksheetHtml.tsx": "c6b7775b59c08384c156528ff1d880196aa75f727f6750e85f7357ab3a0cd7a0",
     "src/lib/demo/syntheticExtractPreflight.ts": "8038e2c40822399620c9754f5eb2ef964c8c550f32133cd08799b398614d574e",
     "src/components/SyntheticExtractPreflight.tsx": "45d57392bc07fda06159b3e2c3bed8f353cd92dc0bafc088281da8e886e68f99",
-    "src/components/FindingWorksheetFollowUps.tsx": "04f937eef8993fc4a9d5c55d1c92fb052bb9bd77b26bcab7fd75d87cc7d1853f"
+    "src/components/FindingWorksheetFollowUps.tsx": "04f937eef8993fc4a9d5c55d1c92fb052bb9bd77b26bcab7fd75d87cc7d1853f",
+    "src/components/RecoveryFinancialPosition.tsx": "86b58ccb9d1f892f2f53306e40d508277e718af03967608fbac069cf8c61082e"
   },
   "subsequent_source_reviews": [
     {
@@ -1573,6 +1574,32 @@
           "path": "src/components/FindingWorksheetFollowUps.tsx",
           "previous_sha256": null,
           "sha256": "04f937eef8993fc4a9d5c55d1c92fb052bb9bd77b26bcab7fd75d87cc7d1853f",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Existing in-memory recovery financial closure guards and signed read-only position panel. No production schema/persistence implementation, bank-source authentication or Finance/release acceptance. Generic updates cannot set closure/approval states, closed mutations rejected; read-only UI never joins core sample IDs.",
+      "source_commit": "ffbb70a434ffe99586b65e7ae156d9b1223166cf",
+      "changes": [
+        {
+          "path": "server/recoveryApi.ts",
+          "previous_sha256": "2f6e389d1a7d2c4048dc77d5aedd43682a41e216330f8718383de57746553f2b",
+          "sha256": "17776e1e78f00a30a31aef590b65f78945615022084767d88e81415bf3cb3f98",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/RecoveryDeskView.tsx",
+          "previous_sha256": "bf77a61f666bc37b68d8fe559b377d40c898d31d47675a3346faa4ae4389977b",
+          "sha256": "10973bb3f3ad4a25d9566e10b9113b18f848b0f60ca1d526b6c7a752c4290c60",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/RecoveryFinancialPosition.tsx",
+          "previous_sha256": null,
+          "sha256": "86b58ccb9d1f892f2f53306e40d508277e718af03967608fbac069cf8c61082e",
           "previously_in_source_inventory": false
         }
       ],

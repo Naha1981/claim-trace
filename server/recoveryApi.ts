@@ -53,6 +53,17 @@ function reservedReceipts(k: RecoveryCase): bigint | null {
 }
 
 
+// Current in-memory, single-unspecified-currency position; not bank-source proof.
+function financialAmounts(k: RecoveryCase) {
+  const reserved = reservedReceipts(k);
+  if (reserved === null || reserved + BigInt(k.amount_written_off_cents) > BigInt(k.amount_paid_cents)
+    || k.payments.some(p => !['pending', 'cleared'].includes(p.reconciliation_status))) return null;
+  const cleared = k.payments.filter(p => p.reconciliation_status === 'cleared').reduce((n, p) => n + BigInt(p.amount_cents), 0n);
+  return { paid_principal_cents: k.amount_paid_cents, pending_receipts_cents: Number(reserved - cleared),
+    recorded_cleared_receipts_cents: Number(cleared), written_off_cents: k.amount_written_off_cents,
+    unallocated_principal_cents: Number(BigInt(k.amount_paid_cents) - reserved - BigInt(k.amount_written_off_cents)) };
+}
+
 function subjectOf(req: express.Request): { role: SpecRole; tenant_id: string; user_id: string; scope_key: string } {
   const auth = authUserOf(req);
   if (auth) return { role: auth.user.role as SpecRole, tenant_id: auth.user.tenant_id, user_id: auth.user.user_id, scope_key: JSON.stringify(['account', auth.user.tenant_id]) };
@@ -156,11 +167,15 @@ export function recoveryRoutes(): express.Router {
     res.json({ items: items.map(view), page, page_size: pageSize, total_count: total });
   });
 
-  const getCase = (req: express.Request, res: express.Response, capability: Capability): { k: RecoveryCase; s: NonNullable<ReturnType<typeof authorize>> } | null => {
+  const getCase = (req: express.Request, res: express.Response, capability: Capability, allowClosed = false): { k: RecoveryCase; s: NonNullable<ReturnType<typeof authorize>> } | null => {
     const k = cases.get(String(req.params.id ?? req.params.recovery_case_id));
     if (!k) { res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Recovery case not found.' } }); return null; }
     const s = authorize(req, res, capability, k);
-    return s ? { k, s } : null;
+    if (!s) return null;
+    if (!allowClosed && !['GET', 'HEAD'].includes(req.method) && ['closed_recovered', 'closed_written_off'].includes(k.status)) {
+      res.status(409).json({ error: { code: 'RECOVERY_CASE_CLOSED', message: 'This recovery case is closed. No changes were recorded; reopening needs a separately reviewed process.' } }); return null;
+    }
+    return { k, s };
   };
 
   // Executives get aggregated value data, never raw evidence (RBAC 'summary').
@@ -179,11 +194,28 @@ export function recoveryRoutes(): express.Router {
     res.json(got.s.access === 'summary' ? summaryCase(got.k) : publicCase(got.k));
   });
 
+  // Signed read-only position: never joins a core sample recovery record.
+  r.get('/:id/financial-position', (req, res) => {
+    if (authUserOf(req)?.via !== 'token') return res.status(401).json({ error: { code: 'SIGNED_SESSION_REQUIRED', message: 'A signed-in session is required; no sample position is substituted.' } });
+    const got = getCase(req, res, 'view_recovery_case'); if (!got) return;
+    const amounts = financialAmounts(got.k);
+    if (!amounts) return res.status(422).json({ error: { code: 'INVALID_RECOVERY_BALANCE', message: 'The recorded recovery balance needs source review; no position is supplied.' } });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ schema_version: 1, mode: 'recorded_recovery_position', recovery_case_id: got.k.recovery_case_id,
+      status: got.k.status, generated_at: now(), currency: 'unspecified', amounts, bank_cash_verified: false, production_ready: false,
+      limitations: ['Current process-local recovery records only; restart loses this state. Not authoritative production persistence.',
+        'Cleared means an independent matcher recorded references and the exact amount, not that original bank records were authenticated.',
+        'Currency is not recorded by this legacy API. Do not combine currencies or infer ZAR from the interface.',
+        'Write-offs, pending receipts and unallocated principal are not recovered cash, savings or a fee entitlement.',
+        'Legal recoverability, custody, Finance mandates, insurer processing authority and release approval remain unverified.'] });
+  });
+
   // 1.4 Update recovery case (non-financial fields)
   r.patch('/:id', (req, res) => {
     const got = getCase(req, res, 'create_recovery_case'); if (!got) return;
     const { k, s } = got;
     const b = req.body ?? {};
+    if (b.status !== undefined && !['open', 'investigating'].includes(b.status)) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Generic updates allow open or investigating only. Use the authorised route and financial closure operations for other transitions.' } });
     for (const f of ['owner_id', 'route', 'status', 'notes'] as const) if (b[f] !== undefined) (k as unknown as Record<string, unknown>)[f] = b[f];
     audit(k, s, 'recovery_case.updated', { fields: Object.keys(b) });
     res.json(publicCase(k));
@@ -395,11 +427,21 @@ export function recoveryRoutes(): express.Router {
 
   // 1.14 Close recovery case
   r.post('/:id/close', (req, res) => {
-    const got = getCase(req, res, 'approve_recovery_route'); if (!got) return;
+    const got = getCase(req, res, 'approve_recovery_route', true); if (!got) return;
     const { k, s } = got;
     const b = req.body ?? {};
-    if (!b.closure_reason) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'closure_reason is required. The approver is taken from the signed-in session; approver_id in the body is ignored.' } });
-    k.status = b.closure_reason === 'recovered' ? 'closed_recovered' : 'closed_written_off';
+    if (!['recovered', 'written_off'].includes(b.closure_reason)) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'closure_reason must be recovered or written_off. Only existing recorded amounts are used; request-body money cannot settle a balance.' } });
+    const target = b.closure_reason === 'recovered' ? 'closed_recovered' : 'closed_written_off';
+    if (['closed_recovered', 'closed_written_off'].includes(k.status)) {
+      if (k.status === target) return res.json(publicCase(k)); // Fresh-key retry; retain original closure actor/time/events.
+      return res.status(409).json({ error: { code: 'RECOVERY_CASE_CLOSED', message: 'The existing closure cannot be replaced by a different reason.' } });
+    }
+    const amounts = financialAmounts(k);
+    if (!amounts || amounts.pending_receipts_cents !== 0 || amounts.unallocated_principal_cents !== 0
+      || (b.closure_reason === 'recovered' ? amounts.written_off_cents !== 0 : amounts.written_off_cents <= 0)) {
+      return res.status(422).json({ error: { code: 'RECOVERY_BALANCE_UNSETTLED', message: 'Closure requires zero pending receipts and unallocated principal. Recovered requires fully recorded-cleared principal without write-off; written_off requires a positive recorded write-off. No additional cash or write-off was recorded.' } });
+    }
+    k.status = target;
     audit(k, s, 'recovery_case.closed', { closure_reason: b.closure_reason, approver_id: s.user_id });
     emit(k, 'recovery_case.closed');
     res.json(publicCase(k));

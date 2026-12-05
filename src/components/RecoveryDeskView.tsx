@@ -1,6 +1,7 @@
 import {useQueueView, QueueControls} from './QueueControls';
 import {AgentText} from './AgentText';
 import React from 'react';
+import { RecoveryFinancialPosition } from './RecoveryFinancialPosition';
 import { AlertTriangle, Plus, Scale, Sparkles, X } from 'lucide-react';
 import {
   evaluateRecoveryCase,
@@ -281,6 +282,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
 
   return (
     <div className="space-y-6">
+      <RecoveryFinancialPosition role={activeRole} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
