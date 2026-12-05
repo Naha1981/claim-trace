@@ -27,7 +27,7 @@ export function WorkedCaseLanding({ onOpenCase, onSeed }: { onOpenCase: (caseId:
       const res = await fetch('/api/v1/worked-example/seed', { method: 'POST', headers: { 'content-type': 'application/json', 'x-tenant-id': 'ten_demo', 'idempotency-key': `worked-example-seed-${Date.now()}` } });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error?.message ?? 'seed failed');
-      setSeedNote(`Loaded into the workspace. The real engine scored CLM-2026-00887 duplicate risk ${data.duplicate_check.duplicate_risk_score} (${data.duplicate_check.risk_level}) with ${data.duplicate_check.matches.length} match(es).`);
+      setSeedNote(`Loaded ${res.status === 200 ? 'previously; existing edits retained' : 'sample cases into the workspace'}. Original sample check for ${data.duplicate_check.claim_id}: duplicate risk ${data.duplicate_check.duplicate_risk_score} (${data.duplicate_check.risk_level}) with ${data.duplicate_check.matches.length} match(es). This is a stored sample result, not a fresh assessment of later edits.`);
     } catch (e) {
       setSeedNote('Could not load the sample case. ' + (e as Error).message);
     }
@@ -78,9 +78,9 @@ export function WorkedCaseLanding({ onOpenCase, onSeed }: { onOpenCase: (caseId:
 
       <div style={card} className="ns-light-surface">
         <button onClick={seed} style={{ background: '#0f766e', color: '#fff', border: 'none', borderRadius: 10, padding: '12px 16px', fontSize: 15, fontWeight: 700, width: '100%', cursor: 'pointer' }}>
-          Load these cases into the live workspace
+          Load these SAMPLE cases into the workspace
         </button>
-        {seedNote ? <p style={{ fontSize: 13, color: '#0f766e', margin: '8px 0 0' }}>{seedNote}</p> : null}
+        {seedNote ? <p style={{ fontSize: 13, color: '#0f766e', margin: '8px 0 0', overflowWrap: 'anywhere' }}>{seedNote}</p> : null}
         {seedNote.startsWith('Loaded') && onSeed ? (
           <button onClick={onSeed} style={{ marginTop: 8, width: '100%', background: '#f1f5f9', color: '#0f172a', border: 'none', borderRadius: 10, padding: '12px 16px', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
             Open the investigator queue

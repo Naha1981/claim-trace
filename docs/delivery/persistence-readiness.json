@@ -50,7 +50,8 @@
       ],
       "source_paths": [
         "server/workspaceApi.ts",
-        "server.ts"
+        "server.ts",
+        "server/workedExample.ts"
       ],
       "medium": "json_maps",
       "location_expression": "NAHASHIELD_WORKSPACE_DATA or dataPath(workspace-api.json)",
@@ -1029,7 +1030,9 @@
     "src/lib/engine/tenantAccess.ts": "aff338e457543ffd14b6c61b4666e1da245310cc50efef979659ec7b9eabdda1",
     "src/lib/observability.ts": "aa8399c81eaad62ef0cac3fc501dfd86426a2360680ad9d15125fb62f047fd33",
     "src/main.tsx": "a14c09c92b18a30717d4a1071bfa8cd9350d04de2c3dc2e844a4a95dc499ec81",
-    "src/utils/format.ts": "002abb44f675735dd84a903ad08b3502221d907a886cc8ffa468a5c85b102ad9"
+    "src/utils/format.ts": "002abb44f675735dd84a903ad08b3502221d907a886cc8ffa468a5c85b102ad9",
+    "server/workedExample.ts": "912d5dc6ff37d928fa1ebeab9b303336b5476baaaff2651f687202d439e31563",
+    "src/pages/WorkedCaseLanding.tsx": "b618e8d385b8dfddacdcf66ff34217908d90a06fb3b00a0e7091472c4a1452ae"
   },
   "subsequent_source_reviews": [
     {
@@ -1082,6 +1085,26 @@
           "path": "server/workspaceApi.ts",
           "previous_sha256": "df4ed0a69a5f2a58137715a0fd95efd1fdeea1a854c1919eab5d4dc2135c71f6",
           "sha256": "0882ced410264136e3dc93d4ef93208d28c36bfa03a91f2490f38a094e52cb40"
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Existing non-destructive scoped synthetic example seed; additive per-claim receipt metadata in existing JSON, not canonical persistence. Adds previously unlisted workspace writer and caller to source review; no broader realm isolation acceptance.",
+      "source_commit": "ea7bcc7be21f9c193cdb0ff718934227242eb8e3",
+      "changes": [
+        {
+          "path": "server/workedExample.ts",
+          "previous_sha256": "a4ba78c780f0537a45fff00b3f2114f30b5bd987d4b649ea772a7088e782cfbd",
+          "sha256": "912d5dc6ff37d928fa1ebeab9b303336b5476baaaff2651f687202d439e31563",
+          "newly_added_to_source_review": true
+        },
+        {
+          "path": "src/pages/WorkedCaseLanding.tsx",
+          "previous_sha256": "2a01d7cded669dd4600048abe2b294d945fede7e2003c3895d5546e46ebba373",
+          "sha256": "b618e8d385b8dfddacdcf66ff34217908d90a06fb3b00a0e7091472c4a1452ae",
+          "newly_added_to_source_review": true
         }
       ],
       "risk_anchor_line_updates": [],
