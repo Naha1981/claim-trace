@@ -198,8 +198,10 @@
       "sha256": "65c731cd02e19c79f6f5a3e84a4dd64a49acd6c47d2ee551d7cc9da191e8c96c"
     },
     "remote_log_download_failure": {
-      "text": "failed to get run log: Get \"https://results-receiver.actions.githubusercontent.com/rest/runs/3b2d3ee3-2934-8ec9-9db4-e8efb36cd6d0/logs?filename=logs_128522843806.zip&signature=1796480449.ac57389c17ff4494f997ccd7f7f7f68626ee5ac7932fd3f35c8871ce3c2b1c6f\": EOF\n",
-      "sha256": "088123ede398b68fa98b1705af5d10b1e47c9aa3d8b90b421e547f538b3dddd7"
+      "text": "failed to get run log: Get \"https://results-receiver.actions.githubusercontent.com/rest/runs/3b2d3ee3-2934-8ec9-9db4-e8efb36cd6d0/logs?[signed-query-redacted]\": EOF\n",
+      "sha256": "b5f8f9f12cd7cc47c6e33acf24866af600a11e5edf779a148ac6b0bdf0b16536",
+      "original_log_sha256": "088123ede398b68fa98b1705af5d10b1e47c9aa3d8b90b421e547f538b3dddd7",
+      "redaction": "Transient signed download query removed; original raw stderr digest retained for internal correlation, not access credentials."
     }
   },
   "outcome_sha256": {
