@@ -78,7 +78,7 @@ test('eligible independent reviewer records a reconciliation request and sees re
   await page.route('**/api/v1/claims/*/document-finding-reviews', route => route.fulfill({ json: { items: [{ finding, review, review_state: 'recorded', second_review: saved, can_record_second_review: !saved }], can_record_review: true } }));
   await desk.getByRole('button', { name: 'Refresh review history', exact: true }).click();
   const form = desk.getByRole('form', { name: 'Independent finding second review', exact: true });
-  await form.getByLabel('Second-review outcome', { exact: true }).selectOption('request_reconciliation');
+  await form.getByRole('combobox', { name: 'Second-review outcome', exact: true }).selectOption('request_reconciliation');
   await form.getByLabel('Independent review reason', { exact: true }).fill('SYN independent reconciliation reason');
   await form.getByRole('checkbox').check(); await form.getByRole('button', { name: 'Record independent second review', exact: true }).click();
   await expect(desk.getByText('Independent reviewer requested reconciliation. Do not treat the first review as cleared.', { exact: true })).toBeVisible();
