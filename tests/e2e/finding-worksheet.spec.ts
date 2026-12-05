@@ -86,3 +86,50 @@ test('eligible independent reviewer records a reconciliation request and sees re
   expect(body).toEqual({ outcome: 'request_reconciliation', reason: 'SYN independent reconciliation reason', acknowledged_unverified: true });
   await expect(form).toHaveCount(0);
 });
+
+test('signed workspace picker handles access errors, paginates IDs and explicitly selects a separate record', async ({ page }) => {
+  let calls = 0;
+  await page.route('**/api/v1/finding-review-claims?*', route => {
+    calls++; if (calls === 1) return route.fulfill({ status: 403, json: { error: { message: 'SYN full evidence access required' } } });
+    const q = new URL(route.request().url()).searchParams; const current = Number(q.get('page')); const ids = q.get('q') ? [] : Array.from({ length: 11 }, (_, i) => ({ claim_id: `SYN-list-${String(i).padStart(2, '0')}` }));
+    return route.fulfill({ json: { items: ids.slice((current - 1) * 10, current * 10), page: current, page_size: 10, total_count: ids.length, has_more: current * 10 < ids.length } });
+  });
+  const desk = await openDesk(page); const picker = desk.getByRole('region', { name: 'Find workspace review records', exact: true }); const find = picker.getByRole('button', { name: 'Find permitted workspace records', exact: true });
+  expect(calls).toBe(0); await find.click(); await expect(picker.getByRole('alert')).toContainText('SYN full evidence access required');
+  await find.click(); await expect(picker).toContainText('11 matching workspace records · Page 1');
+  await picker.getByRole('button', { name: 'Next workspace records', exact: true }).click(); await expect(picker).toContainText('Page 2');
+  await picker.getByRole('button', { name: 'Select workspace record SYN-list-10', exact: true }).click(); await expect(desk).toContainText('Selected workspace record: SYN-list-10'); await expect(desk.getByLabel('Workspace claim ID', { exact: true })).toHaveValue('SYN-list-10');
+  await picker.getByLabel('Search workspace claim IDs', { exact: true }).fill('SYN-no-match'); await find.click(); await expect(picker).toContainText('No permitted matching records on this page. No sample record was substituted.');
+});
+
+test('editing a picker query invalidates an earlier in-flight ID list', async ({ page }) => {
+  let release!: () => void; let started = false; const held = new Promise<void>(r => { release = r; });
+  await page.route('**/api/v1/finding-review-claims?*', async route => { started = true; await held; await route.fulfill({ json: { items: [{ claim_id: 'SYN-old' }], page: 1, page_size: 10, total_count: 1, has_more: false } }); });
+  const desk = await openDesk(page); const picker = desk.getByRole('region', { name: 'Find workspace review records', exact: true });
+  await picker.getByRole('button', { name: 'Find permitted workspace records', exact: true }).click(); await expect.poll(() => started).toBe(true);
+  await picker.getByLabel('Search workspace claim IDs', { exact: true }).fill('SYN-new'); const response = page.waitForResponse(r => r.url().includes('/api/v1/finding-review-claims?')); release(); await response;
+  await expect(picker.getByRole('button', { name: 'Select workspace record SYN-old', exact: true })).toHaveCount(0); await expect(picker).not.toContainText('matching workspace records · Page');
+});
+
+test('picker discards cached and pending pages across a role round trip', async ({ page }) => {
+  // Isolated prop-transition probe: the app has no view-role switch control.
+  // This is a UI lifecycle check, not signed account authorization evidence.
+  await page.goto('/case-workspace', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(async () => {
+    const reactPath = '/node_modules/.vite/deps/react.js'; const domPath = '/node_modules/.vite/deps/react-dom_client.js'; const pickerPath = '/src/components/WorkspaceFindingClaimPicker.tsx';
+    const React = (await import(/* @vite-ignore */ reactPath)).default; const { createRoot } = (await import(/* @vite-ignore */ domPath)).default; const { WorkspaceFindingClaimPicker } = await import(/* @vite-ignore */ pickerPath);
+    const host = document.createElement('div'); host.id = 'picker-scope-probe'; document.body.append(host); let calls = 0;
+    const request = async () => { calls++; if (calls > 1) await new Promise<void>(resolve => { host.addEventListener('release-picker', () => resolve(), { once: true }); }); return { items: [{ claim_id: 'SYN-role-A' }], page: 1, page_size: 10, total_count: 1, has_more: false }; };
+    function Probe() { const [role, setRole] = React.useState('head_of_forensics'); return React.createElement('div', null,
+      React.createElement('button', { onClick: () => setRole('legal') }, 'Probe role B'), React.createElement('button', { onClick: () => setRole('head_of_forensics') }, 'Probe role A'),
+      React.createElement('button', { onClick: () => host.dispatchEvent(new Event('release-picker')) }, 'Release probe response'), React.createElement(WorkspaceFindingClaimPicker, { role, request, onSelect: () => {} })); }
+    createRoot(host).render(React.createElement(Probe));
+  });
+  const probe = page.locator('#picker-scope-probe'); const find = probe.getByRole('button', { name: 'Find permitted workspace records', exact: true }); const select = probe.getByRole('button', { name: 'Select workspace record SYN-role-A', exact: true });
+  await find.click(); await expect(select).toBeVisible();
+  await probe.getByRole('button', { name: 'Probe role B', exact: true }).click(); await expect(select).toHaveCount(0);
+  await probe.getByRole('button', { name: 'Probe role A', exact: true }).click(); await expect(select).toHaveCount(0);
+  await find.click(); await expect(probe).toContainText('Loading permitted records');
+  await probe.getByRole('button', { name: 'Probe role B', exact: true }).click(); await probe.getByRole('button', { name: 'Probe role A', exact: true }).click();
+  await probe.getByRole('button', { name: 'Release probe response', exact: true }).click(); await expect(find).toBeEnabled(); await expect(select).toHaveCount(0);
+});

@@ -403,3 +403,41 @@ test('legacy absent second-review collection stays absent and completed review s
   const sheet = await call('GET', worksheet(id)); assert.equal(sheet.status, 200); assert.deepEqual(sheet.body.items[0].second_review, saved.body.second_review); assert.equal(sheet.body.items[0].citations[0].comparison, 'metadata_changed');
   const retry = await call('POST', secondReview(id, fid), secondInput, 'SYN-checker'); assert.equal(retry.status, 200); assert.deepEqual(retry.body.second_review, saved.body.second_review);
 }));
+
+const picker = '/finding-review-claims';
+test('signed finding claim picker lists only same-tenant IDs without refreshing clocks or exposing claim content', () => withApi(async (call, file) => {
+  const id = await claim(call); await claim(call, 'SYN-other'); const before = readSnapshot(file);
+  const r = await call('GET', picker); assert.equal(r.status, 200); assert.equal(r.cacheControl, 'no-store');
+  assert.deepEqual(r.body.items, [{ claim_id: id }]); assert.equal(r.body.total_count, 1); assert.equal(r.body.has_more, false); assert.deepEqual(readSnapshot(file), before);
+  assert(!JSON.stringify(r.body).includes('SYN-finding-review-policy')); assert(!JSON.stringify(r.body).includes('amount'));
+}));
+
+test('picker denies unsigned and summary subjects but permits full evidence readers', () => withApi(async call => {
+  await claim(call);
+  assert.equal((await call('GET', picker, undefined, 'SYN-unsigned')).status, 401);
+  assert.equal((await call('GET', picker, undefined, 'SYN-exec', 'SYN-finding-review-A', 'executive')).status, 403);
+  const legal = await call('GET', picker, undefined, 'SYN-legal', 'SYN-finding-review-A', 'legal'); assert.equal(legal.status, 200); assert.equal(legal.body.items.length, 1);
+}));
+
+test('picker substring filtering and stable pagination expose all matching IDs without silent truncation', () => withApi(async call => {
+  const ids = [await claim(call), await claim(call), await claim(call)].sort();
+  for (const [n, id] of ids.entries()) {
+    const r = await call('GET', `${picker}?page=${n + 1}&page_size=1`); assert.equal(r.status, 200); assert.deepEqual(r.body.items, [{ claim_id: id }]); assert.equal(r.body.total_count, 3); assert.equal(r.body.has_more, n < 2);
+  }
+  const search = await call('GET', `${picker}?q=${encodeURIComponent(ids[1].toUpperCase())}`); assert.equal(search.status, 200); assert.deepEqual(search.body.items, [{ claim_id: ids[1] }]);
+  const empty = await call('GET', `${picker}?page=4&page_size=1`); assert.deepEqual(empty.body.items, []); assert.equal(empty.body.total_count, 3);
+}));
+
+test('picker rejects malformed queries, unsupported scope overrides and unbounded pagination', () => withApi(async call => {
+  for (const q of ['page=0', 'page=-1', 'page=1.5', 'page_size=26', 'page_size=0', 'page_size=1e1', 'q[x]=SYN', 'q=a&q=b', 'page=1000000', 'q=' + 'x'.repeat(257), 'q=%00', 'tenant_id=SYN-foreign']) assert.equal((await call('GET', `${picker}?${q}`)).status, 400, q);
+}));
+
+test('picker empty scope remains empty rather than substituting sample claims', () => withApi(async call => {
+  await claim(call);
+  const r = await call('GET', picker, undefined, 'SYN-empty', 'SYN-empty-tenant'); assert.equal(r.status, 200); assert.deepEqual(r.body.items, []); assert.equal(r.body.total_count, 0);
+}));
+
+test('picker holds malformed same-tenant record IDs instead of returning inconsistent references', () => withApi(async call => {
+  const id = await claim(call); const c = workspaceStore.claims.get(id)!; c.claim_id = 'SYN-changed-map-identity';
+  const r = await call('GET', picker); assert.equal(r.status, 409); assert.equal(workspaceStore.claims.get(id)!.claim_id, 'SYN-changed-map-identity');
+}));
