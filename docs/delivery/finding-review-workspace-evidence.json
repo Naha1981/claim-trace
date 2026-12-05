@@ -1432,5 +1432,222 @@
       "No liveinsurerdata,secrets,DNS,domain,explicitdeploy,migration,infrastructure orfinancial action",
       "Merge not proof homepageupdated or externalhookinactive"
     ]
+  },
+  "publication_follow_up": {
+    "initial_head": "5d5ce818b025089d35865c4288e6370d878ec16a",
+    "pr": 10,
+    "initial_ci": {
+      "conclusion": "failure",
+      "databaseId": 47540625645,
+      "headSha": "5d5ce818b025089d35865c4288e6370d878ec16a",
+      "jobs": [
+        {
+          "completedAt": "2026-12-05T16:12:27Z",
+          "conclusion": "failure",
+          "databaseId": 145737852800,
+          "name": "test",
+          "startedAt": "2026-12-05T16:12:21Z",
+          "status": "completed",
+          "steps": [
+            {
+              "conclusion": "success",
+              "name": "Set up job",
+              "number": 1,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Run actions/checkout@v4",
+              "number": 2,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Run actions/setup-node@v4",
+              "number": 3,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Run npm ci",
+              "number": 4,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Typecheck",
+              "number": 5,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "ESLint",
+              "number": 6,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Licence gate (no AGPL/BUSL/SSPL/NC in production deps)",
+              "number": 7,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Provenance register completeness (not legal clearance)",
+              "number": 8,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Wording gate (no accusatory language in user-facing copy)",
+              "number": 9,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Unit, integration, fuzz and CI-gate tests",
+              "number": 10,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Component helper tests",
+              "number": 11,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Acceptance pack run (38-test map, synthetic data only)",
+              "number": 12,
+              "status": "completed"
+            },
+            {
+              "conclusion": "failure",
+              "name": "Playwright e2e (local server, synthetic data only)",
+              "number": 13,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Build",
+              "number": 14,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Retain synthetic unit diagnostics",
+              "number": 15,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Retain synthetic browser failure evidence",
+              "number": 16,
+              "status": "completed"
+            },
+            {
+              "conclusion": "skipped",
+              "name": "Post Run actions/setup-node@v4",
+              "number": 31,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Post Run actions/checkout@v4",
+              "number": 32,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Complete job",
+              "number": 33,
+              "status": "completed"
+            }
+          ],
+          "url": "https://github.com/Naha1981/claim-trace/actions/runs/47540625645/job/145737852800"
+        },
+        {
+          "completedAt": "2026-12-05T16:12:27Z",
+          "conclusion": "success",
+          "databaseId": 145737853064,
+          "name": "mock-data-generator",
+          "startedAt": "2026-12-05T16:12:21Z",
+          "status": "completed",
+          "steps": [
+            {
+              "conclusion": "success",
+              "name": "Set up job",
+              "number": 1,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Run actions/checkout@v4",
+              "number": 2,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Run actions/setup-python@v5",
+              "number": 3,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Seed-42 generator is deterministic",
+              "number": 4,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Post Run actions/setup-python@v5",
+              "number": 7,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Post Run actions/checkout@v4",
+              "number": 8,
+              "status": "completed"
+            },
+            {
+              "conclusion": "success",
+              "name": "Complete job",
+              "number": 9,
+              "status": "completed"
+            }
+          ],
+          "url": "https://github.com/Naha1981/claim-trace/actions/runs/47540625645/job/145737853064"
+        }
+      ],
+      "status": "completed",
+      "url": "https://github.com/Naha1981/claim-trace/actions/runs/47540625645"
+    },
+    "remote_failure_detail": "Playwright failed; direct logs/artifact retrieval blocked by sandbox outbound-host restriction. No claim that every remote failing test was identified. Local reproduction below.",
+    "full_local_browser": {
+      "exit": 1,
+      "passed": 114,
+      "failed": 17,
+      "skipped": 4,
+      "log_sha256": "a953dfbb514dd14e97d71a8226190428829d32d984790ca8525fd6c03abf8a8e",
+      "voice_failure_excerpt": " \u203a top-bar voice mic \u203a every menu page opens by its spoken name \n\n    Error: expect(received).toEqual(expected) // deep equality\n\n    - Expected  - 0\n    + Received  + 1\n\n    @@ -15,10 +15,11 @@\n        \"Document forensics\",\n        \"Evidence\",\n        \"Example\",\n        \"Finance & Invoices\",\n        \"Finance sign-off\",\n    +   \"Finding reviews\",\n        \"Inquiries & WhatsApp\",\n        \"Intake\",\n        \"Leakage scan\",\n        \"Legal Escalation\",\n        \"Needs Your OK\",\n\n      40 |     // Exact independently pinned names/paths, not a lower count bound or a\n      41 |     // snapshot generated from whatever happens to render on this run.\n    > 42 |     expect([...labels].sort()).toEqual(EXPECTED_MENU.map(p => p.label).sort());\n         |                                ^\n      43 |     const spoken = (label: string) => label === 'Connected Apps' ? 'Connected accounts' : label;\n      44 |     for (const { label, path } of EXPECTED_MENU) {\n      45 |       await expandAll();\n        at /home/user/claim-trace/tests/e2e/voice-mic.spec.ts:42:32\n\n",
+      "limits": "Includes environment WebSocket errors from simultaneous preview/test HMR24678 collision and network/map cases; not 17 newly attributed product regressions. No skips or pageerror assertions removed."
+    },
+    "fix": "Add explicit Finding reviews \u2192 /finding-reviews to independently pinned navigation-contract. Keep exact menu equality and complete menu/typed-voice traversal; no count lower bound, runtime derivation, assertion removal or product voice permission change.",
+    "fix_sha256": "1aa31726214bf6d4eae1edd2b2234e01653a2abd41ff9374c23fe18184cc8ab0",
+    "voice_validation": {
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node .cache/review-workspace-voice-browser.mjs",
+      "exit": 0,
+      "log": "\nRunning 4 tests using 1 worker\n\n  \u2713  1 tests/e2e/voice-mic.spec.ts:6:3 \u203a top-bar voice mic \u203a mic icon is in the top bar, Voice commands is not in the menu, menu is grouped (1.5s)\n  \u2713  2 tests/e2e/voice-mic.spec.ts:14:3 \u203a top-bar voice mic \u203a \"open documents\" typed into the mic lands on the real documents tool (2.0s)\n  \u2713  3 tests/e2e/voice-mic.spec.ts:23:3 \u203a top-bar voice mic \u203a blocked words do nothing (960ms)\n  \u2713  4 tests/e2e/voice-mic.spec.ts:32:3 \u203a top-bar voice mic \u203a every menu page opens by its spoken name (39.8s)\n\n  4 passed (48.5s)\n[WebServer] (node:121471) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n[WebServer] (node:121482) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n[WebServer] (node:121482) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:\n[WebServer]   - `__dirname` (vite.config.ts:31:40). Use `import.meta.dirname` instead\n[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.\n[WebServer] WebSocket server error: Port 24678 is already in use\n(node:121579) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "runner": "import fs from 'node:fs';import path from 'node:path';import {spawnSync} from 'node:child_process';import chromium from './browser-probe/node_modules/@sparticuz/chromium/build/index.js';import {baselineEnvironment} from '../scripts/run-test-baseline.mjs';\nconst {inflate}=await import('./browser-probe/node_modules/@sparticuz/chromium/build/lambdafs.js');await inflate(path.resolve('.cache/browser-probe/node_modules/@sparticuz/chromium/bin/al2023.tar.br'));\nconst browser=await chromium.executablePath();\nconst env=baselineEnvironment(fs.mkdtempSync('.cache/second-review-browser-safe-'));env.PATH=path.dirname(process.execPath)+':'+env.PATH;env.CT_CHROME=browser;env.LD_LIBRARY_PATH='/tmp/al2023/lib';\nconst r=spawnSync(process.execPath,['node_modules/@playwright/test/cli.js','test','tests/e2e/voice-mic.spec.ts','--workers=1','--reporter=list'],{env,encoding:'utf8',maxBuffer:8*1024*1024});process.stdout.write(r.stdout??'');process.stderr.write(r.stderr??'');process.exitCode=r.status??1;\n"
+    },
+    "published_preview": {
+      "head": "5d5ce818b025089d35865c4288e6370d878ec16a",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node .cache/review-workspace-published-preview-check.mjs",
+      "exit": 0,
+      "log": "{\n  \"status\": \"PASS\",\n  \"source\": \"real signed local preview HTTP and browser; no API response fixtures\",\n  \"checks\": [\n    \"UI email login200\",\n    \"dedicated route\",\n    \"signed claim listing2\",\n    \"same-claim citation discovery/add draft\",\n    \"retained first review\",\n    \"fresh DRAFT worksheet\",\n    \"no browser page errors\"\n  ],\n  \"review_writes\": 0,\n  \"screenshots\": [\n    \".cache/finding-review-published-citations.png\",\n    \".cache/finding-review-published-worksheet.png\"\n  ],\n  \"limitation\": \"Fictional preview accounts/data only. Local browser connection, not a production deployment or insurer acceptance.\"\n}\n",
+      "limits": "Local signed synthetic preview restarted at published parent head; not hosted homepage. Follow-up only changes pinned test expectation/evidence, no app sources."
+    },
+    "merge": "NOT_PERFORMED; await new exact-head green CI"
   }
 }
