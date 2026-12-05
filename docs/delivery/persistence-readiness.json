@@ -1046,7 +1046,7 @@
     "src/components/DocumentFindingReviewsPanel.tsx": "3f88d7ebe889080abbd3ffb5a3652527038890cabcc5f0e3810ccf6e87b3c334",
     "src/routes.ts": "81785ea6d2899723ea955677b89b6db3311bc91605acc82854ea3f6d5bc4d54a",
     "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
-    "src/components/FindingReviewWorksheet.tsx": "e059aa87aa76bfb2327fad5e8a33d98b40d85ea7413ad99065a6cfca2db87fb8",
+    "src/components/FindingReviewWorksheet.tsx": "502f453d6c958a33670c4b978ada3e292e3c25bcd50eef6ab440d168a92b374c",
     "src/components/WorkspaceFindingReviewDesk.tsx": "d3f28d7509b1f4f7383f788eed8df6331d26a86886121c7f9773d6bf5030ed3f",
     "src/components/CaseWorkspaceView.tsx": "9310cd46a581c901e413959a382c4042cb056a62a8c223bce8e9c2f2156a511b",
     "src/components/WorkspaceFindingClaimPicker.tsx": "54ddc6e5dc52d17e1f9f27bad5cd31cb1990897f592e2c3ac62abf1ea3215530",
@@ -1055,7 +1055,8 @@
     "src/polish.css": "9ea04146dc8f5f39aba8d995f88486f6298f45e73b0430fc1041f7529cf97258",
     "src/components/FindingWorksheetHtml.tsx": "c6b7775b59c08384c156528ff1d880196aa75f727f6750e85f7357ab3a0cd7a0",
     "src/lib/demo/syntheticExtractPreflight.ts": "8038e2c40822399620c9754f5eb2ef964c8c550f32133cd08799b398614d574e",
-    "src/components/SyntheticExtractPreflight.tsx": "45d57392bc07fda06159b3e2c3bed8f353cd92dc0bafc088281da8e886e68f99"
+    "src/components/SyntheticExtractPreflight.tsx": "45d57392bc07fda06159b3e2c3bed8f353cd92dc0bafc088281da8e886e68f99",
+    "src/components/FindingWorksheetFollowUps.tsx": "04f937eef8993fc4a9d5c55d1c92fb052bb9bd77b26bcab7fd75d87cc7d1853f"
   },
   "subsequent_source_reviews": [
     {
@@ -1553,6 +1554,26 @@
           "previous_sha256": "558ed593a3f4d33b653d71bc9317e9b2933bacbcd6bd3428d07b9ffa743e74f4",
           "sha256": "17e6d7ebd6ceec906758f1e3d4fa3e157e6247e5506d97124d6da28e1cf4aef9",
           "previously_in_source_inventory": true
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Read-only follow-up index derived from the existing parsed same-claim DRAFT worksheet, also rendered in the existing printable HTML. No task persistence/completion, API, review mutation, approval or schema change; zero actions never means clearance.",
+      "source_commit": "9c244a4329bc4a1859c26658e299939ae4011dc7",
+      "changes": [
+        {
+          "path": "src/components/FindingReviewWorksheet.tsx",
+          "previous_sha256": "e059aa87aa76bfb2327fad5e8a33d98b40d85ea7413ad99065a6cfca2db87fb8",
+          "sha256": "502f453d6c958a33670c4b978ada3e292e3c25bcd50eef6ab440d168a92b374c",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/FindingWorksheetFollowUps.tsx",
+          "previous_sha256": null,
+          "sha256": "04f937eef8993fc4a9d5c55d1c92fb052bb9bd77b26bcab7fd75d87cc7d1853f",
+          "previously_in_source_inventory": false
         }
       ],
       "risk_anchor_line_updates": [],
