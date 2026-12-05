@@ -327,6 +327,29 @@ export function workspaceApiRoutes(): express.Router {
 
   // ---- 2. Claims API ----
 
+  // Minimised signed discovery only; no sample fallback or claim-clock side effects.
+  r.get('/finding-review-claims', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!authUserOf(req)) return err(res, 401, 'SIGNED_SESSION_REQUIRED', 'Sign in to list workspace finding-review records.');
+    const s = authorize(req, res, ['view_evidence']); if (!s) return;
+    if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full evidence access is required.');
+    const q = req.query;
+    const numeric = (v: unknown, fallback: number, max: number): number | null => v === undefined ? fallback
+      : typeof v === 'string' && /^[1-9][0-9]{0,5}$/.test(v) && Number(v) <= max ? Number(v) : null;
+    const page = numeric(q.page, 1, 100000); const pageSize = numeric(q.page_size, 10, 25);
+    if (Object.keys(q).some(k => !['q', 'page', 'page_size'].includes(k)) || page === null || pageSize === null
+      || (q.q !== undefined && (typeof q.q !== 'string' || q.q.length > 256 || /[\u0000-\u001f\u007f]/.test(q.q)))) return err(res, 400, 'INVALID_PICKER_QUERY', 'Use a bounded ID query, positive page up to 100000 and page_size from 1 to 25. Scope comes only from the signed session.');
+    const query = typeof q.q === 'string' ? q.q.trim().toLowerCase() : '';
+    const ids: string[] = [];
+    for (const [key, c] of claims) {
+      if (c?.tenant_id !== s.tenant_id) continue;
+      if (!boundedReference(c.claim_id) || key !== c.claim_id) return err(res, 409, 'CLAIM_ID_REVIEW_REQUIRED', 'Workspace record identities need reconciliation. No identity was repaired.');
+      if (canAccessObject(s.role, 'view_evidence', c, s) && c.claim_id.toLowerCase().includes(query)) ids.push(c.claim_id);
+    }
+    ids.sort(); const start = (page - 1) * pageSize;
+    res.json({ items: ids.slice(start, start + pageSize).map(claim_id => ({ claim_id })), page, page_size: pageSize, total_count: ids.length, has_more: start + pageSize < ids.length });
+  });
+
   // 2.1 Create claim
   r.post('/claims', (req, res) => {
     const s = authorize(req, res, ['submit_claim', 'escalate_claim']); if (!s) return;
@@ -1551,6 +1574,7 @@ export function openApiSpec() {
       '/claims/{claimId}/policy-risk-indicators': { post: p('Consent / insurable-interest indicators', ['raise_indicator']) },
       '/claims/{claimId}/document-findings': { post: p('Document forensics findings', ['raise_indicator']) },
       '/claims/{claimId}/document-findings/{findingId}/second-review': { post: p('Record an independent immutable lead second review, not a report or claim approval', ['raise_indicator']) },
+      '/finding-review-claims': { get: p('Signed same-tenant finding-review claim ID picker, no claim content', ['view_evidence']) },
       '/claims/{claimId}/document-finding-worksheet': { get: p('Prepare a signed full-access read-only DRAFT finding worksheet, not a final report', ['view_evidence']) },
       '/claims/{claimId}/document-finding-reviews': { get: p('Signed full-access finding review history', ['view_evidence']) },
       '/claims/{claimId}/document-findings/{findingId}/review': { post: p('Record an immutable human lead review, not a claim decision', ['raise_indicator']) },

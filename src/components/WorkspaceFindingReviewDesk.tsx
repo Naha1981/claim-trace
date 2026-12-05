@@ -3,6 +3,7 @@ import { authHeader } from '../lib/auth/clientAuth';
 import type { RoleId } from '../lib/engine/types';
 import { DocumentFindingReviewsPanel } from './DocumentFindingReviewsPanel';
 import { FindingReviewWorksheet } from './FindingReviewWorksheet';
+import { WorkspaceFindingClaimPicker } from './WorkspaceFindingClaimPicker';
 
 // No static-preview success simulation: the server must verify a signed session.
 async function request(role: RoleId, method: string, url: string, body?: unknown) {
@@ -22,6 +23,7 @@ export function WorkspaceFindingReviewDesk({ role }: { role: RoleId }) {
   return <section aria-label="Workspace finding review desk" className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-900">
     <h2 className="font-semibold">Workspace finding reviews and draft worksheet</h2>
     <p className="mt-1 text-xs">Enter an existing workspace claim ID. This is a separate workspace record, not an automatic link to the sample case above. Sign-in and full evidence access are required; no sample or preview success is substituted.</p>
+    <WorkspaceFindingClaimPicker role={role} request={request} onSelect={id => { setInput(id); setSelected(id); setError(''); }} />
     <form className="mt-3 space-y-2" onSubmit={event => {
       event.preventDefault(); const id = input.trim();
       if (!id || id.length > 256 || /[\u0000-\u001f\u007f]/.test(id)) { setError('Enter a workspace claim ID of up to 256 characters without control characters.'); setSelected(''); return; }

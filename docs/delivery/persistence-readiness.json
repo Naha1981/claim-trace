@@ -1008,7 +1008,7 @@
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
     "server/voiceStore.ts": "3bba60263853535a7294a8baceca0ebbc54f67ff8708bcadd93af48eefec0501",
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
-    "server/workspaceApi.ts": "11d8e6467db51eddc72ee365361370b7e16e819129a625e20ac7a016dc35ac88",
+    "server/workspaceApi.ts": "4cc5d90bf732f110ed59e762af6c94f812ad9abd4a546bd54f81e6d5c2390449",
     "server/workspaceIsolation.ts": "bfcce6d185aae86765122fb8be936e0de25b7816f07270e4b3c80f95e3c9d05b",
     "src/App.tsx": "df26a2a23b397e05a341f4067c3e67743c5bd55560e9c4445ada9b6ec2ab11fb",
     "src/components/ClaimsPreviewView.tsx": "31e975ea8201681869e419410c6cf65155e9ac09c04ebdff96d7a0ba31dad44b",
@@ -1047,8 +1047,9 @@
     "src/routes.ts": "bd4ad1c844d97f18e02aa646d41a8dccf77f66c87d96b14aec57554ad94cfd51",
     "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
     "src/components/FindingReviewWorksheet.tsx": "d325affdcf709a8d7d34a3a3e67f573fe1737b88ba74f7506d10d1062734ac34",
-    "src/components/WorkspaceFindingReviewDesk.tsx": "1ad0751f3edd939c38a6ac282b12db8a32a7de9a2a26e1f8e8875449c253c19a",
-    "src/components/CaseWorkspaceView.tsx": "9310cd46a581c901e413959a382c4042cb056a62a8c223bce8e9c2f2156a511b"
+    "src/components/WorkspaceFindingReviewDesk.tsx": "c774a0e2a4645bdbe49435dab2ef3a746ad09fc10ebca6e96dbf68a4306d1d87",
+    "src/components/CaseWorkspaceView.tsx": "9310cd46a581c901e413959a382c4042cb056a62a8c223bce8e9c2f2156a511b",
+    "src/components/WorkspaceFindingClaimPicker.tsx": "f70b5f52de231267d9db0efa8a5eec83f2d77e4d3f06ee471b813a0df16cc2bf"
   },
   "subsequent_source_reviews": [
     {
@@ -1395,6 +1396,32 @@
           "line_at_review": 233
         }
       ],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Signed full-evidence same-tenant workspace claim ID discovery, bounded lexical search/pagination and explicit independent-record selection. Minimal IDs only, no clock/audit/persistence mutation or sample fallback; no core/workspace identity inference, portfolio/purpose closure or production DB/design acceptance.",
+      "source_commit": "abde60f0554c96eb389196a3959a0ac2228bb9fc",
+      "changes": [
+        {
+          "path": "server/workspaceApi.ts",
+          "previous_sha256": "11d8e6467db51eddc72ee365361370b7e16e819129a625e20ac7a016dc35ac88",
+          "sha256": "4cc5d90bf732f110ed59e762af6c94f812ad9abd4a546bd54f81e6d5c2390449",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/WorkspaceFindingReviewDesk.tsx",
+          "previous_sha256": "1ad0751f3edd939c38a6ac282b12db8a32a7de9a2a26e1f8e8875449c253c19a",
+          "sha256": "c774a0e2a4645bdbe49435dab2ef3a746ad09fc10ebca6e96dbf68a4306d1d87",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/WorkspaceFindingClaimPicker.tsx",
+          "previous_sha256": null,
+          "sha256": "f70b5f52de231267d9db0efa8a5eec83f2d77e4d3f06ee471b813a0df16cc2bf",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
       "production_postgresql_acceptance_changed": false
     }
   ]
