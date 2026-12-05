@@ -159,6 +159,32 @@ export const CaseWorkspaceView: React.FC<{
   const claim = claims.find((c) => c.claim_id === selectedId) ?? claims[0];
   const [tab, setTab] = React.useState<TabId>('overview');
   const [inspector, setInspector] = React.useState<EvidenceRecord | null>(null);
+  const [videoSummary, setVideoSummary] = React.useState<{ url: string; seconds: number } | null>(null);
+  const [videoBusy, setVideoBusy] = React.useState(false);
+  const [videoError, setVideoError] = React.useState('');
+
+  React.useEffect(() => {
+    setVideoSummary(null);
+    setVideoError('');
+  }, [selectedId]);
+
+  const makeVideoSummary = async () => {
+    if (!claim || videoBusy) return;
+    setVideoBusy(true);
+    setVideoError('');
+    setVideoSummary(null);
+    try {
+      const res = await apiFetch<{ ok: boolean; video: { url: string; seconds: number } }>(`/api/claims/${claim.claim_id}/video-summary`, activeRole, { method: 'POST', body: JSON.stringify({}) });
+      if (!res?.video?.url) throw new Error('Video summary is not available in this view.');
+      const file = await fetch(res.video.url, { headers: { 'x-nahashield-role': activeRole } });
+      if (!file.ok) throw new Error('Video summary is not ready yet.');
+      setVideoSummary({ url: URL.createObjectURL(await file.blob()), seconds: res.video.seconds });
+    } catch (error) {
+      setVideoError(error instanceof Error ? error.message : 'Video summary failed.');
+    } finally {
+      setVideoBusy(false);
+    }
+  };
 
   React.useEffect(() => {
     if (!claim || !SENSITIVE_TABS.includes(tab)) return;
@@ -446,6 +472,24 @@ export const CaseWorkspaceView: React.FC<{
 
         {tab === 'documents' && (
           <div className="space-y-3">
+            <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-3" data-testid="video-summary-card">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-100">Video summary</h2>
+                <p className="text-xs text-slate-400 mt-1">Auto-made 30-second video of this claim: photos, key facts and leads in order. Leads for a human investigator, not findings.</p>
+              </div>
+              <button
+                type="button"
+                onClick={makeVideoSummary}
+                disabled={videoBusy}
+                className="rounded-lg border border-sky-700 bg-sky-950 px-3 py-2 text-sm font-semibold text-sky-200 disabled:opacity-50"
+              >
+                {videoBusy ? 'Making the video, about a minute…' : videoSummary ? 'Make it again' : 'Make video summary'}
+              </button>
+              {videoError && <p className="text-xs text-amber-300">{videoError}</p>}
+              {videoSummary && (
+                <video controls playsInline preload="auto" src={videoSummary.url} className="w-full max-w-xs rounded-lg border border-slate-700 bg-black" data-testid="video-summary-player" />
+              )}
+            </div>
             {mediaLeads.length > 0 && (
               <div className="rounded-xl border border-amber-800 bg-amber-950/30 p-4 space-y-3" data-testid="media-check-leads">
                 <div>

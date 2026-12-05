@@ -22,6 +22,7 @@ import {enterpriseOperationsRoutes} from './server/enterpriseOperations';
 import {dataPath} from './server/dataPaths';
 import {apiIdentity} from './server/apiIdentity';
 import {evidenceOriginalsRoutes} from './server/evidenceOriginals';
+import {videoSummaryRoutes} from './server/videoSummary';
 import {mediaCheckEvidence} from './server/mediaCheck';
 import {workedExampleRoutes, workedCasesRoutes} from './server/workedExample';
 import {reviewerGate} from './server/reviewerGate';
@@ -247,6 +248,8 @@ async function startServer() {
   app.use('/api/v1', mapsApiRoutes());
   app.use('/api/enterprise', apiIdentity(isolation.current, workforce.principal), enterpriseOperationsRoutes({ database: dataPath('enterprise-operations.sqlite') }));
   app.use('/api/vault', evidenceOriginalsRoutes(() => isolation.store, getActorContext));
+  // Adjuster video summary: ~30s auto-made claim video (leads, never findings).
+  app.use('/api/claims', videoSummaryRoutes(() => isolation.store, getActorContext));
   // P1-2: SIM / RICA checks (simulated adapter, CAMARA-ready).
   app.use('/api/v1', telcoApiRoutes());
   // P1-9: agents registry, group chat, browser tasks, integration auditor.

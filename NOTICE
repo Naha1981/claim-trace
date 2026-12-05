@@ -18,3 +18,10 @@ copies or substantial portions of the Software.
 The design principles applied originate in the book "Refactoring UI" by
 Adam Wathan & Steve Schoger (https://www.refactoringui.com). No book content
 is reproduced here.
+
+The adjuster video summary renders claim slides with node-canvas
+(https://github.com/Automattic/node-canvas), used under the MIT License, and
+the DejaVu Sans typeface (https://dejavu-fonts.github.io), used under the
+Bitstream Vera Fonts Copyright / Arev Fonts alterations permission notice.
+Video encoding uses ffmpeg-static (GPL build of FFmpeg); no FFmpeg code is
+modified and it runs as a separate child process.

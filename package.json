@@ -29,6 +29,8 @@
     "@types/pg": "^8.23.1",
     "@vitejs/plugin-react": "^6.1.1",
     "adm-zip": "^0.6.1",
+    "canvas": "^3.2.0",
+    "dejavu-fonts-ttf": "^2.37.3",
     "dotenv": "^17.2.3",
     "eslint": "^10.15.0",
     "exceljs": "4.4.0",
