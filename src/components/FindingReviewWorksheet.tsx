@@ -96,17 +96,31 @@ export function FindingReviewWorksheet({ claimId, role, request }: { claimId: st
       if (attempt.current === seq) setResult({ ...context, data });
     } catch (e) { if (attempt.current === seq) setResult({ ...context, error: e instanceof Error ? e.message : 'Worksheet could not be prepared.' }); }
   }
-  function download() {
-    if (!current?.data) return;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(current.data, null, 2) + '\n'], { type: 'application/json' }));
-    const a = document.createElement('a'); a.href = url; a.download = 'finding-review-worksheet-DRAFT.json'; a.click();
+  function saveDownload(content: string, type: string, filename: string) {
+    const url = URL.createObjectURL(new Blob([content], { type }));
+    const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
     // Keep the object URL alive until the browser has started the download.
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function downloadHtml() {
+    if (!current?.data) return;
+    const context = current; const seq = attempt.current;
+    try {
+      const { findingWorksheetHtml } = await import('./FindingWorksheetHtml');
+      // A role/claim/request change or new preparation must invalidate even a
+      // pending lazy module load, including a scope change and return.
+      if (attempt.current !== seq) return;
+      saveDownload(findingWorksheetHtml(context.data, claimId), 'text/html;charset=utf-8', 'finding-review-worksheet-DRAFT.html');
+    } catch (e) { if (attempt.current === seq) setResult({ ...context, error: e instanceof Error ? e.message : 'Draft HTML could not be prepared.' }); }
+  }
+  function download() {
+    if (!current?.data) return;
+    saveDownload(JSON.stringify(current.data, null, 2) + '\n', 'application/json', 'finding-review-worksheet-DRAFT.json');
   }
   return <section aria-label="Draft finding-review worksheet" className="mt-4 border-t pt-3">
     <p className="text-xs">Prepare a read-only draft for report preparation. Not a final insurer report, source verification or court-ready submission. Downloaded case data must be handled under your authorised disclosure and retention process.</p>
     <button type="button" disabled={current?.busy} onClick={() => void prepare()} className="mt-2 rounded border px-3 py-1 disabled:opacity-50">{current?.busy ? 'Preparing draft…' : 'Prepare draft worksheet'}</button>
     {current?.error && <p role="alert" className="mt-2 text-red-700">{current.error}</p>}
-    {current?.data && <><FindingWorksheetContents worksheet={current.data} /><button type="button" onClick={download} className="mt-3 rounded border px-3 py-1">Download DRAFT JSON</button></>}
+    {current?.data && <><FindingWorksheetContents worksheet={current.data} /><button type="button" onClick={download} className="mt-3 rounded border px-3 py-1">Download DRAFT JSON</button><button type="button" onClick={() => void downloadHtml()} className="mt-3 ml-2 rounded border px-3 py-1">Download printable DRAFT HTML</button><p className="mt-2 text-xs">Open the downloaded HTML locally to read or print using your browser. No automatic printing, upload or approval. Both downloads contain the same prepared snapshot, not a live report.</p></>}
   </section>;
 }

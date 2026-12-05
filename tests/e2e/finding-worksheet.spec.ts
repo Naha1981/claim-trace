@@ -200,3 +200,56 @@ test('citation picker discards cached role pages and pending claim pages across 
   await find.click(); await expect(probe).toContainText('Loading citation IDs'); await probe.getByRole('button', { name: 'Citation claim B', exact: true }).click(); await probe.getByRole('button', { name: 'Citation claim A', exact: true }).click();
   await probe.getByRole('button', { name: 'Release citation response', exact: true }).click(); await expect(find).toBeEnabled(); await expect(add).toHaveCount(0); await expect(probe).not.toContainText('matching citation IDs · Page');
 });
+
+test('printable HTML downloads the prepared snapshot offline with escaped source text, open history and no extra API writes', async ({ page, context }) => {
+  const finding = { finding_id: 'SYN-html-finding', kind: 'serial_mismatch', severity: 'review', evidence_class: 'inference', summary: 'SYN <img src=https://untrusted.invalid/probe onerror=alert(1)>', details: {}, innocent_explanations: ['SYN clerical explanation'], next_human_step: 'Inspect original through authorised process.' };
+  const old = { evidence_id: 'SYN-html-evidence', hash: 'sha256:' + 'a'.repeat(64), evidence_class: 'documented_allegation' };
+  const data = { ...draft, counts: { findings: 1, not_reviewed: 0, recorded: 0, source_changed: 1, unavailable_citations: 0 }, items: [{ finding, review_state: 'source_changed', review: { review_id: 'SYN-html-review', finding_id: finding.finding_id, outcome: 'needs_source_check', reason: 'SYN retained reason', evidence_ids: [old.evidence_id], reviewed_by: 'SYN-maker', reviewed_at: draft.generated_at, finding_snapshot: { ...finding, summary: 'SYN original reviewed snapshot' }, finding_sha256: 'c'.repeat(64), source_verified: false, citation_snapshots: [old] }, citations: [{ evidence_id: old.evidence_id, availability: 'available_metadata', hash: 'sha256:' + 'b'.repeat(64), evidence_class: 'inference', comparison: 'metadata_changed', review_metadata: old }] }] };
+  const methods: string[] = [];
+  await page.route('**/api/v1/claims/*/document-finding-worksheet', route => { methods.push(route.request().method()); return route.fulfill({ json: data }); });
+  const desk = await openDesk(page); const htmlButton = desk.getByRole('button', { name: 'Download printable DRAFT HTML', exact: true });
+  await expect(htmlButton).toHaveCount(0);
+  await desk.getByRole('button', { name: 'Prepare draft worksheet', exact: true }).click();
+  const pending = page.waitForEvent('download'); await htmlButton.click(); const download = await pending;
+  expect(download.suggestedFilename()).toBe('finding-review-worksheet-DRAFT.html');
+  const html = await fs.readFile((await download.path())!, 'utf8');
+  expect(methods).toEqual(['GET']); expect(html).toContain('&lt;img');
+  const offline = await context.newPage(); const external: string[] = []; offline.on('request', request => external.push(request.url()));
+  await offline.setContent(html); await offline.emulateMedia({ media: 'print' });
+  await expect(offline.getByRole('heading', { name: 'DRAFT — human finding-review worksheet', exact: true })).toBeVisible();
+  await expect(offline.getByText('SYN original reviewed snapshot', { exact: true })).toBeVisible();
+  await expect(offline.getByText('SYN clerical explanation', { exact: true })).toBeVisible();
+  await expect(offline.getByText('Citation metadata changed after review. Reconciliation required.', { exact: true })).toBeVisible();
+  await expect(offline.locator('img,script,iframe,button,link,form')).toHaveCount(0);
+  expect(await offline.locator('details:not([open])').count()).toBe(0); expect(external).toEqual([]);
+  expect(await offline.locator('body').innerText()).toContain(old.hash); expect(await offline.locator('body').innerText()).toContain('b'.repeat(64));
+  await offline.close();
+  await desk.getByLabel('Workspace claim ID', { exact: true }).fill('SYN-other'); await expect(htmlButton).toHaveCount(0);
+});
+
+test('failed fresh preparation removes both old snapshot download actions', async ({ page }) => {
+  let fail = false;
+  await page.route('**/api/v1/claims/*/document-finding-worksheet', route => route.fulfill(fail ? { status: 403, json: { error: { message: 'SYN access denied' } } } : { json: draft }));
+  const desk = await openDesk(page); const prepare = desk.getByRole('button', { name: 'Prepare draft worksheet', exact: true });
+  await prepare.click(); await expect(desk.getByRole('button', { name: 'Download printable DRAFT HTML', exact: true })).toBeVisible();
+  fail = true; await prepare.click(); await expect(desk.getByRole('alert')).toContainText('SYN access denied');
+  await expect(desk.getByRole('button', { name: 'Download printable DRAFT HTML', exact: true })).toHaveCount(0);
+  await expect(desk.getByRole('button', { name: 'Download DRAFT JSON', exact: true })).toHaveCount(0);
+});
+
+test('a pending HTML renderer load cannot download the prior claim after selection changes', async ({ page }) => {
+  await page.route('**/api/v1/claims/*/document-finding-worksheet', route => route.fulfill({ json: draft }));
+  let release!: () => void; const held = new Promise<void>(resolve => { release = resolve; }); let started = false;
+  await page.route('**/src/components/FindingWorksheetHtml.tsx*', async route => {
+    const response = await route.fetch(); started = true; await held;
+    await route.fulfill({ response, body: (await response.text()) + '\n document.documentElement.dataset.htmlModuleLoaded = "yes";\n' });
+  });
+  const desk = await openDesk(page); await desk.getByRole('button', { name: 'Prepare draft worksheet', exact: true }).click();
+  const downloads: string[] = []; page.on('download', download => downloads.push(download.suggestedFilename()));
+  await desk.getByRole('button', { name: 'Download printable DRAFT HTML', exact: true }).click(); await expect.poll(() => started).toBe(true);
+  await desk.getByLabel('Workspace claim ID', { exact: true }).fill('SYN-other');
+  await desk.getByRole('button', { name: 'Open workspace finding reviews', exact: true }).click();
+  release(); await expect(page.locator('html')).toHaveAttribute('data-html-module-loaded', 'yes');
+  await expect(desk).toContainText('Selected workspace record: SYN-other');
+  expect(downloads).toEqual([]); await expect(desk.getByRole('button', { name: 'Download printable DRAFT HTML', exact: true })).toHaveCount(0);
+});
