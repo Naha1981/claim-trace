@@ -4,6 +4,8 @@
 
 The owner asked to continue. This bounded follow-up traces current read/write/lifecycle paths and validates the inventory plus existing synthetic persistence tests. It does **not** treat “Continue” as architecture/data-design approval. [Prompt 8 architecture](TARGET_ARCHITECTURE.md)/ADRs and [Prompt 9 schema](CANONICAL_DATA_MODEL.md) remain proposed. No production repository, migration, database connection, synthetic-reset command or real-data import was implemented/executed. Full-product/every-feature, manager/investigator/court-report and six-month retrospective → six-month live-pilot requirements survive unchanged. No MVP or silent exclusion.
 
+**Subsequent bounded change:** [ledger replay remediation](LEDGER-REPLAY-REMEDIATION.md) makes the two earlier failing examples normal passing regressions and adds explicit receipt-reference/held-record UI. It does not close canonical P5-G01 or change this PostgreSQL implementation gate. The structured inventory records the changed ManagerWorkspace source hash with old/new provenance; its original readiness verification/evidence remains a historical snapshot.
+
 ## Inventory and source confidence
 
 [persistence-readiness.json](persistence-readiness.json) records **24 surfaces**, mapping **all 20 earlier legacy-store boundaries**, with locations expressed as source configuration—not actual deployment paths/identifiers—read paths, write paths, restart behavior, multi-process limitations and proposed tables. It includes **29 source files with browser-storage lexical signals**, **11 unresolved observations** with exact source anchors/line numbers, **12 unaccepted database acceptance requirements**, and **62 reviewed-source SHA-256 hashes**.

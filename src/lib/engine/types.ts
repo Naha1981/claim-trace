@@ -136,6 +136,8 @@ export interface LedgerEntryEvaluation {
 }
 
 export interface LedgerSummary {
+  /** Snapshot-ID replay diagnostics, NOT economic transaction/receipt reconciliation. */
+  integrity?: { duplicate_snapshot_count: number; held_entry_ids: string[] };
   confirmed_fraudulent_loss: number;
   judgment_order_value: number;
   agreed_repayment_plans: number;

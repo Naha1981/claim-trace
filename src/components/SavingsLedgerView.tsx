@@ -61,6 +61,8 @@ export const SavingsLedgerView: React.FC<{
       <h1 className="text-2xl font-semibold text-slate-100 mt-2">Financial event lifecycle</h1>
       <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Prevented losses are never recovered cash. Backtest value is never a live outcome. Each state below is counted separately.</p></details>
 
+      {summary.integrity&&(summary.integrity.duplicate_snapshot_count>0||summary.integrity.held_entry_ids.length>0)&&<p role="status">Ledger snapshot review: {summary.integrity.duplicate_snapshot_count} repeated snapshots counted once; {summary.integrity.held_entry_ids.length} missing or conflicting entry identities excluded from totals. Original rows remain available for review. Different entry IDs still require source transaction reconciliation.</p>}
+
       {/* Financial position: six lifecycle states */}
       <ol className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {stages.map((s) => (

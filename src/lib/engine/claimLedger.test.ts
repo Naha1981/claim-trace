@@ -8,7 +8,7 @@ const review = { suspicious: [claim('P1', 'paid', 1000), claim('N1', 'pending', 
 const dec = (o: 'duplicate_payment' | 'unsubstantiated' = 'duplicate_payment', a: 'reject' | 'accept' = 'reject') => ({ outcome: o, action: a, rationale: 'checked', decided_at: '2026-11-01T00:00:00Z' });
 const decisions: Decisions = { P1: dec(), N1: dec(), R1: dec() };
 let k = 0;
-const ev = (claim_ref: string, type: LedgerEvent['type'], amount_zar: number, over: Partial<LedgerEvent> = {}): LedgerEvent => ({ id: `e${k++}`, claim_ref, type, amount_zar, evidence: 'receipt 123', recorded_by: 'Reviewer', at: `2026-11-02T10:${String(k).padStart(2, '0')}:00Z`, ...over });
+const ev = (claim_ref: string, type: LedgerEvent['type'], amount_zar: number, over: Partial<LedgerEvent> = {}): LedgerEvent => ({ id: `e${k++}`, transaction_ref: `SYNTHETIC-SOURCE:${k}`, claim_ref, type, amount_zar, evidence: 'receipt 123', recorded_by: 'Reviewer', at: `2026-11-02T10:${String(k).padStart(2, '0')}:00Z`, ...over });
 
 describe('claim ledger', () => {
   it('counts a full chain once and creditable only counts proven money', () => {

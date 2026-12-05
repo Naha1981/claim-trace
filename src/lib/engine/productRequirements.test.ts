@@ -1,5 +1,5 @@
-// Prompt 5: deterministic existing behaviour only; no new financial implementation.
-// TODO assertions deliberately expose required transaction-level controls not implemented here.
+// Prompt 5 requirements; bounded ledger remediation makes the two original failures normal regressions.
+// Full canonical/DB identity, authority, concurrency and reversal acceptance remains open.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateLedgerEntry, summarizeLedger } from './ledger';
@@ -23,7 +23,7 @@ const decisions: Decisions = Object.fromEntries(review.suspicious.map(c => [c.cl
   outcome: 'duplicate_payment' as const, action: 'reject' as const, rationale: 'SYNTHETIC reviewed source records', decided_at: '2026-11-01T08:00:00Z',
 }]));
 const ev = (id: string, type: LedgerEvent['type'], amount_zar: number, claim_ref = 'SYN-P5-PAID'): LedgerEvent => ({
-  id, type, amount_zar, claim_ref, evidence: 'SYNTHETIC receipt ' + id, recorded_by: 'SYNTHETIC reviewer', at: '2026-11-02T08:00:00Z',
+  id, type, amount_zar, claim_ref, transaction_ref: 'SYNTHETIC-SOURCE:' + id, evidence: 'SYNTHETIC receipt ' + id, recorded_by: 'SYNTHETIC reviewer', at: '2026-11-02T08:00:00Z',
 });
 
 for (const event_type of ['Judgment / order obtained', 'Criminal arrest / conviction', 'Repayment promise'] as const) {
@@ -96,19 +96,15 @@ test('P5 missing money events remain unknown and actual review cost can make net
   assert.equal(insurerKpis(review, r, 150).net_value_zar, -50);
 });
 
-test('P5-G01 required transaction-level dedup: new event IDs must not rebook the same receipt', {
-  todo: 'OPEN P5-G01: replay currently deduplicates event IDs, not canonical payment/receipt identity. No runtime change in this requirements outcome.',
-}, () => {
-  const a = { ...ev('receipt-a', 'cash_received', 200), evidence: 'SYNTHETIC same bank receipt' };
+test('P5-G01 receipt replay: new event IDs must not rebook the same supplied receipt identity', () => {
+  const a = { ...ev('receipt-a', 'cash_received', 200), transaction_ref: 'SYNTHETIC-BANK:RECEIPT-001', evidence: 'SYNTHETIC same bank receipt' };
   const b = { ...a, id: 'receipt-b' };
   const r = replayLedger(review, decisions, [ev('init', 'recovery_initiated', 1000), a, b]);
-  assert.equal(r.totals.cash_received_zar, 200, 'Expected once per receipt; existing implementation currently reports 400');
+  assert.equal(r.totals.cash_received_zar, 200, 'Expected once per supplied receipt identity');
 });
 
-test('P5-G01 required canonical ledger dedup: repeated snapshots must not double recognised cash', {
-  todo: 'OPEN P5-G01: core summary aggregates entries without transaction-level deduplication. No runtime change in this requirements outcome.',
-}, () => {
+test('P5-G01 core summary: repeated snapshots must not double recognised cash', () => {
   const e = entry();
   const r = summarizeLedger([e, { ...e }], 0);
-  assert.equal(r.bank_reconciled_cash_received, 90, 'Expected one net receipt; existing implementation currently reports 180');
+  assert.equal(r.bank_reconciled_cash_received, 90, 'Expected one net receipt for a repeated entry snapshot');
 });

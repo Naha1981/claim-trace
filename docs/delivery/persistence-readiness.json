@@ -1009,7 +1009,7 @@
     "src/components/InvestigatorView.tsx": "644984cb735b9af051aab8da61670a6c1c5895035c43fe0b9cce7048eb31e231",
     "src/components/LandingIntro.tsx": "6cdf287a25f0586e761f0c16c4b25f9c4c4d31a78f8df502175c0977b59da6bb",
     "src/components/LayoutShell.tsx": "7685a20b390af04a0a9535f2868dfe52e138c29076d6af7d7c9929cf11a46a80",
-    "src/components/ManagerWorkspace.tsx": "46a382c43378e1cd3a4b2f3744660e8df7035e8a3f16f99de426ae200154f09e",
+    "src/components/ManagerWorkspace.tsx": "684a2a59fcc901a3051204d0226e677d8f1dd678cfa426899c3065405ae8d8f2",
     "src/components/OverviewLedgerView.tsx": "41884419a367289d1d2579f3d79e153d72dcece94a6d572b15702bff3a7a4238",
     "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",
     "src/components/RecoveryDeskView.tsx": "bf77a61f666bc37b68d8fe559b377d40c898d31d47675a3346faa4ae4389977b",
@@ -1030,5 +1030,18 @@
     "src/lib/observability.ts": "aa8399c81eaad62ef0cac3fc501dfd86426a2360680ad9d15125fb62f047fd33",
     "src/main.tsx": "a14c09c92b18a30717d4a1071bfa8cd9350d04de2c3dc2e844a4a95dc499ec81",
     "src/utils/format.ts": "002abb44f675735dd84a903ad08b3502221d907a886cc8ffa468a5c85b102ad9"
-  }
+  },
+  "subsequent_source_reviews": [
+    {
+      "context": "Bounded existing-ledger duplicate remediation, not Prompt10 architecture/migration implementation.",
+      "changes": [
+        {
+          "path": "src/components/ManagerWorkspace.tsx",
+          "previous_sha256": "46a382c43378e1cd3a4b2f3744660e8df7035e8a3f16f99de426ae200154f09e",
+          "sha256": "684a2a59fcc901a3051204d0226e677d8f1dd678cfa426899c3065405ae8d8f2"
+        }
+      ],
+      "production_postgresql_acceptance_changed": false
+    }
+  ]
 }

@@ -1,5 +1,6 @@
 import { DEFAULT_ORG_RULES } from './rules';
 import { round2 } from './num';
+import { ledgerIdentity, stableLedgerValue, uniqueLedgerRecords } from './ledgerIntegrity';
 import type {
   LedgerEntryEvaluation,
   LedgerEntryInput,
@@ -287,6 +288,11 @@ export function evaluateLedgerEntry(
   };
 }
 
+/** Scope is the supplied workspace snapshot. This does not resolve two different entry IDs to one economic transaction. */
+export function partitionLedgerSnapshots(entries: readonly LedgerEntryInput[]) {
+  return uniqueLedgerRecords(entries, e => ledgerIdentity(e.entry_id), stableLedgerValue);
+}
+
 export function summarizeLedger(
   entries: LedgerEntryInput[],
   confirmedFraudulentLossTotal: number,
@@ -302,7 +308,8 @@ export function summarizeLedger(
   let cleared_fp_count = 0;
   let awaiting_signoff_count = 0;
 
-  for (const e of entries) {
+  const unique = partitionLedgerSnapshots(entries);
+  for (const e of unique.accepted) {
     const evalOut = evaluateLedgerEntry(e);
     legal_costs_spent += e.legal_costs;
     if (e.event_type === 'Judgment / order obtained') {
@@ -323,6 +330,10 @@ export function summarizeLedger(
   }
 
   return {
+    integrity: {
+      duplicate_snapshot_count: unique.rejected.filter(r => r.reason === 'duplicate_identity').length,
+      held_entry_ids: [...new Set(unique.rejected.filter(r => r.reason !== 'duplicate_identity').map(r => r.record.entry_id))].sort(),
+    },
     confirmed_fraudulent_loss: round2(confirmedFraudulentLossTotal),
     judgment_order_value: round2(judgment_order_value),
     agreed_repayment_plans: round2(agreed_repayment_plans),
