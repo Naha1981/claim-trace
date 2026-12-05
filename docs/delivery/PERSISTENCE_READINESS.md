@@ -14,6 +14,8 @@ The owner asked to continue. This bounded follow-up traces current read/write/li
 
 **Later sample-writer follow-up:** [worked-example seed remediation](WORKED-EXAMPLE-SEED-REMEDIATION.md) removes destructive shared-map reseeding. Existing JSON claim objects carry additive seed metadata/receipt; configured snapshot write is attempted before seed success. No crash/multi-process or full object-realm guarantee. The current structured review adds the previously omitted seeder writer and landing caller (64 source hashes, versus the original62 below) with parent old/new hashes. No schema migration/DB requirement accepted; earlier captures and unresolved finish-hook risk remain historical/open.
 
+**Later claim payment-record follow-up:** [amount/instruction remediation](CLAIM-PAYMENT-REMEDIATION.md) appends another workspace old/new source hash review and adjusts its existing finish-hook anchor. Versioned instruction context/receipt metadata is additive inside existing JSON claim objects; no new schema/table/migration, fsync/transaction or production DB acceptance. Existing legacy records are retained/held; first-instruction/object scope and Finance authority remain open.
+
 ## Inventory and source confidence
 
 [persistence-readiness.json](persistence-readiness.json) records **24 surfaces**, mapping **all 20 earlier legacy-store boundaries**, with locations expressed as source configuration—not actual deployment paths/identifiers—read paths, write paths, restart behavior, multi-process limitations and proposed tables. It includes **29 source files with browser-storage lexical signals**, **11 unresolved observations** with exact source anchors/line numbers, **12 unaccepted database acceptance requirements**, and **62 reviewed-source SHA-256 hashes**.

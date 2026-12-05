@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { accessOf, canAccessObject, DEMO_ROLE_MAP, type Access, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
+import { isCents } from './apiSafety';
 import { runDuplicateCheck, type ClaimFacts } from '../src/lib/engine/crossClaimMatching';
 import { renderDraft, wordingProblems, MESSAGE_TEMPLATES, type TemplateId, type TemplateVars } from './messageTemplates';
 import { documentSetComplete, evaluateClock, extendDeadlineBusinessDays, MAX_PAUSE_BUSINESS_DAYS, pprDeadline, requiredDocumentsFor } from './pprClock';
@@ -100,6 +101,14 @@ function validScopedReplayEntries(value: unknown): value is [string, ScopedWorks
 let seq = 0;
 const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
 const now = () => new Date().toISOString();
+const positiveCents = (n: unknown): n is number => isCents(n) && n > 0;
+const boundedPaymentReference = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= 256 && !/[\u0000-\u001f\u007f]/.test(v);
+const publicPaymentInstruction = (p: Record<string, unknown>) => ({
+  payment_id: p.payment_id, beneficiary_id: p.beneficiary_id, amount_cents: p.amount_cents, payment_method: p.payment_method,
+  ...(p.bank_account_token !== undefined ? { bank_account_token: p.bank_account_token } : {}),
+  approved_by: p.approved_by, instructed_at: p.instructed_at, status: p.status,
+});
+
 
 function subjectOf(req: express.Request): Subject {
   const auth = authUserOf(req);
@@ -217,7 +226,7 @@ export function workspaceApiRoutes(): express.Router {
   r.post('/claims', (req, res) => {
     const s = authorize(req, res, ['submit_claim', 'escalate_claim']); if (!s) return;
     const b = req.body ?? {};
-    if (!b.policy_id || !b.claim_type || typeof b.amount_claimed_cents !== 'number' || b.amount_claimed_cents <= 0) {
+    if (!b.policy_id || !b.claim_type || !positiveCents(b.amount_claimed_cents)) {
       return err(res, 400, 'VALIDATION_ERROR', 'One or more fields are invalid.', [{ field: 'amount_claimed_cents', issue: 'must_be_positive_integer' }]);
     }
     const created = now();
@@ -674,19 +683,25 @@ export function workspaceApiRoutes(): express.Router {
     const b = req.body ?? {};
     if (!b.decision || !b.reason_code) return err(res, 400, 'VALIDATION_ERROR', 'decision and reason_code are required. The approver is taken from the signed-in session; approver_id in the body is ignored.');
     if (!['approve', 'decline', 'reduce'].includes(b.decision)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'decision must be approve, decline or reduce.');
+    if (c.payment_instruction !== undefined) return err(res, 409, 'PAYMENT_INSTRUCTION_REVIEW_REQUIRED', 'An instruction is already recorded. Reconcile it before changing the claim decision. No instruction or money state was changed.');
+    if (b.decision === 'approve' || b.decision === 'reduce') {
+      const amount = b.decision === 'approve' && b.amount_approved_cents === undefined ? c.amount_claimed_cents : b.amount_approved_cents;
+      if (!isCents(amount)) return err(res, 400, 'VALIDATION_ERROR', 'amount_approved_cents must be a nonnegative safe integer in minor units.');
+      if (!positiveCents(c.amount_claimed_cents) || !isCents(c.amount_paid_cents) || c.amount_paid_cents !== 0) return err(res, 409, 'MONEY_STATE_REVIEW_REQUIRED', 'Existing claim money needs review before recording a new decision.');
+      if (amount > c.amount_claimed_cents) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'Approval or reduction cannot exceed the recorded claimed amount.');
+    }
     if (b.decision === 'approve') {
       c.status = 'approved';
-      c.amount_approved_cents = Number(b.amount_approved_cents ?? c.amount_claimed_cents);
+      c.amount_approved_cents = b.amount_approved_cents === undefined ? c.amount_claimed_cents : b.amount_approved_cents;
       c.decided_at = now();
       c.notes.push({ note_id: nid('nte'), note_type: 'decision', content: `approve: ${String(b.reason_text ?? b.reason_code)}`, visibility: 'internal', author_id: s.user_id, created_at: now() });
       audit(c.tenant_id, c.claim_id, s.user_id, 'claim.decision.approved', { amount_approved_cents: c.amount_approved_cents, reason_code: String(b.reason_code) });
       return res.json({ ...publicClaim(c), decided_by: s.user_id, appeal_available: true, appeal_route: '/api/v1/appeals' });
     }
-    if (b.decision === 'reduce' && typeof b.amount_approved_cents !== 'number') return err(res, 400, 'VALIDATION_ERROR', 'amount_approved_cents is required for a reduction.');
     const a: AdverseAction = {
       adverse_action_id: nid('adv'), tenant_id: c.tenant_id, claim_id: c.claim_id, action_type: String(b.decision),
       reason_code: String(b.reason_code), reason_text: String(b.reason_text ?? b.reason_code), evidence_ids: b.evidence_ids ?? [],
-      amount_cents: b.decision === 'reduce' ? Number(b.amount_approved_cents) : undefined,
+      amount_cents: b.decision === 'reduce' ? b.amount_approved_cents : undefined,
       proposed_by: s.user_id, status: 'proposed', automatic: false, appeal_available: true, created_at: now(),
     };
     adverseActions.set(a.adverse_action_id, a);
@@ -701,14 +716,34 @@ export function workspaceApiRoutes(): express.Router {
   // 2.9 Claim payment instruction (records an instruction; no money moves here)
   r.post('/claims/:claimId/payment-instruction', (req, res) => {
     const got = getClaim(req, res, ['record_recovery_payment', 'confirm_saving']); if (!got) return;
-    const { c } = got;
+    const { c, s } = got;
     const b = req.body ?? {};
-    if (!b.beneficiary_id || typeof b.amount_cents !== 'number') return err(res, 400, 'VALIDATION_ERROR', 'beneficiary_id and amount_cents are required. The approver is taken from the signed-in session; approved_by in the body is ignored.');
+    const method = b.payment_method === undefined ? 'eft' : b.payment_method;
+    if (!boundedPaymentReference(b.beneficiary_id) || !positiveCents(b.amount_cents) || !boundedPaymentReference(method)
+      || (b.bank_account_token !== undefined && !boundedPaymentReference(b.bank_account_token))) return err(res, 400, 'VALIDATION_ERROR', 'A bounded beneficiary/method, positive safe integer amount_cents and bounded bank token when supplied are required. approved_by in the body is ignored.');
     if (c.status !== 'approved') return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'Only an approved claim can receive a payment instruction.');
+    if (!positiveCents(c.amount_claimed_cents) || !isCents(c.amount_approved_cents) || c.amount_approved_cents > c.amount_claimed_cents
+      || c.amount_paid_cents !== 0) return err(res, 409, 'MONEY_STATE_REVIEW_REQUIRED', 'Existing claim money needs review before an instruction can be recorded.');
     if (b.amount_cents > c.amount_approved_cents) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'Payment cannot exceed the approved amount.');
-    c.payment_instruction = { payment_id: nid('payi'), beneficiary_id: b.beneficiary_id, amount_cents: b.amount_cents, payment_method: b.payment_method ?? 'eft', approved_by: got.s.user_id, instructed_at: now(), status: 'instructed_not_dispatched' };
-    audit(c.tenant_id, c.claim_id, got.s.user_id, 'claim.payment_instructed', { payment_id: (c.payment_instruction as { payment_id: string }).payment_id, amount_cents: b.amount_cents });
-    res.status(201).json(c.payment_instruction);
+    const scope = JSON.stringify([authUserOf(req) ? 'account' : 'sample', s.tenant_id]);
+    const intent = replayHash([s.user_id, b.beneficiary_id, b.amount_cents, method, b.bank_account_token ?? null]);
+    const approval = replayHash([c.amount_claimed_cents, c.amount_approved_cents, c.decided_at ?? null]);
+    if (c.payment_instruction !== undefined) {
+      const seen = c.payment_instruction;
+      if (seen && seen.version === 1 && seen.replay_scope_key === scope && seen.intent_sha256 === intent && seen.approval_sha256 === approval
+        && seen.intent_sha256 === replayHash([seen.approved_by, seen.beneficiary_id, seen.amount_cents, seen.payment_method, seen.bank_account_token ?? null])
+        && seen.status === 'instructed_not_dispatched' && boundedPaymentReference(seen.payment_id)
+        && typeof seen.instructed_at === 'string' && seen.receipt_sha256 === replayHash(publicPaymentInstruction(seen))) return res.json(publicPaymentInstruction(seen));
+      return err(res, 409, 'PAYMENT_INSTRUCTION_REVIEW_REQUIRED', 'An existing instruction needs review. It was not overwritten, repeated or automatically promoted.');
+    }
+    const body = { payment_id: nid('payi'), beneficiary_id: b.beneficiary_id, amount_cents: b.amount_cents, payment_method: method,
+      ...(b.bank_account_token !== undefined ? { bank_account_token: b.bank_account_token } : {}),
+      approved_by: s.user_id, instructed_at: now(), status: 'instructed_not_dispatched' };
+    // One record per claim, not instalments, verified authority, bank dispatch,
+    // economic transaction identity, or a cross-process/durable reservation.
+    c.payment_instruction = { ...body, version: 1, replay_scope_key: scope, intent_sha256: intent, approval_sha256: approval, receipt_sha256: replayHash(body) };
+    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.payment_instructed', { payment_id: body.payment_id, amount_cents: b.amount_cents });
+    res.status(201).json(body);
   });
 
   // ---- 3. Duplicate detection API ----
@@ -902,6 +937,8 @@ export function workspaceApiRoutes(): express.Router {
     if (!['hold', 'decline', 'reduce'].includes(a.action_type) || !a.proposed_by
       || (a.action_type === 'reduce' && (typeof a.amount_cents !== 'number' || !Number.isSafeInteger(a.amount_cents) || a.amount_cents < 0
         || !Number.isSafeInteger(c.amount_claimed_cents) || a.amount_cents > c.amount_claimed_cents))) return err(res, 409, 'ACTION_REVIEW_REQUIRED', 'This proposed action needs manual review before a decision can be recorded.');
+    if (b.decision === 'approve' && ['decline', 'reduce'].includes(a.action_type) && (!positiveCents(c.amount_claimed_cents) || c.amount_paid_cents !== 0)) return err(res, 409, 'MONEY_STATE_REVIEW_REQUIRED', 'Existing claim money needs review before applying a monetary claim decision.');
+    if (b.decision === 'approve' && ['decline', 'reduce'].includes(a.action_type) && c.payment_instruction !== undefined) return err(res, 409, 'PAYMENT_INSTRUCTION_REVIEW_REQUIRED', 'An instruction is already recorded. Reconcile it before applying a monetary claim decision.');
     a.approval = { decision: String(b.decision), approver_id: s.user_id, reason: b.reason, at: now() };
     a.status = b.decision === 'approve' ? 'active' : 'rejected';
     if (c && a.status === 'active') {
