@@ -1,0 +1,1436 @@
+{
+  "schema_version": 1,
+  "session_date_utc": "2026-11-29",
+  "source_commit": "ca55422d5e8ae6e8640e9bd70394b8495cd99594",
+  "branch": "arena/d4ca1e25-claim-trace",
+  "status": "LOCAL_ENGINEERING_PASS_RELEASE_BLOCKED",
+  "release_approval": false,
+  "publication_head_ci": "NOT_YET_PUBLISHED",
+  "input_sha256": {
+    "src/App.tsx": "f16cfccce4356611a384d4c63240a4e342bd3c148d277caccb984d4241edf022",
+    "src/routes.ts": "81785ea6d2899723ea955677b89b6db3311bc91605acc82854ea3f6d5bc4d54a",
+    "src/components/LayoutShell.tsx": "f39d9cfb47b55b8ffa468c4e2680f2ed6160db5f80727cb63c51c7dbb67dfa4e",
+    "src/components/WorkspaceFindingReviewDesk.tsx": "d3f28d7509b1f4f7383f788eed8df6331d26a86886121c7f9773d6bf5030ed3f",
+    "src/components/WorkspaceFindingClaimPicker.tsx": "54ddc6e5dc52d17e1f9f27bad5cd31cb1990897f592e2c3ac62abf1ea3215530",
+    "src/components/FindingReviewsWorkspace.tsx": "558ed593a3f4d33b653d71bc9317e9b2933bacbcd6bd3428d07b9ffa743e74f4",
+    "src/components/FindingReviewsWorkspace.test.ts": "9fc5df1f9e7e3b9828cfc3378c5a9034bd2c56dd40494fb5326d9fad1d613888",
+    "src/polish.css": "9ea04146dc8f5f39aba8d995f88486f6298f45e73b0430fc1041f7529cf97258",
+    "tests/e2e/finding-review-workspace.spec.ts": "2a943f820689179de6462a59cd2bc9a0a59df29154bc5b6493a24be28825a587",
+    "docs/delivery/persistence-readiness.json": "22b45d5006c27a9607d05fee3acfcf6a760bc660e861fce4998f9015b5d20e7e"
+  },
+  "protected": {
+    "server.ts": {
+      "sha256": "c08b090e95dc2fada3fc47c65621c7678bc8ffb4b4113b2d826a56d0f8b9fbda",
+      "matches_parent": true
+    },
+    "server/auth.ts": {
+      "sha256": "3993e8defe65f93bced5209e0e3c15d7424a0086da0b7c2812fae261e543d1f2",
+      "matches_parent": true
+    },
+    "server/workspaceApi.ts": {
+      "sha256": "33b89c009a21243b547fb99872f2d686cf1f77029ade6990ad256fc0f0e4b344",
+      "matches_parent": true
+    },
+    "server/releasePolicy.ts": {
+      "sha256": "d835be6863ae9eeccca8959e5224075ec598d6c338277851f4fd4ce01c8322f2",
+      "matches_parent": true
+    },
+    "package.json": {
+      "sha256": "392bed8735368f9694644f7f8be0da2f7fbf9974d5fb74e768e18a320972b9b5",
+      "matches_parent": true
+    },
+    "package-lock.json": {
+      "sha256": "dd5f1b1017124dda2ab55b6007434b5108574ea60ad70b951ef7b2bacb745518",
+      "matches_parent": true
+    },
+    ".github/workflows/ci.yml": {
+      "sha256": "ce4c4b12caca5ece842d9ae88cbe2684ad7494960a7533f72dc10d5628460772",
+      "matches_parent": true
+    },
+    "playwright.config.ts": {
+      "sha256": "0e42e0c1d153e7241c3af067ecc1e786a225aa8aa88661b8294380955d3a1dac",
+      "matches_parent": true
+    },
+    "vite.config.ts": {
+      "sha256": "8d12e3df8aa359ffa9153ac70966bd7cf0cd466a1bbf8942798bc43122c4db52",
+      "matches_parent": true
+    },
+    "render.yaml": {
+      "sha256": "3da97461fe81075d8160369574fc3af44aa53af5655ff2de78b08132bc9242fd",
+      "matches_parent": true
+    },
+    "docs/delivery/canonical/schema.json": {
+      "sha256": "b87cf81bbe16dce9799e048f48089f44b3bac91b0845964fd2259bb784828df8",
+      "matches_parent": true
+    }
+  },
+  "runners": {
+    ".cache/second-review-focused.mjs": {
+      "sha256": "8eec743f653fe0e9f02469d56fc2384992445b57b8ba51d97bea59ae19330dd0",
+      "source": "import fs from 'node:fs';import {spawnSync} from 'node:child_process';import {baselineEnvironment} from '../scripts/run-test-baseline.mjs';\nconst r=spawnSync(process.execPath,['node_modules/tsx/dist/cli.mjs','--test','--test-reporter=tap',...process.argv.slice(2)],{env:baselineEnvironment(fs.mkdtempSync('.cache/second-review-safe-')),encoding:'utf8',maxBuffer:16*1024*1024});process.stdout.write(r.stdout??'');process.stderr.write(r.stderr??'');process.exitCode=r.status??1;\n"
+    },
+    ".cache/review-workspace-browser.mjs": {
+      "sha256": "88fdd442b276b849c6f44fb1c4a9fb9f79a58d2e0166b0176f52d7461e6b27a1",
+      "source": "import fs from 'node:fs';import path from 'node:path';import {spawnSync} from 'node:child_process';import chromium from './browser-probe/node_modules/@sparticuz/chromium/build/index.js';import {baselineEnvironment} from '../scripts/run-test-baseline.mjs';\nconst {inflate}=await import('./browser-probe/node_modules/@sparticuz/chromium/build/lambdafs.js');await inflate(path.resolve('.cache/browser-probe/node_modules/@sparticuz/chromium/bin/al2023.tar.br'));\nconst browser=await chromium.executablePath();\nconst env=baselineEnvironment(fs.mkdtempSync('.cache/second-review-browser-safe-'));env.PATH=path.dirname(process.execPath)+':'+env.PATH;env.CT_CHROME=browser;env.LD_LIBRARY_PATH='/tmp/al2023/lib';\nconst r=spawnSync(process.execPath,['node_modules/@playwright/test/cli.js','test','tests/e2e/finding-worksheet.spec.ts','tests/e2e/finding-review-workspace.spec.ts','--workers=1','--reporter=list'],{env,encoding:'utf8',maxBuffer:8*1024*1024});process.stdout.write(r.stdout??'');process.stderr.write(r.stderr??'');process.exitCode=r.status??1;\n"
+    }
+  },
+  "preview_runners": {
+    ".cache/live-app-preview.mjs": {
+      "sha256": "d0514187997ae21598fe31fe620b3ffa8abbc4f8298a80341a9fe4e86319b278",
+      "source_with_public_fixture_password_omitted": "import fs from 'node:fs';\nimport path from 'node:path';\nimport { spawn } from 'node:child_process';\nimport { randomBytes } from 'node:crypto';\nimport { baselineEnvironment } from '../scripts/run-test-baseline.mjs';\nconst scratch = path.resolve('.cache/live-app-preview'); fs.mkdirSync(scratch, { recursive: true });\nconst env = baselineEnvironment(scratch);\nenv.PATH = path.dirname(process.execPath) + ':' + env.PATH;\nenv.DOTENV_CONFIG_PATH = path.join(scratch, 'no-dotenv-file');\nenv.PORT = '3000'; env.CLAIMTRACE_DEV_HOSTS = '.e2b.app'; env.DISABLE_HMR = 'true';\nenv.NAHASHIELD_AUTH_SECRET = randomBytes(32).toString('hex');\n// Public fictional preview accounts only. Never use these fixtures in a hosted insurer deployment.\nenv.NAHASHIELD_USERS_JSON = JSON.stringify(['maker', 'checker'].map(who => ({ user_id: 'SYN-preview-' + who, email: who + '@preview.example.invalid', password: '<PUBLIC_SYNTHETIC_PREVIEW_PASSWORD>', role: 'claims_manager', tenant_id: 'SYN-preview-tenant' })));\nconst child = spawn(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'server.ts'], { env, stdio: ['ignore', 'pipe', 'pipe'] });\nchild.stderr.pipe(process.stderr); let seeding = false;\nchild.stdout.on('data', chunk => {\n  process.stdout.write(chunk);\n  if (!seeding && chunk.toString().includes('[NahaShield] Running on')) { seeding = true; void seed().catch(e => { console.error('Synthetic preview seed failed:', e.message); }); }\n});\nchild.on('exit', code => { process.exitCode = code ?? 1; });\nprocess.on('SIGTERM', () => child.kill('SIGTERM')); process.on('SIGINT', () => child.kill('SIGINT'));\nasync function seed() {\n  const marker = path.join(scratch, 'seed.json'); if (fs.existsSync(marker)) { console.log('Isolated synthetic preview records retained.'); return; }\n  const login = await fetch('http://127.0.0.1:3000/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'maker@preview.example.invalid', password: '<PUBLIC_SYNTHETIC_PREVIEW_PASSWORD>' }) });\n  if (!login.ok) throw Error('Preview login failed'); const { access_token } = await login.json(); let seq = 0;\n  async function call(route, body) {\n    const res = await fetch('http://127.0.0.1:3000/api/v1' + route, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + access_token, origin: 'http://127.0.0.1:3000', 'idempotency-key': 'SYN-preview-setup-' + (++seq) }, body: JSON.stringify(body) });\n    const data = await res.json(); if (!res.ok) throw Error(`Synthetic setup ${route} returned ${res.status}`); return data;\n  }\n  const records = [];\n  for (const reviewed of [false, true]) {\n    const c = await call('/claims', { policy_id: reviewed ? 'SYN-PREVIEW-REVIEWED' : 'SYN-PREVIEW-UNREVIEWED', claim_type: 'funeral', amount_claimed_cents: 10000 });\n    const e = await call('/evidence', { claim_id: c.claim_id, evidence_type: 'SYN-fictional-note', source: 'SYN-preview-fixture', description: 'SYNTHETIC: fictional preview metadata, not an original document.', hash: 'sha256:' + 'a'.repeat(64), evidence_class: 'documented_allegation' });\n    const f = await call(`/claims/${c.claim_id}/document-findings`, { serial: { document_label: 'SYN-fictional-certificate', serial_number: 'SYN-A', reference_serial_number: 'SYN-B' } });\n    if (reviewed) await call(`/claims/${c.claim_id}/document-findings/${f.findings[0].finding_id}/review`, { outcome: 'needs_source_check', reason: 'SYNTHETIC preview: issuing source has not been authenticated. Human source check still required.', evidence_ids: [e.evidence_id], acknowledged_unverified: true });\n    records.push({ claim_id: c.claim_id, reviewed, evidence_id: e.evidence_id });\n  }\n  fs.writeFileSync(marker, JSON.stringify({ synthetic_only: true, records }, null, 2)); console.log('Synthetic preview seed ready: two isolated workspace records, no live insurer data.');\n}\n",
+      "redaction": "Public fictional fixture password omitted; no production credentials or tokens captured. Original local runner digest retained, source text not executable until that fixture is supplied."
+    },
+    ".cache/review-workspace-style-probe.mjs": {
+      "sha256": "1776021e65e99130792b14654c09fe771aad11ac54ab978d5dbf75f6979bde02",
+      "source_with_public_fixture_password_omitted": "import fs from 'node:fs';\nimport path from 'node:path';\nimport assert from 'node:assert/strict';\nimport { chromium as playwright } from '../node_modules/playwright-core/index.mjs';\nimport chromium from './browser-probe/node_modules/@sparticuz/chromium/build/index.js';\nconst { inflate } = await import('./browser-probe/node_modules/@sparticuz/chromium/build/lambdafs.js');\nawait inflate(path.resolve('.cache/browser-probe/node_modules/@sparticuz/chromium/bin/al2023.tar.br'));\nconst browser = await playwright.launch({ executablePath: await chromium.executablePath(), args: ['--no-sandbox'], env: { ...process.env, LD_LIBRARY_PATH: '/tmp/al2023/lib' } });\nconst { expect } = await import('../node_modules/@playwright/test/index.mjs');\nconst page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });\nconst records = JSON.parse(fs.readFileSync('.cache/live-app-preview/seed.json', 'utf8')).records;\nlet reviewWrites = 0; const errors = [];\npage.on('request', r => { if (r.method() === 'POST' && /\\/document-findings\\/[^/]+\\/(review|second-review)$/.test(new URL(r.url()).pathname)) reviewWrites++; });\npage.on('pageerror', e => errors.push(e.message));\nawait page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());\ntry {\n  await page.goto('http://127.0.0.1:3000/login', { waitUntil: 'domcontentloaded' });\n  const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Sign in with email', exact: true }) });\n  await form.getByLabel('Email', { exact: true }).fill('maker@preview.example.invalid'); await form.getByLabel('Password', { exact: true }).fill('<PUBLIC_SYNTHETIC_PREVIEW_PASSWORD>');\n  const loggedIn = page.waitForResponse(r => r.url().endsWith('/api/auth/login')); await form.getByRole('button', { name: 'Sign in with email', exact: true }).click(); assert.equal((await loggedIn).status(), 200);\n  await page.goto('http://127.0.0.1:3000/finding-reviews', { waitUntil: 'domcontentloaded' });\n  await expect(page.getByRole('heading', { name: 'Finding review workspace', exact: true })).toBeVisible();\n  await page.getByRole('button', { name: 'Find permitted workspace records', exact: true }).click();\n  await expect(page.getByRole('status').filter({ hasText: '2 matching workspace records' })).toBeVisible();\n  const unreviewed = records.find(r => !r.reviewed); const reviewed = records.find(r => r.reviewed);\n  await page.getByRole('button', { name: 'Select workspace record ' + unreviewed.claim_id, exact: true }).click();\n  await page.getByRole('button', { name: 'Find same-claim citation IDs', exact: true }).click();\n  await page.getByRole('button', { name: 'Add citation ' + unreviewed.evidence_id, exact: true }).click();\n  await expect(page.getByRole('textbox', { name: 'Evidence record IDs (one per line, optional)', exact: true })).toHaveValue(unreviewed.evidence_id);\n  await page.screenshot({ path: '.cache/finding-review-live-citations.png', fullPage: true });\n  await page.getByLabel('Workspace claim ID', { exact: true }).fill(reviewed.claim_id); await page.getByRole('button', { name: 'Open workspace finding reviews', exact: true }).click();\n  await expect(page.getByText('SYNTHETIC preview: issuing source has not been authenticated. Human source check still required.', { exact: true })).toBeVisible();\n  await page.getByRole('button', { name: 'Prepare draft worksheet', exact: true }).click();\n  await expect(page.getByRole('heading', { name: 'DRAFT \u2014 finding-review worksheet', exact: true })).toBeVisible();\n  await expect(page.getByRole('button', { name: 'Download DRAFT JSON', exact: true })).toBeVisible();\n  await page.screenshot({ path: '.cache/finding-review-live-worksheet.png', fullPage: true });\n  console.log('STYLE_PROBE', JSON.stringify(await page.locator('[aria-label=\"Finding review workspace\"] p, [aria-label=\"Finding review workspace\"] button, [aria-label=\"Finding review workspace\"] label').evaluateAll(els => els.slice(0, 18).map(el => ({ text: el.textContent.slice(0, 65), color: getComputedStyle(el).color, opacity: getComputedStyle(el).opacity, background: getComputedStyle(el).backgroundColor, font: getComputedStyle(el).fontFamily, fill: getComputedStyle(el).webkitTextFillColor, visibility: getComputedStyle(el).visibility })))));\n  assert.equal(reviewWrites, 0); assert.deepEqual(errors, []);\n  console.log(JSON.stringify({ status: 'PASS', source: 'real signed local preview HTTP and browser; no API response fixtures', checks: ['UI email login200', 'dedicated route', 'signed claim listing2', 'same-claim citation discovery/add draft', 'retained first review', 'fresh DRAFT worksheet', 'no browser page errors'], review_writes: reviewWrites, screenshots: ['.cache/finding-review-live-citations.png', '.cache/finding-review-live-worksheet.png'], limitation: 'Fictional preview accounts/data only. Local browser connection, not a production deployment or insurer acceptance.' }, null, 2));\n} finally { await browser.close(); }\n",
+      "redaction": "Public fictional fixture password omitted; no production credentials or tokens captured. Original local runner digest retained, source text not executable until that fixture is supplied."
+    }
+  },
+  "commands": [
+    {
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node .cache/second-review-focused.mjs src/components/FindingReviewsWorkspace.test.ts",
+      "phase": "RED",
+      "exit": 1,
+      "note": "Module missing, one file-level failure"
+    },
+    {
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node .cache/second-review-focused.mjs src/components/FindingReviewsWorkspace.test.ts src/components/WorkspaceFindingClaimPicker.test.ts src/components/FindingCitationPicker.test.ts src/components/DocumentFindingReviewsPanel.test.ts tests/ci-gates/persistence-readiness.spec.ts server/workspaceFindingReview.test.ts",
+      "phase": "FINAL_FOCUSED",
+      "exit": 0,
+      "passed": 82
+    },
+    {
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node .cache/review-workspace-browser.mjs",
+      "phase": "CONTRAST_RED",
+      "exit": 1,
+      "passed": 15,
+      "failed": 1,
+      "ratio": 1
+    },
+    {
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node .cache/review-workspace-browser.mjs",
+      "phase": "INTERMEDIATE_CSS",
+      "exit": 1,
+      "passed": 15,
+      "failed": 1,
+      "ratio": 2.0038303280613485,
+      "note": "Theme background transition; fixed scoped atomic colors without changing threshold"
+    },
+    {
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node .cache/review-workspace-browser.mjs",
+      "phase": "FINAL_BROWSER",
+      "exit": 0,
+      "passed": 16,
+      "note": "Sampled body/control contrast>=4.5 in2themes2widths; not full WCAG acceptance"
+    },
+    {
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node .cache/live-app-preview.mjs",
+      "phase": "LONG_RUNNING_PREVIEW",
+      "status": "RUNNING_AT_CAPTURE",
+      "port": 3000,
+      "synthetic_only": true,
+      "seed_note": "Initial403Originmissing fixed by correct localOrigin header; no guarddisabled.2fictionalrecords seeded throughsignedAPI"
+    },
+    {
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node .cache/review-workspace-style-probe.mjs",
+      "phase": "SIGNED_LIVE_BROWSER",
+      "exit": 0,
+      "api_response_fixtures": false,
+      "review_writes": 0,
+      "note": "real UIemail login/list2/citationadd-unsaved/history/DRAFTworksheet/no page errors; local alternateChromium, not publicdeploy"
+    },
+    {
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node scripts/run-test-baseline.mjs",
+      "phase": "FINAL_BASELINE",
+      "exit": 2,
+      "status": "BLOCKED"
+    }
+  ],
+  "baseline": {
+    "schema_version": 1,
+    "prompt": 4,
+    "source_commit": "ca55422d5e8ae6e8640e9bd70394b8495cd99594",
+    "host_timestamp": "2026-12-05T16:10:04.821Z",
+    "node": "24.13.0",
+    "platform": "linux",
+    "architecture": "x64",
+    "worktree_dirty_before_run": true,
+    "input_sha256": {
+      ".github/workflows/ci.yml": "ce4c4b12caca5ece842d9ae88cbe2684ad7494960a7533f72dc10d5628460772",
+      "docs/delivery/feature-inventory.json": "e5daf4df9e080c9b395221525d57c36474124d65e2006bd7edefe3915a6cfbad",
+      "package-lock.json": "dd5f1b1017124dda2ab55b6007434b5108574ea60ad70b951ef7b2bacb745518",
+      "package.json": "392bed8735368f9694644f7f8be0da2f7fbf9974d5fb74e768e18a320972b9b5",
+      "playwright.config.ts": "0e42e0c1d153e7241c3af067ecc1e786a225aa8aa88661b8294380955d3a1dac",
+      "scripts/run-test-baseline.mjs": "65d4ffcd167493f3f625a8b8d97d8abe2319dc1c30e7163164283b86ea70f171",
+      "server/agentText.test.ts": "45e8c510a33c8287d6b3b8a8bd9937e78d3e1059f96708e7f7311703c33c30b2",
+      "server/agentsApi.test.ts": "5f23c402ab3ba45f9a899bb0794e92c1f718b07235645f870aef098d9585ba82",
+      "server/auth.test.ts": "c6d4a43a00a38fd8ad81c03408d41794aa896b515cd4aecb54b4d182990dd1eb",
+      "server/claimPaymentSafety.test.ts": "ebd58a3bd180f2c99995106456ec121116b3f4875385f079510db133f61a8d91",
+      "server/claimsFileParse.test.ts": "d8956ab5f72bc4c53ce75ff916cd63907a6aeed1a7c7115d852d7d563697f236",
+      "server/deathCorroborationApi.test.ts": "51923a0779b79e16934d79119a0e1e352c4ae0a95d56b3f057295646a88effaa",
+      "server/documentClaimsParse.test.ts": "32e35e827058dd9e221664e417c070a15ce289f77b356291557d6b0468e609c5",
+      "server/documentFindingsApi.test.ts": "eb92bb7b81fd760318a4cbaf99eb09fe513d2a728243e497a6ace1e4190ceb6f",
+      "server/durableMirror.test.ts": "c85c7f5970ce465da4cf34ed9653c5de9969acd1388849f870ce907a494b99f8",
+      "server/emptyWorkspace.test.ts": "1179f6f56250478f5eb75737ae67256f935b3e7889cbea223bea4a30a03c95ee",
+      "server/enterpriseOperations.test.ts": "45cb3dd307d5a5e9c27ca3315325dae382693b7e574d3d3aa72ce2243353803d",
+      "server/evaluationBackup.test.ts": "aa0c38842ae7c5a8ebbb9d4aa69414b519a9f60b457be5b3839518b907d0093b",
+      "server/evidenceOriginals.test.ts": "de6f22a566f9b0af559070d59205760adb6417498ae6915ddf371afc8b56e98e",
+      "server/freeModelChain.test.ts": "9ad77d9936a700756152f315b20110c26d41a20e7ad5afe52a81ea1301d30bba",
+      "server/googleAuth.test.ts": "8bb00e099c7b1314eae16c989c0c1f622b66c3b63b60233f8534fad4e2297c23",
+      "server/historicalAuditJobs.test.ts": "fee82e5b8a6599e53f03b07790ee9ecbbc8aed314d6b8ea59a5a87c919b24865",
+      "server/hostedExecutor.test.ts": "7722cc868009c4a759a4f65cef61525faafb1090a67b933d107b4a253fc5c462",
+      "server/hostedSkills.test.ts": "057c6fb25f4b1dbbf9b128f636f54a5c7a5482a83de5746ca0173aaad5cae4b6",
+      "server/identity.test.ts": "1d9e645db15dfb6e1a81fea07d024fa1bccb7bfbbdf93fafd125ec3beb8f06ca",
+      "server/incidentControl.test.ts": "68ea4046d610859baaa97821b74b301d35f9132524ba81050b231a66af28413a",
+      "server/insuranceTeam.test.ts": "5f15178903605a56ac1c4911d224c07d09c0f8a58e192f28ff33d29fc1a8aa5d",
+      "server/insurerConnector.test.ts": "6a848eaedc97cc0ff25538b3ab064ea2e98a93a6182307ecd2924730c47c9f0c",
+      "server/integrityApi.test.ts": "83a66d7f5bd45c3045e64013de68ef4b6a9d91300cdddbe0d5dc3ff4a046f9f3",
+      "server/mapsApi.test.ts": "1d97aafb2aab4d584106e16341829091d315dd43ef1964faa3c43326eb8aaf8c",
+      "server/mediaCheck.test.ts": "13bff55d338380322986a4707a38401a7e6810578f50cb29f07a761a6b107728",
+      "server/messageTemplates.test.ts": "4c49a5a499619950ba887f303bb058c6c311e91a8298385f7cc517f9f0c0321e",
+      "server/modelPolicy.test.ts": "cccc627543bb3dd61552e69d357654c0ee450d7bd86f07220bffc282e5830366",
+      "server/nominatimAdapter.test.ts": "84de06bcddd941f03baf1243f5381a63f0f143bbf1ce306989038b36d3619a84",
+      "server/observabilityApi.test.ts": "fc92a4b1b6e934f9884ed9907fd204575235601a972d2a4c0df5c32f268dfacb",
+      "server/ownerAdmin.test.ts": "59a7fec8888bf18b7e9f32b41751b267c388b5b51dfd2465f547fd6c6c3e40d3",
+      "server/policyRiskApi.test.ts": "c9e8b7284c8fe0f5c4aec57d6fe0ed2cb4c5047a484f2bd1f4a48ba5d7418651",
+      "server/popiaApi.test.ts": "e5efa01ee65def6fddf059a2455fe6351cf94b04576edcafcf83c8964d8e2d5a",
+      "server/pprClock.test.ts": "2d60b704ac4745f343f7cba449451303736eae853f158b1adef3524dba7494c1",
+      "server/privacyControlContract.test.ts": "caed54afcee5c16f8208083c1e429393eb610abd329ab0ac1093714c61970fcf",
+      "server/productStateContract.test.ts": "7ea6749bd5200aaa5baf5842cd5a657a6e6c68997bd45318434e1248c5f2224c",
+      "server/rbacMatrix.test.ts": "90623d465e407cd7eb0e2df0278b2a8f47b6ed302bbd821cadc4dae871b6a023",
+      "server/recoveryApi.test.ts": "f2227dc6442f8d0aa0d3a05a1b51f21435cc6922d6229abbe57f543e82f7c98b",
+      "server/recoveryPaymentSafety.test.ts": "04693b09129e8a8e7b414de8e0eb0bc7e05236aa55ac85f0434a8cd1c5b6a7b9",
+      "server/researchFallback.test.ts": "d6f767bfbc22a8ffd91181a873477b7449696972ebb4b77d081336e17db60ed5",
+      "server/retrospectiveLeakage.test.ts": "18f31b8e62c2c395fc32da9adbceb4295815e5f568b6ddbc6425bf27133877e2",
+      "server/reviewerGate.test.ts": "8f9bf4a9a05831af3c91c7ff202f20bcd4951a9bd253fbd7d71adb84ae42488f",
+      "server/savingsLedger.test.ts": "98fe768be9cd89d79f3444ba6be40bdb239931da81e55717ea8cd075ccff4c57",
+      "server/scheduler.test.ts": "e960be8ae4c863ee137d132e600ab47d31e19bc2aa7276fe793005680d34b597",
+      "server/signedInScope.test.ts": "4700051ac7384b699c7aeec143f779c9d0d7fdca4e93f035428813eb200f277c",
+      "server/slackRelay.test.ts": "f8175dc5473cee7ed9c5f2489aa8622c3eda81937feba7dbe0ec194a0ec17a53",
+      "server/synthChat.test.ts": "d31bb06ecbe2826421af0378d5b3981ec89d37bc6fbc63d3e94a0e62f0d6df9a",
+      "server/syntheticGraph.test.ts": "36032316480d3f0bc26a205ea222af01b396b5380f02c106e125ffa325efec84",
+      "server/telcoApi.test.ts": "11261a1a6fd9b1c10e65c57828e22d45fa96bbb046dca3540edf4506c1d6f9a2",
+      "server/telecomRisk.test.ts": "b4665840b0194fe051f0941aadff8804ec49c17f2027133411aeab73a2b1858d",
+      "server/threatModel.test.ts": "eaf0c2ca5efabbc5584f9a32bb8eaeff4f9aa85a0418754a7d53a038fbf0fe50",
+      "server/toolsConnect.test.ts": "f5c600ab43c90ad2edc56562940c3e398e3f907887e1b2c99e4b5cced43274e6",
+      "server/uploadStore.test.ts": "2c32c398e420a7209c9fffd5349292d72923c7da599e4ec84ef84d009d7ae377",
+      "server/v1bEndpoints.test.ts": "94aaa652a2c6f0dff4ab978ad80f46fde75a5f022f9c2b78b59eeaf3d69bc6cd",
+      "server/vaultWorm.test.ts": "4e67f3fdfe8fc32095e7a50ef77dd9397fa4bb0142f0643a9e098d6a2ce4e835",
+      "server/videoSummary.test.ts": "d3f85e06c8d14946a53ba8d27a14320186b40db42af01e0326b57b0b8f25d949",
+      "server/visitorOpen.test.ts": "7c404f7727986364abd4d7d7b435daca03fed9087e8ff39145f08ad97d4f89fe",
+      "server/voiceApi.test.ts": "96b8816e624a0692354768c388ffdb7f5b283d409ce47e81e0120a6ad789452a",
+      "server/voiceCommands.test.ts": "f7e10e63b72af52c4079444ec871afd1597769788cc9c0e1a88eef5d250d1723",
+      "server/workedExampleSafety.test.ts": "b3cbd67ef7c3542e27df514317c330c96612b31e18f18a1d8dd88d3e0a48e55f",
+      "server/workforce.test.ts": "9a8f687be23582330332811a4742ce9feb7c44e59789873b98f47156ae4a4fab",
+      "server/workspaceApi.test.ts": "10a39fa748b07ff7e800e4f25f62f88d80368b6865dcda06f8f491792f4669a0",
+      "server/workspaceDocumentBinding.test.ts": "0c7dc44c15b12393021ef7df51e185378e17e346019f54c7237a0a796c4c95cd",
+      "server/workspaceDocumentFindingsSafety.test.ts": "130f0c865a7b98b4894819bce08e39b49d1a30143412010e7a355d9a24a0b5fc",
+      "server/workspaceDocumentRegistration.test.ts": "0d4a2ab3a47ae9ec21f5fa4498cf387ffe87c60a2f46eb2f317cb1673ef4d8a9",
+      "server/workspaceEvidenceSafety.test.ts": "920b592f0b05290bf2f5affaa07bd988ee592e593c90191410a62a4f545ea50b",
+      "server/workspaceFindingReview.test.ts": "280e19423ed8ba0bf4c2ebc963bf50c98081c1de5f0eef15485ebf7b65dc3073",
+      "server/workspaceIsolation.test.ts": "a18da2fbc9e37e5905d023f9820d3980177af7ed08ea8644793be30531a751fb",
+      "server/workspacePersistence.test.ts": "3e9e641c521180c9ac129965da5b3dfb407226ee4bfadf3b3fabf8de168325cb",
+      "server/workspaceReplaySafety.test.ts": "7c62df8136ae00eabd4fed49f7cf1beeff69ea7d0b23066ad301f2a67413541a",
+      "server/workspaceRequiredDocuments.test.ts": "9a3a39e02b55b2e3e9e78a25b6777c96dbc4af829329373f45e1bf398d60d8b8",
+      "server/workspaceReviewSafety.test.ts": "f852cc064b603afbad6b53c2693871e31b0b03b345fe8422e7a5620acbd2e90a",
+      "src/components/DocumentFindingReviewsPanel.test.ts": "8294877b560857ec79263e237072cab30ef8a8c35fdeabac04a31d4dbf26ac22",
+      "src/components/FindingCitationPicker.test.ts": "a28ec1c6f2ca2e81b0896b2a79e9f2bdb0f887dbebadd1a0f891b8a770652c5d",
+      "src/components/FindingReviewWorksheet.test.ts": "608ab03f4904bd737541100f717ad46088f5f091e6e269fc4546db62bcab702d",
+      "src/components/FindingReviewsWorkspace.test.ts": "9fc5df1f9e7e3b9828cfc3378c5a9034bd2c56dd40494fb5326d9fad1d613888",
+      "src/components/FirstRunChecklist.roleline.test.ts": "9aefd1ebf815d90df6b8c2a0e6da02ccc1759ad267c3e6fc23c98f46ba797baf",
+      "src/components/QueueControls.test.ts": "2570e0bbe61016872f3c818a604193b794a67404ca8412d5254d581c0b57a727",
+      "src/components/WorkspaceFindingClaimPicker.test.ts": "b44d1bb52917f92bc92bf7fdae56f10194cf6e4155a8367cea41e10a33531645",
+      "src/lib/agent/botMemory.test.ts": "9b45dfc26fd83350d07b3ff8c30f4a524aed2318a61f635e685f793915173a45",
+      "src/lib/agent/marketplaceTemplates.test.ts": "fdeb8b7719a5a469819a90b90bb2289e5228ab4bb23b6edf2e9b58a85414b027",
+      "src/lib/agent/meetingActions.test.ts": "f2869bee97671dee67a21e0017cdff3069b752ef320301fab05795955bd7c057",
+      "src/lib/agent/savedSkills.test.ts": "b71bd83c3892a7ab00e789ea8b4051418467f427b3ee6dd1ed45d7b46c6008b1",
+      "src/lib/agent/slackPost.test.ts": "bd26bc4cbd193495dbdb9852d1366db2c81ad7a9a1204bbb1bd2ebfa06c69d56",
+      "src/lib/auth/clientAuth.test.ts": "a1988a852e04f760a220499de89c2655082058eb5ba952f840a6ba1f7a467388",
+      "src/lib/auth/firstRun.test.ts": "8ea9dd8cb5951527fc55363449bb08c1accbf29dbea5a460bea0398d51b2f567",
+      "src/lib/demo/workedExample.test.ts": "bd6fb5f46a0746e38b1c7a909250aad9571c0be204f8d81b6716e9f881b23ed8",
+      "src/lib/document-intelligence/documentIntelligence.test.ts": "bc887105840d4948fc9877e62a7618981565c329b858f88974a9bdb547f7c11d",
+      "src/lib/engine/caseRules.test.ts": "357e6cf4eb3507308bb057907fc33d58648d899f468884815b8e0b966d6382ca",
+      "src/lib/engine/chunkReload.test.ts": "00d28c22a67f99470a5a051692635f26d906dadbbc931e6e6aa77be1cedbebca",
+      "src/lib/engine/claimLedger.test.ts": "bda6cd6b214199bd4981df8d4654de0a62a6d36bafa976e806e7153035b07d95",
+      "src/lib/engine/claimsFileIngest.test.ts": "6ea1a2fb7fa6bf6fe4d5505dd6bd0086614968983cde217e3ce3448b6d64c9e3",
+      "src/lib/engine/connectors.test.ts": "7a87749de5c2ee88e2badca4a2d3a6277b599ad58910e11a6fe1946c8f069835",
+      "src/lib/engine/crossClaimMatching.test.ts": "51d67cbb848562a0991847e4caa749279c2530628f04d3ccc2ffe70ddf00b3a2",
+      "src/lib/engine/deathCorroboration.test.ts": "b44e10836cf2b899cc013841675db013de6ed57ceb1da735abfb5aaed9266744",
+      "src/lib/engine/docForensics.test.ts": "ebec6b684b5de371bfa698d13bcdf2742d993f6bc4d1767e969235b680322946",
+      "src/lib/engine/engine.test.ts": "a3324e8f19f68085cf0d2f90e291e019521b772e2c796a827c181d9684ac2b91",
+      "src/lib/engine/enterpriseOperations.test.ts": "c6df9e308bc2a2665f924b47b77b3deec93174fe00523299a9ba3c5f6cdfdfb2",
+      "src/lib/engine/evidenceDisplay.test.ts": "7b7a465128a827a5d82216566ec91eb98e894c73e6652e68dedf5524c587e41e",
+      "src/lib/engine/executiveValue.test.ts": "e9a88f7673ede3d7abaf6fb8b389b6479955064711cbcd4cb969a7a0a1ca756f",
+      "src/lib/engine/insurerProfiles.test.ts": "1bd183a5a86aaace216c904fe0f2b1062721983ee7d0da10833a55fdac963a74",
+      "src/lib/engine/integrityScores.test.ts": "dd3cd5f7dbebefe208388918a34b499bb70d5575961e1094698997eb60c570d0",
+      "src/lib/engine/lawrenceChecks.test.ts": "674b99a65a64551a494d4b0e4a86a3725eb140560c96f17e86d89e930b6481b8",
+      "src/lib/engine/leakageRules2.test.ts": "73193555cb9306a92093cfe9b6cb27126c38fe8eb762e31aa1d7cbad7d17ed6c",
+      "src/lib/engine/ledgerIntegrity.test.ts": "a37406d67d0a0f80df3b9f0409f3c74289892d300ade70858b08fba98cc20a64",
+      "src/lib/engine/ledgerStages.test.ts": "30260717a90462a1595f956c0b78bb3699833ae4f074126fdab4f25ac4a0cfbf",
+      "src/lib/engine/legacyWorkforceRoute.test.ts": "b1ded6249988801006003bba0c92d8df0e559de0754d7cee3498bfa848ed7b5c",
+      "src/lib/engine/policyRisk.test.ts": "6ea811f821e09ad1feff4a50cc93e34e06bda43f6031b5b59b08ff8c3d942752",
+      "src/lib/engine/productRequirements.test.ts": "572f985a60f305db419801f1f0f475b6fd83e89731dcb5b054a5411f9c55c076",
+      "src/lib/engine/retroAudit.test.ts": "f507a347e334c8a9bdecbb3c48c919183edf2de63ddfbbfdc23a579c37987d11",
+      "src/lib/engine/simRules.test.ts": "4e057cb926a50101591a3a409f9b055d9bdae80870846b1f8768f59d36eff13a",
+      "src/lib/engine/sixMonthReview.test.ts": "61a3ec7651ba2a722f1d85a7d3a8d7ea4904d0476daea246c001d56a3954cb93",
+      "src/lib/engine/telecomRisk.test.ts": "db5c3487df3e2fd1af80f242729503453097e42395d67ca180ee14a789336959",
+      "src/lib/engine/tenantAccess.test.ts": "4a37ded1699f157660f293c85a3454e629097c15413859359d81db8540ea28da",
+      "src/lib/engine/valueBoard.test.ts": "ae93e1b2c4769c3d3c2548dfa7f03b8aaf6204db35405258304f21e49d2b8318",
+      "src/lib/engine/vault.test.ts": "eb5c426dd9660888eaf9c1c375f0df531e93586e5add917215f7aa3288da390c",
+      "src/lib/intake/readUpload.test.ts": "f84618014f04e8ecbdcc5d46a7be5d8dab4875afcccd0e06acc313a57f8ec11d",
+      "src/lib/maps/externalLinks.test.ts": "3f25dd73b773d86742d01b01213612b51daa02c628209c90cebd7c43918d8793",
+      "src/lib/tools/connectTools.test.ts": "58a89ab2613908340f504ce9c441c4ce273dc199a25187323fbb6c050e87f61c",
+      "src/lib/voice/voice.test.ts": "439d6a98fa3a2af8228026c7d37361ffee2cab084ec3161294d922d7b5a0219a",
+      "src/lib/voice/voiceFailure.test.ts": "f422d781097e7ec19f4759059bcff03ee2ad721a4241b1e4fdc7956faa922c1a",
+      "tests/acceptance/packMap.ts": "6b01d203edf8c758d7bff744847f8408039dcde070e76edaa5c7811a9319a9a4",
+      "tests/acceptance/run-acceptance.mts": "80a718c6acf20ddc77bc02118851f2e002334b9a87ea075d2b9946ba05506044",
+      "tests/agent/agentTask.spec.ts": "6752623e76e98d8165efb262f422176e2fdee708dee0fd48a86988d834ce475d",
+      "tests/agent/connectTools.spec.ts": "bc57992f16a291053eb91e8082655138dd0692b07262e01d154599a27ca7dd00",
+      "tests/agent/formTask.spec.ts": "d3832b5733772486cd3dc99cf4556dd0f86ffa024ce19307d7f217f5edb9f2bc",
+      "tests/agent/groupRoom.spec.ts": "8f3488866df6870415dae408454e49e1ee54aa9e399f216cdc3bcd2b8cdc3942",
+      "tests/agent/investigatorBoard.spec.ts": "0852e326692e79cc302f5b5c55168a942922c9d70096b1d6c156010a06f0a071",
+      "tests/agent/portalAgent.spec.ts": "d24d08d3cde6021a05a85830ed263bc693394160826bdac3fcac8b7a7cfde50a",
+      "tests/agent/researchBrief.spec.ts": "8b97328bf8ca7337eb91f1be26b42dd117918a81453f48dbc746355b8ae533d6",
+      "tests/agent/taskIntent.spec.ts": "f728ba5a387ce9d8c38f817a4af2d77474a442b2d4e71eff8cf815f0ca453e77",
+      "tests/agent/threadStore.spec.ts": "8ebfcfd2a05f337497c6c1899ea7b815e30365f5afae71577047f740c93de369",
+      "tests/agent/webTask.spec.ts": "576036e2d5e2435926e9c2d2325dba52bf17d25a2c33716e6f63f0879509c6ff",
+      "tests/ci-gates/architecture.spec.ts": "170fa62a076874f6b6c73a3c8d5dd6564b39b4bb50db215590b62ce0c5b52aea",
+      "tests/ci-gates/canonical-schema.spec.ts": "b8626b3b1bd9dd5f176905c3591411336c89556ec264e9d9f8fa92e78b30f4c6",
+      "tests/ci-gates/ci-unit-diagnostics.spec.ts": "7c6871601ea117263f9511c12c08ac8ed4f57afd2c8ca296e721116e028d4c49",
+      "tests/ci-gates/compliance.spec.ts": "8a625eed7ddd049c301bfd4ee04bc3ad052cbbc338b01412c9f16f1f24327a75",
+      "tests/ci-gates/delivery-baseline.spec.ts": "95f37065fac6785324cf638c9ef856c2183afd68873019c0180f4bb2ffe607b7",
+      "tests/ci-gates/navigation-contract.spec.ts": "1f29c35097367ed7193f45b842f0336616981393bd8d9a11426a21a8f8e34312",
+      "tests/ci-gates/persistence-readiness.spec.ts": "3d9e7dfe984f17c2f045380bcbd545283ec83404ed9d226b32ed1901fdc89403",
+      "tests/ci-gates/privacy-controls.spec.ts": "093b24ea819135996d0c2dffc59756e3818dd0f0499a805acc077c098501cacc",
+      "tests/ci-gates/product-requirements.spec.ts": "12c82832ed4fff3972a2ed186ef146128676a34938d556195668587e85932684",
+      "tests/ci-gates/provenance.spec.ts": "525a29d00a71f37ef921a7134dff21b2c05aca78fc70bdbc53dce5cd6f833e2a",
+      "tests/ci-gates/test-baseline.spec.ts": "66577e9dd44e9b7a6ceb8b095978261ec3fc3b7723b7638e704832b5d946f52e",
+      "tests/ci-gates/threat-model.spec.ts": "a50fdaadf4781c0c5bef66636230aa820075d28468d95de0dcbf6f885a50e9ca",
+      "tests/connectors/connectors.spec.ts": "f39ef9caffc183fa41a88d028ea50d12f5f28474eaf88cedcdbb4e6a68123e72",
+      "tests/fuzz/cross-claim-fuzz.spec.ts": "f11df75c386dcbe87155b33bba2e1c2cc58c3668c174ec04df6d595fd9ea39ef",
+      "tests/worked-cases/worked-cases.spec.ts": "2ec6febb0570cbbbdb0bd8f9fca98585680780e4bde65eb8ae3981dd9a3dd84e"
+    },
+    "source_note": "HEAD is the parent when capturing uncommitted changes; input hashes pin the runner/tests/configuration, not a certified clean application build.",
+    "status": "BLOCKED",
+    "clean_native_install_verified": false,
+    "release_approval": false,
+    "environment": "Allowlisted inherited PATH/HOME/temp only, synthetic/rules-only, fresh temporary data root, unavailable FFmpeg/model paths. Not an OS network sandbox.",
+    "artifact_directory": "/home/user/claim-trace/.cache/test-baseline-BWa4Xg",
+    "results": [
+      {
+        "id": "typecheck",
+        "command": [
+          "npm",
+          "run",
+          "lint"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 26502,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "typecheck.log",
+        "log_sha256": "4c747a1aca7f0ab27e83dcca64170a53ef6ed3ed02fa3d63761e2da18a60eefa"
+      },
+      {
+        "id": "eslint",
+        "command": [
+          "npm",
+          "run",
+          "lint:eslint"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 8175,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "eslint.log",
+        "log_sha256": "b591e4f5151e9beb6de4beac4abdc6672ba16734c84daf75a5bf289bc703f2b2"
+      },
+      {
+        "id": "licenses",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-licenses.cjs"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 1154,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "licenses.log",
+        "log_sha256": "3cb0243e118c7218c6d82d2ac5e08b7f2e800fba137bbb66be72e4bb1cc9f62e"
+      },
+      {
+        "id": "provenance",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-provenance.mjs"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 190,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "provenance.log",
+        "log_sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616"
+      },
+      {
+        "id": "provenance-strict",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-provenance.mjs",
+          "--strict"
+        ],
+        "exit_code": 2,
+        "signal": null,
+        "duration_ms": 180,
+        "status": "BLOCKED",
+        "totals": null,
+        "skip_lines": [],
+        "log": "provenance-strict.log",
+        "log_sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616"
+      },
+      {
+        "id": "wording",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-wording.cjs"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 55,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "wording.log",
+        "log_sha256": "24ebaf760df968aab60286c6a4865c52b40f1782e87b551ff20a4a232e2ce5e2"
+      },
+      {
+        "id": "unit",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "node_modules/tsx/dist/cli.mjs",
+          "--test",
+          "--test-reporter=tap",
+          "server/agentText.test.ts",
+          "server/agentsApi.test.ts",
+          "server/auth.test.ts",
+          "server/claimPaymentSafety.test.ts",
+          "server/claimsFileParse.test.ts",
+          "server/deathCorroborationApi.test.ts",
+          "server/documentClaimsParse.test.ts",
+          "server/documentFindingsApi.test.ts",
+          "server/durableMirror.test.ts",
+          "server/emptyWorkspace.test.ts",
+          "server/enterpriseOperations.test.ts",
+          "server/evaluationBackup.test.ts",
+          "server/evidenceOriginals.test.ts",
+          "server/freeModelChain.test.ts",
+          "server/googleAuth.test.ts",
+          "server/historicalAuditJobs.test.ts",
+          "server/hostedExecutor.test.ts",
+          "server/hostedSkills.test.ts",
+          "server/identity.test.ts",
+          "server/incidentControl.test.ts",
+          "server/insuranceTeam.test.ts",
+          "server/insurerConnector.test.ts",
+          "server/integrityApi.test.ts",
+          "server/mapsApi.test.ts",
+          "server/mediaCheck.test.ts",
+          "server/messageTemplates.test.ts",
+          "server/modelPolicy.test.ts",
+          "server/nominatimAdapter.test.ts",
+          "server/observabilityApi.test.ts",
+          "server/ownerAdmin.test.ts",
+          "server/policyRiskApi.test.ts",
+          "server/popiaApi.test.ts",
+          "server/pprClock.test.ts",
+          "server/privacyControlContract.test.ts",
+          "server/productStateContract.test.ts",
+          "server/rbacMatrix.test.ts",
+          "server/recoveryApi.test.ts",
+          "server/recoveryPaymentSafety.test.ts",
+          "server/researchFallback.test.ts",
+          "server/retrospectiveLeakage.test.ts",
+          "server/reviewerGate.test.ts",
+          "server/savingsLedger.test.ts",
+          "server/scheduler.test.ts",
+          "server/signedInScope.test.ts",
+          "server/slackRelay.test.ts",
+          "server/synthChat.test.ts",
+          "server/syntheticGraph.test.ts",
+          "server/telcoApi.test.ts",
+          "server/telecomRisk.test.ts",
+          "server/threatModel.test.ts",
+          "server/toolsConnect.test.ts",
+          "server/uploadStore.test.ts",
+          "server/v1bEndpoints.test.ts",
+          "server/vaultWorm.test.ts",
+          "server/videoSummary.test.ts",
+          "server/visitorOpen.test.ts",
+          "server/voiceApi.test.ts",
+          "server/voiceCommands.test.ts",
+          "server/workedExampleSafety.test.ts",
+          "server/workforce.test.ts",
+          "server/workspaceApi.test.ts",
+          "server/workspaceDocumentBinding.test.ts",
+          "server/workspaceDocumentFindingsSafety.test.ts",
+          "server/workspaceDocumentRegistration.test.ts",
+          "server/workspaceEvidenceSafety.test.ts",
+          "server/workspaceFindingReview.test.ts",
+          "server/workspaceIsolation.test.ts",
+          "server/workspacePersistence.test.ts",
+          "server/workspaceReplaySafety.test.ts",
+          "server/workspaceRequiredDocuments.test.ts",
+          "server/workspaceReviewSafety.test.ts",
+          "src/lib/agent/botMemory.test.ts",
+          "src/lib/agent/marketplaceTemplates.test.ts",
+          "src/lib/agent/meetingActions.test.ts",
+          "src/lib/agent/savedSkills.test.ts",
+          "src/lib/agent/slackPost.test.ts",
+          "src/lib/auth/clientAuth.test.ts",
+          "src/lib/auth/firstRun.test.ts",
+          "src/lib/demo/workedExample.test.ts",
+          "src/lib/document-intelligence/documentIntelligence.test.ts",
+          "src/lib/engine/caseRules.test.ts",
+          "src/lib/engine/chunkReload.test.ts",
+          "src/lib/engine/claimLedger.test.ts",
+          "src/lib/engine/claimsFileIngest.test.ts",
+          "src/lib/engine/connectors.test.ts",
+          "src/lib/engine/crossClaimMatching.test.ts",
+          "src/lib/engine/deathCorroboration.test.ts",
+          "src/lib/engine/docForensics.test.ts",
+          "src/lib/engine/engine.test.ts",
+          "src/lib/engine/enterpriseOperations.test.ts",
+          "src/lib/engine/evidenceDisplay.test.ts",
+          "src/lib/engine/executiveValue.test.ts",
+          "src/lib/engine/insurerProfiles.test.ts",
+          "src/lib/engine/integrityScores.test.ts",
+          "src/lib/engine/lawrenceChecks.test.ts",
+          "src/lib/engine/leakageRules2.test.ts",
+          "src/lib/engine/ledgerIntegrity.test.ts",
+          "src/lib/engine/ledgerStages.test.ts",
+          "src/lib/engine/legacyWorkforceRoute.test.ts",
+          "src/lib/engine/policyRisk.test.ts",
+          "src/lib/engine/productRequirements.test.ts",
+          "src/lib/engine/retroAudit.test.ts",
+          "src/lib/engine/simRules.test.ts",
+          "src/lib/engine/sixMonthReview.test.ts",
+          "src/lib/engine/telecomRisk.test.ts",
+          "src/lib/engine/tenantAccess.test.ts",
+          "src/lib/engine/valueBoard.test.ts",
+          "src/lib/engine/vault.test.ts",
+          "src/lib/intake/readUpload.test.ts",
+          "src/lib/maps/externalLinks.test.ts",
+          "src/lib/tools/connectTools.test.ts",
+          "src/lib/voice/voice.test.ts",
+          "src/lib/voice/voiceFailure.test.ts",
+          "tests/agent/agentTask.spec.ts",
+          "tests/agent/connectTools.spec.ts",
+          "tests/agent/formTask.spec.ts",
+          "tests/agent/groupRoom.spec.ts",
+          "tests/agent/investigatorBoard.spec.ts",
+          "tests/agent/portalAgent.spec.ts",
+          "tests/agent/researchBrief.spec.ts",
+          "tests/agent/taskIntent.spec.ts",
+          "tests/agent/threadStore.spec.ts",
+          "tests/agent/webTask.spec.ts",
+          "tests/ci-gates/architecture.spec.ts",
+          "tests/ci-gates/canonical-schema.spec.ts",
+          "tests/ci-gates/ci-unit-diagnostics.spec.ts",
+          "tests/ci-gates/compliance.spec.ts",
+          "tests/ci-gates/delivery-baseline.spec.ts",
+          "tests/ci-gates/navigation-contract.spec.ts",
+          "tests/ci-gates/persistence-readiness.spec.ts",
+          "tests/ci-gates/privacy-controls.spec.ts",
+          "tests/ci-gates/product-requirements.spec.ts",
+          "tests/ci-gates/provenance.spec.ts",
+          "tests/ci-gates/test-baseline.spec.ts",
+          "tests/ci-gates/threat-model.spec.ts",
+          "tests/connectors/connectors.spec.ts",
+          "tests/fuzz/cross-claim-fuzz.spec.ts",
+          "tests/worked-cases/worked-cases.spec.ts"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 47979,
+        "status": "PARTIAL",
+        "totals": {
+          "tests": 912,
+          "pass": 911,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 1,
+          "todo": 0
+        },
+        "skip_lines": [
+          "ok 122 - mediaCheckEvidence: a solid-colour png scores without throwing when the model is present # SKIP"
+        ],
+        "log": "unit.log",
+        "log_sha256": "e0e0e9c03ed7ad99d0677376abedf7c728d2fee275589fe56b2b73cf99d6e972"
+      },
+      {
+        "id": "components",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "node_modules/tsx/dist/cli.mjs",
+          "--test",
+          "--test-reporter=tap",
+          "src/components/DocumentFindingReviewsPanel.test.ts",
+          "src/components/FindingCitationPicker.test.ts",
+          "src/components/FindingReviewWorksheet.test.ts",
+          "src/components/FindingReviewsWorkspace.test.ts",
+          "src/components/FirstRunChecklist.roleline.test.ts",
+          "src/components/QueueControls.test.ts",
+          "src/components/WorkspaceFindingClaimPicker.test.ts"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 1612,
+        "status": "PASS",
+        "totals": {
+          "tests": 36,
+          "pass": 36,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "skip_lines": [],
+        "log": "components.log",
+        "log_sha256": "e16d734823a668df037f5ab760e291bbb07ab950fb6e1003771469f3232aeab6"
+      },
+      {
+        "id": "acceptance",
+        "command": [
+          "npm",
+          "run",
+          "test:acceptance"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 35231,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "acceptance.log",
+        "log_sha256": "2e622eacddb45f386662786fb4227f25e8b264f201d77fe847118d5bee542c2b"
+      },
+      {
+        "id": "build",
+        "command": [
+          "npm",
+          "run",
+          "build"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 2739,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "build.log",
+        "log_sha256": "25d1f77d6550a136b937d3dae2fe068b2192e4dc1406e3cfa13493080ce2dd27"
+      },
+      {
+        "id": "lock-static",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-lock.mjs"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 39,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "lock-static.log",
+        "log_sha256": "fc94ffb0b7102946f7e9fce00ad0876e27b59b01f6eec6663e5982bc50df3074"
+      },
+      {
+        "id": "e2e-collection",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "node_modules/@playwright/test/cli.js",
+          "test",
+          "--list",
+          "--reporter=json"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 698,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "e2e-collection.log",
+        "log_sha256": "88a838a588267cafc26f3ec24efb120d06be95e3479a033f3e66bf80b4328c3f"
+      }
+    ],
+    "not_run": [
+      {
+        "id": "normal-clean-native-install",
+        "status": "BLOCKED",
+        "task": "P4-NATIVE",
+        "reason": "Install hooks/native binaries not cleared or reproduced; ignore-scripts install is diagnostic only."
+      },
+      {
+        "id": "e2e-browser-execution",
+        "status": "BLOCKED",
+        "task": "P4-BROWSER",
+        "reason": "Browser/helper binary and inherited portal/model rights unresolved. Collection is not execution."
+      },
+      {
+        "id": "gate-lock-runtime",
+        "status": "BLOCKED",
+        "task": "P4-BROWSER",
+        "reason": "Runs browser suite; only lock source integrity checked."
+      },
+      {
+        "id": "gate-promote",
+        "status": "BLOCKED",
+        "task": "P4-BROWSER",
+        "reason": "Runs browser suite; no served-build proof or promotion."
+      },
+      {
+        "id": "live-maps",
+        "status": "DEFERRED",
+        "task": "P4-MAPS",
+        "reason": "Owner defers maps to final hardening; historical two browser failures remain RED."
+      },
+      {
+        "id": "microphone-owner-signoff",
+        "status": "NOT_RUN",
+        "task": "P4-HUMAN",
+        "reason": "Typed/fake audio cannot replace product-owner voice or explicit acceptance."
+      },
+      {
+        "id": "portal-model-media-runtime",
+        "status": "BLOCKED",
+        "task": "P4-RIGHTS",
+        "reason": "No held portal/browser/native media/model executed or external account used."
+      }
+    ]
+  },
+  "acceptance": {
+    "run_at": "2026-12-05T16:10:01.326Z",
+    "totals": {
+      "pass": 38,
+      "fail": 0,
+      "blocked": 0
+    },
+    "invariants": [
+      {
+        "name": "no banned accusation language",
+        "ok": true,
+        "detail": "scripts/check-wording.cjs"
+      },
+      {
+        "name": "no cross-tenant leakage",
+        "ok": true,
+        "detail": "ten_other sees zero claims"
+      },
+      {
+        "name": "no automatic adverse action (decline is a proposal; proposer cannot self-approve)",
+        "ok": true,
+        "detail": "decline 202, self-approve 403"
+      },
+      {
+        "name": "audit events recorded",
+        "ok": true,
+        "detail": "claim audit endpoint responds"
+      },
+      {
+        "name": "POPIA view: consent + retention + masking present",
+        "ok": true,
+        "detail": "popia/view responds"
+      },
+      {
+        "name": "Finance-ready value trail endpoint responds",
+        "ok": true,
+        "detail": "savings-ledger responds"
+      }
+    ],
+    "results": [
+      {
+        "test": 1,
+        "title": "Address verification",
+        "status": "PASS",
+        "spec_ref": "spec P1-1",
+        "automated": [
+          "server/mapsApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-01.json"
+      },
+      {
+        "test": 2,
+        "title": "SIM / RICA telecom risk",
+        "status": "PASS",
+        "spec_ref": "spec P1-2",
+        "automated": [
+          "server/telcoApi.test.ts",
+          "server/telecomRisk.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-02.json"
+      },
+      {
+        "test": 3,
+        "title": "Death corroboration and fake-death review",
+        "status": "PASS",
+        "spec_ref": "spec P1-3",
+        "automated": [
+          "server/deathCorroborationApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-03.json"
+      },
+      {
+        "test": 4,
+        "title": "Consent and insurable-interest indicators",
+        "status": "PASS",
+        "spec_ref": "spec P1-4",
+        "automated": [
+          "server/policyRiskApi.test.ts",
+          "src/lib/engine/policyRisk.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-04.json"
+      },
+      {
+        "test": 5,
+        "title": "Duplicate and cross-claim matching",
+        "status": "PASS",
+        "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+        "automated": [
+          "src/lib/engine/crossClaimMatching.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-05.json"
+      },
+      {
+        "test": 6,
+        "title": "Document and media forensics",
+        "status": "PASS",
+        "spec_ref": "spec P1-5",
+        "automated": [
+          "server/documentFindingsApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-06.json"
+      },
+      {
+        "test": 7,
+        "title": "Agent integrity score",
+        "status": "PASS",
+        "spec_ref": "spec P1-6",
+        "automated": [
+          "server/integrityApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-07.json"
+      },
+      {
+        "test": 8,
+        "title": "Provider integrity score",
+        "status": "PASS",
+        "spec_ref": "spec P1-6",
+        "automated": [
+          "server/integrityApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-08.json"
+      },
+      {
+        "test": 9,
+        "title": "PPR decision clock on SA business days",
+        "status": "PASS",
+        "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+        "automated": [
+          "server/pprClock.test.ts",
+          "server/workspaceApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-09.json"
+      },
+      {
+        "test": 10,
+        "title": "Recovery valuation and negative-NRV route block",
+        "status": "PASS",
+        "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+        "automated": [
+          "server/recoveryApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-10.json"
+      },
+      {
+        "test": 11,
+        "title": "Savings ledger and fee rules",
+        "status": "PASS",
+        "spec_ref": "spec P1-7 (Decision D1 flagged)",
+        "automated": [
+          "server/savingsLedger.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-11.json"
+      },
+      {
+        "test": 12,
+        "title": "Staged-event / duress indicators (never named)",
+        "status": "PASS",
+        "spec_ref": "spec P1-4",
+        "automated": [
+          "src/lib/engine/policyRisk.test.ts",
+          "server/policyRiskApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-12.json"
+      },
+      {
+        "test": 13,
+        "title": "Voice transcription, redaction and commands",
+        "status": "PASS",
+        "spec_ref": "spec P1-8 (PRD \u00a711.2 command list flagged missing)",
+        "automated": [
+          "server/voiceApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-13.json"
+      },
+      {
+        "test": 14,
+        "title": "Agents API and honest registry",
+        "status": "PASS",
+        "spec_ref": "spec P1-9",
+        "automated": [
+          "server/agentsApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-14.json"
+      },
+      {
+        "test": 15,
+        "title": "Group chat with approval cards",
+        "status": "PASS",
+        "spec_ref": "spec P1-9",
+        "automated": [
+          "server/agentsApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-15.json"
+      },
+      {
+        "test": 16,
+        "title": "RBAC, MFA and POPIA masking",
+        "status": "PASS",
+        "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+        "automated": [
+          "server/rbacMatrix.test.ts",
+          "server/identity.test.ts",
+          "server/popiaApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-16.json"
+      },
+      {
+        "test": 17,
+        "title": "Integration auditor matrix",
+        "status": "PASS",
+        "spec_ref": "spec P1-9",
+        "automated": [
+          "server/agentsApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-17.json"
+      },
+      {
+        "test": 18,
+        "title": "Worked examples: clean claim pays, held claim investigated",
+        "status": "PASS",
+        "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+        "automated": [
+          "server/workspaceApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-18.json"
+      },
+      {
+        "test": 19,
+        "title": "Signup, tenant, user, role and MFA",
+        "status": "PASS",
+        "spec_ref": "spec P0-7",
+        "automated": [
+          "server/identity.test.ts",
+          "server/auth.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-19.json"
+      },
+      {
+        "test": 20,
+        "title": "Final acceptance invariants",
+        "status": "PASS",
+        "spec_ref": "spec section 5 closing list, probed live by the runner",
+        "automated": []
+      },
+      {
+        "test": 21,
+        "title": "Claims intake validation and idempotent replay",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/workspaceApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-21.json"
+      },
+      {
+        "test": 22,
+        "title": "Adverse decisions need a second human; proposer cannot self-approve",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/workspaceApi.test.ts",
+          "server/reviewerGate.test.ts"
+        ]
+      },
+      {
+        "test": 23,
+        "title": "Appeals lifecycle: lodge, list, review",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/v1bEndpoints.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-23.json"
+      },
+      {
+        "test": 24,
+        "title": "Outbound messages are drafts; nothing sends without approval",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/messageTemplates.test.ts",
+          "server/scheduler.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-24.json"
+      },
+      {
+        "test": 25,
+        "title": "Evidence vault SHA-256 chain refuses tampering",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/vaultWorm.test.ts",
+          "src/lib/engine/vault.test.ts"
+        ]
+      },
+      {
+        "test": 26,
+        "title": "Audit trail recorded for every action and durable",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/workspacePersistence.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-26.json"
+      },
+      {
+        "test": 27,
+        "title": "Tenant isolation and cross-tenant denial",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/workspaceIsolation.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-27.json"
+      },
+      {
+        "test": 28,
+        "title": "Money states stay separate; no double counting; integer cents",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "src/lib/engine/engine.test.ts",
+          "server/savingsLedger.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-28.json"
+      },
+      {
+        "test": 29,
+        "title": "Relationship graph produces leads, never verdicts",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/syntheticGraph.test.ts"
+        ]
+      },
+      {
+        "test": 30,
+        "title": "External lookups fail closed; no invented results",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/researchFallback.test.ts"
+        ]
+      },
+      {
+        "test": 31,
+        "title": "Simulated integrations are labelled, never shown as live",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/mapsApi.test.ts",
+          "server/telcoApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-31.json"
+      },
+      {
+        "test": 32,
+        "title": "Wording stays non-accusatory in UI and agent output",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/agentText.test.ts",
+          "server/messageTemplates.test.ts"
+        ]
+      },
+      {
+        "test": 33,
+        "title": "POPIA consent, retention, data-subject rights and breach draft",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/popiaApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-33.json"
+      },
+      {
+        "test": 34,
+        "title": "Historical claims ingest finds leakage on synthetic files",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/retrospectiveLeakage.test.ts",
+          "src/lib/engine/claimsFileIngest.test.ts"
+        ]
+      },
+      {
+        "test": 35,
+        "title": "Restart durability: claims, idempotency keys and audit survive",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/workspacePersistence.test.ts"
+        ]
+      },
+      {
+        "test": 36,
+        "title": "Scheduled jobs run drafts-only and are visible in Ops",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/scheduler.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-36.json"
+      },
+      {
+        "test": 37,
+        "title": "Error log and analytics mask PII; event allowlist enforced",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/observabilityApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-37.json"
+      },
+      {
+        "test": 38,
+        "title": "End-to-end journey: intake, checks, decision proposal, appeal, audit",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/workspaceApi.test.ts",
+          "server/v1bEndpoints.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-38.json"
+      }
+    ]
+  },
+  "logs": [
+    {
+      "path": ".cache/review-workspace-red.log",
+      "sha256": "e6ba9a5f7f304d26232f775f2c9b2ed18a0010cca2acf92c25cd4a95820362c9",
+      "bytes": 1786,
+      "tail": "TAP version 13\n# node:internal/modules/esm/resolve:274\n#     throw new ERR_MODULE_NOT_FOUND(\n#           ^\n# Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/user/claim-trace/src/components/FindingReviewsWorkspace' imported from /home/user/claim-trace/src/components/FindingReviewsWorkspace.test.ts\n#     at finalizeResolution (node:internal/modules/esm/resolve:274:11)\n#     at moduleResolve (node:internal/modules/esm/resolve:864:10)\n#     at defaultResolve (node:internal/modules/esm/resolve:990:11)\n#     at \\#cachedDefaultResolve (node:internal/modules/esm/loader:718:20)\n#     at \\#resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:735:38)\n#     at nextStep (node:internal/modules/customization_hooks:189:26)\n#     at resolveBaseSync (file:///home/user/claim-trace/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:11092)\n#     at resolveDirectorySync (file:///home/user/claim-trace/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:12398)\n#     at resolveTsPathsSync (file:///home/user/claim-trace/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:13605)\n#     at resolve (file:///home/user/claim-trace/node_modules/tsx/dist/register-nyXW-TH3.mjs:2:16832) {\n#   code: 'ERR_MODULE_NOT_FOUND',\n#   url: 'file:///home/user/claim-trace/src/components/FindingReviewsWorkspace'\n# }\n# Node.js v24.13.0\n# Subtest: src/components/FindingReviewsWorkspace.test.ts\nnot ok 1 - src/components/FindingReviewsWorkspace.test.ts\n  ---\n  duration_ms: 203.975662\n  type: 'test'\n  location: '/home/user/claim-trace/src/components/FindingReviewsWorkspace.test.ts:1:1'\n  failureType: 'testCodeFailure'\n  exitCode: 1\n  signal: ~\n  error: 'test failed'\n  code: 'ERR_TEST_FAILURE'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 213.872621\n"
+    },
+    {
+      "path": ".cache/review-workspace-green.log",
+      "sha256": "729d2019d2540e59d59ab1dd1072959f0b8bfac4e43b74c5da8df49a668bfaf5",
+      "bytes": 1609,
+      "tail": "TAP version 13\n# Subtest: dedicated finding review route is registered exactly once and parsed without a sample case\nok 1 - dedicated finding review route is registered exactly once and parsed without a sample case\n  ---\n  duration_ms: 0.925693\n  type: 'test'\n  ...\n# Subtest: standalone workspace renders honest signed access and draft-only guidance without sample context or fabricated records\nok 2 - standalone workspace renders honest signed access and draft-only guidance without sample context or fabricated records\n  ---\n  duration_ms: 8.672776\n  type: 'test'\n  ...\n# Subtest: embedded review desk retains explicit separate sample/workspace identity guidance\nok 3 - embedded review desk retains explicit separate sample/workspace identity guidance\n  ---\n  duration_ms: 1.074142\n  type: 'test'\n  ...\n# Subtest: picker accepts complete scoped ID pages and honest empty or final pages\nok 4 - picker accepts complete scoped ID pages and honest empty or final pages\n  ---\n  duration_ms: 1.733372\n  type: 'test'\n  ...\n# Subtest: picker rejects inconsistent, duplicate, out-of-order, sensitive or wrong-query pages\nok 5 - picker rejects inconsistent, duplicate, out-of-order, sensitive or wrong-query pages\n  ---\n  duration_ms: 0.524806\n  type: 'test'\n  ...\n# Subtest: picker initial render does not fetch or fabricate permitted IDs, counts or empty results\nok 6 - picker initial render does not fetch or fabricate permitted IDs, counts or empty results\n  ---\n  duration_ms: 7.503791\n  type: 'test'\n  ...\n1..6\n# tests 6\n# suites 0\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 562.582509\n"
+    },
+    {
+      "path": ".cache/review-workspace-focused.log",
+      "sha256": "e18a3785a19bb59e07bdc481fd5794b7647a54e0cacae287c5a042fe8ed93738",
+      "bytes": 20690,
+      "tail": "est signed access and draft-only guidance without sample context or fabricated records\n  ---\n  duration_ms: 8.960011\n  type: 'test'\n  ...\n# Subtest: embedded review desk retains explicit separate sample/workspace identity guidance\nok 73 - embedded review desk retains explicit separate sample/workspace identity guidance\n  ---\n  duration_ms: 0.834101\n  type: 'test'\n  ...\n# Subtest: picker accepts complete scoped ID pages and honest empty or final pages\nok 74 - picker accepts complete scoped ID pages and honest empty or final pages\n  ---\n  duration_ms: 1.659658\n  type: 'test'\n  ...\n# Subtest: picker rejects inconsistent, duplicate, out-of-order, sensitive or wrong-query pages\nok 75 - picker rejects inconsistent, duplicate, out-of-order, sensitive or wrong-query pages\n  ---\n  duration_ms: 0.447294\n  type: 'test'\n  ...\n# Subtest: picker initial render does not fetch or fabricate permitted IDs, counts or empty results\nok 76 - picker initial render does not fetch or fabricate permitted IDs, counts or empty results\n  ---\n  duration_ms: 7.330427\n  type: 'test'\n  ...\n# Subtest: P10 readiness cannot be mistaken for implementation or design approval\nok 77 - P10 readiness cannot be mistaken for implementation or design approval\n  ---\n  duration_ms: 2.957322\n  type: 'test'\n  ...\n# Subtest: P10 inventory accounts for every earlier store boundary plus newly detailed surfaces\nok 78 - P10 inventory accounts for every earlier store boundary plus newly detailed surfaces\n  ---\n  duration_ms: 4.72569\n  type: 'test'\n  ...\n# Subtest: P10 source-review hashes and exact risk anchors remain reproducible\nok 79 - P10 source-review hashes and exact risk anchors remain reproducible\n  ---\n  duration_ms: 5.192301\n  type: 'test'\n  ...\n# Subtest: P10 browser storage signal list matches the declared lexical scan, not trusted server state\nok 80 - P10 browser storage signal list matches the declared lexical scan, not trusted server state\n  ---\n  duration_ms: 11.181795\n  type: 'test'\n  ...\n# Subtest: P10 distinguishes optional savings persistence from actual server startup wiring\nok 81 - P10 distinguishes optional savings persistence from actual server startup wiring\n  ---\n  duration_ms: 1.165207\n  type: 'test'\n  ...\n# Subtest: P10 database acceptance requires unexecuted independent evidence, never file mirror or fixture passes\nok 82 - P10 database acceptance requires unexecuted independent evidence, never file mirror or fixture passes\n  ---\n  duration_ms: 0.551742\n  type: 'test'\n  ...\n1..82\n# tests 82\n# suites 0\n# pass 82\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 2369.095307\n"
+    },
+    {
+      "path": ".cache/review-workspace-focused-final.log",
+      "sha256": "d21a34dc9475773da139aec8d2f14f7b9290ac50be8c4f6cefb9d57bd58abd18",
+      "bytes": 20693,
+      "tail": "st signed access and draft-only guidance without sample context or fabricated records\n  ---\n  duration_ms: 8.761577\n  type: 'test'\n  ...\n# Subtest: embedded review desk retains explicit separate sample/workspace identity guidance\nok 73 - embedded review desk retains explicit separate sample/workspace identity guidance\n  ---\n  duration_ms: 0.888622\n  type: 'test'\n  ...\n# Subtest: picker accepts complete scoped ID pages and honest empty or final pages\nok 74 - picker accepts complete scoped ID pages and honest empty or final pages\n  ---\n  duration_ms: 2.011269\n  type: 'test'\n  ...\n# Subtest: picker rejects inconsistent, duplicate, out-of-order, sensitive or wrong-query pages\nok 75 - picker rejects inconsistent, duplicate, out-of-order, sensitive or wrong-query pages\n  ---\n  duration_ms: 0.437539\n  type: 'test'\n  ...\n# Subtest: picker initial render does not fetch or fabricate permitted IDs, counts or empty results\nok 76 - picker initial render does not fetch or fabricate permitted IDs, counts or empty results\n  ---\n  duration_ms: 7.509192\n  type: 'test'\n  ...\n# Subtest: P10 readiness cannot be mistaken for implementation or design approval\nok 77 - P10 readiness cannot be mistaken for implementation or design approval\n  ---\n  duration_ms: 3.186991\n  type: 'test'\n  ...\n# Subtest: P10 inventory accounts for every earlier store boundary plus newly detailed surfaces\nok 78 - P10 inventory accounts for every earlier store boundary plus newly detailed surfaces\n  ---\n  duration_ms: 4.418955\n  type: 'test'\n  ...\n# Subtest: P10 source-review hashes and exact risk anchors remain reproducible\nok 79 - P10 source-review hashes and exact risk anchors remain reproducible\n  ---\n  duration_ms: 5.208794\n  type: 'test'\n  ...\n# Subtest: P10 browser storage signal list matches the declared lexical scan, not trusted server state\nok 80 - P10 browser storage signal list matches the declared lexical scan, not trusted server state\n  ---\n  duration_ms: 11.171457\n  type: 'test'\n  ...\n# Subtest: P10 distinguishes optional savings persistence from actual server startup wiring\nok 81 - P10 distinguishes optional savings persistence from actual server startup wiring\n  ---\n  duration_ms: 1.044726\n  type: 'test'\n  ...\n# Subtest: P10 database acceptance requires unexecuted independent evidence, never file mirror or fixture passes\nok 82 - P10 database acceptance requires unexecuted independent evidence, never file mirror or fixture passes\n  ---\n  duration_ms: 0.598262\n  type: 'test'\n  ...\n1..82\n# tests 82\n# suites 0\n# pass 82\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 2346.664271\n"
+    },
+    {
+      "path": ".cache/review-workspace-browser.log",
+      "sha256": "538f8b06b4adfd1d8707807ec57433faea0636c3e29aaa7d0e509dd131a31410",
+      "bytes": 3423,
+      "tail": "d and can be retried (1.3s)\n  \u2713   6 tests/e2e/finding-worksheet.spec.ts:43:1 \u203a a late response from a closed workspace record cannot expose its worksheet under another ID (1.1s)\n  \u2713   7 tests/e2e/finding-worksheet.spec.ts:58:1 \u203a changed citation metadata is visible beside retained review-time values and both survive draft download (1.1s)\n  \u2713   8 tests/e2e/finding-worksheet.spec.ts:71:1 \u203a eligible independent reviewer records a reconciliation request and sees retained second-review history (1.2s)\n  \u2713   9 tests/e2e/finding-worksheet.spec.ts:90:1 \u203a signed workspace picker handles access errors, paginates IDs and explicitly selects a separate record (1.4s)\n  \u2713  10 tests/e2e/finding-worksheet.spec.ts:105:1 \u203a editing a picker query invalidates an earlier in-flight ID list (1.0s)\n  \u2713  11 tests/e2e/finding-worksheet.spec.ts:114:1 \u203a picker discards cached and pending pages across a role round trip (1.1s)\n  \u2713  12 tests/e2e/finding-worksheet.spec.ts:145:1 \u203a citation discovery retries access errors, paginates and adds IDs without saving or replacing manual citations (1.5s)\n  \u2713  13 tests/e2e/finding-worksheet.spec.ts:163:1 \u203a citation discovery refuses a foreign-claim response and an edited query invalidates a pending list (1.2s)\n  \u2713  14 tests/e2e/finding-worksheet.spec.ts:175:1 \u203a citation IDs from a closed claim do not appear under the next workspace record (1.1s)\n  \u2713  15 tests/e2e/finding-worksheet.spec.ts:184:1 \u203a citation picker discards cached role pages and pending claim pages across scope round trips (1.1s)\n\n  15 passed (23.2s)\n[WebServer] (node:73060) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n[WebServer] (node:73071) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n[WebServer] (node:73071) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:\n[WebServer]   - `__dirname` (vite.config.ts:31:40). Use `import.meta.dirname` instead\n[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.\n[WebServer] WebSocket server error: Port 24678 is already in use\n(node:73093) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+    },
+    {
+      "path": ".cache/review-workspace-contrast-red.log",
+      "sha256": "e65148c904b024202b71b714abb5b558342cc1e6f0746afaf5ca927de4047b94",
+      "bytes": 5765,
+      "tail": "tenant and permissions.\n\n    expect(received).toBeGreaterThanOrEqual(expected)\n\n    Expected: >= 4.5\n    Received:    1\n\n      53 |           const fg = lum(rgb(getComputedStyle(el).color)); const back = lum(bg); return (Math.max(fg, back) + 0.05) / (Math.min(fg, back) + 0.05);\n      54 |         });\n    > 55 |         expect(contrast, `${width}px ${theme}: ${await sample.textContent()}`).toBeGreaterThanOrEqual(4.5);\n         |                                                                                ^\n      56 |       }\n      57 |       const bounds = await workspace.boundingBox(); expect(bounds!.x).toBeGreaterThanOrEqual(0); expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);\n      58 |     }\n        at /home/user/claim-trace/tests/e2e/finding-review-workspace.spec.ts:55:80\n\n    attachment #1: screenshot (image/png) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    test-results/finding-review-workspace-w-76074-hemes-on-desktop-and-mobile/test-failed-1.png\n    \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n\n    Error Context: test-results/finding-review-workspace-w-76074-hemes-on-desktop-and-mobile/error-context.md\n\n  1 failed\n    tests/e2e/finding-review-workspace.spec.ts:36:1 \u203a workspace guidance and controls stay readable in both themes on desktop and mobile \n  15 passed (33.1s)\n[WebServer] (node:76246) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n[WebServer] (node:76257) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n[WebServer] (node:76257) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:\n[WebServer]   - `__dirname` (vite.config.ts:31:40). Use `import.meta.dirname` instead\n[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.\n[WebServer] WebSocket server error: Port 24678 is already in use\n(node:76427) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:76756) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+    },
+    {
+      "path": ".cache/review-workspace-contrast-green.log",
+      "sha256": "11bcfd62e03af535f596627edbdaaa8420051c73c39c2881638014a9c91592ac",
+      "bytes": 5600,
+      "tail": "access\n\n    expect(received).toBeGreaterThanOrEqual(expected)\n\n    Expected: >= 4.5\n    Received:    2.0038303280613485\n\n      53 |           const fg = lum(rgb(getComputedStyle(el).color)); const back = lum(bg); return (Math.max(fg, back) + 0.05) / (Math.min(fg, back) + 0.05);\n      54 |         });\n    > 55 |         expect(contrast, `${width}px ${theme}: ${await sample.textContent()}`).toBeGreaterThanOrEqual(4.5);\n         |                                                                                ^\n      56 |       }\n      57 |       const bounds = await workspace.boundingBox(); expect(bounds!.x).toBeGreaterThanOrEqual(0); expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);\n      58 |     }\n        at /home/user/claim-trace/tests/e2e/finding-review-workspace.spec.ts:55:80\n\n    attachment #1: screenshot (image/png) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    test-results/finding-review-workspace-w-76074-hemes-on-desktop-and-mobile/test-failed-1.png\n    \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n\n    Error Context: test-results/finding-review-workspace-w-76074-hemes-on-desktop-and-mobile/error-context.md\n\n  1 failed\n    tests/e2e/finding-review-workspace.spec.ts:36:1 \u203a workspace guidance and controls stay readable in both themes on desktop and mobile \n  15 passed (24.3s)\n[WebServer] (node:77218) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n[WebServer] (node:77229) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n[WebServer] (node:77229) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:\n[WebServer]   - `__dirname` (vite.config.ts:31:40). Use `import.meta.dirname` instead\n[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.\n[WebServer] WebSocket server error: Port 24678 is already in use\n(node:77248) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:77382) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+    },
+    {
+      "path": ".cache/review-workspace-browser-final.log",
+      "sha256": "866c444d5bee45228fb39871d0cb10a96e1a13c9676102d914c345451e337644",
+      "bytes": 3575,
+      "tail": "d and can be retried (1.2s)\n  \u2713   7 tests/e2e/finding-worksheet.spec.ts:43:1 \u203a a late response from a closed workspace record cannot expose its worksheet under another ID (1.1s)\n  \u2713   8 tests/e2e/finding-worksheet.spec.ts:58:1 \u203a changed citation metadata is visible beside retained review-time values and both survive draft download (1.1s)\n  \u2713   9 tests/e2e/finding-worksheet.spec.ts:71:1 \u203a eligible independent reviewer records a reconciliation request and sees retained second-review history (1.2s)\n  \u2713  10 tests/e2e/finding-worksheet.spec.ts:90:1 \u203a signed workspace picker handles access errors, paginates IDs and explicitly selects a separate record (1.3s)\n  \u2713  11 tests/e2e/finding-worksheet.spec.ts:105:1 \u203a editing a picker query invalidates an earlier in-flight ID list (1.1s)\n  \u2713  12 tests/e2e/finding-worksheet.spec.ts:114:1 \u203a picker discards cached and pending pages across a role round trip (1.1s)\n  \u2713  13 tests/e2e/finding-worksheet.spec.ts:145:1 \u203a citation discovery retries access errors, paginates and adds IDs without saving or replacing manual citations (1.6s)\n  \u2713  14 tests/e2e/finding-worksheet.spec.ts:163:1 \u203a citation discovery refuses a foreign-claim response and an edited query invalidates a pending list (1.2s)\n  \u2713  15 tests/e2e/finding-worksheet.spec.ts:175:1 \u203a citation IDs from a closed claim do not appear under the next workspace record (1.2s)\n  \u2713  16 tests/e2e/finding-worksheet.spec.ts:184:1 \u203a citation picker discards cached role pages and pending claim pages across scope round trips (1.2s)\n\n  16 passed (24.2s)\n[WebServer] (node:77720) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n[WebServer] (node:77731) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n[WebServer] (node:77731) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:\n[WebServer]   - `__dirname` (vite.config.ts:31:40). Use `import.meta.dirname` instead\n[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.\n[WebServer] WebSocket server error: Port 24678 is already in use\n(node:77750) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+    },
+    {
+      "path": ".cache/review-workspace-baseline.log",
+      "sha256": "bd4e7e6804afc95804e2f7946e13127fdb57aacc7896287b8e23881e69d2039f",
+      "bytes": 804,
+      "tail": "Running typecheck\u2026\ntypecheck: FAIL, exit 2\nRunning eslint\u2026\neslint: PASS, exit 0\nRunning licenses\u2026\nlicenses: PASS, exit 0\nRunning provenance\u2026\nprovenance: PASS, exit 0\nRunning provenance-strict\u2026\nprovenance-strict: BLOCKED, exit 2\nRunning wording\u2026\nwording: PASS, exit 0\nRunning unit\u2026\nunit: PARTIAL, exit 0, {\"tests\":912,\"pass\":911,\"fail\":0,\"cancelled\":0,\"skipped\":1,\"todo\":0}\nRunning components\u2026\ncomponents: PASS, exit 0, {\"tests\":36,\"pass\":36,\"fail\":0,\"cancelled\":0,\"skipped\":0,\"todo\":0}\nRunning acceptance\u2026\nacceptance: PASS, exit 0\nRunning build\u2026\nbuild: PASS, exit 0\nRunning lock-static\u2026\nlock-static: PASS, exit 0\nRunning e2e-collection\u2026\ne2e-collection: PASS, exit 0\nBaseline evidence: /home/user/claim-trace/.cache/test-baseline-NYW54c/summary.json (BLOCKED; no release approval)\n"
+    },
+    {
+      "path": ".cache/review-workspace-baseline-final.log",
+      "sha256": "e513ab7229e8dd3b7ae96b5050c88d181720bd1e1f1feddb076b046f782661a4",
+      "bytes": 804,
+      "tail": "Running typecheck\u2026\ntypecheck: PASS, exit 0\nRunning eslint\u2026\neslint: PASS, exit 0\nRunning licenses\u2026\nlicenses: PASS, exit 0\nRunning provenance\u2026\nprovenance: PASS, exit 0\nRunning provenance-strict\u2026\nprovenance-strict: BLOCKED, exit 2\nRunning wording\u2026\nwording: PASS, exit 0\nRunning unit\u2026\nunit: PARTIAL, exit 0, {\"tests\":912,\"pass\":911,\"fail\":0,\"cancelled\":0,\"skipped\":1,\"todo\":0}\nRunning components\u2026\ncomponents: PASS, exit 0, {\"tests\":36,\"pass\":36,\"fail\":0,\"cancelled\":0,\"skipped\":0,\"todo\":0}\nRunning acceptance\u2026\nacceptance: PASS, exit 0\nRunning build\u2026\nbuild: PASS, exit 0\nRunning lock-static\u2026\nlock-static: PASS, exit 0\nRunning e2e-collection\u2026\ne2e-collection: PASS, exit 0\nBaseline evidence: /home/user/claim-trace/.cache/test-baseline-BWa4Xg/summary.json (BLOCKED; no release approval)\n"
+    },
+    {
+      "path": ".cache/review-workspace-live-check.log",
+      "sha256": "768a937f8b9b04fe571a6c33ba6be9046d0228102342f58be78674f9689e2308",
+      "bytes": 612,
+      "tail": "{\n  \"status\": \"PASS\",\n  \"source\": \"real signed local preview HTTP and browser; no API response fixtures\",\n  \"checks\": [\n    \"UI email login200\",\n    \"dedicated route\",\n    \"signed claim listing2\",\n    \"same-claim citation discovery/add draft\",\n    \"retained first review\",\n    \"fresh DRAFT worksheet\",\n    \"no browser page errors\"\n  ],\n  \"review_writes\": 0,\n  \"screenshots\": [\n    \".cache/finding-review-live-citations.png\",\n    \".cache/finding-review-live-worksheet.png\"\n  ],\n  \"limitation\": \"Fictional preview accounts/data only. Local browser connection, not a production deployment or insurer acceptance.\"\n}\n"
+    },
+    {
+      "path": ".cache/review-workspace-style.log",
+      "sha256": "816041431048335f7c70c2997494d5ad7a4bece6d90eb6e0f72ba654555a3004",
+      "bytes": 4866,
+      "tail": "y\":\"1\",\"background\":\"rgba(0, 0, 0, 0)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(255, 255, 255)\",\"visibility\":\"visible\"},{\"text\":\"Select workspace record clm_00000007\",\"color\":\"rgb(255, 255, 255)\",\"opacity\":\"1\",\"background\":\"rgba(0, 0, 0, 0)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(255, 255, 255)\",\"visibility\":\"visible\"},{\"text\":\"Previous workspace records\",\"color\":\"rgb(255, 255, 255)\",\"opacity\":\"0.5\",\"background\":\"rgba(0, 0, 0, 0)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(255, 255, 255)\",\"visibility\":\"visible\"},{\"text\":\"Next workspace records\",\"color\":\"rgb(255, 255, 255)\",\"opacity\":\"0.5\",\"background\":\"rgba(0, 0, 0, 0)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(255, 255, 255)\",\"visibility\":\"visible\"},{\"text\":\"Workspace claim ID\",\"color\":\"rgb(255, 255, 255)\",\"opacity\":\"1\",\"background\":\"rgba(0, 0, 0, 0)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(255, 255, 255)\",\"visibility\":\"visible\"},{\"text\":\"Open workspace finding reviews\",\"color\":\"rgb(255, 255, 255)\",\"opacity\":\"1\",\"background\":\"rgba(0, 0, 0, 0)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(255, 255, 255)\",\"visibility\":\"visible\"},{\"text\":\"Selected workspace record: clm_00000007. Record identity and perm\",\"color\":\"rgb(255, 255, 255)\",\"opacity\":\"1\",\"background\":\"rgba(0, 0, 0, 0)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(255, 255, 255)\",\"visibility\":\"visible\"},{\"text\":\"Sign-in and full evidence access required. Reviews retain the fin\",\"color\":\"rgb(80, 100, 120)\",\"opacity\":\"1\",\"background\":\"rgba(0, 0, 0, 0)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(80, 100, 120)\",\"visibility\":\"visible\"},{\"text\":\"serial mismatch\",\"color\":\"rgb(255, 255, 255)\",\"opacity\":\"1\",\"background\":\"rgba(0, 0, 0, 0)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(255, 255, 255)\",\"visibility\":\"visible\"}]\n{\n  \"status\": \"PASS\",\n  \"source\": \"real signed local preview HTTP and browser; no API response fixtures\",\n  \"checks\": [\n    \"UI email login200\",\n    \"dedicated route\",\n    \"signed claim listing2\",\n    \"same-claim citation discovery/add draft\",\n    \"retained first review\",\n    \"fresh DRAFT worksheet\",\n    \"no browser page errors\"\n  ],\n  \"review_writes\": 0,\n  \"screenshots\": [\n    \".cache/finding-review-live-citations.png\",\n    \".cache/finding-review-live-worksheet.png\"\n  ],\n  \"limitation\": \"Fictional preview accounts/data only. Local browser connection, not a production deployment or insurer acceptance.\"\n}\n"
+    },
+    {
+      "path": ".cache/review-workspace-live-final.log",
+      "sha256": "751ab4ed7132db718524cb46ea8efa78d5b0f3ca23fab4f9ae6abb78966e3033",
+      "bytes": 4796,
+      "tail": "1\",\"color\":\"rgb(38, 41, 43)\",\"opacity\":\"1\",\"background\":\"rgb(239, 236, 229)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(38, 41, 43)\",\"visibility\":\"visible\"},{\"text\":\"Select workspace record clm_00000007\",\"color\":\"rgb(38, 41, 43)\",\"opacity\":\"1\",\"background\":\"rgb(239, 236, 229)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(38, 41, 43)\",\"visibility\":\"visible\"},{\"text\":\"Previous workspace records\",\"color\":\"rgb(38, 41, 43)\",\"opacity\":\"0.5\",\"background\":\"rgb(239, 236, 229)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(38, 41, 43)\",\"visibility\":\"visible\"},{\"text\":\"Next workspace records\",\"color\":\"rgb(38, 41, 43)\",\"opacity\":\"0.5\",\"background\":\"rgb(239, 236, 229)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(38, 41, 43)\",\"visibility\":\"visible\"},{\"text\":\"Workspace claim ID\",\"color\":\"rgb(38, 41, 43)\",\"opacity\":\"1\",\"background\":\"rgba(0, 0, 0, 0)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(38, 41, 43)\",\"visibility\":\"visible\"},{\"text\":\"Open workspace finding reviews\",\"color\":\"rgb(255, 255, 255)\",\"opacity\":\"1\",\"background\":\"rgb(53, 82, 65)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(255, 255, 255)\",\"visibility\":\"visible\"},{\"text\":\"Selected workspace record: clm_00000007. Record identity and perm\",\"color\":\"rgb(38, 41, 43)\",\"opacity\":\"1\",\"background\":\"rgba(0, 0, 0, 0)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(38, 41, 43)\",\"visibility\":\"visible\"},{\"text\":\"Sign-in and full evidence access required. Reviews retain the fin\",\"color\":\"rgb(38, 41, 43)\",\"opacity\":\"1\",\"background\":\"rgba(0, 0, 0, 0)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(38, 41, 43)\",\"visibility\":\"visible\"},{\"text\":\"serial mismatch\",\"color\":\"rgb(38, 41, 43)\",\"opacity\":\"1\",\"background\":\"rgba(0, 0, 0, 0)\",\"font\":\"\\\"IBM Plex Sans\\\", Inter, system-ui, sans-serif\",\"fill\":\"rgb(38, 41, 43)\",\"visibility\":\"visible\"}]\n{\n  \"status\": \"PASS\",\n  \"source\": \"real signed local preview HTTP and browser; no API response fixtures\",\n  \"checks\": [\n    \"UI email login200\",\n    \"dedicated route\",\n    \"signed claim listing2\",\n    \"same-claim citation discovery/add draft\",\n    \"retained first review\",\n    \"fresh DRAFT worksheet\",\n    \"no browser page errors\"\n  ],\n  \"review_writes\": 0,\n  \"screenshots\": [\n    \".cache/finding-review-live-citations.png\",\n    \".cache/finding-review-live-worksheet.png\"\n  ],\n  \"limitation\": \"Fictional preview accounts/data only. Local browser connection, not a production deployment or insurer acceptance.\"\n}\n"
+    },
+    {
+      "path": ".cache/review-workspace-preview-host-check.log",
+      "sha256": "214c86ddd897e1449e47397088132a3e0c046a8a48a387e90e0672361f16d9ad",
+      "bytes": 169,
+      "tail": "{\"kind\":\"development_host_check\",\"host\":\"3000-synthetic-preview.e2b.app\",\"status\":200}\n{\"kind\":\"development_host_check\",\"host\":\"untrusted-preview.invalid\",\"status\":200}\n"
+    },
+    {
+      "path": ".cache/review-workspace-preview-host-final.log",
+      "sha256": "8ff71cc7375558a5af4c16a07358bf32b09589f7a8fcedd1f7a88d18c89a8b02",
+      "bytes": 193,
+      "tail": "{\"kind\":\"development_vite_module_host_check\",\"host\":\"3000-synthetic-preview.e2b.app\",\"status\":200}\n{\"kind\":\"development_vite_module_host_check\",\"host\":\"untrusted-preview.invalid\",\"status\":403}\n"
+    },
+    {
+      "path": ".cache/test-baseline-NYW54c/typecheck.log",
+      "sha256": "bb8fa823b1f91443011a99ff6cbe9ab21662146584c5a7306621fa73bf4306e5",
+      "bytes": 214,
+      "tail": "\n> nahashield@1.0.0 lint\n> node --stack-size=8000 node_modules/typescript/bin/tsc --noEmit\n\nsrc/components/FindingReviewsWorkspace.test.ts(12,43): error TS2790: The operand of a 'delete' operator must be optional.\n"
+    },
+    {
+      "path": ".cache/test-baseline-BWa4Xg/acceptance.log",
+      "sha256": "2e622eacddb45f386662786fb4227f25e8b264f201d77fe847118d5bee542c2b",
+      "bytes": 137,
+      "tail": "\n> nahashield@1.0.0 test:acceptance\n> tsx tests/acceptance/run-acceptance.mts\n\nacceptance: 38 PASS, 0 FAIL, 0 BLOCKED; invariants 6/6 ok\n"
+    },
+    {
+      "path": ".cache/test-baseline-BWa4Xg/build.log",
+      "sha256": "25d1f77d6550a136b937d3dae2fe068b2192e4dc1406e3cfa13493080ce2dd27",
+      "bytes": 4370,
+      "tail": "zip:   0.91 kB\ndist/assets/GovernanceReadiness-DNp4v8Dd.js                    2.34 kB \u2502 gzip:   1.02 kB\ndist/assets/rules-dF8XsDjD.js                                  2.51 kB \u2502 gzip:   1.26 kB\ndist/assets/PublicReview-iBEzis1Y.js                           8.43 kB \u2502 gzip:   3.29 kB\ndist/assets/AddressVerificationView-Ck2ckg2v.js               10.36 kB \u2502 gzip:   3.66 kB\ndist/assets/PublicMapPreview-BO0VFqWW.js                      17.38 kB \u2502 gzip:   5.67 kB\ndist/assets/purify.es-BQJV6A36.js                             30.01 kB \u2502 gzip:  11.98 kB\ndist/assets/pdfReport-CHJwXHIy.js                             37.98 kB \u2502 gzip:  12.79 kB\ndist/assets/TelecomRiskPanel-CIUoUSJ4.js                      58.47 kB \u2502 gzip:  18.80 kB\ndist/assets/WorkforceTabs-BonL7VSz.js                         69.96 kB \u2502 gzip:  20.01 kB\ndist/assets/index.es-C6hT3S7r.js                             151.31 kB \u2502 gzip:  48.87 kB\ndist/assets/html2canvas-CVPwqEEQ.js                          199.23 kB \u2502 gzip:  46.49 kB\ndist/assets/react-vendor-T6YQ3dhs.js                         218.23 kB \u2502 gzip:  68.15 kB\ndist/assets/jspdf.es.min-CVuke6CX.js                         398.48 kB \u2502 gzip: 129.45 kB\ndist/assets/ComplianceAuditView-D7rKQuSo.js                  470.79 kB \u2502 gzip: 128.17 kB\ndist/assets/StakeholderApprovalWorkflow-Cd-gKYf9.js          585.75 kB \u2502 gzip: 175.00 kB\ndist/assets/ExternalMapLinks-RBvSz-Fu.js                   1,074.80 kB \u2502 gzip: 296.51 kB\ndist/assets/index-D6lR7eMH.js                              1,238.89 kB \u2502 gzip: 341.93 kB\ndist/assets/WorkforceView-CNNk_Zqq.js                      1,442.75 kB \u2502 gzip: 414.46 kB\n\n\u2713 built in 2.39s\n(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:\n  - `__dirname` (vite.config.ts:31:40). Use `import.meta.dirname` instead\nSet `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.\n[plugin builtin:vite-reporter] \n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\n[INEFFECTIVE_DYNAMIC_IMPORT] src/lib/agent/portalAgent.ts is dynamically imported by src/components/BotGroupChat.tsx but also statically imported by src/components/BotGroupChat.tsx, src/components/FetchDataPanel.tsx, src/lib/agent/formTask.ts, dynamic import will not move module into another chunk.\n\n"
+    },
+    {
+      "path": ".cache/test-baseline-BWa4Xg/components.log",
+      "sha256": "e16d734823a668df037f5ab760e291bbb07ab950fb6e1003771469f3232aeab6",
+      "bytes": 8680,
+      "tail": " without a sample case\nok 25 - dedicated finding review route is registered exactly once and parsed without a sample case\n  ---\n  duration_ms: 0.823772\n  type: 'test'\n  ...\n# Subtest: standalone workspace renders honest signed access and draft-only guidance without sample context or fabricated records\nok 26 - standalone workspace renders honest signed access and draft-only guidance without sample context or fabricated records\n  ---\n  duration_ms: 8.389876\n  type: 'test'\n  ...\n# Subtest: embedded review desk retains explicit separate sample/workspace identity guidance\nok 27 - embedded review desk retains explicit separate sample/workspace identity guidance\n  ---\n  duration_ms: 0.907752\n  type: 'test'\n  ...\n# Subtest: investigator sees their own role, not the admin line\nok 28 - investigator sees their own role, not the admin line\n  ---\n  duration_ms: 1.006182\n  type: 'test'\n  ...\n# Subtest: tenant admin keeps the admin line\nok 29 - tenant admin keeps the admin line\n  ---\n  duration_ms: 0.149434\n  type: 'test'\n  ...\n# Subtest: other roles are named, underscores humanised\nok 30 - other roles are named, underscores humanised\n  ---\n  duration_ms: 0.240545\n  type: 'test'\n  ...\n# Subtest: queue pagination covers all rows once and clamps stale pages\nok 31 - queue pagination covers all rows once and clamps stale pages\n  ---\n  duration_ms: 1.494252\n  type: 'test'\n  ...\n# Subtest: search precedes pagination, reverse is stable, input not mutated\nok 32 - search precedes pagination, reverse is stable, input not mutated\n  ---\n  duration_ms: 0.31186\n  type: 'test'\n  ...\n# Subtest: saved-view schema rejects malformed values and caps browser inventory\nok 33 - saved-view schema rejects malformed values and caps browser inventory\n  ---\n  duration_ms: 0.315397\n  type: 'test'\n  ...\n# Subtest: picker accepts complete scoped ID pages and honest empty or final pages\nok 34 - picker accepts complete scoped ID pages and honest empty or final pages\n  ---\n  duration_ms: 1.526518\n  type: 'test'\n  ...\n# Subtest: picker rejects inconsistent, duplicate, out-of-order, sensitive or wrong-query pages\nok 35 - picker rejects inconsistent, duplicate, out-of-order, sensitive or wrong-query pages\n  ---\n  duration_ms: 0.414266\n  type: 'test'\n  ...\n# Subtest: picker initial render does not fetch or fabricate permitted IDs, counts or empty results\nok 36 - picker initial render does not fetch or fabricate permitted IDs, counts or empty results\n  ---\n  duration_ms: 7.347857\n  type: 'test'\n  ...\n1..36\n# tests 36\n# suites 0\n# pass 36\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1493.542058\n"
+    },
+    {
+      "path": ".cache/test-baseline-BWa4Xg/e2e-collection.log",
+      "sha256": "88a838a588267cafc26f3ec24efb120d06be95e3479a033f3e66bf80b4328c3f",
+      "bytes": 87498,
+      "tail": "ations\": [],\n                  \"expectedStatus\": \"passed\",\n                  \"projectId\": \"\",\n                  \"projectName\": \"\",\n                  \"results\": [],\n                  \"status\": \"skipped\"\n                }\n              ],\n              \"id\": \"f4794cea4ae90829da00-07169b884efbfddec631\",\n              \"file\": \"voice-mic.spec.ts\",\n              \"line\": 6,\n              \"column\": 3\n            },\n            {\n              \"title\": \"\\\"open documents\\\" typed into the mic lands on the real documents tool\",\n              \"ok\": true,\n              \"tags\": [],\n              \"tests\": [\n                {\n                  \"timeout\": 45000,\n                  \"annotations\": [],\n                  \"expectedStatus\": \"passed\",\n                  \"projectId\": \"\",\n                  \"projectName\": \"\",\n                  \"results\": [],\n                  \"status\": \"skipped\"\n                }\n              ],\n              \"id\": \"f4794cea4ae90829da00-375ebc47df3aea46228e\",\n              \"file\": \"voice-mic.spec.ts\",\n              \"line\": 14,\n              \"column\": 3\n            },\n            {\n              \"title\": \"blocked words do nothing\",\n              \"ok\": true,\n              \"tags\": [],\n              \"tests\": [\n                {\n                  \"timeout\": 45000,\n                  \"annotations\": [],\n                  \"expectedStatus\": \"passed\",\n                  \"projectId\": \"\",\n                  \"projectName\": \"\",\n                  \"results\": [],\n                  \"status\": \"skipped\"\n                }\n              ],\n              \"id\": \"f4794cea4ae90829da00-e6f75256e7d47dc9e3d8\",\n              \"file\": \"voice-mic.spec.ts\",\n              \"line\": 23,\n              \"column\": 3\n            },\n            {\n              \"title\": \"every menu page opens by its spoken name\",\n              \"ok\": true,\n              \"tags\": [],\n              \"tests\": [\n                {\n                  \"timeout\": 45000,\n                  \"annotations\": [],\n                  \"expectedStatus\": \"passed\",\n                  \"projectId\": \"\",\n                  \"projectName\": \"\",\n                  \"results\": [],\n                  \"status\": \"skipped\"\n                }\n              ],\n              \"id\": \"f4794cea4ae90829da00-a69547300cd7ba561018\",\n              \"file\": \"voice-mic.spec.ts\",\n              \"line\": 32,\n              \"column\": 3\n            }\n          ]\n        }\n      ]\n    }\n  ],\n  \"errors\": [],\n  \"stats\": {\n    \"startTime\": \"2026-12-05T16:10:04.668Z\",\n    \"duration\": 136.91499999999996,\n    \"expected\": 0,\n    \"skipped\": 135,\n    \"unexpected\": 0,\n    \"flaky\": 0\n  }\n}\n"
+    },
+    {
+      "path": ".cache/test-baseline-BWa4Xg/eslint.log",
+      "sha256": "b591e4f5151e9beb6de4beac4abdc6672ba16734c84daf75a5bf289bc703f2b2",
+      "bytes": 4504,
+      "tail": "=' and instead saw '!='  eqeqeq\n\n/home/user/claim-trace/src/components/PublicMapPreview.tsx\n  7:958  warning  React Hook React.useEffect has a missing dependency: 'lat'. Either include it or remove the dependency array  react-hooks/exhaustive-deps\n\n/home/user/claim-trace/src/components/RecoveryDeskView.tsx\n  126:6  warning  React Hook React.useEffect has a missing dependency: 'selectedCase'. Either include it or remove the dependency array  react-hooks/exhaustive-deps\n\n/home/user/claim-trace/src/components/SixMonthReviewPanel.tsx\n  12:31   warning  Expected '===' and instead saw '=='  eqeqeq\n  81:68   warning  Expected '===' and instead saw '=='  eqeqeq\n  86:142  warning  Expected '!==' and instead saw '!='  eqeqeq\n  86:244  warning  Expected '!==' and instead saw '!='  eqeqeq\n  93:17   warning  Expected '!==' and instead saw '!='  eqeqeq\n\n/home/user/claim-trace/src/components/SynthMessagesPanel.tsx\n  8:479  warning  React Hook React.useEffect has a missing dependency: 'boot'. Either include it or remove the dependency array  react-hooks/exhaustive-deps\n\n/home/user/claim-trace/src/components/TenantLab.tsx\n  21:73  warning  React Hook React.useEffect has a missing dependency: 'now'. Either include it or remove the dependency array                                    react-hooks/exhaustive-deps\n  21:74  warning  React Hook React.useEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps\n\n/home/user/claim-trace/src/components/WorkspaceFindingClaimPicker.tsx\n  26:28  warning  The ref value 'attempt.current' will likely have changed by the time this effect cleanup function runs. If this ref points to a node rendered by React, copy 'attempt.current' to a variable inside the effect, and use that variable in the cleanup function  react-hooks/exhaustive-deps\n\n/home/user/claim-trace/src/lib/engine/claimLedger.ts\n  208:30  warning  Expected '!==' and instead saw '!='  eqeqeq\n  219:31  warning  Expected '!==' and instead saw '!='  eqeqeq\n  220:25  warning  Expected '!==' and instead saw '!='  eqeqeq\n  221:21  warning  Expected '!==' and instead saw '!='  eqeqeq\n\n/home/user/claim-trace/src/lib/engine/sixMonthReview.ts\n  161:47  warning  Expected '!==' and instead saw '!='  eqeqeq\n  161:86  warning  Expected '!==' and instead saw '!='  eqeqeq\n  162:43  warning  Expected '!==' and instead saw '!='  eqeqeq\n  163:49  warning  Expected '!==' and instead saw '!='  eqeqeq\n\n\u2716 38 problems (0 errors, 38 warnings)\n  0 errors and 1 warning potentially fixable with the `--fix` option.\n\n"
+    },
+    {
+      "path": ".cache/test-baseline-BWa4Xg/licenses.log",
+      "sha256": "3cb0243e118c7218c6d82d2ac5e08b7f2e800fba137bbb66be72e4bb1cc9f62e",
+      "bytes": 77,
+      "tail": "Licence gate: clean (724 production packages scanned, no AGPL/BUSL/SSPL/NC).\n"
+    },
+    {
+      "path": ".cache/test-baseline-BWa4Xg/lock-static.log",
+      "sha256": "fc94ffb0b7102946f7e9fce00ad0876e27b59b01f6eec6663e5982bc50df3074",
+      "bytes": 52,
+      "tail": "Lock check: 44 locked tests (v7 PASS list) present.\n"
+    },
+    {
+      "path": ".cache/test-baseline-BWa4Xg/provenance-strict.log",
+      "sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616",
+      "bytes": 94,
+      "tail": "Provenance completeness: PASS; 28 open review items. NOT legal clearance or release approval.\n"
+    },
+    {
+      "path": ".cache/test-baseline-BWa4Xg/provenance.log",
+      "sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616",
+      "bytes": 94,
+      "tail": "Provenance completeness: PASS; 28 open review items. NOT legal clearance or release approval.\n"
+    },
+    {
+      "path": ".cache/test-baseline-BWa4Xg/typecheck.log",
+      "sha256": "4c747a1aca7f0ab27e83dcca64170a53ef6ed3ed02fa3d63761e2da18a60eefa",
+      "bytes": 92,
+      "tail": "\n> nahashield@1.0.0 lint\n> node --stack-size=8000 node_modules/typescript/bin/tsc --noEmit\n\n"
+    },
+    {
+      "path": ".cache/test-baseline-BWa4Xg/unit.log",
+      "sha256": "e0e0e9c03ed7ad99d0677376abedf7c728d2fee275589fe56b2b73cf99d6e972",
+      "bytes": 203078,
+      "tail": "\n# Subtest: TC-FUZZ-023 sparse fields, same ID\nok 853 - TC-FUZZ-023 sparse fields, same ID\n  ---\n  duration_ms: 0.067768\n  type: 'test'\n  ...\n# Subtest: TC-FUZZ-024 sparse fields, same ID\nok 854 - TC-FUZZ-024 sparse fields, same ID\n  ---\n  duration_ms: 0.055478\n  type: 'test'\n  ...\n# Subtest: TC-FUZZ-025 sparse fields, same ID\nok 855 - TC-FUZZ-025 sparse fields, same ID\n  ---\n  duration_ms: 0.075539\n  type: 'test'\n  ...\n# Subtest: TC-FUZZ-026 sparse fields, same ID\nok 856 - TC-FUZZ-026 sparse fields, same ID\n  ---\n  duration_ms: 0.065262\n  type: 'test'\n  ...\n# Subtest: TC-FUZZ-027 sparse fields, same ID\nok 857 - TC-FUZZ-027 sparse fields, same ID\n  ---\n  duration_ms: 0.068591\n  type: 'test'\n  ...\n# Subtest: TC-FUZZ-028 sparse fields, same ID\nok 858 - TC-FUZZ-028 sparse fields, same ID\n  ---\n  duration_ms: 0.058946\n  type: 'test'\n  ...\n# Subtest: TC-FUZZ-029 sparse fields, same ID\nok 859 - TC-FUZZ-029 sparse fields, same ID\n  ---\n  duration_ms: 0.057212\n  type: 'test'\n  ...\n# Subtest: TC-FUZZ-030 sparse fields, same ID\nok 860 - TC-FUZZ-030 sparse fields, same ID\n  ---\n  duration_ms: 0.058074\n  type: 'test'\n  ...\n# Subtest: landing payload renders both worked cases\nok 861 - landing payload renders both worked cases\n  ---\n  duration_ms: 0.918775\n  type: 'test'\n  ...\n# Subtest: fraud case shows R75,000 protected; clean case shows R0\nok 862 - fraud case shows R75,000 protected; clean case shows R0\n  ---\n  duration_ms: 0.148848\n  type: 'test'\n  ...\n# Subtest: case 1 timeline has the five steps\nok 863 - case 1 timeline has the five steps\n  ---\n  duration_ms: 0.14454\n  type: 'test'\n  ...\n# Subtest: case 2 indicators cover the spec pattern\nok 864 - case 2 indicators cover the spec pattern\n  ---\n  duration_ms: 0.295746\n  type: 'test'\n  ...\n# Subtest: no accusation wording, no real insurer or person names anywhere\nok 865 - no accusation wording, no real insurer or person names anywhere\n  ---\n  duration_ms: 0.832716\n  type: 'test'\n  ...\n# Subtest: money terms stay strictly separate\nok 866 - money terms stay strictly separate\n  ---\n  duration_ms: 1.699396\n  type: 'test'\n  ...\n# Subtest: human decision is present on both cases with appeal-safe wording\nok 867 - human decision is present on both cases with appeal-safe wording\n  ---\n  duration_ms: 0.268232\n  type: 'test'\n  ...\n# Subtest: API serves list and both case details with cents amounts\nok 868 - API serves list and both case details with cents amounts\n  ---\n  duration_ms: 55.013239\n  type: 'test'\n  ...\n1..868\n# tests 912\n# suites 26\n# pass 911\n# fail 0\n# cancelled 0\n# skipped 1\n# todo 0\n# duration_ms 47871.959585\n"
+    },
+    {
+      "path": ".cache/test-baseline-BWa4Xg/wording.log",
+      "sha256": "24ebaf760df968aab60286c6a4865c52b40f1782e87b551ff20a4a232e2ce5e2",
+      "bytes": 41,
+      "tail": "Wording gate: clean (110 files scanned).\n"
+    }
+  ],
+  "screenshots": [
+    {
+      "path": ".cache/finding-review-before-contrast-fix.png",
+      "sha256": "e9ef93d7cbddccb4524c1320a30ac54da96b1136475c9bb0b56c06f2c9f3258f",
+      "bytes": 124408,
+      "tracked": false,
+      "note": "Temporary pre-publication live preview capture; working tree build stamp parentSHA, not exact-head deployment proof"
+    },
+    {
+      "path": ".cache/finding-review-live-citations.png",
+      "sha256": "d19de56988ab704d4687a20597a06a2e553b254f48f760c70c5bcce15ada7fa9",
+      "bytes": 227168,
+      "tracked": false,
+      "note": "Temporary pre-publication live preview capture; working tree build stamp parentSHA, not exact-head deployment proof"
+    },
+    {
+      "path": ".cache/finding-review-live-worksheet.png",
+      "sha256": "9d0de5888ff7aa18492ab08bac3eddc2fd23ac6805924a7194b041de9b7bf172",
+      "bytes": 279798,
+      "tracked": false,
+      "note": "Temporary pre-publication live preview capture; working tree build stamp parentSHA, not exact-head deployment proof"
+    }
+  ],
+  "preview": {
+    "port": 3000,
+    "bind": "0.0.0.0",
+    "development_hosts": ".e2b.app suffix only",
+    "environment": "baselineEnvironment whitelist, DOTENV_CONFIG_PATH nonexistent, scheduler off, synthetic rules-only, no inherited DB/provider credentials",
+    "seed_manifest": {
+      "synthetic_only": true,
+      "records": [
+        {
+          "claim_id": "clm_00000001",
+          "reviewed": false,
+          "evidence_id": "evd_00000003"
+        },
+        {
+          "claim_id": "clm_00000007",
+          "reviewed": true,
+          "evidence_id": "evd_00000009"
+        }
+      ]
+    },
+    "public_homepage": "https://claimtrace.nahalabs.co.za/",
+    "public_homepage_deployment": "NOT_VERIFIED",
+    "deployment_triggered": false,
+    "external_hosting_hooks": "UNVERIFIED",
+    "github_deployments": [
+      {
+        "created_at": "2026-12-03T10:15:33Z",
+        "environment": "chat-in-case - claimtrace-test PR #3",
+        "id": 8252869680,
+        "ref": "chat-in-case",
+        "sha": "2906ee7579e4a2f3087da19f8a7db859486dcaa7",
+        "statuses_url": "https://api.github.com/repos/Naha1981/claim-trace/deployments/8252869680/statuses"
+      },
+      {
+        "created_at": "2026-12-03T06:48:05Z",
+        "environment": "chat-in-case - claimtrace-test PR #3",
+        "id": 8248753243,
+        "ref": "chat-in-case",
+        "sha": "c3d760b058097160ba4cdab647408ea9dbac473c",
+        "statuses_url": "https://api.github.com/repos/Naha1981/claim-trace/deployments/8248753243/statuses"
+      },
+      {
+        "created_at": "2026-11-30T22:50:40Z",
+        "environment": "enchanting-fascination / production",
+        "id": 8180625265,
+        "ref": "7a8e8b992b204fcafb4d186ef3c82e50cd2df13b",
+        "sha": "7a8e8b992b204fcafb4d186ef3c82e50cd2df13b",
+        "statuses_url": "https://api.github.com/repos/Naha1981/claim-trace/deployments/8180625265/statuses"
+      },
+      {
+        "created_at": "2026-11-30T22:23:03Z",
+        "environment": "enchanting-fascination / production",
+        "id": 8180040305,
+        "ref": "bd57d16cd76aeef63ddb74b737e93e582ad2a4cb",
+        "sha": "bd57d16cd76aeef63ddb74b737e93e582ad2a4cb",
+        "statuses_url": "https://api.github.com/repos/Naha1981/claim-trace/deployments/8180040305/statuses"
+      },
+      {
+        "created_at": "2026-11-30T21:49:35Z",
+        "environment": "enchanting-fascination / production",
+        "id": 8179319439,
+        "ref": "dc97bd2d118745e67855134a2b00c225513f886a",
+        "sha": "dc97bd2d118745e67855134a2b00c225513f886a",
+        "statuses_url": "https://api.github.com/repos/Naha1981/claim-trace/deployments/8179319439/statuses"
+      }
+    ],
+    "old_production_record_status": [
+      {
+        "created_at": "2026-12-01T10:45:18Z",
+        "description": "",
+        "environment_url": "https://railway.com/project/985f3358-7eb5-44c3-b4b2-01e2edf187ab?environmentId=19450d4f-8846-43b0-b68c-44dd3d4b55b8",
+        "state": "inactive"
+      },
+      {
+        "created_at": "2026-11-30T22:51:14Z",
+        "description": "",
+        "environment_url": "https://railway.com/project/985f3358-7eb5-44c3-b4b2-01e2edf187ab?environmentId=19450d4f-8846-43b0-b68c-44dd3d4b55b8",
+        "state": "success"
+      },
+      {
+        "created_at": "2026-11-30T22:50:40Z",
+        "description": "",
+        "environment_url": "https://railway.com/project/985f3358-7eb5-44c3-b4b2-01e2edf187ab?environmentId=19450d4f-8846-43b0-b68c-44dd3d4b55b8",
+        "state": "in_progress"
+      }
+    ],
+    "limits": [
+      "Previewtemporary only; no always-on hosting/unattended updates promised",
+      "No API/auth/store/schema/workflow/dependency/release-policy/hosting changes",
+      "Unitmedia1skip andstrictprovenance28open remainBLOCKED/PARTIAL",
+      "Sampledcontrast not wholeappaccessibilitycertificate",
+      "Browserfixtures and separate real signedfictionalpreview probe not insureracceptance",
+      "ProductionDB/design12gatesNOT_ACCEPTED, fullproduct/mapslast/report/courtobligationssurvive",
+      "No liveinsurerdata,secrets,DNS,domain,explicitdeploy,migration,infrastructure orfinancial action",
+      "Merge not proof homepageupdated or externalhookinactive"
+    ]
+  }
+}

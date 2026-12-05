@@ -15,7 +15,7 @@ export function parseFindingClaimPage(value: unknown, page: number, query: strin
   return result;
 }
 
-export function WorkspaceFindingClaimPicker({ role, request, onSelect }: { role: RoleId; request: Request; onSelect: (id: string) => void }) {
+export function WorkspaceFindingClaimPicker({ role, request, onSelect, sampleCaseShown = true }: { role: RoleId; request: Request; onSelect: (id: string) => void; sampleCaseShown?: boolean }) {
   const [query, setQuery] = React.useState('');
   const [result, setResult] = React.useState<{ role: RoleId; request: Request; query: string; busy?: boolean; data?: FindingClaimPage; error?: string }>();
   const attempt = React.useRef(0);
@@ -37,7 +37,7 @@ export function WorkspaceFindingClaimPicker({ role, request, onSelect }: { role:
     } catch (e) { if (attempt.current === seq) setResult({ ...context, error: e instanceof Error ? e.message : 'Workspace records could not be loaded.' }); }
   }
   return <section aria-label="Find workspace review records" className="mt-3 rounded border p-3">
-    <p className="text-xs">List workspace IDs permitted by your signed session. No names, policy details or amounts are included. Selecting an ID does not link it to the sample case above.</p>
+    <p className="text-xs">List workspace IDs permitted by your signed session. No names, policy details or amounts are included. {sampleCaseShown ? 'Selecting an ID does not link it to the sample case above.' : 'Selecting an ID opens that workspace record only; it does not join it to any sample case.'}</p>
     <form onSubmit={e => { e.preventDefault(); void load(1); }} className="mt-2 space-y-2">
       <label className="block">Search workspace claim IDs<input value={query} maxLength={256} onChange={e => { attempt.current++; setQuery(e.target.value); setResult(undefined); }} className="mt-1 block w-full rounded border p-2" /></label>
       <button type="submit" disabled={current?.busy} className="rounded border px-3 py-1 disabled:opacity-50">{current?.busy ? 'Loading permitted records…' : 'Find permitted workspace records'}</button>

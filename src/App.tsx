@@ -38,6 +38,7 @@ import { parseRouteFromLocation, legacyWorkforceRedirectHref } from './routes';
 import { OverviewLedgerView } from './components/OverviewLedgerView';
 import { NeedsOkView } from './components/NeedsOkView';
 import { CaseWorkspaceView } from './components/CaseWorkspaceView';
+import { FindingReviewsWorkspace } from './components/FindingReviewsWorkspace';
 import { SavingsLedgerView, RandFoundView } from './components/SavingsLedgerView';
 import { AiOperationsView } from './components/AiOperationsView';
 import { ReportsView } from './components/ReportsView';
@@ -134,7 +135,7 @@ export default function App() {
   }, []);
 
   React.useEffect(() => {
-    if(route!=='/network'&&route!=='/leakage'&&route!=='/manager'&&!(import.meta.env.VITE_STATIC_PREVIEW&&route==='/recovery'))loadState(activeRole);
+    if(route!=='/finding-reviews'&&route!=='/network'&&route!=='/leakage'&&route!=='/manager'&&!(import.meta.env.VITE_STATIC_PREVIEW&&route==='/recovery'))loadState(activeRole);
   }, [activeRole, route, loadState]);
 
   React.useEffect(() => {
@@ -323,6 +324,7 @@ export default function App() {
     }, 60);
   }
 
+  if(route==='/finding-reviews')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Signed finding review workspace" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><FindingReviewsWorkspace role={activeRole} onSignIn={()=>navigate('/login')}/></LayoutShell>;
   if(route==='/annotate')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Evidence annotation workspace" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><EvidenceAnnotator/></LayoutShell>;
   if(route==='/network')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sample graph preview" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RelationshipGraph/></LayoutShell>;
   if(route==='/recovery'&&import.meta.env.VITE_STATIC_PREVIEW)return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sample recovery preview" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RecoveryDeskView cases={SYNTHETIC_RECOVERY_CASES} decisions={[]} activeRole={activeRole} activeActorName="Sample reviewer" onCaseAdded={async()=>{}} onDecisionRecorded={async()=>{}}/></LayoutShell>;

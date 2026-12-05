@@ -1010,7 +1010,7 @@
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
     "server/workspaceApi.ts": "33b89c009a21243b547fb99872f2d686cf1f77029ade6990ad256fc0f0e4b344",
     "server/workspaceIsolation.ts": "bfcce6d185aae86765122fb8be936e0de25b7816f07270e4b3c80f95e3c9d05b",
-    "src/App.tsx": "df26a2a23b397e05a341f4067c3e67743c5bd55560e9c4445ada9b6ec2ab11fb",
+    "src/App.tsx": "f16cfccce4356611a384d4c63240a4e342bd3c148d277caccb984d4241edf022",
     "src/components/ClaimsPreviewView.tsx": "31e975ea8201681869e419410c6cf65155e9ac09c04ebdff96d7a0ba31dad44b",
     "src/components/ErrorBoundary.tsx": "dc3eba5bf8b140796b8c997806248a97f486ffcaffcda73c0fccf18da06d9bac",
     "src/components/EvidenceVaultView.tsx": "bf2905a434dfa9524e3515154533c5d04d9deb7d57f37ef93ee089bad3c8d6c9",
@@ -1018,7 +1018,7 @@
     "src/components/IntakeView.tsx": "c4c377d697a8c82b86a2166e18cd0017815015125b5e5c975bb05a2a925ac55a",
     "src/components/InvestigatorView.tsx": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
     "src/components/LandingIntro.tsx": "6cdf287a25f0586e761f0c16c4b25f9c4c4d31a78f8df502175c0977b59da6bb",
-    "src/components/LayoutShell.tsx": "7685a20b390af04a0a9535f2868dfe52e138c29076d6af7d7c9929cf11a46a80",
+    "src/components/LayoutShell.tsx": "f39d9cfb47b55b8ffa468c4e2680f2ed6160db5f80727cb63c51c7dbb67dfa4e",
     "src/components/ManagerWorkspace.tsx": "684a2a59fcc901a3051204d0226e677d8f1dd678cfa426899c3065405ae8d8f2",
     "src/components/OverviewLedgerView.tsx": "41884419a367289d1d2579f3d79e153d72dcece94a6d572b15702bff3a7a4238",
     "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",
@@ -1044,13 +1044,15 @@
     "src/pages/WorkedCaseLanding.tsx": "b618e8d385b8dfddacdcf66ff34217908d90a06fb3b00a0e7091472c4a1452ae",
     "server/pprClock.ts": "82e844e684a5a469497c90ddb47eea3d305294d857d3125fef7b6c935d65c774",
     "src/components/DocumentFindingReviewsPanel.tsx": "3f88d7ebe889080abbd3ffb5a3652527038890cabcc5f0e3810ccf6e87b3c334",
-    "src/routes.ts": "bd4ad1c844d97f18e02aa646d41a8dccf77f66c87d96b14aec57554ad94cfd51",
+    "src/routes.ts": "81785ea6d2899723ea955677b89b6db3311bc91605acc82854ea3f6d5bc4d54a",
     "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
     "src/components/FindingReviewWorksheet.tsx": "d325affdcf709a8d7d34a3a3e67f573fe1737b88ba74f7506d10d1062734ac34",
-    "src/components/WorkspaceFindingReviewDesk.tsx": "c774a0e2a4645bdbe49435dab2ef3a746ad09fc10ebca6e96dbf68a4306d1d87",
+    "src/components/WorkspaceFindingReviewDesk.tsx": "d3f28d7509b1f4f7383f788eed8df6331d26a86886121c7f9773d6bf5030ed3f",
     "src/components/CaseWorkspaceView.tsx": "9310cd46a581c901e413959a382c4042cb056a62a8c223bce8e9c2f2156a511b",
-    "src/components/WorkspaceFindingClaimPicker.tsx": "2d73f709871231123abb6ee77bb64d70d336e0bf5aae92e180fe590d7d003b6b",
-    "src/components/FindingCitationPicker.tsx": "0a577088fd9c00f10a211ce00ec23ee7bbe218ef357f3d04b884025e8a6a3551"
+    "src/components/WorkspaceFindingClaimPicker.tsx": "54ddc6e5dc52d17e1f9f27bad5cd31cb1990897f592e2c3ac62abf1ea3215530",
+    "src/components/FindingCitationPicker.tsx": "0a577088fd9c00f10a211ce00ec23ee7bbe218ef357f3d04b884025e8a6a3551",
+    "src/components/FindingReviewsWorkspace.tsx": "558ed593a3f4d33b653d71bc9317e9b2933bacbcd6bd3428d07b9ffa743e74f4",
+    "src/polish.css": "9ea04146dc8f5f39aba8d995f88486f6298f45e73b0430fc1041f7529cf97258"
   },
   "subsequent_source_reviews": [
     {
@@ -1455,6 +1457,56 @@
           "line": 243
         }
       ],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Dedicated signed finding-review workspace route and navigation; no core sample bootstrap on direct entry. Reuses signed claim/citation/review/worksheet APIs, preserving embedded separate-identity guidance. No new browser storage/store/schema, permission grant, production design/release acceptance or sample substitution. Scoped semantic-theme styling for reused desks and direct page; fixes inherited white-on-white slate inversion and atomic theme colors without global theme changes.",
+      "source_commit": "ca55422d5e8ae6e8640e9bd70394b8495cd99594",
+      "changes": [
+        {
+          "path": "src/App.tsx",
+          "previous_sha256": "df26a2a23b397e05a341f4067c3e67743c5bd55560e9c4445ada9b6ec2ab11fb",
+          "sha256": "f16cfccce4356611a384d4c63240a4e342bd3c148d277caccb984d4241edf022",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/routes.ts",
+          "previous_sha256": "bd4ad1c844d97f18e02aa646d41a8dccf77f66c87d96b14aec57554ad94cfd51",
+          "sha256": "81785ea6d2899723ea955677b89b6db3311bc91605acc82854ea3f6d5bc4d54a",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/LayoutShell.tsx",
+          "previous_sha256": "7685a20b390af04a0a9535f2868dfe52e138c29076d6af7d7c9929cf11a46a80",
+          "sha256": "f39d9cfb47b55b8ffa468c4e2680f2ed6160db5f80727cb63c51c7dbb67dfa4e",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/WorkspaceFindingReviewDesk.tsx",
+          "previous_sha256": "c774a0e2a4645bdbe49435dab2ef3a746ad09fc10ebca6e96dbf68a4306d1d87",
+          "sha256": "d3f28d7509b1f4f7383f788eed8df6331d26a86886121c7f9773d6bf5030ed3f",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/WorkspaceFindingClaimPicker.tsx",
+          "previous_sha256": "2d73f709871231123abb6ee77bb64d70d336e0bf5aae92e180fe590d7d003b6b",
+          "sha256": "54ddc6e5dc52d17e1f9f27bad5cd31cb1990897f592e2c3ac62abf1ea3215530",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/FindingReviewsWorkspace.tsx",
+          "previous_sha256": null,
+          "sha256": "558ed593a3f4d33b653d71bc9317e9b2933bacbcd6bd3428d07b9ffa743e74f4",
+          "previously_in_source_inventory": false
+        },
+        {
+          "path": "src/polish.css",
+          "previous_sha256": null,
+          "sha256": "9ea04146dc8f5f39aba8d995f88486f6298f45e73b0430fc1041f7529cf97258",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
       "production_postgresql_acceptance_changed": false
     }
   ]
