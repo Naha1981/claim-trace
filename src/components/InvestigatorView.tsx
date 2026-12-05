@@ -1,5 +1,6 @@
 import {authHeader, storedAuth} from '../lib/auth/clientAuth';
 import React from 'react';
+import { DocumentFindingReviewsPanel } from './DocumentFindingReviewsPanel';
 import { ChevronLeft } from 'lucide-react';
 import {formatZar, formatZarCompact} from '../utils/format';
 import{fallbackBoardClaims}from'../lib/demo/investigatorBoard';
@@ -175,6 +176,7 @@ export function InvestigatorView({activeRole,onOpenExample}:{activeRole:RoleId;o
      <summary className="cursor-pointer font-semibold">Documents and evidence</summary>
      <DocumentsPanel role={activeRole} claim={c}/>
     </details>
+    <DocumentFindingReviewsPanel key={`finding-reviews:${activeRole}:${c.claim_id}`} claimId={c.claim_id} role={activeRole} request={api}/>
     {/* DecisionPanel, spec 9.5 */}
     <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4">
      <div className="font-semibold">Decision</div>

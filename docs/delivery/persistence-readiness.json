@@ -818,7 +818,7 @@
       "id": "P10-R05",
       "source_path": "server/workspaceApi.ts",
       "source_anchor": "res.on('finish'",
-      "line_at_review": 165,
+      "line_at_review": 195,
       "observation": "Snapshot write occurs after response lifecycle; acknowledgment/disk failure semantics require fail-closed transaction.",
       "resolved": false
     },
@@ -1000,7 +1000,7 @@
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
     "server/voiceStore.ts": "3bba60263853535a7294a8baceca0ebbc54f67ff8708bcadd93af48eefec0501",
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
-    "server/workspaceApi.ts": "9385dfd2c64603307d9e3208b7593b436360781ad6a2d981b76285f5db80b28f",
+    "server/workspaceApi.ts": "f970cd29ffbdf64842b0dfb76c92d85bcbe6320a760e4600b0fd6d4653d57e18",
     "server/workspaceIsolation.ts": "bfcce6d185aae86765122fb8be936e0de25b7816f07270e4b3c80f95e3c9d05b",
     "src/App.tsx": "2bc649a395be0608ca7704cebe31afdece75aa531669211b505dd6504f3303a0",
     "src/components/ClaimsPreviewView.tsx": "31e975ea8201681869e419410c6cf65155e9ac09c04ebdff96d7a0ba31dad44b",
@@ -1008,7 +1008,7 @@
     "src/components/EvidenceVaultView.tsx": "bf2905a434dfa9524e3515154533c5d04d9deb7d57f37ef93ee089bad3c8d6c9",
     "src/components/FirstRunChecklist.tsx": "af1ed036643d39369d4cbdbb06f96781ec16d2a2f237398c49a7bd22f5760034",
     "src/components/IntakeView.tsx": "c4c377d697a8c82b86a2166e18cd0017815015125b5e5c975bb05a2a925ac55a",
-    "src/components/InvestigatorView.tsx": "644984cb735b9af051aab8da61670a6c1c5895035c43fe0b9cce7048eb31e231",
+    "src/components/InvestigatorView.tsx": "8a0a464535f2077e6374c339ea941430dbb816d449c39a00c95853f9e16e942f",
     "src/components/LandingIntro.tsx": "6cdf287a25f0586e761f0c16c4b25f9c4c4d31a78f8df502175c0977b59da6bb",
     "src/components/LayoutShell.tsx": "7685a20b390af04a0a9535f2868dfe52e138c29076d6af7d7c9929cf11a46a80",
     "src/components/ManagerWorkspace.tsx": "684a2a59fcc901a3051204d0226e677d8f1dd678cfa426899c3065405ae8d8f2",
@@ -1034,7 +1034,8 @@
     "src/utils/format.ts": "002abb44f675735dd84a903ad08b3502221d907a886cc8ffa468a5c85b102ad9",
     "server/workedExample.ts": "912d5dc6ff37d928fa1ebeab9b303336b5476baaaff2651f687202d439e31563",
     "src/pages/WorkedCaseLanding.tsx": "b618e8d385b8dfddacdcf66ff34217908d90a06fb3b00a0e7091472c4a1452ae",
-    "server/pprClock.ts": "82e844e684a5a469497c90ddb47eea3d305294d857d3125fef7b6c935d65c774"
+    "server/pprClock.ts": "82e844e684a5a469497c90ddb47eea3d305294d857d3125fef7b6c935d65c774",
+    "src/components/DocumentFindingReviewsPanel.tsx": "a8e4ce145f7295c715fa08775ceff24b7348025b8d36188f6f7a4f1291267e92"
   },
   "subsequent_source_reviews": [
     {
@@ -1219,6 +1220,39 @@
         }
       ],
       "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Signed human finding-review annotations and investigator panel; immutable local snapshot/reason/citations and exact retry, current-source mismatch surfaced, no adjudication/authenticated originals. Additive existing JSON field, no production DB/schema migration or design acceptance.",
+      "source_commit": "2cfb00db947f549bed6553ec048cd0a4c8d002c6",
+      "changes": [
+        {
+          "path": "server/workspaceApi.ts",
+          "previous_sha256": "9385dfd2c64603307d9e3208b7593b436360781ad6a2d981b76285f5db80b28f",
+          "sha256": "f970cd29ffbdf64842b0dfb76c92d85bcbe6320a760e4600b0fd6d4653d57e18",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/InvestigatorView.tsx",
+          "previous_sha256": "644984cb735b9af051aab8da61670a6c1c5895035c43fe0b9cce7048eb31e231",
+          "sha256": "8a0a464535f2077e6374c339ea941430dbb816d449c39a00c95853f9e16e942f",
+          "previously_in_source_inventory": true
+        }
+      ],
+      "added_sources": [
+        {
+          "path": "src/components/DocumentFindingReviewsPanel.tsx",
+          "sha256": "a8e4ce145f7295c715fa08775ceff24b7348025b8d36188f6f7a4f1291267e92",
+          "previously_existed": false
+        }
+      ],
+      "risk_anchor_line_updates": [
+        {
+          "id": "P10-R05",
+          "previous_line": 165,
+          "line_at_review": 195
+        }
+      ],
       "production_postgresql_acceptance_changed": false
     }
   ]

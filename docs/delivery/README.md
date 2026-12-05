@@ -4,7 +4,7 @@ The owner-supplied [Build Programme](BUILD_PROGRAMME.md) is the delivery sequenc
 
 ## Working agreement
 
-- Prompt 0's standing engineering rules apply throughout this programme.
+- Prompt 0's standing engineering rules apply throughout this programme. Latest owner authorisation permits agent-created PRs and engineering merges after checks; it supersedes earlier owner-only code-review/merge requirements, not insurer/legal/Finance/design or release approval.
 - Work on one numbered outcome at a time; run its focused and regression checks and record exact results. The owner's later explicit instruction authorises autonomous continuation and review PRs without waiting between completed prompts; it supersedes the per-prompt conversational pause, **not** the test gates, unresolved-blocker stop or deployment approvals. A failed, skipped, blocked or unexecuted check is not a pass.
 - Keep live-data release guards intact. No real claimant documents, identities or payment data without the insurer's explicit authority for the exact environment, purpose and users, plus completed release controls.
 - UMA and Liberty require independently isolated data planes and separately recorded acceptance. Reuse code/templates, never customer data, keys, credentials, queues or backups.
@@ -18,6 +18,7 @@ The owner-supplied [Build Programme](BUILD_PROGRAMME.md) is the delivery sequenc
 
 | Prompt | Outcome | Evidence | Decision |
 |---|---|---|---|
+| Signed finding review and investigator panel | Snapshot-bound reason/citations, immutable exact retry, changed-source warning, signed server permissions and visible UI | [Review report](WORKSPACE-FINDING-REVIEW.md), [capture](workspace-finding-review-evidence.json) | Bounded full-stack PASS: focused229pass; unit862pass/1skip,11component checks; releaseBLOCKED, parentCIred so no merge; owner now authorises engineering PRs/merges after checks |
 | Existing document-findings integrity | Write capability, bounded inputs, retained claim dates, target-claim signatures and context-limited deduplicated comparisons; new findings are unverified inferences | [Findings report](WORKSPACE-DOCUMENT-FINDINGS.md), [capture](workspace-document-findings-evidence.json) | Bounded PASS: 16 new tests, focused209pass; full847unitpass/1skip, baseline exit2/BLOCKED; no authenticated originals, completed review workflow or DB acceptance |
 | Existing required-document template integrity | Caller lists add to retained template; safe lookup/copy, bounded nonempty lists, weakened legacy registration holds | [Requirements report](WORKSPACE-REQUIRED-DOCUMENTS.md), [capture](workspace-required-documents-evidence.json) | Bounded PASS: 13 new tests, focused189pass; full831unitpass/1skip, baseline exit2/BLOCKED; no insurer/legal deadline-policy or DB acceptance |
 | Existing document registration safety | Validate initial batches and appended metadata; server-issued IDs, projected fields, session-bound registration actor; rejected writes do not refresh clock | [Registration report](WORKSPACE-DOCUMENT-REGISTRATION.md), [capture](workspace-document-registration-evidence.json) | Bounded PASS: 15 new tests, focused168pass; full818unitpass/1skip, baseline exit2/BLOCKED; metadata only, not authenticated originals or DB acceptance |

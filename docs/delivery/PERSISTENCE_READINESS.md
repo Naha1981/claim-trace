@@ -26,6 +26,8 @@ The owner asked to continue. This bounded follow-up traces current read/write/li
 
 **Later document-findings follow-up:** [input/claim-fact integrity](WORKSPACE-DOCUMENT-FINDINGS.md) appends parent old/new workspace hashes. Findings/registry use existing JSON fields with stricter input/parent guards and inference labels; no new schema/migration, original authentication or completed review workflow. Existing finish-hook anchor unchanged; all DB01–DB12 stay NOT_ACCEPTED.
 
+**Later signed finding-review/UI follow-up:** [review path](WORKSPACE-FINDING-REVIEW.md) adds an optional snapshot/reason/citation review array inside existing JSON claims, not a production table or migration. Inventory appends API/investigator parent hashes, adds the panel (66current sources), and relocates the finish-hook risk anchor. Local receipt hashes are not external authenticity/custody; all DB01–DB12 remain NOT_ACCEPTED and actual design review is still required. Engineering merge permission does not change these gates.
+
 ## Inventory and source confidence
 
 [persistence-readiness.json](persistence-readiness.json) records **24 surfaces**, mapping **all 20 earlier legacy-store boundaries**, with locations expressed as source configuration—not actual deployment paths/identifiers—read paths, write paths, restart behavior, multi-process limitations and proposed tables. It includes **29 source files with browser-storage lexical signals**, **11 unresolved observations** with exact source anchors/line numbers, **12 unaccepted database acceptance requirements**, and **62 reviewed-source SHA-256 hashes**.

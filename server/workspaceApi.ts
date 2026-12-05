@@ -46,8 +46,14 @@ interface Claim {
   indicators: { indicator_id: string; rule_id: string; severity: string; status: string; summary: string }[];
   evidence_links: { evidence_id: string; link_type: string; indicator_id?: string }[];
   document_findings: DocumentFinding[];
+  document_finding_reviews?: FindingReview[];
   consent_ids: string[];
   submitted_at: string; created_at: string; decided_at?: string; payment_instruction?: Record<string, unknown>;
+}
+interface FindingReview {
+  review_id: string; tenant_id: string; claim_id: string; finding_id: string; finding_sha256: string; finding_snapshot: DocumentFinding;
+  outcome: 'needs_source_check' | 'explained' | 'escalate_for_review'; reason: string; evidence_ids: string[];
+  reviewed_by: string; reviewed_at: string; acknowledged_unverified: true; source_verified: false; receipt_sha256: string;
 }
 interface DupCheck { duplicate_check_id: string; tenant_id: string; claim_id: string; check_scope: string[]; status: string; result?: ReturnType<typeof runDuplicateCheck>; created_at: string }
 interface DupSignal { duplicate_signal_id: string; tenant_id: string; claim_id: string; duplicate_check_id: string; match_type: string; match_confidence: number; recommended_action: string; status: 'open' | 'resolved'; resolution?: { resolution: string; reason: string; reviewer_id: string; at: string } }
@@ -118,6 +124,30 @@ const registeredDocument = (d: DocumentMetadata, user: string): Claim['documents
   ...(d.storage_reference !== undefined ? { storage_reference: d.storage_reference } : {}),
   ...(d.sha256_hash !== undefined ? { sha256_hash: d.sha256_hash } : {}),
 });
+const FINDING_REVIEW_OUTCOMES = new Set(['needs_source_check', 'explained', 'escalate_for_review']);
+const validFindingReviewReason = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= 2000 && !/[\u0000-\u0008\u000b-\u001f\u007f]/.test(v);
+const validStoredFinding = (f: unknown): f is DocumentFinding => recordValue(f) && boundedReference(f.finding_id) && boundedReference(f.kind)
+  && typeof f.summary === 'string' && f.summary.length <= 16384 && recordValue(f.details) && typeof f.next_human_step === 'string'
+  && typeof f.evidence_class === 'string' && EVIDENCE_CLASSES.has(f.evidence_class) && ['info', 'review', 'priority_review'].includes(String(f.severity))
+  && Array.isArray(f.innocent_explanations) && f.innocent_explanations.every(x => typeof x === 'string');
+const validFindingReviewHistory = (c: Claim): boolean => {
+  if (!Array.isArray(c.document_findings) || c.document_findings.length > 10000 || !c.document_findings.every(validStoredFinding)) return false;
+  const findingIds = new Set(c.document_findings.map(f => f.finding_id));
+  if (findingIds.size !== c.document_findings.length) return false;
+  const rows = c.document_finding_reviews;
+  if (rows === undefined) return true;
+  if (!Array.isArray(rows) || rows.length > 10000 || new Set(rows.map(r => r?.finding_id)).size !== rows.length || new Set(rows.map(r => r?.review_id)).size !== rows.length) return false;
+  return rows.every(r => {
+    if (!r || !boundedReference(r.review_id) || r.tenant_id !== c.tenant_id || r.claim_id !== c.claim_id || !boundedReference(r.finding_id)
+      || !findingIds.has(r.finding_id) || !validStoredFinding(r.finding_snapshot) || r.finding_snapshot.finding_id !== r.finding_id
+      || r.finding_sha256 !== replayHash(r.finding_snapshot) || !FINDING_REVIEW_OUTCOMES.has(r.outcome) || !validFindingReviewReason(r.reason)
+      || !boundedReference(r.reviewed_by) || typeof r.reviewed_at !== 'string' || !Number.isFinite(Date.parse(r.reviewed_at))
+      || r.acknowledged_unverified !== true || r.source_verified !== false || !Array.isArray(r.evidence_ids) || r.evidence_ids.length > 256
+      || !r.evidence_ids.every(boundedReference) || new Set(r.evidence_ids).size !== r.evidence_ids.length) return false;
+    const { receipt_sha256, ...receipt } = r;
+    return receipt_sha256 === replayHash(receipt);
+  });
+};
 const validEvidenceHash = (v: unknown): v is string => typeof v === 'string' && /^sha256:/i.test(v) && validSha256(v);
 // This compares caller-supplied metadata only: it does not read or authenticate bytes.
 const claimedDigest = (value: unknown): string | null => validSha256(value) ? (value as string).replace(/^sha256:/i, '').toLowerCase() : null;
@@ -433,6 +463,49 @@ export function workspaceApiRoutes(): express.Router {
     docRegistry.set(entry.entry_id, entry);
     audit(c.tenant_id, c.claim_id, s.user_id, 'claim.document_findings_run', { finding_count: findings.length, kinds: [...new Set(findings.map((f) => f.kind))], registry_entry_id: entry.entry_id });
     res.json({ claim_id: c.claim_id, findings, perceptual_hash: entry.perceptual_hash ?? null, method: 'caller_supplied_document_checks_v2', content_hash_verified: false, source_authenticated: false, human_review_required: true, automatic_adverse_action: false, limitation: 'Caller-supplied metadata and bytes are unverified inputs; findings are inferences, not authenticated originals, independent corroboration or adjudication.', next_human_step: findings.length ? 'A person works each finding as a lead, starting with any priority_review.' : 'No inconsistencies found by the checks that were run.' });
+  });
+
+  // Human lead annotations only: never evidence authentication or a claim decision.
+  r.get('/claims/:claimId/document-finding-reviews', (req, res) => {
+    if (!authUserOf(req)) return err(res, 401, 'SIGNED_SESSION_REQUIRED', 'Sign in to view finding reviews.');
+    const got = getClaim(req, res, ['view_evidence'], false); if (!got) return;
+    const { c, s } = got;
+    if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full evidence access is required.');
+    if (!validFindingReviewHistory(c)) return err(res, 409, 'FINDING_HISTORY_REVIEW_REQUIRED', 'Retained findings or review history need reconciliation. No history was changed.');
+    const reviewsById = new Map((c.document_finding_reviews ?? []).map(r => [r.finding_id, r]));
+    const items = c.document_findings.map(finding => {
+      const review = reviewsById.get(finding.finding_id) ?? null;
+      return { finding, review, review_state: !review ? 'not_reviewed' : review.finding_sha256 === replayHash(finding) ? 'recorded' : 'source_changed' };
+    });
+    res.json({ claim_id: c.claim_id, items, can_record_review: accessOf(s.role, 'raise_indicator') === 'yes', source_verified: false, automatic_adverse_action: false });
+  });
+  r.post('/claims/:claimId/document-findings/:findingId/review', (req, res) => {
+    if (!authUserOf(req)) return err(res, 401, 'SIGNED_SESSION_REQUIRED', 'Sign in to record a finding review.');
+    const got = getClaim(req, res, ['raise_indicator'], false); if (!got) return;
+    const { c, s } = got;
+    if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full finding-review access is required.');
+    const b = req.body ?? {};
+    if (!FINDING_REVIEW_OUTCOMES.has(b.outcome) || !validFindingReviewReason(b.reason) || b.acknowledged_unverified !== true) return err(res, 400, 'INVALID_FINDING_REVIEW', 'Choose a review outcome, give a reason up to 2000 characters, and acknowledge that this does not verify the source.');
+    if (!validFindingReviewHistory(c)) return err(res, 409, 'FINDING_HISTORY_REVIEW_REQUIRED', 'Retained findings or review history need reconciliation. No history was changed.');
+    const finding = c.document_findings.find(f => f.finding_id === req.params.findingId);
+    if (!finding) return err(res, 404, 'FINDING_NOT_FOUND', 'Finding not found on this claim.');
+    const citations = citedEvidence(b.evidence_ids === undefined ? [] : b.evidence_ids, c, res); if (!citations) return;
+    const reason = b.reason.trim(); const hash = replayHash(finding);
+    const seen = c.document_finding_reviews?.find(r => r.finding_id === finding.finding_id);
+    if (seen) {
+      if (seen.finding_sha256 === hash && seen.reviewed_by === s.user_id && seen.outcome === b.outcome && seen.reason === reason
+        && JSON.stringify(seen.evidence_ids) === JSON.stringify(citations)) return res.json({ review: seen, automatic_adverse_action: false });
+      return err(res, 409, 'FINDING_REVIEW_ALREADY_RECORDED', 'The original review is retained. Changed source or review intent requires reconciliation, not overwrite.');
+    }
+    const receipt = {
+      review_id: nid('fvr'), tenant_id: c.tenant_id, claim_id: c.claim_id, finding_id: finding.finding_id,
+      finding_sha256: hash, finding_snapshot: structuredClone(finding), outcome: b.outcome as FindingReview['outcome'], reason,
+      evidence_ids: citations, reviewed_by: s.user_id, reviewed_at: now(), acknowledged_unverified: true as const, source_verified: false as const,
+    };
+    const recorded: FindingReview = { ...receipt, receipt_sha256: replayHash(receipt) };
+    (c.document_finding_reviews ??= []).push(recorded);
+    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.document_finding_reviewed', { review_id: recorded.review_id, finding_id: finding.finding_id, finding_sha256: hash, receipt_sha256: recorded.receipt_sha256, outcome: recorded.outcome, evidence_ids: citations });
+    res.status(201).json({ review: recorded, automatic_adverse_action: false });
   });
 
   // P1-6 (Tests 7, 8): agent + provider integrity scores and leaderboards.
@@ -1359,6 +1432,8 @@ export function openApiSpec() {
       '/claims/{claimId}/death-corroboration': { post: p('Death corroboration', ['raise_indicator']) },
       '/claims/{claimId}/policy-risk-indicators': { post: p('Consent / insurable-interest indicators', ['raise_indicator']) },
       '/claims/{claimId}/document-findings': { post: p('Document forensics findings', ['raise_indicator']) },
+      '/claims/{claimId}/document-finding-reviews': { get: p('Signed full-access finding review history', ['view_evidence']) },
+      '/claims/{claimId}/document-findings/{findingId}/review': { post: p('Record an immutable human lead review, not a claim decision', ['raise_indicator']) },
       '/claims/{claimId}/evidence-links': { post: p('Link evidence', ['raise_indicator']) },
       '/duplicate-checks': { post: p('Run a duplicate check', ['raise_indicator']), get: p('List duplicate checks', ['view_claim_indicators']) },
       '/duplicate-checks/{id}': { get: p('Get a duplicate check', ['view_claim_indicators']) },
