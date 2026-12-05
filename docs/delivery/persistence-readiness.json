@@ -826,7 +826,7 @@
       "id": "P10-R05",
       "source_path": "server/workspaceApi.ts",
       "source_anchor": "res.on('finish'",
-      "line_at_review": 202,
+      "line_at_review": 233,
       "observation": "Snapshot write occurs after response lifecycle; acknowledgment/disk failure semantics require fail-closed transaction.",
       "resolved": false
     },
@@ -1008,7 +1008,7 @@
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
     "server/voiceStore.ts": "3bba60263853535a7294a8baceca0ebbc54f67ff8708bcadd93af48eefec0501",
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
-    "server/workspaceApi.ts": "ca1e1b4992dadc10991479155337cabb427ccf8892f083747604d11c9d7cb58b",
+    "server/workspaceApi.ts": "11d8e6467db51eddc72ee365361370b7e16e819129a625e20ac7a016dc35ac88",
     "server/workspaceIsolation.ts": "bfcce6d185aae86765122fb8be936e0de25b7816f07270e4b3c80f95e3c9d05b",
     "src/App.tsx": "df26a2a23b397e05a341f4067c3e67743c5bd55560e9c4445ada9b6ec2ab11fb",
     "src/components/ClaimsPreviewView.tsx": "31e975ea8201681869e419410c6cf65155e9ac09c04ebdff96d7a0ba31dad44b",
@@ -1043,10 +1043,10 @@
     "server/workedExample.ts": "912d5dc6ff37d928fa1ebeab9b303336b5476baaaff2651f687202d439e31563",
     "src/pages/WorkedCaseLanding.tsx": "b618e8d385b8dfddacdcf66ff34217908d90a06fb3b00a0e7091472c4a1452ae",
     "server/pprClock.ts": "82e844e684a5a469497c90ddb47eea3d305294d857d3125fef7b6c935d65c774",
-    "src/components/DocumentFindingReviewsPanel.tsx": "c1ff5b8eff0342086fd5825fce1bd1e76cb2d7007cbe3e5d0bcd889c5c02306c",
+    "src/components/DocumentFindingReviewsPanel.tsx": "b88ef2e01cc5565703fa7a93bb9a54aa2015158ea94d78377e809655c1ce343a",
     "src/routes.ts": "bd4ad1c844d97f18e02aa646d41a8dccf77f66c87d96b14aec57554ad94cfd51",
     "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
-    "src/components/FindingReviewWorksheet.tsx": "531e6f98d790cda20651ba7069e8b8cc8d9c6a6e582ecdacba59c67be8353cec",
+    "src/components/FindingReviewWorksheet.tsx": "d325affdcf709a8d7d34a3a3e67f573fe1737b88ba74f7506d10d1062734ac34",
     "src/components/WorkspaceFindingReviewDesk.tsx": "1ad0751f3edd939c38a6ac282b12db8a32a7de9a2a26e1f8e8875449c253c19a",
     "src/components/CaseWorkspaceView.tsx": "9310cd46a581c901e413959a382c4042cb056a62a8c223bce8e9c2f2156a511b"
   },
@@ -1361,6 +1361,38 @@
           "id": "P10-R05",
           "previous_line": 195,
           "line_at_review": 202
+        }
+      ],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Independent second-review annotation of existing workspace finding reviews: separate additive optional local JSON collection, bound to original immutable receipt and a different signed actor. Agree or request reconciliation, never claim/Finance/report release approval. Current unchanged findings/captured citation metadata required for new recording; exact old retries return retained proof. No architecture/production DB implementation or approval.",
+      "source_commit": "57a7f5a4082bb920fa8e708f0d3a23a29718dd38",
+      "changes": [
+        {
+          "path": "server/workspaceApi.ts",
+          "previous_sha256": "ca1e1b4992dadc10991479155337cabb427ccf8892f083747604d11c9d7cb58b",
+          "sha256": "11d8e6467db51eddc72ee365361370b7e16e819129a625e20ac7a016dc35ac88",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/DocumentFindingReviewsPanel.tsx",
+          "previous_sha256": "c1ff5b8eff0342086fd5825fce1bd1e76cb2d7007cbe3e5d0bcd889c5c02306c",
+          "sha256": "b88ef2e01cc5565703fa7a93bb9a54aa2015158ea94d78377e809655c1ce343a",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/FindingReviewWorksheet.tsx",
+          "previous_sha256": "531e6f98d790cda20651ba7069e8b8cc8d9c6a6e582ecdacba59c67be8353cec",
+          "sha256": "d325affdcf709a8d7d34a3a3e67f573fe1737b88ba74f7506d10d1062734ac34",
+          "previously_in_source_inventory": true
+        }
+      ],
+      "risk_anchor_line_updates": [
+        {
+          "id": "P10-R05",
+          "previous_line": 202,
+          "line_at_review": 233
         }
       ],
       "production_postgresql_acceptance_changed": false

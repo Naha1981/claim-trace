@@ -1,6 +1,6 @@
 import React from 'react';
 import type { RoleId } from '../lib/engine/types';
-import { FindingReviewSummary, type FindingReviewItem, type CitationMetadata } from './DocumentFindingReviewsPanel';
+import { FindingReviewSummary, validSecondReviewDisplay, type FindingReviewItem, type CitationMetadata } from './DocumentFindingReviewsPanel';
 
 type Citation = { evidence_id: string; availability: 'available_metadata' | 'unavailable'; hash?: string; evidence_class?: string; document_id?: string;
   comparison?: 'unchanged_metadata' | 'metadata_changed' | 'unavailable' | 'not_captured'; review_metadata?: CitationMetadata };
@@ -30,6 +30,7 @@ export function parseFindingWorksheet(value: unknown, claimId: string): FindingW
   for (const item of value.items) {
     if (!record(item) || !findingShape(item.finding) || !['not_reviewed', 'recorded', 'source_changed'].includes(String(item.review_state)) || !Array.isArray(item.citations)) return invalid();
     const citations = item.citations;
+    if (item.second_review !== null && item.second_review !== undefined && !validSecondReviewDisplay(item.second_review, item as FindingReviewItem)) return invalid();
     if (item.review === null) { if (item.review_state !== 'not_reviewed' || item.citations.length) return invalid(); }
     else {
       const r = item.review;
@@ -65,7 +66,7 @@ export function FindingWorksheetContents({ worksheet }: { worksheet: FindingWork
     <h4 className="font-semibold">DRAFT — finding-review worksheet</h4>
     <p className="text-xs">Claim {worksheet.claim_id} · prepared by {worksheet.prepared_by} · {worksheet.generated_at}</p>
     <p>Findings: {worksheet.counts.findings} · Not reviewed: {worksheet.counts.not_reviewed} · Recorded: {worksheet.counts.recorded} · Source changed: {worksheet.counts.source_changed} · Unavailable citations: {worksheet.counts.unavailable_citations}</p>
-    {(worksheet.counts.source_changed > 0 || worksheet.counts.unavailable_citations > 0 || worksheet.items.some(i => i.citations.some(c => c.comparison === 'metadata_changed'))) && <p role="alert" className="font-semibold text-amber-900">Reconciliation required. Do not treat this worksheet as a final report.</p>}
+    {(worksheet.counts.source_changed > 0 || worksheet.counts.unavailable_citations > 0 || worksheet.items.some(i => i.second_review?.outcome === 'request_reconciliation' || i.citations.some(c => c.comparison === 'metadata_changed'))) && <p role="alert" className="font-semibold text-amber-900">Reconciliation required. Do not treat this worksheet as a final report.</p>}
     {!worksheet.items.length && <p>No findings recorded. This does not verify any document.</p>}
     {worksheet.items.map(item => <article key={item.finding.finding_id} className="rounded border p-3">
       <p className="break-all text-xs">Finding {item.finding.finding_id}</p><FindingReviewSummary item={item} />

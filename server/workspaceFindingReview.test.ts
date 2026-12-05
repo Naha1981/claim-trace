@@ -325,3 +325,81 @@ test('review captures citation order and refuses reordered snapshot metadata eve
   fs.writeFileSync(file, JSON.stringify(snap)); resetWorkspaceStore(); rehydrateWorkspaceState(file); const before = readSnapshot(file);
   assert.equal((await call('GET', worksheet(id))).status, 409); assert.deepEqual(readSnapshot(file), before);
 }));
+
+const secondReview = (id: string, fid: string) => `/claims/${id}/document-findings/${fid}/second-review`;
+const secondInput = { outcome: 'agree_with_review', reason: 'SYN independently considered the retained reason and limitations.', acknowledged_unverified: true };
+test('independent second review binds signed actor and original receipt without altering first review or claim', () => withApi(async (call, file) => {
+  const { id, fid, recorded } = await citedFinding(call); const before = structuredClone(workspaceStore.claims.get(id)!);
+  const r = await call('POST', secondReview(id, fid), { ...secondInput, reviewed_by: 'SYN-forged', source_verified: true }, 'SYN-checker'); assert.equal(r.status, 201);
+  assert.equal(r.body.second_review.reviewed_by, 'SYN-checker'); assert.equal(r.body.second_review.review_receipt_sha256, recorded.body.review.receipt_sha256); assert.equal(r.body.second_review.source_verified, false);
+  const c = workspaceStore.claims.get(id)!; assert.deepEqual(c.document_finding_reviews, before.document_finding_reviews); assert.equal(c.status, before.status); assert.equal(c.amount_paid_cents, before.amount_paid_cents); assert.equal(c.clock_status, before.clock_status);
+  const get = await call('GET', reviews(id)); assert.deepEqual(get.body.items[0].second_review, r.body.second_review);
+  const sheet = await call('GET', worksheet(id)); assert.deepEqual(sheet.body.items[0].second_review, r.body.second_review);
+  assert.equal(readSnapshot(file).auditEvents.filter((a: any) => a.action === 'claim.document_finding_second_reviewed').length, 1);
+}));
+
+test('original reviewer cannot self-check and unsigned, foreign, summary or read-only subjects cannot write second review', () => withApi(async call => {
+  const { id, fid } = await citedFinding(call);
+  for (const args of [['SYN-maker', 'SYN-finding-review-A', 'claims_manager'], ['SYN-unsigned', 'SYN-finding-review-A', 'claims_manager'], ['SYN-checker', 'SYN-foreign', 'claims_manager'], ['SYN-checker', 'SYN-finding-review-A', 'executive'], ['SYN-checker', 'SYN-finding-review-A', 'legal']] as const) {
+    const r = await call('POST', secondReview(id, fid), secondInput, ...args); assert([401, 403].includes(r.status));
+  }
+}));
+
+test('second review exact retry survives reload, while changed actor, reason or outcome cannot overwrite it', () => withApi(async (call, file) => {
+  const { id, fid } = await citedFinding(call); const saved = await call('POST', secondReview(id, fid), secondInput, 'SYN-checker'); assert.equal(saved.status, 201); reload(file);
+  const retry = await call('POST', secondReview(id, fid), secondInput, 'SYN-checker'); assert.equal(retry.status, 200); assert.deepEqual(retry.body.second_review, saved.body.second_review);
+  for (const body of [{ ...secondInput, reason: 'SYN changed intent' }, { ...secondInput, outcome: 'request_reconciliation' }]) assert.equal((await call('POST', secondReview(id, fid), body, 'SYN-checker')).status, 409);
+  assert.equal((await call('POST', secondReview(id, fid), secondInput, 'SYN-third')).status, 409);
+  assert.equal(readSnapshot(file).auditEvents.filter((a: any) => a.action === 'claim.document_finding_second_reviewed').length, 1);
+}));
+
+test('second review requires original review, bounded reason, explicit acknowledgement and supported outcome', () => withApi(async call => {
+  const id = await claim(call); const fid = await finding(call, id);
+  assert.equal((await call('POST', secondReview(id, fid), secondInput, 'SYN-checker')).status, 409);
+  await call('POST', review(id, fid), input);
+  for (const b of [{}, { ...secondInput, outcome: 'approve' }, { ...secondInput, reason: '' }, { ...secondInput, reason: 'x'.repeat(2001) }, { ...secondInput, acknowledged_unverified: false }]) assert.equal((await call('POST', secondReview(id, fid), b, 'SYN-checker')).status, 400);
+  const r = await call('POST', secondReview(id, fid), { ...secondInput, outcome: 'request_reconciliation' }, 'SYN-checker'); assert.equal(r.status, 201);
+  assert.equal(r.body.second_review.outcome, 'request_reconciliation'); assert.equal(workspaceStore.claims.get(id)!.status, 'received');
+}));
+
+test('changed finding, changed citation or missing review-time metadata holds new second-review recording', () => withApi(async (call, file) => {
+  const { id, fid } = await citedFinding(call); const original = readSnapshot(file);
+  for (const mode of ['finding', 'citation', 'legacy']) {
+    const snap = structuredClone(original);
+    if (mode === 'finding') snap.claims[0].document_findings[0].summary = 'SYN changed source';
+    if (mode === 'citation') snap.evidence[0].hash = 'sha256:' + 'b'.repeat(64);
+    if (mode === 'legacy') { const row = snap.claims[0].document_finding_reviews[0]; delete row.citation_snapshots; const { receipt_sha256: _old, ...receipt } = row; row.receipt_sha256 = createHash('sha256').update(JSON.stringify(receipt)).digest('hex'); }
+    fs.writeFileSync(file, JSON.stringify(snap)); resetWorkspaceStore(); rehydrateWorkspaceState(file); const before = readSnapshot(file);
+    assert.equal((await call('POST', secondReview(id, fid), secondInput, 'SYN-checker')).status, 409); assert.deepEqual(readSnapshot(file).claims, before.claims);
+  }
+}));
+
+test('duplicate, orphaned and altered second-review history is held on reads without repair', () => withApi(async (call, file) => {
+  const { id, fid } = await citedFinding(call); assert.equal((await call('POST', secondReview(id, fid), secondInput, 'SYN-checker')).status, 201); const original = readSnapshot(file);
+  for (const mode of ['duplicate', 'orphan', 'reason']) {
+    const snap = structuredClone(original); const rows = snap.claims[0].document_finding_second_reviews;
+    if (mode === 'duplicate') rows.push({ ...rows[0] });
+    if (mode === 'orphan') rows[0].review_id = 'SYN-missing';
+    if (mode === 'reason') rows[0].reason = 'SYN altered reason';
+    fs.writeFileSync(file, JSON.stringify(snap)); resetWorkspaceStore(); rehydrateWorkspaceState(file); const before = readSnapshot(file);
+    assert.equal((await call('GET', reviews(id))).status, 409); assert.equal((await call('GET', worksheet(id))).status, 409); assert.deepEqual(readSnapshot(file).claims, before.claims);
+  }
+}));
+
+test('second-review UI permission comes from signed server subject and current source state', () => withApi(async (call, file) => {
+  const { id } = await citedFinding(call);
+  assert.equal((await call('GET', reviews(id))).body.items[0].can_record_second_review, false);
+  assert.equal((await call('GET', reviews(id), undefined, 'SYN-checker')).body.items[0].can_record_second_review, true);
+  assert.equal((await call('GET', reviews(id), undefined, 'SYN-legal', 'SYN-finding-review-A', 'legal')).body.items[0].can_record_second_review, false);
+  const snap = readSnapshot(file); snap.evidence[0].hash = 'sha256:' + 'b'.repeat(64); fs.writeFileSync(file, JSON.stringify(snap)); resetWorkspaceStore(); rehydrateWorkspaceState(file);
+  assert.equal((await call('GET', reviews(id), undefined, 'SYN-checker')).body.items[0].can_record_second_review, false);
+}));
+
+test('legacy absent second-review collection stays absent and completed review survives later citation change', () => withApi(async (call, file) => {
+  const { id, fid } = await citedFinding(call); const before = readSnapshot(file);
+  const legacy = await call('GET', reviews(id), undefined, 'SYN-checker'); assert.equal(legacy.body.items[0].second_review, null); assert.deepEqual(readSnapshot(file).claims, before.claims);
+  const saved = await call('POST', secondReview(id, fid), secondInput, 'SYN-checker'); assert.equal(saved.status, 201);
+  const snap = readSnapshot(file); snap.evidence[0].hash = 'sha256:' + 'b'.repeat(64); fs.writeFileSync(file, JSON.stringify(snap)); resetWorkspaceStore(); rehydrateWorkspaceState(file);
+  const sheet = await call('GET', worksheet(id)); assert.equal(sheet.status, 200); assert.deepEqual(sheet.body.items[0].second_review, saved.body.second_review); assert.equal(sheet.body.items[0].citations[0].comparison, 'metadata_changed');
+  const retry = await call('POST', secondReview(id, fid), secondInput, 'SYN-checker'); assert.equal(retry.status, 200); assert.deepEqual(retry.body.second_review, saved.body.second_review);
+}));

@@ -67,3 +67,22 @@ test('changed citation metadata is visible beside retained review-time values an
   const pending = page.waitForEvent('download'); await desk.getByRole('button', { name: 'Download DRAFT JSON', exact: true }).click();
   const download = await pending; expect(JSON.parse(await fs.readFile((await download.path())!, 'utf8'))).toEqual(data);
 });
+
+test('eligible independent reviewer records a reconciliation request and sees retained second-review history', async ({ page }) => {
+  const finding = { finding_id: 'SYN-finding', kind: 'serial_mismatch', severity: 'review', evidence_class: 'inference', summary: 'SYN independent review example', details: {}, innocent_explanations: ['SYN clerical error'], next_human_step: 'Check issuing record.' };
+  const review = { review_id: 'SYN-first', receipt_sha256: 'a'.repeat(64), finding_id: finding.finding_id, outcome: 'explained', reason: 'SYN first reason retained', evidence_ids: [], reviewed_by: 'SYN-maker', reviewed_at: draft.generated_at, finding_sha256: 'b'.repeat(64), finding_snapshot: finding, citation_snapshots: [], source_verified: false };
+  let saved: Record<string, unknown> | null = null; let body: Record<string, unknown> | null = null;
+  await page.route('**/api/v1/claims/*/document-findings/*/second-review', async route => { body = route.request().postDataJSON(); saved = { second_review_id: 'SYN-second', review_id: review.review_id, review_receipt_sha256: review.receipt_sha256, finding_id: finding.finding_id, ...body, reviewed_by: 'SYN-checker', reviewed_at: draft.generated_at, source_verified: false }; await route.fulfill({ status: 201, json: { second_review: saved } }); });
+  const desk = await openDesk(page);
+  // Register after openDesk's general history fixture, then request a fresh signed-history UI fixture.
+  await page.route('**/api/v1/claims/*/document-finding-reviews', route => route.fulfill({ json: { items: [{ finding, review, review_state: 'recorded', second_review: saved, can_record_second_review: !saved }], can_record_review: true } }));
+  await desk.getByRole('button', { name: 'Refresh review history', exact: true }).click();
+  const form = desk.getByRole('form', { name: 'Independent finding second review', exact: true });
+  await form.getByLabel('Second-review outcome', { exact: true }).selectOption('request_reconciliation');
+  await form.getByLabel('Independent review reason', { exact: true }).fill('SYN independent reconciliation reason');
+  await form.getByRole('checkbox').check(); await form.getByRole('button', { name: 'Record independent second review', exact: true }).click();
+  await expect(desk.getByText('Independent reviewer requested reconciliation. Do not treat the first review as cleared.', { exact: true })).toBeVisible();
+  await expect(desk).toContainText('SYN first reason retained'); await expect(desk).toContainText('SYN independent reconciliation reason');
+  expect(body).toEqual({ outcome: 'request_reconciliation', reason: 'SYN independent reconciliation reason', acknowledged_unverified: true });
+  await expect(form).toHaveCount(0);
+});

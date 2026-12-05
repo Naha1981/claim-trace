@@ -131,3 +131,10 @@ Old/new hashes retained in the appended review; prior evidence remains historica
 Existing workspace review JSON rows gain optional ordered `citation_snapshots` only when a **new** signed review is created. Captures same-claim evidence ID/hash/class/optional registered-document ID, not bytes/storage URLs/descriptions or source authentication. Existing absent snapshots remain absent; no history backfill/migration. Snapshots participate in existing local receipt hash and validation, not independent signature/custody assurance. Worksheet reads compare current usable same-claim metadata, keep historical values during current unavailability/foreign replacement and expose legacy-unknown state. No new store, DB schema, canonical report freeze or architectural acceptance.
 
 Re-reviewed three existing sources (`workspaceApi.ts`, review panel, worksheet). Current inventory remains71sources/30browser signals. P10-R05 finish-hook anchor moved195→202 due to definitions/validation additions; observation remains unresolved. All twelve NOT_ACCEPTED database gates and prior source-review history retained. [Commands, compatibility, limits and rollback](REVIEW-CITATION-SNAPSHOTS.md).
+
+
+## Independent finding second-review follow-up
+
+Existing Claim JSON gains optional `document_finding_second_reviews`, one immutable annotation per original review, separate from the first receipt. A different signed actor and original-receipt binding are required; new recording refuses changed/unavailable/uncaptured cited metadata. An exact retry returns retained proof, not a fresh review. GET history/worksheet exposes retained second review and server-derived write eligibility. Legacy absence stays absent; no new store/production schema/migration. Existing JSON response-finish persistence remains nontransactional, not DB/custody acceptance.
+
+Three existing sources re-reviewed;71source hashes/30browser signals remain. P10-R05 finish-hook anchor202→233, unresolved observation unchanged. All12DBgates remain NOT_ACCEPTED. [Commands, limits, rollback](FINDING-SECOND-REVIEW.md).

@@ -72,3 +72,12 @@ test('matching recorded metadata is never labelled authenticated original eviden
   const html = renderToStaticMarkup(React.createElement(FindingWorksheetContents, { worksheet: parseFindingWorksheet(data, 'SYN-claim') }));
   assert(html.includes('Recorded metadata matches; original bytes and custody are not authenticated.')); assert(!html.includes('Citation metadata changed after review'));
 });
+
+
+test('worksheet requires second-review identity, independence and original receipt binding', () => {
+  const data = citedDraft(); data.items[0].review!.receipt_sha256 = 'd'.repeat(64);
+  const second = { second_review_id: 'SYN-s1', review_id: data.items[0].review!.review_id, review_receipt_sha256: 'd'.repeat(64), finding_id: finding.finding_id, outcome: 'request_reconciliation' as const, reason: 'SYN independently disagrees', reviewed_by: 'SYN-checker', reviewed_at: draft.generated_at, source_verified: false as const };
+  data.items[0].second_review = second;
+  const html = renderToStaticMarkup(React.createElement(FindingWorksheetContents, { worksheet: parseFindingWorksheet(data, 'SYN-claim') })); assert(html.includes('SYN independently disagrees')); assert(html.includes('Independent reviewer requested reconciliation'));
+  for (const patch of [{ review_id: 'SYN-other' }, { review_receipt_sha256: 'f'.repeat(64) }, { reviewed_by: 'SYN-reviewer' }, { source_verified: true }]) { const invalid = structuredClone(data); Object.assign(invalid.items[0].second_review!, patch); assert.throws(() => parseFindingWorksheet(invalid, 'SYN-claim')); }
+});

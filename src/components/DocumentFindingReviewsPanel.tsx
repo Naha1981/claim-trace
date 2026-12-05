@@ -9,12 +9,16 @@ export const FINDING_REVIEW_CHOICES = [
 ] as const;
 type ReviewOutcome = typeof FINDING_REVIEW_CHOICES[number][0];
 export type CitationMetadata = { evidence_id: string; hash: string; evidence_class: string; document_id?: string };
+export type FindingSecondReview = {
+  second_review_id: string; review_id: string; review_receipt_sha256: string; finding_id: string; outcome: 'agree_with_review' | 'request_reconciliation';
+  reason: string; reviewed_by: string; reviewed_at: string; source_verified: false;
+};
 type Review = {
   review_id: string; finding_id: string; outcome: ReviewOutcome; reason: string; evidence_ids: string[];
   reviewed_by: string; reviewed_at: string; source_verified: false; finding_sha256: string;
-  finding_snapshot: DocumentFinding; citation_snapshots?: CitationMetadata[];
+  receipt_sha256?: string; finding_snapshot: DocumentFinding; citation_snapshots?: CitationMetadata[];
 };
-export type FindingReviewItem = { finding: DocumentFinding; review: Review | null; review_state: 'not_reviewed' | 'recorded' | 'source_changed' };
+export type FindingReviewItem = { finding: DocumentFinding; review: Review | null; review_state: 'not_reviewed' | 'recorded' | 'source_changed'; second_review?: FindingSecondReview | null; can_record_second_review?: boolean };
 type Request = (role: RoleId, method: string, url: string, body?: unknown) => Promise<unknown>;
 
 export function findingReviewPayload(outcome: string, reason: string, evidenceText: string, acknowledged: boolean) {
@@ -24,6 +28,20 @@ export function findingReviewPayload(outcome: string, reason: string, evidenceTe
   const evidence_ids = evidenceText.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
   if (evidence_ids.length > 256 || evidence_ids.some(x => x.length > 256 || /[\u0000-\u001f\u007f]/.test(x)) || new Set(evidence_ids).size !== evidence_ids.length) throw Error('Use at most 256 unique evidence record IDs, one per line.');
   return { outcome, reason: reason.trim(), evidence_ids, acknowledged_unverified: true };
+}
+
+export function findingSecondReviewPayload(outcome: string, reason: string, acknowledged: boolean) {
+  if (!['agree_with_review', 'request_reconciliation'].includes(outcome)) throw Error('Choose an independent second-review outcome.');
+  const checked = findingReviewPayload('needs_source_check', reason, '', acknowledged);
+  return { outcome, reason: checked.reason, acknowledged_unverified: true };
+}
+export function validSecondReviewDisplay(value: unknown, item: Pick<FindingReviewItem, 'review' | 'finding'>): value is FindingSecondReview {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || !item.review) return false;
+  const r = value as Record<string, unknown>;
+  return typeof r.second_review_id === 'string' && r.review_id === item.review.review_id && r.finding_id === item.finding.finding_id
+    && typeof item.review.receipt_sha256 === 'string' && r.review_receipt_sha256 === item.review.receipt_sha256
+    && ['agree_with_review', 'request_reconciliation'].includes(String(r.outcome)) && typeof r.reason === 'string'
+    && typeof r.reviewed_by === 'string' && r.reviewed_by !== item.review.reviewed_by && typeof r.reviewed_at === 'string' && r.source_verified === false;
 }
 
 export function FindingReviewSummary({ item }: { item: FindingReviewItem }) {
@@ -52,7 +70,35 @@ export function FindingReviewSummary({ item }: { item: FindingReviewItem }) {
         <p>{review.finding_snapshot.summary}</p><p className="break-all">Snapshot hash: {review.finding_sha256}</p>
       </details>
     </div>}
+    {item.second_review && <div className="mt-3 rounded border border-slate-200 bg-slate-50 p-3">
+      <p className="font-semibold">Independent second review: {item.second_review.outcome === 'agree_with_review' ? 'Agrees with retained review' : 'Reconciliation requested'}</p>
+      <p className="whitespace-pre-wrap">{item.second_review.reason}</p><p className="text-xs">{item.second_review.reviewed_by} · {item.second_review.reviewed_at}</p>
+      <p className="text-xs">Bound to the original review receipt, not source authentication, claim approval or final report release. Later source changes still require reconciliation.</p>
+      {item.second_review.outcome === 'request_reconciliation' && <p role="alert" className="font-semibold text-amber-900">Independent reviewer requested reconciliation. Do not treat the first review as cleared.</p>}
+    </div>}
   </>;
+}
+
+export function IndependentFindingReviewForm({ claimId, item, role, request, onRecorded }: { claimId: string; item: FindingReviewItem; role: RoleId; request: Request; onRecorded: () => Promise<void> }) {
+  const [outcome, setOutcome] = React.useState('agree_with_review');
+  const [reason, setReason] = React.useState(''); const [acknowledged, setAcknowledged] = React.useState(false);
+  const [busy, setBusy] = React.useState(false); const [recorded, setRecorded] = React.useState(false); const [error, setError] = React.useState('');
+  if (!item.review || item.second_review || item.can_record_second_review !== true) return null;
+  return <form aria-label="Independent finding second review" className="mt-3 space-y-2" onSubmit={event => {
+    event.preventDefault(); if (busy || recorded) return; setBusy(true); setError('');
+    void (async () => { try {
+      const payload = findingSecondReviewPayload(outcome, reason, acknowledged);
+      await request(role, 'POST', `/api/v1/claims/${encodeURIComponent(claimId)}/document-findings/${encodeURIComponent(item.finding.finding_id)}/second-review`, payload);
+      setRecorded(true); await onRecorded();
+    } catch (e) { setError(e instanceof Error ? e.message : 'Independent review could not be recorded.'); } finally { setBusy(false); } })();
+  }}>
+    <p className="font-semibold">Independent second review — a different signed-in reviewer is required</p>
+    <label className="block">Second-review outcome<select className="block w-full rounded border p-2" disabled={busy || recorded} value={outcome} onChange={e => setOutcome(e.target.value)}><option value="agree_with_review">Agree with retained review</option><option value="request_reconciliation">Request reconciliation</option></select></label>
+    <label className="block">Independent review reason<textarea required maxLength={2000} className="block w-full rounded border p-2" disabled={busy || recorded} value={reason} onChange={e => setReason(e.target.value)} /></label>
+    <label className="flex gap-2"><input type="checkbox" required disabled={busy || recorded} checked={acknowledged} onChange={e => setAcknowledged(e.target.checked)} />I understand a second review does not authenticate sources, decide a claim or release a final report.</label>
+    <button type="submit" disabled={busy || recorded} className="rounded border px-3 py-1 disabled:opacity-50">{busy ? 'Recording second review…' : recorded ? 'Second review recorded — refresh history' : 'Record independent second review'}</button>
+    {error && <p role="alert" className="text-red-700">{error}</p>}
+  </form>;
 }
 
 function FindingReviewCard({ item, claimId, role, request, canReview, onRecorded }: { item: FindingReviewItem; claimId: string; role: RoleId; request: Request; canReview: boolean; onRecorded: () => Promise<void> }) {
@@ -75,6 +121,7 @@ function FindingReviewCard({ item, claimId, role, request, canReview, onRecorded
   }
   return <article className="rounded-xl border border-slate-200 p-3">
     <FindingReviewSummary item={item} />
+    <IndependentFindingReviewForm claimId={claimId} item={item} role={role} request={request} onRecorded={onRecorded} />
     {!item.review && canReview && <form onSubmit={event => void submit(event)} className="mt-3 space-y-2">
       <label className="block">Review outcome<select value={outcome} onChange={event => setOutcome(event.target.value)} className="mt-1 block w-full rounded border p-2" disabled={busy || recorded}>
         {FINDING_REVIEW_CHOICES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -102,6 +149,7 @@ export function DocumentFindingReviewsPanel({ claimId, role, request }: { claimI
       if (!current) return;
       const result = data as { items?: FindingReviewItem[]; can_record_review?: boolean };
       if (!Array.isArray(result.items)) throw Error('Review history response was unavailable.');
+      if (result.items.some(item => item.second_review !== null && item.second_review !== undefined && !validSecondReviewDisplay(item.second_review, item))) throw Error('Independent review history was inconsistent.');
       setItems(result.items); setCanReview(result.can_record_review === true); setState('ready');
     }).catch(e => { if (current) { setError(e instanceof Error ? e.message : 'Review history could not be loaded.'); setState('error'); } });
     return () => { current = false; };
