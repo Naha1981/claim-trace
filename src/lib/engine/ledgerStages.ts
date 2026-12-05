@@ -1,5 +1,5 @@
 // Lifecycle stages for the Savings ledger, and the parts of "Rand found". Pure, so the screen and the tests share it.
-import { evaluateLedgerEntry, summarizeLedger } from './ledger';
+import { evaluateLedgerEntry, partitionLedgerSnapshots, summarizeLedger } from './ledger';
 import type { LedgerEntryInput } from './types';
 import { formatZar } from '../../utils/format';
 
@@ -12,7 +12,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 export function lifecycleStages(entries: LedgerEntryInput[], summary: LedgerSummary): LifecycleStage[] {
   let potential = 0;
   let cashReceivedTotal = 0;
-  for (const e of entries) {
+  for (const e of partitionLedgerSnapshots(entries).accepted) {
     if (e.cleared_fp || NON_MONEY.has(e.event_type)) continue;
     const dualSigned = e.forensics_signoff && e.finance_signoff;
     if (!dualSigned) {
@@ -40,7 +40,7 @@ export type RandFoundParts = { protected_live: number; bank_reconciled_cash: num
 /** What "Rand found" is made of, from the same entries the statement lists. */
 export function randFoundParts(entries: LedgerEntryInput[]): RandFoundParts {
   let p = 0, c = 0, f = 0;
-  for (const entry of entries) {
+  for (const entry of partitionLedgerSnapshots(entries).accepted) {
     const out = evaluateLedgerEntry(entry);
     if (!out.is_counted_rand_value) continue;
     p += out.live_protected;

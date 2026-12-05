@@ -34,7 +34,7 @@ import { ChecksLab } from './components/ChecksLab';
 import { LayoutShell, type NavRoute } from './components/LayoutShell';
 import { installErrorReporting, trackEvent } from './lib/observability';
 import { OpsView } from './components/OpsView';
-import { parseRouteFromLocation } from './routes';
+import { parseRouteFromLocation, legacyWorkforceRedirectHref } from './routes';
 import { OverviewLedgerView } from './components/OverviewLedgerView';
 import { NeedsOkView } from './components/NeedsOkView';
 import { CaseWorkspaceView } from './components/CaseWorkspaceView';
@@ -145,6 +145,16 @@ export default function App() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // Retired workspace links still name specific tools through their fragment.
+  // Replace (rather than push) the alias after render so Back returns to the
+  // referring screen, not another redirect. Keep route state path-only.
+  React.useEffect(() => {
+    const target = legacyWorkforceRedirectHref(route, window.location.search, window.location.hash, import.meta.env.BASE_URL || '/');
+    if (!target) return;
+    window.history.replaceState(window.history.state, '', target);
+    setRoute(parseRouteFromLocation());
+  }, [route]);
 
   // On every route change: jump to the top of the page and move focus to the
   // page heading, whether the window or the main content area is the scroller.
@@ -323,7 +333,7 @@ export default function App() {
   if(route==='/checks')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Risk scores and forensics" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><ChecksLab/></LayoutShell>;
   if(route==='/tenant')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Sample tenant sign-in" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><TenantLab/></LayoutShell>;
   if(route==='/browser-agent'){ window.setTimeout(()=>navigate('/ai-agents/browser' as NavRoute),0); }
-  if(route==='/workforce'){ window.setTimeout(()=>navigate('/ai-agents' as NavRoute),0); }
+  if(route==='/workforce')return <div role="status" className="p-6">Opening the selected workspace tool...</div>;
   if(route==='/ai-ops'){ window.setTimeout(()=>navigate('/ai-agents/ops' as NavRoute),0); }
   if(route==='/value-board')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Value board" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><ValueBoard/></LayoutShell>;
   if(route==='/retro-audit')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Retrospective audit" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><RetroAudit/></LayoutShell>;
@@ -414,7 +424,6 @@ export default function App() {
       onInspectHeatmap={handleInspectHeatmap}
       onOpenReadout={handleOpenReadout}
     >
-      {route === '/workforce' && null}
       {route.startsWith('/ai-agents') && <AIAgentsView section={route.split('/')[2] ?? 'team'} activeRole={activeRole} agentRuns={data.agent_runs ?? []} agentProposals={data.agent_proposals ?? []} claims={data.claims_preview ?? []} onNavigate={(p)=>navigate(p as NavRoute)} onRecorded={()=>loadState(activeRole)}/>}
       {route === '/needs-ok' && <NeedsOkView claims={data.claims_preview ?? []} decisions={data.decisions ?? []} activeRole={activeRole} onChanged={()=>loadState(activeRole)}/>}
       {route === '/reports' && <ReportsView claims={data.claims_preview ?? []} entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} decisions={data.decisions ?? []} agentRuns={data.agent_runs ?? []} activeRole={activeRole} onNavigate={navigate}/>}

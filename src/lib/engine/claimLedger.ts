@@ -2,6 +2,7 @@
 // Nothing is estimated and nothing is inferred: totals are sums of accepted events.
 // Rules keep one rand from being counted twice across stages.
 import type { Decisions, SixMonthReview } from './sixMonthReview';
+import { ledgerIdentity, ledgerTransactionIdentity, stableLedgerValue, uniqueLedgerRecords } from './ledgerIntegrity';
 
 export type LedgerEventType = 'prevented' | 'recovery_initiated' | 'cash_received' | 'bank_reconciled';
 export const EVENT_LABELS: Record<LedgerEventType, string> = {
@@ -16,6 +17,8 @@ export type LedgerEvent = {
   claim_ref: string;
   type: LedgerEventType;
   amount_zar: number;
+  /** Source-namespaced receipt/bank-transaction identity, not event ID or proof prose. Required for cash/bank stages. */
+  transaction_ref?: string;
   evidence: string; // what proves it: letter, receipt number, bank line reference
   recorded_by: string;
   at: string; // ISO timestamp
@@ -51,16 +54,40 @@ const ORDER: LedgerEventType[] = ['prevented', 'recovery_initiated', 'cash_recei
  */
 export function replayLedger(review: SixMonthReview, decisions: Decisions, events: LedgerEvent[]): LedgerResult {
   const claims = new Map(review.suspicious.map((s) => [s.claim_ref, s]));
-  const sorted = [...events].sort((a, b) => a.at.localeCompare(b.at) || ORDER.indexOf(a.type) - ORDER.indexOf(b.type) || a.id.localeCompare(b.id));
-  const seen = new Set<string>();
+  // First hold conflicting snapshots of one event ID; do not choose an inflated/approved version by order.
+  const byId = uniqueLedgerRecords(events, e => ledgerIdentity(e.id), stableLedgerValue);
+  const receiptKey = (e: LedgerEvent) => {
+    const ref = ledgerTransactionIdentity(e.transaction_ref);
+    return ref === null ? null : JSON.stringify([e.type, ref]);
+  };
+  const isReceiptStage = (e: LedgerEvent) => e.type === 'cash_received' || e.type === 'bank_reconciled';
+  // A new event ID must not launder a source reference hidden in conflicting event-ID versions.
+  const poisonedRefs = new Set(byId.rejected.filter(r => r.reason === 'conflicting_identity' && isReceiptStage(r.record))
+    .map(r => receiptKey(r.record)).filter((key): key is string => key !== null));
+  const receiptStages = byId.accepted.filter(isReceiptStage);
+  const heldReceipts = receiptStages.filter(e => poisonedRefs.has(receiptKey(e)!));
+  const byReceipt = uniqueLedgerRecords(receiptStages.filter(e => !poisonedRefs.has(receiptKey(e)!)), receiptKey,
+    e => stableLedgerValue([e.claim_ref, e.amount_zar]));
+  for (const record of heldReceipts) byReceipt.rejected.push({ record, reason: 'conflicting_identity' });
+  // The same reference in another claim within this scoped book is a conflict, not new cash.
+  // Same reference across different stages is allowed; full source/receipt-to-bank allocation is not solved here.
+  const sorted = [...byId.accepted.filter(e => !isReceiptStage(e)), ...byReceipt.accepted]
+    .sort((a, b) => a.at.localeCompare(b.at) || ORDER.indexOf(a.type) - ORDER.indexOf(b.type) || a.id.localeCompare(b.id));
   const accepted: LedgerEvent[] = [];
   const rejected: RejectedEvent[] = [];
   const per: LedgerResult['per_claim'] = {};
   const reject = (event: LedgerEvent, reason: string) => rejected.push({ event, reason });
+  for (const r of byId.rejected) reject(r.record, r.reason === 'duplicate_identity'
+    ? 'This event was already recorded (same id). Counted once.'
+    : 'Missing or conflicting event identity. All conflicting versions are held for review.');
+  for (const r of byReceipt.rejected) reject(r.record, r.reason === 'missing_identity'
+    ? 'A source-namespaced transaction reference is required for cash or bank reconciliation. Existing proof text is not an identity; retained legacy events need review.'
+    : r.reason === 'duplicate_identity'
+      ? 'This transaction reference was already recorded for this stage. Counted once, even with a new event id.'
+      : 'Conflicting claim or amount for this transaction reference. All conflicting versions are held for review.');
 
   for (const e of sorted) {
-    if (seen.has(e.id)) { reject(e, 'This event was already recorded (same id). Counted once.'); continue; }
-    seen.add(e.id);
+    if (!ORDER.includes(e.type)) { reject(e, 'Unknown money-event stage.'); continue; }
     const claim = claims.get(e.claim_ref);
     if (!claim) { reject(e, 'This claim is not in the flagged list.'); continue; }
     const decision = decisions[e.claim_ref];
@@ -125,8 +152,8 @@ export function sampleLedgerEvents(review: SixMonthReview, existing: Decisions =
   paid.forEach((s, i) => {
     decisions[s.claim_ref] = { outcome: 'duplicate_payment', action: 'reject', rationale: 'SAMPLE: repeat payment confirmed against the first payment', decided_at: when() };
     events.push({ id: `S-${i}-init`, claim_ref: s.claim_ref, type: 'recovery_initiated', amount_zar: s.amount_zar, evidence: 'SAMPLE letter of demand', recorded_by: 'Sample reviewer', at: when() });
-    if (i < 2) events.push({ id: `S-${i}-cash`, claim_ref: s.claim_ref, type: 'cash_received', amount_zar: s.amount_zar, evidence: 'SAMPLE receipt', recorded_by: 'Sample finance', at: when() });
-    if (i < 1) events.push({ id: `S-${i}-bank`, claim_ref: s.claim_ref, type: 'bank_reconciled', amount_zar: s.amount_zar, evidence: 'SAMPLE bank line', recorded_by: 'Sample finance', at: when() });
+    if (i < 2) events.push({ id: `S-${i}-cash`, claim_ref: s.claim_ref, type: 'cash_received', transaction_ref: `SAMPLE-RECEIPT:${i}`, amount_zar: s.amount_zar, evidence: 'SAMPLE receipt', recorded_by: 'Sample finance', at: when() });
+    if (i < 1) events.push({ id: `S-${i}-bank`, claim_ref: s.claim_ref, type: 'bank_reconciled', transaction_ref: `SAMPLE-BANK:${i}`, amount_zar: s.amount_zar, evidence: 'SAMPLE bank line', recorded_by: 'Sample finance', at: when() });
   });
   pending.forEach((s, i) => {
     decisions[s.claim_ref] = { outcome: 'possible_fraud_open', action: 'reject', rationale: 'SAMPLE: payment held after review', decided_at: when() };

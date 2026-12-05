@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { EXPECTED_MENU } from './navigation-contract';
 
 // Top-bar mic: one tap, speak (typed here: the tester cannot use a real microphone), the app opens the page.
 test.describe('top-bar voice mic', () => {
@@ -36,27 +37,24 @@ test.describe('top-bar voice mic', () => {
     const expandAll = () => page.evaluate(() => document.querySelectorAll('nav[aria-label="Primary modules"] details').forEach((d) => { (d as HTMLDetailsElement).open = true; }));
     await expandAll();
     const labels = await nav.getByRole('button').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || ''));
-    expect(labels.length).toBeGreaterThanOrEqual(43);
-    const spoken = (l: string) => (l === 'Connected Apps' ? 'Connected accounts' : l);
-    // Phase 1: where does the menu click go?
-    const viaMenu: Record<string, string> = {};
-    for (const label of labels) {
+    // Exact independently pinned names/paths, not a lower count bound or a
+    // snapshot generated from whatever happens to render on this run.
+    expect([...labels].sort()).toEqual(EXPECTED_MENU.map(p => p.label).sort());
+    const spoken = (label: string) => label === 'Connected Apps' ? 'Connected accounts' : label;
+    for (const { label, path } of EXPECTED_MENU) {
       await expandAll();
-      await nav.getByRole('button', { name: label, exact: true }).first().click();
-      await page.waitForTimeout(150);
-      viaMenu[label] = new URL(page.url()).pathname;
+      await nav.getByRole('button', { name: label, exact: true }).click();
+      await expect(page, `menu: ${label}`).toHaveURL(url => url.pathname === path);
     }
-    // Phase 2: does the typed voice command go to the same place?
-    const bad: string[] = [];
-    for (const label of labels) {
+    for (const { label, path } of EXPECTED_MENU) {
+      // Begin elsewhere so a command doing nothing cannot appear to pass.
+      await page.goto('/voice', { waitUntil: 'domcontentloaded' });
+      await expect(page.getByLabel('Your command')).toBeVisible();
       await page.getByRole('button', { name: 'Speak a command' }).click();
       const box = page.getByLabel('Type a command');
       await box.fill('open ' + spoken(label));
       await box.press('Enter');
-      await page.waitForTimeout(150);
-      const v = new URL(page.url()).pathname;
-      if (v !== viaMenu[label]) bad.push(`${label}: voice ${v} vs menu ${viaMenu[label]}`);
+      await expect(page, `voice: ${label}`).toHaveURL(url => url.pathname === path);
     }
-    expect(bad).toEqual([]);
   });
 });

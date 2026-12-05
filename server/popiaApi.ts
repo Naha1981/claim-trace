@@ -5,7 +5,7 @@
 // personal information; rights requests are tracked work for people.
 
 import express from 'express';
-import { canAccessObject, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
+import { accessOf, canAccessObject, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
 import { workspaceStore } from './workspaceApi';
 
@@ -78,14 +78,17 @@ export function popiaRoutes(): express.Router {
   function authorize(req: express.Request, res: express.Response, caps: Capability[]): Subject | null {
     const s = subjectOf(req);
     for (const cap of caps) {
-      if (canAccessObject(s.role, cap, { tenant_id: s.tenant_id }, { tenant_id: s.tenant_id })) return s;
+      // These responses contain case details, not limited/summary projections.
+      if (accessOf(s.role, cap) === 'yes' && canAccessObject(s.role, cap, { tenant_id: s.tenant_id }, { tenant_id: s.tenant_id })) return s;
     }
     err(res, 403, 'FORBIDDEN', 'Your role cannot use the POPIA view.');
     return null;
   }
 
   r.get('/popia/view', (req, res) => {
-    const s = authorize(req, res, ['view_claim_indicators', 'view_own_claim']); if (!s) return;
+    // Tenant-wide administrative read model: own-claim access is insufficient.
+    // Subject/portfolio scoping for authorised reviewers remains a separate gate.
+    const s = authorize(req, res, ['view_claim_indicators', 'manage_users']); if (!s) return;
     const claims = [...workspaceStore.claims.values()].filter((c) => c.tenant_id === s.tenant_id);
     const withConsent = claims.filter((c) => c.consent_ids.length).length;
     res.json({

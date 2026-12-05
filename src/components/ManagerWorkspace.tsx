@@ -182,7 +182,7 @@ function Investigations({r,decisions,setD,handoffs,setH}:{r:SixMonthReview;decis
 
 function Financial({r,decided,decisions,setD,events,setE,ledger}:{r:SixMonthReview;decided:SixMonthReview;decisions:Decisions;setD:(d:Decisions)=>void;events:LedgerEvent[];setE:(e:LedgerEvent[])=>void;ledger:ReturnType<typeof replayLedger>}){
  const f=r.financial;
- const[form,setForm]=React.useState({claim:'',type:'recovery_initiated' as LedgerEventType,amount:'',evidence:'',by:''});
+ const[form,setForm]=React.useState({claim:'',type:'recovery_initiated' as LedgerEventType,amount:'',transaction:'',evidence:'',by:''});
  const[msg,setMsg]=React.useState('');
  const has=ledger.accepted.length>0;
  return <>
@@ -196,19 +196,21 @@ function Financial({r,decided,decisions,setD,events,setE,ledger}:{r:SixMonthRevi
   </div>
   <p className="mw-strip" data-testid="creditable">Counted as saved: <b>{has?formatZar(ledger.totals.creditable_zar):NOT}</b>. This is prevented plus bank-reconciled only. The stages are never added.</p>
   <section className="mw-panel"><h2>Record a step</h2>
-   <form className="mw-form" onSubmit={e=>{e.preventDefault();const ev:LedgerEvent={id:'E-'+Date.now().toString(36)+'-'+events.length,claim_ref:form.claim.trim(),type:form.type,amount_zar:Number(form.amount.replace(/[R\s,]/g,'')),evidence:form.evidence.trim(),recorded_by:form.by.trim(),at:new Date().toISOString()};const t=replayLedger(decided,decisions,[...events,ev]);const bad=t.rejected.find(x=>x.event.id===ev.id);if(bad){setMsg('Refused: '+bad.reason);return;}setE([...events,ev]);setMsg('Recorded.');setForm({...form,amount:'',evidence:''});}}>
+   <form className="mw-form" onSubmit={e=>{e.preventDefault();const ev:LedgerEvent={id:'E-'+Date.now().toString(36)+'-'+events.length,claim_ref:form.claim.trim(),type:form.type,amount_zar:Number(form.amount.replace(/[R\s,]/g,'')),transaction_ref:form.transaction.trim()||undefined,evidence:form.evidence.trim(),recorded_by:form.by.trim(),at:new Date().toISOString()};const t=replayLedger(decided,decisions,[...events,ev]);const bad=t.rejected.find(x=>x.event.id===ev.id);if(bad){setMsg('Refused: '+bad.reason);return;}setE([...events,ev]);setMsg('Recorded.');setForm({...form,amount:'',transaction:'',evidence:''});}}>
     <label>Claim<input aria-label="Claim reference" list="mw-claims" value={form.claim} onChange={e=>setForm({...form,claim:e.target.value})} placeholder="Decided claim"/></label>
     <datalist id="mw-claims">{r.suspicious.filter(s=>s.decision).map(s=><option key={s.claim_ref} value={s.claim_ref}/>)}</datalist>
     <label>Step<select aria-label="Step" value={form.type} onChange={e=>setForm({...form,type:e.target.value as LedgerEventType})}>{(Object.keys(EVENT_LABELS) as LedgerEventType[]).map(t=><option key={t} value={t}>{EVENT_LABELS[t]}</option>)}</select></label>
     <label>Amount (R)<input aria-label="Amount" inputMode="decimal" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})}/></label>
+    <label>Transaction reference<input aria-label="Transaction reference" value={form.transaction} onChange={e=>setForm({...form,transaction:e.target.value})} placeholder="Source namespace:receipt or bank transaction" required={form.type==='cash_received'||form.type==='bank_reconciled'}/></label>
     <label>Proof<input aria-label="Proof" value={form.evidence} onChange={e=>setForm({...form,evidence:e.target.value})} placeholder="Letter, receipt or bank line"/></label>
     <label>By<input aria-label="Recorded by" value={form.by} onChange={e=>setForm({...form,by:e.target.value})}/></label>
     <div className="mw-actions"><button type="submit" className="mw-btn">Record</button><button type="button" className="mw-btn ghost" onClick={()=>{const s=sampleLedgerEvents(decided,decisions);const own=Object.entries(decisions).filter(([,d])=>!d.rationale.startsWith('SAMPLE')).length;setD({...decisions,...s.decisions});setE([...events.filter(x=>!x.id.startsWith('S-')),...s.events]);setMsg(`SAMPLE steps loaded: ${Object.keys(s.decisions).length} fictional claims got a SAMPLE decision and steps, labelled SAMPLE in the Decision log. Your own ${own} decision${own===1?'':'s'} ${own===1?'was':'were'} not changed.`);}}>Load SAMPLE steps</button>{events.length>0&&<button type="button" className="mw-btn ghost" onClick={()=>{const keep=Object.fromEntries(Object.entries(decisions).filter(([,d])=>!d.rationale.startsWith('SAMPLE')));const dropped=Object.keys(decisions).length-Object.keys(keep).length;const n=events.length;setE([]);setD(keep);setMsg(`Cleared ${n} recorded step${n===1?'':'s'} and ${dropped} SAMPLE decision${dropped===1?'':'s'}. Your own ${Object.keys(keep).length} decision${Object.keys(keep).length===1?'':'s'} ${Object.keys(keep).length===1?'was':'were'} kept.`);}}>Clear steps and SAMPLE decisions</button>}</div>
    </form>
    {msg&&<p role="status" data-testid="fin-msg" className={msg.startsWith('Refused')?'mw-bad':'mw-ok'}>{msg}</p>}
   </section>
+  {ledger.rejected.length>0&&<section className="mw-panel" aria-label="Steps held for review"><h2>Steps held for review</h2><p>Original records are retained. Missing transaction references must be reviewed against source records, not guessed from proof text.</p><ul>{ledger.rejected.map((x,i)=><li key={i}>{x.event.claim_ref} · {x.event.id}: {x.reason}</li>)}</ul></section>}
   <MonthlyKpis decided={decided} ledger={ledger}/>
-  {ledger.accepted.length>0&&<section className="mw-panel"><h2>Recorded steps</h2><table className="mw-table" data-testid="event-table"><thead><tr><th>Claim</th><th>Step</th><th>Amount</th><th>Proof</th></tr></thead><tbody>{ledger.accepted.map(x=><tr key={x.id}><td>{x.claim_ref}</td><td>{EVENT_LABELS[x.type]}</td><td>{formatZar(x.amount_zar)}</td><td>{x.evidence}</td></tr>)}</tbody></table></section>}
+  {ledger.accepted.length>0&&<section className="mw-panel"><h2>Recorded steps</h2><table className="mw-table" data-testid="event-table"><thead><tr><th>Claim</th><th>Step</th><th>Amount</th><th>Transaction reference</th><th>Proof</th></tr></thead><tbody>{ledger.accepted.map(x=><tr key={x.id}><td>{x.claim_ref}</td><td>{EVENT_LABELS[x.type]}</td><td>{formatZar(x.amount_zar)}</td><td>{x.transaction_ref||'Not supplied'}</td><td>{x.evidence}</td></tr>)}</tbody></table></section>}
  </>;
 }
 
@@ -285,7 +287,7 @@ function Governance({r,decisions,events,ledger,handoffs}:{r:SixMonthReview;decis
  const[all,setAllLog]=React.useState(false);
  const log=Object.entries(decisions);
  const entries=[...log.map(([ref,d])=>({key:'d'+ref,ref,at:d.decided_at,text:`Decision: ${OUTCOME_LABELS[d.outcome]} · ${d.action} · ${d.rationale}`})),...handoffs.map((h,i)=>({key:'h'+i,ref:h.claim_ref,at:h.at,text:`Hand-off for review · ${h.note||'no note'}`}))].sort((a,b)=>b.at.localeCompare(a.at));
- const snapshot=()=>JSON.stringify({file:FILE,label:'SYNTHETIC',build:BUILD_COMMIT,decisions,events:ledger.accepted,totals:ledger.totals,handoffs,flagged:r.suspicious.map(s=>({ref:s.claim_ref,tier:s.risk_tier,rules:s.rules}))},null,1);
+ const snapshot=()=>JSON.stringify({file:FILE,label:'SYNTHETIC',build:BUILD_COMMIT,decisions,events:ledger.accepted,rejected_events:ledger.rejected,totals:ledger.totals,handoffs,flagged:r.suspicious.map(s=>({ref:s.claim_ref,tier:s.risk_tier,rules:s.rules}))},null,1);
  return <>
   <Head kicker="GOVERNANCE AND EVIDENCE" title="Audit and snapshot" line="Who decided what, and a fingerprint you can check later."/>
   <div className="mw-split">

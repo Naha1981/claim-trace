@@ -133,7 +133,9 @@ test('1.11/1.12 cash counts only after reconciliation clears it', () => withServ
   assert.equal(p.status, 201);
   let kase = (await get(`/v1/recovery-cases/${id}`)).body;
   assert.equal(kase.amount_recovered_cents, 0, 'pending payment is not recovered cash');
-  const rec = await post(`/v1/recovery-cases/${id}/payments/${p.body.payment_id}/reconcile`, { bank_statement_line_id: 'bnk_line_01H', matched_amount_cents: 2500000, matched_by: 'usr_fin1' }, { 'x-nahashield-demo-role': 'finance_cfo' });
+  const rec = await post(`/v1/recovery-cases/${id}/payments/${p.body.payment_id}/reconcile`, { bank_statement_line_id: 'bnk_line_01H', matched_amount_cents: 2500000, matched_by: 'usr_fin1' }, { 'x-nahashield-demo-role': 'finance_cfo', 'x-nahashield-demo-user': 'usr_fin1' });
+  assert.equal(rec.status, 200);
+  assert.equal(rec.body.matched_by, 'usr_fin1');
   assert.equal(rec.body.reconciliation_status, 'cleared');
   assert.equal(rec.body.ledger_status, 'recovered');
   kase = (await get(`/v1/recovery-cases/${id}`)).body;

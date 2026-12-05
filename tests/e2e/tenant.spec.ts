@@ -1,6 +1,15 @@
 import { test, expect } from '@playwright/test';
+import { SAMPLE as SEEDED_VALUE_ENTRIES } from '../../src/lib/engine/valueBoard';
 import { signIn, resetLedger } from './helpers';
 import { demoCsv } from '../../src/lib/engine/leakageEngine';
+
+// 54a9655 intentionally aligned the practice ledger with the workspace seed.
+// Independently add bank-matched seed entries and this case's R30,000; never
+// take the expected amount from the displayed board or production totals().
+const seededBankCash = SEEDED_VALUE_ENTRIES.filter(e => e.kind === 'recovered' && e.bankMatched).reduce((sum, e) => sum + e.amount, 0);
+const cashAfterSampleRecovery = seededBankCash + 30_000;
+const boardCashLine = `Recovered (bank-matched only): R ${cashAfterSampleRecovery.toLocaleString('en-ZA')}`;
+
 test('sample sign-in with MFA, RBAC and tenant isolation', async ({ page }) => {
   await page.goto('/tenant',{waitUntil:'domcontentloaded'});
   await page.getByLabel('Password').fill('wrong'); await page.getByTestId('tenant-lab').getByRole('button', { name: 'Sign in' }).click();
@@ -298,8 +307,14 @@ test('recovery desk closing posts to the shared ledger, so the board PDF and val
   await page.getByRole('button', { name: 'Sample: pay the rest' }).click(); await page.getByRole('button', { name: 'Close recovery' }).click();
   await expect(page.getByTestId('ledger-post')).toContainText('Posted to the shared ledger');
   await page.getByRole('button', { name: 'Download board PDF from the server' }).click();
-  await expect(page.getByTestId('pdf-contents')).toContainText(/Recovered \(bank-matched only\): R\s*50\D?000/);
+  await expect(page.getByTestId('pdf-contents')).toContainText(boardCashLine);
   await page.goto('/value-board', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByTestId('m-recovered')).toContainText(cashAfterSampleRecovery.toLocaleString('en-ZA'));
+  const posted = page.getByTestId('ledger').locator('tbody tr').filter({ has: page.locator('td').filter({ hasText: /^R-CLM-2026-00412$/ }) });
+  await expect(posted).toHaveCount(1);
+  await expect(posted).toContainText('30 000');
+  await expect(posted).toContainText('0 of 2 signatures');
+  await expect(posted).toContainText('matched');
   await expect(page.getByTestId('ledger')).toContainText('CLM-2026-00412');
   await expect(page.getByTestId('ledger')).toContainText('R-CLM-2026-00412');
 });
@@ -326,10 +341,16 @@ test('recovery desk state survives a reload and matches the board', async ({ pag
   await expect(page.getByTestId('rec-state')).toContainText('state closed', { timeout: 15000 }); await expect(page.getByTestId('rec-state')).toContainText(/recovered R\s*30\D?000/);
   await expect(page.getByTestId('rec-log')).toContainText('Closed after full bank-matched recovery');
   await page.goto('/value-board', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByTestId('m-recovered')).toContainText(cashAfterSampleRecovery.toLocaleString('en-ZA'));
+  const posted = page.getByTestId('ledger').locator('tbody tr').filter({ has: page.locator('td').filter({ hasText: /^R-CLM-2026-00412$/ }) });
+  await expect(posted).toHaveCount(1);
+  await expect(posted).toContainText('30 000');
+  await expect(posted).toContainText('0 of 2 signatures');
+  await expect(posted).toContainText('matched');
   await expect(page.getByTestId('ledger')).toContainText('R-CLM-2026-00412');
   await page.goto('/case-desk', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Download board PDF from the server' }).click();
-  await expect(page.getByTestId('pdf-contents')).toContainText(/Recovered \(bank-matched only\): R\s*50\D?000/);
+  await expect(page.getByTestId('pdf-contents')).toContainText(boardCashLine);
 });
 test('Alerts bell counts a ledger freeze and lists it; integration auditor shows keys and quotas on the connectors page', async ({ page }) => {
   await page.goto('/connected-agents', { waitUntil: 'domcontentloaded' });
@@ -413,9 +434,13 @@ test('audit actor is the signed-in user, journey is on the first screen, sidebar
   expect(JSON.stringify(j)).not.toContain('usr_forensics_01');
   await page.goto('/manager', { waitUntil: 'domcontentloaded' });
   const present = { chat: () => page.getByRole('heading', { name: 'One question, several bots answer' }), voice: () => page.getByLabel(/Your command/i) };
-  await page.locator('summary', { hasText: 'Audit & Governance' }).click();
-  await page.getByRole('button', { name: /AI team chat/ }).first().click();
-  await expect(page).toHaveURL(/\/ai-chat/); await expect(present.chat()).toBeVisible(); await expect(present.voice()).toHaveCount(0);
+  // AI chat was intentionally consolidated into AI agents (61e20c5).
+  const nav = page.getByRole('navigation', { name: 'Primary modules' });
+  await nav.locator('details').evaluateAll(els => els.forEach(el => { (el as HTMLDetailsElement).open = true; }));
+  await nav.getByRole('button', { name: 'AI agents', exact: true }).click();
+  await expect(page).toHaveURL(/\/ai-agents$/);
+  await page.getByRole('tab', { name: 'AI team chat', exact: true }).click();
+  await expect(page).toHaveURL(/\/ai-agents\/chat$/); await expect(present.chat()).toBeVisible(); await expect(present.voice()).toHaveCount(0);
   await page.goto('/voice', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/voice/); await expect(present.voice()).toBeVisible(); await expect(present.chat()).toHaveCount(0);
   await page.locator('summary', { hasText: 'Consent' }).click();

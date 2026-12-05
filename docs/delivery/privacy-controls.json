@@ -1,0 +1,1835 @@
+{
+  "schema_version": 1,
+  "prompt": 6,
+  "audit_date_utc": "2026-11-29",
+  "source_commit": "1200be432ad8a25cec0221f389fc7be2cb0f6fb5",
+  "status": "draft-for-compliance-and-insurer-review",
+  "legal_opinion": false,
+  "compliance_certified": false,
+  "live_data_authorised": false,
+  "runtime_configuration": false,
+  "cross_insurer_linking_enabled": false,
+  "model_may_trigger_adverse_action": false,
+  "source_policy": "No authoritative legal source supplied/verified in this outcome. Repository ADRs, comments, sample retention labels and internal plans are engineering evidence only, not authoritative law. Required compliance-owner source requests remain open.",
+  "insurer_reviews": [
+    {
+      "id": "UMA",
+      "status": "NOT_ACCEPTED",
+      "approved_by": null,
+      "environment": null,
+      "processing_authority": null
+    },
+    {
+      "id": "Liberty",
+      "status": "NOT_ACCEPTED",
+      "approved_by": null,
+      "environment": null,
+      "processing_authority": null
+    }
+  ],
+  "legal_source_requests": [
+    {
+      "id": "LS-01",
+      "requested_document": "Current authoritative POPIA text, commencement/amendments and applicable regulations",
+      "required_owner_action": "Information Officer/legal: supply official publisher URL or controlled copy, version/effective date, exact relevant provisions/excerpts and reviewed applicability for each purpose; no section interpretation inferred from code.",
+      "status": "AWAITING_AUTHORITATIVE_SOURCE_AND_REVIEW",
+      "authoritative_url": null,
+      "verified_excerpt": null,
+      "approved_interpretation": null
+    },
+    {
+      "id": "LS-02",
+      "requested_document": "Current applicable insurance conduct and recordkeeping instruments, including relevant Policyholder Protection Rules",
+      "required_owner_action": "Insurance compliance/legal: identify exact entity/product/instrument/version, applicable records, clocks, complaints and representation/appeal requirements; distinguish statutory periods from internal targets.",
+      "status": "AWAITING_AUTHORITATIVE_SOURCE_AND_REVIEW",
+      "authoritative_url": null,
+      "verified_excerpt": null,
+      "approved_interpretation": null
+    },
+    {
+      "id": "LS-03",
+      "requested_document": "Authoritative Information Regulator guidance/notices on processing, prior authorisation, compromise reporting and subject rights",
+      "required_owner_action": "Information Officer: provide current official versions, applicability, decision/escalation owner, reporting/response procedure and verified timing rules.",
+      "status": "AWAITING_AUTHORITATIVE_SOURCE_AND_REVIEW",
+      "authoritative_url": null,
+      "verified_excerpt": null,
+      "approved_interpretation": null
+    },
+    {
+      "id": "LS-04",
+      "requested_document": "Separately approved UMA and Liberty policy/benefit, privacy, records, complaint and delegated-authority instruments",
+      "required_owner_action": "Each insurer compliance/data owner: supply approved internal and contractual source versions, lawful purpose/role/basis, notices, schedule/holds and reviewer roster. These are insurer instruments, not substitutes for legislation.",
+      "status": "AWAITING_AUTHORITATIVE_SOURCE_AND_REVIEW",
+      "authoritative_url": null,
+      "verified_excerpt": null,
+      "approved_interpretation": null
+    },
+    {
+      "id": "LS-05",
+      "requested_document": "Executed operator/subprocessor/model/hosting agreements and transfer/residency assessments per insurer",
+      "required_owner_action": "Each insurer procurement/legal/security: identify counterparties/roles, actual processing/support/backup/logging locations, data use/training terms, deletion/incident obligations, approval receipts and transfer assessments.",
+      "status": "AWAITING_AUTHORITATIVE_SOURCE_AND_REVIEW",
+      "authoritative_url": null,
+      "verified_excerpt": null,
+      "approved_interpretation": null
+    },
+    {
+      "id": "LS-06",
+      "requested_document": "Approved recovery, commercial/Finance and evidence/dispute obligations for each insurer",
+      "required_owner_action": "Each insurer legal/Finance: provide recovery scope/authority, evidence/retention requirements, cost/fee terms and dispute/representation paths; no sample rate or route is approval.",
+      "status": "AWAITING_AUTHORITATIVE_SOURCE_AND_REVIEW",
+      "authoritative_url": null,
+      "verified_excerpt": null,
+      "approved_interpretation": null
+    }
+  ],
+  "controls": [
+    {
+      "id": "P6-C01",
+      "family": "purpose_limitation",
+      "title": "Purpose-bound commands and data use",
+      "requirement": "Bind each read/write/export/provider call to an approved insurer, object/portfolio, purpose/version and authorised actor. Refuse an absent/withdrawn/out-of-scope purpose; record correction and downstream restriction instructions.",
+      "gap": "Synthetic release guard exists; there is no accepted per-purpose lawful-authority registry propagated across every legacy/versioned/background surface.",
+      "source_paths": [
+        "server/releasePolicy.ts",
+        "server/apiIdentity.ts",
+        "server/workspaceIsolation.ts"
+      ],
+      "existing_tests": [
+        "server/workspaceIsolation.test.ts",
+        "server/signedInScope.test.ts"
+      ],
+      "acceptance_tests": [
+        "Reject missing/wrong insurer/environment/purpose and revoked authority before any read, parser job or egress.",
+        "Replay and queued-job tests retain original scope, refuse revoked authority and never return another tenant response."
+      ],
+      "legal_source_requests": [
+        "LS-01",
+        "LS-04"
+      ],
+      "owner_function": "Insurer data owner + Information Officer + API owner",
+      "legal_information_officer_assessment_required": false,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    },
+    {
+      "id": "P6-C02",
+      "family": "minimisation",
+      "title": "Minimise collection, previews and telemetry",
+      "requirement": "Allowlist necessary fields per purpose; minimise/redact before storage, model/tool calls, logs and exports. Track original evidence separately with scoped need-to-know access; tokens remain protected.",
+      "gap": "Role masking metadata and heuristic redaction are not complete field filtering, anonymisation or egress prevention; originals, free text, traces and exports need independent checks.",
+      "source_paths": [
+        "server/popiaApi.ts",
+        "src/lib/engine/popia.ts",
+        "server/evidenceOriginals.ts"
+      ],
+      "existing_tests": [
+        "server/popiaApi.test.ts",
+        "server/modelPolicy.test.ts"
+      ],
+      "acceptance_tests": [
+        "Canary identifier fixtures in every log/export/error/model/tool/voice path must be blocked or redacted as approved.",
+        "Unneeded fields are rejected or excluded from derived copies while authorised sealed originals remain controlled and auditable."
+      ],
+      "legal_source_requests": [
+        "LS-01",
+        "LS-04"
+      ],
+      "owner_function": "Privacy engineer + insurer data owner",
+      "legal_information_officer_assessment_required": false,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    },
+    {
+      "id": "P6-C03",
+      "family": "lawful_basis_consent",
+      "title": "Purpose-specific authority, consent where applicable",
+      "requirement": "Record responsible-party-confirmed basis and scope per purpose; record consent/representative evidence where applicable with notices/versions, expiry/withdrawal and downstream action. Distinguish absence of consent from absence of all possible lawful authority.",
+      "gap": "Consent coverage counts nonempty consent_ids; structural consent checks do not validate legal basis, notice, representative authority or withdrawal propagation.",
+      "source_paths": [
+        "server/popiaApi.ts",
+        "src/lib/engine/consent.ts",
+        "server/workspaceApi.ts"
+      ],
+      "existing_tests": [
+        "server/popiaApi.test.ts",
+        "src/lib/engine/engine.test.ts"
+      ],
+      "acceptance_tests": [
+        "Reject invented/expired/out-of-scope consent or authority reference; do not treat arbitrary consent_id as legal permission.",
+        "Test withdrawal/change review and permitted preservation/holds without automatic claim rejection or indiscriminate evidence deletion."
+      ],
+      "legal_source_requests": [
+        "LS-01",
+        "LS-03",
+        "LS-04"
+      ],
+      "owner_function": "Information Officer + insurer legal",
+      "legal_information_officer_assessment_required": true,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    },
+    {
+      "id": "P6-C04",
+      "family": "responsible_party_operator",
+      "title": "Confirm roles and processing instructions",
+      "requirement": "Identify exact insurer legal entity and role of each provider/operator/recipient per purpose. Bind software instructions and access to approved contract/version; keep UMA/Liberty independent.",
+      "gap": "Tenant labels, demo profiles and hosting config do not establish responsible-party/operator roles or approved entity/processing instructions.",
+      "source_paths": [
+        "docs/adr/ADR-002-single-tenant-isolation.md",
+        "server/apiIdentity.ts"
+      ],
+      "existing_tests": [
+        "server/workspaceIsolation.test.ts"
+      ],
+      "acceptance_tests": [
+        "Block onboarding/processor use without signed role/instruction records and named owner.",
+        "Verify no shared insurer data plane, key, storage, queue, credential or backup and no PII in management metadata."
+      ],
+      "legal_source_requests": [
+        "LS-01",
+        "LS-04",
+        "LS-05"
+      ],
+      "owner_function": "Each insurer legal/procurement + platform owner",
+      "legal_information_officer_assessment_required": true,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    },
+    {
+      "id": "P6-C05",
+      "family": "notices",
+      "title": "Versioned accessible notices and source transparency",
+      "requirement": "Provide insurer-approved notices/communications applicable to source, purpose, recipients, representations/rights and contact channels; record version and delivery/availability evidence without inventing consent.",
+      "gap": "Draft templates/consent references are not a reviewed notice inventory or proof of delivery. Sending remains disabled; legal deadlines and accessible wording unconfirmed.",
+      "source_paths": [
+        "server/messageTemplates.ts",
+        "server/workspaceApi.ts"
+      ],
+      "existing_tests": [
+        "server/messageTemplates.test.ts"
+      ],
+      "acceptance_tests": [
+        "Render approved notice version and source/recipient/purpose for synthetic channel/language/accessibility cases.",
+        "Absent approval blocks external dispatch; audit actual authorised delivery separately from drafting or viewing a template."
+      ],
+      "legal_source_requests": [
+        "LS-01",
+        "LS-02",
+        "LS-04"
+      ],
+      "owner_function": "Insurer compliance + communications owner",
+      "legal_information_officer_assessment_required": false,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    },
+    {
+      "id": "P6-C06",
+      "family": "access",
+      "title": "Object, subject, portfolio and purpose access",
+      "requirement": "Authorise every object and subject relationship on all read models, downloads, search, rights/incident views, exports and replay. Bind authenticated identity and independent grants; minimise privileged support.",
+      "gap": "Sample POPIA view filters tenant only and returns tenant-wide rights requests even to a beneficiary with view_own_claim. Same-tenant subject isolation is not established (P6-G03); demo headers are not real identity.",
+      "source_paths": [
+        "server/popiaApi.ts",
+        "server/rbacMatrix.ts",
+        "server/auth.ts",
+        "server/apiIdentity.ts"
+      ],
+      "existing_tests": [
+        "server/privacyControlContract.test.ts",
+        "server/workspaceIsolation.test.ts"
+      ],
+      "acceptance_tests": [
+        "Unrelated same-tenant beneficiary cannot view another subject request, breach detail, claim aggregate or audit; test all read/export paths.",
+        "Cross-tenant ID, forged headers, revoked grant, replay and expired time-limited support access are denied with scoped audit."
+      ],
+      "legal_source_requests": [
+        "LS-01",
+        "LS-04"
+      ],
+      "owner_function": "Identity/API security owner + Information Officer",
+      "legal_information_officer_assessment_required": false,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    },
+    {
+      "id": "P6-C07",
+      "family": "special_information",
+      "title": "Sensitive/special information assessment",
+      "requirement": "Classify necessary identity, health/death, biometric/media, alleged wrongdoing, financial and possible child/representative data for each purpose; obtain Information Officer/legal assessment of applicable conditions/restrictions before collection or linking.",
+      "gap": "Evidence groups, media scores and role masking do not determine statutory classification or satisfy any special-information/child-data conditions. No legal classification accepted here.",
+      "source_paths": [
+        "src/lib/engine/deathCorroboration.ts",
+        "server/mediaCheck.ts",
+        "server/evidenceOriginals.ts"
+      ],
+      "existing_tests": [
+        "src/lib/engine/deathCorroboration.test.ts",
+        "server/evidenceOriginals.test.ts"
+      ],
+      "acceptance_tests": [
+        "Unapproved sensitive category/source is rejected or quarantined without model/provider egress.",
+        "Authorised special-data review uses purpose-limited grants, minimised exports and corrected facts/representations with complete provenance."
+      ],
+      "legal_source_requests": [
+        "LS-01",
+        "LS-03",
+        "LS-04"
+      ],
+      "owner_function": "Information Officer + insurer legal",
+      "legal_information_officer_assessment_required": true,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    },
+    {
+      "id": "P6-C08",
+      "family": "security",
+      "title": "Evidence, key, workload and restore safeguards",
+      "requirement": "Require validated access/key management, encryption, isolated storage, parser/tool sandboxing, egress rules, monitoring, vulnerability review and tested restores for each insurer; never equate a hash with encryption or truth.",
+      "gap": "Originals are private/hash-checked files, not evidence of KMS encryption, production database enforcement, accepted restore or secure native/media supply chain. Baseline and 17 advisory records remain open.",
+      "source_paths": [
+        "server/evidenceOriginals.ts",
+        "server/workspaceIsolation.ts",
+        "server/modelPolicy.ts"
+      ],
+      "existing_tests": [
+        "server/evidenceOriginals.test.ts",
+        "server/evaluationBackup.test.ts"
+      ],
+      "acceptance_tests": [
+        "Tampered/wrong-tenant originals and forged/replayed actions fail without replacement generation or data disclosure.",
+        "Prove independent keys, rotation/revocation, least privilege, patch review, monitored egress and cross-insurer-safe backup restore under exact environment."
+      ],
+      "legal_source_requests": [
+        "LS-01",
+        "LS-04",
+        "LS-05"
+      ],
+      "owner_function": "Security/platform/QA owners",
+      "legal_information_officer_assessment_required": false,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    },
+    {
+      "id": "P6-C09",
+      "family": "operator_agreements",
+      "title": "Processor inventory and contractual restrictions",
+      "requirement": "Identify every actual parser/model/tool/cloud/CDN/logging/support/backup processor and subprocessor, purpose/data category/location, approved instruction, training restriction, incident and deletion terms before use.",
+      "gap": "Model approval references and installed package licences are not executed operator agreements or subprocessor/region/training acceptance; held agents/models remain held.",
+      "source_paths": [
+        "server/modelPolicy.ts",
+        "server/hostedExecutor.ts",
+        "docs/delivery/provenance.json"
+      ],
+      "existing_tests": [
+        "server/modelPolicy.test.ts",
+        "server/hostedExecutor.test.ts"
+      ],
+      "acceptance_tests": [
+        "Unapproved endpoint/operator/subprocessor change blocks job/provider call pending scoped acceptance.",
+        "Verify provider training/log/retention/support terms and cancellation/deletion receipts; a URL allowlist alone must not mark contract review accepted."
+      ],
+      "legal_source_requests": [
+        "LS-01",
+        "LS-05"
+      ],
+      "owner_function": "Procurement/legal + Information Officer + model owner",
+      "legal_information_officer_assessment_required": false,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    },
+    {
+      "id": "P6-C10",
+      "family": "retention_deletion",
+      "title": "Approved schedules, holds and verified deletion",
+      "requirement": "Version retention per purpose/category/trigger and applicable instrument; preserve authorised holds and minimum audit proofs without indefinite personal hashes. Delete/restrict payloads, derived indexes, caches, models/voice artifacts and restore copies under an approved schedule with reviewed evidence.",
+      "gap": "popiaApi RETENTION has hardcoded periods and legal-basis labels, not an approved schedule or deletion engine. No all-copy erasure/hold/backup expiry proof; hash chain can still be identifying.",
+      "source_paths": [
+        "server/popiaApi.ts",
+        "server/dataPaths.ts",
+        "server/durableApiState.ts",
+        "server/evidenceOriginals.ts"
+      ],
+      "existing_tests": [
+        "server/popiaApi.test.ts",
+        "server/evaluationBackup.test.ts"
+      ],
+      "acceptance_tests": [
+        "Boundary/hold/release tests use approved trigger dates and cannot delete held evidence or retain payloads indefinitely by default.",
+        "Canary subject deletion/restriction covers derived data, exports and backup restore suppression with evidence of exceptions and expiry; DSR completed alone is not erasure."
+      ],
+      "legal_source_requests": [
+        "LS-01",
+        "LS-02",
+        "LS-04",
+        "LS-05",
+        "LS-06"
+      ],
+      "owner_function": "Records manager + Information Officer + platform owner",
+      "legal_information_officer_assessment_required": true,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    },
+    {
+      "id": "P6-C11",
+      "family": "subject_rights",
+      "title": "Verified representations, access, correction and objection work",
+      "requirement": "Verify requester/representation and object scope; securely locate applicable data, consider access/correction/deletion/objection and representations with authorised holds/exceptions, approved timing/escalation, human outcome reasons and correction propagation.",
+      "gap": "DSR endpoints track in-memory statuses/reasons; no verified requester, complete search/export/deletion, legal timing engine or proof of fulfilment. Same-tenant view leak remains open.",
+      "source_paths": [
+        "server/popiaApi.ts",
+        "server/workspaceApi.ts"
+      ],
+      "existing_tests": [
+        "server/privacyControlContract.test.ts",
+        "server/productStateContract.test.ts"
+      ],
+      "acceptance_tests": [
+        "Unverified/unrelated requester cannot disclose or change data; test representative, held/restricted records and reasoned exceptions.",
+        "Corrected source values propagate as versioned corrections to decisions/reports without erasing originals; completion requires fulfilment evidence, not merely status text."
+      ],
+      "legal_source_requests": [
+        "LS-01",
+        "LS-02",
+        "LS-03",
+        "LS-04"
+      ],
+      "owner_function": "Information Officer + claims/appeals owner",
+      "legal_information_officer_assessment_required": true,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    },
+    {
+      "id": "P6-C12",
+      "family": "breach_response",
+      "title": "Human incident assessment, containment and notification",
+      "requirement": "Record suspected compromise/false-flag harm, preserve evidence, contain access/tools, assess scope with Information Officer/legal, and track reviewed reporting/subject-notification decisions and actual authorised dispatch evidence using current applicable requirements.",
+      "gap": "Breach API only creates unsent in-memory drafts. Incident plan response targets and legal wording are inherited unverified statements, not an accepted notification clock or complete incident capability.",
+      "source_paths": [
+        "server/popiaApi.ts",
+        "server/incidentControl.ts",
+        "docs/false-flag-incident-response.md"
+      ],
+      "existing_tests": [
+        "server/privacyControlContract.test.ts",
+        "server/incidentControl.test.ts"
+      ],
+      "acceptance_tests": [
+        "Incident exercise demonstrates containment, scoped evidence preservation, named on-call owner and verified reporting/notification decision with escalation.",
+        "Beneficiary cannot raise administrative alert; draft never sends; approved real notification channel/time evidence must be separately accepted."
+      ],
+      "legal_source_requests": [
+        "LS-01",
+        "LS-03",
+        "LS-04",
+        "LS-05"
+      ],
+      "owner_function": "Incident commander + Information Officer/legal",
+      "legal_information_officer_assessment_required": true,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    },
+    {
+      "id": "P6-C13",
+      "family": "prior_authorisation",
+      "title": "Prior-authorisation and identity-linking review hold",
+      "requirement": "Refer proposed identifier reuse/linking across responsible parties and any other potentially affected processing to Information Officer/legal for an applicability/prior-authorisation assessment using authoritative sources before processing. Cross-insurer matching/training remains prohibited in this programme.",
+      "gap": "ADR-002 uses categorical trigger/authorisation language without verified legal applicability here. Synthetic linking and token hashes do not determine legal status, authorisation or eligibility for any exception.",
+      "source_paths": [
+        "docs/adr/ADR-002-single-tenant-isolation.md",
+        "server/syntheticGraph.ts",
+        "server/releasePolicy.ts"
+      ],
+      "existing_tests": [
+        "server/syntheticGraph.test.ts",
+        "server/modelPolicy.test.ts"
+      ],
+      "acceptance_tests": [
+        "No cross-insurer lookup, join, PSI, provider training or shared data plane is enabled by a document flag or model output.",
+        "Record named Information Officer/legal applicability decision and required external evidence where applicable; no automated approval/exception inference."
+      ],
+      "legal_source_requests": [
+        "LS-01",
+        "LS-03",
+        "LS-04"
+      ],
+      "owner_function": "Information Officer + insurer legal",
+      "legal_information_officer_assessment_required": true,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    },
+    {
+      "id": "P6-C14",
+      "family": "automated_decisions",
+      "title": "Explainable review, representations and corrections",
+      "requirement": "Rules/models create leads only, with cited source/version, evidence class, uncertainty, innocent alternatives and next check. No score may itself trigger adverse action, payment, beneficiary change, claimant contact or recovery. Significant automated decision questions require legal/Information Officer assessment.",
+      "gap": "Human proposal/independent approval and held-claim appeal exist in named paths, but no complete cross-surface state/authority/reversal or explanation completeness guarantee (P5-G03/G05). A human click alone does not establish meaningful review.",
+      "source_paths": [
+        "server/workspaceApi.ts",
+        "src/lib/engine/deathCorroboration.ts",
+        "server/reviewerGate.ts"
+      ],
+      "existing_tests": [
+        "server/productStateContract.test.ts",
+        "src/lib/engine/deathCorroboration.test.ts"
+      ],
+      "acceptance_tests": [
+        "Low/high/missing/model-error scores never change claim, payment, beneficiary, notification or demand without independent authorised action.",
+        "A person can consider representations, see original source/limitations, correct data, record rationale and appeal; test all hold/decline/reduction reversal outcomes without automatic payment."
+      ],
+      "legal_source_requests": [
+        "LS-01",
+        "LS-02",
+        "LS-03",
+        "LS-04"
+      ],
+      "owner_function": "Claims/appeals owner + Information Officer/legal",
+      "legal_information_officer_assessment_required": true,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    },
+    {
+      "id": "P6-C15",
+      "family": "transfers_residency",
+      "title": "Actual processing locations and transfer assessment",
+      "requirement": "Inventory compute, storage, inference, network/CDN/TLS, telemetry, support, disaster recovery and subprocessors, including remote access, by exact environment. Apply insurer-approved residency design plus legal transfer assessment; block unknown/unapproved egress and configuration changes.",
+      "gap": "ADR-001 records SA-only product intent; render.yaml labels synthetic but does not prove actual locations, edge caching/TLS, remote support or lawful transfer safeguards. Region strings are not legal or deployment evidence.",
+      "source_paths": [
+        "docs/adr/ADR-001-hosting-and-residency.md",
+        "render.yaml",
+        "server/modelPolicy.ts"
+      ],
+      "existing_tests": [
+        "server/modelPolicy.test.ts",
+        "server/insurerConnector.test.ts"
+      ],
+      "acceptance_tests": [
+        "Unknown/changed region, endpoint, CDN payload, support geography or subprocessor blocks real-data use; no fallback to public model.",
+        "Independent UMA/Liberty topology and transfer assessments cover backups/logs/support as well as primary compute and preserve deployment/egress proof."
+      ],
+      "legal_source_requests": [
+        "LS-01",
+        "LS-04",
+        "LS-05"
+      ],
+      "owner_function": "Information Officer/legal + infrastructure owner",
+      "legal_information_officer_assessment_required": true,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    },
+    {
+      "id": "P6-C16",
+      "family": "insurance_conduct_records",
+      "title": "Applicable conduct, claim clocks and records",
+      "requirement": "Map exact insurer/product/instrument obligations to evidence, required-document clocks, reasons, notices, complaints, appeals, records and human escalation; version effective rules and do not infer legal compliance from an operational timer.",
+      "gap": "PPR timer and sample retention labels exist, but applicable instrument/product/deadline/clock-stop/notice/recordkeeping rules have not been legally verified or accepted independently for UMA/Liberty.",
+      "source_paths": [
+        "server/pprClock.ts",
+        "server/workspaceApi.ts",
+        "server/popiaApi.ts"
+      ],
+      "existing_tests": [
+        "server/pprClock.test.ts",
+        "server/productStateContract.test.ts"
+      ],
+      "acceptance_tests": [
+        "Run approved business-day/timezone/document-completeness/pauses/escalation fixtures with exact instrument versions, no guessed deadlines.",
+        "Reconstruct decision, representation, approved message version and receipt/appeal record for authorised dispute review across applicable retention/hold periods."
+      ],
+      "legal_source_requests": [
+        "LS-02",
+        "LS-04",
+        "LS-06"
+      ],
+      "owner_function": "Insurance compliance + claims records owner",
+      "legal_information_officer_assessment_required": true,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    },
+    {
+      "id": "P6-C17",
+      "family": "audit_approvals",
+      "title": "Versioned accountable approvals and exports",
+      "requirement": "Persist actor/purpose/tenant/object/evidence/config references for material reads, decisions, approvals, corrections, disclosures and reversals; independent Finance/legal/claims roles must approve only within limits. Preserve appeal/correction trace and minimal non-PII control metadata.",
+      "gap": "In-memory maps, caller-supplied labels and hash chains do not prove durable tamper resistance, authenticated maker-checker, complete disclosure logs or external accounting acceptance.",
+      "source_paths": [
+        "server/workspaceApi.ts",
+        "server/recoveryApi.ts",
+        "server/savingsLedger.ts",
+        "server/durableApiState.ts"
+      ],
+      "existing_tests": [
+        "server/productStateContract.test.ts",
+        "server/savingsLedger.test.ts"
+      ],
+      "acceptance_tests": [
+        "Reconstruct who saw/changed/approved which version under what purpose and scope; altered/deleted/replayed audit proof must fail verification.",
+        "Independent approver tests include delegated limits, revoke/expiry, corrections, bank receipt allocation and export/restore without cross-insurer access or double counting."
+      ],
+      "legal_source_requests": [
+        "LS-01",
+        "LS-02",
+        "LS-04",
+        "LS-06"
+      ],
+      "owner_function": "Audit/security + Finance + claims/legal owners",
+      "legal_information_officer_assessment_required": false,
+      "accepted": false,
+      "status": "DESIGN_REQUIRES_VALIDATION"
+    }
+  ],
+  "purposes": [
+    {
+      "id": "P6-P01",
+      "purpose": "Authorised intake and schema/payment reconciliation",
+      "data_categories": [
+        "claim/policy references",
+        "party relationships",
+        "payment records",
+        "source originals and correction history"
+      ],
+      "data_subjects": [
+        "insured/deceased",
+        "policyholder/payer",
+        "claimant/beneficiary",
+        "agent/provider"
+      ],
+      "sources": [
+        "authorised insurer files",
+        "authorised claimant/agent documents"
+      ],
+      "intended_recipients": [
+        "insurer intake reviewers",
+        "data owner"
+      ],
+      "proposed_access_roles": [
+        "intake reviewer",
+        "data steward"
+      ],
+      "candidate_processors": [
+        "application/storage host TBD",
+        "file parser/workers TBD"
+      ],
+      "control_ids": [
+        "P6-C01",
+        "P6-C02",
+        "P6-C03",
+        "P6-C04",
+        "P6-C06",
+        "P6-C08",
+        "P6-C10",
+        "P6-C15",
+        "P6-C16"
+      ],
+      "boundary": "Synthetic-only build; actual mapping/format/source authority TBD; preserve original bytes and rejection totals.",
+      "insurer_assessments": {
+        "UMA": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Insurer data owner",
+            "named_person": null
+          },
+          "accepted": false
+        },
+        "Liberty": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Insurer data owner",
+            "named_person": null
+          },
+          "accepted": false
+        }
+      }
+    },
+    {
+      "id": "P6-P02",
+      "purpose": "Pre-payment evidence and claim review",
+      "data_categories": [
+        "policy/benefit terms",
+        "identity/relationships",
+        "death/health evidence",
+        "claim status and decision reasons"
+      ],
+      "data_subjects": [
+        "insured/deceased",
+        "claimant/beneficiary",
+        "payer/representative",
+        "providers"
+      ],
+      "sources": [
+        "authorised insurer/source evidence",
+        "reviewer corrections"
+      ],
+      "intended_recipients": [
+        "authorised claims/Forensics reviewers",
+        "independent decision maker"
+      ],
+      "proposed_access_roles": [
+        "assessor",
+        "investigator",
+        "claims manager"
+      ],
+      "candidate_processors": [
+        "application/storage/parser processors TBD"
+      ],
+      "control_ids": [
+        "P6-C01",
+        "P6-C03",
+        "P6-C05",
+        "P6-C06",
+        "P6-C07",
+        "P6-C11",
+        "P6-C14",
+        "P6-C16",
+        "P6-C17"
+      ],
+      "boundary": "Leads only; no score-driven hold/decline/payment; authority and policy terms unapproved.",
+      "insurer_assessments": {
+        "UMA": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Claims owner",
+            "named_person": null
+          },
+          "accepted": false
+        },
+        "Liberty": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Claims owner",
+            "named_person": null
+          },
+          "accepted": false
+        }
+      }
+    },
+    {
+      "id": "P6-P03",
+      "purpose": "Retrospective paid-claim anomaly review",
+      "data_categories": [
+        "outgoing payment identity/amount",
+        "policy/source status",
+        "finding overlaps",
+        "review evidence"
+      ],
+      "data_subjects": [
+        "paid claimant/beneficiary",
+        "insured/deceased",
+        "payer",
+        "agent/provider"
+      ],
+      "sources": [
+        "authorised historical insurer payment/policy records"
+      ],
+      "intended_recipients": [
+        "insurer Forensics",
+        "Finance for principal verification"
+      ],
+      "proposed_access_roles": [
+        "investigator",
+        "Finance checker"
+      ],
+      "candidate_processors": [
+        "application/storage/worker processors TBD"
+      ],
+      "control_ids": [
+        "P6-C01",
+        "P6-C02",
+        "P6-C03",
+        "P6-C06",
+        "P6-C10",
+        "P6-C14",
+        "P6-C17"
+      ],
+      "boundary": "No conversion of suspect exposure into cash; P5 canonical transaction dedup gap remains open.",
+      "insurer_assessments": {
+        "UMA": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Forensics + Finance owner",
+            "named_person": null
+          },
+          "accepted": false
+        },
+        "Liberty": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Forensics + Finance owner",
+            "named_person": null
+          },
+          "accepted": false
+        }
+      }
+    },
+    {
+      "id": "P6-P04",
+      "purpose": "Evidence originals, extraction and versioned correction",
+      "data_categories": [
+        "sealed documents",
+        "hashes/extracted text",
+        "source metadata",
+        "reviewer corrections"
+      ],
+      "data_subjects": [
+        "insured/deceased",
+        "document subjects/representatives",
+        "clinicians/providers"
+      ],
+      "sources": [
+        "authorised original files",
+        "parser outputs",
+        "reviewer corrections"
+      ],
+      "intended_recipients": [
+        "authorised evidence/legal/compliance reviewers"
+      ],
+      "proposed_access_roles": [
+        "evidence reviewer",
+        "legal",
+        "compliance"
+      ],
+      "candidate_processors": [
+        "originals/object host TBD",
+        "OCR/parsing providers TBD"
+      ],
+      "control_ids": [
+        "P6-C01",
+        "P6-C02",
+        "P6-C06",
+        "P6-C07",
+        "P6-C08",
+        "P6-C09",
+        "P6-C10",
+        "P6-C11",
+        "P6-C15",
+        "P6-C17"
+      ],
+      "boundary": "Hash is integrity not truth or anonymisation; no held parser/model activation.",
+      "insurer_assessments": {
+        "UMA": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Evidence custodian",
+            "named_person": null
+          },
+          "accepted": false
+        },
+        "Liberty": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Evidence custodian",
+            "named_person": null
+          },
+          "accepted": false
+        }
+      }
+    },
+    {
+      "id": "P6-P05",
+      "purpose": "Within-insurer relationship and duplicate lead review",
+      "data_categories": [
+        "scoped identifiers/tokens",
+        "contacts/accounts",
+        "policy/claim links",
+        "benign alternative explanations"
+      ],
+      "data_subjects": [
+        "insured",
+        "claimants/beneficiaries",
+        "payers",
+        "agents/providers"
+      ],
+      "sources": [
+        "purpose-authorised same-insurer records"
+      ],
+      "intended_recipients": [
+        "same-insurer investigators"
+      ],
+      "proposed_access_roles": [
+        "investigator",
+        "reviewer"
+      ],
+      "candidate_processors": [
+        "application/graph worker TBD"
+      ],
+      "control_ids": [
+        "P6-C01",
+        "P6-C02",
+        "P6-C03",
+        "P6-C06",
+        "P6-C07",
+        "P6-C13",
+        "P6-C14",
+        "P6-C15"
+      ],
+      "boundary": "No cross-responsible-party linking assumed lawful; no demographic/proxy scoring; token data remains protected.",
+      "insurer_assessments": {
+        "UMA": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Forensics + Information Officer",
+            "named_person": null
+          },
+          "accepted": false
+        },
+        "Liberty": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Forensics + Information Officer",
+            "named_person": null
+          },
+          "accepted": false
+        }
+      }
+    },
+    {
+      "id": "P6-P06",
+      "purpose": "Human investigation and legally reviewed recovery preparation",
+      "data_categories": [
+        "verified incorrect principal",
+        "allegations/evidence",
+        "asset/valuation assumptions",
+        "legal drafts and representations"
+      ],
+      "data_subjects": [
+        "claimant/beneficiary",
+        "alleged debtor/representative",
+        "providers",
+        "reviewers"
+      ],
+      "sources": [
+        "authorised insurer records",
+        "reviewed evidence and permitted verification sources TBD"
+      ],
+      "intended_recipients": [
+        "insurer legal/recoveries",
+        "independent reviewers"
+      ],
+      "proposed_access_roles": [
+        "legal",
+        "Head of Recoveries",
+        "investigator"
+      ],
+      "candidate_processors": [
+        "application/storage TBD",
+        "external legal recipients TBD"
+      ],
+      "control_ids": [
+        "P6-C01",
+        "P6-C03",
+        "P6-C05",
+        "P6-C06",
+        "P6-C07",
+        "P6-C10",
+        "P6-C11",
+        "P6-C14",
+        "P6-C16",
+        "P6-C17"
+      ],
+      "boundary": "No issued demand, filing, external contact or enforceability inferred from a draft/route.",
+      "insurer_assessments": {
+        "UMA": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Legal + Head of Recoveries",
+            "named_person": null
+          },
+          "accepted": false
+        },
+        "Liberty": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Legal + Head of Recoveries",
+            "named_person": null
+          },
+          "accepted": false
+        }
+      }
+    },
+    {
+      "id": "P6-P07",
+      "purpose": "Payment/recovery reconciliation, Finance statements and costs",
+      "data_categories": [
+        "bank/receipt/payment references",
+        "principal allocations",
+        "fees/costs",
+        "approvals/reversals/statements"
+      ],
+      "data_subjects": [
+        "payees/payers",
+        "claimants/beneficiaries",
+        "Finance reviewers"
+      ],
+      "sources": [
+        "authorised bank/insurer evidence TBD",
+        "Finance approval records"
+      ],
+      "intended_recipients": [
+        "insurer Finance",
+        "approved legal/audit recipients"
+      ],
+      "proposed_access_roles": [
+        "Finance maker/checker",
+        "Forensics checker",
+        "audit"
+      ],
+      "candidate_processors": [
+        "application/storage TBD",
+        "bank connector not authorised"
+      ],
+      "control_ids": [
+        "P6-C01",
+        "P6-C03",
+        "P6-C06",
+        "P6-C08",
+        "P6-C10",
+        "P6-C16",
+        "P6-C17"
+      ],
+      "boundary": "No real bank connector/cash/fee entitlement; P5-G01/G02/G03 remain open.",
+      "insurer_assessments": {
+        "UMA": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Finance owner",
+            "named_person": null
+          },
+          "accepted": false
+        },
+        "Liberty": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Finance owner",
+            "named_person": null
+          },
+          "accepted": false
+        }
+      }
+    },
+    {
+      "id": "P6-P08",
+      "purpose": "Representations, complaints and appeal correction",
+      "data_categories": [
+        "claim/decision reasons",
+        "representation and correction evidence",
+        "reviewer identity",
+        "appeal outcome"
+      ],
+      "data_subjects": [
+        "claimant/beneficiary",
+        "authorised representative",
+        "original and appeal reviewers"
+      ],
+      "sources": [
+        "verified requester submissions TBD",
+        "original decision/evidence trail"
+      ],
+      "intended_recipients": [
+        "independent appeal reviewer",
+        "claims/compliance"
+      ],
+      "proposed_access_roles": [
+        "appeal reviewer",
+        "claims owner",
+        "compliance"
+      ],
+      "candidate_processors": [
+        "application/storage TBD",
+        "approved communication channel TBD"
+      ],
+      "control_ids": [
+        "P6-C01",
+        "P6-C03",
+        "P6-C05",
+        "P6-C06",
+        "P6-C10",
+        "P6-C11",
+        "P6-C14",
+        "P6-C16",
+        "P6-C17"
+      ],
+      "boundary": "No auto-pay/erase on overturn; full decline/reduction restoration and linkage still unaccepted.",
+      "insurer_assessments": {
+        "UMA": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Appeals owner",
+            "named_person": null
+          },
+          "accepted": false
+        },
+        "Liberty": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Appeals owner",
+            "named_person": null
+          },
+          "accepted": false
+        }
+      }
+    },
+    {
+      "id": "P6-P09",
+      "purpose": "Data-subject/representative rights handling",
+      "data_categories": [
+        "subject and representation proof",
+        "request scope",
+        "located records",
+        "outcome and fulfilment evidence"
+      ],
+      "data_subjects": [
+        "requesting data subject",
+        "representative",
+        "other protected record subjects"
+      ],
+      "sources": [
+        "verified requester TBD",
+        "authorised system search/evidence"
+      ],
+      "intended_recipients": [
+        "Information Officer/delegated rights team",
+        "verified permitted recipient"
+      ],
+      "proposed_access_roles": [
+        "rights caseworker",
+        "Information Officer",
+        "approved records owner"
+      ],
+      "candidate_processors": [
+        "application/storage TBD",
+        "secure disclosure channel TBD"
+      ],
+      "control_ids": [
+        "P6-C01",
+        "P6-C02",
+        "P6-C03",
+        "P6-C05",
+        "P6-C06",
+        "P6-C10",
+        "P6-C11",
+        "P6-C17"
+      ],
+      "boundary": "In-memory received/completed flags are not verified requester, rights timing or fulfilment/deletion; same-tenant exposure TODO open.",
+      "insurer_assessments": {
+        "UMA": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Information Officer",
+            "named_person": null
+          },
+          "accepted": false
+        },
+        "Liberty": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Information Officer",
+            "named_person": null
+          },
+          "accepted": false
+        }
+      }
+    },
+    {
+      "id": "P6-P10",
+      "purpose": "Suspected compromise and false-flag harm response",
+      "data_categories": [
+        "security/audit traces",
+        "affected-subject references",
+        "incident facts",
+        "containment and notification decisions"
+      ],
+      "data_subjects": [
+        "affected subjects",
+        "users/support actors",
+        "reporters"
+      ],
+      "sources": [
+        "monitors",
+        "authorised reports",
+        "preserved evidence"
+      ],
+      "intended_recipients": [
+        "incident team/Information Officer",
+        "authorities/subjects only if separately authorised and required"
+      ],
+      "proposed_access_roles": [
+        "incident commander",
+        "security",
+        "Information Officer/legal"
+      ],
+      "candidate_processors": [
+        "application/logging TBD",
+        "incident/notification processors TBD"
+      ],
+      "control_ids": [
+        "P6-C01",
+        "P6-C02",
+        "P6-C05",
+        "P6-C06",
+        "P6-C08",
+        "P6-C10",
+        "P6-C12",
+        "P6-C15",
+        "P6-C17"
+      ],
+      "boundary": "No notification is sent; inherited incident timing/notification wording unverified pending legal source pack.",
+      "insurer_assessments": {
+        "UMA": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Incident commander + Information Officer",
+            "named_person": null
+          },
+          "accepted": false
+        },
+        "Liberty": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Incident commander + Information Officer",
+            "named_person": null
+          },
+          "accepted": false
+        }
+      }
+    },
+    {
+      "id": "P6-P11",
+      "purpose": "Voice, document/media assistance and accessible command preparation",
+      "data_categories": [
+        "audio/transcript if authorised",
+        "document/image/video content",
+        "derived scores/commands",
+        "redaction and review evidence"
+      ],
+      "data_subjects": [
+        "speaker",
+        "document/media subjects",
+        "claimant/insured/providers"
+      ],
+      "sources": [
+        "authorised synthetic input only here",
+        "browser capture/model files if later approved"
+      ],
+      "intended_recipients": [
+        "authorised same-insurer reviewer"
+      ],
+      "proposed_access_roles": [
+        "voice/media reviewer",
+        "claims reviewer"
+      ],
+      "candidate_processors": [
+        "browser/vendor assets TBD",
+        "local/remote ASR/media processors TBD"
+      ],
+      "control_ids": [
+        "P6-C01",
+        "P6-C02",
+        "P6-C03",
+        "P6-C06",
+        "P6-C07",
+        "P6-C08",
+        "P6-C09",
+        "P6-C10",
+        "P6-C14",
+        "P6-C15"
+      ],
+      "boundary": "Do not assume raw audio never stored across all paths; held model/rights/runtime cannot execute from this register.",
+      "insurer_assessments": {
+        "UMA": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Voice/media owner + Information Officer",
+            "named_person": null
+          },
+          "accepted": false
+        },
+        "Liberty": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Voice/media owner + Information Officer",
+            "named_person": null
+          },
+          "accepted": false
+        }
+      }
+    },
+    {
+      "id": "P6-P12",
+      "purpose": "Model/agent research, drafting and approved-endpoint assistance",
+      "data_categories": [
+        "minimised prompt/tool context",
+        "evidence excerpts",
+        "draft outputs/tool traces"
+      ],
+      "data_subjects": [
+        "claim/document subjects",
+        "reviewers/users",
+        "public-source persons if authorised"
+      ],
+      "sources": [
+        "purpose-authorised records only",
+        "untrusted external/tool content"
+      ],
+      "intended_recipients": [
+        "authorised human reviewer",
+        "approved processors only after acceptance"
+      ],
+      "proposed_access_roles": [
+        "reviewer",
+        "model/tool operator within limits"
+      ],
+      "candidate_processors": [
+        "model endpoint TBD",
+        "browser/tool/research subprocessors TBD"
+      ],
+      "control_ids": [
+        "P6-C01",
+        "P6-C02",
+        "P6-C03",
+        "P6-C06",
+        "P6-C07",
+        "P6-C08",
+        "P6-C09",
+        "P6-C10",
+        "P6-C13",
+        "P6-C14",
+        "P6-C15",
+        "P6-C17"
+      ],
+      "boundary": "Rules-only default; no claims training, portal Submit, claimant contact, recovery or adverse action; approved URL/ref is not legal approval.",
+      "insurer_assessments": {
+        "UMA": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Model/tool owner + Information Officer",
+            "named_person": null
+          },
+          "accepted": false
+        },
+        "Liberty": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Model/tool owner + Information Officer",
+            "named_person": null
+          },
+          "accepted": false
+        }
+      }
+    },
+    {
+      "id": "P6-P13",
+      "purpose": "Authentication, scoped administration and break-glass support",
+      "data_categories": [
+        "user/grant/session metadata",
+        "access reasons/audit",
+        "minimal subject data only if independently authorised"
+      ],
+      "data_subjects": [
+        "users/staff/support",
+        "subjects of accessed records"
+      ],
+      "sources": [
+        "identity provider/grants TBD",
+        "application audit"
+      ],
+      "intended_recipients": [
+        "identity/security admins",
+        "time-limited approved support"
+      ],
+      "proposed_access_roles": [
+        "identity admin",
+        "auditor",
+        "time-limited support"
+      ],
+      "candidate_processors": [
+        "IdP/session host TBD",
+        "support/logging processors TBD"
+      ],
+      "control_ids": [
+        "P6-C01",
+        "P6-C02",
+        "P6-C04",
+        "P6-C06",
+        "P6-C08",
+        "P6-C09",
+        "P6-C10",
+        "P6-C15",
+        "P6-C17"
+      ],
+      "boundary": "No admin/support blanket claim access; demo headers are not identity; named grants/MFA/expiry/review TBD.",
+      "insurer_assessments": {
+        "UMA": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Identity/security owner",
+            "named_person": null
+          },
+          "accepted": false
+        },
+        "Liberty": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Identity/security owner",
+            "named_person": null
+          },
+          "accepted": false
+        }
+      }
+    },
+    {
+      "id": "P6-P14",
+      "purpose": "Operational audit, backup/restore and retention execution",
+      "data_categories": [
+        "scoped records/keys references",
+        "backups/logs",
+        "deletion/hold manifests",
+        "non-PII health/version metadata"
+      ],
+      "data_subjects": [
+        "subjects in backed-up records",
+        "users/approvers"
+      ],
+      "sources": [
+        "authorised scoped data plane",
+        "approved records/backup schedules TBD"
+      ],
+      "intended_recipients": [
+        "same-insurer platform/audit",
+        "non-PII control plane only"
+      ],
+      "proposed_access_roles": [
+        "platform restore operator",
+        "records owner",
+        "auditor"
+      ],
+      "candidate_processors": [
+        "storage/backup/KMS/logging/support processors TBD"
+      ],
+      "control_ids": [
+        "P6-C01",
+        "P6-C02",
+        "P6-C04",
+        "P6-C06",
+        "P6-C08",
+        "P6-C09",
+        "P6-C10",
+        "P6-C12",
+        "P6-C15",
+        "P6-C17"
+      ],
+      "boundary": "No claims in shared management plane; deletion suppression/expiry and per-insurer restore not accepted.",
+      "insurer_assessments": {
+        "UMA": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Platform + records owner",
+            "named_person": null
+          },
+          "accepted": false
+        },
+        "Liberty": {
+          "lawful_basis": {
+            "status": "TBD_INSURER_CONFIRMATION",
+            "approved_value": null
+          },
+          "retention_schedule": null,
+          "hosting_region": null,
+          "transfer_locations": null,
+          "processor_agreements": null,
+          "approved_recipients": null,
+          "approved_access_roles": null,
+          "human_owner": {
+            "function": "Platform + records owner",
+            "named_person": null
+          },
+          "accepted": false
+        }
+      }
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "P6-Q01",
+      "question": "What exact legal entities and responsible-party/operator roles apply to each UMA/Liberty purpose and recipient?",
+      "owner_function": "Each insurer legal + Information Officer",
+      "required_evidence": "Signed entity/role/instruction and purpose map; not inferred from customer label.",
+      "status": "OPEN",
+      "answer": null
+    },
+    {
+      "id": "P6-Q02",
+      "question": "What lawful basis, notice/consent/representation requirements and withdrawal/restriction action apply per purpose/source/subject?",
+      "owner_function": "Information Officer + insurer legal",
+      "required_evidence": "Official provisions and separately signed purpose-specific assessment with notice versions.",
+      "status": "OPEN",
+      "answer": null
+    },
+    {
+      "id": "P6-Q03",
+      "question": "Which health/death, biometric/media, allegations, child or third-party data attract additional applicable conditions?",
+      "owner_function": "Information Officer/legal",
+      "required_evidence": "Authoritative classification/applicability analysis and permitted-category/source decisions; no assumption deceased/hashed data falls outside obligations.",
+      "status": "OPEN",
+      "answer": null
+    },
+    {
+      "id": "P6-Q04",
+      "question": "What applicability/prior-authorisation assessment is required for identifier reuse/linking across responsible parties or other proposed processing?",
+      "owner_function": "Information Officer/legal",
+      "required_evidence": "Current authoritative sources and named written decision before any affected processing; cross-insurer scope remains prohibited.",
+      "status": "OPEN",
+      "answer": null
+    },
+    {
+      "id": "P6-Q05",
+      "question": "How do significant automated decision safeguards and meaningful human review/representations apply to the actual proposed workflow?",
+      "owner_function": "Information Officer/legal + claims owner",
+      "required_evidence": "Reviewed workflow-specific applicability, representation/correction path and evidence of independent effective review; no self-certification from a human button.",
+      "status": "OPEN",
+      "answer": null
+    },
+    {
+      "id": "P6-Q06",
+      "question": "Which exact insurance conduct/recordkeeping instruments, policy versions and internal complaint/appeal rules apply to each product/entity?",
+      "owner_function": "Insurance compliance/legal",
+      "required_evidence": "Current instrument versions, applicability, clocks/pauses/record triggers and tested approved fixtures.",
+      "status": "OPEN",
+      "answer": null
+    },
+    {
+      "id": "P6-Q07",
+      "question": "Which retention periods/triggers/exceptions, holds and deletion/backup requirements apply to each purpose/category?",
+      "owner_function": "Records manager + Information Officer/legal",
+      "required_evidence": "Approved schedules with source excerpts, effective dates, all-copy deletion/restriction and restore exceptions; no adoption of hardcoded sample periods.",
+      "status": "OPEN",
+      "answer": null
+    },
+    {
+      "id": "P6-Q08",
+      "question": "What verified requester/representative, rights/objection exception, response timing and fulfilment proof are required?",
+      "owner_function": "Information Officer/legal",
+      "required_evidence": "Approved procedure, scope verification, deadlines/escalation and secure disclosure/correction process; no automatic disclosure on request.",
+      "status": "OPEN",
+      "answer": null
+    },
+    {
+      "id": "P6-Q09",
+      "question": "What compromise/false-flag assessment, authority/subject reporting thresholds, timing, channels and evidence are required?",
+      "owner_function": "Information Officer/legal + incident commander",
+      "required_evidence": "Current official guidance and reviewed reporting/on-call workflow; inherited plan wording is not a verified interpretation.",
+      "status": "OPEN",
+      "answer": null
+    },
+    {
+      "id": "P6-Q10",
+      "question": "Where will every real-data workload, provider, CDN/TLS/cache, log, backup and support access actually process data, and what transfer/residency assessments are needed?",
+      "owner_function": "Information Officer/legal + infrastructure",
+      "required_evidence": "Deployed topology/egress evidence, executed contracts and independently accepted transfer assessments; SA-only product intent is not a claim about statutory geography.",
+      "status": "OPEN",
+      "answer": null
+    },
+    {
+      "id": "P6-Q11",
+      "question": "Which operator/subprocessor/training/deletion/incident terms and audit rights must bind each provider/tool?",
+      "owner_function": "Procurement/legal + Information Officer",
+      "required_evidence": "Executed per-insurer agreements, subprocessor/location inventory and provider technical evidence; no sample approval reference.",
+      "status": "OPEN",
+      "answer": null
+    },
+    {
+      "id": "P6-Q12",
+      "question": "What evidence disclosure/recovery authority, principal attribution, fee/cost/tax and Finance approval rules apply?",
+      "owner_function": "Each insurer legal/Finance",
+      "required_evidence": "Approved contract/accounting instructions and dispute/record-preservation criteria; no rate inferred from sample ledgers.",
+      "status": "OPEN",
+      "answer": null
+    }
+  ],
+  "engineering_gaps": [
+    {
+      "id": "P6-G01",
+      "issue": "Authoritative legal/instrument source pack and all purpose-specific legal/insurer approvals are missing.",
+      "owner_function": "Information Officer + insurance compliance/legal",
+      "required_evidence": "LS-01\u2013LS-06 supplied with official/versioned excerpts and signed separate insurer applicability/decisions.",
+      "status": "OPEN"
+    },
+    {
+      "id": "P6-G02",
+      "issue": "No complete enforced purpose/notice/authority/minimisation/retention/hold/deletion and all-copy restore suppression implementation across all surfaces.",
+      "owner_function": "Privacy/records/platform engineering",
+      "required_evidence": "Approved schedules/instructions, scoped data inventory and end-to-end positive/negative/canary fulfilment tests.",
+      "status": "OPEN"
+    },
+    {
+      "id": "P6-G03",
+      "issue": "Sample POPIA view exposes same-tenant other-subject rights requests to an unrelated beneficiary. Tenant isolation is not subject/object isolation.",
+      "owner_function": "API/identity security + Information Officer",
+      "required_evidence": "Failing desired-contract TODO passes through proper subject/portfolio/purpose grants on all relevant read/export/replay paths; authenticated negative acceptance, not UI masking.",
+      "status": "OPEN"
+    },
+    {
+      "id": "P6-G04",
+      "issue": "Actual hosting/transfer/processor/operator agreements, locations and key/support/backup acceptance are unverified.",
+      "owner_function": "Information Officer/legal + infrastructure/procurement",
+      "required_evidence": "Independent UMA/Liberty topology, contracts/subprocessors and legal transfer plus technical egress/restore proof.",
+      "status": "OPEN"
+    },
+    {
+      "id": "P6-G05",
+      "issue": "Meaningful human review, explanations, representation/correction/appeal linkage and outcome-specific restoration are not complete across all surfaces; P5 financial/state gaps persist.",
+      "owner_function": "Claims/appeals/Finance/model owners",
+      "required_evidence": "Approved workflow and independent actor-bound review, full reversal/appeal/financial dedup tests; no score-triggered effects.",
+      "status": "OPEN"
+    },
+    {
+      "id": "P6-G06",
+      "issue": "Rights, compromise response and conduct timer/retention strings are sample/inherited statements, not verified legal applicability or accepted operational fulfilment. P4 rights/native/browser/advisories/human holds remain.",
+      "owner_function": "Information Officer/legal + incident/records/QA owners",
+      "required_evidence": "Approved obligations, incident/rights/conduct exercises and full relevant prior gate closure without waiving maps-last deferral.",
+      "status": "OPEN"
+    }
+  ]
+}

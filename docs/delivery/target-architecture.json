@@ -1,0 +1,1604 @@
+{
+  "schema_version": 1,
+  "prompt": 8,
+  "audit_date_utc": "2026-11-29",
+  "source_commit": "4ab307d83e3a4a491da0b2271a724b7059ba3bd3",
+  "status": "PROPOSED_AWAITING_REVIEW",
+  "reviewed_by": null,
+  "implementation_authorised": false,
+  "live_data_authorised": false,
+  "ship_ready": false,
+  "architecture_style": "modular_monolith_with_isolated_workers",
+  "microservice_split_authorised": false,
+  "full_product_required": true,
+  "mvp_scope": false,
+  "adrs": [
+    {
+      "path": "docs/adr/ADR-003-production-modular-monolith.md",
+      "status": "PROPOSED_AWAITING_REVIEW",
+      "approved_by": null
+    },
+    {
+      "path": "docs/adr/ADR-004-dedicated-insurer-data-planes.md",
+      "status": "PROPOSED_AWAITING_REVIEW",
+      "approved_by": null
+    },
+    {
+      "path": "docs/adr/ADR-005-report-and-court-evidence-pipeline.md",
+      "status": "PROPOSED_AWAITING_REVIEW",
+      "approved_by": null
+    }
+  ],
+  "modules": [
+    {
+      "id": "M01",
+      "name": "Identity, purpose and portfolio access",
+      "current_source_paths": [
+        "server/auth.ts",
+        "server/identity.ts",
+        "server/rbacMatrix.ts"
+      ],
+      "target_boundary": "One module owns its commands/invariants and repository interface; cross-module writes only through versioned commands/events, not direct maps or SQL.",
+      "implemented_as_target": false
+    },
+    {
+      "id": "M02",
+      "name": "Source intake and bounded extraction",
+      "current_source_paths": [
+        "server/insurerIntake.ts",
+        "server/historicalAuditJobs.ts",
+        "server/documentClaimsParse.ts"
+      ],
+      "target_boundary": "One module owns its commands/invariants and repository interface; cross-module writes only through versioned commands/events, not direct maps or SQL.",
+      "implemented_as_target": false
+    },
+    {
+      "id": "M03",
+      "name": "Claims, policy, parties and human decisions",
+      "current_source_paths": [
+        "server/workspaceApi.ts",
+        "src/lib/engine/sixMonthReview.ts"
+      ],
+      "target_boundary": "One module owns its commands/invariants and repository interface; cross-module writes only through versioned commands/events, not direct maps or SQL.",
+      "implemented_as_target": false
+    },
+    {
+      "id": "M04",
+      "name": "Evidence, custody and reviewed annotations",
+      "current_source_paths": [
+        "server/evidenceOriginals.ts",
+        "src/lib/engine/vault.ts"
+      ],
+      "target_boundary": "One module owns its commands/invariants and repository interface; cross-module writes only through versioned commands/events, not direct maps or SQL.",
+      "implemented_as_target": false
+    },
+    {
+      "id": "M05",
+      "name": "Explainable rules, relationships and media leads",
+      "current_source_paths": [
+        "src/lib/engine/leakageEngine.ts",
+        "server/syntheticGraph.ts",
+        "server/mediaCheck.ts"
+      ],
+      "target_boundary": "One module owns its commands/invariants and repository interface; cross-module writes only through versioned commands/events, not direct maps or SQL.",
+      "implemented_as_target": false
+    },
+    {
+      "id": "M06",
+      "name": "Investigation, representations and recovery",
+      "current_source_paths": [
+        "server/recoveryApi.ts",
+        "src/lib/engine/legalPack.ts"
+      ],
+      "target_boundary": "One module owns its commands/invariants and repository interface; cross-module writes only through versioned commands/events, not direct maps or SQL.",
+      "implemented_as_target": false
+    },
+    {
+      "id": "M07",
+      "name": "Canonical payment, receipts, costs and Finance",
+      "current_source_paths": [
+        "server/savingsLedger.ts",
+        "src/lib/engine/claimLedger.ts",
+        "src/lib/engine/ledger.ts"
+      ],
+      "target_boundary": "One module owns its commands/invariants and repository interface; cross-module writes only through versioned commands/events, not direct maps or SQL.",
+      "implemented_as_target": false
+    },
+    {
+      "id": "M08",
+      "name": "Manager, investigator and court reporting",
+      "current_source_paths": [
+        "server/historicalAuditJobs.ts",
+        "server/enterpriseOperations.ts"
+      ],
+      "target_boundary": "One module owns its commands/invariants and repository interface; cross-module writes only through versioned commands/events, not direct maps or SQL.",
+      "implemented_as_target": false
+    },
+    {
+      "id": "M09",
+      "name": "Privacy, retention, rights and incidents",
+      "current_source_paths": [
+        "server/popiaApi.ts",
+        "server/incidentControl.ts"
+      ],
+      "target_boundary": "One module owns its commands/invariants and repository interface; cross-module writes only through versioned commands/events, not direct maps or SQL.",
+      "implemented_as_target": false
+    },
+    {
+      "id": "M10",
+      "name": "Constrained agents, tools and integrations",
+      "current_source_paths": [
+        "server/agentsApi.ts",
+        "server/hostedExecutor.ts",
+        "server/modelPolicy.ts"
+      ],
+      "target_boundary": "One module owns its commands/invariants and repository interface; cross-module writes only through versioned commands/events, not direct maps or SQL.",
+      "implemented_as_target": false
+    },
+    {
+      "id": "M11",
+      "name": "Operations, audit, release and restore",
+      "current_source_paths": [
+        "server/observabilityApi.ts",
+        "server/durableMirror.ts",
+        "scripts/evaluation-backup.mjs"
+      ],
+      "target_boundary": "One module owns its commands/invariants and repository interface; cross-module writes only through versioned commands/events, not direct maps or SQL.",
+      "implemented_as_target": false
+    },
+    {
+      "id": "M12",
+      "name": "Claims workspace, voice and accessible navigation",
+      "current_source_paths": [
+        "src/App.tsx",
+        "src/routes.ts",
+        "server/voiceStore.ts"
+      ],
+      "target_boundary": "One module owns its commands/invariants and repository interface; cross-module writes only through versioned commands/events, not direct maps or SQL.",
+      "implemented_as_target": false
+    }
+  ],
+  "data_planes": [
+    {
+      "insurer": "UMA",
+      "accepted": false,
+      "actual_region": null,
+      "transfer_assessment": null,
+      "resources": {
+        "app_deployment": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent app deployment scoped to UMA; not a shared namespace credential or backup."
+        },
+        "worker_deployments": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent worker deployments scoped to UMA; not a shared namespace credential or backup."
+        },
+        "configuration": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent configuration scoped to UMA; not a shared namespace credential or backup."
+        },
+        "database": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent database scoped to UMA; not a shared namespace credential or backup."
+        },
+        "object_storage": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent object storage scoped to UMA; not a shared namespace credential or backup."
+        },
+        "encryption_keys": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent encryption keys scoped to UMA; not a shared namespace credential or backup."
+        },
+        "secrets": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent secrets scoped to UMA; not a shared namespace credential or backup."
+        },
+        "queue": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent queue scoped to UMA; not a shared namespace credential or backup."
+        },
+        "backups": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent backups scoped to UMA; not a shared namespace credential or backup."
+        },
+        "logs": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent logs scoped to UMA; not a shared namespace credential or backup."
+        },
+        "network_identity": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent network identity scoped to UMA; not a shared namespace credential or backup."
+        },
+        "service_identities": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent service identities scoped to UMA; not a shared namespace credential or backup."
+        }
+      }
+    },
+    {
+      "insurer": "Liberty",
+      "accepted": false,
+      "actual_region": null,
+      "transfer_assessment": null,
+      "resources": {
+        "app_deployment": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent app deployment scoped to Liberty; not a shared namespace credential or backup."
+        },
+        "worker_deployments": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent worker deployments scoped to Liberty; not a shared namespace credential or backup."
+        },
+        "configuration": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent configuration scoped to Liberty; not a shared namespace credential or backup."
+        },
+        "database": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent database scoped to Liberty; not a shared namespace credential or backup."
+        },
+        "object_storage": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent object storage scoped to Liberty; not a shared namespace credential or backup."
+        },
+        "encryption_keys": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent encryption keys scoped to Liberty; not a shared namespace credential or backup."
+        },
+        "secrets": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent secrets scoped to Liberty; not a shared namespace credential or backup."
+        },
+        "queue": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent queue scoped to Liberty; not a shared namespace credential or backup."
+        },
+        "backups": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent backups scoped to Liberty; not a shared namespace credential or backup."
+        },
+        "logs": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent logs scoped to Liberty; not a shared namespace credential or backup."
+        },
+        "network_identity": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent network identity scoped to Liberty; not a shared namespace credential or backup."
+        },
+        "service_identities": {
+          "shared": false,
+          "actual_identifier": null,
+          "required": "Independent service identities scoped to Liberty; not a shared namespace credential or backup."
+        }
+      }
+    }
+  ],
+  "control_plane": {
+    "allowed_metadata": [
+      "opaque_deployment_id",
+      "product_version",
+      "licence_entitlement_state",
+      "health_status_code",
+      "provisioning_lifecycle_state"
+    ],
+    "claim_pii_allowed": false,
+    "evidence_allowed": false,
+    "impersonation_or_data_query_allowed": false,
+    "forbidden": [
+      "claim/person/policy/payment/case/source-row IDs",
+      "personal hashes/tokens/graphs",
+      "free-text prompts, documents, errors or reports",
+      "database/object read credentials or provider/insurer secrets"
+    ]
+  },
+  "database_decision": {
+    "recommendation": "dedicated_database_per_insurer",
+    "future_shared_mode_authorised": false,
+    "shared_mode_requires": "New reviewed ADR plus tested database enforcement, isolated keys/credentials/backup/restore, object/purpose/portfolio grants and independently accepted risk; frontend or query filters alone never suffice.",
+    "tenant_table_requirements": [
+      "explicit_insurer_ownership_and_audit_metadata",
+      "tested_database_enforcement_not_frontend_filters",
+      "immutable_scoped_ids_not_sensitive_identifiers",
+      "composite_ownership_references_and_database_constraints",
+      "actor_purpose_portfolio_created_updated_version_and_correction_metadata",
+      "append_only_material_decision_and_approval_history",
+      "integer_minor_units_and_decimal_safe_rates",
+      "retention_hold_restriction_and_deletion_policy_reference"
+    ],
+    "costs": "Dedicated resources increase per-insurer baseline and patch/restore/test effort; shared mode may amortise compute but increases blast radius, policy/key/restore complexity and leakage risk. No price/region/vendor/tier chosen or cost estimate fabricated; obtain measured workload and actual provider quotes."
+  },
+  "data_flows": [
+    {
+      "id": "F01",
+      "components": [
+        "browser",
+        "api"
+      ],
+      "data": "Claim requests/review commands/minimised responses over approved TLS; no browser direct DB/queue/key/object access.",
+      "identity_scope": "Named insurer-bound identity, MFA, purpose/object/portfolio/role and approved origins.",
+      "failure_policy": "Deny missing/expired/forged/wrong-subject scope; no sample/live fallback.",
+      "audit": "Request/actor/scope/decision IDs; no token or payload in shared logs.",
+      "region_verified": false
+    },
+    {
+      "id": "F02",
+      "components": [
+        "api",
+        "database",
+        "audit_log"
+      ],
+      "data": "Atomic domain command, immutable original/source references, state/approval/event and outbox entries.",
+      "identity_scope": "Scoped service identity and transaction-bound tenant context; least-privilege DB roles and tested ownership/RLS.",
+      "failure_policy": "Rollback all changes/events/outbox on validation/persistence failure; no file/memory fallback.",
+      "audit": "Append-only material-event history and receipt with prior/version/config/evidence references.",
+      "region_verified": false
+    },
+    {
+      "id": "F03",
+      "components": [
+        "api",
+        "file_storage",
+        "database"
+      ],
+      "data": "Quarantined original bytes and hash/size/MIME manifests; sealed originals separate from derived extraction/annotation.",
+      "identity_scope": "Per-insurer bucket/key, case/object grant; scoped short-lived upload/download access after authorisation.",
+      "failure_policy": "Quarantine/reject mismatched hashes/limits/active content; no public/static storage or replacement original.",
+      "audit": "Collection/transfer/read/correction/disclosure events; all-copy retention/hold tracking.",
+      "region_verified": false
+    },
+    {
+      "id": "F04",
+      "components": [
+        "database",
+        "queue",
+        "file_storage"
+      ],
+      "data": "Transactional outbox to durable scoped jobs carrying input digests/object IDs, not unrestricted payloads or secrets.",
+      "identity_scope": "Per-insurer worker identity, purpose/portfolio, task schema/version, lease/expiry/approval.",
+      "failure_policy": "Reauthorise on run/result commit; dedupe retries; timeout/cancel/dead-letter without false-success or duplicate effects.",
+      "audit": "Enqueue/lease/retry/cancel/result hashes and approved workload version.",
+      "region_verified": false
+    },
+    {
+      "id": "F05",
+      "components": [
+        "queue",
+        "file_storage",
+        "api",
+        "database",
+        "audit_log"
+      ],
+      "data": "Isolated parser/rule/media/report worker reads approved inputs, returns untrusted structured result/artifact.",
+      "identity_scope": "Non-root job/container scratch with exact object grants; default no network/host/key mount.",
+      "failure_policy": "Bounded time/memory/input/decompression/output; verify source/result/schema before atomic persistence.",
+      "audit": "Original/extraction location/method/version, rejected/unknown totals, worker and result receipts.",
+      "region_verified": false
+    },
+    {
+      "id": "F06",
+      "components": [
+        "api",
+        "queue",
+        "ai_provider"
+      ],
+      "data": "Minimised purpose-authorised drafting context only through reviewed provider gateway; no training or cross-client context.",
+      "identity_scope": "Independent per-insurer endpoint/service credential and approved model/operator/location/transfer contract.",
+      "failure_policy": "Rules-only/no egress default until accepted; deny unknown origin/DNS/redirect/body/region; no public fallback.",
+      "audit": "Model/provider/version/input reference/output hash/limits and human review, without shared prompt logs.",
+      "region_verified": false
+    },
+    {
+      "id": "F07",
+      "components": [
+        "external_connector",
+        "api",
+        "queue",
+        "file_storage"
+      ],
+      "data": "Authorised signed webhook/pull/source receipt using constrained connector gateway and immutable ingestion IDs.",
+      "identity_scope": "Per-source tenant/purpose secret/service identity; nonce/time/digest replay control and approved destinations.",
+      "failure_policy": "Reject forged/stale/replayed-conflict/private-network/oversize data; no credential forwarding or automatic claim effects.",
+      "audit": "Source/mapping/version/period/input hashes and accepted/rejected rows; no secret logs.",
+      "region_verified": false
+    },
+    {
+      "id": "F08",
+      "components": [
+        "api",
+        "database",
+        "file_storage",
+        "audit_log"
+      ],
+      "data": "Manager/investigator/court report snapshot joins canonical reviewed data and evidence/contribution manifests.",
+      "identity_scope": "Report case/portfolio/purpose/disclosure grant; independent legal/Finance/claims approvals as appropriate.",
+      "failure_policy": "No accepted final artifact if required feature capability/evidence/authority/signature is missing; preserve draft gaps and contradictions.",
+      "audit": "Snapshot ID, each fact/source locator, included/excluded/redacted items, approvals, annex/page/artifact hashes.",
+      "region_verified": false
+    },
+    {
+      "id": "F09",
+      "components": [
+        "database",
+        "file_storage",
+        "audit_log",
+        "backup"
+      ],
+      "data": "Consistent encrypted per-insurer DB/object/audit/outbox manifests plus approved hold/deletion suppression metadata.",
+      "identity_scope": "Separate backup/restore service identity and key policy; no automatic signing-key/provider-secret file mirror.",
+      "failure_policy": "Stage restore in isolated empty target; verify hashes/ownership/deletion/reconciliation before activation; no shared fallback.",
+      "audit": "Backup/version/restore validation, measured RPO/RTO and independent owner acceptance.",
+      "region_verified": false
+    },
+    {
+      "id": "F10",
+      "components": [
+        "api",
+        "audit_log"
+      ],
+      "data": "Non-PII deployment health/version/licence-entitlement metadata to optional management plane; no case IDs, personal hashes, free text or evidence.",
+      "identity_scope": "Separate management identity/schema allowlist; cannot impersonate or query insurer DB.",
+      "failure_policy": "Reject unknown/content-bearing fields; plane outage cannot widen grants or merge customer stores.",
+      "audit": "Metadata-only change/release receipts in separate logs; no claimant data.",
+      "region_verified": false
+    }
+  ],
+  "legacy_store_migration": [
+    {
+      "id": "core",
+      "source_paths": [
+        "server/store.ts",
+        "server/workspaceIsolation.ts",
+        "db/migrations/001_initial_schema.sql"
+      ],
+      "observed_boundary": "Core snapshot: local JSON, including per-workspace files; original store can use optional Postgres tables/migrations. File fallback is not fail-closed insurer persistence. Default .data unless configured.",
+      "target_disposition": "Canonical PostgreSQL modules with sealed object references; reconcile existing IDs/state and do not reprice history.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "workspace-api",
+      "source_paths": [
+        "server/workspaceApi.ts"
+      ],
+      "observed_boundary": "Versioned claims/checks/decisions/etc: in-memory maps with write-through workspace-api.json and restart handling; separate from core store.",
+      "target_disposition": "Canonical claims/decisions/appeals/outbox with approved transition and receipt semantics.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "identity",
+      "source_paths": [
+        "server/identity.ts",
+        "server/auth.ts"
+      ],
+      "observed_boundary": "Identity users/MFA/session state identity.json plus legacy auth path; identity persistence is not encrypted key management.",
+      "target_disposition": "Scoped IdP/grants/session authority with managed secrets, never claims in shared identity metadata.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "historical",
+      "source_paths": [
+        "server/historicalAuditJobs.ts",
+        "server/historicalAuditWorker.mjs"
+      ],
+      "observed_boundary": "historical-audits.sqlite job/input/result state under dataPath; separate lifecycle from memory-only review and optional stored claims.",
+      "target_disposition": "Scoped PostgreSQL job/outbox/lease state plus encrypted object input/result/artifacts.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "enterprise",
+      "source_paths": [
+        "server/enterpriseOperations.ts",
+        "server/durableApiState.ts"
+      ],
+      "observed_boundary": "enterprise-operations.sqlite, WAL snapshots plus request receipts; not a live insurer bank/payment ledger.",
+      "target_disposition": "Canonical reviewed drafts, independent approvals, bank receipts/costs and immutable report snapshots.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "originals",
+      "source_paths": [
+        "server/evidenceOriginals.ts"
+      ],
+      "observed_boundary": "dataPath evidence-originals filesystem; metadata in core. Chain/hash does not prove authenticity or externally immutable retention.",
+      "target_disposition": "Independent encrypted object storage with custody/manifest and versioned correction links.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "agents",
+      "source_paths": [
+        "server/agentsApi.ts"
+      ],
+      "observed_boundary": "agents-api.json task/chat/audit state; other legacy agent proposals/runs also appear in core.",
+      "target_disposition": "Scoped proposal/tool/approval/job receipts; no ambient claim or key access.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "maps",
+      "source_paths": [
+        "server/mapsApi.ts"
+      ],
+      "observed_boundary": "maps-api.json persisted API collections; provider requests/tiles are external, not verified cached/offline acceptance.",
+      "target_disposition": "Purpose-authorised observations/source/mode/config receipts; all provider locations/terms reviewed.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "telco",
+      "source_paths": [
+        "server/telcoApi.ts"
+      ],
+      "observed_boundary": "telco-api.json sample API state; no live operator link established.",
+      "target_disposition": "Reviewed source observations with actual mode and unknowns; sample result never migrated as real verification.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "observability",
+      "source_paths": [
+        "server/observabilityApi.ts"
+      ],
+      "observed_boundary": "observability.json telemetry/audit collections; independent monitoring/delivery not proved.",
+      "target_disposition": "Insurer-only minimised logs/audit with accepted retention and non-PII management projection.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "recovery-memory",
+      "source_paths": [
+        "server/recoveryApi.ts"
+      ],
+      "observed_boundary": "Versioned recovery maps are in-process; core recovery snapshots are a different surface. Restart durability is not interchangeable.",
+      "target_disposition": "Durable canonical investigations/recovery/representations/legal approval and unique principal allocation.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "popia-memory",
+      "source_paths": [
+        "server/popiaApi.ts"
+      ],
+      "observed_boundary": "DSR/breach Maps are in-memory; no durable regulatory workflow asserted.",
+      "target_disposition": "Durable verified rights/purpose/hold/incident work with object-scope and legal/source approval.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "scheduler-memory",
+      "source_paths": [
+        "server/scheduler.ts"
+      ],
+      "observed_boundary": "Scheduler configuration/run drafts in process; no approved reliable external action execution asserted.",
+      "target_disposition": "Approved durable scoped job/outbox definitions with execution-time authority and dedupe.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "voice",
+      "source_paths": [
+        "server/voiceStore.ts"
+      ],
+      "observed_boundary": "In-memory redacted text draft replies; send_disabled, no raw audio accepted here.",
+      "target_disposition": "Reviewed/redacted purpose-authorised text with retention/collection authority; no raw-audio assumption.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "browser",
+      "source_paths": [
+        "src/components/document-intelligence/DocumentIntelligenceReview.tsx"
+      ],
+      "observed_boundary": "Browser component state, bundled fixtures and selected local/session storage in UI modules; not authenticated insurer records.",
+      "target_disposition": "UI temporary drafts only; canonical reviewed facts/approvals persist server-side under scoped commands.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "portal-files",
+      "source_paths": [
+        "portal-runner/audit.mjs",
+        "portal-runner/seal-to-vault.mjs"
+      ],
+      "observed_boundary": "Runner staging artifacts/audit/sealing boundary; no live portal task or separate insurer retention policy exercised.",
+      "target_disposition": "Sealed approved capture/task receipts in object store with immutable method/scope and no automatic external submission.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "media-files",
+      "source_paths": [
+        "server/videoSummary.ts",
+        "server/mediaCheck.ts"
+      ],
+      "observed_boundary": "Video summaries use dataPath(video-summaries), under configured NAHASHIELD_DATA_DIR/default .data; model file default is separate models directory and decoding uses temporary files. Verify snapshot coverage/retention before any DR claim.",
+      "target_disposition": "Bounded approved model/method manifests and original/derived media in separate encrypted object areas.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "mirror",
+      "source_paths": [
+        "server/durableMirror.ts"
+      ],
+      "observed_boundary": "Optional Postgres ct_files file mirror, periodic flush; not evidence all state is transactionally covered, TLS settings need review.",
+      "target_disposition": "Retire automatic whole-directory file mirror from live target only after verified canonical reconciliation/backup acceptance; preserve historical evidence, no deletion now.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "backup",
+      "source_paths": [
+        "scripts/evaluation-backup.mjs"
+      ],
+      "observed_boundary": "Offline synthetic evaluation backup manifests/copies; no encrypted remote/live restore SLA.",
+      "target_disposition": "Replace synthetic-only copy as live DR with verified consistent encrypted independent backup/restore procedure; preserve tool for synthetic use.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    },
+    {
+      "id": "none",
+      "source_paths": [
+        "docs/delivery/PROVENANCE.md"
+      ],
+      "observed_boundary": "No connected runtime datastore established / intentionally not installed.",
+      "target_disposition": "No connected runtime to migrate; deliver required held/missing feature lawfully and reconcile artifacts before any accepted contribution.",
+      "migration_executed": false,
+      "acceptance": "Source/target identity/count/amount/evidence/approval/retention reconciliation and tested rollback before any switch; unknowns never silently discarded."
+    }
+  ],
+  "feature_report_matrix": [
+    {
+      "feature_id": "dashboard-ledger",
+      "feature_name": "Claims dashboard and savings ledger",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "module_id": "M07",
+      "source_paths": [
+        "src/components/OverviewLedgerView.tsx",
+        "src/components/ClaimsPreviewView.tsx",
+        "src/components/SavingsLedgerView.tsx",
+        "src/lib/engine/ledger.ts",
+        "src/lib/engine/ledgerStages.ts",
+        "server/savingsLedger.ts",
+        "server/store.ts"
+      ],
+      "report_contribution": "Reconciled unique-transaction financial components and approval status, never summed lifecycle exposure as realised cash.",
+      "report_sections": [
+        "FINANCE",
+        "MANAGER"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "historical-upload",
+      "feature_name": "Historical leakage upload and durable jobs",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M02",
+      "source_paths": [
+        "src/components/HistoricalAuditUpload.tsx",
+        "src/components/RetrospectiveLeakageView.tsx",
+        "src/components/RetroAudit.tsx",
+        "server/historicalAuditJobs.ts",
+        "server/historicalAuditWorker.mjs",
+        "server/retrospectiveLeakage.ts",
+        "src/lib/engine/leakageEngine.ts"
+      ],
+      "report_contribution": "Six-month source coverage, original/result hashes, accepted/rejected rows, period boundaries and evaluation limitations.",
+      "report_sections": [
+        "COVERAGE",
+        "METHODS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "file-adapters",
+      "feature_name": "CSV / XLSX / PDF / JSON intake adapters",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "module_id": "M02",
+      "source_paths": [
+        "src/components/IntakeView.tsx",
+        "server/claimsFileParse.ts",
+        "server/documentClaimsParse.ts",
+        "server/uploadStore.ts",
+        "server/insurerIntake.ts",
+        "src/lib/engine/claimsFileIngest.ts",
+        "src/lib/engine/insurerProfiles.ts"
+      ],
+      "report_contribution": "Format/parser/mapping versions, original source row/page locations and explicit extraction quality/rejection accounting.",
+      "report_sections": [
+        "COVERAGE",
+        "METHODS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "document-intelligence",
+      "feature_name": "Document Intelligence reviewed sample packs",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "module_id": "M04",
+      "source_paths": [
+        "src/components/document-intelligence/DocumentIntelligenceReview.tsx",
+        "src/data/document-intelligence/sample.json",
+        "src/lib/document-intelligence/rules.ts",
+        "src/lib/document-intelligence/ledgerBridge.ts"
+      ],
+      "report_contribution": "Reviewed extracted propositions with original citations, evidence class, correction history and human acceptance.",
+      "report_sections": [
+        "EVIDENCE",
+        "METHODS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "docling",
+      "feature_name": "Docling runtime integration",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M02",
+      "source_paths": [
+        "document-lab/parse.py",
+        "src/data/document-intelligence/sample.json",
+        "src/lib/document-intelligence/ledgerBridge.ts"
+      ],
+      "report_contribution": "Lawfully integrated extraction provenance and source locations with quality/limit and independent reviewer receipts.",
+      "report_sections": [
+        "EVIDENCE",
+        "METHODS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "voice",
+      "feature_name": "Voice commands and local Vosk path",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M12",
+      "source_paths": [
+        "src/components/VoiceMic.tsx",
+        "src/components/VoiceCommandPanel.tsx",
+        "src/lib/voice/voskTranscriber.ts",
+        "src/lib/voice/piiRedact.ts",
+        "server/voiceStore.ts"
+      ],
+      "report_contribution": "Authorised reviewed transcript/command provenance and accessibility receipt, never raw voice or an instruction treated as a fact.",
+      "report_sections": [
+        "WORKFLOW",
+        "METHODS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "whisper",
+      "feature_name": "Whisper standalone transcription",
+      "inventory_snapshot_status": "preview-only",
+      "module_id": "M12",
+      "source_paths": [
+        "src/lib/voice/voskTranscriber.ts",
+        "src/routes.ts",
+        "package.json"
+      ],
+      "report_contribution": "Integrated lawful transcription provenance, reviewed/redacted text and uncertainty; ASR result never independently verifies identity or facts.",
+      "report_sections": [
+        "WORKFLOW",
+        "METHODS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "claim-payment-events",
+      "feature_name": "Claim and payment outcome events",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M03",
+      "source_paths": [
+        "src/lib/engine/claimLedger.ts",
+        "src/lib/engine/sixMonthReview.ts",
+        "server/workspaceApi.ts",
+        "server/recoveryApi.ts",
+        "server/savingsLedger.ts"
+      ],
+      "report_contribution": "Chronological claim/decision/payment/appeal events linked to source and approved amounts, not instruction-as-settlement.",
+      "report_sections": [
+        "TIMELINE",
+        "FINANCE"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "evidence-vault",
+      "feature_name": "Evidence vault, originals and chain verification",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M04",
+      "source_paths": [
+        "src/components/EvidenceVaultView.tsx",
+        "server/evidenceOriginals.ts",
+        "server/store.ts",
+        "src/lib/engine/vault.ts",
+        "db/migrations/002_evidence_originals.sql"
+      ],
+      "report_contribution": "Original binary and version/custody/hash manifest with independent integrity checks and authorised disclosure/redaction history.",
+      "report_sections": [
+        "EVIDENCE",
+        "CUSTODY"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "rbac-mfa",
+      "feature_name": "RBAC, identity and MFA",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M01",
+      "source_paths": [
+        "server/auth.ts",
+        "server/identity.ts",
+        "server/apiIdentity.ts",
+        "server/rbacMatrix.ts",
+        "src/components/LoginView.tsx",
+        "src/components/SettingsView.tsx"
+      ],
+      "report_contribution": "Approval/access-authority attestation bound to named actors and delegation versions; no MFA secret or raw session in reports.",
+      "report_sections": [
+        "AUTHORITY",
+        "AUDIT"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "tenant-workspaces",
+      "feature_name": "Tenant workspaces and durable isolation",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M01",
+      "source_paths": [
+        "server/workspaceIsolation.ts",
+        "server/workspaceApi.ts",
+        "server/store.ts",
+        "server/identity.ts",
+        "src/components/TenantLab.tsx",
+        "db/migrations/001_initial_schema.sql"
+      ],
+      "report_contribution": "Insurer-plane/object ownership and isolation attestation for report provenance, without other-insurer metadata or records.",
+      "report_sections": [
+        "AUTHORITY",
+        "AUDIT"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "portfolio-access",
+      "feature_name": "Portfolio access grants",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M01",
+      "source_paths": [
+        "src/lib/engine/tenantAccess.ts",
+        "server/rbacMatrix.ts",
+        "server/workspaceApi.ts"
+      ],
+      "report_contribution": "Portfolio/purpose-scope receipt showing reviewer/report entitlement, without granting wider data access.",
+      "report_sections": [
+        "AUTHORITY",
+        "AUDIT"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "popia",
+      "feature_name": "POPIA, consent and compliance workflows",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M09",
+      "source_paths": [
+        "src/components/ConsentDeskView.tsx",
+        "src/components/ComplianceAuditView.tsx",
+        "server/popiaApi.ts",
+        "src/lib/engine/popia.ts"
+      ],
+      "report_contribution": "Purpose/authority/notice/retention/rights/representation and disclosure constraints reviewed by authorised owners.",
+      "report_sections": [
+        "AUTHORITY",
+        "REPRESENTATIONS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "sim-rica",
+      "feature_name": "SIM/RICA and telecom sample signals",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "module_id": "M05",
+      "source_paths": [
+        "src/components/TelecomRiskPanel.tsx",
+        "server/telcoApi.ts",
+        "server/telecomRisk.ts",
+        "src/lib/engine/simRules.ts"
+      ],
+      "report_contribution": "Authorised corroborating telecom source result with mode/date/limits and benign alternatives; no unsupported real verification.",
+      "report_sections": [
+        "FINDINGS",
+        "METHODS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "maps",
+      "feature_name": "Address/map checks and public preview",
+      "inventory_snapshot_status": "broken",
+      "module_id": "M05",
+      "source_paths": [
+        "src/components/PublicMapPreview.tsx",
+        "src/components/AddressVerificationView.tsx",
+        "server/mapsApi.ts",
+        "src/lib/maps/externalLinks.ts"
+      ],
+      "report_contribution": "Authorised address/source observations and limitations with original capture/source references; maps are context, not truth of residence or wrongdoing.",
+      "report_sections": [
+        "FINDINGS",
+        "METHODS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "d3-graph",
+      "feature_name": "D3 relationship graph",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "module_id": "M05",
+      "source_paths": [
+        "src/components/RelationshipGraph.tsx",
+        "src/components/ForceGraph.tsx",
+        "server/syntheticGraph.ts",
+        "src/data/graphSnapshot.ts"
+      ],
+      "report_contribution": "Citable node/edge provenance, matching rationale, uncertainty and innocent relationships scoped within one insurer.",
+      "report_sections": [
+        "RELATIONSHIPS",
+        "FINDINGS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "fabric-evidence",
+      "feature_name": "Fabric.js evidence annotation workspace",
+      "inventory_snapshot_status": "unverified",
+      "module_id": "M04",
+      "source_paths": [
+        "package.json",
+        "src/routes.ts",
+        "src/App.tsx"
+      ],
+      "report_contribution": "Reviewed annotation overlay linked to sealed original and coordinate/version history; annotation never replaces original evidence.",
+      "report_sections": [
+        "EVIDENCE",
+        "METHODS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "entity-resolution",
+      "feature_name": "Entity resolution / cross-claim matching",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "module_id": "M05",
+      "source_paths": [
+        "src/lib/engine/crossClaimMatching.ts",
+        "server/workspaceApi.ts",
+        "src/lib/engine/leakageEngine.ts"
+      ],
+      "report_contribution": "Reviewable within-insurer match candidates, source/token lineage, ambiguity and independent match/false-positive disposition.",
+      "report_sections": [
+        "RELATIONSHIPS",
+        "FINDINGS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "fake-media",
+      "feature_name": "Fake-media photo/video checker",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M05",
+      "source_paths": [
+        "server/mediaCheck.ts",
+        "src/lib/engine/mediaCheckTypes.ts",
+        "src/components/CaseWorkspaceView.tsx"
+      ],
+      "report_contribution": "Versioned model/method scores and known misses/limitations as leads only; originals and expert review required, no authenticity verdict.",
+      "report_sections": [
+        "METHODS",
+        "FINDINGS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "video-summary",
+      "feature_name": "Adjuster video summary",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M08",
+      "source_paths": [
+        "server/videoSummary.ts",
+        "src/lib/engine/videoSummarySpec.ts",
+        "src/components/CaseWorkspaceView.tsx"
+      ],
+      "report_contribution": "Traceable adjuster summary with every statement linked to source/evidence and reviewed script/media; summary is not original testimony.",
+      "report_sections": [
+        "SUMMARY",
+        "METHODS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "claims-agents",
+      "feature_name": "Claims-Agents and AI operations",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M10",
+      "source_paths": [
+        "src/components/AIAgentsView.tsx",
+        "src/components/ClaimsAgentSidebar.tsx",
+        "server/agentsApi.ts",
+        "server/workforce.ts",
+        "src/lib/engine/claimsAgents.ts"
+      ],
+      "report_contribution": "Bounded proposed investigative steps, source citations, tool/approval receipts and reviewer dispositions; model text never becomes verified fact.",
+      "report_sections": [
+        "WORKFLOW",
+        "METHODS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "workforce-alias",
+      "feature_name": "Retired workforce route",
+      "inventory_snapshot_status": "retired",
+      "module_id": "M12",
+      "source_paths": [
+        "src/routes.ts",
+        "src/App.tsx",
+        "src/lib/engine/legacyWorkforceRoute.test.ts"
+      ],
+      "report_contribution": "Tested legacy-route/query/history compatibility receipt linking to the current workspace; no resurrection or silent removal of the retired standalone route.",
+      "report_sections": [
+        "WORKFLOW",
+        "AUDIT"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "browser-computer",
+      "feature_name": "Browser/computer-use execution",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M10",
+      "source_paths": [
+        "src/components/BrowserAgentLab.tsx",
+        "server/hostedExecutor.ts",
+        "portal-runner/computer-mcp.mjs",
+        "portal-runner/executor-http.mjs"
+      ],
+      "report_contribution": "Lawfully sandboxed human-approved task/capture/run provenance and limitations with no uncontrolled host or account access.",
+      "report_sections": [
+        "METHODS",
+        "EVIDENCE"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "portal-fetch-fill",
+      "feature_name": "Portal fetch / form-fill practice",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M10",
+      "source_paths": [
+        "src/components/FetchDataPanel.tsx",
+        "src/components/HostedExecutionPanel.tsx",
+        "portal-runner/approval-security.mjs",
+        "portal-runner/seal-to-vault.mjs"
+      ],
+      "report_contribution": "Purpose-authorised source retrieval/draft preparation and stop-before-Submit approval receipts; no automatic filing or claimant effect.",
+      "report_sections": [
+        "WORKFLOW",
+        "EVIDENCE"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "tools-connectors",
+      "feature_name": "Webhooks, tools, insurer connectors and schedules",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M10",
+      "source_paths": [
+        "src/components/ConnectToolsView.tsx",
+        "src/components/ConnectorsLab.tsx",
+        "server/toolsConnect.ts",
+        "server/insurerConnector.ts",
+        "server/insurerIntake.ts",
+        "server/scheduler.ts",
+        "src/lib/engine/connectors.ts"
+      ],
+      "report_contribution": "Source/connector/job version, scope, input/output hashes, replay and execution/approval receipts for all contributing data.",
+      "report_sections": [
+        "COVERAGE",
+        "WORKFLOW"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "n8n",
+      "feature_name": "n8n workflow integration",
+      "inventory_snapshot_status": "unverified",
+      "module_id": "M10",
+      "source_paths": [
+        "docs/delivery/BUILD_PROGRAMME.md",
+        "docs/delivery/PROVENANCE.md",
+        "package.json"
+      ],
+      "report_contribution": "Lawfully resolved and integrated orchestration execution provenance and approvals; licence-held placeholder cannot satisfy a required feature.",
+      "report_sections": [
+        "WORKFLOW",
+        "AUDIT"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "recovery",
+      "feature_name": "Recovery desk and legal routing",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M06",
+      "source_paths": [
+        "src/components/RecoveryDeskView.tsx",
+        "server/recoveryApi.ts",
+        "src/lib/engine/legalPack.ts"
+      ],
+      "report_contribution": "Human-reviewed incorrect principal, legal route/authority and recovery feasibility with evidence/representations and costs, not an enforceability guarantee.",
+      "report_sections": [
+        "RECOVERY",
+        "REPRESENTATIONS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "finance",
+      "feature_name": "Finance approvals, reconciliation and operational drafts",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M07",
+      "source_paths": [
+        "src/components/enterprise/EnterpriseWorkspace.tsx",
+        "src/components/enterprise/BankWorkbench.tsx",
+        "src/components/enterprise/DraftDesk.tsx",
+        "server/enterpriseOperations.ts",
+        "server/durableApiState.ts",
+        "src/lib/engine/enterpriseOperations.ts"
+      ],
+      "report_contribution": "Independent principal/receipt/bank/cost/fee reconciliation and approval receipts, with no duplicated transactions or contractually invented entitlement.",
+      "report_sections": [
+        "FINANCE",
+        "AUDIT"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "manager",
+      "feature_name": "Manager, investigator and reporting dashboards",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "module_id": "M08",
+      "source_paths": [
+        "src/components/ManagerWorkspace.tsx",
+        "src/components/InvestigatorView.tsx",
+        "src/components/ReportsView.tsx",
+        "src/components/OpsView.tsx",
+        "src/components/OwnerPage.tsx",
+        "src/components/NeedsOkView.tsx"
+      ],
+      "report_contribution": "Complete manager/investigator narrative and prioritised worklist using unique reviewed case facts, alternatives, source citations and unknowns.",
+      "report_sections": [
+        "SUMMARY",
+        "FINDINGS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "logs-analytics",
+      "feature_name": "Logs, analytics, incidents and bug reporting",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M11",
+      "source_paths": [
+        "server/observabilityApi.ts",
+        "server/incidentControl.ts",
+        "server/healthMonitor.ts",
+        "src/components/ReportBug.tsx",
+        "src/lib/engine/agentAnalytics.ts"
+      ],
+      "report_contribution": "Case-relevant minimised audit/method/incident/control attestations; operational telemetry and other personal data stay outside disclosure unless authorised.",
+      "report_sections": [
+        "AUDIT",
+        "METHODS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "backups",
+      "feature_name": "Evaluation backups and optional durable mirror",
+      "inventory_snapshot_status": "partial",
+      "module_id": "M11",
+      "source_paths": [
+        "scripts/evaluation-backup.mjs",
+        "server/durableMirror.ts",
+        "server/dataPaths.ts"
+      ],
+      "report_contribution": "Integrity/reproducibility/restore attestation and hold/deletion handling for exported evidence; backups and encryption keys are never annexures.",
+      "report_sections": [
+        "CUSTODY",
+        "AUDIT"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "deployment-release",
+      "feature_name": "Deployment topology, release gates and insurer acceptance",
+      "inventory_snapshot_status": "unverified",
+      "module_id": "M11",
+      "source_paths": [
+        "render.yaml",
+        ".github/workflows/ci.yml",
+        "server/releasePolicy.ts",
+        "docs/ops/domain-front-door.md",
+        "docs/delivery/PROVENANCE.md"
+      ],
+      "report_contribution": "Build/config/rule/model/environment and release acceptance receipt proving the method/version, without secrets or unverified production claims.",
+      "report_sections": [
+        "METHODS",
+        "AUTHORITY"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "checks-labs",
+      "feature_name": "Rules, forensic and acceptance labs",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "module_id": "M05",
+      "source_paths": [
+        "src/components/ChecksLab.tsx",
+        "src/components/RulesLab.tsx",
+        "src/components/DocForensicsLab.tsx",
+        "src/components/CaseDesk.tsx",
+        "src/components/AcceptanceMap.tsx",
+        "src/lib/engine/lawrenceChecks.ts"
+      ],
+      "report_contribution": "Versioned rule/test/validation calibration and benign-control/limitation evidence; a lab pass is not case adjudication.",
+      "report_sections": [
+        "METHODS",
+        "FINDINGS"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    },
+    {
+      "feature_id": "worked-cases",
+      "feature_name": "Worked-case examples and navigation",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "module_id": "M12",
+      "source_paths": [
+        "src/pages/WorkedCaseDetailPage.tsx",
+        "src/routes.ts",
+        "src/components/LayoutShell.tsx"
+      ],
+      "report_contribution": "Acceptance/training scenario coverage clearly labelled synthetic and kept distinct from actual case evidence or financial outcomes.",
+      "report_sections": [
+        "METHODS",
+        "WORKFLOW"
+      ],
+      "required_at_ship": true,
+      "implemented_and_accepted": false,
+      "silent_descope_allowed": false,
+      "missing_or_held_behavior": "Required capability unavailable/held is a shipment blocker, never a passed result, legal/technical waiver or substitute. For an individual case only, not-applicable/not-run requires explicit reason, source/mode and authorised review; it does not deliver a missing feature."
+    }
+  ],
+  "report_pipeline": {
+    "target_implemented": false,
+    "automatic_fraud_verdict_allowed": false,
+    "all_feature_contributions_required": true,
+    "contribution_envelope": [
+      "insurer_case_portfolio_purpose_scope",
+      "feature_and_rule_model_parser_config_version",
+      "run_id_source_ids_hashes_and_locations",
+      "mode_actual_live_sample_simulated_not_run_not_applicable",
+      "evidence_class_and_human_review_disposition",
+      "observed_facts_unknowns_conflicts_and_benign_alternatives",
+      "amount_allocation_currency_and_no_double_count_links",
+      "retention_disclosure_and_access_constraints",
+      "approval_actor_delegation_receipts",
+      "snapshot_manifest_artifact_hashes_and_supersession_links"
+    ],
+    "artifacts": [
+      "manager_decision_support_report",
+      "investigator_case_dossier",
+      "case_specific_counsel_reviewed_court_submission_bundle"
+    ],
+    "stages": [
+      "scope_and_lawful_source_validation",
+      "preserve_originals_and_bound_extraction",
+      "collect_all_feature_contributions_without_promoting_scores_to_facts",
+      "canonical_financial_state_and_conflict_reconciliation",
+      "independent_human_review_representations_and_corrections",
+      "freeze_immutable_case_snapshot_and_disclosure_plan",
+      "render_report_annexures_and_machine_readable_manifest",
+      "independent_integrity_factual_finance_and_counsel_checks",
+      "actual_authorised_signatures_and_controlled_release",
+      "append_only_supersession_on_correction_no_overwrite"
+    ]
+  },
+  "court_submission": {
+    "required_at_ship": true,
+    "current_capability_accepted": false,
+    "forum": null,
+    "case_number": null,
+    "governing_rules": null,
+    "approved_template_version": null,
+    "legal_approver": null,
+    "automatic_filing_allowed": false,
+    "admissibility_guaranteed": false,
+    "required_sections": [
+      "source_originals_and_hash_manifest",
+      "chain_of_custody_and_collection_authority",
+      "fact_allegation_inference_hypothesis_separation",
+      "exculpatory_and_conflicting_material",
+      "methods_versions_reproducibility_and_limits",
+      "principal_receipt_cost_reconciliation",
+      "actual_deponent_expert_and_legal_review_signatures",
+      "pagination_annexures_redactions_and_disclosure_log"
+    ],
+    "fail_closed_conditions": [
+      "missing_required_original_or_custody",
+      "unsigned_or_unapproved_case_specific_submission",
+      "unresolved_material_contradiction_or_invented_fact",
+      "required_feature_or_original_method_not_accepted",
+      "missing_forum_template_or_disclosure_authority",
+      "tampered_or_mismatched_original_manifest_or_export"
+    ],
+    "legal_source_request": "Insurer counsel must supply applicable forum/rules/template/disclosure/evidence and deponent/expert/signature requirements with authoritative versions and case-specific review. Existing legalPack sample text is not this acceptance or a legal opinion."
+  },
+  "migration_stages": [
+    {
+      "id": "MIG-0",
+      "title": "Architecture and full-feature/court acceptance design review",
+      "executed": false,
+      "approved_by": null,
+      "entry_evidence": [
+        "Owner full-product scope and all feature/report dependencies recorded",
+        "Security/Information Officer/Finance/claims/legal review identified"
+      ],
+      "exit_evidence": [
+        "ADRs and all module/plane/report boundaries reviewed with named evidence",
+        "Court forum/collection/retention/disclosure and report requirements agreed"
+      ],
+      "rollback": "No implementation/migration permitted; update proposal only, preserve all current code/data/licences."
+    },
+    {
+      "id": "MIG-1",
+      "title": "Canonical schema, identity, purpose and storage contracts",
+      "executed": false,
+      "approved_by": null,
+      "entry_evidence": [
+        "Approved ADRs and implementation scope",
+        "Prompt 9 canonical-model review and source-ID/alias/correction design accepted"
+      ],
+      "exit_evidence": [
+        "Approved schema/repository/command/outbox tests and two-plane infrastructure plan",
+        "No collision/loss/double-counting and authorised purpose/portfolio scope"
+      ],
+      "rollback": "Revert additive candidate schema/code in isolated synthetic environment; do not overwrite current stores."
+    },
+    {
+      "id": "MIG-2",
+      "title": "Reproducible synthetic environments and bounded workers",
+      "executed": false,
+      "approved_by": null,
+      "entry_evidence": [
+        "Reviewed rights/SBOM/native inputs and threat remediations",
+        "Scoped infrastructure provisioning approval, synthetic fixtures only"
+      ],
+      "exit_evidence": [
+        "Independent UMA/Liberty synthetic DB/object/key/queue/log/identity/backup proofs",
+        "Worker egress/limits, negative access, reliable jobs and verified restore tests"
+      ],
+      "rollback": "Destroy only explicitly approved disposable synthetic resources by reviewed plan; no production changes or live fallback."
+    },
+    {
+      "id": "MIG-3",
+      "title": "Map legacy stores and reconcile shadow reads",
+      "executed": false,
+      "approved_by": null,
+      "entry_evidence": [
+        "Approved legacy/source mapping and period/currency/ID semantics",
+        "Verified immutable backup and shadow-read comparison protocol"
+      ],
+      "exit_evidence": [
+        "Every legacy boundary reconciled for counts/amounts/relationships/evidence hashes/approvals",
+        "Unmapped/corrupt/duplicate/unknown records quarantined with no invented values"
+      ],
+      "rollback": "Stop candidate shadow readers; retain original bytes/stores/backups and discrepancy report; no dual-writer cutover."
+    },
+    {
+      "id": "MIG-4",
+      "title": "Feature-complete report and court pipeline acceptance",
+      "executed": false,
+      "approved_by": null,
+      "entry_evidence": [
+        "All required feature implementations and lawfully resolved components present",
+        "Canonical ledgers/states, evidence, review and immutable contribution snapshot contracts proven"
+      ],
+      "exit_evidence": [
+        "All 34 capability/report contribution requirements accepted end-to-end with actual modes/limitations",
+        "Manager/investigator/court bundle tamper/missing-source/contradiction/signature/reproducibility negatives pass"
+      ],
+      "rollback": "Keep release blocked and retain last verified snapshot; invalidate affected candidate exports via append-only supersession, never replace originals."
+    },
+    {
+      "id": "MIG-5",
+      "title": "Independent six-month historical evaluation",
+      "executed": false,
+      "approved_by": null,
+      "entry_evidence": [
+        "Exact insurer/source/environment/purpose/processing authority and release controls accepted",
+        "Complete shipped capability/operations/reporting package, mappings and frozen evaluation protocol"
+      ],
+      "exit_evidence": [
+        "Insurer-review ground truth/denominators/benign controls and accepted retrospective reports",
+        "No cross-insurer access, hidden truncation, unverified savings or label leakage"
+      ],
+      "rollback": "Pause intake and return to last accepted build under approved plan; retain authorised originals/audit and exact reconciliation, no customer deletion."
+    },
+    {
+      "id": "MIG-6",
+      "title": "Controlled live pilot cutover and six-month operation",
+      "executed": false,
+      "approved_by": null,
+      "entry_evidence": [
+        "Explicit independent live-pilot/build/environment approval plus accepted historical evaluation",
+        "All P0/P1/rights/privacy/native/browser/Finance/restore and day-one feature/report gates closed"
+      ],
+      "exit_evidence": [
+        "Single-writer cutover and all money/evidence/approval/job states reconciled",
+        "Measured operations/claims impact, representations, Finance and interim/final reporting acceptance"
+      ],
+      "rollback": "Quiesce new writes/jobs, snapshot and reconcile in-flight commands/approvals/outbox; approved rollback must not replay financial/external effects or lose decisions."
+    },
+    {
+      "id": "MIG-7",
+      "title": "Validated scale, restore and future topology review",
+      "executed": false,
+      "approved_by": null,
+      "entry_evidence": [
+        "Accepted pilot/ship operation and measured workload/SLO/cost evidence",
+        "Reviewed retention/hold/deletion and restore/upgrade plan"
+      ],
+      "exit_evidence": [
+        "Independent restore/upgrade/incident evidence at accepted RPO/RTO and workloads",
+        "Any later shared mode/service split is a new reviewed ADR with no cross-insurer data reuse"
+      ],
+      "rollback": "Do not split/share on theory; roll back versioned candidate only after consistent snapshots and in-flight reconciliation, preserving exact audit history."
+    }
+  ],
+  "unverified_assumptions": [
+    "Actual independent insurer environments/regions/provider/support/transfer topology",
+    "Production domain/source/served build and rollback route",
+    "Exact identity/portfolio/purpose/case/Finance/legal delegated authority",
+    "Native/licence/model/browser readiness and all required feature runtime integrations",
+    "Insurer representative volume/latency/SLO/RPO/RTO and cost quotes",
+    "Canonical schema migration/reconciliation and complete report/court validation"
+  ],
+  "release_holds": "Prior P4/P5/P6/P7 rights/native/browser/security/Finance/dedup/state/privacy/legal/restore/human holds remain; maps final hardening before ship. Every feature required; no MVP, silent descoping, unavailable required contribution or auto filing."
+}

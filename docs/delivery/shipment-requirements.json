@@ -1,0 +1,445 @@
+{
+  "schema_version": 1,
+  "prompt": 7,
+  "owner_requirement": "Full-stack full-feature production product, not MVP; all features contribute to manager/investigator final reports and a counsel-reviewed court-ready submission package. Six-month paid-claims evaluation then six-month live pilot; all capabilities working at shipment.",
+  "historical_review_months": 6,
+  "live_pilot_months": 6,
+  "all_agreed_deliverables_required_at_shipment": true,
+  "deferred_work_satisfies_shipment": false,
+  "ship_ready": false,
+  "insurer_scope_approved_by": null,
+  "live_data_authorised": false,
+  "payment_guaranteed": false,
+  "stages": [
+    {
+      "id": "RETRO-6M",
+      "accepted": false,
+      "start_date": null,
+      "end_date": null,
+      "entry_requirements": [
+        "Exact insurer/environment/purpose and lawful processing authority, not general build encouragement",
+        "Separate isolated accepted data plane, mapped six-month source files and confirmed cutoff/timezone",
+        "Completed all agreed ship deliverables and applicable rights/security/native/browser/restore/Finance gates",
+        "Insurer-approved evaluation protocol, original-source totals and independent reviewer/ground-truth procedure"
+      ],
+      "deliverables": [
+        "Versioned source-byte/hash/row/amount reconciliation and explicit unreadable/rejected/unknown records",
+        "Explainable ranked review leads against unique paid transactions with benign alternatives and next checks",
+        "Human adjudication/disposition and provenance/representation/correction trail, not rule-issued fraud verdicts",
+        "Evaluation pack with denominators, reviewed ground truth, precision/false positives and limitations; no invented recall",
+        "Separate suspected/verified/potential/legal/demand/received/reconciled/prevented/net-cost reporting and all promised exports",
+        "All-feature manager/investigator report pipeline and case-specific court submission bundle capability with originals/custody/methods/contradictions/financial reconciliation and actual counsel/deponent review; no automatic filing or invented signatures."
+      ]
+    },
+    {
+      "id": "LIVE-PILOT-6M",
+      "accepted": false,
+      "start_date": null,
+      "end_date": null,
+      "entry_requirements": [
+        "Insurer accepts retrospective evaluation and explicitly approves live six-month scope/date/roles/volumes",
+        "All applicable ship/live controls and independent insurer release authority accepted; this build still refuses live mode",
+        "Named operations/on-call/claims/Finance/privacy/legal owners and accepted training/runbooks/incident/restore/rollback",
+        "Approved business/technical metrics and independent review/approval/correction/appeal procedure; no automatic adverse decisions"
+      ],
+      "deliverables": [
+        "Working scoped live-intake/review/queue workflows with versioned rules/configuration and human-only consequential actions",
+        "Operational service/quality/adjudication/false-positive/appeal/incident/capacity reports and monitored escalation",
+        "Evidence originals/source/correction/audit/export packs and Finance receipt/reconciliation/cost proofs",
+        "Agreed interim/final six-month pilot report and insurer acceptance record with limitations, no fabricated signoff",
+        "All agreed functionality/support/runbooks ready at shipment, not a plan to implement core deliverables during the pilot",
+        "All-feature manager/investigator report pipeline and case-specific court submission bundle capability with originals/custody/methods/contradictions/financial reconciliation and actual counsel/deponent review; no automatic filing or invented signatures."
+      ]
+    }
+  ],
+  "measurement_requirements": [
+    "independently_adjudicated_ground_truth_and_unknowns",
+    "no_recall_claim_without_representative_reviewed_denominator",
+    "freeze_rules_and_holdout_before_evaluation_no_label_leakage",
+    "compare_existing_controls_and_incremental_value_without_double_counting",
+    "report_reviewed_and_unreviewed_counts_false_positives_and_benign_controls",
+    "unknown_amounts_or_labels_remain_unknown_not_zero",
+    "no_performance_accuracy_recovery_fee_or_payment_promise_without_accepted_evidence"
+  ],
+  "capability_dispositions": [
+    {
+      "id": "dashboard-ledger",
+      "name": "Claims dashboard and savings ledger",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "historical-upload",
+      "name": "Historical leakage upload and durable jobs",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "file-adapters",
+      "name": "CSV / XLSX / PDF / JSON intake adapters",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "document-intelligence",
+      "name": "Document Intelligence reviewed sample packs",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "docling",
+      "name": "Docling runtime integration",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "voice",
+      "name": "Voice commands and local Vosk path",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "whisper",
+      "name": "Whisper standalone transcription",
+      "inventory_snapshot_status": "preview-only",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "claim-payment-events",
+      "name": "Claim and payment outcome events",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "evidence-vault",
+      "name": "Evidence vault, originals and chain verification",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "rbac-mfa",
+      "name": "RBAC, identity and MFA",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "tenant-workspaces",
+      "name": "Tenant workspaces and durable isolation",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "portfolio-access",
+      "name": "Portfolio access grants",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "popia",
+      "name": "POPIA, consent and compliance workflows",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "sim-rica",
+      "name": "SIM/RICA and telecom sample signals",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "maps",
+      "name": "Address/map checks and public preview",
+      "inventory_snapshot_status": "broken",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "d3-graph",
+      "name": "D3 relationship graph",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "fabric-evidence",
+      "name": "Fabric.js evidence annotation workspace",
+      "inventory_snapshot_status": "unverified",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "entity-resolution",
+      "name": "Entity resolution / cross-claim matching",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "fake-media",
+      "name": "Fake-media photo/video checker",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "video-summary",
+      "name": "Adjuster video summary",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "claims-agents",
+      "name": "Claims-Agents and AI operations",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "workforce-alias",
+      "name": "Retired workforce route",
+      "inventory_snapshot_status": "retired",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "browser-computer",
+      "name": "Browser/computer-use execution",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "portal-fetch-fill",
+      "name": "Portal fetch / form-fill practice",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "tools-connectors",
+      "name": "Webhooks, tools, insurer connectors and schedules",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "n8n",
+      "name": "n8n workflow integration",
+      "inventory_snapshot_status": "unverified",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "recovery",
+      "name": "Recovery desk and legal routing",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "finance",
+      "name": "Finance approvals, reconciliation and operational drafts",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "manager",
+      "name": "Manager, investigator and reporting dashboards",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "logs-analytics",
+      "name": "Logs, analytics, incidents and bug reporting",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "backups",
+      "name": "Evaluation backups and optional durable mirror",
+      "inventory_snapshot_status": "partial",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "deployment-release",
+      "name": "Deployment topology, release gates and insurer acceptance",
+      "inventory_snapshot_status": "unverified",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "checks-labs",
+      "name": "Rules, forensic and acceptance labs",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    },
+    {
+      "id": "worked-cases",
+      "name": "Worked-case examples and navigation",
+      "inventory_snapshot_status": "implemented but synthetic/sample-only",
+      "required_disposition": "Full working capability and accepted report contribution at shipment; for the intentionally retired standalone route, implement/test its preserved compatibility behaviour, not silent removal. No scope reduction, unapproved substitute or deferred core delivery.",
+      "accepted": false,
+      "evidence_reference": null,
+      "deferred_delivery_accepted": false,
+      "required_at_ship": true,
+      "silent_descope_allowed": false
+    }
+  ],
+  "commercial_acceptance": "Full-product requirement recorded; all features required with accepted report contributions and a case-specific counsel-reviewed court submission. No MVP, silent descoping, deferred feature delivery or bypass of licences/holds. Exact insurer configuration, legal forum/rules/evidence acceptance, commercial terms, performance/date/volume/role acceptance and payment remain unapproved; no admissibility, accuracy or payment guarantee.",
+  "full_product_required": true,
+  "mvp_scope": false,
+  "court_submission_required": true,
+  "all_features_contribute_to_final_report": true
+}

@@ -75,7 +75,7 @@ test('2.4 assign + 2.5 note + 2.6 document', () => withServer(async () => {
   assert.equal(a.body.owner_id, 'usr_01H9');
   const n = await post(`/v1/claims/${id}/notes`, { note_type: 'investigator_note', content: 'Call-back completed.', visibility: 'internal' });
   assert.equal(n.status, 201);
-  const d = await post(`/v1/claims/${id}/documents`, { document_type: 'certified_id', sha256_hash: 'sha256:xyz' });
+  const d = await post(`/v1/claims/${id}/documents`, { document_type: 'certified_id', sha256_hash: 'sha256:' + 'c'.repeat(64) });
   assert.equal(d.status, 201);
 }));
 
@@ -109,7 +109,7 @@ test('P0-4 stand-in checks never report passed: simulated with reason, or data_g
   assert.ok(byType.fraud.reason);
   assert.equal(byType.nonsense.status, 'data_gap');
   const withData = await makeClaim();
-  await post(`/v1/claims/${withData}/documents`, { document_type: 'claimant_id', sha256_hash: 'sha256:id1' });
+  await post(`/v1/claims/${withData}/documents`, { document_type: 'claimant_id', sha256_hash: 'sha256:' + 'd'.repeat(64) });
   const r2 = await post(`/v1/claims/${withData}/checks`, { checks: ['identity', 'death', 'beneficiary'] });
   for (const check of r2.body.checks as { check_type: string; status: string; reason?: string }[]) {
     assert.equal(check.status, 'simulated', `${check.check_type} simulated with data present`);
@@ -171,8 +171,11 @@ test('3.2 get duplicate check + 3.3 resolve signal with reason', () => withServe
 
 test('4. evidence: add, get, link, strength; executive sees summary only', () => withServer(async () => {
   const id = await makeClaim();
-  const e = await post('/v1/evidence', { claim_id: id, evidence_type: 'bank_statement', source: 'insurer_finance', document_id: 'doc_01H', description: 'Bank statement confirming payment', evidence_class: 'verified_fact', hash: 'sha256:abcd1234' });
+  const document = await post(`/v1/claims/${id}/documents`, { document_type: 'bank_statement', sha256_hash: 'a'.repeat(64) });
+  assert.equal(document.status, 201);
+  const e = await post('/v1/evidence', { claim_id: id, evidence_type: 'bank_statement', source: 'insurer_finance', document_id: document.body.document_id, description: 'Bank statement confirming payment', evidence_class: 'verified_fact', hash: 'sha256:' + 'a'.repeat(64) });
   assert.equal(e.status, 201);
+  workspaceStore.claims.get(id)!.indicators.push({ indicator_id: 'ind_01H', rule_id: 'SYN-REVIEW', severity: 'review', status: 'open', summary: 'Synthetic indicator for link association.' });
   const l = await post(`/v1/claims/${id}/evidence-links`, { evidence_id: e.body.evidence_id, link_type: 'supports_indicator', indicator_id: 'ind_01H' });
   assert.equal(l.status, 201);
   const s = await post(`/v1/evidence/${e.body.evidence_id}/strength`, {});
@@ -243,7 +246,10 @@ test('5.3/5.4 appeal: always available, separate reviewer, overturn reverses the
   assert.equal(ap.body.status, 'received');
   const sameReviewer = await post(`/v1/appeals/${ap.body.appeal_id}/decision`, { outcome: 'overturned', reviewer_id: 'usr_forged' }, { 'x-nahashield-demo-user': 'usr_cm1' });
   assert.equal(sameReviewer.status, 422, 'appeal reviewer must differ from the approver');
-  const d = await post(`/v1/appeals/${ap.body.appeal_id}/decision`, { outcome: 'overturned', outcome_reason: 'Independent evidence confirms no duplicate cover.', evidence_ids: ['evd_04H'] }, { 'x-nahashield-demo-user': 'usr_legal1' });
+  const support = await post('/v1/evidence', { claim_id: id, evidence_type: 'claimant_statement', source: 'claimant', evidence_class: 'documented_allegation', hash: 'sha256:' + 'b'.repeat(64) });
+  assert.equal(support.status, 201);
+  const d = await post(`/v1/appeals/${ap.body.appeal_id}/decision`, { outcome: 'overturned', outcome_reason: 'Independent evidence confirms no duplicate cover.', evidence_ids: [support.body.evidence_id] }, { 'x-nahashield-demo-user': 'usr_legal1' });
+  assert.deepEqual(d.body.decision.evidence_ids, [support.body.evidence_id]);
   assert.equal(d.body.status, 'overturned');
   assert.equal(d.body.decision.reviewer_id, 'usr_legal1', 'P0-2: reviewer is the session user');
   assert.equal((await get(`/v1/claims/${id}`)).body.status, 'under_review', 'hold reversed on overturn');
@@ -276,8 +282,8 @@ function businessDaysBefore(iso: string, n: number): string {
 
 async function makeClaimWithCompleteDocuments(): Promise<string> {
   const id = await makeClaim();
-  await post(`/v1/claims/${id}/documents`, { document_type: 'death_certificate', sha256_hash: 'sha256:dc1' });
-  await post(`/v1/claims/${id}/documents`, { document_type: 'claimant_id', sha256_hash: 'sha256:id1' });
+  await post(`/v1/claims/${id}/documents`, { document_type: 'death_certificate', sha256_hash: 'sha256:' + 'e'.repeat(64) });
+  await post(`/v1/claims/${id}/documents`, { document_type: 'claimant_id', sha256_hash: 'sha256:' + 'd'.repeat(64) });
   return id;
 }
 

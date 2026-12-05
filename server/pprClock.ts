@@ -25,12 +25,25 @@ export const REQUIRED_DOCUMENTS_BY_CLAIM_TYPE: Record<string, string[]> = {
   default: ['claim_form'],
 };
 
+const boundedDocumentType = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0
+  && value.length <= 256 && !/[\u0000-\u001f\u007f]/.test(value);
+
+// Technical metadata bound, not an insurer-approved document/deadline policy.
+export function validRequiredDocuments(value: unknown): value is string[] {
+  return Array.isArray(value) && value.length > 0 && value.length <= 256
+    && value.every(boundedDocumentType) && new Set(value).size === value.length;
+}
+
 export function requiredDocumentsFor(claimType: string): string[] {
-  return REQUIRED_DOCUMENTS_BY_CLAIM_TYPE[claimType] ?? REQUIRED_DOCUMENTS_BY_CLAIM_TYPE.default;
+  const key = claimType.trim().toLowerCase();
+  const template = Object.hasOwn(REQUIRED_DOCUMENTS_BY_CLAIM_TYPE, key)
+    ? REQUIRED_DOCUMENTS_BY_CLAIM_TYPE[key] : REQUIRED_DOCUMENTS_BY_CLAIM_TYPE.default;
+  return [...template]; // Never share the mutable template array with a claim.
 }
 
 export function documentSetComplete(required: string[], presentTypes: string[]): boolean {
-  return required.every((d) => presentTypes.includes(d));
+  return validRequiredDocuments(required) && Array.isArray(presentTypes) && presentTypes.every(boundedDocumentType)
+    && required.every((d) => presentTypes.includes(d));
 }
 
 function endOfBusinessDayUtc(date: Date): Date {

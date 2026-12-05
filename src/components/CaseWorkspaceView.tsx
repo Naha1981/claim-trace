@@ -1,4 +1,5 @@
 import { useCurrentTime } from '../lib/useCurrentTime';
+import { WorkspaceFindingReviewDesk } from './WorkspaceFindingReviewDesk';
 // Constraint brief (refactoring-ui Workflow B, steps 1-3):
 // Content ranking: PRIMARY = the case the investigator is working (header + active tab).
 // SECONDARY = the ten workspace tabs. TERTIARY = the case switcher.
@@ -515,6 +516,7 @@ export const CaseWorkspaceView: React.FC<{
                 ))}
               </div>
             )}
+            <WorkspaceFindingReviewDesk key={`${activeRole}:${claim.claim_id}`} role={activeRole} />
             <ul className="space-y-2">
               {docRecords.map((r) => <Record key={r.id} record={r} />)}
               <li className="text-xs text-slate-400 pt-1">Full custody history: <InlineNavLink onClick={() => onNavigate('/vault')}>open the evidence vault</InlineNavLink>. {evidenceItems.length} evidence items sit in this sample workspace.</li>

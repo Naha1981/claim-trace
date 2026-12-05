@@ -7,14 +7,15 @@
 // available; notifications are DRAFTS ONLY - the app never sends SMS or email.
 
 import express from 'express';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { accessOf, canAccessObject, DEMO_ROLE_MAP, type Access, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
+import { isCents, EVIDENCE_CLASSES, validSha256 } from './apiSafety';
 import { runDuplicateCheck, type ClaimFacts } from '../src/lib/engine/crossClaimMatching';
 import { renderDraft, wordingProblems, MESSAGE_TEMPLATES, type TemplateId, type TemplateVars } from './messageTemplates';
-import { documentSetComplete, evaluateClock, extendDeadlineBusinessDays, MAX_PAUSE_BUSINESS_DAYS, pprDeadline, requiredDocumentsFor } from './pprClock';
+import { documentSetComplete, evaluateClock, extendDeadlineBusinessDays, MAX_PAUSE_BUSINESS_DAYS, pprDeadline, requiredDocumentsFor, validRequiredDocuments } from './pprClock';
 import { corroborateDeath, type DeathEvidence, type EvidenceGroup } from '../src/lib/engine/deathCorroboration';
 import { evaluatePolicyRisk, type PolicyFacts } from '../src/lib/engine/policyRisk';
 import {
@@ -45,14 +46,27 @@ interface Claim {
   indicators: { indicator_id: string; rule_id: string; severity: string; status: string; summary: string }[];
   evidence_links: { evidence_id: string; link_type: string; indicator_id?: string }[];
   document_findings: DocumentFinding[];
+  document_finding_reviews?: FindingReview[];
+  document_finding_second_reviews?: FindingSecondReview[];
   consent_ids: string[];
   submitted_at: string; created_at: string; decided_at?: string; payment_instruction?: Record<string, unknown>;
+}
+interface CitationSnapshot { evidence_id: string; hash: string; evidence_class: string; document_id?: string }
+interface FindingReview {
+  review_id: string; tenant_id: string; claim_id: string; finding_id: string; finding_sha256: string; finding_snapshot: DocumentFinding;
+  outcome: 'needs_source_check' | 'explained' | 'escalate_for_review'; reason: string; evidence_ids: string[]; citation_snapshots?: CitationSnapshot[];
+  reviewed_by: string; reviewed_at: string; acknowledged_unverified: true; source_verified: false; receipt_sha256: string;
+}
+interface FindingSecondReview {
+  second_review_id: string; tenant_id: string; claim_id: string; finding_id: string; review_id: string; review_receipt_sha256: string;
+  outcome: 'agree_with_review' | 'request_reconciliation'; reason: string; reviewed_by: string; reviewed_at: string;
+  acknowledged_unverified: true; source_verified: false; receipt_sha256: string;
 }
 interface DupCheck { duplicate_check_id: string; tenant_id: string; claim_id: string; check_scope: string[]; status: string; result?: ReturnType<typeof runDuplicateCheck>; created_at: string }
 interface DupSignal { duplicate_signal_id: string; tenant_id: string; claim_id: string; duplicate_check_id: string; match_type: string; match_confidence: number; recommended_action: string; status: 'open' | 'resolved'; resolution?: { resolution: string; reason: string; reviewer_id: string; at: string } }
 interface EvidenceItem { evidence_id: string; tenant_id: string; claim_id: string; evidence_type: string; source: string; document_id?: string; description?: string; evidence_class?: string; hash?: string; strength?: Record<string, unknown>; created_at: string }
 interface AdverseAction { adverse_action_id: string; tenant_id: string; claim_id: string; action_type: string; reason_code: string; reason_text: string; evidence_ids: string[]; amount_cents?: number; proposed_by: string; status: 'proposed' | 'active' | 'rejected' | 'reversed'; expires_at?: string; approval?: { decision: string; approver_id: string; reason?: string; at: string }; automatic: false; appeal_available: true; created_at: string }
-interface Appeal { appeal_id: string; tenant_id: string; claim_id: string; adverse_action_id: string; claimant_id: string; appeal_reason: string; status: 'received' | 'overturned' | 'upheld'; decision?: { outcome: string; reviewer_id: string; outcome_reason?: string; at: string }; created_at: string }
+interface Appeal { appeal_id: string; tenant_id: string; claim_id: string; adverse_action_id: string; claimant_id: string; appeal_reason: string; status: 'received' | 'overturned' | 'upheld'; decision?: { outcome: string; reviewer_id: string; outcome_reason?: string; evidence_ids?: string[]; at: string }; created_at: string }
 interface Notification { notification_id: string; tenant_id: string; claim_id: string; recipient_id: string; channel: string; template_id: string; language: string; status: string; rendered_body?: string; wording_warnings: string[]; approved_by?: string; send_disabled: true; created_at: string }
 interface AuditEvent { audit_id: string; tenant_id: string; claim_id: string; actor_id: string; action: string; details?: Record<string, unknown>; at: string }
 // P1-5: document registry per tenant: perceptual hashes + doctor-signature
@@ -70,10 +84,126 @@ const auditEvents = new Map<string, AuditEvent>();
 const docRegistry = new Map<string, DocRegistryEntry>();
 // P1-6: integrity scores per tenant, keyed kind:subject. Bands recommend only.
 const riskScores = new Map<string, { tenant_id: string; kind: 'agent' | 'provider'; score: IntegrityScore; scored_at: string }>();
+// Retain old receipts as untrusted legacy history; NEVER serve or infer authority from them.
 const idem = new Map<string, { status: number; body: unknown }>();
+interface ScopedWorkspaceReplay { version: 1; payload_sha256: string; response_sha256: string; status: number; body: unknown }
+const scopedIdem = new Map<string, ScopedWorkspaceReplay>();
+const REPLAY_CAPACITY = 10000;
+const replayHash = (value: unknown) => createHash('sha256').update(JSON.stringify(value ?? null)).digest('hex');
+const validReplayScope = (key: unknown): key is string => {
+  if (typeof key !== 'string') return false;
+  try {
+    const scope: unknown = JSON.parse(key);
+    return Array.isArray(scope) && scope.length === 7 && key === JSON.stringify(scope) && scope.every(v => typeof v === 'string' && v.length > 0 && v.length <= 1024)
+      && ['account', 'sample'].includes(scope[0]) && KNOWN_ROLES.includes(scope[3])
+      && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(scope[4]) && scope[5].startsWith('/');
+  } catch { return false; }
+};
+function validScopedReplayEntries(value: unknown): value is [string, ScopedWorkspaceReplay][] {
+  if (!Array.isArray(value)) return false;
+  const seen = new Set<string>();
+  return value.every(entry => {
+    if (!Array.isArray(entry) || entry.length !== 2 || !validReplayScope(entry[0]) || seen.has(entry[0])) return false;
+    seen.add(entry[0]);
+    const r = entry[1];
+    return r && typeof r === 'object' && r.version === 1 && Number.isInteger(r.status) && r.status >= 200 && r.status < 300
+      && typeof r.payload_sha256 === 'string' && /^[a-f0-9]{64}$/.test(r.payload_sha256)
+      && typeof r.response_sha256 === 'string' && Object.hasOwn(r, 'body') && replayHash(r.body) === r.response_sha256;
+  });
+}
 let seq = 0;
 const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
 const now = () => new Date().toISOString();
+const positiveCents = (n: unknown): n is number => isCents(n) && n > 0;
+const boundedReference = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= 256 && !/[\u0000-\u001f\u007f]/.test(v);
+// Bounded metadata registration, not an upload/original-content attestation.
+const MAX_CLAIM_DOCUMENTS = 256;
+type DocumentMetadata = { document_type: string; storage_reference?: string; sha256_hash?: string };
+const validDocumentMetadata = (value: unknown): value is DocumentMetadata => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const d = value as Record<string, unknown>;
+  return !Object.hasOwn(d, 'document_id') && boundedReference(d.document_type)
+    && (d.storage_reference === undefined || boundedReference(d.storage_reference))
+    && (d.sha256_hash === undefined || validSha256(d.sha256_hash));
+};
+const registeredDocument = (d: DocumentMetadata, user: string): Claim['documents'][number] => ({
+  document_id: nid('doc'), document_type: d.document_type, uploaded_by: user,
+  ...(d.storage_reference !== undefined ? { storage_reference: d.storage_reference } : {}),
+  ...(d.sha256_hash !== undefined ? { sha256_hash: d.sha256_hash } : {}),
+});
+const FINDING_REVIEW_OUTCOMES = new Set(['needs_source_check', 'explained', 'escalate_for_review']);
+const validFindingReviewReason = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= 2000 && !/[\u0000-\u0008\u000b-\u001f\u007f]/.test(v);
+const validStoredFinding = (f: unknown): f is DocumentFinding => recordValue(f) && boundedReference(f.finding_id) && boundedReference(f.kind)
+  && typeof f.summary === 'string' && f.summary.length <= 16384 && recordValue(f.details) && typeof f.next_human_step === 'string'
+  && typeof f.evidence_class === 'string' && EVIDENCE_CLASSES.has(f.evidence_class) && ['info', 'review', 'priority_review'].includes(String(f.severity))
+  && Array.isArray(f.innocent_explanations) && f.innocent_explanations.every(x => typeof x === 'string');
+const validFindingReviewHistory = (c: Claim): boolean => {
+  if (!Array.isArray(c.document_findings) || c.document_findings.length > 10000 || !c.document_findings.every(validStoredFinding)) return false;
+  const findingIds = new Set(c.document_findings.map(f => f.finding_id));
+  if (findingIds.size !== c.document_findings.length) return false;
+  const rows = c.document_finding_reviews;
+  if (rows === undefined) return true;
+  if (!Array.isArray(rows) || rows.length > 10000 || new Set(rows.map(r => r?.finding_id)).size !== rows.length || new Set(rows.map(r => r?.review_id)).size !== rows.length) return false;
+  return rows.every(r => {
+    if (!r || !boundedReference(r.review_id) || r.tenant_id !== c.tenant_id || r.claim_id !== c.claim_id || !boundedReference(r.finding_id)
+      || !findingIds.has(r.finding_id) || !validStoredFinding(r.finding_snapshot) || r.finding_snapshot.finding_id !== r.finding_id
+      || r.finding_sha256 !== replayHash(r.finding_snapshot) || !FINDING_REVIEW_OUTCOMES.has(r.outcome) || !validFindingReviewReason(r.reason)
+      || !boundedReference(r.reviewed_by) || typeof r.reviewed_at !== 'string' || !Number.isFinite(Date.parse(r.reviewed_at))
+      || r.acknowledged_unverified !== true || r.source_verified !== false || !Array.isArray(r.evidence_ids) || r.evidence_ids.length > 256
+      || !r.evidence_ids.every(boundedReference) || new Set(r.evidence_ids).size !== r.evidence_ids.length) return false;
+    // Absent means legacy/unknown. Never synthesise a review-time snapshot on read.
+    if (r.citation_snapshots !== undefined && (!Array.isArray(r.citation_snapshots) || r.citation_snapshots.length !== r.evidence_ids.length
+      || !r.citation_snapshots.every((e, i) => recordValue(e) && e.evidence_id === r.evidence_ids[i] && validEvidenceHash(e.hash)
+        && typeof e.evidence_class === 'string' && EVIDENCE_CLASSES.has(e.evidence_class)
+        && (e.document_id === undefined || boundedReference(e.document_id))
+        && Object.keys(e).every(key => ['evidence_id', 'hash', 'evidence_class', 'document_id'].includes(key))))) return false;
+    const { receipt_sha256, ...receipt } = r;
+    return receipt_sha256 === replayHash(receipt);
+  });
+};
+const validEvidenceHash = (v: unknown): v is string => typeof v === 'string' && /^sha256:/i.test(v) && validSha256(v);
+// This compares caller-supplied metadata only: it does not read or authenticate bytes.
+const claimedDigest = (value: unknown): string | null => validSha256(value) ? (value as string).replace(/^sha256:/i, '').toLowerCase() : null;
+const validDocumentBinding = (e: { document_id?: unknown; hash?: unknown }, c: Claim): boolean => {
+  if (e.document_id === undefined) return true; // Existing metadata-only evidence remains supported.
+  if (!boundedReference(e.document_id) || !Array.isArray(c.documents)) return false;
+  const matches = c.documents.filter(d => d && d.document_id === e.document_id);
+  const digest = claimedDigest(e.hash);
+  return matches.length === 1 && digest !== null && claimedDigest(matches[0].sha256_hash) === digest;
+};
+const usableEvidence = (e: EvidenceItem, c: Claim) => e.tenant_id === c.tenant_id && e.claim_id === c.claim_id
+  && validEvidenceHash(e.hash) && typeof e.evidence_class === 'string' && EVIDENCE_CLASSES.has(e.evidence_class) && validDocumentBinding(e, c);
+const SECOND_REVIEW_OUTCOMES = new Set(['agree_with_review', 'request_reconciliation']);
+const validSecondReviewHistory = (c: Claim): boolean => {
+  const rows = c.document_finding_second_reviews;
+  if (rows === undefined) return true;
+  if (!Array.isArray(rows) || rows.length > 10000 || new Set(rows.map(r => r?.review_id)).size !== rows.length || new Set(rows.map(r => r?.second_review_id)).size !== rows.length) return false;
+  return rows.every(r => {
+    const parent = c.document_finding_reviews?.find(p => p.review_id === r?.review_id);
+    if (!r || !parent || !boundedReference(r.second_review_id) || r.tenant_id !== c.tenant_id || r.claim_id !== c.claim_id || r.finding_id !== parent.finding_id
+      || r.review_receipt_sha256 !== parent.receipt_sha256 || !SECOND_REVIEW_OUTCOMES.has(r.outcome) || !validFindingReviewReason(r.reason)
+      || !boundedReference(r.reviewed_by) || r.reviewed_by === parent.reviewed_by || typeof r.reviewed_at !== 'string' || !Number.isFinite(Date.parse(r.reviewed_at))
+      || r.acknowledged_unverified !== true || r.source_verified !== false) return false;
+    const { receipt_sha256, ...receipt } = r;
+    return receipt_sha256 === replayHash(receipt);
+  });
+};
+const validFindingHistories = (c: Claim) => validFindingReviewHistory(c) && validSecondReviewHistory(c);
+const secondReviewSourceCurrent = (c: Claim, review: FindingReview): boolean => {
+  const finding = c.document_findings.find(f => f.finding_id === review.finding_id);
+  if (!finding || replayHash(finding) !== review.finding_sha256 || (review.evidence_ids.length && review.citation_snapshots === undefined)) return false;
+  return (review.citation_snapshots ?? []).every(snapshot => {
+    const e = evidence.get(snapshot.evidence_id);
+    return !!e && e.evidence_id === snapshot.evidence_id && usableEvidence(e, c) && claimedDigest(e.hash) === claimedDigest(snapshot.hash)
+      && e.evidence_class === snapshot.evidence_class && e.document_id === snapshot.document_id;
+  });
+};
+const publicPaymentInstruction = (p: Record<string, unknown>) => ({
+  payment_id: p.payment_id, beneficiary_id: p.beneficiary_id, amount_cents: p.amount_cents, payment_method: p.payment_method,
+  ...(p.bank_account_token !== undefined ? { bank_account_token: p.bank_account_token } : {}),
+  approved_by: p.approved_by, instructed_at: p.instructed_at, status: p.status,
+});
+
 
 function subjectOf(req: express.Request): Subject {
   const auth = authUserOf(req);
@@ -94,18 +224,34 @@ export function workspaceApiRoutes(): express.Router {
     next();
   });
   r.use((req, res, next) => {
-    if (req.method === 'GET') return next();
+    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
     const key = String(req.headers['idempotency-key'] ?? '');
-    if (!key) return res.status(400).json({ error: { code: 'IDEMPOTENCY_KEY_REQUIRED', message: 'Mutating calls need an Idempotency-Key header so a retry never repeats an action.', request_id: res.getHeader('x-request-id') } });
-    const scoped = `${req.method} ${req.path} ${key}`;
-    const seen = idem.get(scoped);
-    if (seen) return res.status(seen.status).json(seen.body);
-    const json = res.json.bind(res);
-    res.json = ((body: unknown) => { idem.set(scoped, { status: res.statusCode, body }); return json(body); }) as typeof res.json;
-    // P0-5: write-through persistence. Every successful mutation lands on
-    // disk when persistence is enabled, so a restart never loses a claim,
-    // an evidence record or an idempotency key.
+    const fail = (status: number, code: string, message: string) => res.status(status).json({ error: { code, message, request_id: res.getHeader('x-request-id') } });
+    if (!key || key.length > 1024) return fail(400, 'IDEMPOTENCY_KEY_REQUIRED', 'A bounded Idempotency-Key is required.');
+    // Keep existing finish-hook storage semantics visible: not atomic with acknowledgment,
+    // crash-safe financial durability, or interprocess compare-and-swap (Prompt10 still gated).
     res.on('finish', () => { if (persistFile && res.statusCode < 500) persistWorkspaceState(); });
+    const legacyKey = `${req.method} ${req.path} ${key}`;
+    if (idem.has(legacyKey)) return fail(409, 'LEGACY_REPLAY_REVIEW_REQUIRED', 'This key has legacy replay history without trusted identity or payload binding. No response or additional action is supplied; review the original records.');
+    const subject = subjectOf(req);
+    const scope = JSON.stringify([authUserOf(req) ? 'account' : 'sample', subject.tenant_id, subject.user_id, subject.role, req.method, req.path, key]);
+    if (!validReplayScope(scope)) return fail(400, 'INVALID_REPLAY_SCOPE', 'A valid request scope is required.');
+    const digest = replayHash(req.body);
+    const seen = scopedIdem.get(scope);
+    if (seen) {
+      if (seen.payload_sha256 !== digest) return fail(409, 'IDEMPOTENCY_CONFLICT', 'This key was already used with a different payload.');
+      return res.status(seen.status).json(structuredClone(seen.body));
+    }
+    // Never expire or evict a successful workflow receipt and silently repeat its effect.
+    if (scopedIdem.size + idem.size >= REPLAY_CAPACITY) return fail(503, 'REPLAY_CAPACITY_REVIEW_REQUIRED', 'Replay storage needs operator review. No old receipts were removed and no new action was performed.');
+    const json = res.json.bind(res);
+    res.json = ((body: unknown) => {
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        const snapshot: unknown = JSON.parse(JSON.stringify(body ?? null));
+        scopedIdem.set(scope, { version: 1, payload_sha256: digest, response_sha256: replayHash(snapshot), status: res.statusCode, body: snapshot });
+      }
+      return json(body);
+    }) as typeof res.json;
     next();
   });
 
@@ -157,6 +303,16 @@ export function workspaceApiRoutes(): express.Router {
     return { ...s, access: best };
   };
 
+  const citedEvidence = (value: unknown, c: Claim, res: express.Response, persisted = false): string[] | null => {
+    if (!Array.isArray(value) || value.length > 256 || !value.every(boundedReference) || new Set(value).size !== value.length) {
+      err(res, persisted ? 409 : 400, 'INVALID_EVIDENCE_REFERENCES', 'Evidence references must be a bounded unique list of record IDs.'); return null;
+    }
+    if (value.some(id => { const e = evidence.get(id); return !e || !usableEvidence(e, c); })) {
+      err(res, persisted ? 409 : 422, 'EVIDENCE_REVIEW_REQUIRED', 'A referenced evidence record is unavailable or not usable for this claim. No decision was changed.'); return null;
+    }
+    return [...value];
+  };
+
   const publicClaim = (c: Claim) => ({
     claim_id: c.claim_id, policy_id: c.policy_id, tenant_id: c.tenant_id, claim_type: c.claim_type, status: c.status,
     amount_claimed_cents: c.amount_claimed_cents, amount_approved_cents: c.amount_approved_cents, amount_paid_cents: c.amount_paid_cents,
@@ -175,19 +331,25 @@ export function workspaceApiRoutes(): express.Router {
   r.post('/claims', (req, res) => {
     const s = authorize(req, res, ['submit_claim', 'escalate_claim']); if (!s) return;
     const b = req.body ?? {};
-    if (!b.policy_id || !b.claim_type || typeof b.amount_claimed_cents !== 'number' || b.amount_claimed_cents <= 0) {
+    if (!b.policy_id || !positiveCents(b.amount_claimed_cents)) {
       return err(res, 400, 'VALIDATION_ERROR', 'One or more fields are invalid.', [{ field: 'amount_claimed_cents', issue: 'must_be_positive_integer' }]);
     }
+    if (!boundedReference(b.claim_type)) return err(res, 400, 'INVALID_CLAIM_TYPE', 'claim_type must be a bounded nonblank string without control characters.');
+    const documentInputs: unknown = b.documents === undefined ? [] : b.documents;
+    if (!Array.isArray(documentInputs) || documentInputs.length > MAX_CLAIM_DOCUMENTS || !documentInputs.every(validDocumentMetadata)) return err(res, 400, 'INVALID_DOCUMENT_METADATA', 'documents must be an array of at most 256 valid registrations: bounded document_type, optional bounded storage_reference and full SHA-256 metadata; document_id is server-issued.');
+    const additions: unknown = b.required_documents;
+    if (additions !== undefined && !validRequiredDocuments(additions)) return err(res, 400, 'INVALID_REQUIRED_DOCUMENTS', 'required_documents must be a nonempty unique list of at most 256 bounded document types when supplied.');
+    const claimType = b.claim_type.trim().toLowerCase();
+    // Caller metadata may add requirements, never erase the existing template baseline.
+    const requiredDocuments = [...new Set([...requiredDocumentsFor(claimType), ...(additions === undefined ? [] : additions as string[])])];
+    if (!validRequiredDocuments(requiredDocuments)) return err(res, 400, 'INVALID_REQUIRED_DOCUMENTS', 'Combined baseline and additional document requirements exceed the technical bound.');
     const created = now();
-    const requiredDocuments = Array.isArray(b.required_documents) && (b.required_documents as unknown[]).every((x) => typeof x === 'string')
-      ? (b.required_documents as string[]).map(String)
-      : requiredDocumentsFor(String(b.claim_type));
-    const initialDocs = ((b.documents ?? []) as { document_type: string; storage_reference?: string; sha256_hash?: string }[]).map((d) => ({ document_id: nid('doc'), ...d }));
+    const initialDocs = documentInputs.map(d => registeredDocument(d, s.user_id));
     // P0-1: the PPR clock runs on SA business days and starts only once the
     // required document set is complete - not at claim creation.
     const setComplete = documentSetComplete(requiredDocuments, initialDocs.map((d) => d.document_type));
     const c: Claim = {
-      claim_id: nid('clm'), tenant_id: s.tenant_id, policy_id: String(b.policy_id), claim_type: String(b.claim_type), status: 'received',
+      claim_id: nid('clm'), tenant_id: s.tenant_id, policy_id: String(b.policy_id), claim_type: claimType, status: 'received',
       deceased_person_id: b.deceased_person_id, claimant_person_id: b.claimant_person_id, date_of_death: b.date_of_death,
       amount_claimed_cents: b.amount_claimed_cents, amount_approved_cents: 0, amount_paid_cents: 0,
       channel: b.channel, agent_id: b.agent_id,
@@ -232,11 +394,11 @@ export function workspaceApiRoutes(): express.Router {
     res.json({ items: items.map(publicClaim), page, page_size: pageSize, total_count: total });
   });
 
-  const getClaim = (req: express.Request, res: express.Response, caps: Capability[]): { c: Claim; s: Subject & { access: Access } } | null => {
+  const getClaim = (req: express.Request, res: express.Response, caps: Capability[], updateClock = true): { c: Claim; s: Subject & { access: Access } } | null => {
     const c = claims.get(String(req.params.claimId ?? req.params.id));
     if (!c) { err(res, 404, 'NOT_FOUND', 'Claim not found.'); return null; }
     const s = authorize(req, res, caps, c);
-    if (s) refreshClock(c);
+    if (s && updateClock) refreshClock(c);
     return s ? { c, s } : null;
   };
 
@@ -318,14 +480,150 @@ export function workspaceApiRoutes(): express.Router {
   // P1-5 (Test 6): document and media forensics. Findings are leads; the
   // claim is never held or decided here.
   r.post('/claims/:claimId/document-findings', (req, res) => {
-    const got = getClaim(req, res, ['raise_indicator', 'view_claim_indicators']); if (!got) return;
+    const got = getClaim(req, res, ['raise_indicator'], false); if (!got) return;
     const { c, s } = got;
-    const { findings, entry, error } = runDocumentFindings(c, (req.body ?? {}) as DocFindingsBody);
+    if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full finding-generation access is required.');
+    const b: unknown = req.body;
+    if (!validDocFindingsInput(b)) return err(res, 400, 'INVALID_FINDINGS_INPUT', 'Supply at least one supported, bounded document check with valid metadata, bytes/pixels or signed safe-integer statement amounts.');
+    if (b.signature_facts?.some(f => f.claim_id !== c.claim_id)) return err(res, 422, 'FINDINGS_CLAIM_MISMATCH', 'Supplied signature facts must describe this claim. Cross-claim comparison uses retained same-tenant registrations.');
+    if (!Array.isArray(c.document_findings) || (b.doc_dates?.document_date_of_death !== undefined && !validDateOnly(c.date_of_death))
+      || (b.doc_dates?.document_issue_date !== undefined && (typeof c.submitted_at !== 'string' || !Number.isFinite(Date.parse(c.submitted_at))))) return err(res, 409, 'CLAIM_FACT_REVIEW_REQUIRED', 'Retained claim facts need review before recording new findings.');
+    for (const o of docRegistry.values()) {
+      if (o?.tenant_id !== c.tenant_id) continue;
+      const parent = claims.get(o.claim_id);
+      if (!parent || parent.tenant_id !== c.tenant_id || !boundedReference(o.entry_id) || !validSignatureFacts(o.signatures)
+        || o.signatures.some(f => f.claim_id !== o.claim_id) || (o.perceptual_hash !== undefined && (typeof o.perceptual_hash !== 'string' || !/^[0-9a-f]{16}$/i.test(o.perceptual_hash)))) return err(res, 409, 'FINDINGS_REGISTRY_REVIEW_REQUIRED', 'Retained document comparison metadata needs review. No finding or clock change was made.');
+    }
+    const { findings, entry, error } = runDocumentFindings(c, b);
     if (error) return err(res, 400, error.code, error.message);
+    refreshClock(c);
     c.document_findings.push(...findings);
     docRegistry.set(entry.entry_id, entry);
     audit(c.tenant_id, c.claim_id, s.user_id, 'claim.document_findings_run', { finding_count: findings.length, kinds: [...new Set(findings.map((f) => f.kind))], registry_entry_id: entry.entry_id });
-    res.json({ claim_id: c.claim_id, findings, perceptual_hash: entry.perceptual_hash ?? null, automatic_adverse_action: false, next_human_step: findings.length ? 'A person works each finding as a lead, starting with any priority_review.' : 'No inconsistencies found by the checks that were run.' });
+    res.json({ claim_id: c.claim_id, findings, perceptual_hash: entry.perceptual_hash ?? null, method: 'caller_supplied_document_checks_v2', content_hash_verified: false, source_authenticated: false, human_review_required: true, automatic_adverse_action: false, limitation: 'Caller-supplied metadata and bytes are unverified inputs; findings are inferences, not authenticated originals, independent corroboration or adjudication.', next_human_step: findings.length ? 'A person works each finding as a lead, starting with any priority_review.' : 'No inconsistencies found by the checks that were run.' });
+  });
+
+  // Human lead annotations only: never evidence authentication or a claim decision.
+  r.get('/claims/:claimId/document-finding-reviews', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!authUserOf(req)) return err(res, 401, 'SIGNED_SESSION_REQUIRED', 'Sign in to view finding reviews.');
+    const got = getClaim(req, res, ['view_evidence'], false); if (!got) return;
+    const { c, s } = got;
+    if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full evidence access is required.');
+    if (!validFindingHistories(c)) return err(res, 409, 'FINDING_HISTORY_REVIEW_REQUIRED', 'Retained findings or review history need reconciliation. No history was changed.');
+    const reviewsById = new Map((c.document_finding_reviews ?? []).map(r => [r.finding_id, r]));
+    const items = c.document_findings.map(finding => {
+      const review = reviewsById.get(finding.finding_id) ?? null;
+      const second_review = c.document_finding_second_reviews?.find(r => r.review_id === review?.review_id) ?? null;
+      return { finding, review, review_state: !review ? 'not_reviewed' : review.finding_sha256 === replayHash(finding) ? 'recorded' : 'source_changed', second_review,
+        can_record_second_review: !!review && !second_review && accessOf(s.role, 'raise_indicator') === 'yes' && s.user_id !== review.reviewed_by && secondReviewSourceCurrent(c, review) };
+    });
+    res.json({ claim_id: c.claim_id, items, can_record_review: accessOf(s.role, 'raise_indicator') === 'yes', source_verified: false, automatic_adverse_action: false });
+  });
+  // Disposable read-only worksheet, not a persisted/canonical report or custody seal.
+  r.get('/claims/:claimId/document-finding-worksheet', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!authUserOf(req)) return err(res, 401, 'SIGNED_SESSION_REQUIRED', 'Sign in to prepare a finding worksheet.');
+    const got = getClaim(req, res, ['view_evidence'], false); if (!got) return;
+    const { c, s } = got;
+    if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full evidence access is required.');
+    if (!validFindingHistories(c)) return err(res, 409, 'FINDING_HISTORY_REVIEW_REQUIRED', 'Retained findings or review history need reconciliation. No history was changed.');
+    // Technical bounds, not insurer policy. Never silently omit part of a dossier.
+    if (c.document_findings.length > 256 || (c.document_finding_reviews ?? []).reduce((n, r) => n + r.evidence_ids.length, 0) > 1024) return err(res, 413, 'WORKSHEET_TOO_LARGE', 'This draft exceeds the worksheet bound. A complete larger-dossier workflow is required; nothing was truncated.');
+    const reviewsById = new Map((c.document_finding_reviews ?? []).map(r => [r.finding_id, r]));
+    const items = c.document_findings.map(finding => {
+      const review = reviewsById.get(finding.finding_id) ?? null;
+      const citations = (review?.evidence_ids ?? []).map(evidence_id => {
+        const e = evidence.get(evidence_id);
+        const snapshot = review?.citation_snapshots?.find(v => v.evidence_id === evidence_id);
+        const available = e && e.evidence_id === evidence_id && usableEvidence(e, c);
+        // Compare only the minimised registered hash/class/document reference, never original bytes.
+        const comparison = !available ? 'unavailable' : !snapshot ? 'not_captured'
+          : claimedDigest(e.hash) === claimedDigest(snapshot.hash) && e.evidence_class === snapshot.evidence_class && e.document_id === snapshot.document_id ? 'unchanged_metadata' : 'metadata_changed';
+        return { evidence_id, availability: available ? 'available_metadata' as const : 'unavailable' as const, comparison,
+          ...(available ? { hash: e.hash, evidence_class: e.evidence_class, ...(e.document_id === undefined ? {} : { document_id: e.document_id }) } : {}),
+          ...(snapshot ? { review_metadata: snapshot } : {}) };
+      });
+      return { finding, review, review_state: !review ? 'not_reviewed' : review.finding_sha256 === replayHash(finding) ? 'recorded' : 'source_changed', citations,
+        second_review: c.document_finding_second_reviews?.find(r => r.review_id === review?.review_id) ?? null };
+    });
+    const worksheet = {
+      schema_version: 1, status: 'draft_only', claim_id: c.claim_id, prepared_by: s.user_id, generated_at: now(),
+      counts: { findings: items.length, not_reviewed: items.filter(i => i.review_state === 'not_reviewed').length,
+        recorded: items.filter(i => i.review_state === 'recorded').length, source_changed: items.filter(i => i.review_state === 'source_changed').length,
+        unavailable_citations: items.reduce((n, i) => n + i.citations.filter(e => e.availability === 'unavailable').length, 0) },
+      items, source_verified: false, final_report: false, automatic_adverse_action: false,
+      limitations: [
+        'DRAFT finding-review worksheet only, not a final insurer report or court-ready submission.',
+        'Findings are unverified leads; explained reviews do not authenticate a source or decide a claim.',
+        'Current citation metadata is compared with captured review-time hash/class/document-reference metadata when present. Legacy reviews are not backfilled. Unavailable citations retain historical metadata only, never foreign replacement metadata. Neither snapshot authenticates original bytes or detects changes to unrecorded metadata fields.',
+        'Source changes require reconciliation. Original reviewer snapshots and local receipt hashes are retained, not independent signatures or custody proof.',
+        'This subset omits other feature contributions, financial reconciliation, originals, disclosure review, legal review and required signatures. It is not complete report coverage.',
+        'This worksheet is not persisted or sealed. Preparation time is not a source event time; later downloads can differ. No claim, clock, review or audit state is changed.',
+      ],
+    };
+    const encoded = JSON.stringify(worksheet);
+    if (Buffer.byteLength(encoded, 'utf8') > 4 * 1024 * 1024) return err(res, 413, 'WORKSHEET_TOO_LARGE', 'The complete worksheet exceeds the four MiB technical bound. Nothing was truncated.');
+    res.type('application/json').send(encoded);
+  });
+  r.post('/claims/:claimId/document-findings/:findingId/review', (req, res) => {
+    if (!authUserOf(req)) return err(res, 401, 'SIGNED_SESSION_REQUIRED', 'Sign in to record a finding review.');
+    const got = getClaim(req, res, ['raise_indicator'], false); if (!got) return;
+    const { c, s } = got;
+    if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full finding-review access is required.');
+    const b = req.body ?? {};
+    if (!FINDING_REVIEW_OUTCOMES.has(b.outcome) || !validFindingReviewReason(b.reason) || b.acknowledged_unverified !== true) return err(res, 400, 'INVALID_FINDING_REVIEW', 'Choose a review outcome, give a reason up to 2000 characters, and acknowledge that this does not verify the source.');
+    if (!validFindingHistories(c)) return err(res, 409, 'FINDING_HISTORY_REVIEW_REQUIRED', 'Retained findings or review history need reconciliation. No history was changed.');
+    const finding = c.document_findings.find(f => f.finding_id === req.params.findingId);
+    if (!finding) return err(res, 404, 'FINDING_NOT_FOUND', 'Finding not found on this claim.');
+    const citations = citedEvidence(b.evidence_ids === undefined ? [] : b.evidence_ids, c, res); if (!citations) return;
+    const reason = b.reason.trim(); const hash = replayHash(finding);
+    const seen = c.document_finding_reviews?.find(r => r.finding_id === finding.finding_id);
+    if (seen) {
+      if (seen.finding_sha256 === hash && seen.reviewed_by === s.user_id && seen.outcome === b.outcome && seen.reason === reason
+        && JSON.stringify(seen.evidence_ids) === JSON.stringify(citations)) return res.json({ review: seen, automatic_adverse_action: false });
+      return err(res, 409, 'FINDING_REVIEW_ALREADY_RECORDED', 'The original review is retained. Changed source or review intent requires reconciliation, not overwrite.');
+    }
+    const receipt = {
+      review_id: nid('fvr'), tenant_id: c.tenant_id, claim_id: c.claim_id, finding_id: finding.finding_id,
+      finding_sha256: hash, finding_snapshot: structuredClone(finding), outcome: b.outcome as FindingReview['outcome'], reason,
+      evidence_ids: citations, citation_snapshots: citations.map(evidence_id => {
+        const e = evidence.get(evidence_id)!; // citedEvidence validated same-claim metadata synchronously above.
+        return { evidence_id, hash: e.hash!, evidence_class: e.evidence_class!, ...(e.document_id === undefined ? {} : { document_id: e.document_id }) };
+      }), reviewed_by: s.user_id, reviewed_at: now(), acknowledged_unverified: true as const, source_verified: false as const,
+    };
+    const recorded: FindingReview = { ...receipt, receipt_sha256: replayHash(receipt) };
+    (c.document_finding_reviews ??= []).push(recorded);
+    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.document_finding_reviewed', { review_id: recorded.review_id, finding_id: finding.finding_id, finding_sha256: hash, receipt_sha256: recorded.receipt_sha256, outcome: recorded.outcome, evidence_ids: citations });
+    res.status(201).json({ review: recorded, automatic_adverse_action: false });
+  });
+
+  // Independent annotation of the retained lead review; never a financial/report release approval.
+  r.post('/claims/:claimId/document-findings/:findingId/second-review', (req, res) => {
+    if (!authUserOf(req)) return err(res, 401, 'SIGNED_SESSION_REQUIRED', 'Sign in to record an independent second review.');
+    const got = getClaim(req, res, ['raise_indicator'], false); if (!got) return;
+    const { c, s } = got;
+    if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full finding-review access is required.');
+    const b = req.body ?? {};
+    if (!SECOND_REVIEW_OUTCOMES.has(b.outcome) || !validFindingReviewReason(b.reason) || b.acknowledged_unverified !== true) return err(res, 400, 'INVALID_SECOND_REVIEW', 'Choose a second-review outcome, give a reason up to 2000 characters and acknowledge the source remains unverified.');
+    if (!validFindingHistories(c)) return err(res, 409, 'FINDING_HISTORY_REVIEW_REQUIRED', 'Retained review history needs reconciliation. Nothing was repaired.');
+    const parent = c.document_finding_reviews?.find(r => r.finding_id === req.params.findingId);
+    if (!parent) return err(res, 409, 'FIRST_REVIEW_REQUIRED', 'A retained first review on this claim is required.');
+    if (parent.reviewed_by === s.user_id) return err(res, 403, 'INDEPENDENT_REVIEWER_REQUIRED', 'A different signed-in reviewer must perform the second review.');
+    const reason = b.reason.trim();
+    const seen = c.document_finding_second_reviews?.find(r => r.review_id === parent.review_id);
+    if (seen) {
+      if (seen.reviewed_by === s.user_id && seen.outcome === b.outcome && seen.reason === reason) return res.json({ second_review: seen, automatic_adverse_action: false });
+      return err(res, 409, 'SECOND_REVIEW_ALREADY_RECORDED', 'Original second review retained. Changed intent requires reconciliation, not overwrite.');
+    }
+    if (!secondReviewSourceCurrent(c, parent)) return err(res, 409, 'REVIEW_SOURCE_RECONCILIATION_REQUIRED', 'Finding or citation metadata changed, is unavailable, or was not captured at review time. Reconcile before a new second review.');
+    const receipt = { second_review_id: nid('fvs'), tenant_id: c.tenant_id, claim_id: c.claim_id, finding_id: parent.finding_id, review_id: parent.review_id,
+      review_receipt_sha256: parent.receipt_sha256, outcome: b.outcome as FindingSecondReview['outcome'], reason, reviewed_by: s.user_id, reviewed_at: now(),
+      acknowledged_unverified: true as const, source_verified: false as const };
+    const second_review: FindingSecondReview = { ...receipt, receipt_sha256: replayHash(receipt) };
+    (c.document_finding_second_reviews ??= []).push(second_review);
+    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.document_finding_second_reviewed', { second_review_id: second_review.second_review_id, review_id: parent.review_id, receipt_sha256: second_review.receipt_sha256, outcome: second_review.outcome });
+    res.status(201).json({ second_review, automatic_adverse_action: false });
   });
 
   // P1-6 (Tests 7, 8): agent + provider integrity scores and leaderboards.
@@ -501,11 +799,19 @@ export function workspaceApiRoutes(): express.Router {
 
   // 2.6 Add claim document
   r.post('/claims/:claimId/documents', (req, res) => {
-    const got = getClaim(req, res, ['upload_claim_document']); if (!got) return;
+    // Do not refresh/mutate the claim clock before validation of a rejected write.
+    const got = getClaim(req, res, ['upload_claim_document'], false); if (!got) return;
     const { c } = got;
-    const b = req.body ?? {};
-    if (!b.document_type) return err(res, 400, 'VALIDATION_ERROR', 'document_type is required.');
-    const d = { document_id: nid('doc'), document_type: String(b.document_type), storage_reference: b.storage_reference, sha256_hash: b.sha256_hash, uploaded_by: b.uploaded_by };
+    const b: unknown = req.body;
+    if (!validDocumentMetadata(b)) return err(res, 400, 'INVALID_DOCUMENT_METADATA', 'A bounded document_type, optional bounded storage_reference and full SHA-256 metadata are required when supplied; document_id is server-issued.');
+    if (!Array.isArray(c.documents) || c.documents.length >= MAX_CLAIM_DOCUMENTS
+      || c.documents.some(d => !d || !boundedReference(d.document_id) || !boundedReference(d.document_type))
+      || new Set(c.documents.map(d => d.document_id)).size !== c.documents.length) return err(res, 409, 'DOCUMENT_REGISTRY_REVIEW_REQUIRED', 'Existing document registrations or capacity need review. No registration was added.');
+    if (!boundedReference(c.claim_type) || !validRequiredDocuments(c.required_documents)
+      || !requiredDocumentsFor(c.claim_type).every(type => c.required_documents.includes(type))) return err(res, 409, 'DOCUMENT_REQUIREMENTS_REVIEW_REQUIRED', 'Existing document requirements need review against the retained template baseline. No registration or clock change was made.');
+    const d = registeredDocument(b, got.s.user_id);
+    if (c.documents.some(existing => existing.document_id === d.document_id)) return err(res, 409, 'DOCUMENT_REGISTRY_REVIEW_REQUIRED', 'A generated reference conflicts with retained history. No registration was added.');
+    refreshClock(c);
     c.documents.push(d);
     audit(c.tenant_id, c.claim_id, got.s.user_id, 'claim.document_added', { document_id: d.document_id, document_type: d.document_type });
     // P0-1: the clock starts when the required set first completes; it is
@@ -632,23 +938,30 @@ export function workspaceApiRoutes(): express.Router {
     const b = req.body ?? {};
     if (!b.decision || !b.reason_code) return err(res, 400, 'VALIDATION_ERROR', 'decision and reason_code are required. The approver is taken from the signed-in session; approver_id in the body is ignored.');
     if (!['approve', 'decline', 'reduce'].includes(b.decision)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'decision must be approve, decline or reduce.');
+    if (c.payment_instruction !== undefined) return err(res, 409, 'PAYMENT_INSTRUCTION_REVIEW_REQUIRED', 'An instruction is already recorded. Reconcile it before changing the claim decision. No instruction or money state was changed.');
+    const citations = citedEvidence(b.evidence_ids === undefined ? [] : b.evidence_ids, c, res); if (!citations) return;
+    if (b.decision === 'approve' || b.decision === 'reduce') {
+      const amount = b.decision === 'approve' && b.amount_approved_cents === undefined ? c.amount_claimed_cents : b.amount_approved_cents;
+      if (!isCents(amount)) return err(res, 400, 'VALIDATION_ERROR', 'amount_approved_cents must be a nonnegative safe integer in minor units.');
+      if (!positiveCents(c.amount_claimed_cents) || !isCents(c.amount_paid_cents) || c.amount_paid_cents !== 0) return err(res, 409, 'MONEY_STATE_REVIEW_REQUIRED', 'Existing claim money needs review before recording a new decision.');
+      if (amount > c.amount_claimed_cents) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'Approval or reduction cannot exceed the recorded claimed amount.');
+    }
     if (b.decision === 'approve') {
       c.status = 'approved';
-      c.amount_approved_cents = Number(b.amount_approved_cents ?? c.amount_claimed_cents);
+      c.amount_approved_cents = b.amount_approved_cents === undefined ? c.amount_claimed_cents : b.amount_approved_cents;
       c.decided_at = now();
       c.notes.push({ note_id: nid('nte'), note_type: 'decision', content: `approve: ${String(b.reason_text ?? b.reason_code)}`, visibility: 'internal', author_id: s.user_id, created_at: now() });
-      audit(c.tenant_id, c.claim_id, s.user_id, 'claim.decision.approved', { amount_approved_cents: c.amount_approved_cents, reason_code: String(b.reason_code) });
+      audit(c.tenant_id, c.claim_id, s.user_id, 'claim.decision.approved', { amount_approved_cents: c.amount_approved_cents, reason_code: String(b.reason_code), evidence_ids: citations });
       return res.json({ ...publicClaim(c), decided_by: s.user_id, appeal_available: true, appeal_route: '/api/v1/appeals' });
     }
-    if (b.decision === 'reduce' && typeof b.amount_approved_cents !== 'number') return err(res, 400, 'VALIDATION_ERROR', 'amount_approved_cents is required for a reduction.');
     const a: AdverseAction = {
       adverse_action_id: nid('adv'), tenant_id: c.tenant_id, claim_id: c.claim_id, action_type: String(b.decision),
-      reason_code: String(b.reason_code), reason_text: String(b.reason_text ?? b.reason_code), evidence_ids: b.evidence_ids ?? [],
-      amount_cents: b.decision === 'reduce' ? Number(b.amount_approved_cents) : undefined,
+      reason_code: String(b.reason_code), reason_text: String(b.reason_text ?? b.reason_code), evidence_ids: citations,
+      amount_cents: b.decision === 'reduce' ? b.amount_approved_cents : undefined,
       proposed_by: s.user_id, status: 'proposed', automatic: false, appeal_available: true, created_at: now(),
     };
     adverseActions.set(a.adverse_action_id, a);
-    audit(c.tenant_id, c.claim_id, s.user_id, `claim.decision_proposed.${a.action_type}`, { adverse_action_id: a.adverse_action_id, reason_code: a.reason_code, amount_cents: a.amount_cents });
+    audit(c.tenant_id, c.claim_id, s.user_id, `claim.decision_proposed.${a.action_type}`, { adverse_action_id: a.adverse_action_id, reason_code: a.reason_code, amount_cents: a.amount_cents, evidence_ids: citations });
     return res.status(202).json({
       adverse_action: { ...a, human_approval_required: true }, claim: publicClaim(c),
       message: 'A decline or reduction takes effect only after a different user approves it at POST /v1/adverse-actions/:id/approval. The claim is unchanged.',
@@ -659,14 +972,34 @@ export function workspaceApiRoutes(): express.Router {
   // 2.9 Claim payment instruction (records an instruction; no money moves here)
   r.post('/claims/:claimId/payment-instruction', (req, res) => {
     const got = getClaim(req, res, ['record_recovery_payment', 'confirm_saving']); if (!got) return;
-    const { c } = got;
+    const { c, s } = got;
     const b = req.body ?? {};
-    if (!b.beneficiary_id || typeof b.amount_cents !== 'number') return err(res, 400, 'VALIDATION_ERROR', 'beneficiary_id and amount_cents are required. The approver is taken from the signed-in session; approved_by in the body is ignored.');
+    const method = b.payment_method === undefined ? 'eft' : b.payment_method;
+    if (!boundedReference(b.beneficiary_id) || !positiveCents(b.amount_cents) || !boundedReference(method)
+      || (b.bank_account_token !== undefined && !boundedReference(b.bank_account_token))) return err(res, 400, 'VALIDATION_ERROR', 'A bounded beneficiary/method, positive safe integer amount_cents and bounded bank token when supplied are required. approved_by in the body is ignored.');
     if (c.status !== 'approved') return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'Only an approved claim can receive a payment instruction.');
+    if (!positiveCents(c.amount_claimed_cents) || !isCents(c.amount_approved_cents) || c.amount_approved_cents > c.amount_claimed_cents
+      || c.amount_paid_cents !== 0) return err(res, 409, 'MONEY_STATE_REVIEW_REQUIRED', 'Existing claim money needs review before an instruction can be recorded.');
     if (b.amount_cents > c.amount_approved_cents) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'Payment cannot exceed the approved amount.');
-    c.payment_instruction = { payment_id: nid('payi'), beneficiary_id: b.beneficiary_id, amount_cents: b.amount_cents, payment_method: b.payment_method ?? 'eft', approved_by: got.s.user_id, instructed_at: now(), status: 'instructed_not_dispatched' };
-    audit(c.tenant_id, c.claim_id, got.s.user_id, 'claim.payment_instructed', { payment_id: (c.payment_instruction as { payment_id: string }).payment_id, amount_cents: b.amount_cents });
-    res.status(201).json(c.payment_instruction);
+    const scope = JSON.stringify([authUserOf(req) ? 'account' : 'sample', s.tenant_id]);
+    const intent = replayHash([s.user_id, b.beneficiary_id, b.amount_cents, method, b.bank_account_token ?? null]);
+    const approval = replayHash([c.amount_claimed_cents, c.amount_approved_cents, c.decided_at ?? null]);
+    if (c.payment_instruction !== undefined) {
+      const seen = c.payment_instruction;
+      if (seen && seen.version === 1 && seen.replay_scope_key === scope && seen.intent_sha256 === intent && seen.approval_sha256 === approval
+        && seen.intent_sha256 === replayHash([seen.approved_by, seen.beneficiary_id, seen.amount_cents, seen.payment_method, seen.bank_account_token ?? null])
+        && seen.status === 'instructed_not_dispatched' && boundedReference(seen.payment_id)
+        && typeof seen.instructed_at === 'string' && seen.receipt_sha256 === replayHash(publicPaymentInstruction(seen))) return res.json(publicPaymentInstruction(seen));
+      return err(res, 409, 'PAYMENT_INSTRUCTION_REVIEW_REQUIRED', 'An existing instruction needs review. It was not overwritten, repeated or automatically promoted.');
+    }
+    const body = { payment_id: nid('payi'), beneficiary_id: b.beneficiary_id, amount_cents: b.amount_cents, payment_method: method,
+      ...(b.bank_account_token !== undefined ? { bank_account_token: b.bank_account_token } : {}),
+      approved_by: s.user_id, instructed_at: now(), status: 'instructed_not_dispatched' };
+    // One record per claim, not instalments, verified authority, bank dispatch,
+    // economic transaction identity, or a cross-process/durable reservation.
+    c.payment_instruction = { ...body, version: 1, replay_scope_key: scope, intent_sha256: intent, approval_sha256: approval, receipt_sha256: replayHash(body) };
+    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.payment_instructed', { payment_id: body.payment_id, amount_cents: b.amount_cents });
+    res.status(201).json(body);
   });
 
   // ---- 3. Duplicate detection API ----
@@ -763,19 +1096,20 @@ export function workspaceApiRoutes(): express.Router {
   r.post('/evidence', (req, res) => {
     const s = authorize(req, res, ['upload_claim_document', 'raise_indicator']); if (!s) return;
     const b = req.body ?? {};
-    if (!b.claim_id || !b.evidence_type || !b.source) return err(res, 400, 'VALIDATION_ERROR', 'claim_id, evidence_type and source are required.');
+    if (!boundedReference(b.claim_id) || !boundedReference(b.evidence_type) || !boundedReference(b.source)) return err(res, 400, 'VALIDATION_ERROR', 'Bounded claim_id, evidence_type and source are required.');
     // Hard rule 7: every evidence item carries a SHA-256 hash and an
     // evidence class. No class or no hash = not evidence, 400.
-    const EVIDENCE_CLASSES: Record<string, string> = { verified_fact: 'Verified Fact', documented_allegation: 'Documented Allegation', inference: 'Inference', hypothesis: 'Hypothesis', unknown: 'Unknown' };
-    const classKey = String(b.evidence_class ?? '').toLowerCase();
-    if (!EVIDENCE_CLASSES[classKey]) return err(res, 400, 'EVIDENCE_CLASS_REQUIRED', `evidence_class must be one of: ${Object.keys(EVIDENCE_CLASSES).join(', ')}.`);
-    if (!b.hash || !/^sha256:[0-9a-f]{4,64}$/i.test(String(b.hash))) return err(res, 400, 'EVIDENCE_HASH_REQUIRED', 'hash must be the SHA-256 of the content, formatted sha256:<hex>.');
+    const classKey = typeof b.evidence_class === 'string' ? b.evidence_class.toLowerCase() : '';
+    if (!EVIDENCE_CLASSES.has(classKey)) return err(res, 400, 'EVIDENCE_CLASS_REQUIRED', `evidence_class must be one of: ${[...EVIDENCE_CLASSES].join(', ')}.`);
+    if (!validEvidenceHash(b.hash)) return err(res, 400, 'EVIDENCE_HASH_REQUIRED', 'hash must have SHA-256 format sha256:<64 hex characters>. Format alone does not verify content or provenance.');
     const c = claims.get(String(b.claim_id));
     if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
     if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    if (b.document_id !== undefined && !boundedReference(b.document_id)) return err(res, 400, 'INVALID_DOCUMENT_REFERENCE', 'document_id must be a bounded nonblank record ID when supplied.');
+    if (!validDocumentBinding(b, c)) return err(res, 422, 'EVIDENCE_DOCUMENT_REVIEW_REQUIRED', 'The supplied document reference must resolve uniquely on this claim with matching full claimed SHA-256 metadata. This does not verify content or source.');
     const e: EvidenceItem = { evidence_id: nid('evd'), tenant_id: s.tenant_id, claim_id: c.claim_id, evidence_type: String(b.evidence_type), source: String(b.source), document_id: b.document_id, description: b.description, evidence_class: classKey, hash: String(b.hash), created_at: now() };
     evidence.set(e.evidence_id, e);
-    audit(s.tenant_id, e.claim_id, s.user_id, 'claim.evidence_added', { evidence_id: e.evidence_id, evidence_class: classKey });
+    audit(s.tenant_id, e.claim_id, s.user_id, 'claim.evidence_added', { evidence_id: e.evidence_id, evidence_class: classKey, ...(e.document_id !== undefined ? { document_id: e.document_id } : {}) });
     res.status(201).json(e);
   });
 
@@ -792,31 +1126,50 @@ export function workspaceApiRoutes(): express.Router {
   // 4.3 Link evidence to claim
   r.post('/claims/:claimId/evidence-links', (req, res) => {
     const got = getClaim(req, res, ['raise_indicator', 'upload_claim_document']); if (!got) return;
-    const { c } = got;
+    const { c, s } = got;
     const b = req.body ?? {};
-    if (!b.evidence_id || !b.link_type) return err(res, 400, 'VALIDATION_ERROR', 'evidence_id and link_type are required.');
-    const e = evidence.get(String(b.evidence_id));
+    if (!boundedReference(b.evidence_id) || !boundedReference(b.link_type) || (b.indicator_id !== undefined && !boundedReference(b.indicator_id))) return err(res, 400, 'VALIDATION_ERROR', 'Bounded evidence_id, link_type and optional indicator_id are required.');
+    const e = evidence.get(b.evidence_id);
     if (!e || e.tenant_id !== c.tenant_id) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
-    const link = { evidence_id: e.evidence_id, link_type: String(b.link_type), indicator_id: b.indicator_id };
+    if (e.claim_id !== c.claim_id) return err(res, 422, 'EVIDENCE_CLAIM_MISMATCH', 'Evidence must belong to this claim. Cross-claim references require a separately reviewed workflow.');
+    if (!usableEvidence(e, c) || !Array.isArray(c.evidence_links)) return err(res, 409, 'EVIDENCE_REVIEW_REQUIRED', 'Existing evidence metadata needs review before a new link can be recorded.');
+    if (b.indicator_id !== undefined && (!Array.isArray(c.indicators) || !c.indicators.some(i => i.indicator_id === b.indicator_id))) return err(res, 422, 'INDICATOR_REFERENCE_INVALID', 'The indicator must belong to this claim.');
+    const existing = c.evidence_links.find(l => l && l.evidence_id === e.evidence_id && l.link_type === b.link_type && l.indicator_id === b.indicator_id);
+    if (existing) return res.json(existing);
+    const link = { evidence_id: e.evidence_id, link_type: b.link_type, ...(b.indicator_id !== undefined ? { indicator_id: b.indicator_id } : {}) };
     c.evidence_links.push(link);
+    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.evidence_linked', link);
     res.status(201).json(link);
   });
 
   // 4.4 Calculate evidence strength (deterministic, explainable)
   r.post('/evidence/:id/strength', (req, res) => {
     const s = authorize(req, res, ['view_evidence']); if (!s) return;
+    if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full evidence access is required to record an assessment.');
     const e = evidence.get(String(req.params.id));
     if (!e) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
     if (e.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
-    const sourceReliability = ({ insurer_finance: 90, home_affairs: 95, bank: 90, claimant: 50, agent: 60, insurer: 80 } as Record<string, number>)[e.source] ?? 50;
     const linkedClaim = claims.get(e.claim_id);
-    const corroboration = Math.min(100, 40 + 20 * (linkedClaim?.evidence_links.filter((l) => l.evidence_id === e.evidence_id).length ?? 0) + (linkedClaim?.documents.length ?? 0) * 5);
-    const provenance = e.hash ? 85 : 40;
+    if (!linkedClaim || !usableEvidence(e, linkedClaim) || !boundedReference(e.source) || !Array.isArray(linkedClaim.evidence_links) || !Array.isArray(linkedClaim.documents)
+      || !Number.isFinite(Date.parse(e.created_at))) return err(res, 409, 'EVIDENCE_REVIEW_REQUIRED', 'Existing evidence metadata needs review before a new assessment.');
+    const sourceScores: Record<string, number> = { insurer_finance: 90, home_affairs: 95, bank: 90, claimant: 50, agent: 60, insurer: 80 };
+    const sourceReliability = Object.hasOwn(sourceScores, e.source) ? sourceScores[e.source] : 50;
+    // Legacy metadata heuristic, NOT independent corroboration or original verification.
+    // Multiple annotations/repeated rows for the same evidence do not add more support.
+    const hasLink = linkedClaim.evidence_links.some(l => l && l.evidence_id === e.evidence_id && boundedReference(l.link_type)
+      && (l.indicator_id === undefined || (Array.isArray(linkedClaim.indicators) && linkedClaim.indicators.some(i => i?.indicator_id === l.indicator_id))));
+    const documents = new Set(linkedClaim.documents.filter(d => d && boundedReference(d.document_id)).map(d => d.document_id)).size;
+    const corroboration = Math.min(100, 40 + (hasLink ? 20 : 0) + documents * 5);
+    // No verified provenance attestation exists in this route; hash syntax earns no points.
+    const provenance = 0;
     const ageDays = (Date.now() - Date.parse(e.created_at)) / 86_400_000;
-    const recency = Math.max(20, Math.round(100 - ageDays * 2));
+    const recency = Math.min(100, Math.max(20, Math.round(100 - ageDays * 2)));
     const score = Math.round(sourceReliability * 0.35 + corroboration * 0.25 + provenance * 0.2 + recency * 0.2);
     const label = score >= 70 ? 'strong' : score >= 40 ? 'moderate' : 'weak';
-    e.strength = { evidence_id: e.evidence_id, evidence_strength_score: score, source_reliability: sourceReliability, corroboration, provenance, recency, label };
+    e.strength = { evidence_id: e.evidence_id, evidence_strength_score: score, source_reliability: sourceReliability, corroboration, provenance, recency, label,
+      method: 'workspace_metadata_heuristic_v2', document_reference_check: e.document_id === undefined ? 'not_supplied' : 'same_claim_matching_claimed_digest', provenance_basis: 'not_verified_no_points_awarded', content_hash_verified: false, source_authenticated: false,
+      automatic_adverse_action: false, human_review_required: true,
+      limitation: 'Caller metadata and record links are not authenticated originals or independent corroboration. A full-length hash is not content verification.' };
     if (linkedClaim) linkedClaim.evidence_strength_score = score;
     res.json(e.strength);
   });
@@ -831,9 +1184,10 @@ export function workspaceApiRoutes(): express.Router {
     const c = claims.get(String(b.claim_id));
     if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
     if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
-    const a: AdverseAction = { adverse_action_id: nid('adv'), tenant_id: s.tenant_id, claim_id: c.claim_id, action_type: String(b.action_type), reason_code: String(b.reason_code), reason_text: String(b.reason_text), evidence_ids: b.evidence_ids ?? [], amount_cents: typeof b.amount_cents === 'number' ? b.amount_cents : undefined, proposed_by: s.user_id, status: 'proposed', expires_at: b.expires_at, automatic: false, appeal_available: true, created_at: now() };
+    const citations = citedEvidence(b.evidence_ids === undefined ? [] : b.evidence_ids, c, res); if (!citations) return;
+    const a: AdverseAction = { adverse_action_id: nid('adv'), tenant_id: s.tenant_id, claim_id: c.claim_id, action_type: String(b.action_type), reason_code: String(b.reason_code), reason_text: String(b.reason_text), evidence_ids: citations, amount_cents: typeof b.amount_cents === 'number' ? b.amount_cents : undefined, proposed_by: s.user_id, status: 'proposed', expires_at: b.expires_at, automatic: false, appeal_available: true, created_at: now() };
     adverseActions.set(a.adverse_action_id, a);
-    audit(c.tenant_id, c.claim_id, s.user_id, 'adverse_action.proposed', { adverse_action_id: a.adverse_action_id, action_type: a.action_type, reason_code: a.reason_code });
+    audit(c.tenant_id, c.claim_id, s.user_id, 'adverse_action.proposed', { adverse_action_id: a.adverse_action_id, action_type: a.action_type, reason_code: a.reason_code, evidence_ids: citations });
     res.status(201).json({ ...a, human_approval_required: true });
   });
 
@@ -845,16 +1199,32 @@ export function workspaceApiRoutes(): express.Router {
     if (a.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
     const b = req.body ?? {};
     if (!b.decision) return err(res, 400, 'VALIDATION_ERROR', 'decision is required. The approver is taken from the signed-in session; approver_id in the body is ignored.');
+    if (!['approve', 'reject'].includes(b.decision)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'decision must be approve or reject.');
+    if (b.reason !== undefined && typeof b.reason !== 'string') return err(res, 400, 'VALIDATION_ERROR', 'reason must be text when supplied.');
     if (a.proposed_by === s.user_id) return err(res, 403, 'PROPOSER_CANNOT_APPROVE', 'The proposer cannot approve their own adverse action; a different signed-in user must approve it.');
+    const c = claims.get(a.claim_id);
+    if (!c || c.tenant_id !== a.tenant_id) return err(res, 409, 'LINKED_RECORD_REVIEW_REQUIRED', 'The linked review records need manual review. No decision was changed.');
+    // Fresh HTTP keys cannot rewrite a completed human review or reactivate a reversal.
+    // An exact retry preserves the original actor/time and emits no second audit event.
+    if (a.status !== 'proposed' || a.approval) {
+      if (a.status === (b.decision === 'approve' ? 'active' : 'rejected') && a.approval && a.approval.decision === b.decision
+        && a.approval.approver_id === s.user_id && a.approval.reason === b.reason) return res.json({ ...a, appeal_available: true, appeal_route: '/api/v1/appeals' });
+      return err(res, 409, 'REVIEW_ALREADY_DECIDED', 'This review cannot be overwritten or reactivated. Review the original decision and use the appeal process.');
+    }
+    if (b.decision === 'approve' && !citedEvidence(a.evidence_ids, c, res, true)) return;
+    if (!['hold', 'decline', 'reduce'].includes(a.action_type) || !a.proposed_by
+      || (a.action_type === 'reduce' && (typeof a.amount_cents !== 'number' || !Number.isSafeInteger(a.amount_cents) || a.amount_cents < 0
+        || !Number.isSafeInteger(c.amount_claimed_cents) || a.amount_cents > c.amount_claimed_cents))) return err(res, 409, 'ACTION_REVIEW_REQUIRED', 'This proposed action needs manual review before a decision can be recorded.');
+    if (b.decision === 'approve' && ['decline', 'reduce'].includes(a.action_type) && (!positiveCents(c.amount_claimed_cents) || c.amount_paid_cents !== 0)) return err(res, 409, 'MONEY_STATE_REVIEW_REQUIRED', 'Existing claim money needs review before applying a monetary claim decision.');
+    if (b.decision === 'approve' && ['decline', 'reduce'].includes(a.action_type) && c.payment_instruction !== undefined) return err(res, 409, 'PAYMENT_INSTRUCTION_REVIEW_REQUIRED', 'An instruction is already recorded. Reconcile it before applying a monetary claim decision.');
     a.approval = { decision: String(b.decision), approver_id: s.user_id, reason: b.reason, at: now() };
     a.status = b.decision === 'approve' ? 'active' : 'rejected';
-    const c = claims.get(a.claim_id);
     if (c && a.status === 'active') {
       if (a.action_type === 'hold') c.status = 'on_hold';
       if (a.action_type === 'decline') { c.status = 'declined'; c.decided_at = now(); }
       if (a.action_type === 'reduce') { c.status = 'approved'; c.amount_approved_cents = Number(a.amount_cents ?? 0); c.decided_at = now(); }
     }
-    audit(a.tenant_id, a.claim_id, s.user_id, a.status === 'active' ? 'adverse_action.approved' : 'adverse_action.rejected', { adverse_action_id: a.adverse_action_id, action_type: a.action_type, reason: b.reason ? String(b.reason) : undefined });
+    audit(a.tenant_id, a.claim_id, s.user_id, a.status === 'active' ? 'adverse_action.approved' : 'adverse_action.rejected', { adverse_action_id: a.adverse_action_id, action_type: a.action_type, reason: b.reason ? String(b.reason) : undefined, evidence_ids: a.evidence_ids });
     if (c && a.status === 'active' && (a.action_type === 'decline' || a.action_type === 'reduce')) {
       audit(a.tenant_id, a.claim_id, s.user_id, `claim.decision_applied.${a.action_type}`, { adverse_action_id: a.adverse_action_id, amount_approved_cents: c.amount_approved_cents });
       c.notes.push({ note_id: nid('nte'), note_type: 'decision', content: `${a.action_type}: ${a.reason_text}`, visibility: 'internal', author_id: s.user_id, created_at: now() });
@@ -870,6 +1240,10 @@ export function workspaceApiRoutes(): express.Router {
     const a = adverseActions.get(String(b.adverse_action_id));
     if (!a) return err(res, 404, 'NOT_FOUND', 'Adverse action not found.');
     if (a.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    const c = claims.get(String(b.claim_id));
+    if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
+    if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    if (a.claim_id !== c.claim_id) return err(res, 422, 'APPEAL_CLAIM_MISMATCH', 'The appeal must refer to the claim belonging to this adverse action.');
     const ap: Appeal = { appeal_id: nid('apl'), tenant_id: s.tenant_id, claim_id: String(b.claim_id), adverse_action_id: a.adverse_action_id, claimant_id: String(b.claimant_id), appeal_reason: String(b.appeal_reason), status: 'received', created_at: now() };
     appeals.set(ap.appeal_id, ap);
     res.status(201).json(ap);
@@ -884,15 +1258,30 @@ export function workspaceApiRoutes(): express.Router {
     const b = req.body ?? {};
     if (!b.outcome) return err(res, 400, 'VALIDATION_ERROR', 'outcome is required. The reviewer is taken from the signed-in session; reviewer_id in the body is ignored.');
     if (!['overturned', 'upheld'].includes(b.outcome)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'outcome must be overturned or upheld.');
+    if (b.outcome_reason !== undefined && typeof b.outcome_reason !== 'string') return err(res, 400, 'VALIDATION_ERROR', 'outcome_reason must be text when supplied.');
     const a = adverseActions.get(ap.adverse_action_id);
-    if (a?.approval?.approver_id === s.user_id) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'The appeal reviewer must be different from the original approver.');
+    const c = claims.get(ap.claim_id);
+    if (!a || !c || a.tenant_id !== ap.tenant_id || c.tenant_id !== ap.tenant_id || a.claim_id !== c.claim_id) return err(res, 409, 'LINKED_RECORD_REVIEW_REQUIRED', 'The linked review records need manual review. No decision was changed.');
+    if (a.approval?.approver_id === s.user_id) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'The appeal reviewer must be different from the original approver.');
+    const citations = citedEvidence(b.evidence_ids === undefined ? [] : b.evidence_ids, c, res); if (!citations) return;
+    if (ap.status !== 'received' || ap.decision) {
+      if (ap.status === b.outcome && ap.decision && ap.decision.outcome === b.outcome && ap.decision.reviewer_id === s.user_id
+        && ap.decision.outcome_reason === b.outcome_reason && JSON.stringify(ap.decision.evidence_ids ?? []) === JSON.stringify(citations)) return res.json(ap);
+      return err(res, 409, 'REVIEW_ALREADY_DECIDED', 'This completed appeal review cannot be overwritten. Review the original decision.');
+    }
+    if (a.status !== 'active' || a.approval?.decision !== 'approve' || !a.proposed_by || !a.approval.approver_id
+      || a.approval.approver_id === a.proposed_by) return err(res, 409, 'ADVERSE_REVIEW_REQUIRED', 'The original adverse review must be resolved before deciding this appeal. The lodged appeal is retained.');
+    // Do not invent monetary/state restoration for a decline/reduction, or release
+    // a superseding decision. These need a separately reviewed transition workflow.
+    if (b.outcome === 'overturned' && (a.action_type !== 'hold' || c.status !== 'on_hold')) return err(res, 409, 'ACTION_REVIEW_REQUIRED', 'This reversal needs manual claim-state review. The lodged appeal is retained and no decision was changed.');
     ap.status = b.outcome;
-    ap.decision = { outcome: String(b.outcome), reviewer_id: s.user_id, outcome_reason: b.outcome_reason, at: now() };
-    audit(ap.tenant_id, ap.claim_id, s.user_id, `appeal.${b.outcome}`, { appeal_id: ap.appeal_id, adverse_action_id: ap.adverse_action_id });
-    if (b.outcome === 'overturned' && a) {
+    ap.decision = { outcome: String(b.outcome), reviewer_id: s.user_id, outcome_reason: b.outcome_reason, evidence_ids: citations, at: now() };
+    audit(ap.tenant_id, ap.claim_id, s.user_id, `appeal.${b.outcome}`, { appeal_id: ap.appeal_id, adverse_action_id: ap.adverse_action_id, evidence_ids: citations });
+    if (b.outcome === 'overturned') {
       a.status = 'reversed';
-      const c = claims.get(a.claim_id);
-      if (c && c.status === 'on_hold') c.status = 'under_review';
+      const otherActive = [...adverseActions.values()].some(other => other.adverse_action_id !== a.adverse_action_id
+        && other.tenant_id === c.tenant_id && other.claim_id === c.claim_id && other.status === 'active');
+      if (!otherActive) c.status = 'under_review';
     }
     res.json(ap);
   });
@@ -967,6 +1356,56 @@ interface DocFindingsBody {
   bank_statement?: BankStatementFacts;
 }
 
+const recordValue = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const optionalBounded = (v: unknown) => v === undefined || boundedReference(v);
+const validDateOnly = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+  && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
+const optionalDate = (v: unknown) => v === undefined || validDateOnly(v);
+const signatureKey = (f: SignatureFact) => JSON.stringify([f.claim_id, f.doctor_id, claimedDigest(f.signature_hash)]);
+const validSignatureFacts = (v: unknown): v is SignatureFact[] => Array.isArray(v) && v.length <= 256
+  && v.every(f => recordValue(f) && boundedReference(f.claim_id) && boundedReference(f.doctor_id) && optionalBounded(f.doctor_name) && validSha256(f.signature_hash))
+  && new Set(v.map(f => signatureKey(f as SignatureFact))).size === v.length;
+
+// Resource bounds and shape/metadata checks only, not a forensic validation standard.
+function validDocFindingsInput(value: unknown): value is DocFindingsBody {
+  if (!recordValue(value)) return false;
+  const b = value;
+  if (b.pdf_base64 !== undefined) {
+    if (typeof b.pdf_base64 !== 'string' || !b.pdf_base64.length || b.pdf_base64.length > 1_398_104
+      || b.pdf_base64.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(b.pdf_base64)) return false;
+    const bytes = Buffer.from(b.pdf_base64, 'base64');
+    if (bytes.length > 1_048_576 || bytes.toString('base64') !== b.pdf_base64 || bytes.subarray(0, 5).toString('ascii') !== '%PDF-') return false;
+  }
+  if (b.image_rgba !== undefined) {
+    const i = b.image_rgba;
+    if (!recordValue(i) || !Number.isSafeInteger(i.width) || !Number.isSafeInteger(i.height)
+      || (i.width as number) < 1 || (i.height as number) < 1 || (i.width as number) * (i.height as number) > 65_536
+      || !Array.isArray(i.pixels) || i.pixels.length !== (i.width as number) * (i.height as number) * 4
+      || !i.pixels.every(p => Number.isInteger(p) && p >= 0 && p <= 255) || !optionalBounded(i.document_label)) return false;
+  }
+  if (b.doc_dates !== undefined) {
+    const d = b.doc_dates;
+    if (!recordValue(d) || !boundedReference(d.document_label) || !optionalDate(d.document_date_of_death) || !optionalDate(d.document_issue_date)
+      || (d.document_date_of_death === undefined && d.document_issue_date === undefined)) return false;
+  }
+  if (b.serial !== undefined) {
+    const s = b.serial;
+    if (!recordValue(s) || !boundedReference(s.document_label) || !optionalBounded(s.serial_number) || !optionalBounded(s.reference_serial_number)
+      || !optionalBounded(s.sa_id_number) || [s.serial_number, s.reference_serial_number, s.sa_id_number].every(v => v === undefined)) return false;
+  }
+  if (b.signature_facts !== undefined && !validSignatureFacts(b.signature_facts)) return false;
+  if (b.bank_statement !== undefined) {
+    const f = b.bank_statement;
+    if (!recordValue(f) || !boundedReference(f.document_label) || !Number.isSafeInteger(f.opening_balance_cents) || !Number.isSafeInteger(f.closing_balance_cents)
+      || !Array.isArray(f.transactions) || f.transactions.length > 4096 || !f.transactions.every(t => recordValue(t) && Number.isSafeInteger(t.amount_cents))) return false;
+    let computed = f.opening_balance_cents as number;
+    for (const t of f.transactions) { computed += t.amount_cents as number; if (!Number.isSafeInteger(computed)) return false; }
+    if (!Number.isSafeInteger((f.closing_balance_cents as number) - computed)) return false;
+  }
+  return b.pdf_base64 !== undefined || b.image_rgba !== undefined || b.doc_dates !== undefined || b.serial !== undefined
+    || (Array.isArray(b.signature_facts) && b.signature_facts.length > 0) || b.bank_statement !== undefined;
+}
+
 function runDocumentFindings(c: Claim, b: DocFindingsBody): { findings: DocumentFinding[]; entry: DocRegistryEntry; error?: { code: string; message: string } } {
   const findings: DocumentFinding[] = [];
   const entry: DocRegistryEntry = { entry_id: nid('dreg'), tenant_id: c.tenant_id, claim_id: c.claim_id, document_label: b.image_rgba?.document_label ?? b.doc_dates?.document_label, signatures: [] };
@@ -986,28 +1425,31 @@ function runDocumentFindings(c: Claim, b: DocFindingsBody): { findings: Document
       }
     }
   }
-  if (b.doc_dates) findings.push(...dateConflictFindings({ claim_id: c.claim_id, claim_date_of_death: c.date_of_death ?? '', ...b.doc_dates }));
-  if (b.serial) findings.push(...serialFindings({ claim_id: c.claim_id, ...b.serial }));
-  const sigFacts: SignatureFact[] = [...(b.signature_facts ?? [])];
-  for (const o of docRegistry.values()) if (o.tenant_id === c.tenant_id) sigFacts.push(...o.signatures.map((sf) => ({ ...sf, claim_id: o.claim_id })));
-  if (b.signature_facts) entry.signatures = b.signature_facts;
-  findings.push(...signatureReuseFindings(sigFacts));
+  if (b.doc_dates) findings.push(...dateConflictFindings({ document_label: b.doc_dates.document_label, document_date_of_death: b.doc_dates.document_date_of_death, document_issue_date: b.doc_dates.document_issue_date, claim_id: c.claim_id, claim_date_of_death: c.date_of_death ?? '', claim_submitted_at: c.submitted_at }));
+  if (b.serial) findings.push(...serialFindings({ claim_id: c.claim_id, document_label: b.serial.document_label, serial_number: b.serial.serial_number, reference_serial_number: b.serial.reference_serial_number, sa_id_number: b.serial.sa_id_number }));
+  entry.signatures = (b.signature_facts ?? []).map(f => ({ claim_id: c.claim_id, doctor_id: f.doctor_id, ...(f.doctor_name !== undefined ? { doctor_name: f.doctor_name } : {}), signature_hash: 'sha256:' + claimedDigest(f.signature_hash) }));
+  const sigFacts = new Map(entry.signatures.map(f => [signatureKey(f), f]));
+  const currentHashes = new Set(entry.signatures.map(f => claimedDigest(f.signature_hash)));
+  for (const o of docRegistry.values()) if (o.tenant_id === c.tenant_id) for (const f of o.signatures) {
+    if (!currentHashes.has(claimedDigest(f.signature_hash))) continue;
+    const scoped = { claim_id: o.claim_id, doctor_id: f.doctor_id, signature_hash: 'sha256:' + claimedDigest(f.signature_hash) };
+    sigFacts.set(signatureKey(scoped), scoped);
+  }
+  findings.push(...signatureReuseFindings([...sigFacts.values()]));
   if (b.bank_statement) findings.push(...balanceMathFindings(b.bank_statement));
-  return { findings, entry };
+  return { findings: findings.map(f => ({ ...f, evidence_class: 'inference' })), entry };
 }
 
 // ---- P0-5: local persistent store for workspace records -----------------
 // Records stay tenant-scoped in the maps above (every route checks
-// tenant_id); persistence snapshots those maps to disk atomically so a
-// restart retains claims, evidence, adverse actions, appeals, notifications
-// and idempotency keys. Postgres-backed storage via DATABASE_URL is the
-// documented follow-up (docs/LIMITATIONS.md); the write-through contract and
-// the restart-retains behaviour are identical either way.
+// tenant_id); local snapshots preserve the known collections and scoped replay receipts.
+// This is not canonical PostgreSQL persistence or a crash/multi-writer guarantee.
 let persistFile: string | null = null;
 
 export function initWorkspacePersistence(file?: string) {
-  persistFile = file ?? path.resolve('.data', 'workspace-api.json');
-  if (fs.existsSync(persistFile)) rehydrateWorkspaceState(persistFile);
+  const candidate = file ?? path.resolve('.data', 'workspace-api.json');
+  if (fs.existsSync(candidate)) rehydrateWorkspaceState(candidate);
+  persistFile = candidate;
 }
 
 export function disableWorkspacePersistence() { persistFile = null; }
@@ -1020,6 +1462,8 @@ interface WorkspaceSnapshot {
   docRegistry: DocRegistryEntry[];
   riskScores: [string, { tenant_id: string; kind: 'agent' | 'provider'; score: IntegrityScore; scored_at: string }][];
   idem: [string, { status: number; body: unknown }][];
+  scoped_idem_version?: 1;
+  scoped_idem?: [string, ScopedWorkspaceReplay][];
 }
 
 export function persistWorkspaceState(file?: string) {
@@ -1031,6 +1475,7 @@ export function persistWorkspaceState(file?: string) {
     evidence: [...evidence.values()], adverseActions: [...adverseActions.values()], appeals: [...appeals.values()],
     notifications: [...notifications.values()], auditEvents: [...auditEvents.values()],
     docRegistry: [...docRegistry.values()], riskScores: [...riskScores.entries()], idem: [...idem.entries()],
+    scoped_idem_version: 1, scoped_idem: [...scopedIdem.entries()],
   };
   fs.mkdirSync(path.dirname(f), { recursive: true });
   const tmp = `${f}.tmp`;
@@ -1051,6 +1496,16 @@ export function rehydrateWorkspaceState(file: string) {
     console.error(`[workspace] persisted state at ${file} was unreadable and was quarantined: ${(e as Error).message}`);
     return;
   }
+  // Validate replay metadata BEFORE changing any live collection. Do not quarantine,
+  // rewrite, auto-upgrade legacy receipt identity or discard malformed replay history.
+  const legacyKeys = new Set<string>();
+  if (!Array.isArray(snap.idem) || snap.idem.some(entry => {
+    if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== 'string' || legacyKeys.has(entry[0]) || !entry[1] || !Number.isInteger(entry[1].status) || !Object.hasOwn(entry[1], 'body')) return true;
+    legacyKeys.add(entry[0]); return false;
+  })) throw Error('Workspace replay history is invalid; original file retained.');
+  if ((snap.scoped_idem !== undefined || snap.scoped_idem_version !== undefined)
+    && (snap.scoped_idem_version !== 1 || !validScopedReplayEntries(snap.scoped_idem))) throw Error('Workspace scoped replay metadata is invalid; original file retained.');
+  if (['dupChecks', 'dupSignals', 'evidence', 'adverseActions', 'appeals', 'notifications', 'auditEvents'].some(key => !Array.isArray((snap as unknown as Record<string, unknown>)[key]))) throw Error('Workspace collections are invalid; original file retained.');
   resetWorkspaceStore();
   for (const c of snap.claims) claims.set(c.claim_id, c);
   for (const d of snap.dupChecks) dupChecks.set(d.duplicate_check_id, d);
@@ -1063,12 +1518,13 @@ export function rehydrateWorkspaceState(file: string) {
   for (const d of snap.docRegistry ?? []) docRegistry.set(d.entry_id, d);
   for (const [k, v] of snap.riskScores ?? []) riskScores.set(k, v);
   for (const [k, v] of snap.idem) idem.set(k, v);
+  for (const [k, v] of snap.scoped_idem ?? []) scopedIdem.set(k, v);
   seq = snap.seq;
 }
 
 export function resetWorkspaceStore() {
   claims.clear(); dupChecks.clear(); dupSignals.clear(); evidence.clear();
-  adverseActions.clear(); appeals.clear(); notifications.clear(); auditEvents.clear(); docRegistry.clear(); riskScores.clear(); idem.clear(); seq = 0;
+  adverseActions.clear(); appeals.clear(); notifications.clear(); auditEvents.clear(); docRegistry.clear(); riskScores.clear(); idem.clear(); scopedIdem.clear(); seq = 0;
 }
 // Exported for the duplicate-checks tests that seed claims directly.
 export const workspaceStore = { claims, dupSignals, dupChecks };
@@ -1094,6 +1550,10 @@ export function openApiSpec() {
       '/claims/{claimId}/death-corroboration': { post: p('Death corroboration', ['raise_indicator']) },
       '/claims/{claimId}/policy-risk-indicators': { post: p('Consent / insurable-interest indicators', ['raise_indicator']) },
       '/claims/{claimId}/document-findings': { post: p('Document forensics findings', ['raise_indicator']) },
+      '/claims/{claimId}/document-findings/{findingId}/second-review': { post: p('Record an independent immutable lead second review, not a report or claim approval', ['raise_indicator']) },
+      '/claims/{claimId}/document-finding-worksheet': { get: p('Prepare a signed full-access read-only DRAFT finding worksheet, not a final report', ['view_evidence']) },
+      '/claims/{claimId}/document-finding-reviews': { get: p('Signed full-access finding review history', ['view_evidence']) },
+      '/claims/{claimId}/document-findings/{findingId}/review': { post: p('Record an immutable human lead review, not a claim decision', ['raise_indicator']) },
       '/claims/{claimId}/evidence-links': { post: p('Link evidence', ['raise_indicator']) },
       '/duplicate-checks': { post: p('Run a duplicate check', ['raise_indicator']), get: p('List duplicate checks', ['view_claim_indicators']) },
       '/duplicate-checks/{id}': { get: p('Get a duplicate check', ['view_claim_indicators']) },

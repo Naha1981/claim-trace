@@ -13,31 +13,65 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24.13.0'
           cache: npm
-      - run: npm ci
+      - id: dependencies
+        run: npm ci
       - name: Typecheck
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --stack-size=8000 node_modules/typescript/bin/tsc --noEmit
       - name: ESLint
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: npx eslint .
       - name: Licence gate (no AGPL/BUSL/SSPL/NC in production deps)
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: npm run check:licenses
+      - name: Provenance register completeness (not legal clearance)
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: node scripts/check-provenance.mjs
       - name: Wording gate (no accusatory language in user-facing copy)
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: npm run check:wording
       - name: Unit, integration, fuzz and CI-gate tests
-        run: npm test
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: node scripts/run-ci-unit.mjs
+      - name: Component helper tests
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: npx tsx --test src/components/*.test.ts
       - name: Acceptance pack run (38-test map, synthetic data only)
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: npm run test:acceptance
       - name: Playwright e2e (local server, synthetic data only)
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: |
           npx playwright install chromium
           npm run test:e2e
       - name: Build
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: npx vite build
+      - name: Retain synthetic unit diagnostics
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-unit-diagnostics
+          path: .cache/ci-unit/
+          if-no-files-found: error
+          retention-days: 3
+      - name: Retain synthetic browser failure evidence
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-browser-report
+          path: |
+            docs/acceptance/report/playwright/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 3
 
   mock-data-generator:
     runs-on: ubuntu-latest

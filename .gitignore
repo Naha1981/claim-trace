@@ -14,3 +14,6 @@ coverage/
 /test-results/
 /docs/acceptance/report/playwright/data/
 models/
+
+# Disposable dependency/install probes; never ship generated package trees
+/.cache/

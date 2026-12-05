@@ -49,7 +49,7 @@ test('GATE cross-tenant: another organisation cannot read, decide or audit a cla
   assert.equal((await get(`/v1/claims/${id}`, other)).status, 403);
   assert.equal((await get(`/v1/claims/${id}/audit`, other)).status, 403);
   assert.equal((await post(`/v1/claims/${id}/decision`, { decision: 'approve', reason: 'x' }, other)).status, 403);
-  const e = await post('/v1/evidence', { claim_id: id, evidence_type: 'bank_statement', source: 'insurer_finance', evidence_class: 'verified_fact', hash: 'sha256:abcd1234' });
+  const e = await post('/v1/evidence', { claim_id: id, evidence_type: 'bank_statement', source: 'insurer_finance', evidence_class: 'verified_fact', hash: 'sha256:' + 'a'.repeat(64) });
   assert.equal(e.status, 201);
   assert.equal((await get(`/v1/evidence/${e.body.evidence_id}`, other)).status, 403);
 }));
@@ -96,13 +96,16 @@ test('GATE duplicate checks carry innocent explanations and never auto-act or ac
 
 test('GATE evidence: class and SHA-256 hash are required, and the add is audited', () => withServer(async () => {
   const id = await makeClaim();
-  const noClass = await post('/v1/evidence', { claim_id: id, evidence_type: 'bank_statement', source: 'insurer_finance', hash: 'sha256:abcd1234' });
+  const noClass = await post('/v1/evidence', { claim_id: id, evidence_type: 'bank_statement', source: 'insurer_finance', hash: 'sha256:' + 'a'.repeat(64) });
   assert.equal(noClass.status, 400);
   assert.equal(noClass.body.error.code, 'EVIDENCE_CLASS_REQUIRED');
   const noHash = await post('/v1/evidence', { claim_id: id, evidence_type: 'bank_statement', source: 'insurer_finance', evidence_class: 'verified_fact' });
   assert.equal(noHash.status, 400);
   assert.equal(noHash.body.error.code, 'EVIDENCE_HASH_REQUIRED');
-  const ok = await post('/v1/evidence', { claim_id: id, evidence_type: 'bank_statement', source: 'insurer_finance', evidence_class: 'verified_fact', hash: 'sha256:abcd1234' });
+  const shortHash = await post('/v1/evidence', { claim_id: id, evidence_type: 'bank_statement', source: 'insurer_finance', evidence_class: 'verified_fact', hash: 'sha256:abcd1234' });
+  assert.equal(shortHash.status, 400);
+  assert.equal(shortHash.body.error.code, 'EVIDENCE_HASH_REQUIRED');
+  const ok = await post('/v1/evidence', { claim_id: id, evidence_type: 'bank_statement', source: 'insurer_finance', evidence_class: 'verified_fact', hash: 'sha256:' + 'a'.repeat(64) });
   assert.equal(ok.status, 201);
   const audit = await get(`/v1/claims/${id}/audit`);
   assert.ok(audit.body.items.some((e: { action: string }) => e.action === 'claim.evidence_added'));

@@ -1,0 +1,870 @@
+{
+  "schema_version": 1,
+  "prompt": 5,
+  "audit_date_utc": "2026-11-29",
+  "source_commit": "f13f9bf534d2d4dce7a6a2d2bb2a155ef358cf0b",
+  "status": "draft-for-owner-and-insurer-review",
+  "runtime_configuration": false,
+  "release_authorised": false,
+  "cross_insurer_data_sharing": false,
+  "common_proposed_conventions": {
+    "money": "integer minor units in target contracts; legacy code also uses floating ZAR",
+    "reporting_currency": "ZAR is a proposed application convention, not a confirmed source currency",
+    "timestamps": "Preserve source value/offset, normalise reviewed instants to UTC; proposed display Africa/Johannesburg requires insurer confirmation",
+    "unknowns": "null plus reason/status; never guessed as zero",
+    "recognition": "Separate stages; only evidenced attributable prevented payment and bank-reconciled recovery enter the proposed gross benefit; subtract unique actual costs once"
+  },
+  "financial_definitions": [
+    {
+      "id": "suspected_anomaly",
+      "formula": "For each canonical payment/claim instruction i, S_i is the reviewed union of candidate affected principal, counted once despite overlapping findings. Total S = sum(S_i) only over comparable known amounts; unknown exposure remains null and separately counted, never fabricated as zero.",
+      "recognition_boundary": "Lead/exposure only; never realised value.",
+      "evidence_required": [
+        "Source row/transaction reference and original-file hash",
+        "Rule version, hypotheses, overlap review and innocent explanations"
+      ],
+      "source_paths": [
+        "src/lib/engine/leakageEngine.ts",
+        "src/lib/engine/sixMonthReview.ts"
+      ]
+    },
+    {
+      "id": "confirmed_error",
+      "formula": "C = sum of independently reviewed incorrect/duplicate principal allocations on unique loss transactions; each allocation is capped by evidenced paid amount less the amount lawfully due under the authorised policy/claim determination. A duplicate must link the original and duplicate payments, not two findings.",
+      "recognition_boundary": "Verified error is not a legal finding of fraud, a demand, a receipt or a fee basis.",
+      "evidence_required": [
+        "Original payment and correct entitlement comparison",
+        "Named reviewer decision, affected principal and correction/reversal links"
+      ],
+      "source_paths": [
+        "src/lib/engine/sixMonthReview.ts",
+        "src/lib/engine/claimLedger.ts"
+      ]
+    },
+    {
+      "id": "potentially_recoverable",
+      "formula": "P = sum(min(outstanding verified error principal_i, reviewed potentially accessible attributable principal_i)); record estimation basis, uncertainty and missing valuations separately. Do not silently infer enforceability or use the full claim as recoverable.",
+      "recognition_boundary": "Estimate; not money received and not authority to pursue.",
+      "evidence_required": [
+        "Reviewed exposure/principal allocation",
+        "Dated asset/repayment assessment with limits and benign alternatives"
+      ],
+      "source_paths": [
+        "src/lib/engine/triage.ts",
+        "server/recoveryApi.ts"
+      ]
+    },
+    {
+      "id": "legally_approved",
+      "formula": "L = sum of non-overlapping outstanding principal allocations expressly approved for recovery by the authorised insurer/legal reviewers; retain jurisdiction, authority, scope and effective dates. Interest/cost awards, if authorised, are separate components, not silently added to principal.",
+      "recognition_boundary": "Approval/entitlement assessment only; no cash recognition.",
+      "evidence_required": [
+        "Named legal/insurer authority and scope",
+        "Versioned approved principal schedule and legal basis for review"
+      ],
+      "source_paths": [
+        "server/recoveryApi.ts",
+        "src/lib/engine/legalPack.ts"
+      ]
+    },
+    {
+      "id": "demanded",
+      "formula": "D = sum of unique actually issued authorised demands allocated to approved outstanding principal, net of withdrawals/corrections. Reprints/reminders are not additional demands. A draft, queued action or template contributes zero to issued-demand value.",
+      "recognition_boundary": "Operational/legal stage, not recovered cash; this build sends no demands.",
+      "evidence_required": [
+        "Approved demand and immutable issued-version reference",
+        "Authorised issuance evidence; absent here"
+      ],
+      "source_paths": [
+        "server/recoveryApi.ts",
+        "server/enterpriseOperations.ts"
+      ]
+    },
+    {
+      "id": "amount_received",
+      "formula": "R = sum of unique evidenced inbound receipt allocations against the relevant recovery principal, net of receipt reversals/refunds. Pending proposals, promises, bank-match suggestions and duplicate uploads are excluded. Receipt can remain unreconciled.",
+      "recognition_boundary": "Cash receipt recorded, not yet bank-reconciled recovery or fee entitlement.",
+      "evidence_required": [
+        "Receipt/settlement reference, received timestamp and currency",
+        "Allocation to original loss and reversal linkage"
+      ],
+      "source_paths": [
+        "server/recoveryApi.ts",
+        "src/lib/engine/claimLedger.ts"
+      ]
+    },
+    {
+      "id": "bank_reconciled",
+      "formula": "B = sum of unique cleared receipt allocations independently matched to bank transaction evidence, net of reversals/refunds. For each principal chain, 0 <= B_i <= R_i; reconcile any exceptions separately. B is gross reconciled principal; expenses belong in the cost register.",
+      "recognition_boundary": "Realised gross recovery principal, not a judgment, gross staged throughput or automatically an invoice.",
+      "evidence_required": [
+        "Original bank transaction, receipt link and match proof",
+        "Independent Finance reviewer receipt and reconciliation status"
+      ],
+      "source_paths": [
+        "server/recoveryApi.ts",
+        "src/lib/engine/ledger.ts",
+        "src/lib/engine/claimLedger.ts"
+      ]
+    },
+    {
+      "id": "prevented_payment",
+      "formula": "V = sum of independently verified incremental disbursements actually avoided before payment, limited to the attributable previously payable amount and net of later releases/corrections. Existing-control detections have zero incremental attribution. A temporary hold or unreviewed flag alone is not final prevented value.",
+      "recognition_boundary": "Separate pre-payment branch; never claim prevented and recovered value for the same rand.",
+      "evidence_required": [
+        "Before-payment timing and actual avoided-payment outcome",
+        "Insurer-agreed counterfactual/attribution and Forensics plus Finance approval"
+      ],
+      "source_paths": [
+        "src/lib/engine/ledger.ts",
+        "src/lib/engine/claimLedger.ts"
+      ]
+    },
+    {
+      "id": "net_realised_benefit",
+      "formula": "N = V + B - K, where K is unique actual attributable incurred fees/costs under the agreed accounting/contract basis, excluding any cost already netted from B. N may be negative. If K or attribution is unknown, report gross verified components with net status incomplete, not an invented net.",
+      "recognition_boundary": "No summing suspected/confirmed/potential/legal/demanded/received/reconciled stages; no estimated futile spend in this cash/net headline.",
+      "evidence_required": [
+        "Complete cost/fee register with no duplicate allocations",
+        "Explicit gross-versus-net basis, period and source components"
+      ],
+      "source_paths": [
+        "src/lib/engine/ledger.ts",
+        "src/lib/engine/claimLedger.ts",
+        "src/lib/engine/ledgerStages.ts"
+      ]
+    },
+    {
+      "id": "double_count_control",
+      "formula": "Use one immutable canonical loss/payment identity per insurer data plane with source-system identity, currency, original transaction and correction lineage; aliases/portfolios/uploads must resolve to it. Deduplicate event retries separately, enforce unique inbound receipt allocations and cap stage allocations by evidenced principal. Never add lifecycle snapshots as new money.",
+      "recognition_boundary": "Required cross-surface control; existing helpers do not fully implement it (P5-G01).",
+      "evidence_required": [
+        "Approved payment/receipt identity and alias workbook",
+        "Overlap allocations, idempotency receipts and append-only correction tests"
+      ],
+      "source_paths": [
+        "src/lib/engine/claimLedger.ts",
+        "src/lib/engine/ledger.ts",
+        "server/savingsLedger.ts"
+      ]
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC-MAP-01",
+      "requirement": "Approve an exact mapping workbook revision and source semantics before any insurer input is accepted. Unknown or ambiguous columns/statuses require review, not an invented mapping.",
+      "evidence_required": "TBD workbook, schema hash, reviewer and negative fixtures",
+      "acceptance_status": "NOT_ACCEPTED"
+    },
+    {
+      "id": "AC-FMT-01",
+      "requirement": "Approve each specific file format/version, encoding, sheet/table/page rules, size and rejected-row accounting. CSV/XLSX/PDF/JSON are candidate adapters, not a guaranteed insurer contract.",
+      "evidence_required": "Authorised synthetic format fixtures; original-byte and parser-version provenance",
+      "acceptance_status": "NOT_ACCEPTED"
+    },
+    {
+      "id": "AC-STATE-01",
+      "requirement": "Keep source status/history distinct from application review state, policy state and actual payment events. Separate pre-payment and already-paid work.",
+      "evidence_required": "Signed status/policy/benefit mapping and allowed transition tests",
+      "acceptance_status": "NOT_ACCEPTED"
+    },
+    {
+      "id": "AC-PARTY-01",
+      "requirement": "Keep insured, proposer, payer, policyholder, claimant, beneficiary, agent and provider identities and relationships distinct. A shared identifier/contact is a review lead, not proof or demographic/proxy risk.",
+      "evidence_required": "Purpose-authorised identity/relationship definitions and innocent controls",
+      "acceptance_status": "NOT_ACCEPTED"
+    },
+    {
+      "id": "AC-EVID-01",
+      "requirement": "Preserve originals and correction provenance, evidence classes and source independence; a hash verifies bytes, not truth, authenticity or lawful authority.",
+      "evidence_required": "Insurer evidence classification, reviewer receipts and export verification",
+      "acceptance_status": "NOT_ACCEPTED"
+    },
+    {
+      "id": "AC-REVIEW-01",
+      "requirement": "Bind each decision and financial/legal approval to authorised named actors; independent maker-checker and appeal review. Models and demo headers cannot approve.",
+      "evidence_required": "Separate approved reviewer roster, scoped identity/MFA and negative access evidence",
+      "acceptance_status": "NOT_ACCEPTED"
+    },
+    {
+      "id": "AC-FIN-01",
+      "requirement": "Reconcile unique principal/receipt allocations; reject repeated uploads, new-ID duplicate postings, over-allocation and mixing paid recovery with unpaid prevention. Preserve reversals and outstanding balances.",
+      "evidence_required": "P5-G01 closed; cross-ledger and bank-allocation regression evidence",
+      "acceptance_status": "NOT_ACCEPTED"
+    },
+    {
+      "id": "AC-FEE-01",
+      "requirement": "Approve fee rates, eligible basis, costs/tax, caps, period, rounding, invoices and reversals independently per insurer. No current sample rate creates entitlement.",
+      "evidence_required": "Signed insurer-specific commercial/accounting terms and independent Finance acceptance",
+      "acceptance_status": "NOT_ACCEPTED"
+    },
+    {
+      "id": "AC-TIME-01",
+      "requirement": "Approve source time zone/date/currency/amount units. Preserve original strings; reject ambiguous dates, missing units and unsupported currency conversion. Unknown is not zero.",
+      "evidence_required": "Authorised locale/time/cent-boundary fixtures and UTC/offset-preserving export checks",
+      "acceptance_status": "NOT_ACCEPTED"
+    },
+    {
+      "id": "AC-ISO-01",
+      "requirement": "Use independent UMA/Liberty data planes, identities, deployments, storage, keys, credentials, queues and backups. No cross-client records, matching or training; management metadata must exclude claim content/PII.",
+      "evidence_required": "Separate isolation/portfolio access, export and restore acceptance records",
+      "acceptance_status": "NOT_ACCEPTED"
+    },
+    {
+      "id": "AC-AUDIT-01",
+      "requirement": "Persist actor-bound, tenant/object/purpose-scoped events and idempotency receipts with before/after references, rules/config versions and corrections. Do not overwrite original evidence.",
+      "evidence_required": "Negative cross-tenant replay and audit/export/restart verification",
+      "acceptance_status": "NOT_ACCEPTED"
+    },
+    {
+      "id": "AC-APPEAL-01",
+      "requirement": "Provide scoped representations/correction/appeal path and independent reviewer; reversal returns to the appropriate reviewed state without automatic payment or data erasure.",
+      "evidence_required": "Approved appeal policy, claimant authority and outcome-specific state/reversal tests",
+      "acceptance_status": "NOT_ACCEPTED"
+    },
+    {
+      "id": "AC-RELEASE-01",
+      "requirement": "Do not process live data or release until exact insurer, environment, purpose and authority plus rights/security/native/browser/restore/Finance gates are accepted. Maps remain final-step deferred, not passed.",
+      "evidence_required": "All applicable P4/P5 tasks and separate named UMA/Liberty release approvals",
+      "acceptance_status": "NOT_ACCEPTED"
+    }
+  ],
+  "insurers": [
+    {
+      "id": "UMA",
+      "label": "UMA requirements placeholder; exact entity TBD",
+      "release_authorised": false,
+      "mapping_workbook": {
+        "status": "TBD",
+        "reference": null,
+        "revision": null,
+        "approved_by": null,
+        "approved_at": null
+      },
+      "field_map": null,
+      "source_fields": [
+        {
+          "canonical_concept": "claim_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "policy_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "source_claim_status",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "source_policy_status",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "insured_person_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "policyholder_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "proposer_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "payer_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "claimant_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "beneficiary_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "beneficiary_relationship",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "source_payment_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "source_bank_receipt_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "paid_amount",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "amount_unit",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "currency",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "paid_timestamp",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "claim_timestamp",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "loss_or_death_date",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "policy_inception_date",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "policy_rule_version",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "product_and_benefit_type",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "agent_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "provider_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "document_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "consent_or_other_authority_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "portfolio_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "correction_or_reversal_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        }
+      ],
+      "settings": {
+        "exact_legal_entity": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "supported_formats": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "claim_status_mapping": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "policy_status_mapping": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "policy_rules": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "payment_reference_rules": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "source_time_zone": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "currency": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "date_formats": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "amount_units_and_rounding": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "benefit_types": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "authorised_reviewers": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "purpose_and_processing_authority": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "retention_and_legal_holds": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "fee_and_cost_rules": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "portfolio_grants": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "appeal_policy": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        }
+      },
+      "data_plane": {
+        "deployment_id": null,
+        "tenant_id": null,
+        "storage_root": null,
+        "database_id": null,
+        "key_reference": null,
+        "credential_reference": null,
+        "queue_reference": null,
+        "backup_reference": null,
+        "identity_provider_reference": null
+      },
+      "acceptance_ids": [
+        "AC-MAP-01",
+        "AC-FMT-01",
+        "AC-STATE-01",
+        "AC-PARTY-01",
+        "AC-EVID-01",
+        "AC-REVIEW-01",
+        "AC-FIN-01",
+        "AC-FEE-01",
+        "AC-TIME-01",
+        "AC-ISO-01",
+        "AC-AUDIT-01",
+        "AC-APPEAL-01",
+        "AC-RELEASE-01"
+      ]
+    },
+    {
+      "id": "Liberty",
+      "label": "Liberty requirements placeholder; exact entity TBD",
+      "release_authorised": false,
+      "mapping_workbook": {
+        "status": "TBD",
+        "reference": null,
+        "revision": null,
+        "approved_by": null,
+        "approved_at": null
+      },
+      "field_map": null,
+      "source_fields": [
+        {
+          "canonical_concept": "claim_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "policy_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "source_claim_status",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "source_policy_status",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "insured_person_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "policyholder_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "proposer_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "payer_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "claimant_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "beneficiary_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "beneficiary_relationship",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "source_payment_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "source_bank_receipt_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "paid_amount",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "amount_unit",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "currency",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "paid_timestamp",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "claim_timestamp",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "loss_or_death_date",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "policy_inception_date",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "policy_rule_version",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "product_and_benefit_type",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "agent_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "provider_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "document_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "consent_or_other_authority_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "portfolio_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        },
+        {
+          "canonical_concept": "correction_or_reversal_reference",
+          "source_column": null,
+          "approved_transform": null,
+          "status": "TBD"
+        }
+      ],
+      "settings": {
+        "exact_legal_entity": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "supported_formats": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "claim_status_mapping": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "policy_status_mapping": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "policy_rules": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "payment_reference_rules": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "source_time_zone": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "currency": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "date_formats": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "amount_units_and_rounding": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "benefit_types": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "authorised_reviewers": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "purpose_and_processing_authority": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "retention_and_legal_holds": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "fee_and_cost_rules": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "portfolio_grants": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        },
+        "appeal_policy": {
+          "status": "TBD",
+          "agreed_value": null,
+          "approved_by": null
+        }
+      },
+      "data_plane": {
+        "deployment_id": null,
+        "tenant_id": null,
+        "storage_root": null,
+        "database_id": null,
+        "key_reference": null,
+        "credential_reference": null,
+        "queue_reference": null,
+        "backup_reference": null,
+        "identity_provider_reference": null
+      },
+      "acceptance_ids": [
+        "AC-MAP-01",
+        "AC-FMT-01",
+        "AC-STATE-01",
+        "AC-PARTY-01",
+        "AC-EVID-01",
+        "AC-REVIEW-01",
+        "AC-FIN-01",
+        "AC-FEE-01",
+        "AC-TIME-01",
+        "AC-ISO-01",
+        "AC-AUDIT-01",
+        "AC-APPEAL-01",
+        "AC-RELEASE-01"
+      ]
+    }
+  ],
+  "open_decisions": [
+    {
+      "id": "P5-G01",
+      "issue": "Cross-surface canonical transaction and receipt deduplication is incomplete. Event replay deduplicates event IDs; core summary aggregates entries, and savings dedupe uses a descriptive key. Two executable desired-contract TODO assertions expose this.",
+      "owner_function": "Finance/data engineering",
+      "required_evidence": "Canonical payment/receipt identity, overlap/reversal allocation design and all related tests passing; no evidence-string dedupe shortcut.",
+      "status": "OPEN"
+    },
+    {
+      "id": "P5-G02",
+      "issue": "Fees, attribution and gross/net cost bases differ across sample engines; Class B Decision D1, 10% unauthorised booking factor, 15% sandbox fee and avoided-spend treatment are not agreed UMA/Liberty terms.",
+      "owner_function": "Insurer Finance/commercial owner",
+      "required_evidence": "Separately approved rate/basis/rounding/cost treatment and migration reconciliation; no silent repricing.",
+      "status": "OPEN"
+    },
+    {
+      "id": "P5-G03",
+      "issue": "Pure helper booleans or names and synthetic demo-header state tests do not establish authenticated independent Forensics/Finance/legal approvals or bank verification.",
+      "owner_function": "Identity/Finance/security engineering",
+      "required_evidence": "Actor-bound approval receipts, purpose/portfolio authority and accepted per-surface negative tests.",
+      "status": "OPEN"
+    },
+    {
+      "id": "P5-G04",
+      "issue": "Neither insurer has an authorised mapping workbook, exact legal-entity/configuration confirmation or named acceptance/release approval in this outcome.",
+      "owner_function": "Each insurer data owner and Information Officer/compliance owner",
+      "required_evidence": "Separate signed mapping/rule/locale/product/reviewer/purpose workbooks and isolated environment acceptance; unknown values remain TBD.",
+      "status": "OPEN"
+    },
+    {
+      "id": "P5-G05",
+      "issue": "There is no unified enforced claim/policy/investigation state machine across all surfaces. Amount/enum/linkage/replay validation needs hardening; overturning a decline/reduction is not the tested held-claim reset path.",
+      "owner_function": "Claims/appeals/API engineering",
+      "required_evidence": "Approved transition graph and all negative amount/state/linkage/object-scope/replay/appeal outcomes tested on one source of truth.",
+      "status": "OPEN"
+    },
+    {
+      "id": "P5-G06",
+      "issue": "Prompt 4 clean/native/browser/advisory/rights/human gates remain blocked or unverified; documentation/testing continuation does not waive them.",
+      "owner_function": "Release/QA/rights reviewers and product owner",
+      "required_evidence": "Close applicable P4 tasks with exact source/environment evidence, 17 advisory records reviewed and independent insurer approvals; maps fixed last.",
+      "status": "OPEN"
+    }
+  ]
+}
