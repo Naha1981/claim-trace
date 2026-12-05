@@ -1,5 +1,13 @@
 # Domain front door (nahalabs.co.za) — ClaimTrace
 
+> **Controlled-delivery hold:** this is a historical routing record, not a verified
+> statement of the current production source. The owner-supplied build programme
+> records `insurance-god-eye-view` as the production repository, which conflicts
+> with the topology below. Reconcile the live domain, origin, repository and
+> served commit with the owner before using any deployment or rollback command.
+> No domain or infrastructure change is authorised by this document. See
+> [delivery baseline](../delivery/BASELINE.md).
+
 State since 28 Nov 2026 (approved: his "Replace", 09:35):
 
 - claimtrace.nahalabs.co.za serves the ClaimTrace claims app via the

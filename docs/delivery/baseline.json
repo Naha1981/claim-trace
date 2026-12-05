@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "prompt": 1,
+  "status": "BLOCKED",
+  "assessment_date": "2026-11-29",
+  "clock_note": "The sandbox clock reported 2026-12-05T01:31:02Z and the supplied programme labels itself 5 December 2026. The assessment date follows the session date; wall-clock chronology is not verified release evidence.",
+  "repository": "Naha1981/claim-trace",
+  "branch": "arena/d4ca1e25-claim-trace",
+  "entry_commit": "ca4676a",
+  "source_commit": "20619385917b77512dcca051877d1050ba8353ee",
+  "source_main_ref": "origin/main",
+  "entry_dirty_files": 0,
+  "fast_forward_commits": 47,
+  "history_shallow": true,
+  "known_good_production_commit": null,
+  "production_routing_verified": false,
+  "production_changes": false,
+  "runtime": {
+    "shell_node": "v22.22.3",
+    "test_node": "v24.13.0",
+    "npm": "10.9.8",
+    "lockfile": "package-lock.json",
+    "lockfile_sha256": "dd5f1b1017124dda2ab55b6007434b5108574ea60ad70b951ef7b2bacb745518",
+    "install_mode": "diagnostic --ignore-scripts only; normal npm ci failed"
+  },
+  "programme": {
+    "path": "docs/delivery/BUILD_PROGRAMME.md",
+    "sha256": "e1b3695ad6f97a3d0a58d13b842cdfed9639c6406c1fc35629d0c32577f8f95b",
+    "next_prompt_started": false
+  },
+  "release_guard": {
+    "path": "server/releasePolicy.ts",
+    "sha256": "d835be6863ae9eeccca8959e5224075ec598d6c338277851f4fd4ce01c8322f2",
+    "changed": false,
+    "data_mode": "synthetic"
+  },
+  "recorded_refs": [
+    {
+      "ref": "930e3fed",
+      "resolved": "930e3fedd7c34e1b4b7787516b72b54b92ca8dbe",
+      "in_fetched_main": true
+    },
+    {
+      "ref": "rollback/pre-fmc",
+      "resolved": "373e02e661434a98fd2f42d732f45d9d07b300e1",
+      "in_fetched_main": true
+    },
+    {
+      "ref": "8fe0b24",
+      "resolved": null,
+      "in_fetched_main": null,
+      "note": "Not in fetched history; GitHub commit API returned HTTP 422. No cherry-pick attempted."
+    }
+  ],
+  "remote_ci": {
+    "url": "https://github.com/Naha1981/claim-trace/actions/runs/47461072028",
+    "conclusion": "failure",
+    "failed_step": "Playwright e2e (local server, synthetic data only)",
+    "build_step": "skipped",
+    "hosted_log_download": "blocked by network restrictions"
+  },
+  "security_scan": {
+    "scope": "tracked current-tree UTF-8 text, selected credential patterns only; not full history or security certification",
+    "files_scanned": 569,
+    "findings": [
+      {
+        "path": "firebase-applet-config.json",
+        "kind": "Google/Firebase API-key-shaped client configuration",
+        "count": 1,
+        "disposition": "Review API restrictions, quotas and Firestore/Auth rules with owner. No key values copied, no rotation or external validation performed."
+      }
+    ]
+  },
+  "blockers": [
+    "BASE-001",
+    "BASE-002",
+    "BASE-003",
+    "BASE-004",
+    "BASE-005",
+    "BASE-006",
+    "BASE-007",
+    "BASE-008"
+  ]
+}
