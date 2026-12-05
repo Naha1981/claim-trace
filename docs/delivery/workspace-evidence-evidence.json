@@ -1581,7 +1581,7 @@
     "tests/ci-gates/compliance.spec.ts": "8a625eed7ddd049c301bfd4ee04bc3ad052cbbc338b01412c9f16f1f24327a75",
     "docs/delivery/WORKSPACE-EVIDENCE-REMEDIATION.md": "1e3f39efde112313676f14155c762688233110f29dfd527c0dfd82ef48731220",
     "docs/delivery/persistence-readiness.json": "5911bf2d020e707c43ff02b698262c2747d388bff0ac9636be4c4306cdb939dd",
-    "docs/delivery/README.md": "519f82cccfd8106156cae565a74fc19e88eaef92a7f3e53b949fb68a502e719d",
+    "docs/delivery/README.md": "45e68749d64cefa9af37274b4bb6f2682e29605015a556d98e02648694ba3101",
     "docs/delivery/AUTONOMOUS_RUN.md": "adad569b1eafd51fd08052b004c545220c4a083aad5b07e8c8ec7f19751702a0",
     "docs/delivery/PERSISTENCE_READINESS.md": "90abf8b8b58990c978d1bbe075a18747be3b7e9d174941625445bfe791959146"
   },

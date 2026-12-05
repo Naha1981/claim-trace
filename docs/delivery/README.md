@@ -48,4 +48,3 @@ The active Arena delivery branch is fixed: `arena/d4ca1e25-claim-trace`. Do not 
 The supplied programme says the public domain is served by `insurance-god-eye-view`. Existing `docs/ops/domain-front-door.md` instead records a historical move to a Cloudflare front door and Railway origin. Neither statement proves the **current** production routing, source repository or served commit. Treat the boundary as unresolved. No DNS, Cloudflare, Railway, Render, customer data or production configuration was queried with credentials or modified during this step.
 
 Do not execute historical deployment/rollback commands merely because they appear in repository documentation. First reconcile the current topology with the owner and obtain an approved change plan.
-
