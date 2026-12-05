@@ -104,8 +104,17 @@ const now = () => new Date().toISOString();
 const positiveCents = (n: unknown): n is number => isCents(n) && n > 0;
 const boundedReference = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= 256 && !/[\u0000-\u001f\u007f]/.test(v);
 const validEvidenceHash = (v: unknown): v is string => typeof v === 'string' && /^sha256:/i.test(v) && validSha256(v);
+// This compares caller-supplied metadata only: it does not read or authenticate bytes.
+const claimedDigest = (value: unknown): string | null => validSha256(value) ? (value as string).replace(/^sha256:/i, '').toLowerCase() : null;
+const validDocumentBinding = (e: { document_id?: unknown; hash?: unknown }, c: Claim): boolean => {
+  if (e.document_id === undefined) return true; // Existing metadata-only evidence remains supported.
+  if (!boundedReference(e.document_id) || !Array.isArray(c.documents)) return false;
+  const matches = c.documents.filter(d => d && d.document_id === e.document_id);
+  const digest = claimedDigest(e.hash);
+  return matches.length === 1 && digest !== null && claimedDigest(matches[0].sha256_hash) === digest;
+};
 const usableEvidence = (e: EvidenceItem, c: Claim) => e.tenant_id === c.tenant_id && e.claim_id === c.claim_id
-  && validEvidenceHash(e.hash) && typeof e.evidence_class === 'string' && EVIDENCE_CLASSES.has(e.evidence_class);
+  && validEvidenceHash(e.hash) && typeof e.evidence_class === 'string' && EVIDENCE_CLASSES.has(e.evidence_class) && validDocumentBinding(e, c);
 const publicPaymentInstruction = (p: Record<string, unknown>) => ({
   payment_id: p.payment_id, beneficiary_id: p.beneficiary_id, amount_cents: p.amount_cents, payment_method: p.payment_method,
   ...(p.bank_account_token !== undefined ? { bank_account_token: p.bank_account_token } : {}),
@@ -863,9 +872,11 @@ export function workspaceApiRoutes(): express.Router {
     const c = claims.get(String(b.claim_id));
     if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
     if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    if (b.document_id !== undefined && !boundedReference(b.document_id)) return err(res, 400, 'INVALID_DOCUMENT_REFERENCE', 'document_id must be a bounded nonblank record ID when supplied.');
+    if (!validDocumentBinding(b, c)) return err(res, 422, 'EVIDENCE_DOCUMENT_REVIEW_REQUIRED', 'The supplied document reference must resolve uniquely on this claim with matching full claimed SHA-256 metadata. This does not verify content or source.');
     const e: EvidenceItem = { evidence_id: nid('evd'), tenant_id: s.tenant_id, claim_id: c.claim_id, evidence_type: String(b.evidence_type), source: String(b.source), document_id: b.document_id, description: b.description, evidence_class: classKey, hash: String(b.hash), created_at: now() };
     evidence.set(e.evidence_id, e);
-    audit(s.tenant_id, e.claim_id, s.user_id, 'claim.evidence_added', { evidence_id: e.evidence_id, evidence_class: classKey });
+    audit(s.tenant_id, e.claim_id, s.user_id, 'claim.evidence_added', { evidence_id: e.evidence_id, evidence_class: classKey, ...(e.document_id !== undefined ? { document_id: e.document_id } : {}) });
     res.status(201).json(e);
   });
 
@@ -923,7 +934,7 @@ export function workspaceApiRoutes(): express.Router {
     const score = Math.round(sourceReliability * 0.35 + corroboration * 0.25 + provenance * 0.2 + recency * 0.2);
     const label = score >= 70 ? 'strong' : score >= 40 ? 'moderate' : 'weak';
     e.strength = { evidence_id: e.evidence_id, evidence_strength_score: score, source_reliability: sourceReliability, corroboration, provenance, recency, label,
-      method: 'workspace_metadata_heuristic_v2', provenance_basis: 'not_verified_no_points_awarded', content_hash_verified: false, source_authenticated: false,
+      method: 'workspace_metadata_heuristic_v2', document_reference_check: e.document_id === undefined ? 'not_supplied' : 'same_claim_matching_claimed_digest', provenance_basis: 'not_verified_no_points_awarded', content_hash_verified: false, source_authenticated: false,
       automatic_adverse_action: false, human_review_required: true,
       limitation: 'Caller metadata and record links are not authenticated originals or independent corroboration. A full-length hash is not content verification.' };
     if (linkedClaim) linkedClaim.evidence_strength_score = score;

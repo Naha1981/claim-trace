@@ -171,7 +171,9 @@ test('3.2 get duplicate check + 3.3 resolve signal with reason', () => withServe
 
 test('4. evidence: add, get, link, strength; executive sees summary only', () => withServer(async () => {
   const id = await makeClaim();
-  const e = await post('/v1/evidence', { claim_id: id, evidence_type: 'bank_statement', source: 'insurer_finance', document_id: 'doc_01H', description: 'Bank statement confirming payment', evidence_class: 'verified_fact', hash: 'sha256:' + 'a'.repeat(64) });
+  const document = await post(`/v1/claims/${id}/documents`, { document_type: 'bank_statement', sha256_hash: 'a'.repeat(64) });
+  assert.equal(document.status, 201);
+  const e = await post('/v1/evidence', { claim_id: id, evidence_type: 'bank_statement', source: 'insurer_finance', document_id: document.body.document_id, description: 'Bank statement confirming payment', evidence_class: 'verified_fact', hash: 'sha256:' + 'a'.repeat(64) });
   assert.equal(e.status, 201);
   workspaceStore.claims.get(id)!.indicators.push({ indicator_id: 'ind_01H', rule_id: 'SYN-REVIEW', severity: 'review', status: 'open', summary: 'Synthetic indicator for link association.' });
   const l = await post(`/v1/claims/${id}/evidence-links`, { evidence_id: e.body.evidence_id, link_type: 'supports_indicator', indicator_id: 'ind_01H' });

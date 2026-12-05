@@ -18,6 +18,7 @@ The owner-supplied [Build Programme](BUILD_PROGRAMME.md) is the delivery sequenc
 
 | Prompt | Outcome | Evidence | Decision |
 |---|---|---|---|
+| Existing evidence/document metadata binding | Optional document reference resolves uniquely on same claim with matching claimed digest; stale bindings held by link/assessment/citation guards | [Binding report](WORKSPACE-DOCUMENT-BINDING.md), [capture](workspace-document-binding-evidence.json) | Bounded PASS: 12 new tests, focused152pass; full803unitpass/1skip, baseline exit2/BLOCKED; metadata comparison, not byte verification or DB acceptance |
 | Existing evidence reference follow-up | Full hash/class checks; same-claim links/citations; duplicate-resistant metadata heuristic with zero unverified provenance points; retained appeal citations | [Evidence remediation](WORKSPACE-EVIDENCE-REMEDIATION.md), [capture](workspace-evidence-evidence.json) | Bounded PASS: 18 new tests, focused140pass; full791unitpass/1skip, baseline exit2/BLOCKED; no original/source verification or DB acceptance |
 | 0 | Working rules recorded and programme preserved byte-for-byte | This file; `BUILD_PROGRAMME.md`; source SHA-256 in baseline record | Applied as standing instructions, not a release approval |
 | 1 | Protect repository; inspect current main/history/deployment boundary; establish test baseline | [Baseline report](BASELINE.md), `baseline.json`, `baseline-checks.json` | BLOCKED: see baseline report; no product feature or production change |
