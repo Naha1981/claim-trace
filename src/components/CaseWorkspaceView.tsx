@@ -20,6 +20,7 @@ import type {
 import { evaluateClaimTimers } from '../lib/engine/timers';
 import { CLAIM_AGENT_REGISTRY } from '../lib/engine/claimsAgents';
 import { apiFetch, formatZar, ROLE_LABELS } from '../utils/format';
+import { authHeader } from '../lib/auth/clientAuth';
 import type { NavRoute } from '../routes';
 
 type TabId =
@@ -176,7 +177,7 @@ export const CaseWorkspaceView: React.FC<{
     try {
       const res = await apiFetch<{ ok: boolean; video: { url: string; seconds: number } }>(`/api/claims/${claim.claim_id}/video-summary`, activeRole, { method: 'POST', body: JSON.stringify({}) });
       if (!res?.video?.url) throw new Error('Video summary is not available in this view.');
-      const file = await fetch(res.video.url, { headers: { 'x-nahashield-role': activeRole } });
+      const file = await fetch(res.video.url, { headers: { 'x-nahashield-role': activeRole, ...authHeader() } });
       if (!file.ok) throw new Error('Video summary is not ready yet.');
       setVideoSummary({ url: URL.createObjectURL(await file.blob()), seconds: res.video.seconds });
     } catch (error) {
