@@ -1,0 +1,1034 @@
+{
+  "schema_version": 1,
+  "prompt": 10,
+  "phase": "PRE_IMPLEMENTATION_READINESS_ONLY",
+  "prepared_date_utc": "2026-11-29",
+  "source_commit": "18f0e0632a0b85ebc8115b771e5a3ce9d3d776f4",
+  "status": "BLOCKED_AWAITING_DESIGN_REVIEW",
+  "architecture_approved": false,
+  "data_design_approved": false,
+  "production_implementation_started": false,
+  "postgresql_authoritative": false,
+  "migration_executed": false,
+  "live_data_authorised": false,
+  "full_product_required": true,
+  "court_submission_required": true,
+  "scope_note": "Static read/write/lifecycle inventory plus existing bounded synthetic tests. Not complete Prompt10 implementation or deployment discovery. Configured environment values, data directories and external services not read.",
+  "surfaces": [
+    {
+      "id": "core",
+      "legacy_boundary_ids": [
+        "core"
+      ],
+      "source_paths": [
+        "server/store.ts",
+        "server/dataPaths.ts",
+        "server/workspaceIsolation.ts"
+      ],
+      "medium": "mixed_pg_json_memory",
+      "location_expression": "dataPath()/nahashield-state.json; dataPath()/workspaces/<opaque workspace>.json; DATABASE_URL only for original",
+      "read_path": "init seeds memory then queries seven PG tables or loads local JSON; getSnapshot reads memory.",
+      "write_path": "Some methods query PG then update memory; persistLocal returns immediately when pool exists. addUploadedClaims explicitly refuses PG.",
+      "restart_behavior": "PG failures fall back locally; corrupt local JSON is ignored/reseeded. Agent proposals/runs, notes, thresholds/workflows have partial or no PG persistence.",
+      "cross_process_behavior": "Per-process snapshots; no canonical transaction across maps/files/SQL; direct file overwrite, no observed lock or compare-and-swap.",
+      "proposed_tables": [
+        "claims",
+        "payment_events",
+        "evidence_items",
+        "review_decisions",
+        "financial_recognitions",
+        "claim_events",
+        "audit_events"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "workspace-api",
+      "legacy_boundary_ids": [
+        "workspace-api"
+      ],
+      "source_paths": [
+        "server/workspaceApi.ts",
+        "server.ts"
+      ],
+      "medium": "json_maps",
+      "location_expression": "NAHASHIELD_WORKSPACE_DATA or dataPath(workspace-api.json)",
+      "read_path": "Boot rehydrate maps; routers read maps.",
+      "write_path": "Response finish hook snapshots collections/idempotency with temp+rename.",
+      "restart_behavior": "Can reload completed snapshots, but finish-hook acknowledgment/write window exists; corrupt snapshot quarantined; not a true full process/crash proof.",
+      "cross_process_behavior": "Maps loaded per process; atomic rename is not transaction, fsync or interprocess lost-update prevention.",
+      "proposed_tables": [
+        "claims",
+        "claim_documents",
+        "appeals",
+        "adverse_actions",
+        "findings",
+        "review_decisions",
+        "approvals",
+        "command_receipts"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "identity",
+      "legacy_boundary_ids": [
+        "identity"
+      ],
+      "source_paths": [
+        "server/identity.ts",
+        "server/auth.ts",
+        "server.ts"
+      ],
+      "medium": "json_maps",
+      "location_expression": "NAHASHIELD_IDENTITY_DATA or dataPath(identity.json)",
+      "read_path": "Boot IdentitySnapshot users/tenants/sessions/audit; authenticated identity checked in routes.",
+      "write_path": "Whole snapshot temp+rename; audit capped to last 5000.",
+      "restart_behavior": "Invalid snapshot refuses startup; retained file required; secret/password/MFA material needs separate governance.",
+      "cross_process_behavior": "Per-process user/session maps; snapshot replacement not multi-writer coordination.",
+      "proposed_tables": [
+        "insurers",
+        "users",
+        "roles",
+        "user_role_grants",
+        "audit_events"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "historical",
+      "legacy_boundary_ids": [
+        "historical"
+      ],
+      "source_paths": [
+        "server/historicalAuditJobs.ts",
+        "server/historicalAuditWorker.mjs",
+        "server.ts"
+      ],
+      "medium": "sqlite_worker",
+      "location_expression": "dataPath(historical-audits.sqlite)",
+      "read_path": "SQLite jobs/chunks/events/exports, read-only worker source-chunk reads.",
+      "write_path": "Scoped resumable upload and job/result/export statements in SQLite.",
+      "restart_behavior": "Existing tests reopen SQLite/router and verify source/results; worker in-flight recovery/lease/concurrency needs separate acceptance.",
+      "cross_process_behavior": "SQLite file locking is not separate-host shared storage or production PG job leasing.",
+      "proposed_tables": [
+        "source_batches",
+        "source_records",
+        "jobs",
+        "outbox_events",
+        "report_artifacts"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "enterprise",
+      "legacy_boundary_ids": [
+        "enterprise"
+      ],
+      "source_paths": [
+        "server/enterpriseOperations.ts",
+        "server/durableApiState.ts",
+        "server.ts"
+      ],
+      "medium": "sqlite_snapshots",
+      "location_expression": "dataPath(enterprise-operations.sqlite)",
+      "read_path": "BEGIN IMMEDIATE reloads namespace snapshot into maps for synchronous route.",
+      "write_path": "Successful synchronous mutation res.json snapshots maps + request receipt and COMMIT; error restores previous state.",
+      "restart_behavior": "Checksum checked on load; file/WAL required. Does not cover arbitrary async handlers or remote effects.",
+      "cross_process_behavior": "BEGIN IMMEDIATE serialises this SQLite file; not every domain and not a PostgreSQL canonical model.",
+      "proposed_tables": [
+        "approvals",
+        "bank_transactions",
+        "reconciliations",
+        "report_artifacts",
+        "command_receipts",
+        "audit_events"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "originals",
+      "legacy_boundary_ids": [
+        "originals"
+      ],
+      "source_paths": [
+        "server/evidenceOriginals.ts",
+        "server/store.ts"
+      ],
+      "medium": "filesystem",
+      "location_expression": "dataPath(evidence-originals)/opaque org/hash",
+      "read_path": "Checks hash when reading retained binary original referenced by metadata.",
+      "write_path": "Exclusive file create, fsync; metadata separately persisted by core store.",
+      "restart_behavior": "Bytes may persist with volume; metadata/object cross-store crash atomicity, encrypted independent backup/custody not proven.",
+      "cross_process_behavior": "File existence/hash is not cross-store transaction, provenance truth, WORM or case legal authority.",
+      "proposed_tables": [
+        "evidence_items",
+        "custody_events",
+        "claim_documents"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "agents",
+      "legacy_boundary_ids": [
+        "agents"
+      ],
+      "source_paths": [
+        "server/agentsApi.ts",
+        "server.ts"
+      ],
+      "medium": "json_maps",
+      "location_expression": "NAHASHIELD_AGENTS_DATA or dataPath(agents-api.json)",
+      "read_path": "Boot snapshot to in-process chats/browser tasks/agent tasks/audit.",
+      "write_path": "Whole-file temp+rename snapshots.",
+      "restart_behavior": "Persisted snapshot can rehydrate; corruption quarantine; not remotely durable or complete immutable history.",
+      "cross_process_behavior": "Independent process maps; atomic rename alone does not prevent concurrent lost updates.",
+      "proposed_tables": [
+        "jobs",
+        "versions",
+        "approvals",
+        "audit_events"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "maps",
+      "legacy_boundary_ids": [
+        "maps"
+      ],
+      "source_paths": [
+        "server/mapsApi.ts",
+        "server.ts"
+      ],
+      "medium": "json_maps",
+      "location_expression": "NAHASHIELD_MAPS_DATA or dataPath(maps-api.json)",
+      "read_path": "Boot snapshot to in-process verification/evidence/draft/audit/idempotency.",
+      "write_path": "Whole-file temp+rename snapshots.",
+      "restart_behavior": "Persisted snapshot can rehydrate; corruption quarantine; not remotely durable or complete immutable history.",
+      "cross_process_behavior": "Independent process maps; atomic rename alone does not prevent concurrent lost updates.",
+      "proposed_tables": [
+        "evidence_items",
+        "source_records",
+        "command_receipts"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "telco",
+      "legacy_boundary_ids": [
+        "telco"
+      ],
+      "source_paths": [
+        "server/telcoApi.ts",
+        "server.ts"
+      ],
+      "medium": "json_maps",
+      "location_expression": "NAHASHIELD_TELCO_DATA or dataPath(telco-api.json)",
+      "read_path": "Boot snapshot to in-process sample reports/evidence/audit/idempotency.",
+      "write_path": "Whole-file temp+rename snapshots.",
+      "restart_behavior": "Persisted snapshot can rehydrate; corruption quarantine; not remotely durable or complete immutable history.",
+      "cross_process_behavior": "Independent process maps; atomic rename alone does not prevent concurrent lost updates.",
+      "proposed_tables": [
+        "evidence_items",
+        "source_records",
+        "command_receipts"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "observability",
+      "legacy_boundary_ids": [
+        "observability"
+      ],
+      "source_paths": [
+        "server/observabilityApi.ts",
+        "server.ts"
+      ],
+      "medium": "json_maps",
+      "location_expression": "NAHASHIELD_OBSERVABILITY_DATA or dataPath(observability.json)",
+      "read_path": "Boot snapshot to in-process errors/bugs/analytics (analytics tail capped).",
+      "write_path": "Whole-file temp+rename snapshots.",
+      "restart_behavior": "Persisted snapshot can rehydrate; corruption quarantine; not remotely durable or complete immutable history.",
+      "cross_process_behavior": "Independent process maps; atomic rename alone does not prevent concurrent lost updates.",
+      "proposed_tables": [
+        "audit_events"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "recovery",
+      "legacy_boundary_ids": [
+        "recovery-memory"
+      ],
+      "source_paths": [
+        "server/recoveryApi.ts"
+      ],
+      "medium": "process_memory",
+      "location_expression": "Module-local state",
+      "read_path": "Routes/functions read cases/idempotency.",
+      "write_path": "Mutates cases/idempotency in this process.",
+      "restart_behavior": "No durable backing observed in these modules; restart discards current records.",
+      "cross_process_behavior": "Other replicas cannot observe these records; no cross-process canonical event/lease.",
+      "proposed_tables": [
+        "recovery_cases",
+        "recovery_receipts",
+        "recovery_demands",
+        "command_receipts"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "privacy",
+      "legacy_boundary_ids": [
+        "popia-memory"
+      ],
+      "source_paths": [
+        "server/popiaApi.ts"
+      ],
+      "medium": "process_memory",
+      "location_expression": "Module-local state",
+      "read_path": "Routes/functions read DSR requests/breach alerts.",
+      "write_path": "Mutates DSR requests/breach alerts in this process.",
+      "restart_behavior": "No durable backing observed in these modules; restart discards current records.",
+      "cross_process_behavior": "Other replicas cannot observe these records; no cross-process canonical event/lease.",
+      "proposed_tables": [
+        "dsr_requests",
+        "record_restrictions",
+        "legal_holds"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "scheduler",
+      "legacy_boundary_ids": [
+        "scheduler-memory"
+      ],
+      "source_paths": [
+        "server/scheduler.ts"
+      ],
+      "medium": "process_memory",
+      "location_expression": "Module-local state",
+      "read_path": "Routes/functions read job run array and sequence.",
+      "write_path": "Mutates job run array and sequence in this process.",
+      "restart_behavior": "No durable backing observed in these modules; restart discards current records.",
+      "cross_process_behavior": "Other replicas cannot observe these records; no cross-process canonical event/lease.",
+      "proposed_tables": [
+        "jobs",
+        "outbox_events"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "voice",
+      "legacy_boundary_ids": [
+        "voice"
+      ],
+      "source_paths": [
+        "server/voiceStore.ts"
+      ],
+      "medium": "process_memory",
+      "location_expression": "Module-local state",
+      "read_path": "Routes/functions read redacted text draft replies.",
+      "write_path": "Mutates redacted text draft replies in this process.",
+      "restart_behavior": "No durable backing observed in these modules; restart discards current records.",
+      "cross_process_behavior": "Other replicas cannot observe these records; no cross-process canonical event/lease.",
+      "proposed_tables": [
+        "jobs",
+        "report_artifacts"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "savings",
+      "legacy_boundary_ids": [
+        "workspace-api"
+      ],
+      "source_paths": [
+        "server/savingsLedger.ts",
+        "server/workspaceApi.ts",
+        "server.ts"
+      ],
+      "medium": "optional_json_maps",
+      "location_expression": "Default .data/savings-ledger.json only when initSavingsPersistence is invoked",
+      "read_path": "Entries/statements maps read by workspace API.",
+      "write_path": "Optional snapshot helper exists; no initSavingsPersistence call in server.ts.",
+      "restart_behavior": "Normal server boot does not initialise this helper; treat as memory-backed on inspected wiring, not durably stored because helper exists.",
+      "cross_process_behavior": "Independent maps and optional snapshots, no canonical economic-identity transaction.",
+      "proposed_tables": [
+        "financial_recognitions",
+        "cost_events",
+        "approvals"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "browser",
+      "legacy_boundary_ids": [
+        "browser"
+      ],
+      "source_paths": [
+        "src/components/document-intelligence/DocumentIntelligenceReview.tsx",
+        "src/components/ManagerWorkspace.tsx",
+        "src/components/SixMonthReviewPanel.tsx",
+        "src/lib/auth/clientAuth.ts",
+        "src/lib/auth/tenantAuth.ts"
+      ],
+      "medium": "browser_state",
+      "location_expression": "React memory + per-origin localStorage/sessionStorage in enumerated source files",
+      "read_path": "UI drafts/review decisions/costs/queues/auth/preferences rehydrate browser data.",
+      "write_path": "Client storage setItem/removeItem; some reviewed states never become server canonical events.",
+      "restart_behavior": "Memory lost on reload, session state limited to browser session, local storage clearable/device/origin-specific.",
+      "cross_process_behavior": "No trusted server ownership, independent reviewer authority, multi-device consistency or reliable retention.",
+      "proposed_tables": [
+        "review_decisions",
+        "cost_events",
+        "claims",
+        "report_snapshots"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "portal",
+      "legacy_boundary_ids": [
+        "portal-files"
+      ],
+      "source_paths": [
+        "portal-runner/audit.mjs",
+        "portal-runner/seal-to-vault.mjs"
+      ],
+      "medium": "filesystem",
+      "location_expression": "Runner-configured staging/audit paths (no runner executed)",
+      "read_path": "Read staged captures/audit for approved seal.",
+      "write_path": "Runner artifacts and audit/seal path, not inspected live account data.",
+      "restart_behavior": "Only retained files survive; deployment/runtime/root/retention unverified.",
+      "cross_process_behavior": "Not transactional with claim/evidence/approvals; no authorised portal action demonstrated.",
+      "proposed_tables": [
+        "source_records",
+        "evidence_items",
+        "custody_events"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "media",
+      "legacy_boundary_ids": [
+        "media-files"
+      ],
+      "source_paths": [
+        "server/videoSummary.ts",
+        "server/mediaCheck.ts"
+      ],
+      "medium": "filesystem_temp",
+      "location_expression": "dataPath(video-summaries); os.tmpdir; model path outside data root",
+      "read_path": "Bounded temporary decode/model pipeline and derived-video reads.",
+      "write_path": "Temporary media files and derived MP4; not durable relational state.",
+      "restart_behavior": "Temp files disposable; retained summaries require volume/metadata and approved retention/backup; model source separately verified.",
+      "cross_process_behavior": "No canonical transaction tying bytes/method/custody/report; native/model runtime held.",
+      "proposed_tables": [
+        "extractions",
+        "versions",
+        "evidence_items"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "mirror",
+      "legacy_boundary_ids": [
+        "mirror"
+      ],
+      "source_paths": [
+        "server/durableMirror.ts",
+        "server.ts"
+      ],
+      "medium": "pg_file_mirror",
+      "location_expression": "CLAIMTRACE_DURABLE_DB_URL; ct_files by namespace; dataPath root",
+      "read_path": "Boot SELECT then writes files; stored sha256 is used as sync memo, not verified against restored bytes.",
+      "write_path": "Recursive files including WAL/secret-bearing files; skip .tmp; periodic 3s upserts/deletes, errors logged.",
+      "restart_behavior": "Boot failure logged and startup continues; not a consistent transactional snapshot; interval/shutdown crash windows.",
+      "cross_process_behavior": "No whole-directory atomicity, independent-insurer keying/restore guarantee; namespace sanitisation and TLS require review.",
+      "proposed_tables": [
+        "audit_events"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "backup",
+      "legacy_boundary_ids": [
+        "backup"
+      ],
+      "source_paths": [
+        "scripts/evaluation-backup.mjs"
+      ],
+      "medium": "offline_copy",
+      "location_expression": "Explicit OFFLINE synthetic source/destination roots; no execution this turn",
+      "read_path": "Verify manifest byte counts/hashes before restore.",
+      "write_path": "Offline copy only, refuses existing restore destination.",
+      "restart_behavior": "Requires quiescent consistent source and original manifest/files; not encrypted remote DR or production SLA.",
+      "cross_process_behavior": "Does not coordinate live writes/WAL across processes; no authorised real backup/restore performed.",
+      "proposed_tables": [
+        "audit_events"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "held",
+      "legacy_boundary_ids": [
+        "none"
+      ],
+      "source_paths": [
+        "docs/delivery/PROVENANCE.md"
+      ],
+      "medium": "not_connected",
+      "location_expression": "No connected runtime established by referenced provenance inventory",
+      "read_path": "No established live datastore for held feature.",
+      "write_path": "No migration candidate until lawfully installed and traced.",
+      "restart_behavior": "Unknown/unverified; not exempted from full feature delivery.",
+      "cross_process_behavior": "Unknown; not passed.",
+      "proposed_tables": [
+        "versions"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "graph",
+      "legacy_boundary_ids": [],
+      "source_paths": [
+        "server/syntheticGraph.ts"
+      ],
+      "medium": "sqlite_fixture",
+      "location_expression": "path.resolve(.data)/sample-relationship-graph.sqlite (not dataPath override)",
+      "read_path": "SQLite node/edge seeded fictional graph snapshot/read-only routes.",
+      "write_path": "Seed tables on new/empty database.",
+      "restart_behavior": "File required, but sample is reseedable and not a real insurer record. Root bypasses NAHASHIELD_DATA_DIR.",
+      "cross_process_behavior": "SQLite local file, no independent-insurer live graph acceptance.",
+      "proposed_tables": [
+        "graph_nodes",
+        "graph_edges",
+        "source_records"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "workforce",
+      "legacy_boundary_ids": [],
+      "source_paths": [
+        "server/workforce.ts",
+        "server.ts"
+      ],
+      "medium": "remote_and_memory",
+      "location_expression": "Configured private sample workforce URL; module sessions/attempts/seal lock",
+      "read_path": "Remote synthetic queue/status/artifact calls; not called in this review.",
+      "write_path": "Local session/rate-limit/seal state; remote job actions and core audit are not atomic.",
+      "restart_behavior": "Process sessions and attempts lost; remote persistence/DR cannot be verified from this repository.",
+      "cross_process_behavior": "Per-process seal lock does not coordinate other hosts or remote commits.",
+      "proposed_tables": [
+        "jobs",
+        "approvals",
+        "command_receipts",
+        "audit_events"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    },
+    {
+      "id": "legacy-auth",
+      "legacy_boundary_ids": [],
+      "source_paths": [
+        "server/auth.ts",
+        "server/workspaceIsolation.ts"
+      ],
+      "medium": "env_and_keyfile",
+      "location_expression": "Environment seed users/authSecret and dataPath signing key for isolation",
+      "read_path": "Read env configuration and local isolation signing key, no env values accessed by this review.",
+      "write_path": "Seed users in memory; exclusive key file creation on missing key.",
+      "restart_behavior": "Configuration/key continuity required; different replica secrets break continuity or security assumptions.",
+      "cross_process_behavior": "No shared IdP/grant authority acceptance; key files in mirror root need secrets handling review.",
+      "proposed_tables": [
+        "users",
+        "user_role_grants"
+      ],
+      "production_canonical": false,
+      "migrated": false
+    }
+  ],
+  "browser_storage_signals": [
+    {
+      "path": "src/App.tsx",
+      "signals": [
+        "localStorage",
+        "sessionStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/ClaimsPreviewView.tsx",
+      "signals": [
+        "sessionStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/ErrorBoundary.tsx",
+      "signals": [
+        "sessionStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/EvidenceVaultView.tsx",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/FirstRunChecklist.tsx",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/IntakeView.tsx",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/InvestigatorView.tsx",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/LandingIntro.tsx",
+      "signals": [
+        "sessionStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/LayoutShell.tsx",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/ManagerWorkspace.tsx",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/OverviewLedgerView.tsx",
+      "signals": [
+        "sessionStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/QueueControls.tsx",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/RecoveryDeskView.tsx",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/RetrospectiveLeakageView.tsx",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/SixMonthReviewPanel.tsx",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/TodayHero.tsx",
+      "signals": [
+        "sessionStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/lib/agent/botMemory.ts",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/lib/agent/savedSkills.ts",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/lib/agent/slackPost.ts",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/lib/agent/threadStore.ts",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/lib/auth/clientAuth.ts",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/lib/auth/tenantAuth.ts",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/lib/chunkReload.ts",
+      "signals": [
+        "sessionStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/lib/demo/investigatorBoard.ts",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/lib/engine/ledgerAlerts.ts",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/lib/engine/tenantAccess.ts",
+      "signals": [
+        "sessionStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/lib/observability.ts",
+      "signals": [
+        "sessionStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/main.tsx",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/utils/format.ts",
+      "signals": [
+        "localStorage",
+        "sessionStorage"
+      ],
+      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    }
+  ],
+  "risks": [
+    {
+      "id": "P10-R01",
+      "source_path": "server/store.ts",
+      "source_anchor": "falling back to local persistent store:",
+      "line_at_review": 223,
+      "observation": "PostgreSQL unavailable can downgrade core to JSON, violating target production fail-closed behavior.",
+      "resolved": false
+    },
+    {
+      "id": "P10-R02",
+      "source_path": "server/store.ts",
+      "source_anchor": "this.workspaceId==='original'",
+      "line_at_review": 196,
+      "observation": "Non-original workspaces do not use the core PostgreSQL branch.",
+      "resolved": false
+    },
+    {
+      "id": "P10-R03",
+      "source_path": "server/store.ts",
+      "source_anchor": "if (this.pool) return;",
+      "line_at_review": 684,
+      "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode.",
+      "resolved": false
+    },
+    {
+      "id": "P10-R04",
+      "source_path": "server/store.ts",
+      "source_anchor": "// Re-seed if corrupted",
+      "line_at_review": 250,
+      "observation": "Corrupted local state can be replaced with seed state; production must preserve/quarantine/refuse success.",
+      "resolved": false
+    },
+    {
+      "id": "P10-R05",
+      "source_path": "server/workspaceApi.ts",
+      "source_anchor": "res.on('finish'",
+      "line_at_review": 108,
+      "observation": "Snapshot write occurs after response lifecycle; acknowledgment/disk failure semantics require fail-closed transaction.",
+      "resolved": false
+    },
+    {
+      "id": "P10-R06",
+      "source_path": "server/savingsLedger.ts",
+      "source_anchor": "export function initSavingsPersistence",
+      "line_at_review": 183,
+      "observation": "Persistence helper is not wired into inspected server.ts; financial state cannot be called durable.",
+      "resolved": false
+    },
+    {
+      "id": "P10-R07",
+      "source_path": "server/durableMirror.ts",
+      "source_anchor": "fs.writeFileSync(target, r.content",
+      "line_at_review": 46,
+      "observation": "Restore does not verify content digest; periodic recursive file copying is not consistent DB backup.",
+      "resolved": false
+    },
+    {
+      "id": "P10-R08",
+      "source_path": "server/durableMirror.ts",
+      "source_anchor": "rejectUnauthorized: false",
+      "line_at_review": 37,
+      "observation": "TLS peer verification disabled in mirror; core also has a production equivalent.",
+      "resolved": false
+    },
+    {
+      "id": "P10-R09",
+      "source_path": "server/syntheticGraph.ts",
+      "source_anchor": "path.resolve('.data')",
+      "line_at_review": 48,
+      "observation": "Graph root bypasses configured dataPath; backup/root isolation inventory must include it.",
+      "resolved": false
+    },
+    {
+      "id": "P10-R10",
+      "source_path": "server/durableApiState.ts",
+      "source_anchor": "// Routers here are intentionally synchronous.",
+      "line_at_review": 86,
+      "observation": "Durable middleware is a synchronous SQLite snapshot contract, not arbitrary async/production canonical persistence.",
+      "resolved": false
+    },
+    {
+      "id": "P10-R11",
+      "source_path": "src/lib/agent/slackPost.ts",
+      "source_anchor": "window.localStorage).setItem(KEY",
+      "line_at_review": 8,
+      "observation": "Browser helper can retain a webhook address in localStorage; treat as secret-bearing state, not a harmless preference or approved managed-secret path. No URL/value read or relay called.",
+      "resolved": false
+    }
+  ],
+  "acceptance_requirements": [
+    {
+      "id": "DB01",
+      "title": "Approved architecture/schema",
+      "required_evidence": "Actual named recorded review of ADR003/004/005 and Prompt9 model; remediate open decisions before production implementation.",
+      "status": "NOT_ACCEPTED",
+      "executed_as_postgresql_integration": false,
+      "approved_by": null
+    },
+    {
+      "id": "DB02",
+      "title": "Inventory closure and source mapping",
+      "required_evidence": "Map every reviewed source/domain/source alias/unknown status/currency/retention and byte/row/amount/hash exceptions; retain originals and sample state.",
+      "status": "NOT_ACCEPTED",
+      "executed_as_postgresql_integration": false,
+      "approved_by": null
+    },
+    {
+      "id": "DB03",
+      "title": "Scoped runtime DB roles and fail closed",
+      "required_evidence": "Disposable PostgreSQL: missing DB/unavailable/timeout/pool exhaustion/TLS/invalid scope must fail safely; no JSON/memory downgrade. Verify role cannot choose unrelated insurer context.",
+      "status": "NOT_ACCEPTED",
+      "executed_as_postgresql_integration": false,
+      "approved_by": null
+    },
+    {
+      "id": "DB04",
+      "title": "Versioned migration control",
+      "required_evidence": "Disposable PostgreSQL: advisory locking/checksums/version ordering/idempotent failure handling and forward recovery or safe reviewed rollback; preserve legacy schemas/sample files.",
+      "status": "NOT_ACCEPTED",
+      "executed_as_postgresql_integration": false,
+      "approved_by": null
+    },
+    {
+      "id": "DB05",
+      "title": "Repository domain coverage",
+      "required_evidence": "Every production-critical read/write/job/export/report path uses approved scoped repositories, no independent live money/approval writers.",
+      "status": "NOT_ACCEPTED",
+      "executed_as_postgresql_integration": false,
+      "approved_by": null
+    },
+    {
+      "id": "DB06",
+      "title": "Transactions and outbox",
+      "required_evidence": "Rollback domain+audit+idempotency/outbox on injected failures; no success without durable commit; external effects never replayed by DB rollback.",
+      "status": "NOT_ACCEPTED",
+      "executed_as_postgresql_integration": false,
+      "approved_by": null
+    },
+    {
+      "id": "DB07",
+      "title": "Restart and cross-process",
+      "required_evidence": "True child process/independent connections and restart with durable source; evidence/approval/source/report survive; no in-memory masquerade.",
+      "status": "NOT_ACCEPTED",
+      "executed_as_postgresql_integration": false,
+      "approved_by": null
+    },
+    {
+      "id": "DB08",
+      "title": "Economic identity/concurrency",
+      "required_evidence": "Two financial TODOs fixed; independent connection concurrent settlement/receipt/alias/reversal and sum caps preserve unique principal, actual bank reconciliation and currency.",
+      "status": "NOT_ACCEPTED",
+      "executed_as_postgresql_integration": false,
+      "approved_by": null
+    },
+    {
+      "id": "DB09",
+      "title": "Object/purpose/portfolio isolation",
+      "required_evidence": "Negative RLS/least privilege/context-pool/revocation/expiry/subject/claim tests across both independent planes including worker/export/backup.",
+      "status": "NOT_ACCEPTED",
+      "executed_as_postgresql_integration": false,
+      "approved_by": null
+    },
+    {
+      "id": "DB10",
+      "title": "Evidence/report/court pipeline",
+      "required_evidence": "Bytes and canonical metadata reconcile; all feature contributions, sealed manifests and actual review/signature/disclosure/financial authority for manager/investigator/court reports; case/forum-specific court release requirements and actual signatures independently accepted, no admissibility promise.",
+      "status": "NOT_ACCEPTED",
+      "executed_as_postgresql_integration": false,
+      "approved_by": null
+    },
+    {
+      "id": "DB11",
+      "title": "Backup/restore and privacy",
+      "required_evidence": "Consistent encrypted separate-plane backup/restore with custody/hash and approved holds/restrictions/deletion/restore suppression; no secret mirroring.",
+      "status": "NOT_ACCEPTED",
+      "executed_as_postgresql_integration": false,
+      "approved_by": null
+    },
+    {
+      "id": "DB12",
+      "title": "Synthetic reset guard",
+      "required_evidence": "Separately reviewed reset command only in explicit synthetic environment/database/schema with identity sentinel and confirmation; refuse insurer/live/unknown even if caller labels synthetic.",
+      "status": "NOT_ACCEPTED",
+      "executed_as_postgresql_integration": false,
+      "approved_by": null
+    }
+  ],
+  "source_sha256": {
+    "docs/delivery/PROVENANCE.md": "bc567450fea99c9564bcba619ba5c780690ded15a8afcbfc60c4bb6d484b745d",
+    "docs/delivery/canonical/schema.json": "b87cf81bbe16dce9799e048f48089f44b3bac91b0845964fd2259bb784828df8",
+    "docs/delivery/target-architecture.json": "a3dcb84d4c7e3137ca33d7c99a0c363730481ab7328ee1caff51a8c6051ccc59",
+    "portal-runner/audit.mjs": "bf750e4e02c6dce6572a4900c1b31bf140f74f2c8ef7f22fe23d89ae457cfeaf",
+    "portal-runner/seal-to-vault.mjs": "a30e06af074dd09981d4ffe8802892a062719d38a3f9a093c7a0d63a678f2468",
+    "scripts/evaluation-backup.mjs": "3fa674658cfd1dc8180524cb8ece80d913246fb0d24f3de3d1814a85eb22eaec",
+    "server.ts": "c08b090e95dc2fada3fc47c65621c7678bc8ffb4b4113b2d826a56d0f8b9fbda",
+    "server/agentsApi.ts": "36ddcc5901a3e4e42fea07fca51b91d2f1cee597f786bdf71d69ddc2495a0d5d",
+    "server/auth.ts": "3993e8defe65f93bced5209e0e3c15d7424a0086da0b7c2812fae261e543d1f2",
+    "server/dataPaths.ts": "047f31de28fcba2fb713421ea1f202efbea64e31d389324b0768dff008f9e57b",
+    "server/durableApiState.ts": "e4db751ee866b290366a02b1cb5937109054ed51a9a830605f7eb24d04c4e45e",
+    "server/durableMirror.ts": "24cc6d884b0c48226d55a64cd4b0f50d99044cd1466892ea9efdfadc0f952050",
+    "server/enterpriseOperations.ts": "54f81e4531672e4736166180b0d52f3432b59b5d385420aba6f6f2996fe05d8d",
+    "server/evidenceOriginals.ts": "4dc6ca68bfe975925e371505475bc6b57931173e533dbfd9f8ff84a87b4967e5",
+    "server/historicalAuditJobs.ts": "7ae91caf96d0f5165a42f50eeac9c1da3e7b32a4877cdab4deac011bd5adf89d",
+    "server/historicalAuditWorker.mjs": "992a0d53c304a2c1c9db5505592ec147e4e9ff590abe1d82ceb6ec8d0f9a16e4",
+    "server/identity.ts": "b49c208fd8926653044a191116862f4ce25d1af5693d68736c9fbb0e29d021fc",
+    "server/mapsApi.ts": "17739a6e5276a6057ded828419ad0ca9627c16c4ce68ccbfaf21aa02fdc699c8",
+    "server/mediaCheck.ts": "666b4ca40bdabfb8ae6c7af4c10b951409672f3d9c0c6b6013a400b7cd6d6732",
+    "server/observabilityApi.ts": "3d42f67174aa5024aa2b7ac62eac67d2c096df90126ce8d3fe1f593cbbfc3182",
+    "server/popiaApi.ts": "9a6a9642dc9fa2128d0bfdc952ca7f6ca3699f2ba911826d7f6b4d22ae984526",
+    "server/recoveryApi.ts": "dd67144d167fbc9c5f10f8e514c1720da7b7db9d5ffaf458d94eaf33111cbd54",
+    "server/savingsLedger.ts": "a405410a52959c695127b319e249c154d664bdd5a3f976051ac3b5b1cc2212ba",
+    "server/scheduler.ts": "64c0b0bb3c6e229296e6db3e1802fc6309a2f775edc0b3a5d7939bee52eee8fa",
+    "server/store.ts": "4a4119fb07b7370c2a93303cf54292dc56b418633c491accb92b9585142c7293",
+    "server/syntheticGraph.ts": "e08e9c5626e50843c5e7cf1a3e8a3078350d7b2913693fc493b1829126073bca",
+    "server/telcoApi.ts": "53b26bdf1ac5feffa58b81c3f95a2ddf63c0b1b47c23fbee45bebbc0055df938",
+    "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
+    "server/voiceStore.ts": "3bba60263853535a7294a8baceca0ebbc54f67ff8708bcadd93af48eefec0501",
+    "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
+    "server/workspaceApi.ts": "1cf4a73f78896b697709d2d430b81d48ec8906993c966f48941cc3248862b926",
+    "server/workspaceIsolation.ts": "bfcce6d185aae86765122fb8be936e0de25b7816f07270e4b3c80f95e3c9d05b",
+    "src/App.tsx": "2bc649a395be0608ca7704cebe31afdece75aa531669211b505dd6504f3303a0",
+    "src/components/ClaimsPreviewView.tsx": "31e975ea8201681869e419410c6cf65155e9ac09c04ebdff96d7a0ba31dad44b",
+    "src/components/ErrorBoundary.tsx": "dc3eba5bf8b140796b8c997806248a97f486ffcaffcda73c0fccf18da06d9bac",
+    "src/components/EvidenceVaultView.tsx": "bf2905a434dfa9524e3515154533c5d04d9deb7d57f37ef93ee089bad3c8d6c9",
+    "src/components/FirstRunChecklist.tsx": "af1ed036643d39369d4cbdbb06f96781ec16d2a2f237398c49a7bd22f5760034",
+    "src/components/IntakeView.tsx": "c4c377d697a8c82b86a2166e18cd0017815015125b5e5c975bb05a2a925ac55a",
+    "src/components/InvestigatorView.tsx": "644984cb735b9af051aab8da61670a6c1c5895035c43fe0b9cce7048eb31e231",
+    "src/components/LandingIntro.tsx": "6cdf287a25f0586e761f0c16c4b25f9c4c4d31a78f8df502175c0977b59da6bb",
+    "src/components/LayoutShell.tsx": "7685a20b390af04a0a9535f2868dfe52e138c29076d6af7d7c9929cf11a46a80",
+    "src/components/ManagerWorkspace.tsx": "46a382c43378e1cd3a4b2f3744660e8df7035e8a3f16f99de426ae200154f09e",
+    "src/components/OverviewLedgerView.tsx": "41884419a367289d1d2579f3d79e153d72dcece94a6d572b15702bff3a7a4238",
+    "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",
+    "src/components/RecoveryDeskView.tsx": "bf77a61f666bc37b68d8fe559b377d40c898d31d47675a3346faa4ae4389977b",
+    "src/components/RetrospectiveLeakageView.tsx": "d8ced52257682348def907dace08bccac1bb66d9d9bd1f9b4f768012fe401f4b",
+    "src/components/SixMonthReviewPanel.tsx": "70c651d3a91d0ac30bf1d609e3cfbaefd763e3bbcfa4ff37a1e10d8d4a3236e8",
+    "src/components/TodayHero.tsx": "63d29ecd8c2e7b424872f584e71eb9e4c1640a6e3f62ba5c2a7b1cad8b4da086",
+    "src/components/document-intelligence/DocumentIntelligenceReview.tsx": "ae9d7def00c458507096a704190747c5ca9e5c2d2af9296df28429970eef2c38",
+    "src/lib/agent/botMemory.ts": "7c8a3e3f7148e7b3adefca0a66255745464bc5b24dfe3f67eca54bb4b6514db5",
+    "src/lib/agent/savedSkills.ts": "c50598de71b218197cfcc8522612c78173395a1f4f32829f10efd5118f7afb86",
+    "src/lib/agent/slackPost.ts": "64156eaa02802b83a7d1e8b6d236624dfe8caa85d32d659191f8afea32cd5d89",
+    "src/lib/agent/threadStore.ts": "5b0d06eea5c81bf039f5c2ec38446a68b85863450bf3af740dd1ac133b891a76",
+    "src/lib/auth/clientAuth.ts": "a91174688549713542cedf8c198f7d7d334c3b00122dc5bf3cb45f3eee5d5074",
+    "src/lib/auth/tenantAuth.ts": "e9a66c48e216533622e0b60b216ec1852c195f40fe282b386ad213d20ce83319",
+    "src/lib/chunkReload.ts": "af0567558dacfa806456f6f7b87bec2ac99e6c2acb8b998d3ab960a3ee24a658",
+    "src/lib/demo/investigatorBoard.ts": "f127aac5e7d93566c4944ebeffe686edeb3e3ec2dbad13330d62583ae6d7836c",
+    "src/lib/engine/ledgerAlerts.ts": "e72b5638be58bf31bd85a7f4515780767e9b8ce51ee0ae2b5242c24c8207240e",
+    "src/lib/engine/tenantAccess.ts": "aff338e457543ffd14b6c61b4666e1da245310cc50efef979659ec7b9eabdda1",
+    "src/lib/observability.ts": "aa8399c81eaad62ef0cac3fc501dfd86426a2360680ad9d15125fb62f047fd33",
+    "src/main.tsx": "a14c09c92b18a30717d4a1071bfa8cd9350d04de2c3dc2e844a4a95dc499ec81",
+    "src/utils/format.ts": "002abb44f675735dd84a903ad08b3502221d907a886cc8ffa468a5c85b102ad9"
+  }
+}
