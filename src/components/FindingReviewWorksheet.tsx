@@ -1,0 +1,90 @@
+import React from 'react';
+import type { RoleId } from '../lib/engine/types';
+import { FindingReviewSummary, type FindingReviewItem } from './DocumentFindingReviewsPanel';
+
+type Citation = { evidence_id: string; availability: 'available_metadata' | 'unavailable'; hash?: string; evidence_class?: string };
+export type FindingWorksheet = {
+  schema_version: 1; status: 'draft_only'; claim_id: string; prepared_by: string; generated_at: string;
+  counts: { findings: number; not_reviewed: number; recorded: number; source_changed: number; unavailable_citations: number };
+  items: (FindingReviewItem & { citations: Citation[] })[];
+  source_verified: false; final_report: false; automatic_adverse_action: false; limitations: string[];
+};
+type Request = (role: RoleId, method: string, url: string, body?: unknown) => Promise<unknown>;
+const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string');
+const findingShape = (v: unknown) => record(v) && typeof v.finding_id === 'string' && typeof v.kind === 'string' && typeof v.summary === 'string'
+  && typeof v.evidence_class === 'string' && strings(v.innocent_explanations) && typeof v.next_human_step === 'string';
+
+// UI shape/scope check, not proof of a source, signature or independent receipt validation.
+export function parseFindingWorksheet(value: unknown, claimId: string): FindingWorksheet {
+  const invalid = () => { throw Error('A complete draft worksheet for this claim was not returned.'); };
+  if (!record(value) || value.schema_version !== 1 || value.status !== 'draft_only' || value.claim_id !== claimId
+    || value.source_verified !== false || value.final_report !== false || value.automatic_adverse_action !== false
+    || typeof value.prepared_by !== 'string' || typeof value.generated_at !== 'string' || !Number.isFinite(Date.parse(value.generated_at))
+    || !strings(value.limitations) || value.limitations.length < 4 || !Array.isArray(value.items) || value.items.length > 256 || !record(value.counts)) return invalid();
+  for (const item of value.items) {
+    if (!record(item) || !findingShape(item.finding) || !['not_reviewed', 'recorded', 'source_changed'].includes(String(item.review_state)) || !Array.isArray(item.citations)) return invalid();
+    const citations = item.citations;
+    if (item.review === null) { if (item.review_state !== 'not_reviewed' || item.citations.length) return invalid(); }
+    else {
+      const r = item.review;
+      if (!record(r) || item.review_state === 'not_reviewed' || !record(item.finding) || r.finding_id !== item.finding.finding_id || typeof r.review_id !== 'string'
+        || !['needs_source_check', 'explained', 'escalate_for_review'].includes(String(r.outcome)) || typeof r.reason !== 'string' || typeof r.reviewed_by !== 'string'
+        || typeof r.reviewed_at !== 'string' || !strings(r.evidence_ids) || typeof r.finding_sha256 !== 'string' || !findingShape(r.finding_snapshot) || r.source_verified !== false
+        || r.evidence_ids.length !== citations.length || r.evidence_ids.some((id, n) => id !== citations[n]?.evidence_id)) return invalid();
+    }
+    for (const c of item.citations) if (!record(c) || typeof c.evidence_id !== 'string' || !['available_metadata', 'unavailable'].includes(String(c.availability))
+      || (c.availability === 'available_metadata' && (typeof c.hash !== 'string' || typeof c.evidence_class !== 'string'))) return invalid();
+  }
+  const report = value as FindingWorksheet;
+  const expected = { findings: report.items.length, not_reviewed: report.items.filter(i => i.review_state === 'not_reviewed').length,
+    recorded: report.items.filter(i => i.review_state === 'recorded').length, source_changed: report.items.filter(i => i.review_state === 'source_changed').length,
+    unavailable_citations: report.items.reduce((n, i) => n + i.citations.filter(c => c.availability === 'unavailable').length, 0) };
+  if (Object.entries(expected).some(([key, n]) => report.counts[key as keyof typeof expected] !== n)) return invalid();
+  return report;
+}
+
+export function FindingWorksheetContents({ worksheet }: { worksheet: FindingWorksheet }) {
+  return <div className="mt-3 space-y-3">
+    <h4 className="font-semibold">DRAFT — finding-review worksheet</h4>
+    <p className="text-xs">Claim {worksheet.claim_id} · prepared by {worksheet.prepared_by} · {worksheet.generated_at}</p>
+    <p>Findings: {worksheet.counts.findings} · Not reviewed: {worksheet.counts.not_reviewed} · Recorded: {worksheet.counts.recorded} · Source changed: {worksheet.counts.source_changed} · Unavailable citations: {worksheet.counts.unavailable_citations}</p>
+    {(worksheet.counts.source_changed > 0 || worksheet.counts.unavailable_citations > 0) && <p role="alert" className="font-semibold text-amber-900">Reconciliation required. Do not treat this worksheet as a final report.</p>}
+    {!worksheet.items.length && <p>No findings recorded. This does not verify any document.</p>}
+    {worksheet.items.map(item => <article key={item.finding.finding_id} className="rounded border p-3">
+      <p className="break-all text-xs">Finding {item.finding.finding_id}</p><FindingReviewSummary item={item} />
+      <ul className="mt-2 text-xs">{item.citations.map(c => <li key={c.evidence_id} className="break-all">{c.evidence_id}: {c.availability === 'unavailable' ? 'Unavailable — retained reference only' : `Current metadata only · ${c.evidence_class} · ${c.hash}`}</li>)}</ul>
+    </article>)}
+    <h5 className="font-semibold">Limitations and missing report requirements</h5>
+    <ul className="ml-5 list-disc text-xs">{worksheet.limitations.map((text, i) => <li key={i}>{text}</li>)}</ul>
+  </div>;
+}
+
+export function FindingReviewWorksheet({ claimId, role, request }: { claimId: string; role: RoleId; request: Request }) {
+  const [result, setResult] = React.useState<{ claimId: string; role: RoleId; request: Request; data?: FindingWorksheet; error?: string; busy?: boolean }>();
+  const attempt = React.useRef(0);
+  React.useEffect(() => () => { attempt.current++; }, [claimId, role, request]);
+  const current = result?.claimId === claimId && result.role === role && result.request === request ? result : undefined;
+  async function prepare() {
+    const seq = ++attempt.current;
+    const context = { claimId, role, request };
+    setResult({ ...context, busy: true });
+    try {
+      const data = parseFindingWorksheet(await request(role, 'GET', `/api/v1/claims/${encodeURIComponent(claimId)}/document-finding-worksheet`), claimId);
+      if (attempt.current === seq) setResult({ ...context, data });
+    } catch (e) { if (attempt.current === seq) setResult({ ...context, error: e instanceof Error ? e.message : 'Worksheet could not be prepared.' }); }
+  }
+  function download() {
+    if (!current?.data) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(current.data, null, 2) + '\n'], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'finding-review-worksheet-DRAFT.json'; a.click();
+    // Keep the object URL alive until the browser has started the download.
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  return <section aria-label="Draft finding-review worksheet" className="mt-4 border-t pt-3">
+    <p className="text-xs">Prepare a read-only draft for report preparation. Not a final insurer report, source verification or court-ready submission. Downloaded case data must be handled under your authorised disclosure and retention process.</p>
+    <button type="button" disabled={current?.busy} onClick={() => void prepare()} className="mt-2 rounded border px-3 py-1 disabled:opacity-50">{current?.busy ? 'Preparing draft…' : 'Prepare draft worksheet'}</button>
+    {current?.error && <p role="alert" className="mt-2 text-red-700">{current.error}</p>}
+    {current?.data && <><FindingWorksheetContents worksheet={current.data} /><button type="button" onClick={download} className="mt-3 rounded border px-3 py-1">Download DRAFT JSON</button></>}
+  </section>;
+}

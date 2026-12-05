@@ -479,6 +479,46 @@ export function workspaceApiRoutes(): express.Router {
     });
     res.json({ claim_id: c.claim_id, items, can_record_review: accessOf(s.role, 'raise_indicator') === 'yes', source_verified: false, automatic_adverse_action: false });
   });
+  // Disposable read-only worksheet, not a persisted/canonical report or custody seal.
+  r.get('/claims/:claimId/document-finding-worksheet', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!authUserOf(req)) return err(res, 401, 'SIGNED_SESSION_REQUIRED', 'Sign in to prepare a finding worksheet.');
+    const got = getClaim(req, res, ['view_evidence'], false); if (!got) return;
+    const { c, s } = got;
+    if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full evidence access is required.');
+    if (!validFindingReviewHistory(c)) return err(res, 409, 'FINDING_HISTORY_REVIEW_REQUIRED', 'Retained findings or review history need reconciliation. No history was changed.');
+    // Technical bounds, not insurer policy. Never silently omit part of a dossier.
+    if (c.document_findings.length > 256 || (c.document_finding_reviews ?? []).reduce((n, r) => n + r.evidence_ids.length, 0) > 1024) return err(res, 413, 'WORKSHEET_TOO_LARGE', 'This draft exceeds the worksheet bound. A complete larger-dossier workflow is required; nothing was truncated.');
+    const reviewsById = new Map((c.document_finding_reviews ?? []).map(r => [r.finding_id, r]));
+    const items = c.document_findings.map(finding => {
+      const review = reviewsById.get(finding.finding_id) ?? null;
+      const citations = (review?.evidence_ids ?? []).map(evidence_id => {
+        const e = evidence.get(evidence_id);
+        return e && e.evidence_id === evidence_id && usableEvidence(e, c)
+          ? { evidence_id, availability: 'available_metadata' as const, hash: e.hash, evidence_class: e.evidence_class }
+          : { evidence_id, availability: 'unavailable' as const };
+      });
+      return { finding, review, review_state: !review ? 'not_reviewed' : review.finding_sha256 === replayHash(finding) ? 'recorded' : 'source_changed', citations };
+    });
+    const worksheet = {
+      schema_version: 1, status: 'draft_only', claim_id: c.claim_id, prepared_by: s.user_id, generated_at: now(),
+      counts: { findings: items.length, not_reviewed: items.filter(i => i.review_state === 'not_reviewed').length,
+        recorded: items.filter(i => i.review_state === 'recorded').length, source_changed: items.filter(i => i.review_state === 'source_changed').length,
+        unavailable_citations: items.reduce((n, i) => n + i.citations.filter(e => e.availability === 'unavailable').length, 0) },
+      items, source_verified: false, final_report: false, automatic_adverse_action: false,
+      limitations: [
+        'DRAFT finding-review worksheet only, not a final insurer report or court-ready submission.',
+        'Findings are unverified leads; explained reviews do not authenticate a source or decide a claim.',
+        'Citation metadata is current at preparation, not the original bytes or a snapshot of citations at review time. Unavailable citations remain listed without replacement metadata.',
+        'Source changes require reconciliation. Original reviewer snapshots and local receipt hashes are retained, not independent signatures or custody proof.',
+        'This subset omits other feature contributions, financial reconciliation, originals, disclosure review, legal review and required signatures. It is not complete report coverage.',
+        'This worksheet is not persisted or sealed. Preparation time is not a source event time; later downloads can differ. No claim, clock, review or audit state is changed.',
+      ],
+    };
+    const encoded = JSON.stringify(worksheet);
+    if (Buffer.byteLength(encoded, 'utf8') > 4 * 1024 * 1024) return err(res, 413, 'WORKSHEET_TOO_LARGE', 'The complete worksheet exceeds the four MiB technical bound. Nothing was truncated.');
+    res.type('application/json').send(encoded);
+  });
   r.post('/claims/:claimId/document-findings/:findingId/review', (req, res) => {
     if (!authUserOf(req)) return err(res, 401, 'SIGNED_SESSION_REQUIRED', 'Sign in to record a finding review.');
     const got = getClaim(req, res, ['raise_indicator'], false); if (!got) return;
@@ -1432,6 +1472,7 @@ export function openApiSpec() {
       '/claims/{claimId}/death-corroboration': { post: p('Death corroboration', ['raise_indicator']) },
       '/claims/{claimId}/policy-risk-indicators': { post: p('Consent / insurable-interest indicators', ['raise_indicator']) },
       '/claims/{claimId}/document-findings': { post: p('Document forensics findings', ['raise_indicator']) },
+      '/claims/{claimId}/document-finding-worksheet': { get: p('Prepare a signed full-access read-only DRAFT finding worksheet, not a final report', ['view_evidence']) },
       '/claims/{claimId}/document-finding-reviews': { get: p('Signed full-access finding review history', ['view_evidence']) },
       '/claims/{claimId}/document-findings/{findingId}/review': { post: p('Record an immutable human lead review, not a claim decision', ['raise_indicator']) },
       '/claims/{claimId}/evidence-links': { post: p('Link evidence', ['raise_indicator']) },

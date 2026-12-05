@@ -1008,7 +1008,7 @@
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
     "server/voiceStore.ts": "3bba60263853535a7294a8baceca0ebbc54f67ff8708bcadd93af48eefec0501",
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
-    "server/workspaceApi.ts": "f970cd29ffbdf64842b0dfb76c92d85bcbe6320a760e4600b0fd6d4653d57e18",
+    "server/workspaceApi.ts": "b253b73c06eefbb060b60760137dbb869f8ef106be94aafe799369a92eff5782",
     "server/workspaceIsolation.ts": "bfcce6d185aae86765122fb8be936e0de25b7816f07270e4b3c80f95e3c9d05b",
     "src/App.tsx": "df26a2a23b397e05a341f4067c3e67743c5bd55560e9c4445ada9b6ec2ab11fb",
     "src/components/ClaimsPreviewView.tsx": "31e975ea8201681869e419410c6cf65155e9ac09c04ebdff96d7a0ba31dad44b",
@@ -1016,7 +1016,7 @@
     "src/components/EvidenceVaultView.tsx": "bf2905a434dfa9524e3515154533c5d04d9deb7d57f37ef93ee089bad3c8d6c9",
     "src/components/FirstRunChecklist.tsx": "af1ed036643d39369d4cbdbb06f96781ec16d2a2f237398c49a7bd22f5760034",
     "src/components/IntakeView.tsx": "c4c377d697a8c82b86a2166e18cd0017815015125b5e5c975bb05a2a925ac55a",
-    "src/components/InvestigatorView.tsx": "8a0a464535f2077e6374c339ea941430dbb816d449c39a00c95853f9e16e942f",
+    "src/components/InvestigatorView.tsx": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
     "src/components/LandingIntro.tsx": "6cdf287a25f0586e761f0c16c4b25f9c4c4d31a78f8df502175c0977b59da6bb",
     "src/components/LayoutShell.tsx": "7685a20b390af04a0a9535f2868dfe52e138c29076d6af7d7c9929cf11a46a80",
     "src/components/ManagerWorkspace.tsx": "684a2a59fcc901a3051204d0226e677d8f1dd678cfa426899c3065405ae8d8f2",
@@ -1045,7 +1045,10 @@
     "server/pprClock.ts": "82e844e684a5a469497c90ddb47eea3d305294d857d3125fef7b6c935d65c774",
     "src/components/DocumentFindingReviewsPanel.tsx": "a8e4ce145f7295c715fa08775ceff24b7348025b8d36188f6f7a4f1291267e92",
     "src/routes.ts": "bd4ad1c844d97f18e02aa646d41a8dccf77f66c87d96b14aec57554ad94cfd51",
-    "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9"
+    "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
+    "src/components/FindingReviewWorksheet.tsx": "64909962bf1ddc30f21ab1f4334c8dc32b5b20d396a9b42c178210ab3ca93b45",
+    "src/components/WorkspaceFindingReviewDesk.tsx": "1ad0751f3edd939c38a6ac282b12db8a32a7de9a2a26e1f8e8875449c253c19a",
+    "src/components/CaseWorkspaceView.tsx": "9310cd46a581c901e413959a382c4042cb056a62a8c223bce8e9c2f2156a511b"
   },
   "subsequent_source_reviews": [
     {
@@ -1286,6 +1289,44 @@
           "path": "src/components/EvidenceAnnotator.tsx",
           "previous_sha256": null,
           "sha256": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Read-only signed full-evidence finding worksheet in existing workspace/investigator flow. No new store or persisted report; disables clock updates and cache; projects same-claim current citation metadata, retains original review snapshots/conflicts; bounded complete draft export only, not final insurer/court report, independent signatures or custody. Browser download is an unsealed copy, no localStorage; no live data authority. Current CaseWorkspace documents tab provides explicit independent workspace-ID selection, no inferred link/adoption of sample core claims; editing ID or switching case clears loaded worksheet. Signed server requests bypass static fake-success path.",
+      "source_commit": "a7703198d51b7be470f037490fa34843c9f42351",
+      "changes": [
+        {
+          "path": "server/workspaceApi.ts",
+          "previous_sha256": "f970cd29ffbdf64842b0dfb76c92d85bcbe6320a760e4600b0fd6d4653d57e18",
+          "sha256": "b253b73c06eefbb060b60760137dbb869f8ef106be94aafe799369a92eff5782",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/InvestigatorView.tsx",
+          "previous_sha256": "8a0a464535f2077e6374c339ea941430dbb816d449c39a00c95853f9e16e942f",
+          "sha256": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/FindingReviewWorksheet.tsx",
+          "previous_sha256": null,
+          "sha256": "64909962bf1ddc30f21ab1f4334c8dc32b5b20d396a9b42c178210ab3ca93b45",
+          "previously_in_source_inventory": false
+        },
+        {
+          "path": "src/components/WorkspaceFindingReviewDesk.tsx",
+          "previous_sha256": null,
+          "sha256": "1ad0751f3edd939c38a6ac282b12db8a32a7de9a2a26e1f8e8875449c253c19a",
+          "previously_in_source_inventory": false
+        },
+        {
+          "path": "src/components/CaseWorkspaceView.tsx",
+          "previous_sha256": null,
+          "sha256": "9310cd46a581c901e413959a382c4042cb056a62a8c223bce8e9c2f2156a511b",
           "previously_in_source_inventory": false
         }
       ],

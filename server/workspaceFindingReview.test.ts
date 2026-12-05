@@ -5,9 +5,10 @@ import express from 'express';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { attachSignedInScope, authSecret, signToken, type AuthUser } from './auth';
 import { workspaceApiRoutes, workspaceStore, resetWorkspaceStore, disableWorkspacePersistence, initWorkspacePersistence, persistWorkspaceState, rehydrateWorkspaceState } from './workspaceApi';
-type Result = { status: number; body: any };
+type Result = { status: number; body: any; cacheControl: string | null };
 type Call = (method: string, route: string, body?: unknown, user?: string, tenant?: string, role?: AuthUser['role']) => Promise<Result>;
 async function withApi(fn: (call: Call, file: string) => Promise<void>) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-finding-review-')); const file = path.join(dir, 'workspace.json');
@@ -18,7 +19,7 @@ async function withApi(fn: (call: Call, file: string) => Promise<void>) {
     const actor: AuthUser = { user_id: user, tenant_id: tenant, role, email: 'synthetic@example.invalid' };
     const res = await fetch(`http://127.0.0.1:${(server.address() as { port: number }).port}/v1${route}`, { method,
       headers: { connection: 'close', 'content-type': 'application/json', ...(user === 'SYN-unsigned' ? {} : { authorization: 'Bearer ' + signToken(actor, authSecret()) }), 'idempotency-key': 'SYN-finding-review-' + (++seq) }, body: body === undefined ? undefined : JSON.stringify(body) });
-    return { status: res.status, body: await res.json() };
+    return { status: res.status, body: await res.json(), cacheControl: res.headers.get('cache-control') };
   };
   try { await fn(call, file); } finally { await new Promise<void>(r => server.close(() => r())); disableWorkspacePersistence(); resetWorkspaceStore(); fs.rmSync(dir, { recursive: true, force: true }); }
 }
@@ -133,4 +134,102 @@ test('orphaned review history remains retained and held instead of disappearing 
   const id = await claim(call); const fid = await finding(call, id); assert.equal((await call('POST', review(id, fid), input)).status, 201);
   workspaceStore.claims.get(id)!.document_findings = []; reload(file);
   assert.equal((await call('GET', reviews(id))).status, 409); assert.equal(readSnapshot(file).claims[0].document_finding_reviews.length, 1);
+}));
+
+const worksheet = (id: string) => `/claims/${id}/document-finding-worksheet`;
+test('worksheet is a signed read-only draft with complete counts and retained review proof', () => withApi(async (call, file) => {
+  const id = await claim(call); const fid = await finding(call, id); await call('POST', review(id, fid), input);
+  await finding(call, id); const before = readSnapshot(file);
+  const r = await call('GET', worksheet(id)); assert.equal(r.status, 200);
+  assert.equal(r.cacheControl, 'no-store'); assert.equal(r.body.status, 'draft_only'); assert.equal(r.body.schema_version, 1); assert.equal(r.body.claim_id, id); assert.equal(r.body.prepared_by, 'SYN-maker');
+  assert.deepEqual(r.body.counts, { findings: 2, not_reviewed: 1, recorded: 1, source_changed: 0, unavailable_citations: 0 });
+  assert.equal(r.body.items[0].review.reason, input.reason); assert.equal(r.body.items[0].review.finding_snapshot.finding_id, fid);
+  assert.equal(r.body.source_verified, false); assert.equal(r.body.final_report, false); assert.equal(r.body.automatic_adverse_action, false);
+  assert(r.body.limitations.length >= 4); assert.deepEqual(readSnapshot(file), before);
+}));
+
+test('worksheet preserves source-change conflict and original review rather than silently rebinding', () => withApi(async call => {
+  const id = await claim(call); const fid = await finding(call, id); const saved = await call('POST', review(id, fid), input);
+  workspaceStore.claims.get(id)!.document_findings[0].summary = 'SYN current changed description';
+  const r = await call('GET', worksheet(id)); assert.equal(r.status, 200); assert.equal(r.body.counts.source_changed, 1);
+  assert.equal(r.body.items[0].review_state, 'source_changed'); assert.deepEqual(r.body.items[0].review, saved.body.review);
+  assert.equal(r.body.items[0].finding.summary, 'SYN current changed description');
+}));
+
+test('worksheet citations expose only available same-claim metadata and never private storage references', () => withApi(async call => {
+  const id = await claim(call); const fid = await finding(call, id);
+  const e = await call('POST', '/evidence', { claim_id: id, evidence_type: 'SYN-note', source: 'claimant', hash: 'sha256:' + 'a'.repeat(64), evidence_class: 'documented_allegation', description: 'SYN private description' });
+  await call('POST', review(id, fid), { ...input, evidence_ids: [e.body.evidence_id] });
+  const r = await call('GET', worksheet(id)); assert.equal(r.status, 200);
+  assert.deepEqual(r.body.items[0].citations, [{ evidence_id: e.body.evidence_id, availability: 'available_metadata', hash: 'sha256:' + 'a'.repeat(64), evidence_class: 'documented_allegation' }]);
+  assert(!JSON.stringify(r.body).includes('SYN private description'));
+}));
+
+test('missing, foreign or damaged citations stay referenced but disclose no replacement metadata', () => withApi(async (call, file) => {
+  const id = await claim(call); const fid = await finding(call, id);
+  const e = await call('POST', '/evidence', { claim_id: id, evidence_type: 'SYN-note', source: 'claimant', hash: 'sha256:' + 'a'.repeat(64), evidence_class: 'documented_allegation' });
+  await call('POST', review(id, fid), { ...input, evidence_ids: [e.body.evidence_id] });
+  const original = readSnapshot(file);
+  for (const mode of ['foreign', 'other_claim', 'wrong_id', 'damaged', 'missing']) {
+    const snap = structuredClone(original);
+    if (mode === 'foreign') { snap.evidence[0].tenant_id = 'SYN-foreign'; snap.evidence[0].hash = 'sha256:' + 'b'.repeat(64); }
+    if (mode === 'other_claim') snap.evidence[0].claim_id = 'SYN-other-claim';
+    if (mode === 'wrong_id') snap.evidence[0].evidence_id = 'SYN-other-id';
+    if (mode === 'damaged') snap.evidence[0].hash = 'bad';
+    if (mode === 'missing') snap.evidence = [];
+    fs.writeFileSync(file, JSON.stringify(snap)); resetWorkspaceStore(); rehydrateWorkspaceState(file);
+    const r = await call('GET', worksheet(id)); assert.equal(r.status, 200); assert.equal(r.body.counts.unavailable_citations, 1);
+    assert.deepEqual(r.body.items[0].citations, [{ evidence_id: e.body.evidence_id, availability: 'unavailable' }]);
+    assert.deepEqual(r.body.items[0].review.evidence_ids, [e.body.evidence_id]);
+  }
+}));
+
+test('worksheet rejects unsigned, foreign-tenant and summary-only access; full read-only role can prepare', () => withApi(async call => {
+  const id = await claim(call); await finding(call, id);
+  assert.equal((await call('GET', worksheet(id), undefined, 'SYN-unsigned')).status, 401);
+  assert.equal((await call('GET', worksheet(id), undefined, 'SYN-foreign', 'SYN-other')).status, 403);
+  assert.equal((await call('GET', worksheet(id), undefined, 'SYN-exec', 'SYN-finding-review-A', 'executive')).status, 403);
+  const legal = await call('GET', worksheet(id), undefined, 'SYN-legal', 'SYN-finding-review-A', 'legal'); assert.equal(legal.status, 200); assert.equal(legal.body.prepared_by, 'SYN-legal');
+}));
+
+test('worksheet holds malformed or orphaned retained history without repairing source state', () => withApi(async (call, file) => {
+  const id = await claim(call); const fid = await finding(call, id); await call('POST', review(id, fid), input);
+  workspaceStore.claims.get(id)!.document_findings = []; const before = readSnapshot(file);
+  assert.equal((await call('GET', worksheet(id))).status, 409); assert.deepEqual(readSnapshot(file), before);
+}));
+
+test('empty worksheet explicitly counts zero without certifying document authenticity', () => withApi(async call => {
+  const id = await claim(call); const r = await call('GET', worksheet(id)); assert.equal(r.status, 200);
+  assert.deepEqual(r.body.items, []); assert.equal(r.body.counts.findings, 0); assert.equal(r.body.source_verified, false); assert.equal(r.body.final_report, false);
+}));
+
+test('worksheet rejects oversized dossiers instead of truncating findings', () => withApi(async call => {
+  const id = await claim(call); await finding(call, id); const c = workspaceStore.claims.get(id)!;
+  c.document_findings = Array.from({ length: 257 }, (_, i) => ({ ...c.document_findings[0], finding_id: `SYN-${i}` }));
+  const before = structuredClone(c); const r = await call('GET', worksheet(id)); assert.equal(r.status, 413); assert.deepEqual(c, before);
+}));
+
+
+test('worksheet refuses a complete payload above four MiB without truncating or mutating findings', () => withApi(async call => {
+  const id = await claim(call); await finding(call, id); const c = workspaceStore.claims.get(id)!;
+  c.document_findings[0].details = { synthetic_padding: 'x'.repeat(4 * 1024 * 1024) };
+  const before = structuredClone(c); const r = await call('GET', worksheet(id)); assert.equal(r.status, 413); assert.deepEqual(c, before);
+}));
+
+
+test('worksheet citation occurrence bound accepts 1024 and refuses 1025 without dropping references', () => withApi(async (call, file) => {
+  const id = await claim(call); const fid = await finding(call, id); await call('POST', review(id, fid), input);
+  const snap = readSnapshot(file); const c = snap.claims[0]; const original = c.document_finding_reviews[0];
+  const hash = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
+  c.document_findings = Array.from({ length: 5 }, (_, i) => ({ ...c.document_findings[0], finding_id: `SYN-cap-${i}` }));
+  c.document_finding_reviews = c.document_findings.map((f: any, i: number) => {
+    const { receipt_sha256: _old, ...base } = original;
+    const receipt = { ...base, review_id: `SYN-review-${i}`, finding_id: f.finding_id, finding_snapshot: f, finding_sha256: hash(f), evidence_ids: Array.from({ length: 205 }, (_, n) => `SYN-cite-${n}`) };
+    return { ...receipt, receipt_sha256: hash(receipt) };
+  });
+  fs.writeFileSync(file, JSON.stringify(snap)); resetWorkspaceStore(); rehydrateWorkspaceState(file);
+  assert.equal((await call('GET', worksheet(id))).status, 413);
+  const last = c.document_finding_reviews[4]; last.evidence_ids.pop(); const { receipt_sha256: _old, ...receipt } = last; last.receipt_sha256 = hash(receipt);
+  fs.writeFileSync(file, JSON.stringify(snap)); resetWorkspaceStore(); rehydrateWorkspaceState(file);
+  const r = await call('GET', worksheet(id)); assert.equal(r.status, 200); assert.equal(r.body.counts.unavailable_citations, 1024); assert.equal(r.body.items.length, 5);
 }));
