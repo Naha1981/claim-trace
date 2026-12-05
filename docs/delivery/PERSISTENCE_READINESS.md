@@ -22,6 +22,8 @@ The owner asked to continue. This bounded follow-up traces current read/write/li
 
 **Later document-registration follow-up:** [registration safety](WORKSPACE-DOCUMENT-REGISTRATION.md) appends old/new workspace hashes and relocates the existing finish-hook anchor. Initial/appended document metadata is bounded/projected, IDs server-issued, registration actor session-bound; invalid append cannot refresh clock. Existing JSON fields only, no new schema/migration/original verification or database acceptance; all DB01–DB12 remain NOT_ACCEPTED.
 
+**Later required-document follow-up:** [template integrity](WORKSPACE-REQUIRED-DOCUMENTS.md) appends parent old/new reviews for workspace API and the previously omitted clock-requirement helper, now65current source hashes. Claim-owned requirement arrays and bounded additive lists change existing values only; no new schema/field/migration or legal/insurer policy approval. Existing finish-hook risk anchor unchanged; all DB01–DB12 remain NOT_ACCEPTED.
+
 ## Inventory and source confidence
 
 [persistence-readiness.json](persistence-readiness.json) records **24 surfaces**, mapping **all 20 earlier legacy-store boundaries**, with locations expressed as source configuration—not actual deployment paths/identifiers—read paths, write paths, restart behavior, multi-process limitations and proposed tables. It includes **29 source files with browser-storage lexical signals**, **11 unresolved observations** with exact source anchors/line numbers, **12 unaccepted database acceptance requirements**, and **62 reviewed-source SHA-256 hashes**.

@@ -15,7 +15,7 @@ import { authUserOf } from './auth';
 import { isCents, EVIDENCE_CLASSES, validSha256 } from './apiSafety';
 import { runDuplicateCheck, type ClaimFacts } from '../src/lib/engine/crossClaimMatching';
 import { renderDraft, wordingProblems, MESSAGE_TEMPLATES, type TemplateId, type TemplateVars } from './messageTemplates';
-import { documentSetComplete, evaluateClock, extendDeadlineBusinessDays, MAX_PAUSE_BUSINESS_DAYS, pprDeadline, requiredDocumentsFor } from './pprClock';
+import { documentSetComplete, evaluateClock, extendDeadlineBusinessDays, MAX_PAUSE_BUSINESS_DAYS, pprDeadline, requiredDocumentsFor, validRequiredDocuments } from './pprClock';
 import { corroborateDeath, type DeathEvidence, type EvidenceGroup } from '../src/lib/engine/deathCorroboration';
 import { evaluatePolicyRisk, type PolicyFacts } from '../src/lib/engine/policyRisk';
 import {
@@ -263,21 +263,25 @@ export function workspaceApiRoutes(): express.Router {
   r.post('/claims', (req, res) => {
     const s = authorize(req, res, ['submit_claim', 'escalate_claim']); if (!s) return;
     const b = req.body ?? {};
-    if (!b.policy_id || !b.claim_type || !positiveCents(b.amount_claimed_cents)) {
+    if (!b.policy_id || !positiveCents(b.amount_claimed_cents)) {
       return err(res, 400, 'VALIDATION_ERROR', 'One or more fields are invalid.', [{ field: 'amount_claimed_cents', issue: 'must_be_positive_integer' }]);
     }
+    if (!boundedReference(b.claim_type)) return err(res, 400, 'INVALID_CLAIM_TYPE', 'claim_type must be a bounded nonblank string without control characters.');
     const documentInputs: unknown = b.documents === undefined ? [] : b.documents;
     if (!Array.isArray(documentInputs) || documentInputs.length > MAX_CLAIM_DOCUMENTS || !documentInputs.every(validDocumentMetadata)) return err(res, 400, 'INVALID_DOCUMENT_METADATA', 'documents must be an array of at most 256 valid registrations: bounded document_type, optional bounded storage_reference and full SHA-256 metadata; document_id is server-issued.');
+    const additions: unknown = b.required_documents;
+    if (additions !== undefined && !validRequiredDocuments(additions)) return err(res, 400, 'INVALID_REQUIRED_DOCUMENTS', 'required_documents must be a nonempty unique list of at most 256 bounded document types when supplied.');
+    const claimType = b.claim_type.trim().toLowerCase();
+    // Caller metadata may add requirements, never erase the existing template baseline.
+    const requiredDocuments = [...new Set([...requiredDocumentsFor(claimType), ...(additions === undefined ? [] : additions as string[])])];
+    if (!validRequiredDocuments(requiredDocuments)) return err(res, 400, 'INVALID_REQUIRED_DOCUMENTS', 'Combined baseline and additional document requirements exceed the technical bound.');
     const created = now();
-    const requiredDocuments = Array.isArray(b.required_documents) && (b.required_documents as unknown[]).every((x) => typeof x === 'string')
-      ? (b.required_documents as string[]).map(String)
-      : requiredDocumentsFor(String(b.claim_type));
     const initialDocs = documentInputs.map(d => registeredDocument(d, s.user_id));
     // P0-1: the PPR clock runs on SA business days and starts only once the
     // required document set is complete - not at claim creation.
     const setComplete = documentSetComplete(requiredDocuments, initialDocs.map((d) => d.document_type));
     const c: Claim = {
-      claim_id: nid('clm'), tenant_id: s.tenant_id, policy_id: String(b.policy_id), claim_type: String(b.claim_type), status: 'received',
+      claim_id: nid('clm'), tenant_id: s.tenant_id, policy_id: String(b.policy_id), claim_type: claimType, status: 'received',
       deceased_person_id: b.deceased_person_id, claimant_person_id: b.claimant_person_id, date_of_death: b.date_of_death,
       amount_claimed_cents: b.amount_claimed_cents, amount_approved_cents: 0, amount_paid_cents: 0,
       channel: b.channel, agent_id: b.agent_id,
@@ -599,6 +603,8 @@ export function workspaceApiRoutes(): express.Router {
     if (!Array.isArray(c.documents) || c.documents.length >= MAX_CLAIM_DOCUMENTS
       || c.documents.some(d => !d || !boundedReference(d.document_id) || !boundedReference(d.document_type))
       || new Set(c.documents.map(d => d.document_id)).size !== c.documents.length) return err(res, 409, 'DOCUMENT_REGISTRY_REVIEW_REQUIRED', 'Existing document registrations or capacity need review. No registration was added.');
+    if (!boundedReference(c.claim_type) || !validRequiredDocuments(c.required_documents)
+      || !requiredDocumentsFor(c.claim_type).every(type => c.required_documents.includes(type))) return err(res, 409, 'DOCUMENT_REQUIREMENTS_REVIEW_REQUIRED', 'Existing document requirements need review against the retained template baseline. No registration or clock change was made.');
     const d = registeredDocument(b, got.s.user_id);
     if (c.documents.some(existing => existing.document_id === d.document_id)) return err(res, 409, 'DOCUMENT_REGISTRY_REVIEW_REQUIRED', 'A generated reference conflicts with retained history. No registration was added.');
     refreshClock(c);

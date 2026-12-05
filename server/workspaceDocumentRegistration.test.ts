@@ -125,10 +125,10 @@ test('invalid append cannot refresh an overdue claim clock or append success aud
 }));
 
 test('valid metadata registers unique IDs and survives reload without resetting a started clock', () => withApi(async (call, file) => {
-  const r = await call('POST', '/claims', { ...claimBody, documents: [{ document_type: 'claim_form', sha256_hash: hash, storage_reference: 'sample://registration/SYN' }] }); assert.equal(r.status, 201);
+  const r = await call('POST', '/claims', { ...claimBody, documents: [{ document_type: 'claim_form', sha256_hash: hash, storage_reference: 'sample://registration/SYN' }, { document_type: 'death_certificate' }, { document_type: 'claimant_id' }] }); assert.equal(r.status, 201);
   const started = r.body.clock_started_at; assert(started); const id = r.body.claim_id;
   const d = await call('POST', `/claims/${id}/documents`, { document_type: 'bank_statement', sha256_hash: 'A'.repeat(64) }); assert.equal(d.status, 201); assert.notEqual(d.body.document_id, r.body.documents[0].document_id);
-  reload(file); const c = workspaceStore.claims.get(id)!; assert.equal(c.clock_started_at, started); assert.equal(c.documents[0].storage_reference, 'sample://registration/SYN'); assert.equal(c.documents[1].sha256_hash, 'A'.repeat(64));
+  reload(file); const c = workspaceStore.claims.get(id)!; assert.equal(c.clock_started_at, started); assert.equal(c.documents[0].storage_reference, 'sample://registration/SYN'); assert.equal(c.documents[3].sha256_hash, 'A'.repeat(64));
   const visible = await call('GET', `/claims/${id}`); assert.equal(visible.body.documents[0].storage_reference, undefined);
   assert.equal((await audit(call, id)).filter((x: any) => x.action === 'claim.clock_started').length, 1);
 }));
