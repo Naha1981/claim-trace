@@ -14,9 +14,10 @@ The owner explicitly authorised continuing through the numbered programme one pr
 
 ## Run position
 
-- Active prompt: **2 — source, agent/computer-use and licence provenance audit**; implementation/tests complete, material provenance/distribution reviews still **BLOCKED**. See [PROVENANCE.md](PROVENANCE.md) and [provenance.json](provenance.json).
+- Latest completed bounded outcome: **3 — source/branch feature inventory and dependency map**, documentation-only following the owner's “Continue building. I'm impressed so far”. See [FEATURE_INVENTORY.md](FEATURE_INVENTORY.md), [feature-inventory.json](feature-inventory.json) and [verification](PROMPT3-VERIFICATION.md). This continuation authorised inspection/documentation, not execution or replacement of held assets.
+- Prompt 2 audit implementation/tests are complete; material source-rights/model/FFmpeg reviews remain **BLOCKED**, with 28 open review items. See [PROVENANCE.md](PROVENANCE.md) and [provenance.json](provenance.json). Inventory progress does not clear these holds.
 - Prompt 1's live-map failures: **explicitly deferred to final hardening by owner**, not fixed/passed. Other native/runtime/production-readiness limitations remain visible.
-- Prompt 3 and later: **not started**. The map deferral does not resolve the separate material source-rights, FFmpeg or media-model provenance holds found during Prompt 2.
+- Prompt 4 and later: **not started**. Next numbered outcome is repeatable-baseline work, subject to existing safety/licence holds; no held runtime, native media/model or portal execution is implied. Fabric's recorded main-only implementation is absent from this branch and needs controlled reconciliation, not a silent rebuild/import.
 - Review PR: [#7](https://github.com/Naha1981/claim-trace/pull/7), initially the legacy workspace deep-link fix; later Prompt 1 follow-ups are recorded separately.
 - Original evidence: [BASELINE.md](BASELINE.md).
 - Deep-link fix: [PROMPT1-REMEDIATION-01.md](PROMPT1-REMEDIATION-01.md).

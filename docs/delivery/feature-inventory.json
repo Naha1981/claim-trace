@@ -1,0 +1,1385 @@
+{
+  "schema_version": 1,
+  "prompt": 3,
+  "audit_date_utc": "2026-11-29",
+  "source_commit": "649b06287872207cf5996e46c8128abdc6feb864",
+  "branch": "arena/d4ca1e25-claim-trace",
+  "fetched_main": "9a0a75ac6347e61d5d88ce856fdfe42572531a81",
+  "production_verified": false,
+  "decision_source": {
+    "url": "https://app.notion.com/p/01-40-Rules-Decisions-entry-ClaimTrace-feature-record-and-5-Dec-decisions-42c0c662fcb0811883a6de65fec3aaea",
+    "page_id": "42c0c662-fcb0-8118-83a6-de65fec3aaea",
+    "read_scope": "selected sections; not complete page",
+    "sections": [
+      "initial feature record",
+      "A2 approvals/hold",
+      "A5 missed-generator results",
+      "A6 video + second-checker update",
+      "A14 Docling builder-run",
+      "A15 Whisper preview",
+      "A16 Fabric main + checker",
+      "A17 entity match builder-run",
+      "A18 history builder-run"
+    ],
+    "date_caveat": "Supplied record labels itself 5 December 2026, later than the trusted session date 29 November 2026; retain supplied labels, do not treat them as current-time or deployment proof."
+  },
+  "release_holds": [
+    "Prompt 2 PROV-01 source rights/ancestry unresolved",
+    "PROV-02/03 Python and model/assets provenance unresolved",
+    "PROV-04/05 FFmpeg distribution and media-model rights/runtime unresolved",
+    "Two historical map E2E failures explicitly deferred to final hardening; not passed",
+    "Native-install, microphone/ASR, live-provider, independent insurer acceptance and deployment topology remain unverified",
+    "No exact insurer/environment/purpose/processing authority for live customer data"
+  ],
+  "data_stores": [
+    {
+      "id": "core",
+      "source_paths": [
+        "server/store.ts",
+        "server/workspaceIsolation.ts",
+        "db/migrations/001_initial_schema.sql"
+      ],
+      "boundary": "Core snapshot: local JSON, including per-workspace files; original store can use optional Postgres tables/migrations. File fallback is not fail-closed insurer persistence. Default .data unless configured."
+    },
+    {
+      "id": "workspace-api",
+      "source_paths": [
+        "server/workspaceApi.ts"
+      ],
+      "boundary": "Versioned claims/checks/decisions/etc: in-memory maps with write-through workspace-api.json and restart handling; separate from core store."
+    },
+    {
+      "id": "identity",
+      "source_paths": [
+        "server/identity.ts",
+        "server/auth.ts"
+      ],
+      "boundary": "Identity users/MFA/session state identity.json plus legacy auth path; identity persistence is not encrypted key management."
+    },
+    {
+      "id": "historical",
+      "source_paths": [
+        "server/historicalAuditJobs.ts",
+        "server/historicalAuditWorker.mjs"
+      ],
+      "boundary": "historical-audits.sqlite job/input/result state under dataPath; separate lifecycle from memory-only review and optional stored claims."
+    },
+    {
+      "id": "enterprise",
+      "source_paths": [
+        "server/enterpriseOperations.ts",
+        "server/durableApiState.ts"
+      ],
+      "boundary": "enterprise-operations.sqlite, WAL snapshots plus request receipts; not a live insurer bank/payment ledger."
+    },
+    {
+      "id": "originals",
+      "source_paths": [
+        "server/evidenceOriginals.ts"
+      ],
+      "boundary": "dataPath evidence-originals filesystem; metadata in core. Chain/hash does not prove authenticity or externally immutable retention."
+    },
+    {
+      "id": "agents",
+      "source_paths": [
+        "server/agentsApi.ts"
+      ],
+      "boundary": "agents-api.json task/chat/audit state; other legacy agent proposals/runs also appear in core."
+    },
+    {
+      "id": "maps",
+      "source_paths": [
+        "server/mapsApi.ts"
+      ],
+      "boundary": "maps-api.json persisted API collections; provider requests/tiles are external, not verified cached/offline acceptance."
+    },
+    {
+      "id": "telco",
+      "source_paths": [
+        "server/telcoApi.ts"
+      ],
+      "boundary": "telco-api.json sample API state; no live operator link established."
+    },
+    {
+      "id": "observability",
+      "source_paths": [
+        "server/observabilityApi.ts"
+      ],
+      "boundary": "observability.json telemetry/audit collections; independent monitoring/delivery not proved."
+    },
+    {
+      "id": "recovery-memory",
+      "source_paths": [
+        "server/recoveryApi.ts"
+      ],
+      "boundary": "Versioned recovery maps are in-process; core recovery snapshots are a different surface. Restart durability is not interchangeable."
+    },
+    {
+      "id": "popia-memory",
+      "source_paths": [
+        "server/popiaApi.ts"
+      ],
+      "boundary": "DSR/breach Maps are in-memory; no durable regulatory workflow asserted."
+    },
+    {
+      "id": "scheduler-memory",
+      "source_paths": [
+        "server/scheduler.ts"
+      ],
+      "boundary": "Scheduler configuration/run drafts in process; no approved reliable external action execution asserted."
+    },
+    {
+      "id": "voice",
+      "source_paths": [
+        "server/voiceStore.ts"
+      ],
+      "boundary": "In-memory redacted text draft replies; send_disabled, no raw audio accepted here."
+    },
+    {
+      "id": "browser",
+      "source_paths": [
+        "src/components/document-intelligence/DocumentIntelligenceReview.tsx"
+      ],
+      "boundary": "Browser component state, bundled fixtures and selected local/session storage in UI modules; not authenticated insurer records."
+    },
+    {
+      "id": "portal-files",
+      "source_paths": [
+        "portal-runner/audit.mjs",
+        "portal-runner/seal-to-vault.mjs"
+      ],
+      "boundary": "Runner staging artifacts/audit/sealing boundary; no live portal task or separate insurer retention policy exercised."
+    },
+    {
+      "id": "media-files",
+      "source_paths": [
+        "server/videoSummary.ts",
+        "server/mediaCheck.ts"
+      ],
+      "boundary": "Video summaries use dataPath(video-summaries), under configured NAHASHIELD_DATA_DIR/default .data; model file default is separate models directory and decoding uses temporary files. Verify snapshot coverage/retention before any DR claim."
+    },
+    {
+      "id": "mirror",
+      "source_paths": [
+        "server/durableMirror.ts"
+      ],
+      "boundary": "Optional Postgres ct_files file mirror, periodic flush; not evidence all state is transactionally covered, TLS settings need review."
+    },
+    {
+      "id": "backup",
+      "source_paths": [
+        "scripts/evaluation-backup.mjs"
+      ],
+      "boundary": "Offline synthetic evaluation backup manifests/copies; no encrypted remote/live restore SLA."
+    },
+    {
+      "id": "none",
+      "source_paths": [
+        "docs/delivery/PROVENANCE.md"
+      ],
+      "boundary": "No connected runtime datastore established / intentionally not installed."
+    }
+  ],
+  "features": [
+    {
+      "id": "dashboard-ledger",
+      "name": "Claims dashboard and savings ledger",
+      "status": "implemented but synthetic/sample-only",
+      "routes": [
+        "/",
+        "/claims",
+        "/savings-ledger",
+        "/rand-found",
+        "/value-board"
+      ],
+      "source_paths": [
+        "src/components/OverviewLedgerView.tsx",
+        "src/components/ClaimsPreviewView.tsx",
+        "src/components/SavingsLedgerView.tsx",
+        "src/lib/engine/ledger.ts",
+        "src/lib/engine/ledgerStages.ts",
+        "server/savingsLedger.ts",
+        "server/store.ts"
+      ],
+      "data_store_ids": [
+        "core"
+      ],
+      "external_dependencies": [
+        "React/Recharts",
+        "Express",
+        "optional pg"
+      ],
+      "test_files": [
+        "server/savingsLedger.test.ts",
+        "src/lib/engine/ledgerStages.test.ts",
+        "src/lib/engine/engine.test.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "API-backed core store starts from synthetic seed; ledger controls distinguish potential value, protected payment and bank-reconciled cash. Empty new workspaces do not inherit sample claims.",
+      "customer_impact": "Useful demonstrator; seeded amounts are not insurer savings, debts or customer acceptance.",
+      "insurer_remaining": "Reconcile multiple ledger/event surfaces; identity-bound maker/checker and insurer accounting acceptance; exact authorised data plane.",
+      "decision_comparison": "Record calls dashboard/ledger live with sample data; connected local persistence is not production connection.",
+      "requires": [
+        "tenant-workspaces",
+        "claim-payment-events"
+      ]
+    },
+    {
+      "id": "historical-upload",
+      "name": "Historical leakage upload and durable jobs",
+      "status": "partial",
+      "routes": [
+        "/leakage",
+        "/retro-audit"
+      ],
+      "source_paths": [
+        "src/components/HistoricalAuditUpload.tsx",
+        "src/components/RetrospectiveLeakageView.tsx",
+        "src/components/RetroAudit.tsx",
+        "server/historicalAuditJobs.ts",
+        "server/historicalAuditWorker.mjs",
+        "server/retrospectiveLeakage.ts",
+        "src/lib/engine/leakageEngine.ts"
+      ],
+      "data_store_ids": [
+        "historical",
+        "core"
+      ],
+      "external_dependencies": [
+        "Node 24 node:sqlite",
+        "worker threads/process",
+        "file adapters"
+      ],
+      "test_files": [
+        "server/historicalAuditJobs.test.ts",
+        "server/retrospectiveLeakage.test.ts",
+        "src/lib/engine/retroAudit.test.ts",
+        "tests/e2e/historical-audit.spec.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Read-only analysis and durable synthetic audit jobs coexist with explicit signed-in sample storage. Do not conflate discarded in-memory analysis with job persistence or optional claim storage.",
+      "customer_impact": "Exposure leads aid retrospective triage; awaiting-decision amounts are not recoveries.",
+      "insurer_remaining": "Job lifecycle/load/failure assurance, retention and original-byte chain; authorised insurer mapping, review and outcome acceptance.",
+      "decision_comparison": "A18 later says history already exists, 80/80 synthetic rows and planted clusters, API-only builder run. Original queued language is superseded as a report, not independent current acceptance.",
+      "requires": [
+        "file-adapters",
+        "evidence-vault"
+      ]
+    },
+    {
+      "id": "file-adapters",
+      "name": "CSV / XLSX / PDF / JSON intake adapters",
+      "status": "implemented but synthetic/sample-only",
+      "routes": [
+        "/intake"
+      ],
+      "source_paths": [
+        "src/components/IntakeView.tsx",
+        "server/claimsFileParse.ts",
+        "server/documentClaimsParse.ts",
+        "server/uploadStore.ts",
+        "server/insurerIntake.ts",
+        "src/lib/engine/claimsFileIngest.ts",
+        "src/lib/engine/insurerProfiles.ts"
+      ],
+      "data_store_ids": [
+        "core",
+        "historical"
+      ],
+      "external_dependencies": [
+        "exceljs",
+        "pdfjs-dist worker",
+        "tesseract.js and OCR assets",
+        "adm-zip",
+        "JSON/CSV mapping"
+      ],
+      "test_files": [
+        "server/claimsFileParse.test.ts",
+        "server/documentClaimsParse.test.ts",
+        "server/uploadStore.test.ts",
+        "src/lib/engine/claimsFileIngest.test.ts",
+        "src/lib/engine/insurerProfiles.test.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Parsers/mappings and mock profiles exist. Sample store route requires sign-in, caps 500 stored rows and 10MB; extraction is not authoritative claim/payment truth.",
+      "customer_impact": "Demonstrates heterogeneous sample ingestion; PDF/OCR ambiguity and rejected rows need human review.",
+      "insurer_remaining": "Pin OCR assets/rights; malicious-file/resource controls; insurer field and amount/date reconciliation with rejected-row accounting.",
+      "decision_comparison": "Record describes sample adapters; no live insurer feed or supported-format completeness inferred.",
+      "requires": [
+        "tenant-workspaces"
+      ]
+    },
+    {
+      "id": "document-intelligence",
+      "name": "Document Intelligence reviewed sample packs",
+      "status": "implemented but synthetic/sample-only",
+      "routes": [
+        "/document-intelligence"
+      ],
+      "source_paths": [
+        "src/components/document-intelligence/DocumentIntelligenceReview.tsx",
+        "src/data/document-intelligence/sample.json",
+        "src/lib/document-intelligence/rules.ts",
+        "src/lib/document-intelligence/ledgerBridge.ts"
+      ],
+      "data_store_ids": [
+        "browser"
+      ],
+      "external_dependencies": [
+        "React",
+        "bundled JSON and page images"
+      ],
+      "test_files": [
+        "src/lib/document-intelligence/documentIntelligence.test.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Bundled three-document fields and image previews; session-only review/edit/export; explicit zero verified money and no live vault/ledger posting. Fee sandbox checkboxes are not real approvals.",
+      "customer_impact": "Review/provenance pattern is demonstrable, not live arbitrary-document ingestion.",
+      "insurer_remaining": "Authenticated reviewer receipts and corrections; parser service integration; originals retention; vault/ledger linkage only after accepted controls.",
+      "decision_comparison": "A14 reports Docling sample UI deployed, builder-run CLAIMED not DONE-CONFIRMED. Source confirms precomputed pack UI, not connected Docling runtime.",
+      "requires": [
+        "docling",
+        "dashboard-ledger"
+      ]
+    },
+    {
+      "id": "docling",
+      "name": "Docling runtime integration",
+      "status": "partial",
+      "routes": [],
+      "source_paths": [
+        "document-lab/parse.py",
+        "src/data/document-intelligence/sample.json",
+        "src/lib/document-intelligence/ledgerBridge.ts"
+      ],
+      "data_store_ids": [
+        "browser"
+      ],
+      "external_dependencies": [
+        "Python Docling experiment",
+        "unresolved Python/model pins (PROV-02/03)"
+      ],
+      "test_files": [],
+      "coverage_note": "No dedicated current-branch executable coverage established for this capability; source/decision inspection only.",
+      "current_behavior": "Experiment and precomputed outputs exist; current Express intake does not invoke a pinned Docling service. A source adapter label alone is not a runtime connection.",
+      "customer_impact": "Cannot promise on-demand arbitrary document parsing through Docling.",
+      "insurer_remaining": "Reproducible Python/model lock, notices, isolation, extraction provenance and connected service tests under cleared rights.",
+      "decision_comparison": "A2 approval/queue and A14 later sample/deploy claim both retained; neither proves insurer runtime acceptance. No parser/model executed in this audit.",
+      "requires": []
+    },
+    {
+      "id": "voice",
+      "name": "Voice commands and local Vosk path",
+      "status": "partial",
+      "routes": [
+        "/voice"
+      ],
+      "source_paths": [
+        "src/components/VoiceMic.tsx",
+        "src/components/VoiceCommandPanel.tsx",
+        "src/lib/voice/voskTranscriber.ts",
+        "src/lib/voice/piiRedact.ts",
+        "server/voiceStore.ts"
+      ],
+      "data_store_ids": [
+        "voice",
+        "browser"
+      ],
+      "external_dependencies": [
+        "getUserMedia/AudioContext",
+        "vendored Vosk",
+        "speech model assets"
+      ],
+      "test_files": [
+        "src/lib/voice/voice.test.ts",
+        "src/lib/voice/voiceFailure.test.ts",
+        "server/voiceCommands.test.ts",
+        "server/voiceApi.test.ts",
+        "tests/e2e/voice-mic.spec.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Current microphone path uses Vosk, not Whisper. Typed commands and redacted draft replies exist; server draft map is memory-only and send_disabled.",
+      "customer_impact": "Typed command success cannot certify microphone/ASR correctness; replies remain drafts.",
+      "insurer_remaining": "Cleared pinned ASR assets; real microphone/language/noise evaluation; permissions/failure UX and privacy verification, retention policy.",
+      "decision_comparison": "Original record says 22 commands and live-mic/signoff outstanding. Historical synthetic tests do not substitute for the owner microphone test.",
+      "requires": [
+        "rbac-mfa"
+      ]
+    },
+    {
+      "id": "whisper",
+      "name": "Whisper standalone transcription",
+      "status": "preview-only",
+      "routes": [],
+      "source_paths": [
+        "src/lib/voice/voskTranscriber.ts",
+        "src/routes.ts",
+        "package.json"
+      ],
+      "data_store_ids": [
+        "browser"
+      ],
+      "external_dependencies": [
+        "Reported separate-preview @huggingface/transformers and whisper-tiny.en",
+        "CDN/ONNX assets not verified here"
+      ],
+      "test_files": [],
+      "coverage_note": "No dedicated current-branch executable coverage established for this capability; source/decision inspection only.",
+      "current_behavior": "No /transcribe route or Whisper package integration in this branch. A15 reports e98e601 in claim-trace-fmc-preview with timestamped JFK sample; builder-run only.",
+      "customer_impact": "Do not advertise separate-preview transcription as merged or insurer-approved current functionality.",
+      "insurer_remaining": "Inspect exact preview source/lock/model and licence; controlled integration with identity/privacy review and independent audio evaluation.",
+      "decision_comparison": "A2 queued approval updated by A15 preview claim, which still awaited named merge/live approval. No preview commit imported.",
+      "requires": [
+        "voice"
+      ]
+    },
+    {
+      "id": "claim-payment-events",
+      "name": "Claim and payment outcome events",
+      "status": "partial",
+      "routes": [],
+      "source_paths": [
+        "src/lib/engine/claimLedger.ts",
+        "src/lib/engine/sixMonthReview.ts",
+        "server/workspaceApi.ts",
+        "server/recoveryApi.ts",
+        "server/savingsLedger.ts"
+      ],
+      "data_store_ids": [
+        "core",
+        "workspace-api",
+        "recovery-memory"
+      ],
+      "external_dependencies": [
+        "Express",
+        "deterministic event arithmetic"
+      ],
+      "test_files": [
+        "src/lib/engine/claimLedger.test.ts",
+        "src/lib/engine/sixMonthReview.test.ts",
+        "server/workspaceApi.test.ts",
+        "server/recoveryApi.test.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Claim/check/decision APIs and separate event-ledger replay, recovery receipt and savings views exist. Events distinguish initiated, received and reconciled; no live bank feed proved.",
+      "customer_impact": "Prevents a demo total being represented as cash, but multiple stores need reconciliation.",
+      "insurer_remaining": "Canonical payment/claim identity and immutable actor-bound event provenance; bank reconciliation and two-person acceptance across surfaces.",
+      "decision_comparison": "Historical record describes existing money controls; code presence does not prove bank verification.",
+      "requires": [
+        "rbac-mfa"
+      ]
+    },
+    {
+      "id": "evidence-vault",
+      "name": "Evidence vault, originals and chain verification",
+      "status": "partial",
+      "routes": [
+        "/vault"
+      ],
+      "source_paths": [
+        "src/components/EvidenceVaultView.tsx",
+        "server/evidenceOriginals.ts",
+        "server/store.ts",
+        "src/lib/engine/vault.ts",
+        "db/migrations/002_evidence_originals.sql"
+      ],
+      "data_store_ids": [
+        "core",
+        "originals"
+      ],
+      "external_dependencies": [
+        "Filesystem",
+        "SHA-256",
+        "optional pg"
+      ],
+      "test_files": [
+        "server/evidenceOriginals.test.ts",
+        "server/vaultWorm.test.ts",
+        "src/lib/engine/vault.test.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Hash-chain metadata plus original byte storage and sealed derivative paths exist. A hash checks integrity, not authenticity; local chain is not external immutable storage.",
+      "customer_impact": "Supports provenance review; no evidentiary admissibility or certified WORM claim.",
+      "insurer_remaining": "Per-insurer keys/storage and retention/holds, malware controls, access receipts, signed manifests and independently tested restore/export.",
+      "decision_comparison": "Record vault live refers to sample feature, not accepted insurer evidence custody.",
+      "requires": [
+        "tenant-workspaces",
+        "rbac-mfa"
+      ]
+    },
+    {
+      "id": "rbac-mfa",
+      "name": "RBAC, identity and MFA",
+      "status": "partial",
+      "routes": [
+        "/login",
+        "/settings"
+      ],
+      "source_paths": [
+        "server/auth.ts",
+        "server/identity.ts",
+        "server/apiIdentity.ts",
+        "server/rbacMatrix.ts",
+        "src/components/LoginView.tsx",
+        "src/components/SettingsView.tsx"
+      ],
+      "data_store_ids": [
+        "identity"
+      ],
+      "external_dependencies": [
+        "Node crypto/TOTP",
+        "optional Google auth"
+      ],
+      "test_files": [
+        "server/auth.test.ts",
+        "server/identity.test.ts",
+        "server/rbacMatrix.test.ts",
+        "server/signedInScope.test.ts",
+        "server/reviewerGate.test.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Legacy role auth and versioned identity/MFA coexist; session scope and reviewer guards exist. Demo-mode roles are not real insurer identity evidence.",
+      "customer_impact": "Auth controls are implemented but require end-to-end assurance across all API families.",
+      "insurer_remaining": "Mandatory deployment authentication/MFA policy, session revocation/rotation, secrets handling and complete object-level negative access testing.",
+      "decision_comparison": "Reported role checks do not constitute deployed insurer IAM acceptance.",
+      "requires": []
+    },
+    {
+      "id": "tenant-workspaces",
+      "name": "Tenant workspaces and durable isolation",
+      "status": "partial",
+      "routes": [
+        "/tenant"
+      ],
+      "source_paths": [
+        "server/workspaceIsolation.ts",
+        "server/workspaceApi.ts",
+        "server/store.ts",
+        "server/identity.ts",
+        "src/components/TenantLab.tsx",
+        "db/migrations/001_initial_schema.sql"
+      ],
+      "data_store_ids": [
+        "core",
+        "workspace-api",
+        "identity"
+      ],
+      "external_dependencies": [
+        "Filesystem JSON",
+        "pg optional",
+        "RLS schema"
+      ],
+      "test_files": [
+        "server/workspaceIsolation.test.ts",
+        "server/workspacePersistence.test.ts",
+        "server/emptyWorkspace.test.ts",
+        "tests/e2e/tenant.spec.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Workspace-scoped core JSON and separate workspace API JSON; optional original-store Postgres path falls back to file on errors. RLS policies exist in migration, not proof of active enforcement.",
+      "customer_impact": "Software scoping is not independent insurer infrastructure isolation.",
+      "insurer_remaining": "UMA/Liberty separate deployment/data plane/keys/credentials/storage/queues/backups; fail-closed persistence policy and accepted RLS/session checks.",
+      "decision_comparison": "A17 reports tenant-isolation synthetic check, builder-run only. Do not generalise to separate insurer deployments.",
+      "requires": [
+        "rbac-mfa"
+      ]
+    },
+    {
+      "id": "portfolio-access",
+      "name": "Portfolio access grants",
+      "status": "partial",
+      "routes": [],
+      "source_paths": [
+        "src/lib/engine/tenantAccess.ts",
+        "server/rbacMatrix.ts",
+        "server/workspaceApi.ts"
+      ],
+      "data_store_ids": [
+        "workspace-api",
+        "identity"
+      ],
+      "external_dependencies": [
+        "Role/object scope enforcement"
+      ],
+      "test_files": [
+        "src/lib/engine/tenantAccess.test.ts",
+        "server/rbacMatrix.test.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Role/object scope helpers exist; insurer portfolio entitlement hierarchy and complete per-query enforcement have not been independently established.",
+      "customer_impact": "A tenant-scoped screen is not proof that all portfolio subscopes and aggregate exports are safe.",
+      "insurer_remaining": "Explicit grants/expiry/revocation; portfolio-scoped reads/exports/background tasks and cross-portfolio negative tests.",
+      "decision_comparison": "No product-owner acceptance of live portfolio grants established.",
+      "requires": [
+        "tenant-workspaces"
+      ]
+    },
+    {
+      "id": "popia",
+      "name": "POPIA, consent and compliance workflows",
+      "status": "partial",
+      "routes": [
+        "/consent",
+        "/compliance"
+      ],
+      "source_paths": [
+        "src/components/ConsentDeskView.tsx",
+        "src/components/ComplianceAuditView.tsx",
+        "server/popiaApi.ts",
+        "src/lib/engine/popia.ts"
+      ],
+      "data_store_ids": [
+        "core",
+        "popia-memory"
+      ],
+      "external_dependencies": [
+        "Consent and retention policy metadata"
+      ],
+      "test_files": [
+        "server/popiaApi.test.ts",
+        "tests/ci-gates/compliance.spec.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Consent UI and DSR/breach APIs exist; DSR/breach maps are memory-only. Consent gates are software controls, not a lawful-authority determination.",
+      "customer_impact": "Compliance information/drafts must not be represented as completed regulatory duties.",
+      "insurer_remaining": "Durable case/retention/legal-hold handling, insurer operator terms and purpose authority, incident execution evidence and data-subject acceptance.",
+      "decision_comparison": "Record POPIA controls are not a legal/compliance certification.",
+      "requires": [
+        "tenant-workspaces",
+        "rbac-mfa"
+      ]
+    },
+    {
+      "id": "sim-rica",
+      "name": "SIM/RICA and telecom sample signals",
+      "status": "implemented but synthetic/sample-only",
+      "routes": [
+        "/sim-rica"
+      ],
+      "source_paths": [
+        "src/components/TelecomRiskPanel.tsx",
+        "server/telcoApi.ts",
+        "server/telecomRisk.ts",
+        "src/lib/engine/simRules.ts"
+      ],
+      "data_store_ids": [
+        "telco",
+        "core"
+      ],
+      "external_dependencies": [
+        "Mock telecom/RICA signals",
+        "no live provider verified"
+      ],
+      "test_files": [
+        "server/telcoApi.test.ts",
+        "server/telecomRisk.test.ts",
+        "src/lib/engine/simRules.test.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Sample signal/rule paths support review, not operator identity assertions or lawful interception.",
+      "customer_impact": "Flags need verification; no automated adverse claim decision.",
+      "insurer_remaining": "Provider agreements/authority, data minimisation, signal quality and innocent-control evaluation with expiry/provenance.",
+      "decision_comparison": "Historical sample capability remains sample-only.",
+      "requires": [
+        "popia"
+      ]
+    },
+    {
+      "id": "maps",
+      "name": "Address/map checks and public preview",
+      "status": "broken",
+      "routes": [
+        "/map-check",
+        "/address-verification"
+      ],
+      "source_paths": [
+        "src/components/PublicMapPreview.tsx",
+        "src/components/AddressVerificationView.tsx",
+        "server/mapsApi.ts",
+        "src/lib/maps/externalLinks.ts"
+      ],
+      "data_store_ids": [
+        "maps"
+      ],
+      "external_dependencies": [
+        "MapLibre worker",
+        "external map/geocoding/tile providers"
+      ],
+      "test_files": [
+        "server/mapsApi.test.ts",
+        "tests/e2e/features.spec.ts",
+        "tests/e2e/noon-fixes.spec.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Existing map/API implementation retained; two last recorded browser failures remain RED. Owner explicitly deferred map repair to final hardening.",
+      "customer_impact": "Cannot promise accepted live map/Street View behaviour; sample/provider fallback is not a passed live check.",
+      "insurer_remaining": "Final-step provider/browser tests, keys/quotas/privacy/terms and worker/CSP failure recovery; do not erase deferred failures.",
+      "decision_comparison": "Historical eight-point live-check claim does not override later local browser RED evidence.",
+      "requires": [
+        "tenant-workspaces"
+      ]
+    },
+    {
+      "id": "d3-graph",
+      "name": "D3 relationship graph",
+      "status": "implemented but synthetic/sample-only",
+      "routes": [
+        "/network"
+      ],
+      "source_paths": [
+        "src/components/RelationshipGraph.tsx",
+        "src/components/ForceGraph.tsx",
+        "server/syntheticGraph.ts",
+        "src/data/graphSnapshot.ts"
+      ],
+      "data_store_ids": [
+        "browser"
+      ],
+      "external_dependencies": [
+        "d3",
+        "synthetic-graph API",
+        "bundled fallback"
+      ],
+      "test_files": [
+        "server/syntheticGraph.test.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Read-only sample graph and fallback snapshot; zero live connectors is explicit.",
+      "customer_impact": "Relationship edges are illustrative leads, not verified associations.",
+      "insurer_remaining": "Per-edge source/confidence/consent/expiry, insurer scope and explainability; no cross-insurer matching without exact authority.",
+      "decision_comparison": "Original D3 approval/queue superseded in this branch by sample implementation.",
+      "requires": [
+        "entity-resolution"
+      ]
+    },
+    {
+      "id": "fabric-evidence",
+      "name": "Fabric.js evidence annotation workspace",
+      "status": "unverified",
+      "routes": [],
+      "source_paths": [
+        "package.json",
+        "src/routes.ts",
+        "src/App.tsx"
+      ],
+      "data_store_ids": [
+        "browser"
+      ],
+      "external_dependencies": [
+        "fabric declared in package",
+        "fetched main component absent from branch"
+      ],
+      "test_files": [],
+      "coverage_note": "No dedicated current-branch executable coverage established for this capability; source/decision inspection only.",
+      "current_behavior": "No EvidenceAnnotator.tsx or /annotate in this branch. Fetched origin/main e851e6c adds those three source changes; dependency declaration alone does not enable annotation.",
+      "customer_impact": "Known integration gap: users on this branch do not have the recorded annotation workspace.",
+      "insurer_remaining": "Review and integrate the exact main patch on current branch when authorised by gates, preserve original bytes; independently test reload/export, crop alignment and tenant-bound drafts.",
+      "decision_comparison": "A16 reports Go sure, main e851e6cc, second-checker 5/5 and DONE-CONFIRMED, with 340px crop issue. Fetched git corroborates patch presence on main, not availability on this branch. No cherry-pick performed.",
+      "requires": [
+        "evidence-vault"
+      ]
+    },
+    {
+      "id": "entity-resolution",
+      "name": "Entity resolution / cross-claim matching",
+      "status": "implemented but synthetic/sample-only",
+      "routes": [],
+      "source_paths": [
+        "src/lib/engine/crossClaimMatching.ts",
+        "server/workspaceApi.ts",
+        "src/lib/engine/leakageEngine.ts"
+      ],
+      "data_store_ids": [
+        "workspace-api"
+      ],
+      "external_dependencies": [
+        "Deterministic matching",
+        "consent gates"
+      ],
+      "test_files": [
+        "src/lib/engine/crossClaimMatching.test.ts",
+        "tests/fuzz/cross-claim-fuzz.spec.ts",
+        "server/workspaceApi.test.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Existing matching engine/API uses sample claim facts and human-review/innocent-explanation controls. A recommended hold is not an executed hold.",
+      "customer_impact": "Useful lead triage, not a verified identity or cross-insurer fraud conclusion.",
+      "insurer_remaining": "Insurer calibration and fairness controls, authorised salted/tokenised linkage and scoped provenance; no demographic/proxy risk.",
+      "decision_comparison": "A2 approved/queued; A17 later says already present and synthetic consent/duplicate checks builder-run. Preserve both stages; current source confirms sample implementation.",
+      "requires": [
+        "tenant-workspaces",
+        "popia"
+      ]
+    },
+    {
+      "id": "fake-media",
+      "name": "Fake-media photo/video checker",
+      "status": "partial",
+      "routes": [],
+      "source_paths": [
+        "server/mediaCheck.ts",
+        "src/lib/engine/mediaCheckTypes.ts",
+        "src/components/CaseWorkspaceView.tsx"
+      ],
+      "data_store_ids": [
+        "core",
+        "originals",
+        "media-files"
+      ],
+      "external_dependencies": [
+        "onnxruntime-node",
+        "mutable external model identity",
+        "FFmpeg decode",
+        "PROV-03/04/05 holds"
+      ],
+      "test_files": [
+        "server/mediaCheck.test.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "CPU scoring path and no-signal/failure handling exist. No model or media native runtime executed for Prompt 3. Low score does not establish authenticity.",
+      "customer_impact": "Known cross-generator false negatives make cleared/authentic claims unsafe; score is a lead only.",
+      "insurer_remaining": "Immutable weight provenance/rights, cleared decoder binary; multi-generator sensitivity/false-positive report and safe wording, memory/time limits.",
+      "decision_comparison": "A5 explicitly records TWO AI faces missed: 0.006 and 0.056; real-photo score 0.003; earlier 8/8 limited to tested generators. Wider test/wording gate remains unresolved, not reproduced this session.",
+      "requires": [
+        "evidence-vault"
+      ]
+    },
+    {
+      "id": "video-summary",
+      "name": "Adjuster video summary",
+      "status": "partial",
+      "routes": [
+        "/case-workspace"
+      ],
+      "source_paths": [
+        "server/videoSummary.ts",
+        "src/lib/engine/videoSummarySpec.ts",
+        "src/components/CaseWorkspaceView.tsx"
+      ],
+      "data_store_ids": [
+        "media-files",
+        "core",
+        "originals"
+      ],
+      "external_dependencies": [
+        "canvas",
+        "ffmpeg-static",
+        "DejaVu fonts",
+        "PROV-04 distribution hold"
+      ],
+      "test_files": [
+        "server/videoSummary.test.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Mounted /api/claims rendering route and UI exist. Spec duration is 12 + optional 4-second leads + 2.5 seconds per photo (max six), hence 12–31 seconds; leads/no photos gives 16. UI still says 30-second.",
+      "customer_impact": "Variable slide length contradicts fixed-duration promise; metadata/spec tests are not render/playback proof.",
+      "insurer_remaining": "Resolve duration contract/copy; native render/playback/resource/error checks after clearance; access/retention and insurer acceptance.",
+      "decision_comparison": "A6 records separate-preview 16-second h264 builder and second-checker playback. Current source explains 16/30 discrepancy; this audit did not generate a video.",
+      "requires": [
+        "evidence-vault",
+        "fake-media"
+      ]
+    },
+    {
+      "id": "claims-agents",
+      "name": "Claims-Agents and AI operations",
+      "status": "partial",
+      "routes": [
+        "/ai-agents",
+        "/connected-agents",
+        "/ai-chat",
+        "/ai-ops"
+      ],
+      "source_paths": [
+        "src/components/AIAgentsView.tsx",
+        "src/components/ClaimsAgentSidebar.tsx",
+        "server/agentsApi.ts",
+        "server/workforce.ts",
+        "src/lib/engine/claimsAgents.ts"
+      ],
+      "data_store_ids": [
+        "agents",
+        "core"
+      ],
+      "external_dependencies": [
+        "Model/tool routing",
+        "optional external models",
+        "no credentials used"
+      ],
+      "test_files": [
+        "server/agentsApi.test.ts",
+        "server/workforce.test.ts",
+        "tests/agent/agentTask.spec.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Team/chat/task/proposal surfaces coexist; /ai-ops redirects to /ai-agents/ops, /ai-chat to /ai-agents/chat and /browser-agent to /ai-agents/browser. Legacy null body is not a broken standalone screen. Saved proposals/runs do not imply external actions executed.",
+      "customer_impact": "Synthetic leads and task plans require review; no autonomous claim/payment/contact authority.",
+      "insurer_remaining": "Rights clearance for inherited agents, scoped credentials/tool allowlists, injection and irreversible-action gates, complete route reconciliation.",
+      "decision_comparison": "Claims-Agents/automatic-tester historical descriptions are not current autonomous operational approval.",
+      "requires": [
+        "rbac-mfa",
+        "tools-connectors"
+      ]
+    },
+    {
+      "id": "workforce-alias",
+      "name": "Retired workforce route",
+      "status": "retired",
+      "routes": [
+        "/workforce"
+      ],
+      "source_paths": [
+        "src/routes.ts",
+        "src/App.tsx",
+        "src/lib/engine/legacyWorkforceRoute.test.ts"
+      ],
+      "data_store_ids": [
+        "browser"
+      ],
+      "external_dependencies": [
+        "Local redirect only"
+      ],
+      "test_files": [
+        "src/lib/engine/legacyWorkforceRoute.test.ts",
+        "tests/e2e/navigation-deep-links.spec.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Known legacy alias resolves to /ai-agents preserving query/hash and Back navigation; source history retained.",
+      "customer_impact": "Old links continue to reach chosen tools rather than losing intent.",
+      "insurer_remaining": "Keep regression coverage and retired-route compatibility; do not reintroduce a duplicate active workspace.",
+      "decision_comparison": "Preserves prior product entry points while reflecting consolidated navigation.",
+      "requires": [
+        "claims-agents"
+      ]
+    },
+    {
+      "id": "browser-computer",
+      "name": "Browser/computer-use execution",
+      "status": "partial",
+      "routes": [
+        "/browser-agent"
+      ],
+      "source_paths": [
+        "src/components/BrowserAgentLab.tsx",
+        "server/hostedExecutor.ts",
+        "portal-runner/computer-mcp.mjs",
+        "portal-runner/executor-http.mjs"
+      ],
+      "data_store_ids": [
+        "agents",
+        "portal-files"
+      ],
+      "external_dependencies": [
+        "Playwright/Chromium",
+        "inherited computer-use rights hold PROV-01"
+      ],
+      "test_files": [
+        "server/hostedExecutor.test.ts",
+        "tests/agent/webTask.spec.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Task plans, staged executor transport and browser surfaces exist; source ancestry/distribution unresolved. No live browser/computer task run in this audit.",
+      "customer_impact": "Demo plans are not a licensed, safe insurer portal automation deployment.",
+      "insurer_remaining": "Resolve ancestry/licence, pin browser binary, isolate executor, scoped egress/session credentials, screenshot/redaction/audit and human approval tests.",
+      "decision_comparison": "Historical OpenManus/OpenHands names do not prove source derivation or commercial clearance.",
+      "requires": [
+        "claims-agents"
+      ]
+    },
+    {
+      "id": "portal-fetch-fill",
+      "name": "Portal fetch / form-fill practice",
+      "status": "partial",
+      "routes": [],
+      "source_paths": [
+        "src/components/FetchDataPanel.tsx",
+        "src/components/HostedExecutionPanel.tsx",
+        "portal-runner/approval-security.mjs",
+        "portal-runner/seal-to-vault.mjs"
+      ],
+      "data_store_ids": [
+        "portal-files",
+        "core"
+      ],
+      "external_dependencies": [
+        "Staging portal",
+        "Playwright",
+        "held inherited execution assets"
+      ],
+      "test_files": [
+        "tests/agent/portalAgent.spec.ts",
+        "tests/agent/formTask.spec.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Practice portal / fetch / form task structures and approval checks exist. No live insurer portal session used; stop before Submit boundary retained.",
+      "customer_impact": "Can demonstrate preparation, never unattended submissions or claimant contact.",
+      "insurer_remaining": "Exact portal/environment/purpose authority, cleared runner, least-privilege session and human approval before any irreversible step; insurer acceptance.",
+      "decision_comparison": "Decision record practice-portal and human-approval boundary remains binding; implementation is not permission.",
+      "requires": [
+        "browser-computer",
+        "evidence-vault"
+      ]
+    },
+    {
+      "id": "tools-connectors",
+      "name": "Webhooks, tools, insurer connectors and schedules",
+      "status": "partial",
+      "routes": [
+        "/tools"
+      ],
+      "source_paths": [
+        "src/components/ConnectToolsView.tsx",
+        "src/components/ConnectorsLab.tsx",
+        "server/toolsConnect.ts",
+        "server/insurerConnector.ts",
+        "server/insurerIntake.ts",
+        "server/scheduler.ts",
+        "src/lib/engine/connectors.ts"
+      ],
+      "data_store_ids": [
+        "core",
+        "agents",
+        "scheduler-memory"
+      ],
+      "external_dependencies": [
+        "Mock REST/JSON/file-drop",
+        "optional bearer/API-key/basic configuration",
+        "third-party tools held pending approval"
+      ],
+      "test_files": [
+        "server/toolsConnect.test.ts",
+        "server/insurerConnector.test.ts",
+        "server/scheduler.test.ts",
+        "tests/connectors/connectors.spec.ts",
+        "tests/agent/connectTools.spec.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Generic pull/mapping and mock feeds exist; scheduler drafts/runs are not proof of reliable dispatch. Webhook review/recorded events are not evidence of insurer delivery.",
+      "customer_impact": "Configuration templates do not mean live connected insurers, Composio or external action permissions.",
+      "insurer_remaining": "Signed webhook/replay protection, endpoint/SSRF/egress review, scoped per-insurer secrets, durable retries/dead-letter and approved contracts.",
+      "decision_comparison": "Original Composio awaits Go and webhook review queue remain non-live in this inventory. No credentials or endpoint polling used.",
+      "requires": [
+        "tenant-workspaces",
+        "rbac-mfa"
+      ]
+    },
+    {
+      "id": "n8n",
+      "name": "n8n workflow integration",
+      "status": "unverified",
+      "routes": [],
+      "source_paths": [
+        "docs/delivery/BUILD_PROGRAMME.md",
+        "docs/delivery/PROVENANCE.md",
+        "package.json"
+      ],
+      "data_store_ids": [
+        "none"
+      ],
+      "external_dependencies": [
+        "Not installed",
+        "held by owner licence rule"
+      ],
+      "test_files": [],
+      "coverage_note": "No dedicated current-branch executable coverage established for this capability; source/decision inspection only.",
+      "current_behavior": "Taxonomy has no held value: unverified denotes an uncleared, intentionally absent integration, NOT approval to build. No n8n dependency is declared.",
+      "customer_impact": "No n8n workflows or licence clearance may be promised.",
+      "insurer_remaining": "Remain held; explicit owner/legal licence decision required before considering installation or substitution.",
+      "decision_comparison": "A2 explicitly says n8n on hold, nothing installed, free/open-source-only rule. Preserve hold, no silent replacement.",
+      "requires": []
+    },
+    {
+      "id": "recovery",
+      "name": "Recovery desk and legal routing",
+      "status": "partial",
+      "routes": [
+        "/recovery"
+      ],
+      "source_paths": [
+        "src/components/RecoveryDeskView.tsx",
+        "server/recoveryApi.ts",
+        "src/lib/engine/legalPack.ts"
+      ],
+      "data_store_ids": [
+        "core",
+        "recovery-memory"
+      ],
+      "external_dependencies": [
+        "Human legal/valuation inputs",
+        "no dispatched webhook/contact"
+      ],
+      "test_files": [
+        "server/recoveryApi.test.ts",
+        "tests/worked-cases/worked-cases.spec.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Core recovery views and separate in-memory versioned recovery API have valuations/actions/receipt status; events record dispatched:false.",
+      "customer_impact": "Potential/legal/demanded/reconciled cash remain separate; no automatic legal action.",
+      "insurer_remaining": "Unify durable recovery state, actor-bound legal approval, source/asset authority, insurer counsel review and bank reconciliation.",
+      "decision_comparison": "Sample recovery workflow is not an actual demand, legal entitlement or recovered money.",
+      "requires": [
+        "claim-payment-events",
+        "evidence-vault"
+      ]
+    },
+    {
+      "id": "finance",
+      "name": "Finance approvals, reconciliation and operational drafts",
+      "status": "partial",
+      "routes": [
+        "/finance",
+        "/bank-reconciliation",
+        "/inquiries",
+        "/legal-escalation",
+        "/dispatch",
+        "/document-studio",
+        "/risk-radar"
+      ],
+      "source_paths": [
+        "src/components/enterprise/EnterpriseWorkspace.tsx",
+        "src/components/enterprise/BankWorkbench.tsx",
+        "src/components/enterprise/DraftDesk.tsx",
+        "server/enterpriseOperations.ts",
+        "server/durableApiState.ts",
+        "src/lib/engine/enterpriseOperations.ts"
+      ],
+      "data_store_ids": [
+        "enterprise"
+      ],
+      "external_dependencies": [
+        "Node 24 SQLite/WAL",
+        "bank CSV parsing",
+        "draft export"
+      ],
+      "test_files": [
+        "server/enterpriseOperations.test.ts",
+        "src/lib/engine/enterpriseOperations.test.ts",
+        "tests/browser/enterprise-workflows.spec.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Durable per-namespace snapshots/receipts back operational drafts and bank-match proposals. Maker/checker and export boundaries are not a live payment system.",
+      "customer_impact": "Supports controlled synthetic Finance review; no invoice entitlement or payment execution proved.",
+      "insurer_remaining": "Independent Finance users/segregation/provenance across money surfaces, reconciled bank evidence, tax/terms and insurer acceptance; backup WAL consistency.",
+      "decision_comparison": "Newer source has durable enterprise operations; original queued/live labels cannot establish insurer Finance signoff.",
+      "requires": [
+        "claim-payment-events",
+        "rbac-mfa"
+      ]
+    },
+    {
+      "id": "manager",
+      "name": "Manager, investigator and reporting dashboards",
+      "status": "implemented but synthetic/sample-only",
+      "routes": [
+        "/manager",
+        "/investigator",
+        "/reports",
+        "/ops",
+        "/needs-ok",
+        "/owner"
+      ],
+      "source_paths": [
+        "src/components/ManagerWorkspace.tsx",
+        "src/components/InvestigatorView.tsx",
+        "src/components/ReportsView.tsx",
+        "src/components/OpsView.tsx",
+        "src/components/OwnerPage.tsx",
+        "src/components/NeedsOkView.tsx"
+      ],
+      "data_store_ids": [
+        "core",
+        "workspace-api",
+        "enterprise"
+      ],
+      "external_dependencies": [
+        "React/Recharts",
+        "internal synthetic APIs"
+      ],
+      "test_files": [
+        "server/ownerAdmin.test.ts",
+        "tests/e2e/enterprise-workspaces.spec.ts",
+        "tests/agent/investigatorBoard.spec.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Role-facing queues, reports and owner metadata exist with sample inputs; /manager redirects to the root claims view and /investigator to /case-workspace, rather than mounting the similarly named legacy components. Needs-ok requires human decisions; reporting is not actual insurer performance.",
+      "customer_impact": "Demonstrates workflow without claiming accepted savings or active operational service.",
+      "insurer_remaining": "Scope aggregation/exports by portfolio, signed reviewer decisions, source freshness and insurer KPI reconciliation.",
+      "decision_comparison": "Historical live/sample wording narrowed to synthetic functionality.",
+      "requires": [
+        "dashboard-ledger",
+        "portfolio-access",
+        "finance"
+      ]
+    },
+    {
+      "id": "logs-analytics",
+      "name": "Logs, analytics, incidents and bug reporting",
+      "status": "partial",
+      "routes": [],
+      "source_paths": [
+        "server/observabilityApi.ts",
+        "server/incidentControl.ts",
+        "server/healthMonitor.ts",
+        "src/components/ReportBug.tsx",
+        "src/lib/engine/agentAnalytics.ts"
+      ],
+      "data_store_ids": [
+        "observability"
+      ],
+      "external_dependencies": [
+        "Local JSON telemetry",
+        "optional reporting endpoints",
+        "no external service verified"
+      ],
+      "test_files": [
+        "server/observabilityApi.test.ts",
+        "server/incidentControl.test.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Observability persistence, incident controls and report UI exist. Agent health or analytics counters do not prove active independent monitoring.",
+      "customer_impact": "Operational review possible; cannot promise a staffed service or privacy-safe full telemetry without inspection.",
+      "insurer_remaining": "PII allowlists/redaction, retention and scoped immutable audit export; alert delivery/drills and access review.",
+      "decision_comparison": "Record calls reporting/privacy-safe analytics live; source is not independent hosted-delivery or privacy acceptance.",
+      "requires": [
+        "tenant-workspaces"
+      ]
+    },
+    {
+      "id": "backups",
+      "name": "Evaluation backups and optional durable mirror",
+      "status": "partial",
+      "routes": [],
+      "source_paths": [
+        "scripts/evaluation-backup.mjs",
+        "server/durableMirror.ts",
+        "server/dataPaths.ts"
+      ],
+      "data_store_ids": [
+        "backup",
+        "mirror",
+        "core"
+      ],
+      "external_dependencies": [
+        "Filesystem",
+        "SHA-256 manifest",
+        "optional Postgres ct_files mirror"
+      ],
+      "test_files": [
+        "server/evaluationBackup.test.ts",
+        "server/durableMirror.test.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Offline synthetic snapshot/hash/restore-to-new-root tool; optional 3-second mirror with warn-and-continue restore failures. Not encrypted offsite or certified live-SQLite DR.",
+      "customer_impact": "Useful evaluation rollback evidence, not a customer RPO/RTO guarantee.",
+      "insurer_remaining": "Per-insurer encrypted remote copies, key separation, transactionally consistent SQLite/WAL capture, failure alerts and timed independent restore drill.",
+      "decision_comparison": "Historical durable-workspace claim is not backup/DR acceptance.",
+      "requires": [
+        "tenant-workspaces"
+      ]
+    },
+    {
+      "id": "deployment-release",
+      "name": "Deployment topology, release gates and insurer acceptance",
+      "status": "unverified",
+      "routes": [],
+      "source_paths": [
+        "render.yaml",
+        ".github/workflows/ci.yml",
+        "server/releasePolicy.ts",
+        "docs/ops/domain-front-door.md",
+        "docs/delivery/PROVENANCE.md"
+      ],
+      "data_store_ids": [
+        "none"
+      ],
+      "external_dependencies": [
+        "Node 24",
+        "npm/Vite",
+        "CI",
+        "historical Render/Cloudflare/Railway configuration"
+      ],
+      "test_files": [
+        "tests/ci-gates/delivery-baseline.spec.ts",
+        "tests/ci-gates/provenance.spec.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Configs and fail-closed synthetic-only release guard exist; no current public served SHA/repo, live provider, model, native media or insurer authority verified. Render uses npm install build command.",
+      "customer_impact": "No production-connected feature can be substantiated in this audit. A merge/build is not release approval.",
+      "insurer_remaining": "Reconcile exact domain/origin/repo/SHA and dependency/native build; resolve licence/security/restore/access gates; separate exact UMA/Liberty approvals.",
+      "decision_comparison": "Supplied programme/public-repo and historical front-door records conflict. No DNS/deploy/production configuration or secrets changed.",
+      "requires": [
+        "backups",
+        "rbac-mfa",
+        "tenant-workspaces"
+      ]
+    },
+    {
+      "id": "checks-labs",
+      "name": "Rules, forensic and acceptance labs",
+      "status": "implemented but synthetic/sample-only",
+      "routes": [
+        "/checks",
+        "/rule-checks",
+        "/document-forensics",
+        "/case-desk",
+        "/acceptance"
+      ],
+      "source_paths": [
+        "src/components/ChecksLab.tsx",
+        "src/components/RulesLab.tsx",
+        "src/components/DocForensicsLab.tsx",
+        "src/components/CaseDesk.tsx",
+        "src/components/AcceptanceMap.tsx",
+        "src/lib/engine/lawrenceChecks.ts"
+      ],
+      "data_store_ids": [
+        "browser"
+      ],
+      "external_dependencies": [
+        "Deterministic sample/rule fixtures"
+      ],
+      "test_files": [
+        "src/lib/engine/lawrenceChecks.test.ts",
+        "src/lib/engine/docForensics.test.ts",
+        "tests/e2e/checks.spec.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Rule/forensic/acceptance demonstrations exercise sample cases. A green check label is not evidence an insurer accepted a claim or forensic result.",
+      "customer_impact": "Useful training and test coverage; no automatic repudiation.",
+      "insurer_remaining": "Broader innocent controls, reproducible scenario provenance, independent insurer signoff and no unverifiable pass labels.",
+      "decision_comparison": "Historical 48/50 Lawrence pack preserves live-microphone and personal-signoff exclusions.",
+      "requires": [
+        "entity-resolution"
+      ]
+    },
+    {
+      "id": "worked-cases",
+      "name": "Worked-case examples and navigation",
+      "status": "implemented but synthetic/sample-only",
+      "routes": [
+        "/see-worked-case-example"
+      ],
+      "source_paths": [
+        "src/pages/WorkedCaseDetailPage.tsx",
+        "src/routes.ts",
+        "src/components/LayoutShell.tsx"
+      ],
+      "data_store_ids": [
+        "browser"
+      ],
+      "external_dependencies": [
+        "Synthetic example fixtures"
+      ],
+      "test_files": [
+        "tests/worked-cases/worked-cases.spec.ts",
+        "tests/ci-gates/navigation-contract.spec.ts"
+      ],
+      "coverage_note": "Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.",
+      "current_behavior": "Worked examples and grouped navigation preserve existing product routes, with prefix detail pages.",
+      "customer_impact": "Demonstration only; not real cases or insurer references.",
+      "insurer_remaining": "Keep sample labels and navigation/accessibility regression evidence; independent customer acceptance remains separate.",
+      "decision_comparison": "Existing examples preserved; no historical case accepted as insurer evidence.",
+      "requires": []
+    }
+  ]
+}
