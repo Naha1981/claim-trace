@@ -175,8 +175,14 @@ test('1.13 write-off and 1.14 close with approver recorded', () => withServer(as
   const w = await post(`/v1/recovery-cases/${id}/write-off`, { amount_written_off_cents: 5500000, reason: 'Net realisable value is negative and no viable recovery route exists.', approver_id: 'usr_01H7', evidence_ids: ['evd_01H1'] });
   assert.equal(w.status, 200);
   assert.equal(w.body.amount_written_off_cents, 5500000);
-  const c = await post(`/v1/recovery-cases/${id}/close`, { closure_reason: 'written_off', amount_written_off_cents: 5500000, approver_id: 'usr_01H7' });
+  const partial = await post(`/v1/recovery-cases/${id}/close`, { closure_reason: 'written_off', amount_written_off_cents: 5500000, approver_id: 'usr_01H7' });
+  assert.equal(partial.status, 422, 'partial write-off cannot silently settle the remaining principal');
+  const full = await post(`/v1/recovery-cases/${id}/write-off`, { amount_written_off_cents: 8000000, reason: 'SYN full principal allocation reviewed for this test.' });
+  assert.equal(full.status, 200);
+  const c = await post(`/v1/recovery-cases/${id}/close`, { closure_reason: 'written_off', approver_id: 'usr_01H7' });
+  assert.equal(c.status, 200);
   assert.equal(c.body.status, 'closed_written_off');
+  assert.equal(c.body.amount_recovered_cents, 0);
 }));
 
 test('1.15 audit trail is hash-chained and verifies; 1.16 webhook events recorded, never dispatched', () => withServer(async () => {
