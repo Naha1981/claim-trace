@@ -1049,7 +1049,7 @@
     "src/components/FindingReviewWorksheet.tsx": "d325affdcf709a8d7d34a3a3e67f573fe1737b88ba74f7506d10d1062734ac34",
     "src/components/WorkspaceFindingReviewDesk.tsx": "c774a0e2a4645bdbe49435dab2ef3a746ad09fc10ebca6e96dbf68a4306d1d87",
     "src/components/CaseWorkspaceView.tsx": "9310cd46a581c901e413959a382c4042cb056a62a8c223bce8e9c2f2156a511b",
-    "src/components/WorkspaceFindingClaimPicker.tsx": "f70b5f52de231267d9db0efa8a5eec83f2d77e4d3f06ee471b813a0df16cc2bf"
+    "src/components/WorkspaceFindingClaimPicker.tsx": "2d73f709871231123abb6ee77bb64d70d336e0bf5aae92e180fe590d7d003b6b"
   },
   "subsequent_source_reviews": [
     {
@@ -1417,7 +1417,7 @@
         {
           "path": "src/components/WorkspaceFindingClaimPicker.tsx",
           "previous_sha256": null,
-          "sha256": "f70b5f52de231267d9db0efa8a5eec83f2d77e4d3f06ee471b813a0df16cc2bf",
+          "sha256": "2d73f709871231123abb6ee77bb64d70d336e0bf5aae92e180fe590d7d003b6b",
           "previously_in_source_inventory": false
         }
       ],

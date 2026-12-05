@@ -110,3 +110,26 @@ test('editing a picker query invalidates an earlier in-flight ID list', async ({
   await picker.getByLabel('Search workspace claim IDs', { exact: true }).fill('SYN-new'); const response = page.waitForResponse(r => r.url().includes('/api/v1/finding-review-claims?')); release(); await response;
   await expect(picker.getByRole('button', { name: 'Select workspace record SYN-old', exact: true })).toHaveCount(0); await expect(picker).not.toContainText('matching workspace records · Page');
 });
+
+test('picker discards cached and pending pages across a role round trip', async ({ page }) => {
+  // Isolated prop-transition probe: the app has no view-role switch control.
+  // This is a UI lifecycle check, not signed account authorization evidence.
+  await page.goto('/case-workspace', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(async () => {
+    const reactPath = '/node_modules/.vite/deps/react.js'; const domPath = '/node_modules/.vite/deps/react-dom_client.js'; const pickerPath = '/src/components/WorkspaceFindingClaimPicker.tsx';
+    const React = (await import(/* @vite-ignore */ reactPath)).default; const { createRoot } = (await import(/* @vite-ignore */ domPath)).default; const { WorkspaceFindingClaimPicker } = await import(/* @vite-ignore */ pickerPath);
+    const host = document.createElement('div'); host.id = 'picker-scope-probe'; document.body.append(host); let calls = 0;
+    const request = async () => { calls++; if (calls > 1) await new Promise<void>(resolve => { host.addEventListener('release-picker', () => resolve(), { once: true }); }); return { items: [{ claim_id: 'SYN-role-A' }], page: 1, page_size: 10, total_count: 1, has_more: false }; };
+    function Probe() { const [role, setRole] = React.useState('head_of_forensics'); return React.createElement('div', null,
+      React.createElement('button', { onClick: () => setRole('legal') }, 'Probe role B'), React.createElement('button', { onClick: () => setRole('head_of_forensics') }, 'Probe role A'),
+      React.createElement('button', { onClick: () => host.dispatchEvent(new Event('release-picker')) }, 'Release probe response'), React.createElement(WorkspaceFindingClaimPicker, { role, request, onSelect: () => {} })); }
+    createRoot(host).render(React.createElement(Probe));
+  });
+  const probe = page.locator('#picker-scope-probe'); const find = probe.getByRole('button', { name: 'Find permitted workspace records', exact: true }); const select = probe.getByRole('button', { name: 'Select workspace record SYN-role-A', exact: true });
+  await find.click(); await expect(select).toBeVisible();
+  await probe.getByRole('button', { name: 'Probe role B', exact: true }).click(); await expect(select).toHaveCount(0);
+  await probe.getByRole('button', { name: 'Probe role A', exact: true }).click(); await expect(select).toHaveCount(0);
+  await find.click(); await expect(probe).toContainText('Loading permitted records');
+  await probe.getByRole('button', { name: 'Probe role B', exact: true }).click(); await probe.getByRole('button', { name: 'Probe role A', exact: true }).click();
+  await probe.getByRole('button', { name: 'Release probe response', exact: true }).click(); await expect(find).toBeEnabled(); await expect(select).toHaveCount(0);
+});

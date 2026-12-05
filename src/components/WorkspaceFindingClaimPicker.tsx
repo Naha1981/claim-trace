@@ -19,7 +19,12 @@ export function WorkspaceFindingClaimPicker({ role, request, onSelect }: { role:
   const [query, setQuery] = React.useState('');
   const [result, setResult] = React.useState<{ role: RoleId; request: Request; query: string; busy?: boolean; data?: FindingClaimPage; error?: string }>();
   const attempt = React.useRef(0);
-  React.useEffect(() => () => { attempt.current++; }, [role, request]);
+  React.useEffect(() => {
+    // Discard cached pages as well as in-flight responses on a scope change.
+    // Returning to an earlier role must require another signed server read.
+    setResult(undefined);
+    return () => { attempt.current++; };
+  }, [role, request]);
   const current = result?.role === role && result.request === request && result.query === query ? result : undefined;
   async function load(page: number) {
     const seq = ++attempt.current; const context = { role, request, query };
