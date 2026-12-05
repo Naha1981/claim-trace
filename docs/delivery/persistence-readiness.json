@@ -998,7 +998,7 @@
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
     "server/voiceStore.ts": "3bba60263853535a7294a8baceca0ebbc54f67ff8708bcadd93af48eefec0501",
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
-    "server/workspaceApi.ts": "df4ed0a69a5f2a58137715a0fd95efd1fdeea1a854c1919eab5d4dc2135c71f6",
+    "server/workspaceApi.ts": "0882ced410264136e3dc93d4ef93208d28c36bfa03a91f2490f38a094e52cb40",
     "server/workspaceIsolation.ts": "bfcce6d185aae86765122fb8be936e0de25b7816f07270e4b3c80f95e3c9d05b",
     "src/App.tsx": "2bc649a395be0608ca7704cebe31afdece75aa531669211b505dd6504f3303a0",
     "src/components/ClaimsPreviewView.tsx": "31e975ea8201681869e419410c6cf65155e9ac09c04ebdff96d7a0ba31dad44b",
@@ -1072,6 +1072,19 @@
           "line_at_review": 129
         }
       ],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Bounded existing adverse-action/appeal linked-record and completed-review finality guards, not full workspace object isolation or canonical persistence.",
+      "source_commit": "a645d0272c38123542f59c8986387ae3b5888e24",
+      "changes": [
+        {
+          "path": "server/workspaceApi.ts",
+          "previous_sha256": "df4ed0a69a5f2a58137715a0fd95efd1fdeea1a854c1919eab5d4dc2135c71f6",
+          "sha256": "0882ced410264136e3dc93d4ef93208d28c36bfa03a91f2490f38a094e52cb40"
+        }
+      ],
+      "risk_anchor_line_updates": [],
       "production_postgresql_acceptance_changed": false
     }
   ]

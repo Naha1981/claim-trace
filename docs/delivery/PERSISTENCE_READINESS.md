@@ -10,6 +10,8 @@ The owner asked to continue. This bounded follow-up traces current read/write/li
 
 **Later workspace follow-up:** [scoped replay/local-history remediation](WORKSPACE-REPLAY-REMEDIATION.md) appends an explicit workspace old/new source review and updates its existing finish-hook risk line. Successful scoped immutable receipts have additive JSON metadata; legacy collisions and capacity fail closed. No crash/multi-writer guarantee, complete workspace object isolation, migration or PostgreSQL acceptance is implied. Earlier observations/counts below stay historical; all DB01–DB12 requirements remain unaccepted.
 
+**Later review-integrity follow-up:** [adverse-action/appeal remediation](WORKSPACE-REVIEW-REMEDIATION.md) appends another workspace old/new source hash review for existing linked-record and finality guards. No persisted shape/schema change, crash-safety guarantee or PostgreSQL acceptance; all earlier DB gates remain unaccepted. Broader shared-store sample/account isolation is still open.
+
 ## Inventory and source confidence
 
 [persistence-readiness.json](persistence-readiness.json) records **24 surfaces**, mapping **all 20 earlier legacy-store boundaries**, with locations expressed as source configuration—not actual deployment paths/identifiers—read paths, write paths, restart behavior, multi-process limitations and proposed tables. It includes **29 source files with browser-storage lexical signals**, **11 unresolved observations** with exact source anchors/line numbers, **12 unaccepted database acceptance requirements**, and **62 reviewed-source SHA-256 hashes**.

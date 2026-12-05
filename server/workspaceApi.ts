@@ -887,10 +887,23 @@ export function workspaceApiRoutes(): express.Router {
     if (a.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
     const b = req.body ?? {};
     if (!b.decision) return err(res, 400, 'VALIDATION_ERROR', 'decision is required. The approver is taken from the signed-in session; approver_id in the body is ignored.');
+    if (!['approve', 'reject'].includes(b.decision)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'decision must be approve or reject.');
+    if (b.reason !== undefined && typeof b.reason !== 'string') return err(res, 400, 'VALIDATION_ERROR', 'reason must be text when supplied.');
     if (a.proposed_by === s.user_id) return err(res, 403, 'PROPOSER_CANNOT_APPROVE', 'The proposer cannot approve their own adverse action; a different signed-in user must approve it.');
+    const c = claims.get(a.claim_id);
+    if (!c || c.tenant_id !== a.tenant_id) return err(res, 409, 'LINKED_RECORD_REVIEW_REQUIRED', 'The linked review records need manual review. No decision was changed.');
+    // Fresh HTTP keys cannot rewrite a completed human review or reactivate a reversal.
+    // An exact retry preserves the original actor/time and emits no second audit event.
+    if (a.status !== 'proposed' || a.approval) {
+      if (a.status === (b.decision === 'approve' ? 'active' : 'rejected') && a.approval && a.approval.decision === b.decision
+        && a.approval.approver_id === s.user_id && a.approval.reason === b.reason) return res.json({ ...a, appeal_available: true, appeal_route: '/api/v1/appeals' });
+      return err(res, 409, 'REVIEW_ALREADY_DECIDED', 'This review cannot be overwritten or reactivated. Review the original decision and use the appeal process.');
+    }
+    if (!['hold', 'decline', 'reduce'].includes(a.action_type) || !a.proposed_by
+      || (a.action_type === 'reduce' && (typeof a.amount_cents !== 'number' || !Number.isSafeInteger(a.amount_cents) || a.amount_cents < 0
+        || !Number.isSafeInteger(c.amount_claimed_cents) || a.amount_cents > c.amount_claimed_cents))) return err(res, 409, 'ACTION_REVIEW_REQUIRED', 'This proposed action needs manual review before a decision can be recorded.');
     a.approval = { decision: String(b.decision), approver_id: s.user_id, reason: b.reason, at: now() };
     a.status = b.decision === 'approve' ? 'active' : 'rejected';
-    const c = claims.get(a.claim_id);
     if (c && a.status === 'active') {
       if (a.action_type === 'hold') c.status = 'on_hold';
       if (a.action_type === 'decline') { c.status = 'declined'; c.decided_at = now(); }
@@ -912,6 +925,10 @@ export function workspaceApiRoutes(): express.Router {
     const a = adverseActions.get(String(b.adverse_action_id));
     if (!a) return err(res, 404, 'NOT_FOUND', 'Adverse action not found.');
     if (a.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    const c = claims.get(String(b.claim_id));
+    if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
+    if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    if (a.claim_id !== c.claim_id) return err(res, 422, 'APPEAL_CLAIM_MISMATCH', 'The appeal must refer to the claim belonging to this adverse action.');
     const ap: Appeal = { appeal_id: nid('apl'), tenant_id: s.tenant_id, claim_id: String(b.claim_id), adverse_action_id: a.adverse_action_id, claimant_id: String(b.claimant_id), appeal_reason: String(b.appeal_reason), status: 'received', created_at: now() };
     appeals.set(ap.appeal_id, ap);
     res.status(201).json(ap);
@@ -926,15 +943,29 @@ export function workspaceApiRoutes(): express.Router {
     const b = req.body ?? {};
     if (!b.outcome) return err(res, 400, 'VALIDATION_ERROR', 'outcome is required. The reviewer is taken from the signed-in session; reviewer_id in the body is ignored.');
     if (!['overturned', 'upheld'].includes(b.outcome)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'outcome must be overturned or upheld.');
+    if (b.outcome_reason !== undefined && typeof b.outcome_reason !== 'string') return err(res, 400, 'VALIDATION_ERROR', 'outcome_reason must be text when supplied.');
     const a = adverseActions.get(ap.adverse_action_id);
-    if (a?.approval?.approver_id === s.user_id) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'The appeal reviewer must be different from the original approver.');
+    const c = claims.get(ap.claim_id);
+    if (!a || !c || a.tenant_id !== ap.tenant_id || c.tenant_id !== ap.tenant_id || a.claim_id !== c.claim_id) return err(res, 409, 'LINKED_RECORD_REVIEW_REQUIRED', 'The linked review records need manual review. No decision was changed.');
+    if (a.approval?.approver_id === s.user_id) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'The appeal reviewer must be different from the original approver.');
+    if (ap.status !== 'received' || ap.decision) {
+      if (ap.status === b.outcome && ap.decision && ap.decision.outcome === b.outcome && ap.decision.reviewer_id === s.user_id
+        && ap.decision.outcome_reason === b.outcome_reason) return res.json(ap);
+      return err(res, 409, 'REVIEW_ALREADY_DECIDED', 'This completed appeal review cannot be overwritten. Review the original decision.');
+    }
+    if (a.status !== 'active' || a.approval?.decision !== 'approve' || !a.proposed_by || !a.approval.approver_id
+      || a.approval.approver_id === a.proposed_by) return err(res, 409, 'ADVERSE_REVIEW_REQUIRED', 'The original adverse review must be resolved before deciding this appeal. The lodged appeal is retained.');
+    // Do not invent monetary/state restoration for a decline/reduction, or release
+    // a superseding decision. These need a separately reviewed transition workflow.
+    if (b.outcome === 'overturned' && (a.action_type !== 'hold' || c.status !== 'on_hold')) return err(res, 409, 'ACTION_REVIEW_REQUIRED', 'This reversal needs manual claim-state review. The lodged appeal is retained and no decision was changed.');
     ap.status = b.outcome;
     ap.decision = { outcome: String(b.outcome), reviewer_id: s.user_id, outcome_reason: b.outcome_reason, at: now() };
     audit(ap.tenant_id, ap.claim_id, s.user_id, `appeal.${b.outcome}`, { appeal_id: ap.appeal_id, adverse_action_id: ap.adverse_action_id });
-    if (b.outcome === 'overturned' && a) {
+    if (b.outcome === 'overturned') {
       a.status = 'reversed';
-      const c = claims.get(a.claim_id);
-      if (c && c.status === 'on_hold') c.status = 'under_review';
+      const otherActive = [...adverseActions.values()].some(other => other.adverse_action_id !== a.adverse_action_id
+        && other.tenant_id === c.tenant_id && other.claim_id === c.claim_id && other.status === 'active');
+      if (!otherActive) c.status = 'under_review';
     }
     res.json(ap);
   });
