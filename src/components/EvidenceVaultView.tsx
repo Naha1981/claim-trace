@@ -437,13 +437,13 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
                             ? 'border-slate-600 bg-slate-800 text-slate-300'
                             : item.attachment_meta.media_check.verdict_lead === 'possible_synthetic_lead'
                               ? 'border-amber-700 bg-amber-950 text-amber-300'
-                              : 'border-emerald-700 bg-emerald-950 text-emerald-300'
+                              : 'border-slate-600 bg-slate-800 text-slate-300'
                         }`}>
                           {item.attachment_meta.media_check.status !== 'checked'
                             ? 'Media check did not run'
                             : item.attachment_meta.media_check.verdict_lead === 'possible_synthetic_lead'
                               ? 'Possible synthetic-media signal'
-                              : 'No synthetic-media signal'}
+                              : 'No signal found by this check'}
                         </span>
                         {item.attachment_meta.media_check.status === 'checked' && (
                           <span className="text-xs font-mono text-slate-400">

@@ -14,6 +14,7 @@ import {
   MEDIA_CHECK_MODEL_ID,
   MEDIA_CHECK_THRESHOLD,
   MEDIA_CHECK_LEAD_NOTE,
+  MEDIA_CHECK_CLEAN_NOTE,
   type MediaCheckResult,
 } from '../src/lib/engine/mediaCheckTypes';
 
@@ -200,7 +201,7 @@ export async function mediaCheckEvidence(params: {
       frames_checked: scores.length,
       flagged_frames: flaggedIdx.length,
       ...(thumbs.length ? { flagged_thumbs: thumbs } : {}),
-      note: MEDIA_CHECK_LEAD_NOTE,
+      note: verdictFor(score) === 'possible_synthetic_lead' ? MEDIA_CHECK_LEAD_NOTE : MEDIA_CHECK_CLEAN_NOTE,
     };
   } catch {
     return unavailable(kind);

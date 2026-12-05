@@ -22,3 +22,5 @@ export const MEDIA_CHECK_MODEL_ID = 'CommunityForensics-DeepfakeDet-ViT (MIT lic
 export const MEDIA_CHECK_THRESHOLD = 0.5;
 export const MEDIA_CHECK_LEAD_NOTE =
   'Synthetic-media signal is a lead for human review, not a finding. Compression, filters and screenshots can raise or hide the signal. A person decides.';
+export const MEDIA_CHECK_CLEAN_NOTE =
+  'No signal found by this check. That does not prove the media is real: generators this check does not know can pass it, and editing can hide or fake signals. A person decides.';
