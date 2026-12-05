@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "source_commit": "20619385917b77512dcca051877d1050ba8353ee",
+  "clean_install_verified": false,
+  "checks": [
+    {
+      "id": "git-integrity",
+      "command": "git fsck --full --no-reflogs",
+      "exit_code": 0,
+      "status": "PASS",
+      "note": "14 dangling blobs; no object-integrity error; shallow repository, not complete-history audit"
+    },
+    {
+      "id": "normal-install",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npm ci --no-audit --no-fund",
+      "exit_code": 1,
+      "status": "FAIL",
+      "note": "canvas prebuilt certificate failure, fallback Node-header ECONNRESET; no TLS bypass"
+    },
+    {
+      "id": "diagnostic-install",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npm ci --ignore-scripts --no-audit --no-fund",
+      "exit_code": 0,
+      "status": "PARTIAL",
+      "note": "870 packages; lifecycle scripts deliberately not run; canvas unavailable and ffmpeg binary absent"
+    },
+    {
+      "id": "focused-release-tests",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npx tsx --test server/modelPolicy.test.ts",
+      "exit_code": 0,
+      "status": "PASS",
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "id": "typecheck",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npm run lint",
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    {
+      "id": "frontend-build",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npm run build",
+      "exit_code": 0,
+      "status": "PASS",
+      "note": "Bundle-size and ineffective dynamic-import warnings; not server/media runtime proof"
+    },
+    {
+      "id": "unit-baseline",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npm test",
+      "exit_code": 0,
+      "status": "PARTIAL",
+      "total": 594,
+      "passed": 593,
+      "failed": 0,
+      "skipped": 1,
+      "note": "Model-dependent media test skipped; diagnostic installation only"
+    },
+    {
+      "id": "acceptance-harness",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npm run test:acceptance",
+      "exit_code": 0,
+      "status": "PASS",
+      "total": 38,
+      "passed": 38,
+      "failed": 0,
+      "skipped": 0,
+      "note": "6/6 software invariants; not commercial/insurer acceptance or a security certificate"
+    },
+    {
+      "id": "licences",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npm run check:licenses",
+      "exit_code": 0,
+      "status": "PASS",
+      "note": "724 production packages; no substitute for provenance review"
+    },
+    {
+      "id": "wording",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npm run check:wording",
+      "exit_code": 0,
+      "status": "PASS",
+      "note": "103 files; narrow scanner"
+    },
+    {
+      "id": "lock-list",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node scripts/check-lock.mjs",
+      "exit_code": 0,
+      "status": "PASS",
+      "note": "44 locked entries present; does not run their browser assertions"
+    },
+    {
+      "id": "e2e-initial",
+      "command": "LD_LIBRARY_PATH=/tmp/ct-browser-libs/lib CT_CHROME=/tmp/chromium NAHASHIELD_DATA_DIR=/home/user/claim-trace/.data/programme-prompt1-e2e CLAIMTRACE_DATA_MODE=synthetic CLAIMTRACE_MODEL_MODE=rules_only npm exec --yes --package=node-linux-x64@24.13.0 -- npm run test:e2e -- --workers=2 --max-failures=6",
+      "exit_code": 1,
+      "status": "FAIL",
+      "total": 115,
+      "passed": 9,
+      "failed": 6,
+      "interrupted": 1,
+      "not_run": 99,
+      "note": "Environment-confounded: stale preview occupied HMR port; errors WebSocket closed without opened. Stopped stale preview and reran cleanly."
+    },
+    {
+      "id": "e2e-clean",
+      "command": "DISABLE_HMR=true LD_LIBRARY_PATH=/tmp/ct-browser-libs/lib CT_CHROME=/tmp/chromium NAHASHIELD_DATA_DIR=/home/user/claim-trace/.data/programme-prompt1-e2e-clean CLAIMTRACE_DATA_MODE=synthetic CLAIMTRACE_MODEL_MODE=rules_only npm exec --yes --package=node-linux-x64@24.13.0 -- npm run test:e2e -- --workers=1 --max-failures=6",
+      "exit_code": 1,
+      "status": "FAIL",
+      "total": 115,
+      "passed": 83,
+      "failed": 6,
+      "skipped": 3,
+      "not_run": 23,
+      "note": "Explicit six-failure cap; not a complete suite. Findings tracked in BASELINE.md; no assertion weakened."
+    },
+    {
+      "id": "combined-test-all",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npm run test:all",
+      "exit_code": null,
+      "status": "NOT_RUN",
+      "note": "Constituent suites run individually; no combined-pass claim"
+    },
+    {
+      "id": "promotion",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npm run gate:promote",
+      "exit_code": null,
+      "status": "BLOCKED",
+      "note": "No release target approved; baseline install/browser failures outstanding; no promotion attempted"
+    },
+    {
+      "id": "full-lock",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npm run gate:lock",
+      "exit_code": null,
+      "status": "NOT_RUN",
+      "note": "Only standalone lock-list preflight executed. Full browser lock gate remains unproven."
+    },
+    {
+      "id": "delivery-focused-final",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npx tsx --test tests/ci-gates/delivery-baseline.spec.ts server/modelPolicy.test.ts",
+      "exit_code": 0,
+      "status": "PASS",
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "id": "typecheck-final",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npm run lint",
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    {
+      "id": "frontend-build-final",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npm run build",
+      "exit_code": 0,
+      "status": "PASS",
+      "note": "Existing bundle/dynamic-import warnings; native server rendering remains unverified"
+    },
+    {
+      "id": "unit-final",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npm test",
+      "exit_code": 0,
+      "status": "PARTIAL",
+      "total": 597,
+      "passed": 596,
+      "failed": 0,
+      "skipped": 1,
+      "note": "Includes three new delivery-baseline tests. Diagnostic install only; model test still skipped."
+    },
+    {
+      "id": "acceptance-final",
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- npm run test:acceptance",
+      "exit_code": 0,
+      "status": "PASS",
+      "total": 38,
+      "passed": 38,
+      "failed": 0,
+      "skipped": 0,
+      "note": "6/6 software harness invariants; not production or commercial approval"
+    }
+  ]
+}

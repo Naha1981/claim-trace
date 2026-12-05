@@ -1,0 +1,31 @@
+# Controlled insurer delivery
+
+The owner-supplied [Build Programme](BUILD_PROGRAMME.md) is the delivery sequence. Preserve existing working functionality; this is not a greenfield rewrite. Its source document labels itself version 2.0, prepared 5 December 2026. That supplied label is not independent evidence of deployment, authorisation or current runtime state.
+
+## Working agreement
+
+- Prompt 0's standing engineering rules apply throughout this programme.
+- Work on one numbered outcome at a time; run its focused and regression checks, record exact results, then stop for the owner. A failed, skipped, blocked or unexecuted check is not a pass.
+- Keep live-data release guards intact. No real claimant documents, identities or payment data without the insurer's explicit authority for the exact environment, purpose and users, plus completed release controls.
+- UMA and Liberty require independently isolated data planes and separately recorded acceptance. Reuse code/templates, never customer data, keys, credentials, queues or backups.
+- Findings, entity matches, graphs and AI/media scores are leads for human review. No automatic adverse decision, claimant message, portal submission or payment/recovery action.
+- Keep candidate exposure, verified error, approved recovery, demand and bank-reconciled cash distinct. No demographic/proxy scoring or cross-insurer training/matching by default.
+- Preserve licences and provenance. Do not add n8n under the current licence decision.
+- Do not deploy, promote, repoint the public domain or alter customer data without explicit approval naming the exact build and target. A GitHub merge is not insurer acceptance or proof of deployment.
+- Record evidence, unresolved risks and rollback for every step. Do not promise security certification, payment or commercial acceptance from software tests.
+
+## Delivery log
+
+| Prompt | Outcome | Evidence | Decision |
+|---|---|---|---|
+| 0 | Working rules recorded and programme preserved byte-for-byte | This file; `BUILD_PROGRAMME.md`; source SHA-256 in baseline record | Applied as standing instructions, not a release approval |
+| 1 | Protect repository; inspect current main/history/deployment boundary; establish test baseline | [Baseline report](BASELINE.md), `baseline.json`, `baseline-checks.json` | BLOCKED: see baseline report; no product feature or production change |
+| 2–44 | Not started | Owner reviews Prompt 1 and resolves/authorises its remediation first | NOT RUN |
+
+The active Arena delivery branch is fixed: `arena/d4ca1e25-claim-trace`. Do not create or switch branches to follow the generic branching advice in the supplied programme. This branch was fast-forwarded to fetched `origin/main` before baseline testing; no feature cherry-picks, history rewrite or remote push was performed for this baseline step.
+
+## Deployment boundary
+
+The supplied programme says the public domain is served by `insurance-god-eye-view`. Existing `docs/ops/domain-front-door.md` instead records a historical move to a Cloudflare front door and Railway origin. Neither statement proves the **current** production routing, source repository or served commit. Treat the boundary as unresolved. No DNS, Cloudflare, Railway, Render, customer data or production configuration was queried with credentials or modified during this step.
+
+Do not execute historical deployment/rollback commands merely because they appear in repository documentation. First reconcile the current topology with the owner and obtain an approved change plan.
