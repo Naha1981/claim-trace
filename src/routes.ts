@@ -42,6 +42,7 @@ export type NavRoute =
   | '/ai-chat'
   | '/map-check'
   | '/network'
+  | '/annotate'
   | '/leakage'
   | '/manager'
   | '/intake'
@@ -72,6 +73,7 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/claims' },
   { route: '/investigator' },
   { route: '/network' },
+  { route: '/annotate' },
   { route: '/leakage' },
   { route: '/manager' },
   { route: '/recovery' },
