@@ -1051,9 +1051,11 @@
     "src/components/CaseWorkspaceView.tsx": "9310cd46a581c901e413959a382c4042cb056a62a8c223bce8e9c2f2156a511b",
     "src/components/WorkspaceFindingClaimPicker.tsx": "54ddc6e5dc52d17e1f9f27bad5cd31cb1990897f592e2c3ac62abf1ea3215530",
     "src/components/FindingCitationPicker.tsx": "0a577088fd9c00f10a211ce00ec23ee7bbe218ef357f3d04b884025e8a6a3551",
-    "src/components/FindingReviewsWorkspace.tsx": "558ed593a3f4d33b653d71bc9317e9b2933bacbcd6bd3428d07b9ffa743e74f4",
+    "src/components/FindingReviewsWorkspace.tsx": "17e6d7ebd6ceec906758f1e3d4fa3e157e6247e5506d97124d6da28e1cf4aef9",
     "src/polish.css": "9ea04146dc8f5f39aba8d995f88486f6298f45e73b0430fc1041f7529cf97258",
-    "src/components/FindingWorksheetHtml.tsx": "c6b7775b59c08384c156528ff1d880196aa75f727f6750e85f7357ab3a0cd7a0"
+    "src/components/FindingWorksheetHtml.tsx": "c6b7775b59c08384c156528ff1d880196aa75f727f6750e85f7357ab3a0cd7a0",
+    "src/lib/demo/syntheticExtractPreflight.ts": "8038e2c40822399620c9754f5eb2ef964c8c550f32133cd08799b398614d574e",
+    "src/components/SyntheticExtractPreflight.tsx": "45d57392bc07fda06159b3e2c3bed8f353cd92dc0bafc088281da8e886e68f99"
   },
   "subsequent_source_reviews": [
     {
@@ -1525,6 +1527,32 @@
           "previous_sha256": null,
           "sha256": "c6b7775b59c08384c156528ff1d880196aa75f727f6750e85f7357ab3a0cd7a0",
           "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Separate bounded in-memory synthetic extract preflight exercise, explicitly selected bundled fixtures only. Validates demo shape/scope/time/currency/reversal links and supplied control totals; no network/upload/import/storage or signed workspace linkage. Diagnostic helper format is NOT canonical schema or live-data authorisation. No persistence/design acceptance.",
+      "source_commit": "79fc4ffc15b00cd3c2d28733305affb3ed86e82c",
+      "changes": [
+        {
+          "path": "src/lib/demo/syntheticExtractPreflight.ts",
+          "previous_sha256": null,
+          "sha256": "8038e2c40822399620c9754f5eb2ef964c8c550f32133cd08799b398614d574e",
+          "previously_in_source_inventory": false
+        },
+        {
+          "path": "src/components/SyntheticExtractPreflight.tsx",
+          "previous_sha256": null,
+          "sha256": "45d57392bc07fda06159b3e2c3bed8f353cd92dc0bafc088281da8e886e68f99",
+          "previously_in_source_inventory": false
+        },
+        {
+          "path": "src/components/FindingReviewsWorkspace.tsx",
+          "previous_sha256": "558ed593a3f4d33b653d71bc9317e9b2933bacbcd6bd3428d07b9ffa743e74f4",
+          "sha256": "17e6d7ebd6ceec906758f1e3d4fa3e157e6247e5506d97124d6da28e1cf4aef9",
+          "previously_in_source_inventory": true
         }
       ],
       "risk_anchor_line_updates": [],
