@@ -176,9 +176,15 @@ test('missing or foreign linked review records in a legacy snapshot cannot chang
   }
 }));
 
-test('hold appeal cannot erase a newer claim decision', () => withApi(async call => {
+test('hold blocks ordinary supersession and its appeal cannot erase inconsistent newer legacy state', () => withApi(async (call, file) => {
   const f = await fixture(call); const ap = await appeal(call, f.c, f.a);
-  assert.equal((await call('POST', `/claims/${f.c}/decision`, { decision: 'approve', reason_code: 'SYN-newer', amount_approved_cents: 8000 }, 'SYN-new-checker')).status, 200);
+  assert.equal((await call('POST', `/claims/${f.c}/decision`, { decision: 'approve', reason_code: 'SYN-newer', amount_approved_cents: 8000 }, 'SYN-new-checker')).status, 409);
+  assert.equal((await call('GET', `/claims/${f.c}`)).body.status, 'on_hold');
+  // Preserve the earlier legacy/superseding-state appeal regression without
+  // using the unsafe runtime overwrite path that is now deliberately blocked.
+  persistWorkspaceState(file); const snapshot = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const legacy = snapshot.claims.find((c: any) => c.claim_id === f.c); legacy.status = 'approved'; legacy.amount_approved_cents = 8000;
+  fs.writeFileSync(file, JSON.stringify(snapshot)); resetWorkspaceStore(); rehydrateWorkspaceState(file);
   assert.equal((await call('POST', `/appeals/${ap}/decision`, outcomeBody, 'SYN-reviewer')).status, 409);
   const c = (await call('GET', `/claims/${f.c}`)).body; assert.equal(c.status, 'approved'); assert.equal(c.amount_approved_cents, 8000);
   assert.equal((await call('GET', `/appeals/${ap}`)).body.status, 'received');

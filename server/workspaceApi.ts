@@ -978,6 +978,15 @@ export function workspaceApiRoutes(): express.Router {
     res.json({ claim_id: c.claim_id, checks: results, synthetic: true, automatic_adverse_action: false });
   });
 
+  // Current active human decisions remain authoritative until their reviewed
+  // transition/appeal path resolves them. Proposals/rejections are NOT holds.
+  const activeClaimReviews = (c: Claim) => [...adverseActions.values()].filter(a => a.tenant_id === c.tenant_id && a.claim_id === c.claim_id && a.status === 'active');
+  const independentlyApproved = (a: AdverseAction) => {
+    const approval = a.approval;
+    return boundedReference(a.proposed_by) && !!approval && boundedReference(approval.approver_id)
+      && approval.decision === 'approve' && approval.approver_id !== a.proposed_by;
+  };
+
   // 2.8 Claim decision (human decision only; evidence-based). P0-2 / hard rule 1:
   // the approver is ALWAYS the signed-in session user; any approver_id in the
   // request body is ignored. A decline or reduction is adverse, so it only
@@ -989,6 +998,7 @@ export function workspaceApiRoutes(): express.Router {
     if (!b.decision || !b.reason_code) return err(res, 400, 'VALIDATION_ERROR', 'decision and reason_code are required. The approver is taken from the signed-in session; approver_id in the body is ignored.');
     if (!['approve', 'decline', 'reduce'].includes(b.decision)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'decision must be approve, decline or reduce.');
     if (c.payment_instruction !== undefined) return err(res, 409, 'PAYMENT_INSTRUCTION_REVIEW_REQUIRED', 'An instruction is already recorded. Reconcile it before changing the claim decision. No instruction or money state was changed.');
+    if (activeClaimReviews(c).length || ['on_hold', 'declined'].includes(c.status)) return err(res, 409, 'ACTIVE_REVIEW_TRANSITION_REQUIRED', 'An active or unresolved adverse decision requires its reviewed appeal/transition process. Ordinary decisions cannot overwrite it; no claim state, money or review was changed.');
     const citations = citedEvidence(b.evidence_ids === undefined ? [] : b.evidence_ids, c, res); if (!citations) return;
     if (b.decision === 'approve' || b.decision === 'reduce') {
       const amount = b.decision === 'approve' && b.amount_approved_cents === undefined ? c.amount_claimed_cents : b.amount_approved_cents;
@@ -1027,6 +1037,11 @@ export function workspaceApiRoutes(): express.Router {
     const method = b.payment_method === undefined ? 'eft' : b.payment_method;
     if (!boundedReference(b.beneficiary_id) || !positiveCents(b.amount_cents) || !boundedReference(method)
       || (b.bank_account_token !== undefined && !boundedReference(b.bank_account_token))) return err(res, 400, 'VALIDATION_ERROR', 'A bounded beneficiary/method, positive safe integer amount_cents and bounded bank token when supplied are required. approved_by in the body is ignored.');
+    const active = activeClaimReviews(c);
+    if (active.length && (active.length !== 1 || active[0].action_type !== 'reduce' || !independentlyApproved(active[0])
+      || !isCents(active[0].amount_cents) || active[0].amount_cents !== c.amount_approved_cents || c.status !== 'approved')) {
+      return err(res, 409, 'ACTIVE_REVIEW_TRANSITION_REQUIRED', 'An active hold, decline or inconsistent reduction needs human transition review before an instruction. No instruction, claim or money state was changed.');
+    }
     if (c.status !== 'approved') return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'Only an approved claim can receive a payment instruction.');
     if (!positiveCents(c.amount_claimed_cents) || !isCents(c.amount_approved_cents) || c.amount_approved_cents > c.amount_claimed_cents
       || c.amount_paid_cents !== 0) return err(res, 409, 'MONEY_STATE_REVIEW_REQUIRED', 'Existing claim money needs review before an instruction can be recorded.');
@@ -1267,6 +1282,15 @@ export function workspaceApiRoutes(): express.Router {
         || !Number.isSafeInteger(c.amount_claimed_cents) || a.amount_cents > c.amount_claimed_cents))) return err(res, 409, 'ACTION_REVIEW_REQUIRED', 'This proposed action needs manual review before a decision can be recorded.');
     if (b.decision === 'approve' && ['decline', 'reduce'].includes(a.action_type) && (!positiveCents(c.amount_claimed_cents) || c.amount_paid_cents !== 0)) return err(res, 409, 'MONEY_STATE_REVIEW_REQUIRED', 'Existing claim money needs review before applying a monetary claim decision.');
     if (b.decision === 'approve' && ['decline', 'reduce'].includes(a.action_type) && c.payment_instruction !== undefined) return err(res, 409, 'PAYMENT_INSTRUCTION_REVIEW_REQUIRED', 'An instruction is already recorded. Reconcile it before applying a monetary claim decision.');
+    if (b.decision === 'approve') {
+      const active = activeClaimReviews(c).filter(other => other.adverse_action_id !== a.adverse_action_id);
+      // Preserve independent concurrent holds and their separate appeals, but
+      // never let a new monetary decision overwrite one, or vice versa.
+      if (active.length && !(a.action_type === 'hold' && c.status === 'on_hold' && active.every(other => other.action_type === 'hold' && independentlyApproved(other)))) {
+        return err(res, 409, 'ACTIVE_REVIEW_TRANSITION_REQUIRED', 'Another active adverse decision needs its reviewed transition process. This proposal is retained and may still be rejected; no existing review or claim state was changed.');
+      }
+      if (!active.length && ['on_hold', 'declined'].includes(c.status)) return err(res, 409, 'ACTIVE_REVIEW_TRANSITION_REQUIRED', 'Claim state and active review records need reconciliation before another adverse approval. No decision was applied.');
+    }
     a.approval = { decision: String(b.decision), approver_id: s.user_id, reason: b.reason, at: now() };
     a.status = b.decision === 'approve' ? 'active' : 'rejected';
     if (c && a.status === 'active') {
