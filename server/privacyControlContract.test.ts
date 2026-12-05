@@ -55,12 +55,10 @@ test('P6 breach alert stays an unsent draft and beneficiary cannot raise one', (
   assert.match(r.body.next_human_step, /nothing is sent/);
 }));
 
-test('P6-G03 required subject-level privacy: beneficiary must not read another subject request via tenant POPIA view', {
-  todo: 'OPEN P6-G03: sample POPIA view checks tenant/role but returns tenant-wide rights requests even for a beneficiary. No runtime fix or live-data authority in this documentation outcome.',
-}, () => withApi(async call => {
+test('P6-G03 regression: own-claim beneficiary cannot read tenant-wide POPIA view (P7 narrow fix)', () => withApi(async call => {
   const r = await call('POST', '/popia/requests', request);
   assert.equal(r.status, 201);
   const v = await call('GET', '/popia/view', undefined, { user: 'SYN-P6-unrelated-beneficiary', role: 'beneficiary' });
-  assert.equal(v.status, 200);
-  assert.equal(v.body.data_subject_requests.some((d: any) => d.subject_ref === request.subject_ref), false, 'Unrelated subject request is currently visible in same-tenant sample view');
+  assert.equal(v.status, 403);
+  assert.equal(v.body.data_subject_requests, undefined, 'Denied overview must not include subject details');
 }));

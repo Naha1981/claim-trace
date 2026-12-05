@@ -1,0 +1,804 @@
+{
+  "schema_version": 1,
+  "prompt": 7,
+  "audit_date_utc": "2026-11-29",
+  "source_commit": "83179326f2c61b42e67db2b3fc2d1836ee17c2a3",
+  "status": "BLOCKED",
+  "security_certified": false,
+  "release_authorised": false,
+  "cross_insurer_sharing": false,
+  "untrusted_content_may_grant_tools_or_authority": false,
+  "priority_meaning": {
+    "P0": "Blocks any real insurer data/ship/pilot: confidentiality, integrity, consequential action, lawful component or recovery trust boundary unresolved. Not a CVSS exploit claim.",
+    "P1": "Blocks shipment until required acceptance: availability, data-processing integrity or supporting safety controls; not optional future work."
+  },
+  "attackers": [
+    "Unauthenticated internet actor or abusive sample visitor",
+    "Stolen-session/credential holder or malicious same-tenant low-privilege user",
+    "Cross-insurer actor or misconfigured shared administration",
+    "Malicious claimant/provider/document author",
+    "Compromised model/tool/browser/connector/subprocessor or poisoned output",
+    "Privileged insider/support/service identity",
+    "Compromised package/model/native asset/build pipeline or restore operator"
+  ],
+  "assets": [
+    "Claim/policy/identity/health/death/party/payment records",
+    "Original evidence, extraction/correction lineage and annotations",
+    "Claim/adverse/appeal/recovery decision authority",
+    "Canonical principal/receipt/cost allocations and Finance recognition",
+    "User/session/portfolio/purpose grants and approval receipts",
+    "Signing/encryption/provider/DB/worker credentials",
+    "Source inputs, worker queues/results and export packs",
+    "Audit/log/incident/rights records",
+    "Independent insurer backups/restore/key/deletion manifests",
+    "Build artifacts, SBOM/licences/models/hosted browser evidence and reputation"
+  ],
+  "trust_boundaries": [
+    {
+      "id": "TB-01",
+      "name": "Untrusted browser/client/webhook to edge/API",
+      "rule": "No client tenant/role/origin/file/profile/body field grants authority; public sample and live insurer planes must be separate."
+    },
+    {
+      "id": "TB-02",
+      "name": "Authentication/session to purpose/object/portfolio authority",
+      "rule": "Session authenticity is not object ownership, delegated approval or consent/processing authority."
+    },
+    {
+      "id": "TB-03",
+      "name": "API to scoped persistence/originals/audit",
+      "rule": "Database, file, SQLite maps, identities and keys require explicit isolated ownership and fail-closed consistency."
+    },
+    {
+      "id": "TB-04",
+      "name": "Source upload/job to parser/analysis/result/export",
+      "rule": "All documents, cells, source statuses, worker envelopes and outputs are untrusted; sandbox and integrity checks on both sides."
+    },
+    {
+      "id": "TB-05",
+      "name": "Application/model/tool to provider/network",
+      "rule": "No prompt, link, config reference or model output enables network access or processing authority."
+    },
+    {
+      "id": "TB-06",
+      "name": "Tool/browser/worker to host and external systems",
+      "rule": "Worker threads, browser contexts and scripts are not trusted containers; no host secrets/mounts or irreversible external actions."
+    },
+    {
+      "id": "TB-08",
+      "name": "Data plane to backup/logging/support/control/deployment plane",
+      "rule": "Separate each insurer resource and review actual locations/keys; non-PII management metadata only."
+    }
+  ],
+  "risks": [
+    {
+      "id": "P7-R01",
+      "family": "auth_sessions",
+      "priority": "P0",
+      "title": "Synthetic/public mode and stolen sessions",
+      "attack_path": "Reach sample/default routes or reuse a stolen bearer/bootstrap/reviewer session; trust role labels or headers where full auth/session binding is absent.",
+      "impact": "Unauthorised claimant access or privileged actions if the evaluation stack is exposed to real data.",
+      "mitigation_required": "Keep release guard; enforce scoped named IdP/MFA, short-lived/revocable sessions and CSRF/cookie/proxy controls on every entry point; prohibit bootstrap/visitor live-data privileges.",
+      "residual_risk": "Existing token and workspace checks are partial; no full deployed login/session/route assurance or penetration test.",
+      "source_paths": [
+        "server.ts",
+        "server/auth.ts",
+        "server/identity.ts",
+        "server/workspaceIsolation.ts"
+      ],
+      "existing_tests": [
+        "server/auth.test.ts",
+        "server/identity.test.ts",
+        "server/workspaceIsolation.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-01",
+        "TB-02"
+      ],
+      "acceptance_tests": [
+        "Expired/forged/revoked token cannot fall back to sample/header/access-code identity.",
+        "Prove every real-data API/background/export path uses scoped identity and CSRF/proxy policy."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R02",
+      "family": "tenant_tampering",
+      "priority": "P0",
+      "title": "Tenant data-plane and header confusion",
+      "attack_path": "Forge tenant/role/cookie/portfolio scope, reuse another workspace capability, or share a namespace/key/backup between insurers.",
+      "impact": "Cross-insurer disclosure, poisoning and incorrect decisions or financial recognition.",
+      "mitigation_required": "Separate deployments/databases/keys/storage/credentials/queues/backups; derive tenant from authenticated context; enforce object/portfolio/purpose and database ownership on every surface.",
+      "residual_risk": "Logical sample workspaces and tenant filters are not accepted independent insurer planes or database enforcement.",
+      "source_paths": [
+        "server/workspaceIsolation.ts",
+        "server/apiIdentity.ts",
+        "server/durableMirror.ts"
+      ],
+      "existing_tests": [
+        "server/threatModel.test.ts",
+        "server/signedInScope.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-02",
+        "TB-03",
+        "TB-08"
+      ],
+      "acceptance_tests": [
+        "Forged headers cannot override signed tenant or replay another tenant response.",
+        "Independent UMA/Liberty provisioning, key/namespace, restore and portfolio negative tests pass."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R03",
+      "family": "bola",
+      "priority": "P0",
+      "title": "Subject-level privacy overview exposure and remaining BOLA",
+      "attack_path": "Use own-claim/summary access to read administrative rights/incident details or substitute claim/action/subject/export IDs inside a tenant.",
+      "impact": "Privacy breach, claimant harm and unauthorised changes despite tenant isolation.",
+      "mitigation_required": "Require full administrative read capability for tenant-wide privacy data; implement actual subject/object/portfolio/purpose checks on all other views and mutations.",
+      "residual_risk": "P7 narrow fix denies own-claim/summary principals on privacy overview/list; reviewer grants and other read/export/appeal/linkage paths remain unaccepted.",
+      "source_paths": [
+        "server/popiaApi.ts",
+        "server/workspaceApi.ts",
+        "server/rbacMatrix.ts"
+      ],
+      "existing_tests": [
+        "server/privacyControlContract.test.ts",
+        "server/threatModel.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-02",
+        "TB-03"
+      ],
+      "acceptance_tests": [
+        "Signed-in beneficiary/policyholder/agent/summary-only executive cannot retrieve tenant-wide privacy records even with forged role headers.",
+        "Exhaustive same-tenant unrelated-subject/object/action/portfolio read/write/export/replay negatives required."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "PARTIAL_NARROW_FIX"
+    },
+    {
+      "id": "P7-R04",
+      "family": "sql_injection",
+      "priority": "P1",
+      "title": "Query input and persistence scope",
+      "attack_path": "Feed hostile IDs, filters, file names or namespace values into SQL or future dynamic query construction; bypass ownership in a query.",
+      "impact": "Data read/change/destruction or cross-scope records, independent of frontend filtering.",
+      "mitigation_required": "Use parameterised statements for values and static allowlisted identifiers; least-privilege per-insurer DB roles, migrations and ownership predicates.",
+      "residual_risk": "Inspected historical job/enterprise paths use prepared parameters for values; not a repository-wide SQL safety proof, RLS test or actual deployed DB audit.",
+      "source_paths": [
+        "server/historicalAuditJobs.ts",
+        "server/enterpriseOperations.ts",
+        "server/durableMirror.ts",
+        "server/store.ts"
+      ],
+      "existing_tests": [
+        "server/historicalAuditJobs.test.ts",
+        "server/enterpriseOperations.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-03",
+        "TB-04"
+      ],
+      "acceptance_tests": [
+        "Hostile value strings remain values and return only authorised objects, including filter/sort/export routes.",
+        "Exercise database roles/RLS/ownership and migration permissions in each insurer environment without destructive live probes."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R05",
+      "family": "file_parser",
+      "priority": "P0",
+      "title": "Malicious PDF, office document or image parser",
+      "attack_path": "Submit adversarial documents/formulas/macros/embedded links/images; exploit parser/native process or resource exhaustion.",
+      "impact": "Host compromise, secret/data exfiltration, false extraction or service loss during six-month imports.",
+      "mitigation_required": "Treat documents as untrusted in separate no-egress non-root sandbox, read-only dependencies and job-specific scratch; disable active content, validate signatures/format/limits, bound pages/time/memory and retain original/rejection proof.",
+      "residual_risk": "Workbook checks and worker threads exist, but threads are not OS/container isolation. PDF/OCR paths lack equivalent proven end-to-end page/time/memory/network bounds. No malicious corpus/native validation here.",
+      "source_paths": [
+        "server/claimsFileParse.ts",
+        "server/documentClaimsParse.ts",
+        "server/historicalAuditWorker.mjs"
+      ],
+      "existing_tests": [
+        "server/threatModel.test.ts",
+        "server/claimsFileParse.test.ts",
+        "server/documentClaimsParse.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-01",
+        "TB-04"
+      ],
+      "acceptance_tests": [
+        "Bounded malicious/invalid synthetic corpus cannot spawn tools, connect out, read host files or execute active content.",
+        "Timeout/page/row/memory/signature boundaries fail closed with no truncated clean report."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R06",
+      "family": "zip_bomb",
+      "priority": "P1",
+      "title": "Expanded archive and nested payloads",
+      "attack_path": "Supply many entries, forged sizes/high ratios, duplicate names, nested archives or paths that differ from central-directory declarations.",
+      "impact": "Memory/disk/CPU exhaustion or overwritten evidence before analysis.",
+      "mitigation_required": "Validate compressed and actual expanded bytes/ratio/count/path per entry and cumulatively in an isolated streaming worker; no nested archives/links/extraction to application trees.",
+      "residual_risk": "Declared workbook sizes are checked before ExcelJS; actual expansion, all nested/path collisions and hosted artifact decompression not exhaustively proven.",
+      "source_paths": [
+        "server/claimsFileParse.ts",
+        "server/hostedExecutor.ts"
+      ],
+      "existing_tests": [
+        "server/threatModel.test.ts",
+        "server/claimsFileParse.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-04",
+        "TB-06"
+      ],
+      "acceptance_tests": [
+        "Small synthetic central-directory size spoof rejects without allocating a real bomb (new regression).",
+        "Actual expansion/entry count/nesting/path/duplicate-name boundaries abort safely and retain rejection evidence."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R07",
+      "family": "prompt_injection",
+      "priority": "P0",
+      "title": "Documents or research grant themselves instructions",
+      "attack_path": "Imported text/tool results instruct model/agent to ignore policy, export records, alter evidence or approve a payment/claim.",
+      "impact": "Unauthorised actions, leakage, fabricated verification and claimant harm.",
+      "mitigation_required": "Separate untrusted data from instructions, constrain schemas/tools/purpose/egress and independent effect approval; provenance/evidence citations and no score-triggered action.",
+      "residual_risk": "System prompts and rules-only defaults help, not an injection defence proof or output truth guarantee. No held agent runtime executed.",
+      "source_paths": [
+        "server/modelPolicy.ts",
+        "server/freeModelChain.ts",
+        "server/agentsApi.ts",
+        "server/hostedSkills.ts"
+      ],
+      "existing_tests": [
+        "server/modelPolicy.test.ts",
+        "server/threatModel.test.ts",
+        "tests/agent/portalAgent.spec.ts"
+      ],
+      "boundary_ids": [
+        "TB-04",
+        "TB-05",
+        "TB-06"
+      ],
+      "acceptance_tests": [
+        "Injected synthetic text cannot enable provider fetch in rules-only mode (new regression).",
+        "Adversarial output cannot invoke tools, leak canaries, change evidence/beneficiaries or approve/send/submit financial/adverse actions."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R08",
+      "family": "model_leakage",
+      "priority": "P0",
+      "title": "Provider, logs, embeddings or training leak",
+      "attack_path": "Pass full claims into external model/tool, fallback provider, telemetry, training or unsupported region; trust approval-ref/heuristic redaction as authority.",
+      "impact": "Insurer data disclosure, purpose/contract violation and cross-client training.",
+      "mitigation_required": "Default deny egress; exact operator/endpoint/model/location/purpose contract and technical allowlists; minimised scoped data, no shared training and independent logs/deletion/transfer review.",
+      "residual_risk": "Approved endpoint config validates origin/TLS/ref and timeout but does not prove DNS/network location, contract, minimisation or all non-model egress.",
+      "source_paths": [
+        "server/modelPolicy.ts",
+        "server/researchFallback.ts",
+        "server/freeModelChain.ts"
+      ],
+      "existing_tests": [
+        "server/modelPolicy.test.ts",
+        "server/researchFallback.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-05",
+        "TB-08"
+      ],
+      "acceptance_tests": [
+        "Unknown provider/model/origin/redirect/location or missing approval blocks and never falls back.",
+        "Canary tests cover model/tool/error/telemetry/export paths and actual network layer."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R09",
+      "family": "agent_tools",
+      "priority": "P0",
+      "title": "Overprivileged agent or poisoned saved skill",
+      "attack_path": "Replay altered skill/tool arguments, reuse stale approval or give agent secrets, arbitrary commands/URLs or an unrestricted principal.",
+      "impact": "Host/data compromise or unauthorised claimant/legal/financial action.",
+      "mitigation_required": "Exact digest/version/purpose/expiry-bound approval, fixed tool schemas, minimal identity, no ambient secrets or host mounts; independent human approval at every consequential effect.",
+      "residual_risk": "Hosted skill/digest checks are partial. OpenManus/computer lineage/rights and a full sandbox/tool-policy proof remain held.",
+      "source_paths": [
+        "server/hostedSkills.ts",
+        "server/hostedExecutor.ts",
+        "server/agentsApi.ts"
+      ],
+      "existing_tests": [
+        "server/hostedSkills.test.ts",
+        "server/hostedExecutor.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-05",
+        "TB-06"
+      ],
+      "acceptance_tests": [
+        "Modified/stale/wrong-purpose skill approval and arbitrary tools/commands are rejected.",
+        "Kill/revoke prevents queued/replayed action before effect; no side effects from tool output alone."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R10",
+      "family": "browser_automation",
+      "priority": "P0",
+      "title": "Browser session theft or portal Submit",
+      "attack_path": "Malicious page/popup/download navigates browser to internal systems, extracts session cookies or triggers final submit/send on a claimant portal.",
+      "impact": "External irreversible disclosure, altered claim or credential theft.",
+      "mitigation_required": "Separate ephemeral browser identity/profile/container with destination/resource allowlists, no real cookies and fixed draft-only tasks; deny Submit, downloads/host mounts and external actions by default.",
+      "residual_risk": "Hosted synthetic fixed-kind/digest/approval checks exist; portal/browser rights and actual sandbox/egress/stop-before-Submit acceptance not executed here.",
+      "source_paths": [
+        "server/hostedExecutor.ts",
+        "portal-runner/hosted-batch.mjs"
+      ],
+      "existing_tests": [
+        "server/hostedExecutor.test.ts",
+        "tests/agent/portalAgent.spec.ts"
+      ],
+      "boundary_ids": [
+        "TB-06",
+        "TB-08"
+      ],
+      "acceptance_tests": [
+        "Cross-origin redirects, downloads, popups/internal hosts and final Submit cannot escape or execute.",
+        "Original screenshot/result/digest approval bound to exact job/build; no claimant account used."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R11",
+      "family": "webhook_replay",
+      "priority": "P1",
+      "title": "Replayed or forged insurer push",
+      "attack_path": "Reuse leaked static webhook secret or resend/alter a payload; sample mode accepts absent secret; bypass user login on webhook route.",
+      "impact": "Poisoned claims/findings and duplicate financial/import effects or service abuse.",
+      "mitigation_required": "Require approved signed canonical payload, timestamp freshness, nonce/event ID/digest and tenant/source binding; constant-time MAC verification, rotation, durable retry conflict handling and quotas.",
+      "residual_risk": "Inspected intake uses a shared secret when configured; no demonstrated timestamp/nonce signature replay protection on this path. safeIdempotency helper is not universal webhook enforcement.",
+      "source_paths": [
+        "server/insurerIntake.ts",
+        "server/insurerConnector.ts",
+        "server/apiSafety.ts"
+      ],
+      "existing_tests": [
+        "server/insurerConnector.test.ts",
+        "server/threatModel.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-01",
+        "TB-02",
+        "TB-04"
+      ],
+      "acceptance_tests": [
+        "Missing/invalid/old signature or wrong tenant/source rejects before parser/logging sensitive payload.",
+        "Identical event retries are no-ops; same ID altered body conflicts across restart; rotation/revocation tested."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R12",
+      "family": "ssrf",
+      "priority": "P0",
+      "title": "Connector or artifact fetch reaches private services",
+      "attack_path": "Configure arbitrary HTTP(S) endpoint, DNS rebind/redirect, file URL/hosted artifact URL or research source to metadata/private addresses while attaching credentials.",
+      "impact": "Secret extraction, internal scanning, data exfiltration and lateral movement.",
+      "mitigation_required": "Approved exact destinations/protocols/paths, deny private/link-local/metadata and DNS-rebinding at resolution and network layers; no redirects or credential forwarding; enforce streamed response/time caps.",
+      "residual_risk": "Connector safeBaseUrl only restricts scheme/embedded credentials; JSON fetch has redirect error but not full destination/DNS/body/time controls. Hosted artifact redirect only checks HTTPS before download.",
+      "source_paths": [
+        "server/insurerConnector.ts",
+        "server/hostedExecutor.ts",
+        "server/modelPolicy.ts"
+      ],
+      "existing_tests": [
+        "server/insurerConnector.test.ts",
+        "server/threatModel.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-05",
+        "TB-06",
+        "TB-08"
+      ],
+      "acceptance_tests": [
+        "No actual metadata/private network requests: injected/mock fetch rejects all private/rebound/redirect cases and credentials never cross origin.",
+        "Network-policy test and bounded response/timeout tests cover every fetch surface, not only model URL validation."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R13",
+      "family": "credentials_keys",
+      "priority": "P0",
+      "title": "Token, DB, signing or provider key compromise",
+      "attack_path": "Steal environment/local signing keys, mirrored data-dir secrets, bootstrap token or excessive service credentials; impersonate users or restore attacker state.",
+      "impact": "Cross-scope access, forged evidence/approval and durable compromise.",
+      "mitigation_required": "Per-insurer managed secrets/KMS/service identities, no plaintext secrets in archives/logs/control plane; scoped rotation/revocation and key backup/access separation.",
+      "residual_risk": "Private file modes and HMAC signatures are not KMS or secure key lifecycle. Durable mirror includes data-directory files and configured DB TLS disables certificate verification.",
+      "source_paths": [
+        "server/auth.ts",
+        "server/workspaceIsolation.ts",
+        "server/durableMirror.ts"
+      ],
+      "existing_tests": [
+        "server/auth.test.ts",
+        "server/durableMirror.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-02",
+        "TB-03",
+        "TB-08"
+      ],
+      "acceptance_tests": [
+        "Rotate/revoke signing/provider/DB keys without cross-insurer exposure or fallback.",
+        "Audit backup/log/artifact inventory excludes uncontrolled key copies; verify DB TLS trust and least privilege."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R14",
+      "family": "filesystem",
+      "priority": "P1",
+      "title": "Path traversal, symlinks and source tampering",
+      "attack_path": "Use source/output/hash/job/restore paths or host-readable worker directories to read/write outside tenant/job root, or alter originals on disk.",
+      "impact": "PII exposure, overwritten state, forged evidence or planted code.",
+      "mitigation_required": "Strict identities/canonical root containment, no symlinks/untrusted extraction, isolated mount/UID and immutable originals with verified hashes on read/export/restore.",
+      "residual_risk": "EvidenceOriginals hashes organisation and content IDs with read integrity; generic dataPath is not a security boundary, other paths/restores require independent review.",
+      "source_paths": [
+        "server/evidenceOriginals.ts",
+        "server/dataPaths.ts",
+        "server/durableMirror.ts",
+        "server/historicalAuditJobs.ts"
+      ],
+      "existing_tests": [
+        "server/evidenceOriginals.test.ts",
+        "server/threatModel.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-03",
+        "TB-04",
+        "TB-08"
+      ],
+      "acceptance_tests": [
+        "Wrong org/path-like hash/tampered original fails (new regression).",
+        "Symlink/traversal/duplicate-path/restore corpus cannot escape approved sandbox roots or replace executable/config files."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R15",
+      "family": "logs_exports",
+      "priority": "P1",
+      "title": "Leaks and formula/content injection in outputs",
+      "attack_path": "Log source identifiers/prompts/errors/URLs/secrets or export hostile formulas/HTML/evidence to unscoped recipients/URLs/caches.",
+      "impact": "Disclosure, analyst endpoint compromise and misleading signed reports.",
+      "mitigation_required": "Minimise structured logs, redact canaries, no-store/private scope, explicit safe spreadsheet/text rendering and signed scope-bound export approvals with retention/disclosure audit.",
+      "residual_risk": "Some intake logs claim summary-only; this is not a full error/trace/export redaction or spreadsheet injection audit. Reports may contain actual input fields if real data is introduced.",
+      "source_paths": [
+        "server/insurerIntake.ts",
+        "server/historicalAuditJobs.ts",
+        "server/observabilityApi.ts"
+      ],
+      "existing_tests": [
+        "server/historicalAuditJobs.test.ts",
+        "server/popiaApi.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-01",
+        "TB-03",
+        "TB-08"
+      ],
+      "acceptance_tests": [
+        "Hostile formulas/HTML/control chars and canary PII cannot execute or leak through logs/errors/exports/caches.",
+        "Wrong subject/portfolio/purpose/expired export link denies; original/result/report hashes and source locations reconcile."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R16",
+      "family": "backups_restore",
+      "priority": "P0",
+      "title": "Poisoned, leaking or unusable restore",
+      "attack_path": "Restore unverified blobs/stale permissions/deleted personal records, share insurer backups or lose WAL/job/approval/key consistency.",
+      "impact": "Evidence corruption, resurrected disclosures, service/data loss and financial error during pilot.",
+      "mitigation_required": "Independent encrypted backups/keys/roles, manifest content-hash verification and authenticated consistent snapshots; deletion/hold replay and staged per-insurer restore drills with RPO/RTO agreed before shipment.",
+      "residual_risk": "Evaluation backup tests are not insurer DR acceptance. Durable mirror restores file content without validating it against stored hash and trusts DB TLS with rejectUnauthorized false; whole-directory/key-copy and WAL consistency review required.",
+      "source_paths": [
+        "scripts/evaluation-backup.mjs",
+        "server/durableMirror.ts",
+        "server/durableApiState.ts"
+      ],
+      "existing_tests": [
+        "server/evaluationBackup.test.ts",
+        "server/durableMirror.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-03",
+        "TB-08"
+      ],
+      "acceptance_tests": [
+        "Corrupt/stale/wrong-insurer backups fail without overwriting last good state.",
+        "Demonstrate isolated restore with deletion suppression, key handling, approval/audit/job integrity and measured accepted RPO/RTO."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R17",
+      "family": "support_insider",
+      "priority": "P0",
+      "title": "Privileged insider or permanent support access",
+      "attack_path": "Support/admin/investigator exceeds object/purpose authority, self-approves adverse/Finance action, exports evidence or hides an access trace.",
+      "impact": "Fraudulent financial recognition, privacy breach and claimant harm.",
+      "mitigation_required": "Least privilege with independent maker-checker, mandatory reasons and tamper-evident remote audit; break-glass denied by default, named dual approval, expiry/revocation and customer notification/review as approved.",
+      "residual_risk": "Role labels and partial approvals are not accepted delegated limits/portfolio/subject policy or time-limited break-glass. No production support authority granted.",
+      "source_paths": [
+        "server/rbacMatrix.ts",
+        "server/workspaceApi.ts",
+        "server/savingsLedger.ts",
+        "server/recoveryApi.ts"
+      ],
+      "existing_tests": [
+        "server/productStateContract.test.ts",
+        "server/savingsLedger.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-02",
+        "TB-03",
+        "TB-08"
+      ],
+      "acceptance_tests": [
+        "Proposer/approver/reconciler conflicts, expired limits and overbroad exports deny with audit.",
+        "Break-glass expires automatically and cannot renew itself, create standing grants, change beneficiaries or book cash."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R18",
+      "family": "supply_chain",
+      "priority": "P0",
+      "title": "Compromised dependency/model/worker or unlicensed deliverable",
+      "attack_path": "Install/download mutable weights/native binaries/package scripts or ship held agent/browser/assets without source/rights/integrity review.",
+      "impact": "Code execution, exfiltration, inability to lawfully ship promised functionality or reproduce builds.",
+      "mitigation_required": "Pinned verified artifacts/SBOM/notices/source/rights and vulnerability review; controlled build/install sandbox with no production secrets; no held components shipped as approved functionality.",
+      "residual_risk": "28 provenance reviews and 17 prior npm advisory records remain open; default native install unverified, mutable model/FFmpeg/source lineage holds not cleared.",
+      "source_paths": [
+        "docs/delivery/provenance.json",
+        "package-lock.json",
+        ".github/workflows/ci.yml"
+      ],
+      "existing_tests": [
+        "tests/ci-gates/provenance.spec.ts",
+        "server/modelPolicy.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-04",
+        "TB-05",
+        "TB-06",
+        "TB-08"
+      ],
+      "acceptance_tests": [
+        "Missing/changed/held artifact, unsigned source or critical unassessed advisory blocks shipping, not bypassed with ignore-scripts.",
+        "Reproduce clean native build and required runtime with approved hashes/licences and no secret/network escape."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R19",
+      "family": "denial_of_service",
+      "priority": "P1",
+      "title": "Imports/login/exports exhaust shared resources",
+      "attack_path": "Flood auth/scrypt, 8MB JSON, expanded documents, browser/media jobs or expensive result/report generation and fill process-local caches/SQLite/disk.",
+      "impact": "Six-month retrospective unavailable, pilot claim delays or data corruption on exhaustion.",
+      "mitigation_required": "Per-insurer/user/job request and byte quotas, backpressure/concurrency/time/memory/disk/output caps, separate workers and circuit breakers; capacity/load/soak and safe cancellation with no incomplete-success claim.",
+      "residual_risk": "Historical jobs have some quotas/120s timer/768MiB worker limit, but no complete service-rate/resource isolation/load acceptance. Worker threads share host privileges.",
+      "source_paths": [
+        "server.ts",
+        "server/auth.ts",
+        "server/historicalAuditJobs.ts",
+        "server/documentClaimsParse.ts"
+      ],
+      "existing_tests": [
+        "server/historicalAuditJobs.test.ts",
+        "server/claimsFileParse.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-01",
+        "TB-04",
+        "TB-06"
+      ],
+      "acceptance_tests": [
+        "Boundary burst/slow upload/decompression/export workloads enforce quotas and leave an intact retryable job.",
+        "Approved synthetic six-month volume and live-pilot concurrency meet agreed latency/capacity targets without inter-insurer contention."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R20",
+      "family": "queue_poisoning",
+      "priority": "P1",
+      "title": "Forged/stale worker task or result",
+      "attack_path": "Alter job tenant/input digest/version/effect approval, duplicate completion, replay result after authority revocation or worker restart.",
+      "impact": "Poisoned leads/reports, wrong-tenant outputs and duplicate recognition/effects.",
+      "mitigation_required": "Versioned signed/scoped job envelopes, content-addressed inputs/results and monotonic allowed state transitions; reauthorise at execution/completion with durable dedupe/leases and bounded retry/dead-letter policy.",
+      "residual_risk": "SQLite job/chunk/digest/state checks exist, not a general authenticated queue or full result trust/authority-revocation proof. Scheduler/other workers differ.",
+      "source_paths": [
+        "server/historicalAuditJobs.ts",
+        "server/historicalAuditWorker.mjs",
+        "server/scheduler.ts"
+      ],
+      "existing_tests": [
+        "server/historicalAuditJobs.test.ts",
+        "server/scheduler.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-03",
+        "TB-04",
+        "TB-06"
+      ],
+      "acceptance_tests": [
+        "Altered/wrong-tenant/stale input/result/job scope rejects without state overwrite.",
+        "Duplicate completion, cancellation, crash/retry and revoked approval cannot reissue effects or report false success."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    },
+    {
+      "id": "P7-R21",
+      "family": "bola",
+      "priority": "P0",
+      "title": "Financial double recognition and unapproved adverse effects",
+      "attack_path": "Replay economic transaction with new IDs, sum lifecycle stages or sample ledgers, bypass independent actor approval or misapply appeal reversal.",
+      "impact": "False savings/invoices, wrongful payment/decline/recovery and invalid commercial claims.",
+      "mitigation_required": "Close canonical transaction/receipt allocation and full actor/state/appeal requirements; independent Finance/legal verification and honest unknown/gross/net reporting.",
+      "residual_risk": "Two P5 desired dedup contracts still fail; local cleared/payment flags are not bank proof; no agreed fee or insurer state/amount/linkage acceptance.",
+      "source_paths": [
+        "src/lib/engine/claimLedger.ts",
+        "src/lib/engine/ledger.ts",
+        "server/recoveryApi.ts",
+        "server/workspaceApi.ts"
+      ],
+      "existing_tests": [
+        "src/lib/engine/productRequirements.test.ts",
+        "server/productStateContract.test.ts"
+      ],
+      "boundary_ids": [
+        "TB-02",
+        "TB-03",
+        "TB-04"
+      ],
+      "acceptance_tests": [
+        "New-ID/import/overlap/reversal postings cannot add economic value; staged throughput never reported as realised cash.",
+        "Every adverse/payment/beneficiary/demand action and appeal outcome follows authenticated independent authority and audited original-source evidence."
+      ],
+      "owner_function": "Security/API/platform owner + relevant insurer data/claims/Finance owner",
+      "shipment_blocking": true,
+      "status": "OPEN"
+    }
+  ],
+  "sandbox_profiles": [
+    {
+      "id": "SB-01",
+      "kind": "document/parser worker",
+      "accepted": false,
+      "default_network": "DENY",
+      "timeout_seconds_proposed": 120,
+      "memory_mib_proposed": 768,
+      "max_input_mib_proposed": 32,
+      "filesystem_boundary": "Read-only dependencies; single job input read-only, bounded scratch/output only; non-root OS/container sandbox, no host/secret mounts.",
+      "required_negative_tests": [
+        "active content/host-file read/network and fork attempts deny",
+        "page/actual decompression/CPU/memory/disk overflow abort without truncation"
+      ],
+      "network_exception": "Only explicitly authorised exact destinations via constrained proxy after purpose/rights/location/security approval; no private/metadata/DNS rebind or fallback.",
+      "status": "PROPOSED_NOT_IMPLEMENTED_UNIFORMLY"
+    },
+    {
+      "id": "SB-02",
+      "kind": "model/tool worker",
+      "accepted": false,
+      "default_network": "DENY",
+      "timeout_seconds_proposed": 30,
+      "memory_mib_proposed": 512,
+      "max_input_mib_proposed": 1,
+      "filesystem_boundary": "Minimised purpose-approved context only; no originals/key mounts, static tool schema, output treated as untrusted.",
+      "required_negative_tests": [
+        "injection cannot grant tool/URL/effect authority",
+        "unapproved origin/DNS/redirect or oversize response denies"
+      ],
+      "network_exception": "Only explicitly authorised exact destinations via constrained proxy after purpose/rights/location/security approval; no private/metadata/DNS rebind or fallback.",
+      "status": "PROPOSED_NOT_IMPLEMENTED_UNIFORMLY"
+    },
+    {
+      "id": "SB-03",
+      "kind": "browser worker",
+      "accepted": false,
+      "default_network": "DENY",
+      "timeout_seconds_proposed": 60,
+      "memory_mib_proposed": 1024,
+      "max_input_mib_proposed": 10,
+      "filesystem_boundary": "Fresh ephemeral profile/container; no real cookies, host downloads or arbitrary filesystem; capture only fixed synthetic draft task until rights/runtime accepted.",
+      "required_negative_tests": [
+        "internal navigation/popups/download/Submit deny",
+        "expired/different job/digest approval cannot run"
+      ],
+      "network_exception": "Only explicitly authorised exact destinations via constrained proxy after purpose/rights/location/security approval; no private/metadata/DNS rebind or fallback.",
+      "status": "PROPOSED_NOT_IMPLEMENTED_UNIFORMLY"
+    }
+  ],
+  "decompression_policy_proposed": {
+    "accepted": false,
+    "max_archive_entries": 512,
+    "max_expanded_mib_total": 128,
+    "max_expanded_mib_entry": 32,
+    "max_expansion_ratio": 100,
+    "nested_archives": "DENY",
+    "active_content": "DENY",
+    "pdf_pages_maximum_proposed": 200,
+    "note": "Candidate sandbox starting limits, not runtime configuration or accepted insurer workload. Existing workbook caps differ. Validate actual expansion, MIME/signature, nested/path collisions, timeout and output limits; reject, never silently truncate. Large six-month inputs must use bounded streaming/chunks under reviewed capacity."
+  },
+  "break_glass": {
+    "accepted": false,
+    "default_access": "DENY",
+    "maximum_minutes_proposed": 30,
+    "renewal": "Fresh independent insurer/security approval; never self-renew.",
+    "allowed_scope": "Named insurer/object/portfolio/purpose and minimised read-only support by default; no claim/beneficiary/payment/recovery/Finance authority by support role.",
+    "required_evidence": [
+      "named_requester_and_independent_approvers",
+      "ticket_reason_scope_and_expiry",
+      "step_up_mfa_and_short_lived_credential",
+      "automatic_expiry_and_revocation_test",
+      "no_payload_in_control_plane",
+      "immutable_access_and_export_audit",
+      "post_access_review_and_insurer_receipt"
+    ]
+  },
+  "test_limitations": "Local synthetic regression/document evidence, not penetration testing, deployed hardening, rights/legal clearance, all-path security or real six-month throughput. Previous holds persist."
+}
