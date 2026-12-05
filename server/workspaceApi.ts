@@ -7,7 +7,7 @@
 // available; notifications are DRAFTS ONLY - the app never sends SMS or email.
 
 import express from 'express';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { accessOf, canAccessObject, DEMO_ROLE_MAP, type Access, type Capability, type SpecRole } from './rbacMatrix';
@@ -70,7 +70,33 @@ const auditEvents = new Map<string, AuditEvent>();
 const docRegistry = new Map<string, DocRegistryEntry>();
 // P1-6: integrity scores per tenant, keyed kind:subject. Bands recommend only.
 const riskScores = new Map<string, { tenant_id: string; kind: 'agent' | 'provider'; score: IntegrityScore; scored_at: string }>();
+// Retain old receipts as untrusted legacy history; NEVER serve or infer authority from them.
 const idem = new Map<string, { status: number; body: unknown }>();
+interface ScopedWorkspaceReplay { version: 1; payload_sha256: string; response_sha256: string; status: number; body: unknown }
+const scopedIdem = new Map<string, ScopedWorkspaceReplay>();
+const REPLAY_CAPACITY = 10000;
+const replayHash = (value: unknown) => createHash('sha256').update(JSON.stringify(value ?? null)).digest('hex');
+const validReplayScope = (key: unknown): key is string => {
+  if (typeof key !== 'string') return false;
+  try {
+    const scope: unknown = JSON.parse(key);
+    return Array.isArray(scope) && scope.length === 7 && key === JSON.stringify(scope) && scope.every(v => typeof v === 'string' && v.length > 0 && v.length <= 1024)
+      && ['account', 'sample'].includes(scope[0]) && KNOWN_ROLES.includes(scope[3])
+      && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(scope[4]) && scope[5].startsWith('/');
+  } catch { return false; }
+};
+function validScopedReplayEntries(value: unknown): value is [string, ScopedWorkspaceReplay][] {
+  if (!Array.isArray(value)) return false;
+  const seen = new Set<string>();
+  return value.every(entry => {
+    if (!Array.isArray(entry) || entry.length !== 2 || !validReplayScope(entry[0]) || seen.has(entry[0])) return false;
+    seen.add(entry[0]);
+    const r = entry[1];
+    return r && typeof r === 'object' && r.version === 1 && Number.isInteger(r.status) && r.status >= 200 && r.status < 300
+      && typeof r.payload_sha256 === 'string' && /^[a-f0-9]{64}$/.test(r.payload_sha256)
+      && typeof r.response_sha256 === 'string' && Object.hasOwn(r, 'body') && replayHash(r.body) === r.response_sha256;
+  });
+}
 let seq = 0;
 const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
 const now = () => new Date().toISOString();
@@ -94,18 +120,34 @@ export function workspaceApiRoutes(): express.Router {
     next();
   });
   r.use((req, res, next) => {
-    if (req.method === 'GET') return next();
+    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
     const key = String(req.headers['idempotency-key'] ?? '');
-    if (!key) return res.status(400).json({ error: { code: 'IDEMPOTENCY_KEY_REQUIRED', message: 'Mutating calls need an Idempotency-Key header so a retry never repeats an action.', request_id: res.getHeader('x-request-id') } });
-    const scoped = `${req.method} ${req.path} ${key}`;
-    const seen = idem.get(scoped);
-    if (seen) return res.status(seen.status).json(seen.body);
-    const json = res.json.bind(res);
-    res.json = ((body: unknown) => { idem.set(scoped, { status: res.statusCode, body }); return json(body); }) as typeof res.json;
-    // P0-5: write-through persistence. Every successful mutation lands on
-    // disk when persistence is enabled, so a restart never loses a claim,
-    // an evidence record or an idempotency key.
+    const fail = (status: number, code: string, message: string) => res.status(status).json({ error: { code, message, request_id: res.getHeader('x-request-id') } });
+    if (!key || key.length > 1024) return fail(400, 'IDEMPOTENCY_KEY_REQUIRED', 'A bounded Idempotency-Key is required.');
+    // Keep existing finish-hook storage semantics visible: not atomic with acknowledgment,
+    // crash-safe financial durability, or interprocess compare-and-swap (Prompt10 still gated).
     res.on('finish', () => { if (persistFile && res.statusCode < 500) persistWorkspaceState(); });
+    const legacyKey = `${req.method} ${req.path} ${key}`;
+    if (idem.has(legacyKey)) return fail(409, 'LEGACY_REPLAY_REVIEW_REQUIRED', 'This key has legacy replay history without trusted identity or payload binding. No response or additional action is supplied; review the original records.');
+    const subject = subjectOf(req);
+    const scope = JSON.stringify([authUserOf(req) ? 'account' : 'sample', subject.tenant_id, subject.user_id, subject.role, req.method, req.path, key]);
+    if (!validReplayScope(scope)) return fail(400, 'INVALID_REPLAY_SCOPE', 'A valid request scope is required.');
+    const digest = replayHash(req.body);
+    const seen = scopedIdem.get(scope);
+    if (seen) {
+      if (seen.payload_sha256 !== digest) return fail(409, 'IDEMPOTENCY_CONFLICT', 'This key was already used with a different payload.');
+      return res.status(seen.status).json(structuredClone(seen.body));
+    }
+    // Never expire or evict a successful workflow receipt and silently repeat its effect.
+    if (scopedIdem.size + idem.size >= REPLAY_CAPACITY) return fail(503, 'REPLAY_CAPACITY_REVIEW_REQUIRED', 'Replay storage needs operator review. No old receipts were removed and no new action was performed.');
+    const json = res.json.bind(res);
+    res.json = ((body: unknown) => {
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        const snapshot: unknown = JSON.parse(JSON.stringify(body ?? null));
+        scopedIdem.set(scope, { version: 1, payload_sha256: digest, response_sha256: replayHash(snapshot), status: res.statusCode, body: snapshot });
+      }
+      return json(body);
+    }) as typeof res.json;
     next();
   });
 
@@ -998,16 +1040,14 @@ function runDocumentFindings(c: Claim, b: DocFindingsBody): { findings: Document
 
 // ---- P0-5: local persistent store for workspace records -----------------
 // Records stay tenant-scoped in the maps above (every route checks
-// tenant_id); persistence snapshots those maps to disk atomically so a
-// restart retains claims, evidence, adverse actions, appeals, notifications
-// and idempotency keys. Postgres-backed storage via DATABASE_URL is the
-// documented follow-up (docs/LIMITATIONS.md); the write-through contract and
-// the restart-retains behaviour are identical either way.
+// tenant_id); local snapshots preserve the known collections and scoped replay receipts.
+// This is not canonical PostgreSQL persistence or a crash/multi-writer guarantee.
 let persistFile: string | null = null;
 
 export function initWorkspacePersistence(file?: string) {
-  persistFile = file ?? path.resolve('.data', 'workspace-api.json');
-  if (fs.existsSync(persistFile)) rehydrateWorkspaceState(persistFile);
+  const candidate = file ?? path.resolve('.data', 'workspace-api.json');
+  if (fs.existsSync(candidate)) rehydrateWorkspaceState(candidate);
+  persistFile = candidate;
 }
 
 export function disableWorkspacePersistence() { persistFile = null; }
@@ -1020,6 +1060,8 @@ interface WorkspaceSnapshot {
   docRegistry: DocRegistryEntry[];
   riskScores: [string, { tenant_id: string; kind: 'agent' | 'provider'; score: IntegrityScore; scored_at: string }][];
   idem: [string, { status: number; body: unknown }][];
+  scoped_idem_version?: 1;
+  scoped_idem?: [string, ScopedWorkspaceReplay][];
 }
 
 export function persistWorkspaceState(file?: string) {
@@ -1031,6 +1073,7 @@ export function persistWorkspaceState(file?: string) {
     evidence: [...evidence.values()], adverseActions: [...adverseActions.values()], appeals: [...appeals.values()],
     notifications: [...notifications.values()], auditEvents: [...auditEvents.values()],
     docRegistry: [...docRegistry.values()], riskScores: [...riskScores.entries()], idem: [...idem.entries()],
+    scoped_idem_version: 1, scoped_idem: [...scopedIdem.entries()],
   };
   fs.mkdirSync(path.dirname(f), { recursive: true });
   const tmp = `${f}.tmp`;
@@ -1051,6 +1094,16 @@ export function rehydrateWorkspaceState(file: string) {
     console.error(`[workspace] persisted state at ${file} was unreadable and was quarantined: ${(e as Error).message}`);
     return;
   }
+  // Validate replay metadata BEFORE changing any live collection. Do not quarantine,
+  // rewrite, auto-upgrade legacy receipt identity or discard malformed replay history.
+  const legacyKeys = new Set<string>();
+  if (!Array.isArray(snap.idem) || snap.idem.some(entry => {
+    if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== 'string' || legacyKeys.has(entry[0]) || !entry[1] || !Number.isInteger(entry[1].status) || !Object.hasOwn(entry[1], 'body')) return true;
+    legacyKeys.add(entry[0]); return false;
+  })) throw Error('Workspace replay history is invalid; original file retained.');
+  if ((snap.scoped_idem !== undefined || snap.scoped_idem_version !== undefined)
+    && (snap.scoped_idem_version !== 1 || !validScopedReplayEntries(snap.scoped_idem))) throw Error('Workspace scoped replay metadata is invalid; original file retained.');
+  if (['dupChecks', 'dupSignals', 'evidence', 'adverseActions', 'appeals', 'notifications', 'auditEvents'].some(key => !Array.isArray((snap as unknown as Record<string, unknown>)[key]))) throw Error('Workspace collections are invalid; original file retained.');
   resetWorkspaceStore();
   for (const c of snap.claims) claims.set(c.claim_id, c);
   for (const d of snap.dupChecks) dupChecks.set(d.duplicate_check_id, d);
@@ -1063,12 +1116,13 @@ export function rehydrateWorkspaceState(file: string) {
   for (const d of snap.docRegistry ?? []) docRegistry.set(d.entry_id, d);
   for (const [k, v] of snap.riskScores ?? []) riskScores.set(k, v);
   for (const [k, v] of snap.idem) idem.set(k, v);
+  for (const [k, v] of snap.scoped_idem ?? []) scopedIdem.set(k, v);
   seq = snap.seq;
 }
 
 export function resetWorkspaceStore() {
   claims.clear(); dupChecks.clear(); dupSignals.clear(); evidence.clear();
-  adverseActions.clear(); appeals.clear(); notifications.clear(); auditEvents.clear(); docRegistry.clear(); riskScores.clear(); idem.clear(); seq = 0;
+  adverseActions.clear(); appeals.clear(); notifications.clear(); auditEvents.clear(); docRegistry.clear(); riskScores.clear(); idem.clear(); scopedIdem.clear(); seq = 0;
 }
 // Exported for the duplicate-checks tests that seed claims directly.
 export const workspaceStore = { claims, dupSignals, dupChecks };

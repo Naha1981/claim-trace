@@ -816,7 +816,7 @@
       "id": "P10-R05",
       "source_path": "server/workspaceApi.ts",
       "source_anchor": "res.on('finish'",
-      "line_at_review": 108,
+      "line_at_review": 129,
       "observation": "Snapshot write occurs after response lifecycle; acknowledgment/disk failure semantics require fail-closed transaction.",
       "resolved": false
     },
@@ -998,7 +998,7 @@
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
     "server/voiceStore.ts": "3bba60263853535a7294a8baceca0ebbc54f67ff8708bcadd93af48eefec0501",
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
-    "server/workspaceApi.ts": "1cf4a73f78896b697709d2d430b81d48ec8906993c966f48941cc3248862b926",
+    "server/workspaceApi.ts": "df4ed0a69a5f2a58137715a0fd95efd1fdeea1a854c1919eab5d4dc2135c71f6",
     "server/workspaceIsolation.ts": "bfcce6d185aae86765122fb8be936e0de25b7816f07270e4b3c80f95e3c9d05b",
     "src/App.tsx": "2bc649a395be0608ca7704cebe31afdece75aa531669211b505dd6504f3303a0",
     "src/components/ClaimsPreviewView.tsx": "31e975ea8201681869e419410c6cf65155e9ac09c04ebdff96d7a0ba31dad44b",
@@ -1051,6 +1051,25 @@
           "path": "server/recoveryApi.ts",
           "previous_sha256": "dd67144d167fbc9c5f10f8e514c1720da7b7db9d5ffaf458d94eaf33111cbd54",
           "sha256": "2f6e389d1a7d2c4048dc77d5aedd43682a41e216330f8718383de57746553f2b"
+        }
+      ],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Bounded existing workspace scoped replay and additive synthetic JSON replay metadata preservation; no production persistence implementation.",
+      "source_commit": "84de556016d14a0360bede3f02689b0fe0bc0d9b",
+      "changes": [
+        {
+          "path": "server/workspaceApi.ts",
+          "previous_sha256": "1cf4a73f78896b697709d2d430b81d48ec8906993c966f48941cc3248862b926",
+          "sha256": "df4ed0a69a5f2a58137715a0fd95efd1fdeea1a854c1919eab5d4dc2135c71f6"
+        }
+      ],
+      "risk_anchor_line_updates": [
+        {
+          "id": "P10-R05",
+          "previous_line": 108,
+          "line_at_review": 129
         }
       ],
       "production_postgresql_acceptance_changed": false

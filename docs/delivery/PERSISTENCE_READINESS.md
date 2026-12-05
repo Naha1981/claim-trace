@@ -8,6 +8,8 @@ The owner asked to continue. This bounded follow-up traces current read/write/li
 
 **Later recovery follow-up:** [recovery-payment remediation](RECOVERY-PAYMENT-REMEDIATION.md) narrows replay/receipt/reconciliation defects in the existing memory-only API, with an appended old/new recovery source hash review. It does not make the store durable, verify bank funds or accept any DB01–DB12 gate. Older counts/observations below remain the original readiness review.
 
+**Later workspace follow-up:** [scoped replay/local-history remediation](WORKSPACE-REPLAY-REMEDIATION.md) appends an explicit workspace old/new source review and updates its existing finish-hook risk line. Successful scoped immutable receipts have additive JSON metadata; legacy collisions and capacity fail closed. No crash/multi-writer guarantee, complete workspace object isolation, migration or PostgreSQL acceptance is implied. Earlier observations/counts below stay historical; all DB01–DB12 requirements remain unaccepted.
+
 ## Inventory and source confidence
 
 [persistence-readiness.json](persistence-readiness.json) records **24 surfaces**, mapping **all 20 earlier legacy-store boundaries**, with locations expressed as source configuration—not actual deployment paths/identifiers—read paths, write paths, restart behavior, multi-process limitations and proposed tables. It includes **29 source files with browser-storage lexical signals**, **11 unresolved observations** with exact source anchors/line numbers, **12 unaccepted database acceptance requirements**, and **62 reviewed-source SHA-256 hashes**.
