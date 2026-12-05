@@ -72,6 +72,7 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/needs-ok', label: 'Needs Your OK', sublabel: 'Review queue · Human decisions', icon: ShieldAlert },
     { route: '/claims', label: 'Claims queue', sublabel: 'Timing and payment checks', icon: ShieldAlert },
     { route: '/case-workspace', label: 'Claims Workspace', sublabel: 'Evidence · Investigation workbench', icon: FileSearch },
+    { route: '/finding-reviews', label: 'Finding reviews', sublabel: 'Signed workspace · Citations · Draft worksheet', icon: FileSearch },
     { route: '/network', label: 'Syndicate & Network Graph', sublabel: 'Fictional relationships · Review leads', icon: ShieldAlert },
     { route: '/recovery', label: 'Recovery Desk & NRV', sublabel: 'Assess recovery options', icon: Scale },
     { route: '/ai-ops', label: 'Agent activity', sublabel: 'What ran · Needs your OK', icon: ShieldCheck },
@@ -117,7 +118,7 @@ const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 // Shorter menu: the same pages, grouped. Everything stays reachable (each group opens in one tap, and the group
 // holding the current page is open). Voice opens any of them by name. The Voice page itself is opened from the mic.
 const MENU_SECTIONS: Array<{ group: string; routes: string[] }> = [
-  { group: 'Main', routes: ['/', '/needs-ok', '/claims', '/case-workspace', '/investigator', '/intake', '/risk-radar', '/inquiries', '/ai-agents'] },
+  { group: 'Main', routes: ['/', '/needs-ok', '/claims', '/case-workspace', '/finding-reviews', '/investigator', '/intake', '/risk-radar', '/inquiries', '/ai-agents'] },
   { group: 'Recovery', routes: ['/leakage', '/retro-audit', '/recovery', '/legal-escalation', '/case-desk', '/savings-ledger', '/rand-found', '/bank-reconciliation', '/value-board', '/finance', '/dispatch', '/reports', '/document-studio'] },
   { group: 'Evidence', routes: ['/vault', '/document-forensics', '/checks', '/rule-checks', '/address-verification', '/map-check', '/network'] },
   { group: 'Consent', routes: ['/consent', '/sim-rica'] },

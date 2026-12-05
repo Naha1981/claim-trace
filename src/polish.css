@@ -123,3 +123,36 @@ html[data-theme="dark"] [data-testid="landing-intro"] button:not(:first-of-type)
 html[data-theme="dark"] [data-testid="landing-intro"] button:first-of-type { background: var(--ns-accent)!important; color: var(--ct-on-accent)!important; }
 html body .enterprise-shell aside.ns-sidebar a[href="/map-preview"] { background: var(--enterprise-muted)!important; border: 1px solid var(--ns-rule)!important; color: var(--ns-ink)!important; font-weight: 500; font-size: 13px; padding: 9px 12px; }
 .ops-module-tabs { display: none!important; } /* duplicated the sidebar */
+
+/* Signed finding reviews use semantic tokens, not the legacy inverted slate
+   palette (light mode remaps slate-900 to white). Keep this scoped to the
+   standalone workspace and embedded desk; preserve warning/error semantics. */
+html .enterprise-shell .finding-review-surface,
+html .enterprise-shell .finding-review-surface :where(header, section, article, [class*="bg-slate-50"]) {
+  color: var(--ns-ink);
+  border-color: var(--ns-rule);
+}
+html .enterprise-shell .finding-review-surface :where(header, section, article, [class*="bg-slate-50"]) {
+  background-color: var(--ns-surface);
+}
+html .enterprise-shell .finding-review-surface :where(p, label, li, summary, button) { color: var(--ns-ink); }
+html .enterprise-shell .finding-review-surface button {
+  background-color: var(--enterprise-muted)!important;
+  color: var(--ns-ink)!important;
+  border-color: var(--ns-rule)!important;
+  min-height: 40px;
+  /* Switch foreground/background together: a fading background can briefly
+     make the new theme's text unreadable against the previous surface. */
+  transition-property: box-shadow, transform;
+}
+html .enterprise-shell .finding-review-surface button[type="submit"] {
+  background-color: var(--ns-accent)!important;
+  color: var(--ct-on-accent)!important;
+}
+html .enterprise-shell .finding-review-surface :is(input:not([type="checkbox"]), select, textarea) {
+  background-color: var(--ns-surface)!important;
+  color: var(--ns-ink)!important;
+  border-color: var(--ns-rule)!important;
+}
+html .enterprise-shell .finding-review-surface [class*="text-amber-"] { color: var(--ct-amber)!important; }
+html .enterprise-shell .finding-review-surface [class*="text-red-"] { color: var(--ct-red)!important; }

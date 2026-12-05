@@ -7,6 +7,7 @@ export const EXPECTED_MENU = [
   { label: 'Needs Your OK', path: '/needs-ok' },
   { label: 'Claims queue', path: '/claims' },
   { label: 'Claims Workspace', path: '/case-workspace' },
+  { label: 'Finding reviews', path: '/finding-reviews' },
   { label: 'Intake', path: '/intake' },
   { label: 'Risk Radar', path: '/risk-radar' },
   { label: 'Inquiries & WhatsApp', path: '/inquiries' },
