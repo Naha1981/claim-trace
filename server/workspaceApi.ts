@@ -216,6 +216,16 @@ function subjectOf(req: express.Request): Subject {
   return { role: KNOWN_ROLES.includes(role) ? role : 'claims_manager', tenant_id: String(req.headers['x-tenant-id'] ?? 'ten_demo'), user_id: demoUser };
 }
 
+// Shared strict ID-discovery query; scope is never accepted as a query parameter.
+function findingPickerQuery(q: express.Request['query']) {
+  const numeric = (v: unknown, fallback: number, max: number): number | null => v === undefined ? fallback
+    : typeof v === 'string' && /^[1-9][0-9]{0,5}$/.test(v) && Number(v) <= max ? Number(v) : null;
+  const page = numeric(q.page, 1, 100000); const pageSize = numeric(q.page_size, 10, 25);
+  if (Object.keys(q).some(k => !['q', 'page', 'page_size'].includes(k)) || page === null || pageSize === null
+    || (q.q !== undefined && (typeof q.q !== 'string' || q.q.length > 256 || /[\u0000-\u001f\u007f]/.test(q.q)))) return null;
+  return { page, pageSize, query: typeof q.q === 'string' ? q.q.trim().toLowerCase() : '' };
+}
+
 export function workspaceApiRoutes(): express.Router {
   const r = express.Router();
 
@@ -333,13 +343,9 @@ export function workspaceApiRoutes(): express.Router {
     if (!authUserOf(req)) return err(res, 401, 'SIGNED_SESSION_REQUIRED', 'Sign in to list workspace finding-review records.');
     const s = authorize(req, res, ['view_evidence']); if (!s) return;
     if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full evidence access is required.');
-    const q = req.query;
-    const numeric = (v: unknown, fallback: number, max: number): number | null => v === undefined ? fallback
-      : typeof v === 'string' && /^[1-9][0-9]{0,5}$/.test(v) && Number(v) <= max ? Number(v) : null;
-    const page = numeric(q.page, 1, 100000); const pageSize = numeric(q.page_size, 10, 25);
-    if (Object.keys(q).some(k => !['q', 'page', 'page_size'].includes(k)) || page === null || pageSize === null
-      || (q.q !== undefined && (typeof q.q !== 'string' || q.q.length > 256 || /[\u0000-\u001f\u007f]/.test(q.q)))) return err(res, 400, 'INVALID_PICKER_QUERY', 'Use a bounded ID query, positive page up to 100000 and page_size from 1 to 25. Scope comes only from the signed session.');
-    const query = typeof q.q === 'string' ? q.q.trim().toLowerCase() : '';
+    const parsed = findingPickerQuery(req.query);
+    if (!parsed) return err(res, 400, 'INVALID_PICKER_QUERY', 'Use a bounded ID query, positive page up to 100000 and page_size from 1 to 25. Scope comes only from the signed session.');
+    const { page, pageSize, query } = parsed;
     const ids: string[] = [];
     for (const [key, c] of claims) {
       if (c?.tenant_id !== s.tenant_id) continue;
@@ -524,6 +530,27 @@ export function workspaceApiRoutes(): express.Router {
     docRegistry.set(entry.entry_id, entry);
     audit(c.tenant_id, c.claim_id, s.user_id, 'claim.document_findings_run', { finding_count: findings.length, kinds: [...new Set(findings.map((f) => f.kind))], registry_entry_id: entry.entry_id });
     res.json({ claim_id: c.claim_id, findings, perceptual_hash: entry.perceptual_hash ?? null, method: 'caller_supplied_document_checks_v2', content_hash_verified: false, source_authenticated: false, human_review_required: true, automatic_adverse_action: false, limitation: 'Caller-supplied metadata and bytes are unverified inputs; findings are inferences, not authenticated originals, independent corroboration or adjudication.', next_human_step: findings.length ? 'A person works each finding as a lead, starting with any priority_review.' : 'No inconsistencies found by the checks that were run.' });
+  });
+
+  // Discovery of existing citation candidates only, never verification or reservation.
+  r.get('/claims/:claimId/finding-review-evidence', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!authUserOf(req)) return err(res, 401, 'SIGNED_SESSION_REQUIRED', 'Sign in to find citation record IDs.');
+    const got = getClaim(req, res, ['view_evidence'], false); if (!got) return;
+    const { c, s } = got;
+    if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full evidence access is required.');
+    if (c.claim_id !== req.params.claimId || !boundedReference(c.claim_id)) return err(res, 409, 'CLAIM_ID_REVIEW_REQUIRED', 'Workspace record identity needs reconciliation.');
+    const parsed = findingPickerQuery(req.query);
+    if (!parsed) return err(res, 400, 'INVALID_PICKER_QUERY', 'Use a bounded ID query, positive page up to 100000 and page_size from 1 to 25. Claim and tenant scope cannot be overridden.');
+    const { page, pageSize, query } = parsed; const ids: string[] = [];
+    for (const [key, e] of evidence) {
+      if (e?.tenant_id !== c.tenant_id || e.claim_id !== c.claim_id) continue;
+      // Check the whole scoped set before filtering: no partial list hides a bad row.
+      if (!boundedReference(e.evidence_id) || key !== e.evidence_id || !usableEvidence(e, c)) return err(res, 409, 'EVIDENCE_REVIEW_REQUIRED', 'Retained citation metadata needs reconciliation. No partial list or repair was supplied. Manual citations are still rechecked when saving.');
+      if (e.evidence_id.toLowerCase().includes(query)) ids.push(e.evidence_id);
+    }
+    ids.sort(); const start = (page - 1) * pageSize;
+    res.json({ claim_id: c.claim_id, items: ids.slice(start, start + pageSize).map(evidence_id => ({ evidence_id })), page, page_size: pageSize, total_count: ids.length, has_more: start + pageSize < ids.length, source_verified: false });
   });
 
   // Human lead annotations only: never evidence authentication or a claim decision.
@@ -1574,6 +1601,7 @@ export function openApiSpec() {
       '/claims/{claimId}/policy-risk-indicators': { post: p('Consent / insurable-interest indicators', ['raise_indicator']) },
       '/claims/{claimId}/document-findings': { post: p('Document forensics findings', ['raise_indicator']) },
       '/claims/{claimId}/document-findings/{findingId}/second-review': { post: p('Record an independent immutable lead second review, not a report or claim approval', ['raise_indicator']) },
+      '/claims/{claimId}/finding-review-evidence': { get: p('Signed full-access same-claim citation candidate IDs, not source verification', ['view_evidence']) },
       '/finding-review-claims': { get: p('Signed same-tenant finding-review claim ID picker, no claim content', ['view_evidence']) },
       '/claims/{claimId}/document-finding-worksheet': { get: p('Prepare a signed full-access read-only DRAFT finding worksheet, not a final report', ['view_evidence']) },
       '/claims/{claimId}/document-finding-reviews': { get: p('Signed full-access finding review history', ['view_evidence']) },

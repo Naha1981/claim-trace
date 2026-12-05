@@ -826,7 +826,7 @@
       "id": "P10-R05",
       "source_path": "server/workspaceApi.ts",
       "source_anchor": "res.on('finish'",
-      "line_at_review": 233,
+      "line_at_review": 243,
       "observation": "Snapshot write occurs after response lifecycle; acknowledgment/disk failure semantics require fail-closed transaction.",
       "resolved": false
     },
@@ -1008,7 +1008,7 @@
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
     "server/voiceStore.ts": "3bba60263853535a7294a8baceca0ebbc54f67ff8708bcadd93af48eefec0501",
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
-    "server/workspaceApi.ts": "4cc5d90bf732f110ed59e762af6c94f812ad9abd4a546bd54f81e6d5c2390449",
+    "server/workspaceApi.ts": "33b89c009a21243b547fb99872f2d686cf1f77029ade6990ad256fc0f0e4b344",
     "server/workspaceIsolation.ts": "bfcce6d185aae86765122fb8be936e0de25b7816f07270e4b3c80f95e3c9d05b",
     "src/App.tsx": "df26a2a23b397e05a341f4067c3e67743c5bd55560e9c4445ada9b6ec2ab11fb",
     "src/components/ClaimsPreviewView.tsx": "31e975ea8201681869e419410c6cf65155e9ac09c04ebdff96d7a0ba31dad44b",
@@ -1043,13 +1043,14 @@
     "server/workedExample.ts": "912d5dc6ff37d928fa1ebeab9b303336b5476baaaff2651f687202d439e31563",
     "src/pages/WorkedCaseLanding.tsx": "b618e8d385b8dfddacdcf66ff34217908d90a06fb3b00a0e7091472c4a1452ae",
     "server/pprClock.ts": "82e844e684a5a469497c90ddb47eea3d305294d857d3125fef7b6c935d65c774",
-    "src/components/DocumentFindingReviewsPanel.tsx": "b88ef2e01cc5565703fa7a93bb9a54aa2015158ea94d78377e809655c1ce343a",
+    "src/components/DocumentFindingReviewsPanel.tsx": "3f88d7ebe889080abbd3ffb5a3652527038890cabcc5f0e3810ccf6e87b3c334",
     "src/routes.ts": "bd4ad1c844d97f18e02aa646d41a8dccf77f66c87d96b14aec57554ad94cfd51",
     "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
     "src/components/FindingReviewWorksheet.tsx": "d325affdcf709a8d7d34a3a3e67f573fe1737b88ba74f7506d10d1062734ac34",
     "src/components/WorkspaceFindingReviewDesk.tsx": "c774a0e2a4645bdbe49435dab2ef3a746ad09fc10ebca6e96dbf68a4306d1d87",
     "src/components/CaseWorkspaceView.tsx": "9310cd46a581c901e413959a382c4042cb056a62a8c223bce8e9c2f2156a511b",
-    "src/components/WorkspaceFindingClaimPicker.tsx": "2d73f709871231123abb6ee77bb64d70d336e0bf5aae92e180fe590d7d003b6b"
+    "src/components/WorkspaceFindingClaimPicker.tsx": "2d73f709871231123abb6ee77bb64d70d336e0bf5aae92e180fe590d7d003b6b",
+    "src/components/FindingCitationPicker.tsx": "0a577088fd9c00f10a211ce00ec23ee7bbe218ef357f3d04b884025e8a6a3551"
   },
   "subsequent_source_reviews": [
     {
@@ -1422,6 +1423,38 @@
         }
       ],
       "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Signed same-claim ID-only evidence citation discovery and explicit additive citation selection in unrecorded lead-review forms. Shared strict discovery query parser; save-time eligibility rechecked. No source verification, sample/core linkage, persisted schema, DB/design acceptance or clock/audit write.",
+      "source_commit": "4183dbd2b6500d8f314cefc3dd3b2e95e1800e33",
+      "changes": [
+        {
+          "path": "server/workspaceApi.ts",
+          "previous_sha256": "4cc5d90bf732f110ed59e762af6c94f812ad9abd4a546bd54f81e6d5c2390449",
+          "sha256": "33b89c009a21243b547fb99872f2d686cf1f77029ade6990ad256fc0f0e4b344",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/DocumentFindingReviewsPanel.tsx",
+          "previous_sha256": "b88ef2e01cc5565703fa7a93bb9a54aa2015158ea94d78377e809655c1ce343a",
+          "sha256": "3f88d7ebe889080abbd3ffb5a3652527038890cabcc5f0e3810ccf6e87b3c334",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/FindingCitationPicker.tsx",
+          "previous_sha256": null,
+          "sha256": "0a577088fd9c00f10a211ce00ec23ee7bbe218ef357f3d04b884025e8a6a3551",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [
+        {
+          "id": "P10-R05",
+          "previous_line": 233,
+          "line": 243
+        }
+      ],
       "production_postgresql_acceptance_changed": false
     }
   ]

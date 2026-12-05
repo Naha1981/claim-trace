@@ -1,0 +1,1622 @@
+{
+  "schema_version": 1,
+  "session_date_utc": "2026-11-29",
+  "source_commit": "4183dbd2b6500d8f314cefc3dd3b2e95e1800e33",
+  "branch": "arena/d4ca1e25-claim-trace",
+  "status": "LOCAL_ENGINEERING_PASS_RELEASE_BLOCKED",
+  "release_approval": false,
+  "publication_head_ci": "NOT_YET_PUBLISHED",
+  "input_sha256": {
+    "server/workspaceApi.ts": "33b89c009a21243b547fb99872f2d686cf1f77029ade6990ad256fc0f0e4b344",
+    "server/workspaceFindingReview.test.ts": "280e19423ed8ba0bf4c2ebc963bf50c98081c1de5f0eef15485ebf7b65dc3073",
+    "src/components/DocumentFindingReviewsPanel.tsx": "3f88d7ebe889080abbd3ffb5a3652527038890cabcc5f0e3810ccf6e87b3c334",
+    "src/components/FindingCitationPicker.tsx": "0a577088fd9c00f10a211ce00ec23ee7bbe218ef357f3d04b884025e8a6a3551",
+    "src/components/FindingCitationPicker.test.ts": "a28ec1c6f2ca2e81b0896b2a79e9f2bdb0f887dbebadd1a0f891b8a770652c5d",
+    "tests/e2e/finding-worksheet.spec.ts": "98b36d179a2420e29b7beb4b8d7e3cfcd3968cb9453c99844d6f44bc24e5670b",
+    "docs/delivery/persistence-readiness.json": "c19277d648e845c6f3d087f50f8f5e55cdd1c80f3936a4d0b03b016881e5f09e"
+  },
+  "protected": {
+    "server/releasePolicy.ts": {
+      "sha256": "d835be6863ae9eeccca8959e5224075ec598d6c338277851f4fd4ce01c8322f2",
+      "matches_parent": true
+    },
+    "package.json": {
+      "sha256": "392bed8735368f9694644f7f8be0da2f7fbf9974d5fb74e768e18a320972b9b5",
+      "matches_parent": true
+    },
+    "package-lock.json": {
+      "sha256": "dd5f1b1017124dda2ab55b6007434b5108574ea60ad70b951ef7b2bacb745518",
+      "matches_parent": true
+    },
+    ".github/workflows/ci.yml": {
+      "sha256": "ce4c4b12caca5ece842d9ae88cbe2684ad7494960a7533f72dc10d5628460772",
+      "matches_parent": true
+    },
+    "playwright.config.ts": {
+      "sha256": "0e42e0c1d153e7241c3af067ecc1e786a225aa8aa88661b8294380955d3a1dac",
+      "matches_parent": true
+    },
+    "docs/delivery/canonical/schema.json": {
+      "sha256": "b87cf81bbe16dce9799e048f48089f44b3bac91b0845964fd2259bb784828df8",
+      "matches_parent": true
+    }
+  },
+  "runners": {
+    ".cache/second-review-focused.mjs": {
+      "sha256": "8eec743f653fe0e9f02469d56fc2384992445b57b8ba51d97bea59ae19330dd0",
+      "source": "import fs from 'node:fs';import {spawnSync} from 'node:child_process';import {baselineEnvironment} from '../scripts/run-test-baseline.mjs';\nconst r=spawnSync(process.execPath,['node_modules/tsx/dist/cli.mjs','--test','--test-reporter=tap',...process.argv.slice(2)],{env:baselineEnvironment(fs.mkdtempSync('.cache/second-review-safe-')),encoding:'utf8',maxBuffer:16*1024*1024});process.stdout.write(r.stdout??'');process.stderr.write(r.stderr??'');process.exitCode=r.status??1;\n"
+    },
+    ".cache/second-review-browser.mjs": {
+      "sha256": "819d5b9ff6a59a490b310b63e7ab2389e44bf55fb561d3c83e1644082e4774a0",
+      "source": "import fs from 'node:fs';import path from 'node:path';import {spawnSync} from 'node:child_process';import chromium from './browser-probe/node_modules/@sparticuz/chromium/build/index.js';import {baselineEnvironment} from '../scripts/run-test-baseline.mjs';\nconst {inflate}=await import('./browser-probe/node_modules/@sparticuz/chromium/build/lambdafs.js');await inflate(path.resolve('.cache/browser-probe/node_modules/@sparticuz/chromium/bin/al2023.tar.br'));\nconst browser=await chromium.executablePath();\nconst env=baselineEnvironment(fs.mkdtempSync('.cache/second-review-browser-safe-'));env.PATH=path.dirname(process.execPath)+':'+env.PATH;env.CT_CHROME=browser;env.LD_LIBRARY_PATH='/tmp/al2023/lib';\nconst r=spawnSync(process.execPath,['node_modules/@playwright/test/cli.js','test','tests/e2e/finding-worksheet.spec.ts','--workers=1','--reporter=list'],{env,encoding:'utf8',maxBuffer:8*1024*1024});process.stdout.write(r.stdout??'');process.stderr.write(r.stderr??'');process.exitCode=r.status??1;\n"
+    }
+  },
+  "commands": [
+    {
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node .cache/second-review-focused.mjs server/workspaceFindingReview.test.ts",
+      "phase": "INITIAL_RED",
+      "exit": 1,
+      "tests": 54,
+      "passed": 48,
+      "failed": 6,
+      "note": "Two fixture errors accessing unexported evidence map corrected using temporary snapshot rehydration after first API patch; intermediate52pass2fail retained."
+    },
+    {
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node .cache/second-review-focused.mjs server/workspaceFindingReview.test.ts",
+      "phase": "FINAL_TESTS_EXACT_PARENT_RED",
+      "exit": 1,
+      "tests": 56,
+      "passed": 48,
+      "failed": 8,
+      "note": "After final validation, temporarily restored exact parent API source, executed unchanged corrected/expanded test file, then restored fixed source."
+    },
+    {
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node .cache/second-review-focused.mjs server/workspaceFindingReview.test.ts src/components/FindingCitationPicker.test.ts src/components/DocumentFindingReviewsPanel.test.ts tests/ci-gates/persistence-readiness.spec.ts",
+      "phase": "FINAL_GREEN_AFTER_PARENT_PROBE",
+      "exit": 0,
+      "passed": 76,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node .cache/second-review-browser.mjs",
+      "phase": "FINAL_BROWSER",
+      "exit": 0,
+      "passed": 12,
+      "note": "Initial10pass1fail exact textarea label locator; accessibility snapshot showed intended textbox/value. Exact role/name locators only; assertions unchanged11pass then expanded12pass. Fixture/probe UI, alternate scratchChromium158/AL2023libs, not signed authorization or CI browser equivalence."
+    },
+    {
+      "command": "npm exec --yes --package=node-linux-x64@24.13.0 -- node scripts/run-test-baseline.mjs",
+      "phase": "FINAL_BASELINE",
+      "exit": 2,
+      "status": "BLOCKED"
+    }
+  ],
+  "intermediate_baseline": {
+    "source_commit": "4183dbd2b6500d8f314cefc3dd3b2e95e1800e33",
+    "results": [
+      {
+        "id": "typecheck",
+        "command": [
+          "npm",
+          "run",
+          "lint"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 24638,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "typecheck.log",
+        "log_sha256": "4c747a1aca7f0ab27e83dcca64170a53ef6ed3ed02fa3d63761e2da18a60eefa"
+      },
+      {
+        "id": "eslint",
+        "command": [
+          "npm",
+          "run",
+          "lint:eslint"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 7448,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "eslint.log",
+        "log_sha256": "be888fbdcaa95b69663c9b1c3e50c9ff9c7c9bb348f438e3dfcebfeb5d88877d"
+      },
+      {
+        "id": "licenses",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-licenses.cjs"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 1174,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "licenses.log",
+        "log_sha256": "3cb0243e118c7218c6d82d2ac5e08b7f2e800fba137bbb66be72e4bb1cc9f62e"
+      },
+      {
+        "id": "provenance",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-provenance.mjs"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 222,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "provenance.log",
+        "log_sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616"
+      },
+      {
+        "id": "provenance-strict",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-provenance.mjs",
+          "--strict"
+        ],
+        "exit_code": 2,
+        "signal": null,
+        "duration_ms": 183,
+        "status": "BLOCKED",
+        "totals": null,
+        "skip_lines": [],
+        "log": "provenance-strict.log",
+        "log_sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616"
+      },
+      {
+        "id": "wording",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-wording.cjs"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 75,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "wording.log",
+        "log_sha256": "936f4b378168d6328dd02d0cec5fefa8b3047fc95cf7041ac83a7a10516d89eb"
+      },
+      {
+        "id": "unit",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "node_modules/tsx/dist/cli.mjs",
+          "--test",
+          "--test-reporter=tap",
+          "server/agentText.test.ts",
+          "server/agentsApi.test.ts",
+          "server/auth.test.ts",
+          "server/claimPaymentSafety.test.ts",
+          "server/claimsFileParse.test.ts",
+          "server/deathCorroborationApi.test.ts",
+          "server/documentClaimsParse.test.ts",
+          "server/documentFindingsApi.test.ts",
+          "server/durableMirror.test.ts",
+          "server/emptyWorkspace.test.ts",
+          "server/enterpriseOperations.test.ts",
+          "server/evaluationBackup.test.ts",
+          "server/evidenceOriginals.test.ts",
+          "server/freeModelChain.test.ts",
+          "server/googleAuth.test.ts",
+          "server/historicalAuditJobs.test.ts",
+          "server/hostedExecutor.test.ts",
+          "server/hostedSkills.test.ts",
+          "server/identity.test.ts",
+          "server/incidentControl.test.ts",
+          "server/insuranceTeam.test.ts",
+          "server/insurerConnector.test.ts",
+          "server/integrityApi.test.ts",
+          "server/mapsApi.test.ts",
+          "server/mediaCheck.test.ts",
+          "server/messageTemplates.test.ts",
+          "server/modelPolicy.test.ts",
+          "server/nominatimAdapter.test.ts",
+          "server/observabilityApi.test.ts",
+          "server/ownerAdmin.test.ts",
+          "server/policyRiskApi.test.ts",
+          "server/popiaApi.test.ts",
+          "server/pprClock.test.ts",
+          "server/privacyControlContract.test.ts",
+          "server/productStateContract.test.ts",
+          "server/rbacMatrix.test.ts",
+          "server/recoveryApi.test.ts",
+          "server/recoveryPaymentSafety.test.ts",
+          "server/researchFallback.test.ts",
+          "server/retrospectiveLeakage.test.ts",
+          "server/reviewerGate.test.ts",
+          "server/savingsLedger.test.ts",
+          "server/scheduler.test.ts",
+          "server/signedInScope.test.ts",
+          "server/slackRelay.test.ts",
+          "server/synthChat.test.ts",
+          "server/syntheticGraph.test.ts",
+          "server/telcoApi.test.ts",
+          "server/telecomRisk.test.ts",
+          "server/threatModel.test.ts",
+          "server/toolsConnect.test.ts",
+          "server/uploadStore.test.ts",
+          "server/v1bEndpoints.test.ts",
+          "server/vaultWorm.test.ts",
+          "server/videoSummary.test.ts",
+          "server/visitorOpen.test.ts",
+          "server/voiceApi.test.ts",
+          "server/voiceCommands.test.ts",
+          "server/workedExampleSafety.test.ts",
+          "server/workforce.test.ts",
+          "server/workspaceApi.test.ts",
+          "server/workspaceDocumentBinding.test.ts",
+          "server/workspaceDocumentFindingsSafety.test.ts",
+          "server/workspaceDocumentRegistration.test.ts",
+          "server/workspaceEvidenceSafety.test.ts",
+          "server/workspaceFindingReview.test.ts",
+          "server/workspaceIsolation.test.ts",
+          "server/workspacePersistence.test.ts",
+          "server/workspaceReplaySafety.test.ts",
+          "server/workspaceRequiredDocuments.test.ts",
+          "server/workspaceReviewSafety.test.ts",
+          "src/lib/agent/botMemory.test.ts",
+          "src/lib/agent/marketplaceTemplates.test.ts",
+          "src/lib/agent/meetingActions.test.ts",
+          "src/lib/agent/savedSkills.test.ts",
+          "src/lib/agent/slackPost.test.ts",
+          "src/lib/auth/clientAuth.test.ts",
+          "src/lib/auth/firstRun.test.ts",
+          "src/lib/demo/workedExample.test.ts",
+          "src/lib/document-intelligence/documentIntelligence.test.ts",
+          "src/lib/engine/caseRules.test.ts",
+          "src/lib/engine/chunkReload.test.ts",
+          "src/lib/engine/claimLedger.test.ts",
+          "src/lib/engine/claimsFileIngest.test.ts",
+          "src/lib/engine/connectors.test.ts",
+          "src/lib/engine/crossClaimMatching.test.ts",
+          "src/lib/engine/deathCorroboration.test.ts",
+          "src/lib/engine/docForensics.test.ts",
+          "src/lib/engine/engine.test.ts",
+          "src/lib/engine/enterpriseOperations.test.ts",
+          "src/lib/engine/evidenceDisplay.test.ts",
+          "src/lib/engine/executiveValue.test.ts",
+          "src/lib/engine/insurerProfiles.test.ts",
+          "src/lib/engine/integrityScores.test.ts",
+          "src/lib/engine/lawrenceChecks.test.ts",
+          "src/lib/engine/leakageRules2.test.ts",
+          "src/lib/engine/ledgerIntegrity.test.ts",
+          "src/lib/engine/ledgerStages.test.ts",
+          "src/lib/engine/legacyWorkforceRoute.test.ts",
+          "src/lib/engine/policyRisk.test.ts",
+          "src/lib/engine/productRequirements.test.ts",
+          "src/lib/engine/retroAudit.test.ts",
+          "src/lib/engine/simRules.test.ts",
+          "src/lib/engine/sixMonthReview.test.ts",
+          "src/lib/engine/telecomRisk.test.ts",
+          "src/lib/engine/tenantAccess.test.ts",
+          "src/lib/engine/valueBoard.test.ts",
+          "src/lib/engine/vault.test.ts",
+          "src/lib/intake/readUpload.test.ts",
+          "src/lib/maps/externalLinks.test.ts",
+          "src/lib/tools/connectTools.test.ts",
+          "src/lib/voice/voice.test.ts",
+          "src/lib/voice/voiceFailure.test.ts",
+          "tests/agent/agentTask.spec.ts",
+          "tests/agent/connectTools.spec.ts",
+          "tests/agent/formTask.spec.ts",
+          "tests/agent/groupRoom.spec.ts",
+          "tests/agent/investigatorBoard.spec.ts",
+          "tests/agent/portalAgent.spec.ts",
+          "tests/agent/researchBrief.spec.ts",
+          "tests/agent/taskIntent.spec.ts",
+          "tests/agent/threadStore.spec.ts",
+          "tests/agent/webTask.spec.ts",
+          "tests/ci-gates/architecture.spec.ts",
+          "tests/ci-gates/canonical-schema.spec.ts",
+          "tests/ci-gates/ci-unit-diagnostics.spec.ts",
+          "tests/ci-gates/compliance.spec.ts",
+          "tests/ci-gates/delivery-baseline.spec.ts",
+          "tests/ci-gates/navigation-contract.spec.ts",
+          "tests/ci-gates/persistence-readiness.spec.ts",
+          "tests/ci-gates/privacy-controls.spec.ts",
+          "tests/ci-gates/product-requirements.spec.ts",
+          "tests/ci-gates/provenance.spec.ts",
+          "tests/ci-gates/test-baseline.spec.ts",
+          "tests/ci-gates/threat-model.spec.ts",
+          "tests/connectors/connectors.spec.ts",
+          "tests/fuzz/cross-claim-fuzz.spec.ts",
+          "tests/worked-cases/worked-cases.spec.ts"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 51708,
+        "status": "PARTIAL",
+        "totals": {
+          "tests": 912,
+          "pass": 911,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 1,
+          "todo": 0
+        },
+        "skip_lines": [
+          "ok 122 - mediaCheckEvidence: a solid-colour png scores without throwing when the model is present # SKIP"
+        ],
+        "log": "unit.log",
+        "log_sha256": "6e7740812f9321c478668176dbcf10bae2b240590cfb674b3889d63b93fd16a1"
+      },
+      {
+        "id": "components",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "node_modules/tsx/dist/cli.mjs",
+          "--test",
+          "--test-reporter=tap",
+          "src/components/DocumentFindingReviewsPanel.test.ts",
+          "src/components/FindingCitationPicker.test.ts",
+          "src/components/FindingReviewWorksheet.test.ts",
+          "src/components/FirstRunChecklist.roleline.test.ts",
+          "src/components/QueueControls.test.ts",
+          "src/components/WorkspaceFindingClaimPicker.test.ts"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 1471,
+        "status": "PASS",
+        "totals": {
+          "tests": 33,
+          "pass": 33,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "skip_lines": [],
+        "log": "components.log",
+        "log_sha256": "03004ea4ff1abd20a925d33ff7a232eec0344b6612fb179c9590ccedc1b5dde3"
+      },
+      {
+        "id": "acceptance",
+        "command": [
+          "npm",
+          "run",
+          "test:acceptance"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 36888,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "acceptance.log",
+        "log_sha256": "2e622eacddb45f386662786fb4227f25e8b264f201d77fe847118d5bee542c2b"
+      },
+      {
+        "id": "build",
+        "command": [
+          "npm",
+          "run",
+          "build"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 2768,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "build.log",
+        "log_sha256": "82c1c89ffa02f9a929d32c58a886c79782c384df9f54661dc98ea5dc6efc4bbb"
+      },
+      {
+        "id": "lock-static",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-lock.mjs"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 40,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "lock-static.log",
+        "log_sha256": "fc94ffb0b7102946f7e9fce00ad0876e27b59b01f6eec6663e5982bc50df3074"
+      },
+      {
+        "id": "e2e-collection",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "node_modules/@playwright/test/cli.js",
+          "test",
+          "--list",
+          "--reporter=json"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 712,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "e2e-collection.log",
+        "log_sha256": "76b5f6ad5a0aded25cd60394bb1d8c46e4d7986450babcde58eebf40d2349c69"
+      }
+    ],
+    "sha256": "a858839de8dfbfe35d16164d3614af3fb4b09b7e4fe5eefe8eb69198bc86d809",
+    "note": "39lintwarnings=38inherited+1newrefcleanup; explicit mutable sequence container removes new warning without rule suppression."
+  },
+  "baseline": {
+    "schema_version": 1,
+    "prompt": 4,
+    "source_commit": "4183dbd2b6500d8f314cefc3dd3b2e95e1800e33",
+    "host_timestamp": "2026-12-05T15:38:23.057Z",
+    "node": "24.13.0",
+    "platform": "linux",
+    "architecture": "x64",
+    "worktree_dirty_before_run": true,
+    "input_sha256": {
+      ".github/workflows/ci.yml": "ce4c4b12caca5ece842d9ae88cbe2684ad7494960a7533f72dc10d5628460772",
+      "docs/delivery/feature-inventory.json": "e5daf4df9e080c9b395221525d57c36474124d65e2006bd7edefe3915a6cfbad",
+      "package-lock.json": "dd5f1b1017124dda2ab55b6007434b5108574ea60ad70b951ef7b2bacb745518",
+      "package.json": "392bed8735368f9694644f7f8be0da2f7fbf9974d5fb74e768e18a320972b9b5",
+      "playwright.config.ts": "0e42e0c1d153e7241c3af067ecc1e786a225aa8aa88661b8294380955d3a1dac",
+      "scripts/run-test-baseline.mjs": "65d4ffcd167493f3f625a8b8d97d8abe2319dc1c30e7163164283b86ea70f171",
+      "server/agentText.test.ts": "45e8c510a33c8287d6b3b8a8bd9937e78d3e1059f96708e7f7311703c33c30b2",
+      "server/agentsApi.test.ts": "5f23c402ab3ba45f9a899bb0794e92c1f718b07235645f870aef098d9585ba82",
+      "server/auth.test.ts": "c6d4a43a00a38fd8ad81c03408d41794aa896b515cd4aecb54b4d182990dd1eb",
+      "server/claimPaymentSafety.test.ts": "ebd58a3bd180f2c99995106456ec121116b3f4875385f079510db133f61a8d91",
+      "server/claimsFileParse.test.ts": "d8956ab5f72bc4c53ce75ff916cd63907a6aeed1a7c7115d852d7d563697f236",
+      "server/deathCorroborationApi.test.ts": "51923a0779b79e16934d79119a0e1e352c4ae0a95d56b3f057295646a88effaa",
+      "server/documentClaimsParse.test.ts": "32e35e827058dd9e221664e417c070a15ce289f77b356291557d6b0468e609c5",
+      "server/documentFindingsApi.test.ts": "eb92bb7b81fd760318a4cbaf99eb09fe513d2a728243e497a6ace1e4190ceb6f",
+      "server/durableMirror.test.ts": "c85c7f5970ce465da4cf34ed9653c5de9969acd1388849f870ce907a494b99f8",
+      "server/emptyWorkspace.test.ts": "1179f6f56250478f5eb75737ae67256f935b3e7889cbea223bea4a30a03c95ee",
+      "server/enterpriseOperations.test.ts": "45cb3dd307d5a5e9c27ca3315325dae382693b7e574d3d3aa72ce2243353803d",
+      "server/evaluationBackup.test.ts": "aa0c38842ae7c5a8ebbb9d4aa69414b519a9f60b457be5b3839518b907d0093b",
+      "server/evidenceOriginals.test.ts": "de6f22a566f9b0af559070d59205760adb6417498ae6915ddf371afc8b56e98e",
+      "server/freeModelChain.test.ts": "9ad77d9936a700756152f315b20110c26d41a20e7ad5afe52a81ea1301d30bba",
+      "server/googleAuth.test.ts": "8bb00e099c7b1314eae16c989c0c1f622b66c3b63b60233f8534fad4e2297c23",
+      "server/historicalAuditJobs.test.ts": "fee82e5b8a6599e53f03b07790ee9ecbbc8aed314d6b8ea59a5a87c919b24865",
+      "server/hostedExecutor.test.ts": "7722cc868009c4a759a4f65cef61525faafb1090a67b933d107b4a253fc5c462",
+      "server/hostedSkills.test.ts": "057c6fb25f4b1dbbf9b128f636f54a5c7a5482a83de5746ca0173aaad5cae4b6",
+      "server/identity.test.ts": "1d9e645db15dfb6e1a81fea07d024fa1bccb7bfbbdf93fafd125ec3beb8f06ca",
+      "server/incidentControl.test.ts": "68ea4046d610859baaa97821b74b301d35f9132524ba81050b231a66af28413a",
+      "server/insuranceTeam.test.ts": "5f15178903605a56ac1c4911d224c07d09c0f8a58e192f28ff33d29fc1a8aa5d",
+      "server/insurerConnector.test.ts": "6a848eaedc97cc0ff25538b3ab064ea2e98a93a6182307ecd2924730c47c9f0c",
+      "server/integrityApi.test.ts": "83a66d7f5bd45c3045e64013de68ef4b6a9d91300cdddbe0d5dc3ff4a046f9f3",
+      "server/mapsApi.test.ts": "1d97aafb2aab4d584106e16341829091d315dd43ef1964faa3c43326eb8aaf8c",
+      "server/mediaCheck.test.ts": "13bff55d338380322986a4707a38401a7e6810578f50cb29f07a761a6b107728",
+      "server/messageTemplates.test.ts": "4c49a5a499619950ba887f303bb058c6c311e91a8298385f7cc517f9f0c0321e",
+      "server/modelPolicy.test.ts": "cccc627543bb3dd61552e69d357654c0ee450d7bd86f07220bffc282e5830366",
+      "server/nominatimAdapter.test.ts": "84de06bcddd941f03baf1243f5381a63f0f143bbf1ce306989038b36d3619a84",
+      "server/observabilityApi.test.ts": "fc92a4b1b6e934f9884ed9907fd204575235601a972d2a4c0df5c32f268dfacb",
+      "server/ownerAdmin.test.ts": "59a7fec8888bf18b7e9f32b41751b267c388b5b51dfd2465f547fd6c6c3e40d3",
+      "server/policyRiskApi.test.ts": "c9e8b7284c8fe0f5c4aec57d6fe0ed2cb4c5047a484f2bd1f4a48ba5d7418651",
+      "server/popiaApi.test.ts": "e5efa01ee65def6fddf059a2455fe6351cf94b04576edcafcf83c8964d8e2d5a",
+      "server/pprClock.test.ts": "2d60b704ac4745f343f7cba449451303736eae853f158b1adef3524dba7494c1",
+      "server/privacyControlContract.test.ts": "caed54afcee5c16f8208083c1e429393eb610abd329ab0ac1093714c61970fcf",
+      "server/productStateContract.test.ts": "7ea6749bd5200aaa5baf5842cd5a657a6e6c68997bd45318434e1248c5f2224c",
+      "server/rbacMatrix.test.ts": "90623d465e407cd7eb0e2df0278b2a8f47b6ed302bbd821cadc4dae871b6a023",
+      "server/recoveryApi.test.ts": "f2227dc6442f8d0aa0d3a05a1b51f21435cc6922d6229abbe57f543e82f7c98b",
+      "server/recoveryPaymentSafety.test.ts": "04693b09129e8a8e7b414de8e0eb0bc7e05236aa55ac85f0434a8cd1c5b6a7b9",
+      "server/researchFallback.test.ts": "d6f767bfbc22a8ffd91181a873477b7449696972ebb4b77d081336e17db60ed5",
+      "server/retrospectiveLeakage.test.ts": "18f31b8e62c2c395fc32da9adbceb4295815e5f568b6ddbc6425bf27133877e2",
+      "server/reviewerGate.test.ts": "8f9bf4a9a05831af3c91c7ff202f20bcd4951a9bd253fbd7d71adb84ae42488f",
+      "server/savingsLedger.test.ts": "98fe768be9cd89d79f3444ba6be40bdb239931da81e55717ea8cd075ccff4c57",
+      "server/scheduler.test.ts": "e960be8ae4c863ee137d132e600ab47d31e19bc2aa7276fe793005680d34b597",
+      "server/signedInScope.test.ts": "4700051ac7384b699c7aeec143f779c9d0d7fdca4e93f035428813eb200f277c",
+      "server/slackRelay.test.ts": "f8175dc5473cee7ed9c5f2489aa8622c3eda81937feba7dbe0ec194a0ec17a53",
+      "server/synthChat.test.ts": "d31bb06ecbe2826421af0378d5b3981ec89d37bc6fbc63d3e94a0e62f0d6df9a",
+      "server/syntheticGraph.test.ts": "36032316480d3f0bc26a205ea222af01b396b5380f02c106e125ffa325efec84",
+      "server/telcoApi.test.ts": "11261a1a6fd9b1c10e65c57828e22d45fa96bbb046dca3540edf4506c1d6f9a2",
+      "server/telecomRisk.test.ts": "b4665840b0194fe051f0941aadff8804ec49c17f2027133411aeab73a2b1858d",
+      "server/threatModel.test.ts": "eaf0c2ca5efabbc5584f9a32bb8eaeff4f9aa85a0418754a7d53a038fbf0fe50",
+      "server/toolsConnect.test.ts": "f5c600ab43c90ad2edc56562940c3e398e3f907887e1b2c99e4b5cced43274e6",
+      "server/uploadStore.test.ts": "2c32c398e420a7209c9fffd5349292d72923c7da599e4ec84ef84d009d7ae377",
+      "server/v1bEndpoints.test.ts": "94aaa652a2c6f0dff4ab978ad80f46fde75a5f022f9c2b78b59eeaf3d69bc6cd",
+      "server/vaultWorm.test.ts": "4e67f3fdfe8fc32095e7a50ef77dd9397fa4bb0142f0643a9e098d6a2ce4e835",
+      "server/videoSummary.test.ts": "d3f85e06c8d14946a53ba8d27a14320186b40db42af01e0326b57b0b8f25d949",
+      "server/visitorOpen.test.ts": "7c404f7727986364abd4d7d7b435daca03fed9087e8ff39145f08ad97d4f89fe",
+      "server/voiceApi.test.ts": "96b8816e624a0692354768c388ffdb7f5b283d409ce47e81e0120a6ad789452a",
+      "server/voiceCommands.test.ts": "f7e10e63b72af52c4079444ec871afd1597769788cc9c0e1a88eef5d250d1723",
+      "server/workedExampleSafety.test.ts": "b3cbd67ef7c3542e27df514317c330c96612b31e18f18a1d8dd88d3e0a48e55f",
+      "server/workforce.test.ts": "9a8f687be23582330332811a4742ce9feb7c44e59789873b98f47156ae4a4fab",
+      "server/workspaceApi.test.ts": "10a39fa748b07ff7e800e4f25f62f88d80368b6865dcda06f8f491792f4669a0",
+      "server/workspaceDocumentBinding.test.ts": "0c7dc44c15b12393021ef7df51e185378e17e346019f54c7237a0a796c4c95cd",
+      "server/workspaceDocumentFindingsSafety.test.ts": "130f0c865a7b98b4894819bce08e39b49d1a30143412010e7a355d9a24a0b5fc",
+      "server/workspaceDocumentRegistration.test.ts": "0d4a2ab3a47ae9ec21f5fa4498cf387ffe87c60a2f46eb2f317cb1673ef4d8a9",
+      "server/workspaceEvidenceSafety.test.ts": "920b592f0b05290bf2f5affaa07bd988ee592e593c90191410a62a4f545ea50b",
+      "server/workspaceFindingReview.test.ts": "280e19423ed8ba0bf4c2ebc963bf50c98081c1de5f0eef15485ebf7b65dc3073",
+      "server/workspaceIsolation.test.ts": "a18da2fbc9e37e5905d023f9820d3980177af7ed08ea8644793be30531a751fb",
+      "server/workspacePersistence.test.ts": "3e9e641c521180c9ac129965da5b3dfb407226ee4bfadf3b3fabf8de168325cb",
+      "server/workspaceReplaySafety.test.ts": "7c62df8136ae00eabd4fed49f7cf1beeff69ea7d0b23066ad301f2a67413541a",
+      "server/workspaceRequiredDocuments.test.ts": "9a3a39e02b55b2e3e9e78a25b6777c96dbc4af829329373f45e1bf398d60d8b8",
+      "server/workspaceReviewSafety.test.ts": "f852cc064b603afbad6b53c2693871e31b0b03b345fe8422e7a5620acbd2e90a",
+      "src/components/DocumentFindingReviewsPanel.test.ts": "8294877b560857ec79263e237072cab30ef8a8c35fdeabac04a31d4dbf26ac22",
+      "src/components/FindingCitationPicker.test.ts": "a28ec1c6f2ca2e81b0896b2a79e9f2bdb0f887dbebadd1a0f891b8a770652c5d",
+      "src/components/FindingReviewWorksheet.test.ts": "608ab03f4904bd737541100f717ad46088f5f091e6e269fc4546db62bcab702d",
+      "src/components/FirstRunChecklist.roleline.test.ts": "9aefd1ebf815d90df6b8c2a0e6da02ccc1759ad267c3e6fc23c98f46ba797baf",
+      "src/components/QueueControls.test.ts": "2570e0bbe61016872f3c818a604193b794a67404ca8412d5254d581c0b57a727",
+      "src/components/WorkspaceFindingClaimPicker.test.ts": "b44d1bb52917f92bc92bf7fdae56f10194cf6e4155a8367cea41e10a33531645",
+      "src/lib/agent/botMemory.test.ts": "9b45dfc26fd83350d07b3ff8c30f4a524aed2318a61f635e685f793915173a45",
+      "src/lib/agent/marketplaceTemplates.test.ts": "fdeb8b7719a5a469819a90b90bb2289e5228ab4bb23b6edf2e9b58a85414b027",
+      "src/lib/agent/meetingActions.test.ts": "f2869bee97671dee67a21e0017cdff3069b752ef320301fab05795955bd7c057",
+      "src/lib/agent/savedSkills.test.ts": "b71bd83c3892a7ab00e789ea8b4051418467f427b3ee6dd1ed45d7b46c6008b1",
+      "src/lib/agent/slackPost.test.ts": "bd26bc4cbd193495dbdb9852d1366db2c81ad7a9a1204bbb1bd2ebfa06c69d56",
+      "src/lib/auth/clientAuth.test.ts": "a1988a852e04f760a220499de89c2655082058eb5ba952f840a6ba1f7a467388",
+      "src/lib/auth/firstRun.test.ts": "8ea9dd8cb5951527fc55363449bb08c1accbf29dbea5a460bea0398d51b2f567",
+      "src/lib/demo/workedExample.test.ts": "bd6fb5f46a0746e38b1c7a909250aad9571c0be204f8d81b6716e9f881b23ed8",
+      "src/lib/document-intelligence/documentIntelligence.test.ts": "bc887105840d4948fc9877e62a7618981565c329b858f88974a9bdb547f7c11d",
+      "src/lib/engine/caseRules.test.ts": "357e6cf4eb3507308bb057907fc33d58648d899f468884815b8e0b966d6382ca",
+      "src/lib/engine/chunkReload.test.ts": "00d28c22a67f99470a5a051692635f26d906dadbbc931e6e6aa77be1cedbebca",
+      "src/lib/engine/claimLedger.test.ts": "bda6cd6b214199bd4981df8d4654de0a62a6d36bafa976e806e7153035b07d95",
+      "src/lib/engine/claimsFileIngest.test.ts": "6ea1a2fb7fa6bf6fe4d5505dd6bd0086614968983cde217e3ce3448b6d64c9e3",
+      "src/lib/engine/connectors.test.ts": "7a87749de5c2ee88e2badca4a2d3a6277b599ad58910e11a6fe1946c8f069835",
+      "src/lib/engine/crossClaimMatching.test.ts": "51d67cbb848562a0991847e4caa749279c2530628f04d3ccc2ffe70ddf00b3a2",
+      "src/lib/engine/deathCorroboration.test.ts": "b44e10836cf2b899cc013841675db013de6ed57ceb1da735abfb5aaed9266744",
+      "src/lib/engine/docForensics.test.ts": "ebec6b684b5de371bfa698d13bcdf2742d993f6bc4d1767e969235b680322946",
+      "src/lib/engine/engine.test.ts": "a3324e8f19f68085cf0d2f90e291e019521b772e2c796a827c181d9684ac2b91",
+      "src/lib/engine/enterpriseOperations.test.ts": "c6df9e308bc2a2665f924b47b77b3deec93174fe00523299a9ba3c5f6cdfdfb2",
+      "src/lib/engine/evidenceDisplay.test.ts": "7b7a465128a827a5d82216566ec91eb98e894c73e6652e68dedf5524c587e41e",
+      "src/lib/engine/executiveValue.test.ts": "e9a88f7673ede3d7abaf6fb8b389b6479955064711cbcd4cb969a7a0a1ca756f",
+      "src/lib/engine/insurerProfiles.test.ts": "1bd183a5a86aaace216c904fe0f2b1062721983ee7d0da10833a55fdac963a74",
+      "src/lib/engine/integrityScores.test.ts": "dd3cd5f7dbebefe208388918a34b499bb70d5575961e1094698997eb60c570d0",
+      "src/lib/engine/lawrenceChecks.test.ts": "674b99a65a64551a494d4b0e4a86a3725eb140560c96f17e86d89e930b6481b8",
+      "src/lib/engine/leakageRules2.test.ts": "73193555cb9306a92093cfe9b6cb27126c38fe8eb762e31aa1d7cbad7d17ed6c",
+      "src/lib/engine/ledgerIntegrity.test.ts": "a37406d67d0a0f80df3b9f0409f3c74289892d300ade70858b08fba98cc20a64",
+      "src/lib/engine/ledgerStages.test.ts": "30260717a90462a1595f956c0b78bb3699833ae4f074126fdab4f25ac4a0cfbf",
+      "src/lib/engine/legacyWorkforceRoute.test.ts": "b1ded6249988801006003bba0c92d8df0e559de0754d7cee3498bfa848ed7b5c",
+      "src/lib/engine/policyRisk.test.ts": "6ea811f821e09ad1feff4a50cc93e34e06bda43f6031b5b59b08ff8c3d942752",
+      "src/lib/engine/productRequirements.test.ts": "572f985a60f305db419801f1f0f475b6fd83e89731dcb5b054a5411f9c55c076",
+      "src/lib/engine/retroAudit.test.ts": "f507a347e334c8a9bdecbb3c48c919183edf2de63ddfbbfdc23a579c37987d11",
+      "src/lib/engine/simRules.test.ts": "4e057cb926a50101591a3a409f9b055d9bdae80870846b1f8768f59d36eff13a",
+      "src/lib/engine/sixMonthReview.test.ts": "61a3ec7651ba2a722f1d85a7d3a8d7ea4904d0476daea246c001d56a3954cb93",
+      "src/lib/engine/telecomRisk.test.ts": "db5c3487df3e2fd1af80f242729503453097e42395d67ca180ee14a789336959",
+      "src/lib/engine/tenantAccess.test.ts": "4a37ded1699f157660f293c85a3454e629097c15413859359d81db8540ea28da",
+      "src/lib/engine/valueBoard.test.ts": "ae93e1b2c4769c3d3c2548dfa7f03b8aaf6204db35405258304f21e49d2b8318",
+      "src/lib/engine/vault.test.ts": "eb5c426dd9660888eaf9c1c375f0df531e93586e5add917215f7aa3288da390c",
+      "src/lib/intake/readUpload.test.ts": "f84618014f04e8ecbdcc5d46a7be5d8dab4875afcccd0e06acc313a57f8ec11d",
+      "src/lib/maps/externalLinks.test.ts": "3f25dd73b773d86742d01b01213612b51daa02c628209c90cebd7c43918d8793",
+      "src/lib/tools/connectTools.test.ts": "58a89ab2613908340f504ce9c441c4ce273dc199a25187323fbb6c050e87f61c",
+      "src/lib/voice/voice.test.ts": "439d6a98fa3a2af8228026c7d37361ffee2cab084ec3161294d922d7b5a0219a",
+      "src/lib/voice/voiceFailure.test.ts": "f422d781097e7ec19f4759059bcff03ee2ad721a4241b1e4fdc7956faa922c1a",
+      "tests/acceptance/packMap.ts": "6b01d203edf8c758d7bff744847f8408039dcde070e76edaa5c7811a9319a9a4",
+      "tests/acceptance/run-acceptance.mts": "80a718c6acf20ddc77bc02118851f2e002334b9a87ea075d2b9946ba05506044",
+      "tests/agent/agentTask.spec.ts": "6752623e76e98d8165efb262f422176e2fdee708dee0fd48a86988d834ce475d",
+      "tests/agent/connectTools.spec.ts": "bc57992f16a291053eb91e8082655138dd0692b07262e01d154599a27ca7dd00",
+      "tests/agent/formTask.spec.ts": "d3832b5733772486cd3dc99cf4556dd0f86ffa024ce19307d7f217f5edb9f2bc",
+      "tests/agent/groupRoom.spec.ts": "8f3488866df6870415dae408454e49e1ee54aa9e399f216cdc3bcd2b8cdc3942",
+      "tests/agent/investigatorBoard.spec.ts": "0852e326692e79cc302f5b5c55168a942922c9d70096b1d6c156010a06f0a071",
+      "tests/agent/portalAgent.spec.ts": "d24d08d3cde6021a05a85830ed263bc693394160826bdac3fcac8b7a7cfde50a",
+      "tests/agent/researchBrief.spec.ts": "8b97328bf8ca7337eb91f1be26b42dd117918a81453f48dbc746355b8ae533d6",
+      "tests/agent/taskIntent.spec.ts": "f728ba5a387ce9d8c38f817a4af2d77474a442b2d4e71eff8cf815f0ca453e77",
+      "tests/agent/threadStore.spec.ts": "8ebfcfd2a05f337497c6c1899ea7b815e30365f5afae71577047f740c93de369",
+      "tests/agent/webTask.spec.ts": "576036e2d5e2435926e9c2d2325dba52bf17d25a2c33716e6f63f0879509c6ff",
+      "tests/ci-gates/architecture.spec.ts": "170fa62a076874f6b6c73a3c8d5dd6564b39b4bb50db215590b62ce0c5b52aea",
+      "tests/ci-gates/canonical-schema.spec.ts": "b8626b3b1bd9dd5f176905c3591411336c89556ec264e9d9f8fa92e78b30f4c6",
+      "tests/ci-gates/ci-unit-diagnostics.spec.ts": "7c6871601ea117263f9511c12c08ac8ed4f57afd2c8ca296e721116e028d4c49",
+      "tests/ci-gates/compliance.spec.ts": "8a625eed7ddd049c301bfd4ee04bc3ad052cbbc338b01412c9f16f1f24327a75",
+      "tests/ci-gates/delivery-baseline.spec.ts": "95f37065fac6785324cf638c9ef856c2183afd68873019c0180f4bb2ffe607b7",
+      "tests/ci-gates/navigation-contract.spec.ts": "1f29c35097367ed7193f45b842f0336616981393bd8d9a11426a21a8f8e34312",
+      "tests/ci-gates/persistence-readiness.spec.ts": "3d9e7dfe984f17c2f045380bcbd545283ec83404ed9d226b32ed1901fdc89403",
+      "tests/ci-gates/privacy-controls.spec.ts": "093b24ea819135996d0c2dffc59756e3818dd0f0499a805acc077c098501cacc",
+      "tests/ci-gates/product-requirements.spec.ts": "12c82832ed4fff3972a2ed186ef146128676a34938d556195668587e85932684",
+      "tests/ci-gates/provenance.spec.ts": "525a29d00a71f37ef921a7134dff21b2c05aca78fc70bdbc53dce5cd6f833e2a",
+      "tests/ci-gates/test-baseline.spec.ts": "66577e9dd44e9b7a6ceb8b095978261ec3fc3b7723b7638e704832b5d946f52e",
+      "tests/ci-gates/threat-model.spec.ts": "a50fdaadf4781c0c5bef66636230aa820075d28468d95de0dcbf6f885a50e9ca",
+      "tests/connectors/connectors.spec.ts": "f39ef9caffc183fa41a88d028ea50d12f5f28474eaf88cedcdbb4e6a68123e72",
+      "tests/fuzz/cross-claim-fuzz.spec.ts": "f11df75c386dcbe87155b33bba2e1c2cc58c3668c174ec04df6d595fd9ea39ef",
+      "tests/worked-cases/worked-cases.spec.ts": "2ec6febb0570cbbbdb0bd8f9fca98585680780e4bde65eb8ae3981dd9a3dd84e"
+    },
+    "source_note": "HEAD is the parent when capturing uncommitted changes; input hashes pin the runner/tests/configuration, not a certified clean application build.",
+    "status": "BLOCKED",
+    "clean_native_install_verified": false,
+    "release_approval": false,
+    "environment": "Allowlisted inherited PATH/HOME/temp only, synthetic/rules-only, fresh temporary data root, unavailable FFmpeg/model paths. Not an OS network sandbox.",
+    "artifact_directory": "/home/user/claim-trace/.cache/test-baseline-7sZxOu",
+    "results": [
+      {
+        "id": "typecheck",
+        "command": [
+          "npm",
+          "run",
+          "lint"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 23856,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "typecheck.log",
+        "log_sha256": "4c747a1aca7f0ab27e83dcca64170a53ef6ed3ed02fa3d63761e2da18a60eefa"
+      },
+      {
+        "id": "eslint",
+        "command": [
+          "npm",
+          "run",
+          "lint:eslint"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 7583,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "eslint.log",
+        "log_sha256": "b591e4f5151e9beb6de4beac4abdc6672ba16734c84daf75a5bf289bc703f2b2"
+      },
+      {
+        "id": "licenses",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-licenses.cjs"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 1134,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "licenses.log",
+        "log_sha256": "3cb0243e118c7218c6d82d2ac5e08b7f2e800fba137bbb66be72e4bb1cc9f62e"
+      },
+      {
+        "id": "provenance",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-provenance.mjs"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 174,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "provenance.log",
+        "log_sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616"
+      },
+      {
+        "id": "provenance-strict",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-provenance.mjs",
+          "--strict"
+        ],
+        "exit_code": 2,
+        "signal": null,
+        "duration_ms": 174,
+        "status": "BLOCKED",
+        "totals": null,
+        "skip_lines": [],
+        "log": "provenance-strict.log",
+        "log_sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616"
+      },
+      {
+        "id": "wording",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-wording.cjs"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 52,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "wording.log",
+        "log_sha256": "936f4b378168d6328dd02d0cec5fefa8b3047fc95cf7041ac83a7a10516d89eb"
+      },
+      {
+        "id": "unit",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "node_modules/tsx/dist/cli.mjs",
+          "--test",
+          "--test-reporter=tap",
+          "server/agentText.test.ts",
+          "server/agentsApi.test.ts",
+          "server/auth.test.ts",
+          "server/claimPaymentSafety.test.ts",
+          "server/claimsFileParse.test.ts",
+          "server/deathCorroborationApi.test.ts",
+          "server/documentClaimsParse.test.ts",
+          "server/documentFindingsApi.test.ts",
+          "server/durableMirror.test.ts",
+          "server/emptyWorkspace.test.ts",
+          "server/enterpriseOperations.test.ts",
+          "server/evaluationBackup.test.ts",
+          "server/evidenceOriginals.test.ts",
+          "server/freeModelChain.test.ts",
+          "server/googleAuth.test.ts",
+          "server/historicalAuditJobs.test.ts",
+          "server/hostedExecutor.test.ts",
+          "server/hostedSkills.test.ts",
+          "server/identity.test.ts",
+          "server/incidentControl.test.ts",
+          "server/insuranceTeam.test.ts",
+          "server/insurerConnector.test.ts",
+          "server/integrityApi.test.ts",
+          "server/mapsApi.test.ts",
+          "server/mediaCheck.test.ts",
+          "server/messageTemplates.test.ts",
+          "server/modelPolicy.test.ts",
+          "server/nominatimAdapter.test.ts",
+          "server/observabilityApi.test.ts",
+          "server/ownerAdmin.test.ts",
+          "server/policyRiskApi.test.ts",
+          "server/popiaApi.test.ts",
+          "server/pprClock.test.ts",
+          "server/privacyControlContract.test.ts",
+          "server/productStateContract.test.ts",
+          "server/rbacMatrix.test.ts",
+          "server/recoveryApi.test.ts",
+          "server/recoveryPaymentSafety.test.ts",
+          "server/researchFallback.test.ts",
+          "server/retrospectiveLeakage.test.ts",
+          "server/reviewerGate.test.ts",
+          "server/savingsLedger.test.ts",
+          "server/scheduler.test.ts",
+          "server/signedInScope.test.ts",
+          "server/slackRelay.test.ts",
+          "server/synthChat.test.ts",
+          "server/syntheticGraph.test.ts",
+          "server/telcoApi.test.ts",
+          "server/telecomRisk.test.ts",
+          "server/threatModel.test.ts",
+          "server/toolsConnect.test.ts",
+          "server/uploadStore.test.ts",
+          "server/v1bEndpoints.test.ts",
+          "server/vaultWorm.test.ts",
+          "server/videoSummary.test.ts",
+          "server/visitorOpen.test.ts",
+          "server/voiceApi.test.ts",
+          "server/voiceCommands.test.ts",
+          "server/workedExampleSafety.test.ts",
+          "server/workforce.test.ts",
+          "server/workspaceApi.test.ts",
+          "server/workspaceDocumentBinding.test.ts",
+          "server/workspaceDocumentFindingsSafety.test.ts",
+          "server/workspaceDocumentRegistration.test.ts",
+          "server/workspaceEvidenceSafety.test.ts",
+          "server/workspaceFindingReview.test.ts",
+          "server/workspaceIsolation.test.ts",
+          "server/workspacePersistence.test.ts",
+          "server/workspaceReplaySafety.test.ts",
+          "server/workspaceRequiredDocuments.test.ts",
+          "server/workspaceReviewSafety.test.ts",
+          "src/lib/agent/botMemory.test.ts",
+          "src/lib/agent/marketplaceTemplates.test.ts",
+          "src/lib/agent/meetingActions.test.ts",
+          "src/lib/agent/savedSkills.test.ts",
+          "src/lib/agent/slackPost.test.ts",
+          "src/lib/auth/clientAuth.test.ts",
+          "src/lib/auth/firstRun.test.ts",
+          "src/lib/demo/workedExample.test.ts",
+          "src/lib/document-intelligence/documentIntelligence.test.ts",
+          "src/lib/engine/caseRules.test.ts",
+          "src/lib/engine/chunkReload.test.ts",
+          "src/lib/engine/claimLedger.test.ts",
+          "src/lib/engine/claimsFileIngest.test.ts",
+          "src/lib/engine/connectors.test.ts",
+          "src/lib/engine/crossClaimMatching.test.ts",
+          "src/lib/engine/deathCorroboration.test.ts",
+          "src/lib/engine/docForensics.test.ts",
+          "src/lib/engine/engine.test.ts",
+          "src/lib/engine/enterpriseOperations.test.ts",
+          "src/lib/engine/evidenceDisplay.test.ts",
+          "src/lib/engine/executiveValue.test.ts",
+          "src/lib/engine/insurerProfiles.test.ts",
+          "src/lib/engine/integrityScores.test.ts",
+          "src/lib/engine/lawrenceChecks.test.ts",
+          "src/lib/engine/leakageRules2.test.ts",
+          "src/lib/engine/ledgerIntegrity.test.ts",
+          "src/lib/engine/ledgerStages.test.ts",
+          "src/lib/engine/legacyWorkforceRoute.test.ts",
+          "src/lib/engine/policyRisk.test.ts",
+          "src/lib/engine/productRequirements.test.ts",
+          "src/lib/engine/retroAudit.test.ts",
+          "src/lib/engine/simRules.test.ts",
+          "src/lib/engine/sixMonthReview.test.ts",
+          "src/lib/engine/telecomRisk.test.ts",
+          "src/lib/engine/tenantAccess.test.ts",
+          "src/lib/engine/valueBoard.test.ts",
+          "src/lib/engine/vault.test.ts",
+          "src/lib/intake/readUpload.test.ts",
+          "src/lib/maps/externalLinks.test.ts",
+          "src/lib/tools/connectTools.test.ts",
+          "src/lib/voice/voice.test.ts",
+          "src/lib/voice/voiceFailure.test.ts",
+          "tests/agent/agentTask.spec.ts",
+          "tests/agent/connectTools.spec.ts",
+          "tests/agent/formTask.spec.ts",
+          "tests/agent/groupRoom.spec.ts",
+          "tests/agent/investigatorBoard.spec.ts",
+          "tests/agent/portalAgent.spec.ts",
+          "tests/agent/researchBrief.spec.ts",
+          "tests/agent/taskIntent.spec.ts",
+          "tests/agent/threadStore.spec.ts",
+          "tests/agent/webTask.spec.ts",
+          "tests/ci-gates/architecture.spec.ts",
+          "tests/ci-gates/canonical-schema.spec.ts",
+          "tests/ci-gates/ci-unit-diagnostics.spec.ts",
+          "tests/ci-gates/compliance.spec.ts",
+          "tests/ci-gates/delivery-baseline.spec.ts",
+          "tests/ci-gates/navigation-contract.spec.ts",
+          "tests/ci-gates/persistence-readiness.spec.ts",
+          "tests/ci-gates/privacy-controls.spec.ts",
+          "tests/ci-gates/product-requirements.spec.ts",
+          "tests/ci-gates/provenance.spec.ts",
+          "tests/ci-gates/test-baseline.spec.ts",
+          "tests/ci-gates/threat-model.spec.ts",
+          "tests/connectors/connectors.spec.ts",
+          "tests/fuzz/cross-claim-fuzz.spec.ts",
+          "tests/worked-cases/worked-cases.spec.ts"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 49017,
+        "status": "PARTIAL",
+        "totals": {
+          "tests": 912,
+          "pass": 911,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 1,
+          "todo": 0
+        },
+        "skip_lines": [
+          "ok 122 - mediaCheckEvidence: a solid-colour png scores without throwing when the model is present # SKIP"
+        ],
+        "log": "unit.log",
+        "log_sha256": "9841748b6296e69a646f3916d364f2591ec6a5c41e4ed8b30a266a408e1d7224"
+      },
+      {
+        "id": "components",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "node_modules/tsx/dist/cli.mjs",
+          "--test",
+          "--test-reporter=tap",
+          "src/components/DocumentFindingReviewsPanel.test.ts",
+          "src/components/FindingCitationPicker.test.ts",
+          "src/components/FindingReviewWorksheet.test.ts",
+          "src/components/FirstRunChecklist.roleline.test.ts",
+          "src/components/QueueControls.test.ts",
+          "src/components/WorkspaceFindingClaimPicker.test.ts"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 1389,
+        "status": "PASS",
+        "totals": {
+          "tests": 33,
+          "pass": 33,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "skip_lines": [],
+        "log": "components.log",
+        "log_sha256": "6e26aa2946709a6cdde9d31d4c8bd93e60f55782aefae5291a704d1e6b3b3d0e"
+      },
+      {
+        "id": "acceptance",
+        "command": [
+          "npm",
+          "run",
+          "test:acceptance"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 34838,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "acceptance.log",
+        "log_sha256": "2e622eacddb45f386662786fb4227f25e8b264f201d77fe847118d5bee542c2b"
+      },
+      {
+        "id": "build",
+        "command": [
+          "npm",
+          "run",
+          "build"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 2754,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "build.log",
+        "log_sha256": "afc9054e7de1ff8e79271a60450b09cd64fe1d7595fceef60f127ec193e97dea"
+      },
+      {
+        "id": "lock-static",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "scripts/check-lock.mjs"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 39,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "lock-static.log",
+        "log_sha256": "fc94ffb0b7102946f7e9fce00ad0876e27b59b01f6eec6663e5982bc50df3074"
+      },
+      {
+        "id": "e2e-collection",
+        "command": [
+          "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+          "node_modules/@playwright/test/cli.js",
+          "test",
+          "--list",
+          "--reporter=json"
+        ],
+        "exit_code": 0,
+        "signal": null,
+        "duration_ms": 661,
+        "status": "PASS",
+        "totals": null,
+        "skip_lines": [],
+        "log": "e2e-collection.log",
+        "log_sha256": "571ab9a64688af1cf5919d44c987dafb51fa2a23900bf0c0afeb6fcc608e0d99"
+      }
+    ],
+    "not_run": [
+      {
+        "id": "normal-clean-native-install",
+        "status": "BLOCKED",
+        "task": "P4-NATIVE",
+        "reason": "Install hooks/native binaries not cleared or reproduced; ignore-scripts install is diagnostic only."
+      },
+      {
+        "id": "e2e-browser-execution",
+        "status": "BLOCKED",
+        "task": "P4-BROWSER",
+        "reason": "Browser/helper binary and inherited portal/model rights unresolved. Collection is not execution."
+      },
+      {
+        "id": "gate-lock-runtime",
+        "status": "BLOCKED",
+        "task": "P4-BROWSER",
+        "reason": "Runs browser suite; only lock source integrity checked."
+      },
+      {
+        "id": "gate-promote",
+        "status": "BLOCKED",
+        "task": "P4-BROWSER",
+        "reason": "Runs browser suite; no served-build proof or promotion."
+      },
+      {
+        "id": "live-maps",
+        "status": "DEFERRED",
+        "task": "P4-MAPS",
+        "reason": "Owner defers maps to final hardening; historical two browser failures remain RED."
+      },
+      {
+        "id": "microphone-owner-signoff",
+        "status": "NOT_RUN",
+        "task": "P4-HUMAN",
+        "reason": "Typed/fake audio cannot replace product-owner voice or explicit acceptance."
+      },
+      {
+        "id": "portal-model-media-runtime",
+        "status": "BLOCKED",
+        "task": "P4-RIGHTS",
+        "reason": "No held portal/browser/native media/model executed or external account used."
+      }
+    ]
+  },
+  "acceptance": {
+    "run_at": "2026-12-05T15:38:19.579Z",
+    "totals": {
+      "pass": 38,
+      "fail": 0,
+      "blocked": 0
+    },
+    "invariants": [
+      {
+        "name": "no banned accusation language",
+        "ok": true,
+        "detail": "scripts/check-wording.cjs"
+      },
+      {
+        "name": "no cross-tenant leakage",
+        "ok": true,
+        "detail": "ten_other sees zero claims"
+      },
+      {
+        "name": "no automatic adverse action (decline is a proposal; proposer cannot self-approve)",
+        "ok": true,
+        "detail": "decline 202, self-approve 403"
+      },
+      {
+        "name": "audit events recorded",
+        "ok": true,
+        "detail": "claim audit endpoint responds"
+      },
+      {
+        "name": "POPIA view: consent + retention + masking present",
+        "ok": true,
+        "detail": "popia/view responds"
+      },
+      {
+        "name": "Finance-ready value trail endpoint responds",
+        "ok": true,
+        "detail": "savings-ledger responds"
+      }
+    ],
+    "results": [
+      {
+        "test": 1,
+        "title": "Address verification",
+        "status": "PASS",
+        "spec_ref": "spec P1-1",
+        "automated": [
+          "server/mapsApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-01.json"
+      },
+      {
+        "test": 2,
+        "title": "SIM / RICA telecom risk",
+        "status": "PASS",
+        "spec_ref": "spec P1-2",
+        "automated": [
+          "server/telcoApi.test.ts",
+          "server/telecomRisk.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-02.json"
+      },
+      {
+        "test": 3,
+        "title": "Death corroboration and fake-death review",
+        "status": "PASS",
+        "spec_ref": "spec P1-3",
+        "automated": [
+          "server/deathCorroborationApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-03.json"
+      },
+      {
+        "test": 4,
+        "title": "Consent and insurable-interest indicators",
+        "status": "PASS",
+        "spec_ref": "spec P1-4",
+        "automated": [
+          "server/policyRiskApi.test.ts",
+          "src/lib/engine/policyRisk.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-04.json"
+      },
+      {
+        "test": 5,
+        "title": "Duplicate and cross-claim matching",
+        "status": "PASS",
+        "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+        "automated": [
+          "src/lib/engine/crossClaimMatching.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-05.json"
+      },
+      {
+        "test": 6,
+        "title": "Document and media forensics",
+        "status": "PASS",
+        "spec_ref": "spec P1-5",
+        "automated": [
+          "server/documentFindingsApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-06.json"
+      },
+      {
+        "test": 7,
+        "title": "Agent integrity score",
+        "status": "PASS",
+        "spec_ref": "spec P1-6",
+        "automated": [
+          "server/integrityApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-07.json"
+      },
+      {
+        "test": 8,
+        "title": "Provider integrity score",
+        "status": "PASS",
+        "spec_ref": "spec P1-6",
+        "automated": [
+          "server/integrityApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-08.json"
+      },
+      {
+        "test": 9,
+        "title": "PPR decision clock on SA business days",
+        "status": "PASS",
+        "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+        "automated": [
+          "server/pprClock.test.ts",
+          "server/workspaceApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-09.json"
+      },
+      {
+        "test": 10,
+        "title": "Recovery valuation and negative-NRV route block",
+        "status": "PASS",
+        "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+        "automated": [
+          "server/recoveryApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-10.json"
+      },
+      {
+        "test": 11,
+        "title": "Savings ledger and fee rules",
+        "status": "PASS",
+        "spec_ref": "spec P1-7 (Decision D1 flagged)",
+        "automated": [
+          "server/savingsLedger.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-11.json"
+      },
+      {
+        "test": 12,
+        "title": "Staged-event / duress indicators (never named)",
+        "status": "PASS",
+        "spec_ref": "spec P1-4",
+        "automated": [
+          "src/lib/engine/policyRisk.test.ts",
+          "server/policyRiskApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-12.json"
+      },
+      {
+        "test": 13,
+        "title": "Voice transcription, redaction and commands",
+        "status": "PASS",
+        "spec_ref": "spec P1-8 (PRD \u00a711.2 command list flagged missing)",
+        "automated": [
+          "server/voiceApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-13.json"
+      },
+      {
+        "test": 14,
+        "title": "Agents API and honest registry",
+        "status": "PASS",
+        "spec_ref": "spec P1-9",
+        "automated": [
+          "server/agentsApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-14.json"
+      },
+      {
+        "test": 15,
+        "title": "Group chat with approval cards",
+        "status": "PASS",
+        "spec_ref": "spec P1-9",
+        "automated": [
+          "server/agentsApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-15.json"
+      },
+      {
+        "test": 16,
+        "title": "RBAC, MFA and POPIA masking",
+        "status": "PASS",
+        "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+        "automated": [
+          "server/rbacMatrix.test.ts",
+          "server/identity.test.ts",
+          "server/popiaApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-16.json"
+      },
+      {
+        "test": 17,
+        "title": "Integration auditor matrix",
+        "status": "PASS",
+        "spec_ref": "spec P1-9",
+        "automated": [
+          "server/agentsApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-17.json"
+      },
+      {
+        "test": 18,
+        "title": "Worked examples: clean claim pays, held claim investigated",
+        "status": "PASS",
+        "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+        "automated": [
+          "server/workspaceApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-18.json"
+      },
+      {
+        "test": 19,
+        "title": "Signup, tenant, user, role and MFA",
+        "status": "PASS",
+        "spec_ref": "spec P0-7",
+        "automated": [
+          "server/identity.test.ts",
+          "server/auth.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-19.json"
+      },
+      {
+        "test": 20,
+        "title": "Final acceptance invariants",
+        "status": "PASS",
+        "spec_ref": "spec section 5 closing list, probed live by the runner",
+        "automated": []
+      },
+      {
+        "test": 21,
+        "title": "Claims intake validation and idempotent replay",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/workspaceApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-21.json"
+      },
+      {
+        "test": 22,
+        "title": "Adverse decisions need a second human; proposer cannot self-approve",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/workspaceApi.test.ts",
+          "server/reviewerGate.test.ts"
+        ]
+      },
+      {
+        "test": 23,
+        "title": "Appeals lifecycle: lodge, list, review",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/v1bEndpoints.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-23.json"
+      },
+      {
+        "test": 24,
+        "title": "Outbound messages are drafts; nothing sends without approval",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/messageTemplates.test.ts",
+          "server/scheduler.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-24.json"
+      },
+      {
+        "test": 25,
+        "title": "Evidence vault SHA-256 chain refuses tampering",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/vaultWorm.test.ts",
+          "src/lib/engine/vault.test.ts"
+        ]
+      },
+      {
+        "test": 26,
+        "title": "Audit trail recorded for every action and durable",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/workspacePersistence.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-26.json"
+      },
+      {
+        "test": 27,
+        "title": "Tenant isolation and cross-tenant denial",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/workspaceIsolation.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-27.json"
+      },
+      {
+        "test": 28,
+        "title": "Money states stay separate; no double counting; integer cents",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "src/lib/engine/engine.test.ts",
+          "server/savingsLedger.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-28.json"
+      },
+      {
+        "test": 29,
+        "title": "Relationship graph produces leads, never verdicts",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/syntheticGraph.test.ts"
+        ]
+      },
+      {
+        "test": 30,
+        "title": "External lookups fail closed; no invented results",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/researchFallback.test.ts"
+        ]
+      },
+      {
+        "test": 31,
+        "title": "Simulated integrations are labelled, never shown as live",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/mapsApi.test.ts",
+          "server/telcoApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-31.json"
+      },
+      {
+        "test": 32,
+        "title": "Wording stays non-accusatory in UI and agent output",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/agentText.test.ts",
+          "server/messageTemplates.test.ts"
+        ]
+      },
+      {
+        "test": 33,
+        "title": "POPIA consent, retention, data-subject rights and breach draft",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/popiaApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-33.json"
+      },
+      {
+        "test": 34,
+        "title": "Historical claims ingest finds leakage on synthetic files",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/retrospectiveLeakage.test.ts",
+          "src/lib/engine/claimsFileIngest.test.ts"
+        ]
+      },
+      {
+        "test": 35,
+        "title": "Restart durability: claims, idempotency keys and audit survive",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/workspacePersistence.test.ts"
+        ]
+      },
+      {
+        "test": 36,
+        "title": "Scheduled jobs run drafts-only and are visible in Ops",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/scheduler.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-36.json"
+      },
+      {
+        "test": 37,
+        "title": "Error log and analytics mask PII; event allowlist enforced",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/observabilityApi.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-37.json"
+      },
+      {
+        "test": 38,
+        "title": "End-to-end journey: intake, checks, decision proposal, appeal, audit",
+        "status": "PASS",
+        "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+        "automated": [
+          "server/workspaceApi.test.ts",
+          "server/v1bEndpoints.test.ts"
+        ],
+        "evidence": "docs/acceptance/report/test-38.json"
+      }
+    ]
+  },
+  "logs": [
+    {
+      "path": ".cache/citation-picker-red.log",
+      "sha256": "fb0a8d4f34b56ca4e8032b133dc1eed4ddac375c8982afc8215cd4205c282ce8",
+      "bytes": 17065,
+      "tail": "ps/undici/undici:6882:27)\n    readAllBytes (node:internal/deps/undici/undici:5807:13)\n    process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n  ...\n# Subtest: citation picker rejects malformed, repeated and scope-override query parameters\nnot ok 52 - citation picker rejects malformed, repeated and scope-override query parameters\n  ---\n  duration_ms: 5.246782\n  type: 'test'\n  location: '/home/user/claim-trace/server/workspaceFindingReview.test.ts:471:1'\n  failureType: 'testCodeFailure'\n  error: `Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON`\n  code: 'ERR_TEST_FAILURE'\n  name: 'SyntaxError'\n  stack: |-\n    JSON.parse (<anonymous>)\n    parseJSONFromBytes (node:internal/deps/undici/undici:4259:19)\n    successSteps (node:internal/deps/undici/undici:6882:27)\n    readAllBytes (node:internal/deps/undici/undici:5807:13)\n    process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n  ...\n# Subtest: citation picker holds malformed identity, digest, class and registered-document binding without partial list or repair\nnot ok 53 - citation picker holds malformed identity, digest, class and registered-document binding without partial list or repair\n  ---\n  duration_ms: 8.214775\n  type: 'test'\n  location: '/home/user/claim-trace/server/workspaceFindingReview.test.ts:475:1'\n  failureType: 'testCodeFailure'\n  error: \"Cannot read properties of undefined (reading 'get')\"\n  code: 'ERR_TEST_FAILURE'\n  name: 'TypeError'\n  stack: |-\n    <anonymous> (/home/user/claim-trace/server/workspaceFindingReview.test.ts:476:134)\n    process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    async withApi (/home/user/claim-trace/server/workspaceFindingReview.test.ts:24:9)\n    async Test.run (node:internal/test_runner/test:1113:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)\n  ...\n# Subtest: citation picker does not substitute other claims or samples and saving rechecks discovered metadata\nnot ok 54 - citation picker does not substitute other claims or samples and saving rechecks discovered metadata\n  ---\n  duration_ms: 13.727185\n  type: 'test'\n  location: '/home/user/claim-trace/server/workspaceFindingReview.test.ts:483:1'\n  failureType: 'testCodeFailure'\n  error: `Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON`\n  code: 'ERR_TEST_FAILURE'\n  name: 'SyntaxError'\n  stack: |-\n    JSON.parse (<anonymous>)\n    parseJSONFromBytes (node:internal/deps/undici/undici:4259:19)\n    successSteps (node:internal/deps/undici/undici:6882:27)\n    readAllBytes (node:internal/deps/undici/undici:5807:13)\n    process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n  ...\n1..54\n# tests 54\n# suites 0\n# pass 48\n# fail 6\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 3036.028965\n"
+    },
+    {
+      "path": ".cache/citation-picker-api-green.log",
+      "sha256": "d9dfac059bdd0747496f47c83c0760cfb818df3f4b7e4c5b0f851831088d564a",
+      "bytes": 14983,
+      "tail": "te\nok 49 - citation picker returns only this claim IDs and changes no clock, audit or persisted state\n  ---\n  duration_ms: 18.237062\n  type: 'test'\n  ...\n# Subtest: citation picker requires signed full evidence access and same tenant claim\nok 50 - citation picker requires signed full evidence access and same tenant claim\n  ---\n  duration_ms: 20.719578\n  type: 'test'\n  ...\n# Subtest: citation picker searches and paginates complete eligible ID lists in stable lexical order\nok 51 - citation picker searches and paginates complete eligible ID lists in stable lexical order\n  ---\n  duration_ms: 29.347975\n  type: 'test'\n  ...\n# Subtest: citation picker rejects malformed, repeated and scope-override query parameters\nok 52 - citation picker rejects malformed, repeated and scope-override query parameters\n  ---\n  duration_ms: 19.665514\n  type: 'test'\n  ...\n# Subtest: citation picker holds malformed identity, digest, class and registered-document binding without partial list or repair\nnot ok 53 - citation picker holds malformed identity, digest, class and registered-document binding without partial list or repair\n  ---\n  duration_ms: 5.52608\n  type: 'test'\n  location: '/home/user/claim-trace/server/workspaceFindingReview.test.ts:475:1'\n  failureType: 'testCodeFailure'\n  error: \"Cannot read properties of undefined (reading 'get')\"\n  code: 'ERR_TEST_FAILURE'\n  name: 'TypeError'\n  stack: |-\n    <anonymous> (/home/user/claim-trace/server/workspaceFindingReview.test.ts:476:134)\n    process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    async withApi (/home/user/claim-trace/server/workspaceFindingReview.test.ts:24:9)\n    async Test.run (node:internal/test_runner/test:1113:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)\n  ...\n# Subtest: citation picker does not substitute other claims or samples and saving rechecks discovered metadata\nnot ok 54 - citation picker does not substitute other claims or samples and saving rechecks discovered metadata\n  ---\n  duration_ms: 13.331487\n  type: 'test'\n  location: '/home/user/claim-trace/server/workspaceFindingReview.test.ts:483:1'\n  failureType: 'testCodeFailure'\n  error: \"Cannot read properties of undefined (reading 'get')\"\n  code: 'ERR_TEST_FAILURE'\n  name: 'TypeError'\n  stack: |-\n    <anonymous> (/home/user/claim-trace/server/workspaceFindingReview.test.ts:486:27)\n    process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    async withApi (/home/user/claim-trace/server/workspaceFindingReview.test.ts:24:9)\n    async Test.run (node:internal/test_runner/test:1113:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:788:7)\n  ...\n1..54\n# tests 54\n# suites 0\n# pass 52\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1299.248078\n"
+    },
+    {
+      "path": ".cache/citation-picker-api-final.log",
+      "sha256": "2dcc55734422920abbfb4fc755dc027e1b6a26bc6aff5830a5b390cbf14aa48d",
+      "bytes": 13732,
+      "tail": "ects but permits full evidence readers\nok 44 - picker denies unsigned and summary subjects but permits full evidence readers\n  ---\n  duration_ms: 8.465515\n  type: 'test'\n  ...\n# Subtest: picker substring filtering and stable pagination expose all matching IDs without silent truncation\nok 45 - picker substring filtering and stable pagination expose all matching IDs without silent truncation\n  ---\n  duration_ms: 16.292367\n  type: 'test'\n  ...\n# Subtest: picker rejects malformed queries, unsupported scope overrides and unbounded pagination\nok 46 - picker rejects malformed queries, unsupported scope overrides and unbounded pagination\n  ---\n  duration_ms: 18.638684\n  type: 'test'\n  ...\n# Subtest: picker empty scope remains empty rather than substituting sample claims\nok 47 - picker empty scope remains empty rather than substituting sample claims\n  ---\n  duration_ms: 4.708706\n  type: 'test'\n  ...\n# Subtest: picker holds malformed same-tenant record IDs instead of returning inconsistent references\nok 48 - picker holds malformed same-tenant record IDs instead of returning inconsistent references\n  ---\n  duration_ms: 4.692678\n  type: 'test'\n  ...\n# Subtest: citation picker returns only this claim IDs and changes no clock, audit or persisted state\nok 49 - citation picker returns only this claim IDs and changes no clock, audit or persisted state\n  ---\n  duration_ms: 18.333664\n  type: 'test'\n  ...\n# Subtest: citation picker requires signed full evidence access and same tenant claim\nok 50 - citation picker requires signed full evidence access and same tenant claim\n  ---\n  duration_ms: 13.945925\n  type: 'test'\n  ...\n# Subtest: citation picker searches and paginates complete eligible ID lists in stable lexical order\nok 51 - citation picker searches and paginates complete eligible ID lists in stable lexical order\n  ---\n  duration_ms: 18.074718\n  type: 'test'\n  ...\n# Subtest: citation picker rejects malformed, repeated and scope-override query parameters\nok 52 - citation picker rejects malformed, repeated and scope-override query parameters\n  ---\n  duration_ms: 31.581967\n  type: 'test'\n  ...\n# Subtest: citation picker holds malformed identity, digest, class and registered-document binding without partial list or repair\nok 53 - citation picker holds malformed identity, digest, class and registered-document binding without partial list or repair\n  ---\n  duration_ms: 13.548771\n  type: 'test'\n  ...\n# Subtest: citation picker does not substitute other claims or samples and saving rechecks discovered metadata\nok 54 - citation picker does not substitute other claims or samples and saving rechecks discovered metadata\n  ---\n  duration_ms: 14.547229\n  type: 'test'\n  ...\n1..54\n# tests 54\n# suites 0\n# pass 54\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1403.957172\n"
+    },
+    {
+      "path": ".cache/citation-picker-focused.log",
+      "sha256": "bd46ae40a33447919e1b667ce395dfdb7215ce5e49f0488438e99eb94d78a3d5",
+      "bytes": 18693,
+      "tail": ": 'test'\n  ...\n# Subtest: citation parser accepts complete scoped pages and honest empty results\nok 64 - citation parser accepts complete scoped pages and honest empty results\n  ---\n  duration_ms: 2.101992\n  type: 'test'\n  ...\n# Subtest: citation parser rejects foreign, verified, partial, duplicated, unordered, malformed or content-bearing rows\nok 65 - citation parser rejects foreign, verified, partial, duplicated, unordered, malformed or content-bearing rows\n  ---\n  duration_ms: 0.72109\n  type: 'test'\n  ...\n# Subtest: citation append preserves ordered manual IDs and is idempotent without silently replacing citations\nok 66 - citation append preserves ordered manual IDs and is idempotent without silently replacing citations\n  ---\n  duration_ms: 1.019754\n  type: 'test'\n  ...\n# Subtest: citation append holds malformed or duplicated existing entries and malformed new IDs\nok 67 - citation append holds malformed or duplicated existing entries and malformed new IDs\n  ---\n  duration_ms: 0.236078\n  type: 'test'\n  ...\n# Subtest: initial picker offers no fabricated IDs or automatic read, and locks with the review form\nok 68 - initial picker offers no fabricated IDs or automatic read, and locks with the review form\n  ---\n  duration_ms: 8.490654\n  type: 'test'\n  ...\n# Subtest: P10 readiness cannot be mistaken for implementation or design approval\nok 69 - P10 readiness cannot be mistaken for implementation or design approval\n  ---\n  duration_ms: 7.684847\n  type: 'test'\n  ...\n# Subtest: P10 inventory accounts for every earlier store boundary plus newly detailed surfaces\nok 70 - P10 inventory accounts for every earlier store boundary plus newly detailed surfaces\n  ---\n  duration_ms: 6.641119\n  type: 'test'\n  ...\n# Subtest: P10 source-review hashes and exact risk anchors remain reproducible\nok 71 - P10 source-review hashes and exact risk anchors remain reproducible\n  ---\n  duration_ms: 7.132494\n  type: 'test'\n  ...\n# Subtest: P10 browser storage signal list matches the declared lexical scan, not trusted server state\nok 72 - P10 browser storage signal list matches the declared lexical scan, not trusted server state\n  ---\n  duration_ms: 12.320818\n  type: 'test'\n  ...\n# Subtest: P10 distinguishes optional savings persistence from actual server startup wiring\nok 73 - P10 distinguishes optional savings persistence from actual server startup wiring\n  ---\n  duration_ms: 0.984871\n  type: 'test'\n  ...\n# Subtest: P10 database acceptance requires unexecuted independent evidence, never file mirror or fixture passes\nok 74 - P10 database acceptance requires unexecuted independent evidence, never file mirror or fixture passes\n  ---\n  duration_ms: 0.55685\n  type: 'test'\n  ...\n1..74\n# tests 74\n# suites 0\n# pass 74\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 2210.107308\n"
+    },
+    {
+      "path": ".cache/citation-picker-focused-final.log",
+      "sha256": "7a5e4afe06186a64af8aff5edcf8e64dee3d0efb36517f50f94b200065161a52",
+      "bytes": 19200,
+      "tail": ": 'test'\n  ...\n# Subtest: citation parser accepts complete scoped pages and honest empty results\nok 66 - citation parser accepts complete scoped pages and honest empty results\n  ---\n  duration_ms: 1.637928\n  type: 'test'\n  ...\n# Subtest: citation parser rejects foreign, verified, partial, duplicated, unordered, malformed or content-bearing rows\nok 67 - citation parser rejects foreign, verified, partial, duplicated, unordered, malformed or content-bearing rows\n  ---\n  duration_ms: 0.671226\n  type: 'test'\n  ...\n# Subtest: citation append preserves ordered manual IDs and is idempotent without silently replacing citations\nok 68 - citation append preserves ordered manual IDs and is idempotent without silently replacing citations\n  ---\n  duration_ms: 0.885343\n  type: 'test'\n  ...\n# Subtest: citation append holds malformed or duplicated existing entries and malformed new IDs\nok 69 - citation append holds malformed or duplicated existing entries and malformed new IDs\n  ---\n  duration_ms: 0.228962\n  type: 'test'\n  ...\n# Subtest: initial picker offers no fabricated IDs or automatic read, and locks with the review form\nok 70 - initial picker offers no fabricated IDs or automatic read, and locks with the review form\n  ---\n  duration_ms: 9.045061\n  type: 'test'\n  ...\n# Subtest: P10 readiness cannot be mistaken for implementation or design approval\nok 71 - P10 readiness cannot be mistaken for implementation or design approval\n  ---\n  duration_ms: 2.89679\n  type: 'test'\n  ...\n# Subtest: P10 inventory accounts for every earlier store boundary plus newly detailed surfaces\nok 72 - P10 inventory accounts for every earlier store boundary plus newly detailed surfaces\n  ---\n  duration_ms: 4.264318\n  type: 'test'\n  ...\n# Subtest: P10 source-review hashes and exact risk anchors remain reproducible\nok 73 - P10 source-review hashes and exact risk anchors remain reproducible\n  ---\n  duration_ms: 5.042937\n  type: 'test'\n  ...\n# Subtest: P10 browser storage signal list matches the declared lexical scan, not trusted server state\nok 74 - P10 browser storage signal list matches the declared lexical scan, not trusted server state\n  ---\n  duration_ms: 10.992014\n  type: 'test'\n  ...\n# Subtest: P10 distinguishes optional savings persistence from actual server startup wiring\nok 75 - P10 distinguishes optional savings persistence from actual server startup wiring\n  ---\n  duration_ms: 0.981563\n  type: 'test'\n  ...\n# Subtest: P10 database acceptance requires unexecuted independent evidence, never file mirror or fixture passes\nok 76 - P10 database acceptance requires unexecuted independent evidence, never file mirror or fixture passes\n  ---\n  duration_ms: 0.57544\n  type: 'test'\n  ...\n1..76\n# tests 76\n# suites 0\n# pass 76\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 2019.218651\n"
+    },
+    {
+      "path": ".cache/citation-picker-focused-final2.log",
+      "sha256": "1066334e47e2f3249533d11ee5f658c9f527a77b4306068a73fef2f7b90117fe",
+      "bytes": 19196,
+      "tail": " 'test'\n  ...\n# Subtest: citation parser accepts complete scoped pages and honest empty results\nok 66 - citation parser accepts complete scoped pages and honest empty results\n  ---\n  duration_ms: 1.634474\n  type: 'test'\n  ...\n# Subtest: citation parser rejects foreign, verified, partial, duplicated, unordered, malformed or content-bearing rows\nok 67 - citation parser rejects foreign, verified, partial, duplicated, unordered, malformed or content-bearing rows\n  ---\n  duration_ms: 0.578629\n  type: 'test'\n  ...\n# Subtest: citation append preserves ordered manual IDs and is idempotent without silently replacing citations\nok 68 - citation append preserves ordered manual IDs and is idempotent without silently replacing citations\n  ---\n  duration_ms: 0.77259\n  type: 'test'\n  ...\n# Subtest: citation append holds malformed or duplicated existing entries and malformed new IDs\nok 69 - citation append holds malformed or duplicated existing entries and malformed new IDs\n  ---\n  duration_ms: 0.211432\n  type: 'test'\n  ...\n# Subtest: initial picker offers no fabricated IDs or automatic read, and locks with the review form\nok 70 - initial picker offers no fabricated IDs or automatic read, and locks with the review form\n  ---\n  duration_ms: 7.964486\n  type: 'test'\n  ...\n# Subtest: P10 readiness cannot be mistaken for implementation or design approval\nok 71 - P10 readiness cannot be mistaken for implementation or design approval\n  ---\n  duration_ms: 2.909782\n  type: 'test'\n  ...\n# Subtest: P10 inventory accounts for every earlier store boundary plus newly detailed surfaces\nok 72 - P10 inventory accounts for every earlier store boundary plus newly detailed surfaces\n  ---\n  duration_ms: 4.788908\n  type: 'test'\n  ...\n# Subtest: P10 source-review hashes and exact risk anchors remain reproducible\nok 73 - P10 source-review hashes and exact risk anchors remain reproducible\n  ---\n  duration_ms: 5.356273\n  type: 'test'\n  ...\n# Subtest: P10 browser storage signal list matches the declared lexical scan, not trusted server state\nok 74 - P10 browser storage signal list matches the declared lexical scan, not trusted server state\n  ---\n  duration_ms: 11.555666\n  type: 'test'\n  ...\n# Subtest: P10 distinguishes optional savings persistence from actual server startup wiring\nok 75 - P10 distinguishes optional savings persistence from actual server startup wiring\n  ---\n  duration_ms: 1.033858\n  type: 'test'\n  ...\n# Subtest: P10 database acceptance requires unexecuted independent evidence, never file mirror or fixture passes\nok 76 - P10 database acceptance requires unexecuted independent evidence, never file mirror or fixture passes\n  ---\n  duration_ms: 0.590393\n  type: 'test'\n  ...\n1..76\n# tests 76\n# suites 0\n# pass 76\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1885.124046\n"
+    },
+    {
+      "path": ".cache/citation-picker-browser.log",
+      "sha256": "bd8f52a09360d12c367e18e10d86aa258e59f9029f8afddec4831d0323b5272d",
+      "bytes": 6286,
+      "tail": "t(posts).toEqual([]);\n          |                                                                                                                                                            ^\n      157 |   await picker.getByLabel('Search citation IDs', { exact: true }).fill('SYN-no-match'); await find.click(); await expect(picker).toContainText('No matching citation IDs on this claim. No sample or other-claim evidence was substituted.'); await expect(citations).toHaveValue('SYN-manual\\nSYN-cite-10');\n      158 |   await desk.getByLabel('Reason and source checks', { exact: true }).fill('SYN human source check still required'); await desk.getByRole('checkbox', { name: 'I understand this review does not authenticate a source or decide the claim.', exact: true }).check();\n      159 |   await desk.getByRole('button', { name: 'Record lead review', exact: true }).click(); await expect(desk.getByRole('alert')).toContainText('SYN source changed after discovery');\n        at /home/user/claim-trace/tests/e2e/finding-worksheet.spec.ts:156:156\n\n    attachment #1: screenshot (image/png) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    test-results/finding-worksheet-citation-ae907--replacing-manual-citations/test-failed-1.png\n    \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n\n    Error Context: test-results/finding-worksheet-citation-ae907--replacing-manual-citations/error-context.md\n\n  1 failed\n    tests/e2e/finding-worksheet.spec.ts:145:1 \u203a citation discovery retries access errors, paginates and adds IDs without saving or replacing manual citations \n  10 passed (25.9s)\n[WebServer] (node:45249) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n[WebServer] (node:45260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n[WebServer] (node:45260) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:\n[WebServer]   - `__dirname` (vite.config.ts:31:40). Use `import.meta.dirname` instead\n[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.\n(node:45279) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:45495) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+    },
+    {
+      "path": ".cache/citation-picker-browser-green.log",
+      "sha256": "7f3df89e9b768a997f828d65ae5cf74eeabd79fe8a2df6e3c03d6eec03338a24",
+      "bytes": 2729,
+      "tail": "\nRunning 11 tests using 1 worker\n\n  \u2713   1 tests/e2e/finding-worksheet.spec.ts:16:1 \u203a worksheet prepares on demand and downloads the returned draft JSON without a claim mutation (1.8s)\n  \u2713   2 tests/e2e/finding-worksheet.spec.ts:29:1 \u203a permission errors and wrong-claim responses offer no stale download and can be retried (1.6s)\n  \u2713   3 tests/e2e/finding-worksheet.spec.ts:43:1 \u203a a late response from a closed workspace record cannot expose its worksheet under another ID (1.4s)\n  \u2713   4 tests/e2e/finding-worksheet.spec.ts:58:1 \u203a changed citation metadata is visible beside retained review-time values and both survive draft download (1.5s)\n  \u2713   5 tests/e2e/finding-worksheet.spec.ts:71:1 \u203a eligible independent reviewer records a reconciliation request and sees retained second-review history (1.4s)\n  \u2713   6 tests/e2e/finding-worksheet.spec.ts:90:1 \u203a signed workspace picker handles access errors, paginates IDs and explicitly selects a separate record (1.4s)\n  \u2713   7 tests/e2e/finding-worksheet.spec.ts:105:1 \u203a editing a picker query invalidates an earlier in-flight ID list (1.0s)\n  \u2713   8 tests/e2e/finding-worksheet.spec.ts:114:1 \u203a picker discards cached and pending pages across a role round trip (1.1s)\n  \u2713   9 tests/e2e/finding-worksheet.spec.ts:145:1 \u203a citation discovery retries access errors, paginates and adds IDs without saving or replacing manual citations (1.7s)\n  \u2713  10 tests/e2e/finding-worksheet.spec.ts:163:1 \u203a citation discovery refuses a foreign-claim response and an edited query invalidates a pending list (1.3s)\n  \u2713  11 tests/e2e/finding-worksheet.spec.ts:175:1 \u203a citation IDs from a closed claim do not appear under the next workspace record (1.2s)\n\n  11 passed (20.2s)\n[WebServer] (node:45652) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n[WebServer] (node:45663) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n[WebServer] (node:45663) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:\n[WebServer]   - `__dirname` (vite.config.ts:31:40). Use `import.meta.dirname` instead\n[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.\n(node:45684) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+    },
+    {
+      "path": ".cache/citation-picker-browser-final.log",
+      "sha256": "8e1ab203394149fda58c9f6d9d8716045de61d12ebf93abf6a122ce3f4471a30",
+      "bytes": 2884,
+      "tail": "\u2713   1 tests/e2e/finding-worksheet.spec.ts:16:1 \u203a worksheet prepares on demand and downloads the returned draft JSON without a claim mutation (1.6s)\n  \u2713   2 tests/e2e/finding-worksheet.spec.ts:29:1 \u203a permission errors and wrong-claim responses offer no stale download and can be retried (1.4s)\n  \u2713   3 tests/e2e/finding-worksheet.spec.ts:43:1 \u203a a late response from a closed workspace record cannot expose its worksheet under another ID (1.2s)\n  \u2713   4 tests/e2e/finding-worksheet.spec.ts:58:1 \u203a changed citation metadata is visible beside retained review-time values and both survive draft download (1.2s)\n  \u2713   5 tests/e2e/finding-worksheet.spec.ts:71:1 \u203a eligible independent reviewer records a reconciliation request and sees retained second-review history (1.3s)\n  \u2713   6 tests/e2e/finding-worksheet.spec.ts:90:1 \u203a signed workspace picker handles access errors, paginates IDs and explicitly selects a separate record (1.5s)\n  \u2713   7 tests/e2e/finding-worksheet.spec.ts:105:1 \u203a editing a picker query invalidates an earlier in-flight ID list (1.1s)\n  \u2713   8 tests/e2e/finding-worksheet.spec.ts:114:1 \u203a picker discards cached and pending pages across a role round trip (1.1s)\n  \u2713   9 tests/e2e/finding-worksheet.spec.ts:145:1 \u203a citation discovery retries access errors, paginates and adds IDs without saving or replacing manual citations (1.7s)\n  \u2713  10 tests/e2e/finding-worksheet.spec.ts:163:1 \u203a citation discovery refuses a foreign-claim response and an edited query invalidates a pending list (1.4s)\n  \u2713  11 tests/e2e/finding-worksheet.spec.ts:175:1 \u203a citation IDs from a closed claim do not appear under the next workspace record (1.2s)\n  \u2713  12 tests/e2e/finding-worksheet.spec.ts:184:1 \u203a citation picker discards cached role pages and pending claim pages across scope round trips (1.2s)\n\n  12 passed (20.4s)\n[WebServer] (node:52859) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n[WebServer] (node:52870) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)\n[WebServer] (node:52870) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n[WebServer] (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:\n[WebServer]   - `__dirname` (vite.config.ts:31:40). Use `import.meta.dirname` instead\n[WebServer] Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.\n(node:52891) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+    },
+    {
+      "path": ".cache/citation-picker-baseline.log",
+      "sha256": "d3c3af5a4fbae3b94d35277d5d5771ea62ccabd6364065ef100027d0dcd573a8",
+      "bytes": 804,
+      "tail": "Running typecheck\u2026\ntypecheck: PASS, exit 0\nRunning eslint\u2026\neslint: PASS, exit 0\nRunning licenses\u2026\nlicenses: PASS, exit 0\nRunning provenance\u2026\nprovenance: PASS, exit 0\nRunning provenance-strict\u2026\nprovenance-strict: BLOCKED, exit 2\nRunning wording\u2026\nwording: PASS, exit 0\nRunning unit\u2026\nunit: PARTIAL, exit 0, {\"tests\":912,\"pass\":911,\"fail\":0,\"cancelled\":0,\"skipped\":1,\"todo\":0}\nRunning components\u2026\ncomponents: PASS, exit 0, {\"tests\":33,\"pass\":33,\"fail\":0,\"cancelled\":0,\"skipped\":0,\"todo\":0}\nRunning acceptance\u2026\nacceptance: PASS, exit 0\nRunning build\u2026\nbuild: PASS, exit 0\nRunning lock-static\u2026\nlock-static: PASS, exit 0\nRunning e2e-collection\u2026\ne2e-collection: PASS, exit 0\nBaseline evidence: /home/user/claim-trace/.cache/test-baseline-l3Htqi/summary.json (BLOCKED; no release approval)\n"
+    },
+    {
+      "path": ".cache/citation-picker-baseline-final.log",
+      "sha256": "ad88b2b3e5147a1cc999ce1ceba4e3dae216d51ccf88b7484d0f08e15211d665",
+      "bytes": 804,
+      "tail": "Running typecheck\u2026\ntypecheck: PASS, exit 0\nRunning eslint\u2026\neslint: PASS, exit 0\nRunning licenses\u2026\nlicenses: PASS, exit 0\nRunning provenance\u2026\nprovenance: PASS, exit 0\nRunning provenance-strict\u2026\nprovenance-strict: BLOCKED, exit 2\nRunning wording\u2026\nwording: PASS, exit 0\nRunning unit\u2026\nunit: PARTIAL, exit 0, {\"tests\":912,\"pass\":911,\"fail\":0,\"cancelled\":0,\"skipped\":1,\"todo\":0}\nRunning components\u2026\ncomponents: PASS, exit 0, {\"tests\":33,\"pass\":33,\"fail\":0,\"cancelled\":0,\"skipped\":0,\"todo\":0}\nRunning acceptance\u2026\nacceptance: PASS, exit 0\nRunning build\u2026\nbuild: PASS, exit 0\nRunning lock-static\u2026\nlock-static: PASS, exit 0\nRunning e2e-collection\u2026\ne2e-collection: PASS, exit 0\nBaseline evidence: /home/user/claim-trace/.cache/test-baseline-7sZxOu/summary.json (BLOCKED; no release approval)\n"
+    },
+    {
+      "path": ".cache/citation-picker-parent-red.log",
+      "sha256": "f7cc6ece86dcb21ff02a62bf098485049c9393175b2af911b17d4d97cbb17e69",
+      "bytes": 18560,
+      "tail": "se (<anonymous>)\n    parseJSONFromBytes (node:internal/deps/undici/undici:4259:19)\n    successSteps (node:internal/deps/undici/undici:6882:27)\n    readAllBytes (node:internal/deps/undici/undici:5807:13)\n    process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n  ...\n# Subtest: citation picker does not substitute other claims or samples and saving rechecks discovered metadata\nnot ok 54 - citation picker does not substitute other claims or samples and saving rechecks discovered metadata\n  ---\n  duration_ms: 8.246394\n  type: 'test'\n  location: '/home/user/claim-trace/server/workspaceFindingReview.test.ts:483:1'\n  failureType: 'testCodeFailure'\n  error: `Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON`\n  code: 'ERR_TEST_FAILURE'\n  name: 'SyntaxError'\n  stack: |-\n    JSON.parse (<anonymous>)\n    parseJSONFromBytes (node:internal/deps/undici/undici:4259:19)\n    successSteps (node:internal/deps/undici/undici:6882:27)\n    readAllBytes (node:internal/deps/undici/undici:5807:13)\n    process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n  ...\n# Subtest: citation discovery accepts matching registered-document metadata then holds later binding drift\nnot ok 55 - citation discovery accepts matching registered-document metadata then holds later binding drift\n  ---\n  duration_ms: 9.274972\n  type: 'test'\n  location: '/home/user/claim-trace/server/workspaceFindingReview.test.ts:490:1'\n  failureType: 'testCodeFailure'\n  error: `Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON`\n  code: 'ERR_TEST_FAILURE'\n  name: 'SyntaxError'\n  stack: |-\n    JSON.parse (<anonymous>)\n    parseJSONFromBytes (node:internal/deps/undici/undici:4259:19)\n    successSteps (node:internal/deps/undici/undici:6882:27)\n    readAllBytes (node:internal/deps/undici/undici:5807:13)\n    process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n  ...\n# Subtest: citation discovery holds inconsistent parent identity instead of adopting another record\nnot ok 56 - citation discovery holds inconsistent parent identity instead of adopting another record\n  ---\n  duration_ms: 6.344567\n  type: 'test'\n  location: '/home/user/claim-trace/server/workspaceFindingReview.test.ts:497:1'\n  failureType: 'testCodeFailure'\n  error: `Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON`\n  code: 'ERR_TEST_FAILURE'\n  name: 'SyntaxError'\n  stack: |-\n    JSON.parse (<anonymous>)\n    parseJSONFromBytes (node:internal/deps/undici/undici:4259:19)\n    successSteps (node:internal/deps/undici/undici:6882:27)\n    readAllBytes (node:internal/deps/undici/undici:5807:13)\n    process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n  ...\n1..56\n# tests 56\n# suites 0\n# pass 48\n# fail 8\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1203.733297\n"
+    },
+    {
+      "path": ".cache/citation-picker-confirmed-final.log",
+      "sha256": "fbc45f16db55310b79aee22036a5a50bd5bd0cce316101006b0402b65a6499de",
+      "bytes": 19198,
+      "tail": ": 'test'\n  ...\n# Subtest: citation parser accepts complete scoped pages and honest empty results\nok 66 - citation parser accepts complete scoped pages and honest empty results\n  ---\n  duration_ms: 1.561769\n  type: 'test'\n  ...\n# Subtest: citation parser rejects foreign, verified, partial, duplicated, unordered, malformed or content-bearing rows\nok 67 - citation parser rejects foreign, verified, partial, duplicated, unordered, malformed or content-bearing rows\n  ---\n  duration_ms: 0.521546\n  type: 'test'\n  ...\n# Subtest: citation append preserves ordered manual IDs and is idempotent without silently replacing citations\nok 68 - citation append preserves ordered manual IDs and is idempotent without silently replacing citations\n  ---\n  duration_ms: 0.577166\n  type: 'test'\n  ...\n# Subtest: citation append holds malformed or duplicated existing entries and malformed new IDs\nok 69 - citation append holds malformed or duplicated existing entries and malformed new IDs\n  ---\n  duration_ms: 0.26128\n  type: 'test'\n  ...\n# Subtest: initial picker offers no fabricated IDs or automatic read, and locks with the review form\nok 70 - initial picker offers no fabricated IDs or automatic read, and locks with the review form\n  ---\n  duration_ms: 7.602285\n  type: 'test'\n  ...\n# Subtest: P10 readiness cannot be mistaken for implementation or design approval\nok 71 - P10 readiness cannot be mistaken for implementation or design approval\n  ---\n  duration_ms: 2.693292\n  type: 'test'\n  ...\n# Subtest: P10 inventory accounts for every earlier store boundary plus newly detailed surfaces\nok 72 - P10 inventory accounts for every earlier store boundary plus newly detailed surfaces\n  ---\n  duration_ms: 3.74928\n  type: 'test'\n  ...\n# Subtest: P10 source-review hashes and exact risk anchors remain reproducible\nok 73 - P10 source-review hashes and exact risk anchors remain reproducible\n  ---\n  duration_ms: 4.770572\n  type: 'test'\n  ...\n# Subtest: P10 browser storage signal list matches the declared lexical scan, not trusted server state\nok 74 - P10 browser storage signal list matches the declared lexical scan, not trusted server state\n  ---\n  duration_ms: 10.204495\n  type: 'test'\n  ...\n# Subtest: P10 distinguishes optional savings persistence from actual server startup wiring\nok 75 - P10 distinguishes optional savings persistence from actual server startup wiring\n  ---\n  duration_ms: 1.033968\n  type: 'test'\n  ...\n# Subtest: P10 database acceptance requires unexecuted independent evidence, never file mirror or fixture passes\nok 76 - P10 database acceptance requires unexecuted independent evidence, never file mirror or fixture passes\n  ---\n  duration_ms: 0.553749\n  type: 'test'\n  ...\n1..76\n# tests 76\n# suites 0\n# pass 76\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1774.432861\n"
+    },
+    {
+      "path": ".cache/test-baseline-l3Htqi/eslint.log",
+      "sha256": "be888fbdcaa95b69663c9b1c3e50c9ff9c7c9bb348f438e3dfcebfeb5d88877d",
+      "bytes": 4870,
+      "tail": "ning  Expected '!==' and instead saw '!='  eqeqeq\n  276:54   warning  Expected '===' and instead saw '=='  eqeqeq\n\n/home/user/claim-trace/src/components/NeedsOkView.tsx\n  206:54  warning  Expected '!==' and instead saw '!='  eqeqeq\n\n/home/user/claim-trace/src/components/PublicMapPreview.tsx\n  7:958  warning  React Hook React.useEffect has a missing dependency: 'lat'. Either include it or remove the dependency array  react-hooks/exhaustive-deps\n\n/home/user/claim-trace/src/components/RecoveryDeskView.tsx\n  126:6  warning  React Hook React.useEffect has a missing dependency: 'selectedCase'. Either include it or remove the dependency array  react-hooks/exhaustive-deps\n\n/home/user/claim-trace/src/components/SixMonthReviewPanel.tsx\n  12:31   warning  Expected '===' and instead saw '=='  eqeqeq\n  81:68   warning  Expected '===' and instead saw '=='  eqeqeq\n  86:142  warning  Expected '!==' and instead saw '!='  eqeqeq\n  86:244  warning  Expected '!==' and instead saw '!='  eqeqeq\n  93:17   warning  Expected '!==' and instead saw '!='  eqeqeq\n\n/home/user/claim-trace/src/components/SynthMessagesPanel.tsx\n  8:479  warning  React Hook React.useEffect has a missing dependency: 'boot'. Either include it or remove the dependency array  react-hooks/exhaustive-deps\n\n/home/user/claim-trace/src/components/TenantLab.tsx\n  21:73  warning  React Hook React.useEffect has a missing dependency: 'now'. Either include it or remove the dependency array                                    react-hooks/exhaustive-deps\n  21:74  warning  React Hook React.useEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps\n\n/home/user/claim-trace/src/components/WorkspaceFindingClaimPicker.tsx\n  26:28  warning  The ref value 'attempt.current' will likely have changed by the time this effect cleanup function runs. If this ref points to a node rendered by React, copy 'attempt.current' to a variable inside the effect, and use that variable in the cleanup function  react-hooks/exhaustive-deps\n\n/home/user/claim-trace/src/lib/engine/claimLedger.ts\n  208:30  warning  Expected '!==' and instead saw '!='  eqeqeq\n  219:31  warning  Expected '!==' and instead saw '!='  eqeqeq\n  220:25  warning  Expected '!==' and instead saw '!='  eqeqeq\n  221:21  warning  Expected '!==' and instead saw '!='  eqeqeq\n\n/home/user/claim-trace/src/lib/engine/sixMonthReview.ts\n  161:47  warning  Expected '!==' and instead saw '!='  eqeqeq\n  161:86  warning  Expected '!==' and instead saw '!='  eqeqeq\n  162:43  warning  Expected '!==' and instead saw '!='  eqeqeq\n  163:49  warning  Expected '!==' and instead saw '!='  eqeqeq\n\n\u2716 39 problems (0 errors, 39 warnings)\n  0 errors and 1 warning potentially fixable with the `--fix` option.\n\n"
+    },
+    {
+      "path": ".cache/test-baseline-7sZxOu/acceptance.log",
+      "sha256": "2e622eacddb45f386662786fb4227f25e8b264f201d77fe847118d5bee542c2b",
+      "bytes": 137,
+      "tail": "\n> nahashield@1.0.0 test:acceptance\n> tsx tests/acceptance/run-acceptance.mts\n\nacceptance: 38 PASS, 0 FAIL, 0 BLOCKED; invariants 6/6 ok\n"
+    },
+    {
+      "path": ".cache/test-baseline-7sZxOu/build.log",
+      "sha256": "afc9054e7de1ff8e79271a60450b09cd64fe1d7595fceef60f127ec193e97dea",
+      "bytes": 4370,
+      "tail": "           1.16 kB \u2502 gzip:   0.64 kB\ndist/assets/shield-check-C40tWsLk.js                           1.49 kB \u2502 gzip:   0.88 kB\ndist/assets/clientAuth-D33c6viY.js                             1.69 kB \u2502 gzip:   0.91 kB\ndist/assets/GovernanceReadiness-DNp4v8Dd.js                    2.34 kB \u2502 gzip:   1.02 kB\ndist/assets/rules-dF8XsDjD.js                                  2.51 kB \u2502 gzip:   1.26 kB\ndist/assets/PublicReview-CwuvlTTe.js                           8.43 kB \u2502 gzip:   3.29 kB\ndist/assets/AddressVerificationView-G1dO__g1.js               10.36 kB \u2502 gzip:   3.66 kB\ndist/assets/PublicMapPreview-BO0VFqWW.js                      17.38 kB \u2502 gzip:   5.67 kB\ndist/assets/purify.es-BQJV6A36.js                             30.01 kB \u2502 gzip:  11.98 kB\ndist/assets/pdfReport-CS8hNh6y.js                             37.98 kB \u2502 gzip:  12.79 kB\ndist/assets/TelecomRiskPanel-BG_Wf5tZ.js                      58.47 kB \u2502 gzip:  18.80 kB\ndist/assets/WorkforceTabs-CfiVrB16.js                         69.96 kB \u2502 gzip:  20.01 kB\ndist/assets/index.es-q83y15Hq.js                             151.31 kB \u2502 gzip:  48.87 kB\ndist/assets/html2canvas-CVPwqEEQ.js                          199.23 kB \u2502 gzip:  46.49 kB\ndist/assets/react-vendor-T6YQ3dhs.js                         218.23 kB \u2502 gzip:  68.15 kB\ndist/assets/jspdf.es.min-BFyfC_gJ.js                         398.48 kB \u2502 gzip: 129.45 kB\ndist/assets/ComplianceAuditView-DJqdIFBn.js                  470.79 kB \u2502 gzip: 128.17 kB\ndist/assets/StakeholderApprovalWorkflow-CDWRPM8w.js          585.75 kB \u2502 gzip: 175.00 kB\ndist/assets/ExternalMapLinks-RBvSz-Fu.js                   1,074.80 kB \u2502 gzip: 296.51 kB\ndist/assets/index-CO6MBIRT.js                              1,236.11 kB \u2502 gzip: 341.26 kB\ndist/assets/WorkforceView-JKbc4BvX.js                      1,442.75 kB \u2502 gzip: 414.46 kB\n\n\u2713 built in 2.39s\n(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:\n  - `__dirname` (vite.config.ts:31:40). Use `import.meta.dirname` instead\nSet `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.\n[plugin builtin:vite-reporter] \n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\n[INEFFECTIVE_DYNAMIC_IMPORT] src/lib/agent/portalAgent.ts is dynamically imported by src/components/BotGroupChat.tsx but also statically imported by src/components/BotGroupChat.tsx, src/components/FetchDataPanel.tsx, src/lib/agent/formTask.ts, dynamic import will not move module into another chunk.\n\n"
+    },
+    {
+      "path": ".cache/test-baseline-7sZxOu/components.log",
+      "sha256": "6e26aa2946709a6cdde9d31d4c8bd93e60f55782aefae5291a704d1e6b3b3d0e",
+      "bytes": 7883,
+      "tail": "l hashes\nok 21 - worksheet parser refuses contradictory comparison labels, substituted snapshots and malformed historical hashes\n  ---\n  duration_ms: 0.432464\n  type: 'test'\n  ...\n# Subtest: legacy citation response remains readable with explicit unknown history, never an inferred snapshot\nok 22 - legacy citation response remains readable with explicit unknown history, never an inferred snapshot\n  ---\n  duration_ms: 1.296725\n  type: 'test'\n  ...\n# Subtest: matching recorded metadata is never labelled authenticated original evidence\nok 23 - matching recorded metadata is never labelled authenticated original evidence\n  ---\n  duration_ms: 1.494613\n  type: 'test'\n  ...\n# Subtest: worksheet requires second-review identity, independence and original receipt binding\nok 24 - worksheet requires second-review identity, independence and original receipt binding\n  ---\n  duration_ms: 2.275859\n  type: 'test'\n  ...\n# Subtest: investigator sees their own role, not the admin line\nok 25 - investigator sees their own role, not the admin line\n  ---\n  duration_ms: 0.803302\n  type: 'test'\n  ...\n# Subtest: tenant admin keeps the admin line\nok 26 - tenant admin keeps the admin line\n  ---\n  duration_ms: 0.136509\n  type: 'test'\n  ...\n# Subtest: other roles are named, underscores humanised\nok 27 - other roles are named, underscores humanised\n  ---\n  duration_ms: 0.167957\n  type: 'test'\n  ...\n# Subtest: queue pagination covers all rows once and clamps stale pages\nok 28 - queue pagination covers all rows once and clamps stale pages\n  ---\n  duration_ms: 1.483184\n  type: 'test'\n  ...\n# Subtest: search precedes pagination, reverse is stable, input not mutated\nok 29 - search precedes pagination, reverse is stable, input not mutated\n  ---\n  duration_ms: 0.324732\n  type: 'test'\n  ...\n# Subtest: saved-view schema rejects malformed values and caps browser inventory\nok 30 - saved-view schema rejects malformed values and caps browser inventory\n  ---\n  duration_ms: 1.362204\n  type: 'test'\n  ...\n# Subtest: picker accepts complete scoped ID pages and honest empty or final pages\nok 31 - picker accepts complete scoped ID pages and honest empty or final pages\n  ---\n  duration_ms: 1.567764\n  type: 'test'\n  ...\n# Subtest: picker rejects inconsistent, duplicate, out-of-order, sensitive or wrong-query pages\nok 32 - picker rejects inconsistent, duplicate, out-of-order, sensitive or wrong-query pages\n  ---\n  duration_ms: 0.448818\n  type: 'test'\n  ...\n# Subtest: picker initial render does not fetch or fabricate permitted IDs, counts or empty results\nok 33 - picker initial render does not fetch or fabricate permitted IDs, counts or empty results\n  ---\n  duration_ms: 7.685123\n  type: 'test'\n  ...\n1..33\n# tests 33\n# suites 0\n# pass 33\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1285.814566\n"
+    },
+    {
+      "path": ".cache/test-baseline-7sZxOu/e2e-collection.log",
+      "sha256": "571ab9a64688af1cf5919d44c987dafb51fa2a23900bf0c0afeb6fcc608e0d99",
+      "bytes": 84796,
+      "tail": "r, Voice commands is not in the menu, menu is grouped\",\n              \"ok\": true,\n              \"tags\": [],\n              \"tests\": [\n                {\n                  \"timeout\": 45000,\n                  \"annotations\": [],\n                  \"expectedStatus\": \"passed\",\n                  \"projectId\": \"\",\n                  \"projectName\": \"\",\n                  \"results\": [],\n                  \"status\": \"skipped\"\n                }\n              ],\n              \"id\": \"f4794cea4ae90829da00-07169b884efbfddec631\",\n              \"file\": \"voice-mic.spec.ts\",\n              \"line\": 6,\n              \"column\": 3\n            },\n            {\n              \"title\": \"\\\"open documents\\\" typed into the mic lands on the real documents tool\",\n              \"ok\": true,\n              \"tags\": [],\n              \"tests\": [\n                {\n                  \"timeout\": 45000,\n                  \"annotations\": [],\n                  \"expectedStatus\": \"passed\",\n                  \"projectId\": \"\",\n                  \"projectName\": \"\",\n                  \"results\": [],\n                  \"status\": \"skipped\"\n                }\n              ],\n              \"id\": \"f4794cea4ae90829da00-375ebc47df3aea46228e\",\n              \"file\": \"voice-mic.spec.ts\",\n              \"line\": 14,\n              \"column\": 3\n            },\n            {\n              \"title\": \"blocked words do nothing\",\n              \"ok\": true,\n              \"tags\": [],\n              \"tests\": [\n                {\n                  \"timeout\": 45000,\n                  \"annotations\": [],\n                  \"expectedStatus\": \"passed\",\n                  \"projectId\": \"\",\n                  \"projectName\": \"\",\n                  \"results\": [],\n                  \"status\": \"skipped\"\n                }\n              ],\n              \"id\": \"f4794cea4ae90829da00-e6f75256e7d47dc9e3d8\",\n              \"file\": \"voice-mic.spec.ts\",\n              \"line\": 23,\n              \"column\": 3\n            },\n            {\n              \"title\": \"every menu page opens by its spoken name\",\n              \"ok\": true,\n              \"tags\": [],\n              \"tests\": [\n                {\n                  \"timeout\": 45000,\n                  \"annotations\": [],\n                  \"expectedStatus\": \"passed\",\n                  \"projectId\": \"\",\n                  \"projectName\": \"\",\n                  \"results\": [],\n                  \"status\": \"skipped\"\n                }\n              ],\n              \"id\": \"f4794cea4ae90829da00-a69547300cd7ba561018\",\n              \"file\": \"voice-mic.spec.ts\",\n              \"line\": 32,\n              \"column\": 3\n            }\n          ]\n        }\n      ]\n    }\n  ],\n  \"errors\": [],\n  \"stats\": {\n    \"startTime\": \"2026-12-05T15:38:22.909Z\",\n    \"duration\": 131.928,\n    \"expected\": 0,\n    \"skipped\": 131,\n    \"unexpected\": 0,\n    \"flaky\": 0\n  }\n}\n"
+    },
+    {
+      "path": ".cache/test-baseline-7sZxOu/eslint.log",
+      "sha256": "b591e4f5151e9beb6de4beac4abdc6672ba16734c84daf75a5bf289bc703f2b2",
+      "bytes": 4504,
+      "tail": "ning  Expected '!==' and instead saw '!='  eqeqeq\n  276:54   warning  Expected '===' and instead saw '=='  eqeqeq\n\n/home/user/claim-trace/src/components/NeedsOkView.tsx\n  206:54  warning  Expected '!==' and instead saw '!='  eqeqeq\n\n/home/user/claim-trace/src/components/PublicMapPreview.tsx\n  7:958  warning  React Hook React.useEffect has a missing dependency: 'lat'. Either include it or remove the dependency array  react-hooks/exhaustive-deps\n\n/home/user/claim-trace/src/components/RecoveryDeskView.tsx\n  126:6  warning  React Hook React.useEffect has a missing dependency: 'selectedCase'. Either include it or remove the dependency array  react-hooks/exhaustive-deps\n\n/home/user/claim-trace/src/components/SixMonthReviewPanel.tsx\n  12:31   warning  Expected '===' and instead saw '=='  eqeqeq\n  81:68   warning  Expected '===' and instead saw '=='  eqeqeq\n  86:142  warning  Expected '!==' and instead saw '!='  eqeqeq\n  86:244  warning  Expected '!==' and instead saw '!='  eqeqeq\n  93:17   warning  Expected '!==' and instead saw '!='  eqeqeq\n\n/home/user/claim-trace/src/components/SynthMessagesPanel.tsx\n  8:479  warning  React Hook React.useEffect has a missing dependency: 'boot'. Either include it or remove the dependency array  react-hooks/exhaustive-deps\n\n/home/user/claim-trace/src/components/TenantLab.tsx\n  21:73  warning  React Hook React.useEffect has a missing dependency: 'now'. Either include it or remove the dependency array                                    react-hooks/exhaustive-deps\n  21:74  warning  React Hook React.useEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps\n\n/home/user/claim-trace/src/components/WorkspaceFindingClaimPicker.tsx\n  26:28  warning  The ref value 'attempt.current' will likely have changed by the time this effect cleanup function runs. If this ref points to a node rendered by React, copy 'attempt.current' to a variable inside the effect, and use that variable in the cleanup function  react-hooks/exhaustive-deps\n\n/home/user/claim-trace/src/lib/engine/claimLedger.ts\n  208:30  warning  Expected '!==' and instead saw '!='  eqeqeq\n  219:31  warning  Expected '!==' and instead saw '!='  eqeqeq\n  220:25  warning  Expected '!==' and instead saw '!='  eqeqeq\n  221:21  warning  Expected '!==' and instead saw '!='  eqeqeq\n\n/home/user/claim-trace/src/lib/engine/sixMonthReview.ts\n  161:47  warning  Expected '!==' and instead saw '!='  eqeqeq\n  161:86  warning  Expected '!==' and instead saw '!='  eqeqeq\n  162:43  warning  Expected '!==' and instead saw '!='  eqeqeq\n  163:49  warning  Expected '!==' and instead saw '!='  eqeqeq\n\n\u2716 38 problems (0 errors, 38 warnings)\n  0 errors and 1 warning potentially fixable with the `--fix` option.\n\n"
+    },
+    {
+      "path": ".cache/test-baseline-7sZxOu/licenses.log",
+      "sha256": "3cb0243e118c7218c6d82d2ac5e08b7f2e800fba137bbb66be72e4bb1cc9f62e",
+      "bytes": 77,
+      "tail": "Licence gate: clean (724 production packages scanned, no AGPL/BUSL/SSPL/NC).\n"
+    },
+    {
+      "path": ".cache/test-baseline-7sZxOu/lock-static.log",
+      "sha256": "fc94ffb0b7102946f7e9fce00ad0876e27b59b01f6eec6663e5982bc50df3074",
+      "bytes": 52,
+      "tail": "Lock check: 44 locked tests (v7 PASS list) present.\n"
+    },
+    {
+      "path": ".cache/test-baseline-7sZxOu/provenance-strict.log",
+      "sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616",
+      "bytes": 94,
+      "tail": "Provenance completeness: PASS; 28 open review items. NOT legal clearance or release approval.\n"
+    },
+    {
+      "path": ".cache/test-baseline-7sZxOu/provenance.log",
+      "sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616",
+      "bytes": 94,
+      "tail": "Provenance completeness: PASS; 28 open review items. NOT legal clearance or release approval.\n"
+    },
+    {
+      "path": ".cache/test-baseline-7sZxOu/typecheck.log",
+      "sha256": "4c747a1aca7f0ab27e83dcca64170a53ef6ed3ed02fa3d63761e2da18a60eefa",
+      "bytes": 92,
+      "tail": "\n> nahashield@1.0.0 lint\n> node --stack-size=8000 node_modules/typescript/bin/tsc --noEmit\n\n"
+    },
+    {
+      "path": ".cache/test-baseline-7sZxOu/unit.log",
+      "sha256": "9841748b6296e69a646f3916d364f2591ec6a5c41e4ed8b30a266a408e1d7224",
+      "bytes": 203054,
+      "tail": "ds, same ID\n  ---\n  duration_ms: 0.128771\n  type: 'test'\n  ...\n# Subtest: TC-FUZZ-022 sparse fields, same ID\nok 852 - TC-FUZZ-022 sparse fields, same ID\n  ---\n  duration_ms: 0.097745\n  type: 'test'\n  ...\n# Subtest: TC-FUZZ-023 sparse fields, same ID\nok 853 - TC-FUZZ-023 sparse fields, same ID\n  ---\n  duration_ms: 0.08304\n  type: 'test'\n  ...\n# Subtest: TC-FUZZ-024 sparse fields, same ID\nok 854 - TC-FUZZ-024 sparse fields, same ID\n  ---\n  duration_ms: 0.059201\n  type: 'test'\n  ...\n# Subtest: TC-FUZZ-025 sparse fields, same ID\nok 855 - TC-FUZZ-025 sparse fields, same ID\n  ---\n  duration_ms: 0.062026\n  type: 'test'\n  ...\n# Subtest: TC-FUZZ-026 sparse fields, same ID\nok 856 - TC-FUZZ-026 sparse fields, same ID\n  ---\n  duration_ms: 0.060064\n  type: 'test'\n  ...\n# Subtest: TC-FUZZ-027 sparse fields, same ID\nok 857 - TC-FUZZ-027 sparse fields, same ID\n  ---\n  duration_ms: 0.057757\n  type: 'test'\n  ...\n# Subtest: TC-FUZZ-028 sparse fields, same ID\nok 858 - TC-FUZZ-028 sparse fields, same ID\n  ---\n  duration_ms: 0.05643\n  type: 'test'\n  ...\n# Subtest: TC-FUZZ-029 sparse fields, same ID\nok 859 - TC-FUZZ-029 sparse fields, same ID\n  ---\n  duration_ms: 0.056634\n  type: 'test'\n  ...\n# Subtest: TC-FUZZ-030 sparse fields, same ID\nok 860 - TC-FUZZ-030 sparse fields, same ID\n  ---\n  duration_ms: 0.057824\n  type: 'test'\n  ...\n# Subtest: landing payload renders both worked cases\nok 861 - landing payload renders both worked cases\n  ---\n  duration_ms: 0.994189\n  type: 'test'\n  ...\n# Subtest: fraud case shows R75,000 protected; clean case shows R0\nok 862 - fraud case shows R75,000 protected; clean case shows R0\n  ---\n  duration_ms: 0.162042\n  type: 'test'\n  ...\n# Subtest: case 1 timeline has the five steps\nok 863 - case 1 timeline has the five steps\n  ---\n  duration_ms: 0.141647\n  type: 'test'\n  ...\n# Subtest: case 2 indicators cover the spec pattern\nok 864 - case 2 indicators cover the spec pattern\n  ---\n  duration_ms: 0.28118\n  type: 'test'\n  ...\n# Subtest: no accusation wording, no real insurer or person names anywhere\nok 865 - no accusation wording, no real insurer or person names anywhere\n  ---\n  duration_ms: 3.188222\n  type: 'test'\n  ...\n# Subtest: money terms stay strictly separate\nok 866 - money terms stay strictly separate\n  ---\n  duration_ms: 0.15947\n  type: 'test'\n  ...\n# Subtest: human decision is present on both cases with appeal-safe wording\nok 867 - human decision is present on both cases with appeal-safe wording\n  ---\n  duration_ms: 0.209193\n  type: 'test'\n  ...\n# Subtest: API serves list and both case details with cents amounts\nok 868 - API serves list and both case details with cents amounts\n  ---\n  duration_ms: 77.494478\n  type: 'test'\n  ...\n1..868\n# tests 912\n# suites 26\n# pass 911\n# fail 0\n# cancelled 0\n# skipped 1\n# todo 0\n# duration_ms 48909.579788\n"
+    },
+    {
+      "path": ".cache/test-baseline-7sZxOu/wording.log",
+      "sha256": "936f4b378168d6328dd02d0cec5fefa8b3047fc95cf7041ac83a7a10516d89eb",
+      "bytes": 41,
+      "tail": "Wording gate: clean (109 files scanned).\n"
+    }
+  ],
+  "browser_error_context": {
+    "path": ".cache/citation-picker-browser-error-context.md",
+    "sha256": "2d995938579ea7f6a8e617aea4ccb36eb341f0cca6db4f7c2736392c721adedd"
+  },
+  "lint_count_correction": "Previous PR8 prose37 understated final prior dTsTra log38. Newinitial39=38inherited+1new; final38/0errors/no new citation picker warnings.",
+  "limits": [
+    "Source inspection still through authorised evidence process; picker IDs are not source verification or proof",
+    "Whole same-claim unusable metadata refuses discovery409, no partial list/repair; manual save rechecks eligibility",
+    "Same-tenant full evidence policy, not portfolio/purpose/assignment or independent production-plane acceptance",
+    "O(N) scan/sort; offset pagination stable only for unchanged state, no frozen source/reservation/rate-limit/index design",
+    "No persisted schema/write, migration or canonical DB/design acceptance; all12DBgates remainNOT_ACCEPTED",
+    "No original authentication/custody, final reports/court package or versioned amendment/actual reconciliation completion",
+    "Strict provenance28open and inheritedmedia skip remain blocked/partial",
+    "No live data, secrets, explicit deploy command, infrastructure or financial action; external hosting hooks unknown"
+  ]
+}
