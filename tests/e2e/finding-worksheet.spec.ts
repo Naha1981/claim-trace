@@ -133,3 +133,70 @@ test('picker discards cached and pending pages across a role round trip', async 
   await probe.getByRole('button', { name: 'Probe role B', exact: true }).click(); await probe.getByRole('button', { name: 'Probe role A', exact: true }).click();
   await probe.getByRole('button', { name: 'Release probe response', exact: true }).click(); await expect(find).toBeEnabled(); await expect(select).toHaveCount(0);
 });
+
+const citationFinding = { finding_id: 'SYN-citable-finding', kind: 'serial_mismatch', severity: 'review', evidence_class: 'inference', summary: 'SYN citation discovery lead', details: {}, innocent_explanations: ['SYN clerical error'], next_human_step: 'Check the original issuing record.' };
+async function openCitationDesk(page: Page) {
+  const desk = await openDesk(page);
+  await page.route('**/api/v1/claims/*/document-finding-reviews', route => route.fulfill({ json: { items: [{ finding: citationFinding, review: null, review_state: 'not_reviewed' }], can_record_review: true } }));
+  await desk.getByRole('button', { name: 'Refresh review history', exact: true }).click();
+  const picker = desk.getByRole('region', { name: 'Find citation record IDs', exact: true }); await expect(picker).toBeVisible(); return { desk, picker };
+}
+
+test('citation discovery retries access errors, paginates and adds IDs without saving or replacing manual citations', async ({ page }) => {
+  let gets = 0; const posts: unknown[] = [];
+  await page.route('**/api/v1/claims/*/finding-review-evidence?*', route => {
+    gets++; if (gets === 1) return route.fulfill({ status: 403, json: { error: { message: 'SYN citation access required' } } });
+    const q = new URL(route.request().url()).searchParams; const p = Number(q.get('page')); const ids = q.get('q') ? [] : Array.from({ length: 11 }, (_, i) => ({ evidence_id: `SYN-cite-${String(i).padStart(2, '0')}` }));
+    return route.fulfill({ json: { claim_id: 'SYN-worksheet-A', source_verified: false, items: ids.slice((p - 1) * 10, p * 10), page: p, page_size: 10, total_count: ids.length, has_more: p * 10 < ids.length } });
+  });
+  await page.route('**/api/v1/claims/*/document-findings/*/review', async route => { posts.push(route.request().postDataJSON()); await route.fulfill({ status: 422, json: { error: { message: 'SYN source changed after discovery; recheck citations' } } }); });
+  const { desk, picker } = await openCitationDesk(page); const find = picker.getByRole('button', { name: 'Find same-claim citation IDs', exact: true }); const citations = desk.getByRole('textbox', { name: 'Evidence record IDs (one per line, optional)', exact: true });
+  expect(gets).toBe(0); await citations.fill('SYN-manual'); await find.click(); await expect(picker.getByRole('alert')).toContainText('SYN citation access required');
+  await find.click(); await expect(picker).toContainText('11 matching citation IDs · Page 1'); await picker.getByRole('button', { name: 'Next citation IDs', exact: true }).click();
+  const add = picker.getByRole('button', { name: 'Add citation SYN-cite-10', exact: true }); await add.click(); await add.click(); await expect(citations).toHaveValue('SYN-manual\nSYN-cite-10'); expect(posts).toEqual([]);
+  await picker.getByLabel('Search citation IDs', { exact: true }).fill('SYN-no-match'); await find.click(); await expect(picker).toContainText('No matching citation IDs on this claim. No sample or other-claim evidence was substituted.'); await expect(citations).toHaveValue('SYN-manual\nSYN-cite-10');
+  await desk.getByLabel('Reason and source checks', { exact: true }).fill('SYN human source check still required'); await desk.getByRole('checkbox', { name: 'I understand this review does not authenticate a source or decide the claim.', exact: true }).check();
+  await desk.getByRole('button', { name: 'Record lead review', exact: true }).click(); await expect(desk.getByRole('alert')).toContainText('SYN source changed after discovery');
+  expect(posts).toEqual([{ outcome: 'needs_source_check', reason: 'SYN human source check still required', evidence_ids: ['SYN-manual', 'SYN-cite-10'], acknowledged_unverified: true }]); await expect(citations).toHaveValue('SYN-manual\nSYN-cite-10'); await expect(desk).not.toContainText('Review recorded. Retained history reload requested.');
+});
+
+test('citation discovery refuses a foreign-claim response and an edited query invalidates a pending list', async ({ page }) => {
+  let calls = 0; let release!: () => void; let started = false; const held = new Promise<void>(r => { release = r; });
+  await page.route('**/api/v1/claims/*/finding-review-evidence?*', async route => {
+    calls++; if (calls > 1) { started = true; await held; }
+    await route.fulfill({ json: { claim_id: calls === 1 ? 'SYN-other' : 'SYN-worksheet-A', source_verified: false, items: [{ evidence_id: 'SYN-old' }], page: 1, page_size: 10, total_count: 1, has_more: false } });
+  });
+  const { picker } = await openCitationDesk(page); const find = picker.getByRole('button', { name: 'Find same-claim citation IDs', exact: true });
+  await find.click(); await expect(picker.getByRole('alert')).toContainText('A complete citation ID list for this claim was not returned.'); await expect(picker.getByRole('button', { name: 'Add citation SYN-old', exact: true })).toHaveCount(0);
+  await find.click(); await expect.poll(() => started).toBe(true); await picker.getByLabel('Search citation IDs', { exact: true }).fill('SYN-new'); const response = page.waitForResponse(r => r.url().includes('/finding-review-evidence?')); release(); await response;
+  await expect(picker.getByRole('button', { name: 'Add citation SYN-old', exact: true })).toHaveCount(0); await expect(picker).not.toContainText('matching citation IDs · Page');
+});
+
+test('citation IDs from a closed claim do not appear under the next workspace record', async ({ page }) => {
+  let release!: () => void; let started = false; const held = new Promise<void>(r => { release = r; });
+  await page.route('**/api/v1/claims/*/finding-review-evidence?*', async route => { started = true; await held; await route.fulfill({ json: { claim_id: 'SYN-worksheet-A', source_verified: false, items: [{ evidence_id: 'SYN-closed-claim' }], page: 1, page_size: 10, total_count: 1, has_more: false } }); });
+  const { desk, picker } = await openCitationDesk(page); await picker.getByRole('button', { name: 'Find same-claim citation IDs', exact: true }).click(); await expect.poll(() => started).toBe(true);
+  await desk.getByLabel('Workspace claim ID', { exact: true }).fill('SYN-worksheet-B'); await desk.getByRole('button', { name: 'Open workspace finding reviews', exact: true }).click();
+  const response = page.waitForResponse(r => r.url().includes('/finding-review-evidence?')); release(); await response;
+  await expect(desk).toContainText('Selected workspace record: SYN-worksheet-B'); await expect(desk.getByRole('button', { name: 'Add citation SYN-closed-claim', exact: true })).toHaveCount(0); await expect(desk.getByRole('textbox', { name: 'Evidence record IDs (one per line, optional)', exact: true })).toHaveValue('');
+});
+
+test('citation picker discards cached role pages and pending claim pages across scope round trips', async ({ page }) => {
+  // Isolated prop-transition probe; not signed-account authorization evidence.
+  await page.goto('/case-workspace', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(async () => {
+    const reactPath = '/node_modules/.vite/deps/react.js'; const domPath = '/node_modules/.vite/deps/react-dom_client.js'; const pickerPath = '/src/components/FindingCitationPicker.tsx';
+    const React = (await import(/* @vite-ignore */ reactPath)).default; const { createRoot } = (await import(/* @vite-ignore */ domPath)).default; const { FindingCitationPicker } = await import(/* @vite-ignore */ pickerPath);
+    const host = document.createElement('div'); host.id = 'citation-scope-probe'; document.body.append(host); let calls = 0;
+    const request = async (_role: string, _method: string, url: string) => { calls++; if (calls === 2) await new Promise<void>(resolve => { host.addEventListener('release-citation', () => resolve(), { once: true }); }); return { claim_id: decodeURIComponent(url.split('/')[4]), items: [{ evidence_id: 'SYN-scope-evidence' }], page: 1, page_size: 10, total_count: 1, has_more: false, source_verified: false }; };
+    function Probe() { const [role, setRole] = React.useState('head_of_forensics'); const [claimId, setClaimId] = React.useState('SYN-A'); return React.createElement('div', null,
+      React.createElement('button', { onClick: () => setRole('legal') }, 'Citation role B'), React.createElement('button', { onClick: () => setRole('head_of_forensics') }, 'Citation role A'),
+      React.createElement('button', { onClick: () => setClaimId('SYN-B') }, 'Citation claim B'), React.createElement('button', { onClick: () => setClaimId('SYN-A') }, 'Citation claim A'),
+      React.createElement('button', { onClick: () => host.dispatchEvent(new Event('release-citation')) }, 'Release citation response'), React.createElement(FindingCitationPicker, { claimId, role, request, disabled: false, onSelect: () => {} })); }
+    createRoot(host).render(React.createElement(Probe));
+  });
+  const probe = page.locator('#citation-scope-probe'); const find = probe.getByRole('button', { name: 'Find same-claim citation IDs', exact: true }); const add = probe.getByRole('button', { name: 'Add citation SYN-scope-evidence', exact: true });
+  await find.click(); await expect(add).toBeVisible(); await probe.getByRole('button', { name: 'Citation role B', exact: true }).click(); await expect(add).toHaveCount(0); await probe.getByRole('button', { name: 'Citation role A', exact: true }).click(); await expect(add).toHaveCount(0);
+  await find.click(); await expect(probe).toContainText('Loading citation IDs'); await probe.getByRole('button', { name: 'Citation claim B', exact: true }).click(); await probe.getByRole('button', { name: 'Citation claim A', exact: true }).click();
+  await probe.getByRole('button', { name: 'Release citation response', exact: true }).click(); await expect(find).toBeEnabled(); await expect(add).toHaveCount(0); await expect(probe).not.toContainText('matching citation IDs · Page');
+});

@@ -441,3 +441,60 @@ test('picker holds malformed same-tenant record IDs instead of returning inconsi
   const id = await claim(call); const c = workspaceStore.claims.get(id)!; c.claim_id = 'SYN-changed-map-identity';
   const r = await call('GET', picker); assert.equal(r.status, 409); assert.equal(workspaceStore.claims.get(id)!.claim_id, 'SYN-changed-map-identity');
 }));
+
+const citationPicker = (id: string) => `/claims/${id}/finding-review-evidence`;
+async function citationRecord(call: Call, id: string, tenant = 'SYN-finding-review-A') {
+  const r = await call('POST', '/evidence', { claim_id: id, evidence_type: 'SYN-note', source: 'claimant', description: 'SYN private description', hash: 'sha256:' + 'a'.repeat(64), evidence_class: 'documented_allegation' }, 'SYN-maker', tenant);
+  assert.equal(r.status, 201); return r.body.evidence_id as string;
+}
+test('citation picker returns only this claim IDs and changes no clock, audit or persisted state', () => withApi(async (call, file) => {
+  const id = await claim(call); const eid = await citationRecord(call, id); await citationRecord(call, await claim(call)); await citationRecord(call, await claim(call, 'SYN-foreign'), 'SYN-foreign');
+  const before = readSnapshot(file); const r = await call('GET', citationPicker(id));
+  assert.equal(r.status, 200); assert.equal(r.cacheControl, 'no-store'); assert.equal(r.body.claim_id, id); assert.equal(r.body.source_verified, false); assert.deepEqual(r.body.items, [{ evidence_id: eid }]); assert.equal(r.body.total_count, 1); assert.equal(r.body.has_more, false);
+  assert(!JSON.stringify(r.body).includes('private description')); assert(!JSON.stringify(r.body).includes('sha256:')); assert.deepEqual(readSnapshot(file), before);
+}));
+test('citation picker requires signed full evidence access and same tenant claim', () => withApi(async call => {
+  const id = await claim(call); await citationRecord(call, id);
+  for (const [user, tenant, role, status] of [['SYN-unsigned', 'SYN-finding-review-A', 'claims_manager', 401], ['SYN-exec', 'SYN-finding-review-A', 'executive', 403], ['SYN-other', 'SYN-other', 'claims_manager', 403], ['SYN-legal', 'SYN-finding-review-A', 'legal', 200]] as const) {
+    const r = await call('GET', citationPicker(id), undefined, user, tenant, role); assert.equal(r.status, status); assert.equal(r.cacheControl, 'no-store');
+  }
+  assert.equal((await call('GET', citationPicker('SYN-missing'))).status, 404);
+}));
+test('citation picker searches and paginates complete eligible ID lists in stable lexical order', () => withApi(async call => {
+  const id = await claim(call); const ids = [await citationRecord(call, id), await citationRecord(call, id), await citationRecord(call, id)].sort();
+  for (const [i, eid] of ids.entries()) {
+    const r = await call('GET', `${citationPicker(id)}?page=${i + 1}&page_size=1`); assert.equal(r.status, 200); assert.deepEqual(r.body.items, [{ evidence_id: eid }]); assert.equal(r.body.total_count, 3); assert.equal(r.body.has_more, i < 2);
+  }
+  const r = await call('GET', `${citationPicker(id)}?q=${ids[1].toUpperCase()}`); assert.equal(r.status, 200); assert.deepEqual(r.body.items, [{ evidence_id: ids[1] }]);
+  const empty = await call('GET', `${citationPicker(id)}?page=4&page_size=1`); assert.deepEqual(empty.body.items, []); assert.equal(empty.body.total_count, 3);
+}));
+test('citation picker rejects malformed, repeated and scope-override query parameters', () => withApi(async call => {
+  const id = await claim(call);
+  for (const q of ['page=0', 'page=1.5', 'page=100001', 'page_size=26', 'page_size=0', 'page_size=1e1', 'page=1&page=2', 'q[x]=SYN', 'q=a&q=b', 'q=' + 'x'.repeat(257), 'q=%00', 'tenant_id=SYN-other', 'claim_id=SYN-other']) assert.equal((await call('GET', `${citationPicker(id)}?${q}`)).status, 400, q);
+}));
+test('citation picker holds malformed identity, digest, class and registered-document binding without partial list or repair', () => withApi(async (call, file) => {
+  const id = await claim(call); await citationRecord(call, id); const original = readSnapshot(file);
+  for (const patch of [{ evidence_id: '' }, { hash: 'sha256:short' }, { evidence_class: 'SYN-invalid' }, { document_id: 'SYN-missing' }]) {
+    const snap = structuredClone(original); Object.assign(snap.evidence[0], patch); fs.writeFileSync(file, JSON.stringify(snap)); resetWorkspaceStore(); rehydrateWorkspaceState(file); const before = readSnapshot(file);
+    // Even a nonmatching search must not hide an in-scope integrity problem.
+    const r = await call('GET', `${citationPicker(id)}?q=SYN-no-match`); assert.equal(r.status, 409); assert.equal(r.body.items, undefined); assert.deepEqual(readSnapshot(file), before);
+  }
+}));
+test('citation picker does not substitute other claims or samples and saving rechecks discovered metadata', () => withApi(async (call, file) => {
+  const id = await claim(call); await citationRecord(call, await claim(call)); const empty = await call('GET', citationPicker(id)); assert.equal(empty.status, 200); assert.deepEqual(empty.body.items, []);
+  const eid = await citationRecord(call, id); const fid = await finding(call, id); assert.equal((await call('GET', citationPicker(id))).body.items[0].evidence_id, eid);
+  const snap = readSnapshot(file); snap.evidence.find((e: any) => e.evidence_id === eid).hash = 'SYN-invalidated-after-discovery'; fs.writeFileSync(file, JSON.stringify(snap)); resetWorkspaceStore(); rehydrateWorkspaceState(file);
+  assert.equal((await call('POST', review(id, fid), { ...input, evidence_ids: [eid] })).status, 422); assert.equal(workspaceStore.claims.get(id)!.document_finding_reviews, undefined);
+}));
+
+test('citation discovery accepts matching registered-document metadata then holds later binding drift', () => withApi(async (call, file) => {
+  const id = await claim(call); const doc = await call('POST', `/claims/${id}/documents`, { document_type: 'SYN-certificate', sha256_hash: 'a'.repeat(64) }); assert.equal(doc.status, 201);
+  const e = await call('POST', '/evidence', { claim_id: id, document_id: doc.body.document_id, evidence_type: 'SYN-certificate', source: 'claimant', hash: 'sha256:' + 'a'.repeat(64), evidence_class: 'documented_allegation' }); assert.equal(e.status, 201);
+  assert.deepEqual((await call('GET', citationPicker(id))).body.items, [{ evidence_id: e.body.evidence_id }]);
+  workspaceStore.claims.get(id)!.documents[0].sha256_hash = 'b'.repeat(64); const before = readSnapshot(file);
+  assert.equal((await call('GET', citationPicker(id))).status, 409); assert.deepEqual(readSnapshot(file), before);
+}));
+test('citation discovery holds inconsistent parent identity instead of adopting another record', () => withApi(async call => {
+  const id = await claim(call); await citationRecord(call, id); workspaceStore.claims.get(id)!.claim_id = 'SYN-changed-parent';
+  const r = await call('GET', citationPicker(id)); assert.equal(r.status, 409); assert.equal(r.body.items, undefined); assert.equal(workspaceStore.claims.get(id)!.claim_id, 'SYN-changed-parent');
+}));

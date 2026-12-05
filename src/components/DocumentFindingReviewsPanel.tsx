@@ -1,6 +1,7 @@
 import React from 'react';
 import type { RoleId } from '../lib/engine/types';
 import type { DocumentFinding } from '../lib/engine/docForensics';
+import { FindingCitationPicker, appendFindingCitation } from './FindingCitationPicker';
 
 export const FINDING_REVIEW_CHOICES = [
   ['needs_source_check', 'Needs source check'],
@@ -127,6 +128,7 @@ function FindingReviewCard({ item, claimId, role, request, canReview, onRecorded
         {FINDING_REVIEW_CHOICES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select></label>
       <label className="block">Reason and source checks<textarea required maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} className="mt-1 block w-full rounded border p-2" disabled={busy || recorded} /></label>
+      <FindingCitationPicker claimId={claimId} role={role} request={request} disabled={busy || recorded} onSelect={id => setCitations(appendFindingCitation(citations, id))} />
       <label className="block">Evidence record IDs (one per line, optional)<textarea value={citations} maxLength={65792} onChange={event => setCitations(event.target.value)} className="mt-1 block w-full rounded border p-2" disabled={busy || recorded} /></label>
       <label className="flex gap-2"><input type="checkbox" required checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} disabled={busy || recorded} />I understand this review does not authenticate a source or decide the claim.</label>
       <button type="submit" disabled={busy || recorded} className="rounded-lg bg-slate-800 px-3 py-2 font-semibold text-white disabled:opacity-50">{busy ? 'Recording review…' : recorded ? 'Review recorded — refresh history' : 'Record lead review'}</button>
@@ -161,7 +163,7 @@ export function DocumentFindingReviewsPanel({ claimId, role, request }: { claimI
     {state === 'loading' && <p role="status" className="mt-2">Loading finding review history…</p>}
     {state === 'error' && <p role="alert" className="mt-2 text-red-700">{error}</p>}
     {state === 'ready' && !items.length && <p className="mt-2">No document findings recorded on this claim. This does not verify the documents.</p>}
-    <div className="mt-3 space-y-3">{items.map(item => <FindingReviewCard key={item.finding.finding_id} item={item} claimId={claimId} role={role} request={request} canReview={canReview} onRecorded={async () => { setNotice('Review recorded. Retained history reload requested.'); setRefresh(n => n + 1); }} />)}</div>
+    <div className="mt-3 space-y-3">{items.map(item => <FindingReviewCard key={`${role}:${claimId}:${item.finding.finding_id}`} item={item} claimId={claimId} role={role} request={request} canReview={canReview} onRecorded={async () => { setNotice('Review recorded. Retained history reload requested.'); setRefresh(n => n + 1); }} />)}</div>
     <button type="button" className="mt-3 rounded border px-3 py-1" onClick={() => setRefresh(n => n + 1)}>Refresh review history</button>
   </section>;
 }
