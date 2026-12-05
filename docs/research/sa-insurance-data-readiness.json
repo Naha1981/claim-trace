@@ -1,0 +1,483 @@
+{
+  "schema_version": 1,
+  "status": "DRAFT_RESEARCH_PLANNING_ONLY",
+  "research_date_utc": "2026-11-29",
+  "runtime_configuration": false,
+  "live_data_authorised": false,
+  "architecture_approved": false,
+  "data_design_approved": false,
+  "cross_insurer_linking_enabled": false,
+  "shared_training_enabled": false,
+  "import_enabled": false,
+  "regulator_submission_made": false,
+  "full_product_required": true,
+  "maps_last": true,
+  "field_name_policy": "Candidate concepts only, not verified insurer source columns or accepted canonical schema; no sample claimant values. Need field-by-field necessity and source mapping per insurer.",
+  "data_families": [
+    {
+      "id": "D01",
+      "name": "Policy, benefit and membership history",
+      "candidate_fields": [
+        "policy_ref",
+        "scheme_ref",
+        "product_code",
+        "cover_version",
+        "cover_start",
+        "cover_end",
+        "benefit_limit",
+        "waiting_period_terms",
+        "policy_event_history"
+      ],
+      "source_ids": [
+        "R01",
+        "R02"
+      ],
+      "evidence_level": "OBSERVED_FORM_PLUS_PROPOSED_HISTORY",
+      "proposed_use": "Coverage chronology and policy-specific entitlement comparison; version at event time, not today\u2019s schedule.",
+      "authority_boundary": "Product/claims/data owner; no generic waiting period or eligibility rule assumed.",
+      "live_use_authorised": false
+    },
+    {
+      "id": "D02",
+      "name": "Premium and collection transactions",
+      "candidate_fields": [
+        "premium_transaction_ref",
+        "policy_ref",
+        "due_at",
+        "received_at",
+        "currency",
+        "amount_minor",
+        "reversal_ref",
+        "collection_status"
+      ],
+      "source_ids": [
+        "R01"
+      ],
+      "evidence_level": "OBSERVED_FORM_PLUS_PROPOSED_TRANSACTIONS",
+      "proposed_use": "Compare cover and premium chronology, distinguish collection failures, arrears and backdated corrections.",
+      "authority_boundary": "Claims/Finance owner; last six months premium history in one form does not mean six months suffices for every claim.",
+      "live_use_authorised": false
+    },
+    {
+      "id": "D03",
+      "name": "Claim and status-event history",
+      "candidate_fields": [
+        "claim_ref",
+        "policy_ref",
+        "loss_at",
+        "notified_at",
+        "registered_at",
+        "decision_at",
+        "status_event_ref",
+        "status_reason",
+        "source_updated_at"
+      ],
+      "source_ids": [
+        "R01",
+        "R02",
+        "R03"
+      ],
+      "evidence_level": "OBSERVED_FORM_PLUS_PROPOSED_EVENTS",
+      "proposed_use": "Reconstruct each review with as-of information and distinguish paid, outstanding, reopened and disputed records.",
+      "authority_boundary": "Claims/data owner; source timestamps/timezones/status definitions confirmed before mapping.",
+      "live_use_authorised": false
+    },
+    {
+      "id": "D04",
+      "name": "Party roles and payment-recipient relationships",
+      "candidate_fields": [
+        "party_token",
+        "role",
+        "claim_ref",
+        "policy_ref",
+        "relationship_type",
+        "effective_from",
+        "effective_to",
+        "third_party_payment_authority_ref"
+      ],
+      "source_ids": [
+        "R01",
+        "R02"
+      ],
+      "evidence_level": "OBSERVED_FORM_PLUS_PROPOSED_TOKENISATION",
+      "proposed_use": "Distinguish policyholder, insured/deceased, beneficiary, guardian, estate and legitimate service-provider payee; shared account is not fraud proof.",
+      "authority_boundary": "Information Officer/legal/claims owner; default insurer-specific opaque tokens, originals held within approved insurer plane.",
+      "live_use_authorised": false
+    },
+    {
+      "id": "D05",
+      "name": "Payments, reversals and actual recovery receipts",
+      "candidate_fields": [
+        "payment_ref",
+        "claim_ref",
+        "payee_token",
+        "account_token",
+        "currency",
+        "amount_minor",
+        "paid_at",
+        "reversal_ref",
+        "recovery_receipt_ref",
+        "bank_reconciled_at"
+      ],
+      "source_ids": [
+        "R01",
+        "R02"
+      ],
+      "evidence_level": "OBSERVED_PAYMENT_FIELDS_PLUS_ENGINEERING_PROPOSAL",
+      "proposed_use": "Paid-claim cohort, duplicate-payment review, prevent double-counting and separate potential recovery from reconciled cash.",
+      "authority_boundary": "Finance/data owner; claims payment instruction is not bank settlement, verifiederror or recovery authority.",
+      "live_use_authorised": false
+    },
+    {
+      "id": "D06",
+      "name": "Evidence/document manifest and restricted originals",
+      "candidate_fields": [
+        "evidence_ref",
+        "claim_ref",
+        "document_type",
+        "source_system",
+        "source_object_ref",
+        "received_at",
+        "original_sha256",
+        "version_ref",
+        "custody_event_ref",
+        "access_class"
+      ],
+      "source_ids": [
+        "R01",
+        "R02",
+        "R03"
+      ],
+      "evidence_level": "OBSERVED_DOCUMENTS_PLUS_ENGINEERING_PROPOSAL",
+      "proposed_use": "Trace each finding to source/version/location and distinguish metadata hash from authentication.",
+      "authority_boundary": "Evidence custodian/claims/legal; initial approved extract is metadata-first; selected originals only after separate necessity/rights/malware/access checks.",
+      "live_use_authorised": false
+    },
+    {
+      "id": "D07",
+      "name": "Review outcomes, disputes and ground-truth quality",
+      "candidate_fields": [
+        "finding_ref",
+        "review_ref",
+        "outcome_type",
+        "reason",
+        "reviewer_ref",
+        "reviewed_at",
+        "evidence_refs",
+        "appeal_state",
+        "label_available_at"
+      ],
+      "source_ids": [
+        "R12"
+      ],
+      "evidence_level": "ENGINEERING_PROPOSAL_NOT_VERIFIED_PARTNER_SCHEMA",
+      "proposed_use": "Validate leads with independent human review and keep pending/suspected/error/confirmedfraud/legaloutcome distinct; label arrival time avoids hindsight leakage.",
+      "authority_boundary": "Investigations/legal/QA; paid is not guaranteed legitimate, repudiated is not proven fraud, unreviewed is not negative.",
+      "live_use_authorised": false
+    },
+    {
+      "id": "D08",
+      "name": "Communications and delegated processing history",
+      "candidate_fields": [
+        "correspondence_ref",
+        "claim_ref",
+        "actor_role",
+        "sent_or_received_at",
+        "channel",
+        "document_ref",
+        "complaint_ref",
+        "delegation_ref"
+      ],
+      "source_ids": [
+        "R06"
+      ],
+      "evidence_level": "ENGINEERING_PROPOSAL_NOT_VERIFIED_PARTNER_SCHEMA",
+      "proposed_use": "Build explainable report chronology/complaint path and prove who had authority for an action; minimise content.",
+      "authority_boundary": "Compliance/claims/data owner; exact PPR/retention applicability OPEN, not claimed satisfied by this dictionary.",
+      "live_use_authorised": false
+    },
+    {
+      "id": "D09",
+      "name": "Life/funeral conditional material",
+      "candidate_fields": [
+        "death_certificate_ref",
+        "death_notification_ref",
+        "date_of_death",
+        "relationship_document_ref",
+        "medical_history_ref",
+        "police_statement_ref"
+      ],
+      "source_ids": [
+        "R01",
+        "R02"
+      ],
+      "evidence_level": "OBSERVED_PRODUCT_SPECIFIC_DOCUMENTS",
+      "proposed_use": "Support human policy/source review; medical/police/minor records conditional, not blanketrequired.",
+      "authority_boundary": "Legal/Information Officer/authorised claims specialists; official currenthealthregulations and children/specialinformation basis must be reviewed first.",
+      "live_use_authorised": false
+    },
+    {
+      "id": "D10",
+      "name": "Non-life product-specific material",
+      "candidate_fields": [
+        "vin_or_asset_token",
+        "incident_description_ref",
+        "police_case_ref",
+        "damage_report_ref",
+        "invoice_ref",
+        "quote_ref",
+        "serial_or_imei_token",
+        "valuation_ref"
+      ],
+      "source_ids": [
+        "R03"
+      ],
+      "evidence_level": "OBSERVED_PRODUCT_SPECIFIC_DOCUMENTS",
+      "proposed_use": "Motor/property/asset documentation comparisons with benign alternatives and product-specific evidence.",
+      "authority_boundary": "Claims/provider/data owner; no unapproved telematics, medical, device, location or third-party pulls; maps implementation remains last.",
+      "live_use_authorised": false
+    }
+  ],
+  "readiness_gates": [
+    {
+      "id": "G01",
+      "title": "Exact entity, purpose and portfolio authority",
+      "review_function": "Insurer legal + Information Officer + data owner",
+      "evidence_required": "Per-insurer responsible-party/operator roles, named legal entity, exact historical/live purpose, products, date window, source systems, field necessity, lawful basis and notice/further-use assessment. UMA label not assumed a licensed legal entity.",
+      "source_ids": [
+        "R04"
+      ],
+      "status": "NOT_ACCEPTED",
+      "accepted_by": null,
+      "evidence_receipt": null
+    },
+    {
+      "id": "G02",
+      "title": "Special/children/health and prior-authorisation assessment",
+      "review_function": "Information Officer + legal",
+      "evidence_required": "Written per-purpose determination for health/minors/biometrics/allegations and sections57/58; obtain current officialhealthregulations/code applicability and approvals if required; not bypassed by NDA/tokenisation/insurer consent.",
+      "source_ids": [
+        "R04",
+        "R05",
+        "R13"
+      ],
+      "status": "NOT_ACCEPTED",
+      "accepted_by": null,
+      "evidence_receipt": null
+    },
+    {
+      "id": "G03",
+      "title": "Outsourcing/procurement and commercial review",
+      "review_function": "Insurer compliance + procurement + legal + Finance",
+      "evidence_required": "Materiality decision, due diligence, signed scope/SLAs/audit/exit/subprocessor terms and applicable advance regulatory notification; section5.7(d) remuneration review, no invented success fee or entitlement.",
+      "source_ids": [
+        "R06"
+      ],
+      "status": "NOT_ACCEPTED",
+      "accepted_by": null,
+      "evidence_receipt": null
+    },
+    {
+      "id": "G04",
+      "title": "Independent planes and provider entitlements",
+      "review_function": "Security/architecture + insurer data owner",
+      "evidence_required": "Separate UMA and Liberty deployment, identity, credentials, keys, storage, backups, queues, logs and support scope; negative cross-plane tests. External source membership, query rights and processor-use licence individually evidenced; no common linkage/training.",
+      "source_ids": [
+        "R05",
+        "R09",
+        "R10",
+        "R11"
+      ],
+      "status": "NOT_ACCEPTED",
+      "accepted_by": null,
+      "evidence_receipt": null
+    },
+    {
+      "id": "G05",
+      "title": "Location, operator contracts and egress",
+      "review_function": "Insurer Information Officer + security + procurement",
+      "evidence_required": "Written operator/subprocessor instructions, actual hosting/support/backups/logs/model destinations and transfer-law assessment. No raw claims in chat/Git/Notion/Arena preview/public demo or external model without explicit approved environment/purpose/terms.",
+      "source_ids": [
+        "R04",
+        "R05",
+        "R06"
+      ],
+      "status": "NOT_ACCEPTED",
+      "accepted_by": null,
+      "evidence_receipt": null
+    },
+    {
+      "id": "G06",
+      "title": "Ingestion and operational durability",
+      "review_function": "Engineering + architecture + insurer IT",
+      "evidence_required": "Approved data-model/transaction design; signed extracts/manifests, quarantine, schema/version/encoding/timezone/currency checks, reconciliation, scoped idempotency/replay, concurrency/restart/restore/rollback proof. No canonical DB implementation/migration before required review.",
+      "source_ids": [
+        "R04",
+        "R06"
+      ],
+      "status": "NOT_ACCEPTED",
+      "accepted_by": null,
+      "evidence_receipt": null
+    },
+    {
+      "id": "G07",
+      "title": "Security assurance and incident rehearsal",
+      "review_function": "Insurer CISO/security + Information Officer",
+      "evidence_required": "Threat review, least privilege/MFA, encryption/key rotation, export/DLP controls, malware sandboxing, independent pentest and remediation, tested per-insurer response/notification and recovery. Map current JointStandards/Notice and AnnexureA plus separate POPIA trigger; no fixed72h shorthand.",
+      "source_ids": [
+        "R04",
+        "R07",
+        "R08"
+      ],
+      "status": "NOT_ACCEPTED",
+      "accepted_by": null,
+      "evidence_receipt": null
+    },
+    {
+      "id": "G08",
+      "title": "Historical evaluation validity",
+      "review_function": "Insurer investigations + analytics + QA",
+      "evidence_required": "Exact six-month paid-transaction cohort and extract cutoff agreed, source totals reconciled, priorhistory separately bounded, eventtime/as-of data protected from hindsight, knowncase/negativecontrol and independent review plan, denominators and unknowns documented.",
+      "source_ids": [
+        "R01",
+        "R12"
+      ],
+      "status": "NOT_ACCEPTED",
+      "accepted_by": null,
+      "evidence_receipt": null
+    },
+    {
+      "id": "G09",
+      "title": "Prospective live human oversight",
+      "review_function": "Insurer claims operations + investigations + QA",
+      "evidence_required": "Six-month live protocol, read-only/shadow lead workflow, reviewed thresholds, falsepositive/delay/complaint measurement, staffed escalation and stop criteria, allrequiredfeatures functional at shipment; no autonomous adverse/financial/customer actions.",
+      "source_ids": [
+        "R04",
+        "R06"
+      ],
+      "status": "NOT_ACCEPTED",
+      "accepted_by": null,
+      "evidence_receipt": null
+    },
+    {
+      "id": "G10",
+      "title": "Retention, rights and exit",
+      "review_function": "Information Officer + legal + records + engineering",
+      "evidence_required": "Product/record-specific schedule and holds with access/correction/objection/complaints workflow, audited redacted exports, disposal/backup expiry and exit verification. Six-month pilot is not legal retention schedule.",
+      "source_ids": [
+        "R04",
+        "R06"
+      ],
+      "status": "NOT_ACCEPTED",
+      "accepted_by": null,
+      "evidence_receipt": null
+    },
+    {
+      "id": "G11",
+      "title": "Reports, evidence and financial recognition",
+      "review_function": "Insurer investigations + evidence/legal + Finance",
+      "evidence_required": "Human-reviewed manager/investigator and case-specific courtpackage requirements; source provenance/custody/method limits/independentreview/exhibit/disclosure/signature checks; segregate suspected/error/potential/legal/demanded/received/reconciled amounts and unique actualcosts. No guaranteedadmissibility or cash claim.",
+      "source_ids": [
+        "R01",
+        "R02",
+        "R03",
+        "R12"
+      ],
+      "status": "NOT_ACCEPTED",
+      "accepted_by": null,
+      "evidence_receipt": null
+    },
+    {
+      "id": "G12",
+      "title": "Per-insurer release acceptance",
+      "review_function": "Insurer authorised release/governance functions",
+      "evidence_required": "Exact approved commit/config/environment, allfullproduct34features incl maps-last and security/privacy/data/rights/native/legal/Finance/design/report acceptance, support/rollback owner and demonstrated restores; engineeringmerge/greenCI notinsurerrelease.",
+      "source_ids": [
+        "R04",
+        "R06",
+        "R07"
+      ],
+      "status": "NOT_ACCEPTED",
+      "accepted_by": null,
+      "evidence_receipt": null
+    }
+  ],
+  "insurer_reviews": [
+    {
+      "label": "UMA",
+      "legal_entity": null,
+      "environment": null,
+      "processing_authority": null,
+      "review_status": "NOT_ACCEPTED",
+      "gate_status": {
+        "G01": "NOT_ACCEPTED",
+        "G02": "NOT_ACCEPTED",
+        "G03": "NOT_ACCEPTED",
+        "G04": "NOT_ACCEPTED",
+        "G05": "NOT_ACCEPTED",
+        "G06": "NOT_ACCEPTED",
+        "G07": "NOT_ACCEPTED",
+        "G08": "NOT_ACCEPTED",
+        "G09": "NOT_ACCEPTED",
+        "G10": "NOT_ACCEPTED",
+        "G11": "NOT_ACCEPTED",
+        "G12": "NOT_ACCEPTED"
+      }
+    },
+    {
+      "label": "Liberty",
+      "legal_entity": null,
+      "environment": null,
+      "processing_authority": null,
+      "review_status": "NOT_ACCEPTED",
+      "gate_status": {
+        "G01": "NOT_ACCEPTED",
+        "G02": "NOT_ACCEPTED",
+        "G03": "NOT_ACCEPTED",
+        "G04": "NOT_ACCEPTED",
+        "G05": "NOT_ACCEPTED",
+        "G06": "NOT_ACCEPTED",
+        "G07": "NOT_ACCEPTED",
+        "G08": "NOT_ACCEPTED",
+        "G09": "NOT_ACCEPTED",
+        "G10": "NOT_ACCEPTED",
+        "G11": "NOT_ACCEPTED",
+        "G12": "NOT_ACCEPTED"
+      }
+    }
+  ],
+  "external_source_policy": "Disabled by default. Public description is not membership, API access, data licence, lawful purpose or permission to blend insurer planes. Government/SAPS/bank/medical/telematics sources not probed; approved insurer/provider route and receipt required per query.",
+  "historical_evaluation": {
+    "months": 6,
+    "window_start": null,
+    "window_end": null,
+    "paid_cohort_definition": null,
+    "cutoff": null,
+    "approved": false,
+    "notes": [
+      "Agree paymentdate versuslossdate, timezone and treatment of installments/reversals/reopened claims; reconcile rowcounts/uniqueclaims/grosspayments/reversals/netpayments against sourceledger.",
+      "Prior policy/premium/source history may predate cohort; minimum relevant lookback separately justified/authorised, not automatic wholebook dump.",
+      "No hindsight or postdecision/outcome leakage into prospective features; retain label timing and unresolveds.",
+      "Include independently sampled nonflagged records; precision measurable among reviewed leads, recall requires credible labels/controls, not claim to find allfraud."
+    ]
+  },
+  "live_pilot": {
+    "months": 6,
+    "approved": false,
+    "start_date": null,
+    "protocol": "After readiness acceptance: approved read-only/shadow leads with human sourcecheck and separate review; insurerretains claimsdecisions. Allrequiredfunctionalityreadyatshipment; outcomesaccrueoverperiod.",
+    "metrics": [
+      "coverage/missingness and importreconciliation",
+      "reviewedleadprecision/falsepositive burden, unknownlabels",
+      "timetoalert/review and claimdelay/complaints",
+      "validatedattributablepreventedpayment, distinct from suspectexposure",
+      "bankreconciledattributablerecoveries netuniqueactualcosts",
+      "privacy/security incidents, accessviolations, availability/restoretests"
+    ]
+  },
+  "next_safe_engineering": [
+    "Build synthetic fixtures and dry-run validation for approved candidate field families only; retain all34feature scope, no productiondesign implementation.",
+    "Record sources/authority/access/quality/retention/owner as separate gates, not a single consent checkbox.",
+    "Keep realclaims and identitylookup outside repository/conversation/temporarypreview; no importuntil exactpurpose/entity/environmentauthority."
+  ]
+}

@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "research_date_utc": "2026-11-29",
+  "source_commit": "160fb1ce04421733c4df3a52ef800a0a068d57b7",
+  "status": "PUBLIC_SOURCE_RESEARCH_NOT_APPROVAL",
+  "legal_opinion": false,
+  "live_data_authorised": false,
+  "runtime_configuration": false,
+  "architecture_approved": false,
+  "data_design_approved": false,
+  "source_policy": "Short attributed excerpts/summaries of public sources only, no full form/manual redistribution. Source retrieval/limited excerpt check is not current consolidated-law certification or insurer applicability acceptance. Per-source limits explicit. No real personal data or privileged insurer records accessed.",
+  "sources": [
+    {
+      "id": "R01",
+      "publisher": "Liberty",
+      "title": "Funeral Claim Form \u2014 Voluntary Benefit",
+      "url": "https://www.liberty.co.za/Documents/funeral-claim-form-voluntary-benefit.pdf",
+      "kind": "PRIMARY_INSURER_FORM",
+      "locator": "Checklist; sections A\u2013F and third-party payment authorisation",
+      "coverage_and_limits": "Read chunk0 of2; current executed product/version applicability not accepted. Public form example, not all Liberty products or an integration contract.",
+      "short_excerpt": "Copy of the premium schedule indicating the Main Member's premium payment history for the past 6 (six) months.",
+      "reviewer_approval": null,
+      "processing_authority": false
+    },
+    {
+      "id": "R02",
+      "publisher": "Liberty",
+      "title": "Claimant statement for death claim \u2014 excludes RA/pension/provident",
+      "url": "https://www.liberty.co.za/Documents/claimants-statement-for-death-claim-non-ra.pdf",
+      "kind": "PRIMARY_INSURER_FORM",
+      "locator": "Standard requirements; deceased/claimant details",
+      "coverage_and_limits": "Read chunk0 of2; specific public form only; do not generalise conditional medical-history requirement or processing times.",
+      "short_excerpt": "Extract of Medical History (PMA) if the policy is less than 3 years",
+      "reviewer_approval": null,
+      "processing_authority": false
+    },
+    {
+      "id": "R03",
+      "publisher": "Santam",
+      "title": "Submit a claim \u2014 supporting documents",
+      "url": "https://www.santam.co.za/claims/submit-a-claim/",
+      "kind": "PRIMARY_INSURER_PAGE",
+      "locator": "Be prepared with the right documents",
+      "coverage_and_limits": "Whole fetched page; public product examples, not a universal statutory checklist or access grant.",
+      "short_excerpt": "SAPS case number, vehicle chassis number (VIN) and vehicle engine number.",
+      "reviewer_approval": null,
+      "processing_authority": false
+    },
+    {
+      "id": "R04",
+      "publisher": "Information Regulator",
+      "title": "Protection of Personal Information Act4of2013 \u2014 regulator-hosted Gazette",
+      "url": "https://inforegulator.org.za/wp-content/uploads/2025/08/PROTECTION-OF-PERSONAL-INFORMATION-ACT-4-OF-2013.pdf",
+      "kind": "PRIMARY_LEGISLATION_COPY",
+      "locator": "Sections3\u20135,8\u201327,32\u201335; fetched chunks2\u20138",
+      "coverage_and_limits": "Parser stops after30PDFpages at section47; NOT full-text verification of57/58/71/72, amendments, commencement or all regulations. Those need controlled current legal source review.",
+      "short_excerpt": "Personal information may only be processed if, given the purpose for which it is processed, it is adequate, relevant and not excessive.",
+      "reviewer_approval": null,
+      "processing_authority": false
+    },
+    {
+      "id": "R05",
+      "publisher": "Information Regulator",
+      "title": "Revised prior-authorisation guidance \u2014 January2024",
+      "url": "https://inforegulator.org.za/wp-content/uploads/2020/07/Revised-Guidance-Note-on-applications-for-Prior-Authorisation-adopted-by-Members-30-Jan14.pdf",
+      "kind": "PRIMARY_REGULATOR_GUIDANCE",
+      "locator": "pp5\u20137 / paragraphs3.1\u20133.4",
+      "coverage_and_limits": "Fetched chunks0\u20131of6. Guidance not legal opinion; identify any superseding guidance/code and insurer-specific scope. Summary table not substituted for section11 lawful alternatives.",
+      "short_excerpt": "Criminal behaviour or on unlawful or objectionable conduct of data subject on behalf of third parties",
+      "reviewer_approval": null,
+      "processing_authority": false
+    },
+    {
+      "id": "R06",
+      "publisher": "FSCA and Prudential Authority",
+      "title": "Joint Standard1of2024 \u2014 Outsourcing by Insurers",
+      "url": "https://www.resbank.co.za/content/dam/sarb/publications/prudential-authority/pa-public-awareness/covid-19-response/2024/joint-comms-1-of-2024/Joint%20Standard%201%20of%202024%20Outsourcing%20by%20Insurers.pdf",
+      "kind": "PRIMARY_REGULATORY_INSTRUMENT",
+      "locator": "Sections3,5.7(d),7\u201311",
+      "coverage_and_limits": "Fetched chunks0\u20132of4 including scope, materiality,30-day notification, contract and commencement. Applicability to exact service/insurer and current amendments require legal review; not every software pilot automatically classified material.",
+      "short_excerpt": "not be linked to the monetary value of insurance claims repudiated, paid, not paid or partially paid.",
+      "reviewer_approval": null,
+      "processing_authority": false
+    },
+    {
+      "id": "R07",
+      "publisher": "Prudential Authority",
+      "title": "Publication pack \u2014 Joint Standard2of2024 Cybersecurity/cyber resilience",
+      "url": "https://www.resbank.co.za/en/home/publications/publication-detail-pages/prudential-authority/pa-public-awareness/Communication/2024/Joint-Communication-2-of-2024-Publication-of-the-Joint-Standard-Cybersecurity-and-cyber-resilience",
+      "kind": "PRIMARY_REGULATOR_INDEX",
+      "locator": "Publication2024-05-17 and attachments",
+      "coverage_and_limits": "Index fetched; full standard linked asZIP NOT downloaded/read here. No assertion of exhaustive control or paragraph verification.",
+      "short_excerpt": null,
+      "reviewer_approval": null,
+      "processing_authority": false
+    },
+    {
+      "id": "R08",
+      "publisher": "FSCA and Prudential Authority",
+      "title": "Joint Notice2of2026 \u2014 Material IT/cyber incident notification template",
+      "url": "https://www.resbank.co.za/content/dam/sarb/publications/prudential-authority/pa-public-awareness/communication/2026/joint-communication-5-of-2026/Joint%20Notice%202%20of%202026%20-%20Determination%20of%20the%20Notification%20Template_310826.pdf",
+      "kind": "PRIMARY_REGULATORY_INSTRUMENT",
+      "locator": "Schedule2\u20134, insurer route and commencement",
+      "coverage_and_limits": "Whole notice fetched: effective1September2026, insurerUmoja route. Exact timing delegated toAnnexureAworkbook cover; workbook NOT parsed here, so no verified universal24hdeadline claimed.",
+      "short_excerpt": "The period within which the template must be submitted to the Authorities is determined as the period set out on the cover page of the template.",
+      "reviewer_approval": null,
+      "processing_authority": false
+    },
+    {
+      "id": "R09",
+      "publisher": "SAFPS",
+      "title": "Protective Registration and victims of impersonation",
+      "url": "https://www.safps.org.za/Home/OurServices_ApplyProtectiveRegistration",
+      "kind": "PRIMARY_PROVIDER_PAGE",
+      "locator": "Victims of Fraud; compromised identity",
+      "coverage_and_limits": "Whole page read only, no forms submitted/people queried; member permissions/schema/current contractual access NOT verified.",
+      "short_excerpt": "Your ID number will be flagged on our database to show that you have been a victim of impersonation",
+      "reviewer_approval": null,
+      "processing_authority": false
+    },
+    {
+      "id": "R10",
+      "publisher": "TransUnion",
+      "title": "Enhanced Insurance Data System \u2014 historical provider description",
+      "url": "https://newsroom.transunion.co.za/enhanced-ids-solution-from-transunion-offers-advanced-insight-to-the-insurance-industry/",
+      "kind": "PRIMARY_PROVIDER_HISTORICAL",
+      "locator": "Body date5October2015; closed user group",
+      "coverage_and_limits": "Whole page fetched. Search metadata dated2017 conflicts with body2015; use body date and HISTORICAL. Not proof of2026product status, coverage, endpoints, licensing, retention or access; do not reuse old record counts as current.",
+      "short_excerpt": "access is limited to a closed user group",
+      "reviewer_approval": null,
+      "processing_authority": false
+    },
+    {
+      "id": "R11",
+      "publisher": "Insurance Crime Bureau website (reproduced conference report)",
+      "title": "Collaboration and shared intelligence \u20142026 conference",
+      "url": "https://saicb.co.za/how-collaboration-and-shared-intelligence-is-crushing-insurance-crime/",
+      "kind": "INDUSTRY_HOSTED_REPORT",
+      "locator": "Claims/policy aggregation and investigative collaboration",
+      "coverage_and_limits": "Chunk0of2 read. Narrative not API specification, data-sharing permission, court acceptance or expected ClaimTrace returns.",
+      "short_excerpt": "The ICB sources claims and policy data from a wide range of sources",
+      "reviewer_approval": null,
+      "processing_authority": false
+    },
+    {
+      "id": "R12",
+      "publisher": "ASISA",
+      "title": "Fraud/dishonesty statistics for2024 \u201428July2025 release",
+      "url": "https://www.asisa.org.za/media-releases/fraud-and-dishonesty-worth-r14-billion-prevented-by-life-insurers-and-investment-companies-in-2024/",
+      "kind": "PRIMARY_INDUSTRY_STATISTICS",
+      "locator": "Fraud categories; prevented amount versus actual loss",
+      "coverage_and_limits": "Chunk0of2 read; body heading/date not erroneous page metadata title. Historical aggregate only, not latest2026statistics, a prevalence estimate for partner data, training set, access authority or revenue forecast.",
+      "short_excerpt": "remuneration fraud, fraudulent applications, fraudulent and dishonest life insurance claims, fraudulent withdrawals and disinvestments, and other fraud.",
+      "reviewer_approval": null,
+      "processing_authority": false
+    },
+    {
+      "id": "R13",
+      "publisher": "EBnet \u2014 legal commentary",
+      "title": "POPIA Health Information Regulations cross the finish line",
+      "url": "https://www.ebnet.co.za/popia-health-information-regulations-cross-the-finish-line/",
+      "kind": "SECONDARY_DISCOVERY_ONLY",
+      "locator": "13March2026 commentary/search excerpt",
+      "coverage_and_limits": "Search excerpt ONLY; final official2026healthregulations/Gazette/amendments not obtained here. Text includes apparent section36/32 inconsistency. DISCOVERY LEAD not accepted legal rule; obtain primary source before health processing.",
+      "short_excerpt": "The Information Regulator ... has published the final Regulations relating to the Processing of Data Subjects\u2019 Health Information",
+      "reviewer_approval": null,
+      "processing_authority": false
+    },
+    {
+      "id": "R14",
+      "publisher": "Astute",
+      "title": "Public root moved notice",
+      "url": "https://astutefse.com/",
+      "kind": "PRIMARY_PROVIDER_LANDING_ONLY",
+      "locator": "We have moved",
+      "coverage_and_limits": "Only public moved landing verified. No protected portal/login/API followed. Life & Claims Register is a candidate for insurer/provider confirmation, not a current verified integration or complete cross-insurer history.",
+      "short_excerpt": null,
+      "reviewer_approval": null,
+      "processing_authority": false
+    },
+    {
+      "id": "R15",
+      "publisher": "Information Regulator",
+      "title": "Regulator privacy notice",
+      "url": "https://inforegulator.org.za/privacy-notice/",
+      "kind": "PRIMARY_REGULATOR_OWN_PRACTICE",
+      "locator": "Search excerpt on sections71/72",
+      "coverage_and_limits": "Search excerpt only; regulator own practice not general legal interpretation, full statutory sections71/72 still require review.",
+      "short_excerpt": null,
+      "reviewer_approval": null,
+      "processing_authority": false
+    }
+  ],
+  "legal_request_crosswalk": [
+    {
+      "request_id": "LS-01",
+      "status": "PARTIALLY_SOURCED_REVIEW_OPEN",
+      "source_ids": [
+        "R04",
+        "R13"
+      ],
+      "remaining": "Full current consolidated Act, commencement/amendments and official final2026healthregulations not fully verified; no interpretation approved."
+    },
+    {
+      "request_id": "LS-02",
+      "status": "OPEN",
+      "source_ids": [],
+      "remaining": "Current product/entity-specific PPR, recordkeeping, claims/complaints/court/evidence instruments not authoritatively verified. No clock/retention changes."
+    },
+    {
+      "request_id": "LS-03",
+      "status": "PARTIALLY_SOURCED_REVIEW_OPEN",
+      "source_ids": [
+        "R05",
+        "R08"
+      ],
+      "remaining": "Confirm current priorauthorisation/code status and breach notification method/timing; obtainAnnexureAcover; apply per insurer."
+    },
+    {
+      "request_id": "LS-04",
+      "status": "OPEN",
+      "source_ids": [
+        "R01",
+        "R02"
+      ],
+      "remaining": "Public Liberty forms are examples, NOT insurer-approved current policy/privacy/delegation/portfolio instruments. UMA exact legal entity and meaning unresolved."
+    },
+    {
+      "request_id": "LS-05",
+      "status": "OPEN",
+      "source_ids": [
+        "R06",
+        "R07"
+      ],
+      "remaining": "No executed operator/subprocessor/hosting/model agreement, supplier access, residency or transfer assessment. Regulatory texts not contracts."
+    },
+    {
+      "request_id": "LS-06",
+      "status": "OPEN",
+      "source_ids": [
+        "R06",
+        "R12"
+      ],
+      "remaining": "No fee/recovery/Finance/claimant/evidence/dispute authority accepted; section5.7(d) remuneration applicability must be reviewed."
+    }
+  ],
+  "gaps": [
+    "Official2026healthregulations not obtained; secondary sources conflict in sectionreferences",
+    "Full Act parser30-page cap;57/58 guidance and71/72 references not substitute for fullstatute",
+    "JointStandard2 fullZIP and currentAnnexureAxlsx timing not inspected",
+    "PPR/productrecords/retention/courtadmissibility sources and exact deadlines unresolved",
+    "No providerAPI/schema/pricing/currentmemberrights verified; no contact made",
+    "No UMA/Liberty executed instruments or separate authorisation received"
+  ]
+}
