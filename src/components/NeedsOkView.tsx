@@ -6,11 +6,10 @@
 // countdown gate per the 28 Nov alignment review). Tokens: project scale only,
 // two weights, three text colours; mobile stacks queue -> evidence -> decision.
 import React from 'react';
-import type { ClaimPreviewRecord, RoleId } from '../lib/engine/types';
+import type { ClaimPreviewRecord, HumanDecisionRecord, RoleId } from '../lib/engine/types';
 import { evaluateClaimTimers } from '../lib/engine/timers';
 import { apiFetch, formatZar, ROLE_LABELS } from '../utils/format';
 import { Fold } from './Fold';
-import type { HumanDecisionRecord } from '../lib/engine/types';
 
 const REFERENCE_NOW_ISO = '2026-11-25T12:00:00Z';
 const DECIDING_ROLES: RoleId[] = ['head_of_forensics', 'legal_recoveries'];

@@ -15,9 +15,8 @@ import type {
   VaultVerificationResult,
 } from '../lib/engine/types';
 import { TodayHero } from './TodayHero';
-import { Fold, RoleViewTabs } from './Fold';
+import { Fold, RoleViewTabs, type RoleView } from './Fold';
 import { ManagerWorkspace } from './ManagerWorkspace';
-import type { RoleView } from './Fold';
 import { ExecutiveBoard } from './ExecutiveBoard';
 import { apiFetch, formatZar } from '../utils/format';
 import { AnomalyDensityHeatmap } from './AnomalyDensityHeatmap';
