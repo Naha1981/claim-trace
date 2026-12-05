@@ -2,6 +2,10 @@
 
 **Engineering questions only; not a legal opinion.** Prepared 2026-11-29 UTC. Read with the [control-to-feature matrix](PRIVACY_CONTROLS.md), [complete per-purpose register](privacy-controls.json) and [verification/holds](PROMPT6-VERIFICATION.md). No legal research/source verification, regulator submission, Notion edit or external notification was performed in this outcome.
 
+## Subsequent public-source research supplement — no approval
+
+The [South African insurer data/readiness research](../research/SOUTH-AFRICAN-INSURANCE-DATA-READINESS.md) and [source coverage register](../research/sa-insurance-sources.json) now supply selected public insurer examples, portions of regulator-hosted POPIA, prior-authorisation guidance and insurer-outsourcing/incident instruments. This is later source discovery, not a correction claiming that the original Prompt6 outcome researched law. LS-01/LS-03 have partial sourcing in the supplement; all applicability/approval requests below remain open. Full current law/regulations, health2026 primary text, exact product/PPR/retention/court instruments and executed insurer/provider contracts remain incomplete. No authority, architecture/data design, release status or `privacy-controls.json` approval was changed. In particular, assess prior-authorisation categories and Joint Standard1of2024 paragraph5.7(d) remuneration applicability before real-data/commercial decisions.
+
 ## Source and review requests (not supplied/accepted)
 
 The compliance owner must obtain and record authoritative versions **before** legal applicability or processing authority is claimed. For each source capture official publisher or executed internal/contract source, URL/controlled-copy ID, title/version/effective date, retrieval date, relevant exact excerpts/locator, reviewer, applicability and interpretation, purpose/control IDs, limitations and change/review trigger. Do not upload real claimant data while obtaining these sources.
