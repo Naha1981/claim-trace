@@ -14,6 +14,7 @@ import express from 'express';
 import { createHash, randomUUID } from 'node:crypto';
 import { accessOf, canAccessObject, DEMO_ROLE_MAP, type Access, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
+import { bindActorIdentity, isCents, safeIdempotency, sampleTenant, type ReplayRecord } from './apiSafety';
 
 type Route = 'internal_review' | 'demand_letter' | 'civil_claim' | 'compensation_order' | 'criminal_referral' | 'write_off';
 type CaseStatus = 'open' | 'investigating' | 'pending_approval' | 'pursuing' | 'closed_recovered' | 'closed_written_off';
@@ -21,10 +22,10 @@ type CaseStatus = 'open' | 'investigating' | 'pending_approval' | 'pursuing' | '
 interface Evidence { evidence_id: string; evidence_type: string; source: string; document_id?: string; description?: string; hash?: string; added_by: string; added_at: string }
 interface Valuation { asset_type?: string; tenure_type?: string; estimated_sale_proceeds_cents: number; legal_costs_cents: number; auction_costs_cents: number; outstanding_bond_cents: number; arrears_cents: number; probability_of_recovery: number; time_to_recovery_months?: number; net_realisable_value_cents: number; expected_value_cents: number; recommended_route: Route; confidence: string; reason: string; calculated_at: string }
 interface RecoveryAction { action_id: string; action_type: string; recipient_type?: string; channel?: string; template_id?: string; scheduled_for?: string; status: 'pending_approval' | 'approved' | 'rejected'; approval_required: true; decision?: { decision: string; approver_id: string; reason?: string; at: string } }
-interface Payment { payment_id: string; payment_reference: string; amount_cents: number; received_at: string; bank_statement_id?: string; reconciliation_status: 'pending' | 'cleared'; matched_by?: string; cleared_at?: string }
+interface Payment { payment_id: string; payment_reference: string; amount_cents: number; received_at: string; bank_statement_id?: string; reconciliation_status: 'pending' | 'cleared'; recorded_by: string; matched_bank_statement_id?: string; bank_statement_line_id?: string; matched_by?: string; cleared_at?: string }
 interface AuditEntry { seq: number; at: string; actor_role: string; actor_id: string; action: string; details: Record<string, unknown>; prev_hash: string; hash: string }
 interface RecoveryCase {
-  recovery_case_id: string; claim_id: string; policy_id?: string; tenant_id: string; status: CaseStatus;
+  recovery_case_id: string; claim_id: string; policy_id?: string; tenant_id: string; scope_key: string; status: CaseStatus;
   amount_paid_cents: number; reason: string; notes?: string; owner_id?: string; route?: Route; recommended_route?: Route;
   evidence: Evidence[]; valuation?: Valuation; route_decision?: { route: Route; decision: string; approver_id: string; reason?: string; at: string };
   actions: RecoveryAction[]; payments: Payment[]; amount_written_off_cents: number;
@@ -33,22 +34,36 @@ interface RecoveryCase {
 }
 
 const cases = new Map<string, RecoveryCase>();
-const idempotency = new Map<string, { status: number; body: unknown }>();
+const idempotency = new Map<string, ReplayRecord>();
 let seq = 0;
 const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
 const now = () => new Date().toISOString();
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+const boundedReference = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= 256 && !/[\u0000-\u001f\u007f]/.test(v);
+const positiveCents = (v: unknown): v is number => isCents(v) && v > 0;
+function validReceivedAt(v: unknown): v is string {
+  if (typeof v !== 'string' || !/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.test(v)) return false;
+  return Number.isFinite(Date.parse(v)) && new Date(v.slice(0, 10)).toISOString().slice(0, 10) === v.slice(0, 10);
+}
+// BigInt cap arithmetic avoids rounding when summing individually safe integers.
+// No storage migration, FX/fees/refunds or canonical cross-source identity implied.
+function reservedReceipts(k: RecoveryCase): bigint | null {
+  if (!positiveCents(k.amount_paid_cents) || !isCents(k.amount_written_off_cents) || k.payments.some(p => !positiveCents(p.amount_cents))) return null;
+  return k.payments.reduce((sum, p) => sum + BigInt(p.amount_cents), 0n);
+}
 
-function subjectOf(req: express.Request): { role: SpecRole; tenant_id: string; user_id: string } {
+
+function subjectOf(req: express.Request): { role: SpecRole; tenant_id: string; user_id: string; scope_key: string } {
   const auth = authUserOf(req);
-  if (auth) return { role: auth.user.role as SpecRole, tenant_id: auth.user.tenant_id, user_id: auth.user.user_id };
+  if (auth) return { role: auth.user.role as SpecRole, tenant_id: auth.user.tenant_id, user_id: auth.user.user_id, scope_key: JSON.stringify(['account', auth.user.tenant_id]) };
   const demoHeader = String(req.headers['x-nahashield-demo-role'] ?? '');
   const role = (DEMO_ROLE_MAP[demoHeader] ?? demoHeader) as SpecRole;
   const known: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
   // Sample mode (login off): the demo user header lets a walkthrough show
   // two-person approvals. A signed-in token always wins over demo headers.
   const demoUser = String(req.headers['x-nahashield-demo-user'] ?? 'usr_demo');
-  return { role: known.includes(role) ? role : 'head_of_recoveries', tenant_id: String(req.headers['x-tenant-id'] ?? 'ten_demo'), user_id: demoUser };
+  const tenant = sampleTenant(req) ?? String(req.headers['x-tenant-id'] ?? 'ten_demo');
+  return { role: known.includes(role) ? role : 'head_of_recoveries', tenant_id: tenant, user_id: demoUser, scope_key: JSON.stringify(['sample', tenant]) };
 }
 
 export function recoveryRoutes(): express.Router {
@@ -60,26 +75,19 @@ export function recoveryRoutes(): express.Router {
     next();
   });
 
-  // Idempotency-Key required on mutations; replay a stored response on repeat.
-  r.use((req, res, next) => {
-    if (req.method === 'GET') return next();
-    const key = String(req.headers['idempotency-key'] ?? '');
-    if (!key) return res.status(400).json({ error: { code: 'IDEMPOTENCY_KEY_REQUIRED', message: 'Mutating calls need an Idempotency-Key header so a retry never repeats an action.' } });
-    const scoped = `${req.method} ${req.path} ${key}`;
-    const seen = idempotency.get(scoped);
-    if (seen) return res.status(seen.status).json(seen.body);
-    const json = res.json.bind(res);
-    res.json = ((body: unknown) => { idempotency.set(scoped, { status: res.statusCode, body }); return json(body); }) as typeof res.json;
-    next();
-  });
+  // Scope retries to authenticated identity/tenant/role/body, not just URL/key.
+  // Process-local only; a safe replay response is not durable economic identity.
+  r.use(bindActorIdentity, safeIdempotency(idempotency, req => {
+    const s = subjectOf(req); return { ...s, tenant_id: s.scope_key };
+  }));
 
-  const authorize = (req: express.Request, res: express.Response, capability: Capability, kase?: RecoveryCase): { role: SpecRole; tenant_id: string; user_id: string; access: Access } | null => {
+  const authorize = (req: express.Request, res: express.Response, capability: Capability, kase?: RecoveryCase): { role: SpecRole; tenant_id: string; user_id: string; scope_key: string; access: Access } | null => {
     const subject = subjectOf(req);
     if (accessOf(subject.role, capability) === 'no') {
       res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Your role does not have permission for this action. Ask your administrator if you believe this is wrong.' } });
       return null;
     }
-    if (kase && !canAccessObject(subject.role, capability, kase, subject)) {
+    if (kase && (kase.scope_key !== subject.scope_key || !canAccessObject(subject.role, capability, kase, subject))) {
       res.status(403).json({ error: { code: 'TENANT_ACCESS_DENIED', message: 'This record belongs to another organisation.' } });
       return null;
     }
@@ -113,11 +121,11 @@ export function recoveryRoutes(): express.Router {
   r.post('/', (req, res) => {
     const s = authorize(req, res, 'create_recovery_case'); if (!s) return;
     const b = req.body ?? {};
-    if (!b.claim_id || typeof b.amount_paid_cents !== 'number' || !b.reason) {
-      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'claim_id, reason and amount_paid_cents are required.' } });
+    if (!boundedReference(b.claim_id) || !positiveCents(b.amount_paid_cents) || typeof b.reason !== 'string' || !b.reason.trim()) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'claim_id, reason and positive safe integer amount_paid_cents are required.' } });
     }
     const k: RecoveryCase = {
-      recovery_case_id: nid('rcv'), claim_id: String(b.claim_id), policy_id: b.policy_id, tenant_id: s.tenant_id,
+      recovery_case_id: nid('rcv'), claim_id: String(b.claim_id), policy_id: b.policy_id, tenant_id: s.tenant_id, scope_key: s.scope_key,
       status: 'open', amount_paid_cents: b.amount_paid_cents, reason: String(b.reason), notes: b.notes,
       route: b.initial_route, recommended_route: b.initial_route, owner_id: b.owner_id,
       evidence: [], actions: [], payments: [], amount_written_off_cents: 0, audit: [], events: [],
@@ -134,7 +142,7 @@ export function recoveryRoutes(): express.Router {
   r.get('/', (req, res) => {
     const s = authorize(req, res, 'view_recovery_case'); if (!s) return;
     const q = req.query;
-    let items = [...cases.values()].filter((k) => k.tenant_id === s.tenant_id);
+    let items = [...cases.values()].filter((k) => k.scope_key === s.scope_key);
     if (q.status) items = items.filter((k) => k.status === q.status);
     if (q.route) items = items.filter((k) => (k.recommended_route ?? k.route) === q.route);
     if (q.owner_id) items = items.filter((k) => k.owner_id === q.owner_id);
@@ -148,7 +156,7 @@ export function recoveryRoutes(): express.Router {
     res.json({ items: items.map(view), page, page_size: pageSize, total_count: total });
   });
 
-  const getCase = (req: express.Request, res: express.Response, capability: Capability): { k: RecoveryCase; s: { role: SpecRole; tenant_id: string; user_id: string; access: Access } } | null => {
+  const getCase = (req: express.Request, res: express.Response, capability: Capability): { k: RecoveryCase; s: NonNullable<ReturnType<typeof authorize>> } | null => {
     const k = cases.get(String(req.params.id ?? req.params.recovery_case_id));
     if (!k) { res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Recovery case not found.' } }); return null; }
     const s = authorize(req, res, capability, k);
@@ -302,8 +310,29 @@ export function recoveryRoutes(): express.Router {
     const got = getCase(req, res, 'record_recovery_payment'); if (!got) return;
     const { k, s } = got;
     const b = req.body ?? {};
-    if (!b.payment_reference || typeof b.amount_cents !== 'number' || !b.received_at) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'payment_reference, amount_cents and received_at are required.' } });
-    const p: Payment = { payment_id: nid('pay'), payment_reference: String(b.payment_reference), amount_cents: b.amount_cents, received_at: String(b.received_at), bank_statement_id: b.bank_statement_id, reconciliation_status: 'pending' };
+    if (!boundedReference(b.payment_reference) || !positiveCents(b.amount_cents) || !validReceivedAt(b.received_at) || (b.bank_statement_id !== undefined && !boundedReference(b.bank_statement_id))) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'A bounded source payment_reference, positive safe integer amount_cents and valid received_at with timezone are required. Optional bank_statement_id must be a bounded reference.' } });
+    }
+    const reference = b.payment_reference.trim();
+    const bankStatement = b.bank_statement_id?.trim();
+    // Conservative uniqueness in this process/tenant: no details from another case returned.
+    // Caller must use a source-specific reference; aliases and cross-process identity remain unresolved.
+    for (const otherCase of cases.values()) {
+      if (otherCase.scope_key !== s.scope_key) continue;
+      const existing = otherCase.payments.find(p => p.payment_reference === reference);
+      if (!existing) continue;
+      if (otherCase.recovery_case_id === k.recovery_case_id && existing.amount_cents === b.amount_cents && Date.parse(existing.received_at) === Date.parse(b.received_at) && existing.bank_statement_id === bankStatement) {
+        return res.status(200).json(existing);
+      }
+      audit(k, s, 'recovery_case.payment_rejected', { reason: 'duplicate_or_conflicting_reference' });
+      return res.status(409).json({ error: { code: 'PAYMENT_REFERENCE_CONFLICT', message: 'This source payment reference is already recorded or has conflicting details. Review original records; no additional receipt recorded.' } });
+    }
+    const reserved = reservedReceipts(k);
+    if (reserved === null || reserved + BigInt(b.amount_cents) + BigInt(k.amount_written_off_cents) > BigInt(k.amount_paid_cents)) {
+      audit(k, s, 'recovery_case.payment_rejected', { reason: 'principal_cap_or_invalid_state' });
+      return res.status(422).json({ error: { code: 'RECOVERY_PRINCIPAL_EXCEEDED', message: 'Pending and cleared receipts plus written-off principal cannot exceed the recorded paid amount. Review the case amounts.' } });
+    }
+    const p: Payment = { payment_id: nid('pay'), payment_reference: reference, amount_cents: b.amount_cents, received_at: b.received_at, bank_statement_id: bankStatement, recorded_by: s.user_id, reconciliation_status: 'pending' };
     k.payments.push(p);
     audit(k, s, 'recovery_case.payment_received', { payment_id: p.payment_id, amount_cents: p.amount_cents, reconciliation_status: 'pending' });
     emit(k, 'recovery_case.payment_received');
@@ -317,12 +346,37 @@ export function recoveryRoutes(): express.Router {
     const p = k.payments.find((x) => x.payment_id === req.params.paymentId);
     if (!p) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Payment not found.' } });
     const b = req.body ?? {};
+    if (!p.recorded_by || p.recorded_by === s.user_id) {
+      audit(k, s, 'recovery_case.payment_reconciliation_rejected', { payment_id: p.payment_id, reason: 'independent_recorder_required' });
+      return res.status(403).json({ error: { code: 'INDEPENDENT_RECONCILER_REQUIRED', message: 'A different authorised user must reconcile the receipt. Missing legacy recorder identity requires source review.' } });
+    }
+    const statement = b.bank_statement_id ?? p.bank_statement_id;
+    if (!boundedReference(statement) || !boundedReference(b.bank_statement_line_id) || !positiveCents(b.matched_amount_cents)) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'A bank_statement_id, bank_statement_line_id and positive safe integer matched_amount_cents are required.' } });
+    }
+    const bankStatement = statement.trim(); const line = b.bank_statement_line_id.trim();
+    if (b.matched_amount_cents !== p.amount_cents) return res.status(422).json({ error: { code: 'MATCH_AMOUNT_MISMATCH', message: 'The matched amount must equal this receipt. Partial or split allocations require separate reviewed implementation.' } });
+    if (p.bank_statement_id && p.bank_statement_id !== bankStatement) return res.status(409).json({ error: { code: 'BANK_PROOF_CONFLICT', message: 'The statement reference conflicts with the recorded receipt.' } });
+    const response = () => ({ payment_id: p.payment_id, reconciliation_status: p.reconciliation_status, amount_recovered_cents: p.amount_cents, ledger_status: 'recovered', matched_by: p.matched_by, bank_statement_id: p.matched_bank_statement_id, bank_statement_line_id: p.bank_statement_line_id, cleared_at: p.cleared_at });
+    if (p.reconciliation_status === 'cleared') {
+      if (p.bank_statement_line_id !== line || p.matched_bank_statement_id !== bankStatement) return res.status(409).json({ error: { code: 'BANK_PROOF_CONFLICT', message: 'A cleared receipt cannot be assigned different banking proof.' } });
+      return res.json(response()); // Preserve original actor/time; no second event.
+    }
+    for (const other of cases.values()) {
+      if (other.scope_key === s.scope_key && other.payments.some(payment => payment.reconciliation_status === 'cleared' && payment.matched_bank_statement_id === bankStatement && payment.bank_statement_line_id === line)) {
+        audit(k, s, 'recovery_case.payment_reconciliation_rejected', { payment_id: p.payment_id, reason: 'bank_line_already_used' });
+        return res.status(409).json({ error: { code: 'BANK_LINE_ALREADY_USED', message: 'That statement line has already been used for a receipt. No additional cash recognised.' } });
+      }
+    }
+    const reserved = reservedReceipts(k);
+    if (reserved === null || reserved + BigInt(k.amount_written_off_cents) > BigInt(k.amount_paid_cents)) return res.status(422).json({ error: { code: 'INVALID_RECOVERY_BALANCE', message: 'Review the case principal and receipt amounts before reconciliation.' } });
     p.reconciliation_status = 'cleared';
-    p.matched_by = b.matched_by ? String(b.matched_by) : s.user_id;
+    p.matched_bank_statement_id = bankStatement; p.bank_statement_line_id = line;
+    p.matched_by = s.user_id;
     p.cleared_at = now();
-    audit(k, s, 'recovery_case.payment_cleared', { payment_id: p.payment_id, amount_cents: p.amount_cents });
+    audit(k, s, 'recovery_case.payment_cleared', { payment_id: p.payment_id, amount_cents: p.amount_cents, bank_statement_id: bankStatement, bank_statement_line_id: line });
     emit(k, 'recovery_case.payment_cleared');
-    res.json({ payment_id: p.payment_id, reconciliation_status: 'cleared', amount_recovered_cents: p.amount_cents, ledger_status: 'recovered', cleared_at: p.cleared_at });
+    res.json(response());
   });
 
   // 1.13 Write off recovery case (human approval recorded)
@@ -330,7 +384,9 @@ export function recoveryRoutes(): express.Router {
     const got = getCase(req, res, 'write_off_recovery'); if (!got) return;
     const { k, s } = got;
     const b = req.body ?? {};
-    if (typeof b.amount_written_off_cents !== 'number' || !b.reason) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'amount_written_off_cents and reason are required. The approver is taken from the signed-in session; approver_id in the body is ignored.' } });
+    if (!isCents(b.amount_written_off_cents) || typeof b.reason !== 'string' || !b.reason.trim()) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'A nonnegative safe integer amount_written_off_cents and reason are required. The approver is taken from the signed-in session; approver_id in the body is ignored.' } });
+    const reserved = reservedReceipts(k);
+    if (reserved === null || reserved + BigInt(b.amount_written_off_cents) > BigInt(k.amount_paid_cents)) return res.status(422).json({ error: { code: 'RECOVERY_PRINCIPAL_EXCEEDED', message: 'Written-off principal plus pending/cleared receipts cannot exceed the recorded paid amount.' } });
     k.amount_written_off_cents = b.amount_written_off_cents;
     audit(k, s, 'recovery_case.written_off', { amount_written_off_cents: b.amount_written_off_cents, approver_id: s.user_id });
     emit(k, 'recovery_case.written_off');

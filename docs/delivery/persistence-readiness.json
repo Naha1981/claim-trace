@@ -989,7 +989,7 @@
     "server/mediaCheck.ts": "666b4ca40bdabfb8ae6c7af4c10b951409672f3d9c0c6b6013a400b7cd6d6732",
     "server/observabilityApi.ts": "3d42f67174aa5024aa2b7ac62eac67d2c096df90126ce8d3fe1f593cbbfc3182",
     "server/popiaApi.ts": "9a6a9642dc9fa2128d0bfdc952ca7f6ca3699f2ba911826d7f6b4d22ae984526",
-    "server/recoveryApi.ts": "dd67144d167fbc9c5f10f8e514c1720da7b7db9d5ffaf458d94eaf33111cbd54",
+    "server/recoveryApi.ts": "2f6e389d1a7d2c4048dc77d5aedd43682a41e216330f8718383de57746553f2b",
     "server/savingsLedger.ts": "a405410a52959c695127b319e249c154d664bdd5a3f976051ac3b5b1cc2212ba",
     "server/scheduler.ts": "64c0b0bb3c6e229296e6db3e1802fc6309a2f775edc0b3a5d7939bee52eee8fa",
     "server/store.ts": "4a4119fb07b7370c2a93303cf54292dc56b418633c491accb92b9585142c7293",
@@ -1039,6 +1039,18 @@
           "path": "src/components/ManagerWorkspace.tsx",
           "previous_sha256": "46a382c43378e1cd3a4b2f3744660e8df7035e8a3f16f99de426ae200154f09e",
           "sha256": "684a2a59fcc901a3051204d0226e677d8f1dd678cfa426899c3065405ae8d8f2"
+        }
+      ],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Bounded existing recovery API replay/receipt/reconciliation input and independent-actor hardening, not Prompt10 migration.",
+      "source_commit": "8669d63778ffcaaa92fd3f29ce4567647fd5eb45",
+      "changes": [
+        {
+          "path": "server/recoveryApi.ts",
+          "previous_sha256": "dd67144d167fbc9c5f10f8e514c1720da7b7db9d5ffaf458d94eaf33111cbd54",
+          "sha256": "2f6e389d1a7d2c4048dc77d5aedd43682a41e216330f8718383de57746553f2b"
         }
       ],
       "production_postgresql_acceptance_changed": false

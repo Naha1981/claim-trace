@@ -6,6 +6,8 @@ The owner asked to continue. This bounded follow-up traces current read/write/li
 
 **Subsequent bounded change:** [ledger replay remediation](LEDGER-REPLAY-REMEDIATION.md) makes the two earlier failing examples normal passing regressions and adds explicit receipt-reference/held-record UI. It does not close canonical P5-G01 or change this PostgreSQL implementation gate. The structured inventory records the changed ManagerWorkspace source hash with old/new provenance; its original readiness verification/evidence remains a historical snapshot.
 
+**Later recovery follow-up:** [recovery-payment remediation](RECOVERY-PAYMENT-REMEDIATION.md) narrows replay/receipt/reconciliation defects in the existing memory-only API, with an appended old/new recovery source hash review. It does not make the store durable, verify bank funds or accept any DB01–DB12 gate. Older counts/observations below remain the original readiness review.
+
 ## Inventory and source confidence
 
 [persistence-readiness.json](persistence-readiness.json) records **24 surfaces**, mapping **all 20 earlier legacy-store boundaries**, with locations expressed as source configuration—not actual deployment paths/identifiers—read paths, write paths, restart behavior, multi-process limitations and proposed tables. It includes **29 source files with browser-storage lexical signals**, **11 unresolved observations** with exact source anchors/line numbers, **12 unaccepted database acceptance requirements**, and **62 reviewed-source SHA-256 hashes**.
