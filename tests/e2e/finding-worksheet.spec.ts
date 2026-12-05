@@ -253,3 +253,57 @@ test('a pending HTML renderer load cannot download the prior claim after selecti
   await expect(desk).toContainText('Selected workspace record: SYN-other');
   expect(downloads).toEqual([]); await expect(desk.getByRole('button', { name: 'Download printable DRAFT HTML', exact: true })).toHaveCount(0);
 });
+
+test('draft follow-up index consolidates retained gaps in UI and offline HTML without changing JSON or making writes', async ({ page }) => {
+  const old = { evidence_id: 'SYN-followup-e1', hash: 'sha256:' + 'a'.repeat(64), evidence_class: 'documented_allegation' };
+  const unavailable = { ...old, evidence_id: 'SYN-followup-e2' };
+  const finding = { finding_id: 'SYN-followup-f1', kind: 'serial_mismatch', severity: 'review', evidence_class: 'inference', summary: 'SYN lead, not a verdict', details: {}, innocent_explanations: ['SYN clerical error'], next_human_step: 'Check authorised original.' };
+  const review = { review_id: 'SYN-followup-r1', receipt_sha256: 'c'.repeat(64), finding_id: finding.finding_id, outcome: 'needs_source_check', reason: 'SYN retained source-check request', evidence_ids: [old.evidence_id, unavailable.evidence_id], reviewed_by: 'SYN-maker', reviewed_at: draft.generated_at, finding_sha256: 'b'.repeat(64), finding_snapshot: finding, citation_snapshots: [old, unavailable], source_verified: false };
+  const second = { second_review_id: 'SYN-followup-s1', review_id: review.review_id, review_receipt_sha256: review.receipt_sha256, finding_id: finding.finding_id, outcome: 'request_reconciliation', reason: 'SYN independent request', reviewed_by: 'SYN-checker', reviewed_at: draft.generated_at, source_verified: false };
+  const data = { ...draft, counts: { findings: 2, not_reviewed: 1, recorded: 0, source_changed: 1, unavailable_citations: 1 }, items: [
+    { finding: { ...finding, finding_id: 'SYN-followup-unreviewed' }, review: null, review_state: 'not_reviewed', citations: [] },
+    { finding, review, review_state: 'source_changed', second_review: second, citations: [{ ...old, hash: 'sha256:' + 'd'.repeat(64), availability: 'available_metadata', comparison: 'metadata_changed', review_metadata: old }, { evidence_id: unavailable.evidence_id, availability: 'unavailable', comparison: 'unavailable', review_metadata: unavailable }] },
+  ] };
+  const calls: string[] = [];
+  page.on('request', r => { if (new URL(r.url()).pathname.startsWith('/api/v1/')) calls.push(r.method()); });
+  await page.route('**/api/v1/claims/*/document-finding-worksheet', route => route.fulfill({ json: data }));
+  const desk = await openDesk(page);
+  await expect(desk.getByRole('region', { name: 'Draft worksheet follow-up index', exact: true })).toHaveCount(0);
+  await desk.getByRole('button', { name: 'Prepare draft worksheet', exact: true }).click();
+  const index = desk.getByRole('region', { name: 'Draft worksheet follow-up index', exact: true });
+  await expect(index).toContainText('Follow-up entries: 6 · Findings with entries: 2 of 2');
+  for (const code of ['PRIMARY_REVIEW_NOT_RECORDED', 'FINDING_SOURCE_CHANGED', 'CITATION_METADATA_CHANGED', 'CITATION_UNAVAILABLE', 'SOURCE_CHECK_REQUESTED', 'RECONCILIATION_REQUESTED']) await expect(index).toContainText(code);
+  await expect(index).toContainText('Evidence SYN-followup-e1'); await expect(index).toContainText('Evidence SYN-followup-e2');
+  await expect(index.locator('button, input, select, textarea, a')).toHaveCount(0);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
+      const bounds = await index.boundingBox(); expect(bounds).not.toBeNull(); expect(bounds!.x).toBeGreaterThanOrEqual(0); expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width + 1);
+      expect(await index.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+  }
+  let pending = page.waitForEvent('download'); await desk.getByRole('button', { name: 'Download DRAFT JSON', exact: true }).click();
+  let download = await pending; expect(JSON.parse(await fs.readFile((await download.path())!, 'utf8'))).toEqual(data);
+  pending = page.waitForEvent('download'); await desk.getByRole('button', { name: 'Download printable DRAFT HTML', exact: true }).click();
+  download = await pending; const html = await fs.readFile((await download.path())!, 'utf8');
+  expect(html).toContain('Human follow-up index — draft snapshot'); expect(html).toContain('Follow-up entries: 6'); expect(html).toContain('RECONCILIATION_REQUESTED'); expect(html).toContain('not report clearance');
+  expect(calls.every(method => method === 'GET')).toBe(true);
+});
+
+test('fresh preparation, failed responses and claim changes cannot retain a prior follow-up index or imply clearance', async ({ page }) => {
+  let count = 0;
+  const finding = { finding_id: 'SYN-followup-old', kind: 'serial_mismatch', severity: 'review', evidence_class: 'inference', summary: 'SYN old finding', details: {}, innocent_explanations: [], next_human_step: 'Check source.' };
+  await page.route('**/api/v1/claims/*/document-finding-worksheet', route => {
+    count++;
+    if (count === 3) return route.fulfill({ status: 403, json: { error: { message: 'SYN access changed' } } });
+    return route.fulfill({ json: count === 1 ? { ...draft, counts: { ...draft.counts, findings: 1, not_reviewed: 1 }, items: [{ finding, review: null, review_state: 'not_reviewed', citations: [] }] } : draft });
+  });
+  const desk = await openDesk(page); const prepare = desk.getByRole('button', { name: 'Prepare draft worksheet', exact: true });
+  const index = desk.getByRole('region', { name: 'Draft worksheet follow-up index', exact: true });
+  await prepare.click(); await expect(index).toContainText('SYN-followup-old'); await expect(index).toContainText('PRIMARY_REVIEW_NOT_RECORDED');
+  await prepare.click(); await expect(index).not.toContainText('SYN-followup-old'); await expect(index).toContainText('Follow-up entries: 0'); await expect(index).toContainText('not report clearance');
+  await prepare.click(); await expect(index).toHaveCount(0); await expect(desk.getByRole('alert')).toContainText('SYN access changed');
+  await prepare.click(); await expect(index).toBeVisible();
+  await desk.getByLabel('Workspace claim ID', { exact: true }).fill('SYN-worksheet-B'); await expect(index).toHaveCount(0);
+});

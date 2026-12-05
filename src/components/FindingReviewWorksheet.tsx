@@ -1,5 +1,6 @@
 import React from 'react';
 import type { RoleId } from '../lib/engine/types';
+import { FindingWorksheetFollowUps } from './FindingWorksheetFollowUps';
 import { FindingReviewSummary, validSecondReviewDisplay, type FindingReviewItem, type CitationMetadata } from './DocumentFindingReviewsPanel';
 
 type Citation = { evidence_id: string; availability: 'available_metadata' | 'unavailable'; hash?: string; evidence_class?: string; document_id?: string;
@@ -68,6 +69,7 @@ export function FindingWorksheetContents({ worksheet }: { worksheet: FindingWork
     <p>Findings: {worksheet.counts.findings} · Not reviewed: {worksheet.counts.not_reviewed} · Recorded: {worksheet.counts.recorded} · Source changed: {worksheet.counts.source_changed} · Unavailable citations: {worksheet.counts.unavailable_citations}</p>
     {(worksheet.counts.source_changed > 0 || worksheet.counts.unavailable_citations > 0 || worksheet.items.some(i => i.second_review?.outcome === 'request_reconciliation' || i.citations.some(c => c.comparison === 'metadata_changed'))) && <p role="alert" className="font-semibold text-amber-900">Reconciliation required. Do not treat this worksheet as a final report.</p>}
     {!worksheet.items.length && <p>No findings recorded. This does not verify any document.</p>}
+    <FindingWorksheetFollowUps worksheet={worksheet} />
     {worksheet.items.map(item => <article key={item.finding.finding_id} className="rounded border p-3">
       <p className="break-all text-xs">Finding {item.finding.finding_id}</p><FindingReviewSummary item={item} />
       <ul className="mt-2 text-xs">{item.citations.map(c => <li key={c.evidence_id} className="break-all mt-2">

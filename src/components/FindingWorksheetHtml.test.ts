@@ -7,7 +7,7 @@ const draft: FindingWorksheet = { schema_version: 1, status: 'draft_only', claim
 
 test('HTML export is a standalone offline draft with all retained history and warnings expanded', () => {
   const before = JSON.stringify(draft); const html = findingWorksheetHtml(draft, 'SYN-claim');
-  for (const text of ['<!doctype html>', 'charset="utf-8"', 'Content-Security-Policy', "default-src 'none'", "base-uri 'none'", "form-action 'none'", '@media print', 'DRAFT', 'SYN-claim', draft.generated_at, 'SYN retained original', 'Reconciliation required', 'Unavailable — retained reference only', 'SYN clerical error', 'Inspect authorised original.', 'Not a court submission', 'authorised disclosure and retention', '<details open']) assert(html.includes(text), text);
+  for (const text of ['<!doctype html>', 'charset="utf-8"', 'Content-Security-Policy', "default-src 'none'", "base-uri 'none'", "form-action 'none'", '@media print', 'DRAFT', 'SYN-claim', draft.generated_at, 'SYN retained original', 'Human follow-up index — draft snapshot', 'FINDING_SOURCE_CHANGED', 'CITATION_UNAVAILABLE', 'SOURCE_CHECK_REQUESTED', 'not report clearance', 'Reconciliation required', 'Unavailable — retained reference only', 'SYN clerical error', 'Inspect authorised original.', 'Not a court submission', 'authorised disclosure and retention', '<details open']) assert(html.includes(text), text);
   assert.equal(JSON.stringify(draft), before); assert(!html.includes('<button')); assert(!html.includes('<script')); assert(!html.includes('<link')); assert(!html.includes('<form'));
 });
 
