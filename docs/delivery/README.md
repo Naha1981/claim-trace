@@ -20,6 +20,7 @@ The owner-supplied [Build Programme](BUILD_PROGRAMME.md) is the delivery sequenc
 |---|---|---|---|
 | 0 | Working rules recorded and programme preserved byte-for-byte | This file; `BUILD_PROGRAMME.md`; source SHA-256 in baseline record | Applied as standing instructions, not a release approval |
 | 1 | Protect repository; inspect current main/history/deployment boundary; establish test baseline | [Baseline report](BASELINE.md), `baseline.json`, `baseline-checks.json` | BLOCKED: see baseline report; no product feature or production change |
+| 1 follow-up | Legacy workspace tool links retain query/fragment and Back behavior | [Remediation 01](PROMPT1-REMEDIATION-01.md); original document-link test plus new regression coverage | Bounded fix PASS; overall BLOCKED, including remaining browser/native-install gaps |
 | 2–44 | Not started | Owner reviews Prompt 1 and resolves/authorises its remediation first | NOT RUN |
 
 The active Arena delivery branch is fixed: `arena/d4ca1e25-claim-trace`. Do not create or switch branches to follow the generic branching advice in the supplied programme. This branch was fast-forwarded to fetched `origin/main` before baseline testing; no feature cherry-picks, history rewrite or remote push was performed for this baseline step.

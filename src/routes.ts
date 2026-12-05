@@ -112,3 +112,21 @@ export function parseRouteFromLocation(): NavRoute {
   }
   return import.meta.env?.VITE_STATIC_PREVIEW ? '/leakage' : '/';
 }
+
+/** Resolve the retired workspace entry without losing the chosen tool.
+ * Only this known local alias redirects; query values are never destinations.
+ * Keeping search/hash verbatim preserves existing bookmarks and command links.
+ */
+export function legacyWorkforceRedirectHref(
+  route: NavRoute,
+  search: string,
+  hash: string,
+  baseUrl = '/',
+): string | null {
+  if (route !== '/workforce') return null;
+  // Vite may supply a deployment subpath. Never build a protocol-relative or
+  // external redirect from configuration or a query-string value.
+  if (!baseUrl.startsWith('/') || baseUrl.startsWith('//') || /[?#\\]/.test(baseUrl)) throw Error('Expected a local application base path');
+  if ((search && !search.startsWith('?')) || (hash && !hash.startsWith('#'))) throw Error('Expected URL search and hash components');
+  return baseUrl.replace(/\/$/, '') + '/ai-agents' + search + hash;
+}
