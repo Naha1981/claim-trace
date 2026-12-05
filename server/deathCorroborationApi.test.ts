@@ -32,7 +32,7 @@ async function makeClaim(docs: Array<Record<string, unknown>>, deceased = 'psn_d
 }
 
 test('P1-3: two groups corroborate; one is partial; same deceased on another claim flags review + indicator + audit', () => withServer(async () => {
-  const id = await makeClaim([{ document_type: 'death_certificate', sha256_hash: 'sha256:aaaa' }, { document_type: 'mortuary_register' }]);
+  const id = await makeClaim([{ document_type: 'death_certificate', sha256_hash: 'sha256:' + 'a'.repeat(64) }, { document_type: 'mortuary_register' }]);
   const r = await post(`/v1/claims/${id}/death-corroboration`, {});
   assert.equal(r.status, 200);
   assert.equal(r.body.status, 'corroborated');
@@ -44,7 +44,7 @@ test('P1-3: two groups corroborate; one is partial; same deceased on another cla
   assert.equal(rp.body.status, 'partially_corroborated');
   assert.equal(rp.body.human_review_required, true);
 
-  const dup = await makeClaim([{ document_type: 'death_certificate', sha256_hash: 'sha256:aaaa' }], 'psn_dec1');
+  const dup = await makeClaim([{ document_type: 'death_certificate', sha256_hash: 'sha256:' + 'a'.repeat(64) }], 'psn_dec1');
   const rd = await post(`/v1/claims/${dup}/death-corroboration`, {});
   assert.equal(rd.body.status, 'conflicts_for_human_review');
   const kinds = rd.body.conflicts.map((c: { kind: string }) => c.kind);

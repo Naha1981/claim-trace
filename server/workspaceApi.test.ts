@@ -75,7 +75,7 @@ test('2.4 assign + 2.5 note + 2.6 document', () => withServer(async () => {
   assert.equal(a.body.owner_id, 'usr_01H9');
   const n = await post(`/v1/claims/${id}/notes`, { note_type: 'investigator_note', content: 'Call-back completed.', visibility: 'internal' });
   assert.equal(n.status, 201);
-  const d = await post(`/v1/claims/${id}/documents`, { document_type: 'certified_id', sha256_hash: 'sha256:xyz' });
+  const d = await post(`/v1/claims/${id}/documents`, { document_type: 'certified_id', sha256_hash: 'sha256:' + 'c'.repeat(64) });
   assert.equal(d.status, 201);
 }));
 
@@ -109,7 +109,7 @@ test('P0-4 stand-in checks never report passed: simulated with reason, or data_g
   assert.ok(byType.fraud.reason);
   assert.equal(byType.nonsense.status, 'data_gap');
   const withData = await makeClaim();
-  await post(`/v1/claims/${withData}/documents`, { document_type: 'claimant_id', sha256_hash: 'sha256:id1' });
+  await post(`/v1/claims/${withData}/documents`, { document_type: 'claimant_id', sha256_hash: 'sha256:' + 'd'.repeat(64) });
   const r2 = await post(`/v1/claims/${withData}/checks`, { checks: ['identity', 'death', 'beneficiary'] });
   for (const check of r2.body.checks as { check_type: string; status: string; reason?: string }[]) {
     assert.equal(check.status, 'simulated', `${check.check_type} simulated with data present`);
@@ -282,8 +282,8 @@ function businessDaysBefore(iso: string, n: number): string {
 
 async function makeClaimWithCompleteDocuments(): Promise<string> {
   const id = await makeClaim();
-  await post(`/v1/claims/${id}/documents`, { document_type: 'death_certificate', sha256_hash: 'sha256:dc1' });
-  await post(`/v1/claims/${id}/documents`, { document_type: 'claimant_id', sha256_hash: 'sha256:id1' });
+  await post(`/v1/claims/${id}/documents`, { document_type: 'death_certificate', sha256_hash: 'sha256:' + 'e'.repeat(64) });
+  await post(`/v1/claims/${id}/documents`, { document_type: 'claimant_id', sha256_hash: 'sha256:' + 'd'.repeat(64) });
   return id;
 }
 

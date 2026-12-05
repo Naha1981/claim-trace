@@ -1,0 +1,152 @@
+// Signed synthetic local HTTP/temp JSON; NOT original-content, legal/court or DB acceptance.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { attachSignedInScope, authSecret, signToken, type AuthUser } from './auth';
+import { workspaceApiRoutes, workspaceStore, resetWorkspaceStore, disableWorkspacePersistence, initWorkspacePersistence, persistWorkspaceState, rehydrateWorkspaceState } from './workspaceApi';
+type Result = { status: number; body: any };
+type Call = (method: string, route: string, body?: unknown, user?: string, tenant?: string, role?: AuthUser['role']) => Promise<Result>;
+async function withApi(fn: (call: Call, file: string) => Promise<void>) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-document-registration-')); const file = path.join(dir, 'workspace.json');
+  disableWorkspacePersistence(); resetWorkspaceStore(); initWorkspacePersistence(file);
+  const app = express(); app.use(express.json()); app.use(attachSignedInScope()); app.use('/v1', workspaceApiRoutes());
+  const server = app.listen(0, '127.0.0.1'); await new Promise<void>(r => server.once('listening', r)); let seq = 0;
+  const call: Call = async (method, route, body, user = 'SYN-maker', tenant = 'SYN-document-registration-A', role = 'claims_manager') => {
+    const actor: AuthUser = { user_id: user, tenant_id: tenant, role, email: 'synthetic@example.invalid' };
+    const res = await fetch(`http://127.0.0.1:${(server.address() as { port: number }).port}/v1${route}`, { method,
+      headers: { connection: 'close', 'content-type': 'application/json', authorization: 'Bearer ' + signToken(actor, authSecret()), 'idempotency-key': 'SYN-document-registration-' + (++seq) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return { status: res.status, body: await res.json() };
+  };
+  try { await fn(call, file); } finally { await new Promise<void>(r => server.close(() => r())); disableWorkspacePersistence(); resetWorkspaceStore(); fs.rmSync(dir, { recursive: true, force: true }); }
+}
+const hash = 'sha256:' + 'a'.repeat(64);
+async function claim(call: Call, tenant = 'SYN-document-registration-A') {
+  const res = await call('POST', '/claims', { policy_id: 'SYN-document-registration-policy', claim_type: 'funeral', amount_claimed_cents: 10000 }, 'SYN-maker', tenant); assert.equal(res.status, 201); return res.body.claim_id as string;
+}
+const reload = (file: string) => { persistWorkspaceState(file); resetWorkspaceStore(); rehydrateWorkspaceState(file); };
+
+const claimBody = { policy_id: 'SYN-registration-policy', claim_type: 'funeral', amount_claimed_cents: 10000, required_documents: ['claim_form'] };
+const audit = async (call: Call, id: string) => (await call('GET', `/claims/${id}/audit`)).body.items;
+
+test('initial documents must be an array, not coerced null/object/string/scalar', () => withApi(async call => {
+  for (const documents of [null, {}, 'SYN', 1]) {
+    const before = workspaceStore.claims.size;
+    assert.equal((await call('POST', '/claims', { ...claimBody, documents })).status, 400);
+    assert.equal(workspaceStore.claims.size, before);
+  }
+}));
+
+test('every initial document is validated before any claim or partial batch is inserted', () => withApi(async call => {
+  for (const invalid of [null, [], 'SYN', {}, { document_type: 12 }, { document_type: ' ' }]) {
+    assert.equal((await call('POST', '/claims', { ...claimBody, documents: [{ document_type: 'claim_form' }, invalid] })).status, 400);
+    assert.equal(workspaceStore.claims.size, 0);
+  }
+}));
+
+test('document type must be bounded and control-free on initial and append paths', () => withApi(async call => {
+  const id = await claim(call);
+  for (const value of [null, '', 'x'.repeat(257), 'SYN\nform', ['form'], {}]) {
+    const d = { document_type: value };
+    assert.equal((await call('POST', '/claims', { ...claimBody, documents: [d] })).status, 400);
+    assert.equal((await call('POST', `/claims/${id}/documents`, d)).status, 400);
+  }
+  assert.equal(workspaceStore.claims.get(id)!.documents.length, 0);
+}));
+
+test('supplied digest must be full SHA256 on both paths, without allowing null or coercion', () => withApi(async call => {
+  const id = await claim(call);
+  for (const value of [null, '', 'sha256:abcd', 'g'.repeat(64), 12, {}]) {
+    const d = { document_type: 'claim_form', sha256_hash: value };
+    assert.equal((await call('POST', '/claims', { ...claimBody, documents: [d] })).status, 400);
+    assert.equal((await call('POST', `/claims/${id}/documents`, d)).status, 400);
+  }
+}));
+
+test('storage reference is optional but supplied values must be bounded opaque strings', () => withApi(async call => {
+  const id = await claim(call);
+  for (const value of [null, '', ' ', 'x'.repeat(257), 'SYN\u0000ref', 12, {}]) {
+    const d = { document_type: 'claim_form', storage_reference: value };
+    assert.equal((await call('POST', '/claims', { ...claimBody, documents: [d] })).status, 400);
+    assert.equal((await call('POST', `/claims/${id}/documents`, d)).status, 400);
+  }
+}));
+
+test('caller document IDs are rejected on both routes instead of overriding server ownership', () => withApi(async call => {
+  const id = await claim(call);
+  for (const document_id of ['SYN-chosen-id', null, 12]) {
+    const d = { document_type: 'claim_form', document_id };
+    assert.equal((await call('POST', '/claims', { ...claimBody, documents: [d] })).status, 400);
+    assert.equal((await call('POST', `/claims/${id}/documents`, d)).status, 400);
+  }
+}));
+
+test('initial and appended uploaded_by are session-bound, not body-supplied identity', () => withApi(async call => {
+  const r = await call('POST', '/claims', { ...claimBody, documents: [{ document_type: 'claim_form', uploaded_by: 'SYN-impostor' }] }); assert.equal(r.status, 201);
+  assert.equal(r.body.documents[0].uploaded_by, 'SYN-maker');
+  const added = await call('POST', `/claims/${r.body.claim_id}/documents`, { document_type: 'bank_statement', uploaded_by: 'SYN-impostor' }, 'SYN-uploader'); assert.equal(added.status, 201);
+  assert.equal(added.body.uploaded_by, 'SYN-uploader');
+  assert.equal((await audit(call, r.body.claim_id)).find((x: any) => x.action === 'claim.document_added').actor_id, 'SYN-uploader');
+}));
+
+test('unknown initial document properties cannot become persisted authenticity or tenancy metadata', () => withApi(async (call, file) => {
+  const r = await call('POST', '/claims', { ...claimBody, documents: [{ document_type: 'claim_form', verified: true, tenant_id: 'SYN-foreign', content_hash_verified: true, arbitrary: { secret: 'SYN-only' } }] }); assert.equal(r.status, 201); reload(file);
+  const stored = workspaceStore.claims.get(r.body.claim_id)!.documents[0] as any;
+  assert.equal(stored.verified, undefined); assert.equal(stored.tenant_id, undefined); assert.equal(stored.content_hash_verified, undefined); assert.equal(stored.arbitrary, undefined);
+}));
+
+test('initial batches above 256 are rejected before creating any claim', () => withApi(async call => {
+  assert.equal((await call('POST', '/claims', { ...claimBody, documents: Array.from({ length: 257 }, () => ({ document_type: 'claim_form' })) })).status, 400);
+  assert.equal(workspaceStore.claims.size, 0);
+}));
+
+test('append at 256 registration capacity is held without changing existing documents or clock', () => withApi(async call => {
+  const r = await call('POST', '/claims', { ...claimBody, documents: Array.from({ length: 256 }, () => ({ document_type: 'bank_statement' })) }); assert.equal(r.status, 201);
+  const c = workspaceStore.claims.get(r.body.claim_id)!; const before = structuredClone(c);
+  assert.equal((await call('POST', `/claims/${c.claim_id}/documents`, { document_type: 'claim_form' })).status, 409); assert.deepEqual(c, before);
+  assert.equal((await audit(call, c.claim_id)).filter((x: any) => x.action === 'claim.document_added').length, 0);
+}));
+
+test('malformed legacy document arrays and ambiguous IDs are held without mutation', () => withApi(async call => {
+  const id = await claim(call); const c = workspaceStore.claims.get(id)!;
+  for (const documents of [null, [null], [{ document_id: 'SYN-legacy', document_type: 'bank_statement' }, { document_id: 'SYN-legacy', document_type: 'bank_statement' }]]) {
+    (c as any).documents = documents; const before = structuredClone(c);
+    assert.equal((await call('POST', `/claims/${id}/documents`, { document_type: 'claim_form' })).status, 409); assert.deepEqual(c, before);
+  }
+}));
+
+test('invalid append cannot refresh an overdue claim clock or append success audit', () => withApi(async call => {
+  const id = await claim(call); const c = workspaceStore.claims.get(id)!;
+  c.clock_status = 'running'; c.clock_started_at = '2020-01-01T00:00:00.000Z'; c.clock_due_at = '2020-01-02T00:00:00.000Z'; const before = structuredClone(c);
+  assert.equal((await call('POST', `/claims/${id}/documents`, { document_type: 'claim_form', sha256_hash: 'sha256:abcd' })).status, 400); assert.deepEqual(c, before);
+  assert.equal((await audit(call, id)).filter((x: any) => x.action === 'claim.document_added').length, 0);
+}));
+
+test('valid metadata registers unique IDs and survives reload without resetting a started clock', () => withApi(async (call, file) => {
+  const r = await call('POST', '/claims', { ...claimBody, documents: [{ document_type: 'claim_form', sha256_hash: hash, storage_reference: 'sample://registration/SYN' }] }); assert.equal(r.status, 201);
+  const started = r.body.clock_started_at; assert(started); const id = r.body.claim_id;
+  const d = await call('POST', `/claims/${id}/documents`, { document_type: 'bank_statement', sha256_hash: 'A'.repeat(64) }); assert.equal(d.status, 201); assert.notEqual(d.body.document_id, r.body.documents[0].document_id);
+  reload(file); const c = workspaceStore.claims.get(id)!; assert.equal(c.clock_started_at, started); assert.equal(c.documents[0].storage_reference, 'sample://registration/SYN'); assert.equal(c.documents[1].sha256_hash, 'A'.repeat(64));
+  const visible = await call('GET', `/claims/${id}`); assert.equal(visible.body.documents[0].storage_reference, undefined);
+  assert.equal((await audit(call, id)).filter((x: any) => x.action === 'claim.clock_started').length, 1);
+}));
+
+test('omitted document metadata remains allowed and foreign-tenant registration is denied', () => withApi(async call => {
+  const r = await call('POST', '/claims', claimBody); assert.equal(r.status, 201); assert.deepEqual(r.body.documents, []);
+  assert.equal((await call('POST', `/claims/${r.body.claim_id}/documents`, { document_type: 'claim_form' }, 'SYN-foreign', 'SYN-other-tenant')).status, 403);
+  assert.equal(workspaceStore.claims.get(r.body.claim_id)!.documents.length, 0);
+  assert.equal((await call('POST', `/claims/${r.body.claim_id}/documents`, { document_type: 'claim_form' })).status, 201);
+}));
+
+test('a generated reference collision with retained legacy history is held without duplicate insertion', () => withApi(async (call, file) => {
+  const id = await claim(call); persistWorkspaceState(file);
+  const snap = JSON.parse(fs.readFileSync(file, 'utf8'));
+  snap.claims[0].documents.push({ document_id: 'doc_' + (snap.seq + 1).toString(36).padStart(8, '0'), document_type: 'bank_statement' });
+  fs.writeFileSync(file, JSON.stringify(snap)); resetWorkspaceStore(); rehydrateWorkspaceState(file);
+  const before = structuredClone(workspaceStore.claims.get(id)!);
+  assert.equal((await call('POST', `/claims/${id}/documents`, { document_type: 'claim_form' })).status, 409);
+  assert.deepEqual(workspaceStore.claims.get(id), before);
+  assert.equal((await audit(call, id)).filter((x: any) => x.action === 'claim.document_added').length, 0);
+}));

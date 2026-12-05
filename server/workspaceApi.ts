@@ -103,6 +103,21 @@ const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
 const now = () => new Date().toISOString();
 const positiveCents = (n: unknown): n is number => isCents(n) && n > 0;
 const boundedReference = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= 256 && !/[\u0000-\u001f\u007f]/.test(v);
+// Bounded metadata registration, not an upload/original-content attestation.
+const MAX_CLAIM_DOCUMENTS = 256;
+type DocumentMetadata = { document_type: string; storage_reference?: string; sha256_hash?: string };
+const validDocumentMetadata = (value: unknown): value is DocumentMetadata => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const d = value as Record<string, unknown>;
+  return !Object.hasOwn(d, 'document_id') && boundedReference(d.document_type)
+    && (d.storage_reference === undefined || boundedReference(d.storage_reference))
+    && (d.sha256_hash === undefined || validSha256(d.sha256_hash));
+};
+const registeredDocument = (d: DocumentMetadata, user: string): Claim['documents'][number] => ({
+  document_id: nid('doc'), document_type: d.document_type, uploaded_by: user,
+  ...(d.storage_reference !== undefined ? { storage_reference: d.storage_reference } : {}),
+  ...(d.sha256_hash !== undefined ? { sha256_hash: d.sha256_hash } : {}),
+});
 const validEvidenceHash = (v: unknown): v is string => typeof v === 'string' && /^sha256:/i.test(v) && validSha256(v);
 // This compares caller-supplied metadata only: it does not read or authenticate bytes.
 const claimedDigest = (value: unknown): string | null => validSha256(value) ? (value as string).replace(/^sha256:/i, '').toLowerCase() : null;
@@ -251,11 +266,13 @@ export function workspaceApiRoutes(): express.Router {
     if (!b.policy_id || !b.claim_type || !positiveCents(b.amount_claimed_cents)) {
       return err(res, 400, 'VALIDATION_ERROR', 'One or more fields are invalid.', [{ field: 'amount_claimed_cents', issue: 'must_be_positive_integer' }]);
     }
+    const documentInputs: unknown = b.documents === undefined ? [] : b.documents;
+    if (!Array.isArray(documentInputs) || documentInputs.length > MAX_CLAIM_DOCUMENTS || !documentInputs.every(validDocumentMetadata)) return err(res, 400, 'INVALID_DOCUMENT_METADATA', 'documents must be an array of at most 256 valid registrations: bounded document_type, optional bounded storage_reference and full SHA-256 metadata; document_id is server-issued.');
     const created = now();
     const requiredDocuments = Array.isArray(b.required_documents) && (b.required_documents as unknown[]).every((x) => typeof x === 'string')
       ? (b.required_documents as string[]).map(String)
       : requiredDocumentsFor(String(b.claim_type));
-    const initialDocs = ((b.documents ?? []) as { document_type: string; storage_reference?: string; sha256_hash?: string }[]).map((d) => ({ document_id: nid('doc'), ...d }));
+    const initialDocs = documentInputs.map(d => registeredDocument(d, s.user_id));
     // P0-1: the PPR clock runs on SA business days and starts only once the
     // required document set is complete - not at claim creation.
     const setComplete = documentSetComplete(requiredDocuments, initialDocs.map((d) => d.document_type));
@@ -305,11 +322,11 @@ export function workspaceApiRoutes(): express.Router {
     res.json({ items: items.map(publicClaim), page, page_size: pageSize, total_count: total });
   });
 
-  const getClaim = (req: express.Request, res: express.Response, caps: Capability[]): { c: Claim; s: Subject & { access: Access } } | null => {
+  const getClaim = (req: express.Request, res: express.Response, caps: Capability[], updateClock = true): { c: Claim; s: Subject & { access: Access } } | null => {
     const c = claims.get(String(req.params.claimId ?? req.params.id));
     if (!c) { err(res, 404, 'NOT_FOUND', 'Claim not found.'); return null; }
     const s = authorize(req, res, caps, c);
-    if (s) refreshClock(c);
+    if (s && updateClock) refreshClock(c);
     return s ? { c, s } : null;
   };
 
@@ -574,11 +591,17 @@ export function workspaceApiRoutes(): express.Router {
 
   // 2.6 Add claim document
   r.post('/claims/:claimId/documents', (req, res) => {
-    const got = getClaim(req, res, ['upload_claim_document']); if (!got) return;
+    // Do not refresh/mutate the claim clock before validation of a rejected write.
+    const got = getClaim(req, res, ['upload_claim_document'], false); if (!got) return;
     const { c } = got;
-    const b = req.body ?? {};
-    if (!b.document_type) return err(res, 400, 'VALIDATION_ERROR', 'document_type is required.');
-    const d = { document_id: nid('doc'), document_type: String(b.document_type), storage_reference: b.storage_reference, sha256_hash: b.sha256_hash, uploaded_by: b.uploaded_by };
+    const b: unknown = req.body;
+    if (!validDocumentMetadata(b)) return err(res, 400, 'INVALID_DOCUMENT_METADATA', 'A bounded document_type, optional bounded storage_reference and full SHA-256 metadata are required when supplied; document_id is server-issued.');
+    if (!Array.isArray(c.documents) || c.documents.length >= MAX_CLAIM_DOCUMENTS
+      || c.documents.some(d => !d || !boundedReference(d.document_id) || !boundedReference(d.document_type))
+      || new Set(c.documents.map(d => d.document_id)).size !== c.documents.length) return err(res, 409, 'DOCUMENT_REGISTRY_REVIEW_REQUIRED', 'Existing document registrations or capacity need review. No registration was added.');
+    const d = registeredDocument(b, got.s.user_id);
+    if (c.documents.some(existing => existing.document_id === d.document_id)) return err(res, 409, 'DOCUMENT_REGISTRY_REVIEW_REQUIRED', 'A generated reference conflicts with retained history. No registration was added.');
+    refreshClock(c);
     c.documents.push(d);
     audit(c.tenant_id, c.claim_id, got.s.user_id, 'claim.document_added', { document_id: d.document_id, document_type: d.document_type });
     // P0-1: the clock starts when the required set first completes; it is

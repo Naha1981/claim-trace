@@ -55,9 +55,14 @@ test('foreign-tenant and missing document references receive identical generic r
   for (const v of [d, 'SYN-missing']) { const r = await evidenceFor(call, id, v); assert.equal(r.status, 422); assert.equal(r.body.error.code, 'EVIDENCE_DOCUMENT_REVIEW_REQUIRED'); assert(!r.body.error.message.includes(v)); }
 }));
 
-test('document claimed digest must be full SHA256 metadata and equal the evidence claimed digest', () => withApi(async call => {
+test('legacy document claimed digest must be full SHA256 metadata and equal the evidence claimed digest', () => withApi(async (call, file) => {
   const id = await claim(call);
-  for (const h of [null, '', 'sha256:abcd', 'b'.repeat(64), 12]) { const d = await document(call, id, h); assert.equal((await evidenceFor(call, id, d)).status, 422); }
+  for (const h of [null, '', 'sha256:abcd', 'b'.repeat(64), 12]) {
+    const d = await document(call, id);
+    // Retained malformed metadata is a legacy fixture, no longer accepted by registration.
+    (workspaceStore.claims.get(id)!.documents.find(row => row.document_id === d) as any).sha256_hash = h; reload(file);
+    assert.equal((await evidenceFor(call, id, d)).status, 422);
+  }
 }));
 
 test('ambiguous duplicate document IDs fail closed without deleting either legacy row', () => withApi(async (call, file) => {
