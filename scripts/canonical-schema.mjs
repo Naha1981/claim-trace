@@ -123,7 +123,28 @@ export function validateFixtures(m, fixtures) {
     const tx = find('transaction_identities', p.insurer_id, p.transaction_id);
     if (tx.direction !== 'outgoing' || tx.currency !== p.currency) errors.push('payment direction/currency');
     if (p.event_kind === 'settled' && sum('payment_events', r => r.insurer_id === p.insurer_id && r.transaction_id === p.transaction_id && r.event_kind === 'settled', 'amount_minor') > BigInt(tx.principal_minor)) errors.push('settled exceeds canonical principal');
+    // Proposed cross-row checks only: not SQL enforcement, authority or a
+    // complete reversal/outstanding-loss lifecycle. Historical rows stay intact.
+    if (p.event_kind !== 'reversal' && p.reverses_id != null) errors.push('non-reversal cannot reference original');
+    if (p.event_kind === 'reversal') {
+      const original = p.reverses_id && find('payment_events', p.insurer_id, p.reverses_id);
+      if (!original || original.id === p.id || original.event_kind !== 'settled') errors.push('reversal requires distinct settled original');
+      else {
+        if (original.claim_id !== p.claim_id || original.transaction_id !== p.transaction_id || original.currency !== p.currency) errors.push('reversal original identity/claim/currency mismatch');
+        if (sum('payment_events', r => r.insurer_id === p.insurer_id && r.event_kind === 'reversal' && r.reverses_id === original.id, 'amount_minor') > BigInt(original.amount_minor)) errors.push('reversals exceed original settlement');
+      }
+    }
     if (sum('loss_allocations', r => r.insurer_id === p.insurer_id && r.payment_event_id === p.id, 'incorrect_minor') > BigInt(p.amount_minor)) errors.push('loss exceeds payment');
+  }
+  for (const loss of rows('loss_allocations')) if (find('payment_events', loss.insurer_id, loss.payment_event_id).event_kind !== 'settled') errors.push('loss requires settled payment');
+  for (const recovery of rows('recovery_cases')) if (find('investigations', recovery.insurer_id, recovery.investigation_id).claim_id !== recovery.claim_id) errors.push('recovery investigation claim mismatch');
+  for (const allocation of rows('receipt_allocations')) {
+    const receipt = find('recovery_receipts', allocation.insurer_id, allocation.receipt_id);
+    const recovery = find('recovery_cases', allocation.insurer_id, receipt.recovery_case_id);
+    const loss = find('loss_allocations', allocation.insurer_id, allocation.loss_allocation_id);
+    const payment = find('payment_events', allocation.insurer_id, loss.payment_event_id);
+    if (recovery.claim_id !== payment.claim_id) errors.push('receipt allocation claim mismatch');
+    if (receipt.currency !== payment.currency) errors.push('receipt allocation currency mismatch');
   }
   for (const r of rows('recovery_receipts')) {
     const tx = find('transaction_identities', r.insurer_id, r.transaction_id);
@@ -141,6 +162,7 @@ export function validateFixtures(m, fixtures) {
     const receipt = find('recovery_receipts', rec.insurer_id, rec.receipt_id);
     const bank = find('bank_transactions', rec.insurer_id, rec.bank_transaction_id);
     if (receipt.currency !== bank.currency) errors.push('bank/receipt currency mismatch');
+    if (rec.status === 'cleared' && receipt.transaction_id !== bank.transaction_id) errors.push('cleared bank/receipt identity mismatch');
   }
   for (const edge of rows('graph_edges')) for (const key of ['from_node_id', 'to_node_id']) if (find('graph_nodes', edge.insurer_id, edge[key]).investigation_id !== edge.investigation_id) errors.push('graph investigation mismatch');
   for (const appeal of rows('appeals')) {

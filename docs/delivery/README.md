@@ -20,6 +20,10 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 `node scripts/shipment-readiness.mjs --waiting-insurers 10` is read-only and returns **exit 2** for blocked/unverified readiness, never promotion or release authority. Source/acceptance manifests remain unchanged. See the scorecard for the actual remaining critical path, evidence limitations and no-deferred-full-product requirement.
 
+## Production-design review in progress
+
+[Canonical money-linkage review](PRODUCTION-DESIGN-MONEY-REVIEW.md): counterexamples reproduced design-check blind spots in settled loss, same-claim/currency recovery, canonical bank identity and reversal original/caps. Offline checker tightened; overall architecture/schema disposition **CHANGES REQUIRED / NOT APPROVED**. No production schema/persistence implementation, migration or acceptance flag changed. Typed approval binding, complete financial lifecycle, trusted report/court release and independent database/authority evidence remain open.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |
