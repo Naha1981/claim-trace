@@ -105,6 +105,10 @@ No existing P7 risk, financial TODO, privacy/subject-scope gap, licence/rights/n
 
 [Detached reads](DETACHED-STORE-READS.md) prevent returned snapshot/context/original-metadata graphs from editing live state or shared metadata and hitchhiking on a later legitimate write. Mutator input/result aliases, durable reviewed recovery, command transactions and canonical persistence remain open. All twelve DB gates remain NOT_ACCEPTED; no immutable historical approval/report release or architecture acceptance implied.
 
+## Owned legacy core command data
+
+[Owned command data](OWNED-STORE-COMMAND-DATA.md) detaches all15object-input/all18result-returning legacy core commands, rejecting shared-memory-backed data. This closes supported command reference-edit paths, not malformed data/schema validation, concurrency, canonical immutable approvals, command/audit transactions, authority or durable recovery. All twelve DB gates remain NOT_ACCEPTED.
+
 ## Database implementation acceptance, not yet executed
 
 | Gate | Required independent evidence |

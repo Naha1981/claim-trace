@@ -38,6 +38,8 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 [Detached legacy core reads](DETACHED-STORE-READS.md): snapshot/agent-context/original-metadata results no longer export live state/shared metadata references. Mutation inputs/results and canonical immutable approval/transaction/recovery gates remain open.
 
+[Owned legacy core command data](OWNED-STORE-COMMAND-DATA.md): supported object inputs are copied before awaits and command results detached, including audit/evidence/approval/agent data. No command transaction, immutable approval, durable recovery or production acceptance implied.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |

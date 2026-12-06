@@ -25,12 +25,13 @@
         "server/dataPaths.ts",
         "server/workspaceIsolation.ts",
         "server/postgresTransport.ts",
-        "server/localSnapshotFile.ts"
+        "server/localSnapshotFile.ts",
+        "server/storeCommandData.ts"
       ],
       "medium": "mixed_pg_json_memory",
       "location_expression": "dataPath()/nahashield-state.json; dataPath()/workspaces/<opaque workspace>.json; DATABASE_URL only for original",
-      "read_path": "init seeds memory then queries seven PG tables or loads local JSON; getSnapshot/getClaimAgentContext return detached structuredClone read models including shared metadata; retained-original reads clone item metadata and return freshly read verified Buffer bytes. Mutator inputs/results and other stores are not an ownership boundary.",
-      "write_path": "Some methods query legacy PG then mutate memory. Local snapshot stages complete JSON, fsyncs file, atomically publishes one file and fsyncs immediate parent. Domain+audit calls can span multiple publications; no cross-process lock/CAS or in-memory rollback.",
+      "read_path": "init seeds memory then queries seven PG tables or loads local JSON; snapshot/context/original metadata reads detached. Command inputs/results now detached through clone+shared-memory rejection. Not a schema-validation/security sandbox or immutable approved-history/release boundary.",
+      "write_path": "Some methods query legacy PG then mutate memory. All15object-input commands take owned data before await, all18result-returning commands detach results; shared-backed command data refused. Local snapshots stage/sync/publish one file; domain/audit calls still span publications. No rollback, command transaction, CAS or durable reviewed recovery.",
       "restart_behavior": "Configured PG startup/corrupt local snapshot fails closed. Any init rejection or local serialization/publication error latches that instance; all public calls/later persistence refuse, no same-instance re-init. Latch is process-local/nonpersisted; new instance/cache eviction/restart can reload visible disk without a durable recovery authorizer.",
       "cross_process_behavior": "Per-process snapshots; per-instance failure latch does not coordinate replicas, revoke prior references or cancel in-flight work. No domain/audit transaction, in-memory rollback, lock/CAS or independent-writer lost-update prevention.",
       "proposed_tables": [
@@ -797,7 +798,7 @@
       "id": "P10-R01",
       "source_path": "server/store.ts",
       "source_anchor": "local fallback refused",
-      "line_at_review": 250,
+      "line_at_review": 251,
       "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage.",
       "resolved": false
     },
@@ -805,7 +806,7 @@
       "id": "P10-R02",
       "source_path": "server/store.ts",
       "source_anchor": "this.workspaceId==='original'",
-      "line_at_review": 226,
+      "line_at_review": 227,
       "observation": "Non-original workspaces do not use the core PostgreSQL branch.",
       "resolved": false
     },
@@ -813,7 +814,7 @@
       "id": "P10-R03",
       "source_path": "server/store.ts",
       "source_anchor": "if (this.pool) return;",
-      "line_at_review": 713,
+      "line_at_review": 714,
       "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode.",
       "resolved": false
     },
@@ -821,7 +822,7 @@
       "id": "P10-R04",
       "source_path": "server/store.ts",
       "source_anchor": "automatic reseeding refused",
-      "line_at_review": 279,
+      "line_at_review": 280,
       "observation": "Corrupt snapshots refuse reseeding and single-file writes stage/sync/publish. Snapshot serialization/publication and init failure now latch that store instance unavailable: all public methods/persistence reject later use, HTTP cached workspace503, no dirty same-instance retry. No memory rollback/multiwrite command transaction/durable quarantine across eviction or restart; PG runtime and other stores remain outside this latch.",
       "resolved": false
     },
@@ -1005,7 +1006,7 @@
     "server/recoveryApi.ts": "17776e1e78f00a30a31aef590b65f78945615022084767d88e81415bf3cb3f98",
     "server/savingsLedger.ts": "a405410a52959c695127b319e249c154d664bdd5a3f976051ac3b5b1cc2212ba",
     "server/scheduler.ts": "64c0b0bb3c6e229296e6db3e1802fc6309a2f775edc0b3a5d7939bee52eee8fa",
-    "server/store.ts": "1aa5f64f425140f61510d10e600328f2566547ff1a2358cd1ab1d390c1d89906",
+    "server/store.ts": "3e5e8a60ce1c9383af96ee39a4328a35f764620a45f31fc3011ff87987694594",
     "server/syntheticGraph.ts": "e08e9c5626e50843c5e7cf1a3e8a3078350d7b2913693fc493b1829126073bca",
     "server/telcoApi.ts": "53b26bdf1ac5feffa58b81c3f95a2ddf63c0b1b47c23fbee45bebbc0055df938",
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
@@ -1063,7 +1064,8 @@
     "src/components/RecoveryFinancialPosition.tsx": "86b58ccb9d1f892f2f53306e40d508277e718af03967608fbac069cf8c61082e",
     "src/components/NotificationDraftReview.tsx": "544e41ec9e2a399b2ecc1c244fe63cbcf628e14849302826e168f7d52acae0ab",
     "server/postgresTransport.ts": "b8df2fe5e8b8893c57b8c7d589328fd5d0805a786f844155874826310b6e44a6",
-    "server/localSnapshotFile.ts": "2e7e47fdf4b0a3824c4875be5e22add9f423561c67e311053e19739d2abb8a7e"
+    "server/localSnapshotFile.ts": "2e7e47fdf4b0a3824c4875be5e22add9f423561c67e311053e19739d2abb8a7e",
+    "server/storeCommandData.ts": "855ea0220770ddd6c9d9a34ec647d6d0bed3e27a0ecada1be8c1b5556a9b7f28"
   },
   "subsequent_source_reviews": [
     {
@@ -2041,6 +2043,79 @@
         }
       ],
       "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Legacy command data ownership only: all15object-input commands clone+reject shared-memory data immediately after availability guard, before awaits/IO; all18result-returning commands detach outputs, addUploadedClaims remainsvoid. Stops post-call/await-time reference edits to audit/import/evidence/agent/approval data via supported typed command objects. Not schema validation, canonical immutable approvals, transaction/recovery/authority/independent-plane acceptance.",
+      "source_commit": "cf329be85fc2845bbdcd0e73be0ccb1bc3fb2fa3",
+      "changes": [
+        {
+          "path": "server/store.ts",
+          "previous_sha256": "1aa5f64f425140f61510d10e600328f2566547ff1a2358cd1ab1d390c1d89906",
+          "sha256": "3e5e8a60ce1c9383af96ee39a4328a35f764620a45f31fc3011ff87987694594",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "server/storeCommandData.ts",
+          "previous_sha256": null,
+          "sha256": "855ea0220770ddd6c9d9a34ec647d6d0bed3e27a0ecada1be8c1b5556a9b7f28",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [
+        {
+          "id": "P10-R01",
+          "previous": {
+            "source_anchor": "local fallback refused",
+            "line_at_review": 250,
+            "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage."
+          },
+          "current": {
+            "source_anchor": "local fallback refused",
+            "line_at_review": 251,
+            "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage."
+          }
+        },
+        {
+          "id": "P10-R02",
+          "previous": {
+            "source_anchor": "this.workspaceId==='original'",
+            "line_at_review": 226,
+            "observation": "Non-original workspaces do not use the core PostgreSQL branch."
+          },
+          "current": {
+            "source_anchor": "this.workspaceId==='original'",
+            "line_at_review": 227,
+            "observation": "Non-original workspaces do not use the core PostgreSQL branch."
+          }
+        },
+        {
+          "id": "P10-R03",
+          "previous": {
+            "source_anchor": "if (this.pool) return;",
+            "line_at_review": 713,
+            "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode."
+          },
+          "current": {
+            "source_anchor": "if (this.pool) return;",
+            "line_at_review": 714,
+            "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode."
+          }
+        },
+        {
+          "id": "P10-R04",
+          "previous": {
+            "source_anchor": "automatic reseeding refused",
+            "line_at_review": 279,
+            "observation": "Corrupt snapshots refuse reseeding and single-file writes stage/sync/publish. Snapshot serialization/publication and init failure now latch that store instance unavailable: all public methods/persistence reject later use, HTTP cached workspace503, no dirty same-instance retry. No memory rollback/multiwrite command transaction/durable quarantine across eviction or restart; PG runtime and other stores remain outside this latch."
+          },
+          "current": {
+            "source_anchor": "automatic reseeding refused",
+            "line_at_review": 280,
+            "observation": "Corrupt snapshots refuse reseeding and single-file writes stage/sync/publish. Snapshot serialization/publication and init failure now latch that store instance unavailable: all public methods/persistence reject later use, HTTP cached workspace503, no dirty same-instance retry. No memory rollback/multiwrite command transaction/durable quarantine across eviction or restart; PG runtime and other stores remain outside this latch."
+          }
+        }
+      ],
       "production_postgresql_acceptance_changed": false
     }
   ]
