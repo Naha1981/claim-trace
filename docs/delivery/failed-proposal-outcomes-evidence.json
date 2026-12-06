@@ -1,0 +1,812 @@
+{
+  "schema_version": 1,
+  "purpose": "Failed legacy proposal outcome refuses later calls on affected instance; not rollback/transaction, durable recovery, crossinstance quarantine or production acceptance",
+  "base_commit": "7ef2bb5109af02763a2290a2ab6da990e76a45a0",
+  "branch": "arena/d4ca1e25-claim-trace",
+  "session_date": "2026-11-29",
+  "host_timestamp": "2026-12-06T12:26:17.905199+00:00",
+  "clock_note": "Host timestamp execution metadata only.",
+  "node": "24.13.0",
+  "platform": "Linux",
+  "review_scope": "Implementing-agent engineering review, not independent architecture/security/Finance/insurer/legal acceptance",
+  "input_sha256": {
+    "server/store.ts": "235b45af32bae087726fbe758a9c3ccda1b146114313275d28278dbebda64acd",
+    "server/proposalReviewFailure.test.ts": "b096de016162063c689a2bdc9c43a676e752645fda0d16706301a156e895fe60",
+    "server/proposalReviewFailureHttp.test.ts": "b7eafc3f753cf042d0e60ebf3235a8b2d221cb9de262bbfff7e648169407e364",
+    "server/proposalReviewConcurrency.test.ts": "9c0975fbd770c875fd4e0db46b127b7a2ac642e87edcfecf933ded12f97a7c2f",
+    "docs/delivery/FAILED-PROPOSAL-OUTCOMES.md": "79161e42023cddcfbf905048be7bc54f4cbbd0567f39fa2e92a773ae8c0c83e4",
+    "docs/delivery/PROPOSAL-REVIEW-CONCURRENCY.md": "fc9488f7b41bc232781711348675b1c90cc12d7f3ba02343af3c7933136e0fa0",
+    "docs/delivery/STORE-PERSISTENCE-FAILURE-LATCH.md": "99ef83ac4e5c2264548df3e20da5d7f9c9f62f6d00b6d23268857fab8b43b31f",
+    "docs/delivery/PERSISTENCE_READINESS.md": "dfab1b4e565d77402290cb8af7a53f30e074dc71247e11279bc0db3f187b0290",
+    "docs/delivery/README.md": "8830c018efa2b5688fd14d28aecf1776547486df5c69e18f920a10d7651d06c6",
+    "docs/delivery/AUTONOMOUS_RUN.md": "8e38e25f199b1f4a5a79f6b05204f64fe82b945c083bf06008b90f1086cc02e1",
+    "docs/delivery/persistence-readiness.json": "2a61def70486b62e9cdbeabc154eec08f9a985036d359de9887c4fccb7ca47d5",
+    "docs/delivery/shipment-readiness.json": "309d9cfaeb73a166b0544a827f0eed64708c296660090b1d1b548c132aadb368"
+  },
+  "protected_unchanged_sha256": {
+    "server.ts": "57a087b36205d13972a9ffcd93305aa8a6c0e2fed679be57ce88b168486d1b3a",
+    "server/releasePolicy.ts": "d835be6863ae9eeccca8959e5224075ec598d6c338277851f4fd4ce01c8322f2",
+    "server/auth.ts": "3993e8defe65f93bced5209e0e3c15d7424a0086da0b7c2812fae261e543d1f2",
+    "server/rbacMatrix.ts": "e6930f07ac5c0ec3410fe3d1822bde67b7cbe3a7fac20787becdc6355b2d4a03",
+    "server/workspaceApi.ts": "7c11f5f0fef4ad4995d60e7a92c81fc981125076c6652f981762c04460f5f0b7",
+    "server/localSnapshotFile.ts": "2e7e47fdf4b0a3824c4875be5e22add9f423561c67e311053e19739d2abb8a7e",
+    "server/durableMirror.ts": "251fd32494ed0b1a370cfe9458510d5ad23787d43fc152d2864b66de5feafb75",
+    "server/postgresTransport.ts": "b8df2fe5e8b8893c57b8c7d589328fd5d0805a786f844155874826310b6e44a6",
+    ".env.example": "b296efe48a784bb159dcc97a206681d98a718fc3be76a22d276666c2227007f3",
+    "package.json": "392bed8735368f9694644f7f8be0da2f7fbf9974d5fb74e768e18a320972b9b5",
+    "package-lock.json": "dd5f1b1017124dda2ab55b6007434b5108574ea60ad70b951ef7b2bacb745518",
+    ".github/workflows/ci.yml": "ce4c4b12caca5ece842d9ae88cbe2684ad7494960a7533f72dc10d5628460772",
+    "playwright.config.ts": "0e42e0c1d153e7241c3af067ecc1e786a225aa8aa88661b8294380955d3a1dac",
+    "docs/delivery/canonical/schema.json": "b87cf81bbe16dce9799e048f48089f44b3bac91b0845964fd2259bb784828df8",
+    "docs/delivery/canonical/schema-proposal.sql": "b27a43c27c7f4907738bba3e022db2c3015ca237b31e10364f95bf92c9fe88c7",
+    "docs/delivery/canonical/synthetic-fixtures.json": "7fca84a341effbb90bba4e6d8eb159fc38dc1ba27d03cec7b9a39f3a98e2a70e",
+    "docs/adr/ADR-003-production-modular-monolith.md": "8f8edcf00601633e0f30041a50270d821e4d8e6d48902d75f76efb7e58d5a6b4",
+    "docs/adr/ADR-004-dedicated-insurer-data-planes.md": "1a93b148ff402e32a85065a6f0ea38fb7c7d7978247805a957f3d9cedc4c6172",
+    "docs/adr/ADR-005-report-and-court-evidence-pipeline.md": "a376c5c732e8d1364c934b8c7d3eeeb4bb550a92e9dbdb19063586b352acc42b",
+    "docs/delivery/shipment-requirements.json": "b8b57ac630bccbdd1d2f3583396407173e0cbef574426b6d6ae321fa05fbce3d",
+    "docs/delivery/insurer-requirements.json": "1750aab680b0f5cb31832fa51528584d4c6f74164f844383fcb64d11cc395dec",
+    "docs/delivery/target-architecture.json": "a3dcb84d4c7e3137ca33d7c99a0c363730481ab7328ee1caff51a8c6051ccc59",
+    "docs/delivery/provenance.json": "ece4496143f11aa88e8253260b7d9bfc31eb46bbc9a574c313ff88938b560749",
+    "server/workspaceIsolation.ts": "a1f7d6867943a479e95aec9e7f86060f0f65545be5d41c2cdc76b76c2ee0d82a",
+    "server/storeFailureLatch.test.ts": "bf28965ad2a054fe116d1bfb057f73afad231f5994bf98048e0db003cf5ad416",
+    "server/storeFailureLatchCoverage.test.ts": "64ebb671924368459715d2300cdd74ee44d42fafc527136db0aa9a52ab22c441",
+    "server/storeFailureLatchHttp.test.ts": "7c7fdeb43354118964ba2a9a9513663e9a2dba3bf47a0e88fe1fa4cefe206a45",
+    "docs/delivery/store-persistence-failure-latch-evidence.json": "013f744e89931c6b1c1926072860aa9558c5054e5e1b6a1c323d56625ed5aa4a",
+    "docs/delivery/atomic-local-snapshots-evidence.json": "a5c747c41cad1c800d126ba23c0fb9f3e5a0b7ff5a133d33e74e4e8d89b272dd",
+    "server/storeReadIsolation.test.ts": "c634f7892a7c535fd9214015dac823377cc0c80f73eb7c75865063271a9e679c",
+    "docs/delivery/detached-store-reads-evidence.json": "71953232431094ef2ad75eac1fa858637accc502735133b5372ec00c5f1eb819",
+    "server/storeCommandData.ts": "fbc98b03233ca4b2194046d5e529bcfee2f6efc319752fd5ec71724ce6d9edb4",
+    "server/storeCommandData.test.ts": "0745be3254a67611ac31c45ded1bb9d5523d456f24f039415d9d1265d449b128",
+    "server/storeCommandIsolation.test.ts": "f03868ce870a11f6b6f932e7d40e8dbf075d4d6b68a04b1290d4b6706e201b48",
+    "docs/delivery/owned-store-command-data-evidence.json": "2e136d29480ad82225377c8c5e1b8327d2d15bc2e521664d1bd5ebc21ca641d4",
+    "docs/delivery/proposal-review-concurrency-evidence.json": "5da46c86a0e9df747d71161ea10382ed47d83af4b4f8a514d5e3c0c4ee433876"
+  },
+  "executions": [
+    {
+      "id": "initial_red",
+      "command": [
+        "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+        ".cache/second-review-focused.mjs",
+        "server/proposalReviewFailure.test.ts"
+      ],
+      "exit_code": 1,
+      "tests": 7,
+      "pass": 2,
+      "fail": 5,
+      "note": "Initial7caseversion;12store+1HTTPfinal.3domain-publication/subaudit failures accepted retry;2terminal/finalauditfailure reads stayed available.2preflightcontrolsPASS.",
+      "log": ".cache/proposal-review-failure-red.log",
+      "log_sha256": "55eb6cf8b931ebfdf8194931878546a15f38a8044d6b13d70e66b40b5665f7cf"
+    },
+    {
+      "id": "reviewed_focused",
+      "command": [
+        "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+        ".cache/second-review-focused.mjs",
+        "server/proposalReviewFailure.test.ts",
+        "server/proposalReviewFailureHttp.test.ts",
+        "server/proposalReviewConcurrency.test.ts",
+        "server/storeCommandData.test.ts",
+        "server/storeCommandIsolation.test.ts",
+        "server/storeReadIsolation.test.ts",
+        "server/storeFailureLatch.test.ts",
+        "server/storeFailureLatchCoverage.test.ts",
+        "server/storeFailureLatchHttp.test.ts",
+        "server/workspaceIsolation.test.ts",
+        "server/localSnapshotFile.test.ts",
+        "server/localCoreAtomic.test.ts",
+        "server/localCoreState.test.ts",
+        "server/localCoreStartup.test.ts",
+        "server/emptyWorkspace.test.ts",
+        "server/vaultWorm.test.ts",
+        "server/evidenceOriginals.test.ts",
+        "server/postgresTransport.test.ts",
+        "tests/ci-gates/persistence-readiness.spec.ts",
+        "tests/ci-gates/shipment-readiness.spec.ts"
+      ],
+      "exit_code": 0,
+      "tests": 189,
+      "pass": 189,
+      "fail": 0,
+      "skip": 0,
+      "new_tests": 13,
+      "existing_tests": 176,
+      "existing_test_semantics_changed": 1,
+      "note": "Earlier mocked-helper preeffect-error retry control deliberately becomes conservative no-continuation-after-dispatch; unchangedprivate-state assertion retained, no skip/removal.",
+      "log": ".cache/proposal-review-failure-focused.log",
+      "log_sha256": "82e190086f317cb02e446d44f9a076fc069a9d2f69956508a4af9f6817a99ce6"
+    },
+    {
+      "id": "full_reviewed",
+      "command": [
+        "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+        "scripts/run-test-baseline.mjs"
+      ],
+      "exit_code": 2,
+      "status": "BLOCKED",
+      "log": ".cache/proposal-review-failure-baseline.log",
+      "log_sha256": "35313ef0eb1ab37f9d955797b5e41525531ab4ecf6736b1c7e5ca0fa9480ac9c"
+    },
+    {
+      "id": "readiness_refresh",
+      "command": [
+        "node",
+        "scripts/shipment-readiness.mjs",
+        "--waiting-insurers",
+        "10"
+      ],
+      "exit_code": 2,
+      "status": "BLOCKED",
+      "output": "docs/delivery/shipment-readiness.json",
+      "note": "Source inventory hash only; no status/counter/design/percentage change."
+    }
+  ],
+  "baseline": {
+    "summary": ".cache/test-baseline-pfJaFO/summary.json",
+    "sha256": "9ad8e31ca1822a22c87c16ed8341b4137e289997578e54244b919c236b639fd7",
+    "status": "BLOCKED",
+    "exit_code": 2,
+    "results": [
+      {
+        "id": "typecheck",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "typecheck.log",
+        "log_sha256": "4c747a1aca7f0ab27e83dcca64170a53ef6ed3ed02fa3d63761e2da18a60eefa"
+      },
+      {
+        "id": "eslint",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "eslint.log",
+        "log_sha256": "88d33cad5bd9c726bf5e526c13700234fdc5aedd9613c87d87fa5d60ea24f759"
+      },
+      {
+        "id": "licenses",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "licenses.log",
+        "log_sha256": "3cb0243e118c7218c6d82d2ac5e08b7f2e800fba137bbb66be72e4bb1cc9f62e"
+      },
+      {
+        "id": "provenance",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "provenance.log",
+        "log_sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616"
+      },
+      {
+        "id": "provenance-strict",
+        "status": "BLOCKED",
+        "exit_code": 2,
+        "totals": null,
+        "skip_lines": [],
+        "log": "provenance-strict.log",
+        "log_sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616"
+      },
+      {
+        "id": "wording",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "wording.log",
+        "log_sha256": "311c67d52a8285cb4ea67e9e8b3e75f235b9a353c9e779e02ee6a285b24c9537"
+      },
+      {
+        "id": "unit",
+        "status": "PARTIAL",
+        "exit_code": 0,
+        "totals": {
+          "tests": 1193,
+          "pass": 1192,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 1,
+          "todo": 0
+        },
+        "skip_lines": [
+          "ok 200 - mediaCheckEvidence: a solid-colour png scores without throwing when the model is present # SKIP"
+        ],
+        "log": "unit.log",
+        "log_sha256": "5188ba0563c31ed55c4608ea6556b467ccf10b545823009ff26dc6e4ab0725c9"
+      },
+      {
+        "id": "components",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": {
+          "tests": 57,
+          "pass": 57,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "skip_lines": [],
+        "log": "components.log",
+        "log_sha256": "be9f6ebc52c50eecbbf81c09358db275958fc75419e007f576027b1e39020ff0"
+      },
+      {
+        "id": "acceptance",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "acceptance.log",
+        "log_sha256": "2e622eacddb45f386662786fb4227f25e8b264f201d77fe847118d5bee542c2b"
+      },
+      {
+        "id": "build",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "build.log",
+        "log_sha256": "62b43296956348110d5777801c91ab6c2ef9595d33a07cf63d9039466c4a41f7"
+      },
+      {
+        "id": "lock-static",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "lock-static.log",
+        "log_sha256": "fc94ffb0b7102946f7e9fce00ad0876e27b59b01f6eec6663e5982bc50df3074"
+      },
+      {
+        "id": "e2e-collection",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "e2e-collection.log",
+        "log_sha256": "de9ca9969ee0836010ff6cb4625fe86e356e2d586888d82b783841a7be49f92d"
+      }
+    ],
+    "acceptance": {
+      "run_at": "2026-12-06T12:24:45.136Z",
+      "totals": {
+        "pass": 38,
+        "fail": 0,
+        "blocked": 0
+      },
+      "invariants": [
+        {
+          "name": "no banned accusation language",
+          "ok": true,
+          "detail": "scripts/check-wording.cjs"
+        },
+        {
+          "name": "no cross-tenant leakage",
+          "ok": true,
+          "detail": "ten_other sees zero claims"
+        },
+        {
+          "name": "no automatic adverse action (decline is a proposal; proposer cannot self-approve)",
+          "ok": true,
+          "detail": "decline 202, self-approve 403"
+        },
+        {
+          "name": "audit events recorded",
+          "ok": true,
+          "detail": "claim audit endpoint responds"
+        },
+        {
+          "name": "POPIA view: consent + retention + masking present",
+          "ok": true,
+          "detail": "popia/view responds"
+        },
+        {
+          "name": "Finance-ready value trail endpoint responds",
+          "ok": true,
+          "detail": "savings-ledger responds"
+        }
+      ],
+      "results": [
+        {
+          "test": 1,
+          "title": "Address verification",
+          "status": "PASS",
+          "spec_ref": "spec P1-1",
+          "automated": [
+            "server/mapsApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-01.json"
+        },
+        {
+          "test": 2,
+          "title": "SIM / RICA telecom risk",
+          "status": "PASS",
+          "spec_ref": "spec P1-2",
+          "automated": [
+            "server/telcoApi.test.ts",
+            "server/telecomRisk.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-02.json"
+        },
+        {
+          "test": 3,
+          "title": "Death corroboration and fake-death review",
+          "status": "PASS",
+          "spec_ref": "spec P1-3",
+          "automated": [
+            "server/deathCorroborationApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-03.json"
+        },
+        {
+          "test": 4,
+          "title": "Consent and insurable-interest indicators",
+          "status": "PASS",
+          "spec_ref": "spec P1-4",
+          "automated": [
+            "server/policyRiskApi.test.ts",
+            "src/lib/engine/policyRisk.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-04.json"
+        },
+        {
+          "test": 5,
+          "title": "Duplicate and cross-claim matching",
+          "status": "PASS",
+          "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+          "automated": [
+            "src/lib/engine/crossClaimMatching.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-05.json"
+        },
+        {
+          "test": 6,
+          "title": "Document and media forensics",
+          "status": "PASS",
+          "spec_ref": "spec P1-5",
+          "automated": [
+            "server/documentFindingsApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-06.json"
+        },
+        {
+          "test": 7,
+          "title": "Agent integrity score",
+          "status": "PASS",
+          "spec_ref": "spec P1-6",
+          "automated": [
+            "server/integrityApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-07.json"
+        },
+        {
+          "test": 8,
+          "title": "Provider integrity score",
+          "status": "PASS",
+          "spec_ref": "spec P1-6",
+          "automated": [
+            "server/integrityApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-08.json"
+        },
+        {
+          "test": 9,
+          "title": "PPR decision clock on SA business days",
+          "status": "PASS",
+          "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+          "automated": [
+            "server/pprClock.test.ts",
+            "server/workspaceApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-09.json"
+        },
+        {
+          "test": 10,
+          "title": "Recovery valuation and negative-NRV route block",
+          "status": "PASS",
+          "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+          "automated": [
+            "server/recoveryApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-10.json"
+        },
+        {
+          "test": 11,
+          "title": "Savings ledger and fee rules",
+          "status": "PASS",
+          "spec_ref": "spec P1-7 (Decision D1 flagged)",
+          "automated": [
+            "server/savingsLedger.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-11.json"
+        },
+        {
+          "test": 12,
+          "title": "Staged-event / duress indicators (never named)",
+          "status": "PASS",
+          "spec_ref": "spec P1-4",
+          "automated": [
+            "src/lib/engine/policyRisk.test.ts",
+            "server/policyRiskApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-12.json"
+        },
+        {
+          "test": 13,
+          "title": "Voice transcription, redaction and commands",
+          "status": "PASS",
+          "spec_ref": "spec P1-8 (PRD \u00a711.2 command list flagged missing)",
+          "automated": [
+            "server/voiceApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-13.json"
+        },
+        {
+          "test": 14,
+          "title": "Agents API and honest registry",
+          "status": "PASS",
+          "spec_ref": "spec P1-9",
+          "automated": [
+            "server/agentsApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-14.json"
+        },
+        {
+          "test": 15,
+          "title": "Group chat with approval cards",
+          "status": "PASS",
+          "spec_ref": "spec P1-9",
+          "automated": [
+            "server/agentsApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-15.json"
+        },
+        {
+          "test": 16,
+          "title": "RBAC, MFA and POPIA masking",
+          "status": "PASS",
+          "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+          "automated": [
+            "server/rbacMatrix.test.ts",
+            "server/identity.test.ts",
+            "server/popiaApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-16.json"
+        },
+        {
+          "test": 17,
+          "title": "Integration auditor matrix",
+          "status": "PASS",
+          "spec_ref": "spec P1-9",
+          "automated": [
+            "server/agentsApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-17.json"
+        },
+        {
+          "test": 18,
+          "title": "Worked examples: clean claim pays, held claim investigated",
+          "status": "PASS",
+          "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+          "automated": [
+            "server/workspaceApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-18.json"
+        },
+        {
+          "test": 19,
+          "title": "Signup, tenant, user, role and MFA",
+          "status": "PASS",
+          "spec_ref": "spec P0-7",
+          "automated": [
+            "server/identity.test.ts",
+            "server/auth.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-19.json"
+        },
+        {
+          "test": 20,
+          "title": "Final acceptance invariants",
+          "status": "PASS",
+          "spec_ref": "spec section 5 closing list, probed live by the runner",
+          "automated": []
+        },
+        {
+          "test": 21,
+          "title": "Claims intake validation and idempotent replay",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspaceApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-21.json"
+        },
+        {
+          "test": 22,
+          "title": "Adverse decisions need a second human; proposer cannot self-approve",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspaceApi.test.ts",
+            "server/reviewerGate.test.ts"
+          ]
+        },
+        {
+          "test": 23,
+          "title": "Appeals lifecycle: lodge, list, review",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/v1bEndpoints.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-23.json"
+        },
+        {
+          "test": 24,
+          "title": "Outbound messages are drafts; nothing sends without approval",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/messageTemplates.test.ts",
+            "server/scheduler.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-24.json"
+        },
+        {
+          "test": 25,
+          "title": "Evidence vault SHA-256 chain refuses tampering",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/vaultWorm.test.ts",
+            "src/lib/engine/vault.test.ts"
+          ]
+        },
+        {
+          "test": 26,
+          "title": "Audit trail recorded for every action and durable",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspacePersistence.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-26.json"
+        },
+        {
+          "test": 27,
+          "title": "Tenant isolation and cross-tenant denial",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspaceIsolation.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-27.json"
+        },
+        {
+          "test": 28,
+          "title": "Money states stay separate; no double counting; integer cents",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "src/lib/engine/engine.test.ts",
+            "server/savingsLedger.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-28.json"
+        },
+        {
+          "test": 29,
+          "title": "Relationship graph produces leads, never verdicts",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/syntheticGraph.test.ts"
+          ]
+        },
+        {
+          "test": 30,
+          "title": "External lookups fail closed; no invented results",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/researchFallback.test.ts"
+          ]
+        },
+        {
+          "test": 31,
+          "title": "Simulated integrations are labelled, never shown as live",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/mapsApi.test.ts",
+            "server/telcoApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-31.json"
+        },
+        {
+          "test": 32,
+          "title": "Wording stays non-accusatory in UI and agent output",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/agentText.test.ts",
+            "server/messageTemplates.test.ts"
+          ]
+        },
+        {
+          "test": 33,
+          "title": "POPIA consent, retention, data-subject rights and breach draft",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/popiaApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-33.json"
+        },
+        {
+          "test": 34,
+          "title": "Historical claims ingest finds leakage on synthetic files",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/retrospectiveLeakage.test.ts",
+            "src/lib/engine/claimsFileIngest.test.ts"
+          ]
+        },
+        {
+          "test": 35,
+          "title": "Restart durability: claims, idempotency keys and audit survive",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspacePersistence.test.ts"
+          ]
+        },
+        {
+          "test": 36,
+          "title": "Scheduled jobs run drafts-only and are visible in Ops",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/scheduler.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-36.json"
+        },
+        {
+          "test": 37,
+          "title": "Error log and analytics mask PII; event allowlist enforced",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/observabilityApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-37.json"
+        },
+        {
+          "test": 38,
+          "title": "End-to-end journey: intake, checks, decision proposal, appeal, audit",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspaceApi.test.ts",
+            "server/v1bEndpoints.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-38.json"
+        }
+      ]
+    },
+    "strict_provenance_open_reviews": 28
+  },
+  "failure_contract": [
+    "Potentiallyeffectfulreviewphasebeginsbeforedispatchofevidence/notice,beforeholdclaimmutation,andbeforeterminalproposalmutationincludingrejection",
+    "Errorafterphasebeginsthroughfinalaudit/resultclone latchesentireaffectedinstancebeforerethrowingoriginalexception;finallystillclearstransientreservation",
+    "PrivateflagrenamedfailureLatched;existinginit/localsnapshotmonotoniclatchretained,all25publiccalls/persistbackstoprefuselaterusewithfixedSTORE_UNAVAILABLE",
+    "Knownownpreflightbeforehandoffremainsusable;calledhelpererrorconservativelyunavailableevenifpossiblynoeffect,norelianceonerrormessagelist",
+    "No reset/retry/recovery API;firstexceptionnotconvertedintosanitisedreceipt,existingfirstHTTPmappingunchanged,lateravailabilitygeneric503",
+    "Broaderfailuremessageverifiedreloadadvisory,notdurableauthrecoverygate"
+  ],
+  "coverage": [
+    "3actualdomainpublicationthensubauditfailurepaths:partialpendingstateexists/firsterrorpreserved/no laterreview-read-init-disk-memorychanges",
+    "2terminalapprove-rejectfinalauditfailurepaths:terminalonsdiskbutinstanceunavailable,notacceptedcompletion",
+    "ASTinventoryall25publicmethodswithmissingargumentsafterfailedreview+privatepersistbackstopfixedrefusal/nochanges",
+    "Query-shapedfakeafterholdmutationfailsonce/noadditionalqueryorpingsucceed;NOTactualPGtransactionproof",
+    "Knownlinter/tamper/missingclaimpreflightpositivecontrolsremainusable;existingRBAC-note-overlapcontrolsPASS",
+    "Detachedoldreadviewscannotchangefailedmemoryorclearlatch",
+    "Realexistingworkspace middlewareHTTPfixture:failedsuppliedoriginalhealth503beforehandler/genericbody,otherselectedsyntheticworkspace200,owns/removesgeneratedkey-workspaceroot",
+    "Freshinstanceloadsvisibleextraevidence+pendingproposalWITHOUTdurablequarantine:explicitlimitationcontrol,no retryattempt"
+  ],
+  "inventory_provenance": {
+    "context": "Legacy proposal review failed-outcome handling only: dispatch/mutation stage marker; catch latches whole instance after any subsequent error through final audit/result copy, rethrows first error, finally clears transient reservation. Known preflight failures remain usable; dispatched helper error conservatively unavailable even if it may have done no work. Renamed private persistenceFailed to failureLatched; existing init/local persistence behavior retained. No rollback, durable quarantine, safe-new-instance recovery, command transaction/PG acceptance. Earlier pre-effect mocked-helper retry control updated to conservative no-retry policy, not skipped.",
+    "source_commit": "7ef2bb5109af02763a2290a2ab6da990e76a45a0",
+    "changes": [
+      {
+        "path": "server/store.ts",
+        "previous_sha256": "a6dd63edb8221ae96b3aea1429a1bd66e53cb3767f6f8f3cd86ee3b07a24bd22",
+        "sha256": "235b45af32bae087726fbe758a9c3ccda1b146114313275d28278dbebda64acd",
+        "previously_in_source_inventory": true
+      }
+    ],
+    "risk_anchor_line_updates": [
+      {
+        "id": "P10-R01",
+        "previous": {
+          "source_anchor": "local fallback refused",
+          "line_at_review": 252,
+          "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage."
+        },
+        "current": {
+          "source_anchor": "local fallback refused",
+          "line_at_review": 252,
+          "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage."
+        }
+      },
+      {
+        "id": "P10-R02",
+        "previous": {
+          "source_anchor": "this.workspaceId==='original'",
+          "line_at_review": 228,
+          "observation": "Non-original workspaces do not use the core PostgreSQL branch."
+        },
+        "current": {
+          "source_anchor": "this.workspaceId==='original'",
+          "line_at_review": 228,
+          "observation": "Non-original workspaces do not use the core PostgreSQL branch."
+        }
+      },
+      {
+        "id": "P10-R03",
+        "previous": {
+          "source_anchor": "if (this.pool) return;",
+          "line_at_review": 715,
+          "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode."
+        },
+        "current": {
+          "source_anchor": "if (this.pool) return;",
+          "line_at_review": 715,
+          "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode."
+        }
+      },
+      {
+        "id": "P10-R04",
+        "previous": {
+          "source_anchor": "automatic reseeding refused",
+          "line_at_review": 281,
+          "observation": "Corrupt snapshots refuse reseeding and single-file writes stage/sync/publish. Snapshot serialization/publication and init failure now latch that store instance unavailable: all public methods/persistence reject later use, HTTP cached workspace503, no dirty same-instance retry. No memory rollback/multiwrite command transaction/durable quarantine across eviction or restart; PG runtime and other stores remain outside this latch."
+        },
+        "current": {
+          "source_anchor": "automatic reseeding refused",
+          "line_at_review": 281,
+          "observation": "Corrupt snapshots refuse reseeding and single-file writes stage/sync/publish. Snapshot serialization/publication and init failure now latch that store instance unavailable: all public methods/persistence reject later use, HTTP cached workspace503, no dirty same-instance retry. No memory rollback/multiwrite command transaction/durable quarantine across eviction or restart; PG runtime and other stores remain outside this latch."
+        }
+      }
+    ],
+    "production_postgresql_acceptance_changed": false
+  },
+  "remaining_limits": [
+    "Latchnonpersisted/perinstance;newobject/eviction/restart/replica/processcanreloadpartialstatewithoutauthenticatedreviewedrecoveryauthorizer;not safe recovery",
+    "No rollbackofearliermemory/file/PG/external effects,domain-audittransaction/receipt/outbox/idempotency/immutableapprovedrevision/reportcourtrelease/authority/CAS/stalewriter/independentplanes",
+    "OthercommandsruntimePG/errorsnotallroutedthroughreviewcatch;previouslyrunningoperationsnotcancelled/fencedateveryawait,maymutate/effect/complete",
+    "Firstexceptionpreservednotsanitisedorcommitreceipt;futurefixedavailabilityreasononly,noactualfirstHTTPmapping/deployedserverproof",
+    "Existingownership/load/atomic/latch/powerloss/deepvalidation/restart/otherstorelimitsremain",
+    "NoactualPG/provider/parallelprocess/load/physicalpowerloss/fulllocalbrowser/deployment/insureracceptanceproof"
+  ],
+  "holds": {
+    "architecture_approved": false,
+    "data_design_approved": false,
+    "production_db_gates_accepted": 0,
+    "production_db_gates_required": 12,
+    "live_data_authorised": false,
+    "release_authorised": false,
+    "engineering_completion_percent": null,
+    "overall_shipment_completion_percent": null,
+    "all34features_allstages_reports_court_independentplanes_mapslast_required": true
+  },
+  "publication": {
+    "exact_head_ci": "pending at precommit capture; required before merge",
+    "bounded_review": "required on exact head; implementing-agent only"
+  },
+  "rollback": "Runtime/test/docs revert only, not DBmigration; reopens failedreviewcontinuation/retry/dirtyreads, prefer forwardfix."
+}

@@ -110,7 +110,7 @@ const STATE_FILE = path.join(DATA_DIR, 'nahashield-state.json');
 export class NahaShieldStore {
   private state: AppStateSnapshot;
   private pool: Pool | null = null;
-  private persistenceFailed = false;
+  private failureLatched = false;
   private proposalReviewsInFlight = new Set<string>();
   public dbMode: 'postgres' | 'local-persistent' = 'local-persistent';
 
@@ -140,7 +140,7 @@ export class NahaShieldStore {
   }
 
   private assertUsable(): void {
-    if (this.persistenceFailed) throw Error('STORE_UNAVAILABLE: persistence failure requires verified reload in a new instance; same-instance retry refused');
+    if (this.failureLatched) throw Error('STORE_UNAVAILABLE: failure requires verified reload in a new instance; same-instance retry refused');
   }
 
   assertAvailable(): void {
@@ -221,7 +221,7 @@ export class NahaShieldStore {
   async init(): Promise<void> {
     this.assertUsable();
     try { await this.initialize(); }
-    catch (error) { this.persistenceFailed = true; throw error; }
+    catch (error) { this.failureLatched = true; throw error; }
   }
 
   private async initialize(): Promise<void> {
@@ -721,7 +721,7 @@ export class NahaShieldStore {
     } catch (error) {
       // Do not roll back an ambiguous commit or let a later write publish dirty
       // memory. This instance remains unavailable even if the disk recovers.
-      this.persistenceFailed = true;
+      this.failureLatched = true;
       throw error;
     }
   }
@@ -2154,6 +2154,7 @@ export class NahaShieldStore {
       throw Error('PROPOSAL_REVIEW_IN_PROGRESS: this proposal is already being reviewed; wait for its outcome before another review');
     }
     this.proposalReviewsInFlight.add(proposal.proposal_id);
+    let reviewEffectsStarted = false;
     try {
       const now = new Date().toISOString();
       let committedRef: string | null = null;
@@ -2168,6 +2169,7 @@ export class NahaShieldStore {
           const tag = proposal.proposed_payload.evidence_tag ?? 'Inference';
           const summary =
             proposal.proposed_payload.evidence_summary || proposal.rationale;
+          reviewEffectsStarted = true;
           const item = await this.appendEvidence({
             case_ref: proposal.claim_id,
             title: `${proposal.title} (Human Approved)`,
@@ -2187,6 +2189,7 @@ export class NahaShieldStore {
               `FIC Act Tipping-Off Linter blocked approval: ${lint.violations.join(', ')}`,
             );
           }
+          reviewEffectsStarted = true;
           const updatedClaim = await this.openClaimDisputeNotice({
             claim_id: proposal.claim_id,
             notice_text: noticeText,
@@ -2204,6 +2207,7 @@ export class NahaShieldStore {
           const nextStatus =
             proposal.proposed_payload.suggested_status ||
             'Human Review Hold (Agent Escalated)';
+          reviewEffectsStarted = true;
           claim.status = nextStatus;
           if (this.pool) {
             await this.pool.query(
@@ -2227,6 +2231,7 @@ export class NahaShieldStore {
         }
       }
 
+      reviewEffectsStarted = true;
       proposal.status = params.decision === 'approve' ? 'approved' : 'rejected';
       proposal.reviewed_by_role = params.actor_role;
       proposal.reviewed_by_id = params.actor_id;
@@ -2254,6 +2259,10 @@ export class NahaShieldStore {
       });
 
       return cloneCommandData(proposal);
+    } catch (error) {
+      // A dispatched action can publish before rejecting; never infer rollback.
+      if (reviewEffectsStarted) this.failureLatched = true;
+      throw error;
     } finally {
       this.proposalReviewsInFlight.delete(proposal.proposal_id);
     }
