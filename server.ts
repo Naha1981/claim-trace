@@ -54,6 +54,7 @@ import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { NahaShieldStore } from './server/store';
 import { proposalReviewHandler } from './server/proposalReviewHttp';
 import { claimAgentAnalysisHandler } from './server/claimAgentAnalysisHttp';
+import { claimAgentContextHandler } from './server/claimAgentContextHttp';
 import { InfrastructureHealthMonitor } from './server/healthMonitor';
 import {
   evaluateRecoveryCase,
@@ -1068,33 +1069,7 @@ async function startServer() {
   });
 
   // Claims-Agents Integration: Fetch scoped claim context, evidence, and audit trail
-  app.get('/api/claims/:claimId/agent-context', async (req, res) => {
-    const actor = getActorContext(req);
-    const { claimId } = req.params;
-    const recordAudit = req.query.audit === '1';
-    try {
-      const context = store.getClaimAgentContext(claimId);
-      if (recordAudit) {
-        await store.logAudit({
-          actor_role: actor.role,
-          actor_id: actor.userId,
-          action: 'CLAIM_AGENT_CONTEXT_FETCHED',
-          object_type: 'claim_preview',
-          object_id: claimId,
-          details: {
-            claim_id: claimId,
-            evidence_count: context.related_evidence.length,
-            adapter_mode: 'simulated',
-          },
-        });
-      }
-      res.json({ ok: true, ...store.getClaimAgentContext(claimId) });
-    } catch (err) {
-      res.status(404).json({
-        error: err instanceof Error ? err.message : 'Claim not found',
-      });
-    }
-  });
+  app.get('/api/claims/:claimId/agent-context', claimAgentContextHandler(store, getActorContext));
 
   // Claims-Agents Integration: Execute agent analysis (deterministic engine + optional free model synthesis)
   app.post('/api/claims/:claimId/agent-analyze', claimAgentAnalysisHandler(store, getActorContext, runFreeModelChain));

@@ -184,3 +184,6 @@ Analysis endpoint follow-on: [HTTP response boundary](CLAIM-AGENT-ANALYSIS-HTTP-
 
 
 Analysis-store follow-on: [failed-analysis outcomes](FAILED-ANALYSIS-OUTCOMES.md) closes same-instance continuation after core run/proposal publication/audit/result failure using the existing monotonic failure flag. The prior available-instance audit control is explicitly superseded; partial state may remain and fresh-object/restart/eviction/multi-process recovery remains unauthorised/unproved. Core hash/review context only; no acceptance or PostgreSQL implementation change.
+
+
+Context GET follow-on: [HTTP failure boundary](CLAIM-AGENT-CONTEXT-HTTP-BOUNDARY.md) preserves the scoped two-read/optional-audit flow while catching/redacting actor/read/audit/response failures. Inventory appends server/handler hashes/path only, no DB acceptance. Audit dispatch may persist before failure; no global audit latch, transaction, receipt or recovery authority added.
