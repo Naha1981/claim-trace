@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "mode": "read_only_manifest_readiness",
+  "status": "BLOCKED",
+  "release_authorised_by_this_report": false,
+  "engineering_completion_percent": null,
+  "overall_shipment_completion_percent": null,
+  "percentage_note": "No accepted effort-weighted, current implementation assessment or per-insurer shipment acceptance ledger exists in these inputs. Never average overlapping gate counters or convert test/commit counts into product completion.",
+  "demand_scope": {
+    "owner_reported_waiting_insurers": 10,
+    "recorded_requirements_profiles": [
+      "UMA",
+      "Liberty"
+    ],
+    "additional_insurers_without_profiles": 8,
+    "note": "A waiting count is owner-reported demand, not a signed contract, approved scope, installed plane or accepted delivery. No identities or shared deployment configurations are invented."
+  },
+  "counters": [
+    {
+      "id": "required_capabilities",
+      "total": 34,
+      "declared_accepted": 0,
+      "not_accepted": 34,
+      "source": "docs/delivery/shipment-requirements.json",
+      "basis": "Stored manifest declarations only, not independent verification or a code-completion percentage."
+    },
+    {
+      "id": "required_report_contributions",
+      "total": 34,
+      "declared_accepted": 0,
+      "not_accepted": 34,
+      "source": "docs/delivery/target-architecture.json",
+      "basis": "Stored manifest declarations only, not independent verification or a code-completion percentage."
+    },
+    {
+      "id": "production_database_acceptance",
+      "total": 12,
+      "declared_accepted": 0,
+      "not_accepted": 12,
+      "source": "docs/delivery/persistence-readiness.json",
+      "basis": "Stored manifest declarations only, not independent verification or a code-completion percentage."
+    },
+    {
+      "id": "common_insurer_acceptance_criteria",
+      "total": 13,
+      "declared_accepted": 0,
+      "not_accepted": 13,
+      "source": "docs/delivery/insurer-requirements.json",
+      "basis": "Stored manifest declarations only, not independent verification or a code-completion percentage."
+    },
+    {
+      "id": "independent_insurer_data_planes",
+      "total": 2,
+      "declared_accepted": 0,
+      "not_accepted": 2,
+      "source": "docs/delivery/target-architecture.json",
+      "basis": "Stored manifest declarations only, not independent verification or a code-completion percentage."
+    },
+    {
+      "id": "requirements_profiles_release_authorised",
+      "total": 2,
+      "declared_accepted": 0,
+      "not_accepted": 2,
+      "source": "docs/delivery/insurer-requirements.json",
+      "basis": "Stored manifest declarations only, not independent verification or a code-completion percentage."
+    },
+    {
+      "id": "evaluation_and_pilot_stage_acceptance",
+      "total": 2,
+      "declared_accepted": 0,
+      "not_accepted": 2,
+      "source": "docs/delivery/shipment-requirements.json",
+      "basis": "Stored manifest declarations only, not independent verification or a code-completion percentage."
+    }
+  ],
+  "design": {
+    "architecture_status": "PROPOSED_AWAITING_REVIEW",
+    "implementation_authorised": false,
+    "persistence_status": "BLOCKED_AWAITING_DESIGN_REVIEW",
+    "architecture_approved": false,
+    "data_design_approved": false
+  },
+  "implementation_inventory_snapshot": {
+    "status": "HISTORICAL_CLASSIFICATION_NOT_REAUDITED",
+    "source": "docs/delivery/feature-inventory.json",
+    "source_commit": "649b06287872207cf5996e46c8128abdc6feb864",
+    "counts": {
+      "broken": 1,
+      "implemented but synthetic/sample-only": 9,
+      "partial": 19,
+      "preview-only": 1,
+      "retired": 1,
+      "unverified": 3
+    }
+  },
+  "required_sequence": [
+    "Reconcile current full-product implementation and all-feature report/court acceptance evidence; historical classifications are not current completion scores.",
+    "Complete architecture/data-design review before production schema/persistence implementation or migrations. Engineering continuation does not grant design acceptance.",
+    "After approval, implement and prove canonical persistence, independent insurer resources/keys/access, replay/concurrency/restore and audit controls.",
+    "Complete full source-to-reviewed-report/court-package, correction/appeal and Finance scenarios at representative authorised synthetic scale; retain provenance/native/media gaps.",
+    "Complete per-insurer mapping, exact environment/purpose/processing authority and operational/security/legal/Finance acceptance before real historical intake.",
+    "Harden maps last before shipment, not after shipment. All required capabilities must work on day one.",
+    "Record separate six-month paid-claims evaluation acceptance and subsequent live-pilot approval. Do not fabricate future six-month results or payment terms."
+  ],
+  "limitations": [
+    "Manifest flags are declarations, not authenticated signoff or current runtime/deployment verification.",
+    "Synthetic tests and engineering merges are not product, insurer, legal or release acceptance.",
+    "Zero recorded acceptances does not mean zero code exists; unknown is not a fabricated engineering percentage.",
+    "This report reads local fixed manifests only; no network, credentials, data import, migration, deployment or promotion."
+  ],
+  "source_sha256": {
+    "docs/delivery/feature-inventory.json": "e5daf4df9e080c9b395221525d57c36474124d65e2006bd7edefe3915a6cfbad",
+    "docs/delivery/shipment-requirements.json": "b8b57ac630bccbdd1d2f3583396407173e0cbef574426b6d6ae321fa05fbce3d",
+    "docs/delivery/insurer-requirements.json": "1750aab680b0f5cb31832fa51528584d4c6f74164f844383fcb64d11cc395dec",
+    "docs/delivery/target-architecture.json": "a3dcb84d4c7e3137ca33d7c99a0c363730481ab7328ee1caff51a8c6051ccc59",
+    "docs/delivery/persistence-readiness.json": "35eeab97237d4bc03ed26d2e61c29972cb92e387e9623c31ad1b215fbb81a285"
+  }
+}
