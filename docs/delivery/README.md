@@ -46,6 +46,8 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 [Proposal-review HTTP response boundary](PROPOSAL-REVIEW-HTTP-BOUNDARY.md): actual production handler tested directly, fixed redacted errors and truthful503/409/500responses instead of raw400for uncertain/conflicting reviews. No idempotency receipt, rollback or durable recovery implied.
 
+[Claims-agent sidebar lifecycle](CLAIMS-AGENT-SIDEBAR-LIFECYCLE.md): selection-scoped state, obsolete-response suppression and same-view mutation exclusion prevent old claim/role findings or pre-action reads overwriting the current view. Actual DOM regressions; not server cancellation, tenant isolation or durable retry/recovery authority.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |
