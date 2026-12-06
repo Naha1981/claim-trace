@@ -89,6 +89,10 @@ No existing P7 risk, financial TODO, privacy/subject-scope gap, licence/rights/n
 
 [Verified legacy PostgreSQL transport](POSTGRES-TRANSPORT-HARDENING.md) removes both disabled-certificate-verification paths, prevents URL overrides from replacing TLS/host settings, and aborts configured core/mirror startup failure rather than downgrading locally. Local actual-pg TLS and true server-subprocess tests exercise the negative paths; this is not actual PostgreSQL/provider, schema/roles, full lifecycle or production acceptance. Missing-DB synthetic preview remains local. R01/R08 are partially remediated, not closed; all twelve gates remain NOT_ACCEPTED. The structured inventory is the current source review; earlier tables above record the original findings.
 
+## Subsequent local-core corruption preservation
+
+[Local core state preservation](LOCAL-CORE-STATE-PRESERVATION.md) now refuses invalid/read-failed/wrong-owner snapshots without seed overwrite and permits exclusive first-run seeding only on missing file. This partially remediates R04; top-level shape is not deep row/evidence/financial validation, reviewed recovery, atomic normal writes or canonical persistence. All twelve gates remain NOT_ACCEPTED; earlier findings above are historical, structured inventory records current source review.
+
 ## Database implementation acceptance, not yet executed
 
 | Gate | Required independent evidence |

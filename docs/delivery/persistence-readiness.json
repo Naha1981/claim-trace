@@ -30,7 +30,7 @@
       "location_expression": "dataPath()/nahashield-state.json; dataPath()/workspaces/<opaque workspace>.json; DATABASE_URL only for original",
       "read_path": "init seeds memory then queries seven PG tables or loads local JSON; getSnapshot reads memory.",
       "write_path": "Some methods query PG then update memory; persistLocal returns immediately when pool exists. addUploadedClaims explicitly refuses PG.",
-      "restart_behavior": "Configured original-core PG initialization failure closes pool and aborts startup without JSON fallback. No DATABASE_URL remains synthetic local preview; corrupt local JSON still ignored/reseeded. Core PG coverage remains partial.",
+      "restart_behavior": "Configured original-core PG failure aborts without local downgrade. Existing local core JSON/UTF8/owner/top-level shape/read failure refuses reseeding; missing file permits exclusive first-run synthetic creation. Deep validation, normal-write atomicity and PG domain coverage remain incomplete.",
       "cross_process_behavior": "Per-process snapshots; no canonical transaction across maps/files/SQL; direct file overwrite, no observed lock or compare-and-swap.",
       "proposed_tables": [
         "claims",
@@ -796,7 +796,7 @@
       "id": "P10-R01",
       "source_path": "server/store.ts",
       "source_anchor": "local fallback refused",
-      "line_at_review": 221,
+      "line_at_review": 234,
       "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage.",
       "resolved": false
     },
@@ -804,7 +804,7 @@
       "id": "P10-R02",
       "source_path": "server/store.ts",
       "source_anchor": "this.workspaceId==='original'",
-      "line_at_review": 197,
+      "line_at_review": 210,
       "observation": "Non-original workspaces do not use the core PostgreSQL branch.",
       "resolved": false
     },
@@ -812,16 +812,16 @@
       "id": "P10-R03",
       "source_path": "server/store.ts",
       "source_anchor": "if (this.pool) return;",
-      "line_at_review": 679,
+      "line_at_review": 695,
       "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode.",
       "resolved": false
     },
     {
       "id": "P10-R04",
       "source_path": "server/store.ts",
-      "source_anchor": "// Re-seed if corrupted",
-      "line_at_review": 245,
-      "observation": "Corrupted local state can be replaced with seed state; production must preserve/quarantine/refuse success.",
+      "source_anchor": "automatic reseeding refused",
+      "line_at_review": 263,
+      "observation": "Existing local core state with invalid JSON/UTF8/top-level owner/shape or read error now refuses initialization without seed overwrite. Only ENOENT permits exclusive first-run creation. Deep row/evidence/financial validation, reviewed recovery, atomic normal writes, crash/concurrency and canonical PostgreSQL remain open.",
       "resolved": false
     },
     {
@@ -1004,7 +1004,7 @@
     "server/recoveryApi.ts": "17776e1e78f00a30a31aef590b65f78945615022084767d88e81415bf3cb3f98",
     "server/savingsLedger.ts": "a405410a52959c695127b319e249c154d664bdd5a3f976051ac3b5b1cc2212ba",
     "server/scheduler.ts": "64c0b0bb3c6e229296e6db3e1802fc6309a2f775edc0b3a5d7939bee52eee8fa",
-    "server/store.ts": "08c6e9c54d50390f4da63ac878debdcca75220198df1ce30e762fdbf48ca694e",
+    "server/store.ts": "379cc1f9a080911c6efeb580f6178742d686f4702806f9c7ca363e9bd1a04f12",
     "server/syntheticGraph.ts": "e08e9c5626e50843c5e7cf1a3e8a3078350d7b2913693fc493b1829126073bca",
     "server/telcoApi.ts": "53b26bdf1ac5feffa58b81c3f95a2ddf63c0b1b47c23fbee45bebbc0055df938",
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
@@ -1809,6 +1809,73 @@
             "source_anchor": "rejectUnauthorized: true",
             "line_at_review": 31,
             "observation": "Both legacy pools now use shared verified TLS/hostname checks and bounded connection/query waits, with explicit per-role optional CA PEM and no URL override reparse. Local actual-pg TLS fixtures pass; actual provider CA/endpoint/rotation/independent-plane/PostgreSQL acceptance remains unexecuted."
+          }
+        }
+      ],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Existing local core snapshot preservation: strict UTF8/JSON/top-level shape/owner/regular-file checks before assignment, no corrupt-read reseeding, no final symlink following, exclusive creation only on ENOENT. Linux/Node24 synthetic filesystem + real startup subprocess tests, not deep financial/evidence authentication, reviewed recovery or canonical persistence.",
+      "source_commit": "bbd2c501e176c278a2aa6b81f2648148b1a5d777",
+      "changes": [
+        {
+          "path": "server/store.ts",
+          "previous_sha256": "08c6e9c54d50390f4da63ac878debdcca75220198df1ce30e762fdbf48ca694e",
+          "sha256": "379cc1f9a080911c6efeb580f6178742d686f4702806f9c7ca363e9bd1a04f12",
+          "previously_in_source_inventory": true
+        }
+      ],
+      "risk_anchor_line_updates": [
+        {
+          "id": "P10-R01",
+          "previous": {
+            "source_anchor": "local fallback refused",
+            "line_at_review": 221,
+            "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage."
+          },
+          "current": {
+            "source_anchor": "local fallback refused",
+            "line_at_review": 234,
+            "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage."
+          }
+        },
+        {
+          "id": "P10-R02",
+          "previous": {
+            "source_anchor": "this.workspaceId==='original'",
+            "line_at_review": 197,
+            "observation": "Non-original workspaces do not use the core PostgreSQL branch."
+          },
+          "current": {
+            "source_anchor": "this.workspaceId==='original'",
+            "line_at_review": 210,
+            "observation": "Non-original workspaces do not use the core PostgreSQL branch."
+          }
+        },
+        {
+          "id": "P10-R03",
+          "previous": {
+            "source_anchor": "if (this.pool) return;",
+            "line_at_review": 679,
+            "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode."
+          },
+          "current": {
+            "source_anchor": "if (this.pool) return;",
+            "line_at_review": 695,
+            "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode."
+          }
+        },
+        {
+          "id": "P10-R04",
+          "previous": {
+            "source_anchor": "// Re-seed if corrupted",
+            "line_at_review": 245,
+            "observation": "Corrupted local state can be replaced with seed state; production must preserve/quarantine/refuse success."
+          },
+          "current": {
+            "source_anchor": "automatic reseeding refused",
+            "line_at_review": 263,
+            "observation": "Existing local core state with invalid JSON/UTF8/top-level owner/shape or read error now refuses initialization without seed overwrite. Only ENOENT permits exclusive first-run creation. Deep row/evidence/financial validation, reviewed recovery, atomic normal writes, crash/concurrency and canonical PostgreSQL remain open."
           }
         }
       ],

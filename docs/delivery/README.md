@@ -30,6 +30,8 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 [Verified DB transport and startup](POSTGRES-TRANSPORT-HARDENING.md): both legacy DB paths now enforce certificate/hostname verification, reject URL overrides and abort configured initialization failures instead of local downgrade. Actual provider/CA and canonical database/release acceptance are still outstanding.
 
+[Local core corruption preservation](LOCAL-CORE-STATE-PRESERVATION.md): malformed/read-failed/wrong-owner local state now refuses seed replacement. Missing-file seeding is exclusive; complete recovery/atomic writes/canonical database and release acceptance remain open.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |

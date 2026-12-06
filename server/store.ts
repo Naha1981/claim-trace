@@ -89,6 +89,19 @@ export interface AppStateSnapshot {
   agent_proposals: ClaimAgentProposalRecord[];
 }
 
+// Structural validation only, not financial/evidence/approval authenticity.
+// Incomplete historical snapshots require explicit reviewed recovery, not seeds.
+function assertLocalCoreShape(value: unknown, orgId: string): asserts value is AppStateSnapshot {
+  const object = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
+  const records = (v: unknown) => Array.isArray(v) && v.every(object);
+  if (!object(value) || value.org_id !== orgId || value.psi_phase3_unlocked !== false) throw Error();
+  for (const field of ['org_name', 'residency_region']) if (typeof value[field] !== 'string' || !value[field]) throw Error();
+  for (const field of ['recovery_cases', 'ledger_entries', 'consent_policies', 'claims_preview', 'evidence_items', 'decisions', 'audit_log', 'anomaly_alerts', 'kpi_audit_notes', 'agent_runs', 'agent_proposals']) if (!records(value[field])) throw Error();
+  if (value.tamper_backup_items !== null && !records(value.tamper_backup_items)) throw Error();
+  if (typeof value.anomaly_threshold_pct !== 'number' || !Number.isFinite(value.anomaly_threshold_pct) || value.anomaly_threshold_pct < 5 || value.anomaly_threshold_pct > 100) throw Error();
+  if (!object(value.approval_workflows) || !Object.values(value.approval_workflows).every(object)) throw Error();
+}
+
 const DATA_DIR = dataPath();
 const STATE_FILE = path.join(DATA_DIR, 'nahashield-state.json');
 
@@ -222,30 +235,33 @@ export class NahaShieldStore {
       }
     }
 
-    // Local file-backed persistence for zero-config preview / local development
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-    }
-    if (fs.existsSync(this.stateFile)) {
-      try {
-        const raw = fs.readFileSync(this.stateFile, 'utf8');
-        const parsed = JSON.parse(raw) as AppStateSnapshot;
-        if (parsed && parsed.org_id === this.state.org_id) {
-          this.state = parsed;
-          if(this.workspaceId!=='original'&&!verifyEvidenceChain(this.state.evidence_items).valid){
-            const old=structuredClone(this.state.evidence_items);for(const item of old)item.org_id=DEFAULT_ORG_ID;
-            if(verifyEvidenceChain(old).valid){let prev=GENESIS_CHAIN_HASH;for(const item of this.state.evidence_items){item.prev_chain_hash=prev;item.chain_hash=computeChainHash(item);prev=item.chain_hash;}this.persistLocal();}
-          }
-          if (this.ensureAnomalyStateInitialized()) {
-            this.persistLocal();
-          }
-          return;
-        }
-      } catch {
-        // Re-seed if corrupted
+    // Only a genuinely absent file permits first-run synthetic seeding.
+    // Open directly: existsSync treats dangling symlinks as missing.
+    let fd: number;
+    try { fd = fs.openSync(this.stateFile, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        try { this.persistLocal(true); return; }
+        catch { throw Error('LOCAL_STATE_UNAVAILABLE: first-run state creation failed; existing bytes were not replaced'); }
       }
+      throw Error('LOCAL_STATE_UNAVAILABLE: state could not be opened; original bytes preserved');
     }
-    this.persistLocal();
+    try {
+      if (!fs.fstatSync(fd).isFile()) throw Error();
+      const raw = new TextDecoder('utf-8', { fatal: true }).decode(fs.readFileSync(fd));
+      const parsed: unknown = JSON.parse(raw);
+      assertLocalCoreShape(parsed, this.state.org_id);
+      this.state = parsed;
+      // Retain existing synthetic compatibility logic; not original-byte or
+      // historical approval authentication and never a corrupt-JSON fallback.
+      if(this.workspaceId!=='original'&&!verifyEvidenceChain(this.state.evidence_items).valid){
+        const old=structuredClone(this.state.evidence_items);for(const item of old)item.org_id=DEFAULT_ORG_ID;
+        if(verifyEvidenceChain(old).valid){let prev=GENESIS_CHAIN_HASH;for(const item of this.state.evidence_items){item.prev_chain_hash=prev;item.chain_hash=computeChainHash(item);prev=item.chain_hash;}this.persistLocal();}
+      }
+      if (this.ensureAnomalyStateInitialized()) this.persistLocal();
+    } catch {
+      throw Error('LOCAL_STATE_UNAVAILABLE: existing state could not be loaded; automatic reseeding refused');
+    } finally { fs.closeSync(fd); }
   }
 
   private ensureAnomalyStateInitialized(): boolean {
@@ -675,13 +691,13 @@ export class NahaShieldStore {
     }));
   }
 
-  private persistLocal(): void {
+  private persistLocal(firstRun = false): void {
     if (this.pool) return;
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
     fs.mkdirSync(path.dirname(this.stateFile),{recursive:true});
-    fs.writeFileSync(this.stateFile, JSON.stringify(this.state, null, 2), 'utf8');
+    fs.writeFileSync(this.stateFile, JSON.stringify(this.state, null, 2), { encoding: 'utf8', flag: firstRun ? 'wx' : 'w', mode: 0o600 });
   }
 
   getSnapshot(): AppStateSnapshot & {
