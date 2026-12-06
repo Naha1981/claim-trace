@@ -41,3 +41,8 @@ Private state/other modules/global mutable exports, public metadata fields, refl
 Inventory appends core/helper hashes and ownership description, with existing risk-anchor relocations only. All risks unresolved and all12DBgatesNOT_ACCEPTED. Shipment snapshot source-inventory hash only: no acceptance counters/status/design/null-percentages changed. No schema/SQL/ADR/auth/RBAC/releasePolicy/PGtransport/atomicwriter/workspaceisolation/dependency/workflow/deployed-config change. Architecture/data-design review still precedes canonical production implementation. All34features/allstages/prevention/recovery/manager-investigator/court/independentplanes/history-then-live-pilot/maps-last and design/rights/processing/Finance/legal/release obligations remain. No live-data/contact/payment/filing/deployment action or ship/payment ETA inferred.
 
 Rollback is runtime/test/docs revert, not migration; it reopens reproduced command-reference bypasses. Prefer forward fix. Prepared2026-11-29; host timestamps are execution metadata only.
+
+
+## Follow-on: same-instance proposal-review reservation
+
+[Proposal review concurrency guard](PROPOSAL-REVIEW-CONCURRENCY.md) now prevents overlapping reviews of the same pending agent proposal in one store object from applying its action twice or overwriting competing review metadata. Earlier statements above about missing general concurrency controls remain: this is not another-object/process/claim-wide lock, other-command serialisation, transaction, immutable approval, failed-outcome retry safety or durable recovery.

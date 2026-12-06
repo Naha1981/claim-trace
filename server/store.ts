@@ -111,6 +111,7 @@ export class NahaShieldStore {
   private state: AppStateSnapshot;
   private pool: Pool | null = null;
   private persistenceFailed = false;
+  private proposalReviewsInFlight = new Set<string>();
   public dbMode: 'postgres' | 'local-persistent' = 'local-persistent';
 
   private stateFile:string;
@@ -2148,104 +2149,113 @@ export class NahaShieldStore {
       );
     }
 
-    const now = new Date().toISOString();
-    let committedRef: string | null = null;
-
-    if (params.decision === 'approve') {
-      if (proposal.proposal_type === 'append_evidence_finding') {
-        if (this.state.tamper_backup_items !== null) {
-          throw new Error(
-            'Evidence Vault is currently in Tamper Simulation mode. Restore the valid chain before committing agent findings.',
-          );
-        }
-        const tag = proposal.proposed_payload.evidence_tag ?? 'Inference';
-        const summary =
-          proposal.proposed_payload.evidence_summary || proposal.rationale;
-        const item = await this.appendEvidence({
-          case_ref: proposal.claim_id,
-          title: `${proposal.title} (Human Approved)`,
-          content_summary: `${summary} [Human Reviewer Note: ${cleanNote}]`,
-          evidence_tag: VALID_EVIDENCE_TAGS.has(tag) ? tag : 'Inference',
-          source_adapter: `Claims Agent (${getClaimAgentById(proposal.agent_id).name}) · Human Approved`,
-          uploader_id: params.actor_id,
-          actor_role: params.actor_role,
-          access_authority: 'PPR Rule 2A.8 / POPIA s71 Human-Approved Review',
-        });
-        committedRef = item.evidence_id;
-      } else if (proposal.proposal_type === 'draft_basdeo_notice') {
-        const noticeText = (proposal.proposed_payload.notice_text || '').trim();
-        const lint = lintOutboundMessage(noticeText);
-        if (!lint.ok) {
-          throw new Error(
-            `FIC Act Tipping-Off Linter blocked approval: ${lint.violations.join(', ')}`,
-          );
-        }
-        const updatedClaim = await this.openClaimDisputeNotice({
-          claim_id: proposal.claim_id,
-          notice_text: noticeText,
-          actor_role: params.actor_role,
-          actor_id: params.actor_id,
-        });
-        committedRef = updatedClaim.claim_id;
-      } else if (proposal.proposal_type === 'flag_human_review_hold') {
-        const claim = this.state.claims_preview.find(
-          (c) => c.claim_id === proposal.claim_id,
-        );
-        if (!claim) {
-          throw new Error(`Claim ${proposal.claim_id} not found`);
-        }
-        const nextStatus =
-          proposal.proposed_payload.suggested_status ||
-          'Human Review Hold (Agent Escalated)';
-        claim.status = nextStatus;
-        if (this.pool) {
-          await this.pool.query(
-            `UPDATE claims_preview SET status = $1 WHERE claim_id = $2 AND org_id = $3`,
-            [nextStatus, claim.claim_id, DEFAULT_ORG_ID],
-          );
-        }
-        const decisionRec = await this.recordDecision({
-          target_type: 'claim_deferment',
-          target_ref: claim.claim_id,
-          selected_action: nextStatus,
-          reviewer_id: params.actor_name,
-          reviewer_role: params.actor_role,
-          objective_reasons: [
-            ...(proposal.proposed_payload.objective_reasons ?? []),
-            cleanNote,
-          ],
-          counsel_note: `Approved from Claims Agent proposal ${proposal.proposal_id}`,
-        });
-        committedRef = decisionRec.decision_id;
-      }
+    // Synchronous reservation before the first proposal action/await; per instance only.
+    if (this.proposalReviewsInFlight.has(proposal.proposal_id)) {
+      throw Error('PROPOSAL_REVIEW_IN_PROGRESS: this proposal is already being reviewed; wait for its outcome before another review');
     }
+    this.proposalReviewsInFlight.add(proposal.proposal_id);
+    try {
+      const now = new Date().toISOString();
+      let committedRef: string | null = null;
 
-    proposal.status = params.decision === 'approve' ? 'approved' : 'rejected';
-    proposal.reviewed_by_role = params.actor_role;
-    proposal.reviewed_by_id = params.actor_id;
-    proposal.reviewed_by_name = params.actor_name;
-    proposal.reviewer_note = cleanNote;
-    proposal.reviewed_at = now;
-    proposal.committed_ref = committedRef;
+      if (params.decision === 'approve') {
+        if (proposal.proposal_type === 'append_evidence_finding') {
+          if (this.state.tamper_backup_items !== null) {
+            throw new Error(
+              'Evidence Vault is currently in Tamper Simulation mode. Restore the valid chain before committing agent findings.',
+            );
+          }
+          const tag = proposal.proposed_payload.evidence_tag ?? 'Inference';
+          const summary =
+            proposal.proposed_payload.evidence_summary || proposal.rationale;
+          const item = await this.appendEvidence({
+            case_ref: proposal.claim_id,
+            title: `${proposal.title} (Human Approved)`,
+            content_summary: `${summary} [Human Reviewer Note: ${cleanNote}]`,
+            evidence_tag: VALID_EVIDENCE_TAGS.has(tag) ? tag : 'Inference',
+            source_adapter: `Claims Agent (${getClaimAgentById(proposal.agent_id).name}) · Human Approved`,
+            uploader_id: params.actor_id,
+            actor_role: params.actor_role,
+            access_authority: 'PPR Rule 2A.8 / POPIA s71 Human-Approved Review',
+          });
+          committedRef = item.evidence_id;
+        } else if (proposal.proposal_type === 'draft_basdeo_notice') {
+          const noticeText = (proposal.proposed_payload.notice_text || '').trim();
+          const lint = lintOutboundMessage(noticeText);
+          if (!lint.ok) {
+            throw new Error(
+              `FIC Act Tipping-Off Linter blocked approval: ${lint.violations.join(', ')}`,
+            );
+          }
+          const updatedClaim = await this.openClaimDisputeNotice({
+            claim_id: proposal.claim_id,
+            notice_text: noticeText,
+            actor_role: params.actor_role,
+            actor_id: params.actor_id,
+          });
+          committedRef = updatedClaim.claim_id;
+        } else if (proposal.proposal_type === 'flag_human_review_hold') {
+          const claim = this.state.claims_preview.find(
+            (c) => c.claim_id === proposal.claim_id,
+          );
+          if (!claim) {
+            throw new Error(`Claim ${proposal.claim_id} not found`);
+          }
+          const nextStatus =
+            proposal.proposed_payload.suggested_status ||
+            'Human Review Hold (Agent Escalated)';
+          claim.status = nextStatus;
+          if (this.pool) {
+            await this.pool.query(
+              `UPDATE claims_preview SET status = $1 WHERE claim_id = $2 AND org_id = $3`,
+              [nextStatus, claim.claim_id, DEFAULT_ORG_ID],
+            );
+          }
+          const decisionRec = await this.recordDecision({
+            target_type: 'claim_deferment',
+            target_ref: claim.claim_id,
+            selected_action: nextStatus,
+            reviewer_id: params.actor_name,
+            reviewer_role: params.actor_role,
+            objective_reasons: [
+              ...(proposal.proposed_payload.objective_reasons ?? []),
+              cleanNote,
+            ],
+            counsel_note: `Approved from Claims Agent proposal ${proposal.proposal_id}`,
+          });
+          committedRef = decisionRec.decision_id;
+        }
+      }
 
-    this.persistLocal();
-    await this.logAudit({
-      actor_role: params.actor_role,
-      actor_id: params.actor_id,
-      action:
-        params.decision === 'approve'
-          ? 'CLAIM_AGENT_PROPOSAL_APPROVED'
-          : 'CLAIM_AGENT_PROPOSAL_REJECTED',
-      object_type: 'agent_proposal',
-      object_id: proposal.proposal_id,
-      details: {
-        claim_id: proposal.claim_id,
-        proposal_type: proposal.proposal_type,
-        committed_ref: committedRef,
-        reviewer_note: cleanNote,
-      },
-    });
+      proposal.status = params.decision === 'approve' ? 'approved' : 'rejected';
+      proposal.reviewed_by_role = params.actor_role;
+      proposal.reviewed_by_id = params.actor_id;
+      proposal.reviewed_by_name = params.actor_name;
+      proposal.reviewer_note = cleanNote;
+      proposal.reviewed_at = now;
+      proposal.committed_ref = committedRef;
 
-    return cloneCommandData(proposal);
+      this.persistLocal();
+      await this.logAudit({
+        actor_role: params.actor_role,
+        actor_id: params.actor_id,
+        action:
+          params.decision === 'approve'
+            ? 'CLAIM_AGENT_PROPOSAL_APPROVED'
+            : 'CLAIM_AGENT_PROPOSAL_REJECTED',
+        object_type: 'agent_proposal',
+        object_id: proposal.proposal_id,
+        details: {
+          claim_id: proposal.claim_id,
+          proposal_type: proposal.proposal_type,
+          committed_ref: committedRef,
+          reviewer_note: cleanNote,
+        },
+      });
+
+      return cloneCommandData(proposal);
+    } finally {
+      this.proposalReviewsInFlight.delete(proposal.proposal_id);
+    }
   }
 }
