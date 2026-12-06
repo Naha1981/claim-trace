@@ -14,9 +14,9 @@
     {
       "manifest": "package.json",
       "lockfile": "package-lock.json",
-      "manifest_sha256": "392bed8735368f9694644f7f8be0da2f7fbf9974d5fb74e768e18a320972b9b5",
-      "lockfile_sha256": "dd5f1b1017124dda2ab55b6007434b5108574ea60ad70b951ef7b2bacb745518",
-      "package_records": 944,
+      "manifest_sha256": "9cb9f0483e8a848bcf67859f93d1dd346495186280282b55f69ff91e5119fd1c",
+      "lockfile_sha256": "21abd0cdfdf9d0a1fbac0cead31c753d61cdc3c60bf75c1c664ce1c937c1f5d2",
+      "package_records": 946,
       "dependencies": [
         {
           "name": "@firebase/eslint-plugin-security-rules",
@@ -98,6 +98,15 @@
           "license": "MIT",
           "resolved": "https://registry.npmjs.org/@types/express/-/express-4.17.25.tgz",
           "integrity": "sha512-dVd04UKsfpINUnK0yBoYHDF3xu7xVH4BuDotC/xGuycx4CgbP48X/KF/586bcObxT0HENHXEU8Nqtu6NR+eKhw=="
+        },
+        {
+          "name": "@types/jsdom",
+          "section": "devDependencies",
+          "requested": "21.1.7",
+          "version": "21.1.7",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/@types/jsdom/-/jsdom-21.1.7.tgz",
+          "integrity": "sha512-yOriVnggzrnQ3a9OKOCxaVuSug3w3/SbOj5i7VwXWZEyUNl3bLF9V3MfxGbZKuwqJOQyRfqXyROBB1CoZLFWzA=="
         },
         {
           "name": "@types/node",
@@ -287,6 +296,15 @@
           "license": "Apache-2.0",
           "resolved": "https://registry.npmjs.org/firebase/-/firebase-13.4.0.tgz",
           "integrity": "sha512-4B7M7U7eOF4cEaQgmooXNwCm7zAJEuPs+YJdZaGUCe9AGRuZ7Mo5OQhTzlT60Ncr/f3vQsefsxvzJCFK61GM6w=="
+        },
+        {
+          "name": "jsdom",
+          "section": "devDependencies",
+          "requested": "26.1.0",
+          "version": "26.1.0",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/jsdom/-/jsdom-26.1.0.tgz",
+          "integrity": "sha512-Cvc9WUhxSMEo4McES3P7oK3QaXldCfNWp7pl2NNeiIFlCoLr3kfq9kb1fxftiwk1FLV7CvpvDfonxtzUDeSOPg=="
         },
         {
           "name": "jspdf-autotable",

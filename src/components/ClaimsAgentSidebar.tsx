@@ -52,6 +52,8 @@ interface ClaimsAgentSidebarProps {
   claim: ClaimPreviewRecord | undefined;
   activeRole: RoleId;
   onCommittedChange: () => Promise<void>;
+  /** Injectable transport for bounded component tests; production uses apiFetch. */
+  request?: typeof apiFetch;
 }
 
 type SidebarTab = 'brief' | 'approvals' | 'audit';
@@ -76,10 +78,17 @@ function proposalTypeLabel(
   }
 }
 
-export const ClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
+// A new selection gets a fresh view, including context, notes and feedback.
+// Role is a UI scope only, never an authority grant or tenant identifier.
+export const ClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = (props) => (
+  <ScopedClaimsAgentSidebar key={JSON.stringify([props.claim?.claim_id ?? null, props.activeRole])} {...props} />
+);
+
+const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
   claim,
   activeRole,
   onCommittedChange,
+  request = apiFetch,
 }) => {
   const [context, setContext] =
     React.useState<ClaimAgentContextPayload | null>(null);
@@ -105,29 +114,47 @@ export const ClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
   const [reviewError, setReviewError] = React.useState<string | null>(null);
 
   const claimId = claim?.claim_id ?? '';
+  const alive = React.useRef(false);
+  const contextVersion = React.useRef(0);
+  const mutationInFlight = React.useRef(false);
+  React.useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; contextVersion.current++; };
+  }, []);
+  const acceptContext = React.useCallback((value: ClaimAgentContextPayload) => {
+    if (value?.claim?.claim_id !== claimId) {
+      setContext(null);
+      throw new Error('Claim context did not match the selected claim. Do not submit again until the recorded outcome has been checked.');
+    }
+    setContext(value);
+  }, [claimId]);
 
   const fetchAgentContext = React.useCallback(
     async (targetClaimId: string, withAudit = false) => {
-      if (!targetClaimId) return;
+      if (!targetClaimId || mutationInFlight.current) return;
+      const version = ++contextVersion.current;
+      const current = () => alive.current && version === contextVersion.current;
       setLoadingContext(true);
       setContextError(null);
       try {
-        const res = await apiFetch<ClaimAgentContextPayload & { ok: boolean }>(
+        const res = await request<ClaimAgentContextPayload & { ok: boolean }>(
           `/api/claims/${encodeURIComponent(targetClaimId)}/agent-context${withAudit ? '?audit=1' : ''}`,
           activeRole,
         );
-        setContext(res);
+        if (!current()) return;
+        acceptContext(res);
       } catch (err) {
+        if (!current()) return;
         setContextError(
           err instanceof Error
             ? err.message
             : 'Unable to load claim agent context',
         );
       } finally {
-        setLoadingContext(false);
+        if (current()) setLoadingContext(false);
       }
     },
-    [activeRole],
+    [activeRole, request, acceptContext],
   );
 
   React.useEffect(() => {
@@ -139,13 +166,16 @@ export const ClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
   }, [claimId, fetchAgentContext]);
 
   async function runAgentAnalysis() {
-    if (!claimId) return;
+    if (!claimId || mutationInFlight.current) return;
+    mutationInFlight.current = true;
+    contextVersion.current++; // Earlier reads cannot overwrite a later action response.
+    setLoadingContext(false);
     setRunningAnalysis(true);
     setAnalysisError(null);
     setActionFeedback(null);
     setReviewError(null);
     try {
-      const res = await apiFetch<{
+      const res = await request<{
         ok: boolean;
         run: ClaimAgentRunRecord;
         created_proposals: ClaimAgentProposalRecord[];
@@ -157,18 +187,21 @@ export const ClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
           prompt: officerPrompt,
         }),
       });
-      setContext(res.context);
+      if (!alive.current) return;
+      acceptContext(res.context);
       setActiveTab('brief');
       setActionFeedback(
         `${res.run.agent_name} completed analysis on ${claimId} (${res.created_proposals.length} human-gated proposal${res.created_proposals.length === 1 ? '' : 's'} queued).`,
       );
       await onCommittedChange();
     } catch (err) {
+      if (!alive.current) return;
       setAnalysisError(
         err instanceof Error ? err.message : 'Agent analysis failed',
       );
     } finally {
-      setRunningAnalysis(false);
+      mutationInFlight.current = false;
+      if (alive.current) setRunningAnalysis(false);
     }
   }
 
@@ -181,15 +214,18 @@ export const ClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
     proposal: ClaimAgentProposalRecord,
     decision: 'approve' | 'reject',
   ) {
-    if (!claimId) return;
+    if (!claimId || mutationInFlight.current || !canRoleApproveAgentProposal(activeRole) || proposal.claim_id !== claimId || proposal.status !== 'pending') return;
     setReviewError(null);
     setActionFeedback(null);
     const note=(reviewNotes[proposal.proposal_id]??'').trim();
     if(!note){setReviewError('Record your review reason before accepting or returning a proposal.');return;}
 
+    mutationInFlight.current = true;
+    contextVersion.current++;
+    setLoadingContext(false);
     setReviewBusyId(proposal.proposal_id);
     try {
-      const res = await apiFetch<{
+      const res = await request<{
         ok: boolean;
         proposal: ClaimAgentProposalRecord;
         context: ClaimAgentContextPayload;
@@ -204,7 +240,8 @@ export const ClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
           }),
         },
       );
-      setContext(res.context);
+      if (!alive.current) return;
+      acceptContext(res.context);
       setActionFeedback(
         decision === 'approve'
           ? `Decision recorded for sample action "${proposal.title}"${res.proposal.committed_ref ? ` (Ref: ${res.proposal.committed_ref})` : ''}.`
@@ -212,11 +249,13 @@ export const ClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
       );
       await onCommittedChange();
     } catch (err) {
+      if (!alive.current) return;
       setReviewError(
         err instanceof Error ? err.message : 'Failed to review proposal',
       );
     } finally {
-      setReviewBusyId(null);
+      mutationInFlight.current = false;
+      if (alive.current) setReviewBusyId(null);
     }
   }
 
@@ -262,7 +301,7 @@ export const ClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
           <button
             type="button"
             onClick={() => void fetchAgentContext(claimId, true)}
-            disabled={loadingContext || !claimId}
+            disabled={loadingContext || runningAnalysis || reviewBusyId !== null || !claimId}
             aria-label="Sync Context, refresh ClaimTrace claim context"
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-700 bg-slate-900 text-[13px] font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap shrink-0"
           >
@@ -384,7 +423,7 @@ export const ClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
           </button>
           <button
             type="submit"
-            disabled={runningAnalysis || !claimId}
+            disabled={runningAnalysis || reviewBusyId !== null || !claimId}
             data-testid="run-claim-agent-btn"
             className="px-3.5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-colors"
           >
@@ -684,7 +723,7 @@ export const ClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
             ) : (
               <>
                 <QueueControls label="Pending proposals" queue={pendingQueue}/>{pendingQueue.rows.map((prop) => {
-                  const busy = reviewBusyId === prop.proposal_id;
+                  const busy = runningAnalysis || reviewBusyId !== null;
                   return (
                     <div
                       key={prop.proposal_id}
@@ -768,7 +807,7 @@ export const ClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
                       <div className="flex items-center gap-2 pt-1">
                         <button
                           type="button"
-                          disabled={busy || !prop.lint_ok}
+                          disabled={busy || !roleCanApprove || !prop.lint_ok}
                           onClick={() =>
                             void handleReviewProposal(prop, 'approve')
                           }
@@ -779,7 +818,7 @@ export const ClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
                         </button>
                         <button
                           type="button"
-                          disabled={busy}
+                          disabled={busy || !roleCanApprove}
                           onClick={() =>
                             void handleReviewProposal(prop, 'reject')
                           }
