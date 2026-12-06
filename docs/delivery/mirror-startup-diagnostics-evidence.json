@@ -1,0 +1,1337 @@
+{
+  "schema_version": 1,
+  "purpose": "Legacy mirror startup fixed-stage diagnostics and exact existing URL documentation, not actual mirror repair or deployed root-cause diagnosis",
+  "base_commit": "4ab177477be962d3d9c4e2e5d7c039af4094b71d",
+  "branch": "arena/d4ca1e25-claim-trace",
+  "session_date": "2026-11-29",
+  "host_timestamp": "2026-12-06T20:44:27.168350+00:00",
+  "review_scope": "Boundedimplementingagentreviewnotindependentacceptance",
+  "owner_reported_not_independently_verified": {
+    "target": "claimtrace-test",
+    "attempted_merge": "4ab1774",
+    "build": "passed",
+    "startup": "generic configured mirror could not restore/localfallbackrefused",
+    "old_live_commit": "e851e6c",
+    "mirror_url_set": true,
+    "mirror_ca_set": false,
+    "core_database_url_set": false,
+    "node": "22",
+    "actual_failed_step": "unknown until fixed diagnostic deployed/observed"
+  },
+  "input_sha256": {
+    "server.ts": "1bb68b51f2b3a36c47f2dbe111daec195341e49d4fcc924a006f86a8ea278bff",
+    "server/durableMirror.ts": "fbb83e087eeae14c4cc1a73e0bf7a38f667e8cb41e06d071f1af87a80689e785",
+    "server/postgresStartup.test.ts": "0c63815c1054f99db0c36dce21632dde60ca8292c11a0f257913d9045e539f0d",
+    "server/postgresTls.test.ts": "6e68ec53486d8ef1929196c3a1fa908c7bebc91d76f40b19568314b7a0ef51e1",
+    "server/postgresTransport.test.ts": "00953f101883e001d619ec519280aa19a07dc5c0406b203871a2a99c19adfb1d",
+    "server/durableStartupDiagnostics.ts": "fb711011bee35f2390bfe5841ad0231badcc39c5f8e52c0ab9127daac2f94910",
+    "server/durableStartupDiagnostics.test.ts": "143e203969dffc514e738327b7e37735c3dddec3a2aa91d9710a0fbe1e3f8807",
+    ".env.example": "0d8edc769decbd1865dbd01b9663c686239870094b9337ede8c7cca2d8474349",
+    "docs/ops/MIRROR-STARTUP-DIAGNOSTICS.md": "ab4fc3d0390a39afcc1a66778b7cfd16509ab97e8b00abdaee53b20bdb5a3702",
+    "docs/ops/RENDER-EVALUATION-HANDOFF.md": "7a6a4158606a792f6c5b11d9eb20257401756bf078e592cd6a74b044f0d1ad31",
+    "docs/delivery/AUTONOMOUS_RUN.md": "ec883c24b5587d79178189cc9db941d7623baf7ea212f6c2abe55fdb896b303f",
+    "docs/delivery/README.md": "84883d600e37d75a11c8e89e9cc4f41c90ff475fc8fc810a54c335bfc4c639ac",
+    "docs/delivery/PERSISTENCE_READINESS.md": "4e1bf31eefa26e06e7a11aab4b171405ed7d2a3798413be7357914553d6de1ef",
+    "docs/delivery/persistence-readiness.json": "91777288fe9bd8c6a96e32921e92fc8a055ae65270d81efc2d6786f79e691689",
+    "docs/delivery/shipment-readiness.json": "c880b5ffded62a673bd52661953fc0b2c35a748716c17e0e57c5d0df9d278ddd"
+  },
+  "protected_unchanged_sha256": {
+    ".github/workflows/ci.yml": "ce4c4b12caca5ece842d9ae88cbe2684ad7494960a7533f72dc10d5628460772",
+    ".github/workflows/synthetic-approved-batch.yml": "912071f24ead18cb8d507883797b1375f2c16fc7ef35231bfcf68f912fa85145",
+    ".github/workflows/synthetic-executor-proof.yml": "e19ef9544536639bb2e83a36ea8f850693dce23d9e0763cda2b138f019375f58",
+    ".nvmrc": "55ce66383dffcaf804e6d3b03993b0d332cb5d7c38e26e9f92fb78ab040dc70c",
+    "db/migrations/001_initial_schema.sql": "8c0fe21f2e715a8f4d0beb567d355ba1b349f02b1d3752394f7ba9f7ef9f79c7",
+    "db/migrations/002_evidence_originals.sql": "13698c6f0a5d298bbdea709bded93e1fd840ed5f6a0d3dbaf6875e057b1cce22",
+    "db/seeds/syntheticData.ts": "5f839bd94898d2057efbcce95901f8a3aa9ce4d4c75c6bc3111f2cff1b27afe0",
+    "docs/adr/ADR-001-hosting-and-residency.md": "9b595cab582d1b30eeee77bebcfdfe5e5bafdd32357368d82f20e53576b01676",
+    "docs/adr/ADR-002-single-tenant-isolation.md": "de4b3c7ad28ea6527ebacad2153e9064af378bb2935063ef06dc59c3adb9cdc6",
+    "docs/adr/ADR-003-production-modular-monolith.md": "8f8edcf00601633e0f30041a50270d821e4d8e6d48902d75f76efb7e58d5a6b4",
+    "docs/adr/ADR-004-dedicated-insurer-data-planes.md": "1a93b148ff402e32a85065a6f0ea38fb7c7d7978247805a957f3d9cedc4c6172",
+    "docs/adr/ADR-005-report-and-court-evidence-pipeline.md": "a376c5c732e8d1364c934b8c7d3eeeb4bb550a92e9dbdb19063586b352acc42b",
+    "docs/delivery/feature-inventory.json": "e5daf4df9e080c9b395221525d57c36474124d65e2006bd7edefe3915a6cfbad",
+    "docs/delivery/payment-status-boundary-evidence.json": "3a6a709a5ec6eef08b037bfa4db6790ff68b57885c40dd76688919e2a33daf66",
+    "docs/delivery/render-evaluation-handoff-evidence.json": "875d3da87c63e3b341a41c1176e78eac4af9f539cc6f7b2bd075cd468b1d794f",
+    "docs/ops/render-evaluation.proposed.yaml": "a82ee9a5fa1233364b91bf21cf59e0cd4eeb53a77114dd1a255ce7f245c9c16b",
+    "package-lock.json": "21abd0cdfdf9d0a1fbac0cead31c753d61cdc3c60bf75c1c664ce1c937c1f5d2",
+    "package.json": "9cb9f0483e8a848bcf67859f93d1dd346495186280282b55f69ff91e5119fd1c",
+    "public/dummy-testing.html": "0eb7d384f6bd5e278806844becca143d652b7606cb9f0f4b15b53e40274a5078",
+    "public/samples/dummy-testing/SYNTHETIC-claims-table.pdf": "41aafdc7044ab844ea067b7de28ef46c160c6e383c731573b7fd4960818458be",
+    "public/samples/dummy-testing/SYNTHETIC-claims.csv": "6b9a3e34c4cd0f34a37524cee610efa74fdf1f63a89ce2e6c9678e7107e66940",
+    "public/samples/dummy-testing/SYNTHETIC-claims.xlsx": "73b1df0230c14f4d6f4e0147cc043067cbf16b47c04fa2aa276f323232487fe3",
+    "public/samples/dummy-testing/SYNTHETIC-missing-amount.csv": "ceb333fa4fd85fdbe5b0f397e3eafa2e615f393c7559c9acad4780100b31f6b7",
+    "public/samples/dummy-testing/SYNTHETIC-no-claim-column.csv": "2e2d8d601dbdd4085641c21351f4561a5708d73bc1d364273a7b3f8f115c6c91",
+    "public/samples/dummy-testing/claimtrace-dummy-documents.zip": "645a3c8addee8dab7f0ebda9809e94bae12534d130672f94e5b1d41ab8a56c78",
+    "render.test.yaml": "5c2cb06b4f21059d5252eb5e3f75967a4f602d55175c7ec131207a55520953af",
+    "render.yaml": "3da97461fe81075d8160369574fc3af44aa53af5655ff2de78b08132bc9242fd",
+    "scripts/canonical-approval-review.mjs": "fca0ae66f4a943283abbd08ad8bb407709e2d77ca34c707109dc8ca8ceb29262",
+    "scripts/canonical-schema.mjs": "c4035ae055d1964c754b1e30f2dd849c6b36174aad33a6941aa5a96999d63b64",
+    "scripts/check-licenses.cjs": "664ee8119fdec77defc8b8504c74d0354f824e33343ba46e383311585331efb8",
+    "scripts/check-lock.mjs": "cf19e0798370a53dc384ff6ca3c6657961eb2152eff8373d6ee11a4e96d4cf43",
+    "scripts/check-provenance.mjs": "6e7bd303fa56ff69265287efc81ebd1fad348e06e1765ca4a8b81b7d6eb02942",
+    "scripts/check-wording.cjs": "8865318441434b52ba989cf7afd0242f8e4c3691a0f533ff7bf52f880d8ab077",
+    "scripts/create-dummy-test-pack.mjs": "0134df8042aa8a4a08cd2b145a74f0427942f4cfa66869bef417c0e4f5a83e8c",
+    "scripts/dark-debug.cjs": "20bccf60a04f31049c560f1f59a8f18d7468d63a441d9954c4c0e00908ea79b9",
+    "scripts/deploy-pages.sh": "17d05d1c491b79c8cd771c7668cbbede434ce9f9fb36589ff1750d9302246f55",
+    "scripts/e2e-contrast.cjs": "9505e4ee8376a1323379a570d1162a93a5f6fd53286ce93a8fba9eebcf9a1907",
+    "scripts/e2e-ingest.cjs": "082866d366700a33b2afe0e13cbd7158b14461a994a48cd9e5b5e4144277ae65",
+    "scripts/e2e-intake.cjs": "8c3681a51fa853ff31e0e9f67e07740eaeffe519b212ca317c14637faaa22bf6",
+    "scripts/evaluation-backup.mjs": "3fa674658cfd1dc8180524cb8ece80d913246fb0d24f3de3d1814a85eb22eaec",
+    "scripts/fetch-media-model.mjs": "f0e4602bfbd8cd024644d939566d7695e5114c656e78a30ad4e2090bb243a851",
+    "scripts/gate-promote.mjs": "1870348b1a95e279ea9f2b6cb0e08efc490c8ef38c8182f9649e6c88989b7cb9",
+    "scripts/generate_test_data.py": "046df3eb5323d79c6ec09e7a61706d4556d45b3048831fabd159612aa2cfb908",
+    "scripts/make-messy-fixture.mjs": "39d45961b9d9bf158ddd537fe5cf91400e957a0f72f8fdb0f974a56c48fa0713",
+    "scripts/make-workforce-samples.mjs": "54f5ce3ad25472a22f2cd16c416d5708ac42eeb208ec21f1fa74cb5b54520b04",
+    "scripts/nav-scroll-verify.cjs": "465ceff7a0f530b2092eaf99b579b89073e54405afd79885a6abc248b12a533d",
+    "scripts/perf-proof.mts": "85bae984326319f76c61858a30563a94fdb96c8f1c77560f5423dbcb2cc767ed",
+    "scripts/qa-gate/README.md": "22c2866b28197f96d5575f9820d902ca0a22eff2bfe3ed0b02d39c425c0f68fd",
+    "scripts/qa-gate/runner.py": "2df0df66bb479af5c79aed0d3fe78887140679485f6e1043633991b708c820b1",
+    "scripts/rc-final-gates.cjs": "f7d5e301690f3d69b11a9a224052553d1e07f083276ba92416376745f024eb8d",
+    "scripts/rc-live-verify.cjs": "5b038cfd36b31f1524489a0f99f8aaca8a32ba6ba1bace5f467fa8f989a329ff",
+    "scripts/rc-pack.cjs": "af0414c076eb19685f650fea18216b94d50b133363a804051865d1ddb5c477fb",
+    "scripts/rc-shots.cjs": "6e560b4d53fe6a27959d43b73aed2874cb8d005ed1102a3af1c0f58e791ec4cf",
+    "scripts/run-ci-unit.mjs": "b5a7706280a5a20ab959146859df1fe98e70567687be5574683130dc363a587d",
+    "scripts/run-test-baseline.mjs": "65d4ffcd167493f3f625a8b8d97d8abe2319dc1c30e7163164283b86ea70f171",
+    "scripts/shipment-readiness.mjs": "d5494c6943934a10c8554d83a31dfb2a2a21dcccf58ede2591f34f911752c61c",
+    "scripts/unslop-audit.mjs": "452746e877489930fd5acaafcb1a27becf7de9636422e89f0ebb56d20385d0e0",
+    "scripts/voice-command-verify.cjs": "1341fb34270f18871562ff3e19b78e46a26b1a34728056b0f2285e7d50bd709c",
+    "server/agentText.test.ts": "45e8c510a33c8287d6b3b8a8bd9937e78d3e1059f96708e7f7311703c33c30b2",
+    "server/agentsApi.test.ts": "5f23c402ab3ba45f9a899bb0794e92c1f718b07235645f870aef098d9585ba82",
+    "server/agentsApi.ts": "36ddcc5901a3e4e42fea07fca51b91d2f1cee597f786bdf71d69ddc2495a0d5d",
+    "server/apiIdentity.ts": "6f7211ebc1ad9c715268e1100488c1affd6e56d78820776cf40ffade21125932",
+    "server/apiSafety.ts": "ffd4870dd71022314f8e1a0f78459f913ad6497081048b3b9d72f6965bcf6927",
+    "server/auth.test.ts": "c6d4a43a00a38fd8ad81c03408d41794aa896b515cd4aecb54b4d182990dd1eb",
+    "server/auth.ts": "3993e8defe65f93bced5209e0e3c15d7424a0086da0b7c2812fae261e543d1f2",
+    "server/claimActiveReviewSafety.test.ts": "c2dea153590f1552aa0c98d98461c0839edf1f08e782ba4e5e408d19e2aae099",
+    "server/claimAgentAnalysisFailure.test.ts": "59f76d7dd64db0cca2fa430ff155fbecb14327113f097f41947d740f6a81b69a",
+    "server/claimAgentAnalysisFailureHttp.test.ts": "f84bfb6328afcbb85c860a24d080a0b7ef698b9adc6bb44b71dd9bcf28d60cee",
+    "server/claimAgentAnalysisHttp.test.ts": "652f15d84beb27aeac29bbafdd4aa4bf824903ecdb66dedc9bfd9c7e0fb70600",
+    "server/claimAgentAnalysisHttp.ts": "15c97a456a85249da2343375f2a32f68aafdda47cbf4fb9d04a7ece77eb11aca",
+    "server/claimAgentContextHttp.test.ts": "37c5a492a6292db420702b1bfdd3541111cb102f286cb0cc253e0135f952bb83",
+    "server/claimAgentContextHttp.ts": "5ff92d78fa535919ea913c8391e5bdda6607eef797d81643037330744a5802ea",
+    "server/claimPaymentSafety.test.ts": "ebd58a3bd180f2c99995106456ec121116b3f4875385f079510db133f61a8d91",
+    "server/claimsFileParse.test.ts": "d8956ab5f72bc4c53ce75ff916cd63907a6aeed1a7c7115d852d7d563697f236",
+    "server/claimsFileParse.ts": "0c38b1928886aa8ae8dfc9dcba7e9ef70c74d9aa83a91165bf792bddeb18edce",
+    "server/dataPaths.ts": "047f31de28fcba2fb713421ea1f202efbea64e31d389324b0768dff008f9e57b",
+    "server/deathCorroborationApi.test.ts": "51923a0779b79e16934d79119a0e1e352c4ae0a95d56b3f057295646a88effaa",
+    "server/documentClaimsParse.test.ts": "32e35e827058dd9e221664e417c070a15ce289f77b356291557d6b0468e609c5",
+    "server/documentClaimsParse.ts": "55b84082b6c0cdf2f5236950ddbeb6775fc08ae15ca598df0d2b8016427d33c6",
+    "server/documentFindingsApi.test.ts": "eb92bb7b81fd760318a4cbaf99eb09fe513d2a728243e497a6ace1e4190ceb6f",
+    "server/dummyDocumentPack.test.ts": "059dfd836be21928f4feffc054fd6ae1f63fccc15365f1509fed392b3e33fde8",
+    "server/durableApiState.ts": "e4db751ee866b290366a02b1cb5937109054ed51a9a830605f7eb24d04c4e45e",
+    "server/durableMirror.integrity.test.ts": "098c041111d14b5c1e560ec3889409eeb46c6a598ef12aaa125db548bdebca4d",
+    "server/durableMirror.test.ts": "1f623a045df222a1ff78d37d7baf1ae07577779f86c0f012c19569a53f3afa5e",
+    "server/emptyWorkspace.test.ts": "1179f6f56250478f5eb75737ae67256f935b3e7889cbea223bea4a30a03c95ee",
+    "server/enterpriseOperations.test.ts": "45cb3dd307d5a5e9c27ca3315325dae382693b7e574d3d3aa72ce2243353803d",
+    "server/enterpriseOperations.ts": "54f81e4531672e4736166180b0d52f3432b59b5d385420aba6f6f2996fe05d8d",
+    "server/evaluationBackup.test.ts": "aa0c38842ae7c5a8ebbb9d4aa69414b519a9f60b457be5b3839518b907d0093b",
+    "server/evidenceOriginals.test.ts": "de6f22a566f9b0af559070d59205760adb6417498ae6915ddf371afc8b56e98e",
+    "server/evidenceOriginals.ts": "4dc6ca68bfe975925e371505475bc6b57931173e533dbfd9f8ff84a87b4967e5",
+    "server/freeModelChain.test.ts": "9ad77d9936a700756152f315b20110c26d41a20e7ad5afe52a81ea1301d30bba",
+    "server/freeModelChain.ts": "ca37ef96ee77e92a6c3652f6d7c8b163d76a705e7833046ca353713edd315c16",
+    "server/googleAuth.test.ts": "8bb00e099c7b1314eae16c989c0c1f622b66c3b63b60233f8534fad4e2297c23",
+    "server/googleAuth.ts": "09d971e9f3f26fa1b3e71263193fa45f780cc2592b3af8805a639e781d2cf756",
+    "server/healthMonitor.ts": "806be16520e97c9a933017c923a0f5c71ced24501a35a8bef027dd874d7cf864",
+    "server/historicalAuditJobs.test.ts": "75972a951df7f5257ed2ccec866c2f0bf2f5a341cef2d31ff273f47297fb5a5f",
+    "server/historicalAuditJobs.ts": "1852d809f18dcee61206b5e93d4d6a68841b7c6a69a6ce750c42d80fef8bb040",
+    "server/historicalAuditWorker.mjs": "aa318ef0a5512681c51c71a31d620ce20a1f808478711b0252c599ac4fecdfce",
+    "server/hostedExecutor.test.ts": "7722cc868009c4a759a4f65cef61525faafb1090a67b933d107b4a253fc5c462",
+    "server/hostedExecutor.ts": "d985e510bea42ff7b772968cbaabf83f3a909961a899b9cf75b942d73297d5ae",
+    "server/hostedSkills.test.ts": "057c6fb25f4b1dbbf9b128f636f54a5c7a5482a83de5746ca0173aaad5cae4b6",
+    "server/hostedSkills.ts": "b0ddfa8c9dc181e64af6c6ea1eaed81a633c40d6d9dca54ab1b8cbafa60bdcce",
+    "server/identity.test.ts": "1d9e645db15dfb6e1a81fea07d024fa1bccb7bfbbdf93fafd125ec3beb8f06ca",
+    "server/identity.ts": "b49c208fd8926653044a191116862f4ce25d1af5693d68736c9fbb0e29d021fc",
+    "server/incidentControl.test.ts": "68ea4046d610859baaa97821b74b301d35f9132524ba81050b231a66af28413a",
+    "server/incidentControl.ts": "5a3fa039ebb2c2ec789c15371468b5bcd5158aed15e14296045c5abd85964819",
+    "server/insuranceTeam.json": "deb7f4c901183688d8f94e70d4c08ed232c69dd38af7b8c04ea80cc6b8f4eb85",
+    "server/insuranceTeam.test.ts": "5f15178903605a56ac1c4911d224c07d09c0f8a58e192f28ff33d29fc1a8aa5d",
+    "server/insuranceTeam.ts": "3fbe9b20df6ebd41b0a597aa897f27aa070e43ee44060163a6194f03538dabcc",
+    "server/insurerConnector.test.ts": "6a848eaedc97cc0ff25538b3ab064ea2e98a93a6182307ecd2924730c47c9f0c",
+    "server/insurerConnector.ts": "171418c8f3279d0211f551f90f1a3eff777cec492ec5152fbe17c0d5fe509000",
+    "server/insurerIntake.ts": "3eca8031e7e80f9193b973fca6db5c6d8307068ef49dfe4e1c55856d88187ed7",
+    "server/integrityApi.test.ts": "83a66d7f5bd45c3045e64013de68ef4b6a9d91300cdddbe0d5dc3ff4a046f9f3",
+    "server/leakagePaymentStatusHttp.test.ts": "90d40ed54f0f717b3f0d8f54dc1caa1095c5a7c69e85a704250be5ffcb2467e4",
+    "server/localCoreAtomic.test.ts": "1efe76300dca9022044dbfa4bbbadddbb6ec86a61bc72c1fb61805d507ba41ee",
+    "server/localCoreStartup.test.ts": "2ed8c84dff803e2ae54077a5ef62fff7a727bc4734d5f3f895d022360195c420",
+    "server/localCoreState.test.ts": "f56255511bc4d66ef7de56ee6afaa2fd41b2bfcfa0dc38257b6c1edd28879d80",
+    "server/localSnapshotFile.test.ts": "c03bd9304a444f6de81c59d3bfc883e352f1965afca455fef6e5aa348835ca65",
+    "server/localSnapshotFile.ts": "2e7e47fdf4b0a3824c4875be5e22add9f423561c67e311053e19739d2abb8a7e",
+    "server/mapsApi.test.ts": "1d97aafb2aab4d584106e16341829091d315dd43ef1964faa3c43326eb8aaf8c",
+    "server/mapsApi.ts": "17739a6e5276a6057ded828419ad0ca9627c16c4ce68ccbfaf21aa02fdc699c8",
+    "server/mediaCheck.test.ts": "13bff55d338380322986a4707a38401a7e6810578f50cb29f07a761a6b107728",
+    "server/mediaCheck.ts": "666b4ca40bdabfb8ae6c7af4c10b951409672f3d9c0c6b6013a400b7cd6d6732",
+    "server/messageTemplates.test.ts": "4c49a5a499619950ba887f303bb058c6c311e91a8298385f7cc517f9f0c0321e",
+    "server/messageTemplates.ts": "1a6686dd168637c7721382a980a7b5319d6c4b73776cecf4dc175c0a85a8207f",
+    "server/modelPolicy.test.ts": "cccc627543bb3dd61552e69d357654c0ee450d7bd86f07220bffc282e5830366",
+    "server/modelPolicy.ts": "f75884cabcfa0bc0f66cdc23706a3cde6aa474e80c9fef9c898763ce49b8d1d5",
+    "server/nominatimAdapter.test.ts": "84de06bcddd941f03baf1243f5381a63f0f143bbf1ce306989038b36d3619a84",
+    "server/notificationApprovalSafety.test.ts": "b997b99c631c053565f9577ea694f004e389e338a99015714ae4cfaf22142322",
+    "server/observabilityApi.test.ts": "fc92a4b1b6e934f9884ed9907fd204575235601a972d2a4c0df5c32f268dfacb",
+    "server/observabilityApi.ts": "3d42f67174aa5024aa2b7ac62eac67d2c096df90126ce8d3fe1f593cbbfc3182",
+    "server/ownerAdmin.test.ts": "59a7fec8888bf18b7e9f32b41751b267c388b5b51dfd2465f547fd6c6c3e40d3",
+    "server/ownerAdmin.ts": "3d3c4ecee400f174d33e9b08b86492cfde6220f11e5aa435976fc1bff2ace30d",
+    "server/policyRiskApi.test.ts": "c9e8b7284c8fe0f5c4aec57d6fe0ed2cb4c5047a484f2bd1f4a48ba5d7418651",
+    "server/popiaApi.test.ts": "e5efa01ee65def6fddf059a2455fe6351cf94b04576edcafcf83c8964d8e2d5a",
+    "server/popiaApi.ts": "9a6a9642dc9fa2128d0bfdc952ca7f6ca3699f2ba911826d7f6b4d22ae984526",
+    "server/postgresTransport.ts": "b8df2fe5e8b8893c57b8c7d589328fd5d0805a786f844155874826310b6e44a6",
+    "server/pprClock.test.ts": "2d60b704ac4745f343f7cba449451303736eae853f158b1adef3524dba7494c1",
+    "server/pprClock.ts": "82e844e684a5a469497c90ddb47eea3d305294d857d3125fef7b6c935d65c774",
+    "server/privacyControlContract.test.ts": "caed54afcee5c16f8208083c1e429393eb610abd329ab0ac1093714c61970fcf",
+    "server/productStateContract.test.ts": "7ea6749bd5200aaa5baf5842cd5a657a6e6c68997bd45318434e1248c5f2224c",
+    "server/proposalReviewConcurrency.test.ts": "9c0975fbd770c875fd4e0db46b127b7a2ac642e87edcfecf933ded12f97a7c2f",
+    "server/proposalReviewFailure.test.ts": "b096de016162063c689a2bdc9c43a676e752645fda0d16706301a156e895fe60",
+    "server/proposalReviewFailureHttp.test.ts": "b7eafc3f753cf042d0e60ebf3235a8b2d221cb9de262bbfff7e648169407e364",
+    "server/proposalReviewHttp.test.ts": "bd95ae6b0198923731ca3d1dc71132e7b735c5d77a52f2fd95d3b65adea7bfaf",
+    "server/proposalReviewHttp.ts": "03951721114884e49169e31a33c70c9ed51786224faf4c93c8d4a93381fd0c04",
+    "server/rbacMatrix.test.ts": "90623d465e407cd7eb0e2df0278b2a8f47b6ed302bbd821cadc4dae871b6a023",
+    "server/rbacMatrix.ts": "e6930f07ac5c0ec3410fe3d1822bde67b7cbe3a7fac20787becdc6355b2d4a03",
+    "server/recoveryApi.test.ts": "60f2a91e90cc1748f484fa53b7531c4fd1a5d3601df7d8cfc66345f7aa9f9b41",
+    "server/recoveryApi.ts": "17776e1e78f00a30a31aef590b65f78945615022084767d88e81415bf3cb3f98",
+    "server/recoveryClosureSafety.test.ts": "c49b68bbbd66f84fe037c9801c8a4420b95789c20744999cc3233571f986d6c4",
+    "server/recoveryPaymentSafety.test.ts": "04693b09129e8a8e7b414de8e0eb0bc7e05236aa55ac85f0434a8cd1c5b6a7b9",
+    "server/releasePolicy.ts": "d835be6863ae9eeccca8959e5224075ec598d6c338277851f4fd4ce01c8322f2",
+    "server/researchFallback.test.ts": "d6f767bfbc22a8ffd91181a873477b7449696972ebb4b77d081336e17db60ed5",
+    "server/researchFallback.ts": "7fd483de1e0dedc899b09bfc0e85c508caa1ef6257a8d505019d0197aeb5ecc1",
+    "server/retrospectiveLeakage.test.ts": "18f31b8e62c2c395fc32da9adbceb4295815e5f568b6ddbc6425bf27133877e2",
+    "server/retrospectiveLeakage.ts": "f74ad8dc8d5dd417033b2c7786901d9c9a078cb246b56e0acc3a7bdfe6560089",
+    "server/reviewerGate.test.ts": "8f9bf4a9a05831af3c91c7ff202f20bcd4951a9bd253fbd7d71adb84ae42488f",
+    "server/reviewerGate.ts": "150cf4a370222300723a5a68bd7da68a3cf8cebf823118264547056ebaf465a7",
+    "server/sampleTenant.ts": "da49cc3c164a775604aa3ecf8c9867ce1a45447f6bdcebb4e735e4b40786436a",
+    "server/savingsLedger.test.ts": "98fe768be9cd89d79f3444ba6be40bdb239931da81e55717ea8cd075ccff4c57",
+    "server/savingsLedger.ts": "a405410a52959c695127b319e249c154d664bdd5a3f976051ac3b5b1cc2212ba",
+    "server/scheduler.test.ts": "e960be8ae4c863ee137d132e600ab47d31e19bc2aa7276fe793005680d34b597",
+    "server/scheduler.ts": "64c0b0bb3c6e229296e6db3e1802fc6309a2f775edc0b3a5d7939bee52eee8fa",
+    "server/signedInScope.test.ts": "4700051ac7384b699c7aeec143f779c9d0d7fdca4e93f035428813eb200f277c",
+    "server/slackRelay.test.ts": "f8175dc5473cee7ed9c5f2489aa8622c3eda81937feba7dbe0ec194a0ec17a53",
+    "server/slackRelay.ts": "9344e71632d4a87575c02a3bbe72a51c053a5a318aa708e11c642ab1de01d504",
+    "server/store.ts": "b1583e8053cd434ed611f3c507ba883a9cae21ab6be3b26ad372f0d83ff840c6",
+    "server/storeCommandData.test.ts": "0745be3254a67611ac31c45ded1bb9d5523d456f24f039415d9d1265d449b128",
+    "server/storeCommandData.ts": "fbc98b03233ca4b2194046d5e529bcfee2f6efc319752fd5ec71724ce6d9edb4",
+    "server/storeCommandIsolation.test.ts": "f03868ce870a11f6b6f932e7d40e8dbf075d4d6b68a04b1290d4b6706e201b48",
+    "server/storeFailureLatch.test.ts": "bf28965ad2a054fe116d1bfb057f73afad231f5994bf98048e0db003cf5ad416",
+    "server/storeFailureLatchCoverage.test.ts": "64ebb671924368459715d2300cdd74ee44d42fafc527136db0aa9a52ab22c441",
+    "server/storeFailureLatchHttp.test.ts": "7c7fdeb43354118964ba2a9a9513663e9a2dba3bf47a0e88fe1fa4cefe206a45",
+    "server/storeReadIsolation.test.ts": "c634f7892a7c535fd9214015dac823377cc0c80f73eb7c75865063271a9e679c",
+    "server/synthChat.test.ts": "d31bb06ecbe2826421af0378d5b3981ec89d37bc6fbc63d3e94a0e62f0d6df9a",
+    "server/synthChat.ts": "a3ad7412baa7534455efa7e743d30fa76a4a597a75f18625d07c2143937e4828",
+    "server/syntheticGraph.test.ts": "36032316480d3f0bc26a205ea222af01b396b5380f02c106e125ffa325efec84",
+    "server/syntheticGraph.ts": "e08e9c5626e50843c5e7cf1a3e8a3078350d7b2913693fc493b1829126073bca",
+    "server/telcoApi.test.ts": "11261a1a6fd9b1c10e65c57828e22d45fa96bbb046dca3540edf4506c1d6f9a2",
+    "server/telcoApi.ts": "53b26bdf1ac5feffa58b81c3f95a2ddf63c0b1b47c23fbee45bebbc0055df938",
+    "server/telecomRisk.test.ts": "b4665840b0194fe051f0941aadff8804ec49c17f2027133411aeab73a2b1858d",
+    "server/telecomRisk.ts": "eead0be1dc1d174205f85395a87d83d1b14020ce3bc05b6b57c8dad8fad5964b",
+    "server/threatModel.test.ts": "eaf0c2ca5efabbc5584f9a32bb8eaeff4f9aa85a0418754a7d53a038fbf0fe50",
+    "server/toolsConnect.test.ts": "f5c600ab43c90ad2edc56562940c3e398e3f907887e1b2c99e4b5cced43274e6",
+    "server/toolsConnect.ts": "b749650532f41859b4f2eb7562adf8d7a91164f1bd125e34cfa6226d43a4d0b1",
+    "server/uploadStore.test.ts": "2c32c398e420a7209c9fffd5349292d72923c7da599e4ec84ef84d009d7ae377",
+    "server/uploadStore.ts": "45a9292211b1bd254e65d36fdd9c5096a251f8ab3e3ec08d00a290dfc4b19532",
+    "server/v1bEndpoints.test.ts": "94aaa652a2c6f0dff4ab978ad80f46fde75a5f022f9c2b78b59eeaf3d69bc6cd",
+    "server/vaultWorm.test.ts": "4e67f3fdfe8fc32095e7a50ef77dd9397fa4bb0142f0643a9e098d6a2ce4e835",
+    "server/videoSummary.test.ts": "d3f85e06c8d14946a53ba8d27a14320186b40db42af01e0326b57b0b8f25d949",
+    "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
+    "server/visitorOpen.test.ts": "7c404f7727986364abd4d7d7b435daca03fed9087e8ff39145f08ad97d4f89fe",
+    "server/voiceApi.test.ts": "96b8816e624a0692354768c388ffdb7f5b283d409ce47e81e0120a6ad789452a",
+    "server/voiceCommands.test.ts": "f7e10e63b72af52c4079444ec871afd1597769788cc9c0e1a88eef5d250d1723",
+    "server/voiceStore.ts": "3bba60263853535a7294a8baceca0ebbc54f67ff8708bcadd93af48eefec0501",
+    "server/workedExample.ts": "912d5dc6ff37d928fa1ebeab9b303336b5476baaaff2651f687202d439e31563",
+    "server/workedExampleSafety.test.ts": "b3cbd67ef7c3542e27df514317c330c96612b31e18f18a1d8dd88d3e0a48e55f",
+    "server/workforce.test.ts": "9a8f687be23582330332811a4742ce9feb7c44e59789873b98f47156ae4a4fab",
+    "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
+    "server/workspaceApi.test.ts": "10a39fa748b07ff7e800e4f25f62f88d80368b6865dcda06f8f491792f4669a0",
+    "server/workspaceApi.ts": "7c11f5f0fef4ad4995d60e7a92c81fc981125076c6652f981762c04460f5f0b7",
+    "server/workspaceDocumentBinding.test.ts": "0c7dc44c15b12393021ef7df51e185378e17e346019f54c7237a0a796c4c95cd",
+    "server/workspaceDocumentFindingsSafety.test.ts": "130f0c865a7b98b4894819bce08e39b49d1a30143412010e7a355d9a24a0b5fc",
+    "server/workspaceDocumentRegistration.test.ts": "0d4a2ab3a47ae9ec21f5fa4498cf387ffe87c60a2f46eb2f317cb1673ef4d8a9",
+    "server/workspaceEvidenceSafety.test.ts": "920b592f0b05290bf2f5affaa07bd988ee592e593c90191410a62a4f545ea50b",
+    "server/workspaceFindingReview.test.ts": "280e19423ed8ba0bf4c2ebc963bf50c98081c1de5f0eef15485ebf7b65dc3073",
+    "server/workspaceIsolation.test.ts": "a18da2fbc9e37e5905d023f9820d3980177af7ed08ea8644793be30531a751fb",
+    "server/workspaceIsolation.ts": "a1f7d6867943a479e95aec9e7f86060f0f65545be5d41c2cdc76b76c2ee0d82a",
+    "server/workspacePersistence.test.ts": "3e9e641c521180c9ac129965da5b3dfb407226ee4bfadf3b3fabf8de168325cb",
+    "server/workspaceReplaySafety.test.ts": "7c62df8136ae00eabd4fed49f7cf1beeff69ea7d0b23066ad301f2a67413541a",
+    "server/workspaceRequiredDocuments.test.ts": "9a3a39e02b55b2e3e9e78a25b6777c96dbc4af829329373f45e1bf398d60d8b8",
+    "server/workspaceReviewSafety.test.ts": "7492fcdfc79be09b61720d2774f78b976bc78112fc0712b0b62e3400f835d111",
+    "src/App.tsx": "f16cfccce4356611a384d4c63240a4e342bd3c148d277caccb984d4241edf022",
+    "src/buildInfo.ts": "24477ce518a5ba175b6d792885504fc3bb3ab16b17ba165629bd7f92bb682494",
+    "src/components/AIAgentsView.tsx": "5b5b301a6fd7a03a1f4f74f06e62d2db55468c8ed271b3d9fb346ec8d3ec5d07",
+    "src/components/AcceptanceMap.tsx": "172930fcf682a8ddc8e257d39847f2cf6e7394f7a27acd8d5875075b2c11ba77",
+    "src/components/AddressVerificationView.tsx": "b5534b33edf262eec5b3975e989f0dfcf56b31a62a474a58403d40eb3ee847ba",
+    "src/components/AgentActionHistoryDrawer.tsx": "e6671a8403b96f73bd4d5f6e69ce4e0dd259ba005855d9916edbc30d3f1528d9",
+    "src/components/AgentAnalyticsDashboard.tsx": "c243517b07118df4612354fc65d47543328fdce22a5fee042630fb97b8ed5886",
+    "src/components/AgentText.tsx": "71f0e82d6cf655fc6a712f17271b3051654d8448c623b5757f94cf3a6f5723bc",
+    "src/components/AiOperationsView.tsx": "29e3f6368fffe22b48bc2b9e0ad517c95373a64499b13fb0ad49ab609864b981",
+    "src/components/AnomalyDensityHeatmap.tsx": "b9d3b83f30ce0665323ac60d17b2bd29f2f4cbfb16f3fe5d4df5e0579c1f7117",
+    "src/components/BootSplash.tsx": "227f37bf9e99eba9be5e8bd8ee4ab10926b4d15cf1c3772f88806f74b506fe33",
+    "src/components/BotGroupChat.tsx": "edb5b30321904e99b66e1dd0f52ef16894bb1ad8373832af5882cbf4ab7d3a80",
+    "src/components/BrowserAgentLab.tsx": "7bda3d7ee1aa5f7e294fdae64bd7ce58a2a3e1a0682d00459da99abcdc26aead",
+    "src/components/CaseDesk.tsx": "3dfac930a907bb10a2c8dbb5564d79734b72daae56746811bf706a082f62c1fe",
+    "src/components/CasePicker.tsx": "999e2325f429ba8dd424a55c9a1f4ef56767ae2d4a6fe7b0f3b705fd8d685a48",
+    "src/components/CaseWorkspaceView.tsx": "9310cd46a581c901e413959a382c4042cb056a62a8c223bce8e9c2f2156a511b",
+    "src/components/ChecksLab.tsx": "2e98f8c2670b01ac823d65f5636f6e24c46dd43375a776cf71365febd89db05a",
+    "src/components/ClaimsAgentSidebar.test.ts": "33848574de06745ac53e214b95c6cf52ff2043d6637690ce37ed4d539030e615",
+    "src/components/ClaimsAgentSidebar.tsx": "20eb6671c427d5b5d65ad968bb7f62622719a3e2a79245645249a42d3461bcc1",
+    "src/components/ClaimsPreviewView.tsx": "31e975ea8201681869e419410c6cf65155e9ac09c04ebdff96d7a0ba31dad44b",
+    "src/components/ComplianceAuditView.tsx": "9a2722bc0a4e50b7fc48c76133884de0dc2fe90110ce7cb9b4cb0c9c2bd9c48c",
+    "src/components/ConnectToolsView.tsx": "e29b4e6977129b78a7f98fa026830783aa82626585455be5094ec77a57f01f27",
+    "src/components/ConnectorsLab.tsx": "f8c38e6bc7c2181c7e425303a9c8604f6511ea843c68091219f3652dbfdb6f39",
+    "src/components/ConsentDeskView.tsx": "0b3b35be2cffd1dd352c2860965f2b1bcab557d127061533361042e1c1ffb9f4",
+    "src/components/DocForensicsLab.tsx": "777884693a9f06cdac386ad1cd5e8556b2c4214ca9a6bfc6c808670d6e9b6b6b",
+    "src/components/DocumentFindingReviewsPanel.test.ts": "8294877b560857ec79263e237072cab30ef8a8c35fdeabac04a31d4dbf26ac22",
+    "src/components/DocumentFindingReviewsPanel.tsx": "3f88d7ebe889080abbd3ffb5a3652527038890cabcc5f0e3810ccf6e87b3c334",
+    "src/components/ErrorBoundary.tsx": "dc3eba5bf8b140796b8c997806248a97f486ffcaffcda73c0fccf18da06d9bac",
+    "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
+    "src/components/EvidenceIngestion.tsx": "9e239cf61a9587291a70c4c6cb0376c14bb0156cccfae8b5dbe77b5a38530491",
+    "src/components/EvidenceVaultView.tsx": "bf2905a434dfa9524e3515154533c5d04d9deb7d57f37ef93ee089bad3c8d6c9",
+    "src/components/ExecutiveBoard.tsx": "7c3bd91c7ecb6c414b11ed6b5b955bce559fd1fe3fbb3981849a4ab08033b8c5",
+    "src/components/ExternalMapLinks.tsx": "dcb72e49d3c6b51c6f9f2427ce1746f3bd826054159c207421f2b50afb21455c",
+    "src/components/FetchDataPanel.tsx": "58e48fad0d22829a267c2819dfccb31988b6be9e1fc443abc8719a9b21b37fde",
+    "src/components/FindingCitationPicker.test.ts": "a28ec1c6f2ca2e81b0896b2a79e9f2bdb0f887dbebadd1a0f891b8a770652c5d",
+    "src/components/FindingCitationPicker.tsx": "0a577088fd9c00f10a211ce00ec23ee7bbe218ef357f3d04b884025e8a6a3551",
+    "src/components/FindingReviewWorksheet.test.ts": "608ab03f4904bd737541100f717ad46088f5f091e6e269fc4546db62bcab702d",
+    "src/components/FindingReviewWorksheet.tsx": "502f453d6c958a33670c4b978ada3e292e3c25bcd50eef6ab440d168a92b374c",
+    "src/components/FindingReviewsWorkspace.test.ts": "9fc5df1f9e7e3b9828cfc3378c5a9034bd2c56dd40494fb5326d9fad1d613888",
+    "src/components/FindingReviewsWorkspace.tsx": "77de74da21055e6f6070bec4945c6a5f1a0edca1d9c71978e237ad375cf2c310",
+    "src/components/FindingWorksheetFollowUps.test.ts": "31d48f8a3a39beab8e2ced42f9144490d23523dea6436de6d24c42a8d291ebc2",
+    "src/components/FindingWorksheetFollowUps.tsx": "04f937eef8993fc4a9d5c55d1c92fb052bb9bd77b26bcab7fd75d87cc7d1853f",
+    "src/components/FindingWorksheetHtml.test.ts": "12a8f8ba3bf5c4354541687d52c23aa8cabb1a908139d865eef0d901f91b0ab2",
+    "src/components/FindingWorksheetHtml.tsx": "c6b7775b59c08384c156528ff1d880196aa75f727f6750e85f7357ab3a0cd7a0",
+    "src/components/FirstRunChecklist.roleline.test.ts": "9aefd1ebf815d90df6b8c2a0e6da02ccc1759ad267c3e6fc23c98f46ba797baf",
+    "src/components/FirstRunChecklist.tsx": "af1ed036643d39369d4cbdbb06f96781ec16d2a2f237398c49a7bd22f5760034",
+    "src/components/Fold.tsx": "caf9b1df7b78e610d9daf056bfec8422b62f8a7673ea64835af445bca0cf7870",
+    "src/components/ForceGraph.tsx": "1c4acd7d04e8b0e2600923397f195837b38544d3256aba40cc4e0d3e7f6bde08",
+    "src/components/GovernanceReadiness.tsx": "d5569260a73092d9b1bdd88f3ab8dc7c72183abf1aeb9db98e154ab4da5fafe9",
+    "src/components/HistoricalAuditUpload.tsx": "d388c2197337abea0371924f516d3390c6478689780a6be0f5b3c27acf2eab46",
+    "src/components/HostedExecutionPanel.tsx": "b498629636ed5dd81b1f213edb467b6762d471ee489b515755de1bf5c8d1466b",
+    "src/components/InfrastructureHealthWidget.tsx": "fdf4dc5a1df0888c723ee42d96494de514ae8e9061d2790fdfcb98d3343816da",
+    "src/components/InlineNavLink.tsx": "c8697aee821a518c85057b523429be2d59c2d3d4fda531232a4b8d11d573623e",
+    "src/components/InsuranceTeamChat.tsx": "a45d9675035b5495d9f46cf43da397f6ada3ed38d449775f95febedc3024828f",
+    "src/components/IntakeView.tsx": "5267ffa025304917481a191de72bc93b7688403113b6cf464d2e3fd56d199da7",
+    "src/components/InvestigatorView.tsx": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
+    "src/components/KpiSummaryWidget.tsx": "d15f075849e98c359dda8562511500ea31862332deb757d4fde767c3e54c93fd",
+    "src/components/LandingIntro.tsx": "6cdf287a25f0586e761f0c16c4b25f9c4c4d31a78f8df502175c0977b59da6bb",
+    "src/components/LayoutShell.tsx": "f39d9cfb47b55b8ffa468c4e2680f2ed6160db5f80727cb63c51c7dbb67dfa4e",
+    "src/components/LoginView.tsx": "66f5869345c6b73bf0bfc1d452d3d6098c7a295486b6fef4e1d774ba35fd8295",
+    "src/components/ManagerWorkspace.tsx": "684a2a59fcc901a3051204d0226e677d8f1dd678cfa426899c3065405ae8d8f2",
+    "src/components/MeetingActions.tsx": "fb74cdf34b0b68226e6f295e4519f6368518fee79260e87e4bd2ce90ca3ca53f",
+    "src/components/ModuleCommandSearch.tsx": "3939b822e0042783c4351f6293767e82904263c0201dc89848a04349929ad5cb",
+    "src/components/NeedsOkView.tsx": "55da2d74df1a2fa687ade104bcfffb325502422740867ef4e4f65ee39325c25f",
+    "src/components/Note.tsx": "21ff147246fdb0b72579ff5bf3b5fb4554b825f7d8dab0b4fde474d3f9c7df28",
+    "src/components/NotificationDraftReview.test.ts": "60b86805344bda3c384b891e35a02d432f09eeb00c4a9921b0b7d82766595b1c",
+    "src/components/NotificationDraftReview.tsx": "544e41ec9e2a399b2ecc1c244fe63cbcf628e14849302826e168f7d52acae0ab",
+    "src/components/OpsView.tsx": "17efc4dcbcfd555872df5f274706c2dd9cb1cfe68d6558f064f3196ddf904bac",
+    "src/components/OrgAccountAuth.tsx": "e79b874d6b67c3d8ec65557a360814e68a9a156e68ebc6e99256eeb9a1fcdb36",
+    "src/components/OverviewLedgerView.tsx": "41884419a367289d1d2579f3d79e153d72dcece94a6d572b15702bff3a7a4238",
+    "src/components/OwnerPage.tsx": "52114bde1b357b6f22609d23f63e7254241180ee3b01d24e8f13ea40c7a6cdee",
+    "src/components/PublicMapPreview.tsx": "6283a725e8de4689c87d75e0c526af2fe6d6c4175607bdf9f18202f049dcc432",
+    "src/components/PublicReview.tsx": "595340a565595dce4b1ea963a63dbdeecc59e662c9fd5540d196cc5ab87efe5b",
+    "src/components/QueueControls.test.ts": "2570e0bbe61016872f3c818a604193b794a67404ca8412d5254d581c0b57a727",
+    "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",
+    "src/components/RecoveryDeskView.tsx": "10973bb3f3ad4a25d9566e10b9113b18f848b0f60ca1d526b6c7a752c4290c60",
+    "src/components/RecoveryFinancialPosition.test.ts": "73df1479e4556475eac7d6929d95bfaa26e73ee81c7451f8472564dc6472b7be",
+    "src/components/RecoveryFinancialPosition.tsx": "86b58ccb9d1f892f2f53306e40d508277e718af03967608fbac069cf8c61082e",
+    "src/components/RegulatoryNewsFeedWidget.tsx": "c2e749cf176c16a1fc5b6bcf25b1bc56ecdbc68cbf384ce50cea16b347723d60",
+    "src/components/RelationshipGraph.tsx": "3f77b24c8a315d7ebb6b4b7d46ed1269eeb573da484834ab0448d05b7cc34cdc",
+    "src/components/ReportBug.tsx": "523643d1a7b92572a55ce218fbed8f839ba91f5b196f5dd6a136aedae0c25b8a",
+    "src/components/ReportsView.tsx": "55a06f85b510e02eb79b039a5f1992ff8f8dec3124acc21321a6185d56fd6486",
+    "src/components/ResearchPanel.tsx": "a8fe55f11d8a86184837b920cad41668fd4b8ba81f01b548c0fed301c3a08080",
+    "src/components/RetroAudit.tsx": "d5998d982f590323a9beb9357b5e0d861fd0ffd26e5c230302aa3e01a2f6b944",
+    "src/components/RetrospectiveLeakageView.tsx": "b31163285654d13242ebff26c3570a9d162663e1d93bd0fdc73ed75e5e8cc365",
+    "src/components/RulesLab.tsx": "7fc5a8ddcd7e96a218e98d1bef2e8a90b129b5b62015d8da13dde62148f541ca",
+    "src/components/SavingsLedgerView.tsx": "1f723bc84744bde8f9448274c9732d2106a7f933c4161af93bec0923302ba7ed",
+    "src/components/ScreenGuide.tsx": "65219b24a8af3519a9cbbe9c2a48cb7efaec315360bfc9caef6421680da214a4",
+    "src/components/SettingsView.tsx": "418f7a965bb191cdad2c1e5a14f491fbf34435a02afac1a19818ff25c3780e09",
+    "src/components/SixMonthReviewPanel.tsx": "b4d02de23b71de4b5e3d0e22f64d80c05ca8701c8d374c033dc5d92758429602",
+    "src/components/StakeholderApprovalWorkflow.tsx": "05c3673e0b6a77146ab6c2cf7d2e1b8c11ecb30ff65fa49e94d4beec68ab8f06",
+    "src/components/SynthMessagesPanel.tsx": "90d95c1ba5eff0749dffb024f1757b2bd1c5a522eab737c07be8ea744dea4397",
+    "src/components/SyntheticExtractPreflight.test.ts": "509ac64bbab71119eccacbf8e170520b03247696578f2fa627c636affee965b3",
+    "src/components/SyntheticExtractPreflight.tsx": "45d57392bc07fda06159b3e2c3bed8f353cd92dc0bafc088281da8e886e68f99",
+    "src/components/TelecomRiskPanel.tsx": "77cc157e074646099ae216f5479b6061a01b0df78fe14cf7d95537ae53308063",
+    "src/components/TemplateMarketplace.tsx": "1f18427f309f1e06a0a2e9b3fbf54e98b429c31aa19015e1d3b8523b7ce5dacc",
+    "src/components/TenantLab.tsx": "17ed67f1b28ae391b66c48aee23a38c52dff8776e9e2994e6d35967f692a5028",
+    "src/components/TodayHero.tsx": "63d29ecd8c2e7b424872f584e71eb9e4c1640a6e3f62ba5c2a7b1cad8b4da086",
+    "src/components/ValueBoard.tsx": "4cdf0cf7fd77832a0fdecd14cb203b22356eecf439797a453935667d1622cf4b",
+    "src/components/VoiceCommandPanel.tsx": "2b20164b39c59a4b8d13628449c4c47b782e6064cb38677d130187218ded0672",
+    "src/components/VoiceMic.tsx": "6fb0fd0d4bf9ba192339088b9995c9388c448c6ba1b990c122a895810e630df9",
+    "src/components/WorkforceIntroduction.tsx": "3e5f597d142749476104d0acc8710d322b32df3aa9d87ad5da92e5786b11365d",
+    "src/components/WorkforceTabs.tsx": "872d73d0aa861d573a8b608effb0e0cfff9277c93137c07b4b5fd2be63c0d610",
+    "src/components/WorkforceView.tsx": "85ac23a0b550cd32694a77156f7b36c0bceebd3d1b1244daa56d0145934009c5",
+    "src/components/WorkspaceFindingClaimPicker.test.ts": "b44d1bb52917f92bc92bf7fdae56f10194cf6e4155a8367cea41e10a33531645",
+    "src/components/WorkspaceFindingClaimPicker.tsx": "54ddc6e5dc52d17e1f9f27bad5cd31cb1990897f592e2c3ac62abf1ea3215530",
+    "src/components/WorkspaceFindingReviewDesk.tsx": "d3f28d7509b1f4f7383f788eed8df6331d26a86886121c7f9773d6bf5030ed3f",
+    "src/components/WorkspaceNotice.tsx": "2ff7bb57803f0aae3d07cbfb82db6b3458a291ccd2398077b3af5f24c7a2cbd7",
+    "src/components/claimAgentReviewConfirmation.ts": "df2512b1b1f3f8fba694b60a4541437eddb6f28a5c638fecc4e1ad340b3dbe6d",
+    "src/components/document-intelligence/DocumentIntelligenceReview.tsx": "ae9d7def00c458507096a704190747c5ca9e5c2d2af9296df28429970eef2c38",
+    "src/components/document-intelligence/review.css": "956f6e8ca44bc7ecc6318a75f4c49dadc7cd61a9c118452191700590b94bf9ed",
+    "src/components/enterprise/BankWorkbench.tsx": "d94a7cdd7871a6442e04b7c04e244be2aef27945243719efed385e340cffdeaa",
+    "src/components/enterprise/DraftDesk.tsx": "58aaf34320671224a4cf55d813ea9069b0731ff496f45644b6ceb472b96d0aa9",
+    "src/components/enterprise/EnterpriseWorkspace.tsx": "59ece188c5d0fd1746288a5e6f431afe12d58c771e0a76d92b646265f62e7528",
+    "src/components/enterprise/RiskRadar.tsx": "e6255f69023960215b285d725cf4d887c2ff8a6ec255184347d855115f5e50d4",
+    "src/components/enterprise/operations.css": "8713c0db4e94f1df96050f8c3557cac7c80234b0213011e8ce50c26fdb7785e9",
+    "src/components/enterprise/useOperations.ts": "af06bf843f23fd9f86ac7aad596ac20b7646371fcf755abe10c28190c819d221",
+    "src/components/worked-cases/CaseHeader.tsx": "b8b4d71c3a6bc49eac8b68a26f6bd391305122c2d64a950b0f32804290346a9b",
+    "src/components/worked-cases/CaseTimeline.tsx": "cd8ed9e1b5cbd55ab818ef8a2967cdf243478fb9542a36d52717fb3b2d5aa416",
+    "src/components/worked-cases/DecisionPanel.tsx": "8c839bb0bc3aae09ff0b6e98d3b213764ca7b932364f936e390243f1a26480d8",
+    "src/components/worked-cases/EvidencePanel.tsx": "3eb1f2bf5c39de56ff6abefd922f829bc98405686d58b3632cb9e8a30b1dfcd8",
+    "src/components/worked-cases/ExecutiveValueBoard.tsx": "11f2f85e486c26489e2ae0afba9cb130fdc461d65016444101979c144aaea8db",
+    "src/components/worked-cases/IndicatorPanel.tsx": "b70b591d22474cb31fd4a654214a9a56e179432e8c750981e5fd636b2f51675f",
+    "src/components/worked-cases/ShieldExplainer.tsx": "d93d60b0480afd005736575a41d5d059d64840aea172eaccb20129a92e3c3e9c",
+    "src/components/worked-cases/ValuePanel.tsx": "5d794ea97bf8a18874fa0ee3a394e9c9ffd44638dbe816caed9583bc6d404c12",
+    "src/components/worked-cases/WorkedCaseSelector.tsx": "d1b8edd48706d6b1988195b7a9a2f5943c73fe25690b1d6f7616d4368a9813c5",
+    "src/components/worked-cases/shared.ts": "f157ece9277a0def285e929f3af4fdf81898bee3c049c22ce9c3fc678e885714",
+    "src/data/document-intelligence/claim-form.pdf.png": "bb124b6bef03f0727cd2bd13037e3b46909507b18edb943d1ac15ff195c17d60",
+    "src/data/document-intelligence/payment-advice.pdf.png": "4ffcae2f8396ade48f90fe310c6ce14b6b4ae9be2f232682e9e7ee76daf544b0",
+    "src/data/document-intelligence/policy-schedule.pdf.png": "ea8d5d5a8adda0172f72a739722acd969cdc5eedf490ddb7b5494c50fb3236ed",
+    "src/data/document-intelligence/sample.json": "e9cac2ff5179e8f64339a814c89fa1292dda5ec47751deb59fb373f4f5219679",
+    "src/data/graphSnapshot.ts": "57de174e6685165a742c600672167c1fdc82b3d1ebae5e5ab9d86be80b5a0d71",
+    "src/enterprise.css": "a01cd3b651bdb2fce07ac82a8a672d26a94be5ef0abed04e60ddde92621f4970",
+    "src/index.css": "19cb6976f2910ac8ffb3a31edecc513c31396d70d93db9b452807a47cc0fdf80",
+    "src/lib/adapters/index.ts": "690c6eb2f1861d6543726054e4ce82bc5bf63f57a01b79d173f461e1bc0496a5",
+    "src/lib/agent/agentTask.ts": "ef00917500752ed153ca985e90e2e3b140ae66ac834c37a63a99ced592c1f3f6",
+    "src/lib/agent/botMemory.test.ts": "9b45dfc26fd83350d07b3ff8c30f4a524aed2318a61f635e685f793915173a45",
+    "src/lib/agent/botMemory.ts": "7c8a3e3f7148e7b3adefca0a66255745464bc5b24dfe3f67eca54bb4b6514db5",
+    "src/lib/agent/formTask.ts": "177880e2a71fe700d3969051b2f1bf1584908e41859abb48cf4d45e5e8f5dbea",
+    "src/lib/agent/groupRoom.ts": "0d9d767a4a6bf1859df9fe9bbf05d7fc40be179dd81f15faf9fa9745bd43bff2",
+    "src/lib/agent/marketplaceTemplates.test.ts": "fdeb8b7719a5a469819a90b90bb2289e5228ab4bb23b6edf2e9b58a85414b027",
+    "src/lib/agent/marketplaceTemplates.ts": "6cb8247a739c9b900355c194c77fcfacf002975021072497c65e2f77b34a26ca",
+    "src/lib/agent/meetingActions.test.ts": "f2869bee97671dee67a21e0017cdff3069b752ef320301fab05795955bd7c057",
+    "src/lib/agent/meetingActions.ts": "bcf689afb365f4b8b7a457eb85169ce3bc11908ce2afc11ab6d34d605b526e37",
+    "src/lib/agent/portalAgent.ts": "0c165c5b44c1fc1c537239bb57bfc4271ffb8d4ee5e90c6ac7fc6b48f743fa8b",
+    "src/lib/agent/researchBrief.ts": "a191b4168f275c867d62331ec4276e9e733c6ee006dafd7d5ebc48c22766f33c",
+    "src/lib/agent/savedSkills.test.ts": "b71bd83c3892a7ab00e789ea8b4051418467f427b3ee6dd1ed45d7b46c6008b1",
+    "src/lib/agent/savedSkills.ts": "c50598de71b218197cfcc8522612c78173395a1f4f32829f10efd5118f7afb86",
+    "src/lib/agent/slackPost.test.ts": "bd26bc4cbd193495dbdb9852d1366db2c81ad7a9a1204bbb1bd2ebfa06c69d56",
+    "src/lib/agent/slackPost.ts": "64156eaa02802b83a7d1e8b6d236624dfe8caa85d32d659191f8afea32cd5d89",
+    "src/lib/agent/taskIntent.ts": "0fcd1d1ce73fd9a6f3bd80adec88e8b018df40bdd889ca71d5bb37383e924c2e",
+    "src/lib/agent/team.ts": "d8265ec7cc7a700e896cbcd1b1102717012209df31d5975102671ee708832120",
+    "src/lib/agent/threadStore.ts": "5b0d06eea5c81bf039f5c2ec38446a68b85863450bf3af740dd1ac133b891a76",
+    "src/lib/agent/webTask.ts": "901a24fc648e8672e6e2a5fdfcf8da91f2e8d6d4617640de96bb34f402d258a8",
+    "src/lib/auth/clientAuth.test.ts": "a1988a852e04f760a220499de89c2655082058eb5ba952f840a6ba1f7a467388",
+    "src/lib/auth/clientAuth.ts": "a91174688549713542cedf8c198f7d7d334c3b00122dc5bf3cb45f3eee5d5074",
+    "src/lib/auth/firstRun.test.ts": "8ea9dd8cb5951527fc55363449bb08c1accbf29dbea5a460bea0398d51b2f567",
+    "src/lib/auth/tenantAuth.ts": "e9a66c48e216533622e0b60b216ec1852c195f40fe282b386ad213d20ce83319",
+    "src/lib/chunkReload.ts": "af0567558dacfa806456f6f7b87bec2ac99e6c2acb8b998d3ab960a3ee24a658",
+    "src/lib/connectors/index.ts": "f2619a447dcdaa17867d36ce1c78ea931b69c2aaa77cd01459d5c88e63712a0b",
+    "src/lib/demo/investigatorBoard.ts": "f127aac5e7d93566c4944ebeffe686edeb3e3ec2dbad13330d62583ae6d7836c",
+    "src/lib/demo/syntheticExtractPreflight.test.ts": "7478131d57d67fa6206ff1d857a3f579331b8aa0b0545244952de5a920198724",
+    "src/lib/demo/syntheticExtractPreflight.ts": "8038e2c40822399620c9754f5eb2ef964c8c550f32133cd08799b398614d574e",
+    "src/lib/demo/workedCases.ts": "0f4400e5a62509332f5f82d17c81cf9b2964ca0ae347327639c7c1a35f884109",
+    "src/lib/demo/workedExample.test.ts": "bd6fb5f46a0746e38b1c7a909250aad9571c0be204f8d81b6716e9f881b23ed8",
+    "src/lib/demo/workedExample.ts": "8533e8a91b2c410d8b1136f523601588efb361f253c49de5266b2a3441c9c42d",
+    "src/lib/dhashClient.ts": "069f1b0adb82ab10bce2a2d271eac29d84ad434025870d5ad3ca4b878b046b4e",
+    "src/lib/document-intelligence/documentIntelligence.test.ts": "bc887105840d4948fc9877e62a7618981565c329b858f88974a9bdb547f7c11d",
+    "src/lib/document-intelligence/ledgerBridge.ts": "1f329fb0736ea3b2c8c5229fc3eec4662710f04d4d6d22e9968abd99c4b05356",
+    "src/lib/document-intelligence/review.ts": "44162e8fa083f985a0c930263393b523ff50a38ad68639b6285bed395cd821a6",
+    "src/lib/document-intelligence/rules.ts": "7808fa34c6379776ea158c2ff08a0cfbbf4d29fbdc400d476facabdb2f350520",
+    "src/lib/engine/agentAnalytics.ts": "4797d6b37289243f5636f98e4954782f3f0396c0fa442f765e94c1a3d33b2b1f",
+    "src/lib/engine/anomaly.ts": "319a021ab5b7addad5b5e8c252992569d893f76fe810bf9efab051a6817682d6",
+    "src/lib/engine/approvalWorkflow.ts": "3975abf0b32db66e68383b6d4cbfb6c25d8227290c0ef92f69788401936e712f",
+    "src/lib/engine/caseRules.test.ts": "357e6cf4eb3507308bb057907fc33d58648d899f468884815b8e0b966d6382ca",
+    "src/lib/engine/caseRules.ts": "1325a3d19507e2d503660b0897ea95abd9696e2c98a31607d121d741df1133c7",
+    "src/lib/engine/chunkReload.test.ts": "00d28c22a67f99470a5a051692635f26d906dadbbc931e6e6aa77be1cedbebca",
+    "src/lib/engine/claimLedger.test.ts": "bda6cd6b214199bd4981df8d4654de0a62a6d36bafa976e806e7153035b07d95",
+    "src/lib/engine/claimLedger.ts": "56dca21a018e3173dba9da00361e0601483706af521cc64d0a53b664c69f2a00",
+    "src/lib/engine/claimsAgents.ts": "8dfe95118b7f5d79b1f3c204abe85257d80db0741dbde1d98c8c49fcc38b6340",
+    "src/lib/engine/claimsFileIngest.test.ts": "6ea1a2fb7fa6bf6fe4d5505dd6bd0086614968983cde217e3ce3448b6d64c9e3",
+    "src/lib/engine/claimsFileIngest.ts": "daee3f2dd93f59f6030f93175df11db191049c09a65a6509744866fdfea004fa",
+    "src/lib/engine/connectors.test.ts": "7a87749de5c2ee88e2badca4a2d3a6277b599ad58910e11a6fe1946c8f069835",
+    "src/lib/engine/connectors.ts": "46c85bb65b62e2f62c5f82005f24181e24f292e8f155ec21873a96bc48168594",
+    "src/lib/engine/consent.ts": "59b02019d748db6973eedaf0aed716245c6f2e46bc5248875abb940acc7de013",
+    "src/lib/engine/crossClaimMatching.test.ts": "51d67cbb848562a0991847e4caa749279c2530628f04d3ccc2ffe70ddf00b3a2",
+    "src/lib/engine/crossClaimMatching.ts": "35d27faeb442376ac5741267a017f194949312606cc6860f242951816e802247",
+    "src/lib/engine/deathCorroboration.test.ts": "b44e10836cf2b899cc013841675db013de6ed57ceb1da735abfb5aaed9266744",
+    "src/lib/engine/deathCorroboration.ts": "c4f9e057e3ed25aaa016a0697e20d6407aad6f2bf4eece793554ca25f93d76c1",
+    "src/lib/engine/docForensics.test.ts": "ebec6b684b5de371bfa698d13bcdf2742d993f6bc4d1767e969235b680322946",
+    "src/lib/engine/docForensics.ts": "3aabc79f73770866f53733bfeb0a82ffee7184c02548ef9b3eaf800c24f0c5ae",
+    "src/lib/engine/engine.test.ts": "a3324e8f19f68085cf0d2f90e291e019521b772e2c796a827c181d9684ac2b91",
+    "src/lib/engine/enterpriseOperations.test.ts": "c6df9e308bc2a2665f924b47b77b3deec93174fe00523299a9ba3c5f6cdfdfb2",
+    "src/lib/engine/enterpriseOperations.ts": "421c7bba3f6111f4ab0dacdf83404e8b129a9f549543c05ff8d70d017f26864e",
+    "src/lib/engine/evidenceDisplay.test.ts": "7b7a465128a827a5d82216566ec91eb98e894c73e6652e68dedf5524c587e41e",
+    "src/lib/engine/evidenceDisplay.ts": "d8aa0d45d2c28f7d786354e06810fe25af127f0c00c4538bebbc078b5646b370",
+    "src/lib/engine/evidenceIngestion.ts": "d482a4f870dd1e4a25c989ee9d535257eed7b5ad102edd707ff153ef2c3ad8a4",
+    "src/lib/engine/executiveValue.test.ts": "e9a88f7673ede3d7abaf6fb8b389b6479955064711cbcd4cb969a7a0a1ca756f",
+    "src/lib/engine/executiveValue.ts": "33c5e85a2e43b1441014af77c853bb36961297cb3877e1da9561baf7e1fa9efc",
+    "src/lib/engine/historicalSynthetic.ts": "ba630e20573effbd64baaa167c66c5143e8022b02628c4b7cd01ad464865b256",
+    "src/lib/engine/index.ts": "5d5d63dc49f7b2182e5360157e260b10ae2260c93eefbb081daeca24cc427992",
+    "src/lib/engine/infrastructureHealth.ts": "b58fd635bd25c35ebf38c371c7fa7cd8648856a346dddac2fdd858359a75bfac",
+    "src/lib/engine/insurerProfiles.test.ts": "1bd183a5a86aaace216c904fe0f2b1062721983ee7d0da10833a55fdac963a74",
+    "src/lib/engine/insurerProfiles.ts": "eb9ead5b311127f0e83bf69793fb64918ce73b186e9377c3339e48accb61a341",
+    "src/lib/engine/integrityScores.test.ts": "dd3cd5f7dbebefe208388918a34b499bb70d5575961e1094698997eb60c570d0",
+    "src/lib/engine/integrityScores.ts": "8948778a6e2b03919850437ec5b4879e40afaee979fccc5380f8506c56b5e3e5",
+    "src/lib/engine/lawrenceChecks.test.ts": "674b99a65a64551a494d4b0e4a86a3725eb140560c96f17e86d89e930b6481b8",
+    "src/lib/engine/lawrenceChecks.ts": "79d50a3a99bf9e297651660e8986ea734cc4edc874841f7692f32df989db79fe",
+    "src/lib/engine/leakageEngine.ts": "b2b220b786cbf3cb0162f6e86b3a27a804eb5f0335595f891f608bd60b126d09",
+    "src/lib/engine/leakageRules2.test.ts": "73193555cb9306a92093cfe9b6cb27126c38fe8eb762e31aa1d7cbad7d17ed6c",
+    "src/lib/engine/ledger.ts": "8bbc35405909e953fdf016645c977d62e2dd396657f5640e85eb43f0d6a0e68a",
+    "src/lib/engine/ledgerAlerts.ts": "e72b5638be58bf31bd85a7f4515780767e9b8ce51ee0ae2b5242c24c8207240e",
+    "src/lib/engine/ledgerIntegrity.test.ts": "a37406d67d0a0f80df3b9f0409f3c74289892d300ade70858b08fba98cc20a64",
+    "src/lib/engine/ledgerIntegrity.ts": "62da034d61a10b1a7be994f29b2e807dab1088a217d04493c141c4cec5bc3cd2",
+    "src/lib/engine/ledgerStages.test.ts": "30260717a90462a1595f956c0b78bb3699833ae4f074126fdab4f25ac4a0cfbf",
+    "src/lib/engine/ledgerStages.ts": "68fde4a7d12e30caf57623d030d7845c723bbd9e4f0d0f7acbbd4dabaa906746",
+    "src/lib/engine/legacyWorkforceRoute.test.ts": "b1ded6249988801006003bba0c92d8df0e559de0754d7cee3498bfa848ed7b5c",
+    "src/lib/engine/legalPack.ts": "ebe99f9282eaf9b15b02b25fa85979ec71e2e081984cba8b0a25be7a33e36978",
+    "src/lib/engine/lint.ts": "d1ea12389529e0178f5fab834810484ba71401d0e5e6c9c599c764accf4c1a5c",
+    "src/lib/engine/mediaCheckTypes.ts": "1f23af8673522f7bf3e93509c6e6e1710ce42c032f4c03bfc84dfb8a430c16d4",
+    "src/lib/engine/num.ts": "5cfa934db8c1cb2699c42d5371bb2f9da2d557d222424c638c9f85512c139ad5",
+    "src/lib/engine/paymentStatus.test.ts": "1e1b407327f7b649622adc1df5b3a9270a7eb6de3e7c757a8e3361134d7a7b4e",
+    "src/lib/engine/policyRisk.test.ts": "6ea811f821e09ad1feff4a50cc93e34e06bda43f6031b5b59b08ff8c3d942752",
+    "src/lib/engine/policyRisk.ts": "0c2c0b5024edfb4b86b0dfb0358b22ee0c919e1c274c36e5516b66fad9623ef5",
+    "src/lib/engine/popia.ts": "c397dc9344516c5d5242099d65aa3e6297b7bd4322347b27fd9fffc54d68437f",
+    "src/lib/engine/productRequirements.test.ts": "572f985a60f305db419801f1f0f475b6fd83e89731dcb5b054a5411f9c55c076",
+    "src/lib/engine/regulatoryFeed.ts": "da8ed1b5c8b71325f5da481185fbb84f09645cccdeabf9f8f7b77de5f61439ce",
+    "src/lib/engine/retroAudit.test.ts": "f507a347e334c8a9bdecbb3c48c919183edf2de63ddfbbfdc23a579c37987d11",
+    "src/lib/engine/retroAudit.ts": "702641add894587f655151a86b5e0320bdf6ee111cbf492870e79a1785f87105",
+    "src/lib/engine/rules.ts": "b17f454de65390382af9f9f2bbede6eddae1e020f5d19da2b80a384248a58c1c",
+    "src/lib/engine/simRules.test.ts": "4e057cb926a50101591a3a409f9b055d9bdae80870846b1f8768f59d36eff13a",
+    "src/lib/engine/simRules.ts": "e2c5f18b0065ba3fdebc3ccd858a4db8a0b2f02fa8157af585fe64ece1372a94",
+    "src/lib/engine/sixMonthReview.test.ts": "ac748c0e576a5afd1cb8e04b06082cae86c091339ea707a77257a68b495eba8c",
+    "src/lib/engine/sixMonthReview.ts": "b85599def8f882d231cd40bd557be964814e411f2f7721bda65d8423c9a323c5",
+    "src/lib/engine/syntheticSixMonth.ts": "38b7f5eeab21396e3cbf836a48dcea7daab7df91600da2d46565615d2b1ab93c",
+    "src/lib/engine/telecomRisk.test.ts": "db5c3487df3e2fd1af80f242729503453097e42395d67ca180ee14a789336959",
+    "src/lib/engine/telecomRisk.ts": "521257110a963eef3ef569902c5f40320275c2c5e9cae4b35207769fd98ff79f",
+    "src/lib/engine/tenantAccess.test.ts": "4a37ded1699f157660f293c85a3454e629097c15413859359d81db8540ea28da",
+    "src/lib/engine/tenantAccess.ts": "aff338e457543ffd14b6c61b4666e1da245310cc50efef979659ec7b9eabdda1",
+    "src/lib/engine/timers.ts": "525c473716e48d8e1df6bb8f54a6a68c96ffb45bc155adb3fe432231267fd58d",
+    "src/lib/engine/tracingSources.ts": "fd727e249892b4e8e0029bd3185f33b43b7bd4973509f3d2bc664ab0201fec74",
+    "src/lib/engine/triage.ts": "5f506d1f99297eefa782eee872e1562dec3fc26775c5c650f730fc5f5fcce392",
+    "src/lib/engine/types.ts": "cea4a4aa3b550694abf2d80df152480e522951e235e14a5ae88ea462ad814ac6",
+    "src/lib/engine/valueBoard.test.ts": "ae93e1b2c4769c3d3c2548dfa7f03b8aaf6204db35405258304f21e49d2b8318",
+    "src/lib/engine/valueBoard.ts": "5cbcfaf3673905eecc28d1785ecb27f995a49190a68dc4b6d47981f9ea4f15cf",
+    "src/lib/engine/vault.test.ts": "eb5c426dd9660888eaf9c1c375f0df531e93586e5add917215f7aa3288da390c",
+    "src/lib/engine/vault.ts": "7c43e7be711f2ea7576de97c0bb944403df1dbeeb996ab79c70b184f20c2034f",
+    "src/lib/engine/videoSummarySpec.ts": "e60f08a9d3964291246814ca7229855a75f9b3561bcf0011cee75a3e022c3a27",
+    "src/lib/engine/workforceArithmetic.js": "e7ab906b1494fbc57a56a598a9af2a3991903ca55153551fabfad33bf53b6136",
+    "src/lib/engine/workforceComms.js": "5e6193e7b1253552df695510fbaa747efebf37a6ce9bc7fd4c871406bc77e3c1",
+    "src/lib/engine/workforceImports.js": "c38d47edd33c82177707bc3565e987c67bd05f17f5a4aa28b6ec0d58d033ae6c",
+    "src/lib/enterprise/format.ts": "926f23e76f4fbf9097d913c0f366beda90df251b87e28deeac24e5ced79f28b0",
+    "src/lib/enterprise/types.ts": "ae7f2e234d659ba4b96bbcea52e60530c07f24d5de5593cf5c1c94928cee2ce7",
+    "src/lib/firebase.ts": "1a2c569c52ffb6a604effe206a8a596564ca306c1e95bd53a45c8451949dcbbf",
+    "src/lib/intake/readUpload.test.ts": "f84618014f04e8ecbdcc5d46a7be5d8dab4875afcccd0e06acc313a57f8ec11d",
+    "src/lib/intake/readUpload.ts": "57153db0d39623368411b8103677f0632fcccd82d42ff4015b6e873421b6a947",
+    "src/lib/maps/externalLinks.test.ts": "3f25dd73b773d86742d01b01213612b51daa02c628209c90cebd7c43918d8793",
+    "src/lib/maps/externalLinks.ts": "1b114781d2ece76bdd87326fcd648d7f2abb3f98e4bafb240b714c943fd0d422",
+    "src/lib/observability.ts": "aa8399c81eaad62ef0cac3fc501dfd86426a2360680ad9d15125fb62f047fd33",
+    "src/lib/tools/connectTools.test.ts": "58a89ab2613908340f504ce9c441c4ce273dc199a25187323fbb6c050e87f61c",
+    "src/lib/tools/connectTools.ts": "cdd16c79c481067205b3bec6c3d3c3f9fadaec3e1f42ea5d44f77c7253a0e199",
+    "src/lib/useCurrentTime.ts": "d959d92a8550d1cddeae4c84814be30150d46b3242f8fffa2bb3c0a4379fab8b",
+    "src/lib/voice/piiRedact.ts": "8e5069a23dfc7061a819d3ebadad9bdd6786cb2c3be8802479e840bc261545eb",
+    "src/lib/voice/voice.test.ts": "439d6a98fa3a2af8228026c7d37361ffee2cab084ec3161294d922d7b5a0219a",
+    "src/lib/voice/voiceCommands.ts": "a4284cf15bc73c1b92826c62687e785393022d15c4bd882a5b2e658857c79650",
+    "src/lib/voice/voiceFailure.test.ts": "f422d781097e7ec19f4759059bcff03ee2ad721a4241b1e4fdc7956faa922c1a",
+    "src/lib/voice/voskTranscriber.ts": "fcb760483f448ed2af06972dea0aa348dc17e12f6265e903c7fd936bc89f5ec8",
+    "src/main.tsx": "a14c09c92b18a30717d4a1071bfa8cd9350d04de2c3dc2e844a4a95dc499ec81",
+    "src/manager.css": "38673a563aa3cb67ab19a67ade48f3887c17020536d9fc53b91bbb055c664946",
+    "src/network.css": "b554a457b37de61f257ac244901f44b2e7d77bc797a34d53fcd33b84045b5c80",
+    "src/pages/WorkedCaseDetailPage.tsx": "f803cd121d2734df2ad67648abe28a61b92b263e18a0c88008d1af2eba09a6fe",
+    "src/pages/WorkedCaseLanding.tsx": "b618e8d385b8dfddacdcf66ff34217908d90a06fb3b00a0e7091472c4a1452ae",
+    "src/polish.css": "9ea04146dc8f5f39aba8d995f88486f6298f45e73b0430fc1041f7529cf97258",
+    "src/redesign.css": "944de4b8368deead12c660404f8511fbee554142ede8afbe3e9e8ed5e41f5713",
+    "src/routes.ts": "81785ea6d2899723ea955677b89b6db3311bc91605acc82854ea3f6d5bc4d54a",
+    "src/utils/format.ts": "002abb44f675735dd84a903ad08b3502221d907a886cc8ffa468a5c85b102ad9",
+    "src/utils/pdfReport.ts": "0586cc16720fa80e668ca1b2b06441b876ac9a71e30d7d2d9cc8b7dc181e5288"
+  },
+  "scope_verification": {
+    "server_import_and_mirror_catch_only_expected_exact_rewrite": true,
+    "mirror_exact_phase_and_owned_acquisition_lease_cleanup_changes_only": true,
+    "transport_config_builder_tls_and_url_validation_unchanged": true,
+    "mirror_SQL_namespace_path_integrity_filewrite_and_flush_bodies_unchanged_except_phase_and_lease": true,
+    "old_TLS_test_prefix_unchanged_appended_controls_only": true,
+    "transport_failure_test_only_moves_mirror_injection_query_to_connect": true,
+    "existing_real_startup_test_adds_fixed_config_stage_assertion_only": true,
+    "env_example_noncomment_assignments_unchanged": true,
+    "storage_identity_secrets_core_store_schema_and_release_policy_unchanged": true
+  },
+  "executions": [
+    {
+      "id": "controlled_red",
+      "command": [
+        "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+        ".cache/second-review-focused.mjs",
+        ".cache/mirror-stage-red-probe.test.ts"
+      ],
+      "exit_code": 1,
+      "tests": 7,
+      "pass": 1,
+      "fail": 6,
+      "cancelled": 0,
+      "log": ".cache/mirror-stage-clean-red.log",
+      "scope": "Base restore source+newformatter;controlledphasefailures/healthycontrol;bothlazyquery/explicitconnect boundedmocks/noexternalconnection/nocallbackmismatch",
+      "log_sha256": "28acd7eadde45366e4b29d40eeebfd079ad2e122a6811d66e0e115d60d6cfa3c"
+    },
+    {
+      "id": "controlled_green",
+      "command": [
+        "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+        ".cache/second-review-focused.mjs",
+        ".cache/mirror-stage-green-probe.test.ts"
+      ],
+      "exit_code": 0,
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "cancelled": 0,
+      "log": ".cache/mirror-stage-clean-green.log",
+      "scope": "Onlyprobeimportchangesagainstcorrectedrestoresource",
+      "log_sha256": "3d6243fb4cac2613fe5e2a0d393e0703f4be6c2619d17b6b23613269a223d963"
+    },
+    {
+      "id": "expanded_diagnostic_tls_startup_integrity",
+      "command": [
+        "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+        ".cache/second-review-focused.mjs",
+        "server/durableStartupDiagnostics.test.ts",
+        "server/postgresTls.test.ts",
+        "server/postgresStartup.test.ts",
+        "server/durableMirror.integrity.test.ts",
+        "server/postgresTransport.test.ts"
+      ],
+      "exit_code": 0,
+      "tests": 91,
+      "pass": 91,
+      "fail": 0,
+      "skip": 0,
+      "log": ".cache/mirror-stage-expanded.log",
+      "log_sha256": "1a71aa43f5f71fa14575a0eee6bcca1d2614df90823e52fb761c8809659ffa6c"
+    },
+    {
+      "id": "broad_focused",
+      "command": [
+        "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+        ".cache/second-review-focused.mjs",
+        "server/proposalReviewHttp.test.ts",
+        "server/proposalReviewFailure.test.ts",
+        "server/proposalReviewFailureHttp.test.ts",
+        "server/proposalReviewConcurrency.test.ts",
+        "server/storeCommandData.test.ts",
+        "server/storeCommandIsolation.test.ts",
+        "server/storeReadIsolation.test.ts",
+        "server/storeFailureLatch.test.ts",
+        "server/storeFailureLatchCoverage.test.ts",
+        "server/storeFailureLatchHttp.test.ts",
+        "server/workspaceIsolation.test.ts",
+        "server/localSnapshotFile.test.ts",
+        "server/localCoreAtomic.test.ts",
+        "server/localCoreState.test.ts",
+        "server/localCoreStartup.test.ts",
+        "server/emptyWorkspace.test.ts",
+        "server/vaultWorm.test.ts",
+        "server/evidenceOriginals.test.ts",
+        "server/postgresTransport.test.ts",
+        "tests/ci-gates/persistence-readiness.spec.ts",
+        "tests/ci-gates/shipment-readiness.spec.ts",
+        "src/components/ClaimsAgentSidebar.test.ts",
+        "src/components/DocumentFindingReviewsPanel.test.ts",
+        "src/components/FindingCitationPicker.test.ts",
+        "src/components/FindingReviewWorksheet.test.ts",
+        "src/components/FindingReviewsWorkspace.test.ts",
+        "src/components/FindingWorksheetFollowUps.test.ts",
+        "src/components/FindingWorksheetHtml.test.ts",
+        "src/components/FirstRunChecklist.roleline.test.ts",
+        "src/components/NotificationDraftReview.test.ts",
+        "src/components/QueueControls.test.ts",
+        "src/components/RecoveryFinancialPosition.test.ts",
+        "src/components/SyntheticExtractPreflight.test.ts",
+        "src/components/WorkspaceFindingClaimPicker.test.ts",
+        "tests/ci-gates/provenance.spec.ts",
+        "server/claimAgentAnalysisHttp.test.ts",
+        "server/claimAgentAnalysisFailure.test.ts",
+        "server/claimAgentAnalysisFailureHttp.test.ts",
+        "server/claimAgentContextHttp.test.ts",
+        "src/lib/engine/paymentStatus.test.ts",
+        "server/leakagePaymentStatusHttp.test.ts",
+        "src/lib/engine/sixMonthReview.test.ts",
+        "src/lib/engine/leakageRules2.test.ts",
+        "src/lib/engine/claimsFileIngest.test.ts",
+        "src/lib/engine/claimLedger.test.ts",
+        "src/lib/engine/retroAudit.test.ts",
+        "server/retrospectiveLeakage.test.ts",
+        "server/historicalAuditJobs.test.ts",
+        "server/dummyDocumentPack.test.ts",
+        "tests/ci-gates/render-evaluation.spec.ts",
+        "server/durableStartupDiagnostics.test.ts",
+        "server/postgresTls.test.ts",
+        "server/postgresStartup.test.ts",
+        "server/durableMirror.integrity.test.ts",
+        "server/durableMirror.test.ts"
+      ],
+      "exit_code": 0,
+      "tests": 512,
+      "pass": 512,
+      "fail": 0,
+      "skip": 0,
+      "log": ".cache/mirror-stage-broad.log",
+      "log_sha256": "4e9e5cc2ab39d309a3108757cc3983a8d3b32167479aa81449dbff80b9bbb816"
+    },
+    {
+      "id": "full_reviewed",
+      "command": [
+        "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+        "scripts/run-test-baseline.mjs"
+      ],
+      "exit_code": 2,
+      "status": "BLOCKED",
+      "summary": ".cache/test-baseline-ihv74I/summary.json",
+      "log": ".cache/mirror-stage-baseline.log",
+      "log_sha256": "caf8f3d04d9271f5d1f7572a7e3b049175152e0c531969e2289d10431ad1a6cf"
+    },
+    {
+      "id": "readiness_refresh",
+      "command": [
+        "node",
+        "scripts/shipment-readiness.mjs",
+        "--waiting-insurers",
+        "10"
+      ],
+      "exit_code": 2,
+      "status": "BLOCKED",
+      "output": "docs/delivery/shipment-readiness.json"
+    }
+  ],
+  "controlled_probe": {
+    "template": "import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {Pool} from 'pg';import {createHash} from 'node:crypto';\nimport {restoreDurableFiles,resetDurableMirrorForTest} from 'MIRROR_SOURCE';\nimport {durableMirrorStartupError} from '../server/durableStartupDiagnostics';\nconst row=()=>{const content=Buffer.from('SYNTHETIC');return{path:'default/identity.json',content,sha256:createHash('sha256').update(content).digest('hex')};};\nfor(const stage of ['config','connect','tls','query','restore_integrity','restore_io','healthy'])test(`controlled old/new restore diagnostic: ${stage}`,async t=>{\n const root=fs.mkdtempSync(path.join(os.tmpdir(),'mirror-probe-'));const before=process.env.CLAIMTRACE_DURABLE_DB_URL;\n process.env.CLAIMTRACE_DURABLE_DB_URL=`postgresql://u:SYN_PRIVATE_PASSWORD@db.example.invalid/data${stage==='config'?'?sslmode=disable':''}`;resetDurableMirrorForTest();fs.writeFileSync(path.join(root,'identity.json'),'KEEP');\n const failure=Object.assign(Error('SYN_PRIVATE_DRIVER_MESSAGE'),{code:stage==='tls'?'CERT_HAS_EXPIRED':'ECONNREFUSED'});\n // Old lazy pool.query and new explicit pool.connect are both bounded fakes;\n // no callback/promise mismatch, real host connection or hanging query.\n t.mock.method(Pool.prototype,'query',async()=>{throw failure;});t.mock.method(Pool.prototype,'connect',async()=>{throw failure;});t.mock.method(Pool.prototype,'end',async()=>{});\n if(stage==='restore_io')t.mock.method(fs,'renameSync',()=>{throw Error('SYN_PRIVATE_PATH');});\n const client={query:async(sql:string)=>{if(stage==='query')throw Error('SYN_PRIVATE_SQL');const record=row();if(stage==='restore_integrity')record.sha256='0'.repeat(64);return{rows:sql.startsWith('SELECT')?[record]:[]};}};\n try{\n  if(stage==='healthy'){assert.equal(await restoreDurableFiles(client,root),1);assert.equal(fs.readFileSync(path.join(root,'identity.json'),'utf8'),'SYNTHETIC');}\n  else await assert.rejects(restoreDurableFiles(['config','connect','tls'].includes(stage)?undefined:client,root),error=>{const message=durableMirrorStartupError(error).message;assert.equal(message,`POSTGRES_STARTUP_FAILED: configured mirror step=${stage}; local fallback refused`);assert(!message.includes('SYN_PRIVATE'));return true;});\n }finally{resetDurableMirrorForTest();if(before===undefined)delete process.env.CLAIMTRACE_DURABLE_DB_URL;else process.env.CLAIMTRACE_DURABLE_DB_URL=before;fs.rmSync(root,{recursive:true,force:true});}\n});\n",
+    "template_sha256": "e9eb4ac4d91500b8b5c1e19128a420029a7b58b3ecb1755d25ca312d9ef7e246",
+    "red_test_sha256": "ccd19f5d23d3accfc38e5fc1a9ee8121493dc317ae91471150a86bc1f6997519",
+    "green_test_sha256": "38770abbba4f4bc4db724d3e2f3261e00e2da30ff01784aedb0f543f128fa804",
+    "base_mirror_sha256": "251fd32494ed0b1a370cfe9458510d5ad23787d43fc152d2864b66de5feafb75",
+    "copied_base_mirror_sha256": "251fd32494ed0b1a370cfe9458510d5ad23787d43fc152d2864b66de5feafb75",
+    "note": "Cacheartifactsnotpersistenttestsource;template/basecommitrecordedforreconstruction.Onlyimportschangebetweenprobes.Newformatterpresent,oldrestorenotbranded."
+  },
+  "superseded_invalid_initial_red_harness": {
+    "log": ".cache/mirror-stage-red.log",
+    "sha256": "3fc91f56a8be0fd7e5910eb57741ae04946dc0cb82918fbc81e806fb55864bc3",
+    "tests": 17,
+    "pass": 1,
+    "fail": 16,
+    "accepted_as_reproduction_evidence": false,
+    "reason": "Promise-onlyconnectmocksnotcompatiblewitholdpool.querycallbackacquisitioncausedunhandledrejection/subsequentguardcontamination;clean7-caseprobesupersedes.NorealRenderfailureinferred."
+  },
+  "baseline": {
+    "summary": ".cache/test-baseline-ihv74I/summary.json",
+    "sha256": "4c058253dafaa7c06f4ed88b306670f3892b9b113fdac083b8b64826cc346e05",
+    "status": "BLOCKED",
+    "node": "24.13.0",
+    "exit_code": 2,
+    "results": [
+      {
+        "id": "typecheck",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "typecheck.log",
+        "log_sha256": "4c747a1aca7f0ab27e83dcca64170a53ef6ed3ed02fa3d63761e2da18a60eefa"
+      },
+      {
+        "id": "eslint",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "eslint.log",
+        "log_sha256": "58c5c669373db8e5f2da2f7764f5c5288373899730590c856268337e62770134"
+      },
+      {
+        "id": "licenses",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "licenses.log",
+        "log_sha256": "3cb0243e118c7218c6d82d2ac5e08b7f2e800fba137bbb66be72e4bb1cc9f62e"
+      },
+      {
+        "id": "provenance",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "provenance.log",
+        "log_sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616"
+      },
+      {
+        "id": "provenance-strict",
+        "status": "BLOCKED",
+        "exit_code": 2,
+        "totals": null,
+        "skip_lines": [],
+        "log": "provenance-strict.log",
+        "log_sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616"
+      },
+      {
+        "id": "wording",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "wording.log",
+        "log_sha256": "d0d4fd3702d7fa28a2e26a3edd54d0ba5e4552f56cf8007fa1c09c0df9e4c6b2"
+      },
+      {
+        "id": "unit",
+        "status": "PARTIAL",
+        "exit_code": 0,
+        "totals": {
+          "tests": 1330,
+          "pass": 1329,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 1,
+          "todo": 0
+        },
+        "skip_lines": [
+          "ok 278 - mediaCheckEvidence: a solid-colour png scores without throwing when the model is present # SKIP"
+        ],
+        "log": "unit.log",
+        "log_sha256": "79e92637da75a2687eacb545c61199550eab7681a22e584cb50605e6059be665"
+      },
+      {
+        "id": "components",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": {
+          "tests": 100,
+          "pass": 100,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "skip_lines": [],
+        "log": "components.log",
+        "log_sha256": "6578c534b473731953a7b929c605b04b8e91b60df490a652c2e50075dc4e47e7"
+      },
+      {
+        "id": "acceptance",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "acceptance.log",
+        "log_sha256": "2e622eacddb45f386662786fb4227f25e8b264f201d77fe847118d5bee542c2b"
+      },
+      {
+        "id": "build",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "build.log",
+        "log_sha256": "821c9d56f9a4a06c77475d8b367178bc11fbe54e0ca9b453caa5e510bd2223d3"
+      },
+      {
+        "id": "lock-static",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "lock-static.log",
+        "log_sha256": "fc94ffb0b7102946f7e9fce00ad0876e27b59b01f6eec6663e5982bc50df3074"
+      },
+      {
+        "id": "e2e-collection",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "e2e-collection.log",
+        "log_sha256": "07fc7a15fd37af70d6524ee843a50d385a1f99ed8f36d0b28bc4fd5d64cd7f02"
+      }
+    ],
+    "acceptance": {
+      "run_at": "2026-12-06T20:41:45.018Z",
+      "totals": {
+        "pass": 38,
+        "fail": 0,
+        "blocked": 0
+      },
+      "invariants": [
+        {
+          "name": "no banned accusation language",
+          "ok": true,
+          "detail": "scripts/check-wording.cjs"
+        },
+        {
+          "name": "no cross-tenant leakage",
+          "ok": true,
+          "detail": "ten_other sees zero claims"
+        },
+        {
+          "name": "no automatic adverse action (decline is a proposal; proposer cannot self-approve)",
+          "ok": true,
+          "detail": "decline 202, self-approve 403"
+        },
+        {
+          "name": "audit events recorded",
+          "ok": true,
+          "detail": "claim audit endpoint responds"
+        },
+        {
+          "name": "POPIA view: consent + retention + masking present",
+          "ok": true,
+          "detail": "popia/view responds"
+        },
+        {
+          "name": "Finance-ready value trail endpoint responds",
+          "ok": true,
+          "detail": "savings-ledger responds"
+        }
+      ],
+      "results": [
+        {
+          "test": 1,
+          "title": "Address verification",
+          "status": "PASS",
+          "spec_ref": "spec P1-1",
+          "automated": [
+            "server/mapsApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-01.json"
+        },
+        {
+          "test": 2,
+          "title": "SIM / RICA telecom risk",
+          "status": "PASS",
+          "spec_ref": "spec P1-2",
+          "automated": [
+            "server/telcoApi.test.ts",
+            "server/telecomRisk.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-02.json"
+        },
+        {
+          "test": 3,
+          "title": "Death corroboration and fake-death review",
+          "status": "PASS",
+          "spec_ref": "spec P1-3",
+          "automated": [
+            "server/deathCorroborationApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-03.json"
+        },
+        {
+          "test": 4,
+          "title": "Consent and insurable-interest indicators",
+          "status": "PASS",
+          "spec_ref": "spec P1-4",
+          "automated": [
+            "server/policyRiskApi.test.ts",
+            "src/lib/engine/policyRisk.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-04.json"
+        },
+        {
+          "test": 5,
+          "title": "Duplicate and cross-claim matching",
+          "status": "PASS",
+          "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+          "automated": [
+            "src/lib/engine/crossClaimMatching.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-05.json"
+        },
+        {
+          "test": 6,
+          "title": "Document and media forensics",
+          "status": "PASS",
+          "spec_ref": "spec P1-5",
+          "automated": [
+            "server/documentFindingsApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-06.json"
+        },
+        {
+          "test": 7,
+          "title": "Agent integrity score",
+          "status": "PASS",
+          "spec_ref": "spec P1-6",
+          "automated": [
+            "server/integrityApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-07.json"
+        },
+        {
+          "test": 8,
+          "title": "Provider integrity score",
+          "status": "PASS",
+          "spec_ref": "spec P1-6",
+          "automated": [
+            "server/integrityApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-08.json"
+        },
+        {
+          "test": 9,
+          "title": "PPR decision clock on SA business days",
+          "status": "PASS",
+          "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+          "automated": [
+            "server/pprClock.test.ts",
+            "server/workspaceApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-09.json"
+        },
+        {
+          "test": 10,
+          "title": "Recovery valuation and negative-NRV route block",
+          "status": "PASS",
+          "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+          "automated": [
+            "server/recoveryApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-10.json"
+        },
+        {
+          "test": 11,
+          "title": "Savings ledger and fee rules",
+          "status": "PASS",
+          "spec_ref": "spec P1-7 (Decision D1 flagged)",
+          "automated": [
+            "server/savingsLedger.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-11.json"
+        },
+        {
+          "test": 12,
+          "title": "Staged-event / duress indicators (never named)",
+          "status": "PASS",
+          "spec_ref": "spec P1-4",
+          "automated": [
+            "src/lib/engine/policyRisk.test.ts",
+            "server/policyRiskApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-12.json"
+        },
+        {
+          "test": 13,
+          "title": "Voice transcription, redaction and commands",
+          "status": "PASS",
+          "spec_ref": "spec P1-8 (PRD \u00a711.2 command list flagged missing)",
+          "automated": [
+            "server/voiceApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-13.json"
+        },
+        {
+          "test": 14,
+          "title": "Agents API and honest registry",
+          "status": "PASS",
+          "spec_ref": "spec P1-9",
+          "automated": [
+            "server/agentsApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-14.json"
+        },
+        {
+          "test": 15,
+          "title": "Group chat with approval cards",
+          "status": "PASS",
+          "spec_ref": "spec P1-9",
+          "automated": [
+            "server/agentsApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-15.json"
+        },
+        {
+          "test": 16,
+          "title": "RBAC, MFA and POPIA masking",
+          "status": "PASS",
+          "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+          "automated": [
+            "server/rbacMatrix.test.ts",
+            "server/identity.test.ts",
+            "server/popiaApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-16.json"
+        },
+        {
+          "test": 17,
+          "title": "Integration auditor matrix",
+          "status": "PASS",
+          "spec_ref": "spec P1-9",
+          "automated": [
+            "server/agentsApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-17.json"
+        },
+        {
+          "test": 18,
+          "title": "Worked examples: clean claim pays, held claim investigated",
+          "status": "PASS",
+          "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+          "automated": [
+            "server/workspaceApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-18.json"
+        },
+        {
+          "test": 19,
+          "title": "Signup, tenant, user, role and MFA",
+          "status": "PASS",
+          "spec_ref": "spec P0-7",
+          "automated": [
+            "server/identity.test.ts",
+            "server/auth.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-19.json"
+        },
+        {
+          "test": 20,
+          "title": "Final acceptance invariants",
+          "status": "PASS",
+          "spec_ref": "spec section 5 closing list, probed live by the runner",
+          "automated": []
+        },
+        {
+          "test": 21,
+          "title": "Claims intake validation and idempotent replay",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspaceApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-21.json"
+        },
+        {
+          "test": 22,
+          "title": "Adverse decisions need a second human; proposer cannot self-approve",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspaceApi.test.ts",
+            "server/reviewerGate.test.ts"
+          ]
+        },
+        {
+          "test": 23,
+          "title": "Appeals lifecycle: lodge, list, review",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/v1bEndpoints.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-23.json"
+        },
+        {
+          "test": 24,
+          "title": "Outbound messages are drafts; nothing sends without approval",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/messageTemplates.test.ts",
+            "server/scheduler.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-24.json"
+        },
+        {
+          "test": 25,
+          "title": "Evidence vault SHA-256 chain refuses tampering",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/vaultWorm.test.ts",
+            "src/lib/engine/vault.test.ts"
+          ]
+        },
+        {
+          "test": 26,
+          "title": "Audit trail recorded for every action and durable",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspacePersistence.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-26.json"
+        },
+        {
+          "test": 27,
+          "title": "Tenant isolation and cross-tenant denial",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspaceIsolation.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-27.json"
+        },
+        {
+          "test": 28,
+          "title": "Money states stay separate; no double counting; integer cents",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "src/lib/engine/engine.test.ts",
+            "server/savingsLedger.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-28.json"
+        },
+        {
+          "test": 29,
+          "title": "Relationship graph produces leads, never verdicts",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/syntheticGraph.test.ts"
+          ]
+        },
+        {
+          "test": 30,
+          "title": "External lookups fail closed; no invented results",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/researchFallback.test.ts"
+          ]
+        },
+        {
+          "test": 31,
+          "title": "Simulated integrations are labelled, never shown as live",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/mapsApi.test.ts",
+            "server/telcoApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-31.json"
+        },
+        {
+          "test": 32,
+          "title": "Wording stays non-accusatory in UI and agent output",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/agentText.test.ts",
+            "server/messageTemplates.test.ts"
+          ]
+        },
+        {
+          "test": 33,
+          "title": "POPIA consent, retention, data-subject rights and breach draft",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/popiaApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-33.json"
+        },
+        {
+          "test": 34,
+          "title": "Historical claims ingest finds leakage on synthetic files",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/retrospectiveLeakage.test.ts",
+            "src/lib/engine/claimsFileIngest.test.ts"
+          ]
+        },
+        {
+          "test": 35,
+          "title": "Restart durability: claims, idempotency keys and audit survive",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspacePersistence.test.ts"
+          ]
+        },
+        {
+          "test": 36,
+          "title": "Scheduled jobs run drafts-only and are visible in Ops",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/scheduler.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-36.json"
+        },
+        {
+          "test": 37,
+          "title": "Error log and analytics mask PII; event allowlist enforced",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/observabilityApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-37.json"
+        },
+        {
+          "test": 38,
+          "title": "End-to-end journey: intake, checks, decision proposal, appeal, audit",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspaceApi.test.ts",
+            "server/v1bEndpoints.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-38.json"
+        }
+      ]
+    },
+    "strict_provenance_open_reviews": 28
+  },
+  "new_tests": {
+    "diagnostic_stage_redaction_lease_cleanup_url_contract": 22,
+    "actual_loopback_TLS_mirror_and_real_server_subprocess": 5,
+    "total": 27
+  },
+  "public_error_contract": "POSTGRES_STARTUP_FAILED: configured mirror step=<config|connect|tls|query|restore_integrity|restore_io|unknown>; local fallback refused",
+  "contract": [
+    "Fixedstageonlyatserverboundary,noURL/user/password/host/DB/namespace/path/PEM/SQL/drivercode-message-detail-stack-causeorcleanup-payloadinterpolation",
+    "WeakMapbrandingnotforgederrorfields,owndata-propertyinspectiononlyforknownTLS/preflightIO;unrecognisedconnecterrorstaysconnect",
+    "ExplicitownedPool.connect/oneleaseforexistingCREATEandSELECT/releasebeforepublication/failedpoolclosed;objecterrorsretainedinternally/primitivesfixedwrapped",
+    "Noconfigparser/TLS/SQL/namespace/storage/authsecrets/path-digest-writeordering/failclosedpolicychange;querylease-releaseandIOmayfollowfilewrites,norollback/retryauthority",
+    "MissingCAusesverifiedsystemroots;coreDATABASE_URLseparateoptionalrole;Node24.13.0supported,Node22notqualified/notassertedDBfailurecause"
+  ],
+  "limits": [
+    "ActualownerURL/DB/provider/CA/RenderstateNOTinspected;actualfailedstepunknownoldmessage",
+    "ActualTLSfixtureloopbacknotPGauthentication/SQL/persistence/provideracceptance;norealDBqueries/migration/userfiles/secretaccess",
+    "Per-filerestorecanpartiallywriteonIO/releasefailure;stopforreview,notunsetURL/resetnamespace/rewritedigest/blindretry",
+    "Startup-onlyredactionnotglobalperiodicflush/otherAPIlogclearance;exactstepnotremote-rootcause/commitreceipt",
+    "Noactualdeployment/storage/signinsecretnamespacechangeorrealdatarelease"
+  ],
+  "inventory_review": {
+    "context": "Legacy mirror startup stage diagnostics only. Explicit owned-pool connect/one leased client for existing CREATE+SELECT distinguishes connect/TLS from authenticated query. WeakMap phase annotation preserves object exceptions internally; server startup formats fixed stage-only error without raw payload/cause. TLS verification/configuration, SQL, snapshot/path validation, original data paths/namespace/storage/sign-in secrets unchanged; no local fallback. Query lease released before publication/closed on failure. Restore IO/partial-write limits remain, no restart/retry/rollback authority.",
+    "source_commit": "4ab177477be962d3d9c4e2e5d7c039af4094b71d",
+    "changes": [
+      {
+        "path": "server.ts",
+        "previous_sha256": "91d5a52df9a5e10335b824c4f030770b7beb7bc46c8989de47a8f66d1b2166c0",
+        "sha256": "1bb68b51f2b3a36c47f2dbe111daec195341e49d4fcc924a006f86a8ea278bff",
+        "previously_in_source_inventory": true
+      },
+      {
+        "path": "server/durableMirror.ts",
+        "previous_sha256": "251fd32494ed0b1a370cfe9458510d5ad23787d43fc152d2864b66de5feafb75",
+        "sha256": "fbb83e087eeae14c4cc1a73e0bf7a38f667e8cb41e06d071f1af87a80689e785",
+        "previously_in_source_inventory": true
+      },
+      {
+        "path": "server/durableStartupDiagnostics.ts",
+        "previous_sha256": null,
+        "sha256": "fb711011bee35f2390bfe5841ad0231badcc39c5f8e52c0ab9127daac2f94910",
+        "previously_in_source_inventory": false
+      }
+    ],
+    "risk_anchor_line_updates": [
+      {
+        "risk_id": "P10-R07",
+        "previous_line": 98,
+        "line_at_review": 110,
+        "source_anchor": "fs.renameSync(temp, item.target)"
+      }
+    ],
+    "production_postgresql_acceptance_changed": false
+  },
+  "holds": {
+    "architecture_approved": false,
+    "data_design_approved": false,
+    "production_db_gates_accepted": 0,
+    "production_db_gates_required": 12,
+    "release_authorised": false,
+    "live_data_authorised": false,
+    "engineering_completion_percent": null,
+    "overall_shipment_completion_percent": null,
+    "all34_features_allstages_reports_court_independentplanes_mapslast_required": true,
+    "all_risks_unresolved": true,
+    "shipment_hash_only_no_acceptance_status_change": true
+  },
+  "publication": {
+    "exact_head_ci": "requiredbeforeengineeringmerge",
+    "bounded_review": "exactheadimplementingagentrequirednotindependentacceptance"
+  },
+  "rollback": "Code/helper/tests/docs only,noDBmigration/storage-secretchange;reopensopaquegenericmirrorstartuperror,preferforwardcorrection,notdatarollback"
+}
