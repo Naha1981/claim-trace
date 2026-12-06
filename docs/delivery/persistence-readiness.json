@@ -27,7 +27,8 @@
         "server/postgresTransport.ts",
         "server/localSnapshotFile.ts",
         "server/storeCommandData.ts",
-        "server/proposalReviewHttp.ts"
+        "server/proposalReviewHttp.ts",
+        "server/claimAgentAnalysisHttp.ts"
       ],
       "medium": "mixed_pg_json_memory",
       "location_expression": "dataPath()/nahashield-state.json; dataPath()/workspaces/<opaque workspace>.json; DATABASE_URL only for original",
@@ -989,7 +990,7 @@
     "portal-runner/audit.mjs": "bf750e4e02c6dce6572a4900c1b31bf140f74f2c8ef7f22fe23d89ae457cfeaf",
     "portal-runner/seal-to-vault.mjs": "a30e06af074dd09981d4ffe8802892a062719d38a3f9a093c7a0d63a678f2468",
     "scripts/evaluation-backup.mjs": "3fa674658cfd1dc8180524cb8ece80d913246fb0d24f3de3d1814a85eb22eaec",
-    "server.ts": "dffff5c29618544e553dd52bbdb332aa8ed6c734ebc3362b908506bced13c19d",
+    "server.ts": "10ae0642e9071403493cc3f5b95b6f4285d00fff299d17de9d04fcb8758362ed",
     "server/agentsApi.ts": "36ddcc5901a3e4e42fea07fca51b91d2f1cee597f786bdf71d69ddc2495a0d5d",
     "server/auth.ts": "3993e8defe65f93bced5209e0e3c15d7424a0086da0b7c2812fae261e543d1f2",
     "server/dataPaths.ts": "047f31de28fcba2fb713421ea1f202efbea64e31d389324b0768dff008f9e57b",
@@ -1067,7 +1068,8 @@
     "server/postgresTransport.ts": "b8df2fe5e8b8893c57b8c7d589328fd5d0805a786f844155874826310b6e44a6",
     "server/localSnapshotFile.ts": "2e7e47fdf4b0a3824c4875be5e22add9f423561c67e311053e19739d2abb8a7e",
     "server/storeCommandData.ts": "fbc98b03233ca4b2194046d5e529bcfee2f6efc319752fd5ec71724ce6d9edb4",
-    "server/proposalReviewHttp.ts": "03951721114884e49169e31a33c70c9ed51786224faf4c93c8d4a93381fd0c04"
+    "server/proposalReviewHttp.ts": "03951721114884e49169e31a33c70c9ed51786224faf4c93c8d4a93381fd0c04",
+    "server/claimAgentAnalysisHttp.ts": "15c97a456a85249da2343375f2a32f68aafdda47cbf4fb9d04a7ece77eb11aca"
   },
   "subsequent_source_reviews": [
     {
@@ -2282,6 +2284,26 @@
           "path": "server/proposalReviewHttp.ts",
           "previous_sha256": null,
           "sha256": "03951721114884e49169e31a33c70c9ed51786224faf4c93c8d4a93381fd0c04",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Extracted the same analysis handler/path/store/getActorContext/runFreeModelChain dependencies, verified verbatim initial body hash. Fixed caught/redacted response boundary: unavailable or recorder dispatched503/do-not-resubmit warning, unknown500, known preflight missing404 fixed text. Recheck availability after optional synthesis before recorder dispatch. Deterministic generation/fallback/prompt trim/selected actor/success201 pending proposals unchanged; outer middleware and model policy unchanged. No store latch/transaction/receipt/idempotency/recovery/cancellation guarantee; audit/runtime recordClaimAgentRun failures can still leave an available instance with published run/proposals.",
+      "source_commit": "0a29f880cfa5caa79cf29c7d89b4115ca4bc9881",
+      "changes": [
+        {
+          "path": "server.ts",
+          "previous_sha256": "dffff5c29618544e553dd52bbdb332aa8ed6c734ebc3362b908506bced13c19d",
+          "sha256": "10ae0642e9071403493cc3f5b95b6f4285d00fff299d17de9d04fcb8758362ed",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "server/claimAgentAnalysisHttp.ts",
+          "previous_sha256": null,
+          "sha256": "15c97a456a85249da2343375f2a32f68aafdda47cbf4fb9d04a7ece77eb11aca",
           "previously_in_source_inventory": false
         }
       ],

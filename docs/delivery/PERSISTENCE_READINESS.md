@@ -178,3 +178,6 @@ Re-reviewed three existing sources (`workspaceApi.ts`, review panel, worksheet).
 Existing Claim JSON gains optional `document_finding_second_reviews`, one immutable annotation per original review, separate from the first receipt. A different signed actor and original-receipt binding are required; new recording refuses changed/unavailable/uncaptured cited metadata. An exact retry returns retained proof, not a fresh review. GET history/worksheet exposes retained second review and server-derived write eligibility. Legacy absence stays absent; no new store/production schema/migration. Existing JSON response-finish persistence remains nontransactional, not DB/custody acceptance.
 
 Three existing sources re-reviewed;71source hashes/30browser signals remain. P10-R05 finish-hook anchor202→233, unresolved observation unchanged. All12DBgates remain NOT_ACCEPTED. [Commands, limits, rollback](FINDING-SECOND-REVIEW.md).
+
+
+Analysis endpoint follow-on: [HTTP response boundary](CLAIM-AGENT-ANALYSIS-HTTP-BOUNDARY.md) extracts the same handler and catches/redacts preflight/recording/response errors. Inventory refreshes server/handler hashes and path only; no DB acceptance. `recordClaimAgentRun` publication-before-audit failure can still leave an available instance with partial state:503 is reconciliation guidance, not quarantine, rollback or retry authority.
