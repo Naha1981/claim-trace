@@ -187,3 +187,6 @@ Analysis-store follow-on: [failed-analysis outcomes](FAILED-ANALYSIS-OUTCOMES.md
 
 
 Context GET follow-on: [HTTP failure boundary](CLAIM-AGENT-CONTEXT-HTTP-BOUNDARY.md) preserves the scoped two-read/optional-audit flow while catching/redacting actor/read/audit/response failures. Inventory appends server/handler hashes/path only, no DB acceptance. Audit dispatch may persist before failure; no global audit latch, transaction, receipt or recovery authority added.
+
+
+Payment-status follow-on: [source-status boundary](PAYMENT-STATUS-BOUNDARY.md) removes historical worker unknown→pending coercion, shares conservative source classification, and includes unknown count/value/status in new derived reports. Source bytes/job lifecycle unchanged; retained results/exports not migrated/requalified, no trusted money authority or bank proof. Inventory hashes/path additions only, all12 DB gates remain NOT_ACCEPTED.

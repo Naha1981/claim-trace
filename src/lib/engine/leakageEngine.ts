@@ -130,15 +130,15 @@ const days = (a: string, b: string) => {
   return Math.round((db - da) / dayMs);
 };
 
-// Status words, case-insensitive. Pending claims have not been paid yet; declined
-// and rejected claims never were. Anything else (paid, approved, settled, blank)
-// counts as paid, as before.
-const NOT_PAID_STATUS = /^(declined|rejected|repudiated|pending|open|in_progress|inprogress|under_review|awaiting|awaiting_documents|referred)$/;
-export const claimStatusKind = (status: string): 'paid' | 'rejected' | 'pending' => {
+// Source labels are not bank verification. Recognise only explicit paid/settled;
+// missing, approved, reversed and novel labels remain unknown, not pending.
+export type PaymentStatusKind = 'paid' | 'rejected' | 'pending' | 'unknown';
+export const claimStatusKind = (status: string): PaymentStatusKind => {
   const s = norm(status || '');
+  if (/^(paid|settled)$/.test(s)) return 'paid';
   if (/^(declined|rejected|repudiated)$/.test(s)) return 'rejected';
-  if (NOT_PAID_STATUS.test(s)) return 'pending';
-  return 'paid';
+  if (/^(pending|open|in_progress|inprogress|under_review|awaiting|awaiting_documents|referred)$/.test(s)) return 'pending';
+  return 'unknown';
 };
 const paid = (r: ClaimRow) => claimStatusKind(r.status || '') === 'paid';
 const ref = (r: ClaimRow, i: number) => r.claim_ref || `row-${i + 1}`;
@@ -484,6 +484,8 @@ export function analyseRows(rows: ClaimRow[]) {
     summary: {
       claims_analysed: rows.length,
       paid_claims: paidRows.length,
+      unknown_status_claims: rows.filter(r => claimStatusKind(r.status) === 'unknown').length,
+      unknown_status_value_zar: Math.round(rows.filter(r => claimStatusKind(r.status) === 'unknown').reduce((t, r) => t + parseAmount(r.amount_zar), 0) * 100) / 100,
       total_paid_zar: sumPaid(rows),
       flagged_claims: flaggedPaidRefs.size,
       flagged_paid_zar: flaggedPaidZar,
@@ -497,6 +499,7 @@ export function analyseRows(rows: ClaimRow[]) {
     limits: [
       'Leads, not proof. Every finding needs a human investigator before any decision.',
       'Amounts come from the supplied file only; no external data is joined.',
+      'Only explicit paid or settled source statuses contribute to paid amounts; missing or unrecognised statuses remain unknown, not pending. Source labels are not bank verification.',
       'Thresholds are illustrative and not calibrated to any insurer book.',
       'Uploaded files are analysed in memory and discarded; nothing is stored.',
       'No automated recovery, contact or payment action is taken.',

@@ -73,6 +73,7 @@ export function SixMonthReviewPanel({review,fileName,findingsCount}:{review:SixM
    <span><b>{formatZar(o.total_claim_value_zar)}</b><small>Total claim value</small></span>
    <span><b>{o.paid.count.toLocaleString('en-ZA')} · {formatZar(o.paid.value_zar)}</b><small>Paid</small></span>
    <span><b>{o.rejected.count.toLocaleString('en-ZA')} · {formatZar(o.rejected.value_zar)}</b><small>Rejected</small></span>
+   <span><b>{o.unknown ? `${o.unknown.count.toLocaleString('en-ZA')} · ${formatZar(o.unknown.value_zar)}` : 'Not recorded in this review'}</b><small>Unknown payment status · not paid or pending</small></span>
    <span><b>{o.pending.count.toLocaleString('en-ZA')} · {formatZar(o.pending.value_zar)}</b><small>Pending</small></span>
   </div>
   {o.products?<table className="sm-table"><caption>Life and funeral</caption><thead><tr><th>Product</th><th>Claims</th><th>Value</th><th>Paid</th><th>Flagged</th></tr></thead><tbody>{o.products.map(p=><tr key={p.product}><td>{p.product}</td><td>{p.claims}</td><td>{formatZar(p.value_zar)}</td><td>{p.paid}</td><td>{p.flagged}</td></tr>)}</tbody></table>:<p className="network-muted">No product column in this file, so life and funeral are not split.</p>}

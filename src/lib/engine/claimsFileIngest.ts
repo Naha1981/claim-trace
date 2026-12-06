@@ -1,4 +1,4 @@
-import { parseAmount, type ClaimRow } from './leakageEngine';
+import { claimStatusKind, parseAmount, type ClaimRow } from './leakageEngine';
 
 // Real-world claims-file ingest.
 // Insurer exports arrive messy: CSV or Excel, any column names, missing values,
@@ -281,7 +281,7 @@ export function ingestClaimRows(
     warnings.push('No amount column recognised; rands read as R0.');
   }
   if (!mapping.matched.status) {
-    warnings.push('No status column recognised; every row counts as paid.');
+    warnings.push('No status column recognised; payment status remains unknown, not assumed paid or pending.');
   }
   if (!mapping.matched.claim_date) {
     warnings.push('No claim date column recognised; timing not checked.');
@@ -363,6 +363,8 @@ export function ingestClaimRows(
       : null;
 
   const rowsWord = (n: number) => `${n} row${n === 1 ? '' : 's'}`;
+  const unknownStatuses = rows.filter(row => claimStatusKind(row.status) === 'unknown').length;
+  if (unknownStatuses > 0) warnings.push(`${unknownStatuses} records have missing or unknown payment status; not assumed paid or pending. Original status values are retained.`);
   if (rowsMissingRef > 0) warnings.push(`${rowsWord(rowsMissingRef)} had no claim number: kept as row-N`);
   if (rowsMissingAmount > 0) warnings.push(`${rowsWord(rowsMissingAmount)} had no amount; counted as R0.`);
   if (rowsMissingDate > 0) warnings.push(`${rowsWord(rowsMissingDate)} had no readable claim date.`);

@@ -1,0 +1,7 @@
+"claim_ref","policy_ref","insured_id","insured_name","beneficiary_name","bank_account","amount_zar","claim_date","policy_inception_date","status","document_hash","household"
+"SYN-TEST-001","SYN-POL-001","SYN-PERSON-A","Fictional Person Alpha","Fictional Beneficiary Alpha","SYN-NOT-A-BANK-A","25000","2026-06-10","2020-01-01","paid","SYN-DOC-A","SYN-HOME-A"
+"SYN-TEST-002","SYN-POL-002","SYN-PERSON-B","Fictional Person Bravo","Fictional Beneficiary Bravo","SYN-NOT-A-BANK-B","18000","2026-07-12","2020-02-01","paid","SYN-DOC-B","SYN-HOME-B"
+"SYN-TEST-003","SYN-POL-003","SYN-PERSON-C","Fictional Person Charlie","Fictional Beneficiary Charlie","SYN-NOT-A-BANK-C","30000","2026-08-15","2019-03-01","paid","SYN-DOC-C","SYN-HOME-C"
+"SYN-TEST-003","SYN-POL-003","SYN-PERSON-C","Fictional Person Charlie","Fictional Beneficiary Charlie","SYN-NOT-A-BANK-C","30000","2026-08-15","2019-03-01","paid","SYN-DOC-C","SYN-HOME-C"
+"SYN-TEST-004","SYN-POL-004","SYN-PERSON-D","Fictional Person Delta","Fictional Beneficiary Delta","SYN-NOT-A-BANK-D","12000","2026-09-02","2026-08-20","pending","SYN-DOC-D","SYN-HOME-D"
+"SYN-TEST-005","SYN-POL-005","SYN-PERSON-E","Fictional Person Echo","Fictional Beneficiary Echo","SYN-NOT-A-BANK-E","9000","2026-10-05","2018-01-01","unknown","SYN-DOC-E","SYN-HOME-E"

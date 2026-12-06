@@ -113,7 +113,10 @@
       "source_paths": [
         "server/historicalAuditJobs.ts",
         "server/historicalAuditWorker.mjs",
-        "server.ts"
+        "server.ts",
+        "src/lib/engine/leakageEngine.ts",
+        "src/lib/engine/claimsFileIngest.ts",
+        "src/lib/engine/sixMonthReview.ts"
       ],
       "medium": "sqlite_worker",
       "location_expression": "dataPath(historical-audits.sqlite)",
@@ -999,8 +1002,8 @@
     "server/durableMirror.ts": "251fd32494ed0b1a370cfe9458510d5ad23787d43fc152d2864b66de5feafb75",
     "server/enterpriseOperations.ts": "54f81e4531672e4736166180b0d52f3432b59b5d385420aba6f6f2996fe05d8d",
     "server/evidenceOriginals.ts": "4dc6ca68bfe975925e371505475bc6b57931173e533dbfd9f8ff84a87b4967e5",
-    "server/historicalAuditJobs.ts": "7ae91caf96d0f5165a42f50eeac9c1da3e7b32a4877cdab4deac011bd5adf89d",
-    "server/historicalAuditWorker.mjs": "992a0d53c304a2c1c9db5505592ec147e4e9ff590abe1d82ceb6ec8d0f9a16e4",
+    "server/historicalAuditJobs.ts": "1852d809f18dcee61206b5e93d4d6a68841b7c6a69a6ce750c42d80fef8bb040",
+    "server/historicalAuditWorker.mjs": "aa318ef0a5512681c51c71a31d620ce20a1f808478711b0252c599ac4fecdfce",
     "server/identity.ts": "b49c208fd8926653044a191116862f4ce25d1af5693d68736c9fbb0e29d021fc",
     "server/mapsApi.ts": "17739a6e5276a6057ded828419ad0ca9627c16c4ce68ccbfaf21aa02fdc699c8",
     "server/mediaCheck.ts": "666b4ca40bdabfb8ae6c7af4c10b951409672f3d9c0c6b6013a400b7cd6d6732",
@@ -1022,7 +1025,7 @@
     "src/components/ErrorBoundary.tsx": "dc3eba5bf8b140796b8c997806248a97f486ffcaffcda73c0fccf18da06d9bac",
     "src/components/EvidenceVaultView.tsx": "bf2905a434dfa9524e3515154533c5d04d9deb7d57f37ef93ee089bad3c8d6c9",
     "src/components/FirstRunChecklist.tsx": "af1ed036643d39369d4cbdbb06f96781ec16d2a2f237398c49a7bd22f5760034",
-    "src/components/IntakeView.tsx": "c4c377d697a8c82b86a2166e18cd0017815015125b5e5c975bb05a2a925ac55a",
+    "src/components/IntakeView.tsx": "5267ffa025304917481a191de72bc93b7688403113b6cf464d2e3fd56d199da7",
     "src/components/InvestigatorView.tsx": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
     "src/components/LandingIntro.tsx": "6cdf287a25f0586e761f0c16c4b25f9c4c4d31a78f8df502175c0977b59da6bb",
     "src/components/LayoutShell.tsx": "f39d9cfb47b55b8ffa468c4e2680f2ed6160db5f80727cb63c51c7dbb67dfa4e",
@@ -1030,8 +1033,8 @@
     "src/components/OverviewLedgerView.tsx": "41884419a367289d1d2579f3d79e153d72dcece94a6d572b15702bff3a7a4238",
     "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",
     "src/components/RecoveryDeskView.tsx": "10973bb3f3ad4a25d9566e10b9113b18f848b0f60ca1d526b6c7a752c4290c60",
-    "src/components/RetrospectiveLeakageView.tsx": "d8ced52257682348def907dace08bccac1bb66d9d9bd1f9b4f768012fe401f4b",
-    "src/components/SixMonthReviewPanel.tsx": "70c651d3a91d0ac30bf1d609e3cfbaefd763e3bbcfa4ff37a1e10d8d4a3236e8",
+    "src/components/RetrospectiveLeakageView.tsx": "b31163285654d13242ebff26c3570a9d162663e1d93bd0fdc73ed75e5e8cc365",
+    "src/components/SixMonthReviewPanel.tsx": "b4d02de23b71de4b5e3d0e22f64d80c05ca8701c8d374c033dc5d92758429602",
     "src/components/TodayHero.tsx": "63d29ecd8c2e7b424872f584e71eb9e4c1640a6e3f62ba5c2a7b1cad8b4da086",
     "src/components/document-intelligence/DocumentIntelligenceReview.tsx": "ae9d7def00c458507096a704190747c5ca9e5c2d2af9296df28429970eef2c38",
     "src/lib/agent/botMemory.ts": "7c8a3e3f7148e7b3adefca0a66255745464bc5b24dfe3f67eca54bb4b6514db5",
@@ -1071,7 +1074,10 @@
     "server/storeCommandData.ts": "fbc98b03233ca4b2194046d5e529bcfee2f6efc319752fd5ec71724ce6d9edb4",
     "server/proposalReviewHttp.ts": "03951721114884e49169e31a33c70c9ed51786224faf4c93c8d4a93381fd0c04",
     "server/claimAgentAnalysisHttp.ts": "15c97a456a85249da2343375f2a32f68aafdda47cbf4fb9d04a7ece77eb11aca",
-    "server/claimAgentContextHttp.ts": "5ff92d78fa535919ea913c8391e5bdda6607eef797d81643037330744a5802ea"
+    "server/claimAgentContextHttp.ts": "5ff92d78fa535919ea913c8391e5bdda6607eef797d81643037330744a5802ea",
+    "src/lib/engine/leakageEngine.ts": "b2b220b786cbf3cb0162f6e86b3a27a804eb5f0335595f891f608bd60b126d09",
+    "src/lib/engine/claimsFileIngest.ts": "daee3f2dd93f59f6030f93175df11db191049c09a65a6509744866fdfea004fa",
+    "src/lib/engine/sixMonthReview.ts": "b85599def8f882d231cd40bd557be964814e411f2f7721bda65d8423c9a323c5"
   },
   "subsequent_source_reviews": [
     {
@@ -2340,6 +2346,62 @@
           "path": "server/claimAgentContextHttp.ts",
           "previous_sha256": null,
           "sha256": "5ff92d78fa535919ea913c8391e5bdda6607eef797d81643037330744a5802ea",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Conservative source-payment status correction: explicit paid/settled only, unknown retained separately, not converted to pending/prevention. Historical worker removes private coercion in favour of shared ingest/classifier; report export includes unknown-status source values with legacy not-recorded fallback. No source bytes overwritten, job lifecycle/authority/storage/DB acceptance change. Shared source-labelled totals remain unverified; unknown never grants money/retry/release authority.",
+      "source_commit": "a1314431f4a5a8a06f07bff9521922539e5b4b8e",
+      "changes": [
+        {
+          "path": "server/historicalAuditJobs.ts",
+          "previous_sha256": "7ae91caf96d0f5165a42f50eeac9c1da3e7b32a4877cdab4deac011bd5adf89d",
+          "sha256": "1852d809f18dcee61206b5e93d4d6a68841b7c6a69a6ce750c42d80fef8bb040",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "server/historicalAuditWorker.mjs",
+          "previous_sha256": "992a0d53c304a2c1c9db5505592ec147e4e9ff590abe1d82ceb6ec8d0f9a16e4",
+          "sha256": "aa318ef0a5512681c51c71a31d620ce20a1f808478711b0252c599ac4fecdfce",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/IntakeView.tsx",
+          "previous_sha256": "c4c377d697a8c82b86a2166e18cd0017815015125b5e5c975bb05a2a925ac55a",
+          "sha256": "5267ffa025304917481a191de72bc93b7688403113b6cf464d2e3fd56d199da7",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/RetrospectiveLeakageView.tsx",
+          "previous_sha256": "d8ced52257682348def907dace08bccac1bb66d9d9bd1f9b4f768012fe401f4b",
+          "sha256": "b31163285654d13242ebff26c3570a9d162663e1d93bd0fdc73ed75e5e8cc365",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/SixMonthReviewPanel.tsx",
+          "previous_sha256": "70c651d3a91d0ac30bf1d609e3cfbaefd763e3bbcfa4ff37a1e10d8d4a3236e8",
+          "sha256": "b4d02de23b71de4b5e3d0e22f64d80c05ca8701c8d374c033dc5d92758429602",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/lib/engine/leakageEngine.ts",
+          "previous_sha256": null,
+          "sha256": "b2b220b786cbf3cb0162f6e86b3a27a804eb5f0335595f891f608bd60b126d09",
+          "previously_in_source_inventory": false
+        },
+        {
+          "path": "src/lib/engine/claimsFileIngest.ts",
+          "previous_sha256": null,
+          "sha256": "daee3f2dd93f59f6030f93175df11db191049c09a65a6509744866fdfea004fa",
+          "previously_in_source_inventory": false
+        },
+        {
+          "path": "src/lib/engine/sixMonthReview.ts",
+          "previous_sha256": null,
+          "sha256": "b85599def8f882d231cd40bd557be964814e411f2f7721bda65d8423c9a323c5",
           "previously_in_source_inventory": false
         }
       ],

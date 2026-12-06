@@ -9,7 +9,7 @@ const { rows: synRows, truth } = syntheticSixMonthRows();
 
 test('status words: pending and rejected are not paid', () => {
   assert.equal(claimStatusKind('Paid'), 'paid');
-  assert.equal(claimStatusKind(''), 'paid');
+  assert.equal(claimStatusKind(''), 'unknown');
   assert.equal(claimStatusKind('Declined'), 'rejected');
   assert.equal(claimStatusKind('Repudiated'), 'rejected');
   assert.equal(claimStatusKind('Pending'), 'pending');

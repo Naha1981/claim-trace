@@ -34,12 +34,8 @@ try {
     ingested = ingestCsvText(new TextDecoder('utf-8', { fatal: true }).decode(original).replace(/^\uFEFF/, ''), workerData.file_name, parseCsv);
   }
   if (ingested.report.rows_read > 150000) throw Error('Evaluation job row limit is 150000. Split the source into agreed portfolio batches.');
-  let unknownStatuses = 0;
-  for (const row of ingested.rows) {
-    const status = (row.status || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
-    if (!/^(paid|settled|declined|rejected|repudiated|pending|open|in_progress|inprogress|under_review|awaiting|awaiting_documents|referred)$/.test(status)) { row.source_status = row.status || ''; row.status = 'pending'; unknownStatuses++; }
-  }
-  if (unknownStatuses) ingested.report.warnings.push(`${unknownStatuses} records had missing or unknown payment status and were held pending, not assumed paid. Original status remains in source_status and uploaded bytes.`);
+  // Shared ingest/classifier retain original status. Unknown is neither paid
+  // nor pending: it must not create recovery or prevention exposure.
   const ingestMs = performance.now() - started;
   const scoringStart = performance.now();
   const analysis = analyseRows(ingested.rows);
