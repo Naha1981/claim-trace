@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import tls from 'node:tls';
+import { X509Certificate } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { Client } from 'pg';
 import { verifiedPostgresConfig } from './postgresTransport';
@@ -12,16 +13,30 @@ import { verifiedPostgresConfig } from './postgresTransport';
 // Ephemeral, TEST-ONLY certificates. No external endpoint, provider or real DB.
 // OpenSSL is required (also installed on the configured Ubuntu CI runner).
 let root: string;
-const certs: Record<string, { key: Buffer; cert: Buffer }> = {};
+const certs: Record<string, { key: Buffer; cert: Buffer; ca: Buffer }> = {};
 before(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-postgres-tls-'));
+  // Sign leaves with explicit ordered dates. x509 -days -1 creates an
+  // invalid notAfter < notBefore interval rejected by newer OpenSSL.
+  const caKey = path.join(root, 'ca.key'), caCert = path.join(root, 'ca.pem');
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256', '-nodes', '-keyout', caKey, '-out', caCert, '-days', '2', '-subj', '/CN=Synthetic test CA only', '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign'], { stdio: 'pipe' });
+  fs.writeFileSync(path.join(root, 'index'), ''); fs.writeFileSync(path.join(root, 'serial'), '01');
+  const config = path.join(root, 'ca.cnf');
+  fs.writeFileSync(config, `[ca]\ndefault_ca=issuer\n[issuer]\ndatabase=${root}/index\nserial=${root}/serial\nnew_certs_dir=${root}\ncertificate=${caCert}\nprivate_key=${caKey}\ndefault_md=sha256\npolicy=policy\n[policy]\ncommonName=supplied\n`);
+  const date = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z').replace('T', '');
+  const now = Date.now(), day = 86400000;
   for (const kind of ['valid', 'wrong-host', 'expired']) {
     const key = path.join(root, `${kind}.key`), csr = path.join(root, `${kind}.csr`), cert = path.join(root, `${kind}.pem`), ext = path.join(root, `${kind}.ext`);
     const san = kind === 'wrong-host' ? 'DNS:wrong.example.invalid' : 'IP:127.0.0.1,DNS:localhost';
-    fs.writeFileSync(ext, `subjectAltName=${san}\nbasicConstraints=critical,CA:TRUE\n`);
-    execFileSync('openssl', ['req', '-new', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256', '-nodes', '-keyout', key, '-out', csr, '-subj', '/CN=Synthetic TLS test only'], { stdio: 'pipe' });
-    execFileSync('openssl', ['x509', '-req', '-in', csr, '-signkey', key, '-out', cert, '-days', kind === 'expired' ? '-1' : '1', '-extfile', ext], { stdio: 'pipe' });
-    certs[kind] = { key: fs.readFileSync(key), cert: fs.readFileSync(cert) };
+    fs.writeFileSync(ext, `subjectAltName=${san}\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\n`);
+    execFileSync('openssl', ['req', '-new', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256', '-nodes', '-keyout', key, '-out', csr, '-subj', `/CN=Synthetic TLS test ${kind}`], { stdio: 'pipe' });
+    const start = date(now - (kind === 'expired' ? 2 * day : 300000));
+    const end = date(now + (kind === 'expired' ? -day : day));
+    execFileSync('openssl', ['ca', '-batch', '-config', config, '-in', csr, '-out', cert, '-notext', '-startdate', start, '-enddate', end, '-extfile', ext], { stdio: 'pipe' });
+    certs[kind] = { key: fs.readFileSync(key), cert: fs.readFileSync(cert), ca: fs.readFileSync(caCert) };
+    const parsed = new X509Certificate(certs[kind].cert);
+    assert(Date.parse(parsed.validFrom) < Date.parse(parsed.validTo), 'valid ordered fixture interval');
+    assert.equal(Date.parse(parsed.validTo) < now, kind === 'expired', 'only expired fixture is out of date');
   }
 });
 after(() => { if (root) fs.rmSync(root, { recursive: true, force: true }); });
@@ -53,7 +68,7 @@ async function endpoint(kind: string, run: (url: string, starts: () => number) =
 }
 
 test('actual pg client accepts trusted certificate with matching IP identity', () => endpoint('valid', async (url, starts) => {
-  const client = new Client(verifiedPostgresConfig(url, certs.valid.cert.toString()));
+  const client = new Client(verifiedPostgresConfig(url, certs.valid.ca.toString()));
   try { await client.connect(); assert.equal(starts(), 1); } finally { await client.end(); }
 }));
 
@@ -63,13 +78,13 @@ for (const [kind, trust, pattern] of [
   ['expired', true, /expired/i],
 ] as const) {
   test(`actual pg client rejects ${kind}/${trust ? 'trusted CA' : 'untrusted CA'} before startup payload`, () => endpoint(kind, async (url, starts) => {
-    const client = new Client(verifiedPostgresConfig(url, trust ? certs[kind].cert.toString() : undefined));
+    const client = new Client(verifiedPostgresConfig(url, trust ? certs[kind].ca.toString() : undefined));
     try { await assert.rejects(client.connect(), pattern); assert.equal(starts(), 0); } finally { await client.end(); }
   }));
 }
 
 test('actual pg client refuses plaintext-only endpoint without downgrade', () => endpoint('valid', async (url, starts) => {
-  const client = new Client(verifiedPostgresConfig(url, certs.valid.cert.toString()));
+  const client = new Client(verifiedPostgresConfig(url, certs.valid.ca.toString()));
   try { await assert.rejects(client.connect(), /does not support SSL/); assert.equal(starts(), 0); } finally { await client.end(); }
 }, true));
 

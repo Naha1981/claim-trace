@@ -2,7 +2,7 @@
   "schema_version": 1,
   "purpose": "Legacy verified PostgreSQL transport and configured-DB startup refusal, not actual provider or canonical production persistence acceptance",
   "session_date": "2026-11-29",
-  "host_timestamp": "2026-12-06T10:09:48.476563+00:00",
+  "host_timestamp": "2026-12-06T10:20:09.365411+00:00",
   "clock_note": "Host timestamp is execution metadata, not legal/approval currency.",
   "base_commit": "bebf37a644c10b4af96eeaf47b88fae25930a8c8",
   "branch": "arena/d4ca1e25-claim-trace",
@@ -11,17 +11,17 @@
   "input_sha256": {
     "server/postgresTransport.ts": "b8df2fe5e8b8893c57b8c7d589328fd5d0805a786f844155874826310b6e44a6",
     "server/postgresTransport.test.ts": "36ce22703639d0a2702fe74b2fdbd9fe40288007f88d73945df25c95c7ef69bf",
-    "server/postgresTls.test.ts": "c79fe76b86ae14ccf45a4a68b0c530913382cfe4764353d25272ef584ae0443b",
+    "server/postgresTls.test.ts": "86fd9fee84e96925e99bd67460ee3aef7d87b46bc98e4af9b82b9c5ab2d095f9",
     "server/postgresStartup.test.ts": "b6cd84286031dce37b2dec4ab3557b848d7a8aaba960cb5bba392c51e8177c74",
     "server/store.ts": "08c6e9c54d50390f4da63ac878debdcca75220198df1ce30e762fdbf48ca694e",
     "server/durableMirror.ts": "251fd32494ed0b1a370cfe9458510d5ad23787d43fc152d2864b66de5feafb75",
     "server.ts": "57a087b36205d13972a9ffcd93305aa8a6c0e2fed679be57ce88b168486d1b3a",
     ".env.example": "b296efe48a784bb159dcc97a206681d98a718fc3be76a22d276666c2227007f3",
-    "docs/delivery/POSTGRES-TRANSPORT-HARDENING.md": "4363ba583ba2170899b3a96ba1f94d70f20f923453f1e913017ae3fe3f094ea0",
+    "docs/delivery/POSTGRES-TRANSPORT-HARDENING.md": "da78c552e415cc303b60e6f2c285fdbcfffee616e3c4e284e78eff7aabb1f6dc",
     "docs/delivery/DURABLE-RESTORE-INTEGRITY.md": "2a2c3aa06fe9533e0161dc5987a55f39ae6b879b3c62e933bf8a318281b93f49",
     "docs/delivery/PERSISTENCE_READINESS.md": "562ec915529e7cfe0c7b804e7ed5f3d15051e69cf275531be755e3608cb13c50",
     "docs/delivery/README.md": "cc32a1c156450d8e6977e2fdbd5a4bbe02a2c6834dd502179dff8078d9a5d9dd",
-    "docs/delivery/AUTONOMOUS_RUN.md": "505645ae46248daaf5eb01544c8431e5542d42766bebf93684f23a2398b97e4d",
+    "docs/delivery/AUTONOMOUS_RUN.md": "83a27f261e84a7d50b6475ebfc06efcef0570ef25ad95a2ec585b18d1d2901a6",
     "docs/delivery/persistence-readiness.json": "e82ccf40d59d59461509a8816f03b71551b47624ddadfd1c50acda3094391d9f",
     "docs/delivery/shipment-readiness.json": "ce689f710b0b22b76b797c7364f7a6e80363b8dbf04b17a7ee03d3c1f2bad7db"
   },
@@ -85,8 +85,8 @@
       "skip": 0,
       "new_tests": 41,
       "prior_mirror_and_readiness_tests": 39,
-      "log": ".cache/postgres-transport-focused-reviewed.log",
-      "log_sha256": "03b42763fd0eb0fd032efe8cc3f9eb337aed4f418bb4558e8b3b1691235e2a76"
+      "log": ".cache/postgres-transport-focused-portable-reviewed.log",
+      "log_sha256": "37fa81b66d4abb90e366726933f126f1310ea80e8d79fae5f8d7fee527a2c6dc"
     },
     {
       "id": "full_reviewed",
@@ -96,8 +96,8 @@
       ],
       "exit_code": 2,
       "status": "BLOCKED",
-      "log": ".cache/postgres-transport-baseline-reviewed.log",
-      "log_sha256": "c621b3546b5dcf414f502f3a2a35328b9b08a89958d63bbb993bfd5e8966744f"
+      "log": ".cache/postgres-transport-baseline-portable.log",
+      "log_sha256": "084c9ab1246057272b36efcbd4025e5fbe52d6ac4258132c9527b9f66fb1e86e"
     },
     {
       "id": "readiness_hash_refresh",
@@ -114,8 +114,8 @@
     }
   ],
   "baseline": {
-    "summary": ".cache/test-baseline-3L9n13/summary.json",
-    "sha256": "c651718f8f5321ebe5b64290afc7d6e07cf340f7c140a8bfa0b0a1d01ca79c9c",
+    "summary": ".cache/test-baseline-rd5YVY/summary.json",
+    "sha256": "f2ab24de1e9957f98b0f7fbdfd3d694e43419aa9908ae14c2d7eb961abe53ab9",
     "status": "BLOCKED",
     "exit_code": 2,
     "results": [
@@ -189,7 +189,7 @@
           "ok 155 - mediaCheckEvidence: a solid-colour png scores without throwing when the model is present # SKIP"
         ],
         "log": "unit.log",
-        "log_sha256": "05d2da4e98b9720de9e24887212c7023112cbf67e318800a016104e7a8e8bf78"
+        "log_sha256": "dda4189501e95d091fa644a3812723e89c50cdbc5e0ad35ab5a7e3576fa17af3"
       },
       {
         "id": "components",
@@ -205,7 +205,7 @@
         },
         "skip_lines": [],
         "log": "components.log",
-        "log_sha256": "f3da610c68d02570c4987a0ccde16cc2fe33cbd63c4c8541cd88c95fdb55f8cb"
+        "log_sha256": "d5440c17a254a21e581285532821383d785af4cb7f3df55188024202374565ff"
       },
       {
         "id": "acceptance",
@@ -223,7 +223,7 @@
         "totals": null,
         "skip_lines": [],
         "log": "build.log",
-        "log_sha256": "d8b8338344e37abf9582467130090a7be860ea87a34976645d72e97a1107cc44"
+        "log_sha256": "d4e3c106b486aa22365a5385c74c5bf2bf4249ce53bffbb9ddaf30dbf2700362"
       },
       {
         "id": "lock-static",
@@ -241,11 +241,11 @@
         "totals": null,
         "skip_lines": [],
         "log": "e2e-collection.log",
-        "log_sha256": "4d0fe2bb7f959987b6bb244644c66786b92ea628e5770a75f7102ca120261880"
+        "log_sha256": "f86650d88b580aa62bb24056ae9a526a004e078bf8624ec24e8f44b2d252eba4"
       }
     ],
     "acceptance": {
-      "run_at": "2026-12-06T10:09:27.785Z",
+      "run_at": "2026-12-06T10:19:52.808Z",
       "totals": {
         "pass": 38,
         "fail": 0,
@@ -678,6 +678,17 @@
     "sha256": "68b2a663ee7b3517fe986b51b0262614b0c01832f4acb0b43a1fd201e303672b",
     "exit_code": 2,
     "note": "Same totals; full/focused repeated after direct Node --import tsx startup harness avoids orphan server on timeout."
+  },
+  "first_remote_ci": {
+    "run_id": 47636956807,
+    "head_sha": "050387b33c21f24e3253b199fc2745252ba5fb3c",
+    "conclusion": "failure",
+    "failed_step": "Unit, integration, fuzz and CI-gate tests",
+    "tls_cases_failed": 6,
+    "run_json_sha256": "93ccd7717282f57a122fc606d7b374186e32ae7cf2b4e7c893a4a64b8a0690ba",
+    "annotations_sha256": "caecf2b0192d95220437c7249a306b2308acae5bb0cfb7063411f43d3645b095",
+    "correction": "Shared test fixture used x509 -days -1, invalid end-before-start interval rejected by newer OpenSSL. Replaced with ephemeral CA and explicit ordered validity dates; expired leaf start-2days/end-1day, parsed intervals asserted. Actual pg transport rejection assertions unchanged; no production TLS relaxation.",
+    "raw_logs": "gh log download unavailable from results host; GitHub API annotations retained."
   },
   "runtime_changes": [
     "Parse complete explicit URL once and do not pass connectionString to pg reparse",
