@@ -119,8 +119,33 @@ test('flat JSON keeps one-based record provenance and never assumes unknown stat
     await http.request(`/jobs/${id}/chunks/0`, source, undefined, undefined, 'PUT'); await http.request(`/jobs/${id}/run`, {}); await completed(http.request, id);
     const result = (await http.request(`/jobs/${id}/result`)).body;
     assert.deepEqual(result.findings.find((finding: any) => finding.rule === 'Possible duplicate payment').evidence_rows.map((row: any) => row.source_row), ['1', '2']);
-    assert.equal(result.summary.paid_claims, 0); assert.equal(result.review.overview.pending.count, 2);
+    assert.equal(result.summary.paid_claims, 0); assert.equal(result.review.overview.pending.count, 0); assert.equal(result.review.overview.unknown.count, 2);
+    const statusRows=result.findings.find((finding: any) => finding.rule === 'Possible duplicate payment').evidence_rows;
+    assert.deepEqual(statusRows.map((row: any) => row.status), ['', 'not_yet_confirmed']);
+    assert.equal(result.review.financial.pending_flagged_zar,0); assert.deepEqual(result.recovery_candidates,[]);
     assert(result.ingest_report.warnings.some((warning: string) => warning.includes('not assumed paid')));
     assert.equal(result.source_sha256, sha(source));
   } finally { await http.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('worker and PDF/XLSX exports retain unknown status separately from paid and prevention exposure', async () => {
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'audit-status-'));const http=await appAt(path.join(dir,'jobs.sqlite'));
+  const records=['unknown','approved','','pending','paid','settled'].map((status,i)=>({claim_ref:`SYN-S-${i}`,insured_id:'SYN-LIFE',amount:100,claim_date:'2026-06-10',policy_inception_date:'2026-06-01',status}));
+  const source=Buffer.from(JSON.stringify(records));
+  try {
+    const made=await http.request('/jobs',{synthetic_only:true,file_name:'SYN-status.json',format:'json',source_bytes:source.length});assert.equal(made.status,201);const id=made.body.id;
+    assert.equal((await http.request(`/jobs/${id}/chunks/0`,source,undefined,undefined,'PUT')).status,201);assert.equal((await http.request(`/jobs/${id}/run`,{})).status,202);await completed(http.request,id);
+    const result=(await http.request(`/jobs/${id}/result`)).body;
+    assert.equal(result.summary.paid_claims,2);assert.equal(result.summary.total_paid_zar,200);assert.equal(result.summary.unknown_status_claims,3);
+    assert.deepEqual(result.review.overview.unknown,{count:3,value_zar:300});assert.deepEqual(result.review.overview.pending,{count:1,value_zar:100});
+    assert.equal(result.review.financial.pending_flagged_zar,100);assert.equal(result.review.financial.paid_on_flagged_zar,200);
+    const sourceRows=result.findings.flatMap((f:any)=>f.evidence_rows);for(const [i,record] of records.entries())assert(sourceRows.some((r:any)=>r.claim_ref===record.claim_ref&&r.status===record.status&&r.source_row===String(i+1)));
+    assert.deepEqual((await http.request(`/jobs/${id}/source`)).bytes,source);assert.equal(result.source_sha256,sha(source));
+    const pdf=await http.request(`/jobs/${id}/export/pdf`);assert.equal(pdf.status,200);const {pdfToText}=await import('./documentClaimsParse');const text=(await pdfToText(pdf.bytes)).replace(/\s+/g,' ');assert.match(text,/Unknown payment status: 3 records/);assert.match(text,/Not counted as paid or pending/);
+    const xlsx=await http.request(`/jobs/${id}/export/xlsx`);assert.equal(xlsx.status,200);const book=new ExcelJS.Workbook();await book.xlsx.load(xlsx.bytes as any);
+    const meta=book.getWorksheet('Audit provenance')!.getSheetValues() as any[];assert(meta.some(r=>r?.[1]==='Unknown payment status records'&&r[2]===3));assert(meta.some(r=>r?.[1]==='Unknown payment status source value'&&r[2]===300));
+    const claims=book.getWorksheet('Review candidates')!;assert.equal(claims.getRow(1).getCell(9).value,'Payment status');const exported=claims.getSheetValues() as any[];assert(exported.some(r=>r?.[1]==='SYN-S-0'&&r[9]==='unknown'));assert(exported.some(r=>r?.[1]==='SYN-S-4'&&r[9]==='paid'));
+    assert.equal(book.getWorksheet('Finding evidence')!.getRow(1).getCell(9).value,'Source payment status');assert.equal(sha(xlsx.bytes),xlsx.headers.get('x-content-sha256'));
+    assert.equal(result.financial_status.protected_zar,0);assert.equal(result.financial_status.recovered_zar,0);assert.equal(result.financial_status.finance_sign_off,false);
+  } finally {await http.close();fs.rmSync(dir,{recursive:true,force:true});}
 });

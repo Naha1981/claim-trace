@@ -1,4 +1,4 @@
-import { analyseRows, claimStatusKind, parseAmount, type ClaimRow, type Finding } from './leakageEngine';
+import { analyseRows, claimStatusKind, parseAmount, type ClaimRow, type Finding, type PaymentStatusKind } from './leakageEngine';
 import { addSaBusinessDays } from './timers';
 import type { IngestReport } from './claimsFileIngest';
 import { round2 } from './num';
@@ -66,7 +66,7 @@ export type SuspiciousClaim = {
   claim_ref: string;
   policy_ref: string;
   product: string;
-  status: 'paid' | 'rejected' | 'pending';
+  status: PaymentStatusKind;
   amount_zar: number;
   claim_date: string;
   rules: string[];
@@ -118,6 +118,7 @@ export type SixMonthReview = {
     paid: { count: number; value_zar: number };
     rejected: { count: number; value_zar: number };
     pending: { count: number; value_zar: number };
+    unknown: { count: number; value_zar: number };
     products: ProductSplit[] | null; // null when the file has no product column
     groups: { agents: GroupRow[] | null; parlours: GroupRow[] | null; doctors: GroupRow[] | null }; // null when the file has no such column
     ppr: PprClock | null; // null when the file has no product column or no dates
@@ -235,7 +236,7 @@ function groupBoard(rows: ClaimRow[], field: 'agent' | 'funeral_parlour' | 'doct
     .sort((a, b) => b.flagged - a.flagged || b.high - a.high || b.claims - a.claims || a.name.localeCompare(b.name));
 }
 
-function pprClock(rows: ClaimRow[], hasProduct: boolean, asOf: string | null, kindOf: (r: ClaimRow) => 'paid' | 'rejected' | 'pending'): PprClock | null {
+function pprClock(rows: ClaimRow[], hasProduct: boolean, asOf: string | null, kindOf: (r: ClaimRow) => PaymentStatusKind): PprClock | null {
   if (!hasProduct || !asOf) return null;
   let open = 0, past = 0;
   for (const r of rows) {
@@ -272,7 +273,7 @@ export function buildSixMonthReview(
       ? Math.max(1, (Number(periodEnd.slice(0, 4)) - Number(periodStart.slice(0, 4))) * 12 + (Number(periodEnd.slice(5, 7)) - Number(periodStart.slice(5, 7))) + 1)
       : null);
 
-  const bucket = { paid: { count: 0, value_zar: 0 }, rejected: { count: 0, value_zar: 0 }, pending: { count: 0, value_zar: 0 } };
+  const bucket = { paid: { count: 0, value_zar: 0 }, rejected: { count: 0, value_zar: 0 }, pending: { count: 0, value_zar: 0 }, unknown: { count: 0, value_zar: 0 } };
   let totalValue = 0;
   for (const r of rows) {
     const k = kindOf(r);
@@ -482,6 +483,7 @@ export function buildSixMonthReview(
 
   const importExceptions: string[] = [];
   if (ingest) importExceptions.push(...ingest.warnings);
+  if (bucket.unknown.count) importExceptions.push(`${bucket.unknown.count} records have unknown payment status; excluded from paid and pending financial positions. Verify original source and payment records.`);
   if (!hasProduct) importExceptions.push('No product column in this file, so life and funeral cannot be split.');
   if (!hasDocument) importExceptions.push('No document column in this file, so missing documentation cannot be counted.');
 
@@ -497,6 +499,7 @@ export function buildSixMonthReview(
       paid: { count: bucket.paid.count, value_zar: round2(bucket.paid.value_zar) },
       rejected: { count: bucket.rejected.count, value_zar: round2(bucket.rejected.value_zar) },
       pending: { count: bucket.pending.count, value_zar: round2(bucket.pending.value_zar) },
+      unknown: { count: bucket.unknown.count, value_zar: round2(bucket.unknown.value_zar) },
       products: hasProduct ? [...productMap.values()].map((p) => ({ ...p, value_zar: round2(p.value_zar) })).sort((a, b) => b.claims - a.claims) : null,
       groups: {
         agents: groupBoard(rows, 'agent', suspicious, amountOf),
@@ -536,6 +539,7 @@ export function buildSixMonthReview(
     limits: [
       'Leads, not proof. A flag becomes a finding only after a person decides, and nothing here is labelled confirmed fraud automatically.',
       'Figures come from the supplied file only. Nothing is joined from outside and nothing is estimated.',
+      'Only explicit paid or settled source statuses count as paid; unknown statuses are neither paid nor pending. Source labels do not establish bank settlement or authority to act.',
       'Rule thresholds are illustrative and not calibrated to any insurer book.',
       'The file is analysed in memory and discarded. Decisions you record stay in this browser only.',
     ],
