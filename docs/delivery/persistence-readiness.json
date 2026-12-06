@@ -462,9 +462,9 @@
       ],
       "medium": "pg_file_mirror",
       "location_expression": "CLAIMTRACE_DURABLE_DB_URL; ct_files by namespace; dataPath root",
-      "read_path": "Boot SELECT then writes files; stored sha256 is used as sync memo, not verified against restored bytes.",
+      "read_path": "Boot SELECT; preflight every bytea/SHA-256, namespace, canonical path and symlink/collision check before filesystem writes. Atomic per-file replace; connected/sync memo published only after successful restore.",
       "write_path": "Recursive files including WAL/secret-bearing files; skip .tmp; periodic 3s upserts/deletes, errors logged.",
-      "restart_behavior": "Boot failure logged and startup continues; not a consistent transactional snapshot; interval/shutdown crash windows.",
+      "restart_behavior": "Boot restore failure logged and synthetic startup continues without mirror activation; integrity/preflight rejection does not change local files. IO failure after preflight can partially replace files; not a consistent transactional snapshot, fsync or crash proof.",
       "cross_process_behavior": "No whole-directory atomicity, independent-insurer keying/restore guarantee; namespace sanitisation and TLS require review.",
       "proposed_tables": [
         "audit_events"
@@ -841,16 +841,16 @@
     {
       "id": "P10-R07",
       "source_path": "server/durableMirror.ts",
-      "source_anchor": "fs.writeFileSync(target, r.content",
-      "line_at_review": 46,
-      "observation": "Restore does not verify content digest; periodic recursive file copying is not consistent DB backup.",
+      "source_anchor": "fs.renameSync(temp, item.target)",
+      "line_at_review": 97,
+      "observation": "Restore now preflights byte digests/namespace/paths before writes and atomically replaces each file, but periodic recursive copying is not a consistent backup: whole-directory IO failure/crash atomicity, trusted manifest/bytes, encryption, secret/WAL allowlist and independent restore proof remain open.",
       "resolved": false
     },
     {
       "id": "P10-R08",
       "source_path": "server/durableMirror.ts",
       "source_anchor": "rejectUnauthorized: false",
-      "line_at_review": 37,
+      "line_at_review": 60,
       "observation": "TLS peer verification disabled in mirror; core also has a production equivalent.",
       "resolved": false
     },
@@ -989,7 +989,7 @@
     "server/auth.ts": "3993e8defe65f93bced5209e0e3c15d7424a0086da0b7c2812fae261e543d1f2",
     "server/dataPaths.ts": "047f31de28fcba2fb713421ea1f202efbea64e31d389324b0768dff008f9e57b",
     "server/durableApiState.ts": "e4db751ee866b290366a02b1cb5937109054ed51a9a830605f7eb24d04c4e45e",
-    "server/durableMirror.ts": "24cc6d884b0c48226d55a64cd4b0f50d99044cd1466892ea9efdfadc0f952050",
+    "server/durableMirror.ts": "dc3fb1e4ef38529daebd82626a6b3044eacb8add5a69d28659652c3c0572a854",
     "server/enterpriseOperations.ts": "54f81e4531672e4736166180b0d52f3432b59b5d385420aba6f6f2996fe05d8d",
     "server/evidenceOriginals.ts": "4dc6ca68bfe975925e371505475bc6b57931173e533dbfd9f8ff84a87b4967e5",
     "server/historicalAuditJobs.ts": "7ae91caf96d0f5165a42f50eeac9c1da3e7b32a4877cdab4deac011bd5adf89d",
@@ -1645,6 +1645,47 @@
         }
       ],
       "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Legacy synthetic file-mirror restore integrity hardening: preflight all byte hashes/paths before writes, safe per-file replacement, failed restore cannot activate flush, no restart-loss guarantee. Not canonical production PostgreSQL or complete backup/TLS/rights/security acceptance. See DURABLE-RESTORE-INTEGRITY.md.",
+      "source_commit": "04347d9819cb34bf53cce787ea49b27be4b5c3bd",
+      "changes": [
+        {
+          "path": "server/durableMirror.ts",
+          "previous_sha256": "24cc6d884b0c48226d55a64cd4b0f50d99044cd1466892ea9efdfadc0f952050",
+          "sha256": "dc3fb1e4ef38529daebd82626a6b3044eacb8add5a69d28659652c3c0572a854",
+          "previously_in_source_inventory": true
+        }
+      ],
+      "risk_anchor_line_updates": [
+        {
+          "id": "P10-R07",
+          "previous": {
+            "source_anchor": "fs.writeFileSync(target, r.content",
+            "line_at_review": 46,
+            "observation": "Restore does not verify content digest; periodic recursive file copying is not consistent DB backup."
+          },
+          "current": {
+            "source_anchor": "fs.renameSync(temp, item.target)",
+            "line_at_review": 97,
+            "observation": "Restore now preflights byte digests/namespace/paths before writes and atomically replaces each file, but periodic recursive copying is not a consistent backup: whole-directory IO failure/crash atomicity, trusted manifest/bytes, encryption, secret/WAL allowlist and independent restore proof remain open."
+          }
+        },
+        {
+          "id": "P10-R08",
+          "previous": {
+            "source_anchor": "rejectUnauthorized: false",
+            "line_at_review": 37,
+            "observation": "TLS peer verification disabled in mirror; core also has a production equivalent."
+          },
+          "current": {
+            "source_anchor": "rejectUnauthorized: false",
+            "line_at_review": 60,
+            "observation": "TLS peer verification disabled in mirror; core also has a production equivalent."
+          }
+        }
+      ],
       "production_postgresql_acceptance_changed": false
     }
   ]

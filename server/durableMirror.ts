@@ -5,10 +5,10 @@ import { Pool } from 'pg';
 import { dataPath } from './dataPaths';
 
 /**
- * Permanent storage for accounts and workspaces. The app keeps its state in
- * files under the data directory. This mirrors every file in that directory
- * into Postgres (free Neon), restores them on boot, and flushes changes every
- * few seconds and on shutdown, so a redeploy or restart loses nothing.
+ * Optional legacy file mirror for synthetic evaluation. Periodic file copying
+ * is NOT a consistent database backup or a guarantee against restart loss.
+ * Restore verifies all selected bytes/paths before writing; digests detect
+ * corruption, not a malicious writer able to replace both bytes and hashes.
  * Active only when CLAIMTRACE_DURABLE_DB_URL is set. No secret is logged.
  */
 export interface Queryable { query(text: string, params?: unknown[]): Promise<{ rows: any[] }> }
@@ -19,6 +19,7 @@ const synced = new Map<string, string>();
 let db: Queryable | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 let busy = false;
+let restoring = false;
 
 export function durableEnabled(env: NodeJS.ProcessEnv = process.env) { return Boolean(env.CLAIMTRACE_DURABLE_DB_URL); }
 
@@ -33,21 +34,77 @@ function listFiles(root: string, dir = root): string[] {
   return out;
 }
 
-export async function restoreDurableFiles(client?: Queryable, root = dataPath()): Promise<number> {
-  db = client ?? new Pool({ connectionString: process.env.CLAIMTRACE_DURABLE_DB_URL, ssl: { rejectUnauthorized: false }, max: 3 });
-  await db.query(TABLE_SQL);
-  const { rows } = await db.query('SELECT path, content, sha256 FROM ct_files WHERE path LIKE $1', [ns().replace(/[_%]/g, '\\$&') + '%']);
-  let n = 0;
-  for (const r of rows) {
-    const rel0 = String(r.path).slice(ns().length);
-    const target = path.resolve(root, rel0);
-    if (!target.startsWith(path.resolve(root) + path.sep)) continue;
-    fs.mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
-    fs.writeFileSync(target, r.content, { mode: 0o600 });
-    synced.set(rel0, String(r.sha256));
-    n++;
+// Reject symlinks/non-directory ancestors, including ancestors of root itself.
+// This is a startup preflight, not protection against concurrent hostile FS swaps.
+function assertRestorePath(target: string, file: boolean) {
+  const parsed = path.parse(target);
+  let current = parsed.root;
+  const parts = target.slice(parsed.root.length).split(path.sep).filter(Boolean);
+  for (const [i, part] of parts.entries()) {
+    current = path.join(current, part);
+    let stat: fs.Stats;
+    try { stat = fs.lstatSync(current); } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+      throw error;
+    }
+    const isFile = file && i === parts.length - 1;
+    if (stat.isSymbolicLink() || (isFile ? !stat.isFile() : !stat.isDirectory())) throw Error('DURABLE_RESTORE_PATH: unsafe filesystem entry');
   }
-  return n;
+}
+
+export async function restoreDurableFiles(client?: Queryable, root = dataPath()): Promise<number> {
+  if (db || timer || busy || restoring) throw Error('DURABLE_RESTORE_ALREADY_INITIALIZED');
+  restoring = true;
+  let ownedPool: Pool | undefined;
+  try {
+    const candidate = client ?? (ownedPool = new Pool({ connectionString: process.env.CLAIMTRACE_DURABLE_DB_URL, ssl: { rejectUnauthorized: false }, max: 3 }));
+    const prefix = ns();
+    await candidate.query(TABLE_SQL);
+    const { rows } = await candidate.query('SELECT path, content, sha256 FROM ct_files WHERE path LIKE $1', [prefix.replace(/[_%]/g, '\\$&') + '%']);
+    const resolvedRoot = path.resolve(root);
+    assertRestorePath(resolvedRoot, false);
+    const planned: { rel: string; target: string; content: Buffer; sha256: string }[] = [];
+    const paths = new Set<string>();
+    for (const r of rows) {
+      if (typeof r.path !== 'string' || !r.path.startsWith(prefix)) throw Error('DURABLE_RESTORE_PATH: invalid namespace');
+      const rel: string = r.path.slice(prefix.length);
+      const parts = rel.split('/');
+      if (rel.includes('\\') || rel.includes('\0') || parts.some(p => !p || p === '.' || p === '..') || parts[0].includes(':') || rel.endsWith('.tmp') || paths.has(rel)) throw Error('DURABLE_RESTORE_PATH: invalid or duplicate relative path');
+      const target = path.resolve(resolvedRoot, rel);
+      if (!target.startsWith(resolvedRoot + path.sep)) throw Error('DURABLE_RESTORE_PATH: outside root');
+      paths.add(rel);
+      assertRestorePath(target, true);
+      if (!Buffer.isBuffer(r.content) || typeof r.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(r.sha256)) throw Error('DURABLE_RESTORE_INTEGRITY: invalid byte content or SHA-256');
+      const content = Buffer.from(r.content);
+      if (crypto.createHash('sha256').update(content).digest('hex') !== r.sha256) throw Error('DURABLE_RESTORE_INTEGRITY: content digest mismatch');
+      planned.push({ rel, target, content, sha256: r.sha256 });
+    }
+    for (const rel of paths) {
+      const parts = rel.split('/');
+      for (let i = 1; i < parts.length; i++) if (paths.has(parts.slice(0, i).join('/'))) throw Error('DURABLE_RESTORE_PATH: file/directory collision');
+    }
+    // No filesystem changes until the ENTIRE selected snapshot passes preflight.
+    // Each replace is atomic, not the whole directory: IO failure can leave a
+    // partial restore. Do not publish connected/synced state on any failure.
+    for (const item of planned) {
+      fs.mkdirSync(path.dirname(item.target), { recursive: true, mode: 0o700 });
+      const temp = path.join(path.dirname(item.target), `.ct-restore-${crypto.randomUUID()}.tmp`);
+      let staged = false;
+      try {
+        const fd = fs.openSync(temp, 'wx', 0o600);
+        staged = true;
+        try { fs.writeFileSync(fd, item.content); } finally { fs.closeSync(fd); }
+        fs.renameSync(temp, item.target);
+      } finally { if (staged) fs.rmSync(temp, { force: true }); }
+    }
+    synced.clear();
+    for (const item of planned) synced.set(item.rel, item.sha256);
+    db = candidate;
+    return planned.length;
+  } catch (error) {
+    if (ownedPool) await ownedPool.end().catch(() => undefined);
+    throw error;
+  } finally { restoring = false; }
 }
 
 export async function flushDurableFiles(root = dataPath()): Promise<number> {

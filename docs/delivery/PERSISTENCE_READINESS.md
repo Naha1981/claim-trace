@@ -71,7 +71,7 @@ Static source inspection only: no configured environment values, user files, loc
 | P10-R04 | Corrupt core local JSON falls through reseeding. | Preserve/quarantine originals and refuse success for production corruption; no invented replacement claims/balances/signatures. |
 | P10-R05 | Workspace API snapshots on response `finish`; JSON temp+rename in other modules does not coordinate replicas. | Acknowledgment only after durable transaction; verify crash windows/concurrent writers, not merely normal reload. |
 | P10-R06 | `initSavingsPersistence` exists but `server.ts` never calls it. | Treat inspected normal startup savings state as process-local. Resolve canonical financial ownership/dedupe; merely wiring a JSON helper is not the approved production solution. |
-| P10-R07 | File mirror trusts stored digest metadata on restore and copies a changing directory periodically, including SQLite companion/secret-bearing files. | Consistent encrypted separate-plane backup/restore with byte verification, retention/secret allowlist and independent restore tests. No “restart loses nothing” guarantee from comments. |
+| P10-R07 | Restore now verifies bytes/digests and paths before writes; periodic copying still includes a changing directory and SQLite companion/secret-bearing files, with no group/crash atomicity. | Consistent encrypted separate-plane backup/restore with byte verification, retention/secret allowlist and independent restore tests. No “restart loses nothing” guarantee from comments. |
 | P10-R08 | Mirror and production core options disable TLS peer certificate verification. | Reviewed authenticated transport/CA/endpoint and negative connection tests; no secret/provider configuration changed. |
 | P10-R09 | Synthetic graph uses `path.resolve('.data')`, bypassing configurable `dataPath`. | Account for root-specific sample file in test/backup/isolation design; no live graph inferred. |
 | P10-R10 | DurableApiState explicitly supports synchronous handlers only. | Do not reuse it for arbitrary async work or call it canonical PostgreSQL. Approved repository transactions/leases/outbox need separate implementation/tests. |
@@ -80,6 +80,10 @@ Static source inspection only: no configured environment values, user files, loc
 Recovery cases/idempotency, privacy DSR/breach state, scheduler runs, voice drafts and workforce sessions/attempts are independent in-process state. Core recovery snapshots are not the same records as the recovery API maps. Browser ManagerWorkspace/SixMonthReviewPanel review decisions and costs are not trusted server approvals. The structured inventory keeps these boundaries separate.
 
 No existing P7 risk, financial TODO, privacy/subject-scope gap, licence/rights/native/held component or maps-last gate is closed by this source review.
+
+## Subsequent runtime integrity hardening
+
+[Legacy file-mirror restore integrity](DURABLE-RESTORE-INTEGRITY.md) now preflights every selected byte digest and path before local writes, replaces individual files through exclusive staging/rename, and publishes connected/sync state only on success. Validation rejection preserves local files and cannot enable a flush. This partially remediates P10-R07; the remaining consistent snapshot/encryption/secret-WAL/retention/independent restore contract and P10-R08 TLS remain open. It does not make startup production fail-closed, group restore atomic or canonical PostgreSQL approved. Updated inventory source hashes/anchors record the change; all twelve gates below remain NOT_ACCEPTED.
 
 ## Database implementation acceptance, not yet executed
 
