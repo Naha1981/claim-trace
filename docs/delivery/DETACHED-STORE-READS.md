@@ -42,3 +42,8 @@ No immutable historical approval snapshot, authenticated report/court release, f
 The persistence inventory appends old/new core source hash and read-path description. Existing risk anchors are unchanged; all risks remain unresolved and all12DBgatesNOT_ACCEPTED. Shipment snapshot changes only the source inventory hash. No feature/stage/report/court/independent-plane/history-then-live-pilot/maps-last scope cut or manufactured design/rights/processing/Finance/legal/insurer acceptance, percentage, ship or payment date. No deployment or live data action.
 
 Rollback is runtime/test/docs revert only, not a database migration; it reopens the reproduced read-alias bypass. Prefer a forward fix. Prepared2026-11-29; host timestamps in evidence are execution metadata only.
+
+
+## Follow-on: command data ownership
+
+[Owned command data](OWNED-STORE-COMMAND-DATA.md) now detaches supported object-input/result graphs for the legacy core public commands, including audit/import/evidence/agent/approval data. The remaining mutator-alias statements above describe this earlier read-only increment. Other modules/private references/malformed values outside typed contracts, prior-code references, in-flight effects, command concurrency/transactions, immutable approval history and production architecture/recovery acceptance remain outside the follow-on ownership boundary.

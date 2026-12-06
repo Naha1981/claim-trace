@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { Pool } from 'pg';
 import { verifiedPostgresConfig } from './postgresTransport';
 import { writeLocalSnapshot } from './localSnapshotFile';
+import { cloneCommandData } from './storeCommandData';
 import {
   buildSeedEvidenceVault,
   COMPLIANCE_GUARDRAILS,
@@ -743,6 +744,8 @@ export class NahaShieldStore {
     });
   }
 
+  // Command boundaries own caller data before any await and detach results.
+  // This prevents reference-based edits, not concurrent commands or partial commits.
   async logAudit(entry: {
     actor_role: RoleId;
     actor_id: string;
@@ -752,6 +755,7 @@ export class NahaShieldStore {
     details?: Record<string, unknown>;
   }): Promise<AuditLogRecord> {
     this.assertUsable();
+    entry = cloneCommandData(entry);
     const record: AuditLogRecord = {
       audit_id: `AUD-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
       org_id: DEFAULT_ORG_ID,
@@ -784,7 +788,7 @@ export class NahaShieldStore {
 
     this.state.audit_log = [record, ...this.state.audit_log].slice(0, 150);
     this.persistLocal();
-    return record;
+    return cloneCommandData(record);
   }
 
   private syncWorkflowSlotFromLedgerToggle(params: {
@@ -887,6 +891,7 @@ export class NahaShieldStore {
     actor_name: string;
   }): Promise<LedgerEntryInput> {
     this.assertUsable();
+    params = cloneCommandData(params);
     const entry = this.state.ledger_entries.find(
       (e) => e.entry_id === params.entry_id,
     );
@@ -939,7 +944,7 @@ export class NahaShieldStore {
       details: { amount_at_stake: entry.amount_at_stake, basis: entry.basis },
     });
 
-    return entry;
+    return cloneCommandData(entry);
   }
 
   async applyStakeholderDigitalSignature(params: {
@@ -962,6 +967,7 @@ export class NahaShieldStore {
     transitioned_to_verified: boolean;
   }> {
     this.assertUsable();
+    params = cloneCommandData(params);
     const entry = this.state.ledger_entries.find(
       (e) => e.entry_id === params.entry_id,
     );
@@ -1100,12 +1106,12 @@ export class NahaShieldStore {
       });
     }
 
-    return {
+    return cloneCommandData({
       entry,
       workflow: updatedWorkflow,
       signature,
       transitioned_to_verified: transitionedToVerified,
-    };
+    });
   }
 
   async revokeStakeholderDigitalSignature(params: {
@@ -1118,6 +1124,7 @@ export class NahaShieldStore {
     workflow: LedgerApprovalWorkflowRecord;
   }> {
     this.assertUsable();
+    params = cloneCommandData(params);
     const entry = this.state.ledger_entries.find(
       (e) => e.entry_id === params.entry_id,
     );
@@ -1190,7 +1197,7 @@ export class NahaShieldStore {
       },
     });
 
-    return { entry, workflow: updatedWorkflow };
+    return cloneCommandData({ entry, workflow: updatedWorkflow });
   }
 
   async addRecoveryCase(
@@ -1199,6 +1206,7 @@ export class NahaShieldStore {
     actor_id: string,
   ): Promise<RecoveryCaseInput> {
     this.assertUsable();
+    newCase = cloneCommandData(newCase);
     if (this.state.recovery_cases.some((c) => c.case_id === newCase.case_id)) {
       throw new Error(`Case ID ${newCase.case_id} already exists`);
     }
@@ -1252,7 +1260,7 @@ export class NahaShieldStore {
         title_type: newCase.title_type,
       },
     });
-    return newCase;
+    return cloneCommandData(newCase);
   }
 
   async recordDecision(params: {
@@ -1265,6 +1273,7 @@ export class NahaShieldStore {
     counsel_note?: string;
   }): Promise<HumanDecisionRecord> {
     this.assertUsable();
+    params = cloneCommandData(params);
     if (!params.reviewer_id?.trim()) {
       throw new Error('POPIA s71 violation: reviewer_id is required');
     }
@@ -1334,11 +1343,12 @@ export class NahaShieldStore {
         reasons_count: cleanReasons.length,
       },
     });
-    return record;
+    return cloneCommandData(record);
   }
 
   async addUploadedClaims(params: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; actor_role: string; actor_id: string; file_name: string }): Promise<void> {
     this.assertUsable();
+    params = cloneCommandData(params);
     if (this.pool) throw new Error('Upload storage is local-store only in this build.');
     this.state.claims_preview = [...params.claims, ...this.state.claims_preview];
     this.state.ledger_entries = [...params.ledger, ...this.state.ledger_entries];
@@ -1367,6 +1377,7 @@ export class NahaShieldStore {
     original_bytes?: Uint8Array;
   }): Promise<EvidenceItemRecord> {
     this.assertUsable();
+    params = cloneCommandData(params);
     if (!params.evidence_tag || !VALID_EVIDENCE_TAGS.has(params.evidence_tag)) {
       throw new Error('Mandatory evidence_tag missing or invalid');
     }
@@ -1480,7 +1491,7 @@ export class NahaShieldStore {
         chain_hash: item.chain_hash,
       },
     });
-    return item;
+    return cloneCommandData(item);
   }
 
   async simulateTamperAttack(actor_role: RoleId, actor_id: string) {
@@ -1508,7 +1519,7 @@ export class NahaShieldStore {
       object_id: verification.failed_evidence_id ?? 'unknown',
       details: { failed_closed: !verification.valid, reason: verification.reason },
     });
-    return verification;
+    return cloneCommandData(verification);
   }
 
   async restoreValidChain(actor_role: RoleId, actor_id: string) {
@@ -1527,7 +1538,7 @@ export class NahaShieldStore {
       object_id: DEFAULT_ORG_ID,
       details: { valid: verification.valid },
     });
-    return verification;
+    return cloneCommandData(verification);
   }
 
   async applyConsentSimulation(params: {
@@ -1539,6 +1550,7 @@ export class NahaShieldStore {
     actor_id: string;
   }) {
     this.assertUsable();
+    params = cloneCommandData(params);
     const policy = this.state.consent_policies.find(
       (p) => p.policy_id === params.policy_id,
     );
@@ -1633,7 +1645,7 @@ export class NahaShieldStore {
       params.actor_id,
     );
 
-    return {
+    return cloneCommandData({
       policy,
       evidenceItem,
       newly_triggered_alerts: newlyTriggeredAlerts,
@@ -1643,7 +1655,7 @@ export class NahaShieldStore {
           : params.outcome === 'confirm'
             ? 'Thank you. Your cover confirmation has been recorded.'
             : 'Thank you. Your response has been recorded and a specialist will follow up.',
-    };
+    });
   }
 
   private async recomputeAnomalyAlerts(
@@ -1707,11 +1719,11 @@ export class NahaShieldStore {
     });
 
     const newlyTriggered = await this.recomputeAnomalyAlerts(actorRole, actorId);
-    return {
+    return cloneCommandData({
       threshold_pct: rounded,
       alerts: this.state.anomaly_alerts,
       newly_triggered: newlyTriggered,
-    };
+    });
   }
 
   async acknowledgeAnomalyAlert(
@@ -1773,7 +1785,7 @@ export class NahaShieldStore {
         acknowledged_count: ackCount,
       },
     });
-    return this.state.anomaly_alerts;
+    return cloneCommandData(this.state.anomaly_alerts);
   }
 
   async openClaimDisputeNotice(params: {
@@ -1783,6 +1795,7 @@ export class NahaShieldStore {
     actor_id: string;
   }) {
     this.assertUsable();
+    params = cloneCommandData(params);
     const claim = this.state.claims_preview.find(
       (c) => c.claim_id === params.claim_id,
     );
@@ -1814,7 +1827,7 @@ export class NahaShieldStore {
       object_id: claim.claim_id,
       details: { assessor_id: params.actor_id },
     });
-    return claim;
+    return cloneCommandData(claim);
   }
 
   async addKpiAuditNote(params: {
@@ -1825,6 +1838,7 @@ export class NahaShieldStore {
     include_in_pdf?: boolean;
   }): Promise<{ note: KpiAuditNoteRecord; notes: KpiAuditNoteRecord[] }> {
     this.assertUsable();
+    params = cloneCommandData(params);
     const cleanContent = normalizeKpiAuditNoteContent(params.content);
     const now = new Date().toISOString();
     const note: KpiAuditNoteRecord = {
@@ -1857,7 +1871,7 @@ export class NahaShieldStore {
       },
     });
 
-    return { note, notes: this.state.kpi_audit_notes };
+    return cloneCommandData({ note, notes: this.state.kpi_audit_notes });
   }
 
   async toggleKpiAuditNotePdf(params: {
@@ -1867,6 +1881,7 @@ export class NahaShieldStore {
     actor_id: string;
   }): Promise<KpiAuditNoteRecord[]> {
     this.assertUsable();
+    params = cloneCommandData(params);
     const notes = this.state.kpi_audit_notes ?? [];
     const target = notes.find((n) => n.note_id === params.note_id);
     if (!target) {
@@ -1888,7 +1903,7 @@ export class NahaShieldStore {
       details: { include_in_pdf: params.include_in_pdf },
     });
 
-    return this.state.kpi_audit_notes;
+    return cloneCommandData(this.state.kpi_audit_notes);
   }
 
   async deleteKpiAuditNote(params: {
@@ -1897,6 +1912,7 @@ export class NahaShieldStore {
     actor_id: string;
   }): Promise<KpiAuditNoteRecord[]> {
     this.assertUsable();
+    params = cloneCommandData(params);
     const notes = this.state.kpi_audit_notes ?? [];
     const exists = notes.some((n) => n.note_id === params.note_id);
     if (!exists) {
@@ -1915,7 +1931,7 @@ export class NahaShieldStore {
       object_id: params.note_id,
     });
 
-    return this.state.kpi_audit_notes;
+    return cloneCommandData(this.state.kpi_audit_notes);
   }
 
   async pingStore(): Promise<{
@@ -2014,6 +2030,7 @@ export class NahaShieldStore {
     proposals: ClaimAgentProposalRecord[];
   }> {
     this.assertUsable();
+    params = cloneCommandData(params);
     this.ensureAnomalyStateInitialized();
     const agent = getClaimAgentById(params.agent_id);
     const now = new Date().toISOString();
@@ -2090,7 +2107,7 @@ export class NahaShieldStore {
       },
     });
 
-    return { run, proposals: createdProposals };
+    return cloneCommandData({ run, proposals: createdProposals });
   }
 
   async reviewClaimAgentProposal(params: {
@@ -2103,6 +2120,7 @@ export class NahaShieldStore {
     actor_name: string;
   }): Promise<ClaimAgentProposalRecord> {
     this.assertUsable();
+    params = cloneCommandData(params);
     this.ensureAnomalyStateInitialized();
     if (!canRoleApproveAgentProposal(params.actor_role)) {
       throw new Error(
@@ -2228,6 +2246,6 @@ export class NahaShieldStore {
       },
     });
 
-    return proposal;
+    return cloneCommandData(proposal);
   }
 }
