@@ -109,6 +109,10 @@ No existing P7 risk, financial TODO, privacy/subject-scope gap, licence/rights/n
 
 [Owned command data](OWNED-STORE-COMMAND-DATA.md) detaches all15object-input/all18result-returning legacy core commands, rejecting shared-memory-backed data. This closes supported command reference-edit paths, not malformed data/schema validation, concurrency, canonical immutable approvals, command/audit transactions, authority or durable recovery. All twelve DB gates remain NOT_ACCEPTED.
 
+## Same-instance agent proposal reviews
+
+[Proposal-review reservation](PROPOSAL-REVIEW-CONCURRENCY.md) refuses overlapping review calls for the same pending proposal while its action/audit is underway in one store object. No cross-object/process/other-command lock, immutable approval, transaction, idempotency or failed-outcome retry safety is supplied. All twelve DB gates remain NOT_ACCEPTED.
+
 ## Database implementation acceptance, not yet executed
 
 | Gate | Required independent evidence |

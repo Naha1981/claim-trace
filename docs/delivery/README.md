@@ -40,6 +40,8 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 [Owned legacy core command data](OWNED-STORE-COMMAND-DATA.md): supported object inputs are copied before awaits and command results detached, including audit/evidence/approval/agent data. No command transaction, immutable approval, durable recovery or production acceptance implied.
 
+[Same-instance proposal-review reservation](PROPOSAL-REVIEW-CONCURRENCY.md): concurrent reviews of one pending proposal cannot duplicate its action or overwrite competing reviewer metadata in that object. Cross-instance coordination, other-command concurrency, command transactions and recovery remain open.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |
