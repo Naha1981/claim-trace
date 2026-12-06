@@ -85,6 +85,10 @@ No existing P7 risk, financial TODO, privacy/subject-scope gap, licence/rights/n
 
 [Legacy file-mirror restore integrity](DURABLE-RESTORE-INTEGRITY.md) now preflights every selected byte digest and path before local writes, replaces individual files through exclusive staging/rename, and publishes connected/sync state only on success. Validation rejection preserves local files and cannot enable a flush. This partially remediates P10-R07; the remaining consistent snapshot/encryption/secret-WAL/retention/independent restore contract and P10-R08 TLS remain open. It does not make startup production fail-closed, group restore atomic or canonical PostgreSQL approved. Updated inventory source hashes/anchors record the change; all twelve gates below remain NOT_ACCEPTED.
 
+## Subsequent verified-transport and configured-startup hardening
+
+[Verified legacy PostgreSQL transport](POSTGRES-TRANSPORT-HARDENING.md) removes both disabled-certificate-verification paths, prevents URL overrides from replacing TLS/host settings, and aborts configured core/mirror startup failure rather than downgrading locally. Local actual-pg TLS and true server-subprocess tests exercise the negative paths; this is not actual PostgreSQL/provider, schema/roles, full lifecycle or production acceptance. Missing-DB synthetic preview remains local. R01/R08 are partially remediated, not closed; all twelve gates remain NOT_ACCEPTED. The structured inventory is the current source review; earlier tables above record the original findings.
+
 ## Database implementation acceptance, not yet executed
 
 | Gate | Required independent evidence |

@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Pool } from 'pg';
+import { verifiedPostgresConfig } from './postgresTransport';
 import { dataPath } from './dataPaths';
 
 /**
@@ -57,7 +58,7 @@ export async function restoreDurableFiles(client?: Queryable, root = dataPath())
   restoring = true;
   let ownedPool: Pool | undefined;
   try {
-    const candidate = client ?? (ownedPool = new Pool({ connectionString: process.env.CLAIMTRACE_DURABLE_DB_URL, ssl: { rejectUnauthorized: false }, max: 3 }));
+    const candidate = client ?? (ownedPool = new Pool(verifiedPostgresConfig(process.env.CLAIMTRACE_DURABLE_DB_URL, process.env.CLAIMTRACE_DURABLE_DB_CA_PEM)));
     const prefix = ns();
     await candidate.query(TABLE_SQL);
     const { rows } = await candidate.query('SELECT path, content, sha256 FROM ct_files WHERE path LIKE $1', [prefix.replace(/[_%]/g, '\\$&') + '%']);

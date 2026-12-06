@@ -3,6 +3,7 @@ import { dataPath } from './dataPaths';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { Pool } from 'pg';
+import { verifiedPostgresConfig } from './postgresTransport';
 import {
   buildSeedEvidenceVault,
   COMPLIANCE_GUARDRAILS,
@@ -195,13 +196,7 @@ export class NahaShieldStore {
   async init(): Promise<void> {
     if (process.env.DATABASE_URL && this.workspaceId==='original') {
       try {
-        this.pool = new Pool({
-          connectionString: process.env.DATABASE_URL,
-          ssl:
-            process.env.NODE_ENV === 'production'
-              ? { rejectUnauthorized: false }
-              : undefined,
-        });
+        this.pool = new Pool(verifiedPostgresConfig(process.env.DATABASE_URL, process.env.CLAIMTRACE_CORE_DB_CA_PEM));
         const migrationPath = path.resolve(
           process.cwd(),
           'db/migrations/001_initial_schema.sql',
@@ -218,12 +213,12 @@ export class NahaShieldStore {
         this.ensureAnomalyStateInitialized();
         this.dbMode = 'postgres';
         return;
-      } catch (err) {
-        console.warn(
-          '[ClaimTrace] Postgres connection unavailable, falling back to local persistent store:',
-          err instanceof Error ? err.message : String(err),
-        );
+      } catch {
+        if (this.pool) await this.pool.end().catch(() => undefined);
         this.pool = null;
+        // A configured DB must never silently downgrade to local seed/files.
+        // Fixed text avoids logging URLs, passwords or server error payloads.
+        throw Error('POSTGRES_STARTUP_FAILED: configured core database could not initialize; local fallback refused');
       }
     }
 
