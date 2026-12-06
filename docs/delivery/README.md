@@ -103,3 +103,6 @@ Do not execute historical deployment/rollback commands merely because they appea
 
 
 [Conservative payment-status boundary](PAYMENT-STATUS-BOUNDARY.md): newly computed quick/worker analyses keep missing/unknown/merely approved statuses separate from both paid and pending; no recovery/prevention exposure inferred from uncertainty. Retained results/exports are not requalified. [Dummy-testing guide](DUMMY-DOCUMENT-TESTING.md) and same-origin fixture download page included; Arena gateway reachability remains unresolved, not deployment acceptance.
+
+
+[Existing Render evaluation handoff](../ops/RENDER-EVALUATION-HANDOFF.md): owner-identified `claimtrace-test.onrender.com` responded publicly, but deployed SHA/configuration and new download page are not verified. Non-applied Node24/locked-build/synthetic-rules-only proposal only; existing Blueprints unchanged to avoid unknown auto-sync effects. No deployment, storage change, login bypass or production release.
