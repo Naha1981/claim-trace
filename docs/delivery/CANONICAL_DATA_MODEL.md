@@ -1,5 +1,7 @@
 # Prompt 9 — Canonical claims/evidence relational model
 
+**Scoped engineering review in progress:** [canonical money linkage review](PRODUCTION-DESIGN-MONEY-REVIEW.md) reproduces and tightens design-fixture gaps. Overall decision remains **CHANGES REQUIRED / NOT APPROVED**; passing offline checks do not implement PostgreSQL constraints or clear design/Finance/insurer acceptance.
+
 **PROPOSED_AWAITING_DESIGN_REVIEW. No schema migration or production implementation authorised/executed.** Prepared **2026-11-29 UTC**, parent `f197cf27308d03918f1e470f982e7e2f0580a9a9`, fixed branch `arena/d4ca1e25-claim-trace`. Architecture ADR-003/004/005 remain proposed; this model does not approve them. Every feature/full-stack/report/court requirement remains required, not reduced to an MVP.
 
 ## Deliverables and use boundary
