@@ -47,12 +47,12 @@ test('files written under the data directory survive a wipe and restore', async 
   resetDurableMirrorForTest();
 });
 
-test('a stored path that tries to leave the data directory is ignored', async () => {
+test('a stored path that tries to leave the data directory rejects restore', async () => {
   const db = fakeDb();
   db.rows.set('default/../escape.txt', { content: Buffer.from('x'), sha256: 'x' });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-c-'));
   resetDurableMirrorForTest();
-  assert.equal(await restoreDurableFiles(db, dir), 0);
+  await assert.rejects(restoreDurableFiles(db, dir), /DURABLE_RESTORE_PATH/);
   assert.equal(fs.existsSync(path.join(dir, '..', 'escape.txt')), false);
   resetDurableMirrorForTest();
 });

@@ -26,6 +26,8 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 [Approval-binding follow-on](PRODUCTION-DESIGN-APPROVAL-REVIEW.md) now checks typed target/claim/snapshot, recorded time window and exact consumers; synthetic fixtures no longer reuse review approval as Finance approval. Actual identity/delegation/revocation, immutable historical snapshot storage, complete financial lifecycle and trusted final reports remain blocking. Overall design is still **CHANGES REQUIRED / NOT APPROVED**.
 
+[Runtime restore-integrity fix](DURABLE-RESTORE-INTEGRITY.md): the optional legacy mirror now verifies every selected file digest/path before writes and refuses activation on failure. This is partial backup-risk remediation, not canonical persistence, full disaster recovery or shipment acceptance.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |
