@@ -732,14 +732,15 @@ export class NahaShieldStore {
     tamper_simulated: boolean;
   } {
     this.assertUsable();
-    return {
+    // Read models must not export aliases into mutable state or shared metadata.
+    return structuredClone({
       ...this.state,
       users: SYNTHETIC_USERS,
       guardrails: COMPLIANCE_GUARDRAILS,
       db_mode: this.dbMode,
       vault_verification: verifyEvidenceChain(this.state.evidence_items),
       tamper_simulated: this.state.tamper_backup_items !== null,
-    };
+    });
   }
 
   async logAudit(entry: {
@@ -1349,7 +1350,7 @@ export class NahaShieldStore {
     this.assertUsable();
     const item = this.state.evidence_items.find((e) => e.evidence_id === evidenceId);
     if (!item?.original_stored || !item.attachment_meta) throw new Error('No retained original is available for this evidence record');
-    return { bytes: this.originals.read(this.workspaceId, item.attachment_meta.binary_sha256), item };
+    return { bytes: this.originals.read(this.workspaceId, item.attachment_meta.binary_sha256), item: structuredClone(item) };
   }
 
   async appendEvidence(params: {
@@ -1983,7 +1984,7 @@ export class NahaShieldStore {
         a.details?.claim_id === claim.claim_id,
     );
 
-    return {
+    return structuredClone({
       claim,
       timer,
       related_evidence: relatedEvidence,
@@ -1994,7 +1995,7 @@ export class NahaShieldStore {
       proposals,
       claim_audit_trail: claimAuditTrail,
       synthetic_only: true as const,
-    };
+    });
   }
 
   async recordClaimAgentRun(params: {

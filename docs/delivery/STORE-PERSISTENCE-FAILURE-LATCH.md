@@ -42,3 +42,8 @@ Tests use isolated synthetic roots; HTTP fixtures remove their own generated wor
 The inventory records old/new core/workspace-isolation hashes and relocated anchors, R04 partial remediation only. All twelve DB gates remain NOT_ACCEPTED. Read-only shipment snapshot changes only the source-inventory hash, not counters/status/design/null completion percentages. No schema/SQL/ADR/auth/RBAC/releasePolicy/PG transport/dependency/workflow or deployment-config change.
 
 Rollback is runtime/test/docs revert, not database migration; it reopens known dirty-read/later-write paths, so prefer a forward fix. No live data, contact/payment/filing or production deployment authorised. All34features/allstages/prevention/recovery/manager-investigator/court reports/independentplanes/historicalevaluationthenlivepilot/maps-last and design/rights/processing/Finance/legal/release requirements remain. Named architecture/data-design review still precedes canonical production implementation. Prepared2026-11-29; host timestamps in evidence are execution metadata only.
+
+
+## Follow-on: detached read models
+
+[Detached store reads](DETACHED-STORE-READS.md) closes the reference escape through subsequent `getSnapshot`, `getClaimAgentContext` and `readEvidenceOriginal` calls. Those results now have detached nested data, including shared metadata, so retaining a read view before a later failure no longer exposes live memory through these three paths. The earlier reference-escape limits above are historical for that increment: mutator inputs/results and other/private/in-flight references remain outside the new read boundary. No retroactive revocation, immutable approved snapshots, command transaction or durable recovery acceptance implied.
