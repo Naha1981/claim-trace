@@ -1,0 +1,32 @@
+# Proposed configuration for the existing synthetic evaluation service only.
+# This file is not a snapshot of the live Render dashboard and is not production approval.
+# Do not recreate/reconcile an existing service from this Blueprint blindly:
+# retain its reviewed storage, identity secrets, database bindings and region settings.
+# Free-plan local files may disappear on restart; a health response is not restore proof.
+services:
+  - type: web
+    name: claimtrace-test
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: "24.13.0"
+      - key: NODE_ENV
+        value: production
+      - key: CLAIMTRACE_DATA_MODE
+        value: synthetic
+      - key: CLAIMTRACE_MODEL_MODE
+        value: rules_only
+      - key: NAHASHIELD_LOGIN
+        value: "on"
+      - key: NAHASHIELD_SCHEDULER
+        value: "off"
+      - key: NAHASHIELD_REGION
+        value: demo-render-synthetic-only
+      - key: NAHASHIELD_ORG_ID
+        value: org_sa_partner_01
