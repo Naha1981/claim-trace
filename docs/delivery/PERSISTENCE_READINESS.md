@@ -101,6 +101,10 @@ No existing P7 risk, financial TODO, privacy/subject-scope gap, licence/rights/n
 
 [Store failure latch](STORE-PERSISTENCE-FAILURE-LATCH.md) now blocks all public methods and later persistence on a store instance after local snapshot or init failure; cached workspace ingress and original health return unavailable instead of serving dirty state. It is not memory rollback, durable quarantine across reload/eviction, all-store runtime outage handling or command/audit transactions. R04 remains partial/unresolved and all twelve DB gates NOT_ACCEPTED.
 
+## Detached legacy core read results
+
+[Detached reads](DETACHED-STORE-READS.md) prevent returned snapshot/context/original-metadata graphs from editing live state or shared metadata and hitchhiking on a later legitimate write. Mutator input/result aliases, durable reviewed recovery, command transactions and canonical persistence remain open. All twelve DB gates remain NOT_ACCEPTED; no immutable historical approval/report release or architecture acceptance implied.
+
 ## Database implementation acceptance, not yet executed
 
 | Gate | Required independent evidence |

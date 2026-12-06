@@ -29,7 +29,7 @@
       ],
       "medium": "mixed_pg_json_memory",
       "location_expression": "dataPath()/nahashield-state.json; dataPath()/workspaces/<opaque workspace>.json; DATABASE_URL only for original",
-      "read_path": "init seeds memory then queries seven PG tables or loads local JSON; getSnapshot reads memory.",
+      "read_path": "init seeds memory then queries seven PG tables or loads local JSON; getSnapshot/getClaimAgentContext return detached structuredClone read models including shared metadata; retained-original reads clone item metadata and return freshly read verified Buffer bytes. Mutator inputs/results and other stores are not an ownership boundary.",
       "write_path": "Some methods query legacy PG then mutate memory. Local snapshot stages complete JSON, fsyncs file, atomically publishes one file and fsyncs immediate parent. Domain+audit calls can span multiple publications; no cross-process lock/CAS or in-memory rollback.",
       "restart_behavior": "Configured PG startup/corrupt local snapshot fails closed. Any init rejection or local serialization/publication error latches that instance; all public calls/later persistence refuse, no same-instance re-init. Latch is process-local/nonpersisted; new instance/cache eviction/restart can reload visible disk without a durable recovery authorizer.",
       "cross_process_behavior": "Per-process snapshots; per-instance failure latch does not coordinate replicas, revoke prior references or cancel in-flight work. No domain/audit transaction, in-memory rollback, lock/CAS or independent-writer lost-update prevention.",
@@ -1005,7 +1005,7 @@
     "server/recoveryApi.ts": "17776e1e78f00a30a31aef590b65f78945615022084767d88e81415bf3cb3f98",
     "server/savingsLedger.ts": "a405410a52959c695127b319e249c154d664bdd5a3f976051ac3b5b1cc2212ba",
     "server/scheduler.ts": "64c0b0bb3c6e229296e6db3e1802fc6309a2f775edc0b3a5d7939bee52eee8fa",
-    "server/store.ts": "6040c21e16b2e054125e6e41ba983ef8a98ba24dd3e5b541ddc73131bef3555d",
+    "server/store.ts": "1aa5f64f425140f61510d10e600328f2566547ff1a2358cd1ab1d390c1d89906",
     "server/syntheticGraph.ts": "e08e9c5626e50843c5e7cf1a3e8a3078350d7b2913693fc493b1829126073bca",
     "server/telcoApi.ts": "53b26bdf1ac5feffa58b81c3f95a2ddf63c0b1b47c23fbee45bebbc0055df938",
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
@@ -2027,6 +2027,20 @@
           }
         }
       ],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Detached legacy core read models: getSnapshot and getClaimAgentContext clone complete result graphs/shared metadata, readEvidenceOriginal clones item metadata while preserving freshly read verified Buffer bytes. Blocks caller edits via these reads from changing live memory or hitchhiking on a later write. Not canonical immutable approved snapshots, mutation input/result ownership, command/audit transaction, durable recovery or independent planes.",
+      "source_commit": "855de6174ba4be7ddbb80fc3382c1aef7310d342",
+      "changes": [
+        {
+          "path": "server/store.ts",
+          "previous_sha256": "6040c21e16b2e054125e6e41ba983ef8a98ba24dd3e5b541ddc73131bef3555d",
+          "sha256": "1aa5f64f425140f61510d10e600328f2566547ff1a2358cd1ab1d390c1d89906",
+          "previously_in_source_inventory": true
+        }
+      ],
+      "risk_anchor_line_updates": [],
       "production_postgresql_acceptance_changed": false
     }
   ]

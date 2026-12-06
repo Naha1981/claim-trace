@@ -36,6 +36,8 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 [Store persistence-failure latch](STORE-PERSISTENCE-FAILURE-LATCH.md): later calls cannot serve or persist dirty memory through the same failed instance; cached workspace and original health fail unavailable. Cross-instance/durable recovery, command/audit transactions and canonical persistence remain open.
 
+[Detached legacy core reads](DETACHED-STORE-READS.md): snapshot/agent-context/original-metadata results no longer export live state/shared metadata references. Mutation inputs/results and canonical immutable approval/transaction/recovery gates remain open.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |
