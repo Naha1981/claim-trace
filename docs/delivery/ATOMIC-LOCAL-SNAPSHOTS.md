@@ -2,6 +2,8 @@
 
 ## Delivered scope
 
+**Follow-on:** [per-instance persistence-failure latch](STORE-PERSISTENCE-FAILURE-LATCH.md) now blocks later reads/writes/re-init on that failed instance. The no-poison/later-same-instance-write limitations below record this earlier increment; memory rollback, durable recovery across new instances, command/audit transactions and canonical persistence remain open.
+
 The existing legacy local core writer now calls `writeLocalSnapshot()` in `server/localSnapshotFile.ts` instead of truncating its destination in place. JSON serialization completes before filesystem changes. This hardens one file-publication boundary; it is **not** canonical production persistence or a command/audit transaction.
 
 Three initial counterexamples/controls returned **1 PASS / 2 FAIL**: injected partial writes truncated the old snapshot, and an injected failed rename was irrelevant because the old implementation did not use atomic publication. An earlier attempt to report full Buffer differences was killed without usable case counts; the harness was changed to compare SHA-256 values, then the three cases were rerun. No failing assertion was waived.

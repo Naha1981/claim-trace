@@ -97,6 +97,10 @@ No existing P7 risk, financial TODO, privacy/subject-scope gap, licence/rights/n
 
 [Atomic local snapshots](ATOMIC-LOCAL-SNAPSHOTS.md) now serialize before IO, stage/sync complete bytes, publish by rename (exclusive initial link), and sync the immediate parent. Publication-attempt errors are uncertain, not blindly rolled back. This is not domain/audit/memory rollback, stale-writer protection, physical power-loss or canonical PostgreSQL acceptance. R04 remains partially remediated/unresolved; twelve DB gates unchanged.
 
+## Subsequent per-instance write-failure latch
+
+[Store failure latch](STORE-PERSISTENCE-FAILURE-LATCH.md) now blocks all public methods and later persistence on a store instance after local snapshot or init failure; cached workspace ingress and original health return unavailable instead of serving dirty state. It is not memory rollback, durable quarantine across reload/eviction, all-store runtime outage handling or command/audit transactions. R04 remains partial/unresolved and all twelve DB gates NOT_ACCEPTED.
+
 ## Database implementation acceptance, not yet executed
 
 | Gate | Required independent evidence |

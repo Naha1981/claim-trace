@@ -35,7 +35,7 @@ export function workspaceIsolation(original: NahaShieldStore) {
     try {
       res.setHeader('Cache-Control', 'private, no-store');
       const requestPath = req.originalUrl.split('?')[0];
-      if (requestPath === '/api/health') return next();
+      if (requestPath === '/api/health') { original.assertAvailable(); return next(); }
       if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !requestPath.startsWith('/api/intake/webhook/') && req.headers.origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).json({ error: 'Same-origin required' });
       const token = String(req.headers.cookie || '').split(';').map(x => x.trim()).find(x => x.startsWith('nahashield_workspace='))?.slice(21) || '';
       const header = String(req.headers.authorization || '');
@@ -65,6 +65,7 @@ export function workspaceIsolation(original: NahaShieldStore) {
         res.once('finish', release); res.once('close', release);
         try { selected = await entry.store; } catch (error) { release(); stores.delete(id); throw error; }
       }
+      selected.assertAvailable();
       context.run({ id, store: selected }, () => {
         if (requestPath === '/api/workspace' && req.method === 'GET') return res.json({ id, mode: user ? 'authenticated_tenant_workspace' : 'isolated_synthetic_session', private_reviewer: id === 'original', real_data_allowed: false, account_identity: Boolean(user) });
         if (requestPath === '/api/workforce/login' && req.method === 'POST') {

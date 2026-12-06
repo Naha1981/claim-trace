@@ -34,6 +34,8 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 [Atomic core snapshot publication](ATOMIC-LOCAL-SNAPSHOTS.md): complete staged writes/file sync/publish/parent sync protect the destination from truncation; real process-crash tests retain old/new complete JSON. Domain/audit/memory/cross-process and production persistence acceptance remain open.
 
+[Store persistence-failure latch](STORE-PERSISTENCE-FAILURE-LATCH.md): later calls cannot serve or persist dirty memory through the same failed instance; cached workspace and original health fail unavailable. Cross-instance/durable recovery, command/audit transactions and canonical persistence remain open.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |
