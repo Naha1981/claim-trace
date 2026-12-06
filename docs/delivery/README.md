@@ -14,6 +14,12 @@ The owner-supplied [Build Programme](BUILD_PROGRAMME.md) is the delivery sequenc
 - Do not deploy, promote, repoint the public domain or alter customer data without explicit approval naming the exact build and target. A GitHub merge is not insurer acceptance or proof of deployment.
 - Record evidence, unresolved risks and rollback for every step. Do not promise security certification, payment or commercial acceptance from software tests.
 
+## Current shipment-readiness view
+
+The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_READINESS.md) and [reproducible local manifest snapshot](shipment-readiness.json) separate recorded acceptance from engineering implementation. **Engineering/overall completion percentage is unestablished, not invented from test or PR counts.** Current declarations: 0/34 capabilities, 0/34 report contributions, 0/12 production DB requirements, 0/13 common insurer criteria, 0/2 data planes and 0/2 evaluation/pilot stages accepted. Two existing placeholder profiles are UMA and Liberty; eight additional profiles are unrecorded, not fabricated or accepted. Zero documented complete deliveries here is not zero code or a statement about external customer deployments.
+
+`node scripts/shipment-readiness.mjs --waiting-insurers 10` is read-only and returns **exit 2** for blocked/unverified readiness, never promotion or release authority. Source/acceptance manifests remain unchanged. See the scorecard for the actual remaining critical path, evidence limitations and no-deferred-full-product requirement.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |
