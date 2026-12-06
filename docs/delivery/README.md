@@ -28,6 +28,8 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 [Runtime restore-integrity fix](DURABLE-RESTORE-INTEGRITY.md): the optional legacy mirror now verifies every selected file digest/path before writes and refuses activation on failure. This is partial backup-risk remediation, not canonical persistence, full disaster recovery or shipment acceptance.
 
+[Verified DB transport and startup](POSTGRES-TRANSPORT-HARDENING.md): both legacy DB paths now enforce certificate/hostname verification, reject URL overrides and abort configured initialization failures instead of local downgrade. Actual provider/CA and canonical database/release acceptance are still outstanding.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |

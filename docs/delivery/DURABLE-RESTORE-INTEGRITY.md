@@ -2,6 +2,8 @@
 
 ## Delivered engineering change
 
+**Follow-on:** [verified PostgreSQL transport/startup hardening](POSTGRES-TRANSPORT-HARDENING.md) now removes the disabled verification options and refuses configured-DB startup failure instead of continuing locally. The startup/TLS limitations below record this earlier increment; group/crash restore and production acceptance remain open.
+
 The existing optional `server/durableMirror.ts` restore path now verifies stored bytes against SHA-256 **before changing any local files**. This is a runtime fix, not just a design checker. It does not implement the proposed canonical database or approve shipment.
 
 Before this change, boot restoration wrote each row directly to its destination and used the stored digest only as a sync memo. A later corrupt row could therefore be written after earlier local files had already been replaced. A failed DB read also left `durableStatus().connected` true because the client was published before restore succeeded.

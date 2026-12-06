@@ -1,0 +1,906 @@
+{
+  "schema_version": 1,
+  "purpose": "Legacy verified PostgreSQL transport and configured-DB startup refusal, not actual provider or canonical production persistence acceptance",
+  "session_date": "2026-11-29",
+  "host_timestamp": "2026-12-06T10:20:09.365411+00:00",
+  "clock_note": "Host timestamp is execution metadata, not legal/approval currency.",
+  "base_commit": "bebf37a644c10b4af96eeaf47b88fae25930a8c8",
+  "branch": "arena/d4ca1e25-claim-trace",
+  "node": "24.13.0",
+  "review_scope": "Implementing-agent engineering review, not independent architecture/security/Finance/insurer/legal acceptance",
+  "input_sha256": {
+    "server/postgresTransport.ts": "b8df2fe5e8b8893c57b8c7d589328fd5d0805a786f844155874826310b6e44a6",
+    "server/postgresTransport.test.ts": "36ce22703639d0a2702fe74b2fdbd9fe40288007f88d73945df25c95c7ef69bf",
+    "server/postgresTls.test.ts": "86fd9fee84e96925e99bd67460ee3aef7d87b46bc98e4af9b82b9c5ab2d095f9",
+    "server/postgresStartup.test.ts": "b6cd84286031dce37b2dec4ab3557b848d7a8aaba960cb5bba392c51e8177c74",
+    "server/store.ts": "08c6e9c54d50390f4da63ac878debdcca75220198df1ce30e762fdbf48ca694e",
+    "server/durableMirror.ts": "251fd32494ed0b1a370cfe9458510d5ad23787d43fc152d2864b66de5feafb75",
+    "server.ts": "57a087b36205d13972a9ffcd93305aa8a6c0e2fed679be57ce88b168486d1b3a",
+    ".env.example": "b296efe48a784bb159dcc97a206681d98a718fc3be76a22d276666c2227007f3",
+    "docs/delivery/POSTGRES-TRANSPORT-HARDENING.md": "da78c552e415cc303b60e6f2c285fdbcfffee616e3c4e284e78eff7aabb1f6dc",
+    "docs/delivery/DURABLE-RESTORE-INTEGRITY.md": "2a2c3aa06fe9533e0161dc5987a55f39ae6b879b3c62e933bf8a318281b93f49",
+    "docs/delivery/PERSISTENCE_READINESS.md": "562ec915529e7cfe0c7b804e7ed5f3d15051e69cf275531be755e3608cb13c50",
+    "docs/delivery/README.md": "cc32a1c156450d8e6977e2fdbd5a4bbe02a2c6834dd502179dff8078d9a5d9dd",
+    "docs/delivery/AUTONOMOUS_RUN.md": "83a27f261e84a7d50b6475ebfc06efcef0570ef25ad95a2ec585b18d1d2901a6",
+    "docs/delivery/persistence-readiness.json": "e82ccf40d59d59461509a8816f03b71551b47624ddadfd1c50acda3094391d9f",
+    "docs/delivery/shipment-readiness.json": "ce689f710b0b22b76b797c7364f7a6e80363b8dbf04b17a7ee03d3c1f2bad7db"
+  },
+  "protected_unchanged_sha256": {
+    "server/releasePolicy.ts": "d835be6863ae9eeccca8959e5224075ec598d6c338277851f4fd4ce01c8322f2",
+    "server/auth.ts": "3993e8defe65f93bced5209e0e3c15d7424a0086da0b7c2812fae261e543d1f2",
+    "server/rbacMatrix.ts": "e6930f07ac5c0ec3410fe3d1822bde67b7cbe3a7fac20787becdc6355b2d4a03",
+    "server/workspaceApi.ts": "7c11f5f0fef4ad4995d60e7a92c81fc981125076c6652f981762c04460f5f0b7",
+    "server/recoveryApi.ts": "17776e1e78f00a30a31aef590b65f78945615022084767d88e81415bf3cb3f98",
+    "src/App.tsx": "f16cfccce4356611a384d4c63240a4e342bd3c148d277caccb984d4241edf022",
+    "package.json": "392bed8735368f9694644f7f8be0da2f7fbf9974d5fb74e768e18a320972b9b5",
+    "package-lock.json": "dd5f1b1017124dda2ab55b6007434b5108574ea60ad70b951ef7b2bacb745518",
+    ".github/workflows/ci.yml": "ce4c4b12caca5ece842d9ae88cbe2684ad7494960a7533f72dc10d5628460772",
+    "playwright.config.ts": "0e42e0c1d153e7241c3af067ecc1e786a225aa8aa88661b8294380955d3a1dac",
+    "docs/adr/ADR-003-production-modular-monolith.md": "8f8edcf00601633e0f30041a50270d821e4d8e6d48902d75f76efb7e58d5a6b4",
+    "docs/adr/ADR-004-dedicated-insurer-data-planes.md": "1a93b148ff402e32a85065a6f0ea38fb7c7d7978247805a957f3d9cedc4c6172",
+    "docs/adr/ADR-005-report-and-court-evidence-pipeline.md": "a376c5c732e8d1364c934b8c7d3eeeb4bb550a92e9dbdb19063586b352acc42b",
+    "docs/delivery/canonical/schema.json": "b87cf81bbe16dce9799e048f48089f44b3bac91b0845964fd2259bb784828df8",
+    "docs/delivery/canonical/schema-proposal.sql": "b27a43c27c7f4907738bba3e022db2c3015ca237b31e10364f95bf92c9fe88c7",
+    "docs/delivery/canonical/synthetic-fixtures.json": "7fca84a341effbb90bba4e6d8eb159fc38dc1ba27d03cec7b9a39f3a98e2a70e",
+    "db/migrations/001_initial_schema.sql": "8c0fe21f2e715a8f4d0beb567d355ba1b349f02b1d3752394f7ba9f7ef9f79c7",
+    "db/migrations/002_evidence_originals.sql": "13698c6f0a5d298bbdea709bded93e1fd840ed5f6a0d3dbaf6875e057b1cce22",
+    "docs/delivery/feature-inventory.json": "e5daf4df9e080c9b395221525d57c36474124d65e2006bd7edefe3915a6cfbad",
+    "docs/delivery/shipment-requirements.json": "b8b57ac630bccbdd1d2f3583396407173e0cbef574426b6d6ae321fa05fbce3d",
+    "docs/delivery/insurer-requirements.json": "1750aab680b0f5cb31832fa51528584d4c6f74164f844383fcb64d11cc395dec",
+    "docs/delivery/target-architecture.json": "a3dcb84d4c7e3137ca33d7c99a0c363730481ab7328ee1caff51a8c6051ccc59",
+    "docs/delivery/provenance.json": "ece4496143f11aa88e8253260b7d9bfc31eb46bbc9a574c313ff88938b560749"
+  },
+  "executions": [
+    {
+      "id": "initial_red",
+      "command": [
+        "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+        ".cache/second-review-focused.mjs",
+        "server/postgresTransport.test.ts"
+      ],
+      "exit_code": 1,
+      "tests": 2,
+      "pass": 0,
+      "fail": 2,
+      "log": ".cache/postgres-transport-red.log",
+      "log_sha256": "258fec4b597950e53fec098de616fab1305287233795e81927e215ce7e489767"
+    },
+    {
+      "id": "reviewed_focused",
+      "command": [
+        "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+        ".cache/second-review-focused.mjs",
+        "server/postgresTransport.test.ts",
+        "server/postgresTls.test.ts",
+        "server/postgresStartup.test.ts",
+        "server/durableMirror.integrity.test.ts",
+        "server/durableMirror.test.ts",
+        "tests/ci-gates/persistence-readiness.spec.ts",
+        "tests/ci-gates/shipment-readiness.spec.ts"
+      ],
+      "exit_code": 0,
+      "tests": 80,
+      "pass": 80,
+      "fail": 0,
+      "skip": 0,
+      "new_tests": 41,
+      "prior_mirror_and_readiness_tests": 39,
+      "log": ".cache/postgres-transport-focused-portable-reviewed.log",
+      "log_sha256": "37fa81b66d4abb90e366726933f126f1310ea80e8d79fae5f8d7fee527a2c6dc"
+    },
+    {
+      "id": "full_reviewed",
+      "command": [
+        "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+        "scripts/run-test-baseline.mjs"
+      ],
+      "exit_code": 2,
+      "status": "BLOCKED",
+      "log": ".cache/postgres-transport-baseline-portable.log",
+      "log_sha256": "084c9ab1246057272b36efcbd4025e5fbe52d6ac4258132c9527b9f66fb1e86e"
+    },
+    {
+      "id": "readiness_hash_refresh",
+      "command": [
+        "node",
+        "scripts/shipment-readiness.mjs",
+        "--waiting-insurers",
+        "10"
+      ],
+      "exit_code": 2,
+      "status": "BLOCKED",
+      "output": "docs/delivery/shipment-readiness.json",
+      "note": "Only updated inventory hash; no status/counter/design/percentage change."
+    }
+  ],
+  "baseline": {
+    "summary": ".cache/test-baseline-rd5YVY/summary.json",
+    "sha256": "f2ab24de1e9957f98b0f7fbdfd3d694e43419aa9908ae14c2d7eb961abe53ab9",
+    "status": "BLOCKED",
+    "exit_code": 2,
+    "results": [
+      {
+        "id": "typecheck",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "typecheck.log",
+        "log_sha256": "4c747a1aca7f0ab27e83dcca64170a53ef6ed3ed02fa3d63761e2da18a60eefa"
+      },
+      {
+        "id": "eslint",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "eslint.log",
+        "log_sha256": "88d33cad5bd9c726bf5e526c13700234fdc5aedd9613c87d87fa5d60ea24f759"
+      },
+      {
+        "id": "licenses",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "licenses.log",
+        "log_sha256": "3cb0243e118c7218c6d82d2ac5e08b7f2e800fba137bbb66be72e4bb1cc9f62e"
+      },
+      {
+        "id": "provenance",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "provenance.log",
+        "log_sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616"
+      },
+      {
+        "id": "provenance-strict",
+        "status": "BLOCKED",
+        "exit_code": 2,
+        "totals": null,
+        "skip_lines": [],
+        "log": "provenance-strict.log",
+        "log_sha256": "121730e7a79c7136d2a2d8866cef645dc92a0c298a23aee3fd2e1760cdcc7616"
+      },
+      {
+        "id": "wording",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "wording.log",
+        "log_sha256": "311c67d52a8285cb4ea67e9e8b3e75f235b9a353c9e779e02ee6a285b24c9537"
+      },
+      {
+        "id": "unit",
+        "status": "PARTIAL",
+        "exit_code": 0,
+        "totals": {
+          "tests": 1061,
+          "pass": 1060,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 1,
+          "todo": 0
+        },
+        "skip_lines": [
+          "ok 155 - mediaCheckEvidence: a solid-colour png scores without throwing when the model is present # SKIP"
+        ],
+        "log": "unit.log",
+        "log_sha256": "dda4189501e95d091fa644a3812723e89c50cdbc5e0ad35ab5a7e3576fa17af3"
+      },
+      {
+        "id": "components",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": {
+          "tests": 57,
+          "pass": 57,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "skip_lines": [],
+        "log": "components.log",
+        "log_sha256": "d5440c17a254a21e581285532821383d785af4cb7f3df55188024202374565ff"
+      },
+      {
+        "id": "acceptance",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "acceptance.log",
+        "log_sha256": "2e622eacddb45f386662786fb4227f25e8b264f201d77fe847118d5bee542c2b"
+      },
+      {
+        "id": "build",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "build.log",
+        "log_sha256": "d4e3c106b486aa22365a5385c74c5bf2bf4249ce53bffbb9ddaf30dbf2700362"
+      },
+      {
+        "id": "lock-static",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "lock-static.log",
+        "log_sha256": "fc94ffb0b7102946f7e9fce00ad0876e27b59b01f6eec6663e5982bc50df3074"
+      },
+      {
+        "id": "e2e-collection",
+        "status": "PASS",
+        "exit_code": 0,
+        "totals": null,
+        "skip_lines": [],
+        "log": "e2e-collection.log",
+        "log_sha256": "f86650d88b580aa62bb24056ae9a526a004e078bf8624ec24e8f44b2d252eba4"
+      }
+    ],
+    "acceptance": {
+      "run_at": "2026-12-06T10:19:52.808Z",
+      "totals": {
+        "pass": 38,
+        "fail": 0,
+        "blocked": 0
+      },
+      "invariants": [
+        {
+          "name": "no banned accusation language",
+          "ok": true,
+          "detail": "scripts/check-wording.cjs"
+        },
+        {
+          "name": "no cross-tenant leakage",
+          "ok": true,
+          "detail": "ten_other sees zero claims"
+        },
+        {
+          "name": "no automatic adverse action (decline is a proposal; proposer cannot self-approve)",
+          "ok": true,
+          "detail": "decline 202, self-approve 403"
+        },
+        {
+          "name": "audit events recorded",
+          "ok": true,
+          "detail": "claim audit endpoint responds"
+        },
+        {
+          "name": "POPIA view: consent + retention + masking present",
+          "ok": true,
+          "detail": "popia/view responds"
+        },
+        {
+          "name": "Finance-ready value trail endpoint responds",
+          "ok": true,
+          "detail": "savings-ledger responds"
+        }
+      ],
+      "results": [
+        {
+          "test": 1,
+          "title": "Address verification",
+          "status": "PASS",
+          "spec_ref": "spec P1-1",
+          "automated": [
+            "server/mapsApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-01.json"
+        },
+        {
+          "test": 2,
+          "title": "SIM / RICA telecom risk",
+          "status": "PASS",
+          "spec_ref": "spec P1-2",
+          "automated": [
+            "server/telcoApi.test.ts",
+            "server/telecomRisk.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-02.json"
+        },
+        {
+          "test": 3,
+          "title": "Death corroboration and fake-death review",
+          "status": "PASS",
+          "spec_ref": "spec P1-3",
+          "automated": [
+            "server/deathCorroborationApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-03.json"
+        },
+        {
+          "test": 4,
+          "title": "Consent and insurable-interest indicators",
+          "status": "PASS",
+          "spec_ref": "spec P1-4",
+          "automated": [
+            "server/policyRiskApi.test.ts",
+            "src/lib/engine/policyRisk.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-04.json"
+        },
+        {
+          "test": 5,
+          "title": "Duplicate and cross-claim matching",
+          "status": "PASS",
+          "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+          "automated": [
+            "src/lib/engine/crossClaimMatching.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-05.json"
+        },
+        {
+          "test": 6,
+          "title": "Document and media forensics",
+          "status": "PASS",
+          "spec_ref": "spec P1-5",
+          "automated": [
+            "server/documentFindingsApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-06.json"
+        },
+        {
+          "test": 7,
+          "title": "Agent integrity score",
+          "status": "PASS",
+          "spec_ref": "spec P1-6",
+          "automated": [
+            "server/integrityApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-07.json"
+        },
+        {
+          "test": 8,
+          "title": "Provider integrity score",
+          "status": "PASS",
+          "spec_ref": "spec P1-6",
+          "automated": [
+            "server/integrityApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-08.json"
+        },
+        {
+          "test": 9,
+          "title": "PPR decision clock on SA business days",
+          "status": "PASS",
+          "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+          "automated": [
+            "server/pprClock.test.ts",
+            "server/workspaceApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-09.json"
+        },
+        {
+          "test": 10,
+          "title": "Recovery valuation and negative-NRV route block",
+          "status": "PASS",
+          "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+          "automated": [
+            "server/recoveryApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-10.json"
+        },
+        {
+          "test": 11,
+          "title": "Savings ledger and fee rules",
+          "status": "PASS",
+          "spec_ref": "spec P1-7 (Decision D1 flagged)",
+          "automated": [
+            "server/savingsLedger.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-11.json"
+        },
+        {
+          "test": 12,
+          "title": "Staged-event / duress indicators (never named)",
+          "status": "PASS",
+          "spec_ref": "spec P1-4",
+          "automated": [
+            "src/lib/engine/policyRisk.test.ts",
+            "server/policyRiskApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-12.json"
+        },
+        {
+          "test": 13,
+          "title": "Voice transcription, redaction and commands",
+          "status": "PASS",
+          "spec_ref": "spec P1-8 (PRD \u00a711.2 command list flagged missing)",
+          "automated": [
+            "server/voiceApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-13.json"
+        },
+        {
+          "test": 14,
+          "title": "Agents API and honest registry",
+          "status": "PASS",
+          "spec_ref": "spec P1-9",
+          "automated": [
+            "server/agentsApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-14.json"
+        },
+        {
+          "test": 15,
+          "title": "Group chat with approval cards",
+          "status": "PASS",
+          "spec_ref": "spec P1-9",
+          "automated": [
+            "server/agentsApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-15.json"
+        },
+        {
+          "test": 16,
+          "title": "RBAC, MFA and POPIA masking",
+          "status": "PASS",
+          "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+          "automated": [
+            "server/rbacMatrix.test.ts",
+            "server/identity.test.ts",
+            "server/popiaApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-16.json"
+        },
+        {
+          "test": 17,
+          "title": "Integration auditor matrix",
+          "status": "PASS",
+          "spec_ref": "spec P1-9",
+          "automated": [
+            "server/agentsApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-17.json"
+        },
+        {
+          "test": 18,
+          "title": "Worked examples: clean claim pays, held claim investigated",
+          "status": "PASS",
+          "spec_ref": "title from 06:03 audit of dd25031; coverage authored 2026-11-29",
+          "automated": [
+            "server/workspaceApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-18.json"
+        },
+        {
+          "test": 19,
+          "title": "Signup, tenant, user, role and MFA",
+          "status": "PASS",
+          "spec_ref": "spec P0-7",
+          "automated": [
+            "server/identity.test.ts",
+            "server/auth.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-19.json"
+        },
+        {
+          "test": 20,
+          "title": "Final acceptance invariants",
+          "status": "PASS",
+          "spec_ref": "spec section 5 closing list, probed live by the runner",
+          "automated": []
+        },
+        {
+          "test": 21,
+          "title": "Claims intake validation and idempotent replay",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspaceApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-21.json"
+        },
+        {
+          "test": 22,
+          "title": "Adverse decisions need a second human; proposer cannot self-approve",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspaceApi.test.ts",
+            "server/reviewerGate.test.ts"
+          ]
+        },
+        {
+          "test": 23,
+          "title": "Appeals lifecycle: lodge, list, review",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/v1bEndpoints.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-23.json"
+        },
+        {
+          "test": 24,
+          "title": "Outbound messages are drafts; nothing sends without approval",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/messageTemplates.test.ts",
+            "server/scheduler.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-24.json"
+        },
+        {
+          "test": 25,
+          "title": "Evidence vault SHA-256 chain refuses tampering",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/vaultWorm.test.ts",
+            "src/lib/engine/vault.test.ts"
+          ]
+        },
+        {
+          "test": 26,
+          "title": "Audit trail recorded for every action and durable",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspacePersistence.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-26.json"
+        },
+        {
+          "test": 27,
+          "title": "Tenant isolation and cross-tenant denial",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspaceIsolation.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-27.json"
+        },
+        {
+          "test": 28,
+          "title": "Money states stay separate; no double counting; integer cents",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "src/lib/engine/engine.test.ts",
+            "server/savingsLedger.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-28.json"
+        },
+        {
+          "test": 29,
+          "title": "Relationship graph produces leads, never verdicts",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/syntheticGraph.test.ts"
+          ]
+        },
+        {
+          "test": 30,
+          "title": "External lookups fail closed; no invented results",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/researchFallback.test.ts"
+          ]
+        },
+        {
+          "test": 31,
+          "title": "Simulated integrations are labelled, never shown as live",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/mapsApi.test.ts",
+            "server/telcoApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-31.json"
+        },
+        {
+          "test": 32,
+          "title": "Wording stays non-accusatory in UI and agent output",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/agentText.test.ts",
+            "server/messageTemplates.test.ts"
+          ]
+        },
+        {
+          "test": 33,
+          "title": "POPIA consent, retention, data-subject rights and breach draft",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/popiaApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-33.json"
+        },
+        {
+          "test": 34,
+          "title": "Historical claims ingest finds leakage on synthetic files",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/retrospectiveLeakage.test.ts",
+            "src/lib/engine/claimsFileIngest.test.ts"
+          ]
+        },
+        {
+          "test": 35,
+          "title": "Restart durability: claims, idempotency keys and audit survive",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspacePersistence.test.ts"
+          ]
+        },
+        {
+          "test": 36,
+          "title": "Scheduled jobs run drafts-only and are visible in Ops",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/scheduler.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-36.json"
+        },
+        {
+          "test": 37,
+          "title": "Error log and analytics mask PII; event allowlist enforced",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/observabilityApi.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-37.json"
+        },
+        {
+          "test": 38,
+          "title": "End-to-end journey: intake, checks, decision proposal, appeal, audit",
+          "status": "PASS",
+          "spec_ref": "authored 2026-11-29 per owner instruction (insurer-grade)",
+          "automated": [
+            "server/workspaceApi.test.ts",
+            "server/v1bEndpoints.test.ts"
+          ],
+          "evidence": "docs/acceptance/report/test-38.json"
+        }
+      ]
+    },
+    "strict_provenance_open_reviews": 28
+  },
+  "earlier_full_diagnostic": {
+    "summary": ".cache/test-baseline-1AY5x4/summary.json",
+    "sha256": "68b2a663ee7b3517fe986b51b0262614b0c01832f4acb0b43a1fd201e303672b",
+    "exit_code": 2,
+    "note": "Same totals; full/focused repeated after direct Node --import tsx startup harness avoids orphan server on timeout."
+  },
+  "first_remote_ci": {
+    "run_id": 47636956807,
+    "head_sha": "050387b33c21f24e3253b199fc2745252ba5fb3c",
+    "conclusion": "failure",
+    "failed_step": "Unit, integration, fuzz and CI-gate tests",
+    "tls_cases_failed": 6,
+    "run_json_sha256": "93ccd7717282f57a122fc606d7b374186e32ae7cf2b4e7c893a4a64b8a0690ba",
+    "annotations_sha256": "caecf2b0192d95220437c7249a306b2308acae5bb0cfb7063411f43d3645b095",
+    "correction": "Shared test fixture used x509 -days -1, invalid end-before-start interval rejected by newer OpenSSL. Replaced with ephemeral CA and explicit ordered validity dates; expired leaf start-2days/end-1day, parsed intervals asserted. Actual pg transport rejection assertions unchanged; no production TLS relaxation.",
+    "raw_logs": "gh log download unavailable from results host; GitHub API annotations retained."
+  },
+  "runtime_changes": [
+    "Parse complete explicit URL once and do not pass connectionString to pg reparse",
+    "Mandatory peer certificate and Node hostname/IP checks; minTLS1.2",
+    "Only single sslmode=verify-full query accepted; no TLS/host/file/libpq override",
+    "Explicit optional per-role CA certificate PEM validated, default system roots",
+    "10second connection wait,15second client query response wait,max3pool",
+    "Configured original-core failure closes pool and throws sanitized failure without local fallback",
+    "Configured mirror restore failure aborts startup before core/listener/mirror timer",
+    "Missing DB stays local synthetic; release policy and non-original file-workspace boundary unchanged"
+  ],
+  "local_tls_evidence": {
+    "client": "Actual installed pg.Client",
+    "endpoint": "Loopback SSLRequest/TLS fixture; ephemeral test-only OpenSSL certs/keys, removed afterward",
+    "accepts": [
+      "Trusted CA with matching127.0.0.1 IP identity"
+    ],
+    "rejects_before_pg_startup_payload": [
+      "Untrusted CA",
+      "Trusted wrong-host cert",
+      "Trusted expired cert",
+      "Plaintext-only endpoint",
+      "Ambient PGSSLMODE=no-verify cannot bypass explicit TLS"
+    ],
+    "not_a_real_postgresql_server": true,
+    "minimal_wire_reply": "AuthenticationOk + ReadyForQuery only; no SQL/persistence/real authentication proof"
+  },
+  "true_startup_subprocess_evidence": {
+    "command": [
+      "/home/user/.npm/_npx/aef07fc4c097af76/node_modules/node-linux-x64/bin/node",
+      "--import",
+      "tsx",
+      "server.ts"
+    ],
+    "cases": [
+      "DATABASE_URL with refused TLS query option",
+      "CLAIMTRACE_DURABLE_DB_URL with refused TLS query option"
+    ],
+    "exit_code_each": 1,
+    "existing_synthetic_core_file_unchanged": true,
+    "no_http_running_announcement": true,
+    "no_password_url_or_fallback_in_output": true,
+    "database_connection_or_sql_executed": false
+  },
+  "inventory_provenance": {
+    "context": "Legacy configured database transport and startup hardening: shared verified TLS/hostname checks, explicit CA PEM, reject URL overrides, bounded waits; configured core/mirror initialization refuses local fallback with sanitized startup error. Local actual-pg TLS fixture and true startup subprocesses, not PostgreSQL schema/role/provider/production acceptance. P10-R01/R08 partially remediated, not closed.",
+    "source_commit": "bebf37a644c10b4af96eeaf47b88fae25930a8c8",
+    "changes": [
+      {
+        "path": "server/store.ts",
+        "previous_sha256": "4a4119fb07b7370c2a93303cf54292dc56b418633c491accb92b9585142c7293",
+        "sha256": "08c6e9c54d50390f4da63ac878debdcca75220198df1ce30e762fdbf48ca694e",
+        "previously_in_source_inventory": true
+      },
+      {
+        "path": "server/durableMirror.ts",
+        "previous_sha256": "dc3fb1e4ef38529daebd82626a6b3044eacb8add5a69d28659652c3c0572a854",
+        "sha256": "251fd32494ed0b1a370cfe9458510d5ad23787d43fc152d2864b66de5feafb75",
+        "previously_in_source_inventory": true
+      },
+      {
+        "path": "server.ts",
+        "previous_sha256": "c08b090e95dc2fada3fc47c65621c7678bc8ffb4b4113b2d826a56d0f8b9fbda",
+        "sha256": "57a087b36205d13972a9ffcd93305aa8a6c0e2fed679be57ce88b168486d1b3a",
+        "previously_in_source_inventory": true
+      },
+      {
+        "path": "server/postgresTransport.ts",
+        "previous_sha256": null,
+        "sha256": "b8df2fe5e8b8893c57b8c7d589328fd5d0805a786f844155874826310b6e44a6",
+        "previously_in_source_inventory": false
+      }
+    ],
+    "risk_anchor_line_updates": [
+      {
+        "id": "P10-R01",
+        "previous_source_path": "server/store.ts",
+        "source_path": "server/store.ts",
+        "previous": {
+          "source_anchor": "falling back to local persistent store:",
+          "line_at_review": 223,
+          "observation": "PostgreSQL unavailable can downgrade core to JSON, violating target production fail-closed behavior."
+        },
+        "current": {
+          "source_anchor": "local fallback refused",
+          "line_at_review": 221,
+          "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage."
+        }
+      },
+      {
+        "id": "P10-R02",
+        "previous_source_path": "server/store.ts",
+        "source_path": "server/store.ts",
+        "previous": {
+          "source_anchor": "this.workspaceId==='original'",
+          "line_at_review": 196,
+          "observation": "Non-original workspaces do not use the core PostgreSQL branch."
+        },
+        "current": {
+          "source_anchor": "this.workspaceId==='original'",
+          "line_at_review": 197,
+          "observation": "Non-original workspaces do not use the core PostgreSQL branch."
+        }
+      },
+      {
+        "id": "P10-R03",
+        "previous_source_path": "server/store.ts",
+        "source_path": "server/store.ts",
+        "previous": {
+          "source_anchor": "if (this.pool) return;",
+          "line_at_review": 684,
+          "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode."
+        },
+        "current": {
+          "source_anchor": "if (this.pool) return;",
+          "line_at_review": 679,
+          "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode."
+        }
+      },
+      {
+        "id": "P10-R04",
+        "previous_source_path": "server/store.ts",
+        "source_path": "server/store.ts",
+        "previous": {
+          "source_anchor": "// Re-seed if corrupted",
+          "line_at_review": 250,
+          "observation": "Corrupted local state can be replaced with seed state; production must preserve/quarantine/refuse success."
+        },
+        "current": {
+          "source_anchor": "// Re-seed if corrupted",
+          "line_at_review": 245,
+          "observation": "Corrupted local state can be replaced with seed state; production must preserve/quarantine/refuse success."
+        }
+      },
+      {
+        "id": "P10-R07",
+        "previous_source_path": "server/durableMirror.ts",
+        "source_path": "server/durableMirror.ts",
+        "previous": {
+          "source_anchor": "fs.renameSync(temp, item.target)",
+          "line_at_review": 97,
+          "observation": "Restore now preflights byte digests/namespace/paths before writes and atomically replaces each file, but periodic recursive copying is not a consistent backup: whole-directory IO failure/crash atomicity, trusted manifest/bytes, encryption, secret/WAL allowlist and independent restore proof remain open."
+        },
+        "current": {
+          "source_anchor": "fs.renameSync(temp, item.target)",
+          "line_at_review": 98,
+          "observation": "Restore now preflights byte digests/namespace/paths before writes and atomically replaces each file, but periodic recursive copying is not a consistent backup: whole-directory IO failure/crash atomicity, trusted manifest/bytes, encryption, secret/WAL allowlist and independent restore proof remain open."
+        }
+      },
+      {
+        "id": "P10-R08",
+        "previous_source_path": "server/durableMirror.ts",
+        "source_path": "server/postgresTransport.ts",
+        "previous": {
+          "source_anchor": "rejectUnauthorized: false",
+          "line_at_review": 60,
+          "observation": "TLS peer verification disabled in mirror; core also has a production equivalent."
+        },
+        "current": {
+          "source_anchor": "rejectUnauthorized: true",
+          "line_at_review": 31,
+          "observation": "Both legacy pools now use shared verified TLS/hostname checks and bounded connection/query waits, with explicit per-role optional CA PEM and no URL override reparse. Local actual-pg TLS fixtures pass; actual provider CA/endpoint/rotation/independent-plane/PostgreSQL acceptance remains unexecuted."
+        }
+      }
+    ],
+    "production_postgresql_acceptance_changed": false
+  },
+  "compatibility": {
+    "breaking_for": [
+      "NonTLS/passwordless/socket URLs",
+      "sslmode=require/disable/prefer/verify-ca/no-verify",
+      "Certificate/key file URL parameters and other query overrides",
+      "Configured DB failures that previously continued locally"
+    ],
+    "template_updated": ".env.example",
+    "actual_deployed_configuration_read_or_changed": false,
+    "new_optional_config_names": [
+      "CLAIMTRACE_CORE_DB_CA_PEM",
+      "CLAIMTRACE_DURABLE_DB_CA_PEM"
+    ],
+    "rollback": "Code/tests/docs/template revert only, no DB migration. Reintroduces insecure TLS/fallback; prefer forward fix and reviewed endpoint/CA, never disable verification."
+  },
+  "not_run": [
+    "Actual PostgreSQL/provider endpoint/issuer/CA rotation/role/RLS/SQL migration/transaction/concurrency/restore tests",
+    "Full local product browser suite; exact-head configured remote synthetic browser CI required before merge",
+    "Representative workload SLO/capacity test or server cancellation/rollback proof",
+    "Real data/source/bank/contact/payment/filing/production deployment or connected-app action"
+  ],
+  "remaining_limits": [
+    "No named architecture/data-design acceptance or canonical persistence implementation.",
+    "Missing DB remains supported synthetic local preview; non-original workspaces remain files.",
+    "Startup failure handling not complete runtime outage/worker/outbox/transaction recovery.",
+    "Successful legacy initialization still uses existing unversioned migration/seed paths; migration SQL unchanged and unexecuted here.",
+    "Custom CA replaces default roots per connection; actual issuer/name/rotation/access deployment review still required.",
+    "Mirror restore and later core initialization are not one transaction; no group rollback/fsync/crash/independent restore proof.",
+    "Client query timeout does not prove server-side cancellation or rollback.",
+    "TLS fixture is actual pg transport against minimal fake protocol, not actual PostgreSQL/provider/production acceptance.",
+    "P10-R01/R08 partially remediated but unresolved; no gate acceptance inferred."
+  ],
+  "holds": {
+    "architecture_approved": false,
+    "data_design_approved": false,
+    "production_db_gates_accepted": 0,
+    "production_db_gates_required": 12,
+    "live_data_authorised": false,
+    "release_authorised": false,
+    "engineering_completion_percent": null,
+    "overall_shipment_completion_percent": null,
+    "all34features_allstages_reports_court_independentplanes_mapslast_required": true
+  },
+  "publication": {
+    "exact_head_ci": "pending at precommit capture; required before merge",
+    "bounded_review": "required on exact head before merge; implementing-agent only"
+  }
+}

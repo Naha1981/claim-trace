@@ -156,10 +156,12 @@ function getGeminiClient(prompt: string): GoogleGenAI {
 
 async function startServer() {
   assertEvaluationRelease();
-  // Permanent storage: restore accounts and workspaces from Postgres before anything reads the data directory.
+  // Optional legacy evaluation mirror, not canonical backup/restore acceptance.
   if (durableEnabled()) {
-    try { const n = await restoreDurableFiles(); startDurableMirror(); console.log(`[ClaimTrace] durable storage on, ${n} file(s) restored`); }
-    catch (e) { console.warn('[ClaimTrace] durable storage unavailable:', e instanceof Error ? e.message : 'error'); }
+    try { await restoreDurableFiles(); }
+    catch { throw Error('POSTGRES_STARTUP_FAILED: configured mirror could not restore; local fallback refused'); }
+    startDurableMirror();
+    console.log('[ClaimTrace] legacy evaluation mirror restored');
     process.once('SIGTERM', () => { void flushDurableFiles(); });
   }
   const originalStore = new NahaShieldStore();
