@@ -54,6 +54,8 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 [Failed-analysis same-instance refusal](FAILED-ANALYSIS-OUTCOMES.md): failed run/proposal publication through audit/result detachment makes the affected core object unavailable, including pending-proposal approval. Preserves first exception; no rollback, durable quarantine or restart/retry authority.
 
+[Context HTTP failure boundary](CLAIM-AGENT-CONTEXT-HTTP-BOUNDARY.md): same scoped GET/optional access audit, fixed404/500/503 responses instead of raw404 for all failures. Audit uncertainty is not a missing claim, rollback or permission to repeat an audited refresh.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |

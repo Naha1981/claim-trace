@@ -28,7 +28,8 @@
         "server/localSnapshotFile.ts",
         "server/storeCommandData.ts",
         "server/proposalReviewHttp.ts",
-        "server/claimAgentAnalysisHttp.ts"
+        "server/claimAgentAnalysisHttp.ts",
+        "server/claimAgentContextHttp.ts"
       ],
       "medium": "mixed_pg_json_memory",
       "location_expression": "dataPath()/nahashield-state.json; dataPath()/workspaces/<opaque workspace>.json; DATABASE_URL only for original",
@@ -990,7 +991,7 @@
     "portal-runner/audit.mjs": "bf750e4e02c6dce6572a4900c1b31bf140f74f2c8ef7f22fe23d89ae457cfeaf",
     "portal-runner/seal-to-vault.mjs": "a30e06af074dd09981d4ffe8802892a062719d38a3f9a093c7a0d63a678f2468",
     "scripts/evaluation-backup.mjs": "3fa674658cfd1dc8180524cb8ece80d913246fb0d24f3de3d1814a85eb22eaec",
-    "server.ts": "10ae0642e9071403493cc3f5b95b6f4285d00fff299d17de9d04fcb8758362ed",
+    "server.ts": "91d5a52df9a5e10335b824c4f030770b7beb7bc46c8989de47a8f66d1b2166c0",
     "server/agentsApi.ts": "36ddcc5901a3e4e42fea07fca51b91d2f1cee597f786bdf71d69ddc2495a0d5d",
     "server/auth.ts": "3993e8defe65f93bced5209e0e3c15d7424a0086da0b7c2812fae261e543d1f2",
     "server/dataPaths.ts": "047f31de28fcba2fb713421ea1f202efbea64e31d389324b0768dff008f9e57b",
@@ -1069,7 +1070,8 @@
     "server/localSnapshotFile.ts": "2e7e47fdf4b0a3824c4875be5e22add9f423561c67e311053e19739d2abb8a7e",
     "server/storeCommandData.ts": "fbc98b03233ca4b2194046d5e529bcfee2f6efc319752fd5ec71724ce6d9edb4",
     "server/proposalReviewHttp.ts": "03951721114884e49169e31a33c70c9ed51786224faf4c93c8d4a93381fd0c04",
-    "server/claimAgentAnalysisHttp.ts": "15c97a456a85249da2343375f2a32f68aafdda47cbf4fb9d04a7ece77eb11aca"
+    "server/claimAgentAnalysisHttp.ts": "15c97a456a85249da2343375f2a32f68aafdda47cbf4fb9d04a7ece77eb11aca",
+    "server/claimAgentContextHttp.ts": "5ff92d78fa535919ea913c8391e5bdda6607eef797d81643037330744a5802ea"
   },
   "subsequent_source_reviews": [
     {
@@ -2319,6 +2321,26 @@
           "previous_sha256": "235b45af32bae087726fbe758a9c3ccda1b146114313275d28278dbebda64acd",
           "sha256": "b1583e8053cd434ed611f3c507ba883a9cae21ab6be3b26ad372f0d83ff840c6",
           "previously_in_source_inventory": true
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Extracted same GET agent-context handler/path/store/getActorContext proxy callback, initial verbatim body hash matches base. Entire handler catches/redacts actor/read/optional-audit/response errors: unavailable503, dispatched audit503/access-audit outcome guidance, known initial missing404fixed, other500fixed. Availability checks at entry/before optional audit/final read, private-no-store. Strict audit query/selectedactor/audit payload/two-read success shape unchanged. No global redaction, store latch/transaction/receipt/idempotency/durable audit/recovery authority or processing permission added; persisted audit followed by rejection may leave available instance.",
+      "source_commit": "d238d6b80b94d82cd74e499f31d8e08a7a2b764a",
+      "changes": [
+        {
+          "path": "server.ts",
+          "previous_sha256": "10ae0642e9071403493cc3f5b95b6f4285d00fff299d17de9d04fcb8758362ed",
+          "sha256": "91d5a52df9a5e10335b824c4f030770b7beb7bc46c8989de47a8f66d1b2166c0",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "server/claimAgentContextHttp.ts",
+          "previous_sha256": null,
+          "sha256": "5ff92d78fa535919ea913c8391e5bdda6607eef797d81643037330744a5802ea",
+          "previously_in_source_inventory": false
         }
       ],
       "risk_anchor_line_updates": [],
