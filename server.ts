@@ -52,6 +52,7 @@ import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { NahaShieldStore } from './server/store';
+import { proposalReviewHandler } from './server/proposalReviewHttp';
 import { InfrastructureHealthMonitor } from './server/healthMonitor';
 import {
   evaluateRecoveryCase,
@@ -88,7 +89,6 @@ import {
 import {
   buildClaimAgentModelPrompt,
   buildDeterministicClaimAnalysis,
-  canRoleApproveAgentProposal,
   getClaimAgentById,
 } from './src/lib/engine/claimsAgents';
 import { SYNTHETIC_USERS } from './db/seeds/syntheticData';
@@ -1174,56 +1174,7 @@ async function startServer() {
   // Claims-Agents Integration: Mandatory Human Approval / Rejection for Proposed Findings & Actions
   app.post(
     '/api/claims/:claimId/agent-proposals/:proposalId/review',
-    async (req, res) => {
-      const actor = getActorContext(req);
-      const { claimId, proposalId } = req.params;
-      if(!['approve','reject'].includes(req.body?.decision))return res.status(400).json({error:'Choose an explicit review action.'});
-      const decision=req.body.decision as 'approve'|'reject';
-      const reviewerNote = String(req.body?.reviewer_note || '').trim();
-      if(!reviewerNote||reviewerNote.length>1000)return res.status(400).json({error:'A human review reason is required (1-1000 characters).'});
-
-      if (!canRoleApproveAgentProposal(actor.role)) {
-        await store.logAudit({
-          actor_role: actor.role,
-          actor_id: actor.userId,
-          action: 'RBAC_DENIED_AGENT_PROPOSAL_REVIEW',
-          object_type: 'agent_proposal',
-          object_id: proposalId,
-          details: { claim_id: claimId, attempted_decision: decision },
-        });
-        res.status(403).json({
-          error:
-            'Separation of Duties Enforced: Finance / CFO role cannot approve or reject claim investigation proposals. Switch to Head of Forensics, Legal / Recoveries, Underwriter, or Compliance / DPO.',
-        });
-        return;
-      }
-
-      try {
-        const proposal = await store.reviewClaimAgentProposal({
-          claim_id: claimId,
-          proposal_id: proposalId,
-          decision,
-          reviewer_note: reviewerNote,
-          actor_role: actor.role,
-          actor_id: actor.userId,
-          actor_name: actor.displayName,
-        });
-        res.json({
-          ok: true,
-          proposal,
-          context: store.getClaimAgentContext(claimId),
-        });
-      } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : 'Proposal review failed';
-        const statusCode = msg.includes('Tipping-Off Linter')
-          ? 422
-          : msg.includes('not found')
-            ? 404
-            : 400;
-        res.status(statusCode).json({ error: msg });
-      }
-    },
+    proposalReviewHandler(store, getActorContext),
   );
 
   // Phase 0 Executive Readout (JSON + CSV)

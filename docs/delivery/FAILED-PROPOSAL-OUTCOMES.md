@@ -1,5 +1,7 @@
 # Failed proposal outcomes: refuse same-instance continuation
 
+**HTTP follow-on:** [proposal-review response boundary](PROPOSAL-REVIEW-HTTP-BOUNDARY.md) now redacts first-request errors and returns503/no-retry guidance for unavailable or incomplete responses,409for conflicts and500for unknown failures. The store contract below still preserves the original exception internally; statements about unchanged first-request mapping describe this earlier increment. Recovery/transaction acceptance remains open.
+
 ## Reproduced defect
 
 A proposal review could publish its evidence, notice or decision, then throw before recording the proposal outcome. The per-proposal overlap reservation released correctly, but the proposal could remain pending and a later call could apply the action again. A failure in the final review audit could also leave a terminal-looking state accessible without a completed recording path.
