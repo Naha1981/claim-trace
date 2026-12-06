@@ -85,9 +85,9 @@ test('read IO error cannot fall through to seed overwrite or disclose contents',
   assert.equal(fs.readFileSync(file, 'utf8'), content);
 }));
 test('first-run exclusive creation cannot overwrite a file appearing after the read', t => isolated(async (store, file) => {
-  const original = fs.writeFileSync;
-  const write = t.mock.method(fs, 'writeFileSync', (...args: Parameters<typeof fs.writeFileSync>) => {
-    if (args[0] === file && typeof args[2] === 'object' && args[2]?.flag === 'wx') original(file, 'OTHER_WRITER_SYNTHETIC_STATE');
+  const original = fs.linkSync;
+  const write = t.mock.method(fs, 'linkSync', (...args: Parameters<typeof fs.linkSync>) => {
+    if (args[1] === file) fs.writeFileSync(file, 'OTHER_WRITER_SYNTHETIC_STATE');
     return original(...args);
   });
   try { await assert.rejects(store.init(), /LOCAL_STATE_UNAVAILABLE/); }

@@ -2,6 +2,8 @@
 
 ## Runtime change
 
+**Follow-on:** [atomic local snapshot publication](ATOMIC-LOCAL-SNAPSHOTS.md) replaces direct normal writes and initial creation with staged/synced single-file publication. The normal-write limitations below record the prior increment; command/audit/in-memory rollback and complete recovery remain unresolved.
+
 `NahaShieldStore.init()` no longer treats an existing unreadable, malformed or wrong-owner snapshot as permission to write synthetic seeds over it. Only an `ENOENT` result from opening the state path permits first-run seeding, and that creation uses `wx` so a file appearing after the read cannot be overwritten.
 
 Initial regression/control run: **18 tests, 2 PASS / 16 FAIL**. The previous catch silently fell through to `persistLocal()` after JSON/read failure; foreign-owner state also fell through. Final focused tests include positive first-run/reload controls and actual server startup refusal.
