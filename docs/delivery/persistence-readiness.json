@@ -31,8 +31,8 @@
       "location_expression": "dataPath()/nahashield-state.json; dataPath()/workspaces/<opaque workspace>.json; DATABASE_URL only for original",
       "read_path": "init seeds memory then queries seven PG tables or loads local JSON; getSnapshot reads memory.",
       "write_path": "Some methods query legacy PG then mutate memory. Local snapshot stages complete JSON, fsyncs file, atomically publishes one file and fsyncs immediate parent. Domain+audit calls can span multiple publications; no cross-process lock/CAS or in-memory rollback.",
-      "restart_behavior": "Configured original-core PG failure aborts without local downgrade. Existing local core JSON/UTF8/owner/top-level shape/read failure refuses reseeding; missing file permits exclusive first-run synthetic creation. Deep validation, normal-write atomicity and PG domain coverage remain incomplete.",
-      "cross_process_behavior": "Per-process snapshots; no domain transaction across maps/files/SQL or independent-writer lost-update prevention. Single-file publication does not solve command/audit atomicity or crash/power-loss acceptance.",
+      "restart_behavior": "Configured PG startup/corrupt local snapshot fails closed. Any init rejection or local serialization/publication error latches that instance; all public calls/later persistence refuse, no same-instance re-init. Latch is process-local/nonpersisted; new instance/cache eviction/restart can reload visible disk without a durable recovery authorizer.",
+      "cross_process_behavior": "Per-process snapshots; per-instance failure latch does not coordinate replicas, revoke prior references or cancel in-flight work. No domain/audit transaction, in-memory rollback, lock/CAS or independent-writer lost-update prevention.",
       "proposed_tables": [
         "claims",
         "payment_events",
@@ -797,7 +797,7 @@
       "id": "P10-R01",
       "source_path": "server/store.ts",
       "source_anchor": "local fallback refused",
-      "line_at_review": 235,
+      "line_at_review": 250,
       "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage.",
       "resolved": false
     },
@@ -805,7 +805,7 @@
       "id": "P10-R02",
       "source_path": "server/store.ts",
       "source_anchor": "this.workspaceId==='original'",
-      "line_at_review": 211,
+      "line_at_review": 226,
       "observation": "Non-original workspaces do not use the core PostgreSQL branch.",
       "resolved": false
     },
@@ -813,7 +813,7 @@
       "id": "P10-R03",
       "source_path": "server/store.ts",
       "source_anchor": "if (this.pool) return;",
-      "line_at_review": 696,
+      "line_at_review": 713,
       "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode.",
       "resolved": false
     },
@@ -821,8 +821,8 @@
       "id": "P10-R04",
       "source_path": "server/store.ts",
       "source_anchor": "automatic reseeding refused",
-      "line_at_review": 264,
-      "observation": "Existing invalid local snapshots refuse reseeding; local writes now stage complete bytes, fsync file, publish via rename/exclusive initial link and fsync immediate parent. Prepublish failure preserves destination; attempted-publication errors are uncertain. Deep validation/reviewed recovery/domain+audit transactions/in-memory rollback/cross-process conflict and physical power-loss proof remain open.",
+      "line_at_review": 279,
+      "observation": "Corrupt snapshots refuse reseeding and single-file writes stage/sync/publish. Snapshot serialization/publication and init failure now latch that store instance unavailable: all public methods/persistence reject later use, HTTP cached workspace503, no dirty same-instance retry. No memory rollback/multiwrite command transaction/durable quarantine across eviction or restart; PG runtime and other stores remain outside this latch.",
       "resolved": false
     },
     {
@@ -1005,14 +1005,14 @@
     "server/recoveryApi.ts": "17776e1e78f00a30a31aef590b65f78945615022084767d88e81415bf3cb3f98",
     "server/savingsLedger.ts": "a405410a52959c695127b319e249c154d664bdd5a3f976051ac3b5b1cc2212ba",
     "server/scheduler.ts": "64c0b0bb3c6e229296e6db3e1802fc6309a2f775edc0b3a5d7939bee52eee8fa",
-    "server/store.ts": "8c15ce114a9e7a05bf92107cd461340fe8d7e58b0d15ebabc78812fd871cbf7d",
+    "server/store.ts": "6040c21e16b2e054125e6e41ba983ef8a98ba24dd3e5b541ddc73131bef3555d",
     "server/syntheticGraph.ts": "e08e9c5626e50843c5e7cf1a3e8a3078350d7b2913693fc493b1829126073bca",
     "server/telcoApi.ts": "53b26bdf1ac5feffa58b81c3f95a2ddf63c0b1b47c23fbee45bebbc0055df938",
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
     "server/voiceStore.ts": "3bba60263853535a7294a8baceca0ebbc54f67ff8708bcadd93af48eefec0501",
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
     "server/workspaceApi.ts": "7c11f5f0fef4ad4995d60e7a92c81fc981125076c6652f981762c04460f5f0b7",
-    "server/workspaceIsolation.ts": "bfcce6d185aae86765122fb8be936e0de25b7816f07270e4b3c80f95e3c9d05b",
+    "server/workspaceIsolation.ts": "a1f7d6867943a479e95aec9e7f86060f0f65545be5d41c2cdc76b76c2ee0d82a",
     "src/App.tsx": "f16cfccce4356611a384d4c63240a4e342bd3c148d277caccb984d4241edf022",
     "src/components/ClaimsPreviewView.tsx": "31e975ea8201681869e419410c6cf65155e9ac09c04ebdff96d7a0ba31dad44b",
     "src/components/ErrorBoundary.tsx": "dc3eba5bf8b140796b8c997806248a97f486ffcaffcda73c0fccf18da06d9bac",
@@ -1951,6 +1951,79 @@
             "source_anchor": "automatic reseeding refused",
             "line_at_review": 264,
             "observation": "Existing invalid local snapshots refuse reseeding; local writes now stage complete bytes, fsync file, publish via rename/exclusive initial link and fsync immediate parent. Prepublish failure preserves destination; attempted-publication errors are uncertain. Deep validation/reviewed recovery/domain+audit transactions/in-memory rollback/cross-process conflict and physical power-loss proof remain open."
+          }
+        }
+      ],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Legacy per-instance persistence-failure latch: init rejection/local serialization or snapshot publication error blocks all25public methods plus persistence/private state helpers; no same-instance retry/reset. Cached workspace ingress and original health refuse known failure with503/no shared fallback. Not memory rollback, command/audit atomicity, durable quarantine across new instances/restart/eviction, runtime PG or all-store recovery.",
+      "source_commit": "05ca4cc0ca946305b233ef53ca8c6a49a051683f",
+      "changes": [
+        {
+          "path": "server/store.ts",
+          "previous_sha256": "8c15ce114a9e7a05bf92107cd461340fe8d7e58b0d15ebabc78812fd871cbf7d",
+          "sha256": "6040c21e16b2e054125e6e41ba983ef8a98ba24dd3e5b541ddc73131bef3555d",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "server/workspaceIsolation.ts",
+          "previous_sha256": "bfcce6d185aae86765122fb8be936e0de25b7816f07270e4b3c80f95e3c9d05b",
+          "sha256": "a1f7d6867943a479e95aec9e7f86060f0f65545be5d41c2cdc76b76c2ee0d82a",
+          "previously_in_source_inventory": true
+        }
+      ],
+      "risk_anchor_line_updates": [
+        {
+          "id": "P10-R01",
+          "previous": {
+            "source_anchor": "local fallback refused",
+            "line_at_review": 235,
+            "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage."
+          },
+          "current": {
+            "source_anchor": "local fallback refused",
+            "line_at_review": 250,
+            "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage."
+          }
+        },
+        {
+          "id": "P10-R02",
+          "previous": {
+            "source_anchor": "this.workspaceId==='original'",
+            "line_at_review": 211,
+            "observation": "Non-original workspaces do not use the core PostgreSQL branch."
+          },
+          "current": {
+            "source_anchor": "this.workspaceId==='original'",
+            "line_at_review": 226,
+            "observation": "Non-original workspaces do not use the core PostgreSQL branch."
+          }
+        },
+        {
+          "id": "P10-R03",
+          "previous": {
+            "source_anchor": "if (this.pool) return;",
+            "line_at_review": 696,
+            "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode."
+          },
+          "current": {
+            "source_anchor": "if (this.pool) return;",
+            "line_at_review": 713,
+            "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode."
+          }
+        },
+        {
+          "id": "P10-R04",
+          "previous": {
+            "source_anchor": "automatic reseeding refused",
+            "line_at_review": 264,
+            "observation": "Existing invalid local snapshots refuse reseeding; local writes now stage complete bytes, fsync file, publish via rename/exclusive initial link and fsync immediate parent. Prepublish failure preserves destination; attempted-publication errors are uncertain. Deep validation/reviewed recovery/domain+audit transactions/in-memory rollback/cross-process conflict and physical power-loss proof remain open."
+          },
+          "current": {
+            "source_anchor": "automatic reseeding refused",
+            "line_at_review": 279,
+            "observation": "Corrupt snapshots refuse reseeding and single-file writes stage/sync/publish. Snapshot serialization/publication and init failure now latch that store instance unavailable: all public methods/persistence reject later use, HTTP cached workspace503, no dirty same-instance retry. No memory rollback/multiwrite command transaction/durable quarantine across eviction or restart; PG runtime and other stores remain outside this latch."
           }
         }
       ],

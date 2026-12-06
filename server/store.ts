@@ -109,6 +109,7 @@ const STATE_FILE = path.join(DATA_DIR, 'nahashield-state.json');
 export class NahaShieldStore {
   private state: AppStateSnapshot;
   private pool: Pool | null = null;
+  private persistenceFailed = false;
   public dbMode: 'postgres' | 'local-persistent' = 'local-persistent';
 
   private stateFile:string;
@@ -134,6 +135,14 @@ export class NahaShieldStore {
       for(const item of this.state.evidence_items){item.sha256_content=computeContentHash(item.content_summary);item.prev_chain_hash=prev;item.chain_hash=computeChainHash(item);prev=item.chain_hash;}
 
     }
+  }
+
+  private assertUsable(): void {
+    if (this.persistenceFailed) throw Error('STORE_UNAVAILABLE: persistence failure requires verified reload in a new instance; same-instance retry refused');
+  }
+
+  assertAvailable(): void {
+    this.assertUsable();
   }
 
   private createInitialSeedState(): AppStateSnapshot {
@@ -208,6 +217,12 @@ export class NahaShieldStore {
   }
 
   async init(): Promise<void> {
+    this.assertUsable();
+    try { await this.initialize(); }
+    catch (error) { this.persistenceFailed = true; throw error; }
+  }
+
+  private async initialize(): Promise<void> {
     if (process.env.DATABASE_URL && this.workspaceId==='original') {
       try {
         this.pool = new Pool(verifiedPostgresConfig(process.env.DATABASE_URL, process.env.CLAIMTRACE_CORE_DB_CA_PEM));
@@ -266,6 +281,7 @@ export class NahaShieldStore {
   }
 
   private ensureAnomalyStateInitialized(): boolean {
+    this.assertUsable();
     let changed = false;
     if (
       typeof this.state.anomaly_threshold_pct !== 'number' ||
@@ -693,11 +709,19 @@ export class NahaShieldStore {
   }
 
   private persistLocal(firstRun = false): void {
+    this.assertUsable();
     if (this.pool) return;
-    let snapshot: string;
-    try { snapshot = JSON.stringify(this.state, null, 2); }
-    catch { throw Error('LOCAL_STATE_WRITE_FAILED: serialization failed; destination was not replaced'); }
-    writeLocalSnapshot(this.stateFile, snapshot, firstRun);
+    try {
+      let snapshot: string;
+      try { snapshot = JSON.stringify(this.state, null, 2); }
+      catch { throw Error('LOCAL_STATE_WRITE_FAILED: serialization failed; destination was not replaced'); }
+      writeLocalSnapshot(this.stateFile, snapshot, firstRun);
+    } catch (error) {
+      // Do not roll back an ambiguous commit or let a later write publish dirty
+      // memory. This instance remains unavailable even if the disk recovers.
+      this.persistenceFailed = true;
+      throw error;
+    }
   }
 
   getSnapshot(): AppStateSnapshot & {
@@ -707,6 +731,7 @@ export class NahaShieldStore {
     vault_verification: ReturnType<typeof verifyEvidenceChain>;
     tamper_simulated: boolean;
   } {
+    this.assertUsable();
     return {
       ...this.state,
       users: SYNTHETIC_USERS,
@@ -725,6 +750,7 @@ export class NahaShieldStore {
     object_id: string;
     details?: Record<string, unknown>;
   }): Promise<AuditLogRecord> {
+    this.assertUsable();
     const record: AuditLogRecord = {
       audit_id: `AUD-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
       org_id: DEFAULT_ORG_ID,
@@ -767,6 +793,7 @@ export class NahaShieldStore {
     actor_id: string;
     actor_name: string;
   }): void {
+    this.assertUsable();
     this.ensureAnomalyStateInitialized();
     const current =
       this.state.approval_workflows[params.entry.entry_id] ??
@@ -858,6 +885,7 @@ export class NahaShieldStore {
     actor_id: string;
     actor_name: string;
   }): Promise<LedgerEntryInput> {
+    this.assertUsable();
     const entry = this.state.ledger_entries.find(
       (e) => e.entry_id === params.entry_id,
     );
@@ -932,6 +960,7 @@ export class NahaShieldStore {
     signature: StakeholderDigitalSignature;
     transitioned_to_verified: boolean;
   }> {
+    this.assertUsable();
     const entry = this.state.ledger_entries.find(
       (e) => e.entry_id === params.entry_id,
     );
@@ -1087,6 +1116,7 @@ export class NahaShieldStore {
     entry: LedgerEntryInput;
     workflow: LedgerApprovalWorkflowRecord;
   }> {
+    this.assertUsable();
     const entry = this.state.ledger_entries.find(
       (e) => e.entry_id === params.entry_id,
     );
@@ -1167,6 +1197,7 @@ export class NahaShieldStore {
     actor_role: RoleId,
     actor_id: string,
   ): Promise<RecoveryCaseInput> {
+    this.assertUsable();
     if (this.state.recovery_cases.some((c) => c.case_id === newCase.case_id)) {
       throw new Error(`Case ID ${newCase.case_id} already exists`);
     }
@@ -1232,6 +1263,7 @@ export class NahaShieldStore {
     objective_reasons: string[];
     counsel_note?: string;
   }): Promise<HumanDecisionRecord> {
+    this.assertUsable();
     if (!params.reviewer_id?.trim()) {
       throw new Error('POPIA s71 violation: reviewer_id is required');
     }
@@ -1305,6 +1337,7 @@ export class NahaShieldStore {
   }
 
   async addUploadedClaims(params: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; actor_role: string; actor_id: string; file_name: string }): Promise<void> {
+    this.assertUsable();
     if (this.pool) throw new Error('Upload storage is local-store only in this build.');
     this.state.claims_preview = [...params.claims, ...this.state.claims_preview];
     this.state.ledger_entries = [...params.ledger, ...this.state.ledger_entries];
@@ -1313,6 +1346,7 @@ export class NahaShieldStore {
   }
 
   readEvidenceOriginal(evidenceId: string): { bytes: Buffer; item: EvidenceItemRecord } {
+    this.assertUsable();
     const item = this.state.evidence_items.find((e) => e.evidence_id === evidenceId);
     if (!item?.original_stored || !item.attachment_meta) throw new Error('No retained original is available for this evidence record');
     return { bytes: this.originals.read(this.workspaceId, item.attachment_meta.binary_sha256), item };
@@ -1331,6 +1365,7 @@ export class NahaShieldStore {
     /** Retained original document bytes, hash-checked before storage. */
     original_bytes?: Uint8Array;
   }): Promise<EvidenceItemRecord> {
+    this.assertUsable();
     if (!params.evidence_tag || !VALID_EVIDENCE_TAGS.has(params.evidence_tag)) {
       throw new Error('Mandatory evidence_tag missing or invalid');
     }
@@ -1448,6 +1483,7 @@ export class NahaShieldStore {
   }
 
   async simulateTamperAttack(actor_role: RoleId, actor_id: string) {
+    this.assertUsable();
     if (this.state.evidence_items.length < 2) {
       throw new Error('Need at least 2 evidence items to simulate tampering');
     }
@@ -1475,6 +1511,7 @@ export class NahaShieldStore {
   }
 
   async restoreValidChain(actor_role: RoleId, actor_id: string) {
+    this.assertUsable();
     if (this.state.tamper_backup_items) {
       this.state.evidence_items = structuredClone(this.state.tamper_backup_items);
       this.state.tamper_backup_items = null;
@@ -1500,6 +1537,7 @@ export class NahaShieldStore {
     actor_role: RoleId;
     actor_id: string;
   }) {
+    this.assertUsable();
     const policy = this.state.consent_policies.find(
       (p) => p.policy_id === params.policy_id,
     );
@@ -1611,6 +1649,7 @@ export class NahaShieldStore {
     actorRole: RoleId,
     actorId: string,
   ): Promise<AnomalyAlertRecord[]> {
+    this.assertUsable();
     const evaluated = evaluateAnomalyThresholdAlerts({
       policies: this.state.consent_policies,
       thresholdPct: this.state.anomaly_threshold_pct,
@@ -1649,6 +1688,7 @@ export class NahaShieldStore {
     alerts: AnomalyAlertRecord[];
     newly_triggered: AnomalyAlertRecord[];
   }> {
+    this.assertUsable();
     if (!Number.isFinite(thresholdPct) || thresholdPct < 5 || thresholdPct > 100) {
       throw new Error('Anomaly alert threshold must be between 5% and 100%.');
     }
@@ -1679,6 +1719,7 @@ export class NahaShieldStore {
     actorId: string,
     actorName: string,
   ): Promise<AnomalyAlertRecord[]> {
+    this.assertUsable();
     const now = new Date().toISOString();
     const alerts = this.state.anomaly_alerts ?? [];
     let ackCount = 0;
@@ -1740,6 +1781,7 @@ export class NahaShieldStore {
     actor_role: RoleId;
     actor_id: string;
   }) {
+    this.assertUsable();
     const claim = this.state.claims_preview.find(
       (c) => c.claim_id === params.claim_id,
     );
@@ -1781,6 +1823,7 @@ export class NahaShieldStore {
     actor_name: string;
     include_in_pdf?: boolean;
   }): Promise<{ note: KpiAuditNoteRecord; notes: KpiAuditNoteRecord[] }> {
+    this.assertUsable();
     const cleanContent = normalizeKpiAuditNoteContent(params.content);
     const now = new Date().toISOString();
     const note: KpiAuditNoteRecord = {
@@ -1822,6 +1865,7 @@ export class NahaShieldStore {
     actor_role: RoleId;
     actor_id: string;
   }): Promise<KpiAuditNoteRecord[]> {
+    this.assertUsable();
     const notes = this.state.kpi_audit_notes ?? [];
     const target = notes.find((n) => n.note_id === params.note_id);
     if (!target) {
@@ -1851,6 +1895,7 @@ export class NahaShieldStore {
     actor_role: RoleId;
     actor_id: string;
   }): Promise<KpiAuditNoteRecord[]> {
+    this.assertUsable();
     const notes = this.state.kpi_audit_notes ?? [];
     const exists = notes.some((n) => n.note_id === params.note_id);
     if (!exists) {
@@ -1878,6 +1923,7 @@ export class NahaShieldStore {
     latencyMs: number;
     fileBytes?: number;
   }> {
+    this.assertUsable();
     const start = performance.now();
     if (this.pool) {
       await this.pool.query('SELECT 1');
@@ -1902,6 +1948,7 @@ export class NahaShieldStore {
   }
 
   getClaimAgentContext(claimId: string) {
+    this.assertUsable();
     this.ensureAnomalyStateInitialized();
     const claim = this.state.claims_preview.find((c) => c.claim_id === claimId);
     if (!claim) {
@@ -1965,6 +2012,7 @@ export class NahaShieldStore {
     run: ClaimAgentRunRecord;
     proposals: ClaimAgentProposalRecord[];
   }> {
+    this.assertUsable();
     this.ensureAnomalyStateInitialized();
     const agent = getClaimAgentById(params.agent_id);
     const now = new Date().toISOString();
@@ -2053,6 +2101,7 @@ export class NahaShieldStore {
     actor_id: string;
     actor_name: string;
   }): Promise<ClaimAgentProposalRecord> {
+    this.assertUsable();
     this.ensureAnomalyStateInitialized();
     if (!canRoleApproveAgentProposal(params.actor_role)) {
       throw new Error(
