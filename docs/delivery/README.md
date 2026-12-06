@@ -52,6 +52,8 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 [Analysis HTTP failure boundary](CLAIM-AGENT-ANALYSIS-HTTP-BOUNDARY.md): actual extracted analysis handler catches actor/preflight/recording/response failures with fixed500/404/503 guidance; deterministic fallback and pending human-review proposals retained. No rollback, run-audit transaction, quarantine or retry/recovery authorisation.
 
+[Failed-analysis same-instance refusal](FAILED-ANALYSIS-OUTCOMES.md): failed run/proposal publication through audit/result detachment makes the affected core object unavailable, including pending-proposal approval. Preserves first exception; no rollback, durable quarantine or restart/retry authority.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |
