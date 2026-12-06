@@ -53,6 +53,7 @@ import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { NahaShieldStore } from './server/store';
 import { proposalReviewHandler } from './server/proposalReviewHttp';
+import { claimAgentAnalysisHandler } from './server/claimAgentAnalysisHttp';
 import { InfrastructureHealthMonitor } from './server/healthMonitor';
 import {
   evaluateRecoveryCase,
@@ -68,7 +69,7 @@ import {
   type IngestionCaptureMode,
 } from './src/lib/engine/evidenceIngestion';
 import { ADAPTER_INVENTORY } from './src/lib/adapters/index';
-import type { ClaimAgentId, EvidenceTag, RecoveryCaseInput, RoleId } from './src/lib/engine/types';
+import type { EvidenceTag, RecoveryCaseInput, RoleId } from './src/lib/engine/types';
 import {
   buildRegulatoryFeedPrompt,
   extractGroundingMetadata,
@@ -86,11 +87,6 @@ import {
   validateDualFactorApprovalInput,
   type ApprovalSignerRole,
 } from './src/lib/engine/approvalWorkflow';
-import {
-  buildClaimAgentModelPrompt,
-  buildDeterministicClaimAnalysis,
-  getClaimAgentById,
-} from './src/lib/engine/claimsAgents';
 import { SYNTHETIC_USERS } from './db/seeds/syntheticData';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -1101,75 +1097,7 @@ async function startServer() {
   });
 
   // Claims-Agents Integration: Execute agent analysis (deterministic engine + optional free model synthesis)
-  app.post('/api/claims/:claimId/agent-analyze', async (req, res) => {
-    const startedAt = performance.now();
-    const actor = getActorContext(req);
-    const { claimId } = req.params;
-    const rawAgentId = String(req.body?.agent_id || 'investigator_lead');
-    const promptText = String(req.body?.prompt || '').trim().slice(0, 400);
-
-    let context;
-    try {
-      context = store.getClaimAgentContext(claimId);
-    } catch (err) {
-      res.status(404).json({
-        error: err instanceof Error ? err.message : 'Claim not found',
-      });
-      return;
-    }
-
-    const agent = getClaimAgentById(rawAgentId);
-    const deterministic = buildDeterministicClaimAnalysis({
-      claim: context.claim,
-      agentId: agent.id as ClaimAgentId,
-      userPrompt: promptText,
-      relatedEvidence: context.related_evidence,
-      relatedPolicies: context.related_policies,
-      relatedRecoveryCases: context.related_recovery_cases,
-      adapters: context.adapters,
-    });
-
-    let providerLabel = 'Deterministic NahaShield Engine';
-    let modelLabel = 'claims-rules-v1';
-
-    try {
-      const modelPrompt = buildClaimAgentModelPrompt({
-        claim: context.claim,
-        agent,
-        deterministic,
-        userPrompt: promptText,
-      });
-      const reply = await runFreeModelChain(modelPrompt);
-      if (reply.text.trim()) {
-        deterministic.brief.narrative_summary = reply.text.trim();
-        providerLabel = `${reply.provider} + Deterministic Engine`;
-        modelLabel = reply.model;
-      }
-    } catch {
-      // Deterministic NahaShield engine provides full 8-part case brief cleanly when free providers are offline/unconfigured
-    }
-
-    const durationMs = Math.max(1, Math.round(performance.now() - startedAt));
-    const recorded = await store.recordClaimAgentRun({
-      claim_id: claimId,
-      agent_id: agent.id,
-      prompt_text: promptText,
-      provider_label: providerLabel,
-      model_label: modelLabel,
-      duration_ms: durationMs,
-      brief: deterministic.brief,
-      proposals: deterministic.proposals,
-      actor_role: actor.role,
-      actor_id: actor.userId,
-    });
-
-    res.status(201).json({
-      ok: true,
-      run: recorded.run,
-      created_proposals: recorded.proposals,
-      context: store.getClaimAgentContext(claimId),
-    });
-  });
+  app.post('/api/claims/:claimId/agent-analyze', claimAgentAnalysisHandler(store, getActorContext, runFreeModelChain));
 
   // Claims-Agents Integration: Mandatory Human Approval / Rejection for Proposed Findings & Actions
   app.post(

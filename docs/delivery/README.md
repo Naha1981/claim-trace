@@ -50,6 +50,8 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 [Proposal-review client success correlation](PROPOSAL-REVIEW-CLIENT-CONFIRMATION.md): require target/decision/projected metadata agreement before success feedback; a wider-dashboard refresh failure does not become a review failure. Real DOM + real-handler contract cases; not a durable receipt or safe retry authority.
 
+[Analysis HTTP failure boundary](CLAIM-AGENT-ANALYSIS-HTTP-BOUNDARY.md): actual extracted analysis handler catches actor/preflight/recording/response failures with fixed500/404/503 guidance; deterministic fallback and pending human-review proposals retained. No rollback, run-audit transaction, quarantine or retry/recovery authorisation.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |
