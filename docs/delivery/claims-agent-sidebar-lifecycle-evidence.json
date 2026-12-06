@@ -1,21 +1,22 @@
 {
   "schema_version": 1,
   "purpose": "ClaimsAgentSidebar selection/request lifecycle integrity, not server authority/tenant isolation/recovery acceptance",
+  "review_correction": "Mounted-view lifetime cleanup uses layout effect so ref invalidation happens at selection-switch/unmount commit, not a later passive effect. Re-ran20component/288focused/full baseline after correction; first PR head CI not final-head acceptance.",
   "base_commit": "e50044fc5010219eeb012b08d0e79dda7e1b331e",
   "branch": "arena/d4ca1e25-claim-trace",
   "session_date": "2026-11-29",
-  "host_timestamp": "2026-12-06T17:52:38.924893+00:00",
+  "host_timestamp": "2026-12-06T17:56:11.156170+00:00",
   "clock_note": "Host timestamp is execution metadata, not acceptance/date authority.",
   "review_scope": "Bounded implementing-agent engineering review, not independent architecture/security/Finance/legal/insurer acceptance",
   "input_sha256": {
-    "src/components/ClaimsAgentSidebar.tsx": "eef2598aa938f470aabd07f6131e84cb62f5ad07b41e89b89098b5f0a4fbed7f",
+    "src/components/ClaimsAgentSidebar.tsx": "1554ec32e070fb4b8a9c6df65a6ca01bae6da928d3a247e8e65e6dfbfee56b13",
     "src/components/ClaimsAgentSidebar.test.ts": "ad2374206fb1fad44395ce16bbf2e096bae33fdfae1dbc1dbfa735633be4dedc",
     "package.json": "9cb9f0483e8a848bcf67859f93d1dd346495186280282b55f69ff91e5119fd1c",
     "package-lock.json": "21abd0cdfdf9d0a1fbac0cead31c753d61cdc3c60bf75c1c664ce1c937c1f5d2",
     "docs/delivery/provenance.json": "d7c76c60438acf2af43609b34ee279b1381a330d5d822d41d57da55c4626c5cc",
-    "docs/delivery/CLAIMS-AGENT-SIDEBAR-LIFECYCLE.md": "8976632ae80d8f053804aace5a0baf13ba05d35d72a031ca42d9dc157ea96459",
+    "docs/delivery/CLAIMS-AGENT-SIDEBAR-LIFECYCLE.md": "82920a71df197bd3499cfe3ac576ce9d2218226db031ebf3160e318f4382cc60",
     "docs/delivery/README.md": "4d6fd8fb4b65178d908e4f5fb195fcaf5fb60ed5278bfcd7230ed899243ff3ca",
-    "docs/delivery/AUTONOMOUS_RUN.md": "f86a3a38c004224b8aed9ee7948163f5bb858e8948346d8b7a75e76d38a52bc2"
+    "docs/delivery/AUTONOMOUS_RUN.md": "e5812fc2a55239c4c7b5295d642ac116fd5194a7080c9c83917400fbe0cb9cb3"
   },
   "protected_unchanged_sha256": {
     ".github/workflows/ci.yml": "ce4c4b12caca5ece842d9ae88cbe2684ad7494960a7533f72dc10d5628460772",
@@ -227,7 +228,7 @@
       "fail": 0,
       "skip": 0,
       "log": ".cache/sidebar-scope-expanded.log",
-      "log_sha256": "f3cfc0100effb9207a9146e8253ea223fe42ad4e35542620894fc8a3b9cb175f"
+      "log_sha256": "8364a3b8284a2986a7142745c7689b02f9b7e37e7c79ea2f89f629a3da972d6a"
     },
     {
       "id": "initial_full_register_drift",
@@ -250,10 +251,10 @@
       ],
       "exit_code": 2,
       "status": "BLOCKED",
-      "summary": ".cache/test-baseline-TR7zQJ/summary.json",
-      "log": ".cache/sidebar-scope-baseline-final.log",
-      "log_sha256": "b72f09e25b365784290f8d102cc648bfc6a99b8a6e7ef8dd9960e8ca7793bf97",
-      "summary_sha256": "117c595c13fc34fb9ca67ad329661cc0a1b8e6a6fe4fbc8f7826ee4799b0ad65"
+      "summary": ".cache/test-baseline-vdPyTN/summary.json",
+      "log": ".cache/sidebar-scope-baseline-commit-time.log",
+      "log_sha256": "ddb654d781716edf67313b57d9c29bc1f774cddc4c8b763f121baa6d5226d721",
+      "summary_sha256": "08f5414f00b052393ceafe5f29c5fa32838348df284a1a7e49f5f94aed57e913"
     },
     {
       "id": "broad_focused",
@@ -302,12 +303,12 @@
       "fail": 0,
       "skip": 0,
       "log": ".cache/sidebar-scope-focused.log",
-      "log_sha256": "7e3e8c6b877f4a3e84a57a4e9f7acc6db11ad8b196c1d49f553c8ff11322fdf1"
+      "log_sha256": "fdeef602111bd38eb7f4476a2bde429d89535aed2e58fa8f7b11bfd1428c29d2"
     }
   ],
   "baseline": {
-    "summary": ".cache/test-baseline-TR7zQJ/summary.json",
-    "sha256": "117c595c13fc34fb9ca67ad329661cc0a1b8e6a6fe4fbc8f7826ee4799b0ad65",
+    "summary": ".cache/test-baseline-vdPyTN/summary.json",
+    "sha256": "08f5414f00b052393ceafe5f29c5fa32838348df284a1a7e49f5f94aed57e913",
     "status": "BLOCKED",
     "node": "24.13.0",
     "exit_code": 2,
@@ -328,7 +329,7 @@
         "totals": null,
         "skip_lines": [],
         "log": "eslint.log",
-        "log_sha256": "de3ca7dfa693bd1236b10b4626484263d7f4214102b0208b2a89cc3ee6cae015"
+        "log_sha256": "abda51a55c3a6457ad2c160260a8e164c4e5114b2c4688fa7e8287fb944e4b6d"
       },
       {
         "id": "licenses",
@@ -382,7 +383,7 @@
           "ok 200 - mediaCheckEvidence: a solid-colour png scores without throwing when the model is present # SKIP"
         ],
         "log": "unit.log",
-        "log_sha256": "7f9122aefdc31be61339b5f0badd79b899bc733f3f87a5e1a3dd4ce89f7a40b9"
+        "log_sha256": "875378ca4b8200a998d3398115c177aaa3e4c5cea6bd174a0787a921c666da7a"
       },
       {
         "id": "components",
@@ -398,7 +399,7 @@
         },
         "skip_lines": [],
         "log": "components.log",
-        "log_sha256": "564838951f74a5a0afc1f320ff95891e7fdb4b9101e3a99d0f46a3c908c1550a"
+        "log_sha256": "e8f20ffb348e5b8d3c1242a2ed618c9287662a439ee07883cd5881aec05ae21a"
       },
       {
         "id": "acceptance",
@@ -416,7 +417,7 @@
         "totals": null,
         "skip_lines": [],
         "log": "build.log",
-        "log_sha256": "b85d4cb289628f22cd0c7ade67a107eeee12eb4c8c4f2f2c6099a523ed226ec4"
+        "log_sha256": "822407bec73002b5596eacef133f90a5d2363d9e9a3a34f19116a5e521d84791"
       },
       {
         "id": "lock-static",
@@ -434,11 +435,11 @@
         "totals": null,
         "skip_lines": [],
         "log": "e2e-collection.log",
-        "log_sha256": "b3104bc30079eec0d130ea6d6d0eef07d99803de3f8ac3cabb776e441e466032"
+        "log_sha256": "38e6faac04a2763c7aaa426669b0ae394c646aca814c7a7dd5a3cf90da3c8455"
       }
     ],
     "acceptance": {
-      "run_at": "2026-12-06T17:52:01.920Z",
+      "run_at": "2026-12-06T17:55:50.442Z",
       "totals": {
         "pass": 38,
         "fail": 0,

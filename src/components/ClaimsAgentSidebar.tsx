@@ -117,7 +117,8 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
   const alive = React.useRef(false);
   const contextVersion = React.useRef(0);
   const mutationInFlight = React.useRef(false);
-  React.useEffect(() => {
+  // Commit-time cleanup closes the gap before passive effects after a selection switch.
+  React.useLayoutEffect(() => {
     alive.current = true;
     return () => { alive.current = false; contextVersion.current++; };
   }, []);
