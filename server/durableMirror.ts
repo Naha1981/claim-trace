@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Pool } from 'pg';
+import { Pool, type PoolClient } from 'pg';
+import { recordDurableStartupFailure, type DurableStartupStep } from './durableStartupDiagnostics';
 import { verifiedPostgresConfig } from './postgresTransport';
 import { dataPath } from './dataPaths';
 
@@ -57,11 +58,21 @@ export async function restoreDurableFiles(client?: Queryable, root = dataPath())
   if (db || timer || busy || restoring) throw Error('DURABLE_RESTORE_ALREADY_INITIALIZED');
   restoring = true;
   let ownedPool: Pool | undefined;
+  let lease: PoolClient | undefined;
+  let phase: Exclude<DurableStartupStep, 'tls'> = 'config';
   try {
     const candidate = client ?? (ownedPool = new Pool(verifiedPostgresConfig(process.env.CLAIMTRACE_DURABLE_DB_URL, process.env.CLAIMTRACE_DURABLE_DB_CA_PEM)));
+    let reader: Queryable = candidate;
+    if (ownedPool) {
+      phase = 'connect';
+      lease = await ownedPool.connect();
+      reader = lease;
+    }
     const prefix = ns();
-    await candidate.query(TABLE_SQL);
-    const { rows } = await candidate.query('SELECT path, content, sha256 FROM ct_files WHERE path LIKE $1', [prefix.replace(/[_%]/g, '\\$&') + '%']);
+    phase = 'query';
+    await reader.query(TABLE_SQL);
+    const { rows } = await reader.query('SELECT path, content, sha256 FROM ct_files WHERE path LIKE $1', [prefix.replace(/[_%]/g, '\\$&') + '%']);
+    phase = 'restore_integrity';
     const resolvedRoot = path.resolve(root);
     assertRestorePath(resolvedRoot, false);
     const planned: { rel: string; target: string; content: Buffer; sha256: string }[] = [];
@@ -87,6 +98,7 @@ export async function restoreDurableFiles(client?: Queryable, root = dataPath())
     // No filesystem changes until the ENTIRE selected snapshot passes preflight.
     // Each replace is atomic, not the whole directory: IO failure can leave a
     // partial restore. Do not publish connected/synced state on any failure.
+    phase = 'restore_io';
     for (const item of planned) {
       fs.mkdirSync(path.dirname(item.target), { recursive: true, mode: 0o700 });
       const temp = path.join(path.dirname(item.target), `.ct-restore-${crypto.randomUUID()}.tmp`);
@@ -98,13 +110,19 @@ export async function restoreDurableFiles(client?: Queryable, root = dataPath())
         fs.renameSync(temp, item.target);
       } finally { if (staged) fs.rmSync(temp, { force: true }); }
     }
+    if (lease) {
+      phase = 'query'; // Release the startup query lease before publishing state.
+      const acquired = lease; lease = undefined; acquired.release();
+    }
     synced.clear();
     for (const item of planned) synced.set(item.rel, item.sha256);
     db = candidate;
     return planned.length;
   } catch (error) {
-    if (ownedPool) await ownedPool.end().catch(() => undefined);
-    throw error;
+    const failure = recordDurableStartupFailure(error, phase);
+    if (lease) { try { lease.release(); } catch { /* Preserve the primary stage. */ } }
+    if (ownedPool) { try { await ownedPool.end(); } catch { /* No raw cleanup logs. */ } }
+    throw failure;
   } finally { restoring = false; }
 }
 

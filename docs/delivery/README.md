@@ -106,3 +106,6 @@ Do not execute historical deployment/rollback commands merely because they appea
 
 
 [Existing Render evaluation handoff](../ops/RENDER-EVALUATION-HANDOFF.md): owner-identified `claimtrace-test.onrender.com` responded publicly, but deployed SHA/configuration and new download page are not verified. Non-applied Node24/locked-build/synthetic-rules-only proposal only; existing Blueprints unchanged to avoid unknown auto-sync effects. No deployment, storage change, login bypass or production release.
+
+
+[Mirror startup diagnostics](../ops/MIRROR-STARTUP-DIAGNOSTICS.md): owner-reported Render startup failure gets fixed config/connect/TLS/query/restore-integrity/restore-IO labels without URLs/driver payloads. Existing verified PostgreSQL URL contract documented; no change to TLS, storage, namespace, sign-in secrets or local-fallback refusal. Real failed stage remains unknown until the patch is deployed and its fixed label observed.

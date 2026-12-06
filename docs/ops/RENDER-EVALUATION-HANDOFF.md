@@ -52,3 +52,8 @@ This is an update proposal for the owner's existing **evaluation** service, **no
 All34 features, prevention/recovery, all claim stages, investigator/manager reports, counsel-reviewed court package, six-month retrospective then live pilot and independent insurer planes remain required, with maps-last hardening. Named architecture/data-design review and production authorisation/financial/concurrency/privacy/rights/report-release/restore/operations/Finance/legal/insurer acceptance remain unaccepted. More than10 interested insurers is acknowledged demand, not a reason to invent configuration or sign-off. This document does not revisit commercial payment terms.
 
 No working private insurer plane, uptime/SLO/restore guarantee, completion percentage or maintenance-free handover is asserted. The next external dependency is an authorised operator updating the verified Render service with the exact reviewed commit, not another app preview port. Prepared2026-11-29; observations are point-in-time tool responses, not a deployment certificate.
+
+
+## Follow-on owner-reported startup failure
+
+The owner subsequently reported PR37 merge4ab1774 built but failed mirror startup while old builde851e6c stayed live, with only mirrorURL configured/noexplicitCA/nocoreDATABASE_URL/Node22. Prior GET observations above are historical, not a successful deployment attestation. See [redacted startup diagnostics and exact mirror URL contract](MIRROR-STARTUP-DIAGNOSTICS.md). Do not unset the configured mirror, change storage/namespace/sign-in secrets or force local fallback to get a new build running. The new patch supplies stage-only errors; it does not inspect/repair the real mirror or infer its failure cause from the older generic message.

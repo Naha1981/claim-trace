@@ -55,6 +55,7 @@ import { NahaShieldStore } from './server/store';
 import { proposalReviewHandler } from './server/proposalReviewHttp';
 import { claimAgentAnalysisHandler } from './server/claimAgentAnalysisHttp';
 import { claimAgentContextHandler } from './server/claimAgentContextHttp';
+import { durableMirrorStartupError } from './server/durableStartupDiagnostics';
 import { InfrastructureHealthMonitor } from './server/healthMonitor';
 import {
   evaluateRecoveryCase,
@@ -156,7 +157,7 @@ async function startServer() {
   // Optional legacy evaluation mirror, not canonical backup/restore acceptance.
   if (durableEnabled()) {
     try { await restoreDurableFiles(); }
-    catch { throw Error('POSTGRES_STARTUP_FAILED: configured mirror could not restore; local fallback refused'); }
+    catch (error) { throw durableMirrorStartupError(error); }
     startDurableMirror();
     console.log('[ClaimTrace] legacy evaluation mirror restored');
     process.once('SIGTERM', () => { void flushDurableFiles(); });

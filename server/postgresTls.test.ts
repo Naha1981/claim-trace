@@ -94,3 +94,26 @@ test('ambient insecure PGSSLMODE cannot disable explicit verification', () => en
   try { await assert.rejects(client.connect(), /self.signed|unable to verify/i); assert.equal(starts(), 0); }
   finally { await client.end(); if (previous === undefined) delete process.env.PGSSLMODE; else process.env.PGSSLMODE = previous; }
 }));
+
+// Exercise the real pool/connect/restore diagnostic boundary, not just pg.Client.
+for (const [kind, trust, plaintext] of [['valid',false,false],['wrong-host',true,false],['expired',true,false],['valid',false,true]] as const) {
+  test(`mirror startup reports fixed tls stage for actual ${kind}/${plaintext?'plaintext-refusal':trust?'trusted-CA':'untrusted-CA'} negotiation`,()=>endpoint(kind,async(url,starts)=>{
+    const {restoreDurableFiles,resetDurableMirrorForTest,durableStatus}=await import('./durableMirror');
+    const {durableMirrorStartupError}=await import('./durableStartupDiagnostics');
+    const oldUrl=process.env.CLAIMTRACE_DURABLE_DB_URL,oldCa=process.env.CLAIMTRACE_DURABLE_DB_CA_PEM;
+    process.env.CLAIMTRACE_DURABLE_DB_URL=url;if(trust)process.env.CLAIMTRACE_DURABLE_DB_CA_PEM=certs[kind].ca.toString();else delete process.env.CLAIMTRACE_DURABLE_DB_CA_PEM;
+    resetDurableMirrorForTest();
+    try{await assert.rejects(restoreDurableFiles(undefined,path.join(root,'never-created')),error=>{const safe=durableMirrorStartupError(error);assert.equal(safe.message,'POSTGRES_STARTUP_FAILED: configured mirror step=tls; local fallback refused');assert(!String(safe.stack).includes('NOT_A_REAL_PASSWORD'));assert(!safe.message.includes('127.0.0.1'));return true;});assert.equal(starts(),0);assert.equal(durableStatus().connected,false);}
+    finally{resetDurableMirrorForTest();if(oldUrl===undefined)delete process.env.CLAIMTRACE_DURABLE_DB_URL;else process.env.CLAIMTRACE_DURABLE_DB_URL=oldUrl;if(oldCa===undefined)delete process.env.CLAIMTRACE_DURABLE_DB_CA_PEM;else process.env.CLAIMTRACE_DURABLE_DB_CA_PEM=oldCa;}
+  },plaintext));
+}
+
+test('real server subprocess logs only tls stage for untrusted mirror endpoint and never serves local state',()=>endpoint('valid',async url=>{
+  const {spawn}=await import('node:child_process');const {baselineEnvironment}=await import('../scripts/run-test-baseline.mjs');
+  const scratch=fs.mkdtempSync(path.join(root,'startup-'));const env={...baselineEnvironment(scratch),NODE_ENV:'production',PORT:'0',CLAIMTRACE_DURABLE_DB_URL:url};
+  fs.mkdirSync(path.join(scratch,'data'));const sentinel=path.join(scratch,'data','identity.json');fs.writeFileSync(sentinel,'KEEP_SYNTHETIC_IDENTITY');
+  const child=spawn(process.execPath,['--import','tsx','server.ts'],{env,stdio:['ignore','pipe','pipe']});let output='';child.stdout.on('data',b=>{output+=b;});child.stderr.on('data',b=>{output+=b;});let timedOut=false;
+  const timer=setTimeout(()=>{timedOut=true;child.kill('SIGKILL');},20000);
+  const code=await new Promise<number|null>((resolve,reject)=>{child.once('error',reject);child.once('close',resolve);}).finally(()=>clearTimeout(timer));
+  assert.equal(timedOut,false);assert.equal(code,1);assert.match(output,/configured mirror step=tls; local fallback refused/);assert(!output.includes('NOT_A_REAL_PASSWORD'));assert(!output.includes('postgresql://'));assert(!output.includes('127.0.0.1'));assert(!output.includes('Running on http'));assert.equal(fs.readFileSync(sentinel,'utf8'),'KEEP_SYNTHETIC_IDENTITY');
+}));

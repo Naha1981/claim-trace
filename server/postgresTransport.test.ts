@@ -24,7 +24,7 @@ test('configured core database failure refuses local fallback and closes the fai
 test('legacy mirror uses verified TLS before its first query and stays disconnected on failure', async t => {
   const restore = env('CLAIMTRACE_DURABLE_DB_URL', syntheticUrl); resetDurableMirrorForTest();
   let options: any; let closed = 0;
-  t.mock.method(Pool.prototype, 'query', function (this: Pool) { options = this.options; throw Error('synthetic unavailable'); });
+  t.mock.method(Pool.prototype, 'connect', async function (this: Pool) { options = this.options; throw Error('synthetic unavailable'); });
   t.mock.method(Pool.prototype, 'end', async () => { closed++; });
   try {
     await assert.rejects(restoreDurableFiles(), /synthetic unavailable/);

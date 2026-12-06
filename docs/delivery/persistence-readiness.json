@@ -468,7 +468,8 @@
       "source_paths": [
         "server/durableMirror.ts",
         "server.ts",
-        "server/postgresTransport.ts"
+        "server/postgresTransport.ts",
+        "server/durableStartupDiagnostics.ts"
       ],
       "medium": "pg_file_mirror",
       "location_expression": "CLAIMTRACE_DURABLE_DB_URL; ct_files by namespace; dataPath root",
@@ -852,7 +853,7 @@
       "id": "P10-R07",
       "source_path": "server/durableMirror.ts",
       "source_anchor": "fs.renameSync(temp, item.target)",
-      "line_at_review": 98,
+      "line_at_review": 110,
       "observation": "Restore now preflights byte digests/namespace/paths before writes and atomically replaces each file, but periodic recursive copying is not a consistent backup: whole-directory IO failure/crash atomicity, trusted manifest/bytes, encryption, secret/WAL allowlist and independent restore proof remain open.",
       "resolved": false
     },
@@ -994,12 +995,12 @@
     "portal-runner/audit.mjs": "bf750e4e02c6dce6572a4900c1b31bf140f74f2c8ef7f22fe23d89ae457cfeaf",
     "portal-runner/seal-to-vault.mjs": "a30e06af074dd09981d4ffe8802892a062719d38a3f9a093c7a0d63a678f2468",
     "scripts/evaluation-backup.mjs": "3fa674658cfd1dc8180524cb8ece80d913246fb0d24f3de3d1814a85eb22eaec",
-    "server.ts": "91d5a52df9a5e10335b824c4f030770b7beb7bc46c8989de47a8f66d1b2166c0",
+    "server.ts": "1bb68b51f2b3a36c47f2dbe111daec195341e49d4fcc924a006f86a8ea278bff",
     "server/agentsApi.ts": "36ddcc5901a3e4e42fea07fca51b91d2f1cee597f786bdf71d69ddc2495a0d5d",
     "server/auth.ts": "3993e8defe65f93bced5209e0e3c15d7424a0086da0b7c2812fae261e543d1f2",
     "server/dataPaths.ts": "047f31de28fcba2fb713421ea1f202efbea64e31d389324b0768dff008f9e57b",
     "server/durableApiState.ts": "e4db751ee866b290366a02b1cb5937109054ed51a9a830605f7eb24d04c4e45e",
-    "server/durableMirror.ts": "251fd32494ed0b1a370cfe9458510d5ad23787d43fc152d2864b66de5feafb75",
+    "server/durableMirror.ts": "fbb83e087eeae14c4cc1a73e0bf7a38f667e8cb41e06d071f1af87a80689e785",
     "server/enterpriseOperations.ts": "54f81e4531672e4736166180b0d52f3432b59b5d385420aba6f6f2996fe05d8d",
     "server/evidenceOriginals.ts": "4dc6ca68bfe975925e371505475bc6b57931173e533dbfd9f8ff84a87b4967e5",
     "server/historicalAuditJobs.ts": "1852d809f18dcee61206b5e93d4d6a68841b7c6a69a6ce750c42d80fef8bb040",
@@ -1077,7 +1078,8 @@
     "server/claimAgentContextHttp.ts": "5ff92d78fa535919ea913c8391e5bdda6607eef797d81643037330744a5802ea",
     "src/lib/engine/leakageEngine.ts": "b2b220b786cbf3cb0162f6e86b3a27a804eb5f0335595f891f608bd60b126d09",
     "src/lib/engine/claimsFileIngest.ts": "daee3f2dd93f59f6030f93175df11db191049c09a65a6509744866fdfea004fa",
-    "src/lib/engine/sixMonthReview.ts": "b85599def8f882d231cd40bd557be964814e411f2f7721bda65d8423c9a323c5"
+    "src/lib/engine/sixMonthReview.ts": "b85599def8f882d231cd40bd557be964814e411f2f7721bda65d8423c9a323c5",
+    "server/durableStartupDiagnostics.ts": "fb711011bee35f2390bfe5841ad0231badcc39c5f8e52c0ab9127daac2f94910"
   },
   "subsequent_source_reviews": [
     {
@@ -2406,6 +2408,39 @@
         }
       ],
       "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Legacy mirror startup stage diagnostics only. Explicit owned-pool connect/one leased client for existing CREATE+SELECT distinguishes connect/TLS from authenticated query. WeakMap phase annotation preserves object exceptions internally; server startup formats fixed stage-only error without raw payload/cause. TLS verification/configuration, SQL, snapshot/path validation, original data paths/namespace/storage/sign-in secrets unchanged; no local fallback. Query lease released before publication/closed on failure. Restore IO/partial-write limits remain, no restart/retry/rollback authority.",
+      "source_commit": "4ab177477be962d3d9c4e2e5d7c039af4094b71d",
+      "changes": [
+        {
+          "path": "server.ts",
+          "previous_sha256": "91d5a52df9a5e10335b824c4f030770b7beb7bc46c8989de47a8f66d1b2166c0",
+          "sha256": "1bb68b51f2b3a36c47f2dbe111daec195341e49d4fcc924a006f86a8ea278bff",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "server/durableMirror.ts",
+          "previous_sha256": "251fd32494ed0b1a370cfe9458510d5ad23787d43fc152d2864b66de5feafb75",
+          "sha256": "fbb83e087eeae14c4cc1a73e0bf7a38f667e8cb41e06d071f1af87a80689e785",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "server/durableStartupDiagnostics.ts",
+          "previous_sha256": null,
+          "sha256": "fb711011bee35f2390bfe5841ad0231badcc39c5f8e52c0ab9127daac2f94910",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [
+        {
+          "risk_id": "P10-R07",
+          "previous_line": 98,
+          "line_at_review": 110,
+          "source_anchor": "fs.renameSync(temp, item.target)"
+        }
+      ],
       "production_postgresql_acceptance_changed": false
     }
   ]

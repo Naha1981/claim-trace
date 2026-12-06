@@ -22,6 +22,7 @@ for (const target of ['DATABASE_URL', 'CLAIMTRACE_DURABLE_DB_URL']) {
       assert.equal(timedOut, false, 'startup must terminate rather than serve locally');
       assert.equal(code, 1);
       assert.match(output, /POSTGRES_STARTUP_FAILED/);
+      if (target === 'CLAIMTRACE_DURABLE_DB_URL') assert.match(output, /configured mirror step=config; local fallback refused/);
       assert.equal(output.includes('PRIVATE_SYNTHETIC_PASSWORD'), false);
       assert.equal(output.includes('postgresql://'), false);
       assert.equal(output.includes('Running on http'), false);
