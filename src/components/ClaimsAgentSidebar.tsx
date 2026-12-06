@@ -34,6 +34,7 @@ import type {
 } from '../lib/engine/types';
 import type { SimulatedAdapterMeta } from '../lib/adapters';
 import { apiFetch, ROLE_LABELS, shortHash } from '../utils/format';
+import { assertClaimAgentReviewConfirmation, UnconfirmedProposalReviewError } from './claimAgentReviewConfirmation';
 
 export interface ClaimAgentContextPayload {
   claim: ClaimPreviewRecord;
@@ -242,15 +243,21 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
         },
       );
       if (!alive.current) return;
+      assertClaimAgentReviewConfirmation(res, { claimId, proposalId: proposal.proposal_id, decision });
       acceptContext(res.context);
       setActionFeedback(
         decision === 'approve'
           ? `Decision recorded for sample action "${proposal.title}"${res.proposal.committed_ref ? ` (Ref: ${res.proposal.committed_ref})` : ''}.`
           : `Returned for revision "${proposal.title}" — logged to claim audit trail.`,
       );
-      await onCommittedChange();
+      try {
+        await onCommittedChange();
+      } catch {
+        if (alive.current) setReviewError('Review recorded; the wider dashboard could not be refreshed. Do not resubmit the review.');
+      }
     } catch (err) {
       if (!alive.current) return;
+      if (err instanceof UnconfirmedProposalReviewError) setContext(null);
       setReviewError(
         err instanceof Error ? err.message : 'Failed to review proposal',
       );

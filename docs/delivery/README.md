@@ -48,6 +48,8 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 [Claims-agent sidebar lifecycle](CLAIMS-AGENT-SIDEBAR-LIFECYCLE.md): selection-scoped state, obsolete-response suppression and same-view mutation exclusion prevent old claim/role findings or pre-action reads overwriting the current view. Actual DOM regressions; not server cancellation, tenant isolation or durable retry/recovery authority.
 
+[Proposal-review client success correlation](PROPOSAL-REVIEW-CLIENT-CONFIRMATION.md): require target/decision/projected metadata agreement before success feedback; a wider-dashboard refresh failure does not become a review failure. Real DOM + real-handler contract cases; not a durable receipt or safe retry authority.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |

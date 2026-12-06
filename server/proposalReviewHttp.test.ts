@@ -7,6 +7,7 @@ import express from 'express';
 import { NahaShieldStore } from './store';
 import { proposalReviewHandler } from './proposalReviewHttp';
 import type { RoleId } from '../src/lib/engine/types';
+import { assertClaimAgentReviewConfirmation } from '../src/components/claimAgentReviewConfirmation';
 
 const actor = { role: 'head_of_forensics' as RoleId, userId: 'synthetic', displayName: 'Synthetic Reviewer' };
 const route = '/api/claims/:claimId/agent-proposals/:proposalId/review';
@@ -141,3 +142,15 @@ test('server mounts the tested production handler at the existing route after wo
   const middleware = source.indexOf("app.use('/api',isolation.middleware)");
   assert(middleware >= 0 && middleware < source.indexOf('proposalReviewHandler(store, getActorContext)'));
 });
+
+
+for (const decision of ['approve', 'reject'] as const) test(`actual ${decision} HTTP response satisfies the client review-confirmation contract`, () => serve(async (store, call, p) => {
+  const before = store.getSnapshot().evidence_items.length;
+  const result = await call({ decision, reviewer_note: 'Synthetic original source checked' });
+  assert.equal(result.status, 200);
+  assert.doesNotThrow(() => assertClaimAgentReviewConfirmation(result.body, { claimId: p.claim_id, proposalId: p.proposal_id, decision }));
+  assert.throws(() => assertClaimAgentReviewConfirmation(result.body, { claimId: p.claim_id, proposalId: '', decision }));
+  assert.equal(result.body.proposal.reviewed_by_id, actor.userId);
+  assert.equal(store.getSnapshot().evidence_items.length, before + (decision === 'approve' ? 1 : 0));
+  assert.throws(() => assertClaimAgentReviewConfirmation(result.body, { claimId: p.claim_id, proposalId: p.proposal_id, decision: decision === 'approve' ? 'reject' : 'approve' }));
+}));
