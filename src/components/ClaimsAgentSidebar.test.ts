@@ -23,12 +23,14 @@ async function setup(strict = false) {
   const calls: {url: string; role: RoleId; options?: RequestInit; reply: ReturnType<typeof deferred<any>>}[] = [];
   const request = ((url: string, role: RoleId, options?: RequestInit) => { const reply = deferred<any>(); calls.push({ url, role, options, reply }); return reply.promise; }) as typeof apiFetch;
   let committed = 0;
-  const render = async (id: string | undefined, role: RoleId = 'head_of_forensics') => { const child = React.createElement(ClaimsAgentSidebar, { claim: id ? claim(id) : undefined, activeRole: role, request, onCommittedChange: async () => { committed++; } }); await act(async () => root.render(strict ? React.createElement(React.StrictMode, null, child) : child)); };
+  let refreshFails = false;
+  let refreshReply: Promise<void> | undefined;
+  const render = async (id: string | undefined, role: RoleId = 'head_of_forensics') => { const child = React.createElement(ClaimsAgentSidebar, { claim: id ? claim(id) : undefined, activeRole: role, request, onCommittedChange: async () => { committed++; if (refreshFails) throw Error('SYN-private-refresh-detail'); await refreshReply; } }); await act(async () => root.render(strict ? React.createElement(React.StrictMode, null, child) : child)); };
   const button = (text: string) => { const b = [...container.querySelectorAll('button')].find(b => b.textContent?.includes(text)); assert(b, text); return b; };
   const click = async (text: string) => { await act(async () => button(text).click()); };
   const settle = async (i: number, value: unknown, fail = false) => { await act(async () => { if (fail) calls[i].reply.reject(value as Error); else calls[i].reply.resolve(value); }); };
   const note = async (value: string) => { const input = container.querySelector<HTMLInputElement>('[id^="reviewer-note-"]'); assert(input); await act(async () => { Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype,'value')!.set!.call(input,value); input.dispatchEvent(new dom.window.Event('input',{ bubbles: true })); input.dispatchEvent(new dom.window.Event('change',{ bubbles: true })); }); };
-  return { container, calls, render, button, click, settle, note, committed: () => committed,
+  return { container, calls, render, button, click, settle, note, committed: () => committed, failRefresh: () => { refreshFails = true; }, refreshWith: (reply: Promise<void>) => { refreshReply = reply; },
     close: async () => { await act(async () => root.unmount()); dom.window.close(); for (const [k,d] of saved) { if(d) Object.defineProperty(globalThis,k,d); else Reflect.deleteProperty(globalThis,k); } } };
 }
 
@@ -62,7 +64,7 @@ test('healthy same-selection read and manual refresh retain transport path and s
 async function readyReview(f: Awaited<ReturnType<typeof setup>>, id = 'SYN-A') {
   await f.render(id); await f.settle(0,context(id,'SYN-review-me')); await f.click('Approvals'); await f.note('SYN verified original source');
 }
-function reviewed(id: string) { const c = context(id,'SYN-recorded-finding'); c.proposals[0] = { ...c.proposals[0], status: 'approved', reviewer_note: 'SYN reason' }; return { ok: true, proposal: c.proposals[0], context: c }; }
+function reviewed(id: string) { const c = context(id,'SYN-recorded-finding'); c.proposals[0] = { ...c.proposals[0], status: 'approved', reviewer_note: 'SYN reason', reviewed_at: '2026-11-29T12:00:00Z', reviewed_by_id: 'SYN-reviewer', reviewed_by_name: 'SYN Reviewer', reviewed_by_role: 'head_of_forensics', committed_ref: 'SYN-evidence' }; return { ok: true, proposal: structuredClone(c.proposals[0]), context: c }; }
 function analysed(id: string) { return { ok: true, run: { agent_name: 'SYN-agent' }, created_proposals: [], context: context(id,'SYN-analysis-result') }; }
 
 test('old read after analysis completes cannot restore stale proposals', async () => fixture(async f => {
@@ -106,7 +108,7 @@ test('wrong-claim context is refused instead of presenting actionable proposals'
 }));
 test('wrong-claim review response cannot report success or invoke parent callback', async () => fixture(async f => {
   await readyReview(f); await f.click('Record reviewed test action'); await f.settle(1,reviewed('SYN-B'));
-  assert(f.container.textContent!.includes('did not match the selected claim')); assert(f.container.textContent!.includes('Do not submit again')); assert.equal(f.container.querySelector('[id^="reviewer-note-"]'),null); assert(!f.container.textContent!.includes('Decision recorded for sample action')); assert.equal(f.committed(),0);
+  assert(f.container.textContent!.includes('did not confirm the submitted claim')); assert(f.container.textContent!.includes('Do not submit again')); assert.equal(f.container.querySelector('[id^="reviewer-note-"]'),null); assert(!f.container.textContent!.includes('Decision recorded for sample action')); assert.equal(f.committed(),0);
 }));
 test('same-tick repeated review events dispatch only one mutation', async () => fixture(async f => {
   await readyReview(f);
@@ -128,3 +130,55 @@ test('StrictMode effect replay ignores obsolete read without leaving loading stu
     assert(f.container.textContent!.includes('SYN-replay-current')); assert(!f.container.textContent!.includes('SYN-replay-old')); assert.equal(f.button('Sync Context').disabled,false);
   } finally { await f.close(); }
 });
+
+const contradictoryReviews: [string, (r: ReturnType<typeof reviewed>) => void][] = [
+  ['duplicate context projection', r => { r.context.proposals.push(structuredClone(r.context.proposals[0])); }],
+  ['missing reviewer identity', r => { r.proposal.reviewed_by_id = r.context.proposals[0].reviewed_by_id = null; }],
+  ['invalid recorded timestamp', r => { r.proposal.reviewed_at = r.context.proposals[0].reviewed_at = 'not-a-date'; }],
+  ['non-reviewer recorded role', r => { r.proposal.reviewed_by_role = r.context.proposals[0].reviewed_by_role = 'finance_cfo'; }],
+  ['conflicting recorded actor', r => { r.context.proposals[0].reviewed_by_id = 'SYN-other-reviewer'; }],
+  ['missing committed-reference field', r => { delete (r.proposal as any).committed_ref; delete (r.context.proposals[0] as any).committed_ref; }],
+  ['missing context proposals container', r => { delete (r.context as any).proposals; }],
+  ['explicit unsuccessful envelope', r => { r.ok = false; }],
+  ['missing success marker', r => { delete (r as any).ok; }],
+  ['different proposal ID', r => { r.proposal.proposal_id = 'SYN-other'; }],
+  ['different proposal claim', r => { r.proposal.claim_id = 'SYN-other'; }],
+  ['pending proposal result', r => { r.proposal.status = 'pending'; }],
+  ['opposite decision result', r => { r.proposal.status = 'rejected'; }],
+  ['pending context projection', r => { r.context.proposals[0].status = 'pending'; }],
+  ['missing context projection', r => { r.context.proposals = []; }],
+  ['other-claim context proposal', r => { r.context.proposals[0].claim_id = 'SYN-other'; }],
+  ['conflicting committed reference', r => { r.context.proposals[0].committed_ref = 'SYN-conflicting-ref'; }],
+  ['conflicting recorded note', r => { r.context.proposals[0].reviewer_note = 'SYN-conflicting-note'; }],
+];
+for (const [label, change] of contradictoryReviews) test(`review success is not announced for ${label}`, async () => fixture(async f => {
+  await readyReview(f); await f.click('Record reviewed test action'); const response = reviewed('SYN-A'); change(response); await f.settle(1,response);
+  assert(!f.container.textContent!.includes('Decision recorded for sample action'));
+  assert(f.container.textContent!.includes('Do not submit again'));
+  assert.equal(f.committed(),0); assert.equal(f.calls.length,2);
+  assert.equal(f.container.querySelector('[id^="reviewer-note-"]'),null,'unconfirmed action must not retain actionable pending projection');
+}));
+test('confirmed rejection preserves revision feedback and calls parent once', async () => fixture(async f => {
+  await readyReview(f); await f.click('Return for revision'); const response = reviewed('SYN-A');
+  response.proposal.status = response.context.proposals[0].status = 'rejected'; response.proposal.committed_ref = response.context.proposals[0].committed_ref = null;
+  await f.settle(1,response); assert(f.container.textContent!.includes('Returned for revision "')); assert.equal(f.committed(),1); assert.equal(f.calls.length,2);
+}));
+test('parent refresh failure does not turn a confirmed review into a failed or retryable action', async () => fixture(async f => {
+  await readyReview(f); f.failRefresh(); await f.click('Record reviewed test action'); await f.settle(1,reviewed('SYN-A'));
+  assert(f.container.textContent!.includes('Decision recorded for sample action'));
+  assert(f.container.textContent!.includes('Review recorded; the wider dashboard could not be refreshed. Do not resubmit the review.'));
+  assert(!f.container.textContent!.includes('SYN-private-refresh-detail')); assert.equal(f.committed(),1); assert.equal(f.calls.length,2);
+  assert.equal(f.container.querySelector('[id^="reviewer-note-"]'),null);
+}));
+
+for (const response of [null, { ok: true }]) test(`incomplete resolved review response stays unconfirmed: ${JSON.stringify(response)}`, async () => fixture(async f => {
+  await readyReview(f); await f.click('Record reviewed test action'); await f.settle(1,response);
+  assert(f.container.textContent!.includes('Do not submit again')); assert(!f.container.textContent!.includes('Decision recorded for sample action')); assert.equal(f.committed(),0); assert.equal(f.calls.length,2);
+  assert.equal(f.container.querySelector('[id^="reviewer-note-"]'),null);
+}));
+test('late parent refresh rejection after claim switch does not contaminate the new selection', async () => fixture(async f => {
+  await readyReview(f); const refresh = deferred<void>(); f.refreshWith(refresh.promise); await f.click('Record reviewed test action'); await f.settle(1,reviewed('SYN-A'));
+  assert.equal(f.committed(),1,'callback already invoked, not cancelled by navigation');
+  await f.render('SYN-B'); await f.settle(2,context('SYN-B','SYN-new-claim')); await act(async () => refresh.reject(Error('SYN-old-refresh-detail'))); await f.click('Approvals');
+  assert(f.container.textContent!.includes('SYN-new-claim')); assert(!f.container.textContent!.includes('SYN-old-refresh-detail')); assert(!f.container.textContent!.includes('wider dashboard could not be refreshed')); assert.equal(f.committed(),1);
+}));
