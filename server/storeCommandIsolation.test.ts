@@ -162,11 +162,18 @@ test('retained command inputs/results cannot edit failed-instance memory or leak
 
 test('shared-memory graphs are rejected before storing audit details, including Map/Set/view nesting', () => isolated(async (store, file) => {
   const shared = new SharedArrayBuffer(8);
-  const values = [shared, new Uint8Array(shared), new DataView(shared), new Map([[new Set([shared]), 'synthetic']]), new Map([['synthetic', new Set([new Uint8Array(shared)])]])];
+  const values = [shared, new Uint8Array(shared), new DataView(shared), new Map([[new Set([shared]), 'synthetic']]), new Map([['synthetic', new Set([new Uint8Array(shared)])]]), new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true })];
   const before = memory(store); const disk = fs.readFileSync(file, 'utf8');
   for (const value of values) {
     const entry = { ...auditInput(), details: { nested: value } };
     await assert.rejects(store.logAudit(entry), /STORE_SHARED_MEMORY_NOT_SUPPORTED/);
     assert.equal(memory(store), before); assert.equal(fs.readFileSync(file, 'utf8'), disk); store.assertAvailable();
   }
+}));
+
+
+test('unsupported native objects reject before audit storage without a false unavailable latch', () => isolated(async (store, file) => {
+  const before = memory(store); const disk = fs.readFileSync(file, 'utf8');
+  await assert.rejects(store.logAudit({ ...auditInput(), details: { error: new Error('synthetic', { cause: new SharedArrayBuffer(8) }) } }), /STORE_DATA_TYPE_NOT_SUPPORTED/);
+  assert.equal(memory(store), before); assert.equal(fs.readFileSync(file, 'utf8'), disk); store.assertAvailable();
 }));

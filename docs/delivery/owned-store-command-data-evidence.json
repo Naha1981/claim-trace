@@ -4,23 +4,23 @@
   "base_commit": "cf329be85fc2845bbdcd0e73be0ccb1bc3fb2fa3",
   "branch": "arena/d4ca1e25-claim-trace",
   "session_date": "2026-11-29",
-  "host_timestamp": "2026-12-06T11:39:38.095272+00:00",
+  "host_timestamp": "2026-12-06T11:51:08.127837+00:00",
   "clock_note": "Host timestamp execution metadata only.",
   "node": "24.13.0",
   "platform": "Linux",
   "review_scope": "Implementing-agent engineering review, not independent architecture/security/Finance/insurer/legal acceptance",
   "input_sha256": {
     "server/store.ts": "3e5e8a60ce1c9383af96ee39a4328a35f764620a45f31fc3011ff87987694594",
-    "server/storeCommandData.ts": "855ea0220770ddd6c9d9a34ec647d6d0bed3e27a0ecada1be8c1b5556a9b7f28",
-    "server/storeCommandData.test.ts": "dcfcb99d03ac328307700c4f87affec27074e78e62ed9406c229f52df38e8965",
-    "server/storeCommandIsolation.test.ts": "9ac2ddda2d58e79114eb9990055b62c8cf4ac4a5b51870c2e27c5a1466153a43",
-    "docs/delivery/OWNED-STORE-COMMAND-DATA.md": "8dd2ccb5fa7eb9074c036d7bdb2e2747eff36cffaf3604027818d7a4551da7a2",
+    "server/storeCommandData.ts": "fbc98b03233ca4b2194046d5e529bcfee2f6efc319752fd5ec71724ce6d9edb4",
+    "server/storeCommandData.test.ts": "0745be3254a67611ac31c45ded1bb9d5523d456f24f039415d9d1265d449b128",
+    "server/storeCommandIsolation.test.ts": "f03868ce870a11f6b6f932e7d40e8dbf075d4d6b68a04b1290d4b6706e201b48",
+    "docs/delivery/OWNED-STORE-COMMAND-DATA.md": "50e144d303a5b0952f5abc15ed870ec0c615a6ee3e7019289f40565ae36981d2",
     "docs/delivery/DETACHED-STORE-READS.md": "dae5c1dd8ae4fd025f476e3a78d5438bfa53f40f6e622156e7d11b91d4e60bb6",
     "docs/delivery/PERSISTENCE_READINESS.md": "ef1e6cd6129fa7b84715422d212b9c9b8bf3b65c5628a367efb71fbb420f6b2d",
     "docs/delivery/README.md": "8f45977664063848f4e74269ae53e4c11575d41c15a10ffe29b39990239438ec",
-    "docs/delivery/AUTONOMOUS_RUN.md": "f925e3af1aeee6d77e077d8a527c058f795ae714506bc3f6a5f8fdd7512c8d68",
-    "docs/delivery/persistence-readiness.json": "12c96f0b4e61021654c0c076f9a7b40e0cf156387a5894093e637f4af34f4848",
-    "docs/delivery/shipment-readiness.json": "da48d16c6fc1d91b621dc13c71d1193e4318a32d09d9e67f9611820db053a75f"
+    "docs/delivery/AUTONOMOUS_RUN.md": "70b34d403660ba999d262d75096f4cddbcfc692ef48b6aa36c2e283024b41547",
+    "docs/delivery/persistence-readiness.json": "af933b463d9a8a9fb3c703649814f203c556677d4ff744d74461589d2e5b5654",
+    "docs/delivery/shipment-readiness.json": "fe8122dd6281ae53f10a3335c846b050b3873e1e65658c07e402b8ef65d4304c"
   },
   "protected_unchanged_sha256": {
     "server.ts": "57a087b36205d13972a9ffcd93305aa8a6c0e2fed679be57ce88b168486d1b3a",
@@ -67,7 +67,7 @@
       "tests": 24,
       "pass": 3,
       "fail": 21,
-      "note": "Initial24caseversion.16of18resultcases+all5inputcasesfailed,tamper/restoreverificationandASTinventorypassed. Final31commandcases+5helpercases.",
+      "note": "Initial24caseversion.16of18resultcases+all5inputcasesfailed,tamper/restoreverificationandASTinventorypassed. Final32commandcases+6helpercases.",
       "log": ".cache/store-command-isolation-red.log",
       "log_sha256": "dbcb2fbfb1274f0aa798a8c341826af7b2ec023c1df36a7514df4d778ff01868"
     },
@@ -95,14 +95,14 @@
         "tests/ci-gates/shipment-readiness.spec.ts"
       ],
       "exit_code": 0,
-      "tests": 161,
-      "pass": 161,
+      "tests": 163,
+      "pass": 163,
       "fail": 0,
       "skip": 0,
-      "new_tests": 36,
+      "new_tests": 38,
       "existing_tests": 125,
-      "log": ".cache/store-command-isolation-focused.log",
-      "log_sha256": "f5c1edaafede7b7f923e579e2da97b6b574bf10979003310cafa8131c969d7cd"
+      "log": ".cache/store-command-isolation-focused-final.log",
+      "log_sha256": "8cf46df4f3fee025f45b99087c78371f8e02f9f151117511acf7e931442bb8ea"
     },
     {
       "id": "full_reviewed",
@@ -112,8 +112,8 @@
       ],
       "exit_code": 2,
       "status": "BLOCKED",
-      "log": ".cache/store-command-isolation-baseline.log",
-      "log_sha256": "1dfcc1cad4cff3ce6e741ace7afa7f7c8eef881e9aee3a9c9d9edc417fce1d67"
+      "log": ".cache/store-command-isolation-baseline-final.log",
+      "log_sha256": "b2d386af2f9bbb19e64f4d590e757605079f8c78dca6a28bf217586fff082839"
     },
     {
       "id": "readiness_refresh",
@@ -130,8 +130,8 @@
     }
   ],
   "baseline": {
-    "summary": ".cache/test-baseline-LJV83f/summary.json",
-    "sha256": "d3cb0f44c16bb4eb059ecbd2fb095dd7062ed373bdfbdbd0b96c6047b1701db9",
+    "summary": ".cache/test-baseline-qcIM2Y/summary.json",
+    "sha256": "8346e0f6ae1a730585ea8b572230572e7a12ae9478a2a2525dc8efbe306c2a1f",
     "status": "BLOCKED",
     "exit_code": 2,
     "results": [
@@ -194,8 +194,8 @@
         "status": "PARTIAL",
         "exit_code": 0,
         "totals": {
-          "tests": 1165,
-          "pass": 1164,
+          "tests": 1167,
+          "pass": 1166,
           "fail": 0,
           "cancelled": 0,
           "skipped": 1,
@@ -205,7 +205,7 @@
           "ok 200 - mediaCheckEvidence: a solid-colour png scores without throwing when the model is present # SKIP"
         ],
         "log": "unit.log",
-        "log_sha256": "8ace06512e2df8dcf67e9b7798a663bf78af9192ef1336821a417db915bc94e7"
+        "log_sha256": "fc1b678ced62dace8a591d9dc154f0a11e84487e4ba6f41fb84e89ce0a8457f5"
       },
       {
         "id": "components",
@@ -221,7 +221,7 @@
         },
         "skip_lines": [],
         "log": "components.log",
-        "log_sha256": "6376f7226cc2e7a170738777cb8a0c877f85bbfd3747e0aaad73f164565b4d54"
+        "log_sha256": "689e7cbd18591ad7cf224f5f8b1805231f7b581dccdc071124a093231f864173"
       },
       {
         "id": "acceptance",
@@ -239,7 +239,7 @@
         "totals": null,
         "skip_lines": [],
         "log": "build.log",
-        "log_sha256": "cc53f5adb4484c215461c8c1e5d83ac31abd4dbb6c6bb4989f425f097bc0abc0"
+        "log_sha256": "2cdf739358114c3288812a95c58d111019e74e5e02313c7cb9503b82f9c5a38b"
       },
       {
         "id": "lock-static",
@@ -257,11 +257,11 @@
         "totals": null,
         "skip_lines": [],
         "log": "e2e-collection.log",
-        "log_sha256": "78eef22aeef531c2f3b0a37de16fb7cda96f3a34a9371b2f98d41b2a6bcba759"
+        "log_sha256": "d8fed9580297528e9e2c57cbdedf3c91de1eedf84ed7d24c6bf4c715ac4f2e99"
       }
     ],
     "acceptance": {
-      "run_at": "2026-12-06T11:38:24.783Z",
+      "run_at": "2026-12-06T11:50:33.223Z",
       "totals": {
         "pass": 38,
         "fail": 0,
@@ -692,7 +692,7 @@
   "ownership_contract": [
     "15objectinputpubliccommands cloneCommandData immediately afteravailabilityguard,beforeargumentuse/mutation/IO/await",
     "18resultreturningpubliccommands detachcompletegraphs,addUploadedClaimsvoid,init/healthnotmutationexports",
-    "cloneCommandData structuredClone then cycleawareinspectcopiedgraph; sharedbuffer/sharedviews/DataViews/nestedMapkeysvalues/Setmembersrefused",
+    "cloneCommandData structuredClone then cycleawareinspectcopiedgraph; sharedbuffer/sharedviews/DataViews/sharedWebAssemblyMemory/nestedMapkeysvalues/Setmembersrefused;onlyplainrecords-arrays-Map-Set-Date-RegExp-ordinarybuffers-viewsaccepted,othernativeobjectsrejected(hiddenError.causeetc)",
     "Binaryviewsnotwalkedbytewise,BufferinputindependentUint8Arrayacceptedbyoriginalwriter,downloadsremainverifiedBuffer",
     "Noncloneable/sharedinputrefusedwithouthealthyinstancelatch/shallowfallback; declaredprimitivecontractsnotruntimevalidated",
     "Undefined/internalgraphrelationshipsretained,notpersistentvalidation;cyclic/BigIntinvaliddataJSONfailuremaylatch",
@@ -707,81 +707,98 @@
     "Deliberatelysuspendedquery-shapedfakeprovesrecoverycapturebeforeawaitNOTactualPostgreSQL",
     "Originalbytes/metadatainputandresulteditsnotchangestate/futureverifieddownload",
     "Prefailureretainedcommandinputs/resultsnoteditinglatchedmemory/newwritestillrefused",
-    "Helpernested/undefined/internalidentity/cycles/MapSetDate/binary/noncloneablecontrols"
+    "Helpernested/undefined/internalidentity/cycles/MapSetDate/binary/noncloneablecontrols",
+    "SharedWebAssemblyMemory and unsupportednativeError.cause rejected before storage/no healthy latch; data-only inspection avoids assuming hidden slots detached"
   ],
-  "inventory_provenance": {
-    "context": "Legacy command data ownership only: all15object-input commands clone+reject shared-memory data immediately after availability guard, before awaits/IO; all18result-returning commands detach outputs, addUploadedClaims remainsvoid. Stops post-call/await-time reference edits to audit/import/evidence/agent/approval data via supported typed command objects. Not schema validation, canonical immutable approvals, transaction/recovery/authority/independent-plane acceptance.",
-    "source_commit": "cf329be85fc2845bbdcd0e73be0ccb1bc3fb2fa3",
-    "changes": [
-      {
-        "path": "server/store.ts",
-        "previous_sha256": "1aa5f64f425140f61510d10e600328f2566547ff1a2358cd1ab1d390c1d89906",
-        "sha256": "3e5e8a60ce1c9383af96ee39a4328a35f764620a45f31fc3011ff87987694594",
-        "previously_in_source_inventory": true
-      },
-      {
-        "path": "server/storeCommandData.ts",
-        "previous_sha256": null,
-        "sha256": "855ea0220770ddd6c9d9a34ec647d6d0bed3e27a0ecada1be8c1b5556a9b7f28",
-        "previously_in_source_inventory": false
-      }
-    ],
-    "risk_anchor_line_updates": [
-      {
-        "id": "P10-R01",
-        "previous": {
-          "source_anchor": "local fallback refused",
-          "line_at_review": 250,
-          "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage."
+  "inventory_provenance": [
+    {
+      "context": "Legacy command data ownership only: all15object-input commands clone+reject shared-memory data immediately after availability guard, before awaits/IO; all18result-returning commands detach outputs, addUploadedClaims remainsvoid. Stops post-call/await-time reference edits to audit/import/evidence/agent/approval data via supported typed command objects. Not schema validation, canonical immutable approvals, transaction/recovery/authority/independent-plane acceptance.",
+      "source_commit": "cf329be85fc2845bbdcd0e73be0ccb1bc3fb2fa3",
+      "changes": [
+        {
+          "path": "server/store.ts",
+          "previous_sha256": "1aa5f64f425140f61510d10e600328f2566547ff1a2358cd1ab1d390c1d89906",
+          "sha256": "3e5e8a60ce1c9383af96ee39a4328a35f764620a45f31fc3011ff87987694594",
+          "previously_in_source_inventory": true
         },
-        "current": {
-          "source_anchor": "local fallback refused",
-          "line_at_review": 251,
-          "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage."
+        {
+          "path": "server/storeCommandData.ts",
+          "previous_sha256": null,
+          "sha256": "855ea0220770ddd6c9d9a34ec647d6d0bed3e27a0ecada1be8c1b5556a9b7f28",
+          "previously_in_source_inventory": false
         }
-      },
-      {
-        "id": "P10-R02",
-        "previous": {
-          "source_anchor": "this.workspaceId==='original'",
-          "line_at_review": 226,
-          "observation": "Non-original workspaces do not use the core PostgreSQL branch."
+      ],
+      "risk_anchor_line_updates": [
+        {
+          "id": "P10-R01",
+          "previous": {
+            "source_anchor": "local fallback refused",
+            "line_at_review": 250,
+            "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage."
+          },
+          "current": {
+            "source_anchor": "local fallback refused",
+            "line_at_review": 251,
+            "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage."
+          }
         },
-        "current": {
-          "source_anchor": "this.workspaceId==='original'",
-          "line_at_review": 227,
-          "observation": "Non-original workspaces do not use the core PostgreSQL branch."
-        }
-      },
-      {
-        "id": "P10-R03",
-        "previous": {
-          "source_anchor": "if (this.pool) return;",
-          "line_at_review": 713,
-          "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode."
+        {
+          "id": "P10-R02",
+          "previous": {
+            "source_anchor": "this.workspaceId==='original'",
+            "line_at_review": 226,
+            "observation": "Non-original workspaces do not use the core PostgreSQL branch."
+          },
+          "current": {
+            "source_anchor": "this.workspaceId==='original'",
+            "line_at_review": 227,
+            "observation": "Non-original workspaces do not use the core PostgreSQL branch."
+          }
         },
-        "current": {
-          "source_anchor": "if (this.pool) return;",
-          "line_at_review": 714,
-          "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode."
-        }
-      },
-      {
-        "id": "P10-R04",
-        "previous": {
-          "source_anchor": "automatic reseeding refused",
-          "line_at_review": 279,
-          "observation": "Corrupt snapshots refuse reseeding and single-file writes stage/sync/publish. Snapshot serialization/publication and init failure now latch that store instance unavailable: all public methods/persistence reject later use, HTTP cached workspace503, no dirty same-instance retry. No memory rollback/multiwrite command transaction/durable quarantine across eviction or restart; PG runtime and other stores remain outside this latch."
+        {
+          "id": "P10-R03",
+          "previous": {
+            "source_anchor": "if (this.pool) return;",
+            "line_at_review": 713,
+            "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode."
+          },
+          "current": {
+            "source_anchor": "if (this.pool) return;",
+            "line_at_review": 714,
+            "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode."
+          }
         },
-        "current": {
-          "source_anchor": "automatic reseeding refused",
-          "line_at_review": 280,
-          "observation": "Corrupt snapshots refuse reseeding and single-file writes stage/sync/publish. Snapshot serialization/publication and init failure now latch that store instance unavailable: all public methods/persistence reject later use, HTTP cached workspace503, no dirty same-instance retry. No memory rollback/multiwrite command transaction/durable quarantine across eviction or restart; PG runtime and other stores remain outside this latch."
+        {
+          "id": "P10-R04",
+          "previous": {
+            "source_anchor": "automatic reseeding refused",
+            "line_at_review": 279,
+            "observation": "Corrupt snapshots refuse reseeding and single-file writes stage/sync/publish. Snapshot serialization/publication and init failure now latch that store instance unavailable: all public methods/persistence reject later use, HTTP cached workspace503, no dirty same-instance retry. No memory rollback/multiwrite command transaction/durable quarantine across eviction or restart; PG runtime and other stores remain outside this latch."
+          },
+          "current": {
+            "source_anchor": "automatic reseeding refused",
+            "line_at_review": 280,
+            "observation": "Corrupt snapshots refuse reseeding and single-file writes stage/sync/publish. Snapshot serialization/publication and init failure now latch that store instance unavailable: all public methods/persistence reject later use, HTTP cached workspace503, no dirty same-instance retry. No memory rollback/multiwrite command transaction/durable quarantine across eviction or restart; PG runtime and other stores remain outside this latch."
+          }
         }
-      }
-    ],
-    "production_postgresql_acceptance_changed": false
-  },
+      ],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Premerge bounded review caught structuredClone(shared WebAssembly.Memory) retaining hidden shared backing. Expanded regression31cases30PASS1FAIL on0affd4f; explicitly reject shared Wasm memory as well as raw/sharedviews/MapSet graphs. Intermediate corrected runtime160PASS1source-inventoryhashFAIL prompted this source review, not an acceptance bypass. Exact corrected-head full+CI recheck required. Follow-through restricts clone inspection to supported data-only graph nodes (plain records/arrays, Map/Set, Date/RegExp, ordinary buffers/views). Other cloned native objects refused because hidden slots such as Error.cause are not enumerable ownership proof. Error.cause/shared-memory rejection controls added.",
+      "source_commit": "0affd4f639420e1056bc9660c1d14cb0cd6be73b",
+      "changes": [
+        {
+          "path": "server/storeCommandData.ts",
+          "previous_sha256": "855ea0220770ddd6c9d9a34ec647d6d0bed3e27a0ecada1be8c1b5556a9b7f28",
+          "sha256": "fbc98b03233ca4b2194046d5e529bcfee2f6efc319752fd5ec71724ce6d9edb4",
+          "previously_in_source_inventory": true
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    }
+  ],
   "remaining_limits": [
     "Noimmutableapprovedhistory/reportcourtrelease,domain-audittransaction/rollback/idempotencyreceipt/outbox/concurrentcommandserialization",
     "Copyafterawaitnotimmutablehistoricalrevisionagainstotherconcurrentcommands",
@@ -805,5 +822,43 @@
     "exact_head_ci": "pending at precommit capture; required before merge",
     "bounded_review": "required on exact head; implementing-agent only"
   },
-  "rollback": "Runtime/test/docs revert only, not DBmigration; reopens commandaliasbypass, prefer forwardfix."
+  "rollback": "Runtime/test/docs revert only, not DBmigration; reopens commandaliasbypass, prefer forwardfix.",
+  "precommit_parent": "0affd4f639420e1056bc9660c1d14cb0cd6be73b",
+  "historical_runs": [
+    {
+      "id": "initial_full",
+      "path": ".cache/test-baseline-LJV83f/summary.json",
+      "sha256": "d3cb0f44c16bb4eb059ecbd2fb095dd7062ed373bdfbdbd0b96c6047b1701db9",
+      "status": "BLOCKED",
+      "note": "Initial36newtests;1164unitPASS1existingmediaSKIP0FAIL. Superseded by expanded native/shared-memory review."
+    },
+    {
+      "id": "shared_wasm_red",
+      "path": ".cache/store-command-isolation-shared-wasm-red.log",
+      "sha256": "141131474df07d232ba2eb4d7e64053267c9b4f17132e6b8eba00520f39a684a",
+      "status": "FAIL",
+      "note": "31tests30PASS1FAIL reproduced hidden shared WebAssembly.Memory backing."
+    },
+    {
+      "id": "intermediate_focused",
+      "path": ".cache/store-command-isolation-corrected-first-green.log",
+      "sha256": "67fc0d2d90207356192b32083944d3a66d002e311bb4f11019b016eac08d4e11",
+      "status": "FAIL",
+      "note": "160PASS1source-inventoryhashFAIL after helper source changed; source review refreshed, no gate weakened."
+    },
+    {
+      "id": "intermediate_full",
+      "path": ".cache/test-baseline-YlRIoW/summary.json",
+      "sha256": "a6734fb9ed5c50a6bb23095afa68da38ad4d351af02af99619a325f90d7bde9d",
+      "status": "BLOCKED",
+      "note": "exit1:1165unitPASS1source-inventoryhashFAIL1existingSKIP while helper changed. Corrected reviewed inventory, finalqcIM2Y supersedes."
+    },
+    {
+      "id": "initial_ci",
+      "path": ".cache/store-command-isolation-ci-superseded.json",
+      "sha256": "88c868abb80e18b756072545e5237f8cfc8489709a82482e579e79367f6caa3b",
+      "status": "SUCCESS_SUPERSEDED",
+      "note": "CI47645021148 on0affd4f completedSUCCESS but not corrected-head proof; exact new-head CI required."
+    }
+  ]
 }

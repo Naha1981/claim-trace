@@ -1065,7 +1065,7 @@
     "src/components/NotificationDraftReview.tsx": "544e41ec9e2a399b2ecc1c244fe63cbcf628e14849302826e168f7d52acae0ab",
     "server/postgresTransport.ts": "b8df2fe5e8b8893c57b8c7d589328fd5d0805a786f844155874826310b6e44a6",
     "server/localSnapshotFile.ts": "2e7e47fdf4b0a3824c4875be5e22add9f423561c67e311053e19739d2abb8a7e",
-    "server/storeCommandData.ts": "855ea0220770ddd6c9d9a34ec647d6d0bed3e27a0ecada1be8c1b5556a9b7f28"
+    "server/storeCommandData.ts": "fbc98b03233ca4b2194046d5e529bcfee2f6efc319752fd5ec71724ce6d9edb4"
   },
   "subsequent_source_reviews": [
     {
@@ -2116,6 +2116,20 @@
           }
         }
       ],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Premerge bounded review caught structuredClone(shared WebAssembly.Memory) retaining hidden shared backing. Expanded regression31cases30PASS1FAIL on0affd4f; explicitly reject shared Wasm memory as well as raw/sharedviews/MapSet graphs. Intermediate corrected runtime160PASS1source-inventoryhashFAIL prompted this source review, not an acceptance bypass. Exact corrected-head full+CI recheck required. Follow-through restricts clone inspection to supported data-only graph nodes (plain records/arrays, Map/Set, Date/RegExp, ordinary buffers/views). Other cloned native objects refused because hidden slots such as Error.cause are not enumerable ownership proof. Error.cause/shared-memory rejection controls added.",
+      "source_commit": "0affd4f639420e1056bc9660c1d14cb0cd6be73b",
+      "changes": [
+        {
+          "path": "server/storeCommandData.ts",
+          "previous_sha256": "855ea0220770ddd6c9d9a34ec647d6d0bed3e27a0ecada1be8c1b5556a9b7f28",
+          "sha256": "fbc98b03233ca4b2194046d5e529bcfee2f6efc319752fd5ec71724ce6d9edb4",
+          "previously_in_source_inventory": true
+        }
+      ],
+      "risk_anchor_line_updates": [],
       "production_postgresql_acceptance_changed": false
     }
   ]

@@ -31,3 +31,11 @@ test('owned binary input retains bytes with independent backing memory', () => {
 test('owned data rejects noncloneable input rather than shallow fallback', () => {
   assert.throws(() => cloneCommandData({ nested: { fn: () => 'synthetic' } }), { name: 'DataCloneError' });
 });
+
+
+test('owned data refuses unsupported native objects with hidden state rather than assuming enumeration is sufficient', () => {
+  const error = new Error('synthetic', { cause: { shared: new SharedArrayBuffer(8) } });
+  assert.throws(() => cloneCommandData({ nested: error }), /STORE_DATA_TYPE_NOT_SUPPORTED/);
+  const expression = cloneCommandData({ expression: /synthetic/gi });
+  assert.equal(expression.expression.source, 'synthetic');
+});
