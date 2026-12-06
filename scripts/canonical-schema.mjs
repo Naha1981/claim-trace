@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Design-only document/fixture tooling. No DB driver, network, migration or live-data path.
 import fs from 'node:fs';
+import { validateApprovalBindings } from './canonical-approval-review.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = 'docs/delivery/canonical';
@@ -171,6 +172,7 @@ export function validateFixtures(m, fixtures) {
     const approval = action.approval_id && find('approvals', appeal.insurer_id, action.approval_id);
     if (approval && appeal.reviewer_user_id === approval.checker_user_id) errors.push('appeal reviewer independence');
   }
+  errors.push(...validateApprovalBindings(m, fixtures));
   for (const sig of rows('report_signatures')) {
     const a = find('report_artifacts', sig.insurer_id, sig.artifact_id);
     if (a.artifact_sha256 !== sig.signed_artifact_sha256 || a.manifest_sha256 !== sig.signed_manifest_sha256) errors.push('signature hash mismatch');

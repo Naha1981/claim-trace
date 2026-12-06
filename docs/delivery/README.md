@@ -24,6 +24,8 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 [Canonical money-linkage review](PRODUCTION-DESIGN-MONEY-REVIEW.md): counterexamples reproduced design-check blind spots in settled loss, same-claim/currency recovery, canonical bank identity and reversal original/caps. Offline checker tightened; overall architecture/schema disposition **CHANGES REQUIRED / NOT APPROVED**. No production schema/persistence implementation, migration or acceptance flag changed. Typed approval binding, complete financial lifecycle, trusted report/court release and independent database/authority evidence remain open.
 
+[Approval-binding follow-on](PRODUCTION-DESIGN-APPROVAL-REVIEW.md) now checks typed target/claim/snapshot, recorded time window and exact consumers; synthetic fixtures no longer reuse review approval as Finance approval. Actual identity/delegation/revocation, immutable historical snapshot storage, complete financial lifecycle and trusted final reports remain blocking. Overall design is still **CHANGES REQUIRED / NOT APPROVED**.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |

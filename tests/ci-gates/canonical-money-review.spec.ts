@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { loadModel, validateFixtures } from '../../scripts/canonical-schema.mjs';
+import { approvalSnapshot } from '../../scripts/canonical-approval-review.mjs';
 const model = loadModel();
 const load = (): any => JSON.parse(fs.readFileSync('docs/delivery/canonical/synthetic-fixtures.json', 'utf8'));
 const id = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
@@ -78,9 +79,14 @@ test('combined partial compensations cannot exceed their original principal, inc
 
 test('an unmatched proposed bank candidate is retained as proposed, never accepted as cleared cash', () => {
   const f = load(); const receipt = f.rows.recovery_receipts[0]; const tx = f.rows.transaction_identities.find((t: any) => t.id === receipt.transaction_id && t.insurer_id === receipt.insurer_id);
-  f.rows.transaction_identities.push({ ...tx, id: id(900070), canonical_reference: 'SYN-unresolved-bank-candidate' }); f.rows.bank_transactions[0].transaction_id = id(900070);
-  f.rows.reconciliations[0].status = 'proposed'; assert.deepEqual(validateFixtures(model, f), []);
-  f.rows.reconciliations[0].status = 'cleared'; reject(f, /cleared bank\/receipt identity mismatch/);
+  f.rows.transaction_identities.push({ ...tx, id: id(900070), canonical_reference: 'SYN-unresolved-bank-candidate' });
+  // Author a separate synthetic candidate + exact candidate approval. Do not
+  // alter the bank row/approval behind the existing cleared reconciliation.
+  f.rows.bank_transactions.push({ ...f.rows.bank_transactions[0], id: id(900071), transaction_id: id(900070), bank_line_locator: 'SYN-unresolved-bank-line' });
+  const candidate = { ...f.rows.reconciliations[0], id: id(900072), bank_transaction_id: id(900071), approval_id: id(900073), amount_minor: '1000', status: 'proposed' }; f.rows.reconciliations.push(candidate);
+  const a = { ...f.rows.approvals[0], id: id(900073), target_kind: 'reconciliations', target_id: candidate.id }; f.rows.approvals.push(a);
+  a.target_sha256 = approvalSnapshot(model, f, a).sha256; assert.deepEqual(validateFixtures(model, f), []);
+  candidate.status = 'cleared'; reject(f, /cleared bank\/receipt identity mismatch/);
 });
 test('omitted nullable original pointer on ordinary settlement remains equivalent to null', () => {
   const f = load(); delete f.rows.payment_events[0].reverses_id; assert.deepEqual(validateFixtures(model, f), []);

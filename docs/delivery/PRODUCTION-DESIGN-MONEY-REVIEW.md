@@ -2,6 +2,8 @@
 
 ## Review decision: CHANGES REQUIRED / NOT APPROVED
 
+**Follow-on review:** [typed approval metadata binding](PRODUCTION-DESIGN-APPROVAL-REVIEW.md) adds snapshot/consumer checks and re-authors the explicitly synthetic approval fixtures. The fixture-reuse finding below records the prior reviewed state, not an instruction to retain unrelated references. Actual delegated authority, historical snapshot lifecycle and production design remain unapproved.
+
 **Engineering reviewer:** implementing Arena agent. This is a scoped engineering review, not independent architecture/security, insurer, Finance, privacy, legal or court acceptance. Session date 2026-11-29; differing host timestamps are execution metadata only.
 
 The owner authorised continued work along the production-design → durable backend/isolation → complete workflows/reports/court → operations/insurer acceptance → maps-last critical path. That is not approval of unseen ADRs, real-data processing or production deployment. This increment reviews and strengthens **existing design fixture tooling only**. It does not implement the production architecture/schema, run DDL/migrations, provision services or clear DB01.
