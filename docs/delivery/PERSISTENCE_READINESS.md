@@ -113,6 +113,10 @@ No existing P7 risk, financial TODO, privacy/subject-scope gap, licence/rights/n
 
 [Proposal-review reservation](PROPOSAL-REVIEW-CONCURRENCY.md) refuses overlapping review calls for the same pending proposal while its action/audit is underway in one store object. No cross-object/process/other-command lock, immutable approval, transaction, idempotency or failed-outcome retry safety is supplied. All twelve DB gates remain NOT_ACCEPTED.
 
+## Failed agent-review outcomes
+
+[Failed proposal outcomes](FAILED-PROPOSAL-OUTCOMES.md) now latch the whole affected legacy instance when review errors follow action dispatch/review-state mutation; later reads/writes/init refuse instead of exposing or retrying a partial outcome. Known preflight refusals remain available. No rollback, all-command PG failure handling, durable cross-instance quarantine/recovery authorizer or command transaction is supplied; all twelve DB gates remain NOT_ACCEPTED.
+
 ## Database implementation acceptance, not yet executed
 
 | Gate | Required independent evidence |

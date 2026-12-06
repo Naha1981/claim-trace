@@ -42,6 +42,8 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 [Same-instance proposal-review reservation](PROPOSAL-REVIEW-CONCURRENCY.md): concurrent reviews of one pending proposal cannot duplicate its action or overwrite competing reviewer metadata in that object. Cross-instance coordination, other-command concurrency, command transactions and recovery remain open.
 
+[Failed proposal outcomes](FAILED-PROPOSAL-OUTCOMES.md): after potentially-effectful review failure, later calls on the affected instance refuse instead of retrying a pending partial action or serving dirty state. Durable recovery, command transactions and cross-instance handling remain open.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |

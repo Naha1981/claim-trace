@@ -47,3 +47,8 @@ Rollback is runtime/test/docs revert, not database migration; it reopens known d
 ## Follow-on: detached read models
 
 [Detached store reads](DETACHED-STORE-READS.md) closes the reference escape through subsequent `getSnapshot`, `getClaimAgentContext` and `readEvidenceOriginal` calls. Those results now have detached nested data, including shared metadata, so retaining a read view before a later failure no longer exposes live memory through these three paths. The earlier reference-escape limits above are historical for that increment: mutator inputs/results and other/private/in-flight references remain outside the new read boundary. No retroactive revocation, immutable approved snapshots, command transaction or durable recovery acceptance implied.
+
+
+## Follow-on: failed proposal outcomes
+
+[Failed proposal outcomes](FAILED-PROPOSAL-OUTCOMES.md) broadens the private latch beyond init/local persistence to errors after proposal action dispatch or review-state mutation, through final audit/result copying. All later public calls on that instance refuse; called-helper errors cannot safely imply no effect. Flag is now named `failureLatched`. This does not route every command/PG error through the latch or provide rollback, durable cross-instance quarantine or reviewed recovery. Earlier evidence remains historical.

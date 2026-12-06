@@ -1,5 +1,7 @@
 # Same-instance proposal-review reservation
 
+**Follow-on:** [failed proposal outcomes](FAILED-PROPOSAL-OUTCOMES.md) now latch the whole instance after an error in the potentially-effectful review phase. The mocked pre-effect-helper retry control described below records this earlier increment; it is explicitly updated to refuse continuation after dispatch, even when a test hook did no work. Verified preflight refusals before handoff remain usable. No durable recovery/transaction acceptance implied.
+
 ## Reproduced defect
 
 `reviewClaimAgentProposal` checked `status === pending`, then awaited evidence/notice/decision actions before marking the proposal terminal. Another call could observe the same pending proposal during that await, apply the action again, or reject it and have its reviewer metadata overwritten by the first approval.

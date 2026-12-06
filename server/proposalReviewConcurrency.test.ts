@@ -68,13 +68,15 @@ test('a held reservation refuses competitors without changing pending snapshot, 
   } finally { release(); await first; pause.mock.restore(); }
 }));
 
-test('pre-effect asynchronous rejection releases the reservation and permits a later valid review', t => isolated(async store => {
-  const p = await proposal(store); const before = JSON.stringify(store.getSnapshot());
+test('action-dispatch rejection releases reservation but conservatively refuses same-instance retry, even if a test hook did no work', t => isolated(async store => {
+  const p = await proposal(store); const before = JSON.stringify((store as any).state);
   const reject = t.mock.method(store, 'appendEvidence', async () => { throw Error('synthetic rejection before any effect'); });
   try { await assert.rejects(store.reviewClaimAgentProposal(review(p)), /synthetic rejection before any effect/); }
   finally { reject.mock.restore(); }
-  assert.equal(JSON.stringify(store.getSnapshot()), before);
-  const result = await store.reviewClaimAgentProposal(review(p)); assert.equal(result.status, 'approved');
+  // Once dispatched, the caller cannot prove that a real helper did no work.
+  assert.equal(JSON.stringify((store as any).state), before);
+  assert.throws(() => store.getSnapshot(), /STORE_UNAVAILABLE/);
+  await assert.rejects(store.reviewClaimAgentProposal(review(p)), /STORE_UNAVAILABLE/);
 }));
 
 test('validation and RBAC failures do not reserve a proposal or change state', () => isolated(async store => {
