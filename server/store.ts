@@ -2078,37 +2078,44 @@ export class NahaShieldStore {
       }),
     );
 
-    this.state.agent_runs = [run, ...(this.state.agent_runs ?? [])].slice(
-      0,
-      40,
-    );
-    this.state.agent_proposals = [
-      ...createdProposals,
-      ...(this.state.agent_proposals ?? []),
-    ].slice(0, 80);
-    this.persistLocal();
+    // Publication can succeed before audit/result detachment rejects. Do not
+    // expose a partially recorded analysis as usable on this instance.
+    try {
+      this.state.agent_runs = [run, ...(this.state.agent_runs ?? [])].slice(
+        0,
+        40,
+      );
+      this.state.agent_proposals = [
+        ...createdProposals,
+        ...(this.state.agent_proposals ?? []),
+      ].slice(0, 80);
+      this.persistLocal();
 
-    await this.logAudit({
-      actor_role: params.actor_role,
-      actor_id: params.actor_id,
-      action: 'CLAIM_AGENT_ANALYSIS_RUN',
-      object_type: 'claim_preview',
-      object_id: params.claim_id,
-      details: {
-        run_id: runId,
-        claim_id: params.claim_id,
-        agent_id: agent.id,
-        agent_name: agent.name,
-        provider: params.provider_label,
-        model: params.model_label,
-        duration_ms: params.duration_ms ?? null,
-        finding_count: params.brief.findings.length,
-        proposal_count: createdProposals.length,
-        synthetic_only: true,
-      },
-    });
+      await this.logAudit({
+        actor_role: params.actor_role,
+        actor_id: params.actor_id,
+        action: 'CLAIM_AGENT_ANALYSIS_RUN',
+        object_type: 'claim_preview',
+        object_id: params.claim_id,
+        details: {
+          run_id: runId,
+          claim_id: params.claim_id,
+          agent_id: agent.id,
+          agent_name: agent.name,
+          provider: params.provider_label,
+          model: params.model_label,
+          duration_ms: params.duration_ms ?? null,
+          finding_count: params.brief.findings.length,
+          proposal_count: createdProposals.length,
+          synthetic_only: true,
+        },
+      });
 
-    return cloneCommandData({ run, proposals: createdProposals });
+      return cloneCommandData({ run, proposals: createdProposals });
+    } catch (error) {
+      this.failureLatched = true;
+      throw error; // Preserve the first internal failure; HTTP boundary redacts it.
+    }
   }
 
   async reviewClaimAgentProposal(params: {

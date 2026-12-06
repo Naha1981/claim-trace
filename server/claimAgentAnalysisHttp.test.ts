@@ -45,7 +45,8 @@ test('analysis recording failure after actual run publication is caught as redac
     await assert.doesNotReject(async () => { result = await invoke(claimAgentAnalysisHandler(store, () => actor, offline),id); });
     failure(result,503); assert.match(result.body.error,/do not (retry|submit)/i);
   } finally { hook.mock.restore(); }
-  assert.equal(store.getSnapshot().agent_runs.length,before+1,'actual publication survives; not rollback or quarantine proof');
+  assert.equal((store as any).state.agent_runs.length,before+1,'actual publication survives; no rollback');
+  assert.throws(() => store.getSnapshot(),/STORE_UNAVAILABLE/);
 }));
 test('post-record context failure is caught503 even with a not-found-looking message', t => fixture(async (store,id) => {
   const get = store.getClaimAgentContext.bind(store); let reads = 0;
@@ -98,11 +99,11 @@ test('real HTTP catches post-publication audit failure503 without leaking or app
     const result = await call(); assert.equal(result.status,503); assert.match(result.body.error,/do not (retry|submit)/i); assert(!JSON.stringify(result.body).includes(privateText));
     assert.equal(result.cache,'private, no-store'); assert.equal(result.retry,null);
   }); } finally { hook.mock.restore(); }
-  const after = store.getSnapshot(); assert.equal(after.agent_runs.length,before.agent_runs.length+1);
+  const after = (store as any).state; assert.equal(after.agent_runs.length,before.agent_runs.length+1);
   assert.equal(after.evidence_items.length,before.evidence_items.length);
   const disk = JSON.parse(fs.readFileSync((store as any).stateFile,'utf8')); assert.equal(disk.agent_runs[0].run_id,after.agent_runs[0].run_id);
-  assert(after.agent_proposals.filter(p => p.run_id===after.agent_runs[0].run_id).every(p => p.status==='pending'));
-  store.assertAvailable(); // Current audit/runtime store gap remains, NOT a new quarantine/recovery gate.
+  assert(after.agent_proposals.filter((p: any) => p.run_id===after.agent_runs[0].run_id).every((p: any) => p.status==='pending'));
+  assert.throws(() => store.assertAvailable(),/STORE_UNAVAILABLE/); // Same-instance refusal, NOT durable quarantine/recovery authority.
 }));
 test('real HTTP catches response context failure after a recorded analysis', t => fixture(async (store,id) => {
   const get = store.getClaimAgentContext.bind(store); let count = 0;

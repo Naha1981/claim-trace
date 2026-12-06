@@ -181,3 +181,6 @@ Three existing sources re-reviewed;71source hashes/30browser signals remain. P10
 
 
 Analysis endpoint follow-on: [HTTP response boundary](CLAIM-AGENT-ANALYSIS-HTTP-BOUNDARY.md) extracts the same handler and catches/redacts preflight/recording/response errors. Inventory refreshes server/handler hashes and path only; no DB acceptance. `recordClaimAgentRun` publication-before-audit failure can still leave an available instance with partial state:503 is reconciliation guidance, not quarantine, rollback or retry authority.
+
+
+Analysis-store follow-on: [failed-analysis outcomes](FAILED-ANALYSIS-OUTCOMES.md) closes same-instance continuation after core run/proposal publication/audit/result failure using the existing monotonic failure flag. The prior available-instance audit control is explicitly superseded; partial state may remain and fresh-object/restart/eviction/multi-process recovery remains unauthorised/unproved. Core hash/review context only; no acceptance or PostgreSQL implementation change.

@@ -1008,7 +1008,7 @@
     "server/recoveryApi.ts": "17776e1e78f00a30a31aef590b65f78945615022084767d88e81415bf3cb3f98",
     "server/savingsLedger.ts": "a405410a52959c695127b319e249c154d664bdd5a3f976051ac3b5b1cc2212ba",
     "server/scheduler.ts": "64c0b0bb3c6e229296e6db3e1802fc6309a2f775edc0b3a5d7939bee52eee8fa",
-    "server/store.ts": "235b45af32bae087726fbe758a9c3ccda1b146114313275d28278dbebda64acd",
+    "server/store.ts": "b1583e8053cd434ed611f3c507ba883a9cae21ab6be3b26ad372f0d83ff840c6",
     "server/syntheticGraph.ts": "e08e9c5626e50843c5e7cf1a3e8a3078350d7b2913693fc493b1829126073bca",
     "server/telcoApi.ts": "53b26bdf1ac5feffa58b81c3f95a2ddf63c0b1b47c23fbee45bebbc0055df938",
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
@@ -2305,6 +2305,20 @@
           "previous_sha256": null,
           "sha256": "15c97a456a85249da2343375f2a32f68aafdda47cbf4fb9d04a7ece77eb11aca",
           "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "recordClaimAgentRun now latches existing same-instance failure flag for exceptions from run/proposal publication through local persistence, audit argument construction/await and result detachment. Original internal error preserved. Input cloning and draft preparation failures before publication remain available. No rollback/receipt/command-audit transaction/durable quarantine/recovery authority or PG run persistence added; already running work and other commands remain outside this catch. Earlier analysis HTTP capture available-after-audit-failure control explicitly superseded by same-instance refusal; new object/restart can still load partial file.",
+      "source_commit": "d176899acaeb8b37194ff06ee1f79dc863f3d987",
+      "changes": [
+        {
+          "path": "server/store.ts",
+          "previous_sha256": "235b45af32bae087726fbe758a9c3ccda1b146114313275d28278dbebda64acd",
+          "sha256": "b1583e8053cd434ed611f3c507ba883a9cae21ab6be3b26ad372f0d83ff840c6",
+          "previously_in_source_inventory": true
         }
       ],
       "risk_anchor_line_updates": [],
