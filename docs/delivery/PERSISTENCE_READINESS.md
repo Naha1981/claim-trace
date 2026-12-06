@@ -117,6 +117,10 @@ No existing P7 risk, financial TODO, privacy/subject-scope gap, licence/rights/n
 
 [Failed proposal outcomes](FAILED-PROPOSAL-OUTCOMES.md) now latch the whole affected legacy instance when review errors follow action dispatch/review-state mutation; later reads/writes/init refuse instead of exposing or retrying a partial outcome. Known preflight refusals remain available. No rollback, all-command PG failure handling, durable cross-instance quarantine/recovery authorizer or command transaction is supplied; all twelve DB gates remain NOT_ACCEPTED.
 
+## Proposal-review HTTP response boundary
+
+[Proposal-review HTTP boundary](PROPOSAL-REVIEW-HTTP-BOUNDARY.md) extracts the same production handler for direct HTTP tests and replaces raw400errors with fixed503/no-retry for unavailable/incomplete responses,409conflicts,500unknowns and bounded domain refusals. Same outer auth/identity/workspace/actor selection and success shape; no persistence/transaction/recovery approval. All twelve DB gates remain NOT_ACCEPTED.
+
 ## Database implementation acceptance, not yet executed
 
 | Gate | Required independent evidence |

@@ -1,5 +1,7 @@
 # Same-instance proposal-review reservation
 
+**HTTP follow-on:** [safe review responses](PROPOSAL-REVIEW-HTTP-BOUNDARY.md) now expose pending/terminal review conflicts as409with fixed text, not the historical generic400below. Availability/incomplete-response503 and error redaction do not add cross-instance locks, transactions or safe retry.
+
 **Follow-on:** [failed proposal outcomes](FAILED-PROPOSAL-OUTCOMES.md) now latch the whole instance after an error in the potentially-effectful review phase. The mocked pre-effect-helper retry control described below records this earlier increment; it is explicitly updated to refuse continuation after dispatch, even when a test hook did no work. Verified preflight refusals before handoff remain usable. No durable recovery/transaction acceptance implied.
 
 ## Reproduced defect

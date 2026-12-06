@@ -44,6 +44,8 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 [Failed proposal outcomes](FAILED-PROPOSAL-OUTCOMES.md): after potentially-effectful review failure, later calls on the affected instance refuse instead of retrying a pending partial action or serving dirty state. Durable recovery, command transactions and cross-instance handling remain open.
 
+[Proposal-review HTTP response boundary](PROPOSAL-REVIEW-HTTP-BOUNDARY.md): actual production handler tested directly, fixed redacted errors and truthful503/409/500responses instead of raw400for uncertain/conflicting reviews. No idempotency receipt, rollback or durable recovery implied.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |

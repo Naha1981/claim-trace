@@ -26,7 +26,8 @@
         "server/workspaceIsolation.ts",
         "server/postgresTransport.ts",
         "server/localSnapshotFile.ts",
-        "server/storeCommandData.ts"
+        "server/storeCommandData.ts",
+        "server/proposalReviewHttp.ts"
       ],
       "medium": "mixed_pg_json_memory",
       "location_expression": "dataPath()/nahashield-state.json; dataPath()/workspaces/<opaque workspace>.json; DATABASE_URL only for original",
@@ -988,7 +989,7 @@
     "portal-runner/audit.mjs": "bf750e4e02c6dce6572a4900c1b31bf140f74f2c8ef7f22fe23d89ae457cfeaf",
     "portal-runner/seal-to-vault.mjs": "a30e06af074dd09981d4ffe8802892a062719d38a3f9a093c7a0d63a678f2468",
     "scripts/evaluation-backup.mjs": "3fa674658cfd1dc8180524cb8ece80d913246fb0d24f3de3d1814a85eb22eaec",
-    "server.ts": "57a087b36205d13972a9ffcd93305aa8a6c0e2fed679be57ce88b168486d1b3a",
+    "server.ts": "dffff5c29618544e553dd52bbdb332aa8ed6c734ebc3362b908506bced13c19d",
     "server/agentsApi.ts": "36ddcc5901a3e4e42fea07fca51b91d2f1cee597f786bdf71d69ddc2495a0d5d",
     "server/auth.ts": "3993e8defe65f93bced5209e0e3c15d7424a0086da0b7c2812fae261e543d1f2",
     "server/dataPaths.ts": "047f31de28fcba2fb713421ea1f202efbea64e31d389324b0768dff008f9e57b",
@@ -1065,7 +1066,8 @@
     "src/components/NotificationDraftReview.tsx": "544e41ec9e2a399b2ecc1c244fe63cbcf628e14849302826e168f7d52acae0ab",
     "server/postgresTransport.ts": "b8df2fe5e8b8893c57b8c7d589328fd5d0805a786f844155874826310b6e44a6",
     "server/localSnapshotFile.ts": "2e7e47fdf4b0a3824c4875be5e22add9f423561c67e311053e19739d2abb8a7e",
-    "server/storeCommandData.ts": "fbc98b03233ca4b2194046d5e529bcfee2f6efc319752fd5ec71724ce6d9edb4"
+    "server/storeCommandData.ts": "fbc98b03233ca4b2194046d5e529bcfee2f6efc319752fd5ec71724ce6d9edb4",
+    "server/proposalReviewHttp.ts": "03951721114884e49169e31a33c70c9ed51786224faf4c93c8d4a93381fd0c04"
   },
   "subsequent_source_reviews": [
     {
@@ -2264,6 +2266,26 @@
           }
         }
       ],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Extracted same proposal-review HTTP handler/path/store/getActorContext callback for direct real HTTP tests; outer auth/identity/workspace/same-origin and actor resolver unchanged. Fixed public error messages only, no raw Error.message. Availability or post-return context failure503/no retry warning outranks text, in-progress/already-reviewed409, unknown500, known400/403/404/422 refusals retained. Denial-audit/actor exceptions caught; no transaction/receipt/rollback/recovery/authority acceptance. Initial verbatim extracted body hash matched base handler before red tests.",
+      "source_commit": "15938cb4284a594675a3c88c330bd0eb5e54da91",
+      "changes": [
+        {
+          "path": "server.ts",
+          "previous_sha256": "57a087b36205d13972a9ffcd93305aa8a6c0e2fed679be57ce88b168486d1b3a",
+          "sha256": "dffff5c29618544e553dd52bbdb332aa8ed6c734ebc3362b908506bced13c19d",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "server/proposalReviewHttp.ts",
+          "previous_sha256": null,
+          "sha256": "03951721114884e49169e31a33c70c9ed51786224faf4c93c8d4a93381fd0c04",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
       "production_postgresql_acceptance_changed": false
     }
   ]
