@@ -93,6 +93,10 @@ No existing P7 risk, financial TODO, privacy/subject-scope gap, licence/rights/n
 
 [Local core state preservation](LOCAL-CORE-STATE-PRESERVATION.md) now refuses invalid/read-failed/wrong-owner snapshots without seed overwrite and permits exclusive first-run seeding only on missing file. This partially remediates R04; top-level shape is not deep row/evidence/financial validation, reviewed recovery, atomic normal writes or canonical persistence. All twelve gates remain NOT_ACCEPTED; earlier findings above are historical, structured inventory records current source review.
 
+## Subsequent atomic single-file core publication
+
+[Atomic local snapshots](ATOMIC-LOCAL-SNAPSHOTS.md) now serialize before IO, stage/sync complete bytes, publish by rename (exclusive initial link), and sync the immediate parent. Publication-attempt errors are uncertain, not blindly rolled back. This is not domain/audit/memory rollback, stale-writer protection, physical power-loss or canonical PostgreSQL acceptance. R04 remains partially remediated/unresolved; twelve DB gates unchanged.
+
 ## Database implementation acceptance, not yet executed
 
 | Gate | Required independent evidence |

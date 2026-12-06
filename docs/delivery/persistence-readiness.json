@@ -24,14 +24,15 @@
         "server/store.ts",
         "server/dataPaths.ts",
         "server/workspaceIsolation.ts",
-        "server/postgresTransport.ts"
+        "server/postgresTransport.ts",
+        "server/localSnapshotFile.ts"
       ],
       "medium": "mixed_pg_json_memory",
       "location_expression": "dataPath()/nahashield-state.json; dataPath()/workspaces/<opaque workspace>.json; DATABASE_URL only for original",
       "read_path": "init seeds memory then queries seven PG tables or loads local JSON; getSnapshot reads memory.",
-      "write_path": "Some methods query PG then update memory; persistLocal returns immediately when pool exists. addUploadedClaims explicitly refuses PG.",
+      "write_path": "Some methods query legacy PG then mutate memory. Local snapshot stages complete JSON, fsyncs file, atomically publishes one file and fsyncs immediate parent. Domain+audit calls can span multiple publications; no cross-process lock/CAS or in-memory rollback.",
       "restart_behavior": "Configured original-core PG failure aborts without local downgrade. Existing local core JSON/UTF8/owner/top-level shape/read failure refuses reseeding; missing file permits exclusive first-run synthetic creation. Deep validation, normal-write atomicity and PG domain coverage remain incomplete.",
-      "cross_process_behavior": "Per-process snapshots; no canonical transaction across maps/files/SQL; direct file overwrite, no observed lock or compare-and-swap.",
+      "cross_process_behavior": "Per-process snapshots; no domain transaction across maps/files/SQL or independent-writer lost-update prevention. Single-file publication does not solve command/audit atomicity or crash/power-loss acceptance.",
       "proposed_tables": [
         "claims",
         "payment_events",
@@ -796,7 +797,7 @@
       "id": "P10-R01",
       "source_path": "server/store.ts",
       "source_anchor": "local fallback refused",
-      "line_at_review": 234,
+      "line_at_review": 235,
       "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage.",
       "resolved": false
     },
@@ -804,7 +805,7 @@
       "id": "P10-R02",
       "source_path": "server/store.ts",
       "source_anchor": "this.workspaceId==='original'",
-      "line_at_review": 210,
+      "line_at_review": 211,
       "observation": "Non-original workspaces do not use the core PostgreSQL branch.",
       "resolved": false
     },
@@ -812,7 +813,7 @@
       "id": "P10-R03",
       "source_path": "server/store.ts",
       "source_anchor": "if (this.pool) return;",
-      "line_at_review": 695,
+      "line_at_review": 696,
       "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode.",
       "resolved": false
     },
@@ -820,8 +821,8 @@
       "id": "P10-R04",
       "source_path": "server/store.ts",
       "source_anchor": "automatic reseeding refused",
-      "line_at_review": 263,
-      "observation": "Existing local core state with invalid JSON/UTF8/top-level owner/shape or read error now refuses initialization without seed overwrite. Only ENOENT permits exclusive first-run creation. Deep row/evidence/financial validation, reviewed recovery, atomic normal writes, crash/concurrency and canonical PostgreSQL remain open.",
+      "line_at_review": 264,
+      "observation": "Existing invalid local snapshots refuse reseeding; local writes now stage complete bytes, fsync file, publish via rename/exclusive initial link and fsync immediate parent. Prepublish failure preserves destination; attempted-publication errors are uncertain. Deep validation/reviewed recovery/domain+audit transactions/in-memory rollback/cross-process conflict and physical power-loss proof remain open.",
       "resolved": false
     },
     {
@@ -1004,7 +1005,7 @@
     "server/recoveryApi.ts": "17776e1e78f00a30a31aef590b65f78945615022084767d88e81415bf3cb3f98",
     "server/savingsLedger.ts": "a405410a52959c695127b319e249c154d664bdd5a3f976051ac3b5b1cc2212ba",
     "server/scheduler.ts": "64c0b0bb3c6e229296e6db3e1802fc6309a2f775edc0b3a5d7939bee52eee8fa",
-    "server/store.ts": "379cc1f9a080911c6efeb580f6178742d686f4702806f9c7ca363e9bd1a04f12",
+    "server/store.ts": "8c15ce114a9e7a05bf92107cd461340fe8d7e58b0d15ebabc78812fd871cbf7d",
     "server/syntheticGraph.ts": "e08e9c5626e50843c5e7cf1a3e8a3078350d7b2913693fc493b1829126073bca",
     "server/telcoApi.ts": "53b26bdf1ac5feffa58b81c3f95a2ddf63c0b1b47c23fbee45bebbc0055df938",
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
@@ -1061,7 +1062,8 @@
     "src/components/FindingWorksheetFollowUps.tsx": "04f937eef8993fc4a9d5c55d1c92fb052bb9bd77b26bcab7fd75d87cc7d1853f",
     "src/components/RecoveryFinancialPosition.tsx": "86b58ccb9d1f892f2f53306e40d508277e718af03967608fbac069cf8c61082e",
     "src/components/NotificationDraftReview.tsx": "544e41ec9e2a399b2ecc1c244fe63cbcf628e14849302826e168f7d52acae0ab",
-    "server/postgresTransport.ts": "b8df2fe5e8b8893c57b8c7d589328fd5d0805a786f844155874826310b6e44a6"
+    "server/postgresTransport.ts": "b8df2fe5e8b8893c57b8c7d589328fd5d0805a786f844155874826310b6e44a6",
+    "server/localSnapshotFile.ts": "2e7e47fdf4b0a3824c4875be5e22add9f423561c67e311053e19739d2abb8a7e"
   },
   "subsequent_source_reviews": [
     {
@@ -1876,6 +1878,79 @@
             "source_anchor": "automatic reseeding refused",
             "line_at_review": 263,
             "observation": "Existing local core state with invalid JSON/UTF8/top-level owner/shape or read error now refuses initialization without seed overwrite. Only ENOENT permits exclusive first-run creation. Deep row/evidence/financial validation, reviewed recovery, atomic normal writes, crash/concurrency and canonical PostgreSQL remain open."
+          }
+        }
+      ],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Legacy local-core single-file atomic publication: serialize before IO, exclusive0600 same-directory staging, file fsync/close, rename updates or exclusive initial hardlink, immediate-parent fsync; attempted-publish errors uncertain, no blind rollback. True SIGKILL phase tests do not prove physical power-loss or domain+audit/in-memory/cross-process atomicity. Existing initial-race regression moved to link boundary with same preservation assertion.",
+      "source_commit": "72401ea34567143779e11188264e7c67f63356ef",
+      "changes": [
+        {
+          "path": "server/store.ts",
+          "previous_sha256": "379cc1f9a080911c6efeb580f6178742d686f4702806f9c7ca363e9bd1a04f12",
+          "sha256": "8c15ce114a9e7a05bf92107cd461340fe8d7e58b0d15ebabc78812fd871cbf7d",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "server/localSnapshotFile.ts",
+          "previous_sha256": null,
+          "sha256": "2e7e47fdf4b0a3824c4875be5e22add9f423561c67e311053e19739d2abb8a7e",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [
+        {
+          "id": "P10-R01",
+          "previous": {
+            "source_anchor": "local fallback refused",
+            "line_at_review": 234,
+            "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage."
+          },
+          "current": {
+            "source_anchor": "local fallback refused",
+            "line_at_review": 235,
+            "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage."
+          }
+        },
+        {
+          "id": "P10-R02",
+          "previous": {
+            "source_anchor": "this.workspaceId==='original'",
+            "line_at_review": 210,
+            "observation": "Non-original workspaces do not use the core PostgreSQL branch."
+          },
+          "current": {
+            "source_anchor": "this.workspaceId==='original'",
+            "line_at_review": 211,
+            "observation": "Non-original workspaces do not use the core PostgreSQL branch."
+          }
+        },
+        {
+          "id": "P10-R03",
+          "previous": {
+            "source_anchor": "if (this.pool) return;",
+            "line_at_review": 695,
+            "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode."
+          },
+          "current": {
+            "source_anchor": "if (this.pool) return;",
+            "line_at_review": 696,
+            "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode."
+          }
+        },
+        {
+          "id": "P10-R04",
+          "previous": {
+            "source_anchor": "automatic reseeding refused",
+            "line_at_review": 263,
+            "observation": "Existing local core state with invalid JSON/UTF8/top-level owner/shape or read error now refuses initialization without seed overwrite. Only ENOENT permits exclusive first-run creation. Deep row/evidence/financial validation, reviewed recovery, atomic normal writes, crash/concurrency and canonical PostgreSQL remain open."
+          },
+          "current": {
+            "source_anchor": "automatic reseeding refused",
+            "line_at_review": 264,
+            "observation": "Existing invalid local snapshots refuse reseeding; local writes now stage complete bytes, fsync file, publish via rename/exclusive initial link and fsync immediate parent. Prepublish failure preserves destination; attempted-publication errors are uncertain. Deep validation/reviewed recovery/domain+audit transactions/in-memory rollback/cross-process conflict and physical power-loss proof remain open."
           }
         }
       ],

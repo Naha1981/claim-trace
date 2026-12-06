@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { Pool } from 'pg';
 import { verifiedPostgresConfig } from './postgresTransport';
+import { writeLocalSnapshot } from './localSnapshotFile';
 import {
   buildSeedEvidenceVault,
   COMPLIANCE_GUARDRAILS,
@@ -693,11 +694,10 @@ export class NahaShieldStore {
 
   private persistLocal(firstRun = false): void {
     if (this.pool) return;
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-    }
-    fs.mkdirSync(path.dirname(this.stateFile),{recursive:true});
-    fs.writeFileSync(this.stateFile, JSON.stringify(this.state, null, 2), { encoding: 'utf8', flag: firstRun ? 'wx' : 'w', mode: 0o600 });
+    let snapshot: string;
+    try { snapshot = JSON.stringify(this.state, null, 2); }
+    catch { throw Error('LOCAL_STATE_WRITE_FAILED: serialization failed; destination was not replaced'); }
+    writeLocalSnapshot(this.stateFile, snapshot, firstRun);
   }
 
   getSnapshot(): AppStateSnapshot & {

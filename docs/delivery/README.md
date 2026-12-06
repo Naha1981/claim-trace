@@ -32,6 +32,8 @@ The owner now reports **ten insurers waiting**. [Readiness scorecard](SHIPMENT_R
 
 [Local core corruption preservation](LOCAL-CORE-STATE-PRESERVATION.md): malformed/read-failed/wrong-owner local state now refuses seed replacement. Missing-file seeding is exclusive; complete recovery/atomic writes/canonical database and release acceptance remain open.
 
+[Atomic core snapshot publication](ATOMIC-LOCAL-SNAPSHOTS.md): complete staged writes/file sync/publish/parent sync protect the destination from truncation; real process-crash tests retain old/new complete JSON. Domain/audit/memory/cross-process and production persistence acceptance remain open.
+
 ## Delivery log
 
 | Prompt | Outcome | Evidence | Decision |
