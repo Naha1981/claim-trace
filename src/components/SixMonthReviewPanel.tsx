@@ -1,4 +1,5 @@
 import React from 'react';
+import {useReviewDecisionStorage,REVIEW_WRITE_BLOCKED} from './useReviewDecisionStorage';
 import {useReviewLedgerStorage,LEDGER_SAVE_FAILURE} from './useReviewLedgerStorage';
 import {formatZar} from '../utils/format';
 import {applyLedger,replayLedger,sampleLedgerEvents,EVENT_LABELS,type LedgerEvent,type LedgerEventType} from '../lib/engine/claimLedger';
@@ -21,16 +22,16 @@ function download(name:string,text:string){const a=document.createElement('a');a
 
 const tierClass=(t:string)=>t==='High'?'sm-tier sm-high':t==='Medium'?'sm-tier sm-med':'sm-tier sm-low';
 
-export function DecisionForm({claim,onSave,onClear}:{claim:SuspiciousClaim;onSave:(d:Decision)=>void;onClear:()=>void}){
+export function DecisionForm({claim,onSave,onClear,disabled=false}:{claim:SuspiciousClaim;onSave:(d:Decision)=>boolean;onClear:()=>boolean;disabled?:boolean}){
  const[outcome,setOutcome]=React.useState<OutcomeId>(claim.decision?.outcome??'possible_fraud_open');
  const[action,setAction]=React.useState<Decision['action']>(claim.decision?.action??'escalate');
  const[why,setWhy]=React.useState(claim.decision?.rationale??'');
  const[err,setErr]=React.useState('');
- return <form className="sm-decide" onSubmit={e=>{e.preventDefault();if(why.trim().length<5){setErr('Add a reason of at least 5 characters before saving. Say what you checked and what you found.');return;}setErr('');onSave({outcome,action,rationale:why.trim(),decided_at:new Date().toISOString()});}}>
+ return <form className="sm-decide" onSubmit={e=>{e.preventDefault();if(why.trim().length<5){setErr('Add a reason of at least 5 characters before saving. Say what you checked and what you found.');return;}setErr('');if(!onSave({outcome,action,rationale:why.trim(),decided_at:new Date().toISOString()}))setErr(REVIEW_WRITE_BLOCKED);}}>
   <label>Outcome<select aria-label={`Outcome for ${claim.claim_ref}`} value={outcome} onChange={e=>setOutcome(e.target.value as OutcomeId)}>{(Object.keys(OUTCOME_LABELS) as OutcomeId[]).map(o=><option key={o} value={o}>{OUTCOME_LABELS[o]}</option>)}</select></label>
   <label>Action<select aria-label={`Action for ${claim.claim_ref}`} value={action} onChange={e=>setAction(e.target.value as Decision['action'])}><option value="accept">Accept the claim</option><option value="reject">Reject the claim</option><option value="escalate">Escalate to investigation</option></select></label>
   <label>Why (required)<textarea aria-label={`Reason for ${claim.claim_ref}`} value={why} onChange={e=>{setWhy(e.target.value);if(err)setErr('');}} rows={2} placeholder="What you checked and what you found"/></label>
-  <div className="sm-row"><button type="submit" className="network-cta">Save decision</button>{claim.decision&&<button type="button" onClick={onClear}>Clear decision</button>}</div>
+  <div className="sm-row"><button type="submit" disabled={disabled} className="network-cta">Save decision</button>{claim.decision&&<button type="button" disabled={disabled} onClick={()=>{if(!onClear())setErr(REVIEW_WRITE_BLOCKED);}}>Clear decision</button>}</div>
   {err&&<p role="alert" className="sm-bad" style={{gridColumn:'1/-1',margin:0}}>{err}</p>}
   {claim.decision&&<small>Saved {new Date(claim.decision.decided_at).toLocaleString('en-ZA')} · this browser only</small>}
  </form>;
@@ -45,7 +46,8 @@ export function SixMonthReviewPanel(props:ReviewPanelProps){
 }
 function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps){
  const storeKey=KEY+fileName;
- const[decisions,setDecisions]=React.useState<Decisions>(()=>{try{return JSON.parse(localStorage.getItem(storeKey)||'{}') as Decisions;}catch{return {};}});
+ const decisionStore=useReviewDecisionStorage(storeKey);
+ const{decisions,decisionError}=decisionStore;
  const[tier,setTier]=React.useState('all');
  const[showAll,setShowAll]=React.useState(false);
  const[open,setOpen]=React.useState('');
@@ -53,10 +55,14 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
  const[declTotal,setDeclTotal]=React.useState('');
  const[receipt,setReceipt]=React.useState('');
  const evKey='claimtrace-six-month-ledger:'+fileName;
- const{events,saveEvents,storageError}=useReviewLedgerStorage(evKey);
+ const ledgerStore=useReviewLedgerStorage(evKey);
+ const{events,storageError}=ledgerStore;
+ const reviewBlocked=Boolean(decisionError||storageError);
+ const canChange=()=>!decisionStore.isBlocked()&&!ledgerStore.isBlocked();
+ const saveEvents=(next:LedgerEvent[])=>canChange()&&ledgerStore.saveEvents(next);
  const[evForm,setEvForm]=React.useState({claim:'',type:'recovery_initiated' as LedgerEventType,amount:'',transaction:'',evidence:'',by:''});
  const[evMsg,setEvMsg]=React.useState('');
- const save=(next:Decisions)=>{setDecisions(next);try{localStorage.setItem(storeKey,JSON.stringify(next));}catch{/* storage unavailable */}};
+ const save=(next:Decisions)=>canChange()&&decisionStore.saveDecisions(next);
  const decided=React.useMemo(()=>applyDecisions(review,decisions),[review,decisions]);
  const ledger=React.useMemo(()=>replayLedger(decided,decisions,events),[decided,decisions,events]);
  const r=React.useMemo(()=>applyLedger(decided,ledger),[decided,ledger]);
@@ -72,6 +78,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
    <h3>What happened in the last {o.months_covered??'?'} months of claims</h3>
    <p className="network-muted"><span className={r.label==='SYNTHETIC'?'sm-badge sm-syn':'sm-badge sm-up'}>{r.label==='SYNTHETIC'?'SYNTHETIC · fictional data':'UPLOADED · not verified by anyone'}</span> {fileName} · analysed in memory · leads for a person to decide, never proof</p></header>
 
+  {decisionError&&<p role="alert" data-testid="decision-storage-error">{decisionError}</p>}
   {storageError&&<p role="alert" data-testid="ledger-storage-error">{storageError}</p>}
   <h4>1. Portfolio overview</h4>
   <div className="sm-cards">
@@ -112,7 +119,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
     <p><strong>Rule out first:</strong> {s.limitation}</p>
     <p><strong>Next check:</strong> {s.recommended_next_step}</p>
     <p className="network-muted">Policy {s.policy_ref||'not in file'} · claim date {s.claim_date||'not in file'} · {s.evidence_rows} evidence row{s.evidence_rows===1?'':'s'} in the file</p>
-    <DecisionForm claim={s} onSave={d=>save({...decisions,[s.claim_ref]:d})} onClear={()=>{const n={...decisions};delete n[s.claim_ref];save(n);}}/>
+    <DecisionForm claim={s} disabled={reviewBlocked} onSave={d=>save({...decisions,[s.claim_ref]:d})} onClear={()=>{const n={...decisions};delete n[s.claim_ref];return save(n);}}/>
    </div>}
   </li>)}</ul>
   {list.length>25&&<button type="button" onClick={()=>setShowAll(!showAll)}>{showAll?'Show the first 25':`Show all ${list.length}`}</button>}
@@ -148,7 +155,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
   </div>
   <p className="network-muted">Counted as saved = prevented payments plus bank-reconciled cash. The stages are not added together.</p>
   <p className="network-muted">Cash/bank steps require a separate source-namespaced transaction reference; proof text is not an identity. These are local recorded steps, not independent bank verification or Finance approval.</p>
-  <form className="sm-decide" onSubmit={e=>{e.preventDefault();const amt=Number(evForm.amount.replace(/[R\s,]/g,''));const ev:LedgerEvent={id:'E-'+Date.now().toString(36)+'-'+events.length,claim_ref:evForm.claim.trim(),type:evForm.type,amount_zar:amt,transaction_ref:evForm.transaction.trim()||undefined,evidence:evForm.evidence.trim(),recorded_by:evForm.by.trim(),at:new Date().toISOString()};const t=replayLedger(decided,decisions,[...events,ev]);const bad=t.rejected.find(x=>x.event.id===ev.id);if(bad){setEvMsg(bad.reason);return;}if(!saveEvents([...events,ev])){setEvMsg(LEDGER_SAVE_FAILURE);return;}setEvMsg('Event recorded.');setEvForm({...evForm,amount:'',transaction:'',evidence:''});}}>
+  <form className="sm-decide" onSubmit={e=>{e.preventDefault();const amt=Number(evForm.amount.replace(/[R\s,]/g,''));const ev:LedgerEvent={id:'E-'+Date.now().toString(36)+'-'+events.length,claim_ref:evForm.claim.trim(),type:evForm.type,amount_zar:amt,transaction_ref:evForm.transaction.trim()||undefined,evidence:evForm.evidence.trim(),recorded_by:evForm.by.trim(),at:new Date().toISOString()};const t=replayLedger(decided,decisions,[...events,ev]);const bad=t.rejected.find(x=>x.event.id===ev.id);if(bad){setEvMsg(bad.reason);return;}if(!saveEvents([...events,ev])){setEvMsg(storageError?LEDGER_SAVE_FAILURE:REVIEW_WRITE_BLOCKED);return;}setEvMsg('Event recorded.');setEvForm({...evForm,amount:'',transaction:'',evidence:''});}}>
    <label>Claim ref<input aria-label="Claim reference for the event" list="sm-claims" value={evForm.claim} onChange={e=>setEvForm({...evForm,claim:e.target.value})} placeholder="Decided claim"/></label>
    <datalist id="sm-claims">{r.suspicious.filter(x=>x.decision).map(x=><option key={x.claim_ref} value={x.claim_ref}/>)}</datalist>
    <label>Step<select aria-label="Event type" value={evForm.type} onChange={e=>setEvForm({...evForm,type:e.target.value as LedgerEventType})}>{(Object.keys(EVENT_LABELS) as LedgerEventType[]).map(t=><option key={t} value={t}>{EVENT_LABELS[t]}</option>)}</select></label>
@@ -156,7 +163,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
    <label>Transaction reference<input aria-label="Event transaction reference" value={evForm.transaction} onChange={e=>setEvForm({...evForm,transaction:e.target.value})} placeholder="Source namespace:receipt or bank transaction" required={evForm.type==='cash_received'||evForm.type==='bank_reconciled'}/></label>
    <label>Proof reference<input aria-label="Event proof" value={evForm.evidence} onChange={e=>setEvForm({...evForm,evidence:e.target.value})} placeholder="Letter, receipt or bank line"/></label>
    <label>Recorded by<input aria-label="Event recorded by" value={evForm.by} onChange={e=>setEvForm({...evForm,by:e.target.value})}/></label>
-   <div className="sm-row"><button type="submit" disabled={Boolean(storageError)} className="network-cta">Record event</button><button type="button" disabled={Boolean(storageError)} onClick={()=>{const smp=sampleLedgerEvents(decided,decisions);if(!saveEvents([...events.filter(x=>!x.id.startsWith('S-')),...smp.events])){setEvMsg(LEDGER_SAVE_FAILURE);return;}save({...decisions,...smp.decisions});setEvMsg('SAMPLE events loaded on fictional claims, labelled SAMPLE. Your own decisions were not changed.');}}>Load SAMPLE events</button>{events.length>0&&<button type="button" disabled={Boolean(storageError)} onClick={()=>{if(!saveEvents([])){setEvMsg(LEDGER_SAVE_FAILURE);return;}setEvMsg('Events cleared.');}}>Clear events</button>}</div>
+   <div className="sm-row"><button type="submit" disabled={reviewBlocked} className="network-cta">Record event</button><button type="button" disabled={reviewBlocked} onClick={()=>{const smp=sampleLedgerEvents(decided,decisions);if(!saveEvents([...events.filter(x=>!x.id.startsWith('S-')),...smp.events])){setEvMsg(storageError?LEDGER_SAVE_FAILURE:REVIEW_WRITE_BLOCKED);return;}if(!save({...decisions,...smp.decisions})){setEvMsg(REVIEW_WRITE_BLOCKED);return;}setEvMsg('SAMPLE events loaded on fictional claims, labelled SAMPLE. Your own decisions were not changed.');}}>Load SAMPLE events</button>{events.length>0&&<button type="button" disabled={reviewBlocked} onClick={()=>{if(!saveEvents([])){setEvMsg(storageError?LEDGER_SAVE_FAILURE:REVIEW_WRITE_BLOCKED);return;}setEvMsg('Events cleared.');}}>Clear events</button>}</div>
    {evMsg&&<p role="status" data-testid="event-msg" className={evMsg.startsWith('Event recorded')||evMsg.startsWith('SAMPLE')||evMsg.endsWith('cleared.')?'sm-ok':'sm-bad'} style={{gridColumn:'1/-1',margin:0}}>{evMsg}</p>}
   </form>
   {ledger.rejected.length>0&&<p role="status">{ledger.rejected.length} ledger records are excluded from totals. Review the refusal reasons against original source records; do not round, guess or clear retained evidence to make the totals fit.</p>}

@@ -35,5 +35,5 @@ export function useReviewLedgerStorage(key:string){
    blocked.current=true;setState(previous=>({...previous,storageError:LEDGER_SAVE_FAILURE}));return false;
   }
  };
- return{...state,saveEvents};
+ return{...state,saveEvents,isBlocked:()=>blocked.current};
 }

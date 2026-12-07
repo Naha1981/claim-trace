@@ -694,18 +694,18 @@
       "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
     },
     {
-      "path": "src/components/SixMonthReviewPanel.tsx",
-      "signals": [
-        "localStorage"
-      ],
-      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
-    },
-    {
       "path": "src/components/TodayHero.tsx",
       "signals": [
         "sessionStorage"
       ],
       "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/useReviewDecisionStorage.ts",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal; same-key existing review decision acknowledgment and mounted-context failure latch. Not trusted approval/durable/CAS/multi-key or production acceptance."
     },
     {
       "path": "src/components/useReviewLedgerStorage.ts",
@@ -1037,12 +1037,12 @@
     "src/components/InvestigatorView.tsx": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
     "src/components/LandingIntro.tsx": "6cdf287a25f0586e761f0c16c4b25f9c4c4d31a78f8df502175c0977b59da6bb",
     "src/components/LayoutShell.tsx": "f39d9cfb47b55b8ffa468c4e2680f2ed6160db5f80727cb63c51c7dbb67dfa4e",
-    "src/components/ManagerWorkspace.tsx": "188d96b7e8edc1020012f4435115359ddd98166391f3e2114b62f5b38901156c",
+    "src/components/ManagerWorkspace.tsx": "16f6cf689bc2b7ef039d4beb7925409bf08f51d9d915f696ecdc774c1fa5dfb2",
     "src/components/OverviewLedgerView.tsx": "41884419a367289d1d2579f3d79e153d72dcece94a6d572b15702bff3a7a4238",
     "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",
     "src/components/RecoveryDeskView.tsx": "10973bb3f3ad4a25d9566e10b9113b18f848b0f60ca1d526b6c7a752c4290c60",
     "src/components/RetrospectiveLeakageView.tsx": "b8df4e3e2155481e18d8113e67d1666fbddc1a7931dd66b522e46ce090d779c1",
-    "src/components/SixMonthReviewPanel.tsx": "c35fe4ef45039fead69b4ce0353c71c6b087cd7c3bff4527ef36426e3ed19d8e",
+    "src/components/SixMonthReviewPanel.tsx": "6ffdda653c0670aebd9512ea7d7b42f18130cf0ac6d2cc516739f2b744f962f1",
     "src/components/TodayHero.tsx": "63d29ecd8c2e7b424872f584e71eb9e4c1640a6e3f62ba5c2a7b1cad8b4da086",
     "src/components/document-intelligence/DocumentIntelligenceReview.tsx": "ae9d7def00c458507096a704190747c5ca9e5c2d2af9296df28429970eef2c38",
     "src/lib/agent/botMemory.ts": "7c8a3e3f7148e7b3adefca0a66255745464bc5b24dfe3f67eca54bb4b6514db5",
@@ -1089,7 +1089,8 @@
     "server/durableStartupDiagnostics.ts": "fb711011bee35f2390bfe5841ad0231badcc39c5f8e52c0ab9127daac2f94910",
     "src/lib/engine/claimLedger.ts": "18d85b4248fc43ef2d476d868654f063d40a1b3e10c0b6d4422f13bca6b5ea48",
     "src/lib/engine/ledgerMoney.ts": "c733325beb3c0549baac5956b5326a616ce400ca068803ec12c53eba6270b611",
-    "src/components/useReviewLedgerStorage.ts": "23763222be8d1c3342436ac11adaf3907198fe0ec5bdb098b428839b789deb9b"
+    "src/components/useReviewLedgerStorage.ts": "9c926c704eb2b8d18ce092eb01f800bd7ee9a2c75d73353256a8105d5b0f9785",
+    "src/components/useReviewDecisionStorage.ts": "b469178211842fcd585ee8a9e7a879b14d3c19a68783a4970675532a7e42dd38"
   },
   "subsequent_source_reviews": [
     {
@@ -2563,6 +2564,38 @@
           "path": "src/components/useReviewLedgerStorage.ts",
           "previous_sha256": null,
           "sha256": "23763222be8d1c3342436ac11adaf3907198fe0ec5bdb098b428839b789deb9b",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Existing browser review-decision acknowledgment in scan/manager: guarded recognized-outcome/action decision envelopes, exact own-reference null-prototype view, same-key write/readback before local display advance, failure draft/queue retention, and reciprocal synchronous decision/ledger mounted-failure checks. Money and decision editing blocked after either store hold; sample/clear acknowledge each step and disclose second-step failure rather than success, without rollback/atomicity claim. Manager decision form keyed by claim reference to prevent previous queue item rationale/outcome leaking into next. No new persisted keys/schema, source identity/authority/backend/engine/server/Render/config/secret change. Handoffs/cost/other browser writes, all-store atomicity/concurrency/durability and production acceptance remain open. Lexical scan removes the old direct localStorage signal from SixMonthReviewPanel (now an indirect caller); its source path and browser-boundary review remain inventoried. Failure status is styled as a refusal, not a success.",
+      "source_commit": "77dc23e6ca70002becb77f34f2768652f2852d1e",
+      "changes": [
+        {
+          "path": "src/components/ManagerWorkspace.tsx",
+          "previous_sha256": "188d96b7e8edc1020012f4435115359ddd98166391f3e2114b62f5b38901156c",
+          "sha256": "16f6cf689bc2b7ef039d4beb7925409bf08f51d9d915f696ecdc774c1fa5dfb2",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/SixMonthReviewPanel.tsx",
+          "previous_sha256": "c35fe4ef45039fead69b4ce0353c71c6b087cd7c3bff4527ef36426e3ed19d8e",
+          "sha256": "6ffdda653c0670aebd9512ea7d7b42f18130cf0ac6d2cc516739f2b744f962f1",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/useReviewLedgerStorage.ts",
+          "previous_sha256": "23763222be8d1c3342436ac11adaf3907198fe0ec5bdb098b428839b789deb9b",
+          "sha256": "9c926c704eb2b8d18ce092eb01f800bd7ee9a2c75d73353256a8105d5b0f9785",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/useReviewDecisionStorage.ts",
+          "previous_sha256": null,
+          "sha256": "b469178211842fcd585ee8a9e7a879b14d3c19a68783a4970675532a7e42dd38",
           "previously_in_source_inventory": false
         }
       ],
