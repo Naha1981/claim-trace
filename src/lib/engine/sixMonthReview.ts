@@ -1,4 +1,4 @@
-import { analyseRows, claimStatusKind, parseAmount, type ClaimRow, type Finding, type PaymentStatusKind } from './leakageEngine';
+import { analyseRows, claimStatusKind, claimPaymentStatusIndex, parseAmount, type ClaimRow, type Finding, type PaymentStatusKind } from './leakageEngine';
 import { addSaBusinessDays } from './timers';
 import type { IngestReport } from './claimsFileIngest';
 import { round2 } from './num';
@@ -67,6 +67,8 @@ export type SuspiciousClaim = {
   policy_ref: string;
   product: string;
   status: PaymentStatusKind;
+  payment_status_conflict?: boolean;
+  source_status_kinds?: PaymentStatusKind[];
   amount_zar: number;
   claim_date: string;
   rules: string[];
@@ -119,6 +121,7 @@ export type SixMonthReview = {
     rejected: { count: number; value_zar: number };
     pending: { count: number; value_zar: number };
     unknown: { count: number; value_zar: number };
+    payment_status_conflicts?: number;
     products: ProductSplit[] | null; // null when the file has no product column
     groups: { agents: GroupRow[] | null; parlours: GroupRow[] | null; doctors: GroupRow[] | null }; // null when the file has no such column
     ppr: PprClock | null; // null when the file has no product column or no dates
@@ -262,6 +265,9 @@ export function buildSixMonthReview(
   const ingest = options.ingest ?? null;
   const amountOf = (r: ClaimRow) => parseAmount(r.amount_zar || '');
   const kindOf = (r: ClaimRow) => claimStatusKind(r.status || '');
+  const paymentStatuses = claimPaymentStatusIndex(rows);
+  const conflictCount = [...paymentStatuses.values()].filter(s => s.conflict).length;
+  const actionKindOf = (r: ClaimRow): PaymentStatusKind => paymentStatuses.get(r.claim_ref)?.conflict ? 'unknown' : kindOf(r);
 
   // ---------- A. Portfolio overview ----------
   const dates = rows.map((r) => r.claim_date).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
@@ -346,13 +352,17 @@ export function buildSixMonthReview(
     const score = Math.max(baseScore, cluster ? 5 : 0);
     const strongest = findings.slice().sort((a, b) => (RULE_WEIGHT[b.rule] ?? 1) - (RULE_WEIGHT[a.rule] ?? 1))[0];
     const decision = decisions[ref];
-    // A claim made twice shows its latest payment as the amount at risk.
+    const paymentStatus = paymentStatuses.get(ref);
+    // Supplied maximum, not a latest/verified payment. Status conflicts cannot
+    // grant action eligibility or establish chronology from row order.
     const amount = claimRows.reduce((max, row) => Math.max(max, amountOf(row)), 0);
     suspicious.push({
       claim_ref: ref,
       policy_ref: first.policy_ref || '',
       product: (first.product || '').trim() || (hasProduct ? 'Not stated' : 'Not in file'),
-      status: kindOf(first),
+      status: paymentStatus?.status ?? 'unknown',
+      payment_status_conflict: paymentStatus?.conflict ?? false,
+      source_status_kinds: paymentStatus?.source_status_kinds ?? [],
       amount_zar: round2(amount),
       claim_date: first.claim_date || '',
       rules,
@@ -362,8 +372,8 @@ export function buildSixMonthReview(
       risk_tier: tierOf(score),
       tier_basis: `Score ${score}: ${rules.map((r) => `${r} (${RULE_WEIGHT[r] ?? 1})`).join(' + ')}${cluster ? '; cluster of at least four claim references raises review priority to 5' : ''}. 5 or more is High, 3 to 4 Medium, below 3 Low.`,
       corroboration: `${rules.length} rule(s); related rules may share the same source and are not independent corroboration`,
-      limitation: strongest.innocent_explanation,
-      recommended_next_step: strongest.next_check,
+      limitation: strongest.innocent_explanation + (paymentStatus?.conflict ? ' Contradictory statuses may reflect a legitimate transition, separate benefits or an export error; no chronology is inferred.' : ''),
+      recommended_next_step: paymentStatus?.conflict ? 'Reconcile contradictory payment statuses against original transaction history before any prevention or recovery action.' : strongest.next_check,
       review_status: decision ? 'Decided' : 'Awaiting human decision',
       decision,
     });
@@ -394,6 +404,7 @@ export function buildSixMonthReview(
   let paidOnFlagged = 0;
   let pendingFlagged = 0;
   for (const s of suspicious) {
+    if (paymentStatuses.get(s.claim_ref)?.conflict) continue;
     const claimRows = rowByRef.get(s.claim_ref) ?? [];
     const seenSource = new Set<string>();
     for (const r of claimRows) {
@@ -408,8 +419,8 @@ export function buildSixMonthReview(
   // Candidate repeat transactions only where distinct payment references are
   // supplied. Repeated export rows are not additional debits or recoveries.
   let dupSurplus = 0;
-  for (const [, claimRows] of rowByRef) {
-    if (claimRows.length < 2) continue;
+  for (const [reference, claimRows] of rowByRef) {
+    if (claimRows.length < 2 || paymentStatuses.get(reference)?.conflict) continue;
     const payments = new Map<string, ClaimRow>();
     for (const row of claimRows) if (kindOf(row) === 'paid' && row.payment_ref && row.duplicate_export_row !== 'true' && !payments.has(row.payment_ref)) payments.set(row.payment_ref, row);
     const paidRows = [...payments.values()].sort((a, b) => (a.payment_date || a.claim_date || '').localeCompare(b.payment_date || b.claim_date || ''));
@@ -483,6 +494,7 @@ export function buildSixMonthReview(
 
   const importExceptions: string[] = [];
   if (ingest) importExceptions.push(...ingest.warnings);
+  if (conflictCount) importExceptions.push(`${conflictCount} exact claim references have contradictory payment statuses. Source totals retain all rows; conflicts are excluded from inferred paid/pending financial positions until reconciled.`);
   if (bucket.unknown.count) importExceptions.push(`${bucket.unknown.count} records have unknown payment status; excluded from paid and pending financial positions. Verify original source and payment records.`);
   if (!hasProduct) importExceptions.push('No product column in this file, so life and funeral cannot be split.');
   if (!hasDocument) importExceptions.push('No document column in this file, so missing documentation cannot be counted.');
@@ -500,13 +512,14 @@ export function buildSixMonthReview(
       rejected: { count: bucket.rejected.count, value_zar: round2(bucket.rejected.value_zar) },
       pending: { count: bucket.pending.count, value_zar: round2(bucket.pending.value_zar) },
       unknown: { count: bucket.unknown.count, value_zar: round2(bucket.unknown.value_zar) },
+      payment_status_conflicts: conflictCount,
       products: hasProduct ? [...productMap.values()].map((p) => ({ ...p, value_zar: round2(p.value_zar) })).sort((a, b) => b.claims - a.claims) : null,
       groups: {
         agents: groupBoard(rows, 'agent', suspicious, amountOf),
         parlours: groupBoard(rows, 'funeral_parlour', suspicious, amountOf),
         doctors: groupBoard(rows, 'doctor', suspicious, amountOf),
       },
-      ppr: pprClock(rows, hasProduct, periodEnd, kindOf),
+      ppr: pprClock(rows, hasProduct, periodEnd, actionKindOf),
       missing_documentation: hasDocument ? rows.filter((r) => !(r.document_hash || '').trim()).length : null,
       duplicate_records: { export_rows_removed: ingest?.duplicate_rows_removed ?? 0, export_rows_retained: ingest?.duplicate_rows_retained ?? 0, repeated_claim_refs: repeatedRefs },
       import_exceptions: importExceptions,
@@ -539,7 +552,7 @@ export function buildSixMonthReview(
     limits: [
       'Leads, not proof. A flag becomes a finding only after a person decides, and nothing here is labelled confirmed fraud automatically.',
       'Figures come from the supplied file only. Nothing is joined from outside and nothing is estimated.',
-      'Only explicit paid or settled source statuses count as paid; unknown statuses are neither paid nor pending. Source labels do not establish bank settlement or authority to act.',
+      'Only explicit paid or settled source statuses count as source-paid; unknown statuses are neither paid nor pending. Contradictory statuses for an exact claim reference do not grant prevention/recovery eligibility. No chronology, bank settlement or authority to act is inferred.',
       'Rule thresholds are illustrative and not calibrated to any insurer book.',
       'The file is analysed in memory and discarded. Decisions you record stay in this browser only.',
     ],

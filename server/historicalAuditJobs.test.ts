@@ -149,3 +149,18 @@ test('worker and PDF/XLSX exports retain unknown status separately from paid and
     assert.equal(result.financial_status.protected_zar,0);assert.equal(result.financial_status.recovered_zar,0);assert.equal(result.financial_status.finance_sign_off,false);
   } finally {await http.close();fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('historical worker and PDF/XLSX disclose same-claim status conflicts without rewriting source or claiming recovery/prevention',async()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'audit-conflict-'));const http=await appAt(path.join(dir,'jobs.sqlite'));
+  const source=Buffer.from(JSON.stringify(['paid','pending'].map((status,i)=>({claim_ref:'SYN-CONFLICT',insured_id:'SYN-LIFE',claimant_name:'SYN-CLAIMANT',amount:25000,claim_date:'2026-06-10',policy_inception_date:'2026-06-01',product:'Funeral',status,payment_ref:`SYN-PAY-${i}`}))));
+  try{
+    const made=await http.request('/jobs',{synthetic_only:true,file_name:'SYN-conflict.json',format:'json',source_bytes:source.length});assert.equal(made.status,201);const id=made.body.id;
+    assert.equal((await http.request(`/jobs/${id}/chunks/0`,source,undefined,undefined,'PUT')).status,201);assert.equal((await http.request(`/jobs/${id}/run`,{})).status,202);await completed(http.request,id);
+    const result=(await http.request(`/jobs/${id}/result`)).body;assert.equal(result.summary.conflicting_payment_status_claims,1);assert.equal(result.summary.total_paid_zar,25000);assert.equal(result.summary.flagged_paid_zar,0);assert.deepEqual(result.recovery_candidates,[]);
+    const claim=result.review.suspicious[0];assert.equal(claim.status,'unknown');assert.equal(claim.payment_status_conflict,true);assert.deepEqual(claim.source_status_kinds,['paid','pending']);assert.equal(result.review.financial.paid_on_flagged_zar,0);assert.equal(result.review.financial.pending_flagged_zar,0);assert.equal(result.review.overview.ppr.open_funeral,0);
+    assert.deepEqual((await http.request(`/jobs/${id}/source`)).bytes,source);assert.equal(result.source_sha256,sha(source));
+    const pdf=await http.request(`/jobs/${id}/export/pdf`);assert.equal(pdf.status,200);const {pdfToText}=await import('./documentClaimsParse');const text=(await pdfToText(pdf.bytes)).replace(/\s+/g,' ');assert.match(text,/Payment status conflicts: 1 exact claim references/);assert.match(text,/Payment status: unknown; conflict: true/);
+    const xlsx=await http.request(`/jobs/${id}/export/xlsx`);assert.equal(xlsx.status,200);const book=new ExcelJS.Workbook();await book.xlsx.load(xlsx.bytes as any);const meta=book.getWorksheet('Audit provenance')!.getSheetValues() as any[];assert(meta.some(r=>r?.[1]==='Conflicting payment status claims'&&r[2]===1));const records=book.getWorksheet('Review candidates')!.getSheetValues() as any[];assert(records.some(r=>r?.[1]==='SYN-CONFLICT'&&r[9]==='unknown'&&r[10]===true&&r[11]==='paid; pending'));assert.equal(sha(xlsx.bytes),xlsx.headers.get('x-content-sha256'));
+    assert.equal(result.financial_status.protected_zar,0);assert.equal(result.financial_status.recovered_zar,0);assert.equal(result.financial_status.finance_sign_off,false);
+  }finally{await http.close();fs.rmSync(dir,{recursive:true,force:true});}
+});

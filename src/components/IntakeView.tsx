@@ -15,7 +15,7 @@ import {bytesToBase64,countCsvRows,decodeCsvBytes,describeReadFailure,isCsvName,
 
 type ProfileCard={id:string;label:string;insurer:string;protocol:string;status:string;auth_type:string;paging:string;schedule:{enabled:boolean;interval_minutes:number};webhook_path:string;webhook_secret_configured:boolean;notes:string;custom:boolean};
 type IntakeEvent={at:string;kind:string;source:string;status:string;claims:number;findings:number;flagged_zar:number;message:string};
-type AnalysisResult={file_name:string;synthetic:boolean;format?:string;sheet_name?:string;pages_read?:number;ingest_report?:IngestReport;summary:{claims_analysed:number;unknown_status_claims?:number;unknown_status_value_zar?:number;total_paid_zar:number;findings_count:number;flagged_paid_zar:number};[k:string]:unknown};
+type AnalysisResult={file_name:string;synthetic:boolean;format?:string;sheet_name?:string;pages_read?:number;ingest_report?:IngestReport;summary:{claims_analysed:number;conflicting_payment_status_claims?:number;unknown_status_claims?:number;unknown_status_value_zar?:number;total_paid_zar:number;findings_count:number;flagged_paid_zar:number};[k:string]:unknown};
 
 const time=(iso:string)=>{try{return new Date(iso).toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'});}catch{return iso;}};
 
@@ -161,6 +161,7 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
  {result&&<>
  <section className="network-box"><h3>What came in</h3>
  <div className="network-stats"><span><b>{result.summary.claims_analysed}</b> claims</span><span><b>{formatZar(result.summary.total_paid_zar)}</b> source-labelled paid</span><span><b>{result.summary.findings_count}</b> findings</span><span><b>{formatZar(result.summary.flagged_paid_zar)}</b> flagged</span></div>
+ {Boolean(result.summary.conflicting_payment_status_claims)&&<p role="status">{result.summary.conflicting_payment_status_claims} exact claim references have contradictory payment statuses. Source totals retain all rows; conflicts are excluded from inferred financial positions and recovery candidates pending reconciliation.</p>}
  {Boolean(result.summary.unknown_status_claims)&&<p role="status">{result.summary.unknown_status_claims} rows have unknown payment status ({formatZar(result.summary.unknown_status_value_zar??0)} source value). Not counted as paid or pending; verify original payment records.</p>}
  <p className="network-muted">{result.file_name}{result.synthetic?' (mock feed, sample)':''}{result.pages_read?` · ${result.pages_read} page(s) read`:''} · {saveMsg?'saved to this workspace':'analysed in memory, nothing stored'}</p>
  {loginOn&&hasToken()&&picked.current&&result.file_name===picked.current.name&&<p><button type="button" className="network-cta" disabled={busy==='save'} onClick={()=>run('save',async()=>{const r=await postJson('/api/intake/store-file',activeRole,{file_name:picked.current!.name,content_base64:picked.current!.b64}) as {stored:number;skipped:unknown[]};setSaveMsg(`${r.stored} saved${r.skipped.length?`, ${r.skipped.length} skipped`:''}`);})}>{busy==='save'?'Saving...':'Save to my workspace'}</button> {saveMsg&&<span role="status">{saveMsg}. They now show in Claims queue, Needs Your OK and the ledger, labelled sample.</span>}</p>}

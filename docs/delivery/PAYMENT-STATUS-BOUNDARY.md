@@ -56,3 +56,7 @@ Core store/SQL/schema/ADR/auth/RBAC/actor resolver/model policy/release policy/w
 All34 features, all claim stages, prevention/recovery, manager/investigator reports, counsel-reviewed court package, six-month historical then six-month live pilot, independent insurer planes and maps-last remain required. Named architecture/data-design review precedes canonical production implementation. Delegated/revocable authority, money/concurrency, approved immutable snapshots, trusted report/court release, processing/source rights and independent insurer/Finance/legal/release gates remain. No engineering/overall completion percentage, contractual acceptance, ship/payment ETA or promise of maintenance-free operation.
 
 Rollback is code/report/fixture/docs only, no DB migration. It would reopen optimistic paid classification and worker pending coercion; prefer a forward correction. Do not rewrite source or retained results to make numbers match. Prepared2026-11-29; host timestamps are execution metadata only.
+
+## Subsequent bounded conflict guard
+
+The later [same-claim reconciliation hold](PAYMENT-STATUS-CONFLICTS.md) supersedes the above conflict/first-row-status limitation **only for newly computed exact-reference normalized-kind conflicts**. It does not infer transaction chronology or settlement and does not requalify retained results. Other row/claim aggregation, identity, reversal, bank/authority and release limits remain.
