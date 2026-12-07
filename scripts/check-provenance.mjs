@@ -38,7 +38,7 @@ export function workspaceSnapshot(root, manifestPath) {
 }
 
 export function requiredArtifacts(root) {
-  return tracked(root).filter(p => p.startsWith('vendor/nahalabs-intelligence/') || p.startsWith('public/vendor/') || p.startsWith('public/voice-models/') || p === 'eng.traineddata' || /^public\/[^/]*worker\.mjs$/.test(p) || /\.(?:onnx|wasm|ttf|woff2?|traineddata|tar\.gz)$/.test(p)).sort();
+  return tracked(root).filter(p => p.startsWith('vendor/nahalabs-intelligence/') || p.startsWith('vendor/findme/') || p.startsWith('vendor/last30days/') || p.startsWith('public/vendor/') || p.startsWith('public/voice-models/') || p === 'eng.traineddata' || /^public\/[^/]*worker\.mjs$/.test(p) || /\.(?:onnx|wasm|ttf|woff2?|traineddata|tar\.gz)$/.test(p)).sort();
 }
 
 export function inspectProvenance(register, root = process.cwd()) {

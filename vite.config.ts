@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
@@ -18,6 +19,20 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'field-capture-static-shell',
+        apply: 'build',
+        generateBundle(_options, bundle) {
+          const assets = Object.keys(bundle).filter(p => /^assets\/[A-Za-z0-9_.-]+\.(?:js|css|woff2?)$/.test(p)).map(p => '/' + p);
+          this.emitFile({ type: 'asset', fileName: 'field-assets.json', source: JSON.stringify(assets) });
+        },
+        closeBundle() {
+          const manifest = fs.readFileSync(path.resolve(__dirname, 'dist/field-assets.json'));
+          const id = createHash('sha256').update(manifest).update(fs.readFileSync(path.resolve(__dirname, 'dist/index.html'))).update(fs.readFileSync(path.resolve(__dirname, 'public/field-sw.js'))).digest('hex').slice(0, 16);
+          const file = path.resolve(__dirname, 'dist/field-sw.js');
+          fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('__FIELD_BUILD_ID__', id));
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

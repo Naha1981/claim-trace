@@ -631,6 +631,13 @@
       "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
     },
     {
+      "path": "src/components/ForensicIntelligenceDesk.tsx",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Desk uses existing auth storage and encrypted AES-GCM scoped IndexedDB capture-only payloads. No plaintext notes/approval/payment queue. Not whole-browser XSS/device, production canonical persistence or insurer acceptance."
+    },
+    {
       "path": "src/components/IntakeView.tsx",
       "signals": [
         "localStorage"
@@ -776,6 +783,13 @@
         "localStorage"
       ],
       "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/lib/engine/fieldCapture.ts",
+      "signals": [
+        "indexedDB"
+      ],
+      "assessment": "Desk uses existing auth storage and encrypted AES-GCM scoped IndexedDB capture-only payloads. No plaintext notes/approval/payment queue. Not whole-browser XSS/device, production canonical persistence or insurer acceptance."
     },
     {
       "path": "src/lib/engine/ledgerAlerts.ts",
@@ -1009,7 +1023,7 @@
     "portal-runner/audit.mjs": "bf750e4e02c6dce6572a4900c1b31bf140f74f2c8ef7f22fe23d89ae457cfeaf",
     "portal-runner/seal-to-vault.mjs": "a30e06af074dd09981d4ffe8802892a062719d38a3f9a093c7a0d63a678f2468",
     "scripts/evaluation-backup.mjs": "3fa674658cfd1dc8180524cb8ece80d913246fb0d24f3de3d1814a85eb22eaec",
-    "server.ts": "ac0a803fd5f04d4aec035be43ff8b0a42c18db24ddb5cbb048c964aa42c02b32",
+    "server.ts": "76545928b9c14ab9473d560a652d1f05fee0969202e7bc656d62647d5c459e72",
     "server/agentsApi.ts": "36ddcc5901a3e4e42fea07fca51b91d2f1cee597f786bdf71d69ddc2495a0d5d",
     "server/auth.ts": "3993e8defe65f93bced5209e0e3c15d7424a0086da0b7c2812fae261e543d1f2",
     "server/dataPaths.ts": "047f31de28fcba2fb713421ea1f202efbea64e31d389324b0768dff008f9e57b",
@@ -1035,7 +1049,7 @@
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
     "server/workspaceApi.ts": "7c11f5f0fef4ad4995d60e7a92c81fc981125076c6652f981762c04460f5f0b7",
     "server/workspaceIsolation.ts": "a1f7d6867943a479e95aec9e7f86060f0f65545be5d41c2cdc76b76c2ee0d82a",
-    "src/App.tsx": "35086db16c5cbc8a7513e4569fd18855e9c397d3182897f6221a4c12348c7a5d",
+    "src/App.tsx": "6904b8dace50bec2200c38e2961cedafe693574a9a1ddf4e6c81317057116019",
     "src/components/ClaimsPreviewView.tsx": "ac931ae291ce883ab15b8b2b34ac3316104db758acb12ed9ca2bfe0ff9b4b830",
     "src/components/ErrorBoundary.tsx": "dc3eba5bf8b140796b8c997806248a97f486ffcaffcda73c0fccf18da06d9bac",
     "src/components/EvidenceVaultView.tsx": "bf2905a434dfa9524e3515154533c5d04d9deb7d57f37ef93ee089bad3c8d6c9",
@@ -1043,7 +1057,7 @@
     "src/components/IntakeView.tsx": "2e887218ec9e9f04ed5e1a4eb623b10f586331f86e27408b34325766ad289472",
     "src/components/InvestigatorView.tsx": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
     "src/components/LandingIntro.tsx": "6cdf287a25f0586e761f0c16c4b25f9c4c4d31a78f8df502175c0977b59da6bb",
-    "src/components/LayoutShell.tsx": "86d551be18b7efcd8ba616942eb0843e125023670537fa8baf094c9e280f36e3",
+    "src/components/LayoutShell.tsx": "a25df66adc1d8852f331f3d92c635ef849ca38516614fb6c1a2e2fb0ea78247a",
     "src/components/ManagerWorkspace.tsx": "6ff480710893dc2c160147ef76106b34b36df4c385f63d2b0181d168acf88105",
     "src/components/OverviewLedgerView.tsx": "96e41a62bac53a3b5bdd1859e206dd4311335779903112b6bb105b2e94ba918a",
     "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",
@@ -1063,13 +1077,13 @@
     "src/lib/engine/ledgerAlerts.ts": "e72b5638be58bf31bd85a7f4515780767e9b8ce51ee0ae2b5242c24c8207240e",
     "src/lib/engine/tenantAccess.ts": "aff338e457543ffd14b6c61b4666e1da245310cc50efef979659ec7b9eabdda1",
     "src/lib/observability.ts": "aa8399c81eaad62ef0cac3fc501dfd86426a2360680ad9d15125fb62f047fd33",
-    "src/main.tsx": "a14c09c92b18a30717d4a1071bfa8cd9350d04de2c3dc2e844a4a95dc499ec81",
+    "src/main.tsx": "6fd2f3f42058c44967a411c9d189d9f741ba85a45c64226b31c1cd958d78e360",
     "src/utils/format.ts": "002abb44f675735dd84a903ad08b3502221d907a886cc8ffa468a5c85b102ad9",
     "server/workedExample.ts": "912d5dc6ff37d928fa1ebeab9b303336b5476baaaff2651f687202d439e31563",
     "src/pages/WorkedCaseLanding.tsx": "b618e8d385b8dfddacdcf66ff34217908d90a06fb3b00a0e7091472c4a1452ae",
     "server/pprClock.ts": "82e844e684a5a469497c90ddb47eea3d305294d857d3125fef7b6c935d65c774",
     "src/components/DocumentFindingReviewsPanel.tsx": "3f88d7ebe889080abbd3ffb5a3652527038890cabcc5f0e3810ccf6e87b3c334",
-    "src/routes.ts": "75dc15ccd85647936e6748a8c5bc0001703b255195b854c33fa4ef25929caf40",
+    "src/routes.ts": "652aa9415da79ee98c13e1013ae2f5210d6b6db304ab674831da88a337b0df0e",
     "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
     "src/components/FindingReviewWorksheet.tsx": "502f453d6c958a33670c4b978ada3e292e3c25bcd50eef6ab440d168a92b374c",
     "src/components/WorkspaceFindingReviewDesk.tsx": "d3f28d7509b1f4f7383f788eed8df6331d26a86886121c7f9773d6bf5030ed3f",
@@ -1113,7 +1127,9 @@
     "server/sourceInvestigationHttp.ts": "eb20cd7c30f957929c6525fd6fc36f7e87fa9911441692e56c6d6de3cabab5b8",
     "src/lib/engine/sourceInvestigation.ts": "85d64d777b0e5459d0583a06f1d6bc3858f2101b9cea35dbfb63c45427e1f7f9",
     "src/components/ClaimSourceInvestigation.tsx": "bddce9faa985bbc94f826baecf798f5b6000ffac722b9a8ed2fc0f1aa2de2b15",
-    "server/localIntelligence.ts": "4c567456d15f95516414f993e188b259c6abe5db77fa4551d0729395ebca747c"
+    "server/localIntelligence.ts": "4c567456d15f95516414f993e188b259c6abe5db77fa4551d0729395ebca747c",
+    "src/components/ForensicIntelligenceDesk.tsx": "f48c71a4e88a6ab859333f8ce7fe055993d13984af73edf3a6f04183b792f01b",
+    "src/lib/engine/fieldCapture.ts": "8c39b612334ba0ce17e1744440a2cb553f589e24c70b9dd3aae84c291fc8c6f6"
   },
   "subsequent_source_reviews": [
     {
@@ -2872,6 +2888,16 @@
       ],
       "risk_anchor_line_updates": [],
       "production_postgresql_acceptance_changed": false
+    },
+    {
+      "scope": "Synthetic Forensic Desk adjunct; not a resolution of canonical P10 risks or production migration approval.",
+      "reviewed_changes": "server.ts mounts named-role/session/evaluation-gated Desk after workspace isolation; its own AES-GCM SQLite adjunct is not canonical claims PG. Existing core mutation, failure latch, financial ledger and schema-design holds unchanged. Added explicit browser capture surface and source hashes; risk anchors preserved.",
+      "evidence": [
+        "docs/delivery/FORENSIC-DESK-OPERATOR-GUIDE.md",
+        "server/forensicDesk.test.ts",
+        "src/lib/engine/fieldCapture.test.ts",
+        "tests/e2e/forensic-desk.spec.ts"
+      ]
     }
   ]
 }

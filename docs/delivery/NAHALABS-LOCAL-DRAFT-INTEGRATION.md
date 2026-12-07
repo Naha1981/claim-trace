@@ -4,6 +4,10 @@
 
 The earlier inventory preceded this implementation. Its original 334-source/12-site snapshot (six product cloud-generation transport sites) is retained at `sdk-history/pre-wiring-ai-call-inventory.json`. The current reproducible inventory is `ai-call-inventory.json`.
 
+## Subsequent Desk addition
+
+The [Forensic Desk operator guide](FORENSIC-DESK-OPERATOR-GUIDE.md) records the later implemented exact-finding SDK review and encrypted capture-only outbox/static shell. The unfinished-offline statements below describe this earlier draft-only revision, not the later Desk. The existing claim-run narrative hold and unverified real-model/hardware/egress status still apply; whole-product migration is not complete.
+
 ## Implemented
 
 - Actual, unmodified NahaLabs Intelligence SDK source at **8c8e136a17f61279322f545273cbb61659690d47**, not a replacement lookalike, is vendored under `vendor/nahalabs-intelligence/`. Full MIT notice and upstream metadata retained. `UPSTREAM.json`, the reviewed source pin and CI byte-hash/file-set checks cover the import. No upstream install hooks, dependencies, generated outputs or model bytes were installed.

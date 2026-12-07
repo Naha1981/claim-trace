@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "kind": "implementing_agent_synthetic_validation_not_independent_insurer_acceptance",
+  "trusted_session_date_utc": "2026-11-29",
+  "predecessor_commit": "18a220e913eddb20d34facf1e7d1ed2ed96b3694",
+  "branch": "arena/d4ca1e25-claim-trace",
+  "production_approved": false,
+  "full_user_request_complete": false,
+  "source_sha256": {
+    ".env.example": "fdff041bf731b0bb9ca6e5a20ec8f2e74cb26e3109cfc36bbeed3369870e997e",
+    "index.html": "65dc056d205546d86893f36d440ff241722eddfd06b1b6693dacb542cb33e0d1",
+    "public/field-sw.js": "d34d0bfe930ec19d0c27ddc63b47722556bb4ec41b04adb5841f8a37dd28df33",
+    "scripts/ai-call-inventory.mjs": "9b9bca907086fc3b1c2dcb2913677a3e11c037a294d904c1d3364c4d062e762c",
+    "scripts/check-provenance.mjs": "d40ae484acb5d6ba4487168991fb916a90ebbd46feb6f194ba40db9c62de40bb",
+    "scripts/findme-classify.py": "15033de392f49bd3f5d708dab077871562a9028cc44a7aad6355794f5906cc7d",
+    "scripts/last30days-window.py": "55ecd1f4fa2e696dfd87baee279d692438791edc45a51a03e73f756d6e25a93d",
+    "scripts/local-model-doctor.mjs": "683582c7f35eaff60dd88b6b452b6734b040ce20d342f428c6ed11180f3155a8",
+    "scripts/run-forensic-e2e.mjs": "1829f4c34987620b39bd2d63471bf69e8dfa4449bec0d4553f3f2448e905beca",
+    "server.ts": "76545928b9c14ab9473d560a652d1f05fee0969202e7bc656d62647d5c459e72",
+    "server/documentClaimsParse.ts": "08be55e62e31ea340aa76a6749b2df70be8ef958218382f631651d76cf840be1",
+    "server/findmeAdapter.ts": "8e05af3d3c9bd4d4755f8ac34fe5e8d190a412fc0bea547080248c922f7c4394",
+    "server/forensicDesk.test.ts": "e1126bdbe29bf3c0384d099529e71a6e90aa4e6f689aed3db1ee39bc15774630",
+    "server/forensicDesk.ts": "a742535a3ab0fa7c8e7a5b37fb0727f5d4f5ba192fccf85a9feff1b657c0aa38",
+    "server/forensicDocumentWorker.mjs": "da3cd9ebebc6556f8fd7cba70f53a9bfe986f7dbfe92affe901e8066ac894208",
+    "server/forensicStore.ts": "0209527996aa8aba5996c6bbe8ef05e1bfa68c647a8f94ec6ebb4f8a2572ef1a",
+    "server/recentResearch.ts": "71b8ca5b1b4cf3eebf435b17b48ccfe5e57cf0d7f052364c6060fd641b80e57c",
+    "src/App.tsx": "6904b8dace50bec2200c38e2961cedafe693574a9a1ddf4e6c81317057116019",
+    "src/components/ForensicIntelligenceDesk.tsx": "f48c71a4e88a6ab859333f8ce7fe055993d13984af73edf3a6f04183b792f01b",
+    "src/components/LayoutShell.tsx": "a25df66adc1d8852f331f3d92c635ef849ca38516614fb6c1a2e2fb0ea78247a",
+    "src/components/forensic-desk.css": "e6044e1fc2c6c8dbf1f65990143550b5e146bda189cfb3b9317f1ef59eb69870",
+    "src/lib/demo/forensicScenarios.ts": "47999667a52dc26903c7b7d75808bd74df71efac3ffd77e235aa8abc89ab41ee",
+    "src/lib/engine/fieldCapture.test.ts": "5f1a114606da8b1d50c316c435f6800b3d7f5aa5daf6a42a6b365a67952dfcbc",
+    "src/lib/engine/fieldCapture.ts": "8c39b612334ba0ce17e1744440a2cb553f589e24c70b9dd3aae84c291fc8c6f6",
+    "src/main.tsx": "6fd2f3f42058c44967a411c9d189d9f741ba85a45c64226b31c1cd958d78e360",
+    "src/routes.ts": "652aa9415da79ee98c13e1013ae2f5210d6b6db304ab674831da88a337b0df0e",
+    "tests/ci-gates/forensic-desk.spec.ts": "d8ff15fc1f99eea5ce06130826046b4271900214b7e065b5b2071435e2b4d7dd",
+    "tests/e2e/forensic-desk.spec.ts": "080adbbb016b0a1820a1a5eba536afb36a30774e62098b7f3c1af1e5e1b42d0e",
+    "vendor/findme/LICENSE": "5338ee3c690a1240de601b4e9c019d34e44876b3c29b005e37b1538de7654ebd",
+    "vendor/findme/UPSTREAM.json": "f4d2334e1fd357e53a8472d2fede341d0b7e090cbb2765ac58cea89a457c74fe",
+    "vendor/findme/data.json": "002cd32e37e9bdfb872a7090c0245e7911a0efc0f96a18d6e9d6e3fc53af9c16",
+    "vendor/findme/data.schema.json": "888e7404d2176a2254824734b311bbd12ecd17b5185e8813c6becdab8b4f3e92",
+    "vendor/findme/findme.py": "3f4aa13cdd6b508122ad7adaf342823bb4bc53bff923c7616c5616a3007060ad",
+    "vendor/last30days/LICENSE": "31803213a789825dc419de43542381e1d570b4408cf2bcf2e8a9947a6d3fd2ab",
+    "vendor/last30days/UPSTREAM.json": "a91ef63407c031ca1eca646543d1626d0f261104dc239ca7d21d3cbb6de9751d",
+    "vendor/last30days/dates.py": "59e82db5775674be5041cc0a19ef11e71b7d099fa3cf00c3f5170252eb556053",
+    "vite.config.ts": "65ba6f0724b24c1a16d1dc83d2e286ab2db2e6b78f773bfcaa1f4c438b889d1b"
+  },
+  "checks": {
+    "unit": {
+      "tests": 1816,
+      "pass": 1815,
+      "fail": 0,
+      "skipped": 1,
+      "cancelled": 0
+    },
+    "unit_skip": "Existing model-conditional solid-colour image inference test; held media model not provisioned.",
+    "focused": {
+      "tests": 32,
+      "passed": 32,
+      "failed": 0,
+      "includes": "20 API/integration, 7 crypto/outbox, 5 source/doctor/static gates; part of unit coverage, not additive unique coverage"
+    },
+    "component_helpers": {
+      "passed": 259,
+      "failed": 0
+    },
+    "dedicated_real_browser": {
+      "passed": 2,
+      "failed": 0,
+      "scope": "Real production UI/API, mobile width, original upload, browser IndexedDB/Web Locks, offline reload/new-tab lock/unlock, lost response/one server note, independent named-user exact SDK review. Not a full browser restart, device reboot, power-cut or all-browser acceptance."
+    },
+    "typecheck": "PASS",
+    "eslint": {
+      "errors": 0,
+      "warnings": 43
+    },
+    "build": "PASS with existing chunk-size/dynamic-import/deprecation warnings",
+    "license_gate": {
+      "status": "PASS",
+      "production_packages_scanned": 724
+    },
+    "provenance_completeness": {
+      "status": "PASS",
+      "open_reviews": 32,
+      "strict_release_status": "BLOCKED"
+    },
+    "acceptance_pack": {
+      "passed": 38,
+      "failed": 0,
+      "blocked": 0,
+      "invariants_passed": 6,
+      "note": "Existing synthetic acceptance pack, not insurer release acceptance."
+    },
+    "lock_static": "PASS, 44 locked tests present",
+    "wording": "PASS,126 files"
+  },
+  "live_findme": {
+    "kind": "actual_browser_authenticated_public_FindME_smoke",
+    "target": "https://github.com/octocat",
+    "upstream_commit": "85a860357f9b6a0df2dfb16ccd495fef93a5dfa1",
+    "state": "POSSIBLE_PROFILE",
+    "verification": "UNVERIFIED",
+    "engine": "Actual pinned check_username via authenticated linked investigation API",
+    "credentials_sent_to_public_source": false,
+    "claimant_data_used": false,
+    "identity_verified": false,
+    "model_inference_claimed": false
+  },
+  "live_last30days_utility_and_retrieval": {
+    "kind": "actual_public_technical_research_smoke",
+    "repository": "0xSaikat/findme",
+    "window": {
+      "from_date": "2026-10-30",
+      "to_date": "2026-11-29",
+      "commit": "7b4eb89f74979945734c6c8601ef25f78e5ce476"
+    },
+    "method": "Actual pinned Last30Days date-window utility + restricted ClaimTrace retrieval (not upstream full search/synthesis)",
+    "results_count": 0,
+    "result_verification": "UNVERIFIED_PUBLIC_SOURCE",
+    "claimant_data_used": false,
+    "full_upstream_social_search_or_cloud_synthesis": false
+  },
+  "actual_host_observation": {
+    "schema_version": 1,
+    "kind": "actual_host_observation_not_inference_benchmark",
+    "architecture": "x64",
+    "logical_cpus": 2,
+    "available_parallelism": 2,
+    "ram_bytes": 4131278848,
+    "free_ram_bytes_at_observation": 2525433856,
+    "cgroup_memory_max": null,
+    "cgroup_cpu_max": null,
+    "runtimes": [
+      {
+        "name": "llama-server",
+        "on_path": false
+      },
+      {
+        "name": "ollama",
+        "on_path": false
+      }
+    ],
+    "real_local_model_executed": false,
+    "model_hash": null,
+    "tokens_per_second": null,
+    "cold_start_ms": null,
+    "offline_egress_test": "NOT_EXECUTED",
+    "status": "BLOCKED_REQUIRES_REVIEWED_RUNTIME_WEIGHTS_AND_REAL_BENCHMARK",
+    "next_steps": [
+      "Provision a FOSS CPU runtime/model inside the approved boundary; record licence, exact model/runtime hashes and storage/RAM limits.",
+      "Deny runtime external egress and prompt telemetry; perform real cold-start, completion, cancellation, unavailable and network-isolation tests on intended field/server hardware.",
+      "Run through the authenticated ClaimTrace local SDK adapter and actual audit sink; do not treat an HTTP fixture or this doctor report as acceptance."
+    ]
+  },
+  "limitations": [
+    "No reviewed real model/runtime inference or denied-egress benchmark.",
+    "Historical scenarios are fictional exercises from user-supplied allegations; primary-source verification pending.",
+    "Live public search/research uses no claimant data and is not identity verification or full upstream catalogue/social-suite acceptance.",
+    "Local encrypted adjunct and hash chain are not canonical insurer PG, KMS, WORM audit, OS sandbox or independent release signoff.",
+    "Separate existing claim-run model narrative remains held; finding review is not an adverse claim or financial effect.",
+    "Default remote CI checks predate this change until the pushed revision completes; no CI success inferred from local tests."
+  ],
+  "logs": {
+    "types": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local_log": ".cache/forensic-types.log",
+      "note": "Disposable local diagnostic log; repeatable commands and explicit outcomes below, not independent acceptance."
+    },
+    "eslint": {
+      "sha256": "624f6393f177d732177611a8b8c5566c6b07f41f72b49bd42b54c61b7f74cdc5",
+      "local_log": ".cache/forensic-eslint.log",
+      "note": "Disposable local diagnostic log; repeatable commands and explicit outcomes below, not independent acceptance."
+    },
+    "unit": {
+      "sha256": "6b14f0c1323095a4dd19eb54421bb5ee885158bd43aedbd449a9e556faa366f1",
+      "local_log": ".cache/forensic-unit.log",
+      "note": "Disposable local diagnostic log; repeatable commands and explicit outcomes below, not independent acceptance."
+    },
+    "components": {
+      "sha256": "fdc932d62c5a8c93ad92a961accecbfe706195257c9f6d2dd0caa912d7980e0a",
+      "local_log": ".cache/forensic-components.log",
+      "note": "Disposable local diagnostic log; repeatable commands and explicit outcomes below, not independent acceptance."
+    },
+    "licenses": {
+      "sha256": "3cb0243e118c7218c6d82d2ac5e08b7f2e800fba137bbb66be72e4bb1cc9f62e",
+      "local_log": ".cache/forensic-licenses.log",
+      "note": "Disposable local diagnostic log; repeatable commands and explicit outcomes below, not independent acceptance."
+    },
+    "provenance": {
+      "sha256": "4b011a8a8ed911caa51b2fc64fb622d0fb34294ae008cf3423084b12e7b77b6a",
+      "local_log": ".cache/forensic-provenance.log",
+      "note": "Disposable local diagnostic log; repeatable commands and explicit outcomes below, not independent acceptance."
+    },
+    "build": {
+      "sha256": "c9c66c23a87860068028fbcad39fa5197f0993323cba4d68f228c33f43dc45a8",
+      "local_log": ".cache/forensic-build.log",
+      "note": "Disposable local diagnostic log; repeatable commands and explicit outcomes below, not independent acceptance."
+    },
+    "browser": {
+      "sha256": "7696e0979f2adcab97d8ef2489c726fbdd1d693e1ebb417d3e8ecb642cf78a68",
+      "local_log": ".cache/forensic-browser.log",
+      "note": "Disposable local diagnostic log; repeatable commands and explicit outcomes below, not independent acceptance."
+    },
+    "acceptance": {
+      "sha256": "e41c48b58535d02408cdd1acaa28022733c90fd745b5c89ed64f2564adfc8d81",
+      "local_log": ".cache/forensic-acceptance.log",
+      "note": "Disposable local diagnostic log; repeatable commands and explicit outcomes below, not independent acceptance."
+    },
+    "lock": {
+      "sha256": "fc94ffb0b7102946f7e9fce00ad0876e27b59b01f6eec6663e5982bc50df3074",
+      "local_log": ".cache/forensic-lock.log",
+      "note": "Disposable local diagnostic log; repeatable commands and explicit outcomes below, not independent acceptance."
+    },
+    "wording": {
+      "sha256": "791110e3bb447a77ce79e74a6cc80e108a42e058c5128e53aee68b4f0e1e093b",
+      "local_log": ".cache/forensic-wording.log",
+      "note": "Disposable local diagnostic log; repeatable commands and explicit outcomes below, not independent acceptance."
+    },
+    "focused": {
+      "sha256": "a2133a67ed0381df77183ad8b26a58f2ac79ce4f714a0263c644292504e44d9c",
+      "local_log": ".cache/forensic-focused.log",
+      "note": "Disposable local diagnostic log; repeatable commands and explicit outcomes below, not independent acceptance."
+    }
+  }
+}

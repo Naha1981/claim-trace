@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/mvanhorn/last30days-skill",
+  "commit": "7b4eb89f74979945734c6c8601ef25f78e5ce476",
+  "license": "MIT",
+  "source_sha256": {
+    "LICENSE": "31803213a789825dc419de43542381e1d570b4408cf2bcf2e8a9947a6d3fd2ab",
+    "dates.py": "59e82db5775674be5041cc0a19ef11e71b7d099fa3cf00c3f5170252eb556053"
+  },
+  "selected_use": "Actual pure date-window utilities only. No social/browser-session/cloud synthesis, agent hooks or credential discovery enabled."
+}

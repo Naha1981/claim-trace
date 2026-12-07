@@ -9,7 +9,7 @@
     "shallow": true,
     "bounded_deepen": 150
   },
-  "scope_note": "Source/lock/artifact provenance audit; not security certification, legal clearance, production approval or a full transitive binary/model SBOM.",
+  "scope_note": "Source/lock/artifact provenance audit; not security certification, legal clearance, production approval or a full transitive binary/model SBOM. Restricted FindME and Last30Days integrations are separately source-pinned; not approval of whole upstream catalogues/suites.",
   "workspaces": [
     {
       "manifest": "package.json",
@@ -1230,7 +1230,7 @@
         "vendor/nahalabs-intelligence/LICENSE"
       ],
       "modifications": "Upstream source/README/package metadata and licence copied byte-for-byte, not installed as an npm workspace. Product adapter is separate. Per-file hashes verified against reviewed source pin.",
-      "current_use": "Opt-in synthetic local text drafts; rules_only default. No registered action tools or enabled offline queue. Claim-run model narrative held for exact-result review.",
+      "current_use": "Opt-in synthetic local text drafts; rules_only default. Desk finding review uses registered record_claim_decision SDK approval/audit gate bound to exact digest/source/expiry and independent reviewer, not an adverse claim decision. SDK offline queue disabled; separate encrypted capture-only outbox. Existing claim-run model narrative remains held.",
       "data_access": "Full draft prompt remains inside configured loopback service; audit stores metadata/digest only. No real claims authorised.",
       "security_risk": "Loopback can proxy remote inference; runtime/model/hardware/egress acceptance not established. Existing workspace audit storage has bounded retention, not a production immutable journal.",
       "remediation": "Review real runtime/model FOSS licence and hashes, egress deny rules, abort/hardware behaviour and long-term audit storage; implement exact-result review and encrypted receipt-bound offline capture before full acceptance.",
@@ -1240,6 +1240,60 @@
         "docs/delivery/nahalabs-sdk-source-pin.json",
         "tests/ci-gates/nahalabs-sdk-vendor.spec.ts",
         "docs/delivery/NAHALABS-LOCAL-DRAFT-INTEGRATION.md"
+      ]
+    },
+    {
+      "id": "findme-restricted-integration",
+      "purpose": "Restricted public username lead classification",
+      "paths": [
+        "vendor/findme/UPSTREAM.json"
+      ],
+      "source_urls": [
+        "https://github.com/0xSaikat/findme"
+      ],
+      "revision": "85a860357f9b6a0df2dfb16ccd495fef93a5dfa1",
+      "license": "MIT",
+      "required_notices": "Retain complete upstream MIT notice at vendor/findme/LICENSE.",
+      "notice_paths": [
+        "vendor/findme/LICENSE"
+      ],
+      "modifications": "Vendored source bytes unchanged. Product IPC, sandbox limits and restricted transport implemented separately.",
+      "current_use": "Actual pinned check_username AST on bounded GitHub-only HTTP results; no broad CLI/platform activation.",
+      "data_access": "Synthetic evaluation only. Public GitHub source access; no bearer tokens, cookies, runtime credential discovery or claimant media sent.",
+      "security_risk": "Status-only heuristics may be incorrect and never establish identity. Catalogue sites are not all reviewed.",
+      "remediation": "Insurer privacy/security/licence and public-source-purpose acceptance required before live activation. Re-review exact upstream changes and host allowlist.",
+      "provenance_status": "verified",
+      "review_status": "manual_review",
+      "evidence": [
+        "tests/ci-gates/forensic-desk.spec.ts",
+        "docs/delivery/FORENSIC-DESK-IMPLEMENTATION-PLAN.md"
+      ]
+    },
+    {
+      "id": "last30days-restricted-integration",
+      "purpose": "Restricted public technical date-window research",
+      "paths": [
+        "vendor/last30days/UPSTREAM.json"
+      ],
+      "source_urls": [
+        "https://github.com/mvanhorn/last30days-skill"
+      ],
+      "revision": "7b4eb89f74979945734c6c8601ef25f78e5ce476",
+      "license": "MIT",
+      "required_notices": "Retain complete upstream MIT notice at vendor/last30days/LICENSE.",
+      "notice_paths": [
+        "vendor/last30days/LICENSE"
+      ],
+      "modifications": "Vendored source bytes unchanged. Product IPC, sandbox limits and restricted transport implemented separately.",
+      "current_use": "Actual pinned stdlib dates.py computes window; separate adapter fetches fixed public GitHub commit topics. NOT the upstream full social/cloud research suite.",
+      "data_access": "Synthetic evaluation only. Public GitHub source access; no bearer tokens, cookies, runtime credential discovery or claimant media sent.",
+      "security_risk": "Public source content is untrusted; no credential discovery, cloud synthesis or claimant research permitted.",
+      "remediation": "Insurer privacy/security/licence and public-source-purpose acceptance required before live activation. Re-review exact upstream changes and host allowlist.",
+      "provenance_status": "verified",
+      "review_status": "manual_review",
+      "evidence": [
+        "tests/ci-gates/forensic-desk.spec.ts",
+        "docs/delivery/FORENSIC-DESK-IMPLEMENTATION-PLAN.md"
       ]
     }
   ],
@@ -1388,6 +1442,46 @@
       "path": "vendor/nahalabs-intelligence/src/voice/voice.ts",
       "component": "nahalabs-intelligence-sdk",
       "sha256": "7885ff77d7889ade945ef2561665283a60549c2778aac6d6577cedac955e58d3"
+    },
+    {
+      "path": "vendor/findme/LICENSE",
+      "component": "findme-restricted-integration",
+      "sha256": "5338ee3c690a1240de601b4e9c019d34e44876b3c29b005e37b1538de7654ebd"
+    },
+    {
+      "path": "vendor/findme/UPSTREAM.json",
+      "component": "findme-restricted-integration",
+      "sha256": "f4d2334e1fd357e53a8472d2fede341d0b7e090cbb2765ac58cea89a457c74fe"
+    },
+    {
+      "path": "vendor/findme/data.json",
+      "component": "findme-restricted-integration",
+      "sha256": "002cd32e37e9bdfb872a7090c0245e7911a0efc0f96a18d6e9d6e3fc53af9c16"
+    },
+    {
+      "path": "vendor/findme/data.schema.json",
+      "component": "findme-restricted-integration",
+      "sha256": "888e7404d2176a2254824734b311bbd12ecd17b5185e8813c6becdab8b4f3e92"
+    },
+    {
+      "path": "vendor/findme/findme.py",
+      "component": "findme-restricted-integration",
+      "sha256": "3f4aa13cdd6b508122ad7adaf342823bb4bc53bff923c7616c5616a3007060ad"
+    },
+    {
+      "path": "vendor/last30days/LICENSE",
+      "component": "last30days-restricted-integration",
+      "sha256": "31803213a789825dc419de43542381e1d570b4408cf2bcf2e8a9947a6d3fd2ab"
+    },
+    {
+      "path": "vendor/last30days/UPSTREAM.json",
+      "component": "last30days-restricted-integration",
+      "sha256": "a91ef63407c031ca1eca646543d1626d0f261104dc239ca7d21d3cbb6de9751d"
+    },
+    {
+      "path": "vendor/last30days/dates.py",
+      "component": "last30days-restricted-integration",
+      "sha256": "59e82db5775674be5041cc0a19ef11e71b7d099fa3cf00c3f5170252eb556053"
     }
   ]
 }
