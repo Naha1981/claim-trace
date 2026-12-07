@@ -4,9 +4,13 @@ Prepared 2026-11-29. **Step 1 completed as a source inventory; SDK replacement a
 
 ## Current status and precise dependency
 
-**SDK_SOURCE_REQUIRED.** Reading `Naha1981/nahalabs-intelligence` through the current GitHub connection returned `Resource not accessible by integration (repository)`. The product repository works; the connection does not currently grant access to the SDK repository. No credentials or SDK package were requested, guessed, installed or fabricated.
+**Access restored; SDK source reviewed.** The owner made the repository public. Commit `384b713e40c06a4590871c43e2073f3ca06bb73e` is now pinned, compiled and tested:20upstream tests PASS. The actual provider/approval/audit/queue APIs are inspected; see `NAHALABS-SDK-ASSESSMENT.md` and executable observations in `nahalabs-sdk-assessment.json`. SDK replacement is not active: the reviewed package is UNLICENSED, ClaimTrace profile is frozen, and claim-result/audit/queue integration controls need hardening. No more source paste is needed for this revision.
 
-To continue step 2, paste/upload the SDK's:
+### Historical access request — resolved
+
+Earlier **SDK_SOURCE_REQUIRED**: reading `Naha1981/nahalabs-intelligence` through the current GitHub connection returned `Resource not accessible by integration (repository)`. The product repository works; the connection does not currently grant access to the SDK repository. No credentials or SDK package were requested, guessed, installed or fabricated.
+
+The following requested files are now available in the pinned source review (the earlier paste request is resolved):
 
 - README/usage examples; `package.json` or `pyproject.toml`/requirements and lockfile; licence/NOTICE and version/commit identifier.
 - Provider-router entry point/types and local provider implementation/configuration, with a working text-generation example showing returned metadata/errors.
@@ -101,6 +105,6 @@ Review SDK code plus licence, transitive dependencies, local runtime, model weig
 
 ## Validation in this increment
 
-Six new inventory checks pass within 95 focused checks (including the selected-claim source integration and persistence/shipment readiness gates); TypeScript and targeted ESLint pass. The inventory covers 333 tracked owned source files and identifies 12 inference/adjacent invocation sites: six cloud-text transports, three local inference paths, browser speech output, provider metadata and development QA. The inventory script/tests check reproducibility, invocation sites, local/remote distinctions and explicit incomplete-control flags without running AI, reading credential values, provisioning models or contacting external services. Existing runtime files are unchanged by this inventory increment. PR #54's selected-claim integration has separately passed CI and merged; that merge does not provide SDK or offline acceptance.
+Six new inventory checks pass within 95 focused checks (including the selected-claim source integration and persistence/shipment readiness gates); TypeScript and targeted ESLint pass. The initial inventory covered333tracked owned source files; it now covers334including the offline SDK assessment tool. It identifies 12 inference/adjacent invocation sites: six cloud-text transports, three local inference paths, browser speech output, provider metadata and development QA. The inventory script/tests check reproducibility, invocation sites, local/remote distinctions and explicit incomplete-control flags without running AI, reading credential values, provisioning models or contacting external services. Existing runtime files are unchanged by this inventory increment. PR #54's selected-claim integration has separately passed CI and merged; that merge does not provide SDK or offline acceptance.
 
-**Next executable dependency:** obtain and inspect SDK source/usage/license, then bind its real provider-router and review/audit APIs. The remaining product shipment requirements in issue #47 remain in scope; this is not a reduced dummy-only substitute or an unapproved migration.
+**Next executable dependency:** resolve the actual SDK licence/product-profile and harden its ClaimTrace review/audit/outbox integration, then replace transports without bypassing those controls. Source access is no longer a blocker. The remaining product shipment requirements in issue #47 remain in scope; this is not a reduced dummy-only substitute or an unapproved migration.
