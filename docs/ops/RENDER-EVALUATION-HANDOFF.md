@@ -57,3 +57,7 @@ No working private insurer plane, uptime/SLO/restore guarantee, completion perce
 ## Follow-on owner-reported startup failure
 
 The owner subsequently reported PR37 merge4ab1774 built but failed mirror startup while old builde851e6c stayed live, with only mirrorURL configured/noexplicitCA/nocoreDATABASE_URL/Node22. Prior GET observations above are historical, not a successful deployment attestation. See [redacted startup diagnostics and exact mirror URL contract](MIRROR-STARTUP-DIAGNOSTICS.md). Do not unset the configured mirror, change storage/namespace/sign-in secrets or force local fallback to get a new build running. The new patch supplies stage-only errors; it does not inspect/repair the real mirror or infer its failure cause from the older generic message.
+
+## Subsequent owner update
+
+Owner reports “render is fixed” and requests continued product building. This is an owner-reported operational update, not an independently verified deployed SHA, restore/root-cause diagnosis, storage/rights/plane acceptance or live-data permission. No agent deployment, provider configuration, storage/namespace or sign-in secret change followed this update. Continue bounded product engineering without changing Render settings; historical startup evidence remains unaltered.

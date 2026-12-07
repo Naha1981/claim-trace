@@ -1030,12 +1030,12 @@
     "src/components/InvestigatorView.tsx": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
     "src/components/LandingIntro.tsx": "6cdf287a25f0586e761f0c16c4b25f9c4c4d31a78f8df502175c0977b59da6bb",
     "src/components/LayoutShell.tsx": "f39d9cfb47b55b8ffa468c4e2680f2ed6160db5f80727cb63c51c7dbb67dfa4e",
-    "src/components/ManagerWorkspace.tsx": "684a2a59fcc901a3051204d0226e677d8f1dd678cfa426899c3065405ae8d8f2",
+    "src/components/ManagerWorkspace.tsx": "8f4e43ac6e917be70d280d9d1be8935118ce64761abb7a57b2bf68e5cf802c08",
     "src/components/OverviewLedgerView.tsx": "41884419a367289d1d2579f3d79e153d72dcece94a6d572b15702bff3a7a4238",
     "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",
     "src/components/RecoveryDeskView.tsx": "10973bb3f3ad4a25d9566e10b9113b18f848b0f60ca1d526b6c7a752c4290c60",
     "src/components/RetrospectiveLeakageView.tsx": "b8df4e3e2155481e18d8113e67d1666fbddc1a7931dd66b522e46ce090d779c1",
-    "src/components/SixMonthReviewPanel.tsx": "db60373deb0ca60cc61ce086e44265d06325f99c0e222b119df8b8b550fe3fbe",
+    "src/components/SixMonthReviewPanel.tsx": "77b326182cdd241c6c3e858a2150c6e07aa58c76b177f34f8779f27eeeb2afaa",
     "src/components/TodayHero.tsx": "63d29ecd8c2e7b424872f584e71eb9e4c1640a6e3f62ba5c2a7b1cad8b4da086",
     "src/components/document-intelligence/DocumentIntelligenceReview.tsx": "ae9d7def00c458507096a704190747c5ca9e5c2d2af9296df28429970eef2c38",
     "src/lib/agent/botMemory.ts": "7c8a3e3f7148e7b3adefca0a66255745464bc5b24dfe3f67eca54bb4b6514db5",
@@ -1079,7 +1079,9 @@
     "src/lib/engine/leakageEngine.ts": "17c447adf72b1a0c0db21874722b13c456660d2358fe8a04ff2904e83833c1c9",
     "src/lib/engine/claimsFileIngest.ts": "daee3f2dd93f59f6030f93175df11db191049c09a65a6509744866fdfea004fa",
     "src/lib/engine/sixMonthReview.ts": "d9406f310521397a23d5bedc9b60f4cc9ce83ee40d49c51a85dc28a7ba880fb5",
-    "server/durableStartupDiagnostics.ts": "fb711011bee35f2390bfe5841ad0231badcc39c5f8e52c0ab9127daac2f94910"
+    "server/durableStartupDiagnostics.ts": "fb711011bee35f2390bfe5841ad0231badcc39c5f8e52c0ab9127daac2f94910",
+    "src/lib/engine/claimLedger.ts": "18d85b4248fc43ef2d476d868654f063d40a1b3e10c0b6d4422f13bca6b5ea48",
+    "src/lib/engine/ledgerMoney.ts": "c733325beb3c0549baac5956b5326a616ce400ca068803ec12c53eba6270b611"
   },
   "subsequent_source_reviews": [
     {
@@ -2482,6 +2484,38 @@
           "previous_sha256": "b85599def8f882d231cd40bd557be964814e411f2f7721bda65d8423c9a323c5",
           "sha256": "d9406f310521397a23d5bedc9b60f4cc9ce83ee40d49c51a85dc28a7ba880fb5",
           "previously_in_source_inventory": true
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Local browser review-ledger exact-cent replay: strict canonical numeric decimal inputs, positive whole-cent event/claim ceilings, BigInt arithmetic with no epsilon or per-event rounding, exact public numeric roundtrip for per-claim/portfolio/monthly amounts. Unsupported aggregate range/precision holds the computed book; retained records untouched, explicit UI exclusion/reconciliation warning. New helper/replay source paths inventoried, no new storage surface. No financial approval, immutable snapshot, transaction authority, alias resolution, migration or production acceptance. Owner reports Render fixed; no provider verification/deployment/configuration/storage/sign-in secret changes by agent.",
+      "source_commit": "08cca158095efd8dd0fbb03a6dff14d5fbb5804f",
+      "changes": [
+        {
+          "path": "src/components/ManagerWorkspace.tsx",
+          "previous_sha256": "684a2a59fcc901a3051204d0226e677d8f1dd678cfa426899c3065405ae8d8f2",
+          "sha256": "8f4e43ac6e917be70d280d9d1be8935118ce64761abb7a57b2bf68e5cf802c08",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/SixMonthReviewPanel.tsx",
+          "previous_sha256": "db60373deb0ca60cc61ce086e44265d06325f99c0e222b119df8b8b550fe3fbe",
+          "sha256": "77b326182cdd241c6c3e858a2150c6e07aa58c76b177f34f8779f27eeeb2afaa",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/lib/engine/claimLedger.ts",
+          "previous_sha256": null,
+          "sha256": "18d85b4248fc43ef2d476d868654f063d40a1b3e10c0b6d4422f13bca6b5ea48",
+          "previously_in_source_inventory": false
+        },
+        {
+          "path": "src/lib/engine/ledgerMoney.ts",
+          "previous_sha256": null,
+          "sha256": "c733325beb3c0549baac5956b5326a616ce400ca068803ec12c53eba6270b611",
+          "previously_in_source_inventory": false
         }
       ],
       "risk_anchor_line_updates": [],
