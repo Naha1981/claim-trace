@@ -1,4 +1,6 @@
 import React from 'react';
+import {flaggedClaimsCsv,REVIEW_CSV_NOTICE} from './reviewCsv';
+export {flaggedClaimsCsv} from './reviewCsv';
 import {useReviewDecisionStorage,REVIEW_WRITE_BLOCKED} from './useReviewDecisionStorage';
 import {useReviewLedgerStorage,LEDGER_SAVE_FAILURE} from './useReviewLedgerStorage';
 import {formatZar} from '../utils/format';
@@ -13,11 +15,6 @@ const KEY='claimtrace-six-month-decisions:';
 const fmtDate=(d:string|null)=>d?new Date(d+'T00:00:00').toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'}):'Not in file';
 const money=(v:number|null)=>v==null?'Not recorded yet':formatZar(v);
 
-export function flaggedClaimsCsv(rows:SuspiciousClaim[]){
- const esc=(v:string|number)=>{const s=String(v);return /[",\n]/.test(s)?'"'+s.replaceAll('"','""')+'"':s;};
- const head=['claim_ref','policy_ref','product','status','amount_zar','claim_date','risk_tier','risk_score','rules','review_status','decision_outcome','decision_action','decision_rationale','recommended_next_step','payment_status_conflict','source_status_kinds'];
- return [head.join(','),...rows.map(s=>[s.claim_ref,s.policy_ref,s.product,s.status,s.amount_zar,s.claim_date,s.risk_tier,s.risk_score,s.rules.join('; '),s.review_status,s.decision?OUTCOME_LABELS[s.decision.outcome]:'',s.decision?.action??'',s.decision?.rationale??'',s.recommended_next_step,s.payment_status_conflict===undefined?'Not recorded':String(s.payment_status_conflict),s.source_status_kinds?.join('; ')??'Not recorded'].map(esc).join(','))].join('\n');
-}
 function download(name:string,text:string){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
 
 const tierClass=(t:string)=>t==='High'?'sm-tier sm-high':t==='Medium'?'sm-tier sm-med':'sm-tier sm-low';
@@ -104,6 +101,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
   {Boolean(o.payment_status_conflicts)&&<p role="status">{o.payment_status_conflicts} exact claim references have contradictory payment statuses. Source totals retain all rows, but no paid/pending financial position or prevention/recovery eligibility is inferred for these conflicts. Reconcile original transaction history first.</p>}
   <h4>2. Suspicious claims</h4>
   <p className="network-muted"><b>{r.suspicious_summary.claims}</b> flagged · {r.suspicious_summary.high} High · {r.suspicious_summary.medium} Medium · {r.suspicious_summary.low} Low. Each shows the rule that fired, the evidence rows, and an innocent explanation to rule out first.</p>
+  <p className="network-muted" data-testid="review-csv-notice">{REVIEW_CSV_NOTICE}</p>
   <div className="network-controls"><label>Risk tier<select aria-label="Filter by risk tier" value={tier} onChange={e=>{setTier(e.target.value);setShowAll(false);}}><option value="all">All tiers</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select></label><button type="button" aria-label="Download flagged claims (CSV)" onClick={()=>{const text=flaggedClaimsCsv(r.suspicious);download('flagged-claims.csv',text);setReceipt(`Downloaded flagged-claims.csv: ${r.suspicious.length} flagged claims, ${text.length.toLocaleString('en-ZA')} characters, at ${new Date().toLocaleTimeString('en-ZA')}. Check your Downloads folder.`);}}>Download flagged claims (CSV)</button></div>
   {receipt&&<p role="status" className="sm-ok" data-testid="csv-receipt">{receipt}</p>}
   {findingsCount!=null&&<p className="network-muted" data-testid="findings-note">Why {findingsCount} findings but {r.suspicious_summary.claims} flagged claims: this review counts distinct claims, and adds rules the Findings list further down does not use (shared payout account, shared beneficiary, early claims, cover over other lives, provider share). One claim can carry several findings, and one finding can involve several claims.</p>}
