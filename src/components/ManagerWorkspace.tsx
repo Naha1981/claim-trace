@@ -208,7 +208,7 @@ function Financial({r,decided,decisions,setD,events,setE,ledger}:{r:SixMonthRevi
    </form>
    {msg&&<p role="status" data-testid="fin-msg" className={msg.startsWith('Refused')?'mw-bad':'mw-ok'}>{msg}</p>}
   </section>
-  {ledger.rejected.length>0&&<section className="mw-panel" aria-label="Steps held for review"><h2>Steps held for review</h2><p>Original records are retained. Missing transaction references must be reviewed against source records, not guessed from proof text.</p><ul>{ledger.rejected.map((x,i)=><li key={i}>{x.event.claim_ref} · {x.event.id}: {x.reason}</li>)}</ul></section>}
+  {ledger.rejected.length>0&&<section className="mw-panel" aria-label="Steps held for review"><h2>Steps held for review</h2><p role="status">These records are excluded from totals, not deleted. Amounts must be positive whole cents; no rounding is applied. Unsupported total precision holds the computed ledger for reconciliation. Review original amounts and transaction references, never guess or clear evidence to make totals fit.</p><ul>{ledger.rejected.map((x,i)=><li key={i}>{x.event.claim_ref} · {x.event.id}: {x.reason}</li>)}</ul></section>}
   <MonthlyKpis decided={decided} ledger={ledger}/>
   {ledger.accepted.length>0&&<section className="mw-panel"><h2>Recorded steps</h2><table className="mw-table" data-testid="event-table"><thead><tr><th>Claim</th><th>Step</th><th>Amount</th><th>Transaction reference</th><th>Proof</th></tr></thead><tbody>{ledger.accepted.map(x=><tr key={x.id}><td>{x.claim_ref}</td><td>{EVENT_LABELS[x.type]}</td><td>{formatZar(x.amount_zar)}</td><td>{x.transaction_ref||'Not supplied'}</td><td>{x.evidence}</td></tr>)}</tbody></table></section>}
  </>;

@@ -94,3 +94,7 @@ Manual follow-up: exercise the new field and rejection messages in browser; relo
 Rollback: reviewed revert of this bounded commit on the same branch. New `transaction_ref` fields are additive and original browser/source inputs retained; a code rollback must preserve them and must **not** be treated as permission to restore unsafe duplicate cash credit. If any approved downstream use ever occurs, reconcile changed recognised amounts, duplicate/held entries and all exported statements before reverting. No production data was changed here; no DB down migration or external-effect reversal exists.
 
 Next: actual review/remediation of proposed architecture/data model before production Prompt10 repository/migration implementation. Do not label this narrow existing-product fix as schema approval, completed PostgreSQL, closed P5-G01, full-report/court implementation or shipment acceptance. All required product features remain in scope.
+
+## Subsequent exact-cent replay guard
+
+The later [exact-cent local review-ledger increment](LEDGER-EXACT-CENTS.md) supersedes the numeric/ZAR arithmetic limitation above only for `claimLedger.ts` replay and monthly stage rollups: exact internal cents, strict event/ceiling boundaries and public numeric range/roundtrip holds. Public/persisted payloads remain numeric ZAR; no canonical DB money, other-ledger/ROI remediation, approval authority, migration, settlement or production acceptance is implied.

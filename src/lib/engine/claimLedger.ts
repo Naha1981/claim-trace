@@ -1,6 +1,7 @@
 // Event ledger for flagged claims. A person records each money event with proof.
 // Nothing is estimated and nothing is inferred: totals are sums of accepted events.
 // Rules keep one rand from being counted twice across stages.
+import { ledgerCents, ledgerZar } from './ledgerMoney';
 import type { Decisions, SixMonthReview } from './sixMonthReview';
 import { ledgerIdentity, ledgerTransactionIdentity, stableLedgerValue, uniqueLedgerRecords } from './ledgerIntegrity';
 
@@ -45,7 +46,10 @@ export type LedgerResult = {
 };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
-const EPS = 0.005;
+type CentPosition = Record<LedgerEventType, bigint>;
+const emptyPosition = (): CentPosition => ({ prevented: 0n, recovery_initiated: 0n, cash_received: 0n, bank_reconciled: 0n });
+const publicPosition = (p: CentPosition) => ({ prevented: ledgerZar(p.prevented), recovery_initiated: ledgerZar(p.recovery_initiated), cash_received: ledgerZar(p.cash_received), bank_reconciled: ledgerZar(p.bank_reconciled) });
+const emptyTotals = (): LedgerTotals => ({ prevented_zar: 0, recovery_initiated_zar: 0, cash_received_zar: 0, bank_reconciled_zar: 0, creditable_zar: 0, gross_recorded_zar: 0 });
 const ORDER: LedgerEventType[] = ['prevented', 'recovery_initiated', 'cash_received', 'bank_reconciled'];
 
 /**
@@ -75,7 +79,7 @@ export function replayLedger(review: SixMonthReview, decisions: Decisions, event
     .sort((a, b) => a.at.localeCompare(b.at) || ORDER.indexOf(a.type) - ORDER.indexOf(b.type) || a.id.localeCompare(b.id));
   const accepted: LedgerEvent[] = [];
   const rejected: RejectedEvent[] = [];
-  const per: LedgerResult['per_claim'] = {};
+  const positions = new Map<string, CentPosition>();
   const reject = (event: LedgerEvent, reason: string) => rejected.push({ event, reason });
   for (const r of byId.rejected) reject(r.record, r.reason === 'duplicate_identity'
     ? 'This event was already recorded (same id). Counted once.'
@@ -93,33 +97,49 @@ export function replayLedger(review: SixMonthReview, decisions: Decisions, event
     const decision = decisions[e.claim_ref];
     if (!decision) { reject(e, 'A person must record a decision on this claim first.'); continue; }
     if (decision.outcome === 'unsubstantiated' || decision.action === 'accept') { reject(e, 'The recorded decision accepted the claim or found the alert not substantiated, so no money event applies.'); continue; }
-    if (!Number.isFinite(e.amount_zar) || e.amount_zar <= 0) { reject(e, 'The amount must be more than zero.'); continue; }
+    const cents = ledgerCents(e.amount_zar);
+    if (cents === null) { reject(e, 'Event amount must be positive whole cents within the supported safe range; no rounding is applied.'); continue; }
+    const amount = ledgerCents(claim.amount_zar);
+    if (amount === null) { reject(e, 'Claim amount must be positive whole cents within the supported safe range; reconcile the original claim ceiling.'); continue; }
     if (!e.evidence || e.evidence.trim().length < 3) { reject(e, 'Proof is required: add the letter, receipt or bank line reference.'); continue; }
     if (!e.recorded_by || e.recorded_by.trim().length < 2) { reject(e, 'Say who recorded this event.'); continue; }
-    const p = (per[e.claim_ref] ??= { prevented: 0, recovery_initiated: 0, cash_received: 0, bank_reconciled: 0 });
-    const amount = claim.amount_zar;
+    const p = positions.get(e.claim_ref) ?? emptyPosition();
     if (e.type === 'prevented') {
       if (claim.status !== 'pending') { reject(e, 'Only a claim that was not yet paid can have its payment prevented.'); continue; }
-      if (p.prevented + e.amount_zar > amount + EPS) { reject(e, 'Prevented value would go above the claim amount.'); continue; }
+      if (p.prevented + cents > amount) { reject(e, 'Prevented value would go above the claim amount.'); continue; }
     } else if (e.type === 'recovery_initiated') {
       if (claim.status !== 'paid') { reject(e, 'Recovery applies to money that was paid out.'); continue; }
-      if (p.recovery_initiated + e.amount_zar > amount + EPS) { reject(e, 'Recovery would go above the amount paid on this claim.'); continue; }
+      if (p.recovery_initiated + cents > amount) { reject(e, 'Recovery would go above the amount paid on this claim.'); continue; }
     } else if (e.type === 'cash_received') {
-      if (p.cash_received + e.amount_zar > p.recovery_initiated + EPS) { reject(e, 'Cash received cannot be more than the recovery initiated on this claim.'); continue; }
+      if (p.cash_received + cents > p.recovery_initiated) { reject(e, 'Cash received cannot be more than the recovery initiated on this claim.'); continue; }
     } else {
-      if (p.bank_reconciled + e.amount_zar > p.cash_received + EPS) { reject(e, 'Bank-reconciled cannot be more than the cash received on this claim.'); continue; }
+      if (p.bank_reconciled + cents > p.cash_received) { reject(e, 'Bank-reconciled cannot be more than the cash received on this claim.'); continue; }
     }
-    p[e.type] = r2(p[e.type] + e.amount_zar);
+    p[e.type] += cents;
+    positions.set(e.claim_ref, p);
     accepted.push(e);
   }
 
-  let prevented = 0, init = 0, cash = 0, bank = 0;
-  for (const p of Object.values(per)) { prevented += p.prevented; init += p.recovery_initiated; cash += p.cash_received; bank += p.bank_reconciled; }
-  const totals: LedgerTotals = {
-    prevented_zar: r2(prevented), recovery_initiated_zar: r2(init), cash_received_zar: r2(cash), bank_reconciled_zar: r2(bank),
-    creditable_zar: r2(prevented + bank), gross_recorded_zar: r2(prevented + init + cash + bank),
-  };
-  return { accepted, rejected, totals, per_claim: per };
+  const total = emptyPosition();
+  for (const p of positions.values()) for (const stage of ORDER) total[stage] += p[stage];
+  try {
+    const per = Object.fromEntries([...positions].map(([ref, p]) => [ref, publicPosition(p)]));
+    const totals: LedgerTotals = {
+      prevented_zar: ledgerZar(total.prevented), recovery_initiated_zar: ledgerZar(total.recovery_initiated),
+      cash_received_zar: ledgerZar(total.cash_received), bank_reconciled_zar: ledgerZar(total.bank_reconciled),
+      creditable_zar: ledgerZar(total.prevented + total.bank_reconciled),
+      gross_recorded_zar: ledgerZar(ORDER.reduce((sum, stage) => sum + total[stage], 0n)),
+    };
+    // Reports must be exactly representable too. Do not publish an apparently
+    // healthy portfolio whose monthly breakdown silently rounds a cent.
+    ledgerByMonth(accepted);
+    return { accepted, rejected, totals, per_claim: per };
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    // Whole computed book held, never a source-order-selected partial balance.
+    for (const event of accepted) reject(event, 'Ledger totals exceed the supported exact cent range or public numeric precision. All otherwise accepted events are held for reconciliation; original records are retained.');
+    return { accepted: [], rejected, totals: emptyTotals(), per_claim: {} };
+  }
 }
 
 /** Puts ledger totals into the review. Stages with no accepted event stay null, shown as "Not recorded yet". */
@@ -166,20 +186,19 @@ export type MonthlyLedgerRow = { month: string; prevented_zar: number; recovery_
 
 /** Accepted events grouped by the month they were recorded (YYYY-MM, UTC). Oldest first. */
 export function ledgerByMonth(accepted: LedgerEvent[]): MonthlyLedgerRow[] {
-  const m = new Map<string, MonthlyLedgerRow>();
+  const m = new Map<string, CentPosition>();
   for (const e of accepted) {
+    const cents = ledgerCents(e.amount_zar);
+    if (cents === null || !ORDER.includes(e.type)) throw new RangeError('Monthly ledger requires replay-accepted events with positive whole cents in the supported range.');
     const key = e.at.slice(0, 7);
-    const row = m.get(key) ?? { month: key, prevented_zar: 0, recovery_initiated_zar: 0, cash_received_zar: 0, bank_reconciled_zar: 0, creditable_zar: 0 };
-    if (e.type === 'prevented') row.prevented_zar += e.amount_zar;
-    else if (e.type === 'recovery_initiated') row.recovery_initiated_zar += e.amount_zar;
-    else if (e.type === 'cash_received') row.cash_received_zar += e.amount_zar;
-    else row.bank_reconciled_zar += e.amount_zar;
+    const row = m.get(key) ?? emptyPosition();
+    row[e.type] += cents;
     m.set(key, row);
   }
-  return [...m.values()].sort((a, b) => a.month.localeCompare(b.month)).map((x) => ({
-    ...x,
-    prevented_zar: r2(x.prevented_zar), recovery_initiated_zar: r2(x.recovery_initiated_zar), cash_received_zar: r2(x.cash_received_zar), bank_reconciled_zar: r2(x.bank_reconciled_zar),
-    creditable_zar: r2(x.prevented_zar + x.bank_reconciled_zar),
+  return [...m].sort(([a], [b]) => a.localeCompare(b)).map(([month, p]) => ({
+    month, prevented_zar: ledgerZar(p.prevented), recovery_initiated_zar: ledgerZar(p.recovery_initiated),
+    cash_received_zar: ledgerZar(p.cash_received), bank_reconciled_zar: ledgerZar(p.bank_reconciled),
+    creditable_zar: ledgerZar(p.prevented + p.bank_reconciled),
   }));
 }
 

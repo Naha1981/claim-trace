@@ -131,7 +131,7 @@ export function SixMonthReviewPanel({review,fileName,findingsCount}:{review:SixM
   <p className="network-muted" data-testid="exposure-note">Why the first figure ({formatZar(f.paid_on_flagged_zar)}) is larger than the value of the flagged claims that were paid ({formatZar(paidFlaggedValue)}): when a file pays the same claim reference twice, each payment row counts as paid money, while the claim is listed once. The difference of {formatZar(Math.round((f.paid_on_flagged_zar-paidFlaggedValue)*100)/100)} is the repeat payments.</p>
 
   <h4>Money events</h4>
-  <p className="network-muted">Record each step with proof. A step that would count the same rand twice is refused with the reason.</p>
+  <p className="network-muted">Record each step with proof and positive whole-cent amounts. Fractional cents are refused, never rounded. Unsupported total precision holds the computed ledger for reconciliation; original records are retained. A step that would count the same rand twice is refused with the reason.</p>
   <div className="sm-cards" data-testid="ledger-totals">
    <span><b>{money(f.payment_prevented_zar)}</b><small>Payment prevented</small></span>
    <span><b>{money(f.recovery_initiated_zar)}</b><small>Recovery initiated</small></span>
@@ -150,6 +150,7 @@ export function SixMonthReviewPanel({review,fileName,findingsCount}:{review:SixM
    <div className="sm-row"><button type="submit" className="network-cta">Record event</button><button type="button" onClick={()=>{const smp=sampleLedgerEvents(decided,decisions);save({...decisions,...smp.decisions});saveEvents([...events.filter(x=>!x.id.startsWith('S-')),...smp.events]);setEvMsg('SAMPLE events loaded on fictional claims, labelled SAMPLE. Your own decisions were not changed.');}}>Load SAMPLE events</button>{events.length>0&&<button type="button" onClick={()=>{saveEvents([]);setEvMsg('Events cleared.');}}>Clear events</button>}</div>
    {evMsg&&<p role="status" data-testid="event-msg" className={evMsg.startsWith('Event recorded')||evMsg.startsWith('SAMPLE')||evMsg.endsWith('cleared.')?'sm-ok':'sm-bad'} style={{gridColumn:'1/-1',margin:0}}>{evMsg}</p>}
   </form>
+  {ledger.rejected.length>0&&<p role="status">{ledger.rejected.length} ledger records are excluded from totals. Review the refusal reasons against original source records; do not round, guess or clear retained evidence to make the totals fit.</p>}
   {ledger.rejected.length>0&&<details className="network-info"><summary>Refused events ({ledger.rejected.length})</summary><ul>{ledger.rejected.map(x=><li key={x.event.id}>{x.event.claim_ref} · {EVENT_LABELS[x.event.type]} · {formatZar(x.event.amount_zar)}: {x.reason}</li>)}</ul></details>}
   {ledger.accepted.length>0&&<table className="sm-table" data-testid="event-table"><thead><tr><th>Claim</th><th>Step</th><th>Amount</th><th>Proof</th><th>By</th></tr></thead><tbody>{ledger.accepted.map(x=><tr key={x.id}><td>{x.claim_ref}</td><td>{EVENT_LABELS[x.type]}</td><td>{formatZar(x.amount_zar)}</td><td>{x.evidence}</td><td>{x.recorded_by}</td></tr>)}</tbody></table>}
 
