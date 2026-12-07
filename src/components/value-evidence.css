@@ -1,0 +1,100 @@
+.ve-workspace{--ve-ink:#1c302a;--ve-muted:#52665d;--ve-rule:#d6e1da;--ve-green:#245c45;color:var(--ve-ink);font-family:inherit;max-width:1440px;margin:auto;line-height:1.6}
+.ve-workspace *{box-sizing:border-box}
+.ve-workspace h1,.ve-workspace h2,.ve-workspace h3,.ve-workspace h4,.ve-workspace p{margin:0}
+.ve-workspace .ve-header h2{font-size:clamp(1.9rem,4vw,2.65rem);font-weight:650;letter-spacing:-.045em;color:var(--ve-ink)}
+.ve-workspace h2{font-size:1.15rem;font-weight:650;line-height:1.4;color:var(--ve-ink)}
+.ve-workspace h3{font-size:1rem;font-weight:650;color:var(--ve-ink)}
+.ve-workspace h4{font-weight:650;margin-top:22px}
+.ve-workspace p{color:var(--ve-muted);font-size:.9rem}
+.ve-header{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:12px 0 24px}
+.ve-eyebrow{font-size:.68rem!important;font-weight:700;letter-spacing:.14em;color:var(--ve-green)!important;margin-bottom:8px!important}
+.ve-badge,.ve-status{font-size:.68rem;font-weight:650;display:inline-block;background:#f5eee0;color:#73521b;padding:5px 9px;border-radius:5px;border:1px solid #e7d8bb}
+.ve-truth{display:flex;align-items:flex-start;gap:16px;padding:20px 24px;background:#edf4ef;border:1px solid #c5d9cb;border-left:4px solid #386d50;border-radius:10px}
+.ve-truth>svg{flex-shrink:0;color:#34614b;margin-top:4px}
+.ve-truth p{margin-top:5px;max-width:1020px}
+.ve-focus{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}
+.ve-focus button,.ve-primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;border:1px solid var(--ve-rule);padding:10px 16px;border-radius:7px;font:inherit;font-size:.85rem;font-weight:600;background:#fff;color:var(--ve-muted);cursor:pointer}
+.ve-focus button[aria-pressed=true],.ve-primary{background:var(--ve-green);color:#fff;border-color:var(--ve-green)}
+.ve-workspace button:focus-visible,.ve-workspace select:focus-visible,.ve-workspace summary:focus-visible{outline:3px solid #5471bb;outline-offset:3px}
+.ve-workspace button:hover{filter:brightness(.96)}
+.ve-panel{border:1px solid var(--ve-rule);border-radius:12px;padding:24px;background:#fff;margin-bottom:24px;min-width:0}
+.ve-section-heading{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+.ve-section-heading p{margin-top:5px}
+.ve-link{display:inline-flex;align-items:center;gap:5px;font-size:.82rem;font-weight:600;color:var(--ve-green);border:0;background:transparent;padding:8px 0;text-align:left;cursor:pointer;min-height:40px}
+.ve-link svg{flex-shrink:0}
+.ve-definitions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:24px}
+.ve-definitions article{padding:22px;background:#fff;border:1px solid var(--ve-rule);border-radius:10px}
+.ve-definitions svg{color:var(--ve-green);width:22px;margin-bottom:14px}
+.ve-definitions h2{margin-bottom:8px}
+.ve-definitions small{display:block;margin-top:15px;padding-top:12px;border-top:1px solid #e5ebe6;color:#6b5834;font-size:.76rem}
+.ve-filter{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:.83rem;font-weight:600;margin-bottom:18px}
+.ve-filter select{border:1px solid var(--ve-rule);border-radius:6px;padding:9px 30px 9px 12px;background:#fff;color:var(--ve-ink);font:inherit;max-width:100%;min-height:44px}
+.ve-explorer{display:grid;grid-template-columns:minmax(230px,.8fr) minmax(0,1.7fr);border:1px solid var(--ve-rule);border-radius:9px;overflow:hidden}
+.ve-entry-list{background:#f5f7f4;padding:10px;max-height:820px;overflow-y:auto;min-width:0}
+.ve-entry-list button{display:flex;flex-direction:column;gap:5px;text-align:left;background:#fff;border:1px solid var(--ve-rule);border-radius:7px;width:100%;padding:16px;color:var(--ve-ink);font-size:.81rem;margin-bottom:8px;cursor:pointer;overflow-wrap:anywhere}
+.ve-entry-list button[aria-pressed=true]{border-color:var(--ve-green);box-shadow:inset 3px 0 var(--ve-green);background:#eef5ef}
+.ve-entry-list button>span{color:var(--ve-muted)}
+.ve-entry-top{display:flex;justify-content:space-between;gap:12px;width:100%;font-size:.65rem}
+.ve-entry-top strong{color:var(--ve-green)}
+.ve-detail{padding:24px;min-width:0;overflow-wrap:anywhere}
+.ve-detail h3{margin:14px 0 8px;font-size:1.2rem}
+.ve-empty{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:340px;max-width:420px;color:#6b8375}
+.ve-facts{margin:20px 0;background:#f8faf7;border:1px solid var(--ve-rule);border-radius:6px;padding:4px 16px}
+.ve-facts>div{padding:12px 0;border-bottom:1px solid var(--ve-rule)}
+.ve-facts>div:last-child{border:0}
+.ve-facts dt{font-size:.72rem;color:var(--ve-muted)}
+.ve-facts dd{font-size:.84rem;margin:3px 0 0;font-weight:550}
+.ve-requirements{list-style:none;padding:0;margin:12px 0 24px}
+.ve-requirements li{display:flex;gap:12px;font-size:.85rem;padding:13px 0;border-bottom:1px solid #e7ece8}
+.ve-requirements li>span,.ve-step{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border:1px solid var(--ve-rule);border-radius:50%;flex-shrink:0;font-size:.73rem;color:var(--ve-green)}
+.ve-requirements small{display:block;font-size:.72rem;color:#7c652e;margin-top:5px}
+.ve-sources{border:1px solid var(--ve-rule);border-radius:7px;padding:14px;font-size:.82rem}
+.ve-sources summary{cursor:pointer;font-weight:600;min-height:28px}
+.ve-sources p{font-size:.78rem;margin:8px 0}
+.ve-sources article{border-top:1px solid var(--ve-rule);padding:12px 0}
+.ve-sources code{font-size:.68rem;overflow-wrap:anywhere}
+.ve-download{border-top:1px solid var(--ve-rule);padding-top:20px;margin-top:20px}
+.ve-download p{font-size:.72rem;margin-top:8px}
+.ve-primary{font-size:.81rem}
+.ve-primary:disabled{opacity:.6;cursor:wait}
+.ve-note{padding:13px 16px;background:#faf4e7;border:1px solid #e6d8b8;border-radius:7px;font-size:.78rem!important;overflow-wrap:anywhere;margin:14px 0!important;color:#6b5428!important}
+.ve-flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:22px}
+.ve-flow article{border-top:1px solid var(--ve-rule);padding-top:16px}
+.ve-flow h3{margin:12px 0 7px}
+.ve-flow p{font-size:.81rem}
+.ve-tools{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;border-top:1px solid var(--ve-rule);margin-top:22px;padding-top:15px}
+.ve-tools>span{font-size:.75rem;font-weight:650}
+.ve-assurance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px}
+.ve-assurance-grid article{padding:20px;background:#f8faf7;border:1px solid var(--ve-rule);border-radius:7px}
+.ve-assurance-grid .ve-status{margin:10px 0}
+.ve-assurance-grid p{font-size:.83rem}
+.ve-footer{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding:8px 0 28px}
+.ve-footer>div:first-child{max-width:800px}
+.ve-footer>div:last-child{display:flex;flex-direction:column;flex-shrink:0}
+.ve-footer p{margin-top:8px}
+.ve-entrypoint{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:17px 20px;background:#edf4ef;color:#213e2d;border:1px solid #c5d9cb;border-radius:9px;margin-bottom:18px}
+.ve-entrypoint strong{font-size:1rem}
+.ve-entrypoint p{font-size:.8rem;color:#496451;margin:5px 0 0}
+.ve-entrypoint button{flex-shrink:0;background:#245c45;border:0;border-radius:6px;color:white;min-height:44px;padding:10px 15px;font-size:.83rem;font-weight:600;cursor:pointer}
+.ve-entrypoint button:focus-visible{outline:3px solid #5471bb;outline-offset:3px}
+@media(max-width:1000px){.ve-flow{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ve-definitions{gap:10px}
+.ve-definitions article{padding:16px}
+.ve-explorer{grid-template-columns:minmax(200px,.8fr) minmax(0,1.4fr)}
+}
+@media(max-width:680px){.ve-header{gap:14px}
+.ve-definitions,.ve-assurance-grid,.ve-flow,.ve-explorer{grid-template-columns:1fr}
+.ve-panel{padding:16px}
+.ve-focus{gap:6px}
+.ve-focus button{flex:1 1 130px;font-size:.75rem;padding:10px}
+.ve-entry-list{max-height:310px}
+.ve-detail{padding:18px}
+.ve-empty{min-height:180px}
+.ve-footer,.ve-entrypoint{flex-direction:column}
+.ve-truth{padding:16px;gap:12px}
+.ve-truth h2{font-size:1rem}
+.ve-truth p{font-size:.8rem}
+.ve-badge{font-size:.61rem}
+.ve-download button{width:100%}
+.ve-entrypoint button{width:100%}
+}

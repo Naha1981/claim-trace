@@ -251,6 +251,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
 
   return (
     <div className="space-y-6">
+      {onNavigate && <section className="ve-entrypoint" aria-label="Value evidence review"><div><strong>Can you trace the financial result?</strong><p>Inspect the recorded outcome, related evidence and missing proof. Prepare a draft dossier for Finance, investigation or IT review.</p></div><button type="button" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value</button></section>}
       <RoleViewTabs value={roleView} onChange={setRoleView} />
       {/* Executive intelligence board: 28 Nov alignment review, screen 1 (audit-rc) */}
       <div hidden={roleView === 'claims'}><ExecutiveBoard summary={summary} /></div>

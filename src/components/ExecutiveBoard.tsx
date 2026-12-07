@@ -7,9 +7,10 @@ export const ExecutiveBoard: React.FC<{ summary: LedgerSummary }> = ({ summary }
   const { gross, deductions, net } = executiveAttribution(summary);
   return <section aria-label="Executive intelligence board" className="executive-board ct-ov">
     <h2 className="ct-ov-title">Overview</h2>
+    <p className="ct-foot">Sample calculations only — not independently proven outcomes. Bank flags and recorded sign-offs are not authenticated bank evidence. Inspect Evidence &amp; value before relying on a figure.</p>
     <div className="ct-kpis">
-      <article className="ct-kpi ct-kpi-main"><span>Net attributable value</span><strong className="ct-num" data-testid="executive-net">{formatZar(net)}</strong><small>Calculated value, not cash or an invoice</small></article>
-      <article className="ct-kpi"><span>Bank-reconciled cash</span><strong className="ct-num" data-testid="executive-cash">{formatZar(summary.bank_reconciled_cash_received)}</strong><small>Not added to net attributable value</small></article>
+      <article className="ct-kpi ct-kpi-main"><span>Net attributable value</span><strong className="ct-num" data-testid="executive-net">{formatZar(net)}</strong><small>Sample attribution, not proven benefit or cash</small></article>
+      <article className="ct-kpi"><span>Recorded bank-reconciled cash</span><strong className="ct-num" data-testid="executive-cash">{formatZar(summary.bank_reconciled_cash_received)}</strong><small>Not added to net attributable value</small></article>
       <article className="ct-kpi"><span>Agreed repayment plans</span><strong className="ct-num">{formatZar(summary.agreed_repayment_plans)}</strong><small>Recorded, not cash received</small></article>
       <article className="ct-kpi"><span>Awaiting dual sign-off</span><strong className="ct-num">{summary.awaiting_signoff_count}</strong><small>Two different people must approve</small></article>
     </div>

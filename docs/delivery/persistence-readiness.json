@@ -1035,7 +1035,7 @@
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
     "server/workspaceApi.ts": "7c11f5f0fef4ad4995d60e7a92c81fc981125076c6652f981762c04460f5f0b7",
     "server/workspaceIsolation.ts": "a1f7d6867943a479e95aec9e7f86060f0f65545be5d41c2cdc76b76c2ee0d82a",
-    "src/App.tsx": "f16cfccce4356611a384d4c63240a4e342bd3c148d277caccb984d4241edf022",
+    "src/App.tsx": "549601cac088df674714f89ba7704c73266d5b2caead02ff0d63ed11902913a5",
     "src/components/ClaimsPreviewView.tsx": "31e975ea8201681869e419410c6cf65155e9ac09c04ebdff96d7a0ba31dad44b",
     "src/components/ErrorBoundary.tsx": "dc3eba5bf8b140796b8c997806248a97f486ffcaffcda73c0fccf18da06d9bac",
     "src/components/EvidenceVaultView.tsx": "bf2905a434dfa9524e3515154533c5d04d9deb7d57f37ef93ee089bad3c8d6c9",
@@ -1043,14 +1043,14 @@
     "src/components/IntakeView.tsx": "2e887218ec9e9f04ed5e1a4eb623b10f586331f86e27408b34325766ad289472",
     "src/components/InvestigatorView.tsx": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
     "src/components/LandingIntro.tsx": "6cdf287a25f0586e761f0c16c4b25f9c4c4d31a78f8df502175c0977b59da6bb",
-    "src/components/LayoutShell.tsx": "f39d9cfb47b55b8ffa468c4e2680f2ed6160db5f80727cb63c51c7dbb67dfa4e",
+    "src/components/LayoutShell.tsx": "86d551be18b7efcd8ba616942eb0843e125023670537fa8baf094c9e280f36e3",
     "src/components/ManagerWorkspace.tsx": "6ff480710893dc2c160147ef76106b34b36df4c385f63d2b0181d168acf88105",
-    "src/components/OverviewLedgerView.tsx": "41884419a367289d1d2579f3d79e153d72dcece94a6d572b15702bff3a7a4238",
+    "src/components/OverviewLedgerView.tsx": "96e41a62bac53a3b5bdd1859e206dd4311335779903112b6bb105b2e94ba918a",
     "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",
     "src/components/RecoveryDeskView.tsx": "10973bb3f3ad4a25d9566e10b9113b18f848b0f60ca1d526b6c7a752c4290c60",
     "src/components/RetrospectiveLeakageView.tsx": "b8df4e3e2155481e18d8113e67d1666fbddc1a7931dd66b522e46ce090d779c1",
     "src/components/SixMonthReviewPanel.tsx": "32cd6d30788200f21a661e82917c9d4e8d35230b420fdd2f9d68127002fdbfda",
-    "src/components/TodayHero.tsx": "63d29ecd8c2e7b424872f584e71eb9e4c1640a6e3f62ba5c2a7b1cad8b4da086",
+    "src/components/TodayHero.tsx": "427282b5289698007f450cfa9b897fd691f43b7d9fd9a6323dc3140613d3a4b0",
     "src/components/document-intelligence/DocumentIntelligenceReview.tsx": "ae9d7def00c458507096a704190747c5ca9e5c2d2af9296df28429970eef2c38",
     "src/lib/agent/botMemory.ts": "7c8a3e3f7148e7b3adefca0a66255745464bc5b24dfe3f67eca54bb4b6514db5",
     "src/lib/agent/savedSkills.ts": "c50598de71b218197cfcc8522612c78173395a1f4f32829f10efd5118f7afb86",
@@ -1069,7 +1069,7 @@
     "src/pages/WorkedCaseLanding.tsx": "b618e8d385b8dfddacdcf66ff34217908d90a06fb3b00a0e7091472c4a1452ae",
     "server/pprClock.ts": "82e844e684a5a469497c90ddb47eea3d305294d857d3125fef7b6c935d65c774",
     "src/components/DocumentFindingReviewsPanel.tsx": "3f88d7ebe889080abbd3ffb5a3652527038890cabcc5f0e3810ccf6e87b3c334",
-    "src/routes.ts": "81785ea6d2899723ea955677b89b6db3311bc91605acc82854ea3f6d5bc4d54a",
+    "src/routes.ts": "75dc15ccd85647936e6748a8c5bc0001703b255195b854c33fa4ef25929caf40",
     "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
     "src/components/FindingReviewWorksheet.tsx": "502f453d6c958a33670c4b978ada3e292e3c25bcd50eef6ab440d168a92b374c",
     "src/components/WorkspaceFindingReviewDesk.tsx": "d3f28d7509b1f4f7383f788eed8df6331d26a86886121c7f9773d6bf5030ed3f",
@@ -1100,7 +1100,13 @@
     "src/components/useReviewDecisionStorage.ts": "b469178211842fcd585ee8a9e7a879b14d3c19a68783a4970675532a7e42dd38",
     "src/components/ManagerHandoff.tsx": "c82f2bdc0c27c7a297c39586627b8af62c8a0662ea38cd47e26cdab39a3ec15e",
     "src/components/ReviewCost.tsx": "5a51f3ecfe986faf23da0e17521fffdb1c397659205097c0be37d4d60967b669",
-    "src/components/reviewCsv.ts": "5aebeda6c0b3763fd6fb5a2104c1984824d1ed1781b9b85d5db493a55259a29e"
+    "src/components/reviewCsv.ts": "5aebeda6c0b3763fd6fb5a2104c1984824d1ed1781b9b85d5db493a55259a29e",
+    "src/components/ReportsView.tsx": "fb8672c1380ba5b5a548f4e5b5b9358ea953cd294282a2a8c25ce3bd037ea84f",
+    "src/components/ScreenGuide.tsx": "36062669fad70ac12d2fc9aae0d882ccc67245367faa4a46b304506d58289908",
+    "src/components/ExecutiveBoard.tsx": "23ec440116112e2930440f66d28736cc478e381838428846d6a0e83698637aba",
+    "src/components/ValueEvidenceWorkspace.tsx": "7eb59b1794899e66f03517e03d1c15c2d1b5fd0faac17d381c3228257630ea35",
+    "src/lib/engine/valueEvidence.ts": "51545609b7a680086f2a7d0a49fc72f324c393f3efe8ed197bb4a4ac15f92425",
+    "src/components/value-evidence.css": "72a378eee9608cf319243d263076e6edf1bd1a7044937a25b78d975c7c601fcd"
   },
   "subsequent_source_reviews": [
     {
@@ -2672,6 +2678,80 @@
           "path": "src/components/reviewCsv.ts",
           "previous_sha256": null,
           "sha256": "5aebeda6c0b3763fd6fb5a2104c1984824d1ed1781b9b85d5db493a55259a29e",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Owner-authorised proof-first insurer workflow interface: additive Evidence & value route, Finance/investigation/IT focuses, exact scoped same-case metadata explorer and explicitly synthetic draft JSON export with payload hash. No new underlying financial classification, monetary aggregation, bank proof, authority, persistence, migration or backend API. Existing sample headline copy now distinguishes recorded flags from authenticated bank outcomes and temporary holds from proven prevention. Exports allowlist one selected entry and same-org/case metadata, hold conflicting snapshots, and invalidate on selection/scope/role/session change; browser scope marker is never logged, persisted or exported. No source bytes are verified or report release authorised by this UI. No direct browser storage surfaces added; existing session helpers are read only. Actual independent gatekeeper evidence, full all-feature report/court release contract and all12DB acceptance remain outstanding. Source hash refresh is implementing-agent review, not acceptance.",
+      "source_commit": "fdd0f9b9ec6d1655eebe51a795b951a9456de6b2",
+      "changes": [
+        {
+          "path": "src/App.tsx",
+          "previous_sha256": "f16cfccce4356611a384d4c63240a4e342bd3c148d277caccb984d4241edf022",
+          "sha256": "549601cac088df674714f89ba7704c73266d5b2caead02ff0d63ed11902913a5",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/routes.ts",
+          "previous_sha256": "81785ea6d2899723ea955677b89b6db3311bc91605acc82854ea3f6d5bc4d54a",
+          "sha256": "75dc15ccd85647936e6748a8c5bc0001703b255195b854c33fa4ef25929caf40",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/LayoutShell.tsx",
+          "previous_sha256": "f39d9cfb47b55b8ffa468c4e2680f2ed6160db5f80727cb63c51c7dbb67dfa4e",
+          "sha256": "86d551be18b7efcd8ba616942eb0843e125023670537fa8baf094c9e280f36e3",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/OverviewLedgerView.tsx",
+          "previous_sha256": "41884419a367289d1d2579f3d79e153d72dcece94a6d572b15702bff3a7a4238",
+          "sha256": "96e41a62bac53a3b5bdd1859e206dd4311335779903112b6bb105b2e94ba918a",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/ReportsView.tsx",
+          "previous_sha256": null,
+          "sha256": "fb8672c1380ba5b5a548f4e5b5b9358ea953cd294282a2a8c25ce3bd037ea84f",
+          "previously_in_source_inventory": false
+        },
+        {
+          "path": "src/components/ScreenGuide.tsx",
+          "previous_sha256": null,
+          "sha256": "36062669fad70ac12d2fc9aae0d882ccc67245367faa4a46b304506d58289908",
+          "previously_in_source_inventory": false
+        },
+        {
+          "path": "src/components/TodayHero.tsx",
+          "previous_sha256": "63d29ecd8c2e7b424872f584e71eb9e4c1640a6e3f62ba5c2a7b1cad8b4da086",
+          "sha256": "427282b5289698007f450cfa9b897fd691f43b7d9fd9a6323dc3140613d3a4b0",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/ExecutiveBoard.tsx",
+          "previous_sha256": null,
+          "sha256": "23ec440116112e2930440f66d28736cc478e381838428846d6a0e83698637aba",
+          "previously_in_source_inventory": false
+        },
+        {
+          "path": "src/components/ValueEvidenceWorkspace.tsx",
+          "previous_sha256": null,
+          "sha256": "7eb59b1794899e66f03517e03d1c15c2d1b5fd0faac17d381c3228257630ea35",
+          "previously_in_source_inventory": false
+        },
+        {
+          "path": "src/lib/engine/valueEvidence.ts",
+          "previous_sha256": null,
+          "sha256": "51545609b7a680086f2a7d0a49fc72f324c393f3efe8ed197bb4a4ac15f92425",
+          "previously_in_source_inventory": false
+        },
+        {
+          "path": "src/components/value-evidence.css",
+          "previous_sha256": null,
+          "sha256": "72a378eee9608cf319243d263076e6edf1bd1a7044937a25b78d975c7c601fcd",
           "previously_in_source_inventory": false
         }
       ],
