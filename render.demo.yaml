@@ -1,0 +1,38 @@
+# Free online DEMO copy of ClaimTrace for showing insurers. Fictional data only.
+# This is not production approval and not an insurer pilot environment: insurers host pilots themselves.
+# Separate from the existing claimtrace-test evaluation service; applying this file does not touch that service.
+# Free plan: no database, no disk, no paid add-on. The service sleeps after about 15 minutes without
+# visitors and takes about a minute to wake; on waking it starts again from the fictional sample data.
+# Secrets are never written here: Render generates the sign-in secret and asks for the demo user list.
+services:
+  - type: web
+    name: claimtrace-demo
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: "24.13.0"
+      - key: NODE_ENV
+        value: production
+      - key: CLAIMTRACE_DATA_MODE
+        value: synthetic
+      - key: CLAIMTRACE_MODEL_MODE
+        value: rules_only
+      - key: NAHASHIELD_LOGIN
+        value: "on"
+      - key: NAHASHIELD_SCHEDULER
+        value: "off"
+      - key: NAHASHIELD_REGION
+        value: demo-render-synthetic-only
+      - key: NAHASHIELD_ORG_ID
+        value: org_sa_partner_01
+      - key: NAHASHIELD_AUTH_SECRET
+        generateValue: true
+      - key: NAHASHIELD_USERS_JSON
+        sync: false
