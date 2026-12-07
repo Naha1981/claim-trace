@@ -54,6 +54,7 @@ import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { NahaShieldStore } from './server/store';
 import { proposalReviewHandler } from './server/proposalReviewHttp';
 import { claimAgentAnalysisHandler } from './server/claimAgentAnalysisHttp';
+import { sourceInvestigationHandler } from './server/sourceInvestigationHttp';
 import { claimAgentContextHandler } from './server/claimAgentContextHttp';
 import { durableMirrorStartupError } from './server/durableStartupDiagnostics';
 import { InfrastructureHealthMonitor } from './server/healthMonitor';
@@ -1071,6 +1072,9 @@ async function startServer() {
 
   // Claims-Agents Integration: Fetch scoped claim context, evidence, and audit trail
   app.get('/api/claims/:claimId/agent-context', claimAgentContextHandler(store, getActorContext));
+
+  // Read-only source-connected layout: no agent run/proposal/decision writes.
+  app.post('/api/claims/:claimId/investigation-surface', sourceInvestigationHandler({ store, actor: getActorContext, workspace: isolation.current, runModel: runFreeModelChain }));
 
   // Claims-Agents Integration: Execute agent analysis (deterministic engine + optional free model synthesis)
   app.post('/api/claims/:claimId/agent-analyze', claimAgentAnalysisHandler(store, getActorContext, runFreeModelChain));
