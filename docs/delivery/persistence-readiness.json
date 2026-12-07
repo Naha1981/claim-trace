@@ -1092,7 +1092,7 @@
     "src/components/IntakeView.tsx": "2e887218ec9e9f04ed5e1a4eb623b10f586331f86e27408b34325766ad289472",
     "src/components/InvestigatorView.tsx": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
     "src/components/LandingIntro.tsx": "6cdf287a25f0586e761f0c16c4b25f9c4c4d31a78f8df502175c0977b59da6bb",
-    "src/components/LayoutShell.tsx": "84c57f3ba590407308c8bb327e936806d93eb1b6dc235646a4543c6f19c50b61",
+    "src/components/LayoutShell.tsx": "92b3f1531eea29d7f0478f815d3aafae54cb1d82e1d140292e35ea8ebea4f75e",
     "src/components/ManagerWorkspace.tsx": "6ff480710893dc2c160147ef76106b34b36df4c385f63d2b0181d168acf88105",
     "src/components/OverviewLedgerView.tsx": "96e41a62bac53a3b5bdd1859e206dd4311335779903112b6bb105b2e94ba918a",
     "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",

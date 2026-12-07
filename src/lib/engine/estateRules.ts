@@ -97,7 +97,7 @@ export function estateChecks(f: EstateFacts, now = new Date()): CheckResult[] {
 
   // E6: payout to a third party.
   const e6 = { id: 'E6', rule: 'Payee account belongs to a third party', severity: 'priority_review' as const, innocent: 'A funeral parlour may be paid directly with the family\u2019s written consent.', next_step: 'Get written payment instructions from the nominated beneficiary or the executor, confirmed on the number on file.' };
-  out.push(check(e6, f.payee_holder !== null && f.payee_holder !== 'unknown', f.payee_holder === 'third_party', `Payee: ${f.payee_holder ?? 'unknown'}`, 'account holder not confirmed'));
+  out.push(check(e6, f.payee_holder !== null && f.payee_holder !== 'unknown', f.payee_holder === 'third_party', `Payee: ${(f.payee_holder ?? 'unknown').replace(/_/g, ' ')}`, 'account holder not confirmed'));
 
   // E7: personal account opened after the death. An estate late account is
   // ALWAYS opened after death, so it never triggers this rule.
