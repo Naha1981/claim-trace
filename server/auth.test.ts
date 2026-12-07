@@ -50,13 +50,13 @@ async function withApp(env: NodeJS.ProcessEnv, fn: (base: string) => Promise<voi
 
 test('login issues a token that opens protected routes; wrong password 401', async () => {
   const env = {
-    NAHASHIELD_USERS_JSON: JSON.stringify([{ user_id: 'u1', email: 'lawrence@example.com', password: 'demo-pass', role: 'claims_manager', tenant_id: 'ten_pride' }]),
+    NAHASHIELD_USERS_JSON: JSON.stringify([{ user_id: 'u1', email: 'tester@example.com', password: 'demo-pass', role: 'claims_manager', tenant_id: 'ten_pride' }]),
     NAHASHIELD_AUTH_SECRET: secret,
   } as unknown as NodeJS.ProcessEnv;
   await withApp(env, async (base) => {
-    const bad = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'lawrence@example.com', password: 'nope' }) });
+    const bad = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'tester@example.com', password: 'nope' }) });
     assert.equal(bad.status, 401);
-    const good = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'lawrence@example.com', password: 'demo-pass' }) });
+    const good = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'tester@example.com', password: 'demo-pass' }) });
     assert.equal(good.status, 200);
     const body = await good.json() as { access_token: string; user: { role: string; tenant_id: string } };
     assert.equal(body.user.role, 'claims_manager');

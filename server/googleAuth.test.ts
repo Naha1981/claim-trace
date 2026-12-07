@@ -15,15 +15,15 @@ const VALID = {
   aud: CLIENT_ID,
   iss: 'https://accounts.google.com',
   sub: '123456789',
-  email: 'Lawrence@Example.com',
+  email: 'Tester@Example.com',
   email_verified: 'true',
-  name: 'Lawrence',
+  name: 'Tester',
   exp: Math.floor(Date.now() / 1000) + 3600,
 };
 
 test('verifyGoogleIdToken accepts a valid tokeninfo response', async () => {
   const id = await verifyGoogleIdToken(TOKEN, CLIENT_ID, googleFetch(VALID) as any);
-  assert.deepEqual(id, { sub: '123456789', email: 'lawrence@example.com', name: 'Lawrence' });
+  assert.deepEqual(id, { sub: '123456789', email: 'tester@example.com', name: 'Tester' });
 });
 
 test('verifyGoogleIdToken rejects wrong audience, issuer, unverified email, expiry, malformed', async () => {
@@ -36,7 +36,7 @@ test('verifyGoogleIdToken rejects wrong audience, issuer, unverified email, expi
 });
 
 test('googleUser derives a stable per-user id and tenant, role defaults conservatively', () => {
-  const u = googleUser({ sub: '123456789', email: 'lawrence@example.com', name: 'L' }, {} as NodeJS.ProcessEnv);
+  const u = googleUser({ sub: '123456789', email: 'tester@example.com', name: 'L' }, {} as NodeJS.ProcessEnv);
   assert.equal(u.user_id, 'g_123456789');
   assert.equal(u.tenant_id, 'ten_example_com');
   assert.equal(u.role, 'agent');
@@ -64,8 +64,8 @@ test('POST /api/auth/google issues an app bearer token for a verified identity',
     const j = await r.json();
     assert.equal(j.token_type, 'Bearer');
     assert.equal(j.user.user_id, 'g_123456789');
-    assert.equal(j.user.email, 'lawrence@example.com');
-    assert.equal(j.user.name, 'Lawrence');
+    assert.equal(j.user.email, 'tester@example.com');
+    assert.equal(j.user.name, 'Tester');
     // the issued token resolves back through bearerPrincipal
     const req: any = { headers: { authorization: 'Bearer ' + j.access_token } };
     const p = bearerPrincipal(req, env);

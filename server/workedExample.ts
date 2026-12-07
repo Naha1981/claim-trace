@@ -1,5 +1,5 @@
 // Worked-example seeder (Thabiso's worked-example order + spec 6).
-// Loads the sample sample case into the real claims workspace so Lawrence
+// Loads the sample sample case into the real claims workspace so the pilot contact
 // can click through the actual system with no upload. Sample data only,
 // clearly labelled sample. Create once per seed scope; NEVER reset existing claims.
 // The duplicate check runs through the REAL engine (crossClaimMatching).

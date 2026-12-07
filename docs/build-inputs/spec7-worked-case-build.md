@@ -1,4 +1,4 @@
-Below are the four build-ready artefacts for the **“See worked-out case example”** page: frontend components, executive deck, API payloads/responses, and automated test suite. They are designed so Lawrence can click through both cases without uploading real documents.
+Below are the four build-ready artefacts for the **“See worked-out case example”** page: frontend components, executive deck, API payloads/responses, and automated test suite. They are designed so the pilot contact can click through both cases without uploading real documents.
 
 ## 1. Frontend components
 
@@ -19,7 +19,7 @@ Below are the four build-ready artefacts for the **“See worked-out case exampl
 
 ### 1.2 WorkedCaseLanding
 
-**Purpose:** Let Lawrence choose between the clean case and the fraud case.
+**Purpose:** Let the pilot contact choose between the clean case and the fraud case.
 
 ```tsx
 // src/pages/WorkedCaseLanding.tsx
@@ -382,7 +382,7 @@ export function IndicatorPanel({
 **NahaShield**  
 *Revenue protection and recovery for funeral insurers*
 
-**Prepared for:** Lawrence Tlowana, Pride Life SA  
+**Prepared for:** the pilot insurer contact, Pride Life SA  
 **Prepared by:** NahaLabs  
 **Date:** 28 November 2026  
 
@@ -1039,9 +1039,9 @@ React Testing Library recommends using `userEvent` for realistic interaction sim
 
 ## 5. Step-by-step UI flow
 
-### Step 1: Lawrence opens the app
+### Step 1: The pilot contact opens the app
 
-Lawrence logs in and lands on the **Executive Value Board**.
+The pilot contact logs in and lands on the **Executive Value Board**.
 
 ```text
 PAST 6 MONTHS — PRIDE LIFE SA
@@ -1052,7 +1052,7 @@ REVENUE FOUND: R1,180,000
 REVENUE RECOVERED: R610,000
 ```
 
-### Step 2: Lawrence clicks “See worked-out case example”
+### Step 2: The pilot contact clicks “See worked-out case example”
 
 He sees two cards:
 
@@ -1061,7 +1061,7 @@ Case 1: Valid funeral claim approved quickly
 Case 2: Fraud pattern detected before payment
 ```
 
-### Step 3: Lawrence clicks Case 1
+### Step 3: The pilot contact clicks Case 1
 
 He sees:
 
@@ -1082,7 +1082,7 @@ He can click through:
 4. Human approval.
 5. Claim paid.
 
-### Step 4: Lawrence clicks Case 2
+### Step 4: The pilot contact clicks Case 2
 
 He sees:
 
@@ -1103,7 +1103,7 @@ He can click through:
 4. Investigation.
 5. Claim declined.
 
-### Step 5: Lawrence views indicators
+### Step 5: The pilot contact views indicators
 
 He sees:
 
@@ -1118,7 +1118,7 @@ Same doctor linked to multiple claims
 Consent evidence incomplete
 ```
 
-### Step 6: Lawrence views evidence
+### Step 6: The pilot contact views evidence
 
 He sees:
 
@@ -1131,7 +1131,7 @@ Provider graph
 Consent vault
 ```
 
-### Step 7: Lawrence views decision
+### Step 7: The pilot contact views decision
 
 He sees:
 
@@ -1144,7 +1144,7 @@ Revenue saved: R75,000
 Revenue recovered: R0
 ```
 
-### Step 8: Lawrence views Shield explanation
+### Step 8: The pilot contact views Shield explanation
 
 He sees:
 

@@ -1,4 +1,4 @@
-Below are two realistic, fully worked demo cases for the **“See worked-out case example”** page. They are aligned to Pride Life-style funeral-cover operations and the claims environments Lawrence experienced at Discovery and Liberty: high-volume funeral claims, agent distribution, quick payouts, duplicate-cover risk, and fraud syndicates.
+Below are two realistic, fully worked demo cases for the **“See worked-out case example”** page. They are aligned to Pride Life-style funeral-cover operations and the claims environments the pilot contact experienced at Discovery and Liberty: high-volume funeral claims, agent distribution, quick payouts, duplicate-cover risk, and fraud syndicates.
 
 All figures are fictional demo data, but the economics are calibrated to realistic South African funeral-insurance patterns. ASISA reported 2,282 fraudulent or dishonest funeral claims worth R80.8 million in 2020, and funeral policies represented 71% of all reported fraud cases that year. [asisa.org](https://www.asisa.org.za/media-releases/archived-media-releases/life-insurers-report-significant-increases-in-funeral-insurance-fraud-for-2020/)
 
@@ -23,9 +23,9 @@ All figures are fictional demo data, but the economics are calibrated to realist
 | Final outcome | Approved and paid |
 | NahaShield outcome | **Cleared — no fraud** |
 
-### What Lawrence sees
+### What the pilot contact sees
 
-When Lawrence opens the case, he sees:
+When the pilot contact opens the case, he sees:
 
 ```text
 CLAIM STATUS: APPROVED AND PAID
@@ -45,7 +45,7 @@ REVENUE RECOVERED: R0
 
 This is the case that proves NahaShield is not a blunt fraud tool. It shows that the system can identify a legitimate claim quickly, release it for payment, and avoid harming a grieving family.
 
-This is essential for Lawrence because insurers cannot tolerate a system that delays valid claims or creates complaint risk.
+This is essential for the pilot contact because insurers cannot tolerate a system that delays valid claims or creates complaint risk.
 
 ## Case 1 flow
 
@@ -142,7 +142,7 @@ Claimant notified: Yes
 | Compliance outcome | Compliant |
 | NahaShield value | Fast, fair claims handling |
 
-### Case 1 lesson for Lawrence
+### Case 1 lesson for the pilot contact
 
 > “NahaShield did not create work. It confirmed a valid claim, protected the customer experience, and allowed the insurer to pay quickly.”
 
@@ -168,7 +168,7 @@ Claimant notified: Yes
 | Revenue saved | R75,000 |
 | Revenue recovered | R0 at claim stage |
 
-### What Lawrence sees
+### What the pilot contact sees
 
 ```text
 CLAIM STATUS: HELD FOR INVESTIGATION
@@ -385,15 +385,15 @@ Net realisable value assessed.
 | Compliance outcome | Compliant |
 | NahaShield value | Revenue protected before payout |
 
-### Case 2 lesson for Lawrence
+### Case 2 lesson for the pilot contact
 
 > “NahaShield did not accuse anyone. It surfaced a pattern, protected R75,000 before payment, and gave the investigator a clear, evidence-based workflow.”
 
 ## User journey: past six months
 
-### Step 1: Lawrence logs in
+### Step 1: The pilot contact logs in
 
-Lawrence opens NahaShield and sees the **Executive Value Board**.
+The pilot contact opens NahaShield and sees the **Executive Value Board**.
 
 ```text
 PAST 6 MONTHS — PRIDE LIFE SA
@@ -415,7 +415,7 @@ FLAGGED BUT UNCONFIRMED: R1,440,000
 CLEARED AS LEGITIMATE: R2,860,000
 ```
 
-### Step 2: Lawrence opens “Revenue Protected”
+### Step 2: The pilot contact opens “Revenue Protected”
 
 ```text
 REVENUE PROTECTED: R4,860,000
@@ -432,7 +432,7 @@ TOP AGENT RISK: Agent 204
 TOP PROVIDER RISK: Parlour 22
 ```
 
-### Step 3: Lawrence opens “Revenue Saved”
+### Step 3: The pilot contact opens “Revenue Saved”
 
 ```text
 REVENUE SAVED: R3,420,000
@@ -449,7 +449,7 @@ ATTRIBUTION CLASS C: 10 cases
 CREDITABLE SAVINGS: R2,736,000
 ```
 
-### Step 4: Lawrence opens “Revenue Found”
+### Step 4: The pilot contact opens “Revenue Found”
 
 ```text
 REVENUE FOUND: R1,180,000
@@ -464,7 +464,7 @@ RECOVERY POTENTIAL: R610,000
 WRITE-OFF RECOMMENDED: R570,000
 ```
 
-### Step 5: Lawrence opens “Revenue Recovered”
+### Step 5: The pilot contact opens “Revenue Recovered”
 
 ```text
 REVENUE RECOVERED: R610,000
@@ -478,7 +478,7 @@ AVERAGE RECOVERY: R33,889
 BANK RECONCILIATION: Confirmed
 ```
 
-### Step 6: Lawrence opens “Future Protection”
+### Step 6: The pilot contact opens “Future Protection”
 
 ```text
 FUTURE PROTECTION:
@@ -504,7 +504,7 @@ For NahaShield to be a great success at Pride Life, it must deliver value in fou
 | Operational efficiency | Less manual review and fewer wasted investigations |
 | Regulatory confidence | Clear audit trail, human decisions, and POPIA controls |
 | Executive confidence | Finance can reproduce every rand |
-| Sales confidence | Lawrence can show a clear ROI to other insurers |
+| Sales confidence | the pilot contact can show a clear ROI to other insurers |
 
 A great success is not “we flagged lots of claims.” A great success is:
 
@@ -597,7 +597,7 @@ Effective fee on total NahaShield value: 15.8%
 Effective fee on creditable value: 15.8%
 ```
 
-## ROI for Lawrence
+## ROI for the pilot contact
 
 | Item | Value |
 |---|---:|
@@ -658,9 +658,9 @@ For a larger insurer processing 100,000 funeral claims per year:
 | Net benefit to insurer | R23.715 million |
 | ROI | 6.67x |
 
-## What Lawrence should be able to say
+## What the pilot contact should be able to say
 
-After six months, Lawrence should be able to say:
+After six months, the pilot contact should be able to say:
 
 > “NahaShield helped us protect R4.86 million before payment, save R3.42 million after verification, and recover R610,000 in cash. It did this without delaying legitimate claims, and every rand is traceable to a human-approved decision.”
 
@@ -668,7 +668,7 @@ That is the story that makes referrals possible.
 
 ## What makes NahaShield referable
 
-NahaShield becomes referable when Lawrence can show other insurers:
+NahaShield becomes referable when the pilot contact can show other insurers:
 
 1. **A clear revenue number.**  
    Protected, saved, found, and recovered are separate and auditable.
@@ -696,4 +696,4 @@ NahaLabs is selling **revenue protection and recovery**:
 
 > “We help insurers stop questionable payments before they are made, recover money already lost, and prove every rand — without harming legitimate claimants.”
 
-That is the promise Lawrence can take to Discovery, Liberty, and other insurers.
+That is the promise the pilot contact can take to Discovery, Liberty, and other insurers.

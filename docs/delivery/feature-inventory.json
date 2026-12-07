@@ -1347,7 +1347,7 @@
       "current_behavior": "Rule/forensic/acceptance demonstrations exercise sample cases. A green check label is not evidence an insurer accepted a claim or forensic result.",
       "customer_impact": "Useful training and test coverage; no automatic repudiation.",
       "insurer_remaining": "Broader innocent controls, reproducible scenario provenance, independent insurer signoff and no unverifiable pass labels.",
-      "decision_comparison": "Historical 48/50 Lawrence pack preserves live-microphone and personal-signoff exclusions.",
+      "decision_comparison": "Historical 48/50 the pilot contact pack preserves live-microphone and personal-signoff exclusions.",
       "requires": [
         "entity-resolution"
       ]
