@@ -36,3 +36,11 @@ services:
         generateValue: true
       - key: NAHASHIELD_USERS_JSON
         sync: false
+      # Live read-only search of connected DEMO accounts through Composio's free plan.
+      # Demo only: replaced by the insurer's own integrations when an insurer onboards.
+      # Render asks for the key when the Blueprint is created; leave it empty to show the
+      # sample feed only. Connect demo accounts only, never a mailbox holding real claims.
+      - key: COMPOSIO_API_KEY
+        sync: false
+      - key: COMPOSIO_LIVE_SEARCH
+        value: "on"

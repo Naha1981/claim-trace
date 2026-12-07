@@ -84,7 +84,7 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/leakage', label: 'Leakage scan', sublabel: 'Past claims · Review leads', icon: FileSearch },
     { route: '/address-verification', label: 'Address check', sublabel: 'Verify an address · Sample', icon: MapPin },
     { route: '/checks', label: 'Risk scores & forensics', sublabel: 'Claim · Agent · Provider · Statements', icon: ShieldAlert },
-    { route: '/rule-checks', label: 'SIM, RICA, mule rules', sublabel: '72h · 168h · 30 days · Velocity', icon: ShieldCheck },
+    { route: '/rule-checks', label: 'SIM, RICA, mule rules', sublabel: 'SIM · Mule · Estate · Identity · Timeline', icon: ShieldCheck },
     { route: '/case-desk', label: 'Case and recovery desk', sublabel: 'Assign · Recover · Death · Consent', icon: ShieldCheck },
     { route: '/acceptance', label: 'Acceptance map', sublabel: '50 tests · Where to see each', icon: ShieldCheck },
     { route: '/retro-audit', label: 'Six-month audit', sublabel: '5,000-row chunks · Class A, B, C', icon: ShieldCheck },

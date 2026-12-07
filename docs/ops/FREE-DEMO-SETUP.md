@@ -33,7 +33,9 @@ It uses `render.demo.yaml` in this repository. It only contains **fictional samp
 4. **Blueprint path:** type `render.demo.yaml`. (Important: the default `render.yaml` is a paid setup with a database. Do not use it.)
 5. Name the Blueprint something like `claimtrace-demo` and continue.
 6. Render shows one service, **claimtrace-demo**, on the **Free** plan. Check it says Free, with no database.
-7. Render will ask for one value, **`NAHASHIELD_USERS_JSON`**. This is the demo login. Paste one line like this,
+7. Render will ask for **`NAHASHIELD_USERS_JSON`** (and also `COMPOSIO_API_KEY`, which is optional: see
+   [Optional: live connected-app search](#optional-live-connected-app-search-composio-free-plan-demo-only) below; leave it
+   empty if you do not want it yet). `NAHASHIELD_USERS_JSON` is the demo login. Paste one line like this,
    with **your own email and a new password** (do not reuse a password you use anywhere else):
 
    ```
@@ -76,6 +78,8 @@ Environment variables (Advanced → Add environment variable):
 | `NAHASHIELD_ORG_ID` | `org_sa_partner_01` |
 | `NAHASHIELD_AUTH_SECRET` | click **Generate** |
 | `NAHASHIELD_USERS_JSON` | the one-line login from step 2.7 |
+| `COMPOSIO_LIVE_SEARCH` | `on` |
+| `COMPOSIO_API_KEY` | optional, see below; leave out for sample feeds only |
 
 ## Step 3 – Check it works
 
@@ -94,9 +98,49 @@ Environment variables (Advanced → Add environment variable):
   Social Analyzer) need their own separate servers and are not part of this free demo. Their screens will say the
   service is not connected. That is the honest result; say "this connects to a research service that runs inside your
   own environment during a pilot".
-- **No AI model is called** (`rules_only`). No paid service or API key is used.
+- **No AI model is called** (`rules_only`). No paid service is used. The only optional key is the free Composio key below.
 - Safe wording for insurers: "Ready for a supervised pilot on your data, hosted by you." Do **not** say it has been tested
   on real claims or real people.
+
+## Optional: live connected-app search (Composio free plan, demo only)
+
+On the **Connected apps** page each app shows a fictional **Sample** feed. With Composio switched on, a signed-in
+user who has connected a **demo** Gmail, Outlook, Google Calendar, Google Drive, Slack or Notion account can also press
+**Search live (read-only)** and see real results from that demo account, labelled **Live**.
+
+This is for demos only. When an insurer onboards, Composio is replaced by the insurer's own integrations, hosted by them.
+
+**What it can and cannot do**
+
+- Read-only. The server can only run six search tools (Gmail fetch, Outlook search, Calendar find, Drive find, Slack
+  search, Notion search). Sending, replying, sharing, editing and deleting are not wired at all.
+- The screen chooses the app; it never chooses the tool. Each user only reaches their own connected account.
+- Searches containing an ID number or an account-sized number are refused, so those never leave ClaimTrace.
+- At most 10 results per search and 20 searches a minute per user, to stay inside the free plan's monthly limit.
+- Live results are leads for a person to review, not evidence.
+
+**Setting it up**
+
+1. Create a free account at composio.dev (the free plan has a monthly limit on tool calls; check their pricing page).
+2. In the Composio dashboard find your project API key (it is under the project settings) and copy it.
+3. In Render open **claimtrace-demo → Environment**, set **`COMPOSIO_API_KEY`** to that key and save.
+   `COMPOSIO_LIVE_SEARCH` is already `on` in the Blueprint. Render restarts the service.
+4. Sign in to the demo, open **Connected Apps** (`/tools`) and connect **demo accounts only**: a Gmail or Slack you
+   created for demos that holds only made-up messages. Never connect a mailbox that holds real claims or real people.
+5. Open **Connected apps** (`/connected-agents`), pick Gmail, type a fictional claim reference you put in the demo
+   mailbox (for example `CLM-2026-00887`) and press **Search Gmail live (read-only)**.
+
+**If you create a new Composio account**: the app ids built into ClaimTrace belong to the Composio project set up
+earlier. In a new project, create an auth config for each app you want to show (Composio → **Auth Configs** →
+pick the app → **Create**), copy its id (it starts with `ac_`) and add it in Render as `COMPOSIO_AC_GMAIL`,
+`COMPOSIO_AC_SLACK`, `COMPOSIO_AC_NOTION` and so on.
+
+**Recommended: narrow Gmail to read-only.** Composio's default Gmail setup asks Google for full mailbox access. For a
+tighter demo, create your own Gmail auth config in Composio with only the `gmail.readonly` scope (this needs your own
+free Google Cloud OAuth client), then set its id as `COMPOSIO_AC_GMAIL`. With Composio's managed login the Google
+consent screen shows "Composio", not ClaimTrace; say so when demonstrating.
+
+**Turning it off**: delete `COMPOSIO_API_KEY` or set `COMPOSIO_LIVE_SEARCH` to `off`. The sample feeds keep working.
 
 ## Updating the demo later
 

@@ -129,3 +129,48 @@ export function sampleToolStatus(): ToolStatus[] {
     accountLabel: i < 2 ? 'sample-user@example.com (sample)' : undefined,
   }));
 }
+
+// ---------- Live read-only search (demo only, via Composio free plan) ----------
+
+export interface LiveSearchResult { title: string; text: string; date?: string; link?: string; from?: string; attachments?: number }
+export interface LiveSearchAnswer { toolkit: string; label: string; source: 'live'; results: LiveSearchResult[]; count: number; log_id: string | null; notice: string }
+export interface LiveSearchStatus { enabled: boolean; connected: string[] }
+
+/** Sample-panel key -> Composio toolkit that can be searched live. Others stay sample-only. */
+export const LIVE_TOOLKIT_FOR_PANEL: Record<string, string> = {
+  gmail: 'gmail', outlook: 'outlook', calendar: 'googlecalendar', drive: 'googledrive', slack: 'slack', notion: 'notion',
+};
+
+/** Whether live search is switched on and which searchable toolkits this user has connected. Never throws. */
+export async function liveSearchStatus(): Promise<LiveSearchStatus> {
+  try {
+    const j = (await getJson('/api/tools/status')) as { tools?: ToolStatus[]; live_search?: boolean; searchable?: string[] };
+    const searchable = new Set(j.searchable || []);
+    return { enabled: Boolean(j.live_search), connected: (j.tools || []).filter((t) => t.connected && searchable.has(t.toolkit)).map((t) => t.toolkit) };
+  } catch {
+    return { enabled: false, connected: [] };
+  }
+}
+
+/** Plain-language reason for a live-search failure. */
+export function liveSearchErrorText(code: string): string {
+  if (code === 'QUERY_HAS_ID_OR_ACCOUNT_NUMBER') return 'Refused: the search contains an ID or account-sized number. Those never leave ClaimTrace. Search by claim reference or name instead.';
+  if (code === 'RATE_LIMITED') return 'Too many live searches in a minute. Wait a moment; the free plan has a monthly limit.';
+  if (code.startsWith('NOT_CONNECTED')) return 'This app is not connected for your sign-in. Connect it on the Connected Apps page first.';
+  if (code === 'LIVE_SEARCH_OFF' || code === 'COMPOSIO_NOT_CONFIGURED') return 'Live search is switched off on this server. The sample feed is shown instead.';
+  if (code === 'AUTH_REQUIRED') return 'Sign in to search connected apps.';
+  if (code === 'QUERY_REQUIRED' || code === 'QUERY_TOO_LONG') return 'Type a search of up to 200 characters.';
+  return 'The connected app did not answer. The sample feed is still shown.';
+}
+
+/** Live: run one read-only search on a connected app. */
+export async function liveSearch(toolkit: string, query: string, max = 5): Promise<LiveSearchAnswer> {
+  const r = await fetch('/api/tools/search', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json', ...authHeader() },
+    body: JSON.stringify({ toolkit, query, max }),
+  });
+  const j = (await r.json().catch(() => ({}))) as LiveSearchAnswer & { error?: string };
+  if (!r.ok) throw Error(j.error || 'TOOLS_API_' + r.status);
+  return j;
+}

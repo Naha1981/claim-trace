@@ -145,7 +145,13 @@ export function agentIntegrityScore(f: AgentFacts): IntegrityScore {
 }
 
 // ---------- Provider score ----------
-export type ProviderType = 'funeral_parlour' | 'doctor' | 'mortuary' | 'bank' | 'other';
+export type ProviderType = 'funeral_parlour' | 'doctor' | 'mortuary' | 'hospital' | 'clinic' | 'bank' | 'other';
+
+/** Peer groups compare like with like: a hospital is never compared with a single doctor. */
+export const PROVIDER_PEER_GROUP: Record<ProviderType, string> = {
+  funeral_parlour: 'Funeral parlours', doctor: 'Individual doctors', mortuary: 'Mortuaries',
+  hospital: 'Hospitals', clinic: 'Clinics and day hospitals', bank: 'Banks', other: 'Other providers',
+};
 
 export interface ProviderFacts {
   provider_id: string;
@@ -158,6 +164,10 @@ export interface ProviderFacts {
   fraud_linked_claim_count?: number; // claims a person already confirmed
   duplicate_document_count?: number;
   document_anomaly_count?: number;
+  /** Hospitals and clinics: deaths recorded at this facility that its own admission register cannot confirm. */
+  unconfirmed_admission_count?: number;
+  /** Hospitals and clinics: death notifications signed by staff the facility says are not on its staff list. */
+  unknown_signatory_count?: number;
 }
 
 export function providerIntegrityScore(f: ProviderFacts): IntegrityScore {
@@ -228,6 +238,28 @@ export function providerIntegrityScore(f: ProviderFacts): IntegrityScore {
     });
   }
 
+  // Hospital and clinic checks (December 2026). These rely on the facility
+  // answering a verification request; a facility that has not answered is a
+  // data gap, not a deduction.
+  if ((f.provider_type === 'hospital' || f.provider_type === 'clinic') && (f.unconfirmed_admission_count ?? 0) > 0) {
+    deduct('unconfirmed_admissions', (f.unconfirmed_admission_count ?? 0) * 8, `${f.unconfirmed_admission_count} death(s) not on the admission register`);
+    detections.push({
+      rule_id: 'PI-07', flag: 'facility_cannot_confirm_admission', severity: 'priority_review',
+      detail: `${f.unconfirmed_admission_count} claim(s) record a death at this facility that its admission register does not confirm.`,
+      innocent_explanations: ['Patients brought in dead are often not admitted; registers are kept per ward and may be incomplete.'],
+      next_human_step: 'A person asks the facility\u2019s records office, on its published number, to search again.',
+    });
+  }
+  if ((f.provider_type === 'hospital' || f.provider_type === 'clinic') && (f.unknown_signatory_count ?? 0) > 0) {
+    deduct('unknown_signatories', (f.unknown_signatory_count ?? 0) * 8, `${f.unknown_signatory_count} signatory(ies) not known to the facility`);
+    detections.push({
+      rule_id: 'PI-08', flag: 'signatory_not_known_to_facility', severity: 'priority_review',
+      detail: `${f.unknown_signatory_count} death notification(s) were signed by someone the facility does not list as staff.`,
+      innocent_explanations: ['Locum and community-service doctors are often missing from staff lists.'],
+      next_human_step: 'A person checks the signatory with the HPCSA register and the facility.',
+    });
+  }
+
   const score = Math.max(0, 100 - components.reduce((s, c) => s + c.deduction, 0));
   const band = bandFor(score);
   const recommendation = {
@@ -246,4 +278,128 @@ export function leaderboard(scores: IntegrityScore[]): LeaderboardRow[] {
   return scores
     .map((s) => ({ subject_id: s.subject_id, score: s.score, band: s.band, detection_count: s.detections.length }))
     .sort((a, b) => a.score - b.score || a.subject_id.localeCompare(b.subject_id));
+}
+
+// ---------- Separate agent dimension scores (December 2026) ----------
+// Integrity (above) asks whether a book shows signs of dishonesty. These three
+// scores ask different questions, so a careless agent is not mistaken for a
+// dishonest one:
+//   sales quality          - was the right cover sold to the right person?
+//   customer experience    - how do this agent's customers fare afterwards?
+//   operational reliability- is the paperwork complete and on time?
+// Rates are compared with the agent's peer group. A dimension with no data
+// returns no score at all ("no data"); it never defaults to Trusted.
+
+export type AgentDimension = 'sales_quality' | 'customer_experience' | 'operational_reliability';
+
+export interface AgentQualityFacts {
+  agent_id: string;
+  tenant_id: string;
+  // sales quality
+  early_lapse_rate?: number; // lapsed within 6 months
+  peer_early_lapse_rate?: number;
+  cooling_off_cancel_rate?: number;
+  peer_cooling_off_cancel_rate?: number;
+  replacement_policy_count?: number; // existing cover replaced by a new policy from the same agent
+  unaffordable_premium_count?: number; // premium above the insurer's affordability guide for declared income
+  // customer experience
+  complaint_rate?: number;
+  peer_complaint_rate?: number;
+  ombud_complaint_count?: number;
+  unreachable_policyholder_rate?: number; // welcome call cannot reach the policyholder
+  peer_unreachable_policyholder_rate?: number;
+  claim_decline_rate?: number; // declines on this agent's book (may show cover misdescribed at sale)
+  peer_claim_decline_rate?: number;
+  // operational reliability
+  incomplete_application_rate?: number;
+  peer_incomplete_application_rate?: number;
+  median_days_sale_to_submission?: number;
+  peer_median_days_sale_to_submission?: number;
+  late_banked_premium_count?: number;
+  missing_kyc_count?: number;
+}
+
+export interface AgentDimensionScore {
+  dimension: AgentDimension;
+  subject_id: string;
+  score: number | null;
+  band: IntegrityBand | 'no_data';
+  components: { name: string; deduction: number; detail: string }[];
+  detections: Detection[];
+  inputs_missing: string[];
+  recommendation: string;
+  automatic_action: false;
+}
+
+interface DimInput {
+  key: string;
+  rule_id: string;
+  label: string;
+  kind: 'rate' | 'count' | 'days';
+  value?: number;
+  peer?: number;
+  per_unit: number; // deduction per unit (counts) or flat (rates/days)
+  innocent: string;
+}
+
+function dimensionScore(dimension: AgentDimension, agentId: string, inputs: DimInput[], step: string): AgentDimensionScore {
+  const components: AgentDimensionScore['components'] = [];
+  const detections: Detection[] = [];
+  const missing = inputs.filter((i) => i.value === undefined).map((i) => i.label);
+  for (const i of inputs) {
+    if (i.value === undefined) continue;
+    let deduction = 0;
+    let detail = '';
+    if (i.kind === 'rate' && rateElevated(i.value, i.peer)) {
+      deduction = i.per_unit;
+      detail = `${i.label} ${Math.round(i.value * 100)}% vs peers ${Math.round((i.peer ?? 0) * 100)}%`;
+    } else if (i.kind === 'days' && i.peer !== undefined && i.value > i.peer * 2 && i.value - i.peer >= 3) {
+      deduction = i.per_unit;
+      detail = `${i.label} ${i.value} days vs peers ${i.peer} days`;
+    } else if (i.kind === 'count' && i.value > 0) {
+      deduction = i.value * i.per_unit;
+      detail = `${i.label}: ${i.value}`;
+    }
+    deduction = Math.min(COMPONENT_CAP, Math.round(deduction));
+    if (deduction > 0) {
+      components.push({ name: i.key, deduction, detail });
+      detections.push({ rule_id: i.rule_id, flag: i.key, severity: 'review', detail, innocent_explanations: [i.innocent], next_human_step: step });
+    }
+  }
+  if (missing.length === inputs.length) {
+    return { dimension, subject_id: agentId, score: null, band: 'no_data', components, detections, inputs_missing: missing, recommendation: 'No data: this score cannot be calculated yet. No data is not the same as a good score.', automatic_action: false };
+  }
+  const score = Math.max(0, 100 - components.reduce((s, c) => s + c.deduction, 0));
+  const band = bandFor(score);
+  const words: Record<AgentDimension, string> = {
+    sales_quality: 'sales practice', customer_experience: 'customer outcomes', operational_reliability: 'paperwork and turnaround',
+  };
+  const recommendation = band === 'trusted'
+    ? `Band Trusted on ${words[dimension]}.`
+    : `Band ${band[0].toUpperCase()}${band.slice(1)} on ${words[dimension]}: coaching or a review conversation, decided by a person. This is not an integrity finding.`;
+  return { dimension, subject_id: agentId, score, band, components, detections, inputs_missing: missing, recommendation, automatic_action: false };
+}
+
+export function agentDimensionScores(f: AgentQualityFacts): Record<AgentDimension, AgentDimensionScore> {
+  const step = 'The agency manager discusses this with the agent; it feeds coaching, not discipline, unless a person decides otherwise.';
+  return {
+    sales_quality: dimensionScore('sales_quality', f.agent_id, [
+      { key: 'early_lapses', rule_id: 'AQ-S1', label: 'Lapses within 6 months', kind: 'rate', value: f.early_lapse_rate, peer: f.peer_early_lapse_rate, per_unit: 15, innocent: 'Job losses in one area hit one agent\u2019s book harder.' },
+      { key: 'cooling_off_cancels', rule_id: 'AQ-S2', label: 'Cooling-off cancellations', kind: 'rate', value: f.cooling_off_cancel_rate, peer: f.peer_cooling_off_cancel_rate, per_unit: 10, innocent: 'Customers change their minds after talking to family.' },
+      { key: 'replacements', rule_id: 'AQ-S3', label: 'Existing cover replaced by the same agent', kind: 'count', value: f.replacement_policy_count, per_unit: 4, innocent: 'Replacing an old, expensive policy can be in the customer\u2019s interest.' },
+      { key: 'affordability', rule_id: 'AQ-S4', label: 'Premiums above the affordability guide', kind: 'count', value: f.unaffordable_premium_count, per_unit: 3, innocent: 'Declared income may miss household or informal income.' },
+    ], step),
+    customer_experience: dimensionScore('customer_experience', f.agent_id, [
+      { key: 'complaints', rule_id: 'AQ-C1', label: 'Complaint rate', kind: 'rate', value: f.complaint_rate, peer: f.peer_complaint_rate, per_unit: 15, innocent: 'Complaints often concern the product or the insurer, not the agent.' },
+      { key: 'ombud_complaints', rule_id: 'AQ-C2', label: 'Ombud complaints', kind: 'count', value: f.ombud_complaint_count, per_unit: 8, innocent: 'An ombud complaint is a question, not a ruling.' },
+      { key: 'unreachable', rule_id: 'AQ-C3', label: 'Welcome call could not reach the policyholder', kind: 'rate', value: f.unreachable_policyholder_rate, peer: f.peer_unreachable_policyholder_rate, per_unit: 10, innocent: 'Rural areas have poor signal and phones are shared.' },
+      { key: 'claim_declines', rule_id: 'AQ-C4', label: 'Claim declines on this book', kind: 'rate', value: f.claim_decline_rate, peer: f.peer_claim_decline_rate, per_unit: 10, innocent: 'A few large waiting-period declines can skew a small book.' },
+    ], step),
+    operational_reliability: dimensionScore('operational_reliability', f.agent_id, [
+      { key: 'incomplete_applications', rule_id: 'AQ-O1', label: 'Incomplete applications', kind: 'rate', value: f.incomplete_application_rate, peer: f.peer_incomplete_application_rate, per_unit: 10, innocent: 'A new form version often causes a burst of incomplete applications.' },
+      { key: 'slow_submission', rule_id: 'AQ-O2', label: 'Median days from sale to submission', kind: 'days', value: f.median_days_sale_to_submission, peer: f.peer_median_days_sale_to_submission, per_unit: 10, innocent: 'Remote areas with poor connectivity submit in batches.' },
+      { key: 'late_banking', rule_id: 'AQ-O3', label: 'Cash premiums banked late', kind: 'count', value: f.late_banked_premium_count, per_unit: 3, innocent: 'Bank branches can be far away; late banking is not missing money.' },
+      { key: 'missing_kyc', rule_id: 'AQ-O4', label: 'Applications missing identity documents', kind: 'count', value: f.missing_kyc_count, per_unit: 2, innocent: 'Documents are often sent separately and matched later.' },
+    ], step),
+  };
 }

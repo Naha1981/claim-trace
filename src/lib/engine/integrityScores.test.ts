@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { agentIntegrityScore, providerIntegrityScore, bandFor, leaderboard } from './integrityScores';
+import { agentIntegrityScore, providerIntegrityScore, bandFor, leaderboard, agentDimensionScores, PROVIDER_PEER_GROUP } from './integrityScores';
 
 test('bands: 85+ Trusted, 70-84 Watch, 50-69 Elevated, <50 Investigate', () => {
   assert.equal(bandFor(100), 'trusted');
@@ -60,4 +60,43 @@ test('provider score + leaderboard ordering', () => {
   const board = leaderboard([bad, agentIntegrityScore({ agent_id: 'agt_ok', tenant_id: 'ten_a', policies_sold: 5 })]);
   assert.equal(board[0].subject_id, 'doc_y'); // lowest score first
   assert.equal(board[1].band, 'trusted');
+});
+
+// ---------- December 2026 additions ----------
+
+test('hospital and clinic providers: admission and signatory checks deduct; other types ignore them', () => {
+  const h = providerIntegrityScore({ provider_id: 'hosp_1', tenant_id: 'ten_a', provider_type: 'hospital', unconfirmed_admission_count: 2, unknown_signatory_count: 1 });
+  assert.deepEqual(h.detections.map((d) => d.rule_id), ['PI-07', 'PI-08']);
+  assert.equal(h.score, 100 - 16 - 8);
+  assert.ok(h.detections.every((d) => d.innocent_explanations.length > 0));
+  const c = providerIntegrityScore({ provider_id: 'clin_1', tenant_id: 'ten_a', provider_type: 'clinic', unconfirmed_admission_count: 1 });
+  assert.equal(c.detections[0].rule_id, 'PI-07');
+  const p = providerIntegrityScore({ provider_id: 'par_1', tenant_id: 'ten_a', provider_type: 'funeral_parlour', unconfirmed_admission_count: 5 });
+  assert.equal(p.detections.length, 0);
+  assert.equal(PROVIDER_PEER_GROUP.hospital, 'Hospitals');
+  assert.equal(h.automatic_action, false);
+});
+
+test('agent dimension scores are separate, peer-relative and never default to Trusted without data', () => {
+  const none = agentDimensionScores({ agent_id: 'a', tenant_id: 't' });
+  for (const d of Object.values(none)) { assert.equal(d.score, null); assert.equal(d.band, 'no_data'); assert.match(d.recommendation, /No data/); }
+  const s = agentDimensionScores({ agent_id: 'a', tenant_id: 't', early_lapse_rate: 0.3, peer_early_lapse_rate: 0.1, replacement_policy_count: 2, complaint_rate: 0.02, peer_complaint_rate: 0.02 });
+  assert.equal(s.sales_quality.score, 100 - 15 - 8);
+  assert.equal(s.customer_experience.score, 100); // complaint rate equals peers
+  assert.equal(s.operational_reliability.band, 'no_data');
+  assert.ok(s.sales_quality.inputs_missing.includes('Cooling-off cancellations'));
+  assert.match(s.sales_quality.recommendation, /not an integrity finding/);
+});
+
+test('agent dimension: a small rate above a zero peer baseline needs at least 5 points to count', () => {
+  const s = agentDimensionScores({ agent_id: 'a', tenant_id: 't', complaint_rate: 0.04, peer_complaint_rate: 0 });
+  assert.equal(s.customer_experience.score, 100);
+  const t = agentDimensionScores({ agent_id: 'a', tenant_id: 't', complaint_rate: 0.06, peer_complaint_rate: 0 });
+  assert.equal(t.customer_experience.score, 85);
+});
+
+test('agent dimension: slow submission counts only when double the peer median and 3+ days slower', () => {
+  assert.equal(agentDimensionScores({ agent_id: 'a', tenant_id: 't', median_days_sale_to_submission: 4, peer_median_days_sale_to_submission: 1 }).operational_reliability.score, 90);
+  assert.equal(agentDimensionScores({ agent_id: 'a', tenant_id: 't', median_days_sale_to_submission: 3, peer_median_days_sale_to_submission: 1 }).operational_reliability.score, 100);
+  assert.equal(agentDimensionScores({ agent_id: 'a', tenant_id: 't', median_days_sale_to_submission: 7, peer_median_days_sale_to_submission: 4 }).operational_reliability.score, 100);
 });

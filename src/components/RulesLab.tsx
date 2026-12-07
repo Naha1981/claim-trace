@@ -3,6 +3,7 @@ import '../manager.css';
 import * as C from '../lib/engine/caseRules';
 import * as S from '../lib/engine/simRules';
 import { formatZar } from '../utils/format';
+import { CatalogueChecks } from './CatalogueChecks';
 
 function Rules({ rows, id }: { rows: S.RuleResult[]; id: string }) {
   return <table className="mw-table" data-testid={id}><thead><tr><th>Rule</th><th>Result</th><th>Detail</th><th>Innocent explanation</th></tr></thead><tbody>{rows.map(r => <tr key={r.id}><td>{r.rule}</td><td>{r.fired ? 'Lead for review' : 'Not triggered'}</td><td>{r.detail}</td><td>{r.innocent}</td></tr>)}</tbody></table>;
@@ -22,7 +23,7 @@ export function RulesLab() {
   const sim = S.simRules({ swapAt: swap, bankChangeAt: bank, claimAt: claim, simAgeDays: age, numbersIn90Days: nums, sharedNumber: shared });
   const rica = S.ricaMatch(rn, cn, ra, ca); const mule = S.muleRules({ accountAgeDays: acc, creditsLast30Days: cr, distinctPayers: py, paidOutWithin48h: out });
   return <div className="mw-page" data-testid="rules-lab">
-    <h1>SIM, RICA, mule and payment rules</h1>
+    <h1>SIM, RICA, mule, payment and catalogue rules</h1>
     <p className="mw-grey">Fictional inputs you can change. Each rule shows what fired, why a person might see it, and an innocent explanation. A lead is never a finding.</p>
     <section className="mw-panel"><h2>SIM-swap timing rules (72 hours, 168 hours, 30 days)</h2>
       <label>SIM swap <input type="datetime-local" aria-label="SIM swap" value={swap} onChange={e => setSwap(e.target.value)} /></label> <label>Bank detail change <input type="datetime-local" aria-label="Bank change" value={bank} onChange={e => setBank(e.target.value)} /></label> <label>Claim <input type="datetime-local" aria-label="Claim time" value={claim} onChange={e => setClaim(e.target.value)} /></label>
@@ -41,5 +42,6 @@ export function RulesLab() {
     <section className="mw-panel"><h2>Requested, approved and paid per claim</h2>
       <table className="mw-table" data-testid="split"><thead><tr><th>Claim</th><th>Requested</th><th>Approved</th><th>Paid</th><th>Paid above approved</th><th>Note</th></tr></thead><tbody>{SPLIT.map(s => <tr key={s.claim}><td>{s.claim}</td><td>{formatZar(s.requested)}</td><td>{formatZar(s.approved)}</td><td>{formatZar(s.paid)}</td><td>{formatZar(Math.max(0, s.paid - s.approved))}</td><td>{s.note}</td></tr>)}</tbody></table>
       <p className="mw-grey">Amounts paid above the approved figure are candidates for a person to review, not recoveries.</p></section>
+    <CatalogueChecks />
   </div>;
 }

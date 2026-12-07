@@ -38,6 +38,9 @@ export interface ClaimFacts {
   agent_id?: string;
   funeral_parlour_id?: string;
   doctor_id?: string;
+  /** Mortuary that held the body, and the mortuary's own register/body number. */
+  mortuary_id?: string;
+  mortuary_body_ref?: string;
   document?: { sha256_hash?: string; perceptual_hash?: string };
   policy_issued_at?: string;
   cover_increase_at?: string;
@@ -52,6 +55,7 @@ export interface ClaimFacts {
     family_account?: boolean;
     high_volume_agent?: boolean;
     high_volume_parlour?: boolean;
+    high_volume_mortuary?: boolean;
   };
 }
 
@@ -124,6 +128,10 @@ const DEFS: Record<string, MatchDef> = {
   high_volume_agent: { confidence: 0.4, score: 25, level: 'low', action: 'monitor_only', review: false, explanations: ['A productive agent may write many legitimate policies.'] },
   shared_funeral_parlour: { confidence: 0.72, score: 60, level: 'medium', action: 'provider_review', review: true, explanations: ['Busy parlour may naturally process many claims.'] },
   shared_certifying_doctor: { confidence: 0.7, score: 58, level: 'medium', action: 'provider_review', review: true, explanations: ['A doctor may certify many legitimate claims.'] },
+  // Mortuary matches (December 2026). One register entry should belong to one body and one deceased.
+  same_mortuary_body_reference: { confidence: 0.95, score: 92, level: 'high', action: 'hold_and_investigate', review: true, explanations: ['Mortuary numbers are reused across years or captured wrongly; confirm the register entry with the mortuary.'] },
+  shared_mortuary: { confidence: 0.65, score: 55, level: 'medium', action: 'provider_review', review: true, explanations: ['A state or hospital mortuary serves a whole district.'] },
+  high_volume_mortuary: { confidence: 0.3, score: 15, level: 'low', action: 'monitor_only', review: false, explanations: ['A busy mortuary naturally appears on many claims.'] },
   high_volume_parlour: { confidence: 0.35, score: 20, level: 'low', action: 'monitor_only', review: false, explanations: ['High-volume parlour may process many legitimate claims.'] },
   same_device_multiple_claims: { confidence: 0.78, score: 65, level: 'medium', action: 'request_call_back', review: true, explanations: ['Shared household device.'] },
   shared_household_device: { confidence: 0.5, score: 35, level: 'low', action: 'monitor_only', review: true, explanations: ['Shared household device.'] },
@@ -230,7 +238,7 @@ export function runDuplicateCheck(claim: ClaimFacts, all: ClaimFacts[], opts: Du
   // TC-DUP-027: a claim with no identifying data at all is invalid. Behavioural
   // signals alone (timestamps, providers) are still checkable, per spec 3's own inputs.
   const hasSignal = claim.insured_person || claim.claimant || claim.bank_account_token || claim.device_fingerprint || claim.address_hash
-    || claim.agent_id || claim.funeral_parlour_id || claim.doctor_id || claim.document
+    || claim.agent_id || claim.funeral_parlour_id || claim.doctor_id || claim.mortuary_id || claim.document
     || (claim.beneficiaries?.length ?? 0) > 0 || claim.policy_issued_at || claim.cover_increase_at;
   if (!hasSignal) return blocked(400, 'VALIDATION_ERROR', 'insured_person');
   if (claim.insured_person?.id_number_hash !== undefined && !HASH_RE.test(claim.insured_person.id_number_hash)) return blocked(400, 'INVALID_IDENTIFIER');
@@ -374,6 +382,16 @@ export function runDuplicateCheck(claim: ClaimFacts, all: ClaimFacts[], opts: Du
         innocent_explanations: ['A doctor may certify many legitimate claims.'],
       });
     }
+  }
+
+  // Mortuary (December 2026). The same body reference at the same mortuary on a
+  // claim for a DIFFERENT deceased is the strong signal; a shared mortuary alone is weak.
+  if (claim.mortuary_id && claim.mortuary_body_ref && (hit = first((o) => o.mortuary_id === claim.mortuary_id && o.mortuary_body_ref?.trim().toLowerCase() === claim.mortuary_body_ref!.trim().toLowerCase() && o.insured_person?.id_number_hash !== claim.insured_person?.id_number_hash))) {
+    add('same_mortuary_body_reference', ['mortuary_id', 'mortuary_body_ref'], hit);
+  } else if (claim.mortuary_id && (hit = first((o) => o.mortuary_id === claim.mortuary_id))) {
+    if (claim.context?.high_volume_mortuary) add('high_volume_mortuary', ['mortuary_id'], hit);
+    else if (hit.status === 'flagged' || matches.length > 0) add('shared_mortuary', ['mortuary_id'], hit);
+    else add('high_volume_mortuary', ['mortuary_id'], hit);
   }
 
   // Device (TC-DUP-014, 044)

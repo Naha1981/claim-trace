@@ -220,3 +220,97 @@ test('tenant scope: disconnect never disables another user\'s account', async ()
 test('ownActiveAccounts fails closed on rows without a matching user or status', () => {
   assert.deepEqual(ownActiveAccounts([{ id: 'a' }, { id: 'b', user_id: 'u' }, { id: 'c', user_id: 'u', status: 'active' }], 'u').map((a) => a.id), ['c']);
 });
+
+// ---------- Live read-only search (demo only) ----------
+const ACTIVE_GMAIL = { items: [{ id: 'ca_gm1', user_id: 'user-1', status: 'ACTIVE', toolkit: { slug: 'gmail' } }] };
+
+function liveResponder(call: CapturedCall) {
+  if (call.url.includes('/connected_accounts?')) return { json: ACTIVE_GMAIL };
+  if (call.url.includes('/tools/execute/')) return { json: { successful: true, log_id: 'log_1', data: { messages: [{ subject: 'Re: CLM-2026-00887', messageText: 'Documents attached', display_url: 'https://mail.google.com/x' }] } } };
+  return { status: 404, json: {} };
+}
+
+async function search(base: string, body: unknown) {
+  const r = await fetch(base + '/api/tools/search', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  return { status: r.status, json: await r.json() };
+}
+
+test('search is off unless COMPOSIO_LIVE_SEARCH=on, and makes no outside call when off', async () => {
+  const s = await withServer(liveResponder, { key: 'test-key' });
+  try {
+    delete process.env.COMPOSIO_LIVE_SEARCH;
+    const r = await search(s.base, { toolkit: 'gmail', query: 'CLM-2026-00887' });
+    assert.equal(r.status, 400);
+    assert.equal(r.json.error, 'LIVE_SEARCH_OFF');
+    assert.equal(s.calls.length, 0);
+  } finally { s.close(); }
+});
+
+test('search executes the allowlisted read-only slug on the user\u2019s own active account', async () => {
+  const s = await withServer(liveResponder, { key: 'test-key' });
+  process.env.COMPOSIO_LIVE_SEARCH = 'on';
+  try {
+    const r = await search(s.base, { toolkit: 'gmail', query: 'CLM-2026-00887', max: 50, slug: 'GMAIL_SEND_EMAIL' });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.source, 'live');
+    assert.equal(r.json.count, 1);
+    assert.equal(r.json.results[0].title, 'Re: CLM-2026-00887');
+    assert.match(r.json.notice, /Read-only/);
+    const exec = s.calls.find((c) => c.url.includes('/tools/execute/'))!;
+    assert.equal(exec.url, 'https://backend.composio.dev/api/v3.1/tools/execute/GMAIL_FETCH_EMAILS');
+    assert.equal(exec.apiKey, 'test-key');
+    assert.equal(exec.body.connected_account_id, 'ca_gm1');
+    assert.equal(exec.body.user_id, 'user-1');
+    assert.deepEqual(exec.body.arguments, { query: 'CLM-2026-00887', max_results: 10, verbose: false, include_payload: false });
+    const list = s.calls.find((c) => c.url.includes('/connected_accounts?'))!;
+    assert.match(list.url, /user_ids=user-1/);
+  } finally { s.close(); delete process.env.COMPOSIO_LIVE_SEARCH; }
+});
+
+test('search refuses ID numbers, unknown toolkits and unconnected apps before executing anything', async () => {
+  const s = await withServer(liveResponder, { key: 'test-key' });
+  process.env.COMPOSIO_LIVE_SEARCH = 'on';
+  try {
+    assert.equal((await search(s.base, { toolkit: 'gmail', query: '6001015009089' })).json.error, 'QUERY_HAS_ID_OR_ACCOUNT_NUMBER');
+    assert.equal((await search(s.base, { toolkit: 'github', query: 'x' })).json.error, 'TOOLKIT_NOT_SEARCHABLE');
+    assert.equal(s.calls.length, 0);
+    const r = await search(s.base, { toolkit: 'slack', query: 'CLM-1' });
+    assert.equal(r.json.error, 'NOT_CONNECTED:slack');
+    assert.equal(s.calls.some((c) => c.url.includes('/tools/execute/')), false);
+  } finally { s.close(); delete process.env.COMPOSIO_LIVE_SEARCH; }
+});
+
+test('search ignores another user\u2019s account even if Composio returns it', async () => {
+  const s = await withServer((call) => call.url.includes('/connected_accounts?')
+    ? { json: { items: [{ id: 'ca_other', user_id: 'someone-else', status: 'ACTIVE', toolkit: { slug: 'gmail' } }] } }
+    : { json: { successful: true, data: {} } }, { key: 'test-key' });
+  process.env.COMPOSIO_LIVE_SEARCH = 'on';
+  try {
+    assert.equal((await search(s.base, { toolkit: 'gmail', query: 'x' })).json.error, 'NOT_CONNECTED:gmail');
+    assert.equal(s.calls.some((c) => c.url.includes('/tools/execute/')), false);
+  } finally { s.close(); delete process.env.COMPOSIO_LIVE_SEARCH; }
+});
+
+test('search reports a tool failure honestly and requires sign-in', async () => {
+  const s = await withServer((call) => call.url.includes('/connected_accounts?') ? { json: ACTIVE_GMAIL } : { json: { successful: false, error: 'quota', data: {} } }, { key: 'test-key' });
+  process.env.COMPOSIO_LIVE_SEARCH = 'on';
+  try {
+    assert.equal((await search(s.base, { toolkit: 'gmail', query: 'x' })).json.error, 'TOOL_FAILED');
+  } finally { s.close(); }
+  const anon = await withServer(liveResponder, { key: 'test-key', principal: null });
+  try {
+    const r = await search(anon.base, { toolkit: 'gmail', query: 'x' });
+    assert.equal(r.status, 401);
+    assert.equal(anon.calls.length, 0);
+  } finally { anon.close(); delete process.env.COMPOSIO_LIVE_SEARCH; }
+});
+
+test('status reports live_search and the searchable toolkits', async () => {
+  const s = await withServer(() => ({ json: { items: [] } }), { key: 'test-key' });
+  process.env.COMPOSIO_LIVE_SEARCH = 'on';
+  try {
+    const j = await (await fetch(s.base + '/api/tools/status')).json();
+    assert.equal(j.live_search, true);
+    assert.deepEqual(j.searchable, ['gmail', 'outlook', 'googlecalendar', 'googledrive', 'slack', 'notion']);
+  } finally { s.close(); delete process.env.COMPOSIO_LIVE_SEARCH; }
+});
