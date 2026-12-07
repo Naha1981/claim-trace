@@ -1181,6 +1181,36 @@
       "evidence": [
         "Three tracked package.json files and their matching package-lock files inventoried; bun.lock exists but is not this npm installation authority."
       ]
+    },
+    {
+      "id": "a2ui-investigation-protocol",
+      "purpose": "Application-owned constrained A2UI1.0 layout protocol receiver and native React selected-case sample panels; no upstream runtime dependency",
+      "paths": [
+        "src/lib/engine/investigationSurface.ts",
+        "src/components/InvestigationSurface.tsx",
+        "docs/delivery/REPORT-ADAPTERS-AND-A2UI.md"
+      ],
+      "source_urls": [
+        "https://github.com/a2ui-project/a2ui",
+        "https://github.com/a2ui-project/a2ui/blob/aaf3b14ece0688a1818bd968cf2991ed85899d8e/specification/v1_0/README.md",
+        "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5"
+      ],
+      "revision": "aaf3b14ece0688a1818bd968cf2991ed85899d8e",
+      "license": "Upstream protocol/reference repository declares Apache-2.0; no upstream source/SDK/assets copied or added as a dependency; application authorship/ownership remains separately unverified",
+      "required_notices": "Retain protocol/source attribution; re-review licence/NOTICE/distribution obligations before any future upstream SDK/source adoption; no Google endorsement inferred.",
+      "notice_paths": [],
+      "modifications": "Clean application-owned strict custom catalogue/receiver and React panels based on documented wire format; not a patched or complete upstream renderer.",
+      "current_use": "Read-only selected synthetic dossier layouts; local keyword planner, no AI/model/remote catalogue or outbound data model.",
+      "data_access": "Host-supplied selected sample case metadata and existing navigation only; wire carries panel ids, never evidence/financial source content or authority.",
+      "security_risk": "Official React0.17.0 trial flagged transitive Zod3 memory exhaustion advisory; dependency changes reverted. Strict wire8KiB/unique5panel/host-bound surface guards are a limited custom implementation, not full security/conformance certification. Existing app dependency audit findings remain.",
+      "remediation": "Keep SDK uptake held pending dependency/security/rights review; validate authenticated agent transport and canonical source/authority binding separately; no caller/model actions or claim/payment/release decisions.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "Pinned upstream README/spec/schema/React guide/Apache LICENSE reviewed via GitHub; registry versions/integrities and npm advisory retained in local assessment logs.",
+        "Trial dependency install removed; package.json and package-lock.json byte-identical to base; no upstream SDK/source or new asset bundled.",
+        "Layout rejection and component/browser controls exercise bounded native receiver, not full upstream conformance."
+      ]
     }
   ],
   "artifacts": [
