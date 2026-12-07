@@ -1,0 +1,909 @@
+{
+  "schema_version": 1,
+  "purpose": "Finite engineering shipment backlog, not runtime configuration, design acceptance, release authority, completion percentage or a delivery-date promise.",
+  "source_commit": "402ea43a9960ea0fd448993f75c8185f910717de",
+  "scope": "All 34 existing capabilities, all stages, prevention/recovery, manager/investigator reports, case-specific counsel-reviewed court package, independent insurer planes, six-month historical review then six-month live pilot; maps hardened last. No MVP or silent substitute.",
+  "readiness_source": "docs/delivery/shipment-readiness.json",
+  "design_disposition": "CHANGES_REQUIRED_NOT_APPROVED",
+  "next_engineering_package": "SHIP-01",
+  "next_engineering_outcome": "Production command-authority/revocation and immutable historical approval contract with synthetic counterexamples, before schema implementation.",
+  "calendar_forecast": null,
+  "forecast_status": "NOT_BASELINED: design decisions, accepted implementation estimates, named reviewer availability and per-insurer environment/data/processing dependencies are unresolved. Test/PR counts are not a schedule.",
+  "critical_dependency_chain": [
+    "SHIP-01",
+    "SHIP-02",
+    "SHIP-03 + SHIP-04",
+    "SHIP-05",
+    "SHIP-06",
+    "SHIP-07"
+  ],
+  "parallel_preparation": [
+    "Rights/provenance and reproducible native/browser/model build evidence",
+    "Insurer mapping, lawful purpose/portfolio/role and operating-requirements collection",
+    "Synthetic source-to-report scenario and negative/concurrency/restore test design",
+    "Bounded feature completion that does not require unapproved production schema/configuration"
+  ],
+  "work_policy": "Follow this critical path; accept a side fix ahead of it only for a demonstrated blocker to a package scenario or an urgent data-loss/security defect. No more polish-only PRs as the default delivery sequence.",
+  "packages": [
+    {
+      "id": "SHIP-01",
+      "name": "Close production design and authority contracts",
+      "depends_on": [],
+      "engineering_can_start": "Now: proposal, counterexamples and synthetic contract tests only. Production schema implementation remains held.",
+      "engineering_owner": "Engineering; implementing agent prepares proposals and tests, not independent approval.",
+      "acceptance_owners": [
+        "Architecture/security/platform reviewer",
+        "Claims/investigation policy owner",
+        "Finance control owner",
+        "Information Officer/privacy owner",
+        "Insurer operations and counsel/evidence owners"
+      ],
+      "tasks": [
+        "Specify command-specific authenticated actor, role/delegation, purpose, portfolio, object/version/evidence/amount binding; trusted-time expiry/revocation and reauthorisation at transaction commit.",
+        "Specify immutable historical approval versions, durable command receipts, supersession and serialization evolution without regenerating historic approvals.",
+        "Resolve canonical alias/refund/reversal/net-outstanding/allocation/currency semantics with Finance; preserve history and unique economic principal.",
+        "Specify trusted all-feature report/court release catalogue, immutable manifests, disclosure/contradictions, actual signatures and controlled release.",
+        "Record real review dispositions for ADR003/004/005 and the canonical model; unresolved changes stay open."
+      ],
+      "done_when": [
+        "Technical contracts include negative examples and consistent transaction/ownership boundaries.",
+        "Required named reviewers record actual dispositions; blocking changes resolved before implementation authority is granted."
+      ],
+      "db_gate_ids": [
+        "DB01"
+      ],
+      "code_refs": [
+        "docs/adr/ADR-003-production-modular-monolith.md",
+        "docs/adr/ADR-004-dedicated-insurer-data-planes.md",
+        "docs/adr/ADR-005-report-and-court-evidence-pipeline.md",
+        "docs/delivery/canonical/schema.json",
+        "scripts/canonical-approval-review.mjs",
+        "docs/delivery/PRODUCTION-DESIGN-APPROVAL-REVIEW.md"
+      ]
+    },
+    {
+      "id": "SHIP-02",
+      "name": "Implement canonical persistence and independent insurer planes",
+      "depends_on": [
+        "SHIP-01"
+      ],
+      "engineering_can_start": "Inventory/source mapping and synthetic test design now; production implementation/provisioning/migrations only after SHIP-01 approval.",
+      "engineering_owner": "Engineering/platform.",
+      "acceptance_owners": [
+        "Architecture/security/platform reviewer",
+        "Insurer operations and privacy owners"
+      ],
+      "tasks": [
+        "Implement approved scoped database roles, versioned migrations and repository ownership for every domain; no JSON/in-memory downgrade.",
+        "Implement transactional commands, audit/idempotency receipts, outbox/jobs and commit-time authority checks; reconcile legacy stores without silent deletion or browser-key migration.",
+        "Bind originals/object storage, jobs, identities, keys, credentials, queues and backups to independent insurer resources; prove pooled object/purpose/portfolio isolation.",
+        "Execute restart/cross-process, independent-connection race, rollback/forward recovery and synthetic reset-guard tests on disposable PostgreSQL."
+      ],
+      "done_when": [
+        "Applicable DB02-DB09 and DB12 evidence is actually executed and reviewed, not inferred from mocks or a mirror connection.",
+        "Every existing store has a reviewed authoritative target/cutover/reconciliation/rollback route.",
+        "Each intended insurer plane has separate verified resources and access; the two placeholder profiles are not the full waiting-insurer roster."
+      ],
+      "db_gate_ids": [
+        "DB02",
+        "DB03",
+        "DB04",
+        "DB05",
+        "DB06",
+        "DB07",
+        "DB08",
+        "DB09",
+        "DB12"
+      ],
+      "code_refs": [
+        "server/store.ts",
+        "server/identity.ts",
+        "server/workspaceApi.ts",
+        "server/workspaceIsolation.ts",
+        "server/historicalAuditJobs.ts",
+        "server/durableMirror.ts",
+        "docs/delivery/persistence-readiness.json"
+      ]
+    },
+    {
+      "id": "SHIP-03",
+      "name": "Complete source-to-investigator product capabilities",
+      "depends_on": [
+        "SHIP-02"
+      ],
+      "engineering_can_start": "Bounded synthetic workflow work, source reconciliation and rights/build preparation can run in parallel with SHIP-01; production acceptance depends on SHIP-02.",
+      "engineering_owner": "Engineering/integration.",
+      "acceptance_owners": [
+        "Claims/investigation owner",
+        "Source/provider and provenance reviewers",
+        "Privacy/security owners"
+      ],
+      "tasks": [
+        "Complete insurer-specific intake mapping, originals/row/amount/date/status reconciliation and durable historical jobs with explicit rejected/unknown accounting.",
+        "Complete document/Docling, evidence/annotation, identity/entity/graph and telecom pipelines with source locations, contradiction/benign-alternative review and corrections.",
+        "Complete the agreed voice/Whisper, fake-media/video and forensic paths with pinned cleared assets, reproducible native/runtime builds and independent validation.",
+        "Complete scoped agents/browser/portal/tools/connectors with sandbox/egress controls and human approval before consequential actions; resolve held n8n disposition without installation, silent removal or unapproved substitution.",
+        "Exercise appeal/privacy/consent workflows, sample labels, accessibility/navigation and retired-route compatibility as part of complete claim scenarios."
+      ],
+      "done_when": [
+        "Every assigned capability works against the accepted storage/authority path, not only a seeded screen or standalone fixture.",
+        "Feature-specific source rights, runtime integration, negative/innocent controls and reviewer evidence are attached.",
+        "Required held/missing features block shipment; no demo, not-run or per-case not-applicable label counts as delivery."
+      ],
+      "db_gate_ids": [],
+      "code_refs": [
+        "server/claimsFileParse.ts",
+        "server/historicalAuditWorker.mjs",
+        "server/workspaceApi.ts",
+        "server/evidenceOriginals.ts",
+        "src/components/EvidenceAnnotator.tsx",
+        "document-lab/parse.py",
+        "server/mediaCheck.ts",
+        "server/hostedExecutor.ts",
+        "portal-runner/approval-security.mjs"
+      ]
+    },
+    {
+      "id": "SHIP-04",
+      "name": "Complete prevention, recovery and Finance lifecycle",
+      "depends_on": [
+        "SHIP-01",
+        "SHIP-02"
+      ],
+      "engineering_can_start": "Policy counterexamples and synthetic scenario specification now; canonical runtime implementation follows approved contracts.",
+      "engineering_owner": "Engineering/financial workflow.",
+      "acceptance_owners": [
+        "Finance control owner",
+        "Claims/recoveries owner",
+        "Insurer counsel where legal action is involved"
+      ],
+      "tasks": [
+        "Unify prevention versus paid-loss recovery, approvals, immutable source payment/receipt identities and reconciliation across existing money surfaces.",
+        "Implement reviewed partial settlements, duplicate/re-upload handling, reversals/refunds, alias conflicts and net outstanding recognition without double counting.",
+        "Bind actual Finance/legal maker-checker authority to commands and evidence; preserve corrections, appeals and audit history.",
+        "Reconcile independent source/ledger/bank examples, concurrency outcomes and cost/KPI/report definitions; no sample number creates a payment mandate."
+      ],
+      "done_when": [
+        "End-to-end prevention/recovery/bank reconciliation and reversal scenarios pass on canonical storage with independent Finance review.",
+        "No report conflates suspected, verified, recoverable, legally approved, demanded, received, reconciled, prevented or net-cost figures."
+      ],
+      "db_gate_ids": [],
+      "code_refs": [
+        "server/savingsLedger.ts",
+        "server/recoveryApi.ts",
+        "server/enterpriseOperations.ts",
+        "src/lib/engine/claimLedger.ts",
+        "src/lib/engine/enterpriseOperations.ts",
+        "src/lib/engine/legalPack.ts"
+      ]
+    },
+    {
+      "id": "SHIP-05",
+      "name": "Deliver all-feature manager/investigator reports and court package",
+      "depends_on": [
+        "SHIP-03",
+        "SHIP-04"
+      ],
+      "engineering_can_start": "Report contracts and synthetic fixtures now; trusted release requires accepted feature, authority, financial and persistence dependencies.",
+      "engineering_owner": "Engineering/reporting/evidence.",
+      "acceptance_owners": [
+        "Claims/investigation report owner",
+        "Finance control owner",
+        "Counsel/evidence owner and actual authorised deponents/signatories"
+      ],
+      "tasks": [
+        "Integrate all 34 required contributions into one scoped source-to-report pipeline, preserving actual/sample/not-run modes and limitations.",
+        "Freeze case/period/purpose/version/originals/custody/config/reviewer and financial evidence in immutable manifests; reconstruct historic approved versions.",
+        "Deliver manager decision-support report, investigator dossier and case-specific court bundle with contradictions/exculpatory material, disclosure constraints and reproducible annexures.",
+        "Implement actual review/signature/release receipts, correction/supersession and integrity verification; no automatic filing or invented signatures."
+      ],
+      "done_when": [
+        "DB10 is demonstrated by a complete source-to-reviewed-artifact scenario and independent integrity/Finance/counsel review.",
+        "A missing required feature cannot be hidden by caller-supplied feature IDs or a generic DRAFT worksheet.",
+        "Court readiness is case/forum-specific actual review, not an admissibility guarantee."
+      ],
+      "db_gate_ids": [
+        "DB10"
+      ],
+      "code_refs": [
+        "src/components/ManagerWorkspace.tsx",
+        "src/components/InvestigatorView.tsx",
+        "src/components/ReportsView.tsx",
+        "src/lib/engine/legalPack.ts",
+        "docs/adr/ADR-005-report-and-court-evidence-pipeline.md",
+        "docs/delivery/target-architecture.json"
+      ]
+    },
+    {
+      "id": "SHIP-06",
+      "name": "Prove operational, security, rights and per-insurer acceptance",
+      "depends_on": [
+        "SHIP-02",
+        "SHIP-03",
+        "SHIP-04",
+        "SHIP-05"
+      ],
+      "engineering_can_start": "Rights/build/operational evidence preparation and synthetic threat/load/restore test design can run in parallel; acceptance waits for integrated product.",
+      "engineering_owner": "Engineering/platform/operations.",
+      "acceptance_owners": [
+        "Security/platform reviewer",
+        "Information Officer/privacy owner",
+        "Insurer operations",
+        "Finance and legal/provenance reviewers"
+      ],
+      "tasks": [
+        "Resolve source/model/native/browser/OCR/ASR distribution and licence reviews with actual provenance and reproducible builds; do not turn completeness checks into clearance.",
+        "Prove authenticated access/MFA policy, revocation, worker/connector egress, malicious-file/resource handling and cross-insurer/portfolio read/write/export negatives.",
+        "Execute independent encrypted backup/restore, key separation, retention/holds/deletion/restore-suppression and incident drills; measure agreed representative capacity/SLO/RPO/RTO rather than inventing thresholds.",
+        "Populate each intended insurer mapping/roles/purpose/environment and acceptance record; repeat isolation/restore/access/report tests per plane.",
+        "Assemble runbook, rollback, support/monitoring and exact build/dependency/artifact evidence. Owner reports Render fixed; no independent deployment/version/restore acceptance is inferred."
+      ],
+      "done_when": [
+        "DB11 and all 13 common insurer acceptance criteria have actual reviewed evidence for the relevant insurer.",
+        "No unresolved material rights/native/security/restore/privacy/Finance release gate is relabelled passed.",
+        "Operator can reproduce deployment, restore, incident and rollback procedures without routine developer intervention; this is a tested handover, not a maintenance-free guarantee."
+      ],
+      "db_gate_ids": [
+        "DB11"
+      ],
+      "code_refs": [
+        "docs/delivery/provenance.json",
+        "scripts/check-provenance.mjs",
+        "server/releasePolicy.ts",
+        "server/incidentControl.ts",
+        "scripts/evaluation-backup.mjs",
+        "docs/delivery/insurer-requirements.json",
+        "docs/ops/RENDER-EVALUATION-HANDOFF.md"
+      ]
+    },
+    {
+      "id": "SHIP-07",
+      "name": "Maps-last hardening and controlled full-product release",
+      "depends_on": [
+        "SHIP-06"
+      ],
+      "engineering_can_start": "Final map hardening only after the core packages; preparation must not mark map failures passed.",
+      "engineering_owner": "Engineering/release operator.",
+      "acceptance_owners": [
+        "Insurer operations",
+        "Privacy/security and provider-rights reviewers",
+        "Owner deployment authority",
+        "Separate historical and live-pilot insurer approvers"
+      ],
+      "tasks": [
+        "Complete maps provider/browser/privacy/terms/quotas/CSP/worker/error handling as the final feature-hardening step.",
+        "Rehearse the full integrated release including every feature/report, exact artifacts, regression, rollback and independent plane configuration; resolve failures, not just count tests.",
+        "Obtain exact insurer/environment/purpose/data/deployment approvals before authorised historical processing or production promotion.",
+        "Deliver the capability and approved protocol for six-month historical review followed by a six-month live pilot; historical acceptance precedes live-pilot authorisation. Future six-month outcomes are not predeclared at software shipment."
+      ],
+      "done_when": [
+        "Maps is accepted, not deferred beyond full-product shipment.",
+        "Applicable release and per-insurer approvals exist and exact build/configuration/restore evidence matches the intended plane.",
+        "The live-data block changes only in a separately authorised reviewed release; this plan never bypasses it."
+      ],
+      "db_gate_ids": [],
+      "code_refs": [
+        "src/components/PublicMapPreview.tsx",
+        "server/mapsApi.ts",
+        "server/releasePolicy.ts",
+        "docs/delivery/shipment-requirements.json",
+        "docs/ops/domain-front-door.md"
+      ]
+    }
+  ],
+  "features": [
+    {
+      "id": "dashboard-ledger",
+      "name": "Claims dashboard and savings ledger",
+      "primary_completion_package": "SHIP-04",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "implemented but synthetic/sample-only",
+      "current_checked_source_refs": [
+        "src/components/OverviewLedgerView.tsx",
+        "src/components/ClaimsPreviewView.tsx"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Reconcile multiple ledger/event surfaces; identity-bound maker/checker and insurer accounting acceptance; exact authorised data plane."
+    },
+    {
+      "id": "historical-upload",
+      "name": "Historical leakage upload and durable jobs",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "src/components/HistoricalAuditUpload.tsx",
+        "src/components/RetrospectiveLeakageView.tsx"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Job lifecycle/load/failure assurance, retention and original-byte chain; authorised insurer mapping, review and outcome acceptance."
+    },
+    {
+      "id": "file-adapters",
+      "name": "CSV / XLSX / PDF / JSON intake adapters",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "implemented but synthetic/sample-only",
+      "current_checked_source_refs": [
+        "src/components/IntakeView.tsx",
+        "server/claimsFileParse.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Pin OCR assets/rights; malicious-file/resource controls; insurer field and amount/date reconciliation with rejected-row accounting."
+    },
+    {
+      "id": "document-intelligence",
+      "name": "Document Intelligence reviewed sample packs",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "implemented but synthetic/sample-only",
+      "current_checked_source_refs": [
+        "src/components/document-intelligence/DocumentIntelligenceReview.tsx",
+        "src/data/document-intelligence/sample.json"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Authenticated reviewer receipts and corrections; parser service integration; originals retention; vault/ledger linkage only after accepted controls."
+    },
+    {
+      "id": "docling",
+      "name": "Docling runtime integration",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "document-lab/parse.py",
+        "src/data/document-intelligence/sample.json"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Reproducible Python/model lock, notices, isolation, extraction provenance and connected service tests under cleared rights."
+    },
+    {
+      "id": "voice",
+      "name": "Voice commands and local Vosk path",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "src/components/VoiceMic.tsx",
+        "src/components/VoiceCommandPanel.tsx"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Cleared pinned ASR assets; real microphone/language/noise evaluation; permissions/failure UX and privacy verification, retention policy."
+    },
+    {
+      "id": "whisper",
+      "name": "Whisper standalone transcription",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "preview-only",
+      "current_checked_source_refs": [
+        "src/lib/voice/voskTranscriber.ts",
+        "src/routes.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Inspect exact preview source/lock/model and licence; controlled integration with identity/privacy review and independent audio evaluation."
+    },
+    {
+      "id": "claim-payment-events",
+      "name": "Claim and payment outcome events",
+      "primary_completion_package": "SHIP-04",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "src/lib/engine/claimLedger.ts",
+        "src/lib/engine/sixMonthReview.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Canonical payment/claim identity and immutable actor-bound event provenance; bank reconciliation and two-person acceptance across surfaces."
+    },
+    {
+      "id": "evidence-vault",
+      "name": "Evidence vault, originals and chain verification",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "src/components/EvidenceVaultView.tsx",
+        "server/evidenceOriginals.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Per-insurer keys/storage and retention/holds, malware controls, access receipts, signed manifests and independently tested restore/export."
+    },
+    {
+      "id": "rbac-mfa",
+      "name": "RBAC, identity and MFA",
+      "primary_completion_package": "SHIP-02",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "server/auth.ts",
+        "server/identity.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Mandatory deployment authentication/MFA policy, session revocation/rotation, secrets handling and complete object-level negative access testing."
+    },
+    {
+      "id": "tenant-workspaces",
+      "name": "Tenant workspaces and durable isolation",
+      "primary_completion_package": "SHIP-02",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "server/workspaceIsolation.ts",
+        "server/workspaceApi.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "UMA/Liberty separate deployment/data plane/keys/credentials/storage/queues/backups; fail-closed persistence policy and accepted RLS/session checks."
+    },
+    {
+      "id": "portfolio-access",
+      "name": "Portfolio access grants",
+      "primary_completion_package": "SHIP-02",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "src/lib/engine/tenantAccess.ts",
+        "server/rbacMatrix.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Explicit grants/expiry/revocation; portfolio-scoped reads/exports/background tasks and cross-portfolio negative tests."
+    },
+    {
+      "id": "popia",
+      "name": "POPIA, consent and compliance workflows",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "src/components/ConsentDeskView.tsx",
+        "src/components/ComplianceAuditView.tsx"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Durable case/retention/legal-hold handling, insurer operator terms and purpose authority, incident execution evidence and data-subject acceptance."
+    },
+    {
+      "id": "sim-rica",
+      "name": "SIM/RICA and telecom sample signals",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "implemented but synthetic/sample-only",
+      "current_checked_source_refs": [
+        "src/components/TelecomRiskPanel.tsx",
+        "server/telcoApi.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Provider agreements/authority, data minimisation, signal quality and innocent-control evaluation with expiry/provenance."
+    },
+    {
+      "id": "maps",
+      "name": "Address/map checks and public preview",
+      "primary_completion_package": "SHIP-07",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "broken",
+      "current_checked_source_refs": [
+        "src/components/PublicMapPreview.tsx",
+        "src/components/AddressVerificationView.tsx"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Final-step provider/browser tests, keys/quotas/privacy/terms and worker/CSP failure recovery; do not erase deferred failures."
+    },
+    {
+      "id": "d3-graph",
+      "name": "D3 relationship graph",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "implemented but synthetic/sample-only",
+      "current_checked_source_refs": [
+        "src/components/RelationshipGraph.tsx",
+        "src/components/ForceGraph.tsx"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Per-edge source/confidence/consent/expiry, insurer scope and explainability; no cross-insurer matching without exact authority."
+    },
+    {
+      "id": "fabric-evidence",
+      "name": "Fabric.js evidence annotation workspace",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "unverified",
+      "current_checked_source_refs": [
+        "src/components/EvidenceAnnotator.tsx",
+        "src/routes.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Review and integrate the exact main patch on current branch when authorised by gates, preserve original bytes; independently test reload/export, crop alignment and tenant-bound drafts."
+    },
+    {
+      "id": "entity-resolution",
+      "name": "Entity resolution / cross-claim matching",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "implemented but synthetic/sample-only",
+      "current_checked_source_refs": [
+        "src/lib/engine/crossClaimMatching.ts",
+        "server/workspaceApi.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Insurer calibration and fairness controls, authorised salted/tokenised linkage and scoped provenance; no demographic/proxy risk."
+    },
+    {
+      "id": "fake-media",
+      "name": "Fake-media photo/video checker",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "server/mediaCheck.ts",
+        "src/lib/engine/mediaCheckTypes.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Immutable weight provenance/rights, cleared decoder binary; multi-generator sensitivity/false-positive report and safe wording, memory/time limits."
+    },
+    {
+      "id": "video-summary",
+      "name": "Adjuster video summary",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "server/videoSummary.ts",
+        "src/lib/engine/videoSummarySpec.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Resolve duration contract/copy; native render/playback/resource/error checks after clearance; access/retention and insurer acceptance."
+    },
+    {
+      "id": "claims-agents",
+      "name": "Claims-Agents and AI operations",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "src/components/AIAgentsView.tsx",
+        "src/components/ClaimsAgentSidebar.tsx"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Rights clearance for inherited agents, scoped credentials/tool allowlists, injection and irreversible-action gates, complete route reconciliation."
+    },
+    {
+      "id": "workforce-alias",
+      "name": "Retired workforce route",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "retired",
+      "current_checked_source_refs": [
+        "src/routes.ts",
+        "src/App.tsx"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Keep regression coverage and retired-route compatibility; do not reintroduce a duplicate active workspace."
+    },
+    {
+      "id": "browser-computer",
+      "name": "Browser/computer-use execution",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "src/components/BrowserAgentLab.tsx",
+        "server/hostedExecutor.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Resolve ancestry/licence, pin browser binary, isolate executor, scoped egress/session credentials, screenshot/redaction/audit and human approval tests."
+    },
+    {
+      "id": "portal-fetch-fill",
+      "name": "Portal fetch / form-fill practice",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "src/components/FetchDataPanel.tsx",
+        "src/components/HostedExecutionPanel.tsx"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Exact portal/environment/purpose authority, cleared runner, least-privilege session and human approval before any irreversible step; insurer acceptance."
+    },
+    {
+      "id": "tools-connectors",
+      "name": "Webhooks, tools, insurer connectors and schedules",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "src/components/ConnectToolsView.tsx",
+        "src/components/ConnectorsLab.tsx"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Signed webhook/replay protection, endpoint/SSRF/egress review, scoped per-insurer secrets, durable retries/dead-letter and approved contracts."
+    },
+    {
+      "id": "n8n",
+      "name": "n8n workflow integration",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "unverified",
+      "current_checked_source_refs": [
+        "docs/delivery/BUILD_PROGRAMME.md",
+        "docs/delivery/PROVENANCE.md"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Remain held; explicit owner/legal licence decision required before considering installation or substitution."
+    },
+    {
+      "id": "recovery",
+      "name": "Recovery desk and legal routing",
+      "primary_completion_package": "SHIP-04",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "src/components/RecoveryDeskView.tsx",
+        "server/recoveryApi.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Unify durable recovery state, actor-bound legal approval, source/asset authority, insurer counsel review and bank reconciliation."
+    },
+    {
+      "id": "finance",
+      "name": "Finance approvals, reconciliation and operational drafts",
+      "primary_completion_package": "SHIP-04",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "src/components/enterprise/EnterpriseWorkspace.tsx",
+        "src/components/enterprise/BankWorkbench.tsx"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Independent Finance users/segregation/provenance across money surfaces, reconciled bank evidence, tax/terms and insurer acceptance; backup WAL consistency."
+    },
+    {
+      "id": "manager",
+      "name": "Manager, investigator and reporting dashboards",
+      "primary_completion_package": "SHIP-05",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "implemented but synthetic/sample-only",
+      "current_checked_source_refs": [
+        "src/components/ManagerWorkspace.tsx",
+        "src/components/InvestigatorView.tsx"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Scope aggregation/exports by portfolio, signed reviewer decisions, source freshness and insurer KPI reconciliation."
+    },
+    {
+      "id": "logs-analytics",
+      "name": "Logs, analytics, incidents and bug reporting",
+      "primary_completion_package": "SHIP-06",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "server/observabilityApi.ts",
+        "server/incidentControl.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "PII allowlists/redaction, retention and scoped immutable audit export; alert delivery/drills and access review."
+    },
+    {
+      "id": "backups",
+      "name": "Evaluation backups and optional durable mirror",
+      "primary_completion_package": "SHIP-06",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "partial",
+      "current_checked_source_refs": [
+        "scripts/evaluation-backup.mjs",
+        "server/durableMirror.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Per-insurer encrypted remote copies, key separation, transactionally consistent SQLite/WAL capture, failure alerts and timed independent restore drill."
+    },
+    {
+      "id": "deployment-release",
+      "name": "Deployment topology, release gates and insurer acceptance",
+      "primary_completion_package": "SHIP-06",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "unverified",
+      "current_checked_source_refs": [
+        "render.yaml",
+        ".github/workflows/ci.yml"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Reconcile exact domain/origin/repo/SHA and dependency/native build; resolve licence/security/restore/access gates; separate exact UMA/Liberty approvals."
+    },
+    {
+      "id": "checks-labs",
+      "name": "Rules, forensic and acceptance labs",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "implemented but synthetic/sample-only",
+      "current_checked_source_refs": [
+        "src/components/ChecksLab.tsx",
+        "src/components/RulesLab.tsx"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Broader innocent controls, reproducible scenario provenance, independent insurer signoff and no unverifiable pass labels."
+    },
+    {
+      "id": "worked-cases",
+      "name": "Worked-case examples and navigation",
+      "primary_completion_package": "SHIP-03",
+      "required_report_package": "SHIP-05",
+      "historical_classification_not_reaudited": "implemented but synthetic/sample-only",
+      "current_checked_source_refs": [
+        "src/pages/WorkedCaseDetailPage.tsx",
+        "src/routes.ts"
+      ],
+      "current_check_limit": "Referenced code files exist at the captured commit; this is not a functional or insurer-acceptance reclassification.",
+      "remaining_acceptance_work": "Keep sample labels and navigation/accessibility regression evidence; independent customer acceptance remains separate."
+    }
+  ],
+  "source_trace_check": {
+    "method": "Every source_paths entry of the historical 34-feature inventory was checked as a current repository file and hashed. This is existence/byte identity only, not an end-to-end feature audit; historical labels are not current completion scores.",
+    "inventory_file": "docs/delivery/feature-inventory.json",
+    "checked_unique_source_file_count": 130,
+    "source_sha256": {
+      ".github/workflows/ci.yml": "ce4c4b12caca5ece842d9ae88cbe2684ad7494960a7533f72dc10d5628460772",
+      "db/migrations/001_initial_schema.sql": "8c0fe21f2e715a8f4d0beb567d355ba1b349f02b1d3752394f7ba9f7ef9f79c7",
+      "db/migrations/002_evidence_originals.sql": "13698c6f0a5d298bbdea709bded93e1fd840ed5f6a0d3dbaf6875e057b1cce22",
+      "docs/delivery/BUILD_PROGRAMME.md": "e1b3695ad6f97a3d0a58d13b842cdfed9639c6406c1fc35629d0c32577f8f95b",
+      "docs/delivery/PROVENANCE.md": "bc567450fea99c9564bcba619ba5c780690ded15a8afcbfc60c4bb6d484b745d",
+      "docs/ops/domain-front-door.md": "43461a13861cdaad2113dcf4f7c3670e720b006ee6f293c94e57ddbe8a317ff5",
+      "document-lab/parse.py": "ab899dd2598325e5fa247a84a8d96eadea236cb40da4f3c72b78bd880f186e42",
+      "package.json": "9cb9f0483e8a848bcf67859f93d1dd346495186280282b55f69ff91e5119fd1c",
+      "portal-runner/approval-security.mjs": "2b1fd6cd65f9eb9307f38657f222302d6a8dc1539789880d16737f4e4159db34",
+      "portal-runner/computer-mcp.mjs": "9fcead66c7ee8421b4a11e3742f18259e69d15dae573253751b3f30b2c2455e5",
+      "portal-runner/executor-http.mjs": "00cb743b88fc3cc3f3f604441573cbee3e86b32dc72a9d3614dc3e81352c07bc",
+      "portal-runner/seal-to-vault.mjs": "a30e06af074dd09981d4ffe8802892a062719d38a3f9a093c7a0d63a678f2468",
+      "render.yaml": "3da97461fe81075d8160369574fc3af44aa53af5655ff2de78b08132bc9242fd",
+      "scripts/evaluation-backup.mjs": "3fa674658cfd1dc8180524cb8ece80d913246fb0d24f3de3d1814a85eb22eaec",
+      "server/agentsApi.ts": "36ddcc5901a3e4e42fea07fca51b91d2f1cee597f786bdf71d69ddc2495a0d5d",
+      "server/apiIdentity.ts": "6f7211ebc1ad9c715268e1100488c1affd6e56d78820776cf40ffade21125932",
+      "server/auth.ts": "3993e8defe65f93bced5209e0e3c15d7424a0086da0b7c2812fae261e543d1f2",
+      "server/claimsFileParse.ts": "0c38b1928886aa8ae8dfc9dcba7e9ef70c74d9aa83a91165bf792bddeb18edce",
+      "server/dataPaths.ts": "047f31de28fcba2fb713421ea1f202efbea64e31d389324b0768dff008f9e57b",
+      "server/documentClaimsParse.ts": "55b84082b6c0cdf2f5236950ddbeb6775fc08ae15ca598df0d2b8016427d33c6",
+      "server/durableApiState.ts": "e4db751ee866b290366a02b1cb5937109054ed51a9a830605f7eb24d04c4e45e",
+      "server/durableMirror.ts": "fbb83e087eeae14c4cc1a73e0bf7a38f667e8cb41e06d071f1af87a80689e785",
+      "server/enterpriseOperations.ts": "54f81e4531672e4736166180b0d52f3432b59b5d385420aba6f6f2996fe05d8d",
+      "server/evidenceOriginals.ts": "4dc6ca68bfe975925e371505475bc6b57931173e533dbfd9f8ff84a87b4967e5",
+      "server/healthMonitor.ts": "806be16520e97c9a933017c923a0f5c71ced24501a35a8bef027dd874d7cf864",
+      "server/historicalAuditJobs.ts": "59d51d382d709fa124633f70a60aacf4cdf91606f25fbc6b183f3ac1bd6c1c85",
+      "server/historicalAuditWorker.mjs": "aa318ef0a5512681c51c71a31d620ce20a1f808478711b0252c599ac4fecdfce",
+      "server/hostedExecutor.ts": "d985e510bea42ff7b772968cbaabf83f3a909961a899b9cf75b942d73297d5ae",
+      "server/identity.ts": "b49c208fd8926653044a191116862f4ce25d1af5693d68736c9fbb0e29d021fc",
+      "server/incidentControl.ts": "5a3fa039ebb2c2ec789c15371468b5bcd5158aed15e14296045c5abd85964819",
+      "server/insurerConnector.ts": "171418c8f3279d0211f551f90f1a3eff777cec492ec5152fbe17c0d5fe509000",
+      "server/insurerIntake.ts": "3eca8031e7e80f9193b973fca6db5c6d8307068ef49dfe4e1c55856d88187ed7",
+      "server/mapsApi.ts": "17739a6e5276a6057ded828419ad0ca9627c16c4ce68ccbfaf21aa02fdc699c8",
+      "server/mediaCheck.ts": "666b4ca40bdabfb8ae6c7af4c10b951409672f3d9c0c6b6013a400b7cd6d6732",
+      "server/observabilityApi.ts": "3d42f67174aa5024aa2b7ac62eac67d2c096df90126ce8d3fe1f593cbbfc3182",
+      "server/popiaApi.ts": "9a6a9642dc9fa2128d0bfdc952ca7f6ca3699f2ba911826d7f6b4d22ae984526",
+      "server/rbacMatrix.ts": "e6930f07ac5c0ec3410fe3d1822bde67b7cbe3a7fac20787becdc6355b2d4a03",
+      "server/recoveryApi.ts": "17776e1e78f00a30a31aef590b65f78945615022084767d88e81415bf3cb3f98",
+      "server/releasePolicy.ts": "d835be6863ae9eeccca8959e5224075ec598d6c338277851f4fd4ce01c8322f2",
+      "server/retrospectiveLeakage.ts": "f74ad8dc8d5dd417033b2c7786901d9c9a078cb246b56e0acc3a7bdfe6560089",
+      "server/savingsLedger.ts": "a405410a52959c695127b319e249c154d664bdd5a3f976051ac3b5b1cc2212ba",
+      "server/scheduler.ts": "64c0b0bb3c6e229296e6db3e1802fc6309a2f775edc0b3a5d7939bee52eee8fa",
+      "server/store.ts": "b1583e8053cd434ed611f3c507ba883a9cae21ab6be3b26ad372f0d83ff840c6",
+      "server/syntheticGraph.ts": "e08e9c5626e50843c5e7cf1a3e8a3078350d7b2913693fc493b1829126073bca",
+      "server/telcoApi.ts": "53b26bdf1ac5feffa58b81c3f95a2ddf63c0b1b47c23fbee45bebbc0055df938",
+      "server/telecomRisk.ts": "eead0be1dc1d174205f85395a87d83d1b14020ce3bc05b6b57c8dad8fad5964b",
+      "server/toolsConnect.ts": "b749650532f41859b4f2eb7562adf8d7a91164f1bd125e34cfa6226d43a4d0b1",
+      "server/uploadStore.ts": "45a9292211b1bd254e65d36fdd9c5096a251f8ab3e3ec08d00a290dfc4b19532",
+      "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
+      "server/voiceStore.ts": "3bba60263853535a7294a8baceca0ebbc54f67ff8708bcadd93af48eefec0501",
+      "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
+      "server/workspaceApi.ts": "7c11f5f0fef4ad4995d60e7a92c81fc981125076c6652f981762c04460f5f0b7",
+      "server/workspaceIsolation.ts": "a1f7d6867943a479e95aec9e7f86060f0f65545be5d41c2cdc76b76c2ee0d82a",
+      "src/App.tsx": "f16cfccce4356611a384d4c63240a4e342bd3c148d277caccb984d4241edf022",
+      "src/components/AIAgentsView.tsx": "5b5b301a6fd7a03a1f4f74f06e62d2db55468c8ed271b3d9fb346ec8d3ec5d07",
+      "src/components/AcceptanceMap.tsx": "172930fcf682a8ddc8e257d39847f2cf6e7394f7a27acd8d5875075b2c11ba77",
+      "src/components/AddressVerificationView.tsx": "b5534b33edf262eec5b3975e989f0dfcf56b31a62a474a58403d40eb3ee847ba",
+      "src/components/BrowserAgentLab.tsx": "7bda3d7ee1aa5f7e294fdae64bd7ce58a2a3e1a0682d00459da99abcdc26aead",
+      "src/components/CaseDesk.tsx": "3dfac930a907bb10a2c8dbb5564d79734b72daae56746811bf706a082f62c1fe",
+      "src/components/CaseWorkspaceView.tsx": "9310cd46a581c901e413959a382c4042cb056a62a8c223bce8e9c2f2156a511b",
+      "src/components/ChecksLab.tsx": "2e98f8c2670b01ac823d65f5636f6e24c46dd43375a776cf71365febd89db05a",
+      "src/components/ClaimsAgentSidebar.tsx": "20eb6671c427d5b5d65ad968bb7f62622719a3e2a79245645249a42d3461bcc1",
+      "src/components/ClaimsPreviewView.tsx": "31e975ea8201681869e419410c6cf65155e9ac09c04ebdff96d7a0ba31dad44b",
+      "src/components/ComplianceAuditView.tsx": "9a2722bc0a4e50b7fc48c76133884de0dc2fe90110ce7cb9b4cb0c9c2bd9c48c",
+      "src/components/ConnectToolsView.tsx": "e29b4e6977129b78a7f98fa026830783aa82626585455be5094ec77a57f01f27",
+      "src/components/ConnectorsLab.tsx": "f8c38e6bc7c2181c7e425303a9c8604f6511ea843c68091219f3652dbfdb6f39",
+      "src/components/ConsentDeskView.tsx": "0b3b35be2cffd1dd352c2860965f2b1bcab557d127061533361042e1c1ffb9f4",
+      "src/components/DocForensicsLab.tsx": "777884693a9f06cdac386ad1cd5e8556b2c4214ca9a6bfc6c808670d6e9b6b6b",
+      "src/components/EvidenceVaultView.tsx": "bf2905a434dfa9524e3515154533c5d04d9deb7d57f37ef93ee089bad3c8d6c9",
+      "src/components/FetchDataPanel.tsx": "58e48fad0d22829a267c2819dfccb31988b6be9e1fc443abc8719a9b21b37fde",
+      "src/components/ForceGraph.tsx": "1c4acd7d04e8b0e2600923397f195837b38544d3256aba40cc4e0d3e7f6bde08",
+      "src/components/HistoricalAuditUpload.tsx": "d388c2197337abea0371924f516d3390c6478689780a6be0f5b3c27acf2eab46",
+      "src/components/HostedExecutionPanel.tsx": "b498629636ed5dd81b1f213edb467b6762d471ee489b515755de1bf5c8d1466b",
+      "src/components/IntakeView.tsx": "2e887218ec9e9f04ed5e1a4eb623b10f586331f86e27408b34325766ad289472",
+      "src/components/InvestigatorView.tsx": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
+      "src/components/LayoutShell.tsx": "f39d9cfb47b55b8ffa468c4e2680f2ed6160db5f80727cb63c51c7dbb67dfa4e",
+      "src/components/LoginView.tsx": "66f5869345c6b73bf0bfc1d452d3d6098c7a295486b6fef4e1d774ba35fd8295",
+      "src/components/ManagerWorkspace.tsx": "6ff480710893dc2c160147ef76106b34b36df4c385f63d2b0181d168acf88105",
+      "src/components/NeedsOkView.tsx": "55da2d74df1a2fa687ade104bcfffb325502422740867ef4e4f65ee39325c25f",
+      "src/components/OpsView.tsx": "17efc4dcbcfd555872df5f274706c2dd9cb1cfe68d6558f064f3196ddf904bac",
+      "src/components/OverviewLedgerView.tsx": "41884419a367289d1d2579f3d79e153d72dcece94a6d572b15702bff3a7a4238",
+      "src/components/OwnerPage.tsx": "52114bde1b357b6f22609d23f63e7254241180ee3b01d24e8f13ea40c7a6cdee",
+      "src/components/PublicMapPreview.tsx": "6283a725e8de4689c87d75e0c526af2fe6d6c4175607bdf9f18202f049dcc432",
+      "src/components/RecoveryDeskView.tsx": "10973bb3f3ad4a25d9566e10b9113b18f848b0f60ca1d526b6c7a752c4290c60",
+      "src/components/RelationshipGraph.tsx": "3f77b24c8a315d7ebb6b4b7d46ed1269eeb573da484834ab0448d05b7cc34cdc",
+      "src/components/ReportBug.tsx": "523643d1a7b92572a55ce218fbed8f839ba91f5b196f5dd6a136aedae0c25b8a",
+      "src/components/ReportsView.tsx": "55a06f85b510e02eb79b039a5f1992ff8f8dec3124acc21321a6185d56fd6486",
+      "src/components/RetroAudit.tsx": "d5998d982f590323a9beb9357b5e0d861fd0ffd26e5c230302aa3e01a2f6b944",
+      "src/components/RetrospectiveLeakageView.tsx": "b8df4e3e2155481e18d8113e67d1666fbddc1a7931dd66b522e46ce090d779c1",
+      "src/components/RulesLab.tsx": "7fc5a8ddcd7e96a218e98d1bef2e8a90b129b5b62015d8da13dde62148f541ca",
+      "src/components/SavingsLedgerView.tsx": "1f723bc84744bde8f9448274c9732d2106a7f933c4161af93bec0923302ba7ed",
+      "src/components/SettingsView.tsx": "418f7a965bb191cdad2c1e5a14f491fbf34435a02afac1a19818ff25c3780e09",
+      "src/components/TelecomRiskPanel.tsx": "77cc157e074646099ae216f5479b6061a01b0df78fe14cf7d95537ae53308063",
+      "src/components/TenantLab.tsx": "17ed67f1b28ae391b66c48aee23a38c52dff8776e9e2994e6d35967f692a5028",
+      "src/components/VoiceCommandPanel.tsx": "2b20164b39c59a4b8d13628449c4c47b782e6064cb38677d130187218ded0672",
+      "src/components/VoiceMic.tsx": "6fb0fd0d4bf9ba192339088b9995c9388c448c6ba1b990c122a895810e630df9",
+      "src/components/document-intelligence/DocumentIntelligenceReview.tsx": "ae9d7def00c458507096a704190747c5ca9e5c2d2af9296df28429970eef2c38",
+      "src/components/enterprise/BankWorkbench.tsx": "d94a7cdd7871a6442e04b7c04e244be2aef27945243719efed385e340cffdeaa",
+      "src/components/enterprise/DraftDesk.tsx": "58aaf34320671224a4cf55d813ea9069b0731ff496f45644b6ceb472b96d0aa9",
+      "src/components/enterprise/EnterpriseWorkspace.tsx": "59ece188c5d0fd1746288a5e6f431afe12d58c771e0a76d92b646265f62e7528",
+      "src/data/document-intelligence/sample.json": "e9cac2ff5179e8f64339a814c89fa1292dda5ec47751deb59fb373f4f5219679",
+      "src/data/graphSnapshot.ts": "57de174e6685165a742c600672167c1fdc82b3d1ebae5e5ab9d86be80b5a0d71",
+      "src/lib/document-intelligence/ledgerBridge.ts": "1f329fb0736ea3b2c8c5229fc3eec4662710f04d4d6d22e9968abd99c4b05356",
+      "src/lib/document-intelligence/rules.ts": "7808fa34c6379776ea158c2ff08a0cfbbf4d29fbdc400d476facabdb2f350520",
+      "src/lib/engine/agentAnalytics.ts": "4797d6b37289243f5636f98e4954782f3f0396c0fa442f765e94c1a3d33b2b1f",
+      "src/lib/engine/claimLedger.ts": "18d85b4248fc43ef2d476d868654f063d40a1b3e10c0b6d4422f13bca6b5ea48",
+      "src/lib/engine/claimsAgents.ts": "8dfe95118b7f5d79b1f3c204abe85257d80db0741dbde1d98c8c49fcc38b6340",
+      "src/lib/engine/claimsFileIngest.ts": "daee3f2dd93f59f6030f93175df11db191049c09a65a6509744866fdfea004fa",
+      "src/lib/engine/connectors.ts": "46c85bb65b62e2f62c5f82005f24181e24f292e8f155ec21873a96bc48168594",
+      "src/lib/engine/crossClaimMatching.ts": "35d27faeb442376ac5741267a017f194949312606cc6860f242951816e802247",
+      "src/lib/engine/enterpriseOperations.ts": "421c7bba3f6111f4ab0dacdf83404e8b129a9f549543c05ff8d70d017f26864e",
+      "src/lib/engine/insurerProfiles.ts": "eb9ead5b311127f0e83bf69793fb64918ce73b186e9377c3339e48accb61a341",
+      "src/lib/engine/lawrenceChecks.ts": "79d50a3a99bf9e297651660e8986ea734cc4edc874841f7692f32df989db79fe",
+      "src/lib/engine/leakageEngine.ts": "17c447adf72b1a0c0db21874722b13c456660d2358fe8a04ff2904e83833c1c9",
+      "src/lib/engine/ledger.ts": "8bbc35405909e953fdf016645c977d62e2dd396657f5640e85eb43f0d6a0e68a",
+      "src/lib/engine/ledgerStages.ts": "68fde4a7d12e30caf57623d030d7845c723bbd9e4f0d0f7acbbd4dabaa906746",
+      "src/lib/engine/legacyWorkforceRoute.test.ts": "b1ded6249988801006003bba0c92d8df0e559de0754d7cee3498bfa848ed7b5c",
+      "src/lib/engine/legalPack.ts": "ebe99f9282eaf9b15b02b25fa85979ec71e2e081984cba8b0a25be7a33e36978",
+      "src/lib/engine/mediaCheckTypes.ts": "1f23af8673522f7bf3e93509c6e6e1710ce42c032f4c03bfc84dfb8a430c16d4",
+      "src/lib/engine/popia.ts": "c397dc9344516c5d5242099d65aa3e6297b7bd4322347b27fd9fffc54d68437f",
+      "src/lib/engine/simRules.ts": "e2c5f18b0065ba3fdebc3ccd858a4db8a0b2f02fa8157af585fe64ece1372a94",
+      "src/lib/engine/sixMonthReview.ts": "d9406f310521397a23d5bedc9b60f4cc9ce83ee40d49c51a85dc28a7ba880fb5",
+      "src/lib/engine/tenantAccess.ts": "aff338e457543ffd14b6c61b4666e1da245310cc50efef979659ec7b9eabdda1",
+      "src/lib/engine/vault.ts": "7c43e7be711f2ea7576de97c0bb944403df1dbeeb996ab79c70b184f20c2034f",
+      "src/lib/engine/videoSummarySpec.ts": "e60f08a9d3964291246814ca7229855a75f9b3561bcf0011cee75a3e022c3a27",
+      "src/lib/maps/externalLinks.ts": "1b114781d2ece76bdd87326fcd648d7f2abb3f98e4bafb240b714c943fd0d422",
+      "src/lib/voice/piiRedact.ts": "8e5069a23dfc7061a819d3ebadad9bdd6786cb2c3be8802479e840bc261545eb",
+      "src/lib/voice/voskTranscriber.ts": "fcb760483f448ed2af06972dea0aa348dc17e12f6265e903c7fd936bc89f5ec8",
+      "src/pages/WorkedCaseDetailPage.tsx": "f803cd121d2734df2ad67648abe28a61b92b263e18a0c88008d1af2eba09a6fe",
+      "src/routes.ts": "81785ea6d2899723ea955677b89b6db3311bc91605acc82854ea3f6d5bc4d54a"
+    }
+  },
+  "stage_contract": {
+    "required_stage_ids": [
+      "RETRO-6M",
+      "LIVE-PILOT-6M"
+    ],
+    "historical_review_months": 6,
+    "live_pilot_months": 6,
+    "future_outcomes_already_completed": false
+  },
+  "external_decision_handoff": [
+    {
+      "owner_function": "Architecture/security/platform",
+      "decision": "Review exact command/data/plane contracts and ADR003/004/005; record blocking changes or actual implementation approval.",
+      "assigned_person": null
+    },
+    {
+      "owner_function": "Claims/investigation and Finance",
+      "decision": "Approve state/mapping and economic-identity/refund/reversal/recognition/authority semantics and scenario acceptance. No demand/payment proof requested.",
+      "assigned_person": null
+    },
+    {
+      "owner_function": "Information Officer/privacy and each insurer operations owner",
+      "decision": "Approve exact purpose, data, roles/portfolios, environment, retention/restore and historical/live-pilot entry conditions for each insurer.",
+      "assigned_person": null
+    },
+    {
+      "owner_function": "Counsel/evidence and provenance reviewers",
+      "decision": "Resolve actual source/model/native/runner rights and case/forum disclosure/signature/court-release requirements; held n8n/Whisper dispositions cannot be invented.",
+      "assigned_person": null
+    }
+  ],
+  "release_authorised_by_this_plan": false,
+  "production_or_live_change_made": false,
+  "tracking_issue": "https://github.com/Naha1981/claim-trace/issues/47"
+}
