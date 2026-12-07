@@ -17,3 +17,7 @@ models/
 
 # Disposable dependency/install probes; never ship generated package trees
 /.cache/
+
+# Python bytecode from the OSINT worker runners
+__pycache__/
+*.pyc

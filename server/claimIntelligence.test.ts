@@ -1,7 +1,7 @@
 // ClaimTrace Intelligence gateway: hybrid trigger, four-eyes approval,
 // claimant-scope rule, worker hand-off, evidence items, review, dossier and
-// purge. The OSINT worker is the real job service with a fake Maigret tool;
-// nothing leaves the machine. Synthetic data only.
+// purge. The OSINT worker is the real job service with fake Maigret, Social
+// Analyzer and SpiderFoot tools; nothing leaves the machine. Synthetic data only.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -13,7 +13,7 @@ import AdmZip from "adm-zip";
 import { ForensicStore } from "./forensicStore";
 import { NahaShieldStore } from "./store";
 import { attachSignedInScope, signToken, type AuthUser } from "./auth";
-import { claimIntelligenceRoutes, assessCase, OsintWorkerClient } from "./claimIntelligence";
+import { claimIntelligenceRoutes, assessCase, OsintWorkerClient, normaliseToolResult } from "./claimIntelligence";
 import { OsintJobs } from "../osint-worker/jobs.mjs";
 import { osintServer } from "../osint-worker/http.mjs";
 
@@ -24,8 +24,37 @@ async function fixture(run: (f: any) => Promise<void>, opts: { offline?: boolean
   const workerDb = new ForensicStore(path.join(dir, "worker.sqlite")),
     appDb = new ForensicStore(path.join(dir, "app.sqlite"));
   const searched: string[] = [];
+  const toolRuns: string[] = [];
   const jobs = new OsintJobs(workerDb, {
+    social_analyzer: async (input: any) => {
+      toolRuns.push("social_analyzer:" + input.value);
+      return {
+        leads: [
+          { url: `https://a.test/u/${input.value}`, detection_rate_percent: 100, category: "Social" },
+          { url: `https://sa-only.test/${input.value}`, detection_rate_percent: 50, category: "Forums" },
+          { url: "http://plain.test/x", detection_rate_percent: 100, category: "x" },
+        ],
+        bot_checks_detected: 1,
+        sites_failed: 2,
+        tool_version: "social-analyzer 0.45",
+        sites_in_scope: 150,
+      };
+    },
+    spiderfoot: async (input: any) => {
+      toolRuns.push("spiderfoot:" + input.identifier_type + ":" + input.value);
+      const findings =
+        input.identifier_type === "email"
+          ? [
+              { kind: "disposable_email", module: "sfp_debounce", value: "disposable e-mail provider" },
+              { kind: "possible_account", module: "sfp_gravatar", url: "https://linked.test/syn", label: "Gravatar-linked" },
+            ]
+          : input.identifier_type === "phone"
+            ? [{ kind: "phone_carrier", module: "sfp_phone", value: "Synthetic Telco" }]
+            : [];
+      return { scan_status: "FINISHED", modules: [], findings, lookups_failed: input.identifier_type === "username" ? 1 : 0, tool_version: "spiderfoot 4.0.0 (master 0f815a2)" };
+    },
     maigret: async (input: any) => {
+      toolRuns.push("maigret:" + input.value);
       searched.push(input.value);
       return {
         leads: [
@@ -95,6 +124,7 @@ async function fixture(run: (f: any) => Promise<void>, opts: { offline?: boolean
       claimId,
       sent,
       searched,
+      toolRuns,
       jobs,
       appDb,
       dir,
@@ -129,8 +159,10 @@ test("hybrid trigger part 1: every claim gets an automatic deceased-verification
     const ctx = await f.call("/context");
     assert(ctx.body.cases.length >= 1);
     assert(ctx.body.cases.every((c: any) => c.claimant_scope_open === false && c.basis_recorded === false));
-    assert.match(ctx.body.held_tools.spiderfoot, /Held/);
-    assert.match(ctx.body.held_tools.social_analyzer, /AGPL/);
+    assert.deepEqual(Object.keys(ctx.body.tools).sort(), ["maigret", "social_analyzer", "spiderfoot"]);
+    assert.match(ctx.body.tools.social_analyzer, /AGPL/);
+    assert.match(ctx.body.tools.spiderfoot, /reviewed modules only/);
+    assert.equal(ctx.body.held_tools, undefined);
     assert.equal(f.sent.length, 0, "no worker call on registration");
     const k = await f.call(`/cases/${f.claimId}`);
     assert.equal(k.body.trigger, "automatic_on_claim_registration");
@@ -173,26 +205,62 @@ test("four-eyes approval, lawful basis first, claimant search needs a referral r
     const ok = await approve();
     assert.equal(ok.status, 200);
     assert.equal(ok.body.last_search.status, "QUEUED");
-    assert.equal(f.sent.length, 1);
-    assert.equal(f.sent[0].body.value, "syn_claimant");
-    assert.deepEqual(Object.keys(f.sent[0].body).sort(), ["approval_ref", "identifier_type", "purpose", "request_id", "subject_role", "tool", "value"]);
-    assert.match(f.sent[0].scope, /^[a-f0-9]{64}$/);
-    assert(!JSON.stringify(f.sent[0]).includes(f.claimId), "claim number is not sent to the worker");
-    // repeat approval does not submit a second search
+    // a username goes to every tool that supports usernames, one job each
+    assert.deepEqual(ok.body.last_searches.map((s: any) => s.tool).sort(), ["maigret", "social_analyzer", "spiderfoot"]);
+    assert(ok.body.last_searches.every((s: any) => s.status === "QUEUED"));
+    assert.equal(f.sent.length, 3);
+    for (const sent of f.sent) {
+      assert.equal(sent.body.value, "syn_claimant");
+      assert.deepEqual(Object.keys(sent.body).sort(), ["approval_ref", "identifier_type", "purpose", "request_id", "subject_role", "tool", "value"]);
+      assert.match(sent.scope, /^[a-f0-9]{64}$/);
+      assert(!JSON.stringify(sent).includes(f.claimId), "claim number is not sent to the worker");
+    }
+    // repeat approval does not submit second searches
     await approve();
-    assert.equal(f.sent.length, 1);
+    assert.equal(f.sent.length, 3);
   }));
 
-test("names, emails and phones are approved and recorded but no automatic tool searches them yet", () =>
+test("e-mails and phones go to SpiderFoot only; names are recorded but never searched automatically", () =>
   fixture(async (f) => {
     await f.call("/context");
     const p = `/cases/${f.claimId}`;
     await f.call(p + "/basis", "POST", basis);
-    const added = await f.call(p + "/identifiers", "POST", { subject: "deceased", type: "email", value: "Syn.Person@Example.test", source_document: "Synthetic claim form" });
-    assert.equal(added.body.identifiers[0].value, "syn.person@example.test");
-    const ok = await f.call(`${p}/identifiers/${added.body.identifiers[0].id}/approve`, "POST", { confirm_purpose: true }, f.user("SYN-INV-2"));
-    assert.equal(ok.body.last_search, null);
-    assert.equal(f.sent.length, 0);
+    const add = (type: string, value: string) =>
+      f.call(p + "/identifiers", "POST", { subject: "deceased", type, value, source_document: "Synthetic claim form" });
+    const email = await add("email", "Syn.Person@Example.test");
+    assert.equal(email.body.identifiers[0].value, "syn.person@example.test");
+    const ok = await f.call(`${p}/identifiers/${email.body.identifiers[0].id}/approve`, "POST", { confirm_purpose: true }, f.user("SYN-INV-2"));
+    assert.deepEqual(ok.body.last_searches.map((s: any) => s.tool), ["spiderfoot"]);
+    assert.equal(f.sent.length, 1);
+    assert.equal(f.sent[0].body.identifier_type, "email");
+    const name = await add("full_name", "Syn Person");
+    const n = await f.call(`${p}/identifiers/${name.body.identifiers.at(-1).id}/approve`, "POST", { confirm_purpose: true }, f.user("SYN-INV-2"));
+    assert.equal(n.body.last_search, null);
+    assert.deepEqual(n.body.last_searches, []);
+    const phone = await add("phone", "082 555 0100");
+    assert.equal(phone.body.identifiers.at(-1).value, "+27825550100");
+    await f.call(`${p}/identifiers/${phone.body.identifiers.at(-1).id}/approve`, "POST", { confirm_purpose: true }, f.user("SYN-INV-2"));
+    assert.equal(f.sent.length, 2, "names are never sent");
+    await f.jobs.tick();
+    await f.jobs.tick();
+    assert.deepEqual(f.toolRuns.sort(), ["spiderfoot:email:syn.person@example.test", "spiderfoot:phone:+27825550100"]);
+    let k = (await f.call(p)).body;
+    for (const s of k.searches) assert.equal((await f.call(`${p}/searches/${s.id}/refresh`, "POST", {})).body.status, "SUCCEEDED");
+    k = (await f.call(p)).body;
+    const signals = k.items.filter((i: any) => i.kind === "identifier_signal");
+    assert.deepEqual(signals.map((i: any) => i.signal).sort(), ["disposable_email", "phone_carrier"]);
+    assert(signals.every((i: any) => i.verification === "UNVERIFIED" && /not the person/.test(i.identity_match)));
+    assert.equal(signals.find((i: any) => i.signal === "phone_carrier").value, "Synthetic Telco");
+    const linked = k.items.find((i: any) => i.kind === "profile_lead");
+    assert.equal(linked.url, "https://linked.test/syn");
+    assert.match(linked.identity_match, /Gravatar profile/);
+    assert.match(linked.retrieval_method, /no onward searches/);
+    // disposable mail is a question to ask, never a conflict or a finding
+    assert(k.assessment.open_questions.some((q: any) => /disposable/.test(q.text) && /not evidence of wrongdoing/.test(q.text)));
+    assert.equal(k.assessment.conflicts.length, 0);
+    const zip = new AdmZip((await f.call(p + "/dossier")).body);
+    const d = JSON.parse(zip.readAsText("dossier.json"));
+    assert.equal(d.sections.identifier_signals.length, 2);
   }));
 
 test("worker offline: search recorded as NOT_SUBMITTED, then retried; results become UNVERIFIED leads", () =>
@@ -211,28 +279,42 @@ test("worker offline: search recorded as NOT_SUBMITTED, then retried; results be
       for (const id of ids) {
         const r = await f.call(`${p}/identifiers/${id}/approve`, "POST", { confirm_purpose: true }, f.user("SYN-INV-2"));
         assert.equal(r.status, 200);
-        assert.equal(r.body.last_search.status, "NOT_SUBMITTED");
-        assert.match(r.body.last_search.error, /unavailable/);
-        searches.push(r.body.last_search.id);
+        assert.equal(r.body.last_searches.length, 3);
+        for (const s of r.body.last_searches) {
+          assert.equal(s.status, "NOT_SUBMITTED");
+          assert.match(s.error, /unavailable/);
+          searches.push(s.id);
+        }
       }
       assert.equal((await f.call(`${p}/searches/${searches[0]}/refresh`, "POST", {})).body.status, "NOT_SUBMITTED");
       f.setOffline(false);
       for (const s of searches) assert.equal((await f.call(`${p}/searches/${s}/retry`, "POST", {})).body.status, "QUEUED");
       assert.equal((await f.call(`${p}/searches/${searches[0]}/retry`, "POST", {})).status, 409);
-      await f.jobs.tick();
-      await f.jobs.tick();
+      for (let n = 0; n < searches.length; n++) await f.jobs.tick();
       assert.deepEqual(f.searched.sort(), ["syn_claimant", "syn_deceased"]);
+      assert.equal(f.toolRuns.length, 6);
+      const byTool: Record<string, any> = {};
       for (const s of searches) {
         const r = await f.call(`${p}/searches/${s}/refresh`, "POST", {});
         assert.equal(r.body.status, "SUCCEEDED");
-        assert.equal(r.body.leads_found, 2);
+        byTool[r.body.tool] = r.body;
       }
+      assert.equal(byTool.maigret.leads_found, 2);
+      assert.equal(byTool.social_analyzer.leads_found, 2, "non-https lead dropped");
+      assert.equal(byTool.social_analyzer.bot_checks_detected, 1);
+      assert.equal(byTool.social_analyzer.sites_failed, 2);
+      assert.equal(byTool.spiderfoot.leads_found, 0);
+      assert.equal(byTool.spiderfoot.sites_failed, 1, "failed lookups are recorded, not read as 'nothing found'");
       // worker copy deleted after ingestion (data minimisation)
       const del = f.sent.filter((x: any) => x.method === "DELETE");
-      assert.equal(del.length, 2);
+      assert.equal(del.length, 6);
       const k = (await f.call(p)).body;
       const leads = k.items.filter((i: any) => i.kind === "profile_lead");
-      assert.equal(leads.length, 4);
+      // per subject: a.test (Maigret + Social Analyzer, recorded once), shared.test, sa-only.test
+      assert.equal(leads.length, 6);
+      const corroborated = leads.filter((l: any) => l.url.startsWith("https://a.test/"));
+      assert.equal(corroborated.length, 2);
+      assert(corroborated.every((l: any) => l.also_found_by.length === 1 && /social-analyzer/.test(l.also_found_by[0]) && l.confidence === "possible"));
       assert(leads.every((l: any) => l.verification === "UNVERIFIED" && l.confidence === "possible" && l.published_at === null));
       assert(leads.every((l: any) => /does not show the account belongs/.test(l.identity_match)));
       assert(leads.every((l: any) => /^[a-f0-9]{64}$/.test(l.record_sha256)));

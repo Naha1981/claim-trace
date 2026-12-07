@@ -5,12 +5,15 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { OsintError } from "./validate.mjs";
 
 /** Fixed, reviewed arguments. Deliberately absent: --cloudflare-bypass,
  * --cookies-jar-file, --proxy/--tor-proxy/--i2p-proxy, --enrich, --permute,
  * --with-domains, --use-disabled-sites, --ai, --parse, --submit, recursion
  * and page extraction (data minimisation). */
+const RUNNER = fileURLToPath(new URL("./maigret_runner.py", import.meta.url));
+
 export function maigretArgs(
   username,
   { dbFile, outDir, topSites = 300, connections = 10, timeoutSec = 10 },
@@ -70,27 +73,49 @@ export function parseMaigretReport(report, reviewedSites) {
   return leads.sort((a, b) => a.site.localeCompare(b.site)).slice(0, 500);
 }
 
+/** Error statistics written by maigret_runner.py; absent on old runners. */
+export function readStats(file) {
+  try {
+    const raw = JSON.parse(fs.readFileSync(file, "utf8"));
+    const n = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
+    return { sites_checked: n(raw.sites_checked), sites_failed: n(raw.sites_failed) };
+  } catch {
+    return { sites_checked: null, sites_failed: null };
+  }
+}
+
 /**
  * @param {string} username
- * @param {{ bin?: string, dbFile: string, reviewedSites: Record<string, any>, signal?: AbortSignal, topSites?: number, connections?: number, timeoutSec?: number, wallMs?: number }} options
- * @returns {Promise<{ leads: Array<{ site: string, url: string, tags: string[], http_status: number | null }> }>}
+ * @param {{ bin?: string, dbFile: string, reviewedSites: Record<string, any>, signal?: AbortSignal, topSites?: number, connections?: number, timeoutSec?: number, wallMs?: number, caBundle?: string }} options
+ * @returns {Promise<{ leads: Array<{ site: string, url: string, tags: string[], http_status: number | null }>, sites_checked: number | null, sites_failed: number | null }>}
  */
 export function runMaigret(
   username,
-  { bin, dbFile, reviewedSites, signal, topSites, connections, timeoutSec, wallMs = 240000 },
+  { bin, dbFile, reviewedSites, signal, topSites, connections, timeoutSec, wallMs = 240000, caBundle },
 ) {
   if (!bin || !path.isAbsolute(bin))
     throw new OsintError("MAIGRET_NOT_INSTALLED");
+  // Maigret is started through maigret_runner.py, which locks HTTPS
+  // certificate verification on (upstream sets CERT_NONE). The venv python
+  // next to the maigret binary is used.
+  const python = path.join(path.dirname(bin), "python");
+  if (!fs.existsSync(python)) throw new OsintError("MAIGRET_NOT_INSTALLED");
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "claimtrace-maigret-"));
   const outDir = path.join(work, "out");
   return new Promise((resolve, reject) => {
     // Empty HOME/cwd: no ~/.maigret or ./settings.json overrides; no proxies.
     const child = spawn(
-      bin,
-      maigretArgs(username, { dbFile, outDir, topSites, connections, timeoutSec }),
+      python,
+      [RUNNER, ...maigretArgs(username, { dbFile, outDir, topSites, connections, timeoutSec })],
       {
         cwd: work,
-        env: { PATH: process.env.PATH || "/usr/bin:/bin", HOME: work, LANG: "C.UTF-8" },
+        env: {
+          PATH: process.env.PATH || "/usr/bin:/bin",
+          HOME: work,
+          LANG: "C.UTF-8",
+          CLAIMTRACE_MAIGRET_STATS: path.join(work, "stats.json"),
+          ...(caBundle ? { SSL_CERT_FILE: caBundle } : {}),
+        },
         stdio: ["ignore", "ignore", "ignore"],
       },
     );
@@ -117,7 +142,7 @@ export function runMaigret(
         if (fs.statSync(file).size > 16 * 1024 * 1024)
           throw new OsintError("MAIGRET_REPORT_TOO_LARGE");
         const report = JSON.parse(fs.readFileSync(file, "utf8"));
-        finish(null, { leads: parseMaigretReport(report, reviewedSites) });
+        finish(null, { leads: parseMaigretReport(report, reviewedSites), ...readStats(path.join(work, "stats.json")) });
       } catch (e) {
         finish(e instanceof OsintError ? e : new OsintError("MAIGRET_REPORT_INVALID"));
       }

@@ -2,8 +2,9 @@
 // Owner decisions (2026-11-29): hybrid trigger (deceased record for every
 // claim; claimant footprint only after a recorded referral), approved names/
 // usernames/emails/phones may leave ClaimTrace for searches, NEVER ID numbers,
-// bank or medical data. Social Analyzer skipped (AGPL). SpiderFoot held after
-// dependency review. Everything produced here is a LEAD for human review.
+// bank or medical data. Tools (owner decision 2026-12-07): Maigret, Social
+// Analyzer (separate AGPL process) and SpiderFoot (reviewed modules only).
+// Everything produced here is a LEAD for human review.
 import express from "express";
 import fs from "node:fs";
 import { createHash, createHmac, randomUUID } from "node:crypto";
@@ -14,6 +15,13 @@ import { assertEvaluationRelease } from "./releasePolicy";
 import { ForensicStore, deskEvent, DeskError, type DeskState } from "./forensicStore";
 import type { NahaShieldStore } from "./store";
 import { normaliseIdentifier, OsintError, TOOLS } from "../osint-worker/validate.mjs";
+
+export const TOOL_DESCRIPTIONS = Object.freeze({
+  maigret: "Maigret 0.6.7: username → possible public profiles (reviewed sites only)",
+  social_analyzer: "Social Analyzer 0.45 (AGPL-3.0, separate process): username → possible public profiles (reviewed sites only)",
+  spiderfoot:
+    "SpiderFoot 4.0 (pinned, reviewed modules only): e-mail → Gravatar-linked accounts and disposable-mail check; phone → carrier (offline); username → Keybase-linked accounts",
+});
 
 const roles = new Set([
   "investigator",
@@ -35,6 +43,75 @@ const nowIso = () => new Date().toISOString();
 export interface OsintClient {
   call(path: string, method?: string, body?: unknown, scope?: string): Promise<any>;
 }
+/** Turns one worker result into lead records. Each tool's output is
+ * re-checked here; anything unexpected is dropped. Leads are never findings. */
+export function normaliseToolResult(tool: string, result: any) {
+  const leads: { site: string; url: string; tags: string[]; identity_match: string; method: string }[] = [];
+  const signals: { signal: string; value: string; source: string }[] = [];
+  const httpsUrl = (v: unknown) => {
+    try {
+      const u = new URL(String(v));
+      return u.protocol === "https:" && !u.username && !u.password ? u : null;
+    } catch {
+      return null;
+    }
+  };
+  const count = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? (v as number) : null);
+  if (tool === "maigret") {
+    for (const l of (Array.isArray(result?.leads) ? result.leads : []).slice(0, 500)) {
+      const u = httpsUrl(l?.url);
+      if (u)
+        leads.push({
+          site: String(l.site).slice(0, 120),
+          url: u.href,
+          tags: Array.isArray(l.tags) ? l.tags.slice(0, 8).map(String) : [],
+          identity_match: "Username string matched a profile URL on this site. This does not show the account belongs to the person.",
+          method: "HTTP status check of the profile URL only (no page content kept)",
+        });
+    }
+  } else if (tool === "social_analyzer") {
+    for (const l of (Array.isArray(result?.leads) ? result.leads : []).slice(0, 500)) {
+      const u = httpsUrl(l?.url);
+      if (!u) continue;
+      const rate = typeof l.detection_rate_percent === "number" ? Math.round(l.detection_rate_percent) : null;
+      leads.push({
+        site: u.hostname.slice(0, 120),
+        url: u.href,
+        tags: l.category ? [String(l.category).slice(0, 120)] : [],
+        identity_match: `Social Analyzer found a page for this username${rate === null ? "" : ` (${rate}% of its page checks passed)`}. This does not show the account belongs to the person.`,
+        method: "Page-pattern check of the profile URL only (no page text, screenshots or metadata kept)",
+      });
+    }
+  } else if (tool === "spiderfoot") {
+    for (const f of (Array.isArray(result?.findings) ? result.findings : []).slice(0, 200)) {
+      const module = String(f?.module || "").slice(0, 40);
+      if (f?.kind === "possible_account") {
+        const u = httpsUrl(f.url);
+        if (u)
+          leads.push({
+            site: (String(f.label || "").trim() || u.hostname).slice(0, 120),
+            url: u.href,
+            tags: [module],
+            identity_match: `SpiderFoot (${module}) reported this account as publicly linked to the searched identifier by whoever controls that ${module === "sfp_gravatar" ? "Gravatar profile" : "Keybase account"}. Self-published links can be false; this does not show the account belongs to the person.`,
+            method: `SpiderFoot ${module} lookup on the approved identifier only (no onward searches)`,
+          });
+      } else if (f?.kind === "phone_carrier") {
+        signals.push({ signal: "phone_carrier", value: String(f.value || "").slice(0, 80), source: module });
+      } else if (f?.kind === "disposable_email") {
+        signals.push({ signal: "disposable_email", value: "Address uses a disposable/temporary e-mail provider", source: module });
+      }
+    }
+  }
+  return {
+    leads,
+    signals,
+    stats: {
+      sites_failed: count(result?.sites_failed) ?? count(result?.lookups_failed),
+      bot_checks_detected: count(result?.bot_checks_detected),
+    },
+  };
+}
+
 export class OsintWorkerClient implements OsintClient {
   constructor(
     private env: NodeJS.ProcessEnv = process.env,
@@ -134,6 +211,12 @@ export function assessCase(c: any, claim: any) {
   if (conflicts.length) requests.push("Request independent verification of the death registration with the Department of Home Affairs.");
   if (!notices.length) requests.push("Ask the funeral parlour for the burial order and funeral programme.");
   if (leads.some((l: any) => l.subject === "claimant")) requests.push("Ask the claimant to confirm which online accounts are theirs (voluntary).");
+  const disposable = c.items.filter((i: any) => i.kind === "identifier_signal" && i.signal === "disposable_email" && i.assessment !== "rejected");
+  if (disposable.length)
+    questions.push({
+      text: "An approved e-mail address uses a disposable/temporary provider. Ask for a lasting contact address; on its own this is not evidence of wrongdoing.",
+      cites: disposable.map((i: any) => i.id),
+    });
   return {
     corroborations,
     conflicts,
@@ -309,11 +392,7 @@ export function claimIntelligenceRoutes(deps: {
       res.json({
         cases: out,
         lawful_bases: LAWFUL_BASES,
-        tools: { maigret: "username → possible public profiles (reviewed sites only)" },
-        held_tools: {
-          social_analyzer: "Skipped by owner decision (AGPL-3.0 conflicts with licence policy).",
-          spiderfoot: "Held: v4.0/master pin cryptography<4, pyOpenSSL<22 and PyPDF2<2, which have published vulnerabilities. Needs owner sign-off or an updated fork.",
-        },
+        tools: TOOL_DESCRIPTIONS,
         worker_connected: !!deps.client || !!(env.CLAIMTRACE_OSINT_URL && env.CLAIMTRACE_OSINT_TOKEN_FILE),
       });
     }),
@@ -427,19 +506,22 @@ export function claimIntelligenceRoutes(deps: {
           i.approved_by = c.actor;
           i.approved_at = nowIso();
         }
-        const tool = Object.entries(TOOLS).find(([, types]) => (types as string[]).includes(i.type))?.[0] ?? null;
-        if (!tool || k.searches.some((s: any) => s.identifier_id === i.id && s.tool === tool)) return { k, search: null };
-        const search = { id: randomUUID(), identifier_id: i.id, subject: i.subject, tool, status: "PENDING_SUBMIT", submitted_at: null, completed_at: null, error: null };
-        k.searches.push(search);
-        return { k, search, i };
+        // One search per tool that supports this identifier type.
+        const created = Object.entries(TOOLS)
+          .filter(([, types]) => (types as string[]).includes(i.type))
+          .map(([tool]) => tool)
+          .filter((tool) => !k.searches.some((s: any) => s.identifier_id === i.id && s.tool === tool))
+          .map((tool) => ({ id: randomUUID(), identifier_id: i.id, subject: i.subject, tool, status: "PENDING_SUBMIT", submitted_at: null, completed_at: null, error: null }));
+        k.searches.push(...created);
+        return { k, created, i };
       });
-      let submitted = null;
-      if (approved.search) {
+      const submitted: any[] = [];
+      for (const search of approved.created) {
         let outcome: any;
         try {
           const job = await c.remote("/v1/jobs", "POST", {
-            request_id: approved.search.id,
-            tool: approved.search.tool,
+            request_id: search.id,
+            tool: search.tool,
             identifier_type: approved.i.type,
             value: approved.i.value,
             subject_role: approved.i.subject,
@@ -450,15 +532,23 @@ export function claimIntelligenceRoutes(deps: {
         } catch (e) {
           outcome = { status: "NOT_SUBMITTED", error: e instanceof DeskError ? e.message : "OSINT worker unavailable" };
         }
-        submitted = c.tx("intel.search_submitted", cl.claim_id, (cases: any) => {
-          const s = c.kase(cases, cl.claim_id).searches.find((x: any) => x.id === approved.search.id);
-          s.status = outcome.status;
-          s.error = outcome.error;
-          s.submitted_at = outcome.error ? null : nowIso();
-          return s;
-        });
+        submitted.push(
+          c.tx("intel.search_submitted", cl.claim_id, (cases: any) => {
+            const s = c.kase(cases, cl.claim_id).searches.find((x: any) => x.id === search.id);
+            s.status = outcome.status;
+            s.error = outcome.error;
+            s.submitted_at = outcome.error ? null : nowIso();
+            return s;
+          }),
+        );
       }
-      res.json(c.tx("intel.read", cl.claim_id, (cases: any) => ({ ...view(c.kase(cases, cl.claim_id), cl), last_search: submitted })));
+      res.json(
+        c.tx("intel.read", cl.claim_id, (cases: any) => ({
+          ...view(c.kase(cases, cl.claim_id), cl),
+          last_search: submitted[0] ?? null,
+          last_searches: submitted,
+        })),
+      );
     }),
   );
   // Re-queue a search that could not be submitted (worker offline etc.).
@@ -512,25 +602,28 @@ export function claimIntelligenceRoutes(deps: {
           s.completed_at = nowIso();
           s.tool_version = String(job.result?.tool_version ?? "").slice(0, 60);
           s.sites_in_scope = Number.isInteger(job.result?.sites_in_scope) ? job.result.sites_in_scope : null;
-          const leads = Array.isArray(job.result?.leads) ? job.result.leads.slice(0, 500) : [];
-          s.leads_found = leads.length;
-          for (const l of leads) {
-            let url: URL;
-            try {
-              url = new URL(String(l.url));
-            } catch {
+          const norm = normaliseToolResult(s.tool, job.result);
+          s.leads_found = norm.leads.length;
+          s.signals_found = norm.signals.length;
+          // "Could not check" is recorded so absence is never read as "nothing exists".
+          s.sites_failed = norm.stats.sites_failed;
+          s.bot_checks_detected = norm.stats.bot_checks_detected;
+          for (const l of norm.leads) {
+            const existing = k.items.find((it: any) => it.kind === "profile_lead" && it.url === l.url && it.subject === s.subject);
+            if (existing) {
+              // Same profile from another tool: note it, never upgrade confidence automatically.
+              existing.also_found_by = [...new Set([...(existing.also_found_by || []), s.tool_version || s.tool])].slice(0, 6);
               continue;
             }
-            if (k.items.some((it: any) => it.kind === "profile_lead" && it.url === url.href && it.subject === s.subject)) continue;
             const record = {
               kind: "profile_lead",
               subject: s.subject,
-              site: String(l.site).slice(0, 120),
-              url: url.href,
-              tags: Array.isArray(l.tags) ? l.tags.slice(0, 8).map(String) : [],
+              site: l.site,
+              url: l.url,
+              tags: l.tags,
               discovered_at: s.completed_at,
               published_at: null,
-              retrieval_method: `${s.tool_version || s.tool} on OSINT worker; HTTP status check of the profile URL only (no page content kept)`,
+              retrieval_method: `${s.tool_version || s.tool} on OSINT worker; ${l.method}`,
               search_id: s.id,
             };
             k.items.push({
@@ -538,7 +631,33 @@ export function claimIntelligenceRoutes(deps: {
               ...record,
               record_sha256: sha256(JSON.stringify(record)),
               capture_sha256: null,
-              identity_match: "Username string matched a profile URL on this site. This does not show the account belongs to the person.",
+              identity_match: l.identity_match,
+              confidence: "possible",
+              verification: "UNVERIFIED",
+              assessment: null,
+              also_found_by: [],
+              reviews: [],
+            });
+          }
+          for (const g of norm.signals) {
+            if (k.items.some((it: any) => it.kind === "identifier_signal" && it.signal === g.signal && it.identifier_id === s.identifier_id)) continue;
+            const record = {
+              kind: "identifier_signal",
+              subject: s.subject,
+              identifier_id: s.identifier_id,
+              signal: g.signal,
+              value: g.value,
+              discovered_at: s.completed_at,
+              published_at: null,
+              retrieval_method: `${s.tool_version || s.tool} (${g.source}) on OSINT worker`,
+              search_id: s.id,
+            };
+            k.items.push({
+              id: randomUUID(),
+              ...record,
+              record_sha256: sha256(JSON.stringify(record)),
+              capture_sha256: null,
+              identity_match: "Describes the identifier itself, not the person. Not evidence of wrongdoing.",
               confidence: "possible",
               verification: "UNVERIFIED",
               assessment: null,
@@ -685,6 +804,7 @@ export function claimIntelligenceRoutes(deps: {
         identifiers_searched: k.identifiers.filter((i: any) => i.approved_by),
         sections: {
           identity_footprint: { claimant: leads.filter((l: any) => l.subject === "claimant"), deceased: leads.filter((l: any) => l.subject === "deceased") },
+          identifier_signals: k.items.filter((i: any) => i.kind === "identifier_signal").map(strip),
           death_verification: k.items.filter((i: any) => i.kind === "death_notice").map(strip),
           digital_connections: a.open_questions.filter((q: any) => q.text.includes("digital connection")),
           inconsistencies: a.conflicts,

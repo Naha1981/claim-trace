@@ -1392,7 +1392,8 @@
       "paths": [
         "osint-worker/requirements.lock.txt",
         "osint-worker/maigret-policy.mjs",
-        "osint-worker/maigret.mjs"
+        "osint-worker/maigret.mjs",
+        "osint-worker/maigret_runner.py"
       ],
       "source_urls": [
         "https://github.com/soxoj/maigret",
@@ -1400,14 +1401,15 @@
       ],
       "revision": "pypi:0.6.7 (data.json sha256 99e70fe7167b1c884a221d41f8a1815e40ca1db7a07581b6b401fd590e5b6fa4)",
       "license": "MIT (transitive: permissive except pycountry LGPL-2.1-only and certifi MPL-2.0, both unmodified)",
-      "required_notices": "Retain Maigret MIT notice and the pycountry/certifi licence texts with any worker distribution.",
+      "required_notices": "Retain Maigret MIT notice, the pycountry/certifi licence texts and the requests (Apache-2.0) NOTICE with any worker distribution.",
       "notice_paths": [
         "osint-worker/notices/maigret-LICENSE",
         "osint-worker/notices/pycountry-LICENSE.txt",
-        "osint-worker/notices/certifi-LICENSE"
+        "osint-worker/notices/certifi-LICENSE",
+        "osint-worker/notices/requests-NOTICE"
       ],
-      "modifications": "No upstream source copied into Git or modified. Installed from binary wheels pinned by requirements.lock.txt; ClaimTrace builds a reduced reviewed site list from the hash-pinned upstream database and invokes the CLI with --no-autoupdate --no-recursion --no-extracting and no bypass/proxy/cookie/AI options.",
-      "current_use": "Synthetic unit tests and a local fake-site run only; worker independently deployable but not deployed and no live search demonstrated.",
+      "modifications": "No upstream source copied into Git or modified. Installed from binary wheels pinned by requirements.lock.txt (soupsieve raised to 4.1.4 for GHSA-mmhr-3c5m-f64f/GHSA-7g44-g9rc-x53w/GHSA-6655-6qjp-jx7x; needs Python >= 3.11.5). Started through maigret_runner.py, which locks TLS certificate and hostname verification on (upstream checking.py sets CERT_NONE) and records site-check error counts. ClaimTrace builds a reduced reviewed site list from the hash-pinned upstream database and invokes the CLI with --no-autoupdate --no-recursion --no-extracting and no bypass/proxy/cookie/AI options.",
+      "current_use": "Synthetic unit tests, a local HTTPS fake-site run (trusted and untrusted certificate) and a one-site live check against GitHub's public mascot account in the build sandbox; worker independently deployable but not deployed, no claim search demonstrated.",
       "data_access": "Approved usernames only, after four-eyes approval on cases with a recorded lawful basis; never SA ID, bank or medical data; results kept at most 7 days on the worker and deleted once ClaimTrace ingests them.",
       "security_risk": "Outbound requests to third-party sites from the worker host; upstream site definitions can change; curl_cffi impersonation exists upstream (excluded sites with protection keys); name/username matches are not identity.",
       "remediation": "Owner approval of the worker host and egress; periodic review of the reviewed-site policy on each Maigret upgrade; demonstrate a supervised live run on an approved host before relying on it.",
@@ -1417,6 +1419,80 @@
         "docs/delivery/OSINT-WORKER-DEPLOYMENT.md",
         "docs/delivery/OSINT-INVESTIGATION-PLAN.md",
         "server/osintWorker.test.ts",
+        "server/claimIntelligence.test.ts"
+      ]
+    },
+    {
+      "id": "osint-spiderfoot",
+      "purpose": "Reviewed SpiderFoot lookups on an approved e-mail (Gravatar-linked accounts, disposable-mail check), phone (carrier, offline) or username (Keybase-linked accounts) for ClaimTrace Intelligence, run on the separate OSINT worker",
+      "paths": [
+        "osint-worker/spiderfoot_runner.py",
+        "osint-worker/spiderfoot-manifest.json",
+        "osint-worker/spiderfoot.mjs",
+        "osint-worker/spiderfoot-requirements.lock.txt"
+      ],
+      "source_urls": [
+        "https://github.com/smicallef/spiderfoot",
+        "https://github.com/smicallef/spiderfoot/tree/0f815a203afebf05c98b605dba5cf0475a0ee5fd"
+      ],
+      "revision": "git:0f815a203afebf05c98b605dba5cf0475a0ee5fd (master, reports 4.0.0); 29 files hash-pinned in spiderfoot-manifest.json",
+      "license": "MIT (runtime libraries permissive except publicsuffixlist and certifi MPL-2.0, unmodified)",
+      "required_notices": "Retain the SpiderFoot MIT notice and the publicsuffixlist/certifi (MPL-2.0), phonenumbers (Apache-2.0) and requests NOTICE texts with any worker distribution.",
+      "notice_paths": [
+        "osint-worker/notices/spiderfoot-LICENSE",
+        "osint-worker/notices/publicsuffixlist-LICENSE",
+        "osint-worker/notices/phonenumbers-LICENSE",
+        "osint-worker/notices/requests-NOTICE",
+        "osint-worker/notices/certifi-LICENSE"
+      ],
+      "modifications": "No SpiderFoot source in Git and none modified. The operator downloads commit 0f815a2; spiderfoot_runner.py verifies the sha256 of all 29 files it loads and refuses changed trees. It loads only sfp_gravatar, sfp_debounce, sfp_phone, sfp_keybase and the storage module; sfp_github was rejected because it fetches repository lists of unrelated accounts. A first-hop guard stops modules acting on identifiers they discover, so only the approved identifier is ever sent. Results are filtered to findings derived directly from that identifier. No correlation rules, web UI, CLI, TLD or WhatsMyName downloads. Upstream's vulnerable pins (cryptography<4, pyOpenSSL<22) are replaced by current releases in a hash-locked file.",
+      "current_use": "Synthetic unit tests; real pinned tree run offline for a phone carrier (synthetic number) and a modified-tree refusal in the build sandbox. Gravatar/Debounce/Keybase lookups not demonstrated live (hosts blocked from the sandbox; reported as failed lookups, never as 'nothing found').",
+      "data_access": "Approved e-mail, phone or username only, after four-eyes approval on cases with a recorded lawful basis. Gravatar receives an MD5 hash of the e-mail; debounce.io receives the e-mail; keybase.io receives the username. Never SA ID, bank or medical data. Worker copy at most 7 days, deleted on ingestion.",
+      "security_risk": "SpiderFoot master has had no release since 2022 and upstream is quiet. The pinned code runs with newer libraries than upstream tested. Third-party APIs can change or log queries. Self-published account links (Gravatar, Keybase) can be false.",
+      "remediation": "Owner approval of worker host and egress (secure.gravatar.com, disposable.debounce.io, keybase.io); supervised live run on the approved host; re-review the module code and manifest before any change of commit.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "docs/delivery/OSINT-WORKER-DEPLOYMENT.md",
+        "server/osintTools.test.ts",
+        "server/claimIntelligence.test.ts"
+      ]
+    },
+    {
+      "id": "osint-social-analyzer",
+      "purpose": "Username-to-possible-public-profile lookup (page-pattern detection) for approved ClaimTrace Intelligence searches, run as a separate AGPL-3.0 process on the OSINT worker",
+      "paths": [
+        "osint-worker/social-analyzer/run.py",
+        "osint-worker/social-analyzer/NOTICE.md",
+        "osint-worker/social-analyzer-policy.mjs",
+        "osint-worker/socialanalyzer.mjs",
+        "osint-worker/social-analyzer-requirements.lock.txt"
+      ],
+      "source_urls": [
+        "https://github.com/qeeqbox/social-analyzer",
+        "https://pypi.org/project/social-analyzer/0.45/"
+      ],
+      "revision": "pypi:0.45 (wheel sha256 3f47114ceb1e5c4adeddf4dff67c50e9a96dbd379b403caad2608e6b24ff7a7b; sites.json sha256 c65079cba29e3fd91177033e6541ae6e4ee7a9f955892813ce86b2bab9f4defb)",
+      "license": "AGPL-3.0 (owner decision 2026-12-07; run.py is AGPL-3.0-only; ClaimTrace talks to it over stdin/stdout JSON only). Runtime libraries permissive except tld (used under LGPL-2.1) and certifi MPL-2.0, unmodified",
+      "required_notices": "Retain the AGPL-3.0 text, tld licence texts, certifi licence and requests NOTICE; offer the exact source of run.py and Social Analyzer 0.45 to network users (AGPL s13). See osint-worker/social-analyzer/NOTICE.md.",
+      "notice_paths": [
+        "osint-worker/notices/social-analyzer-LICENSE",
+        "osint-worker/notices/tld-LICENSE.rst",
+        "osint-worker/notices/tld-LICENSE_LGPL_2.1.txt",
+        "osint-worker/notices/requests-NOTICE",
+        "osint-worker/notices/certifi-LICENSE"
+      ],
+      "modifications": "Upstream wheel unmodified (run.py refuses to start if __main__.py's sha256 changes). Installed with --no-deps so galeodes (screenshots/Selenium) and langdetect are absent; inert stubs replace them. TLS verification is forced on (upstream sends verify=False) and only https is allowed, with no environment proxies. Metadata, extraction, screenshots and logs are off, and page text and titles are never returned. The reviewed list (823 of 999 sites) drops adult/nsfw, dating, health, religion, gambling, finance/crypto, military, politics, children and uncategorised sites. Cloudflare/captcha pages are counted as bot checks and never bypassed.",
+      "current_use": "Synthetic unit tests; the real wheel and run.py tested against a local HTTPS fake site (trusted and untrusted certificate) and a one-site live check against GitHub's public mascot account in the build sandbox. Worker not deployed; no claim search demonstrated.",
+      "data_access": "Approved usernames only, after four-eyes approval on cases with a recorded lawful basis; never SA ID, bank or medical data. Worker copy at most 7 days, deleted on ingestion.",
+      "security_risk": "AGPL obligations if distributed or offered over a network. The upstream project has no tagged releases. Detection patterns can produce false positives. Outbound requests from the worker host. A username match is not identity.",
+      "remediation": "Counsel to confirm the process-boundary position before commercial distribution; publish run.py source if the repository becomes private; review the site policy on any upgrade; supervised live run on the approved host.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "osint-worker/social-analyzer/NOTICE.md",
+        "docs/delivery/OSINT-WORKER-DEPLOYMENT.md",
+        "server/osintTools.test.ts",
         "server/claimIntelligence.test.ts"
       ]
     }
@@ -1636,6 +1712,41 @@
       "path": "osint-worker/notices/certifi-LICENSE",
       "component": "osint-maigret",
       "sha256": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7"
+    },
+    {
+      "path": "osint-worker/notices/requests-NOTICE",
+      "component": "osint-maigret",
+      "sha256": "f5110972dedad2b4e9d314518daf3b7d72d6e02e499acd802181de6f74571dcc"
+    },
+    {
+      "path": "osint-worker/notices/spiderfoot-LICENSE",
+      "component": "osint-spiderfoot",
+      "sha256": "41eb86ec55a9a98167a76dccb73f093000a96947e9f5d986fe79c741f4369684"
+    },
+    {
+      "path": "osint-worker/notices/publicsuffixlist-LICENSE",
+      "component": "osint-spiderfoot",
+      "sha256": "60222c28c1a7f6a92c7df98e5c5f4459e624e6e285e0b9b94467af5f6ab3343d"
+    },
+    {
+      "path": "osint-worker/notices/phonenumbers-LICENSE",
+      "component": "osint-spiderfoot",
+      "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+    },
+    {
+      "path": "osint-worker/notices/social-analyzer-LICENSE",
+      "component": "osint-social-analyzer",
+      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+    },
+    {
+      "path": "osint-worker/notices/tld-LICENSE.rst",
+      "component": "osint-social-analyzer",
+      "sha256": "38e859c063ef83eb1c68d28ab67ffad56e056398c453e4c2968d56de2ea8e777"
+    },
+    {
+      "path": "osint-worker/notices/tld-LICENSE_LGPL_2.1.txt",
+      "component": "osint-social-analyzer",
+      "sha256": "96131738ed6ddc1cde3e1482a125a227b5a5b4988131b0b4bc275cfe373664d8"
     }
   ]
 }

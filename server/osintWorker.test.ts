@@ -56,7 +56,11 @@ test("job validation: exact fields, approval reference, and Maigret accepts user
   assert.equal(validateJob(base).value, "syn_alpha");
   assert.throws(() => validateJob({ ...base, identifier_type: "email", value: "a@b.test" }), /TOOL_DOES_NOT_SUPPORT/);
   assert.throws(() => validateJob({ ...base, extra: 1 }), /INVALID_OSINT_REQUEST/);
-  assert.throws(() => validateJob({ ...base, tool: "spiderfoot" }), /INVALID_OSINT_REQUEST/);
+  assert.throws(() => validateJob({ ...base, tool: "sherlock" }), /INVALID_OSINT_REQUEST/);
+  assert.equal(validateJob({ ...base, tool: "social_analyzer" }).tool, "social_analyzer");
+  assert.throws(() => validateJob({ ...base, tool: "social_analyzer", identifier_type: "phone", value: "0825550100" }), /TOOL_DOES_NOT_SUPPORT/);
+  assert.equal(validateJob({ ...base, tool: "spiderfoot", identifier_type: "phone", value: "082 555 0100" }).value, "+27825550100");
+  assert.throws(() => validateJob({ ...base, tool: "spiderfoot", identifier_type: "full_name", value: "Syn Person" }), /TOOL_DOES_NOT_SUPPORT/);
   assert.throws(() => validateJob({ ...base, subject_role: "neighbour" }), /INVALID_OSINT_REQUEST/);
   assert.throws(() => validateJob({ ...base, approval_ref: "x" }), /INVALID_OSINT_REQUEST/);
 });
@@ -234,31 +238,33 @@ test("worker refuses to start on CI runners because it handles personal identifi
   assert.doesNotMatch(src, /cloudflare-bypass|--proxy/);
 });
 
-// Opt-in: runs the real Maigret binary against a local fake site only (no
-// internet). Set OSINT_MAIGRET_TEST_BIN=/abs/path/to/maigret to enable.
-test("real Maigret binary against a local synthetic site (opt-in)", { skip: !process.env.OSINT_MAIGRET_TEST_BIN }, async () => {
+// Opt-in: runs the real Maigret binary (through maigret_runner.py) against a
+// local HTTPS fake site only (no internet). Proves certificate verification
+// stays ON: the site is found only when its certificate is trusted.
+// Set OSINT_MAIGRET_TEST_BIN=/abs/path/to/venv/bin/maigret to enable.
+test("real Maigret binary against a local synthetic HTTPS site; TLS verification locked on (opt-in)", { skip: !process.env.OSINT_MAIGRET_TEST_BIN }, async () => {
   const { runMaigret } = await import("../osint-worker/maigret.mjs");
-  const http = await import("node:http");
-  const site = http.createServer((req, res) => {
-    const ok = /^\/users\/(syn_alpha|known)$/.test(req.url || "");
-    res.writeHead(ok ? 200 : 404, { "content-type": "text/html" }).end(ok ? "profile" : "not found");
-  });
-  site.listen(0, "127.0.0.1");
-  await once(site, "listening");
-  const port = (site.address() as any).port;
-  fs.mkdirSync(".cache", { recursive: true });
+  const { localHttpsSite } = await import("./osintTestSupport");
+  const site = await localHttpsSite((url) => /^\/users\/(syn_alpha|known)$/.test(url) ? [200, "profile"] : [404, "not found"]);
   const dir = fs.mkdtempSync(path.resolve(".cache/maigret-live-"));
   const sites = {
-    SynthSiteA: { url: `http://127.0.0.1:${port}/users/{username}`, urlMain: `http://127.0.0.1:${port}/`, checkType: "status_code", usernameClaimed: "known", usernameUnclaimed: "noonehere", tags: ["social"], alexaRank: 1 },
+    SynthSiteA: { url: `${site.origin}/users/{username}`, urlMain: `${site.origin}/`, checkType: "status_code", usernameClaimed: "known", usernameUnclaimed: "noonehere", tags: ["social"], alexaRank: 1 },
   };
   const dbFile = path.join(dir, "db.json");
   fs.writeFileSync(dbFile, JSON.stringify({ sites, engines: {}, tags: ["social"] }));
-  const opts = { bin: process.env.OSINT_MAIGRET_TEST_BIN, dbFile, reviewedSites: sites, topSites: 5, connections: 2, timeoutSec: 5, wallMs: 60000 };
+  const opts = { bin: process.env.OSINT_MAIGRET_TEST_BIN, dbFile, reviewedSites: sites, topSites: 5, connections: 2, timeoutSec: 5, wallMs: 60000, caBundle: site.certFile };
   try {
-    assert.deepEqual((await runMaigret("syn_alpha", opts)).leads.map((l: any) => l.site), ["SynthSiteA"]);
+    const found = await runMaigret("syn_alpha", opts);
+    assert.deepEqual(found.leads.map((l: any) => l.site), ["SynthSiteA"]);
+    assert.equal(found.sites_failed, 0);
     assert.deepEqual((await runMaigret("syn_nobody", opts)).leads, []);
+    // Untrusted certificate: upstream Maigret would accept it (CERT_NONE);
+    // ClaimTrace's runner refuses and reports the site as not checked.
+    const untrusted = await runMaigret("syn_alpha", { ...opts, caBundle: site.otherCertFile });
+    assert.deepEqual(untrusted.leads, []);
+    assert.equal(untrusted.sites_failed, 1);
   } finally {
-    site.close();
+    await site.close();
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });

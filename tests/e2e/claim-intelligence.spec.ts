@@ -24,8 +24,9 @@ test("ClaimTrace Intelligence: automatic deceased record, four-eyes search, lead
   await signIn(maker, request, base, "maker@synthetic.invalid");
   // Automatic trigger: every claim is listed as deceased checks only
   await expect(maker.getByRole("navigation", { name: "Claims" }).getByText(/deceased checks only/).first()).toBeVisible();
-  await expect(maker.getByRole("status")).toContainText("SpiderFoot");
-  await expect(maker.getByRole("status")).toContainText("Held");
+  await expect(maker.getByRole("status")).toContainText("SpiderFoot 4.0 (pinned, reviewed modules only)");
+  await expect(maker.getByRole("status")).toContainText("Social Analyzer 0.45 (AGPL-3.0, separate process)");
+  await expect(maker.getByRole("status")).not.toContainText("Held");
   await maker.getByLabel("Purpose", { exact: true }).fill("SYNTHETIC verification of a registered funeral claim for UI test");
   await maker.getByRole("button", { name: "Record basis" }).click();
   await expect(maker.getByText(/recorded by SYN-INTEL-MAKER/)).toBeVisible();
@@ -45,12 +46,21 @@ test("ClaimTrace Intelligence: automatic deceased record, four-eyes search, lead
   await signIn(checker, request, base, "checker@synthetic.invalid");
   await checker.getByRole("button", { name: "Approve search (second person)" }).click();
   await expect(checker.getByText(/approved by SYN-INTEL-CHECKER/)).toBeVisible();
-  await expect(checker.getByRole("button", { name: "Check results" })).toBeVisible();
-  await checker.waitForTimeout(300);
-  await checker.getByRole("button", { name: "Check results" }).click();
-  await expect(checker.getByText(/SUCCEEDED · 1 possible profiles of 150 sites checked/)).toBeVisible();
+  // One approval queues one search per tool that supports usernames
+  await expect(checker.getByRole("button", { name: "Check results" })).toHaveCount(3);
+  await checker.waitForTimeout(500);
+  for (let n = 3; n > 0; n--) {
+    await checker.getByRole("button", { name: "Check results" }).first().click();
+    await expect(checker.getByRole("button", { name: "Check results" })).toHaveCount(n - 1);
+  }
+  await expect(checker.getByText(/Maigret · deceased · SUCCEEDED · 1 possible profiles of 150 sites checked/)).toBeVisible();
+  await expect(checker.getByText(/Social Analyzer · deceased · SUCCEEDED · 1 possible profiles of 150 sites checked · 1 bot checks reported, not bypassed/)).toBeVisible();
+  await expect(checker.getByText(/SpiderFoot · deceased · SUCCEEDED · 0 possible profiles · 1 could not be checked/)).toBeVisible();
   const evidence = checker.getByRole("region", { name: "Evidence items" });
   await expect(evidence).toContainText("synthetic-site.example.test/u/syn_deceased_ui");
+  // Same URL from two tools is recorded once and noted as corroboration, still a lead
+  await expect(evidence).toContainText("Identity footprint — possible profiles (1)");
+  await expect(evidence).toContainText("Also found by: social-analyzer 0.45");
   await expect(evidence).toContainText("does not show the account belongs to the person");
   await expect(checker.getByRole("region", { name: "Assessment" })).toContainText("living-person check");
 

@@ -110,9 +110,11 @@ export function ClaimIntelligenceView({ onSignIn }: { onSignIn: () => void }) {
   const a = kase?.assessment;
   const leads = (kase?.items || []).filter((i: any) => i.kind === "profile_lead");
   const notices = (kase?.items || []).filter((i: any) => i.kind === "death_notice");
+  const signals = (kase?.items || []).filter((i: any) => i.kind === "identifier_signal");
+  const TOOL_NAMES: Record<string, string> = { maigret: "Maigret", social_analyzer: "Social Analyzer", spiderfoot: "SpiderFoot" };
   const timeline = [
-    ...(kase?.items || []).map((i: any) => ({ at: i.discovered_at, text: i.kind === "death_notice" ? `Death notice captured: ${i.publisher}` : `Possible profile (${i.subject}): ${i.site}` })),
-    ...(kase?.searches || []).map((s: any) => ({ at: s.completed_at || s.submitted_at || "", text: `${s.tool} search (${s.subject}): ${s.status}${s.error ? " · " + s.error : ""}` })),
+    ...(kase?.items || []).map((i: any) => ({ at: i.discovered_at, text: i.kind === "death_notice" ? `Death notice captured: ${i.publisher}` : i.kind === "identifier_signal" ? `Identifier signal (${i.subject}): ${i.signal}` : `Possible profile (${i.subject}): ${i.site}` })),
+    ...(kase?.searches || []).map((s: any) => ({ at: s.completed_at || s.submitted_at || "", text: `${TOOL_NAMES[s.tool] || s.tool} search (${s.subject}): ${s.status}${s.error ? " · " + s.error : ""}` })),
     ...(kase?.notes || []).map((n: any) => ({ at: n.at, text: "Note: " + n.note.slice(0, 80) })),
   ]
     .filter((t) => t.at)
@@ -121,10 +123,14 @@ export function ClaimIntelligenceView({ onSignIn }: { onSignIn: () => void }) {
     const r = review[i.id] || { assessment: "possible", comment: "" };
     return (
       <li className="fd-record">
-        <strong>{i.kind === "death_notice" ? i.publisher : i.site}</strong> · {i.subject} ·{" "}
-        <a href={i.url} target="_blank" rel="noreferrer noopener">
-          {i.url}
-        </a>
+        <strong>{i.kind === "death_notice" ? i.publisher : i.kind === "identifier_signal" ? i.signal.replace("_", " ") : i.site}</strong> · {i.subject} ·{" "}
+        {i.kind === "identifier_signal" ? (
+          <span>{i.value}</span>
+        ) : (
+          <a href={i.url} target="_blank" rel="noreferrer noopener">
+            {i.url}
+          </a>
+        )}
         <div>
           <small>
             Found {i.discovered_at} · Published {i.published_at ?? "unknown"} · {i.retrieval_method} · Confidence {i.confidence} · {i.verification}
@@ -135,6 +141,11 @@ export function ClaimIntelligenceView({ onSignIn }: { onSignIn: () => void }) {
             <small>
               Stated date of death: {i.stated_death_date ?? "not stated"} · Name matches: {i.name_matches} · Capture SHA-256: {i.capture_sha256 ?? "no copy captured"}
             </small>
+          </div>
+        )}
+        {(i.also_found_by || []).length > 0 && (
+          <div>
+            <small>Also found by: {i.also_found_by.join(", ")} (same URL from another tool; still a lead, not identity)</small>
           </div>
         )}
         {i.record_sha256 && (
@@ -186,8 +197,8 @@ export function ClaimIntelligenceView({ onSignIn }: { onSignIn: () => void }) {
       {context && (
         <>
           <p role="status">
-            OSINT worker: {context.worker_connected ? "connected" : "not connected (searches are queued as NOT_SUBMITTED until a worker outside Arena is deployed)"}. Tools: Maigret (usernames, reviewed sites only).{" "}
-            Held: Social Analyzer ({context.held_tools.social_analyzer}) SpiderFoot ({context.held_tools.spiderfoot})
+            OSINT worker: {context.worker_connected ? "connected" : "not connected (searches are queued as NOT_SUBMITTED until a worker outside Arena is deployed)"}. Tools:{" "}
+            {Object.values(context.tools || {}).join(" · ")}. Every result is a lead for human review, never a finding.
           </p>
           <div className="fd-grid">
             <nav aria-label="Claims">
@@ -296,9 +307,16 @@ export function ClaimIntelligenceView({ onSignIn }: { onSignIn: () => void }) {
                   <ul>
                     {kase.searches.map((s: any) => (
                       <li key={s.id}>
-                        {s.tool} · {s.subject} · {s.status}
-                        {s.error ? ` · ${s.error}` : ""}
-                        {typeof s.leads_found === "number" ? ` · ${s.leads_found} possible profiles of ${s.sites_in_scope ?? "?"} sites checked` : ""}{" "}
+                        {TOOL_NAMES[s.tool] || s.tool} · {s.subject} · {s.status}
+                        {s.error ? ` · ${s.error === "TOOL_NOT_INSTALLED_ON_WORKER" ? "tool not switched on at the OSINT worker" : s.error}` : ""}
+                        {typeof s.leads_found === "number"
+                          ? s.sites_in_scope
+                            ? ` · ${s.leads_found} possible profiles of ${s.sites_in_scope} sites checked`
+                            : ` · ${s.leads_found} possible profiles`
+                          : ""}
+                        {s.signals_found ? ` · ${s.signals_found} identifier signals` : ""}
+                        {s.sites_failed ? ` · ${s.sites_failed} could not be checked (not the same as "not found")` : ""}
+                        {s.bot_checks_detected ? ` · ${s.bot_checks_detected} bot checks reported, not bypassed` : ""}{" "}
                         {s.status === "NOT_SUBMITTED" ? (
                           <button disabled={busy} onClick={() => void act(() => post("/searches/" + s.id + "/retry", {}))}>
                             Retry
@@ -372,6 +390,8 @@ export function ClaimIntelligenceView({ onSignIn }: { onSignIn: () => void }) {
                   <h3>6. Evidence items</h3>
                   <h4>Identity footprint — possible profiles ({leads.length})</h4>
                   <ul>{leads.map((i: any) => <ItemRow key={i.id} i={i} />)}</ul>
+                  <h4>Identifier signals ({signals.length})</h4>
+                  <ul>{signals.map((i: any) => <ItemRow key={i.id} i={i} />)}</ul>
                   <h4>Death notices ({notices.length})</h4>
                   <ul>{notices.map((i: any) => <ItemRow key={i.id} i={i} />)}</ul>
                 </section>

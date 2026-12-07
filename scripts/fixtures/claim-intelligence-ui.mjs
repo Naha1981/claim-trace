@@ -1,6 +1,7 @@
 // Isolated UI-test fixture, never imported by product server or deployment.
-// Real ClaimTrace Intelligence routes + real OSINT job service; the Maigret
-// tool is replaced by a synthetic stub so nothing leaves the machine.
+// Real ClaimTrace Intelligence routes + real OSINT job service; Maigret,
+// Social Analyzer and SpiderFoot are replaced by synthetic stubs so nothing
+// leaves the machine.
 import express from "express";
 import fs from "node:fs";
 import path from "node:path";
@@ -22,6 +23,20 @@ const jobs = new OsintJobs(workerDb, {
     leads: [{ site: "SynthSiteA", url: `https://synthetic-site.example.test/u/${input.value}`, tags: ["social"], http_status: 200 }],
     tool_version: "maigret 0.6.7 (synthetic stub, not a live search)",
     sites_in_scope: 150,
+  }),
+  social_analyzer: async (input) => ({
+    leads: [{ url: `https://synthetic-site.example.test/u/${input.value}`, detection_rate_percent: 100, category: "Social Networks" }],
+    bot_checks_detected: 1,
+    sites_failed: 0,
+    tool_version: "social-analyzer 0.45 (synthetic stub, not a live search)",
+    sites_in_scope: 150,
+  }),
+  spiderfoot: async () => ({
+    scan_status: "FINISHED",
+    modules: ["sfp_keybase"],
+    findings: [],
+    lookups_failed: 1,
+    tool_version: "spiderfoot 4.0.0 (synthetic stub, not a live search)",
   }),
 });
 const token = "synthetic-only-osint-fixture-token-000000";

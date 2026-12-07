@@ -2,7 +2,7 @@
 // identifier, minimal lead records and audit events; purged after 7 days.
 import { createHash } from "node:crypto";
 import { deskEvent } from "../server/forensicStore.ts";
-import { validateJob, OsintError } from "./validate.mjs";
+import { validateJob, OsintError, TOOL_MEANING } from "./validate.mjs";
 
 const sha256 = (v) => createHash("sha256").update(v).digest("hex");
 const RETAIN_MS = 7 * 86400000;
@@ -157,8 +157,7 @@ export class OsintJobs {
           j.completed_at = this.clock();
           j.result = {
             ...out,
-            meaning:
-              "Possible public profiles whose URL matched the username. NOT identity verification, NOT evidence of fraud.",
+            meaning: TOOL_MEANING[job.input.tool] || TOOL_MEANING.maigret,
           };
           deskEvent(s, ref.scope, "osint.completed", ref.id);
           return null;

@@ -76,6 +76,18 @@ export function normaliseIdentifier(type, value) {
 export const TOOLS = Object.freeze({
   // tool -> identifier types it actually supports
   maigret: ["username"],
+  social_analyzer: ["username"],
+  spiderfoot: ["email", "phone", "username"],
+});
+
+/** Plain-language meaning stored with every result. */
+export const TOOL_MEANING = Object.freeze({
+  maigret:
+    "Possible public profiles whose URL matched the username. NOT identity verification, NOT evidence of fraud.",
+  social_analyzer:
+    "Possible public profiles whose page matched the username (Social Analyzer detection rate shown). NOT identity verification, NOT evidence of fraud.",
+  spiderfoot:
+    "Results from a few reviewed SpiderFoot lookups on the approved identifier only (accounts the identifier's owner linked publicly, phone carrier, disposable e-mail flag). Leads only: NOT identity verification, NOT evidence of fraud.",
 });
 
 export function validateJob(body) {
