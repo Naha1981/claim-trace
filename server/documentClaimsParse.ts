@@ -50,7 +50,7 @@ export function tableTextToRows(text: string): { headers: string[]; rows: Array<
   return { headers, rows };
 }
 
-export async function pdfToText(buffer: Buffer): Promise<string> {
+export async function pdfToText(buffer: Buffer, maxPages?: number): Promise<string> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const loadingTask = pdfjs.getDocument({
     data: new Uint8Array(buffer),
@@ -58,6 +58,7 @@ export async function pdfToText(buffer: Buffer): Promise<string> {
     disableFontFace: true,
   });
   const doc = await loadingTask.promise;
+  if (maxPages !== undefined && doc.numPages > maxPages) { await loadingTask.destroy(); throw Error('PDF_PAGE_LIMIT'); }
   const out: string[] = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const page = await doc.getPage(p);

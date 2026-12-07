@@ -9,7 +9,7 @@
     "shallow": true,
     "bounded_deepen": 150
   },
-  "scope_note": "Source/lock/artifact provenance audit; not security certification, legal clearance, production approval or a full transitive binary/model SBOM.",
+  "scope_note": "Source/lock/artifact provenance audit; not security certification, legal clearance, production approval or a full transitive binary/model SBOM. Restricted FindME and Last30Days integrations are separately source-pinned; not approval of whole upstream catalogues/suites.",
   "workspaces": [
     {
       "manifest": "package.json",
@@ -577,6 +577,34 @@
           "license": "(MIT OR GPL-3.0-or-later)"
         }
       ]
+    },
+    {
+      "manifest": "external-research/package.json",
+      "lockfile": "external-research/package-lock.json",
+      "manifest_sha256": "932dba5a7d971b650e90986c9e93f44651bdd4cac93f673f25fbb12985dcb091",
+      "lockfile_sha256": "dcc773ced48ffbd7369c1bd871f30aa4af94dd7f02f54b0c6a615a24ec516a6e",
+      "package_records": 2,
+      "dependencies": [
+        {
+          "name": "chrome-devtools-mcp",
+          "section": "dependencies",
+          "requested": "1.14.0",
+          "version": "1.14.0",
+          "license": "Apache-2.0",
+          "resolved": "https://registry.npmjs.org/chrome-devtools-mcp/-/chrome-devtools-mcp-1.14.0.tgz",
+          "integrity": "sha512-sO7GYmqnvmjQ0l9jiuvw2DyPxi3nBATFbxvNU8ArapYOUXE79z6fbigKuDbJ8/jsi/4OA3OvHlGq83mHLwemGA=="
+        },
+        {
+          "name": "robots-parser",
+          "section": "dependencies",
+          "requested": "3.0.1",
+          "version": "3.0.1",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/robots-parser/-/robots-parser-3.0.1.tgz",
+          "integrity": "sha512-s+pyvQeIKIZ0dx5iJiQk1tPLJAWln39+MI5jtM8wnyws+G5azk+dMnMX0qfbqNetKKNgcWWOdi0sfm+FbQbgdQ=="
+        }
+      ],
+      "license_reviews": []
     }
   ],
   "components": [
@@ -1211,6 +1239,262 @@
         "Trial dependency install removed; package.json and package-lock.json byte-identical to base; no upstream SDK/source or new asset bundled.",
         "Layout rejection and component/browser controls exercise bounded native receiver, not full upstream conformance."
       ]
+    },
+    {
+      "id": "nahalabs-intelligence-sdk",
+      "purpose": "Actual local-only ClaimTrace SDK text-draft routing",
+      "paths": [
+        "vendor/nahalabs-intelligence/src/index.ts",
+        "vendor/nahalabs-intelligence/UPSTREAM.json",
+        "server/localIntelligence.ts"
+      ],
+      "source_urls": [
+        "https://github.com/Naha1981/nahalabs-intelligence"
+      ],
+      "revision": "8c8e136a17f61279322f545273cbb61659690d47",
+      "license": "MIT",
+      "required_notices": "Retain the complete upstream MIT copyright and permission notice at vendor/nahalabs-intelligence/LICENSE with copied source.",
+      "notice_paths": [
+        "vendor/nahalabs-intelligence/LICENSE"
+      ],
+      "modifications": "Upstream source/README/package metadata and licence copied byte-for-byte, not installed as an npm workspace. Product adapter is separate. Per-file hashes verified against reviewed source pin.",
+      "current_use": "Opt-in synthetic local text drafts; rules_only default. Desk finding review uses registered record_claim_decision SDK approval/audit gate bound to exact digest/source/expiry and independent reviewer, not an adverse claim decision. SDK offline queue disabled; separate encrypted capture-only outbox. Existing claim-run model narrative remains held.",
+      "data_access": "Full draft prompt remains inside configured loopback service; audit stores metadata/digest only. No real claims authorised.",
+      "security_risk": "Loopback can proxy remote inference; runtime/model/hardware/egress acceptance not established. Existing workspace audit storage has bounded retention, not a production immutable journal.",
+      "remediation": "Review real runtime/model FOSS licence and hashes, egress deny rules, abort/hardware behaviour and long-term audit storage; implement exact-result review and encrypted receipt-bound offline capture before full acceptance.",
+      "provenance_status": "verified",
+      "review_status": "manual_review",
+      "evidence": [
+        "docs/delivery/nahalabs-sdk-source-pin.json",
+        "tests/ci-gates/nahalabs-sdk-vendor.spec.ts",
+        "docs/delivery/NAHALABS-LOCAL-DRAFT-INTEGRATION.md"
+      ]
+    },
+    {
+      "id": "findme-restricted-integration",
+      "purpose": "Restricted public username lead classification",
+      "paths": [
+        "vendor/findme/UPSTREAM.json"
+      ],
+      "source_urls": [
+        "https://github.com/0xSaikat/findme"
+      ],
+      "revision": "85a860357f9b6a0df2dfb16ccd495fef93a5dfa1",
+      "license": "MIT",
+      "required_notices": "Retain complete upstream MIT notice at vendor/findme/LICENSE.",
+      "notice_paths": [
+        "vendor/findme/LICENSE"
+      ],
+      "modifications": "Vendored source bytes unchanged. Product IPC, sandbox limits and restricted transport implemented separately.",
+      "current_use": "Actual pinned check_username AST on bounded GitHub-only HTTP results; no broad CLI/platform activation.",
+      "data_access": "Synthetic evaluation only. Public GitHub source access; no bearer tokens, cookies, runtime credential discovery or claimant media sent.",
+      "security_risk": "Status-only heuristics may be incorrect and never establish identity. Catalogue sites are not all reviewed.",
+      "remediation": "Insurer privacy/security/licence and public-source-purpose acceptance required before live activation. Re-review exact upstream changes and host allowlist.",
+      "provenance_status": "verified",
+      "review_status": "manual_review",
+      "evidence": [
+        "tests/ci-gates/forensic-desk.spec.ts",
+        "docs/delivery/FORENSIC-DESK-IMPLEMENTATION-PLAN.md"
+      ]
+    },
+    {
+      "id": "last30days-restricted-integration",
+      "purpose": "Restricted public technical date-window research",
+      "paths": [
+        "vendor/last30days/UPSTREAM.json"
+      ],
+      "source_urls": [
+        "https://github.com/mvanhorn/last30days-skill"
+      ],
+      "revision": "7b4eb89f74979945734c6c8601ef25f78e5ce476",
+      "license": "MIT",
+      "required_notices": "Retain complete upstream MIT notice at vendor/last30days/LICENSE.",
+      "notice_paths": [
+        "vendor/last30days/LICENSE"
+      ],
+      "modifications": "Vendored source bytes unchanged. Product IPC, sandbox limits and restricted transport implemented separately.",
+      "current_use": "Actual pinned stdlib dates.py computes window; separate adapter fetches fixed public GitHub commit topics. NOT the upstream full social/cloud research suite.",
+      "data_access": "Synthetic evaluation only. Public GitHub source access; no bearer tokens, cookies, runtime credential discovery or claimant media sent.",
+      "security_risk": "Public source content is untrusted; no credential discovery, cloud synthesis or claimant research permitted.",
+      "remediation": "Insurer privacy/security/licence and public-source-purpose acceptance required before live activation. Re-review exact upstream changes and host allowlist.",
+      "provenance_status": "verified",
+      "review_status": "manual_review",
+      "evidence": [
+        "tests/ci-gates/forensic-desk.spec.ts",
+        "docs/delivery/FORENSIC-DESK-IMPLEMENTATION-PLAN.md"
+      ]
+    },
+    {
+      "id": "chrome-devtools-research",
+      "purpose": "Private read-only public-document browser extraction via actual pinned Chrome DevTools MCP and loopback CDP",
+      "paths": [
+        "external-research/package.json",
+        "external-research/package-lock.json",
+        "external-research/UPSTREAM.json"
+      ],
+      "source_urls": [
+        "https://github.com/ChromeDevTools/chrome-devtools-mcp"
+      ],
+      "revision": "8dd516e3de26ee159a51dae2f3ed58db92ced72a",
+      "license": "Apache-2.0",
+      "required_notices": "Retain complete upstream notice with independent worker package and distribution.",
+      "notice_paths": [
+        "external-research/notices/chrome-devtools-mcp-LICENSE"
+      ],
+      "modifications": "Installed exact npm artifact with --ignore-scripts --omit=optional. Product source policy, restricted transport/browser controller, jobs and gateway are separate; no upstream source or browser binary copied into Git.",
+      "current_use": "Local synthetic API/MCP/CDP/browser validation; independently deployable but not deployed or real-public-judgment verified.",
+      "data_access": "Public nonpersonal topics/approved document URLs only. Actual claimant purpose/IDs stay in ClaimTrace; upstream process receives minimal environment with telemetry/CrUX/updates disabled.",
+      "security_risk": "Browser/parser or bundled dependency vulnerabilities; operator-reviewed source terms/robots, host egress, sandbox, encrypted volumes/keys and credential custody still required. Source classification/hash is not truth or insurer release approval.",
+      "remediation": "Review entire bundled transitive SBOM/browser/native rights and target-host security; deploy only after owner review; demonstrate a real public judgment, original hash, source passage, duplicates and independent host/network logs before acceptance.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "docs/delivery/EXTERNAL-RESEARCH-DEPLOYMENT-REVIEW.md",
+        "tests/ci-gates/external-research.spec.ts",
+        "server/externalResearch.test.ts",
+        "scripts/verify-research-browser.mjs"
+      ]
+    },
+    {
+      "id": "research-robots-parser",
+      "purpose": "Actual robots.txt rule matching for independently deployed public-source research",
+      "paths": [
+        "external-research/package.json",
+        "external-research/package-lock.json",
+        "external-research/UPSTREAM.json"
+      ],
+      "source_urls": [
+        "https://github.com/samclarke/robots-parser"
+      ],
+      "revision": "npm:3.0.1",
+      "license": "MIT",
+      "required_notices": "Retain complete upstream notice with independent worker package and distribution.",
+      "notice_paths": [
+        "external-research/notices/robots-parser-LICENSE.md"
+      ],
+      "modifications": "Installed exact npm artifact with --ignore-scripts --omit=optional. Product source policy, restricted transport/browser controller, jobs and gateway are separate; no upstream source or browser binary copied into Git.",
+      "current_use": "Local synthetic API/MCP/CDP/browser validation; independently deployable but not deployed or real-public-judgment verified.",
+      "data_access": "Public nonpersonal topics/approved document URLs only. Actual claimant purpose/IDs stay in ClaimTrace; upstream process receives minimal environment with telemetry/CrUX/updates disabled.",
+      "security_risk": "Browser/parser or bundled dependency vulnerabilities; operator-reviewed source terms/robots, host egress, sandbox, encrypted volumes/keys and credential custody still required. Source classification/hash is not truth or insurer release approval.",
+      "remediation": "Review entire bundled transitive SBOM/browser/native rights and target-host security; deploy only after owner review; demonstrate a real public judgment, original hash, source passage, duplicates and independent host/network logs before acceptance.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "docs/delivery/EXTERNAL-RESEARCH-DEPLOYMENT-REVIEW.md",
+        "tests/ci-gates/external-research.spec.ts",
+        "server/externalResearch.test.ts",
+        "scripts/verify-research-browser.mjs"
+      ]
+    },
+    {
+      "id": "osint-maigret",
+      "purpose": "Username-to-possible-public-profile lookup for approved ClaimTrace Intelligence searches, run on a separate OSINT worker",
+      "paths": [
+        "osint-worker/requirements.lock.txt",
+        "osint-worker/maigret-policy.mjs",
+        "osint-worker/maigret.mjs",
+        "osint-worker/maigret_runner.py"
+      ],
+      "source_urls": [
+        "https://github.com/soxoj/maigret",
+        "https://pypi.org/project/maigret/0.6.7/"
+      ],
+      "revision": "pypi:0.6.7 (data.json sha256 99e70fe7167b1c884a221d41f8a1815e40ca1db7a07581b6b401fd590e5b6fa4)",
+      "license": "MIT (transitive: permissive except pycountry LGPL-2.1-only and certifi MPL-2.0, both unmodified)",
+      "required_notices": "Retain Maigret MIT notice, the pycountry/certifi licence texts and the requests (Apache-2.0) NOTICE with any worker distribution.",
+      "notice_paths": [
+        "osint-worker/notices/maigret-LICENSE",
+        "osint-worker/notices/pycountry-LICENSE.txt",
+        "osint-worker/notices/certifi-LICENSE",
+        "osint-worker/notices/requests-NOTICE"
+      ],
+      "modifications": "No upstream source copied into Git or modified. Installed from binary wheels pinned by requirements.lock.txt (soupsieve raised to 4.1.4 for GHSA-mmhr-3c5m-f64f/GHSA-7g44-g9rc-x53w/GHSA-6655-6qjp-jx7x; needs Python >= 3.11.5). Started through maigret_runner.py, which locks TLS certificate and hostname verification on (upstream checking.py sets CERT_NONE) and records site-check error counts. ClaimTrace builds a reduced reviewed site list from the hash-pinned upstream database and invokes the CLI with --no-autoupdate --no-recursion --no-extracting and no bypass/proxy/cookie/AI options.",
+      "current_use": "Synthetic unit tests, a local HTTPS fake-site run (trusted and untrusted certificate) and a one-site live check against GitHub's public mascot account in the build sandbox; worker independently deployable but not deployed, no claim search demonstrated.",
+      "data_access": "Approved usernames only, after four-eyes approval on cases with a recorded lawful basis; never SA ID, bank or medical data; results kept at most 7 days on the worker and deleted once ClaimTrace ingests them.",
+      "security_risk": "Outbound requests to third-party sites from the worker host; upstream site definitions can change; curl_cffi impersonation exists upstream (excluded sites with protection keys); name/username matches are not identity.",
+      "remediation": "Owner approval of the worker host and egress; periodic review of the reviewed-site policy on each Maigret upgrade; demonstrate a supervised live run on an approved host before relying on it.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "docs/delivery/OSINT-WORKER-DEPLOYMENT.md",
+        "docs/delivery/OSINT-INVESTIGATION-PLAN.md",
+        "server/osintWorker.test.ts",
+        "server/claimIntelligence.test.ts"
+      ]
+    },
+    {
+      "id": "osint-spiderfoot",
+      "purpose": "Reviewed SpiderFoot lookups on an approved e-mail (Gravatar-linked accounts, disposable-mail check), phone (carrier, offline) or username (Keybase-linked accounts) for ClaimTrace Intelligence, run on the separate OSINT worker",
+      "paths": [
+        "osint-worker/spiderfoot_runner.py",
+        "osint-worker/spiderfoot-manifest.json",
+        "osint-worker/spiderfoot.mjs",
+        "osint-worker/spiderfoot-requirements.lock.txt"
+      ],
+      "source_urls": [
+        "https://github.com/smicallef/spiderfoot",
+        "https://github.com/smicallef/spiderfoot/tree/0f815a203afebf05c98b605dba5cf0475a0ee5fd"
+      ],
+      "revision": "git:0f815a203afebf05c98b605dba5cf0475a0ee5fd (master, reports 4.0.0); 29 files hash-pinned in spiderfoot-manifest.json",
+      "license": "MIT (runtime libraries permissive except publicsuffixlist and certifi MPL-2.0, unmodified)",
+      "required_notices": "Retain the SpiderFoot MIT notice and the publicsuffixlist/certifi (MPL-2.0), phonenumbers (Apache-2.0) and requests NOTICE texts with any worker distribution.",
+      "notice_paths": [
+        "osint-worker/notices/spiderfoot-LICENSE",
+        "osint-worker/notices/publicsuffixlist-LICENSE",
+        "osint-worker/notices/phonenumbers-LICENSE",
+        "osint-worker/notices/requests-NOTICE",
+        "osint-worker/notices/certifi-LICENSE"
+      ],
+      "modifications": "No SpiderFoot source in Git and none modified. The operator downloads commit 0f815a2; spiderfoot_runner.py verifies the sha256 of all 29 files it loads and refuses changed trees. It loads only sfp_gravatar, sfp_debounce, sfp_phone, sfp_keybase and the storage module; sfp_github was rejected because it fetches repository lists of unrelated accounts. A first-hop guard stops modules acting on identifiers they discover, so only the approved identifier is ever sent. Results are filtered to findings derived directly from that identifier. No correlation rules, web UI, CLI, TLD or WhatsMyName downloads. Upstream's vulnerable pins (cryptography<4, pyOpenSSL<22) are replaced by current releases in a hash-locked file.",
+      "current_use": "Synthetic unit tests; real pinned tree run offline for a phone carrier (synthetic number) and a modified-tree refusal in the build sandbox. Gravatar/Debounce/Keybase lookups not demonstrated live (hosts blocked from the sandbox; reported as failed lookups, never as 'nothing found').",
+      "data_access": "Approved e-mail, phone or username only, after four-eyes approval on cases with a recorded lawful basis. Gravatar receives an MD5 hash of the e-mail; debounce.io receives the e-mail; keybase.io receives the username. Never SA ID, bank or medical data. Worker copy at most 7 days, deleted on ingestion.",
+      "security_risk": "SpiderFoot master has had no release since 2022 and upstream is quiet. The pinned code runs with newer libraries than upstream tested. Third-party APIs can change or log queries. Self-published account links (Gravatar, Keybase) can be false.",
+      "remediation": "Owner approval of worker host and egress (secure.gravatar.com, disposable.debounce.io, keybase.io); supervised live run on the approved host; re-review the module code and manifest before any change of commit.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "docs/delivery/OSINT-WORKER-DEPLOYMENT.md",
+        "server/osintTools.test.ts",
+        "server/claimIntelligence.test.ts"
+      ]
+    },
+    {
+      "id": "osint-social-analyzer",
+      "purpose": "Username-to-possible-public-profile lookup (page-pattern detection) for approved ClaimTrace Intelligence searches, run as a separate AGPL-3.0 process on the OSINT worker",
+      "paths": [
+        "osint-worker/social-analyzer/run.py",
+        "osint-worker/social-analyzer/NOTICE.md",
+        "osint-worker/social-analyzer-policy.mjs",
+        "osint-worker/socialanalyzer.mjs",
+        "osint-worker/social-analyzer-requirements.lock.txt"
+      ],
+      "source_urls": [
+        "https://github.com/qeeqbox/social-analyzer",
+        "https://pypi.org/project/social-analyzer/0.45/"
+      ],
+      "revision": "pypi:0.45 (wheel sha256 3f47114ceb1e5c4adeddf4dff67c50e9a96dbd379b403caad2608e6b24ff7a7b; sites.json sha256 c65079cba29e3fd91177033e6541ae6e4ee7a9f955892813ce86b2bab9f4defb)",
+      "license": "AGPL-3.0 (owner decision 2026-12-07; run.py is AGPL-3.0-only; ClaimTrace talks to it over stdin/stdout JSON only). Runtime libraries permissive except tld (used under LGPL-2.1) and certifi MPL-2.0, unmodified",
+      "required_notices": "Retain the AGPL-3.0 text, tld licence texts, certifi licence and requests NOTICE; offer the exact source of run.py and Social Analyzer 0.45 to network users (AGPL s13). See osint-worker/social-analyzer/NOTICE.md.",
+      "notice_paths": [
+        "osint-worker/notices/social-analyzer-LICENSE",
+        "osint-worker/notices/tld-LICENSE.rst",
+        "osint-worker/notices/tld-LICENSE_LGPL_2.1.txt",
+        "osint-worker/notices/requests-NOTICE",
+        "osint-worker/notices/certifi-LICENSE"
+      ],
+      "modifications": "Upstream wheel unmodified (run.py refuses to start if __main__.py's sha256 changes). Installed with --no-deps so galeodes (screenshots/Selenium) and langdetect are absent; inert stubs replace them. TLS verification is forced on (upstream sends verify=False) and only https is allowed, with no environment proxies. Metadata, extraction, screenshots and logs are off, and page text and titles are never returned. The reviewed list (823 of 999 sites) drops adult/nsfw, dating, health, religion, gambling, finance/crypto, military, politics, children and uncategorised sites. Cloudflare/captcha pages are counted as bot checks and never bypassed.",
+      "current_use": "Synthetic unit tests; the real wheel and run.py tested against a local HTTPS fake site (trusted and untrusted certificate) and a one-site live check against GitHub's public mascot account in the build sandbox. Worker not deployed; no claim search demonstrated.",
+      "data_access": "Approved usernames only, after four-eyes approval on cases with a recorded lawful basis; never SA ID, bank or medical data. Worker copy at most 7 days, deleted on ingestion.",
+      "security_risk": "AGPL obligations if distributed or offered over a network. The upstream project has no tagged releases. Detection patterns can produce false positives. Outbound requests from the worker host. A username match is not identity.",
+      "remediation": "Counsel to confirm the process-boundary position before commercial distribution; publish run.py source if the repository becomes private; review the site policy on any upgrade; supervised live run on the approved host.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "osint-worker/social-analyzer/NOTICE.md",
+        "docs/delivery/OSINT-WORKER-DEPLOYMENT.md",
+        "server/osintTools.test.ts",
+        "server/claimIntelligence.test.ts"
+      ]
     }
   ],
   "artifacts": [
@@ -1258,6 +1542,211 @@
       "path": "public/workforce-pdf.worker.mjs",
       "component": "pdf-worker",
       "sha256": "cb04499ed44bf1296c5ef5918a7a32cc31908e2507734988f5a78023efdd4504"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/LICENSE",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "201856c0aebb079929cd4082fefcf88095bfa91459306c66e29d1823b5f997ad"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/README.md",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "e16ed4ba4032510421c9ad7d68a8927a88d1be8905ceeae44a463bb8fc5bee71"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/UPSTREAM.json",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "9410467e51e9f979ac4f07046d75fd01c6488b15bd0c79b5d2946bc5e9fc47b4"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/package.json",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "c8659bb5ee2500c959f7378d7a72eba2ae2f47084823b42d8525545c69942cf9"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/agents/agent.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "bc4c3a51a283c3b659a2cf420fb43cda26a195087c4e7f4e72cd81f436cc33b1"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/agents/tools.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "6fd7a103f3b8c43a4ccf189c5203cd3b775ffffe51cc182aafce7e729d8b0221"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/config/products.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "4a1acbf645576dafeb4c91677971a8fbcc17cd6112c50e1412c630bb717caa0c"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/device/capability.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "9005e99e2cd4a5302d06fb2b73d39c43756874effbf55866d9fbcff6287a10a8"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/governance/audit.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "12d26ad4dbd41c7dd5e7c7613d859c8171be4f360d0d8af2b93a6335de0e6d22"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/governance/permissions.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "c1894b3f34ed8877dc91652601054d2db887f066805ae1936b2edcb379632a12"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/governance/sha256.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "5283798a8308e1512f374ad2c2ada30b4da343d7ac97a52064457d3c041447e1"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/index.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "cce1e4d51591bf81530b4f77bb873575b22188ff578d1ca31d5099f7aa7bcf0f"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/providers/cloud.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "6dd492b9a98bf8ca85dd03128e27999d190161f62ccd01336d31960bdef76194"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/providers/local.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "fcd499eb89825c8548f53e67b3100579da904f8cd6243b934c0ff5137a7abe7f"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/providers/provider.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "7feab59b6a9fc4fa2b73d080dc506a584ab85cb887300e8af1f230373aad8a78"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/providers/router.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "12165ff70e442d888aae9807d798b6c8f2a01d16580949d4dfeb6f887e60b8cc"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/queue/offlineQueue.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "2be03cd05db46f22c1a66c8ebb7cdc9d58e8cd219c3834a6d3bf49e212c76753"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/runtime.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "a015fb1a480f2e74be9b74c6c5b133f45745987acd8c5f6ba2a946496880ec0c"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/types.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "73742270f32e04304a12da09745f3ea18b317364c14a60e7bf66f7d8d6ebf410"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/voice/voice.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "7885ff77d7889ade945ef2561665283a60549c2778aac6d6577cedac955e58d3"
+    },
+    {
+      "path": "vendor/findme/LICENSE",
+      "component": "findme-restricted-integration",
+      "sha256": "5338ee3c690a1240de601b4e9c019d34e44876b3c29b005e37b1538de7654ebd"
+    },
+    {
+      "path": "vendor/findme/UPSTREAM.json",
+      "component": "findme-restricted-integration",
+      "sha256": "f4d2334e1fd357e53a8472d2fede341d0b7e090cbb2765ac58cea89a457c74fe"
+    },
+    {
+      "path": "vendor/findme/data.json",
+      "component": "findme-restricted-integration",
+      "sha256": "002cd32e37e9bdfb872a7090c0245e7911a0efc0f96a18d6e9d6e3fc53af9c16"
+    },
+    {
+      "path": "vendor/findme/data.schema.json",
+      "component": "findme-restricted-integration",
+      "sha256": "888e7404d2176a2254824734b311bbd12ecd17b5185e8813c6becdab8b4f3e92"
+    },
+    {
+      "path": "vendor/findme/findme.py",
+      "component": "findme-restricted-integration",
+      "sha256": "3f4aa13cdd6b508122ad7adaf342823bb4bc53bff923c7616c5616a3007060ad"
+    },
+    {
+      "path": "vendor/last30days/LICENSE",
+      "component": "last30days-restricted-integration",
+      "sha256": "31803213a789825dc419de43542381e1d570b4408cf2bcf2e8a9947a6d3fd2ab"
+    },
+    {
+      "path": "vendor/last30days/UPSTREAM.json",
+      "component": "last30days-restricted-integration",
+      "sha256": "a91ef63407c031ca1eca646543d1626d0f261104dc239ca7d21d3cbb6de9751d"
+    },
+    {
+      "path": "vendor/last30days/dates.py",
+      "component": "last30days-restricted-integration",
+      "sha256": "59e82db5775674be5041cc0a19ef11e71b7d099fa3cf00c3f5170252eb556053"
+    },
+    {
+      "path": "external-research/notices/chrome-devtools-mcp-LICENSE",
+      "component": "chrome-devtools-research",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "external-research/notices/robots-parser-LICENSE.md",
+      "component": "research-robots-parser",
+      "sha256": "d81ffd6a25349cad4126b365f6dbcc2cdc06496de4d020c76e47058a1ee32a7a"
+    },
+    {
+      "path": "external-research/UPSTREAM.json",
+      "component": "chrome-devtools-research",
+      "sha256": "0a10cc76e1fe65a0c8716da20072b8e0b7706ffc633b4357b8df7748e7acb5e7"
+    },
+    {
+      "path": "osint-worker/notices/maigret-LICENSE",
+      "component": "osint-maigret",
+      "sha256": "9748c279c95c58e64cc9e538e8c717ae9dce66bbed1d69e7d3e77e431d7e582d"
+    },
+    {
+      "path": "osint-worker/notices/pycountry-LICENSE.txt",
+      "component": "osint-maigret",
+      "sha256": "3fa39c6e18a3a4411082b64c164deae1d8f47b03a4d45304c1f0ae478626e382"
+    },
+    {
+      "path": "osint-worker/notices/certifi-LICENSE",
+      "component": "osint-maigret",
+      "sha256": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7"
+    },
+    {
+      "path": "osint-worker/notices/requests-NOTICE",
+      "component": "osint-maigret",
+      "sha256": "f5110972dedad2b4e9d314518daf3b7d72d6e02e499acd802181de6f74571dcc"
+    },
+    {
+      "path": "osint-worker/notices/spiderfoot-LICENSE",
+      "component": "osint-spiderfoot",
+      "sha256": "41eb86ec55a9a98167a76dccb73f093000a96947e9f5d986fe79c741f4369684"
+    },
+    {
+      "path": "osint-worker/notices/publicsuffixlist-LICENSE",
+      "component": "osint-spiderfoot",
+      "sha256": "60222c28c1a7f6a92c7df98e5c5f4459e624e6e285e0b9b94467af5f6ab3343d"
+    },
+    {
+      "path": "osint-worker/notices/phonenumbers-LICENSE",
+      "component": "osint-spiderfoot",
+      "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+    },
+    {
+      "path": "osint-worker/notices/social-analyzer-LICENSE",
+      "component": "osint-social-analyzer",
+      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+    },
+    {
+      "path": "osint-worker/notices/tld-LICENSE.rst",
+      "component": "osint-social-analyzer",
+      "sha256": "38e859c063ef83eb1c68d28ab67ffad56e056398c453e4c2968d56de2ea8e777"
+    },
+    {
+      "path": "osint-worker/notices/tld-LICENSE_LGPL_2.1.txt",
+      "component": "osint-social-analyzer",
+      "sha256": "96131738ed6ddc1cde3e1482a125a227b5a5b4988131b0b4bc275cfe373664d8"
     }
   ]
 }

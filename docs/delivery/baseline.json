@@ -25,7 +25,7 @@
   },
   "programme": {
     "path": "docs/delivery/BUILD_PROGRAMME.md",
-    "sha256": "e1b3695ad6f97a3d0a58d13b842cdfed9639c6406c1fc35629d0c32577f8f95b",
+    "sha256": "ac3810c679df0494600edb6ceb2f6399494b9968e4fa27699263e0561c9c1b87",
     "next_prompt_started": false
   },
   "release_guard": {

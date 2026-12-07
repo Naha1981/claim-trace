@@ -1,0 +1,18 @@
+{
+  "repository": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+  "executed_npm_package": "chrome-devtools-mcp",
+  "version": "1.14.0",
+  "npm_git_head": "8dd516e3de26ee159a51dae2f3ed58db92ced72a",
+  "additional_source_review_commit": "c48495f8a00f66885fe4fd963a1fb533b3f38c23",
+  "license": "Apache-2.0",
+  "integrity": "sha512-sO7GYmqnvmjQ0l9jiuvw2DyPxi3nBATFbxvNU8ArapYOUXE79z6fbigKuDbJ8/jsi/4OA3OvHlGq83mHLwemGA==",
+  "telemetry": "Disabled by explicit no-usage-statistics and sanitized environment",
+  "crux": "Disabled explicitly",
+  "update_checks": "Disabled by environment",
+  "installation": "npm ci --prefix external-research --ignore-scripts --omit=optional; no browser download or source prepare hooks",
+  "notices": {
+    "external-research/notices/chrome-devtools-mcp-LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "external-research/notices/robots-parser-LICENSE.md": "d81ffd6a25349cad4126b365f6dbcc2cdc06496de4d020c76e47058a1ee32a7a"
+  },
+  "limits": "Bundled transitive dependency rights/security still need deployment review; package integrity and local synthetic browser test are not complete SBOM/insurer acceptance."
+}

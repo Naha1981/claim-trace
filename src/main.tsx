@@ -20,7 +20,7 @@ installChunkReload();
 
 try { const theme=localStorage.getItem('nahashield-theme')==='dark'?'dark':'light';document.documentElement.dataset.theme=theme;document.documentElement.classList.toggle('dark',theme==='dark'); } catch {document.documentElement.dataset.theme='light';}
 async function mount(){
-await fetch('/api/workspace',{headers:authHeader()});
+try { await fetch('/api/workspace',{headers:authHeader()}); } catch { /* Prepared field shell must still mount offline; API data is never cached. */ }
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
     {location.pathname.startsWith('/review')?<React.Suspense fallback={null}><WorkspaceNotice/><PublicReview module={location.pathname.split('/')[2]||'workforce'}/></React.Suspense>:location.pathname==='/map-preview'?<React.Suspense fallback={null}><WorkspaceNotice/><PublicMapPreview/></React.Suspense>:<App/>}

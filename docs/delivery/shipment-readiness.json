@@ -109,10 +109,10 @@
     "This report reads local fixed manifests only; no network, credentials, data import, migration, deployment or promotion."
   ],
   "source_sha256": {
-    "docs/delivery/feature-inventory.json": "e5daf4df9e080c9b395221525d57c36474124d65e2006bd7edefe3915a6cfbad",
+    "docs/delivery/feature-inventory.json": "b3f168b74fac043a122a5da6291ac1a16cb1b092f696a1bae494dfbab45789d7",
     "docs/delivery/shipment-requirements.json": "b8b57ac630bccbdd1d2f3583396407173e0cbef574426b6d6ae321fa05fbce3d",
     "docs/delivery/insurer-requirements.json": "1750aab680b0f5cb31832fa51528584d4c6f74164f844383fcb64d11cc395dec",
     "docs/delivery/target-architecture.json": "a3dcb84d4c7e3137ca33d7c99a0c363730481ab7328ee1caff51a8c6051ccc59",
-    "docs/delivery/persistence-readiness.json": "b7d08f18f4cdc7a1c22dee8d55c7401dca30ff0c24a25bc4b56b76e8ed5092e1"
+    "docs/delivery/persistence-readiness.json": "5e37dcd8a19cf1e6fb7a98c9d7463978422218dfa4a16d89774033652dc87592"
   }
 }

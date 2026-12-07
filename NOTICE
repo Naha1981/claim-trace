@@ -25,3 +25,9 @@ the DejaVu Sans typeface (https://dejavu-fonts.github.io), used under the
 Bitstream Vera Fonts Copyright / Arev Fonts alterations permission notice.
 Video encoding uses ffmpeg-static (GPL build of FFmpeg); no FFmpeg code is
 modified and it runs as a separate child process.
+
+ClaimTrace imports unmodified NahaLabs Intelligence SDK source at commit
+8c8e136a17f61279322f545273cbb61659690d47 under the MIT License.
+The full upstream copyright/permission notice is retained at
+vendor/nahalabs-intelligence/LICENSE and must accompany copies of that source.
+Provenance and per-file hashes: vendor/nahalabs-intelligence/UPSTREAM.json.

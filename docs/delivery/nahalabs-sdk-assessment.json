@@ -1,0 +1,219 @@
+{
+  "schema_version": 1,
+  "source_commit": "8c8e136a17f61279322f545273cbb61659690d47",
+  "status": "BLOCKED",
+  "runtime_activation_authorised": false,
+  "live_model_executed": false,
+  "network_requests": 0,
+  "real_claim_effects": 0,
+  "sdk_native_tests": {
+    "tests": 35,
+    "pass": 35,
+    "fail": 0,
+    "skipped": 0,
+    "real_models_or_network": false
+  },
+  "controls": [
+    {
+      "id": "FOSS_LICENSE",
+      "status": "PASS",
+      "observation": {
+        "package_license": "MIT",
+        "license_file_present": true,
+        "reviewed_mit_notice_matches": true,
+        "rule": "The actual pinned MIT notice and package metadata are reviewed together; model/runtime/transitive licences remain separate."
+      }
+    },
+    {
+      "id": "CLAIMTRACE_ACTIVATION",
+      "status": "PASS",
+      "observation": {
+        "built_in_claimtrace_frozen": false,
+        "missing_sink_error": "AUDIT_REQUIRED",
+        "product_status": "building",
+        "durable_sink_required": true,
+        "cloud_allowed": false,
+        "bypass_used": false,
+        "sink_kind": "synthetic acknowledgment only, not production persistence"
+      }
+    },
+    {
+      "id": "SENSITIVE_LOCAL_ROUTING",
+      "status": "PASS",
+      "observation": {
+        "routes": [
+          {
+            "dataClass": "internal",
+            "local": true,
+            "cloud_checks": 0,
+            "cloud_calls": 0
+          },
+          {
+            "dataClass": "personal",
+            "local": true,
+            "cloud_checks": 0,
+            "cloud_calls": 0
+          },
+          {
+            "dataClass": "special",
+            "local": true,
+            "cloud_checks": 0,
+            "cloud_calls": 0
+          },
+          {
+            "dataClass": "evidence",
+            "local": true,
+            "cloud_checks": 0,
+            "cloud_calls": 0
+          }
+        ],
+        "limit": "Injected providers only; this does not prove a real provider is local or telemetry-free."
+      }
+    },
+    {
+      "id": "NO_SENSITIVE_CLOUD_FAILOVER",
+      "status": "PASS",
+      "observation": {
+        "unavailable_code": "LOCAL_REQUIRED",
+        "cloud_calls": 0,
+        "cloud_checks": 0
+      }
+    },
+    {
+      "id": "CLAIM_RESULT_APPROVAL",
+      "status": "BLOCKED",
+      "observation": {
+        "plain_draft_returned": true,
+        "approval_calls": 0,
+        "limit": "SDK tool approvals do not automatically gate model final answers. No claim effect was attempted."
+      }
+    },
+    {
+      "id": "DURABLE_APPROVAL_AUDIT_BARRIER",
+      "status": "PASS",
+      "observation": {
+        "synthetic_effects_before_audit_ack": 0,
+        "sdk_chain_verifies": true,
+        "claim_decision_flag": true,
+        "limit": "Pending sink acknowledgment blocks the marked tool. This synthetic sink is not production persistence."
+      }
+    },
+    {
+      "id": "EXACT_RESULT_REVIEW_BINDING",
+      "status": "BLOCKED",
+      "observation": {
+        "denial_blocks_tool": true,
+        "summary_contains_result_digest_value": false,
+        "limit": "Summary lists argument names, not reviewed values/source revision. Application-bound review data is required."
+      }
+    },
+    {
+      "id": "CORRUPT_QUEUE_HOLD",
+      "status": "BLOCKED",
+      "observation": {
+        "corrupt_queue_refused": false,
+        "original_bytes_preserved": false,
+        "quarantined_bytes_stored": true
+      }
+    },
+    {
+      "id": "QUEUE_CONCURRENT_LEASE",
+      "status": "BLOCKED",
+      "observation": {
+        "synthetic_handler_invocations_for_one_task": 2
+      }
+    },
+    {
+      "id": "AMBIGUOUS_CAPTURE_RECONCILIATION",
+      "status": "BLOCKED",
+      "observation": {
+        "initial_save_rejected": false,
+        "initial_process_stopped": true,
+        "synthetic_effects_after_restart": 2,
+        "server_idempotency_receipt_tested": false
+      }
+    },
+    {
+      "id": "ENCRYPTED_CAPTURE_STORAGE",
+      "status": "BLOCKED",
+      "observation": {
+        "default_store_retains_plaintext_payload": true,
+        "limit": "An encrypted store adapter is needed; no real personal data was stored."
+      }
+    },
+    {
+      "id": "LOCAL_RUNTIME_READINESS_AND_ABORT",
+      "status": "BLOCKED",
+      "observation": {
+        "default_availability_without_file_verification": true,
+        "already_aborted_completion_invocations": 1,
+        "limit": "Injected runtime only; no GGUF, native runtime or device performance tested."
+      }
+    },
+    {
+      "id": "MARKED_DECISION_STRICT_HUMAN_GATE",
+      "status": "PASS",
+      "observation": {
+        "cases": [
+          {
+            "input": "false",
+            "effects": 0,
+            "error": "APPROVAL_DENIED"
+          },
+          {
+            "input": "yes",
+            "effects": 0,
+            "error": "APPROVAL_DENIED"
+          },
+          {
+            "input": "undefined",
+            "effects": 0,
+            "error": "APPROVAL_DENIED"
+          },
+          {
+            "input": "throw",
+            "effects": 0,
+            "error": "APPROVAL_DENIED"
+          },
+          {
+            "input": "true",
+            "effects": 1,
+            "error": "none"
+          }
+        ],
+        "limit": "Marked tools only. ClaimTrace must mark decision-affecting operations and supply a trusted, exact-result human review gate."
+      }
+    },
+    {
+      "id": "PRE_EFFECT_AUDIT_FAILURE",
+      "status": "PASS",
+      "observation": {
+        "phase": "before",
+        "effects": 0,
+        "result_returned": false,
+        "error": "AUDIT_FAILED",
+        "pending_retained": true
+      }
+    },
+    {
+      "id": "POST_EFFECT_AUDIT_FAILURE",
+      "status": "PASS",
+      "observation": {
+        "phase": "after",
+        "effects": 1,
+        "result_returned": false,
+        "error": "AUDIT_FAILED",
+        "pending_retained": true,
+        "limit": "The synthetic effect happened before the outcome write failed. Withholding the result is not rollback; reconcile before any retry."
+      }
+    },
+    {
+      "id": "DURABLE_CORRUPT_QUEUE_COPY",
+      "status": "PASS",
+      "observation": {
+        "quarantine_raw_copy_stored": true,
+        "limit": "Successful quarantine write only; failure/corrupt partial recovery still needs a product hold."
+      }
+    }
+  ]
+}

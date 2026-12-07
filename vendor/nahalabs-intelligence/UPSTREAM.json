@@ -1,0 +1,27 @@
+{
+  "repository": "https://github.com/Naha1981/nahalabs-intelligence",
+  "commit": "8c8e136a17f61279322f545273cbb61659690d47",
+  "license": "MIT",
+  "policy": "Unmodified source import; no models, dependencies, install hooks or generated outputs vendored.",
+  "source_sha256": {
+    "LICENSE": "201856c0aebb079929cd4082fefcf88095bfa91459306c66e29d1823b5f997ad",
+    "README.md": "e16ed4ba4032510421c9ad7d68a8927a88d1be8905ceeae44a463bb8fc5bee71",
+    "package.json": "c8659bb5ee2500c959f7378d7a72eba2ae2f47084823b42d8525545c69942cf9",
+    "src/agents/agent.ts": "bc4c3a51a283c3b659a2cf420fb43cda26a195087c4e7f4e72cd81f436cc33b1",
+    "src/agents/tools.ts": "6fd7a103f3b8c43a4ccf189c5203cd3b775ffffe51cc182aafce7e729d8b0221",
+    "src/config/products.ts": "4a1acbf645576dafeb4c91677971a8fbcc17cd6112c50e1412c630bb717caa0c",
+    "src/device/capability.ts": "9005e99e2cd4a5302d06fb2b73d39c43756874effbf55866d9fbcff6287a10a8",
+    "src/governance/audit.ts": "12d26ad4dbd41c7dd5e7c7613d859c8171be4f360d0d8af2b93a6335de0e6d22",
+    "src/governance/permissions.ts": "c1894b3f34ed8877dc91652601054d2db887f066805ae1936b2edcb379632a12",
+    "src/governance/sha256.ts": "5283798a8308e1512f374ad2c2ada30b4da343d7ac97a52064457d3c041447e1",
+    "src/index.ts": "cce1e4d51591bf81530b4f77bb873575b22188ff578d1ca31d5099f7aa7bcf0f",
+    "src/providers/cloud.ts": "6dd492b9a98bf8ca85dd03128e27999d190161f62ccd01336d31960bdef76194",
+    "src/providers/local.ts": "fcd499eb89825c8548f53e67b3100579da904f8cd6243b934c0ff5137a7abe7f",
+    "src/providers/provider.ts": "7feab59b6a9fc4fa2b73d080dc506a584ab85cb887300e8af1f230373aad8a78",
+    "src/providers/router.ts": "12165ff70e442d888aae9807d798b6c8f2a01d16580949d4dfeb6f887e60b8cc",
+    "src/queue/offlineQueue.ts": "2be03cd05db46f22c1a66c8ebb7cdc9d58e8cd219c3834a6d3bf49e212c76753",
+    "src/runtime.ts": "a015fb1a480f2e74be9b74c6c5b133f45745987acd8c5f6ba2a946496880ec0c",
+    "src/types.ts": "73742270f32e04304a12da09745f3ea18b317364c14a60e7bf66f7d8d6ebf410",
+    "src/voice/voice.ts": "7885ff77d7889ade945ef2561665283a60549c2778aac6d6577cedac955e58d3"
+  }
+}

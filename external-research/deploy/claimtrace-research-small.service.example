@@ -1,0 +1,48 @@
+# SMALL/FREE HOST REVIEW TEMPLATE. Not deployed/tested on an external host.
+# Requires existing non-root service user, encrypted persistent volume, working
+# Chromium sandbox, TLS reverse proxy/private ingress and reviewed OS egress.
+# Sized for ~1 GB RAM / 1 vCPU hosts: one job at a time, browser started only
+# during a job, 512 MB hard cap for service + Chromium. SAFLII-only policy.
+[Unit]
+Description=ClaimTrace public evidence research worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=claimtrace-research
+Group=claimtrace-research
+WorkingDirectory=/opt/claimtrace
+ExecStart=/usr/bin/node --max-old-space-size=192 --import tsx external-research/main.mjs
+Environment=RESEARCH_DATA_DIR=/var/lib/claimtrace-research
+Environment=RESEARCH_SOURCE_POLICY_FILE=/opt/claimtrace/external-research/source-policy.saflii-only.json
+Environment=RESEARCH_PROFILE=small
+Environment=RESEARCH_CHROMIUM_PATH=/usr/bin/chromium
+Environment=RESEARCH_PORT=3900
+# Set a REAL non-secret host/source/security review reference before starting.
+EnvironmentFile=/etc/claimtrace-research/approved-environment
+LoadCredentialEncrypted=research-token:/etc/claimtrace-research/research-token.cred
+Environment=RESEARCH_TOKEN_FILE=%d/research-token
+Environment=TMPDIR=/run/claimtrace-research
+RuntimeDirectory=claimtrace-research
+RuntimeDirectoryMode=0700
+StateDirectory=claimtrace-research
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ReadWritePaths=/var/lib/claimtrace-research /run/claimtrace-research
+LimitCORE=0
+MemoryMax=512M
+MemorySwapMax=0
+CPUQuota=100%
+TasksMax=128
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

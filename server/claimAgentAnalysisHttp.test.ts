@@ -153,8 +153,8 @@ test('dispatched recorder error is conservatively503 even if the stub performed 
   try { failure(await invoke(claimAgentAnalysisHandler(store,() => actor,offline),id),503); } finally { hook.mock.restore(); }
   assert.equal(JSON.stringify(store.getSnapshot()),before); store.assertAvailable();
 }));
-test('production mounts the tested factory on the old path after workspace selection', () => {
+test('production mounts the tested factory after workspace selection and holds unreviewed model narratives', () => {
   const source = fs.readFileSync('server.ts','utf8');
-  const at = source.indexOf("app.post('/api/claims/:claimId/agent-analyze', claimAgentAnalysisHandler(store, getActorContext, runFreeModelChain))");
+  const at = source.indexOf("app.post('/api/claims/:claimId/agent-analyze', claimAgentAnalysisHandler(store, getActorContext, holdClaimAffectingModelReply))");
   assert(at>source.indexOf("app.use('/api',isolation.middleware)")); assert(at>0);
 });

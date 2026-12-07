@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/0xSaikat/findme",
+  "commit": "85a860357f9b6a0df2dfb16ccd495fef93a5dfa1",
+  "license": "MIT",
+  "source_sha256": {
+    "LICENSE": "5338ee3c690a1240de601b4e9c019d34e44876b3c29b005e37b1538de7654ebd",
+    "data.json": "002cd32e37e9bdfb872a7090c0245e7911a0efc0f96a18d6e9d6e3fc53af9c16",
+    "data.schema.json": "888e7404d2176a2254824734b311bbd12ecd17b5185e8813c6becdab8b4f3e92",
+    "findme.py": "3f4aa13cdd6b508122ad7adaf342823bb4bc53bff923c7616c5616a3007060ad"
+  },
+  "execution": "Only actual check_username function AST is compiled; imports/CLI/threads not executed. Host owns restricted HTTP transport. Initial allowlist GitHub only."
+}

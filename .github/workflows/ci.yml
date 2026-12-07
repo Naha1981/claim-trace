@@ -22,6 +22,9 @@ jobs:
           cache: npm
       - id: dependencies
         run: npm ci
+      - name: Install pinned external research worker packages (no hooks or browser downloads)
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: npm ci --prefix external-research --ignore-scripts --omit=optional
       - name: Typecheck
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --stack-size=8000 node_modules/typescript/bin/tsc --noEmit
