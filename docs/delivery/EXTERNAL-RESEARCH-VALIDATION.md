@@ -65,3 +65,28 @@ dcc773ced48ffbd7369c1bd871f30aa4af94dd7f02f54b0c6a615a24ec516a6e external-resear
 3. Turn on a source in the policy file only after its terms and robots.txt have been reviewed (all 13 start off).
 4. Run `RESEARCH_VERIFY_CASE_REFERENCE=<a known public SAFLII case number> node external-research/verify-deployment.mjs` on that host.
    Passing it proves tests 2–6 for that one document. It does not prove legal authority or the host's physical location.
+
+## Update — small/free-host profile (2026-11-29, second run)
+
+Changed only the research service, its screen messages, and its docs/tests. Other ClaimTrace behaviour is unchanged
+(full unit, component and Desk browser suites re-run).
+
+| Check | Result |
+|---|---|
+| TypeScript | PASS |
+| ESLint | 0 errors, 43 warnings (same warnings as before) |
+| Full unit suite | 1840 tests: 1839 pass, 0 fail, 1 skip (the same skip as before; 7 new small-host tests) |
+| Component tests | 259/259 |
+| Research API + small-host + Desk + research CI gates | 44/44 (`.cache/research-smallhost.log`) |
+| All 27 CI gate files | 403/403 |
+| Licences / provenance / wording | clean / PASS (34 open review items) / clean |
+| Production build | PASS |
+| New screen browser test / existing Desk browser tests | 1/1 / 2/2 |
+| Real MCP 1.14.0 + CDP synthetic document, standard and small profiles | PASS both; peak about 296 MB / 290 MB PSS for the whole process tree |
+| Idle service, small profile, SAFLII-only policy | starts; health reports `runtime_profile: small`, `jobs_run_one_at_a_time: true`; about 36 MB PSS |
+
+Bug found and fixed during this run: `/v1/sources` reported every source with a policy entry as `enabled`, even when it was
+switched off. It now uses the same check the retriever enforces, and a test confirms that only `saflii` shows as enabled.
+
+Still **not demonstrated**: retrieval from outside Arena and a real SAFLII judgment. Use `docs/delivery/EXTERNAL-RESEARCH-FREE-HOST.md`
+(Option A, the free GitHub runner) to produce that evidence.

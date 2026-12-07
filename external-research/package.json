@@ -8,7 +8,8 @@
     "node": ">=24.13.0 <25"
   },
   "scripts": {
-    "start": "cd .. && node --import tsx external-research/main.mjs"
+    "start": "cd .. && node --import tsx external-research/main.mjs",
+    "start:small": "cd .. && RESEARCH_PROFILE=small node --max-old-space-size=192 --import tsx external-research/main.mjs"
   },
   "dependencies": {
     "chrome-devtools-mcp": "1.14.0",

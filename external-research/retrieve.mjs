@@ -21,6 +21,32 @@ export function publicIPv4(ip) {
     (a === 100 && b >= 64 && b <= 127)
   );
 }
+const BOT_CHECK_HEADER = /^(?:challenge|managed_challenge|block)/i;
+// Anti-bot / CAPTCHA interstitial markers (Cloudflare, reCAPTCHA, hCaptcha,
+// Turnstile, Imperva/Incapsula, DataDome, PerimeterX, DDoS-Guard, Sucuri).
+const BOT_CHECK_BODY =
+  /(?:captcha|g-recaptcha|h-captcha|cf-turnstile|cf-chl-|challenge-platform|<title>\s*just a moment|attention required!\s*\|\s*cloudflare|verify you are (?:a )?human|are you a robot|unusual traffic from your|_incapsula_resource|request unsuccessful\. incapsula|pardon our interruption|captcha-delivery\.com|datadome|px-captcha|perimeterx|ddos-guard|sucuri website firewall|please enable (?:javascript and )?cookies to continue)/i;
+const LOGIN_WALL_BODY =
+  /(?:sign in to continue|log in to continue|subscribe to continue|subscribers only|create a free account to continue)/i;
+/**
+ * Classifies an anti-bot check or login/paywall. The service NEVER tries to
+ * solve, evade or retry around these: the job fails with a clear code that
+ * ClaimTrace shows to the investigator.
+ * @returns {"BOT_CHECK_DETECTED_NO_BYPASS" | "LOGIN_OR_PAYWALL_NO_BYPASS" | null}
+ */
+export function detectAccessBarrier(response) {
+  const headers = response?.headers || {};
+  if (BOT_CHECK_HEADER.test(String(headers["cf-mitigated"] || "")))
+    return "BOT_CHECK_DETECTED_NO_BYPASS";
+  if (String(headers["x-datadome"] || headers["x-amzn-waf-action"] || ""))
+    return "BOT_CHECK_DETECTED_NO_BYPASS";
+  const type = String(headers["content-type"] || "").toLowerCase();
+  if (!type.includes("html") || !response.bytes) return null;
+  const head = response.bytes.subarray(0, 256 * 1024).toString("utf8");
+  if (BOT_CHECK_BODY.test(head)) return "BOT_CHECK_DETECTED_NO_BYPASS";
+  if (LOGIN_WALL_BODY.test(head)) return "LOGIN_OR_PAYWALL_NO_BYPASS";
+  return null;
+}
 /** DNS resolved once, every returned A address checked, socket pinned to that
  * address with TLS hostname verification. No ambient proxy/cookies/auth. */
 /**
@@ -143,6 +169,8 @@ export class PublicRetriever {
         await this.sleep(500 * 2 ** attempt);
         continue;
       }
+      // A bot check is final: no retry loop that could look like evasion.
+      if (detectAccessBarrier(r)) return r;
       if ((r.status === 429 || r.status >= 500) && attempt < 2) {
         const retry = Number(r.headers["retry-after"]);
         await this.sleep(
@@ -164,6 +192,8 @@ export class PublicRetriever {
         signal,
         128 * 1024,
       );
+      const robotBarrier = detectAccessBarrier(robot);
+      if (robotBarrier) throw new ResearchError(robotBarrier);
       // Missing robots is explicit no-rules, other failures/redirects are held.
       if (![200, 404, 410].includes(robot.status))
         throw new ResearchError("ROBOTS_UNAVAILABLE_OR_RESTRICTED");
@@ -181,6 +211,8 @@ export class PublicRetriever {
         throw new ResearchError("SOURCE_CRAWL_DELAY_REQUIRES_SCHEDULING");
       this.delays.set(url.hostname, delay);
       const r = await this.raw(url, signal, 1024 * 1024);
+      const barrier = detectAccessBarrier(r);
+      if (barrier) throw new ResearchError(barrier);
       if ([301, 302, 303, 307, 308].includes(r.status)) {
         if (!r.headers.location) throw new ResearchError("INVALID_REDIRECT");
         url = approvedUrl(new URL(r.headers.location, url).href, sourceId);
@@ -218,13 +250,6 @@ export class PublicRetriever {
         ].includes(type)
       )
         throw new ResearchError("DOCUMENT_TYPE_NOT_SUPPORTED");
-      if (
-        type.includes("html") &&
-        /(?:captcha|cf-chl-|verify you are human|sign in to continue|subscribe to continue)/i.test(
-          r.bytes.toString("utf8"),
-        )
-      )
-        throw new ResearchError("ACCESS_CHALLENGE_NO_BYPASS");
       if (
         type.includes("html") &&
         /<meta\b[^>]*(?:name=["']?robots["']?)[^>]*content=["'][^"']*(?:noarchive|noindex)/i.test(

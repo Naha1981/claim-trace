@@ -2,10 +2,10 @@ import { createHash } from "node:crypto";
 import { fork } from "node:child_process";
 import { SOURCES, TOPICS, approvedUrl, ResearchError } from "./sources.mjs";
 export const sha256 = (data) => createHash("sha256").update(data).digest("hex");
-export function pdfText(bytes, signal) {
+export function pdfText(bytes, signal, heapMb = 384) {
   return new Promise((resolve, reject) => {
     const child = fork(new URL("./pdf-worker.mjs", import.meta.url), [], {
-      execArgv: ["--max-old-space-size=384"],
+      execArgv: ["--max-old-space-size=" + heapMb],
       env: { PATH: process.env.PATH || "/usr/bin:/bin" },
       stdio: ["ignore", "ignore", "ignore", "ipc"],
       serialization: "advanced",
@@ -71,7 +71,13 @@ export function annotations(text, topic) {
     },
   };
 }
-export async function extractRecord(document, job, inspect, signal) {
+export async function extractRecord(
+  document,
+  job,
+  inspect,
+  signal,
+  { pdfHeapMb = 384 } = {},
+) {
   let text,
     title = null,
     date = null,
@@ -80,7 +86,7 @@ export async function extractRecord(document, job, inspect, signal) {
   if (document.type === "application/pdf") {
     if (!document.bytes.subarray(0, 5).equals(Buffer.from("%PDF-")))
       throw new ResearchError("INVALID_PDF_SIGNATURE");
-    text = await pdfText(document.bytes, signal);
+    text = await pdfText(document.bytes, signal, pdfHeapMb);
     engine =
       "Existing PDF.js text layer, isolated process, 30 pages/64k characters";
   } else if (document.type === "text/plain") {

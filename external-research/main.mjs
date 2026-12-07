@@ -8,6 +8,7 @@ import { PublicRetriever } from "./retrieve.mjs";
 import { ResearchJobs } from "./jobs.mjs";
 import { inspectHtml } from "./browser.mjs";
 import { researchServer } from "./http.mjs";
+import { researchProfile } from "./profile.mjs";
 if (Number(process.versions.node.split(".")[0]) !== 24)
   throw Error("Project Node24 required");
 for (const key of [
@@ -30,19 +31,32 @@ const token = fs.readFileSync(tokenFile, "utf8").trim(),
   policies = JSON.parse(
     fs.readFileSync(process.env.RESEARCH_SOURCE_POLICY_FILE, "utf8"),
   );
+const profile = researchProfile();
 const db = new ForensicStore(
   path.join(process.env.RESEARCH_DATA_DIR, "research.sqlite"),
 );
 const retriever = new PublicRetriever(policies);
-const jobs = new ResearchJobs(db, retriever, (document, signal) =>
-  inspectHtml(document, {
-    signal,
-    executable: process.env.RESEARCH_CHROMIUM_PATH,
-  }),
+const jobs = new ResearchJobs(
+  db,
+  retriever,
+  (document, signal) =>
+    inspectHtml(document, {
+      signal,
+      executable: process.env.RESEARCH_CHROMIUM_PATH,
+      extraArgs: profile.chromiumExtraArgs,
+      mcpHeapMb: profile.mcpHeapMb,
+    }),
+  {
+    maxQueuedJobs: profile.maxQueuedJobs,
+    jobTimeoutMs: profile.jobTimeoutMs,
+    pdfHeapMb: profile.pdfHeapMb,
+  },
 );
 await jobs.recover();
 const server = researchServer(jobs, token, {
   deploymentRef: process.env.RESEARCH_EGRESS_APPROVAL_REF,
+  perScopeRequestConcurrency: profile.perScopeRequestConcurrency,
+  profile: profile.name,
 });
 server.requestTimeout = 15000;
 server.headersTimeout = 10000;
@@ -58,7 +72,9 @@ const timer = setInterval(() => {
 }, 1000);
 server.listen(Number(process.env.RESEARCH_PORT || 3900), "0.0.0.0", () =>
   console.log(
-    "ClaimTrace research service listening; external retrieval NOT yet proven.",
+    "ClaimTrace research service listening (profile " +
+      profile.name +
+      ", one job at a time); external retrieval NOT yet proven.",
   ),
 );
 const stop = () => {

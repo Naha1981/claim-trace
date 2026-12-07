@@ -31,7 +31,15 @@ const TOOLS = [
     },
   },
 ];
-export function researchServer(jobs, token, { deploymentRef = null } = {}) {
+export function researchServer(
+  jobs,
+  token,
+  {
+    deploymentRef = null,
+    perScopeRequestConcurrency = 4,
+    profile = "standard",
+  } = {},
+) {
   if (typeof token !== "string" || token.length < 32)
     throw Error("Strong service credential required");
   const expected = Buffer.from("Bearer " + token);
@@ -59,7 +67,8 @@ export function researchServer(jobs, token, { deploymentRef = null } = {}) {
       return send(429, { error: "SERVICE_RATE_LIMIT" });
     requestTimes.push(Date.now());
     const count = active.get(scope) || 0;
-    if (count >= 4) return send(429, { error: "SERVICE_CONCURRENCY_LIMIT" });
+    if (count >= perScopeRequestConcurrency)
+      return send(429, { error: "SERVICE_CONCURRENCY_LIMIT" });
     active.set(scope, count + 1);
     const url = new URL(req.url, "http://service.invalid");
     try {
@@ -87,12 +96,22 @@ export function researchServer(jobs, token, { deploymentRef = null } = {}) {
           independent_retrieval_proven: false,
           source_policy_required: true,
           raw_browser_tools_exposed: false,
+          runtime_profile: profile,
+          jobs_run_one_at_a_time: true,
         });
       if (req.method === "GET" && url.pathname === "/v1/sources")
         return send(200, {
           sources: SOURCES.map((s) => ({
             ...s,
-            enabled: !!jobs.retriever.policies[s.id],
+            // Same check the retriever enforces before every request.
+            enabled: (() => {
+              try {
+                jobs.retriever.policy(s.id);
+                return true;
+              } catch {
+                return false;
+              }
+            })(),
           })),
           topics: TOPICS,
         });
@@ -200,7 +219,7 @@ export function researchServer(jobs, token, { deploymentRef = null } = {}) {
         e instanceof ResearchError ? e.code : "INVALID_OR_UNAVAILABLE_REQUEST";
       const status = /NOT_FOUND/.test(code)
         ? 404
-        : /RATE_LIMIT|CAPACITY/.test(code)
+        : /RATE_LIMIT|CAPACITY|QUEUE_FULL/.test(code)
           ? 429
           : /CONFLICT/.test(code)
             ? 409

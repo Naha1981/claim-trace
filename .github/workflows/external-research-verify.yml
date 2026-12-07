@@ -1,0 +1,121 @@
+name: External research - real SAFLII check (free GitHub runner)
+# Manual only. Runs the research service on a temporary GitHub-hosted VM
+# (GitHub's network, not Arena's) with the small-host profile, a 512 MB memory
+# cap and SAFLII as the only enabled source, then runs the verify script.
+# NEVER put claimant, deceased or any personal information in these inputs:
+# this workflow is only for public court judgments.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "find = list SAFLII judgment links; verify = fetch one judgment and check its hash/case number"
+        required: true
+        default: verify
+        type: choice
+        options: [verify, find]
+      judgment_url:
+        description: "verify mode: public SAFLII judgment URL, e.g. https://www.saflii.org/za/cases/ZASCA/2020/1.html"
+        required: false
+        default: ""
+      case_reference:
+        description: "verify mode: case number exactly as printed in the judgment, e.g. 123/2019"
+        required: false
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: external-research-verify
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      RESEARCH_PROFILE: small
+      RESEARCH_PORT: "3900"
+      RESEARCH_SOURCE_POLICY_FILE: external-research/source-policy.saflii-only.json
+      RESEARCH_EGRESS_APPROVAL_REF: github-actions-run-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install (no install hooks, no browser downloads)
+        run: |
+          npm ci --ignore-scripts --legacy-peer-deps
+          npm ci --prefix external-research --ignore-scripts --omit=optional
+      - name: Let the Chromium sandbox work on Ubuntu 24.04 (does not disable it)
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Start research service (small profile, 512 MB cap, 1 CPU)
+        run: |
+          set -euo pipefail
+          umask 077
+          export RESEARCH_DATA_DIR="$RUNNER_TEMP/research-data"
+          export RESEARCH_TOKEN_FILE="$RUNNER_TEMP/research-token"
+          export RESEARCH_CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          mkdir -p "$RESEARCH_DATA_DIR"
+          node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("hex"))' > "$RESEARCH_TOKEN_FILE"
+          chmod 600 "$RESEARCH_TOKEN_FILE"
+          echo "::add-mask::$(cat "$RESEARCH_TOKEN_FILE")"
+          NODE_BIN="$(command -v node)"
+          sudo -E systemd-run --scope --quiet --collect --unit=claimtrace-research \
+            -p MemoryMax=512M -p MemorySwapMax=0 -p CPUQuota=100% \
+            --uid="$(id -u)" --gid="$(id -g)" \
+            "$NODE_BIN" --max-old-space-size=192 --import tsx external-research/main.mjs \
+            > "$RUNNER_TEMP/service.log" 2>&1 &
+          echo "RESEARCH_TOKEN_FILE=$RESEARCH_TOKEN_FILE" >> "$GITHUB_ENV"
+          SCOPE=$(printf health | sha256sum | cut -c1-64)
+          for i in $(seq 1 60); do
+            if curl -sf -H "authorization: Bearer $(cat "$RESEARCH_TOKEN_FILE")" -H "x-research-scope: $SCOPE" \
+                 http://127.0.0.1:3900/v1/health > "$RUNNER_TEMP/health.json"; then
+              cat "$RUNNER_TEMP/health.json"; exit 0
+            fi
+            sleep 1
+          done
+          echo "Service did not start"; cat "$RUNNER_TEMP/service.log"; exit 1
+      - name: Run verify script
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          RESEARCH_VERIFY_RUNNER_LOCAL: "1"
+          RESEARCH_VERIFY_SERVICE_URL: http://127.0.0.1:3900/
+          RESEARCH_VERIFY_TOKEN_FILE: ${{ env.RESEARCH_TOKEN_FILE }}
+          RESEARCH_VERIFY_MODE: ${{ inputs.mode }}
+          RESEARCH_VERIFY_SOURCE_ID: saflii
+          RESEARCH_VERIFY_DOCUMENT_URL: ${{ inputs.judgment_url }}
+          RESEARCH_VERIFY_CASE_REFERENCE: ${{ inputs.case_reference }}
+        run: node external-research/verify-deployment.mjs
+      - name: Record memory use and write summary
+        if: always()
+        env:
+          RESEARCH_VERIFY_MODE: ${{ inputs.mode }}
+        run: |
+          PEAK=/sys/fs/cgroup/system.slice/claimtrace-research.scope/memory.peak
+          if [ -r "$PEAK" ]; then MB=$(( $(cat "$PEAK") / 1048576 )); else MB=unknown; fi
+          echo "{\"memory_cap_mb\":512,\"peak_memory_mb\":\"$MB\",\"profile\":\"small\"}" > research-memory.json
+          {
+            echo "## ClaimTrace external research check"
+            echo "- Mode: $RESEARCH_VERIFY_MODE"
+            echo "- Ran on: GitHub-hosted runner (outside Arena), run ${{ github.run_id }}"
+            echo "- Peak memory of service + browser: ${MB} MB (cap 512 MB)"
+            if [ -f external-research-verification.json ]; then
+              echo "- Result: real public judgment retrieved, SHA-256 and case number checked, duplicate detected"
+              echo '```json'; cat external-research-verification.json; echo '```'
+            elif [ -f external-research-candidates.json ]; then
+              echo "- Result: discovery list (not verification)"
+              echo '```json'; cat external-research-candidates.json; echo '```'
+            else
+              echo "- Result: FAILED - see the log above. No evidence was invented."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          sudo systemctl stop claimtrace-research.scope || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: external-research-check-${{ github.run_id }}
+          path: |
+            external-research-verification.json
+            external-research-candidates.json
+            research-memory.json
+          if-no-files-found: ignore
+          retention-days: 30

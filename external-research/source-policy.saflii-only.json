@@ -1,0 +1,81 @@
+{
+  "saflii": {
+    "review_ref": "owner-instruction-2026-11-29-saflii-only-free-host",
+    "public_access_authorised": true,
+    "retain_original": true,
+    "expires_at": "2027-02-27T00:00:00Z",
+    "notes": "Switched on by the ClaimTrace owner. Court judgments are official legal texts (Copyright Act 98 of 1978 s12(8)(a)); originals kept for hash verification. robots.txt, crawl-delay, bot checks and access controls are still enforced on every request. Re-review SAFLII terms before expiry."
+  },
+  "judiciary": {
+    "review_ref": null,
+    "public_access_authorised": false,
+    "retain_original": false,
+    "expires_at": null
+  },
+  "government": {
+    "review_ref": null,
+    "public_access_authorised": false,
+    "retain_original": false,
+    "expires_at": null
+  },
+  "fsca": {
+    "review_ref": null,
+    "public_access_authorised": false,
+    "retain_original": false,
+    "expires_at": null
+  },
+  "ombud": {
+    "review_ref": null,
+    "public_access_authorised": false,
+    "retain_original": false,
+    "expires_at": null
+  },
+  "osti": {
+    "review_ref": null,
+    "public_access_authorised": false,
+    "retain_original": false,
+    "expires_at": null
+  },
+  "fic": {
+    "review_ref": null,
+    "public_access_authorised": false,
+    "retain_original": false,
+    "expires_at": null
+  },
+  "news24": {
+    "review_ref": null,
+    "public_access_authorised": false,
+    "retain_original": false,
+    "expires_at": null
+  },
+  "groundup": {
+    "review_ref": null,
+    "public_access_authorised": false,
+    "retain_original": false,
+    "expires_at": null
+  },
+  "dailymaverick": {
+    "review_ref": null,
+    "public_access_authorised": false,
+    "retain_original": false,
+    "expires_at": null
+  },
+  "iol": {
+    "review_ref": null,
+    "public_access_authorised": false,
+    "retain_original": false,
+    "expires_at": null
+  },
+  "timeslive": {
+    "review_ref": null,
+    "public_access_authorised": false,
+    "retain_original": false,
+    "expires_at": null
+  },
+  "businessday": {
+    "review_ref": null,
+    "public_access_authorised": false,
+    "retain_original": false,
+    "expires_at": null
+  }
+}

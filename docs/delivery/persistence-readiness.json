@@ -1158,10 +1158,10 @@
     "server/localIntelligence.ts": "4c567456d15f95516414f993e188b259c6abe5db77fa4551d0729395ebca747c",
     "src/components/ForensicIntelligenceDesk.tsx": "7772ec5e563ed9984a3cd969c629e4db877cf221546ebb69afcb26fa7e34e6a9",
     "src/lib/engine/fieldCapture.ts": "8c39b612334ba0ce17e1744440a2cb553f589e24c70b9dd3aae84c291fc8c6f6",
-    "src/components/ExternalResearchView.tsx": "c6d13179f35f1f896ee5b0f3ef6e5d4337dcacd935cc8724546b9884ab95061f",
+    "src/components/ExternalResearchView.tsx": "055272e755c1ad4daec69d515b750d35fb4c1a8f5ea5bb173dba9ae81ede1db1",
     "server/externalResearch.ts": "86b04fcc8cc3de60afc1518597b92ef6288e1913c350d5f35159d538aac94a75",
-    "external-research/jobs.mjs": "b26bc48bbbf4a4bc20389a1f5a87fdf372bbf934453f325d66adf78bd0ab2e07",
-    "external-research/retrieve.mjs": "9b85d04414567b89c5b572d69bd361cde7aef90f1edbd89403c047bf045aefb3"
+    "external-research/jobs.mjs": "5c2b9b4814d4b57364d35c27780d0a35be80afa3cf35257374f3fc63b34e6da1",
+    "external-research/retrieve.mjs": "ae7409744897b8bc06c9ea8fe00f232082a5c7aa8427e51d700f7d0e6df3b283"
   },
   "subsequent_source_reviews": [
     {

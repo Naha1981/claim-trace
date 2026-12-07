@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { LOW_MEMORY_CHROMIUM_FLAGS } from "./profile.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -140,9 +141,28 @@ const EXTRACT = `() => ({title:document.title||null,text:(document.body?.innerTe
  * The document was fetched by the SSRF/robots-controlled Node transport. The
  * actual MCP navigate_page receives those exact bytes via CDP fulfillment;
  * static DOM extraction runs through real upstream evaluate_script. */
+/** Only the reviewed low-memory switches may be added; anything that could
+ * weaken isolation (e.g. --no-sandbox, remote debugging, proxies) is refused. */
+function lowMemoryArgs(args) {
+  for (const a of args)
+    if (!LOW_MEMORY_CHROMIUM_FLAGS.includes(a))
+      throw new ResearchError("CHROMIUM_FLAG_NOT_REVIEWED");
+  return args;
+}
+/**
+ * @param {{ final_url: string, bytes: Buffer }} document
+ * @param {{ executable?: string, unsandboxedTest?: boolean, signal?: AbortSignal,
+ *   extraArgs?: readonly string[], mcpHeapMb?: number | null }} [options]
+ */
 export async function inspectHtml(
   document,
-  { executable, unsandboxedTest = false, signal } = {},
+  {
+    executable,
+    unsandboxedTest = false,
+    signal,
+    extraArgs = [],
+    mcpHeapMb = null,
+  } = {},
 ) {
   signal?.throwIfAborted();
   if (!executable || !path.isAbsolute(executable))
@@ -186,6 +206,7 @@ export async function inspectHtml(
         "--disable-extensions",
         "--disable-dev-shm-usage",
         "--host-resolver-rules=MAP * ~NOTFOUND",
+        ...lowMemoryArgs(extraArgs),
         ...(unsandboxedTest ? ["--no-sandbox"] : []),
       ],
       { env, stdio: ["ignore", "ignore", "pipe"] },
@@ -290,6 +311,9 @@ export async function inspectHtml(
       spawn(
         process.execPath,
         [
+          ...(Number.isInteger(mcpHeapMb) && mcpHeapMb >= 64
+            ? ["--max-old-space-size=" + mcpHeapMb]
+            : []),
           MCP_BIN,
           "--browserUrl=http://127.0.0.1:" + port,
           "--pageIdRouting=false",

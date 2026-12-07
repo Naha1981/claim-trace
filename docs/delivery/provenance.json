@@ -581,7 +581,7 @@
     {
       "manifest": "external-research/package.json",
       "lockfile": "external-research/package-lock.json",
-      "manifest_sha256": "b4f578186324aa8516cc1e117f15d0b98756915be2d6203e8e6c1eb75a1e264f",
+      "manifest_sha256": "932dba5a7d971b650e90986c9e93f44651bdd4cac93f673f25fbb12985dcb091",
       "lockfile_sha256": "dcc773ced48ffbd7369c1bd871f30aa4af94dd7f02f54b0c6a615a24ec516a6e",
       "package_records": 2,
       "dependencies": [

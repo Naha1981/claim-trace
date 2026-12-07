@@ -28,6 +28,23 @@ async function api(path: string, method = "GET", body?: unknown) {
   if (!r.ok) throw Error(data.error || "Research unavailable.");
   return data;
 }
+/** Plain-language reasons for honest access failures. ClaimTrace never
+ * bypasses these; no evidence is created when they occur. */
+const ACCESS_BARRIER_TEXT: Record<string, string> = {
+  BOT_CHECK_DETECTED_NO_BYPASS:
+    "The source showed a bot check or CAPTCHA. ClaimTrace stopped and did not try to get around it. No evidence was recorded; open the source manually if needed.",
+  LOGIN_OR_PAYWALL_NO_BYPASS:
+    "The source requires a login or subscription. ClaimTrace does not bypass access controls. No evidence was recorded.",
+  ACCESS_RESTRICTED_NO_BYPASS:
+    "The source refused access (401/403). Nothing was bypassed and no evidence was recorded.",
+  ROBOTS_DISALLOWED:
+    "The source's robots.txt does not allow this page to be fetched automatically. No evidence was recorded.",
+  SOURCE_OPERATOR_REVIEW_REQUIRED:
+    "This source is switched off on the research service. Only reviewed sources (currently SAFLII) can be used.",
+  SERVICE_QUEUE_FULL_RETRY_LATER:
+    "The research service is busy (it runs one job at a time). Try again in a few minutes.",
+};
+
 export function ExternalResearchView({ onSignIn }: { onSignIn: () => void }) {
   const [context, setContext] = React.useState<any>();
   const [tab, setTab] = React.useState("Research search");
@@ -398,6 +415,12 @@ export function ExternalResearchView({ onSignIn }: { onSignIn: () => void }) {
                     <p>
                       Status: {selected.status} {selected.error?.code || ""}
                     </p>
+                    {selected.error?.code &&
+                      ACCESS_BARRIER_TEXT[selected.error.code] && (
+                        <p role="status" className="fd-error">
+                          {ACCESS_BARRIER_TEXT[selected.error.code]}
+                        </p>
+                      )}
                     <div className="fd-toolbar">
                       <button
                         disabled={busy}

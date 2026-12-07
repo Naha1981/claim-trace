@@ -3,7 +3,20 @@ import { validateJob, ResearchError } from "./sources.mjs";
 import { extractRecord, sha256 } from "./extract.mjs";
 import { deskEvent } from "../server/forensicStore.ts";
 export class ResearchJobs {
-  constructor(db, retriever, inspect, { clock = Date.now } = {}) {
+  constructor(
+    db,
+    retriever,
+    inspect,
+    {
+      clock = Date.now,
+      maxQueuedJobs = 200,
+      jobTimeoutMs = 60000,
+      pdfHeapMb = 384,
+    } = {},
+  ) {
+    this.maxQueuedJobs = maxQueuedJobs;
+    this.jobTimeoutMs = jobTimeoutMs;
+    this.pdfHeapMb = pdfHeapMb;
     this.db = db;
     this.retriever = retriever;
     this.inspect = inspect;
@@ -78,6 +91,21 @@ export class ResearchJobs {
         ).length,
     );
     if (count >= 10) throw new ResearchError("RESEARCH_RATE_LIMIT");
+    // Jobs always run one at a time; the waiting line is capped so a small
+    // host cannot be overloaded. Callers get a clear retry-later error.
+    const refs = this.index((i) => Object.values(i.jobs));
+    let waiting = 0;
+    for (const ref of refs) {
+      try {
+        const j = this.tx(ref.scope, ref.id, (s) => s.investigations.job);
+        if (j && ["QUEUED", "RUNNING"].includes(j.status)) waiting++;
+      } catch {
+        // unreadable record: counted by recovery, not as free capacity
+        waiting++;
+      }
+    }
+    if (waiting >= this.maxQueuedJobs)
+      throw new ResearchError("SERVICE_QUEUE_FULL_RETRY_LATER", true);
     if (this.index((i) => Object.keys(i.jobs).length) >= 200)
       throw new ResearchError("SERVICE_CAPACITY_REQUIRES_ARCHIVAL");
     this.tx(scope, id, (s) => {
@@ -174,7 +202,7 @@ export class ResearchJobs {
         }
         if (job.status !== "QUEUED") continue;
         const controller = new AbortController(),
-          timer = setTimeout(() => controller.abort(), 60000);
+          timer = setTimeout(() => controller.abort(), this.jobTimeoutMs);
         this.aborters.set(ref.scope + ref.id, controller);
         this.tx(ref.scope, ref.id, (s) => {
           s.investigations.job.status = "RUNNING";
@@ -192,6 +220,7 @@ export class ResearchJobs {
             job.input,
             this.inspect,
             controller.signal,
+            { pdfHeapMb: this.pdfHeapMb },
           );
           controller.signal.throwIfAborted();
           const key = sha256(ref.scope + ":" + record.sha256),
