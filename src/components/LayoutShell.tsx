@@ -95,6 +95,7 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/see-worked-case-example', label: 'Example', sublabel: 'Worked case · Sample data', icon: FileSearch },
   ] },
   { group: 'Governance & Finance', items: [
+    { route: '/value-evidence', label: 'Evidence & value', sublabel: 'CFO proof trail · Investigation · IT assurance', icon: FileSearch },
     { route: '/bank-reconciliation', label: 'Bank Reconciliation', sublabel: 'CSV imports · Match proposals', icon: FileSpreadsheet },
     { route: '/legal-escalation', label: 'Legal Escalation', sublabel: 'NRV scenarios · Counsel packs', icon: Scale },
     { route: '/dispatch', label: 'Dispatch Centre', sublabel: 'Reviewed packs · Delivery readiness', icon: FileSearch },
@@ -118,7 +119,7 @@ const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 // Shorter menu: the same pages, grouped. Everything stays reachable (each group opens in one tap, and the group
 // holding the current page is open). Voice opens any of them by name. The Voice page itself is opened from the mic.
 const MENU_SECTIONS: Array<{ group: string; routes: string[] }> = [
-  { group: 'Main', routes: ['/', '/needs-ok', '/claims', '/case-workspace', '/finding-reviews', '/investigator', '/intake', '/risk-radar', '/inquiries', '/ai-agents'] },
+  { group: 'Main', routes: ['/', '/value-evidence', '/needs-ok', '/claims', '/case-workspace', '/finding-reviews', '/investigator', '/intake', '/risk-radar', '/inquiries', '/ai-agents'] },
   { group: 'Recovery', routes: ['/leakage', '/retro-audit', '/recovery', '/legal-escalation', '/case-desk', '/savings-ledger', '/rand-found', '/bank-reconciliation', '/value-board', '/finance', '/dispatch', '/reports', '/document-studio'] },
   { group: 'Evidence', routes: ['/vault', '/document-forensics', '/checks', '/rule-checks', '/address-verification', '/map-check', '/network'] },
   { group: 'Consent', routes: ['/consent', '/sim-rica'] },

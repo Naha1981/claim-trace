@@ -86,7 +86,7 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
           <h2 className="today-title">Today</h2>
           <p className="today-sub">Claims manager view · {todayLabel}</p>
         </div>
-        <span className="today-rule-pill">Confirmed amounts only</span>
+        <span className="today-rule-pill">Sample recorded figures</span>
       </div>
 
       <div className="today-kpis">
@@ -98,7 +98,7 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
           <div className="today-kpi-num" data-tone="blue">
             {formatZar(protectedLive)}
           </div>
-          <div className="today-kpi-one">held while people check them</div>
+          <div className="today-kpi-one">classified by sample prevention rules</div>
         </div>
         <div className="today-kpi">
           <div className="today-kpi-lbl" data-tone="green">
@@ -108,7 +108,7 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
           <div className="today-kpi-num" data-tone="green">
             {formatZar(savedAvoided)}
           </div>
-          <div className="today-kpi-one">spend stopped before it happened</div>
+          <div className="today-kpi-one">recorded avoided spend · not independently proven</div>
         </div>
         <div className="today-kpi">
           <div className="today-kpi-lbl" data-tone="purple">
@@ -118,7 +118,7 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
           <div className="today-kpi-num" data-tone="purple">
             {formatZar(recoveredCash)}
           </div>
-          <div className="today-kpi-one">cash reconciled, dual-signed</div>
+          <div className="today-kpi-one">recorded bank flag and sign-offs · not bank proof</div>
           <div className="today-kpi-bar">
             <i style={{ width: `${Math.max(recoveredPct, 4)}%` }} />
           </div>
@@ -130,9 +130,8 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
         <p>
           {caseCount} loss cases worth{' '}
           <strong>{formatZarCompact(exposure)}</strong> are being worked.{' '}
-          <strong>{formatZar(recoveredCash)}</strong> is already back, signed
-          off by two people. <strong>{formatZar(protectedLive)}</strong> more is
-          protected while people check it.
+          <strong>{formatZar(recoveredCash)}</strong> is recorded as recovered under sample rules, not authenticated bank cash. <strong>{formatZar(protectedLive)}</strong> more is
+          classified as protected in the sample; temporary holds are not proven savings.
         </p>
       </div>
 

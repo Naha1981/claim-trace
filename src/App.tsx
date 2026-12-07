@@ -42,6 +42,8 @@ import { FindingReviewsWorkspace } from './components/FindingReviewsWorkspace';
 import { SavingsLedgerView, RandFoundView } from './components/SavingsLedgerView';
 import { AiOperationsView } from './components/AiOperationsView';
 import { ReportsView } from './components/ReportsView';
+import { ValueEvidencePage } from './components/ValueEvidencePage';
+import './components/value-evidence.css';
 import { RecoveryDeskView } from './components/RecoveryDeskView';
 import { EvidenceVaultView } from './components/EvidenceVaultView';
 import { ConsentDeskView } from './components/ConsentDeskView';
@@ -428,6 +430,7 @@ export default function App() {
     >
       {route.startsWith('/ai-agents') && <AIAgentsView section={route.split('/')[2] ?? 'team'} activeRole={activeRole} agentRuns={data.agent_runs ?? []} agentProposals={data.agent_proposals ?? []} claims={data.claims_preview ?? []} onNavigate={(p)=>navigate(p as NavRoute)} onRecorded={()=>loadState(activeRole)}/>}
       {route === '/needs-ok' && <NeedsOkView claims={data.claims_preview ?? []} decisions={data.decisions ?? []} activeRole={activeRole} onChanged={()=>loadState(activeRole)}/>}
+      {route === '/value-evidence' && <ValueEvidencePage role={activeRole} onNavigate={navigate}/>}
       {route === '/reports' && <ReportsView claims={data.claims_preview ?? []} entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} decisions={data.decisions ?? []} agentRuns={data.agent_runs ?? []} activeRole={activeRole} onNavigate={navigate}/>}
       {route === '/ai-ops' && null}
       {route === '/document-intelligence' && <section style={{background:'white',padding:24,borderRadius:12}}><h1>ClaimTrace document intelligence</h1><p>Fictional retrospective review test copy</p><DocumentIntelligenceReview/></section>}

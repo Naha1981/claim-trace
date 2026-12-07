@@ -15,6 +15,7 @@ export type NavRoute =
   | '/finding-reviews'
   | '/ai-ops'
   | '/reports'
+  | '/value-evidence'
   | '/savings-ledger'
   | '/rand-found'
   | '/recovery'
@@ -70,6 +71,7 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/finding-reviews' },
   { route: '/ai-ops' },
   { route: '/reports' },
+  { route: '/value-evidence' },
   { route: '/savings-ledger' },
   { route: '/rand-found' },
   { route: '/claims' },
