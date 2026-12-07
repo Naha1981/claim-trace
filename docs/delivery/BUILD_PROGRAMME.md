@@ -178,7 +178,7 @@ Deliver a feature matrix and dependency map. Avoid code changes unless a small m
 ## Prompt 4 — Establish a repeatable test baseline
 
 ```text
-Inspect package.json, CI workflows, acceptance tests, Playwright configuration, the existing 50-case “Act as Lawrence” pack, worked-case tests, fuzz tests, connector tests, agent tests, synthetic-data gates and release-lock tests.
+Inspect package.json, CI workflows, acceptance tests, Playwright configuration, the existing 50-case “Act as the pilot contact” pack, worked-case tests, fuzz tests, connector tests, agent tests, synthetic-data gates and release-lock tests.
 
 Run the tests that can safely run in this environment. Capture exact test totals, passes, failures, skips, flaky tests, browser/device coverage, and environment assumptions. Confirm which tests are synthetic-only and which require a person, microphone, external account, secret or insurer sign-off. Preserve the distinction noted in the current test record: some checks require the product owner's voice or explicit sign-off and cannot be automated.
 

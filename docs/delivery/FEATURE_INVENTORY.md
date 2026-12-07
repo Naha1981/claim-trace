@@ -498,7 +498,7 @@ Paths and tests are in the detailed cards in §4. The JSON is the canonical stru
 - **Coverage references:** `src/lib/engine/lawrenceChecks.test.ts`, `src/lib/engine/docForensics.test.ts`, `tests/e2e/checks.spec.ts` Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.
 - **Customer impact:** Useful training and test coverage; no automatic repudiation.
 - **Remaining for insurer use:** Broader innocent controls, reproducible scenario provenance, independent insurer signoff and no unverifiable pass labels.
-- **Decision-record reconciliation:** Historical 48/50 Lawrence pack preserves live-microphone and personal-signoff exclusions.
+- **Decision-record reconciliation:** Historical 48/50 the pilot contact pack preserves live-microphone and personal-signoff exclusions.
 - **Requires:** `entity-resolution`
 
 ### worked-cases — Worked-case examples and navigation

@@ -241,6 +241,6 @@ One Practical Tip Before You Run This
 In your execution-plan.md §14, five small decisions are still marked open
 (ADR-001 hosting region, NahaLabs entity cross-border setup, 6-week Phase 0, 10%
 booking factor, first design partner). Keep Prompt 1 running on synthetic
-fixtures (db/seeds/) right away while you settle those five items with Lawrence
+fixtures (db/seeds/) right away while you settle those five items with the pilot contact
 and counsel—none of them block building and testing the Phase 0 + Phase 1A
 engine today.

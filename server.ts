@@ -190,7 +190,7 @@ async function startServer() {
   app.set('trust proxy',1);
   app.use(express.json({ limit: '8mb' }));
 
-  // One-switch login. Off by default while Lawrence tests; set
+  // One-switch login. Off by default while the pilot contact tests; set
   // NAHASHIELD_LOGIN=on to require sign-in on every /api route (health,
   // the login endpoint and the synthetic mock feeds stay open). Sign-in is a
   // bearer token from /api/auth/login; the bootstrap access code

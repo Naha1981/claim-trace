@@ -27,7 +27,7 @@ test('whatsapp_sim: agent drafts do not count until a human approves the exact d
 
 test('refuses real-looking handles, bad case ids, missing subject, overlong text', async () => {
   const c = new SynthChat();
-  await assert.rejects(c.createThread({ channel: 'whatsapp_sim', case_id: 'SYN-1', claimant_handle: '+27612980377' }), /syn- handle/);
+  await assert.rejects(c.createThread({ channel: 'whatsapp_sim', case_id: 'SYN-1', claimant_handle: '+27000000000' }), /syn- handle/);
   await assert.rejects(c.createThread({ channel: 'email_sim', case_id: 'SYN-1', claimant_handle: 'someone@gmail.com' }), /syn- handle/);
   await assert.rejects(c.createThread({ channel: 'email_sim', case_id: 'REAL-1', claimant_handle: 'syn-a@test.invalid' }), /SYN-/);
   await assert.rejects(c.createThread({ channel: 'email_sim', case_id: 'SYN-1', claimant_handle: 'syn-a@test.invalid', agent_ids: ['nope'] }), /Unknown agent/);

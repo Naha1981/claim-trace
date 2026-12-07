@@ -1,4 +1,4 @@
-# Walkthrough script - 10 minutes for Lawrence (Pride Life pilot)
+# Walkthrough script - 10 minutes for the pilot contact (Pride Life pilot)
 
 Two sample claims carry the whole story. Everything on screen is sample data;
 say so once at the start, then let the product talk.

@@ -65,7 +65,7 @@ Separate regressions cover restart/resume, altered-chunk rejection, source/resul
 | Resilience/DR | Distributed queue/leases or enforced single-instance service design, encrypted off-site backups and external key escrow, retention, tested restore, monitoring, alert routing, RPO/RTO and incident drills. | Timed whole-service restore into an isolated environment, hash reconciliation and tenant/RBAC checks after restore, insurer-approved RPO/RTO and incident owners. |
 | SDLC/release | Threat model, dependency/security scanning, reproducible build and migration rollback, staged release approvals, operational ownership and periodic access/restore reviews. | CI evidence plus independent staging/penetration/load acceptance, documented rollback and customer release sign-off. |
 
-**Commercial conclusion:** a synthetic demonstration and evaluation workflow are substantially improved. The work is not a signed insurer pilot acceptance and not a many-insurer SaaS launch. Without independently verified outcomes and required controls, **Lawrence would not pay for this yet.** No claim about a particular UMA's willingness to buy is made.
+**Commercial conclusion:** a synthetic demonstration and evaluation workflow are substantially improved. The work is not a signed insurer pilot acceptance and not a many-insurer SaaS launch. Without independently verified outcomes and required controls, **the pilot contact would not pay for this yet.** No claim about a particular UMA's willingness to buy is made.
 
 ## Running the synthetic evaluation
 

@@ -1,4 +1,4 @@
-// Sample-data checks for the Lawrence test pack: planted-entity risk scores, bank-statement
+// Sample-data checks for the the pilot contact test pack: planted-entity risk scores, bank-statement
 // forensics, savings class A/B/C and a reversible, freezable savings ledger.
 // Everything is fixed rules on fictional data. A score is a lead for a person, never a finding.
 

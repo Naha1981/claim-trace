@@ -774,7 +774,7 @@ Within five business days, document:
 
 ### POPIA assessment
 
-If personal information may have been accessed or acquired by an unauthorised person, the responsible party must notify the Information Regulator and affected data subjects as soon as reasonably possible. The notification must explain the compromise, affected information, possible consequences, and remedial steps. [linkedin](https://www.linkedin.com/in/lawrence-tlowana-6b8a7082)
+If personal information may have been accessed or acquired by an unauthorised person, the responsible party must notify the Information Regulator and affected data subjects as soon as reasonably possible. The notification must explain the compromise, affected information, possible consequences, and remedial steps. [linkedin]([profile link removed])
 
 ### Prevention controls
 
@@ -878,7 +878,7 @@ For each test case, assert:
 - Every access event is logged.
 - Every adverse action requires explicit approval rights.
 
-OWASP requires object-level authorisation on every request and recommends RBAC policies that define which roles may access or modify specific objects. [f6s](https://www.f6s.com/member/lawrencetlowana)
+OWASP requires object-level authorisation on every request and recommends RBAC policies that define which roles may access or modify specific objects. [f6s]([profile link removed])
 
 ### Role definitions
 
@@ -966,11 +966,11 @@ Logs must exclude credentials, tokens, and sensitive personal data. They must in
 
 ## 6. Sources
 
-- Lawrence Tlowana public profile: Director, Sales & Distribution at Pride Life; earlier Discovery Health and Liberty Life experience. 
+- the pilot insurer contact public profile: Director, Sales & Distribution at Pride Life; earlier Discovery Health and Liberty Life experience. 
 - Pride Life SA public profile: Johannesburg insurance brokerage, founded 2015, funeral-cover focus, agent recruitment. 
 - South African funeral-insurance fraud and duplicate-cover context: Actuarial Society, FSCA, FAIS Ombud, and industry reporting. 
 - Cross-market claims-fraud detection: XTND Veritas. 
 - Biometric identity verification: Iriscan and Home Affairs ABIS. 
-- POPIA automated-decision and breach-notification requirements: POPIA section 71 and section 22. [linkedin](https://www.linkedin.com/in/lawrence-tlowana-6b8a7082)
+- POPIA automated-decision and breach-notification requirements: POPIA section 71 and section 22. [linkedin]([profile link removed])
 - AI governance and human oversight: NIST AI RMF. 
-- API security and authorisation: OWASP API Security Top 10 and REST Security Cheat Sheet. [f6s](https://www.f6s.com/member/lawrencetlowana)
+- API security and authorisation: OWASP API Security Top 10 and REST Security Cheat Sheet. [f6s]([profile link removed])
