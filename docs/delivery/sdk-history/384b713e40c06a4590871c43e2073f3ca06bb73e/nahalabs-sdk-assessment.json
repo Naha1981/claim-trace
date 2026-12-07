@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "source_commit": "384b713e40c06a4590871c43e2073f3ca06bb73e",
+  "status": "BLOCKED",
+  "runtime_activation_authorised": false,
+  "live_model_executed": false,
+  "network_requests": 0,
+  "real_claim_effects": 0,
+  "sdk_native_tests": {
+    "tests": 20,
+    "pass": 20,
+    "fail": 0,
+    "skipped": 0,
+    "real_models_or_network": false
+  },
+  "controls": [
+    {
+      "id": "FOSS_LICENSE",
+      "status": "BLOCKED",
+      "observation": {
+        "package_license": "UNLICENSED",
+        "license_file_present": false,
+        "rule": "Current reviewed licence is UNLICENSED. Public visibility is not a licence grant. A later different FOSS licence requires a new review, not this exact Apache check."
+      }
+    },
+    {
+      "id": "CLAIMTRACE_ACTIVATION",
+      "status": "BLOCKED",
+      "observation": {
+        "built_in_claimtrace_frozen": true,
+        "bypass_used": false
+      }
+    },
+    {
+      "id": "SENSITIVE_LOCAL_ROUTING",
+      "status": "PASS",
+      "observation": {
+        "routes": [
+          {
+            "dataClass": "internal",
+            "local": true,
+            "cloud_checks": 0,
+            "cloud_calls": 0
+          },
+          {
+            "dataClass": "personal",
+            "local": true,
+            "cloud_checks": 0,
+            "cloud_calls": 0
+          },
+          {
+            "dataClass": "special",
+            "local": true,
+            "cloud_checks": 0,
+            "cloud_calls": 0
+          },
+          {
+            "dataClass": "evidence",
+            "local": true,
+            "cloud_checks": 0,
+            "cloud_calls": 0
+          }
+        ],
+        "limit": "Injected providers only; this does not prove a real provider is local or telemetry-free."
+      }
+    },
+    {
+      "id": "NO_SENSITIVE_CLOUD_FAILOVER",
+      "status": "PASS",
+      "observation": {
+        "unavailable_code": "LOCAL_REQUIRED",
+        "cloud_calls": 0,
+        "cloud_checks": 0
+      }
+    },
+    {
+      "id": "CLAIM_RESULT_APPROVAL",
+      "status": "BLOCKED",
+      "observation": {
+        "plain_draft_returned": true,
+        "approval_calls": 0,
+        "limit": "SDK tool approvals do not automatically gate model final answers. No claim effect was attempted."
+      }
+    },
+    {
+      "id": "DURABLE_APPROVAL_AUDIT_BARRIER",
+      "status": "BLOCKED",
+      "observation": {
+        "synthetic_effects_before_audit_ack": 1,
+        "sdk_chain_verifies": true,
+        "limit": "A valid in-memory chain is not a durable audit receipt."
+      }
+    },
+    {
+      "id": "EXACT_RESULT_REVIEW_BINDING",
+      "status": "BLOCKED",
+      "observation": {
+        "denial_blocks_tool": true,
+        "summary_contains_result_digest_value": false,
+        "limit": "Summary lists argument names, not reviewed values/source revision. Application-bound review data is required."
+      }
+    },
+    {
+      "id": "CORRUPT_QUEUE_HOLD",
+      "status": "BLOCKED",
+      "observation": {
+        "corrupt_queue_refused": false,
+        "original_bytes_preserved": false
+      }
+    },
+    {
+      "id": "QUEUE_CONCURRENT_LEASE",
+      "status": "BLOCKED",
+      "observation": {
+        "synthetic_handler_invocations_for_one_task": 2
+      }
+    },
+    {
+      "id": "AMBIGUOUS_CAPTURE_RECONCILIATION",
+      "status": "BLOCKED",
+      "observation": {
+        "initial_save_rejected": true,
+        "synthetic_effects_after_restart": 2,
+        "server_idempotency_receipt_tested": false
+      }
+    },
+    {
+      "id": "ENCRYPTED_CAPTURE_STORAGE",
+      "status": "BLOCKED",
+      "observation": {
+        "default_store_retains_plaintext_payload": true,
+        "limit": "An encrypted store adapter is needed; no real personal data was stored."
+      }
+    },
+    {
+      "id": "LOCAL_RUNTIME_READINESS_AND_ABORT",
+      "status": "BLOCKED",
+      "observation": {
+        "default_availability_without_file_verification": true,
+        "already_aborted_completion_invocations": 1,
+        "limit": "Injected runtime only; no GGUF, native runtime or device performance tested."
+      }
+    }
+  ]
+}

@@ -69,7 +69,7 @@ export function buildAiCallInventory(root = process.cwd()) {
       'Static known-shape review aid, not proof that an arbitrary or future dynamic network call cannot be a model. Every owned source file is pinned to make review drift visible.',
       'One shared fetch site has two destinations; this counts transport source sites, not requests/providers/available models.',
       'Existing regex redaction and synthetic flags do not prove exclusion of names, medical or bank data from all configured cloud paths.',
-      'NahaLabs SDK source is now accessible and separately assessed at pinned commit384b713e40c06a4590871c43e2073f3ca06bb73e; see nahalabs-sdk-assessment.json. The package is UNLICENSED and built-in ClaimTrace profile frozen; no SDK application integration is claimed.',
+      'NahaLabs SDK source is now accessible and separately assessed at pinned commit8c8e136a17f61279322f545273cbb61659690d47; see nahalabs-sdk-assessment.json. MIT licence and building/local-only ClaimTrace profile with mandatory audit sink are verified. Product review binding, queue receipts/encryption and real runtime integration remain; no SDK application integration is claimed.',
       'Local engine inference does not prove model assets are installed, cleared, cached offline, or supported on field hardware.',
     ],
   };

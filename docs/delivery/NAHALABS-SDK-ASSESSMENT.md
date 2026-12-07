@@ -1,56 +1,68 @@
-# Actual NahaLabs SDK assessment for ClaimTrace
+# Hardened NahaLabs SDK baseline for ClaimTrace
 
-Prepared 2026-11-29. Source access restored by the owner. This supersedes the earlier request to paste SDK code; **no further source paste is needed for the reviewed revision**.
+Prepared 2026-11-29. Owner-specified hardened commit fetched and verified. **Licence choice is resolved; no further source paste is needed for this revision.** This supersedes the earlier UNLICENSED/frozen assessment; its pinned observations remain under `sdk-history/384b713e40c06a4590871c43e2073f3ca06bb73e/`.
 
-## What was executed
+## Exact baseline and executed validation
 
 - Repository: `https://github.com/Naha1981/nahalabs-intelligence`.
-- Exact source: `384b713e40c06a4590871c43e2073f3ca06bb73e`, package `@nahalabs/intelligence` version `0.1.0`.
-- Downloaded commit-pinned GitHub archive to excluded `.cache`, reviewed source and tests; pinned archive/source digests in `nahalabs-sdk-source-pin.json`.
-- Compiled using ClaimTrace's existing TypeScript, without running install hooks, installing SDK dependencies, changing either repository's secrets or downloading model weights.
-- **20 actual upstream SDK tests PASS**, no skips/failures. Providers/native runtimes are test doubles in those tests.
-- Executed **12 ClaimTrace-specific synthetic conformance probes** against classes compiled from that actual, hash-checked SDK source. **2 controls PASS; 10 remain BLOCKED for ClaimTrace activation.** BLOCKED is an integration-readiness result, not a count of ten SDK bugs. Some are deliberately generic SDK behaviour requiring product-specific controls.
-- No live provider, model/GGUF, personal/medical/bank data, real approval, payment, claim effect or external service used in the probes. The archive download is a source-retrieval action, not model egress; `network_requests:0` in the probe report refers to its execution, not the prior GitHub fetch.
+- Exact source: **`8c8e136a17f61279322f545273cbb61659690d47`**, package `@nahalabs/intelligence` version `0.1.0`. The unchanged version number is not the integrity pin; the commit/archive/file digests are.
+- Actual `LICENSE` contains the NahaLabs **MIT** notice, matching `package.json`. Package remains `private:true`; that is a publishing setting, not a contradiction of MIT. SDK licence blocker resolved; model/runtime/transitive licence reviews remain separate.
+- Built-in ClaimTrace profile is **`building`**, `cloudAllowed:false`, `requireDurableAudit:true`. Construction without a sink returns **`AUDIT_REQUIRED`**; construction with a supplied synthetic sink succeeds using the real `claimtrace` product ID. No lower-level/product-ID bypass.
+- **35 actual upstream SDK tests PASS**, no failures/skips. Compiled with the product's existing TypeScript; no dependency installation, SDK lifecycle hooks, model download or live provider call.
+- **16 ClaimTrace-specific synthetic source probes:** **9 controls PASS**, **7 remain product integration requirements**. This is not a count of seven generic SDK defects or a release-completion percentage.
+- Synthetic probe execution makes no network requests and touches no claimant, medical, bank or insurer data. The prior GitHub source fetch is separate from the probe's `network_requests:0`. No actual decision, money transfer or production audit/storage operation was executed.
 
-The SDK is a useful small routing/governance foundation, **not yet an installed offline inference engine or an insurer-grade capture system**. Its own documentation correctly says the native local runtime has only been tested with a fake llama.rn-shaped implementation. ClaimTrace is a web/Node application, not React Native; no actual local runtime/device integration is supplied by adding this TypeScript package alone.
+This revision is the **new SDK integration baseline**, not proof that ClaimTrace's model calls are already replaced or that a real offline model is installed. SDK source/native tests use test providers; local inference still needs approved real runtime/model/device validation.
 
-## Reproduced control results
+## Confirmed improvements
 
-| Control | Observation from actual SDK APIs | Required integration/hardening |
+| Control | Executed observation |
+| --- | --- |
+| SDK licence | MIT package metadata and actual pinned permission/copyright notice match. Previous UNLICENSED finding resolved. |
+| ClaimTrace activation | Actual profile starts with supplied sink, refuses a missing sink, stays local-only, and does not use another product ID. Previous frozen-profile finding resolved. |
+| Sensitive local routing | All internal/personal/special/evidence classes configured local-only use only the injected local provider, without even probing cloud availability. This tests policy, not whether a deployed provider secretly forwards traffic. |
+| No sensitive cloud failover | Local outage yields `LOCAL_REQUIRED`, zero cloud completions and availability probes. |
+| Pre-action durable barrier | With `claimDecision:true`, the synthetic tool does **not** run while its approval audit write is waiting for acknowledgment. |
+| Strict human gate | Marked decision tools run only for boolean `true`. False, undefined, truthy string and approval-UI errors all deny the action. ClaimTrace must correctly mark every decision-affecting operation. |
+| Audit failure before action | Failing sink yields `AUDIT_FAILED`, zero tool effects, no returned result, and a retained pending audit entry. This confirms the owner's before-action protection claim. |
+| Audit failure after action | If the outcome audit write fails after the synthetic effect, the result is withheld and the pending entry retained. **The effect already happened: this is not rollback.** Reconcile before retrying; do not tell the user that nothing happened. |
+| Corrupt queue copy | A successful quarantine write preserves malformed original bytes under a separate key. Previous silent-loss behaviour is improved. A product hold is still needed when recovery is incomplete or quarantine storage fails. |
+
+SDK `recordDurable`/`flush`, restore verification, `auditSink` construction and marked decision semantics are real new source APIs. Generic best-effort audit records remain distinct from the strict decision barrier.
+
+## Remaining ClaimTrace-side work—not a request to re-prove demand or choose a licence
+
+| Integration requirement | Current actual observation | Product work |
 | --- | --- | --- |
-| Sensitive routing | **PASS:** with internal/personal/special/evidence configured local-only, all four use only the injected local provider. Cloud availability is not probed and completion is not called. | Preserve server-owned classifications; unknown → local-only. Verify the deployed provider/network boundary independently; a `locality:'local'` label is not proof. |
-| No sensitive cloud failover | **PASS:** unavailable local provider returns `LOCAL_REQUIRED` without probing/calling cloud. | Keep unavailable/queued, never change sensitivity or fall through to an old direct cloud call. |
-| FOSS licence | Package says **UNLICENSED**, `private:true`; no licence file in the reviewed tree. | Owner must select/publish an explicit open-source licence before representing this SDK as FOSS. Recommend Apache-2.0 for consistency with permissive commercial integration, but do not silently choose a licence or alter the separate repository. Public visibility does not satisfy the user's free/open-source requirement. |
-| Product activation | `createIntelligence({product:'claimtrace',…})` throws `PRODUCT_FROZEN`; source explicitly configures ClaimTrace frozen/no agents/no permissions. | The owner's current instruction authorises integration development, not a false claim that the source profile is already enabled. Activate through an explicit reviewed SDK/product configuration change, not another product ID or a hidden lower-level workaround. No permission to deploy/migrate/waive insurer controls is inferred. |
-| Approval of claim-affecting results | Plain `runAgent` final text returns without calling `approve`; approval is hooked to tools that opt in. | Bind each decision-affecting result to a durable pending-review record and the SDK human-approval step, with application authorisation, source revision, exact output digest, reviewer/expiry/maker-checker and audit. No model final answer is automatically a claim decision. |
-| Audit durability | `AuditLog.record` starts an async sink with `void`; a synthetic approved tool effect runs while its audit sink is still unacknowledged. In-memory chain still verifies. | Await/fail-close durable audit barriers before authorising effects. Reconcile uncertainty after effects; do not turn an in-memory hash chain into a durable receipt. `createIntelligence` currently creates an in-memory `AuditLog` without a sink option, so production persistence needs an explicit integration API. |
-| Exact review binding | Approval callback summary includes `result_digest` argument name, not its value. Denial does block the tool. | Show/store the exact reviewed result/source binding and revalidate it before the effect. A generic boolean callback is not a complete claim review workflow. |
-| Corrupt queue | Malformed persisted JSON becomes an empty task array; a later enqueue overwrites the corrupt bytes. | Quarantine/hold and retain original bytes, not silent reset/evidence loss. Validate schema/scope/IDs/limits, not just JSON syntax. |
-| Concurrent queue processing | Two simultaneous `process` calls invoke a single pending task twice. | Transactional cross-tab/device-safe leases plus server idempotency receipts; a process-local boolean alone is insufficient. |
-| Ambiguous queue acknowledgement | Synthetic handler succeeds, subsequent queue save fails; reconstructing from the prior store replays the task, producing two synthetic effects. | Capture-only server receipts, exact idempotency/digest checks and held reconciliation for ambiguous writes; never queue automatic decisions/payments/approvals. |
-| Queue confidentiality | Default serialization writes the payload as plaintext to the supplied key/value store. | Encrypted, scoped storage adapter/device-key lifecycle, retention/quota/logout/shared-device policy and reviewed app-shell/offline provisioning. The SDK does not claim to provide encryption itself. Do not follow generic localStorage examples for real claim data. |
-| Local readiness/cancellation | `isAvailable()` defaults true without a model-existence check; an already-aborted request still starts an injected completion. | Explicit verified installed-model/runtime readiness, abort-before-load/complete checks, bounded timeout/output/concurrency and device tests. No cloud fallback when these checks fail. |
+| Claim-affecting result review | A plain `runAgent` final text is still a draft and does not automatically invoke a human approval callback. | Bind decision-affecting uses of drafts to the existing named-review workflow and SDK marked-tool gate. No model answer alone becomes a decision, rejection, fraud verdict or payment. |
+| Exact review binding | Generic approval summary lists argument names, not result/source digest values. Denial does block the tool. | Provide trusted reviewer UI/context with tenant/claim/revision/exact-output digest, reviewer/expiry/maker-checker binding; verify again before effect. No detached boolean approval. |
+| Corrupt queue hold | Queue can quarantine malformed JSON, then proceed with recovered/empty data and overwrite the primary. | Reviewed recovery/hold and retained diagnostic bytes; schema/scope/identity/size validation. Successful quarantine alone is not permission to ignore missing captures. |
+| Concurrent processing | Two simultaneous processors still invoke one pending task twice. | Serialize/lease processing, including cross-tab/process concerns, and require server idempotency receipts. |
+| Ambiguous acknowledgment/restart | Save failure now reports `stopped` and halts processing—a verified improvement. Restart from the prior persisted task can still replay the successful synthetic handler, giving two effects without server deduplication. | Receipt-bound capture-only sync; hold uncertain outcomes for reconciliation. No blind replay of claim decisions, approvals, messages or money. |
+| Local queue confidentiality | Default SDK payload persistence remains plaintext in the injected key/value store. | Encrypted scoped store/device-key lifecycle, quota/retention/logout/shared-device controls. Generic localStorage examples are not suitable for personal evidence. |
+| Real runtime/readiness/abort | Default `isAvailable()` is true unless the application supplies `modelExists`; an already-aborted injected completion still starts. | Supply verified installed-model checks and pre-abort/time/output/concurrency guards, then test real local FOSS models on representative hardware. No cloud fallback if these fail. |
 
-Raw model monetary figures must remain outside deterministic financial engines regardless of provider. This assessment does not replace existing payment/prevention/recovery/provenance/canonical migration/report/court/security/privacy/POPIA/insurer acceptance requirements.
+The SDK queue's backup, quarantine and stop-on-save-failure are useful safeguards. They do not claim to replace encryption, server idempotency or domain reconciliation; those are product responsibilities. ClaimTrace's current service workers still self-remove and do not provide an offline capture app shell.
 
-## Reproduce without a live model
+Financial figures continue to come from deterministic code and verified source arithmetic, never model-supplied amounts. MIT and SDK hardening do not waive canonical persistence/migration approvals, source/model rights, privacy/security/POPIA, report/court/Finance or insurer acceptance requirements.
 
-Use Node 24 and the product's installed dependencies. Obtain the exact pinned archive from GitHub into an excluded workspace directory, extract it, then run:
+## Reproduce the actual-source checks
+
+Using Node 24 and the product's existing dependencies, obtain/extract the exact GitHub archive into an excluded workspace directory, then run:
 
 ```sh
-node scripts/assess-nahalabs-sdk.mjs .cache/nahalabs-sdk-review/nahalabs-intelligence-384b713e40c06a4590871c43e2073f3ca06bb73e
+node scripts/assess-nahalabs-sdk.mjs .cache/nahalabs-sdk-hardened/nahalabs-intelligence-8c8e136a17f61279322f545273cbb61659690d47
 ```
 
-This verifies the reviewed source hashes, compiles the SDK source with the existing compiler into a temporary excluded directory, imports that reviewed build, runs synthetic probes and prints a report. It does not execute the SDK's package scripts. Exit **2** means readiness remains BLOCKED; exit **1** means missing/changed/unbuildable source and no assessment; exit **0**, if reached on a later reviewed revision, would still mean review required, not production approval.
+The tool checks pinned archive-source file hashes, compiles using the existing compiler into an excluded directory, imports that reviewed build and runs synthetic probes. Source is read directly from the pinned extraction, not copied from a hand-built substitute SDK. No SDK package scripts execute. The report is `nahalabs-sdk-assessment.json`; the same report was reproduced twice. Product validation:107focused checks PASS, including12assessment contract/guard tests; TypeScript and targeted ESLint PASS. The queue test store now correctly separates primary, backup and quarantine keys.
 
-`nahalabs-sdk-assessment.json` is the recorded result, reproduced identically twice. Nine new product contract/source-guard tests pass within104focused checks, alongside TypeScript, targeted ESLint and script syntax checks; these are distinct from the20upstream SDK tests and12actual-source observations. Ordinary CI validates the report/pin/guard contracts without fetching SDK source or running a live model; it does **not** silently turn this external-source diagnostic into an executed production integration test.
+Exit **2** means product controls still pending; exit **1** means changed/missing/unbuildable source and no accepted assessment. Exit **0**, if reached on a future reviewed baseline, still means review required—not production activation. Ordinary CI checks the recorded report, source-pin and guard contracts; it does **not** silently claim to re-run external source or real model/device tests.
 
-## Integration sequence from here
+## Next engineering sequence
 
-1. Resolve licence and explicit ClaimTrace activation in a reviewed SDK revision. No source paste needed.
-2. Implement durable review/audit bindings and capture-outbox safeguards above; re-run these probes against the newly pinned source. Existing core human review remains authoritative, not duplicated by an unbound second approval.
-3. Bind the real SDK router behind ClaimTrace's existing response contracts, replacing every direct provider bypass listed in the AI inventory. Retain grounding/source provenance instead of fabricating equivalent metadata for plain completions.
-4. Provision and verify a genuinely local FOSS inference runtime/model for Node and/or supported field devices; preserve local OCR/media/speech, typed fallback and deterministic finance. No model assets or paid APIs enabled here.
-5. Wire encrypted offline capture, reconnect reauthorisation, server receipt/idempotency and airplane-mode/restart/conflict tests. Do not label the current self-removing service workers or remote workforce jobs as offline capture.
+1. Use this hardened MIT/local-only/building SDK revision—not the old frozen one—for the application adapter.
+2. Bind actual provider routing, exact-result human review and acknowledged audit persistence to ClaimTrace's current scoped APIs, preserving response contracts and source/grounding semantics. No remaining old direct-provider bypass may handle personal/unknown data.
+3. Provision genuinely local model/runtime paths without changing storage/sign-in secrets; preserve OCR/media/speech, deterministic financial engines and honest unavailable/typed fallbacks.
+4. Add encrypted capture-only outbox storage, serialized processing and server receipt/idempotency/reconciliation. Prove airplane mode, reload/restart, duplicate delivery, corruption and account/scope transitions.
 
-**Changes in this increment are assessment tooling, tests and source-pinned evidence only.** No SDK code is vendored into the application, no production provider is replaced yet, no source profile is bypassed, and no migration/deployment/secret changes are performed. This is a finite technical dependency list based on executed code, not a demand/payment question or a reduction of the requested full product.
+**This pull/update changes source-pinned assessment tooling, tests and evidence only.** No application model endpoint, SDK dependency, secret, schema, migration or deployment is changed yet, and no real-data or insurer-release acceptance is asserted. The owner's licence choice and SDK activation update are recognised; there is no repeat request to choose a licence or unlock the SDK.

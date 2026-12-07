@@ -112,8 +112,8 @@
     "portal-runner/staging-server.mjs": "0ece7ebe988ec673e0f144360793d0a2cc61e96ff5a09458b1bde39664b9b793",
     "public/service-worker.js": "168db7e5a0afe231d075837740fe3da731398edf74a93bafc44e4fab2771ff3d",
     "public/sw.js": "168db7e5a0afe231d075837740fe3da731398edf74a93bafc44e4fab2771ff3d",
-    "scripts/ai-call-inventory.mjs": "6c109ba175e5e3997c9833cd14e9055c2809b8f91c14f14b89cf9acd3bf27e3d",
-    "scripts/assess-nahalabs-sdk.mjs": "7e39cd6d352800f475be763a9148f965c404b0d247b9717cd485fede5bece0d2",
+    "scripts/ai-call-inventory.mjs": "463303833376ef850595aff29309be7e43b2c0300641465d5b48a6ffbd8bce11",
+    "scripts/assess-nahalabs-sdk.mjs": "96657a866d78029f5b7c9e2b9e9cb95532a8078444df0d76a5f1338209689dd6",
     "scripts/canonical-approval-review.mjs": "fca0ae66f4a943283abbd08ad8bb407709e2d77ca34c707109dc8ca8ceb29262",
     "scripts/canonical-schema.mjs": "c4035ae055d1964c754b1e30f2dd849c6b36174aad33a6941aa5a96999d63b64",
     "scripts/check-licenses.cjs": "664ee8119fdec77defc8b8504c74d0354f824e33343ba46e383311585331efb8",
@@ -442,7 +442,7 @@
     "Static known-shape review aid, not proof that an arbitrary or future dynamic network call cannot be a model. Every owned source file is pinned to make review drift visible.",
     "One shared fetch site has two destinations; this counts transport source sites, not requests/providers/available models.",
     "Existing regex redaction and synthetic flags do not prove exclusion of names, medical or bank data from all configured cloud paths.",
-    "NahaLabs SDK source is now accessible and separately assessed at pinned commit384b713e40c06a4590871c43e2073f3ca06bb73e; see nahalabs-sdk-assessment.json. The package is UNLICENSED and built-in ClaimTrace profile frozen; no SDK application integration is claimed.",
+    "NahaLabs SDK source is now accessible and separately assessed at pinned commit8c8e136a17f61279322f545273cbb61659690d47; see nahalabs-sdk-assessment.json. MIT licence and building/local-only ClaimTrace profile with mandatory audit sink are verified. Product review binding, queue receipts/encryption and real runtime integration remain; no SDK application integration is claimed.",
     "Local engine inference does not prove model assets are installed, cleared, cached offline, or supported on field hardware."
   ]
 }
