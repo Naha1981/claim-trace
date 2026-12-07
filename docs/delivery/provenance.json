@@ -1385,6 +1385,40 @@
         "server/externalResearch.test.ts",
         "scripts/verify-research-browser.mjs"
       ]
+    },
+    {
+      "id": "osint-maigret",
+      "purpose": "Username-to-possible-public-profile lookup for approved ClaimTrace Intelligence searches, run on a separate OSINT worker",
+      "paths": [
+        "osint-worker/requirements.lock.txt",
+        "osint-worker/maigret-policy.mjs",
+        "osint-worker/maigret.mjs"
+      ],
+      "source_urls": [
+        "https://github.com/soxoj/maigret",
+        "https://pypi.org/project/maigret/0.6.7/"
+      ],
+      "revision": "pypi:0.6.7 (data.json sha256 99e70fe7167b1c884a221d41f8a1815e40ca1db7a07581b6b401fd590e5b6fa4)",
+      "license": "MIT (transitive: permissive except pycountry LGPL-2.1-only and certifi MPL-2.0, both unmodified)",
+      "required_notices": "Retain Maigret MIT notice and the pycountry/certifi licence texts with any worker distribution.",
+      "notice_paths": [
+        "osint-worker/notices/maigret-LICENSE",
+        "osint-worker/notices/pycountry-LICENSE.txt",
+        "osint-worker/notices/certifi-LICENSE"
+      ],
+      "modifications": "No upstream source copied into Git or modified. Installed from binary wheels pinned by requirements.lock.txt; ClaimTrace builds a reduced reviewed site list from the hash-pinned upstream database and invokes the CLI with --no-autoupdate --no-recursion --no-extracting and no bypass/proxy/cookie/AI options.",
+      "current_use": "Synthetic unit tests and a local fake-site run only; worker independently deployable but not deployed and no live search demonstrated.",
+      "data_access": "Approved usernames only, after four-eyes approval on cases with a recorded lawful basis; never SA ID, bank or medical data; results kept at most 7 days on the worker and deleted once ClaimTrace ingests them.",
+      "security_risk": "Outbound requests to third-party sites from the worker host; upstream site definitions can change; curl_cffi impersonation exists upstream (excluded sites with protection keys); name/username matches are not identity.",
+      "remediation": "Owner approval of the worker host and egress; periodic review of the reviewed-site policy on each Maigret upgrade; demonstrate a supervised live run on an approved host before relying on it.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "docs/delivery/OSINT-WORKER-DEPLOYMENT.md",
+        "docs/delivery/OSINT-INVESTIGATION-PLAN.md",
+        "server/osintWorker.test.ts",
+        "server/claimIntelligence.test.ts"
+      ]
     }
   ],
   "artifacts": [
@@ -1587,6 +1621,21 @@
       "path": "external-research/UPSTREAM.json",
       "component": "chrome-devtools-research",
       "sha256": "0a10cc76e1fe65a0c8716da20072b8e0b7706ffc633b4357b8df7748e7acb5e7"
+    },
+    {
+      "path": "osint-worker/notices/maigret-LICENSE",
+      "component": "osint-maigret",
+      "sha256": "9748c279c95c58e64cc9e538e8c717ae9dce66bbed1d69e7d3e77e431d7e582d"
+    },
+    {
+      "path": "osint-worker/notices/pycountry-LICENSE.txt",
+      "component": "osint-maigret",
+      "sha256": "3fa39c6e18a3a4411082b64c164deae1d8f47b03a4d45304c1f0ae478626e382"
+    },
+    {
+      "path": "osint-worker/notices/certifi-LICENSE",
+      "component": "osint-maigret",
+      "sha256": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7"
     }
   ]
 }

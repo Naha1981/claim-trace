@@ -1,4 +1,5 @@
 import { externalResearchRoutes } from './server/externalResearch';
+import { claimIntelligenceRoutes } from './server/claimIntelligence';
 import { forensicDeskRoutes } from './server/forensicDesk';
 import { ForensicStore } from './server/forensicStore';
 import { assertEvaluationRelease } from './server/releasePolicy';
@@ -208,6 +209,7 @@ async function startServer() {
   app.use('/api',isolation.middleware);
   app.use('/api', intelligenceScopeMiddleware({ store, workspace: isolation.current, actor: getActorContext }));
   app.use('/api/external-research', externalResearchRoutes({ db: new ForensicStore(dataPath('external-research.sqlite')), store, workspace: isolation.current }));
+  app.use('/api/claim-intelligence', claimIntelligenceRoutes({ db: new ForensicStore(dataPath('claim-intelligence.sqlite')), store, workspace: isolation.current }));
   app.use('/api/forensic-desk', forensicDeskRoutes({ db: new ForensicStore(dataPath('forensic-desk.sqlite')), store, workspace: isolation.current }));
   app.use('/api/admin/owner',ownerAdminRoutes(isolation.claimsLoaded));
   app.use('/api/insurance-team',insuranceTeamRoutes(undefined,(ref:string)=>store.getSnapshot().claims_preview.find(c=>c.claim_id===ref)));
