@@ -98,3 +98,7 @@ Next: actual review/remediation of proposed architecture/data model before produ
 ## Subsequent exact-cent replay guard
 
 The later [exact-cent local review-ledger increment](LEDGER-EXACT-CENTS.md) supersedes the numeric/ZAR arithmetic limitation above only for `claimLedger.ts` replay and monthly stage rollups: exact internal cents, strict event/ceiling boundaries and public numeric range/roundtrip holds. Public/persisted payloads remain numeric ZAR; no canonical DB money, other-ledger/ROI remediation, approval authority, migration, settlement or production acceptance is implied.
+
+## Subsequent scan-form parity and file-switch guard
+
+The later [scan review-ledger form increment](REVIEW-LEDGER-FORM.md) adds the missing explicit source-reference entry/display to the scan panel (the manager screen already had it), without weakening shared replay requirements. File-name changes reload decisions/events together and clear unsaved drafts through a keyed child. No automatic legacy-reference backfill, content/tenant identity, concurrent storage, source authentication or production approval is implied.
