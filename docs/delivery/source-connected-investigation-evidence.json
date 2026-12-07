@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "purpose": "Selected-claim source-connected read-only investigation and policy-gated layout integration, not live insurer or release acceptance",
+  "base_commit": "be756ad9ea0608981bad824d83a66b184e8a770f",
+  "branch": "arena/d4ca1e25-claim-trace",
+  "session_date": "2026-11-29",
+  "host_timestamp": "2026-12-07T09:23:45.195884+00:00",
+  "clock_note": "Host/upstream timestamps differ from trusted session date and are recorded, not treated as legal chronology or authority.",
+  "review": {
+    "reviewer": "Implementing Arena agent, not independent review",
+    "decision": "NOT_PRODUCTION_APPROVED",
+    "named_independent_approvals": null,
+    "canonical_migration_authorised": false,
+    "insurer_data_authorised": false,
+    "model_egress_enabled_by_this_change": false,
+    "release_authorised": false,
+    "issue47_packages_closed": 0
+  },
+  "input_sha256": {
+    "docs/delivery/persistence-readiness.json": "b7d08f18f4cdc7a1c22dee8d55c7401dca30ff0c24a25bc4b56b76e8ed5092e1",
+    "docs/delivery/shipment-readiness.json": "9f2b68394bf06085db5e8bdba38ad14cd51540c2d997743a0fc4bb68bafd5be3",
+    "server.ts": "033e979f2c3b7c33e147e69f4d699b92097e1592f3ae4e0ccf225bcb668a1859",
+    "src/components/ClaimsPreviewView.tsx": "ac931ae291ce883ab15b8b2b34ac3316104db758acb12ed9ca2bfe0ff9b4b830",
+    "src/components/InvestigationSurface.tsx": "01a4952d155e9f4ae1b18fde30143bc08be4e8d779a702d2a502a2fcfe0a0052",
+    "src/components/value-evidence.css": "86576a9ae5e064ee3c10d1e1297ae7f53505141be5dca3b8ad11558221a1dcf8",
+    "docs/delivery/SOURCE-CONNECTED-INVESTIGATION.md": "0002c254a9072543fd3cb128e89dbca4f76c5c2b9a1d01d83ffd056f971a3e78",
+    "server/sourceInvestigationHttp.test.ts": "51fd3a06d131de52ec0c9f0326a6c83de2cba1b3fc8f0861035c9f2bd1c7ad4c",
+    "server/sourceInvestigationHttp.ts": "eb20cd7c30f957929c6525fd6fc36f7e87fa9911441692e56c6d6de3cabab5b8",
+    "src/components/ClaimSourceInvestigation.test.ts": "fd2d63819f1f21f7aa7bbbd003e9e01f66dbb8ef92aabc0717eabe2abd50a221",
+    "src/components/ClaimSourceInvestigation.tsx": "bddce9faa985bbc94f826baecf798f5b6000ffac722b9a8ed2fc0f1aa2de2b15",
+    "src/lib/engine/sourceInvestigation.test.ts": "9b5048f89a88691a389617c85cd1c8151eea437734eb30fa620d289f9c25fac0",
+    "src/lib/engine/sourceInvestigation.ts": "85d64d777b0e5459d0583a06f1d6bc3858f2101b9cea35dbfb63c45427e1f7f9",
+    "tests/e2e/source-investigation.spec.ts": "61f920c840d0060cbd7545ca9d09289f5b45250c3fad48300c515e8074fd7e4d",
+    "tests/fixtures/claimInvestigation.ts": "3ceb4ab25676ec7a7890f34df94872bf508bb75d4eea012ea708820f742f52ef"
+  },
+  "protected_unchanged_sha256": {
+    ".env.example": "0d8edc769decbd1865dbd01b9663c686239870094b9337ede8c7cca2d8474349",
+    ".github/workflows/ci.yml": "ce4c4b12caca5ece842d9ae88cbe2684ad7494960a7533f72dc10d5628460772",
+    "docs/adr/ADR-005-report-and-court-evidence-pipeline.md": "a376c5c732e8d1364c934b8c7d3eeeb4bb550a92e9dbdb19063586b352acc42b",
+    "docs/delivery/REPORT-RELEASE-REVIEW-HANDOFF.md": "a1b771f0eb7b8ddcaff796a6d908e4ca32ce8ea8fdaef893170541a2d15b6860",
+    "docs/delivery/REPORT_EVIDENCE_CONTRACT.md": "4ed32ce924e98cfabb98db3f3a3bf84a7bde2e3cdd30d81d91caf9b16e7a41d0",
+    "docs/delivery/SHIP-01-COMMAND-AUTHORITY-CONTRACT.md": "2a40b859241bc7619b18e592d570e379065a63abb64e2f678d7bc8ad1f7a3a7c",
+    "docs/delivery/SHIP-01-REPORT-RELEASE-CONTRACT.md": "b88d7ad33f237d0703e3573086b66a3fe4df49a691fae25dc7796924a8e5d559",
+    "docs/delivery/VALUE-EVIDENCE-WORKSPACE.md": "bd98e1944527abb31f1532481430259b3ddbe787461d986f7e91310d5c994571",
+    "docs/delivery/canonical/DATA_DICTIONARY.md": "ab1a4623b3a971415ab10fc74f0fb4797e1094125a1dffe708abdaebe9a22a5c",
+    "docs/delivery/canonical/ERD.md": "45c5684affe1c38fb12fee01260607e8420032b2c5c15ae8b8531423f113bd1a",
+    "docs/delivery/canonical/schema-proposal.sql": "b27a43c27c7f4907738bba3e022db2c3015ca237b31e10364f95bf92c9fe88c7",
+    "docs/delivery/canonical/schema.json": "b87cf81bbe16dce9799e048f48089f44b3bac91b0845964fd2259bb784828df8",
+    "docs/delivery/canonical/synthetic-fixtures.json": "7fca84a341effbb90bba4e6d8eb159fc38dc1ba27d03cec7b9a39f3a98e2a70e",
+    "docs/delivery/feature-inventory.json": "e5daf4df9e080c9b395221525d57c36474124d65e2006bd7edefe3915a6cfbad",
+    "docs/delivery/insurer-requirements.json": "1750aab680b0f5cb31832fa51528584d4c6f74164f844383fcb64d11cc395dec",
+    "docs/delivery/ship-01-command-authority-evidence.json": "5681b9f3818ccee64bd26f3bef73e08392fa90590b4a54e0149494736b13a129",
+    "docs/delivery/shipment-critical-path.json": "e421c45b86ddba2c14ae7f83a9086906a3cc20ffcc5748ef300fd58a2f704da1",
+    "docs/delivery/shipment-requirements.json": "b8b57ac630bccbdd1d2f3583396407173e0cbef574426b6d6ae321fa05fbce3d",
+    "docs/delivery/target-architecture.json": "a3dcb84d4c7e3137ca33d7c99a0c363730481ab7328ee1caff51a8c6051ccc59",
+    "package-lock.json": "21abd0cdfdf9d0a1fbac0cead31c753d61cdc3c60bf75c1c664ce1c937c1f5d2",
+    "package.json": "9cb9f0483e8a848bcf67859f93d1dd346495186280282b55f69ff91e5119fd1c",
+    "playwright.config.ts": "0e42e0c1d153e7241c3af067ecc1e786a225aa8aa88661b8294380955d3a1dac",
+    "render.test.yaml": "5c2cb06b4f21059d5252eb5e3f75967a4f602d55175c7ec131207a55520953af",
+    "render.yaml": "3da97461fe81075d8160369574fc3af44aa53af5655ff2de78b08132bc9242fd",
+    "scripts/canonical-approval-review.mjs": "fca0ae66f4a943283abbd08ad8bb407709e2d77ca34c707109dc8ca8ceb29262",
+    "scripts/canonical-schema.mjs": "c4035ae055d1964c754b1e30f2dd849c6b36174aad33a6941aa5a96999d63b64",
+    "scripts/command-authority-proposal.mjs": "8521f4f6a5a2960cb730096ccc280121e5301e3e59facd70aa3944f06858c3c0",
+    "scripts/financial-lifecycle-proposal.mjs": "a6b1e5f764fa8c1cb012fa5c4a85a6429f7f2e309f39405922fe590e6cd3d898",
+    "scripts/report-release-proposal.mjs": "288e734fc2158db753965da8d17811731832604a2c0c7f75e90dc04d9eacd006",
+    "server/releasePolicy.ts": "d835be6863ae9eeccca8959e5224075ec598d6c338277851f4fd4ce01c8322f2",
+    "src/App.tsx": "35086db16c5cbc8a7513e4569fd18855e9c397d3182897f6221a4c12348c7a5d",
+    "src/components/ExecutiveBoard.tsx": "23ec440116112e2930440f66d28736cc478e381838428846d6a0e83698637aba",
+    "src/components/LayoutShell.tsx": "86d551be18b7efcd8ba616942eb0843e125023670537fa8baf094c9e280f36e3",
+    "src/components/OverviewLedgerView.tsx": "96e41a62bac53a3b5bdd1859e206dd4311335779903112b6bb105b2e94ba918a",
+    "src/components/ReportsView.tsx": "fb8672c1380ba5b5a548f4e5b5b9358ea953cd294282a2a8c25ce3bd037ea84f",
+    "src/components/ScreenGuide.tsx": "36062669fad70ac12d2fc9aae0d882ccc67245367faa4a46b304506d58289908",
+    "src/components/TodayHero.tsx": "427282b5289698007f450cfa9b897fd691f43b7d9fd9a6323dc3140613d3a4b0",
+    "src/components/ValueEvidenceCopy.test.ts": "872e190dd1608637bbbbf4fde11db4692a5ea0070560b7483f48739776ed8f23",
+    "src/components/ValueEvidencePage.test.ts": "0f428e9e89bcc5f25823969a461ebb515c91788ac3f93bbfc466b8e494952141",
+    "src/components/ValueEvidencePage.tsx": "f7f6f5c48fb27db0f37bc9066d5582c39bf840c7a91405ec4200b31fe411194f",
+    "src/components/ValueEvidenceWorkspace.test.ts": "4ecf3f47b1c4033102c9d5ff762fdce7f16a946164bb4b257f7a8a4563018a41",
+    "src/lib/engine/claimLedger.ts": "18d85b4248fc43ef2d476d868654f063d40a1b3e10c0b6d4422f13bca6b5ea48",
+    "src/lib/engine/executiveValue.ts": "33c5e85a2e43b1441014af77c853bb36961297cb3877e1da9561baf7e1fa9efc",
+    "src/lib/engine/ledger.ts": "8bbc35405909e953fdf016645c977d62e2dd396657f5640e85eb43f0d6a0e68a",
+    "src/lib/engine/ledgerIntegrity.ts": "62da034d61a10b1a7be994f29b2e807dab1088a217d04493c141c4cec5bc3cd2",
+    "src/lib/engine/types.ts": "cea4a4aa3b550694abf2d80df152480e522951e235e14a5ae88ea462ad814ac6",
+    "src/lib/engine/valueEvidence.test.ts": "ffa7acbb26145feddc7f49b135f9a8485d48e098b6855b8a297670c8d8d14912",
+    "src/lib/engine/valueEvidence.ts": "51545609b7a680086f2a7d0a49fc72f324c393f3efe8ed197bb4a4ac15f92425",
+    "src/routes.ts": "75dc15ccd85647936e6748a8c5bc0001703b255195b854c33fa4ef25929caf40",
+    "tests/ci-gates/canonical-money-review.spec.ts": "84ffbbcfc61fb8fddebc7c96526bc45a0f242eaf1c35331c5c63549c60d38ae6",
+    "tests/ci-gates/command-authority-proposal.spec.ts": "ca36ed31da401fc6bf57643554f5da12877f18f28a0978c4670c2b133ffddb11",
+    "tests/ci-gates/financial-lifecycle-proposal.spec.ts": "33db62cf21499d31d92464588b115dfc8be99718559562a798993b4fd8a8d069",
+    "tests/ci-gates/navigation-contract.spec.ts": "13da504f019bb4ae22a318e42d49b43e2e0b55f417763ca050f38caaf3fd47a6",
+    "tests/ci-gates/report-release-proposal.spec.ts": "46e6ff9ceada3ad727a7f0c36d058d9ed68b6cded2a709fc66aa361da1e3b9e8",
+    "tests/e2e/enterprise-shell.spec.ts": "8e517da14133ef282a676ee14ba4e302d1bbe060be1377b3b765e23a276d9f1a",
+    "tests/e2e/navigation-contract.ts": "534c7320b6d6d927161d1b9f3d40e257039fdd45fb4cac958f0a59d7ab0da021",
+    "tests/e2e/value-evidence.spec.ts": "750d225c248e5a52bfbb444ef28347502fc8c930972524afb916a6cc5cf786f0",
+    "vite.config.ts": "8d12e3df8aa359ffa9153ac70966bd7cf0cd466a1bbf8942798bc43122c4db52"
+  },
+  "existing_runtime_tree": {
+    "tracked_existing_files": 286,
+    "unchanged_existing_files": 282,
+    "reviewed_changes": [
+      "src/components/ClaimsPreviewView.tsx",
+      "src/components/InvestigationSurface.tsx",
+      "src/components/value-evidence.css",
+      "server.ts"
+    ],
+    "new_runtime_files": [
+      "server/sourceInvestigationHttp.ts",
+      "src/lib/engine/sourceInvestigation.ts",
+      "src/components/ClaimSourceInvestigation.tsx"
+    ],
+    "meaning": "Comparison to base commit, not complete application/security/domain acceptance"
+  },
+  "executions": {
+    "new_local_tests": 75,
+    "focused_with_source_readiness_gates": {
+      "tests": 89,
+      "pass": 89,
+      "fail": 0,
+      "skipped": 0
+    },
+    "cross_layer": {
+      "tests": 1079,
+      "pass": 1079,
+      "fail": 0,
+      "skipped": 0
+    },
+    "built_browser": {
+      "passed": 6,
+      "new_scenarios": 3,
+      "actual_backend_new_scenarios": 2,
+      "synthetic_two_summary_fixture_scenarios": 1,
+      "model_path": "Injected replies in unit/handler tests only; no live AI endpoint enabled or exercised",
+      "public_or_render_verified": false
+    },
+    "production_build": "PASS, existing chunk/dynamic-import warnings",
+    "diff_check": "PASS"
+  },
+  "baseline": {
+    "path": ".cache/test-baseline-6sgas8/summary.json",
+    "status": "BLOCKED",
+    "unit": {
+      "tests": 1735,
+      "pass": 1734,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 1,
+      "todo": 0
+    },
+    "components": {
+      "tests": 259,
+      "pass": 259,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "checks": [
+      {
+        "id": "typecheck",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "id": "eslint",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "id": "licenses",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "id": "provenance",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "id": "provenance-strict",
+        "exit_code": 2,
+        "status": "BLOCKED"
+      },
+      {
+        "id": "wording",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "id": "unit",
+        "exit_code": 0,
+        "status": "PARTIAL"
+      },
+      {
+        "id": "components",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "id": "acceptance",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "id": "build",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "id": "lock-static",
+        "exit_code": 0,
+        "status": "PASS"
+      },
+      {
+        "id": "e2e-collection",
+        "exit_code": 0,
+        "status": "PASS"
+      }
+    ],
+    "limit": "Typecheck/eslint/unit/components/acceptance/build passed for the increment; final heading-contrast CSS, e2e colour assertion and inventory/hash refresh were additionally rebuilt, checked by six browser scenarios and final1079cross-layer/89focused checks. Existing media-model skip and strict provenance hold remain, no waiver."
+  },
+  "diagnostics": [
+    "Initial broad run identified stale server.ts review inventory after route addition; implementing-agent source review recorded without changing acceptance flags. First full baseline identified dependent readiness-manifest digest; regenerated using the read-only script, still BLOCKED.",
+    "Initial browser comparison exact-label locator failed; explicit selector accessible names added. Visual inspection then caught global light-theme heading override; scoped colour fixed and browser CSS assertion added. Final six browser scenarios pass."
+  ],
+  "limits": [
+    "Synthetic workspace only; insurer mode blocked before and after model await.",
+    "Stored summaries/metadata, not verified original bytes, authenticated snapshots, semantic extraction, beneficial ownership, money proof, released reports or court packages.",
+    "Model only selects permitted panel enums from category/count input; no model-authored facts or decisions.",
+    "Process-local in-flight capacity and source re-read are not distributed controls or atomic canonical transactions.",
+    "All seven issue47 release packages, all34features and existing migration/source rights/privacy/security/Finance/legal/operations/insurer acceptance dependencies remain open.",
+    "No production configuration, secrets, deployment or model endpoint changed."
+  ]
+}
