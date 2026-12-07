@@ -1,4 +1,5 @@
 import React from 'react';
+import {managerFlaggedClaimsCsv,REVIEW_CSV_NOTICE} from './reviewCsv';
 import {ReviewCostForm,useReviewCostStorage} from './ReviewCost';
 import {ManagerHandoffForm,useManagerHandoffStorage,type Handoff} from './ManagerHandoff';
 import {useReviewDecisionStorage,REVIEW_WRITE_BLOCKED} from './useReviewDecisionStorage';
@@ -37,10 +38,6 @@ async function sha256(text:string){
  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 function save(name:string,text:string,type:string){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
-function csvOf(rows:SuspiciousClaim[]){
- const esc=(v:string|number)=>{const s=String(v);return /[",\n]/.test(s)?'"'+s.replaceAll('"','""')+'"':s;};
- return ['claim_ref,product,status,amount_zar,risk_tier,rules,review_status,decision,reason',...rows.map(s=>[s.claim_ref,s.product,s.status,s.amount_zar,s.risk_tier,s.rules.join('; '),s.review_status,s.decision?OUTCOME_LABELS[s.decision.outcome]:'',s.decision?.rationale??''].map(esc).join(','))].join('\n');
-}
 
 function Card({label,value,line,sub,tone}:{label:string;value:string;line:string;sub:string;tone:string}){
  return <div className="mw-card"><div className="mw-card-top"><span>{label}</span><i className={'mw-chip '+tone} aria-hidden="true"/></div><b className="mw-num">{value}</b><hr/><p className="mw-strong">{line}</p><p className="mw-grey">{sub}</p></div>;
@@ -296,9 +293,10 @@ function Governance({r,decisions,events,ledger,handoffs}:{r:SixMonthReview;decis
     {ledger.rejected.length>0&&<p className="mw-grey">{ledger.rejected.length} step{ledger.rejected.length===1?'':'s'} refused by the ledger rules.</p>}
    </section>
    <section className="mw-panel"><h2>Snapshot</h2><p className="mw-grey">Read-only copy with a SHA-256 fingerprint</p>
+    <p className="mw-grey" data-testid="review-csv-notice">{REVIEW_CSV_NOTICE}</p>
     <div className="mw-actions col">
      <button className="mw-btn" onClick={async()=>{const text=snapshot();let h='';try{h=await sha256(text);}catch{setHash('');setMsg('Could not make a fingerprint here: this browser blocks hashing on non-secure pages. Open the https address and try again.');return;}setHash(h);setTimeout(()=>document.querySelector('[data-testid=snapshot-hash]')?.scrollIntoView({block:'nearest',behavior:'smooth'}),50);setWhen(new Date().toLocaleString('en-ZA'));save('claimtrace-snapshot.json',text,'application/json');setMsg(`Downloaded claimtrace-snapshot.json (${text.length.toLocaleString('en-ZA')} characters).`);}}>Create snapshot</button>
-     <button className="mw-btn ghost" onClick={()=>{const text=csvOf(r.suspicious);save('flagged-claims.csv',text,'text/csv');setMsg(`Downloaded flagged-claims.csv (${r.suspicious.length} claims).`);}}>Export flagged claims (CSV)</button>
+     <button className="mw-btn ghost" onClick={()=>{const text=managerFlaggedClaimsCsv(r.suspicious);save('flagged-claims.csv',text,'text/csv');setMsg(`Downloaded flagged-claims.csv (${r.suspicious.length} claims).`);}}>Export flagged claims (CSV)</button>
      <button className="mw-btn ghost" data-testid="print-btn" onClick={()=>window.print()}>Print board summary (PDF)</button>
     </div>
     {hash&&<p className="mw-hash" data-testid="snapshot-hash"><strong>Fingerprint</strong>SHA-256 {hash}<small>Made {when}. Keep this with the downloaded file; any change to the file changes the fingerprint.</small></p>}
