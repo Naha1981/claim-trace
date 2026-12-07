@@ -1104,10 +1104,12 @@
     "src/components/ReportsView.tsx": "fb8672c1380ba5b5a548f4e5b5b9358ea953cd294282a2a8c25ce3bd037ea84f",
     "src/components/ScreenGuide.tsx": "36062669fad70ac12d2fc9aae0d882ccc67245367faa4a46b304506d58289908",
     "src/components/ExecutiveBoard.tsx": "23ec440116112e2930440f66d28736cc478e381838428846d6a0e83698637aba",
-    "src/components/ValueEvidenceWorkspace.tsx": "407900e8fe4facb67799b9b0e18cd61d423be72a5d0fc9da6833e9e419dca16d",
+    "src/components/ValueEvidenceWorkspace.tsx": "267ae79a364a85808f92a1c4617b24653fbb3854611e92661b8871f4ac70d21b",
     "src/lib/engine/valueEvidence.ts": "51545609b7a680086f2a7d0a49fc72f324c393f3efe8ed197bb4a4ac15f92425",
-    "src/components/value-evidence.css": "72a378eee9608cf319243d263076e6edf1bd1a7044937a25b78d975c7c601fcd",
-    "src/components/ValueEvidencePage.tsx": "f7f6f5c48fb27db0f37bc9066d5582c39bf840c7a91405ec4200b31fe411194f"
+    "src/components/value-evidence.css": "d6c7fce49d4b0eefe2cd64bdf87b36dccb558acb3d00b76432a6c031784834f3",
+    "src/components/ValueEvidencePage.tsx": "f7f6f5c48fb27db0f37bc9066d5582c39bf840c7a91405ec4200b31fe411194f",
+    "src/components/InvestigationSurface.tsx": "c5c94e51c0bd3eb050bb0070f0b56966623e0009c249a884834454f666f369d2",
+    "src/lib/engine/investigationSurface.ts": "96766a586a628286b3092d3dd630d04cd41669d06da5180dadbd8a200e4b3170"
   },
   "subsequent_source_reviews": [
     {
@@ -2759,6 +2761,38 @@
           "path": "src/components/ValueEvidencePage.tsx",
           "previous_sha256": null,
           "sha256": "f7f6f5c48fb27db0f37bc9066d5582c39bf840c7a91405ec4200b31fe411194f",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Owner-authorised constrained A2UI1.0 investigation layout receiver/native React panels within existing selected sample dossier. Only panel enum/layout crosses boundary; no model/remote catalogue/data binding/action, new backend, monetary math, source verification, storage writer, canonical migration or permission. Existing fresh state/session guard retained; case/category/session changes remove old view. New standalone canonical-report port adapter remains offline/no runtime import/no DB. Full design/migration/all12DB/rights/security/privacy/domain/release holds unchanged; implementing-agent source review only.",
+      "source_commit": "b16500302dd95847fae6d4072df187538431655b",
+      "changes": [
+        {
+          "path": "src/components/ValueEvidenceWorkspace.tsx",
+          "previous_sha256": "407900e8fe4facb67799b9b0e18cd61d423be72a5d0fc9da6833e9e419dca16d",
+          "sha256": "267ae79a364a85808f92a1c4617b24653fbb3854611e92661b8871f4ac70d21b",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/value-evidence.css",
+          "previous_sha256": "72a378eee9608cf319243d263076e6edf1bd1a7044937a25b78d975c7c601fcd",
+          "sha256": "d6c7fce49d4b0eefe2cd64bdf87b36dccb558acb3d00b76432a6c031784834f3",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/InvestigationSurface.tsx",
+          "previous_sha256": null,
+          "sha256": "c5c94e51c0bd3eb050bb0070f0b56966623e0009c249a884834454f666f369d2",
+          "previously_in_source_inventory": false
+        },
+        {
+          "path": "src/lib/engine/investigationSurface.ts",
+          "previous_sha256": null,
+          "sha256": "96766a586a628286b3092d3dd630d04cd41669d06da5180dadbd8a200e4b3170",
           "previously_in_source_inventory": false
         }
       ],

@@ -5,6 +5,7 @@ import type { NavRoute } from '../routes';
 import { partitionLedgerSnapshots } from '../lib/engine/ledger';
 import { buildValueEvidenceReview, fingerprintValueReview, valuePath, type ValuePath } from '../lib/engine/valueEvidence';
 import { formatZar } from '../utils/format';
+import { InvestigationSurface } from './InvestigationSurface';
 import { storedAuth } from '../lib/auth/clientAuth';
 import { getToken } from '../lib/engine/tenantAccess';
 
@@ -108,6 +109,7 @@ export function ValueEvidenceWorkspace({ orgId, entries, evidenceItems, onNaviga
         <div className="ve-download"><button type="button" className="ve-primary" disabled={busy} onClick={() => void download()}><Download size={16} aria-hidden="true"/>{busy ? 'Preparing draft…' : 'Download selected draft dossier'}</button><p>JSON with exact payload fingerprint. No signature, trusted timestamp, release approval, bank confirmation or external delivery.</p></div>
       </>}{message && <p className="ve-note" role="status">{message}</p>}</div></div>
     </section>
+    {focus === 'investigation' && (dossier ? <InvestigationSurface key={`${orgId}:${selectedId}`} dossier={dossier} onNavigate={onNavigate}/> : <p className="ve-note">Select an entry above to assemble its read-only A2UI investigation view. No case is selected automatically.</p>)}
     <footer className="ve-footer"><div><h2>Deliver the right pack to the right reviewer</h2><p>Manager: priorities and decisions. Investigator: sources, contradictions and next actions. CFO: net outcome and costs. IT: tested controls. Counsel: case-specific originals, disclosure and actual review.</p></div><div>{open('/reports', 'Reports & briefing drafts')}{open('/document-studio', 'Document studio')}{open('/compliance', 'Audit & assurance')}</div></footer>
   </div>;
 }
