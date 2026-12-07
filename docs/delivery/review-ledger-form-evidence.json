@@ -5,7 +5,7 @@
   "input_sha256": {
     "src/components/SixMonthReviewPanel.tsx": "ddb344ca5e32a0fb2e4e93991cd933cc47c8189122dbea9d38c96678fd560899",
     "src/components/SixMonthLedgerForm.test.ts": "3858aafcbaf085cd4d737a82ae4c76ce07d61dfcbd8ddfff1b50e6724bca99d8",
-    "tests/e2e/six-month-ledger-form.spec.ts": "4a26f13c405bca66343f75874e0d0803175d1b38a8295e340f425d82b8959153"
+    "tests/e2e/six-month-ledger-form.spec.ts": "7e30f2b612fcbd5e81cc9ad29923e3ffe97f8e2aedad268844a3c2da5daf0930"
   },
   "protected_unchanged_sha256": {
     ".env.example": "0d8edc769decbd1865dbd01b9663c686239870094b9337ede8c7cca2d8474349",
@@ -909,5 +909,47 @@
   "shipment_changes": "Only persistence-readiness source hash, no status/demand/counter/gate change.",
   "production_postgresql_acceptance_changed": false,
   "render_deployed": false,
-  "ci_and_review": "Precommit capture only. Local baseline collects browsers rather than executing; exact-head CI/configured synthetic Playwright including the three new cases and bounded review required before autonomous engineering merge. Facts to be published on PR."
+  "ci_and_review": "Updated precommit capture: old head CI browser step failed; selector-only correction and 3PASS local built-app browser diagnostic recorded. Final exact-head configured synthetic Playwright/API checks and bounded review still required before autonomous merge; postcommit facts to be recorded on PR.",
+  "browser_followup": {
+    "superseded_head": "134fc9203a0e732553312f1159f3dae8ff266367",
+    "superseded_ci_run": 47740587920,
+    "superseded_ci_conclusion": "failure",
+    "superseded_ci_failed_step": "Playwright e2e (local server, synthetic data only)",
+    "previous_browser_test_sha256": "4a26f13c405bca66343f75874e0d0803175d1b38a8295e340f425d82b8959153",
+    "change": "Only the sample-button locator is corrected from an incorrect accessible name to its exact visible button text; no runtime/financial assertions/timeouts/retries/workflow changes.",
+    "first_local_browser": {
+      "tests": 3,
+      "pass": 0,
+      "fail": 3,
+      "exit_code": 1,
+      "reason": "All three timed out at initial sample-button locator. Surrounding label gives different accessible name."
+    },
+    "corrected_local_dev_browser": {
+      "tests": 3,
+      "pass": 2,
+      "fail": 1,
+      "exit_code": 1,
+      "reason": "All workflow assertions reached; zero-page-errors check failed on HMR WebSocket/occupied24678. Existing DISABLE_HMR flag did not resolve; no assertion filtered."
+    },
+    "corrected_local_built_browser": {
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0,
+      "exit_code": 0,
+      "mode": "Existing baseline-built static bundle (unchanged runtime source), app server NODE_ENV=production within fresh allowlisted synthetic environment; existing /tmp/chromium and /tmp/al2023/lib only. No install/download, remote target or deployment/config change; existing3000 preview untouched. Not whole-suite/native provenance or release approval."
+    },
+    "final_typecheck_exit_code": 0,
+    "final_targeted_collection_exit_code": 0,
+    "logs_sha256": {
+      ".cache/ledger-form-browser-first.log": "b49c412efad0b644deb7b61292ba851c3e1498c1386908177535ba2cf5cae3f1",
+      ".cache/ledger-form-browser-second.log": "c8f5c781c9c0d842080ea72c92545df34477a7ddc429fd0060b828eaeea17718",
+      ".cache/ledger-form-browser-final.log": "9e883cf41fb8b8a01fad76aaea9062c31c4635d861be1208640545fab87f8e6c",
+      ".cache/ledger-form-browser-built.log": "b5bbca747b563f26c38eb7046dfe941344987d4c1b4f87207df2ae99227f7d7d",
+      ".cache/ledger-form-final-typecheck.log": "4c747a1aca7f0ab27e83dcca64170a53ef6ed3ed02fa3d63761e2da18a60eefa",
+      ".cache/ledger-form-final-collection.log": "13ef75a70e1ead8511249be2008c70a6e764235c62d5a10a3da16d85aa5d7063"
+    },
+    "runner_sha256": "5ffa8b8b857ef454db073ed7fb18207d391ccf77e95b8bdfebb2c3bef3aab853",
+    "raw_ci_logs_limitation": "gh run log download redirected to an unavailable non-allowlisted logs host; failure confirmed from workflow/jobs API. Local test diagnostics used for actionable reproduction, not a claim that remote per-test logs were retrieved."
+  }
 }
