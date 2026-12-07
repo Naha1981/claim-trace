@@ -1211,6 +1211,36 @@
         "Trial dependency install removed; package.json and package-lock.json byte-identical to base; no upstream SDK/source or new asset bundled.",
         "Layout rejection and component/browser controls exercise bounded native receiver, not full upstream conformance."
       ]
+    },
+    {
+      "id": "nahalabs-intelligence-sdk",
+      "purpose": "Actual local-only ClaimTrace SDK text-draft routing",
+      "paths": [
+        "vendor/nahalabs-intelligence/src/index.ts",
+        "vendor/nahalabs-intelligence/UPSTREAM.json",
+        "server/localIntelligence.ts"
+      ],
+      "source_urls": [
+        "https://github.com/Naha1981/nahalabs-intelligence"
+      ],
+      "revision": "8c8e136a17f61279322f545273cbb61659690d47",
+      "license": "MIT",
+      "required_notices": "Retain the complete upstream MIT copyright and permission notice at vendor/nahalabs-intelligence/LICENSE with copied source.",
+      "notice_paths": [
+        "vendor/nahalabs-intelligence/LICENSE"
+      ],
+      "modifications": "Upstream source/README/package metadata and licence copied byte-for-byte, not installed as an npm workspace. Product adapter is separate. Per-file hashes verified against reviewed source pin.",
+      "current_use": "Opt-in synthetic local text drafts; rules_only default. No registered action tools or enabled offline queue. Claim-run model narrative held for exact-result review.",
+      "data_access": "Full draft prompt remains inside configured loopback service; audit stores metadata/digest only. No real claims authorised.",
+      "security_risk": "Loopback can proxy remote inference; runtime/model/hardware/egress acceptance not established. Existing workspace audit storage has bounded retention, not a production immutable journal.",
+      "remediation": "Review real runtime/model FOSS licence and hashes, egress deny rules, abort/hardware behaviour and long-term audit storage; implement exact-result review and encrypted receipt-bound offline capture before full acceptance.",
+      "provenance_status": "verified",
+      "review_status": "manual_review",
+      "evidence": [
+        "docs/delivery/nahalabs-sdk-source-pin.json",
+        "tests/ci-gates/nahalabs-sdk-vendor.spec.ts",
+        "docs/delivery/NAHALABS-LOCAL-DRAFT-INTEGRATION.md"
+      ]
     }
   ],
   "artifacts": [
@@ -1258,6 +1288,106 @@
       "path": "public/workforce-pdf.worker.mjs",
       "component": "pdf-worker",
       "sha256": "cb04499ed44bf1296c5ef5918a7a32cc31908e2507734988f5a78023efdd4504"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/LICENSE",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "201856c0aebb079929cd4082fefcf88095bfa91459306c66e29d1823b5f997ad"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/README.md",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "e16ed4ba4032510421c9ad7d68a8927a88d1be8905ceeae44a463bb8fc5bee71"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/UPSTREAM.json",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "9410467e51e9f979ac4f07046d75fd01c6488b15bd0c79b5d2946bc5e9fc47b4"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/package.json",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "c8659bb5ee2500c959f7378d7a72eba2ae2f47084823b42d8525545c69942cf9"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/agents/agent.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "bc4c3a51a283c3b659a2cf420fb43cda26a195087c4e7f4e72cd81f436cc33b1"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/agents/tools.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "6fd7a103f3b8c43a4ccf189c5203cd3b775ffffe51cc182aafce7e729d8b0221"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/config/products.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "4a1acbf645576dafeb4c91677971a8fbcc17cd6112c50e1412c630bb717caa0c"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/device/capability.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "9005e99e2cd4a5302d06fb2b73d39c43756874effbf55866d9fbcff6287a10a8"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/governance/audit.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "12d26ad4dbd41c7dd5e7c7613d859c8171be4f360d0d8af2b93a6335de0e6d22"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/governance/permissions.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "c1894b3f34ed8877dc91652601054d2db887f066805ae1936b2edcb379632a12"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/governance/sha256.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "5283798a8308e1512f374ad2c2ada30b4da343d7ac97a52064457d3c041447e1"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/index.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "cce1e4d51591bf81530b4f77bb873575b22188ff578d1ca31d5099f7aa7bcf0f"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/providers/cloud.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "6dd492b9a98bf8ca85dd03128e27999d190161f62ccd01336d31960bdef76194"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/providers/local.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "fcd499eb89825c8548f53e67b3100579da904f8cd6243b934c0ff5137a7abe7f"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/providers/provider.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "7feab59b6a9fc4fa2b73d080dc506a584ab85cb887300e8af1f230373aad8a78"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/providers/router.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "12165ff70e442d888aae9807d798b6c8f2a01d16580949d4dfeb6f887e60b8cc"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/queue/offlineQueue.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "2be03cd05db46f22c1a66c8ebb7cdc9d58e8cd219c3834a6d3bf49e212c76753"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/runtime.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "a015fb1a480f2e74be9b74c6c5b133f45745987acd8c5f6ba2a946496880ec0c"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/types.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "73742270f32e04304a12da09745f3ea18b317364c14a60e7bf66f7d8d6ebf410"
+    },
+    {
+      "path": "vendor/nahalabs-intelligence/src/voice/voice.ts",
+      "component": "nahalabs-intelligence-sdk",
+      "sha256": "7885ff77d7889ade945ef2561665283a60549c2778aac6d6577cedac955e58d3"
     }
   ]
 }

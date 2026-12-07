@@ -1,7 +1,7 @@
 import { assertEvaluationRelease } from './server/releasePolicy';
 import {graphRoutes} from './server/syntheticGraph';
 import { historicalAuditJobs } from './server/historicalAuditJobs';
-import { assertSyntheticExternalAllowed } from './server/modelPolicy';
+import { intelligenceScopeMiddleware } from './server/localIntelligence';
 import {leakageRoutes} from './server/retrospectiveLeakage';
 import {intakeRoutes} from './server/insurerIntake';
 import {uploadStoreRoutes} from './server/uploadStore';
@@ -43,14 +43,13 @@ import{hostedExecutorRoutes}from'./server/hostedExecutor';
 import{workforceRoutes}from'./server/workforce';
 import{SynthChat,synthChatRoutes}from'./server/synthChat';
 import { fetchOfficialResearch, extractResearchText, safeResearchQuestion } from './server/researchFallback';
-import { runFreeModelChain } from './server/freeModelChain';
+import { runFreeModelChain, holdClaimAffectingModelReply } from './server/freeModelChain';
 import 'dotenv/config';
 import express from 'express';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
-import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { NahaShieldStore } from './server/store';
 import { proposalReviewHandler } from './server/proposalReviewHttp';
 import { claimAgentAnalysisHandler } from './server/claimAgentAnalysisHttp';
@@ -74,12 +73,9 @@ import {
 import { ADAPTER_INVENTORY } from './src/lib/adapters/index';
 import type { EvidenceTag, RecoveryCaseInput, RoleId } from './src/lib/engine/types';
 import {
-  buildRegulatoryFeedPrompt,
-  extractGroundingMetadata,
   fetchOpenSourceRegulatoryFeed,
   formatRegulatoryFeedError,
   normalizeRegulatoryTopic,
-  parseRegulatoryFeedResponse,
   type RegulatoryFeedResponse,
   type RegulatoryTopic,
 } from './src/lib/engine/regulatoryFeed';
@@ -135,23 +131,6 @@ function getActorContext(req: express.Request): {
   };
 }
 
-function getGeminiClient(prompt: string): GoogleGenAI {
-  assertSyntheticExternalAllowed(prompt);
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-    throw new Error(
-      'GEMINI_API_KEY is not configured in environment secrets. Add it in Settings > Secrets.',
-    );
-  }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
-}
 
 async function startServer() {
   assertEvaluationRelease();
@@ -224,6 +203,7 @@ async function startServer() {
   app.use('/api',enforceIdentitySession());
 
   app.use('/api',isolation.middleware);
+  app.use('/api', intelligenceScopeMiddleware({ store, workspace: isolation.current, actor: getActorContext }));
   app.use('/api/admin/owner',ownerAdminRoutes(isolation.claimsLoaded));
   app.use('/api/insurance-team',insuranceTeamRoutes(undefined,(ref:string)=>store.getSnapshot().claims_preview.find(c=>c.claim_id===ref)));
   app.use('/api/slack-relay',slackRelayRoutes({allowLocalTestHost:process.env.SLACK_RELAY_ALLOW_LOCAL_TEST==='1'}));
@@ -1076,8 +1056,8 @@ async function startServer() {
   // Read-only source-connected layout: no agent run/proposal/decision writes.
   app.post('/api/claims/:claimId/investigation-surface', sourceInvestigationHandler({ store, actor: getActorContext, workspace: isolation.current, runModel: runFreeModelChain }));
 
-  // Claims-Agents Integration: Execute agent analysis (deterministic engine + optional free model synthesis)
-  app.post('/api/claims/:claimId/agent-analyze', claimAgentAnalysisHandler(store, getActorContext, runFreeModelChain));
+  // Claim analysis stays deterministic until exact-result SDK human review is integrated.
+  app.post('/api/claims/:claimId/agent-analyze', claimAgentAnalysisHandler(store, getActorContext, holdClaimAffectingModelReply));
 
   // Claims-Agents Integration: Mandatory Human Approval / Rejection for Proposed Findings & Actions
   app.post(
@@ -1164,12 +1144,10 @@ async function startServer() {
     RegulatoryTopic,
     { payload: RegulatoryFeedResponse; expiresAt: number }
   >();
-  const REGULATORY_FEED_TTL_MS = 10 * 60 * 1000;
   const REGULATORY_FALLBACK_TTL_MS = 3 * 60 * 1000;
 
   // Live FSCA & POPIA Regulatory News Feed
-  // Primary: Google Search Grounding (gemini-4-hydrogen)
-  // Fallback: Open-Source Public RSS Feeds (Information Regulator SA & ZA News RSS)
+  // Public RSS retrieval (network required); no cloud model or invented grounding.
   app.get('/api/ai/regulatory-feed', async (req, res) => {
     const actor = getActorContext(req);
     const topic = normalizeRegulatoryTopic(req.query.topic);
@@ -1182,95 +1160,8 @@ async function startServer() {
       return;
     }
 
-    let primaryErrorReason: string | undefined;
-    const geminiStart = performance.now();
-
-    try {
-      const todayIso = new Date().toISOString().slice(0, 10);
-      const prompt = buildRegulatoryFeedPrompt(topic, todayIso);
-      const ai = getGeminiClient(prompt);
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: prompt,
-        config: {
-          systemInstruction:
-            'You are a South African insurance regulatory intelligence analyst. Retrieve real, current FSCA and POPIA updates using Google Search and format them strictly as requested JSON. Never invent circular numbers, dates, or URLs.',
-          tools: [{ googleSearch: {} }],
-          thinkingConfig: {
-            thinkingLevel: ThinkingLevel.LOW,
-          },
-        },
-      });
-      const geminiRtt = Math.round((performance.now() - geminiStart) * 10) / 10;
-
-      const groundingMeta = response.candidates?.[0]?.groundingMetadata;
-      const { sources, searchQueries } = extractGroundingMetadata(groundingMeta);
-      const items = parseRegulatoryFeedResponse(
-        response.text ?? '',
-        sources,
-        topic,
-      );
-
-      if (items.length > 0) {
-        healthMonitor.recordGeminiObservation({
-          status: 'connected',
-          latencyMs: geminiRtt,
-          detail: `Live search grounding active · ${items.length} items grounded`,
-          observedAtIso: new Date().toISOString(),
-        });
-
-        const payload: RegulatoryFeedResponse = {
-          topic,
-          fetched_at: new Date().toISOString(),
-          model: 'gemini-4-hydrogen',
-          source_mode: 'gemini-search-grounding',
-          source_label: 'Gemini Google Search Grounding',
-          items,
-          sources,
-          search_queries: searchQueries,
-        };
-
-        regulatoryFeedCache.set(topic, {
-          payload,
-          expiresAt: Date.now() + REGULATORY_FEED_TTL_MS,
-        });
-
-        await store.logAudit({
-          actor_role: actor.role,
-          actor_id: actor.userId,
-          action: 'REGULATORY_FEED_SYNCED',
-          object_type: 'ai_regulatory_feed',
-          object_id: topic,
-          details: {
-            source_mode: payload.source_mode,
-            item_count: items.length,
-            source_count: sources.length,
-            force_refresh: forceRefresh,
-          },
-        });
-
-        res.json({ ok: true, cached: false, ...payload });
-        return;
-      }
-
-      primaryErrorReason =
-        'Google Search grounding returned zero structured items.';
-      healthMonitor.recordGeminiObservation({
-        status: 'degraded',
-        latencyMs: geminiRtt,
-        detail: primaryErrorReason,
-        observedAtIso: new Date().toISOString(),
-      });
-    } catch (err) {
-      const geminiRtt = Math.round((performance.now() - geminiStart) * 10) / 10;
-      primaryErrorReason = formatRegulatoryFeedError(err).message;
-      healthMonitor.recordGeminiObservation({
-        status: 'degraded',
-        latencyMs: geminiRtt,
-        detail: primaryErrorReason,
-        observedAtIso: new Date().toISOString(),
-      });
-    }
+    // Source retrieval remains RSS, not fabricated Google grounding from a local model.
+    const primaryErrorReason = 'Cloud search grounding retired; public-source RSS retrieval only. A local model cannot establish live search provenance.';
 
     // Automatic Free Open-Source RSS Fallback
     try {
@@ -1351,7 +1242,7 @@ async function startServer() {
     }
   });
 
-  // Server-Side Gemini AI Deep Thinking Forensic Brief (gemini-4-carbon + ThinkingLevel.HIGH)
+  // Local SDK forensic draft only; never an approved claim/counsel outcome.
   app.post('/api/ai/forensic-brief', async (req, res) => {
     const actor = getActorContext(req);
     const caseId = String(req.body?.case_id || '').trim();
@@ -1369,16 +1260,7 @@ async function startServer() {
 
     try {
       const prompt = `Draft a structured South African Forensic & Legal Counsel Handover Brief (marked "DRAFT FOR HUMAN COUNSEL REVIEW — POPIA s71"). Do NOT invent facts outside the JSON payload. Highlight: (1) Chronology & Evidence Tags, (2) Asset Tenure & NRV Recoverability, (3) Statutory Guardrails (Rule 46A, IPILRA, CPA s300(5)(b) 60-day bar, Masindi delict check), and (4) Recommended Next Human Steps.\n\nCASE:\n${JSON.stringify(targetCase)}\n\nTRIAGE OUTPUT:\n${JSON.stringify(triage)}\n\nEVIDENCE VAULT ITEMS:\n${JSON.stringify(caseEvidence)}`;
-      const ai = getGeminiClient(prompt);
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-carbon',
-        contents: prompt,
-        config: {
-          thinkingConfig: {
-            thinkingLevel: ThinkingLevel.HIGH,
-          },
-        },
-      });
+      const response = await runFreeModelChain(prompt);
 
       await store.logAudit({
         actor_role: actor.role,
@@ -1390,13 +1272,13 @@ async function startServer() {
 
       res.json({
         ok: true,
-        model: 'gemini-4-carbon',
+        model: response.model,
         draft_disclaimer: 'DRAFT FOR HUMAN COUNSEL REVIEW — POPIA s71',
-        text: response.text ?? 'No brief generated.',
+        text: 'UNAPPROVED AI DRAFT — human review required; not a claim decision or financial authority.\n\n' + response.text,
       });
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Gemini Deep Thinking request failed';
+        err instanceof Error ? err.message : 'Local SDK draft unavailable';
       res.status(502).json({ error: message });
     }
   });

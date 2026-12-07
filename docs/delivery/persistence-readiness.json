@@ -1009,7 +1009,7 @@
     "portal-runner/audit.mjs": "bf750e4e02c6dce6572a4900c1b31bf140f74f2c8ef7f22fe23d89ae457cfeaf",
     "portal-runner/seal-to-vault.mjs": "a30e06af074dd09981d4ffe8802892a062719d38a3f9a093c7a0d63a678f2468",
     "scripts/evaluation-backup.mjs": "3fa674658cfd1dc8180524cb8ece80d913246fb0d24f3de3d1814a85eb22eaec",
-    "server.ts": "033e979f2c3b7c33e147e69f4d699b92097e1592f3ae4e0ccf225bcb668a1859",
+    "server.ts": "ac0a803fd5f04d4aec035be43ff8b0a42c18db24ddb5cbb048c964aa42c02b32",
     "server/agentsApi.ts": "36ddcc5901a3e4e42fea07fca51b91d2f1cee597f786bdf71d69ddc2495a0d5d",
     "server/auth.ts": "3993e8defe65f93bced5209e0e3c15d7424a0086da0b7c2812fae261e543d1f2",
     "server/dataPaths.ts": "047f31de28fcba2fb713421ea1f202efbea64e31d389324b0768dff008f9e57b",
@@ -1112,7 +1112,8 @@
     "src/lib/engine/investigationSurface.ts": "96766a586a628286b3092d3dd630d04cd41669d06da5180dadbd8a200e4b3170",
     "server/sourceInvestigationHttp.ts": "eb20cd7c30f957929c6525fd6fc36f7e87fa9911441692e56c6d6de3cabab5b8",
     "src/lib/engine/sourceInvestigation.ts": "85d64d777b0e5459d0583a06f1d6bc3858f2101b9cea35dbfb63c45427e1f7f9",
-    "src/components/ClaimSourceInvestigation.tsx": "bddce9faa985bbc94f826baecf798f5b6000ffac722b9a8ed2fc0f1aa2de2b15"
+    "src/components/ClaimSourceInvestigation.tsx": "bddce9faa985bbc94f826baecf798f5b6000ffac722b9a8ed2fc0f1aa2de2b15",
+    "server/localIntelligence.ts": "4c567456d15f95516414f993e188b259c6abe5db77fa4551d0729395ebca747c"
   },
   "subsequent_source_reviews": [
     {
@@ -2847,6 +2848,26 @@
           "previous_sha256": "d6c7fce49d4b0eefe2cd64bdf87b36dccb558acb3d00b76432a6c031784834f3",
           "sha256": "86576a9ae5e064ee3c10d1e1297ae7f53505141be5dca3b8ad11558221a1dcf8",
           "previously_in_source_inventory": true
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Owner-authorised first NahaLabs SDK local text-draft integration; implementing-agent source review only, not independent acceptance. server.ts retires Gemini generation, uses existing RSS for actual source retrieval, binds async draft scope after authentication/session/workspace isolation, and explicitly holds persisted claim-run model narratives pending exact-result human review. New adapter uses real unmodified pinned SDK ClaimTrace profile, only literal-loopback provider, no tools/queue/approved effects, and awaits actual selected-workspace store.logAudit before inference and completed-result release. Existing core audit snapshot retention is150 rows, not production immutable storage or an approval receipt. No deterministic money/domain, auth/session/store internals, database migration, actual deployment settings or secrets changed. Exact-result review, encrypted offline capture, real runtime/model/privacy/hardware acceptance and all independent production holds remain. See NAHALABS-LOCAL-DRAFT-INTEGRATION.md.",
+      "source_commit": "b018fb8d510cac27295304fbbbeee818135be64c",
+      "changes": [
+        {
+          "path": "server.ts",
+          "previous_sha256": "033e979f2c3b7c33e147e69f4d699b92097e1592f3ae4e0ccf225bcb668a1859",
+          "sha256": "ac0a803fd5f04d4aec035be43ff8b0a42c18db24ddb5cbb048c964aa42c02b32",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "server/localIntelligence.ts",
+          "previous_sha256": null,
+          "sha256": "4c567456d15f95516414f993e188b259c6abe5db77fa4551d0729395ebca747c",
+          "previously_in_source_inventory": false
         }
       ],
       "risk_anchor_line_updates": [],

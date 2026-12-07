@@ -11,11 +11,12 @@ test('AI call inventory is reproducible against current owned sources; no SDK/pr
  assert.equal(actual.provider_calls_executed_by_inventory,0);
  for(const[file,hash]of Object.entries(actual.source_sha256))assert.equal(createHash('sha256').update(fs.readFileSync(file)).digest('hex'),hash,file);
 });
-test('all six current cloud text transport sites and separate local/adjacent paths are visible',()=>{
- const p=published();assert.equal(p.counts.text_generation_transport,6);
- assert.deepEqual(p.calls.filter(c=>c.kind==='text_generation_transport').map(c=>c.file).sort(),['server.ts','server.ts','server/freeModelChain.ts','server/freeModelChain.ts','server/insuranceTeam.ts','server/modelPolicy.ts'].sort());
- for(const kind of ['local_media_inference','local_ocr_inference','local_speech_inference','browser_speech_output','provider_metadata_probe','developer_agent_model'])assert.equal(p.counts[kind],1,kind);
+test('six former product cloud text transports replaced by one SDK local draft transport; specialised paths remain explicit',()=>{
+ const p=published();assert.equal(p.counts.text_generation_transport,undefined);assert.equal(p.counts.provider_metadata_probe,undefined);assert.equal(p.counts.local_sdk_text_transport,1);
+ assert.deepEqual(p.calls.filter(c=>c.kind==='local_sdk_text_transport').map(c=>c.file),['server/localIntelligence.ts']);
+ for(const kind of ['local_media_inference','local_ocr_inference','local_speech_inference','browser_speech_output','developer_agent_model'])assert.equal(p.counts[kind],1,kind);
  for(const c of p.calls)assert(fs.readFileSync(c.file,'utf8').split('\n')[c.line-1].includes(c.anchor),c.file+':'+c.line);
+ const old=JSON.parse(fs.readFileSync('docs/delivery/sdk-history/pre-wiring-ai-call-inventory.json','utf8'));assert.equal(old.counts.text_generation_transport,6);
 });
 test('AST finds multiline model generation without treating comments, string examples or deterministic functions as calls',()=>{
  const calls=scanAiCalls({'src/sample.ts':`// ai.models.generateContent({})\nconst example='ai.models.generateContent({})';\nconst x=await ai.models\n.generateContent({contents:question});\ncalculateMoney(1);`});
@@ -33,4 +34,9 @@ test('offline inventory distinguishes existing self-removing workers and remote 
  for(const file of ['public/sw.js','public/service-worker.js']){const s=fs.readFileSync(file,'utf8');assert(s.includes('registration.unregister()'));assert(!s.includes("addEventListener('fetch'"));}
  const plan=fs.readFileSync('docs/delivery/NAHALABS-OFFLINE-AI-MIGRATION.md','utf8');
  for(const term of ['SDK_SOURCE_REQUIRED','unknown → local-only','idempotency','ambiguous','personal','medical','licence','human approval','audit'])assert(plan.includes(term),term);
+});
+
+test('owned adapter transport shape is inventoried separately from legacy cloud regression shapes',()=>{
+ const calls=scanAiCalls({'server/localIntelligence.ts':'await this.fetcher(this.config.url, {});'});
+ assert.equal(calls.length,1);assert.equal(calls[0].kind,'local_sdk_text_transport');
 });

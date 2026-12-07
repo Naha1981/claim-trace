@@ -1,5 +1,8 @@
 # NahaLabs Intelligence SDK / offline AI migration
 
+> **Implementation update:** the first actual SDK-backed local text-draft adapter is now wired, with cloud transports retired and claim-run model narratives held for exact-result review. See [local draft integration](NAHALABS-LOCAL-DRAFT-INTEGRATION.md) for configuration, tests and remaining holds. The numbered inventory below records the **pre-migration baseline**, not the current transport count. Original machine inventory is retained at `sdk-history/pre-wiring-ai-call-inventory.json`; current inventory remains `ai-call-inventory.json`. Full human-approval/offline-field-capture/runtime acceptance is not complete.
+
+
 Prepared 2026-11-29. **Step 1 completed as a source inventory; SDK replacement and offline capture are not implemented.** This is an implementing-agent review, not privacy/security/legal/Finance/insurer or release approval.
 
 ## Current status and precise dependency

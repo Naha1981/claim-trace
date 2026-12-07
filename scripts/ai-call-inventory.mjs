@@ -30,6 +30,7 @@ export function scanAiCalls(files) {
         const callee = node.expression.getText(source), arg = literal(node.arguments[0]);
         let kind, target;
         if (callee.endsWith('.generateContent')) { kind = 'text_generation_transport'; target = 'Google SDK generateContent'; }
+        else if (file === 'server/localIntelligence.ts' && callee === 'this.fetcher' && node.arguments[0]?.getText(source) === 'this.config.url') { kind = 'local_sdk_text_transport'; target = 'Pinned NahaLabs ClaimTrace router → loopback-only HTTP draft provider; disabled by default, no cloud fallback'; }
         else if (['fetch', 'fetcher'].includes(callee)) {
           if (arg?.includes('generativelanguage.googleapis.com') && arg.includes('chat/completions')) { kind = 'text_generation_transport'; target = 'Gemini OpenAI-compatible endpoint'; }
           else if (file === 'server/freeModelChain.ts' && node.arguments[0]?.getText(source) === 'option.url') { kind = 'text_generation_transport'; target = 'Groq / OpenRouter loop (two provider configurations, one transport site)'; }
@@ -55,7 +56,7 @@ export function buildAiCallInventory(root = process.cwd()) {
   const calls = scanAiCalls(files);
   return {
     schema_version: 1,
-    purpose: 'Step 1 source inventory before NahaLabs Intelligence SDK migration; not a model runtime test or approval',
+    purpose: 'Current source inventory after first text SDK wiring; original pre-migration inventory preserved in sdk-history/pre-wiring-ai-call-inventory.json. Not a real model/runtime or release approval',
     coverage: 'Tracked, application-owned JS/TS/Python in server/src/scripts/portal-runner/staging-synthetic/src and the two service workers. Excludes tests, vendor bundles, build outputs, caches, docs and dependencies; transitive/off-repository services need separate inspection.',
     sdk_replacement_complete: false,
     personal_data_local_only_proven: false,
@@ -67,9 +68,9 @@ export function buildAiCallInventory(root = process.cwd()) {
     source_sha256: Object.fromEntries(Object.entries(files).map(([file, body]) => [file, sha(body)])),
     limitations: [
       'Static known-shape review aid, not proof that an arbitrary or future dynamic network call cannot be a model. Every owned source file is pinned to make review drift visible.',
-      'One shared fetch site has two destinations; this counts transport source sites, not requests/providers/available models.',
-      'Existing regex redaction and synthetic flags do not prove exclusion of names, medical or bank data from all configured cloud paths.',
-      'NahaLabs SDK source is now accessible and separately assessed at pinned commit8c8e136a17f61279322f545273cbb61659690d47; see nahalabs-sdk-assessment.json. MIT licence and building/local-only ClaimTrace profile with mandatory audit sink are verified. Product review binding, queue receipts/encryption and real runtime integration remain; no SDK application integration is claimed.',
+      'Legacy cloud transports are removed from application text generation; one local SDK transport replaces them. The scanner retains legacy call-shape detection as a regression aid, not an exhaustive egress firewall.',
+      'All product text drafts now use local-only SDK routing when explicitly enabled. Loopback does not prove the configured model service has no telemetry/cloud proxy; local assets, specialised inference, browser TTS and off-repository/QA paths still need acceptance.',
+      'Actual unmodified MIT NahaLabs SDK at commit8c8e136a17f61279322f545273cbb61659690d47 now backs opt-in product text drafts with acknowledged workspace audit writes. Claim-run model narratives are held pending exact-result human approval. Offline capture, specialised inference and real installed model/hardware/egress acceptance remain; full replacement and production activation are not claimed.',
       'Local engine inference does not prove model assets are installed, cleared, cached offline, or supported on field hardware.',
     ],
   };

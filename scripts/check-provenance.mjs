@@ -38,7 +38,7 @@ export function workspaceSnapshot(root, manifestPath) {
 }
 
 export function requiredArtifacts(root) {
-  return tracked(root).filter(p => p.startsWith('public/vendor/') || p.startsWith('public/voice-models/') || p === 'eng.traineddata' || /^public\/[^/]*worker\.mjs$/.test(p) || /\.(?:onnx|wasm|ttf|woff2?|traineddata|tar\.gz)$/.test(p)).sort();
+  return tracked(root).filter(p => p.startsWith('vendor/nahalabs-intelligence/') || p.startsWith('public/vendor/') || p.startsWith('public/voice-models/') || p === 'eng.traineddata' || /^public\/[^/]*worker\.mjs$/.test(p) || /\.(?:onnx|wasm|ttf|woff2?|traineddata|tar\.gz)$/.test(p)).sort();
 }
 
 export function inspectProvenance(register, root = process.cwd()) {
@@ -54,7 +54,9 @@ export function inspectProvenance(register, root = process.cwd()) {
   if (!register || register.schema_version !== 1) return { errors: ['unsupported provenance schema'], openReviews, releaseCleared: false };
   if (register.legal_clearance !== false) errors.push('a completeness register cannot grant legal clearance');
   const workspaces = Array.isArray(register.workspaces) ? register.workspaces : [];
-  const expected = tracked(root).filter(p => /(^|\/)package\.json$/.test(p)).sort();
+  // This unmodified upstream manifest is evidence, not an installed workspace.
+  // Its full source tree and MIT notice are covered by artifacts + vendor CI gate.
+  const expected = tracked(root).filter(p => /(^|\/)package\.json$/.test(p) && p !== 'vendor/nahalabs-intelligence/package.json').sort();
   const actual = workspaces.map(w => w.manifest).sort();
   if (JSON.stringify(expected) !== JSON.stringify(actual)) errors.push('workspace manifest coverage differs from tracked package.json files');
   for (const w of workspaces) {
@@ -70,7 +72,7 @@ export function inspectProvenance(register, root = process.cwd()) {
     } catch (e) { errors.push(`workspace unreadable: ${w.manifest}: ${e.message}`); }
   }
   const components = Array.isArray(register.components) ? register.components : [];
-  const requiredComponents = ['application-ownership', 'openmanus-lineage', 'computer-runner', 'portal-adapter', 'agent-services', 'openhands-qa', 'docling-lab', 'vosk-engine', 'vosk-model', 'tesseract-data', 'media-model', 'ffmpeg', 'canvas', 'fonts', 'pdf-worker', 'map-worker', 'graph-evidence-ui', 'design-guidance', 'public-art-assets', 'map-reference-captures', 'nested-package-tools'];
+  const requiredComponents = ['application-ownership', 'openmanus-lineage', 'computer-runner', 'portal-adapter', 'agent-services', 'openhands-qa', 'docling-lab', 'vosk-engine', 'vosk-model', 'tesseract-data', 'media-model', 'ffmpeg', 'canvas', 'fonts', 'pdf-worker', 'map-worker', 'graph-evidence-ui', 'design-guidance', 'public-art-assets', 'map-reference-captures', 'nested-package-tools', 'nahalabs-intelligence-sdk'];
   for (const id of requiredComponents) if (!components.some(c => c.id === id)) errors.push(`missing audited component: ${id}`);
   if (new Set(components.map(c => c.id)).size !== components.length) errors.push('duplicate component IDs');
   for (const c of components) {
