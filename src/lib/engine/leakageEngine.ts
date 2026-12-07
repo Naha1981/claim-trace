@@ -140,12 +140,26 @@ export const claimStatusKind = (status: string): PaymentStatusKind => {
   if (/^(pending|open|in_progress|inprogress|under_review|awaiting|awaiting_documents|referred)$/.test(s)) return 'pending';
   return 'unknown';
 };
-const paid = (r: ClaimRow) => claimStatusKind(r.status || '') === 'paid';
+export type ClaimPaymentStatus = { status: PaymentStatusKind; conflict: boolean; source_status_kinds: PaymentStatusKind[] };
+/** Exact ingested references only. No source chronology or alias adjudication. */
+export function claimPaymentStatusIndex(rows: ClaimRow[]): Map<string, ClaimPaymentStatus> {
+  const grouped = new Map<string, Set<PaymentStatusKind>>();
+  for (const row of rows) {
+    if (!row.claim_ref) continue;
+    if (!grouped.has(row.claim_ref)) grouped.set(row.claim_ref, new Set());
+    grouped.get(row.claim_ref)!.add(claimStatusKind(row.status));
+  }
+  return new Map([...grouped].map(([reference, kinds]) => {
+    const source_status_kinds = [...kinds].sort();
+    return [reference, { status: source_status_kinds.length === 1 ? source_status_kinds[0] : 'unknown', conflict: source_status_kinds.length > 1, source_status_kinds }];
+  }));
+}
+const sourcePaid = (r: ClaimRow) => claimStatusKind(r.status || '') === 'paid';
 const ref = (r: ClaimRow, i: number) => r.claim_ref || `row-${i + 1}`;
 const householdOf = (r: ClaimRow) => norm(r.household || '') || `unknown-life-${norm(r.insured_id || r.claim_ref)}`;
 
 function sumPaid(rows: ClaimRow[]): number {
-  return Math.round(rows.filter(paid).reduce((t, r) => t + parseAmount(r.amount_zar), 0) * 100) / 100;
+  return Math.round(rows.filter(sourcePaid).reduce((t, r) => t + parseAmount(r.amount_zar), 0) * 100) / 100;
 }
 
 export function demoCsv(): string {
@@ -245,6 +259,10 @@ export function analyseLeakage(csvText: string) {
 // Analysis over canonical claim rows, however they arrived (clean template CSV
 // or a messy insurer export already mapped by claimsFileIngest).
 export function analyseRows(rows: ClaimRow[]) {
+  const paymentStatuses = claimPaymentStatusIndex(rows);
+  // Source totals stay source totals. Inferred financial positions/candidates
+  // must not choose one status from a contradictory claim's rows.
+  const paid = (row: ClaimRow) => sourcePaid(row) && !paymentStatuses.get(row.claim_ref)?.conflict;
   const findings: Finding[] = [];
   const rowIndices = new Map(rows.map((row, index) => [row, index]));
   const add = (
@@ -263,7 +281,7 @@ export function analyseRows(rows: ClaimRow[]) {
       rule,
       subject,
       claim_refs: refs,
-      amount_flagged_zar: sumPaid(group),
+      amount_flagged_zar: sumPaid(group.filter(paid)),
       reason,
       innocent_explanation,
       next_check,
@@ -483,7 +501,8 @@ export function analyseRows(rows: ClaimRow[]) {
   return {
     summary: {
       claims_analysed: rows.length,
-      paid_claims: paidRows.length,
+      paid_claims: rows.filter(sourcePaid).length,
+      conflicting_payment_status_claims: [...paymentStatuses.values()].filter(s => s.conflict).length,
       unknown_status_claims: rows.filter(r => claimStatusKind(r.status) === 'unknown').length,
       unknown_status_value_zar: Math.round(rows.filter(r => claimStatusKind(r.status) === 'unknown').reduce((t, r) => t + parseAmount(r.amount_zar), 0) * 100) / 100,
       total_paid_zar: sumPaid(rows),
@@ -499,7 +518,7 @@ export function analyseRows(rows: ClaimRow[]) {
     limits: [
       'Leads, not proof. Every finding needs a human investigator before any decision.',
       'Amounts come from the supplied file only; no external data is joined.',
-      'Only explicit paid or settled source statuses contribute to paid amounts; missing or unrecognised statuses remain unknown, not pending. Source labels are not bank verification.',
+      'Only explicit paid or settled source statuses contribute to source-paid totals; missing or unrecognised statuses remain unknown, not pending. Contradictory statuses on one exact claim reference are excluded from inferred financial positions and recovery candidates. Source labels are not bank verification.',
       'Thresholds are illustrative and not calibrated to any insurer book.',
       'Uploaded files are analysed in memory and discarded; nothing is stored.',
       'No automated recovery, contact or payment action is taken.',

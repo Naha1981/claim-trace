@@ -39,3 +39,19 @@ test('real CSV without a status column reports unknown, not implicit paid',()=>f
   const result=await post('/leakage/analyse',{file_name:'SYN-no-status.csv',csv:'claim_ref,amount_zar\nSYN-1,123\nSYN-2,456\n'});
   assert.equal(result.summary.paid_claims,0);assert.equal(result.summary.total_paid_zar,0);assert.equal(result.summary.unknown_status_claims,2);assert.deepEqual(result.review.overview.unknown,{count:2,value_zar:579});assert.equal(result.review.overview.pending.count,0);
 }));
+
+const conflicting=[['SYN-CONFLICT','SYN-LIFE',25000,'2026-06-10','2026-06-01','paid'],['SYN-CONFLICT','SYN-LIFE',25000,'2026-06-10','2026-06-01','pending']];
+function conflictCheck(result:any,withReview:boolean){
+  assert.equal(result.summary.conflicting_payment_status_claims,1);assert.equal(result.summary.claims_analysed,2);assert.equal(result.summary.total_paid_zar,25000);assert.equal(result.summary.flagged_paid_zar,0);assert.deepEqual(result.recovery_candidates,[]);
+  const rows=result.findings.find((f:any)=>f.rule==='Possible duplicate payment').evidence_rows;assert.deepEqual(rows.map((r:any)=>r.status).sort(),['paid','pending']);
+  if(withReview){assert.equal(result.review.suspicious[0].status,'unknown');assert.equal(result.review.suspicious[0].payment_status_conflict,true);assert.deepEqual(result.review.suspicious[0].source_status_kinds,['paid','pending']);assert.equal(result.review.financial.paid_on_flagged_zar,0);assert.equal(result.review.financial.pending_flagged_zar,0);}
+}
+test('CSV conflict is held for reconciliation in both source orders at the actual route',()=>fixture(async post=>{
+  for(const rows of [conflicting,[...conflicting].reverse()])conflictCheck(await post('/leakage/analyse',{file_name:'SYN-conflict.csv',csv:[headers,...rows].map(r=>r.join(',')).join('\n')}),true);
+}));
+test('Excel conflict retains source rows while withholding inferred financial positions',()=>fixture(async post=>{
+  const book=new ExcelJS.Workbook();const sheet=book.addWorksheet('SYNTHETIC');sheet.addRow(headers);conflicting.forEach(r=>sheet.addRow(r));conflictCheck(await post('/leakage/analyse-file',{file_name:'SYN-conflict.xlsx',content_base64:Buffer.from(await book.xlsx.writeBuffer()).toString('base64')}),true);
+}));
+test('text-PDF conflict cannot create a recovery candidate through the intake route',()=>fixture(async post=>{
+  const pdf=new jsPDF();pdf.setFontSize(8);[headers,...conflicting].forEach((r,i)=>pdf.text(r.join(' | '),10,20+i*10));conflictCheck(await post('/intake/file',{file_name:'SYN-conflict.pdf',content_base64:Buffer.from(pdf.output('arraybuffer')).toString('base64')}),false);
+}));

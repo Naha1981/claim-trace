@@ -109,3 +109,5 @@ Do not execute historical deployment/rollback commands merely because they appea
 
 
 [Mirror startup diagnostics](../ops/MIRROR-STARTUP-DIAGNOSTICS.md): owner-reported Render startup failure gets fixed config/connect/TLS/query/restore-integrity/restore-IO labels without URLs/driver payloads. Existing verified PostgreSQL URL contract documented; no change to TLS, storage, namespace, sign-in secrets or local-fallback refusal. Real failed stage remains unknown until the patch is deployed and its fixed label observed.
+
+[Same-claim payment-status conflicts](PAYMENT-STATUS-CONFLICTS.md): newly computed analyses hold contradictory normalized statuses for an exact reference as unknown for action eligibility, preserve source rows/totals, and disclose reconciliation metadata in panel/CSV/PDF/XLSX. Retained snapshots/exports are not requalified. No Render/storage/configuration/secret changes or production acceptance.

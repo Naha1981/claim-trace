@@ -1003,7 +1003,7 @@
     "server/durableMirror.ts": "fbb83e087eeae14c4cc1a73e0bf7a38f667e8cb41e06d071f1af87a80689e785",
     "server/enterpriseOperations.ts": "54f81e4531672e4736166180b0d52f3432b59b5d385420aba6f6f2996fe05d8d",
     "server/evidenceOriginals.ts": "4dc6ca68bfe975925e371505475bc6b57931173e533dbfd9f8ff84a87b4967e5",
-    "server/historicalAuditJobs.ts": "1852d809f18dcee61206b5e93d4d6a68841b7c6a69a6ce750c42d80fef8bb040",
+    "server/historicalAuditJobs.ts": "59d51d382d709fa124633f70a60aacf4cdf91606f25fbc6b183f3ac1bd6c1c85",
     "server/historicalAuditWorker.mjs": "aa318ef0a5512681c51c71a31d620ce20a1f808478711b0252c599ac4fecdfce",
     "server/identity.ts": "b49c208fd8926653044a191116862f4ce25d1af5693d68736c9fbb0e29d021fc",
     "server/mapsApi.ts": "17739a6e5276a6057ded828419ad0ca9627c16c4ce68ccbfaf21aa02fdc699c8",
@@ -1026,7 +1026,7 @@
     "src/components/ErrorBoundary.tsx": "dc3eba5bf8b140796b8c997806248a97f486ffcaffcda73c0fccf18da06d9bac",
     "src/components/EvidenceVaultView.tsx": "bf2905a434dfa9524e3515154533c5d04d9deb7d57f37ef93ee089bad3c8d6c9",
     "src/components/FirstRunChecklist.tsx": "af1ed036643d39369d4cbdbb06f96781ec16d2a2f237398c49a7bd22f5760034",
-    "src/components/IntakeView.tsx": "5267ffa025304917481a191de72bc93b7688403113b6cf464d2e3fd56d199da7",
+    "src/components/IntakeView.tsx": "2e887218ec9e9f04ed5e1a4eb623b10f586331f86e27408b34325766ad289472",
     "src/components/InvestigatorView.tsx": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
     "src/components/LandingIntro.tsx": "6cdf287a25f0586e761f0c16c4b25f9c4c4d31a78f8df502175c0977b59da6bb",
     "src/components/LayoutShell.tsx": "f39d9cfb47b55b8ffa468c4e2680f2ed6160db5f80727cb63c51c7dbb67dfa4e",
@@ -1034,8 +1034,8 @@
     "src/components/OverviewLedgerView.tsx": "41884419a367289d1d2579f3d79e153d72dcece94a6d572b15702bff3a7a4238",
     "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",
     "src/components/RecoveryDeskView.tsx": "10973bb3f3ad4a25d9566e10b9113b18f848b0f60ca1d526b6c7a752c4290c60",
-    "src/components/RetrospectiveLeakageView.tsx": "b31163285654d13242ebff26c3570a9d162663e1d93bd0fdc73ed75e5e8cc365",
-    "src/components/SixMonthReviewPanel.tsx": "b4d02de23b71de4b5e3d0e22f64d80c05ca8701c8d374c033dc5d92758429602",
+    "src/components/RetrospectiveLeakageView.tsx": "b8df4e3e2155481e18d8113e67d1666fbddc1a7931dd66b522e46ce090d779c1",
+    "src/components/SixMonthReviewPanel.tsx": "db60373deb0ca60cc61ce086e44265d06325f99c0e222b119df8b8b550fe3fbe",
     "src/components/TodayHero.tsx": "63d29ecd8c2e7b424872f584e71eb9e4c1640a6e3f62ba5c2a7b1cad8b4da086",
     "src/components/document-intelligence/DocumentIntelligenceReview.tsx": "ae9d7def00c458507096a704190747c5ca9e5c2d2af9296df28429970eef2c38",
     "src/lib/agent/botMemory.ts": "7c8a3e3f7148e7b3adefca0a66255745464bc5b24dfe3f67eca54bb4b6514db5",
@@ -1076,9 +1076,9 @@
     "server/proposalReviewHttp.ts": "03951721114884e49169e31a33c70c9ed51786224faf4c93c8d4a93381fd0c04",
     "server/claimAgentAnalysisHttp.ts": "15c97a456a85249da2343375f2a32f68aafdda47cbf4fb9d04a7ece77eb11aca",
     "server/claimAgentContextHttp.ts": "5ff92d78fa535919ea913c8391e5bdda6607eef797d81643037330744a5802ea",
-    "src/lib/engine/leakageEngine.ts": "b2b220b786cbf3cb0162f6e86b3a27a804eb5f0335595f891f608bd60b126d09",
+    "src/lib/engine/leakageEngine.ts": "17c447adf72b1a0c0db21874722b13c456660d2358fe8a04ff2904e83833c1c9",
     "src/lib/engine/claimsFileIngest.ts": "daee3f2dd93f59f6030f93175df11db191049c09a65a6509744866fdfea004fa",
-    "src/lib/engine/sixMonthReview.ts": "b85599def8f882d231cd40bd557be964814e411f2f7721bda65d8423c9a323c5",
+    "src/lib/engine/sixMonthReview.ts": "d9406f310521397a23d5bedc9b60f4cc9ce83ee40d49c51a85dc28a7ba880fb5",
     "server/durableStartupDiagnostics.ts": "fb711011bee35f2390bfe5841ad0231badcc39c5f8e52c0ab9127daac2f94910"
   },
   "subsequent_source_reviews": [
@@ -2441,6 +2441,50 @@
           "source_anchor": "fs.renameSync(temp, item.target)"
         }
       ],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Derived-analysis same-exact-claim payment-status conflict hold. Normalized kinds disagree => unknown action status, no row-order chronology; original rows and supplied overview totals retained. Inferred paid/pending exposure, paid-only cohorts, candidates and pending clock exclude conflicting references; existing local event guard rejects unknown. New summary/overview count, panel/CSV/PDF/XLSX conflict/kind notices, legacy not-recorded fallbacks; no retained result/export migration or financial approval. Historical job lifecycle/source bytes/storage unchanged, only derived report body. No Render, mirror, transport, storage or sign-in secret changes.",
+      "source_commit": "7a8e2b05467941495bd85bbc20716f7235f03ced",
+      "changes": [
+        {
+          "path": "server/historicalAuditJobs.ts",
+          "previous_sha256": "1852d809f18dcee61206b5e93d4d6a68841b7c6a69a6ce750c42d80fef8bb040",
+          "sha256": "59d51d382d709fa124633f70a60aacf4cdf91606f25fbc6b183f3ac1bd6c1c85",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/IntakeView.tsx",
+          "previous_sha256": "5267ffa025304917481a191de72bc93b7688403113b6cf464d2e3fd56d199da7",
+          "sha256": "2e887218ec9e9f04ed5e1a4eb623b10f586331f86e27408b34325766ad289472",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/RetrospectiveLeakageView.tsx",
+          "previous_sha256": "b31163285654d13242ebff26c3570a9d162663e1d93bd0fdc73ed75e5e8cc365",
+          "sha256": "b8df4e3e2155481e18d8113e67d1666fbddc1a7931dd66b522e46ce090d779c1",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/SixMonthReviewPanel.tsx",
+          "previous_sha256": "b4d02de23b71de4b5e3d0e22f64d80c05ca8701c8d374c033dc5d92758429602",
+          "sha256": "db60373deb0ca60cc61ce086e44265d06325f99c0e222b119df8b8b550fe3fbe",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/lib/engine/leakageEngine.ts",
+          "previous_sha256": "b2b220b786cbf3cb0162f6e86b3a27a804eb5f0335595f891f608bd60b126d09",
+          "sha256": "17c447adf72b1a0c0db21874722b13c456660d2358fe8a04ff2904e83833c1c9",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/lib/engine/sixMonthReview.ts",
+          "previous_sha256": "b85599def8f882d231cd40bd557be964814e411f2f7721bda65d8423c9a323c5",
+          "sha256": "d9406f310521397a23d5bedc9b60f4cc9ce83ee40d49c51a85dc28a7ba880fb5",
+          "previously_in_source_inventory": true
+        }
+      ],
+      "risk_anchor_line_updates": [],
       "production_postgresql_acceptance_changed": false
     }
   ]
