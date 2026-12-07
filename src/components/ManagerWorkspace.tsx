@@ -1,4 +1,5 @@
 import React from 'react';
+import {ManagerHandoffForm,useManagerHandoffStorage,type Handoff} from './ManagerHandoff';
 import {useReviewDecisionStorage,REVIEW_WRITE_BLOCKED} from './useReviewDecisionStorage';
 import {useReviewLedgerStorage,LEDGER_SAVE_FAILURE} from './useReviewLedgerStorage';
 import ReactDOM from 'react-dom';
@@ -25,14 +26,10 @@ const AREAS:Array<{id:Area;label:string;hint:string}>=[
 const FILE='synthetic-six-month-claims.csv';
 const DKEY='claimtrace-six-month-decisions:'+FILE;
 const EKEY='claimtrace-six-month-ledger:'+FILE;
-const HKEY='claimtrace-manager-handoffs';
 const NOT='Not recorded yet';
 const money=(v:number|null)=>v==null?NOT:formatZar(v);
-const read=<T,>(k:string,d:T):T=>{try{return JSON.parse(localStorage.getItem(k)||'')as T;}catch{return d;}};
-const write=(k:string,v:unknown)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{/* storage unavailable */}};
 const tierClass=(t:string)=>t==='High'?'mw-tier mw-high':t==='Medium'?'mw-tier mw-med':'mw-tier mw-low';
 
-type Handoff={claim_ref:string;note:string;at:string};
 
 async function sha256(text:string){
  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
@@ -59,7 +56,7 @@ export function ManagerWorkspace({onNavigate,savedZar,recoveredZar}:{onNavigate:
  const reviewBlocked=Boolean(decisionError||storageError);
  const canChange=()=>!decisionStore.isBlocked()&&!ledgerStore.isBlocked();
  const setE=(next:LedgerEvent[])=>canChange()&&ledgerStore.saveEvents(next);
- const[handoffs,setHandoffs]=React.useState<Handoff[]>(()=>read<Handoff[]>(HKEY,[]));
+ const{handoffs,handoffError,saveHandoffs}=useManagerHandoffStorage();
  const[tier,setTier]=React.useState('all');
  const[open,setOpen]=React.useState('');
  const[all,setAll]=React.useState(false);
@@ -78,13 +75,14 @@ export function ManagerWorkspace({onNavigate,savedZar,recoveredZar}:{onNavigate:
   </div>
   <div className="mw-main">
    <main className="mw-content">
+    {handoffError&&<p role="alert" data-testid="handoff-storage-error">{handoffError}</p>}
     {decisionError&&<p role="alert" data-testid="decision-storage-error">{decisionError}</p>}
     {storageError&&<p role="alert" data-testid="ledger-storage-error">{storageError}</p>}
     {error&&<p role="alert" className="mw-bad">{error}</p>}
     {!r&&!error&&<p className="mw-grey">Loading the sample book...</p>}
     {r&&ledger&&area==='overview'&&<Overview r={r} go={go} savedZar={savedZar} recoveredZar={recoveredZar}/>}
     {r&&area==='claims'&&<Claims onGo={onNavigate} r={r} tier={tier} setTier={setTier} open={open} setOpen={setOpen} all={all} setAll={setAll}/>}
-    {r&&area==='investigations'&&<Investigations r={r} decisions={decisions} setD={setD} reviewBlocked={reviewBlocked} handoffs={handoffs} setH={h=>{setHandoffs(h);write(HKEY,h);}}/>}
+    {r&&area==='investigations'&&<Investigations r={r} decisions={decisions} setD={setD} reviewBlocked={reviewBlocked} handoffs={handoffs} handoffBlocked={Boolean(handoffError)} setH={saveHandoffs}/>}
     {r&&ledger&&decided&&area==='financial'&&<Financial r={r} decided={decided} decisions={decisions} setD={setD} events={events} setE={setE} storageError={decisionError||storageError} ledger={ledger}/>}
     {r&&ledger&&area==='governance'&&<Governance r={r} decisions={decisions} events={events} ledger={ledger} handoffs={handoffs}/>}
    </main>
@@ -160,31 +158,25 @@ function Boards({r}:{r:SixMonthReview}){
  </section>;
 }
 
-function Investigations({r,decisions,setD,reviewBlocked,handoffs,setH}:{r:SixMonthReview;decisions:Decisions;setD:(d:Decisions)=>boolean;reviewBlocked:boolean;handoffs:Handoff[];setH:(h:Handoff[])=>void}){
+function Investigations({r,decisions,setD,reviewBlocked,handoffs,handoffBlocked,setH}:{r:SixMonthReview;decisions:Decisions;setD:(d:Decisions)=>boolean;reviewBlocked:boolean;handoffs:Handoff[];handoffBlocked:boolean;setH:(h:Handoff[])=>boolean}){
  const queue=r.suspicious.filter(s=>!s.decision);
  const[sel,setSel]=React.useState('');
- const[confirm,setConfirm]=React.useState(false);
- const[note,setNote]=React.useState('');
  const[msg,setMsg]=React.useState('');
  const claim=r.suspicious.find(s=>s.claim_ref===sel)||queue[0];
  return <>
   <Head kicker="INVESTIGATIONS" title="Decide and hand off" line={`${queue.length} waiting. Record what you checked and why.`}/>
   {!claim?<p className="mw-strip">Every flagged claim has a decision.</p>:<div className="mw-split">
    <section className="mw-panel"><h2>Queue</h2><p className="mw-grey">High risk first</p>
-    <ul className="mw-rows compact">{queue.slice(0,12).map(s=><li key={s.claim_ref}><button className={claim.claim_ref===s.claim_ref?'on':''} aria-label={`Open ${s.claim_ref}`} onClick={()=>{setSel(s.claim_ref);setConfirm(false);setMsg('');}}><span className={tierClass(s.risk_tier)}>{s.risk_tier}</span><b>{s.claim_ref}</b><span>{formatZar(s.amount_zar)}</span></button></li>)}</ul>
+    <ul className="mw-rows compact">{queue.slice(0,12).map(s=><li key={s.claim_ref}><button className={claim.claim_ref===s.claim_ref?'on':''} aria-label={`Open ${s.claim_ref}`} onClick={()=>{setSel(s.claim_ref);setMsg('');}}><span className={tierClass(s.risk_tier)}>{s.risk_tier}</span><b>{s.claim_ref}</b><span>{formatZar(s.amount_zar)}</span></button></li>)}</ul>
    </section>
    <section className="mw-panel" data-testid="claim-panel"><h2>{claim.claim_ref}</h2><p className="mw-grey">{claim.product} · {formatZar(claim.amount_zar)} · {claim.status}</p>
     <p><b>Why:</b> {claim.rules.join('; ')}.</p><p><b>Rule out first:</b> {claim.limitation}</p>
     <DecisionForm key={claim.claim_ref} claim={claim} disabled={reviewBlocked} onSave={(d:Decision)=>{if(!setD({...decisions,[claim.claim_ref]:d})){setMsg(REVIEW_WRITE_BLOCKED);return false;}setMsg('Decision saved.');return true;}} onClear={()=>{const n={...decisions};delete n[claim.claim_ref];if(!setD(n)){setMsg(REVIEW_WRITE_BLOCKED);return false;}setMsg('Decision cleared.');return true;}}/>
-    <div className="mw-handoff"><h3>Hand off for review</h3>
-     <label className="mw-check"><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>I checked this claim and want a colleague to review it.</label>
-     <input aria-label="Note for the colleague" value={note} onChange={e=>setNote(e.target.value)} placeholder="Short note (optional)"/>
-     <button className="mw-btn" disabled={!confirm} onClick={()=>{setH([...handoffs,{claim_ref:claim.claim_ref,note:note.trim(),at:new Date().toISOString()}]);setConfirm(false);setNote('');setMsg('Handed off. Nothing was sent outside this browser.');}}>Hand off</button>
-    </div>
+    <ManagerHandoffForm key={claim.claim_ref} claimRef={claim.claim_ref} disabled={reviewBlocked||handoffBlocked} onSave={h=>!reviewBlocked&&!handoffBlocked&&setH([...handoffs,h])}/>
     {msg&&<p role="status" className={msg===REVIEW_WRITE_BLOCKED?'mw-bad':'mw-ok'} data-testid="inv-msg">{msg}</p>}
    </section>
   </div>}
-  {handoffs.length>0&&<section className="mw-panel"><h2>Handed off</h2><ul className="mw-list">{handoffs.map((h,i)=><li key={i}><span>{h.claim_ref}<small>{h.note||'No note'}</small></span><b>{new Date(h.at).toLocaleTimeString('en-ZA')}</b></li>)}</ul></section>}
+  {handoffs.length>0&&<section className="mw-panel"><h2>Local handoff records · not delivered</h2><ul className="mw-list" data-testid="handoff-list">{handoffs.map((h,i)=><li key={i}><span>{h.claim_ref}<small>{h.note||'No note'}</small></span><b>{new Date(h.at).toLocaleTimeString('en-ZA')}</b></li>)}</ul></section>}
  </>;
 }
 
@@ -294,7 +286,7 @@ function Governance({r,decisions,events,ledger,handoffs}:{r:SixMonthReview;decis
  const[msg,setMsg]=React.useState('');
  const[all,setAllLog]=React.useState(false);
  const log=Object.entries(decisions);
- const entries=[...log.map(([ref,d])=>({key:'d'+ref,ref,at:d.decided_at,text:`Decision: ${OUTCOME_LABELS[d.outcome]} · ${d.action} · ${d.rationale}`})),...handoffs.map((h,i)=>({key:'h'+i,ref:h.claim_ref,at:h.at,text:`Hand-off for review · ${h.note||'no note'}`}))].sort((a,b)=>b.at.localeCompare(a.at));
+ const entries=[...log.map(([ref,d])=>({key:'d'+ref,ref,at:d.decided_at,text:`Decision: ${OUTCOME_LABELS[d.outcome]} · ${d.action} · ${d.rationale}`})),...handoffs.map((h,i)=>({key:'h'+i,ref:h.claim_ref,at:h.at,text:`Local handoff record · not delivered · ${h.note||'no note'}`}))].sort((a,b)=>b.at.localeCompare(a.at));
  const snapshot=()=>JSON.stringify({file:FILE,label:'SYNTHETIC',build:BUILD_COMMIT,decisions,events:ledger.accepted,rejected_events:ledger.rejected,totals:ledger.totals,handoffs,flagged:r.suspicious.map(s=>({ref:s.claim_ref,tier:s.risk_tier,rules:s.rules}))},null,1);
  return <>
   <Head kicker="GOVERNANCE AND EVIDENCE" title="Audit and snapshot" line="Who decided what, and a fingerprint you can check later."/>
