@@ -1,4 +1,5 @@
 import React from 'react';
+import {useReviewLedgerStorage,LEDGER_SAVE_FAILURE} from './useReviewLedgerStorage';
 import ReactDOM from 'react-dom';
 import '../manager.css';
 import {BUILD_COMMIT} from '../buildInfo';
@@ -51,7 +52,7 @@ export function ManagerWorkspace({onNavigate,savedZar,recoveredZar}:{onNavigate:
  const[base,setBase]=React.useState<SixMonthReview|null>(null);
  const[error,setError]=React.useState('');
  const[decisions,setDecisions]=React.useState<Decisions>(()=>read<Decisions>(DKEY,{}));
- const[events,setEvents]=React.useState<LedgerEvent[]>(()=>read<LedgerEvent[]>(EKEY,[]));
+ const{events,saveEvents:setE,storageError}=useReviewLedgerStorage(EKEY);
  const[handoffs,setHandoffs]=React.useState<Handoff[]>(()=>read<Handoff[]>(HKEY,[]));
  const[tier,setTier]=React.useState('all');
  const[open,setOpen]=React.useState('');
@@ -59,7 +60,6 @@ export function ManagerWorkspace({onNavigate,savedZar,recoveredZar}:{onNavigate:
  const[navOpen,setNavOpen]=React.useState(false);
  React.useEffect(()=>{fetch('/api/leakage/six-month-demo').then(async r=>{const b=await r.json().catch(()=>({}));if(!r.ok)throw Error((b as {error?:string}).error||'api unavailable');setBase((b as {review:SixMonthReview}).review);}).catch(e=>setError('Could not load the sample book: '+(e as Error).message));},[]);
  const setD=(n:Decisions)=>{setDecisions(n);write(DKEY,n);};
- const setE=(n:LedgerEvent[])=>{setEvents(n);write(EKEY,n);};
  const decided=React.useMemo(()=>base?applyDecisions(base,decisions):null,[base,decisions]);
  const ledger=React.useMemo(()=>decided?replayLedger(decided,decisions,events):null,[decided,decisions,events]);
  const r=React.useMemo(()=>decided&&ledger?applyLedger(decided,ledger):null,[decided,ledger]);
@@ -72,12 +72,13 @@ export function ManagerWorkspace({onNavigate,savedZar,recoveredZar}:{onNavigate:
   </div>
   <div className="mw-main">
    <main className="mw-content">
+    {storageError&&<p role="alert" data-testid="ledger-storage-error">{storageError}</p>}
     {error&&<p role="alert" className="mw-bad">{error}</p>}
     {!r&&!error&&<p className="mw-grey">Loading the sample book...</p>}
     {r&&ledger&&area==='overview'&&<Overview r={r} go={go} savedZar={savedZar} recoveredZar={recoveredZar}/>}
     {r&&area==='claims'&&<Claims onGo={onNavigate} r={r} tier={tier} setTier={setTier} open={open} setOpen={setOpen} all={all} setAll={setAll}/>}
     {r&&area==='investigations'&&<Investigations r={r} decisions={decisions} setD={setD} handoffs={handoffs} setH={h=>{setHandoffs(h);write(HKEY,h);}}/>}
-    {r&&ledger&&decided&&area==='financial'&&<Financial r={r} decided={decided} decisions={decisions} setD={setD} events={events} setE={setE} ledger={ledger}/>}
+    {r&&ledger&&decided&&area==='financial'&&<Financial r={r} decided={decided} decisions={decisions} setD={setD} events={events} setE={setE} storageError={storageError} ledger={ledger}/>}
     {r&&ledger&&area==='governance'&&<Governance r={r} decisions={decisions} events={events} ledger={ledger} handoffs={handoffs}/>}
    </main>
   </div>
@@ -180,7 +181,7 @@ function Investigations({r,decisions,setD,handoffs,setH}:{r:SixMonthReview;decis
  </>;
 }
 
-function Financial({r,decided,decisions,setD,events,setE,ledger}:{r:SixMonthReview;decided:SixMonthReview;decisions:Decisions;setD:(d:Decisions)=>void;events:LedgerEvent[];setE:(e:LedgerEvent[])=>void;ledger:ReturnType<typeof replayLedger>}){
+function Financial({r,decided,decisions,setD,events,setE,storageError,ledger}:{r:SixMonthReview;decided:SixMonthReview;decisions:Decisions;setD:(d:Decisions)=>void;events:LedgerEvent[];setE:(e:LedgerEvent[])=>boolean;storageError:string;ledger:ReturnType<typeof replayLedger>}){
  const f=r.financial;
  const[form,setForm]=React.useState({claim:'',type:'recovery_initiated' as LedgerEventType,amount:'',transaction:'',evidence:'',by:''});
  const[msg,setMsg]=React.useState('');
@@ -196,7 +197,7 @@ function Financial({r,decided,decisions,setD,events,setE,ledger}:{r:SixMonthRevi
   </div>
   <p className="mw-strip" data-testid="creditable">Counted as saved: <b>{has?formatZar(ledger.totals.creditable_zar):NOT}</b>. This is prevented plus bank-reconciled only. The stages are never added.</p>
   <section className="mw-panel"><h2>Record a step</h2>
-   <form className="mw-form" onSubmit={e=>{e.preventDefault();const ev:LedgerEvent={id:'E-'+Date.now().toString(36)+'-'+events.length,claim_ref:form.claim.trim(),type:form.type,amount_zar:Number(form.amount.replace(/[R\s,]/g,'')),transaction_ref:form.transaction.trim()||undefined,evidence:form.evidence.trim(),recorded_by:form.by.trim(),at:new Date().toISOString()};const t=replayLedger(decided,decisions,[...events,ev]);const bad=t.rejected.find(x=>x.event.id===ev.id);if(bad){setMsg('Refused: '+bad.reason);return;}setE([...events,ev]);setMsg('Recorded.');setForm({...form,amount:'',transaction:'',evidence:''});}}>
+   <form className="mw-form" onSubmit={e=>{e.preventDefault();const ev:LedgerEvent={id:'E-'+Date.now().toString(36)+'-'+events.length,claim_ref:form.claim.trim(),type:form.type,amount_zar:Number(form.amount.replace(/[R\s,]/g,'')),transaction_ref:form.transaction.trim()||undefined,evidence:form.evidence.trim(),recorded_by:form.by.trim(),at:new Date().toISOString()};const t=replayLedger(decided,decisions,[...events,ev]);const bad=t.rejected.find(x=>x.event.id===ev.id);if(bad){setMsg('Refused: '+bad.reason);return;}if(!setE([...events,ev])){setMsg('Refused: '+LEDGER_SAVE_FAILURE);return;}setMsg('Recorded.');setForm({...form,amount:'',transaction:'',evidence:''});}}>
     <label>Claim<input aria-label="Claim reference" list="mw-claims" value={form.claim} onChange={e=>setForm({...form,claim:e.target.value})} placeholder="Decided claim"/></label>
     <datalist id="mw-claims">{r.suspicious.filter(s=>s.decision).map(s=><option key={s.claim_ref} value={s.claim_ref}/>)}</datalist>
     <label>Step<select aria-label="Step" value={form.type} onChange={e=>setForm({...form,type:e.target.value as LedgerEventType})}>{(Object.keys(EVENT_LABELS) as LedgerEventType[]).map(t=><option key={t} value={t}>{EVENT_LABELS[t]}</option>)}</select></label>
@@ -204,7 +205,7 @@ function Financial({r,decided,decisions,setD,events,setE,ledger}:{r:SixMonthRevi
     <label>Transaction reference<input aria-label="Transaction reference" value={form.transaction} onChange={e=>setForm({...form,transaction:e.target.value})} placeholder="Source namespace:receipt or bank transaction" required={form.type==='cash_received'||form.type==='bank_reconciled'}/></label>
     <label>Proof<input aria-label="Proof" value={form.evidence} onChange={e=>setForm({...form,evidence:e.target.value})} placeholder="Letter, receipt or bank line"/></label>
     <label>By<input aria-label="Recorded by" value={form.by} onChange={e=>setForm({...form,by:e.target.value})}/></label>
-    <div className="mw-actions"><button type="submit" className="mw-btn">Record</button><button type="button" className="mw-btn ghost" onClick={()=>{const s=sampleLedgerEvents(decided,decisions);const own=Object.entries(decisions).filter(([,d])=>!d.rationale.startsWith('SAMPLE')).length;setD({...decisions,...s.decisions});setE([...events.filter(x=>!x.id.startsWith('S-')),...s.events]);setMsg(`SAMPLE steps loaded: ${Object.keys(s.decisions).length} fictional claims got a SAMPLE decision and steps, labelled SAMPLE in the Decision log. Your own ${own} decision${own===1?'':'s'} ${own===1?'was':'were'} not changed.`);}}>Load SAMPLE steps</button>{events.length>0&&<button type="button" className="mw-btn ghost" onClick={()=>{const keep=Object.fromEntries(Object.entries(decisions).filter(([,d])=>!d.rationale.startsWith('SAMPLE')));const dropped=Object.keys(decisions).length-Object.keys(keep).length;const n=events.length;setE([]);setD(keep);setMsg(`Cleared ${n} recorded step${n===1?'':'s'} and ${dropped} SAMPLE decision${dropped===1?'':'s'}. Your own ${Object.keys(keep).length} decision${Object.keys(keep).length===1?'':'s'} ${Object.keys(keep).length===1?'was':'were'} kept.`);}}>Clear steps and SAMPLE decisions</button>}</div>
+    <div className="mw-actions"><button type="submit" disabled={Boolean(storageError)} className="mw-btn">Record</button><button type="button" disabled={Boolean(storageError)} className="mw-btn ghost" onClick={()=>{const s=sampleLedgerEvents(decided,decisions);const own=Object.entries(decisions).filter(([,d])=>!d.rationale.startsWith('SAMPLE')).length;if(!setE([...events.filter(x=>!x.id.startsWith('S-')),...s.events])){setMsg('Refused: '+LEDGER_SAVE_FAILURE);return;}setD({...decisions,...s.decisions});setMsg(`SAMPLE steps loaded: ${Object.keys(s.decisions).length} fictional claims got a SAMPLE decision and steps, labelled SAMPLE in the Decision log. Your own ${own} decision${own===1?'':'s'} ${own===1?'was':'were'} not changed.`);}}>Load SAMPLE steps</button>{events.length>0&&<button type="button" disabled={Boolean(storageError)} className="mw-btn ghost" onClick={()=>{const keep=Object.fromEntries(Object.entries(decisions).filter(([,d])=>!d.rationale.startsWith('SAMPLE')));const dropped=Object.keys(decisions).length-Object.keys(keep).length;const n=events.length;if(!setE([])){setMsg('Refused: '+LEDGER_SAVE_FAILURE);return;}setD(keep);setMsg(`Cleared ${n} recorded step${n===1?'':'s'} and ${dropped} SAMPLE decision${dropped===1?'':'s'}. Your own ${Object.keys(keep).length} decision${Object.keys(keep).length===1?'':'s'} ${Object.keys(keep).length===1?'was':'were'} kept.`);}}>Clear steps and SAMPLE decisions</button>}</div>
    </form>
    {msg&&<p role="status" data-testid="fin-msg" className={msg.startsWith('Refused')?'mw-bad':'mw-ok'}>{msg}</p>}
   </section>

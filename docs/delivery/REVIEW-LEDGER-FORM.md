@@ -27,3 +27,7 @@ The exported panel now mounts a file-name-keyed child containing **all** file-sp
 - [Structured evidence](review-ledger-form-evidence.json) pins changed inputs, unchanged protected/runtime/server-tree identities and executed local results. Exact-head CI, browser-test and bounded implementing-agent review/merge facts are recorded on the pull request, not presumed by the precommit capture. No independent insurer, security, legal or production acceptance.
 
 Session date: 2026-11-29; host timestamps are execution metadata only. Earlier captures remain historical.
+
+## Subsequent local save acknowledgment
+
+The later [ledger-save acknowledgment guard](REVIEW-LEDGER-SAVE-ACK.md) prevents scan/manager money-event success and draft reset before same-key browser write/readback. Denied/corrupt ledger reads and failed/unverified writes block ledger editing without rewriting retained originals. This narrows the earlier silent-write behavior only for the ledger key; other decision/handoff/cost writes, cross-tab/content/tenant scope and multi-key atomicity remain unaccepted.
