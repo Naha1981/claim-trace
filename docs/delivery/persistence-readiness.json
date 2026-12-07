@@ -666,13 +666,6 @@
       "assessment": "Existing local manager handoff key; guarded shape/read and exact same-key write/readback acknowledgment. Not colleague delivery, durable workflow, recipient authority, CAS or production acceptance."
     },
     {
-      "path": "src/components/ManagerWorkspace.tsx",
-      "signals": [
-        "localStorage"
-      ],
-      "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
-    },
-    {
       "path": "src/components/OverviewLedgerView.tsx",
       "signals": [
         "sessionStorage"
@@ -699,6 +692,13 @@
         "localStorage"
       ],
       "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/ReviewCost.tsx",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Existing plain-string review-cost key; explicit verified same-key acknowledgment and bounded decimal/cent guard. Not durable cost, Finance evidence or production approval."
     },
     {
       "path": "src/components/TodayHero.tsx",
@@ -1044,7 +1044,7 @@
     "src/components/InvestigatorView.tsx": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
     "src/components/LandingIntro.tsx": "6cdf287a25f0586e761f0c16c4b25f9c4c4d31a78f8df502175c0977b59da6bb",
     "src/components/LayoutShell.tsx": "f39d9cfb47b55b8ffa468c4e2680f2ed6160db5f80727cb63c51c7dbb67dfa4e",
-    "src/components/ManagerWorkspace.tsx": "34a628b005d4bb4ddd2fb8eb4cc70e6665272f28449f9a6f3608319cbd7c30ea",
+    "src/components/ManagerWorkspace.tsx": "827923d818794767803294f542090f6158910ce81c30c248196528c5ee710117",
     "src/components/OverviewLedgerView.tsx": "41884419a367289d1d2579f3d79e153d72dcece94a6d572b15702bff3a7a4238",
     "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",
     "src/components/RecoveryDeskView.tsx": "10973bb3f3ad4a25d9566e10b9113b18f848b0f60ca1d526b6c7a752c4290c60",
@@ -1098,7 +1098,8 @@
     "src/lib/engine/ledgerMoney.ts": "c733325beb3c0549baac5956b5326a616ce400ca068803ec12c53eba6270b611",
     "src/components/useReviewLedgerStorage.ts": "9c926c704eb2b8d18ce092eb01f800bd7ee9a2c75d73353256a8105d5b0f9785",
     "src/components/useReviewDecisionStorage.ts": "b469178211842fcd585ee8a9e7a879b14d3c19a68783a4970675532a7e42dd38",
-    "src/components/ManagerHandoff.tsx": "c82f2bdc0c27c7a297c39586627b8af62c8a0662ea38cd47e26cdab39a3ec15e"
+    "src/components/ManagerHandoff.tsx": "c82f2bdc0c27c7a297c39586627b8af62c8a0662ea38cd47e26cdab39a3ec15e",
+    "src/components/ReviewCost.tsx": "5a51f3ecfe986faf23da0e17521fffdb1c397659205097c0be37d4d60967b669"
   },
   "subsequent_source_reviews": [
     {
@@ -2624,6 +2625,26 @@
           "path": "src/components/ManagerHandoff.tsx",
           "previous_sha256": null,
           "sha256": "c82f2bdc0c27c7a297c39586627b8af62c8a0662ea38cd47e26cdab39a3ec15e",
+          "previously_in_source_inventory": false
+        }
+      ],
+      "risk_anchor_line_updates": [],
+      "production_postgresql_acceptance_changed": false
+    },
+    {
+      "context": "Existing manager review cost: guard retained plain-string amount, exact same-key acknowledgment before shared parent cost advances, separate explicit-save draft and mounted failure latch; screen and board-print KPIs consume one acknowledged cost rather than independent browser reads. Blank acknowledged value means not recorded, never zero. Malformed/denied retained cost holds editing with unavailable cost-derived figures; failed write preserves acknowledged cost/draft and warns about possibly changed bytes, including print. No persisted key/schema/backend/server/engine/Render/config/secrets changes. ManagerWorkspace remains source-inventoried and browser-boundary reviewed as an indirect caller; direct lexical storage signal moves to ReviewCost. Not trusted reports, immutable snapshots, CAS/durability or full browser-store/production acceptance.",
+      "source_commit": "99485466718aea22d53d55e3853fc0b7e46acaf7",
+      "changes": [
+        {
+          "path": "src/components/ManagerWorkspace.tsx",
+          "previous_sha256": "34a628b005d4bb4ddd2fb8eb4cc70e6665272f28449f9a6f3608319cbd7c30ea",
+          "sha256": "827923d818794767803294f542090f6158910ce81c30c248196528c5ee710117",
+          "previously_in_source_inventory": true
+        },
+        {
+          "path": "src/components/ReviewCost.tsx",
+          "previous_sha256": null,
+          "sha256": "5a51f3ecfe986faf23da0e17521fffdb1c397659205097c0be37d4d60967b669",
           "previously_in_source_inventory": false
         }
       ],

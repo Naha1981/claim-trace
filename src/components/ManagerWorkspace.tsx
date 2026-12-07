@@ -1,4 +1,5 @@
 import React from 'react';
+import {ReviewCostForm,useReviewCostStorage} from './ReviewCost';
 import {ManagerHandoffForm,useManagerHandoffStorage,type Handoff} from './ManagerHandoff';
 import {useReviewDecisionStorage,REVIEW_WRITE_BLOCKED} from './useReviewDecisionStorage';
 import {useReviewLedgerStorage,LEDGER_SAVE_FAILURE} from './useReviewLedgerStorage';
@@ -49,6 +50,7 @@ export function ManagerWorkspace({onNavigate,savedZar,recoveredZar}:{onNavigate:
  const[area,setArea]=React.useState<Area>('overview');
  const[base,setBase]=React.useState<SixMonthReview|null>(null);
  const[error,setError]=React.useState('');
+ const costStore=useReviewCostStorage();
  const decisionStore=useReviewDecisionStorage(DKEY);
  const{decisions,decisionError}=decisionStore;
  const ledgerStore=useReviewLedgerStorage(EKEY);
@@ -75,6 +77,7 @@ export function ManagerWorkspace({onNavigate,savedZar,recoveredZar}:{onNavigate:
   </div>
   <div className="mw-main">
    <main className="mw-content">
+    {costStore.costError&&<p role="alert" data-testid="cost-storage-error">{costStore.costError}</p>}
     {handoffError&&<p role="alert" data-testid="handoff-storage-error">{handoffError}</p>}
     {decisionError&&<p role="alert" data-testid="decision-storage-error">{decisionError}</p>}
     {storageError&&<p role="alert" data-testid="ledger-storage-error">{storageError}</p>}
@@ -83,11 +86,11 @@ export function ManagerWorkspace({onNavigate,savedZar,recoveredZar}:{onNavigate:
     {r&&ledger&&area==='overview'&&<Overview r={r} go={go} savedZar={savedZar} recoveredZar={recoveredZar}/>}
     {r&&area==='claims'&&<Claims onGo={onNavigate} r={r} tier={tier} setTier={setTier} open={open} setOpen={setOpen} all={all} setAll={setAll}/>}
     {r&&area==='investigations'&&<Investigations r={r} decisions={decisions} setD={setD} reviewBlocked={reviewBlocked} handoffs={handoffs} handoffBlocked={Boolean(handoffError)} setH={saveHandoffs}/>}
-    {r&&ledger&&decided&&area==='financial'&&<Financial r={r} decided={decided} decisions={decisions} setD={setD} events={events} setE={setE} storageError={decisionError||storageError} ledger={ledger}/>}
+    {r&&ledger&&decided&&area==='financial'&&<Financial r={r} decided={decided} decisions={decisions} setD={setD} events={events} setE={setE} storageError={decisionError||storageError} ledger={ledger} costStore={costStore}/>}
     {r&&ledger&&area==='governance'&&<Governance r={r} decisions={decisions} events={events} ledger={ledger} handoffs={handoffs}/>}
    </main>
   </div>
-  {r&&ledger&&ReactDOM.createPortal(<BoardSheet r={r} ledger={ledger}/>,document.body)}
+  {r&&ledger&&ReactDOM.createPortal(<BoardSheet r={r} ledger={ledger} reviewCostZar={costStore.reviewCostZar} costError={costStore.costError}/>,document.body)}
  </div>;
 }
 
@@ -180,7 +183,7 @@ function Investigations({r,decisions,setD,reviewBlocked,handoffs,handoffBlocked,
  </>;
 }
 
-function Financial({r,decided,decisions,setD,events,setE,storageError,ledger}:{r:SixMonthReview;decided:SixMonthReview;decisions:Decisions;setD:(d:Decisions)=>boolean;events:LedgerEvent[];setE:(e:LedgerEvent[])=>boolean;storageError:string;ledger:ReturnType<typeof replayLedger>}){
+function Financial({r,decided,decisions,setD,events,setE,storageError,ledger,costStore}:{r:SixMonthReview;decided:SixMonthReview;decisions:Decisions;setD:(d:Decisions)=>boolean;events:LedgerEvent[];setE:(e:LedgerEvent[])=>boolean;storageError:string;ledger:ReturnType<typeof replayLedger>;costStore:ReturnType<typeof useReviewCostStorage>}){
  const f=r.financial;
  const[form,setForm]=React.useState({claim:'',type:'recovery_initiated' as LedgerEventType,amount:'',transaction:'',evidence:'',by:''});
  const[msg,setMsg]=React.useState('');
@@ -209,7 +212,7 @@ function Financial({r,decided,decisions,setD,events,setE,storageError,ledger}:{r
    {msg&&<p role="status" data-testid="fin-msg" className={msg.startsWith('Refused')?'mw-bad':'mw-ok'}>{msg}</p>}
   </section>
   {ledger.rejected.length>0&&<section className="mw-panel" aria-label="Steps held for review"><h2>Steps held for review</h2><p role="status">These records are excluded from totals, not deleted. Amounts must be positive whole cents; no rounding is applied. Unsupported total precision holds the computed ledger for reconciliation. Review original amounts and transaction references, never guess or clear evidence to make totals fit.</p><ul>{ledger.rejected.map((x,i)=><li key={i}>{x.event.claim_ref} · {x.event.id}: {x.reason}</li>)}</ul></section>}
-  <MonthlyKpis decided={decided} ledger={ledger}/>
+  <MonthlyKpis decided={decided} ledger={ledger} costStore={costStore} disabled={Boolean(storageError)}/>
   {ledger.accepted.length>0&&<section className="mw-panel"><h2>Recorded steps</h2><table className="mw-table" data-testid="event-table"><thead><tr><th>Claim</th><th>Step</th><th>Amount</th><th>Transaction reference</th><th>Proof</th></tr></thead><tbody>{ledger.accepted.map(x=><tr key={x.id}><td>{x.claim_ref}</td><td>{EVENT_LABELS[x.type]}</td><td>{formatZar(x.amount_zar)}</td><td>{x.transaction_ref||'Not supplied'}</td><td>{x.evidence}</td></tr>)}</tbody></table></section>}
  </>;
 }
@@ -217,13 +220,9 @@ function Financial({r,decided,decisions,setD,events,setE,storageError,ledger}:{r
 
 const pct=(x:number|null)=>x==null?'Not recorded yet':(Math.round(x*1000)/10)+'%';
 const monthName=(ym:string)=>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(ym.slice(5,7))-1]+' '+ym.slice(0,4);
-function MonthlyKpis({decided,ledger}:{decided:SixMonthReview;ledger:ReturnType<typeof replayLedger>}){
- const CK='claimtrace-review-cost';
- const[cost,setCost]=React.useState(()=>{try{return localStorage.getItem(CK)||''}catch{return ''}});
- const n=cost.trim()===''?null:Number(cost);
- const k=insurerKpis(decided,ledger,n!=null&&Number.isFinite(n)?n:null);
+function MonthlyKpis({decided,ledger,costStore,disabled}:{decided:SixMonthReview;ledger:ReturnType<typeof replayLedger>;costStore:ReturnType<typeof useReviewCostStorage>;disabled:boolean}){
+ const k=insurerKpis(decided,ledger,costStore.reviewCostZar);
  const rows=ledgerByMonth(ledger.accepted);
- const setC=(v:string)=>{setCost(v);try{localStorage.setItem(CK,v)}catch{}};
  const csv=()=>{const h='month,prevented_zar,recovery_initiated_zar,cash_received_zar,bank_reconciled_zar,counted_as_saved_zar';save('claimtrace-monthly-report-SYNTHETIC.csv',[h,...rows.map(x=>[x.month,x.prevented_zar,x.recovery_initiated_zar,x.cash_received_zar,x.bank_reconciled_zar,x.creditable_zar].join(','))].join('\n'),'text/csv');};
  return <section className="mw-panel" data-testid="kpi-panel"><h2>Insurer KPIs and monthly report</h2>
   <p className="mw-grey">Fictional data. A figure shows "Not recorded yet" until a person has recorded what it needs.</p>
@@ -236,17 +235,16 @@ function MonthlyKpis({decided,ledger}:{decided:SixMonthReview;ledger:ReturnType<
    <li><span>Net value after review cost<small>Counted as saved minus cost</small></span><b data-testid="kpi-net">{k.net_value_zar==null?'Not recorded yet':formatZar(k.net_value_zar)}</b></li>
    <li><span>Return on review cost<small>Net value divided by cost</small></span><b data-testid="kpi-roi">{k.roi_ratio==null?'Not recorded yet':k.roi_ratio+' to 1'}</b></li>
   </ul>
-  <label className="mw-field">Review cost in rand (you enter this, it is never estimated)<input data-testid="kpi-cost" inputMode="decimal" value={cost} onChange={e=>setC(e.target.value)} placeholder="e.g. 50000"/></label>
+  <ReviewCostForm costText={costStore.costText} onSave={costStore.saveCost} disabled={disabled||Boolean(costStore.costError)}/>
   <h3>By month</h3>
   {rows.length===0?<p className="mw-grey" data-testid="monthly-empty">No money steps recorded yet, so there is no monthly report.</p>:<div className="mw-scroll"><table className="mw-table" data-testid="monthly-table"><thead><tr><th>Month</th><th>Prevented</th><th>Recovery started</th><th>Cash received</th><th>Bank reconciled</th><th>Counted as saved</th></tr></thead><tbody>{rows.map(x=><tr key={x.month}><td>{monthName(x.month)}</td><td>{formatZar(x.prevented_zar)}</td><td>{formatZar(x.recovery_initiated_zar)}</td><td>{formatZar(x.cash_received_zar)}</td><td>{formatZar(x.bank_reconciled_zar)}</td><td>{formatZar(x.creditable_zar)}</td></tr>)}</tbody></table></div>}
   <div className="mw-actions"><button disabled={rows.length===0} onClick={csv} data-testid="monthly-csv">Download monthly report (CSV)</button></div>
  </section>;
 }
-function BoardSheet({r,ledger}:{r:SixMonthReview;ledger:ReturnType<typeof replayLedger>}){
+function BoardSheet({r,ledger,reviewCostZar,costError}:{r:SixMonthReview;ledger:ReturnType<typeof replayLedger>;reviewCostZar:number|null;costError:string}){
  const o=r.overview, f=r.financial, s=r.suspicious_summary;
  const money=(x:number|null)=>x==null?'Not recorded yet':formatZar(x);
- let cost:number|null=null;try{const c=localStorage.getItem('claimtrace-review-cost');cost=c?Number(c):null;}catch{}
- const k=insurerKpis(r,ledger,cost!=null&&Number.isFinite(cost)?cost:null);
+ const k=insurerKpis(r,ledger,reviewCostZar);
  const months=ledgerByMonth(ledger.accepted);
  return <section className="mw-board-print" data-testid="board-print" aria-hidden="true">
   <div className="mw-print-head"><img src="/claimtrace-logo.png" alt="ClaimTrace logo" data-testid="print-logo" width="40" height="40"/><h1>ClaimTrace board summary</h1></div>
@@ -268,6 +266,7 @@ function BoardSheet({r,ledger}:{r:SixMonthReview;ledger:ReturnType<typeof replay
    <tr><td>Bank reconciled</td><td>{money(f.bank_reconciled_zar)}</td></tr>
    <tr><td>Counted as saved (prevented plus bank reconciled)</td><td>{ledger.accepted.length?formatZar(ledger.totals.creditable_zar):'Not recorded yet'}</td></tr>
   </tbody></table>
+  {costError&&<p>{costError}</p>}
   <h2>Insurer KPIs</h2>
   <table><tbody>
    <tr><td>Flagged claims decided</td><td>{k.decided} of {k.flagged}</td></tr>
