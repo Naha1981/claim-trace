@@ -1,0 +1,17 @@
+{
+  "name": "claimtrace-external-research",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Independently deployable public-source retrieval worker; no claimant queries or raw browser tools exposed",
+  "engines": {
+    "node": ">=24.13.0 <25"
+  },
+  "scripts": {
+    "start": "cd .. && node --import tsx external-research/main.mjs"
+  },
+  "dependencies": {
+    "chrome-devtools-mcp": "1.14.0",
+    "robots-parser": "3.0.1"
+  }
+}

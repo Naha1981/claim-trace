@@ -160,3 +160,10 @@ test('token expiry during external work withholds result and does not preserve a
   try { assert.equal((await f.call(`/investigations/${v.id}/search`, 'POST', { username: 'octocat', public_source_authorised: true })).status, 401); } finally { changed?.mock.restore(); }
   assert.equal((await f.call(`/investigations/${v.id}`)).body.searches.length, 0);
 }));
+test('external research host evidence can support exact-finding review only within its linked claim', () => fixture(async f => {
+  const v=await f.create();const evidence=await f.store.appendEvidence({case_ref:v.claim_id,title:'Synthetic external-source reference',content_summary:'Synthetic unverified public document reference, not a verified finding.',evidence_tag:'Unknown',source_adapter:'external-research:SYNTHETIC',uploader_id:'SYN-MAKER',actor_role:'head_of_forensics',access_authority:'Synthetic test purpose'});
+  const proposal=await f.call(`/investigations/${v.id}/findings`,'POST',{text:'Independent corroboration is required.',supporting:[evidence.evidence_id],contradictory:[]});assert.equal(proposal.status,201);
+  const current=(await f.call(`/investigations/${v.id}`)).body;assert.equal(current.linked_host_evidence.find((x:any)=>x.id===evidence.evidence_id).evidence_tag,'Unknown');
+  const review=await f.call(`/investigations/${v.id}/findings/${proposal.body.id}/review`,'POST',{digest:proposal.body.digest,source_revision:proposal.body.source_revision,status:'INCONCLUSIVE',reason:'Independent reviewer preserves external-source limitations.'},f.user('SYN-CHECKER','compliance'));assert.equal(review.status,200);assert.equal(review.body.claim_decision,false);
+  assert.equal((await f.call(`/investigations/${v.id}/findings`,'POST',{text:'Wrong reference denied.',supporting:['OTHER-CLAIM-EVIDENCE'],contradictory:[]})).status,400);
+}));

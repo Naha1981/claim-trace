@@ -584,6 +584,27 @@
       ],
       "production_canonical": false,
       "migrated": false
+    },
+    {
+      "id": "external-research",
+      "legacy_boundary_ids": [],
+      "source_paths": [
+        "server/externalResearch.ts",
+        "external-research/jobs.mjs",
+        "external-research/retrieve.mjs"
+      ],
+      "medium": "scoped_encrypted_sqlite_adjunct",
+      "location_expression": "ClaimTrace dataPath(external-research.sqlite), separate worker RESEARCH_DATA_DIR/research.sqlite with protected key sidecars",
+      "read_path": "Named workspace gateway reads encrypted local records; private worker reads opaque scoped jobs. Local successful evidence remains accessible on remote outage.",
+      "write_path": "Durable intent before dispatch; UUID/digest idempotency and scope-bound hashes. Worker per-job records and queue/hash index are separate SQLite transactions, not an atomic distributed transaction. Host evidence association is reference-only with pending audit state and existing-reference reconciliation.",
+      "restart_behavior": "Worker marks interrupted RUNNING work failed; queue/index and successful hash metadata persist, ambiguous submission may need explicit same-request reconciliation. No production canonical migration or automatic truth/adverse effect.",
+      "cross_process_behavior": "Single worker process/one browser/PDF job; local SQLite transactions, not distributed lease/CAS/multi-replica acceptance. Per-scope quotas, explicit purge and custody/backup/archival review remain.",
+      "proposed_tables": [
+        "evidence_items",
+        "audit_events"
+      ],
+      "production_canonical": false,
+      "migrated": false
     }
   ],
   "browser_storage_signals": [
@@ -622,6 +643,13 @@
         "localStorage"
       ],
       "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/ExternalResearchView.tsx",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Existing auth/access-code headers only; research evidence is server-side encrypted. No service credential or external-source personal query stored in browser. Not whole-browser XSS or insurer acceptance."
     },
     {
       "path": "src/components/FirstRunChecklist.tsx",
@@ -1023,7 +1051,7 @@
     "portal-runner/audit.mjs": "bf750e4e02c6dce6572a4900c1b31bf140f74f2c8ef7f22fe23d89ae457cfeaf",
     "portal-runner/seal-to-vault.mjs": "a30e06af074dd09981d4ffe8802892a062719d38a3f9a093c7a0d63a678f2468",
     "scripts/evaluation-backup.mjs": "3fa674658cfd1dc8180524cb8ece80d913246fb0d24f3de3d1814a85eb22eaec",
-    "server.ts": "76545928b9c14ab9473d560a652d1f05fee0969202e7bc656d62647d5c459e72",
+    "server.ts": "b09d4a612a9195191ccebe11f5559b5e10b8b32e43e0f77197a0b7fe78e2a6d0",
     "server/agentsApi.ts": "36ddcc5901a3e4e42fea07fca51b91d2f1cee597f786bdf71d69ddc2495a0d5d",
     "server/auth.ts": "3993e8defe65f93bced5209e0e3c15d7424a0086da0b7c2812fae261e543d1f2",
     "server/dataPaths.ts": "047f31de28fcba2fb713421ea1f202efbea64e31d389324b0768dff008f9e57b",
@@ -1049,7 +1077,7 @@
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
     "server/workspaceApi.ts": "7c11f5f0fef4ad4995d60e7a92c81fc981125076c6652f981762c04460f5f0b7",
     "server/workspaceIsolation.ts": "a1f7d6867943a479e95aec9e7f86060f0f65545be5d41c2cdc76b76c2ee0d82a",
-    "src/App.tsx": "6904b8dace50bec2200c38e2961cedafe693574a9a1ddf4e6c81317057116019",
+    "src/App.tsx": "1344d8114178a622e219b3fa82cb1f7908e5dd5d1106a7594b446fa22d465e0a",
     "src/components/ClaimsPreviewView.tsx": "ac931ae291ce883ab15b8b2b34ac3316104db758acb12ed9ca2bfe0ff9b4b830",
     "src/components/ErrorBoundary.tsx": "dc3eba5bf8b140796b8c997806248a97f486ffcaffcda73c0fccf18da06d9bac",
     "src/components/EvidenceVaultView.tsx": "bf2905a434dfa9524e3515154533c5d04d9deb7d57f37ef93ee089bad3c8d6c9",
@@ -1057,7 +1085,7 @@
     "src/components/IntakeView.tsx": "2e887218ec9e9f04ed5e1a4eb623b10f586331f86e27408b34325766ad289472",
     "src/components/InvestigatorView.tsx": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
     "src/components/LandingIntro.tsx": "6cdf287a25f0586e761f0c16c4b25f9c4c4d31a78f8df502175c0977b59da6bb",
-    "src/components/LayoutShell.tsx": "a25df66adc1d8852f331f3d92c635ef849ca38516614fb6c1a2e2fb0ea78247a",
+    "src/components/LayoutShell.tsx": "bb3f606e670243e6e8dcef31e7f810b003859041cd0d083afef303edf84e088d",
     "src/components/ManagerWorkspace.tsx": "6ff480710893dc2c160147ef76106b34b36df4c385f63d2b0181d168acf88105",
     "src/components/OverviewLedgerView.tsx": "96e41a62bac53a3b5bdd1859e206dd4311335779903112b6bb105b2e94ba918a",
     "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",
@@ -1083,7 +1111,7 @@
     "src/pages/WorkedCaseLanding.tsx": "b618e8d385b8dfddacdcf66ff34217908d90a06fb3b00a0e7091472c4a1452ae",
     "server/pprClock.ts": "82e844e684a5a469497c90ddb47eea3d305294d857d3125fef7b6c935d65c774",
     "src/components/DocumentFindingReviewsPanel.tsx": "3f88d7ebe889080abbd3ffb5a3652527038890cabcc5f0e3810ccf6e87b3c334",
-    "src/routes.ts": "652aa9415da79ee98c13e1013ae2f5210d6b6db304ab674831da88a337b0df0e",
+    "src/routes.ts": "ec959b8c99d6a91cc233d3f9eaa279662dc79ae3b2765a00b63f4671a0d1be7a",
     "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
     "src/components/FindingReviewWorksheet.tsx": "502f453d6c958a33670c4b978ada3e292e3c25bcd50eef6ab440d168a92b374c",
     "src/components/WorkspaceFindingReviewDesk.tsx": "d3f28d7509b1f4f7383f788eed8df6331d26a86886121c7f9773d6bf5030ed3f",
@@ -1128,8 +1156,12 @@
     "src/lib/engine/sourceInvestigation.ts": "85d64d777b0e5459d0583a06f1d6bc3858f2101b9cea35dbfb63c45427e1f7f9",
     "src/components/ClaimSourceInvestigation.tsx": "bddce9faa985bbc94f826baecf798f5b6000ffac722b9a8ed2fc0f1aa2de2b15",
     "server/localIntelligence.ts": "4c567456d15f95516414f993e188b259c6abe5db77fa4551d0729395ebca747c",
-    "src/components/ForensicIntelligenceDesk.tsx": "f48c71a4e88a6ab859333f8ce7fe055993d13984af73edf3a6f04183b792f01b",
-    "src/lib/engine/fieldCapture.ts": "8c39b612334ba0ce17e1744440a2cb553f589e24c70b9dd3aae84c291fc8c6f6"
+    "src/components/ForensicIntelligenceDesk.tsx": "7772ec5e563ed9984a3cd969c629e4db877cf221546ebb69afcb26fa7e34e6a9",
+    "src/lib/engine/fieldCapture.ts": "8c39b612334ba0ce17e1744440a2cb553f589e24c70b9dd3aae84c291fc8c6f6",
+    "src/components/ExternalResearchView.tsx": "c6d13179f35f1f896ee5b0f3ef6e5d4337dcacd935cc8724546b9884ab95061f",
+    "server/externalResearch.ts": "86b04fcc8cc3de60afc1518597b92ef6288e1913c350d5f35159d538aac94a75",
+    "external-research/jobs.mjs": "b26bc48bbbf4a4bc20389a1f5a87fdf372bbf934453f325d66adf78bd0ab2e07",
+    "external-research/retrieve.mjs": "9b85d04414567b89c5b572d69bd361cde7aef90f1edbd89403c047bf045aefb3"
   },
   "subsequent_source_reviews": [
     {
@@ -2897,6 +2929,15 @@
         "server/forensicDesk.test.ts",
         "src/lib/engine/fieldCapture.test.ts",
         "tests/e2e/forensic-desk.spec.ts"
+      ]
+    },
+    {
+      "scope": "Owner-authorised external public research foundation; not independent-host, canonical data-design or insurer production acceptance.",
+      "reviewed_changes": "New scoped gateway mounted after existing workspace isolation, separate public worker, encrypted originals and reference-only host evidence association. Existing claim-run narrative hold/domain money logic unchanged. Same-claim host references can enter existing independent SDK finding review; that remains no adverse authority.",
+      "evidence": [
+        "docs/delivery/EXTERNAL-RESEARCH-DEPLOYMENT-REVIEW.md",
+        "server/externalResearch.test.ts",
+        "tests/e2e/external-research.spec.ts"
       ]
     }
   ]

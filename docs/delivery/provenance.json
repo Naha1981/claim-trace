@@ -577,6 +577,34 @@
           "license": "(MIT OR GPL-3.0-or-later)"
         }
       ]
+    },
+    {
+      "manifest": "external-research/package.json",
+      "lockfile": "external-research/package-lock.json",
+      "manifest_sha256": "b4f578186324aa8516cc1e117f15d0b98756915be2d6203e8e6c1eb75a1e264f",
+      "lockfile_sha256": "dcc773ced48ffbd7369c1bd871f30aa4af94dd7f02f54b0c6a615a24ec516a6e",
+      "package_records": 2,
+      "dependencies": [
+        {
+          "name": "chrome-devtools-mcp",
+          "section": "dependencies",
+          "requested": "1.14.0",
+          "version": "1.14.0",
+          "license": "Apache-2.0",
+          "resolved": "https://registry.npmjs.org/chrome-devtools-mcp/-/chrome-devtools-mcp-1.14.0.tgz",
+          "integrity": "sha512-sO7GYmqnvmjQ0l9jiuvw2DyPxi3nBATFbxvNU8ArapYOUXE79z6fbigKuDbJ8/jsi/4OA3OvHlGq83mHLwemGA=="
+        },
+        {
+          "name": "robots-parser",
+          "section": "dependencies",
+          "requested": "3.0.1",
+          "version": "3.0.1",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/robots-parser/-/robots-parser-3.0.1.tgz",
+          "integrity": "sha512-s+pyvQeIKIZ0dx5iJiQk1tPLJAWln39+MI5jtM8wnyws+G5azk+dMnMX0qfbqNetKKNgcWWOdi0sfm+FbQbgdQ=="
+        }
+      ],
+      "license_reviews": []
     }
   ],
   "components": [
@@ -1295,6 +1323,68 @@
         "tests/ci-gates/forensic-desk.spec.ts",
         "docs/delivery/FORENSIC-DESK-IMPLEMENTATION-PLAN.md"
       ]
+    },
+    {
+      "id": "chrome-devtools-research",
+      "purpose": "Private read-only public-document browser extraction via actual pinned Chrome DevTools MCP and loopback CDP",
+      "paths": [
+        "external-research/package.json",
+        "external-research/package-lock.json",
+        "external-research/UPSTREAM.json"
+      ],
+      "source_urls": [
+        "https://github.com/ChromeDevTools/chrome-devtools-mcp"
+      ],
+      "revision": "8dd516e3de26ee159a51dae2f3ed58db92ced72a",
+      "license": "Apache-2.0",
+      "required_notices": "Retain complete upstream notice with independent worker package and distribution.",
+      "notice_paths": [
+        "external-research/notices/chrome-devtools-mcp-LICENSE"
+      ],
+      "modifications": "Installed exact npm artifact with --ignore-scripts --omit=optional. Product source policy, restricted transport/browser controller, jobs and gateway are separate; no upstream source or browser binary copied into Git.",
+      "current_use": "Local synthetic API/MCP/CDP/browser validation; independently deployable but not deployed or real-public-judgment verified.",
+      "data_access": "Public nonpersonal topics/approved document URLs only. Actual claimant purpose/IDs stay in ClaimTrace; upstream process receives minimal environment with telemetry/CrUX/updates disabled.",
+      "security_risk": "Browser/parser or bundled dependency vulnerabilities; operator-reviewed source terms/robots, host egress, sandbox, encrypted volumes/keys and credential custody still required. Source classification/hash is not truth or insurer release approval.",
+      "remediation": "Review entire bundled transitive SBOM/browser/native rights and target-host security; deploy only after owner review; demonstrate a real public judgment, original hash, source passage, duplicates and independent host/network logs before acceptance.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "docs/delivery/EXTERNAL-RESEARCH-DEPLOYMENT-REVIEW.md",
+        "tests/ci-gates/external-research.spec.ts",
+        "server/externalResearch.test.ts",
+        "scripts/verify-research-browser.mjs"
+      ]
+    },
+    {
+      "id": "research-robots-parser",
+      "purpose": "Actual robots.txt rule matching for independently deployed public-source research",
+      "paths": [
+        "external-research/package.json",
+        "external-research/package-lock.json",
+        "external-research/UPSTREAM.json"
+      ],
+      "source_urls": [
+        "https://github.com/samclarke/robots-parser"
+      ],
+      "revision": "npm:3.0.1",
+      "license": "MIT",
+      "required_notices": "Retain complete upstream notice with independent worker package and distribution.",
+      "notice_paths": [
+        "external-research/notices/robots-parser-LICENSE.md"
+      ],
+      "modifications": "Installed exact npm artifact with --ignore-scripts --omit=optional. Product source policy, restricted transport/browser controller, jobs and gateway are separate; no upstream source or browser binary copied into Git.",
+      "current_use": "Local synthetic API/MCP/CDP/browser validation; independently deployable but not deployed or real-public-judgment verified.",
+      "data_access": "Public nonpersonal topics/approved document URLs only. Actual claimant purpose/IDs stay in ClaimTrace; upstream process receives minimal environment with telemetry/CrUX/updates disabled.",
+      "security_risk": "Browser/parser or bundled dependency vulnerabilities; operator-reviewed source terms/robots, host egress, sandbox, encrypted volumes/keys and credential custody still required. Source classification/hash is not truth or insurer release approval.",
+      "remediation": "Review entire bundled transitive SBOM/browser/native rights and target-host security; deploy only after owner review; demonstrate a real public judgment, original hash, source passage, duplicates and independent host/network logs before acceptance.",
+      "provenance_status": "declared",
+      "review_status": "manual_review",
+      "evidence": [
+        "docs/delivery/EXTERNAL-RESEARCH-DEPLOYMENT-REVIEW.md",
+        "tests/ci-gates/external-research.spec.ts",
+        "server/externalResearch.test.ts",
+        "scripts/verify-research-browser.mjs"
+      ]
     }
   ],
   "artifacts": [
@@ -1482,6 +1572,21 @@
       "path": "vendor/last30days/dates.py",
       "component": "last30days-restricted-integration",
       "sha256": "59e82db5775674be5041cc0a19ef11e71b7d099fa3cf00c3f5170252eb556053"
+    },
+    {
+      "path": "external-research/notices/chrome-devtools-mcp-LICENSE",
+      "component": "chrome-devtools-research",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "external-research/notices/robots-parser-LICENSE.md",
+      "component": "research-robots-parser",
+      "sha256": "d81ffd6a25349cad4126b365f6dbcc2cdc06496de4d020c76e47058a1ee32a7a"
+    },
+    {
+      "path": "external-research/UPSTREAM.json",
+      "component": "chrome-devtools-research",
+      "sha256": "0a10cc76e1fe65a0c8716da20072b8e0b7706ffc633b4357b8df7748e7acb5e7"
     }
   ]
 }

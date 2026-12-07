@@ -72,6 +72,7 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/needs-ok', label: 'Needs Your OK', sublabel: 'Review queue · Human decisions', icon: ShieldAlert },
     { route: '/claims', label: 'Claims queue', sublabel: 'Timing and payment checks', icon: ShieldAlert },
     { route: '/case-workspace', label: 'Claims Workspace', sublabel: 'Evidence · Investigation workbench', icon: FileSearch },
+    { route: '/external-research', label: 'External Intelligence & Evidence Research', sublabel: 'Courts · Regulators · Public sources', icon: FileSearch },
     { route: '/forensic-desk', label: 'Forensic Intelligence Desk', sublabel: 'Evidence · Public leads · Encrypted field capture', icon: FileSearch },
     { route: '/finding-reviews', label: 'Finding reviews', sublabel: 'Signed workspace · Citations · Draft worksheet', icon: FileSearch },
     { route: '/network', label: 'Syndicate & Network Graph', sublabel: 'Fictional relationships · Review leads', icon: ShieldAlert },

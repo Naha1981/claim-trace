@@ -1,3 +1,4 @@
+import {ExternalResearchView} from './components/ExternalResearchView';
 import {ForensicIntelligenceDesk} from './components/ForensicIntelligenceDesk';
 import {DocumentIntelligenceReview} from './components/document-intelligence/DocumentIntelligenceReview';
 import {RelationshipGraph} from './components/RelationshipGraph';
@@ -327,6 +328,7 @@ export default function App() {
     }, 60);
   }
 
+  if(route==='/external-research')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="External Intelligence & Evidence Research" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><ExternalResearchView onSignIn={()=>navigate('/login')}/></LayoutShell>;
   if(route==='/forensic-desk')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Forensic Intelligence Desk" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><ForensicIntelligenceDesk onSignIn={()=>navigate('/login')}/></LayoutShell>;
   if(route==='/finding-reviews')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Signed finding review workspace" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><FindingReviewsWorkspace role={activeRole} onSignIn={()=>navigate('/login')}/></LayoutShell>;
   if(route==='/annotate')return <LayoutShell activeRoute={route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Evidence annotation workspace" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><EvidenceAnnotator/></LayoutShell>;

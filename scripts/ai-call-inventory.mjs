@@ -10,7 +10,7 @@ import ts from 'typescript';
 
 const sha = body => createHash('sha256').update(body).digest('hex');
 const literal = node => node && ts.isStringLiteralLike(node) ? node.text : null;
-const roots = /^(?:server\.ts$|server\/|src\/|scripts\/|portal-runner\/|staging-synthetic\/src\/|public\/(?:sw|service-worker)\.js$)/;
+const roots = /^(?:server\.ts$|server\/|src\/|scripts\/|portal-runner\/|external-research\/|staging-synthetic\/src\/|public\/(?:sw|service-worker|field-sw)\.js$)/;
 /** Known source-level invocation shapes, not a guarantee against obfuscated,
  * dependency-internal, dynamically injected or off-repository model calls.
  * Every owned source file is hashed so shape-scan limitations remain visible. */
@@ -57,7 +57,7 @@ export function buildAiCallInventory(root = process.cwd()) {
   return {
     schema_version: 1,
     purpose: 'Current source inventory after first text SDK wiring; original pre-migration inventory preserved in sdk-history/pre-wiring-ai-call-inventory.json. Not a real model/runtime or release approval',
-    coverage: 'Tracked, application-owned JS/TS/Python in server/src/scripts/portal-runner/staging-synthetic/src and the two service workers. Excludes tests, vendor bundles, build outputs, caches, docs and dependencies; transitive/off-repository services need separate inspection.',
+    coverage: 'Tracked, application-owned JS/TS/Python in server/src/scripts/portal-runner/external-research/staging-synthetic/src and the legacy/field service workers. Excludes tests, vendor bundles, build outputs, caches, docs and dependencies; transitive/off-repository services need separate inspection.',
     sdk_replacement_complete: false,
     personal_data_local_only_proven: false,
     sdk_human_approval_integrated: false,
