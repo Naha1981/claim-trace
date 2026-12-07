@@ -1,12 +1,13 @@
 {
   "base_commit": "fdd0f9b9ec6d1655eebe51a795b951a9456de6b2",
+  "revision_reviewed_then_corrected": "8265f62bbdeab9b3889eea4c9387189e6c9577b7",
   "scope": "Owner-authorised additive insurer proof-first workflow UI and sample metadata review/export; not actual financial proof, bank integration, approved all-feature report/court release, independent approval or production persistence implementation.",
   "package_complete": false,
   "input_sha256": {
-    "docs/delivery/VALUE-EVIDENCE-WORKSPACE.md": "ce03f17b4ecd11621bdc48d9da0d7d256759db4435d94a5bdd80a7a3498d18d1",
-    "docs/delivery/persistence-readiness.json": "d482c281c831dbd34929338f35a34c849a067768c7cff87cf73470ad144c9490",
-    "docs/delivery/shipment-readiness.json": "7cf69c2ee1fbbff992ef12f13b478f0177b8e4e79328cc5d5ed33503dda4641e",
-    "src/App.tsx": "549601cac088df674714f89ba7704c73266d5b2caead02ff0d63ed11902913a5",
+    "docs/delivery/VALUE-EVIDENCE-WORKSPACE.md": "bd98e1944527abb31f1532481430259b3ddbe787461d986f7e91310d5c994571",
+    "docs/delivery/persistence-readiness.json": "63d117e6053f63c3c16b49842bfd95fabc4fc992a7a3f8d77810daaaa87a984e",
+    "docs/delivery/shipment-readiness.json": "a23d56a6e730bceb96a8b9d712efc8433cd8be5ba21a0fab313b8883c07d30d5",
+    "src/App.tsx": "35086db16c5cbc8a7513e4569fd18855e9c397d3182897f6221a4c12348c7a5d",
     "src/routes.ts": "75dc15ccd85647936e6748a8c5bc0001703b255195b854c33fa4ef25929caf40",
     "src/components/LayoutShell.tsx": "86d551be18b7efcd8ba616942eb0843e125023670537fa8baf094c9e280f36e3",
     "src/components/OverviewLedgerView.tsx": "96e41a62bac53a3b5bdd1859e206dd4311335779903112b6bb105b2e94ba918a",
@@ -14,13 +15,18 @@
     "src/components/ScreenGuide.tsx": "36062669fad70ac12d2fc9aae0d882ccc67245367faa4a46b304506d58289908",
     "src/components/TodayHero.tsx": "427282b5289698007f450cfa9b897fd691f43b7d9fd9a6323dc3140613d3a4b0",
     "src/components/ExecutiveBoard.tsx": "23ec440116112e2930440f66d28736cc478e381838428846d6a0e83698637aba",
-    "src/components/ValueEvidenceWorkspace.tsx": "7eb59b1794899e66f03517e03d1c15c2d1b5fd0faac17d381c3228257630ea35",
+    "src/components/ValueEvidenceWorkspace.tsx": "407900e8fe4facb67799b9b0e18cd61d423be72a5d0fc9da6833e9e419dca16d",
     "src/components/value-evidence.css": "72a378eee9608cf319243d263076e6edf1bd1a7044937a25b78d975c7c601fcd",
     "src/lib/engine/valueEvidence.ts": "51545609b7a680086f2a7d0a49fc72f324c393f3efe8ed197bb4a4ac15f92425",
     "src/lib/engine/valueEvidence.test.ts": "ffa7acbb26145feddc7f49b135f9a8485d48e098b6855b8a297670c8d8d14912",
     "src/components/ValueEvidenceWorkspace.test.ts": "4ecf3f47b1c4033102c9d5ff762fdce7f16a946164bb4b257f7a8a4563018a41",
     "src/components/ValueEvidenceCopy.test.ts": "872e190dd1608637bbbbf4fde11db4692a5ea0070560b7483f48739776ed8f23",
-    "tests/e2e/value-evidence.spec.ts": "a64989d6bf505cb41c16abe5086e2d50afd95de58e9bef5f913fee3485a77fb6"
+    "tests/e2e/value-evidence.spec.ts": "750d225c248e5a52bfbb444ef28347502fc8c930972524afb916a6cc5cf786f0",
+    "src/components/ValueEvidencePage.tsx": "f7f6f5c48fb27db0f37bc9066d5582c39bf840c7a91405ec4200b31fe411194f",
+    "src/components/ValueEvidencePage.test.ts": "0f428e9e89bcc5f25823969a461ebb515c91788ac3f93bbfc466b8e494952141",
+    "tests/e2e/enterprise-shell.spec.ts": "8e517da14133ef282a676ee14ba4e302d1bbe060be1377b3b765e23a276d9f1a",
+    "tests/e2e/navigation-contract.ts": "534c7320b6d6d927161d1b9f3d40e257039fdd45fb4cac958f0a59d7ab0da021",
+    "tests/ci-gates/navigation-contract.spec.ts": "13da504f019bb4ae22a318e42d49b43e2e0b55f417763ca050f38caaf3fd47a6"
   },
   "protected_unchanged_sha256": {
     "scripts/canonical-approval-review.mjs": "fca0ae66f4a943283abbd08ad8bb407709e2d77ca34c707109dc8ca8ceb29262",
@@ -64,7 +70,7 @@
     "changed_existing_frontend_files": {
       "src/App.tsx": {
         "base_sha256": "f16cfccce4356611a384d4c63240a4e342bd3c148d277caccb984d4241edf022",
-        "sha256": "549601cac088df674714f89ba7704c73266d5b2caead02ff0d63ed11902913a5"
+        "sha256": "35086db16c5cbc8a7513e4569fd18855e9c397d3182897f6221a4c12348c7a5d"
       },
       "src/components/ExecutiveBoard.tsx": {
         "base_sha256": "7c3bd91c7ecb6c414b11ed6b5b955bce559fd1fe3fbb3981849a4ab08033b8c5",
@@ -123,13 +129,13 @@
   "executions": {
     "new_controls": {
       "engine_pass": 27,
-      "component_pass": 14,
-      "total_pass": 41,
+      "component_pass": 23,
+      "total_pass": 50,
       "fail": 0,
       "skipped": 0
     },
     "focused": {
-      "pass": 55,
+      "pass": 67,
       "fail": 0,
       "skipped": 0,
       "command": [
@@ -138,12 +144,14 @@
         "src/lib/engine/valueEvidence.test.ts",
         "src/components/ValueEvidenceWorkspace.test.ts",
         "src/components/ValueEvidenceCopy.test.ts",
+        "src/components/ValueEvidencePage.test.ts",
         "tests/ci-gates/persistence-readiness.spec.ts",
-        "tests/ci-gates/shipment-readiness.spec.ts"
+        "tests/ci-gates/shipment-readiness.spec.ts",
+        "tests/ci-gates/navigation-contract.spec.ts"
       ]
     },
     "broad": {
-      "pass": 821,
+      "pass": 833,
       "fail": 0,
       "skipped": 0,
       "command": [
@@ -217,11 +225,13 @@
         "tests/ci-gates/financial-lifecycle-proposal.spec.ts",
         "src/lib/engine/valueEvidence.test.ts",
         "src/components/ValueEvidenceWorkspace.test.ts",
-        "src/components/ValueEvidenceCopy.test.ts"
+        "src/components/ValueEvidenceCopy.test.ts",
+        "src/components/ValueEvidencePage.test.ts",
+        "tests/ci-gates/navigation-contract.spec.ts"
       ]
     },
     "browser": {
-      "pass": 8,
+      "pass": 16,
       "fail": 0,
       "skipped": 0,
       "command": [
@@ -229,30 +239,42 @@
         "node_modules/@playwright/test/cli.js",
         "test",
         "tests/e2e/value-evidence.spec.ts",
-        "--workers=1",
-        "--reporter=list"
+        "tests/e2e/enterprise-shell.spec.ts",
+        "tests/e2e/voice-mic.spec.ts",
+        "--workers=2",
+        "--reporter=list",
+        "--output=.cache/value-evidence-browser-reviewed"
       ],
       "environment": {
         "CT_URL": "http://127.0.0.1:3300",
         "CT_CHROME": "/tmp/chromium",
         "LD_LIBRARY_PATH": "/tmp/al2023/lib"
       },
-      "scope": "Local built application, synthetic isolated scratch data, desktop/phone/keyboard, actual downloaded payload-byte verification, stale-session and mismatched-role withholding. Not owner-public-preview or Render verification."
+      "scope": "Local built application, synthetic isolated scratch data, desktop/phone/keyboard, actual downloaded payload-byte verification, stale-session withholding and legitimate authenticated Finance actors accepted independently of display role. Not owner-public-preview or Render verification."
     },
     "harness": {
       "path": ".cache/second-review-focused.mjs",
       "contents": "import fs from 'node:fs';import {spawnSync} from 'node:child_process';import {baselineEnvironment} from '../scripts/run-test-baseline.mjs';\nconst r=spawnSync(process.execPath,['node_modules/tsx/dist/cli.mjs','--test','--test-reporter=tap',...process.argv.slice(2)],{env:baselineEnvironment(fs.mkdtempSync('.cache/second-review-safe-')),encoding:'utf8',maxBuffer:16*1024*1024});process.stdout.write(r.stdout??'');process.stderr.write(r.stderr??'');process.exitCode=r.status??1;\n"
     },
     "logs_sha256": {
-      ".cache/value-evidence-focused.log": "c8d8bb8b445d3de0d70cf0b86655ce1eaf4620899f068c55cf673b8091459171",
-      ".cache/value-evidence-broad-final.log": "77e3bf31d57f6e37eea9055a5992ca5833e039f274e0b7c404ff959c01df1826",
-      ".cache/value-evidence-browser-exact.log": "799b0851cc099748a71f6b987f19fa4825d430abbe8ead9589cbfbd1699ecc82"
+      ".cache/value-evidence-focused.log": "b69f12938f95a8eb6532fc51fd48aa7aeaae017ac96e145a853276b8f02e872c",
+      ".cache/value-evidence-broad-final.log": "b3c4959046acab038518b3d993a8d872aa1673884ebff193c9d39f87096b9d67",
+      ".cache/value-evidence-browser-reviewed.log": "500baa4dfc473bba149ff2a938b1fdc7874666b36a7ff14e326f144434a21098"
+    },
+    "full_built_browser_diagnostic": {
+      "pass": 171,
+      "fail": 18,
+      "skipped": 4,
+      "total": 193,
+      "exit_code": 1,
+      "log_sha256": "662e9002ac9cada63428831d97da9bd51d85b3909a7a89a1f2e1a58b9436fd8d",
+      "scope": "Diagnostic against production-built local app, not the configured dev-source CI harness. NOT a green full-browser run. Observed unavailable dev-module imports, default browser/media/provider/Slack setup, stale health/bundle reloads after rebuild, and missing additive nav expectation. No blanket acceptance/waiver; configured final exact-head CI required."
     }
   },
   "baseline": {
-    "path": ".cache/test-baseline-ZSgiTB/summary.json",
-    "sha256": "8b5c55abe88a1c1d486da1c85e16170f07320351e80ff785187a6df48e01f0a2",
-    "host_timestamp": "2026-12-07T07:02:39.408Z",
+    "path": ".cache/test-baseline-BrQdKg/summary.json",
+    "sha256": "c649a97edce582d1697a6831519b3c0046aa3ec379c3f1423dca86f218b49d54",
+    "host_timestamp": "2026-12-07T07:31:41.342Z",
     "node": "24.13.0",
     "status": "BLOCKED",
     "results": [
@@ -265,7 +287,7 @@
         ],
         "exit_code": 0,
         "signal": null,
-        "duration_ms": 33148,
+        "duration_ms": 53815,
         "status": "PASS",
         "totals": null,
         "skip_lines": [],
@@ -281,12 +303,12 @@
         ],
         "exit_code": 0,
         "signal": null,
-        "duration_ms": 13556,
+        "duration_ms": 21635,
         "status": "PASS",
         "totals": null,
         "skip_lines": [],
         "log": "eslint.log",
-        "log_sha256": "9ac6d3631d0ae5cd33a6ed3c76aed130f081a393a3179ae2f96ef033ee63bf87"
+        "log_sha256": "7ab2827d7da757d62c0f0e28280a9156019eaa079cc75f712d8e6e2f29e50d76"
       },
       {
         "id": "licenses",
@@ -296,7 +318,7 @@
         ],
         "exit_code": 0,
         "signal": null,
-        "duration_ms": 2004,
+        "duration_ms": 1517,
         "status": "PASS",
         "totals": null,
         "skip_lines": [],
@@ -311,7 +333,7 @@
         ],
         "exit_code": 0,
         "signal": null,
-        "duration_ms": 202,
+        "duration_ms": 208,
         "status": "PASS",
         "totals": null,
         "skip_lines": [],
@@ -327,7 +349,7 @@
         ],
         "exit_code": 2,
         "signal": null,
-        "duration_ms": 208,
+        "duration_ms": 221,
         "status": "BLOCKED",
         "totals": null,
         "skip_lines": [],
@@ -342,12 +364,12 @@
         ],
         "exit_code": 0,
         "signal": null,
-        "duration_ms": 71,
+        "duration_ms": 65,
         "status": "PASS",
         "totals": null,
         "skip_lines": [],
         "log": "wording.log",
-        "log_sha256": "fdb36dd6a62a244f148d5b8f29b5e50c6887e961b2a09d943bea45d055e0d8ff"
+        "log_sha256": "fe6dddcee69ae22455a80e8f5a26ae122be1f9108fa79aac511782f8d9888d48"
       },
       {
         "id": "unit",
@@ -538,7 +560,7 @@
         ],
         "exit_code": 0,
         "signal": null,
-        "duration_ms": 107117,
+        "duration_ms": 99790,
         "status": "PARTIAL",
         "totals": {
           "tests": 1514,
@@ -552,7 +574,7 @@
           "ok 282 - mediaCheckEvidence: a solid-colour png scores without throwing when the model is present # SKIP"
         ],
         "log": "unit.log",
-        "log_sha256": "9fdec3cd8b23b514ff59ac3323f17df36ec404903befc7981d2882542a18435f"
+        "log_sha256": "aa914bb6a4fa4a0c32ff284678bc4678c7c040280f8d37a30167d83ef3799f9f"
       },
       {
         "id": "components",
@@ -580,16 +602,17 @@
           "src/components/SixMonthLedgerForm.test.ts",
           "src/components/SyntheticExtractPreflight.test.ts",
           "src/components/ValueEvidenceCopy.test.ts",
+          "src/components/ValueEvidencePage.test.ts",
           "src/components/ValueEvidenceWorkspace.test.ts",
           "src/components/WorkspaceFindingClaimPicker.test.ts"
         ],
         "exit_code": 0,
         "signal": null,
-        "duration_ms": 19186,
+        "duration_ms": 20421,
         "status": "PASS",
         "totals": {
-          "tests": 225,
-          "pass": 225,
+          "tests": 234,
+          "pass": 234,
           "fail": 0,
           "cancelled": 0,
           "skipped": 0,
@@ -597,7 +620,7 @@
         },
         "skip_lines": [],
         "log": "components.log",
-        "log_sha256": "dfef320e4a3ba1df87829af2807e253f728d4c861d40b08ac1973ad57b32829b"
+        "log_sha256": "465b5ce1acdeb455e33c5b1200c0eec1dc1786cac4b86b3813a9f2e822afd70b"
       },
       {
         "id": "acceptance",
@@ -608,7 +631,7 @@
         ],
         "exit_code": 0,
         "signal": null,
-        "duration_ms": 41932,
+        "duration_ms": 42854,
         "status": "PASS",
         "totals": null,
         "skip_lines": [],
@@ -624,12 +647,12 @@
         ],
         "exit_code": 0,
         "signal": null,
-        "duration_ms": 3002,
+        "duration_ms": 3336,
         "status": "PASS",
         "totals": null,
         "skip_lines": [],
         "log": "build.log",
-        "log_sha256": "0c30245bfccc933b64d39086618448c14670abc464a8beabdb570e58edfa035a"
+        "log_sha256": "8c04e2f10455e5306225c9b462df627c880a72f00a11871ccc959cfece18f729"
       },
       {
         "id": "lock-static",
@@ -639,7 +662,7 @@
         ],
         "exit_code": 0,
         "signal": null,
-        "duration_ms": 43,
+        "duration_ms": 41,
         "status": "PASS",
         "totals": null,
         "skip_lines": [],
@@ -657,12 +680,12 @@
         ],
         "exit_code": 0,
         "signal": null,
-        "duration_ms": 912,
+        "duration_ms": 960,
         "status": "PASS",
         "totals": null,
         "skip_lines": [],
         "log": "e2e-collection.log",
-        "log_sha256": "3190aa1c5e5c75da65e80541cc28c1b487d9e19447ccdb5a833f08ab46807455"
+        "log_sha256": "73c537b7146fd920edecf17cb3e72de457cca35144c3b5c236bb97923d4217de"
       }
     ]
   },
@@ -670,6 +693,7 @@
     "Initial component harness replaced URL with a non-constructor; fixed test harness to retain constructor behavior; no product regression claim.",
     "Initial browser diagnostics found duplicate page heading, implicit label matching and ambiguous navigation selectors; heading/label fixed, specialist selector scoped; final8 pass.",
     "First full baseline failed current P10 source hash review; implementing-agent review recorded without accepting any gate. Second failed the published readiness source digest; only that reference refreshed. Final exact-source baseline repeated after final calculation-details markup and test assertion.",
+    "PR51 review4822006137 correctly found authenticated actor/display-role equality blocked CFO/Legal users. Fresh independent server-scoped reads with request role/epoch/sequence/abort/session guards replace that denial;9 new component controls and Finance browser regression added. Old built8265f62 Finance explorer regression reproduced1FAIL before fix. Initial CI47768919375 failed Playwright; job logs unavailable via configured network (EOF). Local run reproduced an ambiguous existing sidebar Value selector after the additive Evidence & value destination; exact intended Value selection retained identical aria-current assertions. Full built-app browser diagnostic subsequently exposed the independently pinned39-menu contract also needed the explicit added destination; catalog and fixed count40 updated without deriving expectations from rendered UI. All prior entries retained. Full built-app suite is NOT green (171pass18fail4skip): includes dev-source injection probes, unavailable default Chromium/media/provider/local-Slack setup, and observed stale health/bundle-version reloads after a rebuild. These are not silently waived or claimed as dispositioned production regressions; configured exact-head CI is separately required. Restarted the local built server to align health/bundle identity, and reran targeted16 browser checks including all menu/voice destinations.",
     "Development preview HMR shared-port warning avoided by running the built synthetic application; no server/Vite/configuration file changes."
   ],
   "limits": [
@@ -677,7 +701,25 @@
     "Sample input lacks entry insurer FK; legacy entry scope comes from server-supplied workspace. Browser view/session guards are not server authorisation, revocation or tenant-isolation proof.",
     "Related evidence is scoped metadata only, not original-byte verification or transaction/outcome binding. Every dossier keeps real_outcome_proven:false,release_authorised:false and all required proof NOT_ESTABLISHED.",
     "No backend/auth/money math/schema/migration/source integration/Render/storage/sign-in-secret change; protected existing financial and release code byte-identical.",
-    "Full baseline remains BLOCKED by strict provenance and one existing media skip, not release approval. All seven shipment packages/full-product/independent-plane/actual historical-live-pilot/maps-last obligations remain open.",
-    "After local full/broad/browser runs, one surplus blank line at CSS EOF was removed for staged diff whitespace validation; only its source-review/readiness reference digests refreshed. Focused55 repeated afterwards. No behavior change; exact committed CI is a separate subsequent check."
-  ]
+    "Full baseline remains BLOCKED by strict provenance and one existing media skip, not release approval. All seven shipment packages/full-product/independent-plane/actual historical-live-pilot/maps-last obligations remain open."
+  ],
+  "review_fix_reproduction": {
+    "review_comment_id": 4822006137,
+    "original_head": "8265f62bbdeab9b3889eea4c9387189e6c9577b7",
+    "red_browser": {
+      "pass": 0,
+      "fail": 1,
+      "meaning": "Current Finance-actor regression test against unchanged previously built8265f62: explorer absent; rendered old wait message. Snapshot role fixture, not a real signed Finance account or bank integration.",
+      "bundle_sha256_lines": "0d258e8d49d073a9fb4bca38b008b66f28482c80a0d06bd6b6f5485fd2a621c0  dist/assets/index-BPSbN-8Y.js\n",
+      "log_sha256": "37c2b827e5b1d75ac389f83a04fcd824ae45eb2f2f225986216cd5a25d39864e",
+      "log_contents": "\nRunning 1 test using 1 worker\n\n  \u2718  1 tests/e2e/value-evidence.spec.ts:69:1 \u203a an authenticated Finance actor is not denied by the forensics display role (5.5s)\n\n\n  1) tests/e2e/value-evidence.spec.ts:69:1 \u203a an authenticated Finance actor is not denied by the forensics display role \n\n    Error: expect(locator).toBeVisible() failed\n\n    Locator: getByRole('group', { name: 'Select a sample ledger entry' })\n    Expected: visible\n    Timeout: 5000ms\n    Error: element(s) not found\n\n    Call log:\n      - Expect \"toBeVisible\" getByRole('group', { name: 'Select a sample ledger entry' }) with timeout 5000ms\n      - waiting for getByRole('group', { name: 'Select a sample ledger entry' })\n\n\n      70 |   await page.route('**/api/state', async route => { const response = await route.fetch(); const body = await response.json(); body.active_actor.role = 'finance_cfo'; await route.fulfill({ response, json: body }); });\n      71 |   await page.goto('/value-evidence');\n    > 72 |   await expect(page.getByRole('group', { name: 'Select a sample ledger entry' })).toBeVisible();\n         |                                                                                   ^\n      73 |   await expect(page.getByText(/Server actor role:/)).toContainText('Finance');\n      74 |   await page.getByRole('group', { name: 'Select a sample ledger entry' }).getByRole('button').first().click();\n      75 |   await expect(page.getByRole('button', { name: 'Download selected draft dossier' })).toBeVisible();\n        at /home/user/claim-trace/tests/e2e/value-evidence.spec.ts:72:83\n\n    attachment #1: screenshot (image/png) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    .cache/value-evidence-role-red/value-evidence-an-authenti-d426f--the-forensics-display-role/test-failed-1.png\n    \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n\n    Error Context: .cache/value-evidence-role-red/value-evidence-an-authenti-d426f--the-forensics-display-role/error-context.md\n\n  1 failed\n    tests/e2e/value-evidence.spec.ts:69:1 \u203a an authenticated Finance actor is not denied by the forensics display role \n"
+    },
+    "sidebar_selector_reproduction": {
+      "pass": 0,
+      "fail": 1,
+      "meaning": "Old partial Value selector matched both Value and additive Evidence & value; tightened to exact intended Value while retaining aria-current and navigation assertions.",
+      "log_sha256": "687a77498dc47743fcd1eff2d204287dad69691a63f4371be2666fe830eea8bf"
+    },
+    "resolution": "Fresh independent scoped read accepts authenticated server actor roles without comparing them to display role. Current request role, epoch, sequence, abort and browser scope bind output. Nine new component controls plus updated Finance/browser/menu/voice contracts. All original menu entries retained and the additive destination explicitly independently pinned."
+  }
 }

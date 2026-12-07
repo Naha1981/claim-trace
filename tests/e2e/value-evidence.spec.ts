@@ -55,17 +55,22 @@ test('phone and desktop layouts fit the viewport and remain keyboard navigable',
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   }
 });
-test('session change hides selected rows and prevents exporting the previous workspace', async ({ page }) => {
+test('session change withholds previous selection until a fresh scoped server read arrives', async ({ page }) => {
   await page.goto('/value-evidence'); await page.getByRole('group', { name: 'Select a sample ledger entry' }).getByRole('button').first().click();
   await expect(page.getByRole('button', { name: 'Download selected draft dossier' })).toBeVisible();
+  let resume!: () => void; const hold = new Promise<void>(resolve => { resume = resolve; });
+  await page.route('**/api/state', async route => { await hold; await route.continue(); });
   await page.evaluate(() => window.dispatchEvent(new Event('ct-session')));
-  await expect(page.getByRole('heading', { name: 'Reload the current workspace' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Reading the current server-authorised workspace' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Download selected draft dossier' })).toHaveCount(0);
-  await expect(page.getByRole('group', { name: 'Select a sample ledger entry' })).toHaveCount(0);
+  resume(); await expect(page.getByRole('heading', { name: 'Start with one recorded outcome' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download selected draft dossier' })).toHaveCount(0);
 });
-test('a mismatched role snapshot is not rendered or exportable', async ({ page }) => {
+test('an authenticated Finance actor is not denied by the forensics display role', async ({ page }) => {
   await page.route('**/api/state', async route => { const response = await route.fetch(); const body = await response.json(); body.active_actor.role = 'finance_cfo'; await route.fulfill({ response, json: body }); });
   await page.goto('/value-evidence');
-  await expect(page.getByRole('status').filter({ hasText: 'No prior-role dossier is available.' })).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Select a sample ledger entry' })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Select a sample ledger entry' })).toBeVisible();
+  await expect(page.getByText(/Server actor role:/)).toContainText('Finance');
+  await page.getByRole('group', { name: 'Select a sample ledger entry' }).getByRole('button').first().click();
+  await expect(page.getByRole('button', { name: 'Download selected draft dossier' })).toBeVisible();
 });

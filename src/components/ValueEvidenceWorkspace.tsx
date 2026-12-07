@@ -9,7 +9,7 @@ import { storedAuth } from '../lib/auth/clientAuth';
 import { getToken } from '../lib/engine/tenantAccess';
 
 // Browser-session marker only; never logged, persisted or included in a dossier.
-function browserScope() { try { return JSON.stringify([storedAuth()?.token ?? '', getToken()]); } catch { return null; } }
+export function browserScope() { try { return JSON.stringify([storedAuth()?.token ?? '', getToken()]); } catch { return null; } }
 
 type Focus = 'finance' | 'investigation' | 'assurance';
 const PATH_LABELS: Record<ValuePath, string> = { recovery: 'Recovery', prevention: 'Prevention', avoided_cost: 'Avoided cost', not_an_outcome: 'Not a live outcome' };
@@ -34,9 +34,9 @@ export function ValueEvidenceWorkspace({ orgId, entries, evidenceItems, onNaviga
   React.useEffect(() => {
     const invalidate = () => { attempt.current++; setSelection(''); setMessage(''); setBusy(false); setScopeChanged(true); };
     const check = () => { if (browserScope() === null || browserScope() !== initialScope.current) invalidate(); };
-    window.addEventListener('workspace-changed', invalidate); window.addEventListener('ct-session', invalidate);
+    window.addEventListener('workspace-changed', invalidate); window.addEventListener('ct-session', invalidate); window.addEventListener('claimtrace-auth-changed', invalidate);
     window.addEventListener('storage', check); window.addEventListener('focus', check);
-    return () => { window.removeEventListener('workspace-changed', invalidate); window.removeEventListener('ct-session', invalidate); window.removeEventListener('storage', check); window.removeEventListener('focus', check); };
+    return () => { window.removeEventListener('workspace-changed', invalidate); window.removeEventListener('ct-session', invalidate); window.removeEventListener('claimtrace-auth-changed', invalidate); window.removeEventListener('storage', check); window.removeEventListener('focus', check); };
   }, []);
   React.useEffect(() => { setSelection(''); setMessage(''); setBusy(false); return () => { attempt.current++; }; }, [orgId, entries, evidenceItems]);
   const partition = partitionLedgerSnapshots(entries);

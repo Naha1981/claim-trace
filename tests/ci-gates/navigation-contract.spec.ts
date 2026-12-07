@@ -6,10 +6,10 @@ import { resolveSpoken } from '../../src/lib/voice/voiceCommands';
 // The grouped-menu migration removed duplicate entry points, not features.
 // E2E compares this pinned contract to the real DOM and visits each route.
 test('grouped navigation contract stays complete, distinct and local', () => {
-  // Standalone Finding reviews adds one destination to the prior 38-page menu.
-  assert.equal(EXPECTED_MENU.length, 39);
-  assert.equal(new Set(EXPECTED_MENU.map(page => page.path)).size, 39);
-  assert.equal(new Set(EXPECTED_MENU.map(page => page.label)).size, 39);
+  // Finding reviews and Evidence & value add two destinations to the prior 38-page menu.
+  assert.equal(EXPECTED_MENU.length, 40);
+  assert.equal(new Set(EXPECTED_MENU.map(page => page.path)).size, 40);
+  assert.equal(new Set(EXPECTED_MENU.map(page => page.label)).size, 40);
   for (const page of EXPECTED_MENU) {
     assert.match(page.path, /^\/(?!\/)/);
     assert.equal(new URL(page.path, 'https://synthetic.invalid').origin, 'https://synthetic.invalid');

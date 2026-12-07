@@ -50,7 +50,7 @@ The dossier allowlists ledger fields and evidence metadata. It excludes unrelate
 
 Every dossier has `classification: SYNTHETIC_DRAFT_NOT_RELEASED`, `real_outcome_proven:false` and `release_authorised:false`. All required proof checks remain `NOT_ESTABLISHED`, even when metadata is tagged Verified Fact, an original-stored flag is set or the sample calculation counts an amount. “Not established” is **not** displayed as zero measured value.
 
-Selection, source refresh, scope change and component unmount invalidate pending fingerprints. The App mounts the workspace by org and view role and refuses a mismatched role snapshot. Existing browser-session markers are checked before and after hashing; workspace/session events hide old rows and require an explicit workspace reload. Markers are never persisted, logged or exported. These local stale-view protections are not proof of server revocation, secure tenant isolation or multi-user transaction enforcement. Only the existing server controls access.
+Selection, source refresh, scope change and component unmount invalidate pending fingerprints. The page independently reads a fresh server-authorised workspace snapshot. Request role, generation, abort/sequence and browser-session markers withhold obsolete reads; the authenticated server actor is never required to match the UI display role. Finance, Legal, Underwriting and Compliance actors can use the workspace without impersonating Forensics. Existing browser-session markers are checked before and after hashing; workspace/session events hide old rows while a fresh scoped server read is pending; no bootstrap or previous-role fallback is used. A direct inner-workspace scope failure requires reload. Markers are never persisted, logged or exported. These local stale-view protections are not proof of server revocation, secure tenant isolation or multi-user transaction enforcement. Only the existing server controls access.
 
 ## Draft export verification
 
@@ -64,6 +64,6 @@ To verify, hash the **exact extracted string**, not a re-serialised parsed objec
 
 ## Validation and remaining gates
 
-New engine, component and browser controls are in `valueEvidence.test.ts`, `ValueEvidenceWorkspace.test.ts`, `ValueEvidenceCopy.test.ts` and `tests/e2e/value-evidence.spec.ts`. Local execution evidence and source/protected-file hashes are in `value-evidence-workspace-evidence.json`.
+New engine, component and browser controls are in `valueEvidence.test.ts`, `ValueEvidenceWorkspace.test.ts`, `ValueEvidencePage.test.ts`, `ValueEvidenceCopy.test.ts` and `tests/e2e/value-evidence.spec.ts`. Local execution evidence and source/protected-file hashes are in `value-evidence-workspace-evidence.json`.
 
 The P10 source-review inventory is refreshed for reviewed changed/additive UI/helper files only. This is implementing-agent source review, not a gatekeeper disposition. All twelve DB gates and all seven shipment packages remain open; actual Finance, IT/security, privacy, rights, insurer and counsel acceptance is not manufactured. Production schema, migrations, bank/source adapters, authentication controls, Render configuration, storage and sign-in secrets are unchanged. Existing full-product, independent-plane, actual historical/live-pilot and maps-last hardening obligations remain.

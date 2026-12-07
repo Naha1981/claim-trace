@@ -4,6 +4,7 @@
 // from LayoutShell: that would hide accidental menu removals.
 export const EXPECTED_MENU = [
   { label: 'Value', path: '/' },
+  { label: 'Evidence & value', path: '/value-evidence' },
   { label: 'Needs Your OK', path: '/needs-ok' },
   { label: 'Claims queue', path: '/claims' },
   { label: 'Claims Workspace', path: '/case-workspace' },
