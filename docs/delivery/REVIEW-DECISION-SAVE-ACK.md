@@ -11,7 +11,7 @@ Sample/clear actions check the second decision write too. These remain separate-
 ## Verification
 
 - Initial decision controls: **1 pass / 12 fail** on the old behavior; no harness/import failure counted.
-- Final decision controls: **17 tests**; combined decision/ledger/form component selection **40 pass**. Includes thrown/dropped/uncertain writes, malformed/denied reads, failed decision clear and sample/compound clear, reciprocal ledger holds, recognized outcomes, and prototype-like exact claim references.
+- Final decision controls: **17 tests**; combined decision/ledger/form component selection **40 pass**. Includes thrown/dropped/uncertain writes, malformed/denied reads, failed decision clear and partial sample loading, reciprocal ledger holds, recognized outcomes, and prototype-like exact claim references.
 - Broad cross-layer selection: **596 pass / 0 fail / 0 skip**.
 - Baseline: **1,373 unit pass / 1 existing media skip / 0 fail; 140 component pass**. Synthetic acceptance, typecheck, ESLint, licences, non-strict provenance, wording, build, static lock and browser collection pass. Strict provenance remains BLOCKED; overall baseline exits 2, not release approval.
 - Built-app synthetic browser diagnostic: **12 pass**, including **5 new decision cases** exercising scan/manager quota and denied-read holds plus healthy manager queue reset. Seven existing ledger/form cases remain green. Uses existing scratch Chromium/libraries, fresh baselineEnvironment, and production mode solely for the local diagnostic app server to avoid the occupied dev HMR port. No new browser installation, external portal/model/provider or deployed target. Existing preview untouched. This is not browser provenance clearance or proof of owner download access.
