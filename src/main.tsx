@@ -8,12 +8,14 @@ import {ErrorBoundary} from './components/ErrorBoundary.tsx';
 import '@fontsource/ibm-plex-sans/latin-400.css';
 import '@fontsource/ibm-plex-sans/latin-500.css';
 import '@fontsource/ibm-plex-sans/latin-600.css';
+import '@fontsource/ibm-plex-sans/latin-700.css';
 import '@fontsource/ibm-plex-mono/latin-400.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import './index.css';
 import './enterprise.css';
 import './redesign.css';
 import './polish.css';
+import './unify.css';
 import {installChunkReload} from './lib/chunkReload.ts';
 installChunkReload();
 

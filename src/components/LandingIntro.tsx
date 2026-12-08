@@ -24,7 +24,7 @@ export function LandingIntro({ onOpenWorkedCase, onOpenMap }: { onOpenWorkedCase
           <li>The agent captured a wide view and a close view and hashed both original screenshots.</li>
           <li>It handed them back for a person to review. Result: address match UNKNOWN. The agent did not decide anything about fraud.</li>
         </ol>
-        <button type="button" onClick={onOpenMap} style={{ marginTop: 8, background: 'none', border: 0, color: '#355241', textDecoration: 'underline', cursor: 'pointer', padding: 0 }}>See the captures and their hashes</button>
+        <button type="button" className="landing-intro-link" onClick={onOpenMap} style={{ marginTop: 8, background: 'none', border: 0, color: '#355241', textDecoration: 'underline', cursor: 'pointer', padding: 0 }}>See the captures and their hashes</button>
       </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button type="button" onClick={hide} style={{ background: '#355241', color: 'white', border: 0, borderRadius: 8, padding: '10px 16px', cursor: 'pointer' }}>Open the sample</button>

@@ -1,6 +1,6 @@
 import {useQueueView, QueueControls} from './QueueControls';
 import React from 'react';
-import { Check, AlertTriangle, Download, FileDown, Printer } from 'lucide-react';
+import { Check, AlertTriangle, ChevronDown, Download, FileDown, Printer } from 'lucide-react';
 import { evaluateLedgerEntry, summarizeLedger } from '../lib/engine/ledger';
 import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
 import { summarizeConsentAudit } from '../lib/engine/consent';
@@ -109,6 +109,9 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
 }) => {
   const [filter, setFilter] = React.useState<LedgerFilter>('all');
   React.useEffect(() => { try { sessionStorage.removeItem('ct-valueview'); } catch { /* ignore */ } }, []);
+  // Long financial detail stays one click away so the overview reads at a glance.
+  const [detailOpen, setDetailOpen] = React.useState(() => typeof location !== 'undefined' && location.hash === '#savings-detail');
+  React.useEffect(() => { const f = () => { if (location.hash === '#savings-detail') setDetailOpen(true); }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
   const [roleView, setRoleView] = React.useState<RoleView>(() => { try { const v = sessionStorage.getItem('ct-valueview'); return v === 'claims' || v === 'investigator' ? v : 'executive'; } catch { return 'executive'; } });
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [rbacError, setRbacError] = React.useState<string | null>(null);
@@ -270,7 +273,11 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
         onOpenApprovals={handleOpenApprovals}
       />
       {roleView === 'claims' && onNavigate && <ManagerWorkspace onNavigate={onNavigate} savedZar={summary.futile_spend_avoided} recoveredZar={summary.bank_reconciled_cash_received} />}
-      <div className="space-y-6" hidden={roleView === 'claims'}>
+      {roleView !== 'claims' && <button type="button" className="ct-disclosure" aria-expanded={detailOpen} aria-controls="financial-detail" onClick={() => setDetailOpen((v) => !v)} data-testid="financial-detail-toggle">
+        <span><strong>Financial detail, sign-off and ledger</strong><small>{entries.length} ledger entries · KPIs · approvals · audit notes</small></span>
+        <ChevronDown size={18} aria-hidden="true" style={{ transform: detailOpen ? 'rotate(180deg)' : undefined, transition: 'transform .15s' }} />
+      </button>}
+      <div id="financial-detail" className="space-y-6" hidden={roleView === 'claims' || !detailOpen}>
 
       {/* Page Header */}
       <div id="savings-detail" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800 pb-4">
@@ -710,6 +717,8 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
         </div>
       </section>
 
+      </div>
+
       {/* Phase 0 Executive Readout Modal */}
       {readoutModalOpen && (
         <div
@@ -801,7 +810,6 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
           </div>
         </div>
       )}
-      </div>
     </div>
   );
 };

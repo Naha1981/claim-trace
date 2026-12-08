@@ -30,6 +30,7 @@ import {
   ChevronDown,
   Sun,
   Moon,
+  Receipt,
 } from 'lucide-react';
 import type { AnomalyAlertRecord } from '../lib/engine/anomaly';
 import type { RoleId } from '../lib/engine/types';
@@ -211,9 +212,18 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   }
 
   // Pages reached from a link rather than the menu still get a proper title and section.
-  const LINKED_PAGES: Record<string, { title: string; group: string }> = { '/map-preview': { title: 'Map check', group: 'Operations & Intel' } };
+  const LINKED_PAGES: Record<string, { title: string; group: string }> = {
+    '/map-preview': { title: 'Map check', group: 'Evidence' },
+    '/document-intelligence': { title: 'Document intelligence', group: 'Evidence' },
+    '/annotate': { title: 'Evidence annotation', group: 'Evidence' },
+    '/voice': { title: 'Voice commands', group: 'Main' },
+    '/owner': { title: 'Platform owner', group: 'Audit & Governance' },
+  };
+  const sectionOf = (r: string) => MENU_SECTIONS.find((sec) => sec.routes.includes(r))?.group ?? LINKED_PAGES[r]?.group ?? 'Workspace';
+  // Page titles that read better than the short menu label.
+  const PAGE_TITLES: Record<string, string> = { '/rule-checks': 'Rule checks', '/workforce': 'AI agents', '/investigator': 'Claims Workspace' };
   const currentTitle =
-    NAV_ITEMS.find((n) => n.route === activeRoute)?.label ?? LINKED_PAGES[activeRoute]?.title ?? 'ClaimTrace';
+    PAGE_TITLES[activeRoute] ?? NAV_ITEMS.find((n) => n.route === activeRoute)?.label ?? LINKED_PAGES[activeRoute]?.title ?? 'ClaimTrace';
 
   return (
     <div className="enterprise-shell min-h-screen bg-[#0B1120] text-slate-100 flex flex-col overflow-x-clip">
@@ -274,9 +284,8 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 px-2 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
           >
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
           </button>
-          <span data-testid="ledger-alert-badge" title={ledgerAlerts.join(' | ') || 'No ledger alerts'} className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-700 text-[13px] sm:text-xs text-slate-300 shrink-0"><span className="hidden lg:inline">Ledger alerts</span><span className="font-mono font-bold">{ledgerAlerts.length}</span></span>
+          <span data-testid="ledger-alert-badge" title={ledgerAlerts.join(' | ') || 'No ledger alerts'} className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-700 text-[13px] sm:text-xs text-slate-300 shrink-0"><Receipt className="w-3.5 h-3.5" aria-hidden="true" /><span className="sr-only">Ledger alerts</span><span className="font-bold tabular-nums">{ledgerAlerts.length}</span></span>
           <div ref={alertMenuRef} className="relative">
             <button
               type="button"
@@ -546,7 +555,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                   </div>
                 </details>
               ); })}
-            </nav><a href="/map-preview" className={`mt-3 rounded-lg border border-emerald-700 bg-emerald-800 px-4 py-3 font-semibold text-white text-sm leading-snug break-words ${collapsed ? 'lg:hidden' : 'flex'}`}>Maps &amp; address evidence</a>
+            </nav><a href="/map-preview" aria-current={activeRoute === '/map-preview' ? 'page' : undefined} className={`ct-side-link mt-2 items-center gap-2 rounded-md px-3 min-h-[40px] text-sm font-medium ${collapsed ? 'lg:hidden' : 'flex'}`}><MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />Map check</a>
 
             {/* Vault Integrity & Phase 3 Locked Status */}
             <details className={`group ${collapsed ? 'lg:hidden' : ''}`}><summary className="flex items-center justify-between gap-2 text-sm font-medium text-slate-400 cursor-pointer rounded-md px-3 min-h-[44px] hover:bg-slate-800/60 hover:text-slate-200 transition-colors [&::-webkit-details-marker]:hidden list-none">Evidence &amp; safeguards<ChevronDown className="w-4 h-4 shrink-0 transition-transform group-open:rotate-180"/></summary><div className="pt-4 border-t border-slate-800 space-y-3">
@@ -584,9 +593,9 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
 
         {/* Main Viewport */}
         <main className="ns-main flex-1 min-w-0 p-4 lg:p-8 max-w-[1840px]">
-          <div className="enterprise-page-heading"><div><p>CLAIMTRACE / {NAV_GROUPS.find(group => group.items.some(item => item.route === activeRoute))?.group.toUpperCase() || LINKED_PAGES[activeRoute]?.group.toUpperCase() || 'WORKSPACE'}</p><h1>{currentTitle}</h1></div>
+          <div className="enterprise-page-heading"><div><p>CLAIMTRACE / {sectionOf(activeRoute).toUpperCase()}</p><h1>{currentTitle}</h1></div>
             <details className="enterprise-account"><summary>Workspace and account</summary><p>{orgName}. {identity ? `Session: ${identity.name}.` : 'Visitor session.'} View role: {ROLE_LABELS[activeRole]}. Server authorization controls access; navigation and view roles do not grant permissions. Synthetic data only.</p></details>
-          </div><div className="enterprise-assurance-strip"><a href="/map-preview">Maps &amp; address evidence <ArrowUpRight size={14} aria-hidden="true" /></a></div>{/* The Browser agent tab carries its own 'About this screen and safety' side panel. */}{typeof location !== 'undefined' && location.pathname === '/ai-agents/browser' ? null : <ScreenGuide route={activeRoute}/>}<React.Fragment key={activeRoute}>{children}</React.Fragment>
+          </div>{/* The Browser agent tab carries its own 'About this screen and safety' side panel. */}{typeof location !== 'undefined' && location.pathname === '/ai-agents/browser' ? null : <ScreenGuide route={activeRoute}/>}<React.Fragment key={activeRoute}>{children}</React.Fragment>
         </main>
         <nav className="cs-tabbar" aria-label="Main tabs">
           {([['/', 'Overview'], ['/claims', 'Claims'], ['/vault', 'Evidence']] as const).map(([r, l]) => (

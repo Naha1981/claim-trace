@@ -1091,10 +1091,10 @@
     "src/components/FirstRunChecklist.tsx": "af1ed036643d39369d4cbdbb06f96781ec16d2a2f237398c49a7bd22f5760034",
     "src/components/IntakeView.tsx": "2e887218ec9e9f04ed5e1a4eb623b10f586331f86e27408b34325766ad289472",
     "src/components/InvestigatorView.tsx": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
-    "src/components/LandingIntro.tsx": "6cdf287a25f0586e761f0c16c4b25f9c4c4d31a78f8df502175c0977b59da6bb",
-    "src/components/LayoutShell.tsx": "c1fd03be6adae52ef329c17c7d2ae947dde4f31e9cfdf4cadfccc91da5ca6f33",
+    "src/components/LandingIntro.tsx": "8a52d57597d27af3282fe4189e155c0bb54f12cdbc73b4d6f88085f870461dee",
+    "src/components/LayoutShell.tsx": "534b58339c02ed4f04ccdb69508c4e2906b543525d341064d84e285f5cc9075b",
     "src/components/ManagerWorkspace.tsx": "6ff480710893dc2c160147ef76106b34b36df4c385f63d2b0181d168acf88105",
-    "src/components/OverviewLedgerView.tsx": "96e41a62bac53a3b5bdd1859e206dd4311335779903112b6bb105b2e94ba918a",
+    "src/components/OverviewLedgerView.tsx": "68ae9e18aee6dba368d9f67b3c9f27802432e26f7b0851dc3be721019721f0df",
     "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",
     "src/components/RecoveryDeskView.tsx": "10973bb3f3ad4a25d9566e10b9113b18f848b0f60ca1d526b6c7a752c4290c60",
     "src/components/RetrospectiveLeakageView.tsx": "b8df4e3e2155481e18d8113e67d1666fbddc1a7931dd66b522e46ce090d779c1",
@@ -1112,7 +1112,7 @@
     "src/lib/engine/ledgerAlerts.ts": "e72b5638be58bf31bd85a7f4515780767e9b8ce51ee0ae2b5242c24c8207240e",
     "src/lib/engine/tenantAccess.ts": "aff338e457543ffd14b6c61b4666e1da245310cc50efef979659ec7b9eabdda1",
     "src/lib/observability.ts": "aa8399c81eaad62ef0cac3fc501dfd86426a2360680ad9d15125fb62f047fd33",
-    "src/main.tsx": "0c43f54573cf9330e2394248fd132e01ed8acdf7257eb61852677194768f57f7",
+    "src/main.tsx": "3c54dc221ddef628d9d1cfec031814d868a3ba1b8239d7ce7c00592dfc714396",
     "src/utils/format.ts": "002abb44f675735dd84a903ad08b3502221d907a886cc8ffa468a5c85b102ad9",
     "server/workedExample.ts": "cb3aa6dbb6fb4d4eedb0c54ec29eb8b2c2f2a5708cb84f1a56dceef7e94832ef",
     "src/pages/WorkedCaseLanding.tsx": "b618e8d385b8dfddacdcf66ff34217908d90a06fb3b00a0e7091472c4a1452ae",
@@ -1169,7 +1169,7 @@
     "server/externalResearch.ts": "86b04fcc8cc3de60afc1518597b92ef6288e1913c350d5f35159d538aac94a75",
     "external-research/jobs.mjs": "5c2b9b4814d4b57364d35c27780d0a35be80afa3cf35257374f3fc63b34e6da1",
     "external-research/retrieve.mjs": "ae7409744897b8bc06c9ea8fe00f232082a5c7aa8427e51d700f7d0e6df3b283",
-    "src/components/ClaimIntelligenceView.tsx": "0d35fb2f5400f0a2c7dd0d165e9ba42fe13defb5284114c18c15e49187120fd2"
+    "src/components/ClaimIntelligenceView.tsx": "55a7856826cb17b45fb7631789444bf9c0f70f0b25c8b6ad38d061b31c05512c"
   },
   "subsequent_source_reviews": [
     {
@@ -2772,7 +2772,7 @@
         {
           "path": "src/components/OverviewLedgerView.tsx",
           "previous_sha256": "41884419a367289d1d2579f3d79e153d72dcece94a6d572b15702bff3a7a4238",
-          "sha256": "96e41a62bac53a3b5bdd1859e206dd4311335779903112b6bb105b2e94ba918a",
+          "sha256": "68ae9e18aee6dba368d9f67b3c9f27802432e26f7b0851dc3be721019721f0df",
           "previously_in_source_inventory": true
         },
         {

@@ -125,24 +125,19 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({
       <section className="rounded-md bg-[#131C31] border border-slate-800 overflow-hidden">
         <div className="p-4 border-b border-slate-800 flex items-center justify-between">
           <h2 className="font-display text-base font-semibold text-white">
-            Demonstrated rule checks ({guardrails.length})
+            Rule checks ({guardrails.length})
           </h2>
-          <ShieldCheck className="w-4 h-4 text-emerald-400" />
+          <span className="inline-flex items-center gap-1.5 text-xs text-slate-400"><ShieldCheck className="w-4 h-4 text-emerald-400" />Sample rules · open a row for detail</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-px bg-slate-800">
           {guardrails.map((g) => (
-            <div key={g.id} className="p-4 bg-[#131C31] space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs text-emerald-300 font-semibold">
-                  {g.id} · {g.statute}
-                </span>
-                <span className="text-[13px] font-mono text-slate-300">
-                  Sample rule sample
-                </span>
-              </div>
-              <div className="text-xs font-semibold text-white">{g.title}</div>
+            <details key={g.id} className="group p-3 bg-[#131C31]">
+              <summary className="flex cursor-pointer items-center justify-between gap-3 list-none [&::-webkit-details-marker]:hidden">
+                <span className="text-sm font-semibold text-white min-w-0">{g.title}</span>
+                <span className="text-xs text-slate-400 shrink-0 tabular-nums">{g.id} · {g.statute}</span>
+              </summary>
               <p className="text-xs text-slate-400 leading-relaxed">{g.id==='CG-03'?'Stored content and links can be checked with SHA-256. Current sample file storage is not an independently immutable evidence system.':g.id==='CG-10'?'Separate sample browser workspaces with a named reviewer workspace. Production company identity, tenant RLS and account provisioning are not established by this sample.':g.detail}</p>
-            </div>
+            </details>
           ))}
         </div>
       </section>
@@ -151,24 +146,23 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="rounded-md bg-[#131C31] border border-slate-800 p-5 space-y-3">
           <h2 className="font-display text-base font-semibold text-white border-b border-slate-800 pb-2.5">
-            Sample external sources
+            External sources (sample)
           </h2>
           <div className="space-y-2.5">
             {adapters.map((a) => (
-              <div
+              <details
                 key={a.adapter_id}
-                className="p-3 rounded bg-slate-900 border border-slate-800 text-xs space-y-1"
+                className="p-3 rounded bg-slate-900 border border-slate-800 text-xs"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-100">{a.name}</span>
+                <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 list-none [&::-webkit-details-marker]:hidden">
+                  <span className="text-sm font-semibold text-slate-100">{a.name}</span>
                   <span className="font-mono text-[13px] px-2 py-0.5 rounded border border-amber-500/40 bg-amber-950/30 text-amber-200">
                     {a.badge}
                   </span>
-                </div>
-                <div className="text-[13px] text-slate-400">
-                  Lawful basis: {a.lawful_basis} · Degrades to: {a.degrades_to}
-                </div>
-              </div>
+                </summary>
+                <p className="mt-2 text-[13px] text-slate-400">Lawful basis: {a.lawful_basis}</p>
+                <p className="text-[13px] text-slate-400">Fallback: {a.degrades_to}</p>
+              </details>
             ))}
           </div>
         </section>
@@ -236,7 +230,7 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({
 
           <div className="pt-2">
             <div className="text-xs font-semibold text-slate-300 mb-2">
-              Deterministic Rule Catalogue (v1.0.0)
+              Rule catalogue v1.0.0
             </div>
             <div tabIndex={0} role="region" aria-label="Rule catalogue" className="space-y-1.5 max-h-40 overflow-y-auto">
               {RULE_CATALOGUE_V1.map((r) => (

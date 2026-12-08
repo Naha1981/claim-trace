@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 async function open(page: Page) {
   await page.goto('/workforce', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: /Ask the team/ }).click({ timeout: 20_000 });
+  await page.getByRole('button', { name: /Ask the team/ }).click({ timeout: 20_000 }); await page.getByRole('tab', { name: 'Ask one agent' }).click();
   await expect(page.getByTestId('template-marketplace')).toBeVisible({ timeout: 20_000 });
 }
 
@@ -34,7 +34,7 @@ test('stranger: Add to my team copies the notes to that bot, fills the sample qu
   await expect(page.getByTestId('template-added')).toContainText('Already on');
   await expect(page.getByTestId('bot-note')).toHaveCount(3);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: /Ask the team/ }).click();
+  await page.getByRole('button', { name: /Ask the team/ }).click(); await page.getByRole('tab', { name: 'Ask one agent' }).click();
   await page.getByLabel('Choose an AI agent').selectOption('50830a36-635e-4059-8dc6-4880576130c5');
   await expect(page.getByTestId('bot-note')).toHaveCount(3);
 });
@@ -48,7 +48,7 @@ test('stranger: a template note can be forgotten, other bots stay empty, a new v
   await page.getByLabel('Choose an AI agent').selectOption('3197c01d-4023-4444-9cd7-89db2c0a4d65');
   await expect(page.getByTestId('teach-panel')).toContainText('Nothing taught yet');
   const other = await browser.newContext(); const p2 = await other.newPage();
-  await p2.goto('/workforce', { waitUntil: 'domcontentloaded' }); await p2.getByRole('button', { name: /Ask the team/ }).click();
+  await p2.goto('/workforce', { waitUntil: 'domcontentloaded' }); await p2.getByRole('button', { name: /Ask the team/ }).click(); await p2.getByRole('tab', { name: 'Ask one agent' }).click();
   await expect(p2.getByTestId('bot-note')).toHaveCount(0);
   await other.close();
 });

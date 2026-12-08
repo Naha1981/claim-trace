@@ -31,12 +31,12 @@ function CheckTable({ rows, id }: { rows: CheckResult[]; id: string }) {
 
 function Family({ title, intro, rows, id }: { title: string; intro: string; rows: CheckResult[]; id: string }) {
   const s = summarise(rows);
-  return <section className="mw-panel" data-testid={`${id}-panel`}>
-    <h2>{title}</h2>
+  return <details className="mw-panel ct-family" data-testid={`${id}-panel`}>
+    <summary className="ct-family-head"><h2>{title}</h2><span className="ct-family-counts"><span className={`map-chip ${s.leads ? 'amber' : 'green'}`}>{s.leads} lead{s.leads === 1 ? '' : 's'}</span>{s.gaps > 0 && <span className="map-chip">{s.gaps} gap{s.gaps === 1 ? '' : 's'}</span>}</span></summary>
     <p className="mw-grey">{intro}</p>
-    <p data-testid={`${id}-summary`}><b>{s.leads}</b> lead(s), {s.priority_leads} priority, <b>{s.gaps}</b> data gap(s). Nothing is held, declined or paid by these checks.</p>
+    <p data-testid={`${id}-summary`} className="mw-grey"><b>{s.leads}</b> lead(s), {s.priority_leads} priority, <b>{s.gaps}</b> data gap(s). Nothing is held, declined or paid by these checks.</p>
     <CheckTable rows={rows} id={id} />
-  </section>;
+  </details>;
 }
 
 export function CatalogueChecks() {
@@ -46,8 +46,8 @@ export function CatalogueChecks() {
   const agent = agentDimensionScores(sc.agent);
   return <div data-testid="catalogue-checks">
     <section className="mw-panel">
-      <h2>Catalogue checks: estates, identity, applications, premiums and payment safety</h2>
-      <p className="mw-grey">Fictional scenarios. Pick one to see every check family run against it. Each result is a lead, a clear result, a data gap or not applicable. A person rules out the innocent explanation first and makes every decision.</p>
+      <h2>Catalogue checks</h2>
+      <p className="mw-grey">Pick a fictional scenario. Open a family to see each result. A person decides.</p>
       <div role="group" aria-label="Sample scenario">
         {CATALOGUE_SCENARIOS.map(s => <button key={s.id} type="button" className={s.id === sid ? 'mw-btn' : 'mw-btn ghost'} aria-pressed={s.id === sid} onClick={() => setSid(s.id)} style={{ marginRight: 6, marginBottom: 6 }}>{s.title}</button>)}
       </div>
@@ -62,8 +62,8 @@ export function CatalogueChecks() {
     <Family id="application-checks" title="Application misrepresentation" intro="What was declared at application compared with evidence already held. Consistency only: age, health and occupation are never predictors on their own. Medical data stays on the insurer's systems. An underwriter decides materiality." rows={applicationChecks(sc.application, DEMO_TODAY)} />
     <Family id="premium-checks" title="Premium diversion by an agent" intro="Receipts issued against premiums received, customers who say they paid, and collection accounts not on the approved list." rows={premiumDiversionChecks(sc.premium)} />
 
-    <section className="mw-panel" data-testid="timeline-panel">
-      <h2>Claim timeline</h2>
+    <details className="mw-panel ct-family" data-testid="timeline-panel">
+      <summary className="ct-family-head"><h2>Claim timeline</h2><span className="ct-family-counts">{sc.timeline.length === 0 ? <span className="map-chip">No events</span> : <><span className={`map-chip ${timeline.leads ? 'amber' : 'green'}`}>{timeline.leads} lead{timeline.leads === 1 ? '' : 's'}</span>{timeline.gaps > 0 && <span className="map-chip">{timeline.gaps} gap{timeline.gaps === 1 ? '' : 's'}</span>}</>}</span></summary>
       <p className="mw-grey">Every dated event in one order, checked against order rules (something happening before it could) and short-gap rules. A missing event is a data gap.</p>
       {sc.timeline.length === 0 ? <p data-testid="timeline-empty">No claim events in this scenario (it is an agent-level case).</p> : <>
         <table className="mw-table" data-testid="timeline-events"><thead><tr><th>When</th><th>Event</th><th>Source</th></tr></thead>
@@ -72,10 +72,10 @@ export function CatalogueChecks() {
         {timeline.anomalies.length > 0 && <table className="mw-table" data-testid="timeline-anomalies"><thead><tr><th>Rule</th><th>Result</th><th>Detail</th><th>Innocent explanation</th></tr></thead>
           <tbody>{timeline.anomalies.map((a, i) => <tr key={i} data-status={a.status}><td><b>{a.rule_id}</b> {a.rule}</td><td>{a.status === 'lead' ? 'Lead for review' : 'Data gap'}</td><td>{a.detail}</td><td>{a.innocent}</td></tr>)}</tbody></table>}
       </>}
-    </section>
+    </details>
 
-    <section className="mw-panel" data-testid="agent-dimensions">
-      <h2>Agent scores, kept separate: {sc.agent.agent_id}</h2>
+    <details className="mw-panel ct-family" data-testid="agent-dimensions">
+      <summary className="ct-family-head"><h2>Agent scores, kept separate: {sc.agent.agent_id}</h2><span className="ct-family-counts"><span className="map-chip">{Object.keys(agent).length} scores</span></span></summary>
       <p className="mw-grey">Sales quality, customer experience and operational reliability are scored apart from integrity, so a careless agent is not mistaken for a dishonest one. A score with no data says so; it never defaults to Trusted.</p>
       <table className="mw-table"><thead><tr><th>Score</th><th>Value</th><th>Band</th><th>What moved it</th><th>Missing inputs</th><th>Recommendation</th></tr></thead>
         <tbody>{Object.values(agent).map(d => <tr key={d.dimension} data-testid={`agent-${d.dimension}`}>
@@ -83,6 +83,6 @@ export function CatalogueChecks() {
           <td>{d.detections.length ? d.detections.map(x => `${x.detail} (innocent: ${x.innocent_explanations[0]})`).join('; ') : 'Nothing'}</td>
           <td>{d.inputs_missing.length ? d.inputs_missing.join(', ') : 'None'}</td><td>{d.recommendation}</td>
         </tr>)}</tbody></table>
-    </section>
+    </details>
   </div>;
 }

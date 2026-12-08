@@ -190,7 +190,7 @@ export const RandFoundView: React.FC<{
       <h1 className="text-2xl font-semibold text-slate-100 mt-2">Savings found in the sample book</h1>
       <p className="text-4xl font-semibold text-slate-100 mt-3 break-words">{formatZarExact(found.total)}</p>
       <p className="text-xs text-slate-400 mt-2 break-words" data-testid="rand-found-breakdown">
-        Made up of {formatZarExact(parts.protected_live)} human-confirmed protected + {formatZarExact(parts.bank_reconciled_cash)} bank-reconciled cash + {formatZarExact(parts.futile_spend_avoided)} futile spend avoided. It excludes cash that is received but not yet reconciled, and estimates still awaiting sign-off. The Savings ledger states 2 and 5 are the first two parts.
+        {formatZarExact(parts.protected_live)} confirmed protected + {formatZarExact(parts.bank_reconciled_cash)} bank-reconciled cash + {formatZarExact(parts.futile_spend_avoided)} futile spend avoided. Unreconciled cash and unsigned estimates are left out.
       </p>
       <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Protected, found and recovered are separate. Found value below is human-confirmed and dual-signed; it counts as recovered cash only after bank reconciliation clears ({formatZar(summary.bank_reconciled_cash_received)} reconciled so far).</p></details>
 

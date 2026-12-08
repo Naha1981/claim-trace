@@ -14,6 +14,8 @@ import { DraftDesk, type DraftSource } from './DraftDesk';
 import { BankWorkbench } from './BankWorkbench';
 import { RiskRadar } from './RiskRadar';
 import { useOperations } from './useOperations';
+import { Send } from 'lucide-react';
+import { EmptyState } from '../EmptyState';
 import './operations.css';
 
 const formatZar = (value: number) => formatCents(Math.round(value * 100));
@@ -197,21 +199,13 @@ function SavedDocuments({
   if (!state) return <p role="status">Loading document register…</p>;
   if (dispatch && !sources.length)
     return (
-      <section className="ops-card">
-        <h2>Dispatch centre</h2>
-        <p>
-          No independently reviewed documents are available. Create a draft in
-          Inquiries, Legal, Finance or Document Studio, then have a different
-          authorised user review its content.
-        </p>
-        <div className="ops-warning">
-          Nothing has been sent, filed or paid.
-        </div>
-        <p>
-          The dispatch workbench becomes available after a source document has
-          been reviewed. Review is not delivery approval.
-        </p>
-      </section>
+      <EmptyState
+        icon={Send}
+        title="Nothing ready to dispatch"
+        body="A document appears here once a second authorised person has reviewed it. Review is not delivery approval."
+        points={['Draft in Inquiries, Legal, Finance or Document Studio', 'A different person reviews it', 'Then it can be dispatched from here']}
+        note="Nothing has been sent, filed or paid."
+      />
     );
   if (!dispatch) {
     sources.splice(

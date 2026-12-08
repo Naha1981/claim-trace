@@ -155,13 +155,13 @@ test('SIM timing rules at the boundary, RICA match, mule rules, paid split', asy
   await page.getByLabel('Bank change').fill('2026-10-04T10:01'); await page.getByLabel('Claim time').fill('2026-10-08T10:01');
   await page.getByLabel('SIM age').fill('30'); await page.getByLabel('Numbers', { exact: true }).fill('1');
   await expect(page.getByTestId('sim-rules')).not.toContainText('Lead for review');
-  await page.getByLabel('RICA address').fill('9 Hill St, Soweto');
+  await page.getByRole('tab', { name: 'RICA' }).click(); await page.getByLabel('RICA address').fill('9 Hill St, Soweto');
   await expect(page.getByTestId('rica-out')).toContainText('Address: match');
-  await expect(page.getByTestId('mule-rules')).toContainText('Lead for review');
+  await page.getByRole('tab', { name: 'Mule accounts' }).click(); await expect(page.getByTestId('mule-rules')).toContainText('Lead for review');
   await page.getByLabel('Account age').fill('90'); await page.getByLabel('Credits').fill('4'); await page.getByLabel('Payers').fill('2');
   await page.getByRole('checkbox', { name: 'Paid out within 48 hours' }).uncheck();
   await expect(page.getByTestId('mule-rules')).not.toContainText('Lead for review');
-  await expect(page.getByTestId('split')).toContainText('Paid above approved');
+  await page.getByRole('tab', { name: 'Payments' }).click(); await expect(page.getByTestId('split')).toContainText('Paid above approved');
 });
 test('every role signs in: handler, admin, finance, auditor, tenant B manager', async ({ page }) => {
   for (const [email, role, tenant] of [['maria@sample-insurer-a.test', 'handler', 'A'], ['admin@sample-insurer-a.test', 'admin', 'A'], ['finance@sample-insurer-a.test', 'finance', 'A'], ['thandi@sample-insurer-a.test', 'auditor', 'A'], ['lerato@sample-insurer-b.test', 'manager', 'B']]) {
@@ -224,6 +224,7 @@ test('recovery desk: payment needs a bank ref, close only when recovered, write-
 });
 test('death, murder-for-hire and consent rules; server board PDF', async ({ page }) => {
   await page.goto('/case-desk', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('tab', { name: 'Death, consent & property' }).click();
   await expect(page.getByTestId('death-rules')).toContainText('Lead for review');
   await page.getByLabel('Registry confirmed').check(); await page.getByLabel('Police report on file').check(); await page.getByLabel('Phone active after death').uncheck();
   await expect(page.getByTestId('death-rules')).not.toContainText('Lead for review');
@@ -231,8 +232,8 @@ test('death, murder-for-hire and consent rules; server board PDF', async ({ page
   await page.getByLabel('Date and time of death').fill('2026-10-03T10:01');
   await expect(page.getByTestId('risk-rules').locator('tr', { hasText: 'within 48 hours' })).toContainText('Not triggered');
   await page.getByLabel('Consent on file').check(); await expect(page.getByTestId('risk-rules').locator('tr', { hasText: 'consent missing' })).toContainText('Not triggered');
-  await expect(page.getByTestId('integ')).toContainText('Sample only, not connected');
-  await page.getByRole('button', { name: 'Download board PDF from the server' }).click();
+  await page.getByRole('tab', { name: 'POPIA & integrations' }).click(); await expect(page.getByTestId('integ')).toContainText('Sample only, not connected');
+  await page.getByRole('tab', { name: 'Cases & recovery' }).click(); await page.getByRole('button', { name: 'Download board PDF from the server' }).click();
   await expect(page.getByTestId('pdf-msg')).toContainText('Sign in at /tenant');
   await signIn(page, 'finance@sample-insurer-a.test'); await page.goto('/case-desk', { waitUntil: 'domcontentloaded' });
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download board PDF from the server' }).click()]);
@@ -241,6 +242,7 @@ test('death, murder-for-hire and consent rules; server board PDF', async ({ page
 });
 test('property existence rules: radius, imagery, vacant land, rural safeguard', async ({ page }) => {
   await page.goto('/case-desk', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('tab', { name: 'Death, consent & property' }).click();
   const row = (t: string) => page.getByTestId('prop-rules').locator('tr', { hasText: t });
   await expect(row('more than 50 m')).toContainText('Lead for review'); await expect(row('older than 24')).toContainText('Lead for review');
   await page.getByLabel('Footprint distance').fill('50'); await page.getByLabel('Imagery age').fill('24');
@@ -269,6 +271,7 @@ test('session expiry is enforced by the server', async ({ page }) => {
 });
 test('POPIA sample controls: masking, consent, requests, breach alert', async ({ page }) => {
   await page.goto('/case-desk', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('tab', { name: 'POPIA & integrations' }).click();
   const out = page.getByTestId('pii-out'); await expect(out).toContainText('Masked: Call Thandi'); await expect(out).not.toContainText('8001015009087'); await expect(out).not.toContainText('0821234567'); await expect(out).not.toContainText('thandi@example.com');
   await expect(page.getByTestId('consent-out')).toContainText('No consent recorded'); await page.getByLabel('Claimant consent').check(); await expect(page.getByTestId('consent-out')).toContainText('Consent captured');
   await page.getByRole('button', { name: 'Log deletion request' }).click(); await expect(page.getByTestId('dsr')).toContainText('Deletion request logged');
@@ -297,6 +300,7 @@ test('freeze raises a ledger alert in the header, one-click note, recovery close
 });
 test('staged-incident indicators on /rule-checks: leads, data gaps, named decider', async ({ page }) => {
   await page.goto('/rule-checks', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('tab', { name: 'Staged incident' }).click();
   const t = page.getByTestId('staged-rules'); const row = (x: string) => t.locator('tr', { hasText: x });
   await expect(row('more than 6 hours')).toContainText('Lead for review'); await expect(row('more than 5 km')).toContainText('Lead for review'); await expect(row('vehicle damage')).toContainText('Lead for review');
   await expect(t).toContainText('Senior claims investigator'); await expect(t).toContainText('Innocent explanation'.replace('Innocent explanation', 'Innocent'));

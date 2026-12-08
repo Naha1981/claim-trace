@@ -32,7 +32,7 @@ export function ConnectorsLab() {
   const decide = (id: number, s: C.Draft['status']) => setDrafts(d => d.map(e => e.id === id ? { ...e, status: s } : e));
   return <div className="mw-page" data-testid="connectors-lab">
     <h1>Connected apps: investigator agents</h1>
-    <p className="mw-grey">Sample feeds with fictional data, plus live read-only search of connected demo accounts through Composio where switched on. Every result is labelled Live or Sample. Each panel is read-only. Every outward action waits for a human approval. Composio is for demos and is replaced by the insurer's own integrations at onboarding.</p>
+    <p className="mw-grey">Read-only search across connected apps. Every result says Live or Sample, and nothing goes out without a person's approval. Composio is demo-only; it is replaced by the insurer's own integrations at onboarding.</p>
     <p role="tablist">{C.CONNECTORS.map(k => <button key={k.key} className="mw-btn" role="tab" aria-selected={k.key === key} data-testid={`conn-${k.key}`} onClick={() => { setKey(k.key); setLiveErr(''); }}>{k.name}</button>)}</p>
     <section className="mw-panel" data-testid="conn-panel">
       <h2>{c.name} agent</h2>

@@ -4,6 +4,8 @@
 
 import React from 'react';
 import { authHeader, storedAuth } from '../lib/auth/clientAuth';
+import { Building2 } from 'lucide-react';
+import { EmptyState } from './EmptyState';
 
 interface OrgRow {
   tenant_id: string; name: string; signed_up_at: string; last_active_at: string | null; claims_loaded: number;
@@ -30,7 +32,7 @@ export function OwnerPage() {
     <div className="max-w-4xl mx-auto space-y-4 p-4" style={{ color: '#1e293b' }}>
       <h1 className="text-2xl font-bold">Platform owner</h1>
       {state === 'loading' && <p>Loading.</p>}
-      {state === 'signin' && <p>Sign in first. <a className="underline font-semibold" href="/login">Sign in</a></p>}
+      {state === 'signin' && <EmptyState icon={Building2} title="Owner sign-in required" body="Organisations, users and loaded claims across the platform. Only the platform owner can open this page." action={<a className="ct-btn-primary" href="/login">Sign in</a>} />}
       {state === 'denied' && <p role="alert">This page is only for the platform owner.</p>}
       {state === 'error' && <p role="alert">Could not load. Try again.</p>}
       {state === 'ok' && data && (

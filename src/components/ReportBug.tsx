@@ -36,9 +36,9 @@ export function ReportBugButton() {
         onClick={() => { setOpen(true); setDone(null); trackEvent('bug_report_opened', { screen: window.location.pathname }); }}
         aria-label="Report a bug"
         title="Report a bug"
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '4px 10px', borderRadius: 6, border: '1px solid #ccc', background: 'transparent', cursor: 'pointer' }}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '6px 8px', borderRadius: 6, border: '1px solid #ccc', background: 'transparent', cursor: 'pointer' }}
       >
-        <Bug size={14} aria-hidden /> Report a bug
+        <Bug size={16} aria-hidden />
       </button>
       {open && (
         <div role="dialog" aria-modal="true" aria-label="Report a bug" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60 }}>

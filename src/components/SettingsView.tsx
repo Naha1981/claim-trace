@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { Settings, Users, ShieldCheck, Loader2, Plug, Archive } from 'lucide-react';
+import { EmptyState } from './EmptyState';
 import { storedAuth, type AuthSession } from '../lib/auth/clientAuth';
 import {
   tenantMe, tenantUsers, tenantCreateUser, tenantAssignRole, tenantResetLink,
@@ -49,14 +50,14 @@ export function SettingsView(props: { onSignIn: () => void }) {
   if (!session) {
     return (
       <div className="max-w-2xl mx-auto p-4">
-        <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-2">
-          <h2 className="text-xl font-bold flex items-center gap-2"><Settings size={20} /> Settings</h2>
-          <p className="text-sm text-slate-600">
-            Settings manage a signed-in organisation account. Visitor sample mode has no account; keep
-            exploring synthetic data, or sign in to manage users, roles and MFA.
-          </p>
-          <button onClick={props.onSignIn} className="rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-2 text-sm font-bold">Sign in</button>
-        </div>
+        <EmptyState
+          icon={Settings}
+          title="Sign in to manage your organisation"
+          body="Users, roles, MFA, connected apps and data retention belong to a signed-in organisation account."
+          points={['Invite users and set roles', 'Turn on MFA', 'Connect apps and set retention']}
+          action={<button type="button" onClick={props.onSignIn} className="ct-btn-primary">Sign in</button>}
+          note="Visitor mode keeps working with fictional data."
+        />
       </div>
     );
   }

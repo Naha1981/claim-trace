@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 async function open(page: Page) {
   await page.goto('/workforce', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: /Ask the team/ }).click({ timeout: 20_000 });
+  await page.getByRole('button', { name: /Ask the team/ }).click({ timeout: 20_000 }); await page.getByRole('tab', { name: 'Ask one agent' }).click();
   await expect(page.getByTestId('teach-panel')).toBeVisible({ timeout: 20_000 });
 }
 
@@ -13,7 +13,7 @@ test('stranger: a fresh visitor starts with nothing taught, can teach a bot, and
   await page.getByRole('button', { name: 'Teach', exact: true }).click();
   await expect(page.getByTestId('bot-note')).toContainText('Always list the missing document first.');
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: /Ask the team/ }).click();
+  await page.getByRole('button', { name: /Ask the team/ }).click(); await page.getByRole('tab', { name: 'Ask one agent' }).click();
   await expect(page.getByTestId('bot-note')).toContainText('Always list the missing document first.');
 });
 
