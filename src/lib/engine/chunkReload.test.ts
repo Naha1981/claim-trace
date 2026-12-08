@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isChunkLoadError, reloadOnceForChunkError } from '../chunkReload.ts';
+import { BACKOFF_DELAYS_MS, isChunkLoadError, reloadOnceForChunkError, reloadWithBackoff } from '../chunkReload.ts';
 
 test('detects chunk load failures', () => {
   assert.equal(isChunkLoadError(new Error('Failed to fetch dynamically imported module: /assets/WorkforceTabs-DBCHVizx.js')), true);
@@ -17,4 +17,14 @@ test('reloads once, then not again within a minute (no loop)', () => {
   t += 61_000;
   assert.equal(reloadOnceForChunkError(deps), true);
   assert.equal(reloads, 2);
+});
+
+test('a waking host is retried with growing gaps, then stops (no loop)', () => {
+  const store = new Map<string, string>(); let reloads = 0; const t = 2_000_000; const delays: number[] = [];
+  const deps = { get: (k: string) => store.get(k) ?? null, set: (k: string, v: string) => void store.set(k, v), reload: () => { reloads++; }, now: () => t, schedule: (fn: () => void, ms: number) => { delays.push(ms); fn(); } };
+  for (let i = 0; i < BACKOFF_DELAYS_MS.length; i++) assert.notEqual(reloadWithBackoff(deps), null);
+  assert.equal(reloadWithBackoff(deps), null);
+  assert.deepEqual(delays, BACKOFF_DELAYS_MS);
+  assert.equal(reloads, BACKOFF_DELAYS_MS.length);
+  for (let i = 1; i < delays.length; i++) assert.ok(delays[i] > delays[i - 1]);
 });

@@ -38,6 +38,7 @@ const RecoveryDeskView = lazyNamed(() => import('../RecoveryDeskView'), 'Recover
 const AddressVerificationView = React.lazy(() => import('../AddressVerificationView').then(m => ({ default: m.AddressVerificationView })));
 const PublicMapPreview = React.lazy(() => import('../PublicMapPreview').then(m => ({ default: m.PublicMapPreview })));
 const WorkforceTabs = React.lazy(() => import('../WorkforceTabs').then(m => ({ default: m.WorkforceTabs })));
+const RoomsView = React.lazy(() => import('../rooms/RoomsView').then(m => ({ default: m.RoomsView })));
 const VerificationCostsView = React.lazy(() => import('../VerificationCostsView').then(m => ({ default: m.VerificationCostsView })));
 
 export interface StandaloneContext { route: NavRoute; activeRole: RoleId; navigate: (route: NavRoute) => void }
@@ -52,6 +53,7 @@ export const STANDALONE_ROUTES: StandaloneRoute[] = [
   { match: (r) => r==='/network', title: 'Sample graph preview', render: () => <RelationshipGraph/> },
   { match: (r) => r==='/recovery'&&Boolean(import.meta.env.VITE_STATIC_PREVIEW), title: 'Sample recovery preview', render: ({ activeRole }) => <RecoveryDeskView cases={SYNTHETIC_RECOVERY_CASES} decisions={[]} activeRole={activeRole} activeActorName="Sample reviewer" onCaseAdded={async()=>{}} onDecisionRecorded={async()=>{}}/> },
   { match: (r) => r==='/sim-rica', title: 'SIM swap and RICA check', render: ({ activeRole }) => <React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading…</div>}><WorkforceTabs activeRole={activeRole} onRecorded={()=>{}} initialTab="telecom" focused/></React.Suspense> },
+  { match: (r) => r==='/rooms'||r.startsWith('/rooms/'), title: 'Investigation rooms', shell: '/rooms' as NavRoute, render: ({ route, navigate }) => <React.Suspense fallback={<div className="ct-loading" role="status">Loading rooms…</div>}><RoomsView roomId={route.split('/')[2]} onNavigate={(p)=>navigate(p as NavRoute)}/></React.Suspense> },
   { match: (r) => r==='/voice', title: 'Voice commands', render: ({ activeRole }) => <React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading…</div>}><WorkforceTabs activeRole={activeRole} onRecorded={()=>{}} initialTab="voice" focused/></React.Suspense> },
   { match: (r) => r==='/checks', title: 'Risk scores and forensics', render: () => <ChecksLab/> },
   { match: (r) => r==='/tenant', title: 'Sample tenant sign-in', render: () => <TenantLab/> },

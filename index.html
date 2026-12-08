@@ -18,9 +18,40 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/png" href="/claimtrace-logo.png" />
     <link rel="apple-touch-icon" href="/claimtrace-icon-180.png" />
+    <style>
+      /* Boot splash: the same look before and after the bundle loads. */
+      .ct-boot{min-height:100vh;background:#172042;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;font-family:'Noto Sans','Noto Sans Variable',system-ui,-apple-system,'Segoe UI',sans-serif;color:#fff;text-align:center}
+      .ct-boot-name{font-size:22px;font-weight:700;letter-spacing:-.01em}
+      .ct-boot-msg{font-size:14px;color:#C9D2E6;max-width:300px;line-height:1.45}
+      .ct-boot-msg a{color:#7FD8A8;text-decoration:underline}
+      .ct-boot-bar{width:180px;height:4px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}
+      .ct-boot-bar span{display:block;width:40%;height:100%;border-radius:4px;background:#2FA86E;animation:ct-boot-slide 1.3s ease-in-out infinite}
+      .ct-boot-retry{margin-top:4px;padding:10px 20px;border-radius:12px;border:0;background:#1F7350;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+      .ct-boot-logo{width:56px;height:56px;border-radius:14px;border:3px solid #fff;background:#fff}
+      @keyframes ct-boot-slide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+      @media (prefers-reduced-motion:reduce){.ct-boot-bar span{animation:none;width:100%}}
+    </style>
+    <script>
+      /* Wake watchdog: after a quiet spell the host can answer 502 for a few seconds.
+         If a script or stylesheet fails to load, reload with growing gaps (bounded, never a loop). */
+      (function(){
+        var KEY='claimtrace-boot-retries',GAPS=[1500,4000,8000,12000,16000];
+        function retry(){
+          try{
+            var now=Date.now(),hits=JSON.parse(sessionStorage.getItem(KEY)||'[]').filter(function(t){return now-t<180000});
+            if(hits.length>=GAPS.length)return;
+            var gap=GAPS[hits.length];hits.push(now);sessionStorage.setItem(KEY,JSON.stringify(hits));
+            var m=document.getElementById('ct-boot-msg');if(m)m.textContent='Waking the server. Trying again in '+Math.ceil(gap/1000)+' seconds.';
+            setTimeout(function(){location.reload()},gap);
+          }catch(e){}
+        }
+        window.addEventListener('error',function(e){var t=e.target;if(t&&(t.tagName==='SCRIPT'||(t.tagName==='LINK'&&t.rel==='stylesheet')||(t.tagName==='LINK'&&t.rel==='modulepreload')))retry();},true);
+        window.addEventListener('load',function(){setTimeout(function(){try{if(document.querySelector('#root [data-ct-static-boot]')===null)sessionStorage.removeItem(KEY)}catch(e){}},20000)});
+      })();
+    </script>
   </head>
   <body class="bg-[#0B1120] text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-100">
-    <script>if("serviceWorker"in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{const w=r.active||r.waiting||r.installing;if(w&&['/sw.js','/service-worker.js'].includes(new URL(w.scriptURL).pathname))r.unregister()})).catch(()=>{})}</script><div id="root"></div><script>if(location.pathname==="/workforce"&&location.hash==="#workforce-tools"){var a=document.createElement("div");a.id="workforce-tools";a.setAttribute("data-anchor-stub","1");a.setAttribute("aria-hidden","true");document.body.appendChild(a)}</script>
+    <script>if("serviceWorker"in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{const w=r.active||r.waiting||r.installing;if(w&&['/sw.js','/service-worker.js'].includes(new URL(w.scriptURL).pathname))r.unregister()})).catch(()=>{})}</script><div id="root"><!--ct-boot--><div class="ct-boot" role="status" aria-live="polite" data-ct-static-boot><img class="ct-boot-logo" src="/claimtrace-icon-180.png" alt="" width="56" height="56"><div class="ct-boot-name">ClaimTrace</div><div class="ct-boot-bar" aria-hidden="true"><span></span></div><div class="ct-boot-msg" id="ct-boot-msg">Loading your workspace…</div><noscript><p class="ct-boot-msg">JavaScript is off. <a href="/review">Open the readable public review</a>.</p></noscript></div><!--/ct-boot--></div><script>if(location.pathname==="/workforce"&&location.hash==="#workforce-tools"){var a=document.createElement("div");a.id="workforce-tools";a.setAttribute("data-anchor-stub","1");a.setAttribute("aria-hidden","true");document.body.appendChild(a)}</script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

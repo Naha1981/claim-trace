@@ -7,6 +7,7 @@ import React from 'react';
 import { Settings, Users, ShieldCheck, Loader2, Plug, Archive } from 'lucide-react';
 import { EmptyState } from './EmptyState';
 import { storedAuth, type AuthSession } from '../lib/auth/clientAuth';
+import { SIGN_IN_MESSAGE } from '../lib/friendlyError';
 import {
   tenantMe, tenantUsers, tenantCreateUser, tenantAssignRole, tenantResetLink,
   mfaSetup, mfaEnable, mfaDisable, ASSIGNABLE_ROLES, type TenantUser, type TenantInfo,
@@ -19,6 +20,7 @@ export function SettingsView(props: { onSignIn: () => void }) {
   const [users, setUsers] = React.useState<TenantUser[] | null>(null);
   const [error, setError] = React.useState('');
   const [notice, setNotice] = React.useState('');
+  const [orgAccount, setOrgAccount] = React.useState(true);
 
   // user creation form
   const [newEmail, setNewEmail] = React.useState('');
@@ -44,7 +46,11 @@ export function SettingsView(props: { onSignIn: () => void }) {
   }, []);
 
   React.useEffect(() => {
-    if (session) refresh(session).catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    if (session) refresh(session).catch((e) => {
+      const msg = e instanceof Error ? e.message : String(e);
+      // Sample role and env-seeded logins have no organisation account: say so, no red banner.
+      if (msg === SIGN_IN_MESSAGE || /sign in|401/i.test(msg)) setOrgAccount(false); else setError(msg);
+    });
   }, [session, refresh]);
 
   if (!session) {
@@ -58,6 +64,20 @@ export function SettingsView(props: { onSignIn: () => void }) {
           action={<button type="button" onClick={props.onSignIn} className="ct-btn-primary">Sign in</button>}
           note="Visitor mode keeps working with fictional data."
         />
+      </div>
+    );
+  }
+
+  if (!orgAccount) {
+    return (
+      <div className="max-w-2xl mx-auto space-y-4 p-4" data-testid="settings-role-account">
+        <div className="ct-card">
+          <p className="ct-eyebrow">Signed in</p>
+          <h2>{session.email}</h2>
+          <p className="ct-muted">Role: {session.role.replace(/_/g, ' ')}. This is a sample role login, so there are no organisation settings to change.</p>
+          <p className="ct-muted">Users, MFA and retention belong to an organisation account. Create one on the sign-in page.</p>
+          <div className="ct-btn-row"><button type="button" className="ct-btn ct-btn-outline" onClick={props.onSignIn}>Open sign-in</button></div>
+        </div>
       </div>
     );
   }

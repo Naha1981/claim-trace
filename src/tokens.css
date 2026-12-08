@@ -5,21 +5,21 @@
 
 :root, html[data-theme="light"] {
   /* Surfaces */
-  --ct-ground: #F6F7F5;
+  --ct-ground: #EEF2F6;
   --ct-surface: #FFFFFF;
-  --ct-surface-muted: #F0F2EF;
-  --ct-tint: #E3F3EA;
+  --ct-surface-muted: #F3F5F9;
+  --ct-tint: #E4F2EA;
   /* Text and lines */
-  --ct-ink: #1B211E;
-  --ct-muted: #5B645F;
-  --ct-rule: #E4E7E2;
-  --ct-rule-strong: #D2D7D0;
+  --ct-ink: #17203A;
+  --ct-muted: #566079;
+  --ct-rule: #E1E6EE;
+  --ct-rule-strong: #CDD4E0;
   /* Brand */
-  --ct-accent: #1E7A55;
-  --ct-accent-hover: #176445;
+  --ct-accent: #1F6B47;
+  --ct-accent-hover: #185839;
   --ct-on-accent: #FFFFFF;
-  --ct-primary: #1E7A55;
-  --ct-primary-hover: #176445;
+  --ct-primary: #1F6B47;
+  --ct-primary-hover: #185839;
   --ct-on-primary: #FFFFFF;
   --ct-link: #1A6B4A;
   /* Navigation rail (manager board) */
@@ -48,7 +48,7 @@
   --ct-print-rule: #CCCCCC;
   --ct-print-accent: #0B5D3B;
   /* Type */
-  --ct-font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ct-font-sans: 'Noto Sans Variable', 'Noto Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ct-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --ct-text-xs: 11px;
   --ct-text-sm: 12px;
@@ -88,6 +88,25 @@
   --ct-topbar-h: 56px;
   --ct-content-max: 1200px;
   --ct-ease: cubic-bezier(.2, .7, .2, 1);
+  /* Dec 2026 image palette (docs/design/reference-2026-12-08): navy frame, green key cards */
+  --ct-navy: #172042;
+  --ct-navy-2: #1E2A5A;
+  --ct-navy-ink: #FFFFFF;
+  --ct-navy-muted: #C3CAE0;
+  --ct-navy-line: rgba(255, 255, 255, .12);
+  --ct-navy-wash: rgba(255, 255, 255, .08);
+  --ct-navy-field: rgba(255, 255, 255, .10);
+  --ct-navy-active: #2F6FED;
+  --ct-hero: #1F6B47;
+  --ct-on-hero: #FFFFFF;
+  --ct-hero-muted: rgba(255, 255, 255, .86);
+  --ct-hero-wash: rgba(255, 255, 255, .16);
+  --ct-blue: #1F5FCC;
+  --ct-blue-bg: #E4EDFD;
+  --ct-on-agent: #FFFFFF;
+  --ct-radius-card: 16px;
+  --ct-shadow-card: 0 1px 2px rgba(23, 32, 66, .05), 0 6px 20px rgba(23, 32, 66, .07);
+  --ct-tabbar-h: 64px;
 }
 
 html[data-theme="dark"] {
@@ -129,6 +148,12 @@ html[data-theme="dark"] {
   --ct-money-recovered: #5CCFCB; --ct-money-recovered-bg: #0F2A2A;
   --ct-money-cleared: #9BA7A0; --ct-money-cleared-bg: #1B211E;
   --ct-glow: radial-gradient(60% 120% at 50% 0%, rgba(63, 191, 138, .12), transparent 70%);
+  --ct-navy: #0F1730;
+  --ct-navy-2: #141E40;
+  --ct-hero: #1F6B47;
+  --ct-blue: #8AB4F8;
+  --ct-blue-bg: #14263A;
+  --ct-shadow-card: 0 1px 2px rgba(0, 0, 0, .3);
 }
 
 /* Legacy aliases: declared after enterprise.css/index.css so they win, and

@@ -14,9 +14,9 @@
     {
       "manifest": "package.json",
       "lockfile": "package-lock.json",
-      "manifest_sha256": "5bf24efff7ea7f685229f0a2890e581a47e2d90c0dbbff1d2f6dba3fe47a8790",
-      "lockfile_sha256": "0dc289b11dd3bf6ddcd4765e169c199bb744ecf5aea2f4d7adb2b450a667e615",
-      "package_records": 947,
+      "manifest_sha256": "f482197d589fafa0056510cb2ee73687b16a570c66d520b33e0fa16d95af6d21",
+      "lockfile_sha256": "90ea37e10080d657732f9beacb46f216b09eb8d90102ff4328ef1ea69f401b5c",
+      "package_records": 948,
       "dependencies": [
         {
           "name": "@firebase/eslint-plugin-security-rules",
@@ -35,6 +35,15 @@
           "license": "OFL-1.1",
           "resolved": "https://registry.npmjs.org/@fontsource-variable/inter/-/inter-5.3.1.tgz",
           "integrity": "sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ=="
+        },
+        {
+          "name": "@fontsource-variable/noto-sans",
+          "section": "dependencies",
+          "requested": "^5.3.1",
+          "version": "5.3.1",
+          "license": "OFL-1.1",
+          "resolved": "https://registry.npmjs.org/@fontsource-variable/noto-sans/-/noto-sans-5.3.1.tgz",
+          "integrity": "sha512-0gTcGz9cgdVkek5D/eg611+2tb+cksWMBU76i/FJZmBIUraTDUDJKRiyxWGneubCbOUY1aQURcNzvzMFJBvQug=="
         },
         {
           "name": "@fontsource/ibm-plex-mono",
@@ -999,7 +1008,7 @@
     },
     {
       "id": "fonts",
-      "purpose": "Application (Inter) and rendered-video typefaces",
+      "purpose": "Application (Noto Sans) and rendered-video typefaces",
       "paths": [
         "src/main.tsx",
         "server/videoSummary.ts",
@@ -1009,9 +1018,10 @@
       "source_urls": [
         "https://github.com/fontsource/fontsource",
         "https://github.com/dejavu-fonts/dejavu-fonts",
-        "https://github.com/rsms/inter"
+        "https://github.com/rsms/inter",
+        "https://github.com/notofonts/latin-greek-cyrillic"
       ],
-      "revision": "Inter Variable 5.3.x (@fontsource-variable/inter); IBM Plex Sans/Mono 5.2.8/5.3.0; DejaVu package 2.37.3",
+      "revision": "Noto Sans Variable 5.3.x (@fontsource-variable/noto-sans, loaded); Inter Variable 5.3.x (installed, not loaded); IBM Plex Sans/Mono 5.2.8/5.3.0; DejaVu package 2.37.3",
       "license": "OFL-1.1; Bitstream Vera / Arev permissions",
       "required_notices": "Include full OFL and DejaVu/Bitstream/Arev notices with distributed fonts; respect reserved names and font-only sale conditions.",
       "notice_paths": [

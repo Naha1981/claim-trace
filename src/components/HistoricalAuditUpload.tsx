@@ -2,11 +2,12 @@ import { InfoNote } from './Note';
 import React from 'react';
 import { authHeader } from '../lib/auth/clientAuth';
 import type { SixMonthReview } from '../lib/engine/sixMonthReview';
+import { friendlyMessage } from '../lib/friendlyError';
 
 type Job = { id: string; state: string; expected_bytes: number; received_bytes: number; next_chunk: number; error?: string; result_sha256?: string };
 async function api(path: string, init: RequestInit = {}) {
   const response = await fetch('/api/historical-audits' + path, { ...init, headers: { ...authHeader(), ...init.headers } });
-  if (!response.ok) { const result = await response.json().catch(() => ({})); throw Error(result.error || `Request failed (${response.status}). No successful result claimed.`); }
+  if (!response.ok) { const result = await response.json().catch(() => ({})); throw Error(friendlyMessage(response.status, result, 'The upload did not finish. No result is claimed.')); }
   return response;
 }
 export function HistoricalAuditUpload({ onResult }: { onResult(result: any): void }) {

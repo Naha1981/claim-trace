@@ -95,3 +95,25 @@ test('signed malformed JWT claims, missing expiry and wrong header are rejected'
   for (const change of [{ exp: undefined }, { exp: '9999999999' }, { exp: now }, { iat: now + 300 }, { tenant: { id: 'ten_x' } }, { sub: [] }, { sid: 123 }]) assert.equal(verifyToken(signed({ ...valid, ...change }), secret), null);
   assert.equal(verifyToken(signed(valid, { alg: 'none', typ: 'JWT' }), secret), null);
 });
+
+test('synthetic hosts offer 14 sample role logins; insurer hosts and opt-out never do', async () => {
+  const env = { NAHASHIELD_AUTH_SECRET: secret } as unknown as NodeJS.ProcessEnv;
+  await withApp(env, async (base) => {
+    const list = await (await fetch(`${base}/api/auth/sample-roles`)).json();
+    assert.equal(list.roles.length, 14);
+    const legal = list.roles.find((r: { role: string }) => r.role === 'legal');
+    const good = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: legal.email, password: list.password }) });
+    assert.equal(good.status, 200);
+    const body = await good.json();
+    assert.equal(body.user.role, 'legal');
+    assert.equal(body.user.tenant_id, 'ten_sample_roles');
+  });
+  for (const off of [{ CLAIMTRACE_DATA_MODE: 'insurer' }, { NAHASHIELD_SAMPLE_ROLES: 'off' }]) {
+    await withApp({ ...env, ...off } as NodeJS.ProcessEnv, async (base) => {
+      const list = await (await fetch(`${base}/api/auth/sample-roles`)).json();
+      assert.deepEqual(list, { password: null, roles: [] });
+      const bad = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'legal@sample.claimtrace.test', password: 'Sample#2026' }) });
+      assert.equal(bad.status, 401);
+    });
+  }
+});

@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
-import { isChunkLoadError, reloadOnceForChunkError } from '../lib/chunkReload.ts';
+import { browserBackoffDeps, isChunkLoadError, reloadWithBackoff } from '../lib/chunkReload.ts';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -25,7 +25,7 @@ export class ErrorBoundary extends React.Component<
 
   override componentDidCatch(error: Error): void {
     console.error('[ClaimTrace ErrorBoundary]', error);
-    if (isChunkLoadError(error)) reloadOnceForChunkError({ get: (k) => sessionStorage.getItem(k), set: (k, v) => sessionStorage.setItem(k, v), reload: () => location.reload(), now: () => Date.now() });
+    if (isChunkLoadError(error)) reloadWithBackoff(browserBackoffDeps());
   }
 
   private handleReset = () => {
@@ -33,6 +33,16 @@ export class ErrorBoundary extends React.Component<
   };
 
   override render() {
+    if (this.state.hasError && isChunkLoadError(this.state.message)) {
+      return (
+        <div className="min-h-screen bg-[#0B1120] text-slate-200 flex flex-col items-center justify-center gap-3 p-6" role="status" data-testid="reconnecting">
+          <span aria-hidden="true" className="claimtrace-mark" style={{ width: 48, height: 48 }} />
+          <h2 className="font-display text-lg font-bold text-white">Reconnecting…</h2>
+          <p className="text-sm text-slate-300 text-center max-w-xs">The server is waking up. This page reloads by itself.</p>
+          <button type="button" onClick={() => location.reload()} className="mt-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold">Reload now</button>
+        </div>
+      );
+    }
     if (this.state.hasError) {
       let friendlyMessage = this.state.message;
       try {

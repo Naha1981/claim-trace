@@ -12,6 +12,7 @@ import { authHeader } from '../lib/auth/clientAuth';
 import { InfoNote } from './Note';
 import { ExternalMapLinks } from './ExternalMapLinks';
 import { evidenceLabel } from '../lib/maps/externalLinks';
+import { friendlyMessage } from '../lib/friendlyError';
 
 maplibregl.setWorkerUrl('/maplibre-worker.mjs');
 
@@ -72,7 +73,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Error((j as { error?: { message?: string } }).error?.message ?? `Request failed (${r.status}).`);
+  if (!r.ok) throw Error(friendlyMessage(r.status, j));
   return j as T;
 }
 

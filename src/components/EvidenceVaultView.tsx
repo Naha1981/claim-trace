@@ -11,6 +11,7 @@ import type {
 } from '../lib/engine/types';
 import { formatDateTime, apiFetch, shortHash } from '../utils/format';
 import { EvidenceIngestion } from './EvidenceIngestion';
+import { friendlyMessage } from '../lib/friendlyError';
 
 interface EvidenceVaultViewProps {
   items: EvidenceItemRecord[];
@@ -57,7 +58,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
+        throw new Error(friendlyMessage(res.status, data));
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);

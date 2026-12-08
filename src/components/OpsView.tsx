@@ -3,6 +3,7 @@
 // stays a draft and external effects stay approval-gated.
 import * as React from 'react';
 import { ShieldCheck } from 'lucide-react';
+import { friendlyMessage, SIGN_IN_MESSAGE } from '../lib/friendlyError';
 
 type Job = { job_id: string; description: string; cadence: string; external_effects: string };
 type Run = { run_id: string; job_id: string; status: string; started_at: string; finished_at?: string; outputs: { kind: string; ref: string; status: string }[] };
@@ -13,8 +14,8 @@ function roleHeaders(): Record<string, string> { return activeRoleHeader; }
 
 async function getOps(): Promise<OpsData> {
   const r = await fetch('/api/v1/ops/scheduler', { headers: roleHeaders() });
-  const j = await r.json();
-  if (!r.ok) throw new Error(j?.error?.message || 'Request failed');
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(friendlyMessage(r.status, j));
   return j;
 }
 async function runJob(jobId: string): Promise<void> {
@@ -23,8 +24,8 @@ async function runJob(jobId: string): Promise<void> {
     headers: { 'content-type': 'application/json', 'idempotency-key': `ops-ui-${Date.now()}`, ...roleHeaders() },
     body: '{}',
   });
-  const j = await r.json();
-  if (!r.ok) throw new Error(j?.error?.message || 'Run failed');
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(friendlyMessage(r.status, j, 'The run did not start. Nothing was changed.'));
 }
 
 // Insurer-handoff admin views: error log, analytics summary, bug reports.
@@ -34,8 +35,8 @@ type AnalyticsSummary = { days: { day: string; events: Record<string, number>; u
 
 async function getJson<T>(path: string): Promise<T> {
   const r = await fetch(path, { headers: roleHeaders() });
-  const j = await r.json();
-  if (!r.ok) throw new Error(j?.error?.message || 'Request failed');
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(friendlyMessage(r.status, j));
   return j as T;
 }
 
@@ -53,7 +54,9 @@ export function ObservabilityAdmin() {
     <section aria-label="Errors, analytics and bug reports" style={{ marginTop: 28 }}>
       <h2 style={{ fontSize: 15, fontWeight: 600 }}>Errors, analytics and bug reports</h2>
       <p style={{ color: '#555', fontSize: 13 }}>Self-hosted on this server only. Analytics are allowlisted step events with no personal information.</p>
-      {problem && <p role="alert" style={{ color: '#b91c1c', fontSize: 13 }}>{problem} (admin roles only)</p>}
+      {problem && (problem.includes(SIGN_IN_MESSAGE)
+        ? <p className="ct-muted" style={{ fontSize: 13 }} data-testid="ops-admin-signin">Sign in as an admin to see the error log, usage and bug reports.</p>
+        : <p role="alert" style={{ color: '#b91c1c', fontSize: 13 }}>{problem} (admin roles only)</p>)}
       <h3 style={{ fontSize: 13, fontWeight: 600, marginTop: 12 }}>Error log ({errors?.length ?? '…'})</h3>
       <ul style={{ fontSize: 13, listStyle: 'none', padding: 0 }}>
         {(errors ?? []).slice(0, 20).map((e) => (
@@ -91,7 +94,7 @@ export function OpsView({ activeRole = 'claims_manager' }: { activeRole?: string
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
   const refresh = React.useCallback(async () => {
-    try { setData(await getOps()); setError(null); } catch (e) { setError(e instanceof Error ? e.message : 'Request failed'); }
+    try { setData(await getOps()); setError(null); } catch (e) { setError(e instanceof Error ? e.message : 'That did not load. Try again.'); }
   }, []);
   React.useEffect(() => { void refresh(); }, [refresh]);
 
@@ -104,7 +107,9 @@ export function OpsView({ activeRole = 'claims_manager' }: { activeRole?: string
         Scheduled background checks across the sample book. Every run produces drafts for human review.
         Nothing here sends a message, pays out, or contacts anyone: external effects are approval-gated.
       </p>
-      {error && <p role="alert" style={{ color: '#b91c1c' }}>{error}</p>}
+      {error && (error === SIGN_IN_MESSAGE && !data
+        ? <p className="ct-muted" data-testid="ops-signin">Sign in to see and run scheduled checks.</p>
+        : <p role="alert" style={{ color: '#b91c1c' }}>{error}</p>)}
       {data && (
         <>
           <h2 style={{ fontSize: 15, fontWeight: 600, marginTop: 16 }}>Jobs</h2>

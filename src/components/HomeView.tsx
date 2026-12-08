@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, History, Sparkles, ListChecks } from 'lucide-react';
+import { ArrowRight, History, ListChecks, MessagesSquare } from 'lucide-react';
 import type { ClaimPreviewRecord, LedgerEntryInput, RecoveryCaseInput, RoleId } from '../lib/engine/types';
 import { summarizeLedger } from '../lib/engine/ledger';
 import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
@@ -9,6 +9,10 @@ import { useCurrentTime } from '../lib/useCurrentTime';
 import { formatZar } from '../utils/format';
 import { MoneyTile } from './MoneyState';
 import type { NavRoute } from '../routes';
+import { AgentIcon } from './agents/AgentIcon';
+import { agentById } from '../lib/agent/agentIdentity';
+
+const HOME_AGENTS = ['investigator', 'identity', 'fraud', 'evidence', 'chief'] as const;
 
 interface Props {
   claims: ClaimPreviewRecord[];
@@ -70,20 +74,44 @@ export function HomeView({ claims, entries, recoveryCases, activeRole, onNavigat
     </section>
   );
 
+  const overdue = queue.filter((c) => daysLeft(c, nowIso) <= 0).length;
+  const hero = (
+    <section aria-label="Net value" className="ct-card is-hero ct-hero">
+      <p className="ct-eyebrow">Net value to date</p>
+      <strong className="ct-money ct-hero-figure" data-testid="executive-net">{formatZar(net)}</strong>
+      <p className="ct-hero-note">After review and legal costs. Sample figures.</p>
+      <button type="button" className="ct-btn ct-btn-light ct-btn-block" onClick={() => onNavigate('/needs-ok')}>Review what needs you <ArrowRight size={16} aria-hidden="true" /></button>
+    </section>
+  );
+
+  const kpis = (
+    <div className="ct-home-kpis" aria-label="Today">
+      <div className="ct-card ct-kpi"><span>Waiting</span><strong>{queue.length}</strong></div>
+      <div className="ct-card ct-kpi"><span>Overdue</span><strong className="is-amber">{overdue}</strong></div>
+      <div className="ct-card ct-kpi"><span>Cleared</span><strong className="is-green">{summary.cleared_fp_count}</strong></div>
+    </div>
+  );
+
+  const team = (
+    <section className="ct-card" aria-labelledby="home-agents">
+      <header className="ct-card-head"><h2 id="home-agents">Your agents</h2><button type="button" className="ct-link" onClick={() => onNavigate('/ai-agents' as NavRoute)}>Open <ArrowRight size={14} aria-hidden="true" /></button></header>
+      <ul className="ct-agent-list">
+        {HOME_AGENTS.map((id) => { const a = agentById(id)!; return (
+          <li key={id}><AgentIcon agent={a} size={36} /><span><strong>{a.name}</strong><small>{a.job}</small></span></li>
+        ); })}
+      </ul>
+    </section>
+  );
+
   const money = (
-    <section aria-label="Executive intelligence board" className="ct-card executive-board">
+    <section aria-label="Money to date" className="ct-card">
       <header className="ct-card-head">
         <div>
           <h2>Money to date</h2>
-          <p className="ct-muted">Sample figures. Inspect the proof before relying on one.</p>
+          <p className="ct-muted">Inspect the proof before relying on a figure.</p>
         </div>
-        <button type="button" className="ct-btn ct-btn-secondary" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value</button>
+        <button type="button" className="ct-btn ct-btn-outline" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value</button>
       </header>
-      <div className="ct-net">
-        <span>Net value</span>
-        <strong className="ct-money" data-testid="executive-net">{formatZar(net)}</strong>
-        <small>After review and legal costs</small>
-      </div>
       <div className="ct-money-grid">
         <MoneyTile state="protected" value={formatZar(summary.incremental_protected_live)} note="Stopped before payout" />
         <MoneyTile state="saved" value={formatZar(summary.futile_spend_avoided)} note="Legal spend avoided" />
@@ -94,15 +122,15 @@ export function HomeView({ claims, entries, recoveryCases, activeRole, onNavigat
     </section>
   );
 
+  // One "Executive intelligence board" region holds the net value and the money tiles.
+  const board = <section aria-label="Executive intelligence board" className="executive-board ct-home-board">{hero}{kpis}{money}</section>;
   return (
     <div className="ct-home">
-      <div className="ct-actions">
-        <button type="button" className="ct-btn ct-btn-primary" onClick={() => onNavigate('/needs-ok')}>Review what needs you</button>
-      </div>
-      {claimsFirst ? <>{needs}{money}</> : <>{money}{needs}</>}
+      {claimsFirst ? <>{needs}{board}</> : <>{board}{needs}</>}
+      {team}
       <section className="ct-start" aria-label="Start something">
         <button type="button" className="ct-start-card" onClick={() => onNavigate('/leakage')}><History size={20} aria-hidden="true" /><strong>Run a look-back</strong><small>Check claims you already paid.</small></button>
-        <button type="button" className="ct-start-card" onClick={() => onNavigate('/ai-agents')}><Sparkles size={20} aria-hidden="true" /><strong>Ask an AI agent</strong><small>You approve every step.</small></button>
+        <button type="button" className="ct-start-card" onClick={() => onNavigate('/rooms' as NavRoute)}><MessagesSquare size={20} aria-hidden="true" /><strong>Open a team room</strong><small>People and agents, live.</small></button>
         <button type="button" className="ct-start-card" onClick={() => onNavigate('/claims')}><ListChecks size={20} aria-hidden="true" /><strong>Open the claims queue</strong><small>Ranked by deadline and amount.</small></button>
       </section>
     </div>

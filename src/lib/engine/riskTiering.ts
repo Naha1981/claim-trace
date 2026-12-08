@@ -1,0 +1,165 @@
+import type { ClaimRow, Finding } from './leakageEngine';
+
+// F-4 risk tiering. Turns the rule findings on one claim into a score and a
+// tier, with a plain "why this tier" line. A tier is review priority only: a
+// lead, never a verdict, and never an automatic decision.
+//
+// Thresholds and weights are illustrative defaults. An insurer can pass its own
+// through TieringConfig (see docs/LOOKBACK_SPEC.md).
+
+export type RiskTier = 'High' | 'Medium' | 'Low';
+
+export type TieringConfig = {
+  high_at: number; // score at or above this is High
+  medium_at: number; // score at or above this is Medium
+  ring_size: number; // claims (or lives) on one account, document, beneficiary or holder that make a ring
+  same_life_policies: number; // policies on one insured life that make the same-life-many-policies signature
+  early_days: number; // a claim this many days or fewer after policy start weighs more
+  family_cap_volume: number; // a shared-surname group at or above this size is not softened
+  weights: Record<string, number>;
+};
+
+export const DEFAULT_RULE_WEIGHT: Record<string, number> = {
+  'Possible duplicate payment': 3,
+  'Same insured, date and amount on different references': 3,
+  'Shared bank account across unrelated claims': 3,
+  'Reused document across claims': 3,
+  'Beneficiary across unrelated lives': 3,
+  'Same insured identity paid more than once': 3,
+  "Cover held over another person's life": 3,
+  'Claim soon after policy start': 2,
+  'Amount far above typical claim': 2,
+  'Claim reported long after the event': 2,
+  'Originator concentration': 1,
+  'Elevated early-claim rate against peers': 4,
+  'Funeral parlour across many claims': 1,
+  'Certifying doctor across many claims': 1,
+};
+
+export const DEFAULT_TIERING: TieringConfig = {
+  high_at: 5,
+  medium_at: 3,
+  ring_size: 4,
+  same_life_policies: 3,
+  early_days: 90,
+  family_cap_volume: 8,
+  weights: DEFAULT_RULE_WEIGHT,
+};
+
+// Rules that can form a ring when one value links several claims or lives.
+const RING_RULES = new Set([
+  'Shared bank account across unrelated claims',
+  'Reused document across claims',
+  'Beneficiary across unrelated lives',
+  'Same insured identity paid more than once',
+  "Cover held over another person's life",
+]);
+
+// Independent families. Two different families on one claim earn a stacking
+// bonus; two rules from one family share a source and do not.
+const FAMILY: Record<string, string> = {
+  'Possible duplicate payment': 'payment',
+  'Same insured, date and amount on different references': 'payment',
+  'Same insured identity paid more than once': 'life',
+  'Shared bank account across unrelated claims': 'money',
+  'Beneficiary across unrelated lives': 'people',
+  "Cover held over another person's life": 'people',
+  'Reused document across claims': 'document',
+  'Claim soon after policy start': 'timing',
+  'Elevated early-claim rate against peers': 'timing',
+  'Claim reported long after the event': 'timing',
+  'Amount far above typical claim': 'amount',
+};
+
+const norm = (s: string | undefined) => (s ?? '').trim().toLowerCase();
+const surname = (name: string | undefined) => {
+  const parts = norm(name).split(/\s+/).filter(Boolean);
+  return parts.length >= 2 ? parts[parts.length - 1] : '';
+};
+const dayGap = (from: string | undefined, to: string | undefined) => {
+  const a = Date.parse(from ?? '');
+  const b = Date.parse(to ?? '');
+  return Number.isFinite(a) && Number.isFinite(b) ? Math.round((b - a) / 86400000) : NaN;
+};
+
+export type TierResult = { score: number; tier: RiskTier; basis: string; ring: boolean };
+
+export function tierFromScore(score: number, cfg: TieringConfig = DEFAULT_TIERING): RiskTier {
+  if (score >= cfg.high_at) return 'High';
+  if (score >= cfg.medium_at) return 'Medium';
+  return 'Low';
+}
+
+// Size of the link: distinct lives for people rules, distinct claims otherwise.
+function linkSize(f: Finding): number {
+  if (f.rule === 'Beneficiary across unrelated lives' || f.rule === "Cover held over another person's life") {
+    return new Set(f.evidence_rows.map((r) => norm(r.insured_id || r.insured_name || r.claim_ref))).size;
+  }
+  return f.claim_refs.length;
+}
+
+// One family can explain a group that shares a surname and is not too big.
+// Softens a ring to Medium, never removes the flag, and says so.
+function looksLikeOneFamily(f: Finding, cfg: TieringConfig): boolean {
+  if (f.claim_refs.length >= cfg.family_cap_volume) return false;
+  const rows = f.evidence_rows;
+  // Prefer the insured names. Fall back to claimant names only when they are
+  // different people: one claimant for every life is a collector, not a family.
+  let names = rows.map((r) => surname(r.insured_name));
+  if (names.some((n) => !n)) {
+    if (new Set(rows.map((r) => norm(r.claimant_name))).size < 2) return false;
+    names = rows.map((r) => surname(r.claimant_name));
+  }
+  if (names.some((n) => !n)) return false;
+  return new Set(names).size === 1;
+}
+
+export function scoreClaim(findings: Finding[], claimRows: ClaimRow[], cfg: TieringConfig = DEFAULT_TIERING): TierResult {
+  const rules = [...new Set(findings.map((f) => f.rule))];
+  const first = claimRows[0];
+  const parts: string[] = [];
+  let base = 0;
+  for (const rule of rules) {
+    let w = cfg.weights[rule] ?? 1;
+    if (rule === 'Claim soon after policy start' && first) {
+      const d = dayGap(first.policy_inception_date, first.claim_date);
+      if (Number.isFinite(d) && d >= 0 && d <= cfg.early_days) w = Math.max(w, 3);
+    }
+    base += w;
+    parts.push(`${rule} (${w})`);
+  }
+
+  const families = new Set(rules.filter((r) => (cfg.weights[r] ?? 1) >= 2).map((r) => FAMILY[r]).filter(Boolean));
+  const stacked = families.size >= 2;
+  let score = base + (stacked ? 1 : 0);
+  const notes: string[] = [];
+  if (stacked) notes.push('two independent rule families hit this claim (+1)');
+
+  // Ring: one account, document, beneficiary, holder or life links enough claims.
+  const ringFindings = findings.filter((f) => RING_RULES.has(f.rule) && linkSize(f) >= cfg.ring_size);
+  // Same life, many policies: one insured identity on several policies held by different people.
+  const sameLife = findings.some((f) => {
+    if (f.rule !== 'Same insured identity paid more than once') return false;
+    const policies = new Set(f.evidence_rows.map((r) => norm(r.policy_ref)).filter(Boolean)).size;
+    const holders = new Set(f.evidence_rows.map((r) => norm(r.policyholder_id)).filter(Boolean)).size;
+    return policies >= cfg.same_life_policies && holders >= 2;
+  });
+  let ring = false;
+  if (ringFindings.length || sameLife) {
+    const family = ringFindings.length > 0 && !sameLife && ringFindings.every((f) => looksLikeOneFamily(f, cfg));
+    // An unusual amount alone does not overrule the family check: product mix explains most of them.
+    const strongStack = [...families].filter((x) => x !== 'amount').length >= 2;
+    if (family && !strongStack) {
+      score = Math.min(Math.max(score, cfg.medium_at), cfg.high_at - 1);
+      notes.push('the linked names share one surname, so this may be one family; confirm the household before raising it');
+    } else {
+      ring = true;
+      score = Math.max(score, cfg.high_at);
+      notes.push(sameLife ? 'one insured life sits on several policies held by different people' : `one value links at least ${cfg.ring_size} claims or lives`);
+    }
+  }
+
+  const tier = tierFromScore(score, cfg);
+  const basis = `Score ${score}: ${parts.join(' + ')}${notes.length ? '; ' + notes.join('; ') : ''}. ${cfg.high_at} or more is High, ${cfg.medium_at} to ${cfg.high_at - 1} Medium, below ${cfg.medium_at} Low. A tier sets review order only; it is a lead, not a finding of fraud.`;
+  return { score, tier, basis, ring };
+}

@@ -2,10 +2,10 @@
 // end in the same app session. Visitors can keep using ClaimTrace without
 // signing in; sign-in is needed for per-user features like Connect your
 // tools. When this host has no Google client id configured, the Google
-// button is replaced by an honest note.
+// option is hidden (no dead button, no warning banner).
 
 import React from 'react';
-import { LogIn, ShieldCheck, Loader2 } from 'lucide-react';
+import { ShieldCheck, Loader2 } from 'lucide-react';
 import {
   signInWithGoogle,
   signInWithPassword,
@@ -22,6 +22,12 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
   const [password, setPassword] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
+  const [sample, setSample] = React.useState<{ password: string | null; roles: Array<{ email: string; role: string; label: string }> }>({ password: null, roles: [] });
+  React.useEffect(() => {
+    let live = true;
+    fetch('/api/auth/sample-roles').then((r) => (r.ok ? r.json() : null)).then((j) => { if (live && j && Array.isArray(j.roles)) setSample(j); }).catch(() => { /* optional list */ });
+    return () => { live = false; };
+  }, []);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -51,73 +57,63 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
     }
   };
 
+  const hasGoogle = Boolean(googleClientId());
   return (
-    <div className="max-w-md mx-auto space-y-4 p-4">
-      <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4">
-        <h2 className="text-xl font-bold flex items-center gap-2"><LogIn size={20} /> Sign in</h2>
-        <p className="text-sm text-slate-600 mt-1">
-          Sign in to connect your own tools and keep your work under your name.
-        </p>
+    <div className="ct-login">
+      <div className="ct-login-brand">
+        <img src="/claimtrace-icon-180.png" alt="" width={88} height={88} />
+        <h2>Sign in to ClaimTrace</h2>
+        <p>Revenue protection and recovery</p>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-3">
-        {googleClientId() ? (
-          <div ref={googleRef} className="min-h-[44px]" aria-label="Google sign-in" />
-        ) : (
-          <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded p-2">
-            Google sign-in is not configured on this host yet. Use email and password below where available.
-          </p>
-        )}
-        {googleReady && <p className="sr-only">Google sign-in ready</p>}
-
-        <div className="flex items-center gap-2 text-xs text-slate-400" aria-hidden="true">
-          <span className="h-px flex-1 bg-slate-200" />or<span className="h-px flex-1 bg-slate-200" />
-        </div>
-
-        <form onSubmit={(e) => void submitPassword(e)} className="space-y-3">
-          <label className="block text-sm font-semibold">
-            Email
-            <input
-              type="email"
-              required
-              autoComplete="email"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
+      <div className="ct-login-card">
+        <form onSubmit={(e) => void submitPassword(e)} className="ct-login-form">
+          <label>
+            <span>Email</span>
+            <input type="email" required autoComplete="email" placeholder="you@company.co.za" value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
-          <label className="block text-sm font-semibold">
-            Password
-            <input
-              type="password"
-              required
-              autoComplete="current-password"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+          <label>
+            <span>Password</span>
+            <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-2 text-sm font-bold disabled:opacity-40"
-          >
-            {busy && <Loader2 size={14} className="animate-spin" />}
+          <button type="submit" disabled={busy} className="ct-login-primary">
+            {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
             Sign in with email
           </button>
         </form>
-
-        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="ct-login-error">{error}</p>}
+        {hasGoogle && (
+          <>
+            <div className="ct-login-or" aria-hidden="true">or</div>
+            <div ref={googleRef} className="ct-login-google" aria-label="Google sign-in" />
+            {googleReady && <p className="sr-only">Google sign-in ready</p>}
+          </>
+        )}
       </div>
+
+      {sample.roles.length > 0 && sample.password && (
+        <details className="ct-login-card ct-login-roles" data-testid="sample-roles">
+          <summary>Sign in as a sample role ({sample.roles.length})</summary>
+          <p>Fictional accounts on sample data. Tap a role, then press Sign in. Password: <code>{sample.password}</code></p>
+          <ul>
+            {sample.roles.map((r) => (
+              <li key={r.email}>
+                <button type="button" onClick={() => { setEmail(r.email); setPassword(sample.password ?? ''); setError(''); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                  <strong>{r.label}</strong><span>{r.email}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       <OrgAccountAuth onSignedIn={props.onSignedIn} />
 
-      <p className="text-sm text-slate-600 flex items-start gap-1 px-1">
-        <ShieldCheck size={16} className="mt-0.5 shrink-0 text-emerald-700" />
-        ClaimTrace never sees your Google password. Google confirms your sign-in directly.
+      <p className="ct-login-note">
+        <ShieldCheck size={16} aria-hidden="true" />
+        Sample workspace. No real accounts. {hasGoogle ? 'ClaimTrace never sees your Google password.' : 'Ask your admin for a sign-in.'}
       </p>
-
-      <button className="text-sm font-semibold text-emerald-700 underline px-1" onClick={props.onContinueAsVisitor}>
+      <button type="button" className="ct-login-visitor" onClick={props.onContinueAsVisitor}>
         Continue as visitor
       </button>
     </div>

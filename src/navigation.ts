@@ -42,6 +42,7 @@ export const NAV_SECTIONS: NavSection[] = [
   ] },
   { id: 'investigate', label: 'Investigate', home: '/case-workspace', placement: 'primary', pages: [
     { route: '/case-workspace', label: 'Case workspace', intro: 'Everything about one claim: evidence, timeline and findings.', tab: true },
+    { route: '/rooms', label: 'Investigation rooms', intro: 'People and AI agents in one live room.', tab: true },
     { route: '/risk-radar', label: 'Risk Radar', intro: 'Signals across providers and parlours, each linked to its source.', tab: true },
     { route: '/network', label: 'Relationship map', intro: 'Shared people, accounts and addresses across claims.', tab: true },
     { route: '/document-forensics', label: 'Document forensics', intro: 'Check documents for date, ID and signature problems.', tab: true },
@@ -76,6 +77,7 @@ export const NAV_SECTIONS: NavSection[] = [
   ] },
   { id: 'agents', label: 'AI agents', home: '/ai-agents', placement: 'primary', pages: [
     { route: '/ai-agents', label: 'AI agents', intro: 'Describe the task or pick an assistant; you approve every step.', tab: true },
+    { route: '/ai-agents/hub' as NavRoute, label: 'Agent operations hub', intro: 'Every agent, what it is doing, and what needs you.', tab: true },
     { route: '/ops', label: 'Scheduled checks', intro: 'Checks that run on a timetable and only prepare drafts.', tab: true },
     { route: '/connected-agents', label: 'Agent connections', intro: 'Sample apps the agents can reach, each behind an approval.', tab: true },
   ] },
@@ -87,7 +89,7 @@ export const NAV_SECTIONS: NavSection[] = [
   { id: 'settings', label: 'Settings', home: '/settings', placement: 'footer', pages: [
     { route: '/settings', label: 'Settings', intro: 'Users, roles and sign-in security.', tab: true },
     { route: '/tools', label: 'Connected accounts', intro: 'Your accounts and whether each one is connected.', tab: true },
-    { route: '/login', label: 'Sign in', intro: 'Sign in with Google or email.', tab: true },
+    { route: '/login', label: 'Sign in', intro: 'Sign in to work under your own name.', tab: true },
     { route: '/owner', label: 'Platform owner', intro: 'Platform settings for the owner only.' },
   ] },
   { id: 'help', label: 'Help', home: '/see-worked-case-example', placement: 'help', pages: [
@@ -107,10 +109,13 @@ export const MENU_PAGES: NavPage[] = NAV_SECTIONS.flatMap((s) => s.pages.filter(
 const ALIASES: Record<string, NavRoute> = {
   '/workforce': '/ai-agents', '/ai-ops': '/ai-agents', '/ai-chat': '/ai-agents', '/browser-agent': '/ai-agents',
   '/investigator': '/case-workspace', '/map-check': '/address-verification', '/manager': '/',
+  '/hub': '/ai-agents/hub' as NavRoute, '/agent-operations': '/ai-agents/hub' as NavRoute,
 };
 
 export function canonicalRoute(route: string): string {
+  if (route === '/ai-agents/hub') return '/ai-agents/hub';
   if (route.startsWith('/ai-agents')) return '/ai-agents';
+  if (route.startsWith('/rooms')) return '/rooms';
   if (route.startsWith('/see-worked-case-example')) return '/see-worked-case-example';
   return ALIASES[route] ?? route;
 }

@@ -7,6 +7,7 @@
  */
 
 import { saveAuth, type AuthSession, type StorageLike } from './clientAuth';
+import { friendlyMessage } from '../friendlyError';
 
 export interface TenantUser {
   user_id: string; tenant_id: string; email: string; role: string;
@@ -36,7 +37,7 @@ async function api<T>(method: string, path: string, body?: unknown, token?: stri
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const j = (await r.json().catch(() => ({}))) as T & ApiError;
-  if (!r.ok) throw Error(messageOf(j, `Request failed (${r.status}).`));
+  if (!r.ok) throw Error(r.status === 401 || r.status >= 500 ? friendlyMessage(r.status, j) : messageOf(j, friendlyMessage(r.status, j)));
   return j;
 }
 

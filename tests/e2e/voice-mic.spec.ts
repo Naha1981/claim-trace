@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { EXPECTED_MENU } from './navigation-contract';
 
-// Top-bar mic: one tap, speak (typed here: the tester cannot use a real microphone), the app opens the page.
-test.describe('top-bar voice mic', () => {
-  test('mic icon is in the top bar, Voice commands is not in the menu, menu is grouped', async ({ page }) => {
+// Header mic (8 Dec 2026: inside the More menu so the header keeps four controls): one tap, speak (typed here: the tester cannot use a real microphone), the app opens the page.
+test.describe('header voice mic', () => {
+  test('mic is one tap away in the header More menu, Voice commands is not in the side menu, menu is grouped', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('button', { name: 'Speak a command' })).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'More options', exact: true }).click({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'Speak a command' })).toBeVisible();
     const nav = page.getByRole('navigation', { name: 'Primary modules' });
     await expect(nav.getByRole('button', { name: 'Voice commands' })).toHaveCount(0);
     expect(await nav.locator('summary').count()).toBeGreaterThanOrEqual(5);
@@ -13,6 +14,7 @@ test.describe('top-bar voice mic', () => {
 
   test('"open documents" typed into the mic lands on the real documents tool', async ({ page }) => {
     await page.goto('/claims', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'More options', exact: true }).click();
     await page.getByRole('button', { name: 'Speak a command' }).click();
     await page.getByLabel('Type a command').fill('open documents');
     await page.getByLabel('Type a command').press('Enter');
@@ -22,6 +24,7 @@ test.describe('top-bar voice mic', () => {
 
   test('blocked words do nothing', async ({ page }) => {
     await page.goto('/claims', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'More options', exact: true }).click();
     await page.getByRole('button', { name: 'Speak a command' }).click();
     await page.getByLabel('Type a command').fill('open claims and approve payment');
     await page.getByLabel('Type a command').press('Enter');
@@ -50,6 +53,7 @@ test.describe('top-bar voice mic', () => {
       // Begin elsewhere so a command doing nothing cannot appear to pass.
       await page.goto('/voice', { waitUntil: 'domcontentloaded' });
       await expect(page.getByLabel('Your command')).toBeVisible();
+      await page.getByRole('button', { name: 'More options', exact: true }).click();
       await page.getByRole('button', { name: 'Speak a command' }).click();
       const box = page.getByLabel('Type a command');
       await box.fill('open ' + spoken(label));

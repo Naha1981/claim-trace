@@ -8,6 +8,7 @@ import type {IngestReport} from '../lib/engine/claimsFileIngest';
 import type {NavRoute} from './LayoutShell';
 import type {RoleId} from '../lib/engine/types';
 import {bytesToBase64,countCsvRows,decodeCsvBytes,describeReadFailure,isCsvName,isExcelName,lookbackUploadParts,readChosenFileBytes} from '../lib/intake/readUpload';
+import { friendlyMessage } from '../lib/friendlyError';
 
 // Insurer intake: one screen to bring claims in by file (CSV, Excel, PDF,
 // scan), by API pull, or by webhook push, driven by connector profiles. Every
@@ -24,7 +25,7 @@ async function postJson(url:string,role:RoleId,body:unknown){
  let code='';try{code=localStorage.getItem('nahashield-access-code')??'';}catch{/* unavailable */}
  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-nahashield-role':role,...authHeader(),...(code?{'x-nahashield-access-code':code}:{})},body:JSON.stringify(body)});
  const data=await res.json().catch(()=>({}));
- if(!res.ok)throw new Error((data as {error?:string}).error||`Request failed (${res.status})`);
+ if(!res.ok)throw new Error(friendlyMessage(res.status,data));
  return data;
 }
 // Look-back files go as the raw body (no base64), so 12-month exports fit.
@@ -33,14 +34,14 @@ async function postFile(role:RoleId,name:string,bytes:Uint8Array){
  const parts=lookbackUploadParts(name,bytes);
  const res=await fetch('/api/leakage/upload',{method:'POST',headers:{...parts.headers,'x-nahashield-role':role,...authHeader(),...(code?{'x-nahashield-access-code':code}:{})},body:parts.body as BodyInit});
  const data=await res.json().catch(()=>({}));
- if(!res.ok)throw new Error((data as {error?:string}).error||`Request failed (${res.status})`);
+ if(!res.ok)throw new Error(friendlyMessage(res.status,data));
  return data;
 }
 async function getJson(url:string,role:RoleId){
  let code='';try{code=localStorage.getItem('nahashield-access-code')??'';}catch{/* unavailable */}
  const res=await fetch(url,{headers:{'x-nahashield-role':role,...authHeader(),...(code?{'x-nahashield-access-code':code}:{})}});
  const data=await res.json().catch(()=>({}));
- if(!res.ok)throw new Error((data as {error?:string}).error||`Request failed (${res.status})`);
+ if(!res.ok)throw new Error(friendlyMessage(res.status,data));
  return data;
 }
 

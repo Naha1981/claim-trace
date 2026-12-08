@@ -19,9 +19,12 @@ The design principles applied originate in the book "Refactoring UI" by
 Adam Wathan & Steve Schoger (https://www.refactoringui.com). No book content
 is reproduced here.
 
-The interface typeface is Inter by Rasmus Andersson (https://github.com/rsms/inter),
-bundled unmodified from @fontsource-variable/inter under the SIL Open Font
-License 1.1. "Inter" is used as the font name only.
+The interface typeface is Noto Sans by the Noto Project Authors
+(https://github.com/notofonts/latin-greek-cyrillic), bundled unmodified from
+@fontsource-variable/noto-sans under the SIL Open Font License 1.1. "Noto" is
+used as the font name only. Inter by Rasmus Andersson (https://github.com/rsms/inter),
+from @fontsource-variable/inter under the same licence, remains installed but is
+no longer loaded by the interface.
 
 The adjuster video summary renders claim slides with node-canvas
 (https://github.com/Automattic/node-canvas), used under the MIT License, and
