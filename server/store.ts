@@ -113,6 +113,8 @@ export class NahaShieldStore {
   private failureLatched = false;
   private proposalReviewsInFlight = new Set<string>();
   public dbMode: 'postgres' | 'local-persistent' = 'local-persistent';
+  /** Clock for SLA timers. Real time in the app; tests may set a fixed clock. */
+  public now: () => Date = () => new Date();
 
   private stateFile:string;
   private workspaceId:string;
@@ -1973,7 +1975,8 @@ export class NahaShieldStore {
       throw new Error(`Claim ${claimId} not found`);
     }
 
-    const timer = evaluateClaimTimers(claim, '2026-11-25T12:00:00Z');
+    // Real clock for SLA timers; tests can replace store.now with a fixed clock.
+    const timer = evaluateClaimTimers(claim, this.now().toISOString());
     const relatedEvidence = this.state.evidence_items.filter(
       (ev) => ev.case_ref === claim.claim_id || ev.case_ref === claim.policy_ref,
     );

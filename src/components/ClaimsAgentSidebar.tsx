@@ -573,6 +573,9 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
                   <span aria-hidden="true">·</span>
                   <span>{latestRun.provider_label}</span>
                   <span aria-hidden="true">·</span>
+                  {/* Provenance: say plainly whether an AI model ran, or only the rules engine. */}
+                  <span data-testid="run-provenance" className="font-sans font-semibold text-slate-300">{/\+ Deterministic Engine/.test(latestRun.provider_label) ? 'AI model + rules' : 'Rules engine · no AI model'}</span>
+                  <span aria-hidden="true">·</span>
                   <span>{formatShortIso(latestRun.created_at)}</span>
                 </div>
 

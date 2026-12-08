@@ -192,7 +192,8 @@ export interface DeterministicClaimAnalysisResult {
 export function buildDeterministicClaimAnalysis(
   input: ClaimAgentAnalysisInput,
 ): DeterministicClaimAnalysisResult {
-  const nowIso = input.referenceNowIso ?? '2026-11-25T12:00:00Z';
+  // Live analysis uses the real clock. Tests and seeded sample runs pass referenceNowIso explicitly.
+  const nowIso = input.referenceNowIso ?? new Date().toISOString();
   const agent = getClaimAgentById(input.agentId);
   const { claim, relatedEvidence, relatedPolicies, relatedRecoveryCases, adapters } =
     input;

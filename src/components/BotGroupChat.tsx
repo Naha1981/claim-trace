@@ -1,7 +1,8 @@
 import React from 'react';
 import { Users, MessageSquare, Send, Loader2 } from 'lucide-react';
 import { WORKFORCE_TEAM } from '../lib/agent/team';
-import { buildRoomTurns, localSampleReply, type RoomMessage } from '../lib/agent/groupRoom';
+import { buildRoomTurns, localSampleReply, roomHistory, type RoomMessage } from '../lib/agent/groupRoom';
+import { replyProvenance } from '../lib/agent/provenance';
 import { detectBrowserTask, type BrowserTaskIntent } from '../lib/agent/taskIntent';
 import { runPortalFetch, type PortalFetchResult } from '../lib/agent/portalAgent';
 import { planWebTask, runWebTask, sampleWebTaskResult, type WebTaskPlan, type WebTaskResult } from '../lib/agent/webTask';
@@ -23,19 +24,19 @@ async function fetchTeamIds(): Promise<Record<string, string>> {
   return map;
 }
 
-async function apiReply(agentId: string, text: string, caseRef: string): Promise<string> {
+async function apiReply(agentId: string, text: string, caseRef: string, history: RoomMessage[]): Promise<{ text: string; provider?: string; model?: string }> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 12000);
   try {
     const r = await fetch('/api/insurance-team/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ agent_id: agentId, text, synthetic_only: true, case_ref: caseRef, history: [], memory: memoryPayload(agentId) }),
+      body: JSON.stringify({ agent_id: agentId, text, synthetic_only: true, case_ref: caseRef, history: roomHistory(history), memory: memoryPayload(agentId) }),
       signal: ctrl.signal,
     });
     const j = await r.json();
     if (!r.ok || typeof j.text !== 'string') throw Error('NO_REPLY');
-    return j.text;
+    return { text: j.text, provider: j.provider, model: j.model };
   } finally {
     clearTimeout(t);
   }
@@ -96,7 +97,10 @@ export function BotGroupChat() {
       const repeat = recordTask(question, pickedNames);
       setSuggest(repeat && !findSkill(question, pickedNames) ? { question, agents: [...pickedNames], name: defaultSkillName(question) } : null);
     }
-    setMessages((m) => [...m, { author: 'manager', text: question, at: new Date().toISOString(), source: 'manager' }]);
+    const managerMsg: RoomMessage = { author: 'manager', text: question, at: new Date().toISOString(), source: 'manager' };
+    // Room memory: each turn sees the earlier conversation and colleagues' answers from this round.
+    const transcript: RoomMessage[] = [...messages, managerMsg];
+    setMessages((m) => [...m, managerMsg]);
     if (!fromSkill) setText('');
     let formPlan: FormFillPlan | null = null;
     try { formPlan = planFormFill(question); } catch (err) {
@@ -122,14 +126,16 @@ export function BotGroupChat() {
       const id = teamIds.current?.[turn.agentName];
       if (id) {
         try {
-          const reply = await apiReply(id, turn.question, caseRef);
-          msg = { author: 'agent', agentName: turn.agentName, text: reply, at: new Date().toISOString(), source: 'api' };
+          const reply = await apiReply(id, turn.question, caseRef, transcript.filter((x) => x !== managerMsg));
+          const kind = replyProvenance({ provider: reply.provider, model: reply.model }).kind;
+          msg = { author: 'agent', agentName: turn.agentName, text: reply.text, at: new Date().toISOString(), source: kind === 'ai' ? 'api' : 'sample', provider: reply.provider, model: reply.model };
         } catch {
           msg = { author: 'agent', agentName: turn.agentName, text: localSampleReply(turn.agentName, turn.question), at: new Date().toISOString(), source: 'sample' };
         }
       } else {
         msg = { author: 'agent', agentName: turn.agentName, text: localSampleReply(turn.agentName, turn.question), at: new Date().toISOString(), source: 'sample' };
       }
+      transcript.push(msg);
       setMessages((m) => [...m, msg]);
     }
     setBusy(false);
@@ -375,8 +381,7 @@ export function BotGroupChat() {
                 {m.author === 'manager' ? 'You, to the room' : m.agentName}
               </p>
               <p className="mt-2 text-sm whitespace-pre-wrap">{m.text}</p>
-              {m.source === 'api' && <p className="text-xs text-slate-400 mt-2">AI draft · team model · for human review · no tools used</p>}
-              {m.source === 'sample' && <p className="text-xs text-amber-200 mt-2">Sample reply · no model run · illustrative only</p>}
+              {m.source !== 'manager' && (() => { const pv = replyProvenance(m); return <p data-testid="reply-provenance" data-kind={pv.kind} className={`text-xs mt-2 ${pv.kind === 'ai' ? 'text-slate-400' : 'text-amber-200'}`}>{pv.label} · no tools used</p>; })()}
             </article>
           ))}
         </div>

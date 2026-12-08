@@ -605,6 +605,29 @@
       ],
       "production_canonical": false,
       "migrated": false
+    },
+    {
+      "id": "verification-costs",
+      "legacy_boundary_ids": [],
+      "source_paths": [
+        "server/verificationCosts.ts",
+        "src/lib/engine/verificationCosts.ts",
+        "server.ts"
+      ],
+      "medium": "scoped_sqlite_adjunct_with_hmac_key_sidecar",
+      "location_expression": "NAHASHIELD_VERIFICATION_DATA or dataPath(verification-costs.sqlite), 0600 HMAC master key sidecar <file>.key",
+      "read_path": "Workspace-scoped SQLite reads of ledger, requests, rate card, invoices, sweeps and review queue. ID numbers exist only as per-tenant HMAC hashes.",
+      "write_path": "Request key stored before simulated submission; append-only ledger rows (UPDATE/DELETE triggers abort) hash-chained per workspace; sweeps and invoice imports in one local transaction.",
+      "restart_behavior": "Ledger, request keys and HMAC key persist, so replays stay idempotent after restart. A database without its key sidecar refuses to start rather than re-keying hashes.",
+      "cross_process_behavior": "Single local SQLite file with WAL and busy timeout; not distributed lease or multi-replica acceptance. Providers are simulated; no live Home Affairs or intermediary traffic.",
+      "proposed_tables": [
+        "cost_events",
+        "command_receipts",
+        "audit_events",
+        "reconciliations"
+      ],
+      "production_canonical": false,
+      "migrated": false
     }
   ],
   "browser_storage_signals": [
@@ -868,7 +891,7 @@
       "id": "P10-R01",
       "source_path": "server/store.ts",
       "source_anchor": "local fallback refused",
-      "line_at_review": 252,
+      "line_at_review": 254,
       "observation": "Configured original-core database initialization now aborts with sanitized failure and closes pool, without JSON downgrade. Missing-DB synthetic preview and non-original file workspaces remain; this is not approved canonical persistence/role/RLS/runtime coverage.",
       "resolved": false
     },
@@ -876,7 +899,7 @@
       "id": "P10-R02",
       "source_path": "server/store.ts",
       "source_anchor": "this.workspaceId==='original'",
-      "line_at_review": 228,
+      "line_at_review": 230,
       "observation": "Non-original workspaces do not use the core PostgreSQL branch.",
       "resolved": false
     },
@@ -884,7 +907,7 @@
       "id": "P10-R03",
       "source_path": "server/store.ts",
       "source_anchor": "if (this.pool) return;",
-      "line_at_review": 715,
+      "line_at_review": 717,
       "observation": "Memory-only core extension writes are not rescued by persistLocal in PostgreSQL mode.",
       "resolved": false
     },
@@ -892,7 +915,7 @@
       "id": "P10-R04",
       "source_path": "server/store.ts",
       "source_anchor": "automatic reseeding refused",
-      "line_at_review": 281,
+      "line_at_review": 283,
       "observation": "Corrupt snapshots refuse reseeding and single-file writes stage/sync/publish. Snapshot serialization/publication and init failure now latch that store instance unavailable: all public methods/persistence reject later use, HTTP cached workspace503, no dirty same-instance retry. No memory rollback/multiwrite command transaction/durable quarantine across eviction or restart; PG runtime and other stores remain outside this latch.",
       "resolved": false
     },
@@ -1058,7 +1081,7 @@
     "portal-runner/audit.mjs": "bf750e4e02c6dce6572a4900c1b31bf140f74f2c8ef7f22fe23d89ae457cfeaf",
     "portal-runner/seal-to-vault.mjs": "a30e06af074dd09981d4ffe8802892a062719d38a3f9a093c7a0d63a678f2468",
     "scripts/evaluation-backup.mjs": "3fa674658cfd1dc8180524cb8ece80d913246fb0d24f3de3d1814a85eb22eaec",
-    "server.ts": "88d154e3ba91861ae49205a2ca5fc936f46e72c3220862ec61f01b88b06f3bcd",
+    "server.ts": "501699983a6d67bfe4f2f29d2825035d45e8644c839b32f4e48e501b36b1df5e",
     "server/agentsApi.ts": "36ddcc5901a3e4e42fea07fca51b91d2f1cee597f786bdf71d69ddc2495a0d5d",
     "server/auth.ts": "3993e8defe65f93bced5209e0e3c15d7424a0086da0b7c2812fae261e543d1f2",
     "server/dataPaths.ts": "047f31de28fcba2fb713421ea1f202efbea64e31d389324b0768dff008f9e57b",
@@ -1076,7 +1099,7 @@
     "server/recoveryApi.ts": "8855e97c79f8176aeab79032ae653e7f8e149709008ff024c2effb711161f413",
     "server/savingsLedger.ts": "a405410a52959c695127b319e249c154d664bdd5a3f976051ac3b5b1cc2212ba",
     "server/scheduler.ts": "64c0b0bb3c6e229296e6db3e1802fc6309a2f775edc0b3a5d7939bee52eee8fa",
-    "server/store.ts": "b1583e8053cd434ed611f3c507ba883a9cae21ab6be3b26ad372f0d83ff840c6",
+    "server/store.ts": "84828af19f7efecb4258740d4e573beb8d674fd7e61b5519ac1a5cfc3617947c",
     "server/syntheticGraph.ts": "e08e9c5626e50843c5e7cf1a3e8a3078350d7b2913693fc493b1829126073bca",
     "server/telcoApi.ts": "53b26bdf1ac5feffa58b81c3f95a2ddf63c0b1b47c23fbee45bebbc0055df938",
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
@@ -1084,7 +1107,7 @@
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
     "server/workspaceApi.ts": "7c11f5f0fef4ad4995d60e7a92c81fc981125076c6652f981762c04460f5f0b7",
     "server/workspaceIsolation.ts": "a1f7d6867943a479e95aec9e7f86060f0f65545be5d41c2cdc76b76c2ee0d82a",
-    "src/App.tsx": "cf8de54216cc2c4e20b40f54651fb119efca48f4489300ba56c380b8c3010024",
+    "src/App.tsx": "f5281a43daf1dd522ec2e194cd21eec22542636715e8a99835c0dc1e8a4ed115",
     "src/components/ClaimsPreviewView.tsx": "ac931ae291ce883ab15b8b2b34ac3316104db758acb12ed9ca2bfe0ff9b4b830",
     "src/components/ErrorBoundary.tsx": "dc3eba5bf8b140796b8c997806248a97f486ffcaffcda73c0fccf18da06d9bac",
     "src/components/EvidenceVaultView.tsx": "bf2905a434dfa9524e3515154533c5d04d9deb7d57f37ef93ee089bad3c8d6c9",
@@ -1092,14 +1115,14 @@
     "src/components/IntakeView.tsx": "2e887218ec9e9f04ed5e1a4eb623b10f586331f86e27408b34325766ad289472",
     "src/components/InvestigatorView.tsx": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
     "src/components/LandingIntro.tsx": "8a52d57597d27af3282fe4189e155c0bb54f12cdbc73b4d6f88085f870461dee",
-    "src/components/LayoutShell.tsx": "534b58339c02ed4f04ccdb69508c4e2906b543525d341064d84e285f5cc9075b",
+    "src/components/LayoutShell.tsx": "90ca6e33e4cd3e7d54a841234f49f5cd7e43e1cc043b4cb4db905f432a915dc8",
     "src/components/ManagerWorkspace.tsx": "6ff480710893dc2c160147ef76106b34b36df4c385f63d2b0181d168acf88105",
     "src/components/OverviewLedgerView.tsx": "68ae9e18aee6dba368d9f67b3c9f27802432e26f7b0851dc3be721019721f0df",
     "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",
     "src/components/RecoveryDeskView.tsx": "10973bb3f3ad4a25d9566e10b9113b18f848b0f60ca1d526b6c7a752c4290c60",
     "src/components/RetrospectiveLeakageView.tsx": "b8df4e3e2155481e18d8113e67d1666fbddc1a7931dd66b522e46ce090d779c1",
     "src/components/SixMonthReviewPanel.tsx": "32cd6d30788200f21a661e82917c9d4e8d35230b420fdd2f9d68127002fdbfda",
-    "src/components/TodayHero.tsx": "427282b5289698007f450cfa9b897fd691f43b7d9fd9a6323dc3140613d3a4b0",
+    "src/components/TodayHero.tsx": "d4b18ddbc3e9729776e76e30c40713127098914e2ebb665825d547e0f721d77b",
     "src/components/document-intelligence/DocumentIntelligenceReview.tsx": "ae9d7def00c458507096a704190747c5ca9e5c2d2af9296df28429970eef2c38",
     "src/lib/agent/botMemory.ts": "7c8a3e3f7148e7b3adefca0a66255745464bc5b24dfe3f67eca54bb4b6514db5",
     "src/lib/agent/savedSkills.ts": "c50598de71b218197cfcc8522612c78173395a1f4f32829f10efd5118f7afb86",
@@ -1113,12 +1136,12 @@
     "src/lib/engine/tenantAccess.ts": "aff338e457543ffd14b6c61b4666e1da245310cc50efef979659ec7b9eabdda1",
     "src/lib/observability.ts": "aa8399c81eaad62ef0cac3fc501dfd86426a2360680ad9d15125fb62f047fd33",
     "src/main.tsx": "3c54dc221ddef628d9d1cfec031814d868a3ba1b8239d7ce7c00592dfc714396",
-    "src/utils/format.ts": "002abb44f675735dd84a903ad08b3502221d907a886cc8ffa468a5c85b102ad9",
+    "src/utils/format.ts": "d9da338ee3a29fbd6fcf4c368ce95aeeacf48d3e7f39a9abca0a1b504caf161d",
     "server/workedExample.ts": "cb3aa6dbb6fb4d4eedb0c54ec29eb8b2c2f2a5708cb84f1a56dceef7e94832ef",
     "src/pages/WorkedCaseLanding.tsx": "b618e8d385b8dfddacdcf66ff34217908d90a06fb3b00a0e7091472c4a1452ae",
     "server/pprClock.ts": "82e844e684a5a469497c90ddb47eea3d305294d857d3125fef7b6c935d65c774",
     "src/components/DocumentFindingReviewsPanel.tsx": "3f88d7ebe889080abbd3ffb5a3652527038890cabcc5f0e3810ccf6e87b3c334",
-    "src/routes.ts": "16815180180eb3eba09123d8214edd9f81e71fabdc5e3048c83774158fcfacbb",
+    "src/routes.ts": "2e57c8bca47576772a91498db9d63bed8218ed5287b59a14b1dd05a55880024e",
     "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
     "src/components/FindingReviewWorksheet.tsx": "502f453d6c958a33670c4b978ada3e292e3c25bcd50eef6ab440d168a92b374c",
     "src/components/WorkspaceFindingReviewDesk.tsx": "d3f28d7509b1f4f7383f788eed8df6331d26a86886121c7f9773d6bf5030ed3f",
@@ -1151,7 +1174,7 @@
     "src/components/ReviewCost.tsx": "5a51f3ecfe986faf23da0e17521fffdb1c397659205097c0be37d4d60967b669",
     "src/components/reviewCsv.ts": "5aebeda6c0b3763fd6fb5a2104c1984824d1ed1781b9b85d5db493a55259a29e",
     "src/components/ReportsView.tsx": "fb8672c1380ba5b5a548f4e5b5b9358ea953cd294282a2a8c25ce3bd037ea84f",
-    "src/components/ScreenGuide.tsx": "69bb8111e36d277865a540972f596ff96590f51966b177cf8729a08113f7e520",
+    "src/components/ScreenGuide.tsx": "fd4fd82d8ca69972a45e6ec88a7ab6c62ecd5b37a3188f976e78158806c86de5",
     "src/components/ExecutiveBoard.tsx": "23ec440116112e2930440f66d28736cc478e381838428846d6a0e83698637aba",
     "src/components/ValueEvidenceWorkspace.tsx": "267ae79a364a85808f92a1c4617b24653fbb3854611e92661b8871f4ac70d21b",
     "src/lib/engine/valueEvidence.ts": "51545609b7a680086f2a7d0a49fc72f324c393f3efe8ed197bb4a4ac15f92425",
@@ -1169,7 +1192,9 @@
     "server/externalResearch.ts": "86b04fcc8cc3de60afc1518597b92ef6288e1913c350d5f35159d538aac94a75",
     "external-research/jobs.mjs": "5c2b9b4814d4b57364d35c27780d0a35be80afa3cf35257374f3fc63b34e6da1",
     "external-research/retrieve.mjs": "ae7409744897b8bc06c9ea8fe00f232082a5c7aa8427e51d700f7d0e6df3b283",
-    "src/components/ClaimIntelligenceView.tsx": "55a7856826cb17b45fb7631789444bf9c0f70f0b25c8b6ad38d061b31c05512c"
+    "src/components/ClaimIntelligenceView.tsx": "55a7856826cb17b45fb7631789444bf9c0f70f0b25c8b6ad38d061b31c05512c",
+    "server/verificationCosts.ts": "66373a05da15b003349fee8a2edf35e643fbcd0c645ce0790550bc473e611323",
+    "src/lib/engine/verificationCosts.ts": "ba657e4409d2009946a838d68c82389a94d595c313d5de6955796ae40b758bb8"
   },
   "subsequent_source_reviews": [
     {
@@ -2417,7 +2442,7 @@
         {
           "path": "server/store.ts",
           "previous_sha256": "235b45af32bae087726fbe758a9c3ccda1b146114313275d28278dbebda64acd",
-          "sha256": "b1583e8053cd434ed611f3c507ba883a9cae21ab6be3b26ad372f0d83ff840c6",
+          "sha256": "84828af19f7efecb4258740d4e573beb8d674fd7e61b5519ac1a5cfc3617947c",
           "previously_in_source_inventory": true
         }
       ],
@@ -2790,7 +2815,7 @@
         {
           "path": "src/components/TodayHero.tsx",
           "previous_sha256": "63d29ecd8c2e7b424872f584e71eb9e4c1640a6e3f62ba5c2a7b1cad8b4da086",
-          "sha256": "427282b5289698007f450cfa9b897fd691f43b7d9fd9a6323dc3140613d3a4b0",
+          "sha256": "d4b18ddbc3e9729776e76e30c40713127098914e2ebb665825d547e0f721d77b",
           "previously_in_source_inventory": true
         },
         {
@@ -2946,6 +2971,15 @@
         "docs/delivery/EXTERNAL-RESEARCH-DEPLOYMENT-REVIEW.md",
         "server/externalResearch.test.ts",
         "tests/e2e/external-research.spec.ts"
+      ]
+    },
+    {
+      "scope": "Verification cost optimisation sample (PRD v0.2); synthetic book and simulated providers only, not insurer production acceptance.",
+      "reviewed_changes": "New workspace-scoped router mounted after workspace isolation. Field minimiser, tier router, idempotency key before submit, status check before retry, duplicate guard with reuse off by default, effective-dated rate card, append-only hash-chained ledger, invoice reconciliation and CFO statement. No adjudication, payout or adverse authority; death leads go to a person.",
+      "evidence": [
+        "server/verificationCosts.test.ts",
+        "src/lib/engine/verificationCosts.test.ts",
+        "tests/e2e/verification-costs.spec.ts"
       ]
     }
   ]

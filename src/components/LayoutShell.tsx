@@ -107,6 +107,7 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/document-studio', label: 'Document Studio', sublabel: 'Board snapshots · Draft PDFs', icon: FileSpreadsheet },
     { route: '/savings-ledger', label: 'Savings Ledger', sublabel: 'Money states · Reconciliation', icon: FileSpreadsheet },
     { route: '/rand-found', label: 'Rand found', sublabel: 'Sealed savings statement', icon: FileSpreadsheet },
+    { route: '/verification-costs', label: 'Verification costs', sublabel: 'Home Affairs checks · Savings ledger', icon: FileSpreadsheet },
     { route: '/reports', label: 'Board ROI & Reports', sublabel: 'Briefings · Forensic · Finance', icon: FileSpreadsheet },
     { route: '/compliance', label: 'POPIA & Audit Trail', sublabel: 'Review actions and safeguards', icon: ShieldCheck },
     { route: '/vault', label: 'Evidence', sublabel: 'Sources and evidence history', icon: FolderLock },
@@ -124,7 +125,7 @@ const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 // holding the current page is open). Voice opens any of them by name. The Voice page itself is opened from the mic.
 const MENU_SECTIONS: Array<{ group: string; routes: string[] }> = [
   { group: 'Main', routes: ['/', '/value-evidence', '/needs-ok', '/claims', '/case-workspace', '/finding-reviews', '/investigator', '/intake', '/risk-radar', '/inquiries', '/ai-agents'] },
-  { group: 'Recovery', routes: ['/leakage', '/retro-audit', '/recovery', '/legal-escalation', '/case-desk', '/savings-ledger', '/rand-found', '/bank-reconciliation', '/value-board', '/finance', '/dispatch', '/reports', '/document-studio'] },
+  { group: 'Recovery', routes: ['/leakage', '/retro-audit', '/recovery', '/legal-escalation', '/case-desk', '/savings-ledger', '/rand-found', '/verification-costs', '/bank-reconciliation', '/value-board', '/finance', '/dispatch', '/reports', '/document-studio'] },
   { group: 'Evidence', routes: ['/vault', '/document-forensics', '/checks', '/rule-checks', '/address-verification', '/map-check', '/network'] },
   { group: 'Consent', routes: ['/consent', '/sim-rica'] },
   { group: 'Audit & Governance', routes: ['/compliance', '/settings', '/ops', '/connected-agents', '/tools', '/tenant', '/acceptance', '/see-worked-case-example', '/login'] },

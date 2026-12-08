@@ -119,3 +119,12 @@ test('detached views remain historical values after an ordinary command, not liv
   await store.updateAnomalyThreshold(52, 'head_of_forensics', 'synthetic');
   assert.equal(digest(before), hash); assert.equal(store.getSnapshot().anomaly_threshold_pct, 52);
 }));
+
+test('claim agent context SLA timers follow the store clock, which tests can fix', () => isolated(async store => {
+  const id = store.getSnapshot().claims_preview[0].claim_id;
+  store.now = () => new Date('2026-11-25T12:00:00Z');
+  const early = digest(store.getClaimAgentContext(id).timer);
+  assert.equal(digest(store.getClaimAgentContext(id).timer), early, 'a fixed clock is reproducible');
+  store.now = () => new Date('2027-03-01T12:00:00Z');
+  assert.notEqual(digest(store.getClaimAgentContext(id).timer), early, 'timers move with the clock, not a hard-coded date');
+}));

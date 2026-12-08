@@ -14,6 +14,9 @@ import type {
   EvidenceItemRecord,
 } from './types';
 
+/** Fixed date for the seeded historical sample runs only. Live analysis uses the real clock. */
+export const SEED_REFERENCE_NOW_ISO = '2026-11-25T12:00:00Z';
+
 const SHORT_SPECIALIST_NAMES: Record<ClaimAgentId, string> = {
   investigator_lead: 'Investigator Lead',
   claims_sla_coordinator: 'SLA Coordinator',
@@ -337,6 +340,8 @@ export function buildSeedAgentTelemetry(params: {
       relatedPolicies: [],
       relatedRecoveryCases: [],
       adapters: params.adapters,
+      // Seeded sample runs are a fixed historical record: keep their SLA date stable (seed-42 determinism).
+      referenceNowIso: SEED_REFERENCE_NOW_ISO,
     });
 
     runs.push({

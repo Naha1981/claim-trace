@@ -20,6 +20,7 @@ export const EXPECTED_MENU = [
   { label: 'Case and recovery desk', path: '/case-desk' },
   { label: 'Savings Ledger', path: '/savings-ledger' },
   { label: 'Rand found', path: '/rand-found' },
+  { label: 'Verification costs', path: '/verification-costs' },
   { label: 'Bank Reconciliation', path: '/bank-reconciliation' },
   { label: 'Finance sign-off', path: '/value-board' },
   { label: 'Finance & Invoices', path: '/finance' },

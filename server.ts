@@ -2,6 +2,7 @@ import { externalResearchRoutes } from './server/externalResearch';
 import { claimIntelligenceRoutes } from './server/claimIntelligence';
 import { forensicDeskRoutes } from './server/forensicDesk';
 import { ForensicStore } from './server/forensicStore';
+import { VerificationStore, verificationCostRoutes } from './server/verificationCosts';
 import { assertEvaluationRelease } from './server/releasePolicy';
 import {graphRoutes} from './server/syntheticGraph';
 import { historicalAuditJobs } from './server/historicalAuditJobs';
@@ -211,6 +212,8 @@ async function startServer() {
   app.use('/api/external-research', externalResearchRoutes({ db: new ForensicStore(dataPath('external-research.sqlite')), store, workspace: isolation.current }));
   app.use('/api/claim-intelligence', claimIntelligenceRoutes({ db: new ForensicStore(dataPath('claim-intelligence.sqlite')), store, workspace: isolation.current }));
   app.use('/api/forensic-desk', forensicDeskRoutes({ db: new ForensicStore(dataPath('forensic-desk.sqlite')), store, workspace: isolation.current }));
+  // Verification cost optimisation: router, append-only ledger, invoice reconciliation (simulated providers only).
+  app.use('/api/verification-costs', verificationCostRoutes({ store: new VerificationStore(process.env.NAHASHIELD_VERIFICATION_DATA || dataPath('verification-costs.sqlite')), workspace: isolation.current, actor: getActorContext }));
   app.use('/api/admin/owner',ownerAdminRoutes(isolation.claimsLoaded));
   app.use('/api/insurance-team',insuranceTeamRoutes(undefined,(ref:string)=>store.getSnapshot().claims_preview.find(c=>c.claim_id===ref)));
   app.use('/api/slack-relay',slackRelayRoutes({allowLocalTestHost:process.env.SLACK_RELAY_ALLOW_LOCAL_TEST==='1'}));
