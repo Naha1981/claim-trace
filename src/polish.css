@@ -13,7 +13,7 @@ html .enterprise-shell .ns-sidebar nav[aria-label="Primary modules"] button[aria
 .enterprise-shell :focus-visible {
   outline: 2px solid var(--ns-accent);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--ct-radius-xs);
 }
 
 /* Slimmer collapse control */
@@ -26,34 +26,33 @@ html .enterprise-shell .ns-sidebar nav[aria-label="Primary modules"] button[aria
 }
 
 /* Segmented control (AI agents sections; reusable) */
-.ct-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--enterprise-muted); border: 1px solid var(--ns-rule); border-radius: 10px; margin-bottom: 16px; }
-.ct-seg button { border: 1px solid transparent; background: transparent; color: var(--ns-secondary); font-size: 13px; font-weight: 500; padding: 6px 14px; border-radius: 8px; cursor: pointer; min-height: 36px; }
+.ct-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--enterprise-muted); border: 1px solid var(--ns-rule); border-radius: var(--ct-radius-md); margin-bottom: var(--ct-space-4); }
+.ct-seg button { border: 1px solid transparent; background: transparent; color: var(--ns-secondary); font-size: var(--ct-text-ui); font-weight: 500; padding: 6px 14px; border-radius: var(--ct-radius); cursor: pointer; min-height: var(--ct-control-h); }
 .ct-seg button:hover { color: var(--ns-ink); }
 .ct-seg button[aria-selected="true"] { background: var(--ns-surface); color: var(--ns-accent); border-color: var(--ns-rule); font-weight: 600; }
 
 /* ---- Step 2: one set of rules across every screen ---- */
-:root { --ct-radius: 8px; --ct-on-accent: #FFFFFF; }
-html[data-theme="dark"] { --ct-on-accent: #0F1A14; }
+/* Radius, accent and on-accent tokens: src/tokens.css. */
 
 /* 1. One primary colour: brand green. Replaces the separate emerald/teal buttons. */
 .enterprise-shell button[class*="bg-emerald-"]:not([role="tab"]),
 .enterprise-shell a[class*="bg-emerald-"],
 .enterprise-shell .mw-btn:not(.ghost),
 .enterprise-shell .enterprise-primary {
-  background: var(--ns-accent)!important;
-  border-color: var(--ns-accent)!important;
-  color: var(--ct-on-accent)!important;
+  background: var(--ct-primary)!important;
+  border-color: var(--ct-primary)!important;
+  color: var(--ct-on-primary)!important;
 }
 .enterprise-shell button[class*="bg-emerald-"]:hover,
 .enterprise-shell .mw-btn:not(.ghost):hover { filter: brightness(1.08); }
-.enterprise-shell .mw-tabs button.on { background: var(--ns-accent)!important; border-color: var(--ns-accent)!important; color: var(--ct-on-accent)!important; }
+.enterprise-shell .mw-tabs button.on { background: var(--ct-primary)!important; border-color: var(--ct-primary)!important; color: var(--ct-on-primary)!important; }
 .enterprise-shell .mw-app { --green: var(--ns-accent); }
 .enterprise-shell input[type="checkbox"] { accent-color: var(--ns-accent); }
 
 /* 2. One typeface: Manager view used its own fonts. */
 .enterprise-shell .mw-app, .enterprise-shell .mw-app h1, .enterprise-shell .mw-app h2, .enterprise-shell .mw-app h3,
 .enterprise-shell .mw-num, .enterprise-shell .mw-list b, .enterprise-shell .mw-brand b, .enterprise-shell .mw-hash strong {
-  font-family: 'IBM Plex Sans', Inter, system-ui, sans-serif;
+  font-family: var(--ct-font-sans);
 }
 
 /* 3. One type scale: page title 22, section title 18, body 14, small 12. */
@@ -67,7 +66,7 @@ html[data-theme="dark"] { --ct-on-accent: #0F1A14; }
   border-radius: var(--ct-radius)!important;
   box-shadow: none!important;
 }
-.enterprise-shell .mw-tabs button, .enterprise-shell .mw-btn { border-radius: 8px; }
+.enterprise-shell .mw-tabs button, .enterprise-shell .mw-btn { border-radius: var(--ct-radius); }
 .enterprise-shell .mw-card, .enterprise-shell .mw-panel { padding: 18px; }
 
 /* 5. Quiet the sidebar shortcut: it competed with the primary action. */

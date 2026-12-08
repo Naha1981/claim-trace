@@ -1495,6 +1495,36 @@
         "server/osintTools.test.ts",
         "server/claimIntelligence.test.ts"
       ]
+    },
+    {
+      "id": "openmausbot-patterns",
+      "purpose": "Design patterns for insurer-built bots in the Agent Operations Hub: per-bot approval modes, bot profile limits, approval cards and the browser playbook recipe",
+      "license": "Apache-2.0 (upstream root licence). The enterprise/ directory is source-available and was not read or used.",
+      "required_notices": "Retain the upstream Apache-2.0 licence text and NOTICE file. The name and mascot are not used (Apache-2.0 s6 grants no trademark rights).",
+      "modifications": "No upstream code copied. Re-implemented in TypeScript: approval modes limited to ask-every-step and auto-read-only (no full-access mode), bot profile field limits and one-line names, bots stored as workspace data rather than code forks, approve/reject cards, and a launch-check-drive-evidence-cleanup playbook that always ends before the final button.",
+      "current_use": "Synthetic workspace only. Insurer bots can claim-brief, look up evidence, draft notes, request OSINT through Claim Intelligence and fill the sample browser form; nothing is sent, submitted or decided.",
+      "data_access": "Same as the tools a bot is given: synthetic claims and evidence in the workspace; no new data sources.",
+      "security_risk": "A badly worded insurer playbook could target the wrong form field; mitigated by the reviewed tool catalogue, playbook validation, four-eyes activation and the never-submit rule.",
+      "remediation": "Review bot templates with the insurer before go-live; keep the never-submit and four-eyes checks under test.",
+      "paths": [
+        "src/lib/agent/customBots.ts",
+        "src/lib/agent/taskContract.ts",
+        "server/agentOps.ts"
+      ],
+      "notice_paths": [
+        "external-research/notices/openmausbot-NOTICE",
+        "external-research/notices/openmausbot-LICENSE"
+      ],
+      "source_urls": [
+        "https://github.com/milind-soni/OpenMausBot"
+      ],
+      "evidence": [
+        "tests/agent/agentOpsContract.spec.ts",
+        "server/agentOps.test.ts"
+      ],
+      "revision": "git:e096d48",
+      "provenance_status": "declared",
+      "review_status": "manual_review"
     }
   ],
   "artifacts": [
@@ -1747,6 +1777,16 @@
       "path": "osint-worker/notices/tld-LICENSE_LGPL_2.1.txt",
       "component": "osint-social-analyzer",
       "sha256": "96131738ed6ddc1cde3e1482a125a227b5a5b4988131b0b4bc275cfe373664d8"
+    },
+    {
+      "path": "external-research/notices/openmausbot-LICENSE",
+      "component": "openmausbot-patterns",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "external-research/notices/openmausbot-NOTICE",
+      "component": "openmausbot-patterns",
+      "sha256": "ab70ddef2418d58592695a037a90d6d3683ed8ffc773cc1cc1b4732f37ff9414"
     }
   ]
 }

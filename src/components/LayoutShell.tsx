@@ -80,7 +80,7 @@ const NAV_GROUPS: Array<{ group: string; items: NavItem[] }> = [
     { route: '/network', label: 'Syndicate & Network Graph', sublabel: 'Fictional relationships · Review leads', icon: ShieldAlert },
     { route: '/recovery', label: 'Recovery Desk & NRV', sublabel: 'Assess recovery options', icon: Scale },
     { route: '/ai-ops', label: 'Agent activity', sublabel: 'What ran · Needs your OK', icon: ShieldCheck },
-    { route: '/ai-agents', label: 'AI agents', sublabel: 'Team · Chat · What ran · Browser', icon: ShieldCheck },
+    { route: '/ai-agents', label: 'AI agents', sublabel: 'Workforce · Bots · Tasks · Approvals', icon: ShieldCheck },
     { route: '/manager', label: 'Manager view', sublabel: 'Five areas · Sample book', icon: ShieldCheck },
     { route: '/leakage', label: 'Leakage scan', sublabel: 'Past claims · Review leads', icon: FileSearch },
     { route: '/address-verification', label: 'Address check', sublabel: 'Verify an address · Sample', icon: MapPin },
@@ -596,7 +596,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
         <main className="ns-main flex-1 min-w-0 p-4 lg:p-8 max-w-[1840px]">
           <div className="enterprise-page-heading"><div><p>CLAIMTRACE / {sectionOf(activeRoute).toUpperCase()}</p><h1>{currentTitle}</h1></div>
             <details className="enterprise-account"><summary>Workspace and account</summary><p>{orgName}. {identity ? `Session: ${identity.name}.` : 'Visitor session.'} View role: {ROLE_LABELS[activeRole]}. Server authorization controls access; navigation and view roles do not grant permissions. Synthetic data only.</p></details>
-          </div>{/* The Browser agent tab carries its own 'About this screen and safety' side panel. */}{typeof location !== 'undefined' && location.pathname === '/ai-agents/browser' ? null : <ScreenGuide route={activeRoute}/>}<React.Fragment key={activeRoute}>{children}</React.Fragment>
+          </div>{/* The Browser agent tab carries its own 'About this screen and safety' side panel. */}{typeof location !== 'undefined' && /^\/ai-agents\/(browser|execution)$/.test(location.pathname) ? null : <ScreenGuide route={activeRoute}/>}<React.Fragment key={activeRoute}>{children}</React.Fragment>
         </main>
         <nav className="cs-tabbar" aria-label="Main tabs">
           {([['/', 'Overview'], ['/claims', 'Claims'], ['/vault', 'Evidence']] as const).map(([r, l]) => (
