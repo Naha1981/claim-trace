@@ -1,22 +1,14 @@
-import {useQueueView, QueueControls} from './QueueControls';
-import {AgentText} from './AgentText';
+import {useQueueView} from './QueueControls';
 import React from 'react';
 import {
-  AlertTriangle,
   Bot,
-  CheckCircle2,
-  FileSearch,
   History,
   RefreshCw,
-  ShieldAlert,
-  ShieldCheck,
-  XCircle,
 } from 'lucide-react';
 import {
   buildClaimAgentActionHistory,
   canRoleApproveAgentProposal,
   CLAIM_AGENT_REGISTRY,
-  DATED_VISUAL_RECORD_DISCLAIMER,
   NON_NEGOTIABLE_AGENT_RULES,
 } from '../lib/engine/claimsAgents';
 import { AgentActionHistoryDrawer } from './AgentActionHistoryDrawer';
@@ -33,8 +25,11 @@ import type {
   RoleId,
 } from '../lib/engine/types';
 import type { SimulatedAdapterMeta } from '../lib/adapters';
-import { apiFetch, ROLE_LABELS, shortHash } from '../utils/format';
+import { apiFetch } from '../utils/format';
 import { assertClaimAgentReviewConfirmation, UnconfirmedProposalReviewError } from './claimAgentReviewConfirmation';
+import { BriefPanel } from './claimsAgentSidebar/BriefPanel';
+import { ProposalsPanel } from './claimsAgentSidebar/ProposalsPanel';
+import { AuditPanel } from './claimsAgentSidebar/AuditPanel';
 
 export interface ClaimAgentContextPayload {
   claim: ClaimPreviewRecord;
@@ -58,26 +53,6 @@ interface ClaimsAgentSidebarProps {
 }
 
 type SidebarTab = 'brief' | 'approvals' | 'audit';
-
-function formatShortIso(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const dt = new Date(iso);
-  if (Number.isNaN(dt.getTime())) return iso;
-  return dt.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
-}
-
-function proposalTypeLabel(
-  t: ClaimAgentProposalRecord['proposal_type'],
-): string {
-  switch (t) {
-    case 'append_evidence_finding':
-      return 'Evidence Vault Write-Back';
-    case 'draft_basdeo_notice':
-      return 'Basdeo Deferment Notice';
-    case 'flag_human_review_hold':
-      return 'Human Review Hold';
-  }
-}
 
 // A new selection gets a fresh view, including context, notes and feedback.
 // Role is a UI scope only, never an authority grant or tenant identifier.
@@ -543,419 +518,20 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
       {/* Tab Panels */}
       <div className="p-4 space-y-4">
         {activeTab === 'brief' && (
-          <div className="space-y-4">
-            {!latestRun ? (
-              <div className="p-4 rounded bg-slate-900/70 border border-slate-800 text-xs text-slate-300 space-y-2">
-                <div className="font-semibold text-white flex items-center gap-1.5">
-                  <FileSearch className="w-4 h-4 text-emerald-400" />
-                  <span>Ready to Analyze {claim?.claim_id ?? 'Claim'}</span>
-                </div>
-                <p className="text-slate-400 leading-relaxed">
-                  Click <strong className="text-slate-200">Run Agent Analysis</strong> to inspect ClaimTrace SLA clocks, hash-chained Evidence Vault items, living-person/cluster signals, AVS-R status, and generate human-gated proposals.
-                </p>
-                {context && (
-                  <div className="pt-1 text-[13px] text-slate-400 font-mono">
-                    Current SLA: {context.timer.clock_label}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-3" data-testid="agent-case-brief">
-                {/* Advisory Boundary & Run Metadata */}
-                <div className="p-2.5 rounded bg-amber-950/30 border border-amber-600/40 text-[13px] text-amber-200">
-                  {latestRun.brief.advisory_disclaimer}
-                </div>
-
-                <div className="text-[13px] text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono">
-                  <span className="text-emerald-300 font-semibold">
-                    {latestRun.agent_name}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{latestRun.provider_label}</span>
-                  <span aria-hidden="true">·</span>
-                  {/* Provenance: say plainly whether an AI model ran, or only the rules engine. */}
-                  <span data-testid="run-provenance" className="font-sans font-semibold text-slate-300">{/\+ Deterministic Engine/.test(latestRun.provider_label) ? 'AI model + rules' : 'Rules engine · no AI model'}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{formatShortIso(latestRun.created_at)}</span>
-                </div>
-
-                {latestRun.brief.prompt_injection_warnings.length > 0 && (
-                  <div
-                    role="alert"
-                    className="p-2.5 rounded bg-red-950/40 border border-red-600/50 text-[13px] text-red-200 flex items-start gap-2"
-                  >
-                    <ShieldAlert className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                    <div>
-                      <div className="font-semibold">
-                        Prompt-Injection Pattern Quarantined
-                      </div>
-                      <div className="text-red-300/90 mt-0.5">
-                        {latestRun.brief.prompt_injection_warnings.join('; ')}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Narrative Summary */}
-                <div className="p-3 rounded bg-slate-900/90 border border-slate-800 space-y-1">
-                  <div className="text-[13px] font-semibold text-slate-300">
-                    1. Case Reference & Synthesis
-                  </div>
-                  <div className="text-[13px] font-mono text-slate-400">
-                    {latestRun.brief.case_reference}
-                  </div>
-                  <div className="text-xs text-slate-200 leading-relaxed pt-1">
-                    <AgentText text={latestRun.brief.narrative_summary}/>
-                  </div>
-                </div>
-
-                {/* 2. Purpose & Checks Run */}
-                <div className="space-y-1">
-                  <h3 className="text-[13px] font-semibold text-slate-300">
-                    2. Checks Run
-                  </h3>
-                  <ul className="space-y-1 text-[13px] text-slate-400 list-disc pl-4">
-                    {latestRun.brief.purpose_and_checks_run.map((chk) => (
-                      <li key={chk}>{chk}</li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* 3. Evidence-Tagged Findings */}
-                <div className="space-y-2">
-                  <h3 className="text-[13px] font-semibold text-slate-300">
-                    3. Tagged Findings ({latestRun.brief.findings.length})
-                  </h3>
-                  <div className="space-y-2">
-                    {latestRun.brief.findings.map((f) => (
-                      <div
-                        key={f.finding_id}
-                        className="p-2.5 rounded bg-slate-900/80 border border-slate-800 space-y-1"
-                      >
-                        <div className="flex items-center justify-between gap-2 text-[13px] font-mono">
-                          <span className="text-emerald-300 font-semibold">
-                            {f.reason_code}
-                          </span>
-                          <span className="text-slate-300">
-                            {f.evidence_tag} · {f.coverage_status}
-                          </span>
-                        </div>
-                        <div className="text-xs text-slate-200 leading-relaxed">
-                          <AgentText text={f.summary}/>
-                        </div>
-                        <div className="text-[13px] font-mono text-slate-500">
-                          Source: {f.source_ref} · {f.evidence_type}
-                        </div>
-                        {f.visual_record_disclaimer && (
-                          <div className="p-1.5 rounded bg-amber-950/40 border border-amber-500/40 text-[13px] text-amber-200 font-medium">
-                            {DATED_VISUAL_RECORD_DISCLAIMER}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 4 & 5. Missing Info + Innocent Explanations */}
-                <div className="space-y-2 pt-1 border-t border-slate-800">
-                  <div>
-                    <h3 className="text-[13px] font-semibold text-slate-300">
-                      4. Conflicting or Missing Information
-                    </h3>
-                    <ul className="mt-1 space-y-1 text-[13px] text-slate-400 list-disc pl-4">
-                      {latestRun.brief.conflicting_or_missing_info.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <h3 className="text-[13px] font-semibold text-slate-300">
-                      5. Innocent Explanations & False-Positive Checks
-                    </h3>
-                    <ul className="mt-1 space-y-1 text-[13px] text-slate-400 list-disc pl-4">
-                      {latestRun.brief.innocent_explanations.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <h3 className="text-[13px] font-semibold text-slate-300">
-                      6. What Would Resolve It
-                    </h3>
-                    <ul className="mt-1 space-y-1 text-[13px] text-slate-400 list-disc pl-4">
-                      {latestRun.brief.what_would_resolve.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="p-2.5 rounded bg-slate-900 border border-slate-800 space-y-1">
-                    <h3 className="text-[13px] font-semibold text-emerald-300">
-                      7. Advisory Next Human Step
-                    </h3>
-                    <div className="text-xs text-slate-200 leading-relaxed">
-                      {latestRun.brief.suggested_next_human_step}
-                    </div>
-                  </div>
-                  <div className="text-[13px] font-mono text-slate-500 break-words">
-                    8. Audit Refs: {latestRun.brief.audit_references.join(' · ')}
-                  </div>
-                </div>
-
-                {pendingProposals.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('approvals')}
-                    className="w-full py-2 px-3 rounded-md border border-emerald-500/40 bg-emerald-950/30 hover:bg-emerald-950/50 text-xs font-semibold text-emerald-200 transition-colors"
-                  >
-                    Review {pendingProposals.length} Pending Human Approval
-                    {pendingProposals.length === 1 ? '' : 's'}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+          <BriefPanel claim={claim} context={context} latestRun={latestRun} pendingCount={pendingProposals.length} onReviewApprovals={() => setActiveTab('approvals')} />
         )}
-
         {activeTab === 'approvals' && (
-          <div className="space-y-3" data-testid="agent-approvals-panel">
-            {!roleCanApprove && (
-              <div className="p-2.5 rounded bg-amber-950/40 border border-amber-500/40 text-[13px] text-amber-200 flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>
-                  Active role is <strong>{ROLE_LABELS[activeRole]}</strong>. Separation of Duties blocks Finance / CFO from approving claim investigation write-backs.
-                </span>
-              </div>
-            )}
-
-            {proposals.length === 0 ? (
-              <div className="p-4 rounded bg-slate-900/70 border border-slate-800 text-xs text-slate-400">
-                No agent action proposals queued for {claimId || 'this claim'} yet. Run Agent Analysis first.
-              </div>
-            ) : (
-              <>
-                <QueueControls label="Pending proposals" queue={pendingQueue}/>{pendingQueue.rows.map((prop) => {
-                  const busy = runningAnalysis || reviewBusyId !== null;
-                  return (
-                    <div
-                      key={prop.proposal_id}
-                      data-testid={`agent-proposal-${prop.proposal_id}`}
-                      className="p-3 rounded bg-slate-900 border border-slate-700 space-y-2.5"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="text-[13px] font-mono text-amber-300">
-                            PENDING HUMAN APPROVAL · {proposalTypeLabel(prop.proposal_type)}
-                          </div>
-                          <h4 className="text-xs font-semibold text-white mt-0.5">
-                            {prop.title}
-                          </h4>
-                        </div>
-                      </div>
-
-                      <div className="text-[13px] text-slate-300 leading-relaxed">
-                        <AgentText text={prop.rationale}/>
-                      </div>
-
-                      {prop.proposed_payload.evidence_summary && (
-                        <div className="p-2 rounded bg-[#0B1120] border border-slate-800 text-[13px] text-slate-300 space-y-1">
-                          <div className="font-mono text-[13px] text-emerald-300">
-                            Tag: {prop.proposed_payload.evidence_tag}
-                          </div>
-                          <div className="leading-relaxed">
-                            <AgentText text={prop.proposed_payload.evidence_summary}/>
-                          </div>
-                        </div>
-                      )}
-
-                      {prop.proposed_payload.notice_text && (
-                        <div className="p-2 rounded bg-[#0B1120] border border-slate-800 text-[13px] text-slate-300 space-y-1">
-                          <div className="font-mono text-[13px] text-emerald-300">
-                            FIC Linter: {prop.lint_ok ? 'CLEAN' : `BLOCKED (${prop.lint_violations.join(', ')})`}
-                          </div>
-                          <div className="leading-relaxed">
-                            <AgentText text={prop.proposed_payload.notice_text}/>
-                          </div>
-                        </div>
-                      )}
-
-                      {prop.proposed_payload.suggested_status && (
-                        <div className="p-2 rounded bg-[#0B1120] border border-slate-800 text-[13px] text-slate-300 space-y-1">
-                          <div className="font-mono text-[13px] text-amber-300">
-                            Target Status: {prop.proposed_payload.suggested_status}
-                          </div>
-                          <ul className="list-disc pl-4 text-[13px] text-slate-400">
-                            {(prop.proposed_payload.objective_reasons ?? []).map(
-                              (r) => (
-                                <li key={r}>{r}</li>
-                              ),
-                            )}
-                          </ul>
-                        </div>
-                      )}
-
-                      <div>
-                        <label
-                          htmlFor={`reviewer-note-${prop.proposal_id}`}
-                          className="block text-[13px] text-slate-400 mb-1"
-                        >
-                          Human Reviewer Note / Objective Reason (POPIA s71)
-                        </label>
-                        <input
-                          id={`reviewer-note-${prop.proposal_id}`}
-                          type="text"
-                          value={reviewNotes[prop.proposal_id] ?? ''}
-                          onChange={(e) =>
-                            setReviewNotes((prev) => ({
-                              ...prev,
-                              [prop.proposal_id]: e.target.value,
-                            }))
-                          }
-                          placeholder="Confirm verified source or state reason for rejection"
-                          className="w-full bg-[#0B1120] border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                        />
-                      </div>
-
-                      <div className="flex items-center gap-2 pt-1">
-                        <button
-                          type="button"
-                          disabled={busy || !roleCanApprove || !prop.lint_ok}
-                          onClick={() =>
-                            void handleReviewProposal(prop, 'approve')
-                          }
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-semibold text-white whitespace-nowrap"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>{busy ? 'Saving...' : 'Record reviewed test action'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy || !roleCanApprove}
-                          onClick={() =>
-                            void handleReviewProposal(prop, 'reject')
-                          }
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded border border-slate-700 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-xs font-medium text-slate-200 whitespace-nowrap"
-                        >
-                          <XCircle className="w-3.5 h-3.5" />
-                          <span>Return for revision</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {reviewedProposals.length > 0 && (
-                  <div className="space-y-2 pt-2 border-t border-slate-800">
-                    <div className="text-[13px] font-semibold text-slate-400">
-                      Reviewed Decisions ({reviewedProposals.length})
-                    </div>
-                    <QueueControls label="Reviewed proposals" queue={reviewedQueue}/>{reviewedQueue.rows.map((prop) => (
-                      <div
-                        key={prop.proposal_id}
-                        className="p-2.5 rounded bg-slate-900/60 border border-slate-800 text-[13px] space-y-1"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-slate-200">
-                            {prop.title}
-                          </span>
-                          <span
-                            className={`font-mono font-semibold uppercase ${
-                              prop.status === 'approved'
-                                ? 'text-emerald-300'
-                                : 'text-red-300'
-                            }`}
-                          >
-                            {prop.status==='approved'?'Decision Recorded':'Returned for Revision'}
-                          </span>
-                        </div>
-                        <div className="text-slate-400">
-                          {prop.reviewer_note}
-                        </div>
-                        <div className="font-mono text-[13px] text-slate-500">
-                          {prop.reviewed_by_name} (
-                          {prop.reviewed_by_role
-                            ? ROLE_LABELS[prop.reviewed_by_role]
-                            : 'Reviewer'}
-                          ) · {formatShortIso(prop.reviewed_at)}
-                          {prop.committed_ref
-                            ? ` · Ref: ${prop.committed_ref}`
-                            : ''}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
+          <ProposalsPanel
+            activeRole={activeRole} roleCanApprove={roleCanApprove} claimId={claimId}
+            proposals={proposals} reviewedProposals={reviewedProposals}
+            pendingQueue={pendingQueue} reviewedQueue={reviewedQueue}
+            busy={runningAnalysis || reviewBusyId !== null} reviewNotes={reviewNotes}
+            onNoteChange={(id, note) => setReviewNotes((prev) => ({ ...prev, [id]: note }))}
+            onReview={(prop, decision) => void handleReviewProposal(prop, decision)}
+          />
         )}
-
         {activeTab === 'audit' && (
-          <div className="space-y-2.5" data-testid="agent-audit-panel">
-            <div className="flex items-center justify-between text-[13px] text-slate-400">
-              <span className="flex items-center gap-1.5 font-semibold text-slate-300">
-                <History className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Claim Audit Trail ({claimId})</span>
-              </span>
-              <span className="font-mono tabular-nums">
-                {auditTrail.length} events
-              </span>
-            </div>
-
-            {auditTrail.length === 0 ? (
-              <div className="p-3 rounded bg-slate-900/70 border border-slate-800 text-xs text-slate-400">
-                No agent or claim audit events recorded for {claimId} yet.
-              </div>
-            ) : (
-              <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
-                <QueueControls label="Claim audit trail" queue={trailQueue}/>{trailQueue.rows.map((log) => (
-                  <div
-                    key={log.audit_id}
-                    className="p-2.5 rounded bg-slate-900/80 border border-slate-800 text-[13px] space-y-1"
-                  >
-                    <div className="flex items-center justify-between gap-2 font-mono">
-                      <span className="text-emerald-300 font-semibold">
-                        {log.action}
-                      </span>
-                      <span className="text-slate-500">
-                        {shortHash(log.audit_id)}
-                      </span>
-                    </div>
-                    <div className="text-slate-300">
-                      Actor: {ROLE_LABELS[log.actor_role]} ({log.actor_id}) · Object:{' '}
-                      <span className="font-mono">{log.object_id}</span>
-                    </div>
-                    <div className="text-[13px] font-mono text-slate-500">
-                      {formatShortIso(log.created_at)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {context && context.related_evidence.length > 0 && (
-              <div className="pt-2 border-t border-slate-800 space-y-1.5">
-                <div className="text-[13px] font-semibold text-slate-300 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Linked Vault Custody ({context.related_evidence.length})</span>
-                </div>
-                {context.related_evidence.map((ev) => (
-                  <div
-                    key={ev.evidence_id}
-                    className="p-2 rounded bg-slate-900/60 border border-slate-800 text-[13px] space-y-0.5"
-                  >
-                    <div className="flex items-center justify-between font-mono text-[13px]">
-                      <span className="text-emerald-300">{ev.evidence_id}</span>
-                      <span className="text-slate-400">{ev.evidence_tag}</span>
-                    </div>
-                    <div className="text-slate-200 font-medium">{ev.title}</div>
-                    <div className="font-mono text-[13px] text-slate-500">
-                      Chain: {shortHash(ev.chain_hash)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <AuditPanel claimId={claimId} auditTrail={auditTrail} trailQueue={trailQueue} context={context} />
         )}
       </div>
 

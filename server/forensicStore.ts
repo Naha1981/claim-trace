@@ -50,6 +50,12 @@ export class ForensicStore {
       this.db.exec('COMMIT'); return structuredClone(out);
     } catch (e) { try { this.db.exec('ROLLBACK'); } catch { /* outcome uncertain: never automatic replay */ } throw e; }
   }
+  /** Read-only view for projections (Agent Operations Hub). Never writes or re-seals. */
+  read<T>(scope: string, run: (state: DeskState) => T): T {
+    const key = forensicHash(scope);
+    const row = this.db.prepare('SELECT payload FROM forensic_state WHERE scope=?').get(key) as { payload: string } | undefined;
+    return structuredClone(run(row ? this.open(key, row.payload) : { version: 1 as const, investigations: {}, captures: {}, events: [] }));
+  }
   close() { this.db.close(); this.key.fill(0); }
 }
 export function deskEvent(state: DeskState, actor: string, action: string, object: string, detail: Record<string, unknown> = {}) {

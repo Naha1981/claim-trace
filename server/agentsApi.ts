@@ -17,13 +17,13 @@ import { workspaceStore } from './workspaceApi';
 import { corroborateDeath } from '../src/lib/engine/deathCorroboration';
 import { redactPii } from '../src/lib/voice/piiRedact';
 
-interface AgentDef {
+export interface AgentDef {
   agent_id: string; name: string; role_title: string; status: 'available' | 'planned';
   backed_by: string; scope_summary: string;
 }
 
 // The 12 claims specialists + Death-Event Corroboration + Recovery and Asset.
-const AGENTS: AgentDef[] = [
+export const AGENTS: AgentDef[] = [
   { agent_id: 'investigator_lead', name: 'Investigator Lead', role_title: 'Coordinator', status: 'available', backed_by: 'workspace claims + audit store', scope_summary: 'Balances clock, evidence, indicators and next steps into one brief.' },
   { agent_id: 'claims_sla_coordinator', name: 'Claims SLA Coordinator', role_title: 'Specialist', status: 'available', backed_by: 'PPR clock engine', scope_summary: 'Tracks the 2+14 business-day clocks and escalations.' },
   { agent_id: 'document_evidence_analyst', name: 'Document & Evidence Analyst', role_title: 'Specialist', status: 'available', backed_by: 'document forensics engine', scope_summary: 'Runs document findings and evidence classes.' },

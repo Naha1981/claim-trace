@@ -1,5 +1,6 @@
 import { externalResearchRoutes } from './server/externalResearch';
 import { claimIntelligenceRoutes } from './server/claimIntelligence';
+import { agentOpsRoutes, AgentOpsStore } from './server/agentOps';
 import { forensicDeskRoutes } from './server/forensicDesk';
 import { ForensicStore } from './server/forensicStore';
 import { VerificationStore, verificationCostRoutes } from './server/verificationCosts';
@@ -210,7 +211,8 @@ async function startServer() {
   app.use('/api',isolation.middleware);
   app.use('/api', intelligenceScopeMiddleware({ store, workspace: isolation.current, actor: getActorContext }));
   app.use('/api/external-research', externalResearchRoutes({ db: new ForensicStore(dataPath('external-research.sqlite')), store, workspace: isolation.current }));
-  app.use('/api/claim-intelligence', claimIntelligenceRoutes({ db: new ForensicStore(dataPath('claim-intelligence.sqlite')), store, workspace: isolation.current }));
+  const intelDb = new ForensicStore(dataPath('claim-intelligence.sqlite'));
+  app.use('/api/claim-intelligence', claimIntelligenceRoutes({ db: intelDb, store, workspace: isolation.current }));
   app.use('/api/forensic-desk', forensicDeskRoutes({ db: new ForensicStore(dataPath('forensic-desk.sqlite')), store, workspace: isolation.current }));
   // Verification cost optimisation: router, append-only ledger, invoice reconciliation (simulated providers only).
   app.use('/api/verification-costs', verificationCostRoutes({ store: new VerificationStore(process.env.NAHASHIELD_VERIFICATION_DATA || dataPath('verification-costs.sqlite')), workspace: isolation.current, actor: getActorContext }));
@@ -227,6 +229,7 @@ async function startServer() {
   app.use('/api/mock-insurer',intake.mockRouter);
   const workforce = workforceRoutes(store);
   app.use('/api/workforce', workforce);
+  app.use('/api/v1/agent-ops', agentOpsRoutes({ ops: new AgentOpsStore(process.env.NAHASHIELD_AGENT_OPS_DATA || dataPath('agent-ops.sqlite')), store: () => isolation.store, workspace: isolation.current, actor: getActorContext, osintCases: (ws) => intelDb.read(ws, (st) => st.investigations.intel?.cases ?? {}), documentWorkerSignedIn: (req) => !!workforce.principal(req) }));
   app.use('/api/v1/recovery-cases', recoveryRoutes());
   app.use('/api/v1/worked-example', workedExampleRoutes());
   app.use('/api/v1', workedCasesRoutes());

@@ -450,7 +450,8 @@ test('audit actor is the signed-in user, journey is on the first screen, sidebar
   await nav.locator('details').evaluateAll(els => els.forEach(el => { (el as HTMLDetailsElement).open = true; }));
   await nav.getByRole('button', { name: 'AI agents', exact: true }).click();
   await expect(page).toHaveURL(/\/ai-agents$/);
-  await page.getByRole('tab', { name: 'AI team chat', exact: true }).click();
+  await page.getByRole('tab', { name: 'Orchestrator', exact: true }).click();
+  await page.getByRole('button', { name: 'Team chat', exact: true }).click();
   await expect(page).toHaveURL(/\/ai-agents\/chat$/); await expect(present.chat()).toBeVisible(); await expect(present.voice()).toHaveCount(0);
   await page.goto('/voice', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/voice/); await expect(present.voice()).toBeVisible(); await expect(present.chat()).toHaveCount(0);

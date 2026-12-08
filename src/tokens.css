@@ -1,0 +1,130 @@
+/* ClaimTrace design tokens: the one source of colour, type, radius, shadow and spacing.
+   Every stylesheet (redesign, polish, unify, manager, page CSS) reads these variables.
+   Light is the default; html[data-theme="dark"] swaps the palette. Legacy names
+   (--ns-*, --enterprise-*) are aliases so older rules follow the same palette. */
+
+:root, html[data-theme="light"] {
+  /* Surfaces */
+  --ct-ground: #F7F5F0;
+  --ct-surface: #FFFFFF;
+  --ct-surface-muted: #EFECE5;
+  --ct-tint: #E6ECE7;
+  /* Text and lines */
+  --ct-ink: #26292B;
+  --ct-muted: #5F6468;
+  --ct-rule: #DAD6CD;
+  --ct-rule-strong: #C9C4B8;
+  /* Brand */
+  --ct-accent: #355241;
+  --ct-accent-hover: #2B4335;
+  --ct-on-accent: #FFFFFF;
+  --ct-primary: #355241;
+  --ct-primary-hover: #2B4335;
+  --ct-on-primary: #FFFFFF;
+  --ct-link: #355241;
+  /* Navigation rail (manager board) */
+  --ct-rail: #1F3328;
+  --ct-rail-ink: #E6ECE7;
+  --ct-rail-active: rgba(255, 255, 255, .12);
+  --ct-rail-hover: rgba(255, 255, 255, .06);
+  --ct-rail-line: rgba(255, 255, 255, .18);
+  --ct-rail-indicator: #8DBBA0;
+  /* Status */
+  --ct-green: #2E6B45;
+  --ct-red: #A93226;
+  --ct-amber: #9A6A12;
+  --ct-gold: #A8863A;
+  --ct-info: #2F5D7C;
+  --ct-green-bg: #E3EEE6;
+  --ct-red-bg: #F6E1DE;
+  --ct-amber-bg: #F7ECD6;
+  --ct-info-bg: #E1EAF1;
+  --ct-neutral-bg: #EFECE5;
+  --ct-badge-on-accent: rgba(0, 0, 0, .18);
+  --ct-hover-wash: rgba(0, 0, 0, .04);
+  --ct-active-wash: rgba(0, 0, 0, .06);
+  /* Print (theme-independent) */
+  --ct-print-ink: #111111;
+  --ct-print-rule: #CCCCCC;
+  --ct-print-accent: #0B5D3B;
+  /* Type */
+  --ct-font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --ct-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --ct-text-xs: 11px;
+  --ct-text-sm: 12px;
+  --ct-text-ui: 13px;
+  --ct-text-base: 14px;
+  --ct-text-md: 15px;
+  --ct-text-lg: 16px;
+  --ct-text-xl: 18px;
+  --ct-text-2xl: 22px;
+  --ct-text-3xl: 28px;
+  /* Shape */
+  --ct-radius-xs: 4px;
+  --ct-radius-sm: 6px;
+  --ct-radius: 8px;
+  --ct-radius-md: 10px;
+  --ct-radius-lg: 14px;
+  --ct-radius-xl: 16px;
+  --ct-radius-pill: 999px;
+  --ct-shadow-1: 0 1px 2px rgba(15, 23, 42, .04);
+  --ct-shadow-2: 0 1px 2px rgba(15, 23, 42, .04), 0 6px 18px rgba(15, 23, 42, .04);
+  /* Spacing */
+  --ct-space-1: 4px;
+  --ct-space-2: 8px;
+  --ct-space-3: 12px;
+  --ct-space-4: 16px;
+  --ct-space-5: 20px;
+  --ct-space-6: 24px;
+  --ct-control-h: 36px;
+}
+
+html[data-theme="dark"] {
+  --ct-ground: #121518;
+  --ct-surface: #1A1E22;
+  --ct-surface-muted: #161A1D;
+  --ct-tint: #212A25;
+  --ct-ink: #E7E5E0;
+  --ct-muted: #9AA0A4;
+  --ct-rule: #2D3338;
+  --ct-rule-strong: #3A4147;
+  --ct-accent: #6FA183;
+  --ct-accent-hover: #82B095;
+  --ct-on-accent: #0F1A14;
+  --ct-primary: #3F6B52;
+  --ct-primary-hover: #4A7A5F;
+  --ct-on-primary: #FFFFFF;
+  --ct-link: #8DBBA0;
+  --ct-rail: #101412;
+  --ct-rail-ink: #E7E5E0;
+  --ct-rail-indicator: #6FA183;
+  --ct-green: #6FA183;
+  --ct-red: #E0786C;
+  --ct-amber: #D9A441;
+  --ct-gold: #C9A55A;
+  --ct-info: #8DB3CF;
+  --ct-green-bg: #1E2B24;
+  --ct-red-bg: #3A2220;
+  --ct-amber-bg: #3A2F18;
+  --ct-info-bg: #1C2A35;
+  --ct-neutral-bg: #22272B;
+  --ct-hover-wash: rgba(255, 255, 255, .04);
+  --ct-active-wash: rgba(255, 255, 255, .06);
+}
+
+/* Legacy aliases: declared after enterprise.css/index.css so they win, and
+   resolved per theme because they point at the --ct-* values above. */
+:root, html[data-theme] {
+  --ns-ground: var(--ct-ground);
+  --ns-surface: var(--ct-surface);
+  --ns-ink: var(--ct-ink);
+  --ns-secondary: var(--ct-muted);
+  --ns-rule: var(--ct-rule);
+  --ns-border: var(--ct-rule);
+  --ns-accent: var(--ct-accent);
+  --enterprise-muted: var(--ct-surface-muted);
+  --enterprise-olive: var(--ct-accent);
+  --enterprise-tint: var(--ct-tint);
+  --font-sans: var(--ct-font-sans);
+  --font-mono: var(--ct-font-mono);
+}

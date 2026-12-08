@@ -25,10 +25,10 @@ export type JobId =
   | 'monthly_popia_review'
   | 'monthly_security_review';
 
-interface JobDef { job_id: JobId; cadence: 'hourly' | 'daily' | 'weekly' | 'monthly'; description: string; external_effects: 'drafts_only' }
+export interface JobDef { job_id: JobId; cadence: 'hourly' | 'daily' | 'weekly' | 'monthly'; description: string; external_effects: 'drafts_only' }
 interface JobRun { run_id: string; job_id: JobId; tenant_id: string; started_at: string; finished_at: string; status: 'completed' | 'failed'; outputs: { kind: string; ref: string; summary: string; status: 'draft' }[]; error?: string }
 
-const JOBS: JobDef[] = [
+export const JOBS: JobDef[] = [
   { job_id: 'hourly_ppr_sweep', cadence: 'hourly', description: 'Re-evaluates every PPR clock; drafts escalation notifications for due/breached claims.', external_effects: 'drafts_only' },
   { job_id: 'daily_scoring', cadence: 'daily', description: 'Refreshes agent and provider integrity scores from current claim state.', external_effects: 'drafts_only' },
   { job_id: 'daily_missing_docs', cadence: 'daily', description: 'Finds claims with incomplete required document sets; drafts document requests.', external_effects: 'drafts_only' },
