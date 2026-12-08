@@ -52,3 +52,12 @@ test('demo guide keeps fictional-data, sign-in and honest-claim warnings', () =>
   const guide = fs.readFileSync('docs/ops/FREE-DEMO-SETUP.md', 'utf8');
   for (const marker of ['render.demo.yaml', 'Blueprint', 'NAHASHIELD_USERS_JSON', 'Never upload real', 'claimtrace-test', 'not been tested on real claims', '/api/health']) assert(guide.includes(marker), marker);
 });
+
+test('demo Blueprint: Composio live search is demo-only, key prompted, never stored', () => {
+  assert.match(source, /^      - key: COMPOSIO_API_KEY\r?\n        sync: false$/m);
+  assert.equal(value('COMPOSIO_LIVE_SEARCH'), 'on');
+  assert(!/ak_[A-Za-z0-9]|comp_[A-Za-z0-9]{8}/.test(source), 'no Composio key material in the Blueprint');
+  assert(source.includes('replaced by the insurer'), 'states that Composio is replaced at onboarding');
+  const guide = fs.readFileSync('docs/ops/FREE-DEMO-SETUP.md', 'utf8');
+  for (const marker of ['COMPOSIO_API_KEY', 'demo accounts only', 'gmail.readonly', 'replaced']) assert(guide.includes(marker), marker);
+});

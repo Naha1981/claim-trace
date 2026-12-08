@@ -8,7 +8,7 @@
   }
 
   body {
-    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     background-color: #0B1120;
     color: #E2E8F0;
   }
@@ -19,7 +19,7 @@
   }
 
   .font-mono, .tabular-nums {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     font-variant-numeric: tabular-nums;
   }
 }
@@ -98,7 +98,7 @@ html[data-theme="light"] .screen-guide {background-color:#f1f7f4!important;box-s
 html[data-theme="light"] h2.font-display {font-size:22px!important;}
 
 /* Institutional hierarchy shared across the existing operational modules. */
-body,h1,h2,h3,h4,.font-display {font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;}
+body,h1,h2,h3,h4,.font-display {font-family:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,sans-serif;}
 body {font-size:16px;line-height:1.55;}
 h1 {font-size:30px!important;font-weight:650;}
 html[data-theme="light"] {--ns-ground:#f4f6f9;--ns-ink:#172536;--ns-secondary:#526174;--ns-rule:#dce3ea;}
@@ -112,7 +112,7 @@ nav[aria-label="Primary modules"] button {min-height:48px;align-items:center;}
 .screen-guide {background:transparent!important;border:0!important;padding:0!important;}
 .screen-guide summary {min-height:28px;font-size:12px;color:var(--ns-secondary);font-weight:500;}
 .financial-metrics>div,.claims-metrics>article,.recovery-metrics>div {padding:22px!important;background:var(--ns-surface);border:1px solid var(--ns-rule)!important;border-radius:10px;}
-.financial-metrics .tabular-nums,.recovery-metrics .tabular-nums,.metric-value {font-family:'Inter',sans-serif;font-size:28px!important;line-height:1.25;font-weight:650;letter-spacing:-.04em; font-variant-numeric:tabular-nums;margin:12px 0;white-space:nowrap;}
+.financial-metrics .tabular-nums,.recovery-metrics .tabular-nums,.metric-value {font-family:'IBM Plex Sans',sans-serif;font-size:28px!important;line-height:1.25;font-weight:650;letter-spacing:-.04em; font-variant-numeric:tabular-nums;margin:12px 0;white-space:nowrap;}
 .executive-summary {display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:24px;align-items:stretch;}
 .executive-summary .financial-metrics {grid-template-columns:repeat(2,minmax(0,1fr));}
 .insights-rail {background:var(--ns-surface);border:1px solid var(--ns-rule);border-radius:10px;padding:24px; font-size:13px;}
@@ -159,7 +159,7 @@ html[data-theme="light"] .ns-sidebar nav[aria-label="Primary modules"] button[cl
 .command-tool a{background:#087864!important;color:#fff!important}.command-tool button{border-radius:12px!important;min-height:44px}.command-tool summary{cursor:pointer}.command-tool{max-width:740px;margin:auto}.command-tool input{min-height:48px}
 
 /* ===== Screen Designs borrow, owner-approved 28 Nov 2026 (Go+Sure on mockup) ===== */
-.demo-pill{display:inline-block;background:#fef3c7;color:#92400e;font-size:10px;font-weight:700;border-radius:999px;padding:4px 10px;margin-left:10px;white-space:nowrap;font-family:'Inter',sans-serif;letter-spacing:.02em}
+.demo-pill{display:inline-block;background:#fef3c7;color:#92400e;font-size:10px;font-weight:700;border-radius:999px;padding:4px 10px;margin-left:10px;white-space:nowrap;font-family:'IBM Plex Sans',sans-serif;letter-spacing:.02em}
 .dark .demo-pill{background:#3a2f14;color:#fbbf24}
 
 html[data-theme="light"]{--ns-ground:#faf9f5;--ns-surface:#ffffff;--ns-ink:#1c1917;--ns-secondary:#78716c;--ns-rule:#e7e4dc;}
@@ -283,3 +283,12 @@ html[data-theme="light"] button[class*="bg-amber-7"]{background-color:#86530c!im
 .dark .ns-light-surface .text-amber-600,.dark .ns-light-surface .text-amber-800{color:#fcd34d!important}
 .dark .ns-light-surface input,.dark .ns-light-surface select,.dark .ns-light-surface textarea,.dark input.ns-light-surface{background-color:#0b1626!important;color:#e2e8f0!important;border-color:#36506e!important}
 .dark .ns-light-surface .bg-white,.dark .ns-light-surface .bg-slate-50,.dark .ns-light-surface .bg-amber-50,.dark .ns-light-surface .bg-emerald-50{background-color:#13263b!important}
+/* Map check page: status chips and the map's empty background, with dark-mode variants. */
+.map-chip{display:inline-flex;align-items:center;border-radius:999px;border:1px solid #d5dde5;background:#f4f7f9;color:#334155;padding:4px 10px;font-size:12px;font-weight:600;line-height:1.2}
+.map-chip.amber{border-color:#f3d48b;background:#fdf6e3;color:#8a5a00}
+.map-chip.green{border-color:#a7d7c5;background:#e9f6f0;color:#065f46}
+.dark .map-chip{border-color:#334a63;background:#16263a;color:#e2e8f0}
+.dark .map-chip.amber{border-color:#7a5a12;background:#2b2210;color:#fcd34d}
+.dark .map-chip.green{border-color:#1f5c47;background:#0f2a22;color:#a7f3d0}
+.map-canvas{background:#e8edf1}
+.dark .map-canvas{background:#0b1626}

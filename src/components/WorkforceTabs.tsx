@@ -7,7 +7,7 @@ import React from 'react';
 import {Bot, FileText, Mail, Globe, MapPin, Smartphone, Command, ChevronLeft, MessageCircle, ShieldCheck, Fingerprint, FolderLock} from 'lucide-react';
 import{HostedExecutionPanel}from'./HostedExecutionPanel';
 import{FetchDataPanel}from'./FetchDataPanel';
-import{BotGroupChat}from'./BotGroupChat';
+import { AgentChatHub } from './AgentChatHub';
 import{ResearchPanel}from'./ResearchPanel';
 import { WorkforceView } from './WorkforceView';
 import { SynthMessagesPanel } from './SynthMessagesPanel';
@@ -40,7 +40,7 @@ export function WorkforceTabs({ onRecorded, activeRole, initialTab, focused }: {
     </> : <>
       {!focused&&<button className="visual-back" onClick={()=>setTab('home')}><ChevronLeft size={18}/> All tasks</button>}
       {!focused&&<details><summary>Switch task</summary><div role="tablist" aria-label="Work tools" className="flex flex-wrap gap-1 mb-4">{tasks.map(([id,title,,Icon])=><button key={id} role="tab" aria-selected={tab===id} className={b(tab===id)} onClick={()=>setTab(id)}><Icon className="inline-block mr-2" size={16}/>{title}</button>)}</div></details>}
-    {tab === 'research' ? <ResearchPanel/> : tab === 'fetch' ? <FetchDataPanel/> : tab === 'chat'? <><BotGroupChat/><WorkforceIntroduction/></> : tab === 'maps'?<><PublicMapPreview embedded/></>:tab === 'voice' ? <VoiceCommandPanel/> : tab === 'telecom' ? <TelecomRiskPanel activeRole={activeRole}/> : tab === 'browser' ? activeRole==='finance_cfo'?<p className="p-5 text-amber-200">Browser actions disabled in CFO sample view.</p>:<HostedExecutionPanel key="browser"/> : tab === 'docs' ? <div id="workforce-tools"><WorkforceView onRecorded={onRecorded} /></div> : <div className="text-slate-100">{activeRole==='finance_cfo'?<p role="note" className="p-5 rounded border border-amber-600">Messages are disabled in the CFO sample view. The private reviewer sign-in is the named owner account, not a CFO identity. This role selector is a sample filter, not account authentication.</p>:<SynthMessagesPanel />}</div>}
+    {tab === 'research' ? <ResearchPanel/> : tab === 'fetch' ? <FetchDataPanel/> : tab === 'chat'? <AgentChatHub/> : tab === 'maps'?<><PublicMapPreview embedded/></>:tab === 'voice' ? <VoiceCommandPanel/> : tab === 'telecom' ? <TelecomRiskPanel activeRole={activeRole}/> : tab === 'browser' ? activeRole==='finance_cfo'?<p className="p-5 text-amber-200">Browser actions disabled in CFO sample view.</p>:<HostedExecutionPanel key="browser"/> : tab === 'docs' ? <div id="workforce-tools"><WorkforceView onRecorded={onRecorded} /></div> : <div className="text-slate-100">{activeRole==='finance_cfo'?<p role="note" className="p-5 rounded border border-amber-600">Messages are disabled in the CFO sample view. The private reviewer sign-in is the named owner account, not a CFO identity. This role selector is a sample filter, not account authentication.</p>:<SynthMessagesPanel />}</div>}
     <details className="mt-6 rounded-lg border p-4"><summary>How it works & safeguards</summary><GovernanceReadiness/></details></>}
   </div>;
 }

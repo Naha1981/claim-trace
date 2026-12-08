@@ -36,6 +36,7 @@ export type NavRoute =
   | '/checks'
   | '/tenant'
   | '/rule-checks'
+  | '/map-preview'
   | '/case-desk'
   | '/acceptance'
   | '/retro-audit'
@@ -99,6 +100,7 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/checks' },
   { route: '/tenant' },
   { route: '/rule-checks' },
+  { route: '/map-preview' },
   { route: '/case-desk' },
   { route: '/acceptance' },
   { route: '/retro-audit' },

@@ -1,5 +1,7 @@
 import React from "react";
 import { authHeader, storedAuth } from "../lib/auth/clientAuth";
+import { ScanSearch } from "lucide-react";
+import { EmptyState } from "./EmptyState";
 import "./forensic-desk.css";
 
 const headers = () => {
@@ -101,11 +103,14 @@ export function ClaimIntelligenceView({ onSignIn }: { onSignIn: () => void }) {
   };
   if (!storedAuth()?.token)
     return (
-      <section className="fd-shell">
-        <h1>ClaimTrace Intelligence</h1>
-        <p>Named sign-in is required.</p>
-        <button onClick={onSignIn}>Sign in</button>
-      </section>
+      <EmptyState
+        icon={ScanSearch}
+        headingLevel="h1"
+        title="ClaimTrace Intelligence"
+        body="Deceased-person checks for funeral claims. Every search needs a named sign-in and a second person's approval."
+        points={["Public-record leads, never proof", "Four-eyes approval before any search", "Dossier export with sources"]}
+        action={<button type="button" className="ct-btn-primary" onClick={onSignIn}>Sign in</button>}
+      />
     );
   const a = kase?.assessment;
   const leads = (kase?.items || []).filter((i: any) => i.kind === "profile_lead");

@@ -6,8 +6,19 @@
 // default; sends/writes are approved per action elsewhere in the app.
 
 import express from 'express';
+import { SEARCH_TOOLS, MAX_RESULTS, LIVE_NOTICE, RateLimiter, checkQuery, normaliseResults } from './composioSearch';
 
 const BASE = 'https://backend.composio.dev/api/v3';
+// Tool execution lives on the v3.1 path (docs.composio.dev, December 2026).
+const EXECUTE_BASE = 'https://backend.composio.dev/api/v3.1/tools/execute/';
+
+/**
+ * Live read-only search is a demo feature and needs BOTH the API key and
+ * COMPOSIO_LIVE_SEARCH=on, so a deployment never calls out by accident.
+ */
+export function liveSearchEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env.COMPOSIO_API_KEY) && env.COMPOSIO_LIVE_SEARCH === 'on';
+}
 
 // toolkit slug -> Composio auth config id. The baked ids are non-secret
 // identifiers for this project's managed auth configs; the matching env var
@@ -98,7 +109,45 @@ export function toolsConnectRoutes(authorize: (q: express.Request) => { id: stri
         connectedAccountId: hit?.id,
       };
     });
-    return { tools };
+    return {
+      tools,
+      live_search: liveSearchEnabled(),
+      searchable: Object.keys(SEARCH_TOOLS),
+    };
+  }));
+
+  // Live read-only search (demo only). The client names a toolkit and a query;
+  // the tool slug comes from the server allowlist, and the connected account
+  // must be this user's own ACTIVE account. Nothing is sent, written or shared.
+  const limiter = new RateLimiter();
+  r.post('/search', wrap(async (q) => {
+    if (!liveSearchEnabled()) throw Error(process.env.COMPOSIO_API_KEY ? 'LIVE_SEARCH_OFF' : 'COMPOSIO_NOT_CONFIGURED');
+    const toolkit = String(q.body?.toolkit || '');
+    const tool = SEARCH_TOOLS[toolkit];
+    if (!tool) throw Error('TOOLKIT_NOT_SEARCHABLE');
+    const checked = checkQuery(q.body?.query);
+    if (!checked.ok) throw Error(checked.error);
+    const requested = Number(q.body?.max);
+    const max = Number.isInteger(requested) && requested > 0 ? Math.min(requested, MAX_RESULTS) : 5;
+    const userId = (q as any).principal.id;
+    if (!limiter.allow(userId)) throw Error('RATE_LIMITED');
+    const items: any[] = await listOwnActive(userId);
+    const hit = items.find((a: any) => (a.toolkit?.slug || a.toolkit || '').toLowerCase() === toolkit);
+    if (!hit) throw Error('NOT_CONNECTED:' + toolkit);
+    const accountId = String(hit.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+    if (!accountId) throw Error('ACCOUNT_ID_REFUSED');
+    const res = await fetch(EXECUTE_BASE + tool.slug, {
+      method: 'POST',
+      headers: { 'x-api-key': key(), 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ connected_account_id: accountId, user_id: userId, arguments: tool.args(checked.query, max) }),
+    });
+    const j: any = await res.json().catch(() => ({}));
+    if (!res.ok) throw Error('COMPOSIO_HTTP_' + res.status);
+    if (j.successful === false) throw Error('TOOL_FAILED');
+    const results = normaliseResults(toolkit, j.data, max);
+    // Audit line without the query text or any result content.
+    console.log(JSON.stringify({ event: 'composio_live_search', user_id: userId, toolkit, slug: tool.slug, results: results.length, log_id: j.log_id ?? null }));
+    return { toolkit, label: tool.label, source: 'live', results, count: results.length, log_id: j.log_id ?? null, notice: LIVE_NOTICE };
   }));
 
   // Connect: create a hosted auth link session; browser only gets the URL.

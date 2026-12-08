@@ -2,6 +2,7 @@ import { IntegrationAuditor } from './CaseDesk';
 import React from 'react';
 import '../manager.css';
 import * as C from '../lib/engine/connectors';
+import { LIVE_TOOLKIT_FOR_PANEL, liveSearch, liveSearchErrorText, liveSearchStatus, type LiveSearchAnswer, type LiveSearchStatus } from '../lib/tools/connectTools';
 
 export function ConnectorsLab() {
   const [key, setKey] = React.useState('gmail');
@@ -11,22 +12,49 @@ export function ConnectorsLab() {
   const [picked, setPicked] = React.useState<string[]>(['gmail', 'calendar', 'whatsapp', 'drive', 'slack', 'teams']);
   const [x, setX] = React.useState<ReturnType<typeof C.correlate> | null>(null);
   const [vault, setVault] = React.useState<{ id: string; sha: string }[]>([]);
+  const [live, setLive] = React.useState<LiveSearchStatus>({ enabled: false, connected: [] });
+  const [liveAns, setLiveAns] = React.useState<LiveSearchAnswer | null>(null);
+  const [liveErr, setLiveErr] = React.useState('');
+  const [liveBusy, setLiveBusy] = React.useState(false);
+  React.useEffect(() => { let on = true; liveSearchStatus().then(s => { if (on) setLive(s); }); return () => { on = false; }; }, []);
   const c = C.CONNECTORS.find(k => k.key === key)!;
   const hits = C.search(c, q);
+  const liveToolkit = LIVE_TOOLKIT_FOR_PANEL[key];
+  const canLive = Boolean(liveToolkit && live.enabled && live.connected.includes(liveToolkit));
+  const liveHere = liveAns && liveAns.toolkit === liveToolkit ? liveAns : null;
+  async function runLive() {
+    if (!liveToolkit) return;
+    setLiveBusy(true); setLiveErr(''); setLiveAns(null);
+    try { setLiveAns(await liveSearch(liveToolkit, q)); } catch (e) { setLiveErr(liveSearchErrorText(e instanceof Error ? e.message : String(e))); } finally { setLiveBusy(false); }
+  }
   async function hashIt(id: string, text: string) { const sha = await C.sha256(text); setHash(h => ({ ...h, [id]: sha })); setVault(v => v.some(e => e.sha === sha) ? v : [...v, { id, sha }]); }
   const draft = () => setDrafts(d => [...d, { id: d.length + 1, connector: c.name, action: c.gated, status: 'awaiting approval' }]);
   const decide = (id: number, s: C.Draft['status']) => setDrafts(d => d.map(e => e.id === id ? { ...e, status: s } : e));
   return <div className="mw-page" data-testid="connectors-lab">
     <h1>Connected apps: investigator agents</h1>
-    <p className="mw-grey">Sample feeds with fictional data. Each panel is read-only.  Every outward action waits for a human approval.</p>
-    <p role="tablist">{C.CONNECTORS.map(k => <button key={k.key} className="mw-btn" role="tab" aria-selected={k.key === key} data-testid={`conn-${k.key}`} onClick={() => setKey(k.key)}>{k.name}</button>)}</p>
+    <p className="mw-grey">Read-only search across connected apps. Every result says Live or Sample, and nothing goes out without a person's approval. Composio is demo-only; it is replaced by the insurer's own integrations at onboarding.</p>
+    <p role="tablist">{C.CONNECTORS.map(k => <button key={k.key} className="mw-btn" role="tab" aria-selected={k.key === key} data-testid={`conn-${k.key}`} onClick={() => { setKey(k.key); setLiveErr(''); }}>{k.name}</button>)}</p>
     <section className="mw-panel" data-testid="conn-panel">
       <h2>{c.name} agent</h2>
       <p>Via {c.via}. Scope: {c.scope}. Needs approval: <b>{c.gated}</b>.</p>
       <label>Search by claim ref, claimant, policy, broker or agent <input aria-label="Search" value={q} onChange={e => setQ(e.target.value)} /></label>
-      <ul data-testid="conn-hits">{hits.map(i => <li key={i.id}><b>{i.title}</b>: {i.text} <span className="mw-grey">({i.claim}, {i.agent})</span>
+      <div data-testid="conn-live" className="mw-grey" style={{ margin: '8px 0' }}>
+        {!liveToolkit ? <span>Live search: not offered for {c.name} in the demo. Sample feed only.</span>
+          : !live.enabled ? <span>Live search: switched off on this server. Sample feed only.</span>
+          : !canLive ? <span>Live search: connect {c.name} on the Connected Apps page (demo account only) to search it live.</span>
+          : <><button className="mw-btn" onClick={runLive} disabled={liveBusy} data-testid="conn-live-search">{liveBusy ? 'Searching...' : `Search ${c.name} live (read-only)`}</button> <span>Uses the connected demo account through Composio. Never type ID or bank numbers.</span></>}
+        {liveErr && <p role="alert" data-testid="conn-live-error">{liveErr}</p>}
+      </div>
+      {liveHere && <div data-testid="conn-live-results">
+        <h3>Live results <span className="mw-src live">Live</span></h3>
+        <p className="mw-grey">{liveHere.notice}</p>
+        {liveHere.results.length === 0 ? <p>No live items match this search.</p> : <ul>{liveHere.results.map((r, i) => <li key={i}><span className="mw-src live">Live</span> <b>{r.title}</b>{r.text ? `: ${r.text}` : ''} <span className="mw-grey">{[r.from, r.date, r.attachments ? `${r.attachments} attachment(s)` : ''].filter(Boolean).join(' \u00b7 ')}</span>{r.link && <> <a href={r.link} target="_blank" rel="noopener noreferrer">Open</a></>}
+          {' '}<button className="mw-btn ghost" onClick={() => hashIt(`live-${liveHere.toolkit}-${i + 1}`, `${r.title}\n${r.text}`)}>Hash text</button> {hash[`live-${liveHere.toolkit}-${i + 1}`] && <code>{hash[`live-${liveHere.toolkit}-${i + 1}`].slice(0, 16)}... saved to Evidence Vault</code>}</li>)}</ul>}
+      </div>}
+      <h3>Sample feed <span className="mw-src">Sample</span></h3>
+      <ul data-testid="conn-hits">{hits.map(i => <li key={i.id}><span className="mw-src">Sample</span> <b>{i.title}</b>: {i.text} <span className="mw-grey">({i.claim}, {i.agent})</span>
         {i.attachment && <> <button className="mw-btn" onClick={() => hashIt(i.id, i.attachment!)}>Hash attachment</button> {hash[i.id] && <code>{hash[i.id].slice(0, 16)}... saved to Evidence Vault</code>}</>}</li>)}</ul>
-      <p><b>Summary:</b> {hits.length} item(s) in {c.name} mention this claim. Lead for review, not a finding.</p>
+      <p><b>Summary:</b> {hits.length} sample item(s){liveHere ? ` and ${liveHere.count} live item(s)` : ''} in {c.name} match this search. Lead for review, not a finding.</p>
       <p><b>Innocent explanations:</b> {C.INNOCENT.join(' ')}</p>
       <button className="mw-btn" onClick={draft}>Draft: {c.gated}</button>
     </section>

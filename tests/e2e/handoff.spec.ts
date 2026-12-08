@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 async function open(page: Page) {
   await page.goto('/workforce', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: /Ask the team/ }).click({ timeout: 20_000 });
+  await page.getByRole('button', { name: /Ask the team/ }).click({ timeout: 20_000 }); await page.getByRole('tab', { name: 'Ask one agent' }).click();
   await expect(page.getByTestId('teach-panel')).toBeVisible({ timeout: 20_000 });
 }
 const chat = (p: Page) => p.locator('#agent-chat');
@@ -25,7 +25,7 @@ test('stranger: hand a reply to another specialist, you approve it, the receiver
   await chat(page).getByText('Show the draft that was handed off (unverified)').click();
   await expect(page.getByTestId('handoff-draft')).toContainText(/\S{3}/);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: /Ask the team/ }).click();
+  await page.getByRole('button', { name: /Ask the team/ }).click(); await page.getByRole('tab', { name: 'Ask one agent' }).click();
   await sel.selectOption({ label: 'Estate & Benefit Authority Analyst' });
   await expect(chat(page).locator('article').first()).toContainText('Handed off from Document Evidence Analyst');
 });

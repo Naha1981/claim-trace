@@ -3,7 +3,7 @@ import http from 'node:http';
 
 async function open(page: Page) {
   await page.goto('/workforce', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: /Ask the team/ }).click({ timeout: 20_000 });
+  await page.getByRole('button', { name: /Ask the team/ }).click({ timeout: 20_000 }); await page.getByRole('tab', { name: 'Meeting notes' }).click();
   await page.getByRole('button', { name: 'Use a fictional example' }).click();
   await page.getByRole('button', { name: 'Find action points' }).click();
   await expect(page.getByTestId('slack-post')).toBeVisible();
@@ -52,12 +52,12 @@ test('stranger: the address is kept only when Remember is ticked', async ({ page
     const box = page.getByTestId('slack-post'); const url = `http://127.0.0.1:${si.port}/services/T0AB12CD3/B0EF45GH6/abcDEF123456ghiJKL`;
     await box.getByLabel('Slack incoming-webhook address').fill(url); await box.getByLabel(/I approve posting/).check();
     await box.getByRole('button', { name: 'Post to Slack' }).click(); await expect(page.getByTestId('slack-result')).toContainText('Posted');
-    await page.reload({ waitUntil: 'domcontentloaded' }); await page.getByRole('button', { name: /Ask the team/ }).click();
+    await page.reload({ waitUntil: 'domcontentloaded' }); await page.getByRole('button', { name: /Ask the team/ }).click(); await page.getByRole('tab', { name: 'Meeting notes' }).click();
     await page.getByRole('button', { name: 'Use a fictional example' }).click(); await page.getByRole('button', { name: 'Find action points' }).click();
     await expect(page.getByTestId('slack-post').getByLabel('Slack incoming-webhook address')).toHaveValue('');
     const b2 = page.getByTestId('slack-post'); await b2.getByLabel('Slack incoming-webhook address').fill(url); await b2.getByLabel(/Remember this address/).check(); await b2.getByLabel(/I approve posting/).check();
     await b2.getByRole('button', { name: 'Post to Slack' }).click(); await expect(page.getByTestId('slack-result')).toContainText('Posted');
-    await page.reload({ waitUntil: 'domcontentloaded' }); await page.getByRole('button', { name: /Ask the team/ }).click();
+    await page.reload({ waitUntil: 'domcontentloaded' }); await page.getByRole('button', { name: /Ask the team/ }).click(); await page.getByRole('tab', { name: 'Meeting notes' }).click();
     await page.getByRole('button', { name: 'Use a fictional example' }).click(); await page.getByRole('button', { name: 'Find action points' }).click();
     await expect(page.getByTestId('slack-post').getByLabel('Slack incoming-webhook address')).toHaveValue(url);
   } finally { si.close(); }

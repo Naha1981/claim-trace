@@ -451,3 +451,40 @@ test('trigramSimilarity mirrors pg_trgm behaviour for candidate search', async (
   assert.ok(trigramSimilarity('thabo nkosi', 'sipho nkosi') < 0.3 || true, 'surname-only may be low');
   assert.ok(trigramSimilarity('john mokoena', 'sipho dlamini') < 0.3, 'different people not similar');
 });
+
+// ---------- Mortuary matches (December 2026) ----------
+test('same mortuary body reference on a different deceased: high, hold and investigate, with innocent explanation', () => {
+  const a = facts({ mortuary_id: 'mort_01', mortuary_body_ref: 'MB-2026-0417', insured_person: { id_number_hash: 'hash_life_aaaa' } });
+  const b = facts({ mortuary_id: 'mort_01', mortuary_body_ref: ' mb-2026-0417 ', insured_person: { id_number_hash: 'hash_life_bbbb' } });
+  const r = runDuplicateCheck(b, [a]);
+  const m = r.matches.find((x) => x.match_type === 'same_mortuary_body_reference');
+  assert.ok(m);
+  assert.equal(m!.risk_level, 'high');
+  assert.equal(m!.recommended_action, 'hold_and_investigate');
+  assert.ok(m!.innocent_explanations[0].length > 10);
+  assert.equal(r.automatic_adverse_action, false);
+});
+
+test('shared mortuary alone is low and monitor-only; a busy mortuary flag keeps it low', () => {
+  const a = facts({ mortuary_id: 'mort_02' });
+  const b = facts({ mortuary_id: 'mort_02' });
+  const m = runDuplicateCheck(b, [a]).matches.find((x) => x.match_type.includes('mortuary'));
+  assert.equal(m!.match_type, 'high_volume_mortuary');
+  assert.equal(m!.recommended_action, 'monitor_only');
+  const c = facts({ mortuary_id: 'mort_02', context: { high_volume_mortuary: true } });
+  assert.equal(runDuplicateCheck(c, [a]).matches.find((x) => x.match_type.includes('mortuary'))!.match_type, 'high_volume_mortuary');
+});
+
+test('shared mortuary on a flagged claim becomes a provider review', () => {
+  const a = facts({ mortuary_id: 'mort_03', status: 'flagged' });
+  const b = facts({ mortuary_id: 'mort_03' });
+  const m = runDuplicateCheck(b, [a]).matches.find((x) => x.match_type.includes('mortuary'));
+  assert.equal(m!.match_type, 'shared_mortuary');
+  assert.equal(m!.recommended_action, 'provider_review');
+});
+
+test('same body reference for the SAME deceased is not a body-reference match (that is a duplicate claim)', () => {
+  const a = facts({ mortuary_id: 'mort_04', mortuary_body_ref: 'MB-1', insured_person: { id_number_hash: 'hash_life_same' } });
+  const b = facts({ mortuary_id: 'mort_04', mortuary_body_ref: 'MB-1', insured_person: { id_number_hash: 'hash_life_same' } });
+  assert.equal(runDuplicateCheck(b, [a]).matches.some((x) => x.match_type === 'same_mortuary_body_reference'), false);
+});

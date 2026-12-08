@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {
+  LIVE_TOOLKIT_FOR_PANEL,
+  liveSearchErrorText,
   readConnectedCallback,
   cleanCallbackUrl,
   readComposioReturn,
@@ -54,4 +56,18 @@ test('classifyToolsError separates sign-in, key-not-configured and preview/netwo
   assert.equal(classifyToolsError(Error('Failed to fetch')), 'unavailable');
   assert.equal(classifyToolsError('weird'), 'unavailable');
   assert.equal(classifyToolsError(undefined), 'unavailable');
+});
+
+// ---------- Live search helpers (demo only) ----------
+
+test('only six sample panels map to live-searchable toolkits', () => {
+  assert.deepEqual(Object.values(LIVE_TOOLKIT_FOR_PANEL).sort(), ['gmail', 'googlecalendar', 'googledrive', 'notion', 'outlook', 'slack']);
+  assert.equal(LIVE_TOOLKIT_FOR_PANEL.teams, undefined);
+});
+
+test('live search errors become plain language and never claim success', () => {
+  assert.match(liveSearchErrorText('QUERY_HAS_ID_OR_ACCOUNT_NUMBER'), /never leave ClaimTrace/);
+  assert.match(liveSearchErrorText('NOT_CONNECTED:gmail'), /not connected/);
+  assert.match(liveSearchErrorText('LIVE_SEARCH_OFF'), /switched off/);
+  assert.match(liveSearchErrorText('COMPOSIO_HTTP_500'), /did not answer/);
 });
