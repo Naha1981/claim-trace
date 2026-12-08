@@ -21,6 +21,7 @@ export type NavRoute =
   | '/value-evidence'
   | '/savings-ledger'
   | '/rand-found'
+  | '/verification-costs'
   | '/recovery'
   | '/vault'
   | '/consent'
@@ -81,6 +82,7 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/value-evidence' },
   { route: '/savings-ledger' },
   { route: '/rand-found' },
+  { route: '/verification-costs' },
   { route: '/claims' },
   { route: '/investigator' },
   { route: '/network' },

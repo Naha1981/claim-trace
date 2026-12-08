@@ -10,8 +10,8 @@ import type { ClaimPreviewRecord, HumanDecisionRecord, RoleId } from '../lib/eng
 import { evaluateClaimTimers } from '../lib/engine/timers';
 import { apiFetch, formatZar, ROLE_LABELS } from '../utils/format';
 import { Fold } from './Fold';
+import { useCurrentTime } from '../lib/useCurrentTime';
 
-const REFERENCE_NOW_ISO = '2026-11-25T12:00:00Z';
 const DECIDING_ROLES: RoleId[] = ['head_of_forensics', 'legal_recoveries'];
 
 interface ReasonInfo {
@@ -66,8 +66,8 @@ const INSPECTION_STEPS = [
   'Confirm the decision and its reason are ready to record',
 ];
 
-function priorityOf(claim: ClaimPreviewRecord): { label: string; tone: string } {
-  const timer = evaluateClaimTimers(claim, REFERENCE_NOW_ISO);
+function priorityOf(claim: ClaimPreviewRecord, nowIso: string): { label: string; tone: string } {
+  const timer = evaluateClaimTimers(claim, nowIso);
   const remaining = timer.dispute_business_days_remaining ?? timer.initial_business_days_remaining ?? 99;
   if (remaining <= 0) return { label: 'Overdue', tone: 'bg-red-950 text-red-300 border-red-700' };
   if (remaining <= 2) return { label: 'Urgent', tone: 'bg-amber-950 text-amber-300 border-amber-700' };
@@ -75,17 +75,19 @@ function priorityOf(claim: ClaimPreviewRecord): { label: string; tone: string } 
 }
 
 export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: RoleId; onChanged?: () => void; decisions?: HumanDecisionRecord[] }> = ({ claims, activeRole, onChanged, decisions = [] }) => {
+  // SLA clocks run on the real time (refreshed every 30 s), never a fixed sample date.
+  const nowIso = useCurrentTime();
   const queue = React.useMemo(
     () =>
       [...claims].sort((a, b) => {
-        const ta = evaluateClaimTimers(a, REFERENCE_NOW_ISO);
-        const tb = evaluateClaimTimers(b, REFERENCE_NOW_ISO);
+        const ta = evaluateClaimTimers(a, nowIso);
+        const tb = evaluateClaimTimers(b, nowIso);
         const ra = ta.dispute_business_days_remaining ?? ta.initial_business_days_remaining ?? 99;
         const rb = tb.dispute_business_days_remaining ?? tb.initial_business_days_remaining ?? 99;
         if (ra !== rb) return ra - rb;
         return b.claim_amount - a.claim_amount;
       }),
-    [claims],
+    [claims, nowIso],
   );
   const [selectedId, setSelectedId] = React.useState<string | null>(queue[0]?.claim_id ?? null);
   const selected = queue.find((c) => c.claim_id === selectedId) ?? queue[0];
@@ -115,8 +117,8 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
   const info = reasonInfo(selected);
   const allChecked = checked.every(Boolean);
   const canDecide = allChecked && reason.trim().length >= 10 && !busy;
-  const timer = evaluateClaimTimers(selected, REFERENCE_NOW_ISO);
-  const ageDays = Math.max(0, Math.round((Date.parse(REFERENCE_NOW_ISO) - Date.parse(selected.submitted_at)) / 86400000));
+  const timer = evaluateClaimTimers(selected, nowIso);
+  const ageDays = Math.max(0, Math.round((Date.parse(nowIso) - Date.parse(selected.submitted_at)) / 86400000));
 
   const decide = async (action: string) => {
     setBusy(true);
@@ -153,7 +155,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
         {/* Left: review queue */}
         <div className="space-y-2" aria-label="Review queue">
           {queue.map((c) => {
-            const p = priorityOf(c);
+            const p = priorityOf(c, nowIso);
             const active = c.claim_id === selected.claim_id;
             return (
               <button

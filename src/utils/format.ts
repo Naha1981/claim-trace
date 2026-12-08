@@ -31,6 +31,18 @@ export const ROLE_LABELS: Record<RoleId, string> = {
   compliance_dpo: 'Compliance / DPO',
 };
 
+/** The role, sign-in and access headers every API call sends. Also used for non-JSON downloads (PDF, CSV). */
+export function apiHeaders(role: RoleId): Record<string, string> {
+  let accessCode = '';
+  try { accessCode = localStorage.getItem('nahashield-access-code') ?? ''; } catch { /* storage unavailable */ }
+  return {
+    'x-nahashield-role': role,
+    ...(sampleToken() ? { 'x-sample-tenant-token': sampleToken() } : {}),
+    ...authHeader(),
+    ...(accessCode ? { 'x-nahashield-access-code': accessCode } : {}),
+  };
+}
+
 export async function apiFetch<T>(
   url: string,
   role: RoleId,
@@ -57,16 +69,11 @@ export async function apiFetch<T>(
       return { ok: true } as T;
     }
   }
-  let accessCode = '';
-  try { accessCode = localStorage.getItem('nahashield-access-code') ?? ''; } catch { /* storage unavailable */ }
   const res = await fetch(url, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
-      'x-nahashield-role': role,
-      ...(sampleToken() ? { 'x-sample-tenant-token': sampleToken() } : {}),
-      ...authHeader(),
-      ...(accessCode ? { 'x-nahashield-access-code': accessCode } : {}),
+      ...apiHeaders(role),
       ...(options?.headers ?? {}),
     },
   });

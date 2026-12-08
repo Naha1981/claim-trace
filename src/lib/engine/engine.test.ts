@@ -868,6 +868,7 @@ test('claimsAgents: produces 8-part brief, dated visual disclaimers, prompt-inje
     relatedPolicies: [],
     relatedRecoveryCases: [],
     adapters: ADAPTER_INVENTORY,
+    referenceNowIso: '2026-11-25T12:00:00Z',
   });
 
   assert.ok(syn001Analysis.brief.purpose_and_checks_run.length >= 4);
@@ -901,6 +902,7 @@ test('claimsAgents: produces 8-part brief, dated visual disclaimers, prompt-inje
     relatedPolicies: [],
     relatedRecoveryCases: [],
     adapters: ADAPTER_INVENTORY,
+    referenceNowIso: '2026-11-25T12:00:00Z',
   });
   const basdeoProposal = syn009Analysis.proposals.find(
     (p) => p.proposal_type === 'draft_basdeo_notice',
@@ -920,6 +922,7 @@ test('claimsAgents action history: builds timestamped action timeline with outco
     relatedPolicies: [],
     relatedRecoveryCases: [],
     adapters: ADAPTER_INVENTORY,
+    referenceNowIso: '2026-11-25T12:00:00Z',
   });
 
   const runRecord = {
@@ -1152,4 +1155,16 @@ test('legal pack: sample drafts carry case data and the sample banner', () => {
   assert.ok(!packNoHome.some((d) => d.kind === 'rule46a_notice'), 'no Rule 46A draft without a primary residence');
   assert.ok(packNoHome.some((d) => d.kind === 'letter_of_demand'));
   assert.ok(packNoHome.some((d) => d.kind === 's300_referral_memo'));
+});
+
+test('deterministic claim analysis uses the real clock unless a reference time is injected', () => {
+  const claim = SYNTHETIC_CLAIMS_PREVIEW.find((c) => c.claim_id === 'SYN-CLM-009')!;
+  const base = { claim, agentId: 'claims_sla_coordinator' as const, relatedEvidence: [], relatedPolicies: [], relatedRecoveryCases: [], adapters: ADAPTER_INVENTORY };
+  const fixed = buildDeterministicClaimAnalysis({ ...base, referenceNowIso: '2026-11-25T12:00:00Z' });
+  const again = buildDeterministicClaimAnalysis({ ...base, referenceNowIso: '2026-11-25T12:00:00Z' });
+  assert.deepEqual(fixed.brief, again.brief, 'an injected clock is reproducible');
+  const today = new Date().toISOString().slice(0, 10);
+  const live = buildDeterministicClaimAnalysis(base);
+  assert.match(live.brief.purpose_and_checks_run[0], new RegExp(`\\(${today}T`), 'the default is the real clock');
+  assert.match(fixed.brief.purpose_and_checks_run[0], /\(2026-11-25T12:00:00/, 'an injected clock wins');
 });

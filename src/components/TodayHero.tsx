@@ -4,6 +4,7 @@ import type {
   VaultVerificationResult,
 } from '../lib/engine/types';
 import { evaluateClaimTimers } from '../lib/engine/timers';
+import { useCurrentTime } from '../lib/useCurrentTime';
 import { formatZar, formatZarCompact } from '../utils/format';
 
 interface TodayHeroProps {
@@ -20,7 +21,6 @@ interface TodayHeroProps {
   onOpenApprovals?: () => void;
 }
 
-const REFERENCE_NOW_ISO = '2026-11-25T12:00:00Z';
 
 function claimReason(claim: ClaimPreviewRecord): string {
   if (claim.avs_r_status === 'MISMATCH') return 'AVS-R mismatch';
@@ -44,11 +44,12 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
   onOpenApprovals,
 }) => {
   const [command, setCommand] = React.useState('');
+  const nowIso = useCurrentTime();
 
   const needsYou = React.useMemo(() => {
     return claims
       .map((claim) => {
-        const timer = evaluateClaimTimers(claim, REFERENCE_NOW_ISO);
+        const timer = evaluateClaimTimers(claim, nowIso);
         const remaining =
           timer.dispute_business_days_remaining ??
           timer.initial_business_days_remaining;
@@ -59,7 +60,7 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
         return b.claim.claim_amount - a.claim.claim_amount;
       })
       .slice(0, 3);
-  }, [claims]);
+  }, [claims, nowIso]);
 
   const recoveredPct =
     exposure > 0 ? Math.min(100, Math.round((recoveredCash / exposure) * 100)) : 0;

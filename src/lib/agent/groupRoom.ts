@@ -14,6 +14,8 @@ export interface RoomMessage {
   text: string;
   at: string;
   source: 'manager' | 'api' | 'sample';
+  provider?: string;
+  model?: string;
 }
 
 /** Pure: deterministic local reply for one specialist turn. */
@@ -36,3 +38,17 @@ export function buildRoomTurns(agentNames: string[], question: string): Array<{ 
   return agentNames.map((agentName) => ({ agentName, question }));
 }
 
+/**
+ * Pure: the recent room transcript sent with each turn so specialists see the
+ * conversation, including colleagues' answers earlier in the same round.
+ * Sample replies are left out: they are not model output and must not be
+ * presented to a model as if a colleague had said them.
+ */
+export function roomHistory(messages: RoomMessage[], limit = 6): Array<{ role: 'user' | 'assistant'; text: string }> {
+  return messages
+    .filter((m) => m.source === 'manager' || m.source === 'api')
+    .slice(-limit)
+    .map((m) => (m.author === 'manager'
+      ? { role: 'user' as const, text: m.text.slice(0, 2000) }
+      : { role: 'assistant' as const, text: `[${m.agentName ?? 'Specialist'}] ${m.text}`.slice(0, 2000) }));
+}
