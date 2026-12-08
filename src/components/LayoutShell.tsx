@@ -210,8 +210,10 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
     }
   }
 
+  // Pages reached from a link rather than the menu still get a proper title and section.
+  const LINKED_PAGES: Record<string, { title: string; group: string }> = { '/map-preview': { title: 'Map check', group: 'Operations & Intel' } };
   const currentTitle =
-    NAV_ITEMS.find((n) => n.route === activeRoute)?.label ?? 'ClaimTrace';
+    NAV_ITEMS.find((n) => n.route === activeRoute)?.label ?? LINKED_PAGES[activeRoute]?.title ?? 'ClaimTrace';
 
   return (
     <div className="enterprise-shell min-h-screen bg-[#0B1120] text-slate-100 flex flex-col overflow-x-clip">
@@ -582,7 +584,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
 
         {/* Main Viewport */}
         <main className="ns-main flex-1 min-w-0 p-4 lg:p-8 max-w-[1840px]">
-          <div className="enterprise-page-heading"><div><p>CLAIMTRACE / {NAV_GROUPS.find(group => group.items.some(item => item.route === activeRoute))?.group.toUpperCase() || 'WORKSPACE'}</p><h1>{currentTitle}</h1></div>
+          <div className="enterprise-page-heading"><div><p>CLAIMTRACE / {NAV_GROUPS.find(group => group.items.some(item => item.route === activeRoute))?.group.toUpperCase() || LINKED_PAGES[activeRoute]?.group.toUpperCase() || 'WORKSPACE'}</p><h1>{currentTitle}</h1></div>
             <details className="enterprise-account"><summary>Workspace and account</summary><p>{orgName}. {identity ? `Session: ${identity.name}.` : 'Visitor session.'} View role: {ROLE_LABELS[activeRole]}. Server authorization controls access; navigation and view roles do not grant permissions. Synthetic data only.</p></details>
           </div><div className="enterprise-assurance-strip"><a href="/map-preview">Maps &amp; address evidence <ArrowUpRight size={14} aria-hidden="true" /></a></div><ScreenGuide route={activeRoute}/><React.Fragment key={activeRoute}>{children}</React.Fragment>
         </main>
