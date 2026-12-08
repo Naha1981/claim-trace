@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 test('claim shows the extra checks and each opens', async ({ page }) => {
   await page.goto('/manager',{waitUntil:'domcontentloaded'});
-  // 701ac3a intentionally merged Manager into the Value role view.
-  await expect(page).toHaveURL(/\/$/);
+  // 701ac3a merged Manager into the Value role view; the redesign moved that board to /executive.
+  await expect(page).toHaveURL(/\/executive$/);
   await expect(page.getByRole('tab', { name: 'Claims manager', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading',{name:'Six-month book', exact: true})).toBeVisible({timeout:30000});
   await page.getByRole('button',{name:/^Claims Intelligence/}).click();
@@ -20,7 +20,7 @@ test('RICA and SIM swap: sample, human decision, missing data is not a clean che
 });
 test('map and building check and address check load', async ({ page }) => {
   await page.goto('/map-check',{waitUntil:'domcontentloaded'});
-  await expect(page.getByRole('heading',{name:'Address verification'})).toBeVisible({timeout:30000});
+  await expect(page.getByRole('heading',{name:'Address check', exact: true})).toBeVisible({timeout:30000});
   await page.getByPlaceholder('Street address to verify').fill('Johannesburg City Hall, Johannesburg');
   await page.getByRole('button',{name:'Verify address'}).click();
   await expect(page.getByText(/building footprint/i).first()).toBeVisible({timeout:40000});

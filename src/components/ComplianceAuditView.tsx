@@ -1,4 +1,5 @@
 import {useQueueView, QueueControls} from './QueueControls';
+import { InfoNote } from './Note';
 import {GovernanceReadiness} from './GovernanceReadiness';
 import {AgentText} from './AgentText';
 import React from 'react';
@@ -84,9 +85,9 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({
         <h2 className="font-display text-2xl font-bold text-white tracking-tight">
           Controls, connectors and review history
         </h2>
-        <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
+        <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
           Recorded sample controls and action receipts. Legal references guide review; this is not compliance certification.
-        </p></details>
+        </p></InfoNote>
       </div>
 
       <GovernanceReadiness/>

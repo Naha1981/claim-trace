@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatDateTime } from '../utils/format';
 import type { RoleId } from '../lib/engine/types';
 import { FindingWorksheetFollowUps } from './FindingWorksheetFollowUps';
 import { FindingReviewSummary, validSecondReviewDisplay, type FindingReviewItem, type CitationMetadata } from './DocumentFindingReviewsPanel';
@@ -65,7 +66,7 @@ export function parseFindingWorksheet(value: unknown, claimId: string): FindingW
 export function FindingWorksheetContents({ worksheet }: { worksheet: FindingWorksheet }) {
   return <div className="mt-3 space-y-3">
     <h4 className="font-semibold">DRAFT — finding-review worksheet</h4>
-    <p className="text-xs">Claim {worksheet.claim_id} · prepared by {worksheet.prepared_by} · {worksheet.generated_at}</p>
+    <p className="text-xs">Claim {worksheet.claim_id} · prepared by {worksheet.prepared_by} · <time dateTime={worksheet.generated_at}>{formatDateTime(worksheet.generated_at)}</time></p>
     <p>Findings: {worksheet.counts.findings} · Not reviewed: {worksheet.counts.not_reviewed} · Recorded: {worksheet.counts.recorded} · Source changed: {worksheet.counts.source_changed} · Unavailable citations: {worksheet.counts.unavailable_citations}</p>
     {(worksheet.counts.source_changed > 0 || worksheet.counts.unavailable_citations > 0 || worksheet.items.some(i => i.second_review?.outcome === 'request_reconciliation' || i.citations.some(c => c.comparison === 'metadata_changed'))) && <p role="alert" className="font-semibold text-amber-900">Reconciliation required. Do not treat this worksheet as a final report.</p>}
     {!worksheet.items.length && <p>No findings recorded. This does not verify any document.</p>}

@@ -7,7 +7,9 @@
 // with amounts in exact cents and a logged PDF export. Tokens: project scale only,
 // two weights, three text colours; tables scroll horizontally on phone.
 import { InlineNavLink } from './InlineNavLink';
+import { InfoNote } from './Note';
 import React from 'react';
+import { MoneyBadge, type MoneyStateId } from './MoneyState';
 import type { LedgerEntryInput, RecoveryCaseInput, RoleId } from '../lib/engine/types';
 import { evaluateLedgerEntry, summarizeLedger } from '../lib/engine/ledger';
 import { lifecycleStages, randFoundParts } from '../lib/engine/ledgerStages';
@@ -29,6 +31,9 @@ function approvalState(e: LedgerEntryInput): { label: string; tone: string } {
   if (!e.forensics_signoff || !e.finance_signoff) return { label: 'Pending', tone: 'border-amber-700 bg-amber-950 text-amber-300' };
   return { label: 'Approved', tone: 'border-emerald-700 bg-emerald-950 text-emerald-300' };
 }
+
+// Each lifecycle state wears one fixed money colour, icon and label. Fees are a cost, so they get none.
+const STAGE_STATE: Record<number, MoneyStateId | undefined> = { 1: 'found', 2: 'protected', 3: 'found', 4: 'recovered', 5: 'recovered' };
 
 export const SavingsLedgerView: React.FC<{
   entries: LedgerEntryInput[];
@@ -57,17 +62,15 @@ export const SavingsLedgerView: React.FC<{
 
   return (
     <section aria-label="Savings ledger">
-      <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Savings ledger · Sample statement</p>
-      <h1 className="text-2xl font-semibold text-slate-100 mt-2">Financial event lifecycle</h1>
-      <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Prevented losses are never recovered cash. Backtest value is never a live outcome. Each state below is counted separately.</p></details>
+      <InfoNote title="How the ledger counts"><p className="mt-1.5 leading-relaxed">Prevented losses are never recovered cash. Backtest value is never a live outcome. Each state below is counted separately.</p></InfoNote>
 
       {summary.integrity&&(summary.integrity.duplicate_snapshot_count>0||summary.integrity.held_entry_ids.length>0)&&<p role="status">Ledger snapshot review: {summary.integrity.duplicate_snapshot_count} repeated snapshots counted once; {summary.integrity.held_entry_ids.length} missing or conflicting entry identities excluded from totals. Original rows remain available for review. Different entry IDs still require source transaction reconciliation.</p>}
 
       {/* Financial position: six lifecycle states */}
       <ol className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {stages.map((s) => (
-          <li key={s.n} className="rounded-xl border border-slate-700 bg-slate-900 p-4 min-w-0">
-            <p className="text-xs text-slate-400">State {s.n}</p>
+          <li key={s.n} className={`ct-stage rounded-xl border border-slate-700 bg-slate-900 p-4 min-w-0${STAGE_STATE[s.n] ? ` is-${STAGE_STATE[s.n]}` : ''}`}>
+            <div className="ct-stage-top"><p className="text-xs text-slate-400">State {s.n}</p>{STAGE_STATE[s.n] && <MoneyBadge state={STAGE_STATE[s.n] as MoneyStateId} />}</div>
             <p className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{s.label}</p>
             <p className={`text-xl font-semibold mt-1 break-words ${s.isCost ? 'text-slate-400' : 'text-slate-100'}`}>{formatZar(s.amount)}</p>
             <p className="text-xs text-slate-400 mt-1 break-words">{s.meaning}</p>
@@ -93,7 +96,7 @@ export const SavingsLedgerView: React.FC<{
       {/* Illustrative fee reconciliation (Thabiso's worked example, 28 Nov) */}
       <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
         <h2 className="text-sm font-semibold text-slate-100">Fee reconciliation · worked example</h2>
-        <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Illustrative sample figures, separate from the live ledger above. Each field is computed, never typed.</p></details>
+        <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Illustrative sample figures, separate from the live ledger above. Each field is computed, never typed.</p></InfoNote>
         <dl className="mt-3 space-y-2 text-[13px]">
           <div className="flex justify-between gap-3"><dt className="text-slate-300">Fee base (protected value)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZar(feeExample.base)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-slate-300">Fee rate</dt><dd className="font-semibold text-slate-100 shrink-0">15%</dd></div>
@@ -107,7 +110,7 @@ export const SavingsLedgerView: React.FC<{
       {/* Transaction ledger */}
       <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
         <h2 className="text-sm font-semibold text-slate-100">Transaction ledger</h2>
-        <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Fictional sample rows. Every transaction traces to claim, classification, integer-cents calculation, attribution, rule, evidence, sign-off and reconciliation.</p></details>
+        <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Fictional sample rows. Every transaction traces to claim, classification, integer-cents calculation, attribution, rule, evidence, sign-off and reconciliation.</p></InfoNote>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left text-[13px] min-w-[560px]">
             <thead>
@@ -145,7 +148,7 @@ export const SavingsLedgerView: React.FC<{
             ))}
           </ul>
         </details>
-        <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Sign-off and recovery actions: <InlineNavLink onClick={() => onNavigate('/recovery')}>open Recovery desk</InlineNavLink>. Signed in as {ROLE_LABELS[activeRole]} (sample view).</p></details>
+        <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Sign-off and recovery actions: <InlineNavLink onClick={() => onNavigate('/recovery')}>open Recovery desk</InlineNavLink>. Signed in as {ROLE_LABELS[activeRole]} (sample view).</p></InfoNote>
       </div>
     </section>
   );
@@ -186,13 +189,11 @@ export const RandFoundView: React.FC<{
 
   return (
     <section aria-label="Rand found">
-      <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Rand found · Sample statement</p>
-      <h1 className="text-2xl font-semibold text-slate-100 mt-2">Savings found in the sample book</h1>
       <p className="text-4xl font-semibold text-slate-100 mt-3 break-words">{formatZarExact(found.total)}</p>
       <p className="text-xs text-slate-400 mt-2 break-words" data-testid="rand-found-breakdown">
         {formatZarExact(parts.protected_live)} confirmed protected + {formatZarExact(parts.bank_reconciled_cash)} bank-reconciled cash + {formatZarExact(parts.futile_spend_avoided)} futile spend avoided. Unreconciled cash and unsigned estimates are left out.
       </p>
-      <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Protected, found and recovered are separate. Found value below is human-confirmed and dual-signed; it counts as recovered cash only after bank reconciliation clears ({formatZar(summary.bank_reconciled_cash_received)} reconciled so far).</p></details>
+      <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Protected, found and recovered are separate. Found value below is human-confirmed and dual-signed; it counts as recovered cash only after bank reconciliation clears ({formatZar(summary.bank_reconciled_cash_received)} reconciled so far).</p></InfoNote>
 
       <ul className="mt-4 space-y-2">
         {found.countable.map(({ entry, out }) => (
@@ -217,7 +218,7 @@ export const RandFoundView: React.FC<{
         <button className="rounded-lg border border-emerald-700 bg-emerald-900 text-emerald-100 px-4 py-3 text-sm font-semibold w-full sm:w-auto" onClick={exportPdf}>
           Export PDF statement
         </button>
-        <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Every export is logged in the audit trail with a report ID. Amounts are exact cents from integer-cents arithmetic. Sample statement; never a financial claim against a real insurer.</p></details>
+        <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Every export is logged in the audit trail with a report ID. Amounts are exact cents from integer-cents arithmetic. Sample statement; never a financial claim against a real insurer.</p></InfoNote>
         {receipt && <p className="text-[13px] text-emerald-300 mt-2 break-words">{receipt}</p>}
       </div>
     </section>

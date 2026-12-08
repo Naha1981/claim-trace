@@ -1,4 +1,5 @@
 import React from 'react';
+import { InfoNote } from './Note';
 import {
   ArrowUpRight,
   FileText,
@@ -279,9 +280,9 @@ export const KpiSummaryWidget: React.FC<KpiSummaryWidgetProps> = ({
           <h2 className="font-display text-base font-semibold text-white">
             KPI Summary
           </h2>
-          <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
+          <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
             Sample cross-module calculations from recovery estimates, consent simulation and stored evidence checks.
-          </p></details>
+          </p></InfoNote>
         </div>
         <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap">
           Engine view · not booked cash

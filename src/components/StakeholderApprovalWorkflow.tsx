@@ -25,7 +25,6 @@ import {
 import type { LedgerEntryInput, RoleId } from '../lib/engine/types';
 import {
   auth,
-  FIREBASE_PROJECT_ID,
   signInStakeholderWithGoogle,
   signOutStakeholder,
   subscribeAuthState,
@@ -33,7 +32,7 @@ import {
   syncApprovalRecordToFirestore,
   syncStakeholderProfileToFirestore,
 } from '../lib/firebase';
-import { formatZar } from '../utils/format';
+import { formatZar, formatDateTime } from '../utils/format';
 
 export interface ApplyDigitalSignaturePayload {
   entryId: string;
@@ -72,7 +71,7 @@ function formatTimestamp(iso: string | null | undefined): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+  return formatDateTime(d);
 }
 
 export const StakeholderApprovalWorkflow: React.FC<
@@ -422,9 +421,9 @@ export const StakeholderApprovalWorkflow: React.FC<
 
         {/* Firebase Firestore Identity & Sync Bar */}
         <div className="flex flex-wrap items-center gap-3 text-xs shrink-0">
-          <div className="flex items-center gap-1.5 text-slate-300 font-mono">
+          <div className="flex items-center gap-1.5 text-slate-300">
             <Database className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Firestore · {FIREBASE_PROJECT_ID}</span>
+            <span>Shared sign-off sync</span>
             {firestoreDocCount !== null && (
               <span className="text-emerald-300 tabular-nums">
                 · {firestoreDocCount} synced

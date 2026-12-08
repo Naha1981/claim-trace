@@ -1,4 +1,5 @@
 import { displayEvidenceTag, isSimulatedSource } from '../lib/engine/evidenceDisplay';
+import { InfoNote } from './Note';
 import {useQueueView, QueueControls} from './QueueControls';
 import React from 'react';
 import { CheckCircle2, RotateCcw, ShieldAlert, ShieldCheck, Plus } from 'lucide-react';
@@ -8,7 +9,7 @@ import type {
   RoleId,
   VaultVerificationResult,
 } from '../lib/engine/types';
-import { apiFetch, shortHash } from '../utils/format';
+import { formatDateTime, apiFetch, shortHash } from '../utils/format';
 import { EvidenceIngestion } from './EvidenceIngestion';
 
 interface EvidenceVaultViewProps {
@@ -164,9 +165,9 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
           <h2 className="font-display text-2xl font-bold text-white tracking-tight">
             Evidence records & chain of custody
           </h2>
-          <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
+          <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
             Record seals detect changes to bound content and metadata. Retained original downloads are separately SHA-256 checked. This sample store is not a certified legal evidence or WORM service.
-          </p></details>
+          </p></InfoNote>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -473,7 +474,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
 
                   <details className="rounded bg-slate-900 p-3 text-sm">
                     <summary className="cursor-pointer">Original provenance and custody history</summary>
-                    <dl className="mt-3 space-y-2"><div><dt className="font-semibold">Uploaded by</dt><dd>{item.uploader_id} at {item.created_at}</dd></div><div><dt className="font-semibold">Access authority recorded</dt><dd>{item.access_authority || 'Not recorded. Human verification required.'}</dd></div><div><dt className="font-semibold">Original file SHA-256</dt><dd className="break-all">{item.attachment_meta?.binary_sha256 || 'No original file attached. Content-summary hash is not a file hash.'}</dd></div><div><dt className="font-semibold">Content-summary SHA-256</dt><dd className="break-all">{item.sha256_content}</dd></div><div><dt className="font-semibold">Chain SHA-256</dt><dd className="break-all">{item.chain_hash}</dd></div></dl>
+                    <dl className="mt-3 space-y-2"><div><dt className="font-semibold">Uploaded by</dt><dd>{item.uploader_id} at <time dateTime={item.created_at}>{formatDateTime(item.created_at)}</time></dd></div><div><dt className="font-semibold">Access authority recorded</dt><dd>{item.access_authority || 'Not recorded. Human verification required.'}</dd></div><div><dt className="font-semibold">Original file SHA-256</dt><dd className="break-all">{item.attachment_meta?.binary_sha256 || 'No original file attached. Content-summary hash is not a file hash.'}</dd></div><div><dt className="font-semibold">Content-summary SHA-256</dt><dd className="break-all">{item.sha256_content}</dd></div><div><dt className="font-semibold">Chain SHA-256</dt><dd className="break-all">{item.chain_hash}</dd></div></dl>
                     <h3 className="font-semibold mt-4">Recorded custody events</h3><ol className="list-decimal pl-5 mt-2 space-y-2">{item.custody_log.map((event,index)=><li key={index}>{event.action} by {event.actor} at {event.ts}</li>)}</ol><p className="mt-3">Current chain check: {verification.valid?'stored chain valid':'chain check failed'}. This is not external source verification. Individual read-access history is not complete in this sample. Review source originals before relying on the evidence tag.</p>
                   </details>
                   <div className="pt-1 flex flex-wrap gap-x-6 gap-y-1 text-[13px] font-mono text-slate-400">

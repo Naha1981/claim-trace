@@ -1,4 +1,5 @@
 import React from 'react';
+import { InfoNote } from './Note';
 import {
   AlertTriangle,
   Camera,
@@ -458,9 +459,9 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
               Evidence Ingestion
             </h2>
           </div>
-          <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
+          <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
             Drop claim documents or capture evidence with the camera. Files are checked, personal details masked, and fingerprinted into the chain.
-          </p></details>
+          </p></InfoNote>
         </div>
 
         <div
@@ -620,9 +621,9 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
                     ? 'Release file to inspect & hash'
                     : 'Drop insurance document or claim record here'}
                 </p>
-                <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
+                <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
                   Supports BI-1663 scans, policy schedules, sheriff returns, CSV bordereaux, JSON claim records, and claim photos or clips (PDF, PNG, JPEG, WebP, MP4, CSV, JSON, TXT · max 5 MB).
-                </p></details>
+                </p></InfoNote>
               </div>
 
               <div className="pt-1">
@@ -804,9 +805,9 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
               <p className="text-slate-300 font-medium">
                 No document or capture staged
               </p>
-              <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
+              <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
                 Drop a claim record / PDF scan or capture a document photo on the left to inspect its SHA-256 fingerprint, redact SA PII, and seal it into the append-only vault.
-              </p></details>
+              </p></InfoNote>
             </div>
           ) : (
             <div className="space-y-3">

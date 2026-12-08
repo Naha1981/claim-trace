@@ -1,4 +1,5 @@
 import {useQueueView, QueueControls} from './QueueControls';
+import { InfoNote } from './Note';
 import React from 'react';
 import { Check, AlertTriangle, ChevronDown, Download, FileDown, Printer } from 'lucide-react';
 import { evaluateLedgerEntry, summarizeLedger } from '../lib/engine/ledger';
@@ -285,9 +286,9 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
           <h2 className="font-display text-2xl font-bold text-white tracking-tight">
             Financial overview
           </h2>
-          <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
+          <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
             Arrests, judgments, and repayment promises are excluded from Rand totals. Only bank-reconciled cash and dual-signed incremental saves count.
-          </p></details>
+          </p></InfoNote>
         </div>
         <div className="flex flex-wrap items-center gap-3 shrink-0">
           <div className="text-xs font-mono text-slate-400">

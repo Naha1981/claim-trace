@@ -1,28 +1,11 @@
 /* ClaimTrace uniform polish pass (4 Dec 2026). One token set, applied across the shell.
    Loaded after redesign.css. No new colours, no gradients, no glow. */
 
-/* Active nav marker in brand green (was gold) */
-html .enterprise-shell .ns-sidebar nav[aria-label="Primary modules"] button[aria-current="page"] {
-  border-left: 3px solid var(--ns-accent)!important;
-}
-
-/* Nav labels readable at a glance */
-.enterprise-shell .ns-sidebar nav button .text-sm { font-size: 13px; }
-
 /* Visible keyboard focus everywhere in the shell */
 .enterprise-shell :focus-visible {
   outline: 2px solid var(--ns-accent);
   outline-offset: 2px;
   border-radius: var(--ct-radius-xs);
-}
-
-/* Slimmer collapse control */
-.enterprise-shell .ns-collapse {
-  min-height: 36px!important;
-  padding-top: 6px!important;
-  padding-bottom: 6px!important;
-  font-size: 12px!important;
-  color: var(--ns-secondary)!important;
 }
 
 /* Segmented control (AI agents sections; reusable) */
@@ -69,14 +52,6 @@ html .enterprise-shell .ns-sidebar nav[aria-label="Primary modules"] button[aria
 .enterprise-shell .mw-tabs button, .enterprise-shell .mw-btn { border-radius: var(--ct-radius); }
 .enterprise-shell .mw-card, .enterprise-shell .mw-panel { padding: 18px; }
 
-/* 5. Quiet the sidebar shortcut: it competed with the primary action. */
-.enterprise-shell .ns-sidebar a[href="/map-preview"] {
-  background: var(--enterprise-muted)!important;
-  border: 1px solid var(--ns-rule)!important;
-  color: var(--ns-ink)!important;
-  font-weight: 500; font-size: 13px; padding: 9px 12px;
-}
-
 /* 6. Tabular figures for every money and count value. */
 .enterprise-shell .ns-main strong, .enterprise-shell .mw-num { font-variant-numeric: tabular-nums; }
 
@@ -114,13 +89,6 @@ html .enterprise-shell .ns-sidebar nav[aria-label="Primary modules"] button[aria
 .ct-history td { padding: 8px; border-bottom: 1px solid var(--ns-rule); vertical-align: top; }
 .ct-empty { font-size: 14px; color: var(--ns-secondary); padding: 8px 6px; margin: 0; }
 
-/* Dark mode: first-visit panel follows the theme tokens */
-html[data-theme="dark"] [data-testid="landing-intro"] { background: var(--ns-surface)!important; border-color: var(--ns-rule)!important; color: var(--ns-ink)!important; }
-html[data-theme="dark"] [data-testid="landing-intro"] h2, html[data-theme="dark"] [data-testid="landing-intro"] strong, html[data-theme="dark"] [data-testid="landing-intro"] li, html[data-theme="dark"] [data-testid="landing-intro"] summary { color: var(--ns-ink)!important; }
-html[data-theme="dark"] [data-testid="landing-agent-run"] { background: var(--enterprise-muted)!important; border-color: var(--ns-rule)!important; }
-html[data-theme="dark"] [data-testid="landing-intro"] button:not(:first-of-type) { background: transparent!important; color: var(--ns-accent)!important; border-color: var(--ns-accent)!important; }
-html[data-theme="dark"] [data-testid="landing-intro"] button:first-of-type { background: var(--ns-accent)!important; color: var(--ct-on-accent)!important; }
-html body .enterprise-shell aside.ns-sidebar a[href="/map-preview"] { background: var(--enterprise-muted)!important; border: 1px solid var(--ns-rule)!important; color: var(--ns-ink)!important; font-weight: 500; font-size: 13px; padding: 9px 12px; }
 .ops-module-tabs { display: none!important; } /* duplicated the sidebar */
 
 /* Signed finding reviews use semantic tokens, not the legacy inverted slate

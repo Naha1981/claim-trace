@@ -104,7 +104,9 @@ test('light is the default, sign-in reaches the nav and gates approvals, lockout
   await page.getByLabel('Password').fill('Sample#2026'); await page.getByTestId('tenant-lab').getByRole('button', { name: 'Sign in' }).click();
   await page.getByLabel('Authenticator code').fill(await page.getByTestId('sample-code').innerText()); await page.getByRole('button', { name: 'Verify code' }).click();
   await expect(page.getByTestId('signed-in')).toBeVisible();
+  await page.getByRole('button', { name: 'Account', exact: true }).click();
   await expect(page.getByText('Sample tenant A · handler').first()).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.goto('/value-board',{waitUntil:'domcontentloaded'});
   await expect(page.getByRole('button', { name: 'Finance sign-off V4' })).toBeDisabled();
 });
@@ -447,7 +449,7 @@ test('audit actor is the signed-in user, journey is on the first screen, sidebar
   const present = { chat: () => page.getByRole('heading', { name: 'One question, several bots answer' }), voice: () => page.getByLabel(/Your command/i) };
   // AI chat was intentionally consolidated into AI agents (61e20c5).
   const nav = page.getByRole('navigation', { name: 'Primary modules' });
-  await nav.locator('details').evaluateAll(els => els.forEach(el => { (el as HTMLDetailsElement).open = true; }));
+  await nav.locator('summary[title="AI agents"]').click();
   await nav.getByRole('button', { name: 'AI agents', exact: true }).click();
   await expect(page).toHaveURL(/\/ai-agents$/);
   await page.getByRole('tab', { name: 'Orchestrator', exact: true }).click();
@@ -455,8 +457,9 @@ test('audit actor is the signed-in user, journey is on the first screen, sidebar
   await expect(page).toHaveURL(/\/ai-agents\/chat$/); await expect(present.chat()).toBeVisible(); await expect(present.voice()).toHaveCount(0);
   await page.goto('/voice', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/voice/); await expect(present.voice()).toBeVisible(); await expect(present.chat()).toHaveCount(0);
-  await page.locator('summary', { hasText: 'Consent' }).click();
-  await page.getByRole('button', { name: /SIM swap/ }).first().click();
+  // SIM swap & RICA sits in the Investigate group of the eight-item menu.
+  await nav.locator('summary[title="Investigate"]').click();
+  await nav.getByRole('button', { name: /SIM swap/ }).first().click();
   await expect(page).toHaveURL(/\/sim-rica/); await expect(present.voice()).toHaveCount(0); await expect(present.chat()).toHaveCount(0);
   await page.goto('/intake', { waitUntil: 'domcontentloaded' });
   const fc = page.waitForEvent('filechooser');

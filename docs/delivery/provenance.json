@@ -14,9 +14,9 @@
     {
       "manifest": "package.json",
       "lockfile": "package-lock.json",
-      "manifest_sha256": "9cb9f0483e8a848bcf67859f93d1dd346495186280282b55f69ff91e5119fd1c",
-      "lockfile_sha256": "21abd0cdfdf9d0a1fbac0cead31c753d61cdc3c60bf75c1c664ce1c937c1f5d2",
-      "package_records": 946,
+      "manifest_sha256": "5bf24efff7ea7f685229f0a2890e581a47e2d90c0dbbff1d2f6dba3fe47a8790",
+      "lockfile_sha256": "0dc289b11dd3bf6ddcd4765e169c199bb744ecf5aea2f4d7adb2b450a667e615",
+      "package_records": 947,
       "dependencies": [
         {
           "name": "@firebase/eslint-plugin-security-rules",
@@ -26,6 +26,15 @@
           "license": "Apache-2.0",
           "resolved": "https://registry.npmjs.org/@firebase/eslint-plugin-security-rules/-/eslint-plugin-security-rules-0.0.2.tgz",
           "integrity": "sha512-vnmzkw5lMkzDm5F8O9x9zhgVwripj6y3Q26aKYE0JOQBdeujurI6gr8FKLDtae4TWOuYzQx82lopv/o/AGQHNw=="
+        },
+        {
+          "name": "@fontsource-variable/inter",
+          "section": "dependencies",
+          "requested": "^5.3.1",
+          "version": "5.3.1",
+          "license": "OFL-1.1",
+          "resolved": "https://registry.npmjs.org/@fontsource-variable/inter/-/inter-5.3.1.tgz",
+          "integrity": "sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ=="
         },
         {
           "name": "@fontsource/ibm-plex-mono",
@@ -990,17 +999,19 @@
     },
     {
       "id": "fonts",
-      "purpose": "Application and rendered-video typefaces",
+      "purpose": "Application (Inter) and rendered-video typefaces",
       "paths": [
         "src/main.tsx",
         "server/videoSummary.ts",
-        "NOTICE"
+        "NOTICE",
+        "src/tokens.css"
       ],
       "source_urls": [
         "https://github.com/fontsource/fontsource",
-        "https://github.com/dejavu-fonts/dejavu-fonts"
+        "https://github.com/dejavu-fonts/dejavu-fonts",
+        "https://github.com/rsms/inter"
       ],
-      "revision": "IBM Plex Sans/Mono 5.2.8/5.3.0; DejaVu package 2.37.3",
+      "revision": "Inter Variable 5.3.x (@fontsource-variable/inter); IBM Plex Sans/Mono 5.2.8/5.3.0; DejaVu package 2.37.3",
       "license": "OFL-1.1; Bitstream Vera / Arev permissions",
       "required_notices": "Include full OFL and DejaVu/Bitstream/Arev notices with distributed fonts; respect reserved names and font-only sale conditions.",
       "notice_paths": [

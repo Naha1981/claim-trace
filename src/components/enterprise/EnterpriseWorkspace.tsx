@@ -20,15 +20,7 @@ import './operations.css';
 
 const formatZar = (value: number) => formatCents(Math.round(value * 100));
 
-export const ENTERPRISE_ROUTES: NavRoute[] = [
-  '/risk-radar',
-  '/inquiries',
-  '/bank-reconciliation',
-  '/legal-escalation',
-  '/dispatch',
-  '/finance',
-  '/document-studio',
-];
+export { ENTERPRISE_ROUTES } from './enterpriseRoutes';
 const moduleLinks: Array<[NavRoute, string]> = [
   ['/risk-radar', 'Risk radar'],
   ['/inquiries', 'Inquiries'],

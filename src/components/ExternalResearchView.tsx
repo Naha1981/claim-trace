@@ -1,4 +1,5 @@
 import React from "react";
+import { formatDateTime } from '../utils/format';
 import { authHeader, storedAuth } from "../lib/auth/clientAuth";
 import "./forensic-desk.css";
 const headers = () => {
@@ -342,7 +343,7 @@ export function ExternalResearchView({ onSignIn }: { onSignIn: () => void }) {
                       {m.source_id} · {m.topic}
                     </p>
                     <p>
-                      Expires {new Date(m.expires_at).toISOString()} ·{" "}
+                      Expires {formatDateTime(m.expires_at)} ·{" "}
                       {m.last_error || "No monitor error recorded"}
                     </p>
                     <button
@@ -401,7 +402,7 @@ export function ExternalResearchView({ onSignIn }: { onSignIn: () => void }) {
                         >
                           {j.source_id} · {j.topic}
                           <small>
-                            {j.status} · {j.created_at}
+                            {j.status} · {formatDateTime(j.created_at)}
                             {j.duplicate_of ? " · duplicate detected" : ""}
                           </small>
                         </button>
@@ -466,7 +467,7 @@ export function ExternalResearchView({ onSignIn }: { onSignIn: () => void }) {
                         <p>
                           Publication:{" "}
                           {record.publication_date || "Not supplied"} ·
-                          Retrieved: {record.retrieved_at}
+                          Retrieved: {formatDateTime(record.retrieved_at)}
                         </p>
                         <p>
                           Original URL:{" "}

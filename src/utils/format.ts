@@ -2,10 +2,27 @@ import type { RoleId } from '../lib/engine/types';
 import { authHeader } from '../lib/auth/clientAuth';
 
 function sampleToken(): string { try { return sessionStorage.getItem('ct-sample-token') ?? ''; } catch { return ''; } }
+/** Rand with space thousands separators, the same on every browser: "R 1 250 000". */
 export function formatZar(amount: number): string {
   const rounded = Math.round(amount);
-  const abs = Math.abs(rounded).toLocaleString('en-ZA');
+  const abs = String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
   return rounded < 0 ? `-R ${abs}` : `R ${abs}`;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** Plain date for people: "8 Dec 2026". Accepts ISO strings or Date; returns '' for nothing valid. */
+export function formatDate(value: string | Date | null | undefined): string {
+  if (!value) return '';
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+/** Date and time for people: "8 Dec 2026, 09:23". */
+export function formatDateTime(value: string | Date | null | undefined): string {
+  const day = formatDate(value);
+  if (!day) return '';
+  const d = value instanceof Date ? value : new Date(value as string);
+  return `${day}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
 }
 
 export function formatZarCompact(amount: number): string {

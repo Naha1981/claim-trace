@@ -19,6 +19,10 @@ The design principles applied originate in the book "Refactoring UI" by
 Adam Wathan & Steve Schoger (https://www.refactoringui.com). No book content
 is reproduced here.
 
+The interface typeface is Inter by Rasmus Andersson (https://github.com/rsms/inter),
+bundled unmodified from @fontsource-variable/inter under the SIL Open Font
+License 1.1. "Inter" is used as the font name only.
+
 The adjuster video summary renders claim slides with node-canvas
 (https://github.com/Automattic/node-canvas), used under the MIT License, and
 the DejaVu Sans typeface (https://dejavu-fonts.github.io), used under the

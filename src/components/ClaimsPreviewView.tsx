@@ -1,11 +1,12 @@
 import { useCurrentTime } from '../lib/useCurrentTime';
+import { InfoNote } from './Note';
 import {useQueueView, QueueControls} from './QueueControls';
 import React from 'react';
 import { Clock, ShieldAlert, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { evaluateClaimTimers } from '../lib/engine/timers';
 import { lintOutboundMessage } from '../lib/engine/lint';
 import type { ClaimPreviewRecord, RoleId } from '../lib/engine/types';
-import { apiFetch, formatZar } from '../utils/format';
+import { apiFetch, formatZar, formatDate } from '../utils/format';
 import { ClaimSourceInvestigation } from './ClaimSourceInvestigation';
 import { ClaimsAgentSidebar } from './ClaimsAgentSidebar';
 
@@ -85,22 +86,9 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800 pb-4">
-        <div>
-          <h2 className="font-display text-2xl font-bold text-white tracking-tight">
-            Claims review queue
-          </h2>
-          <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
-            Choose a claim to inspect its supporting documents, timing and simulated bank-check indicators.
-          </p></details>
-          <p className="text-xs text-slate-400 mt-1">Ranked by deadline, then rands.</p>
-        </div>
-<span className="self-start rounded-full border border-slate-600 px-2.5 py-1 text-[11px] font-semibold text-slate-300 shrink-0" title="Simulated adapter: DHA / VerifyNow · AVS-R · XTND / Astute">Sample checks</span>
-      </div>
-
       <section aria-label="Claims portfolio metrics" className="claims-metrics grid sm:grid-cols-3 gap-4"><article><p className="context-label">Claims in review</p><p className="metric-value">{claims.length}</p><p className="text-sm text-slate-400">Sample queue · select a record below</p></article><article><p className="context-label">Selected exposure</p><p className="metric-value">{formatZar(selectedClaim?.claim_amount||0)}</p><p className="text-sm text-slate-400">Illustrative claim amount, not authorised</p></article><article><p className="context-label">Payments released</p><p className="metric-value">R 0</p><p className="text-sm text-slate-400">Released only after human sign-off</p></article></section>
       <section className="ct-stages" aria-label="Claims by lifecycle stage" data-testid="claim-stages">{Object.entries(claims.reduce<Record<string,number>>((a,c)=>{a[c.status]=(a[c.status]||0)+1;return a;},{})).map(([st,n])=><div key={st} className="ct-stage"><strong>{n}</strong><span>{st.replace(/_/g,' ')}</span></div>)}</section>
-      <section className="rounded-xl bg-slate-900 border border-slate-800 p-5 space-y-3" aria-label="Selected sample claim summary"><div className="flex flex-wrap gap-3 items-center justify-between"><h3 className="font-semibold">Case intelligence</h3><label className="text-sm">Claim<select aria-label="Choose sample claim" className="ml-2 bg-slate-800 rounded p-2" value={selectedClaimId} onChange={e=>setSelectedClaimId(e.target.value)}>{claims.map(c=><option key={c.claim_id}>{c.claim_id}</option>)}</select></label></div>{selectedClaim&&<><dl className="grid sm:grid-cols-3 gap-4 text-sm"><div><dt className="text-slate-400">Claim and policy</dt><dd className="font-semibold mt-1">{selectedClaim.claim_id} · {selectedClaim.policy_ref}</dd></div><div><dt className="text-slate-400">Claim state</dt><dd className="font-semibold mt-1">{selectedClaim.status}</dd></div><div><dt className="text-slate-400">Illustrative amount</dt><dd className="font-semibold mt-1">{formatZar(selectedClaim.claim_amount)}</dd></div><div><dt className="text-slate-400">Assigned human</dt><dd className="mt-1">Not assigned in this fixture</dd></div><div><dt className="text-slate-400">Timing reference</dt><dd className="mt-1">Reference time {referenceNowIso}.</dd></div><div><dt className="text-slate-400">Decision authority</dt><dd className="mt-1">Named human required. No payment connector.</dd></div></dl><details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">All identity, bank and risk indicators below are sample. They do not prove fraud or establish payout eligibility.</p></details></>}</section>
+      <section className="rounded-xl bg-slate-900 border border-slate-800 p-5 space-y-3" aria-label="Selected sample claim summary"><div className="flex flex-wrap gap-3 items-center justify-between"><h3 className="font-semibold">Case intelligence</h3><label className="text-sm">Claim<select aria-label="Choose sample claim" className="ml-2 bg-slate-800 rounded p-2" value={selectedClaimId} onChange={e=>setSelectedClaimId(e.target.value)}>{claims.map(c=><option key={c.claim_id}>{c.claim_id}</option>)}</select></label></div>{selectedClaim&&<><dl className="grid sm:grid-cols-3 gap-4 text-sm"><div><dt className="text-slate-400">Claim and policy</dt><dd className="font-semibold mt-1">{selectedClaim.claim_id} · {selectedClaim.policy_ref}</dd></div><div><dt className="text-slate-400">Claim state</dt><dd className="font-semibold mt-1">{selectedClaim.status}</dd></div><div><dt className="text-slate-400">Illustrative amount</dt><dd className="font-semibold mt-1">{formatZar(selectedClaim.claim_amount)}</dd></div><div><dt className="text-slate-400">Assigned human</dt><dd className="mt-1">Not assigned yet</dd></div><div><dt className="text-slate-400">Timing reference</dt><dd className="mt-1">As of {formatDate(referenceNowIso)}.</dd></div><div><dt className="text-slate-400">Decision authority</dt><dd className="mt-1">Named human required. No payment connector.</dd></div></dl><InfoNote title="About this"><p className="mt-1.5 leading-relaxed">All identity, bank and risk indicators below are sample. They do not prove fraud or establish payout eligibility.</p></InfoNote></>}</section>
       {selectedClaim && <ClaimSourceInvestigation claimId={selectedClaim.claim_id} role={activeRole}/>}
       {/* Main Claims Workspace + Agent Interaction Sidebar */}
       <div className="grid grid-cols-1 min-[1600px]:grid-cols-[minmax(0,1fr)_360px] gap-5 items-start">

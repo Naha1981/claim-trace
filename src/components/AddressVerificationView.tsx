@@ -7,8 +7,9 @@
 import React from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { MapPin, Loader2, ShieldCheck, AlertTriangle, FileText } from 'lucide-react';
+import { Loader2, ShieldCheck, AlertTriangle, FileText } from 'lucide-react';
 import { authHeader } from '../lib/auth/clientAuth';
+import { InfoNote } from './Note';
 import { ExternalMapLinks } from './ExternalMapLinks';
 import { evidenceLabel } from '../lib/maps/externalLinks';
 
@@ -47,7 +48,7 @@ function GeocodeRecord({ g, verificationId }: { g: { lat: number; lon: number; n
       <p className="font-semibold">Evidence record for this lookup</p>
       <p className="font-mono break-all" data-testid="geocode-sha">sha256: {hash || 'computing...'}</p>
       <p>Computed in your browser over the address, coordinates, source and capture time ({at}). It proves this record was not edited afterwards. It is not an image and does not prove the address is real.</p>
-      <p><a className="underline text-blue-700" href={`https://www.mapillary.com/app/?lat=${g.lat.toFixed(6)}&lng=${g.lon.toFixed(6)}&z=17`} target="_blank" rel="noopener noreferrer">Look for street-level photos on Mapillary (free, external, coverage varies)</a></p>
+      <p><a className="underline text-blue-700" href={`https://www.mapillary.com/app/?lat=${g.lat.toFixed(6)}&lng=${g.lon.toFixed(6)}&z=17`} target="_blank" rel="noopener noreferrer">Look for street-level photos on Mapillary (free, external, coverage varies)</a> · <a className="underline text-blue-700" href={`https://api.panoramax.xyz/#focus=map&map=18/${g.lat.toFixed(6)}/${g.lon.toFixed(6)}`} target="_blank" rel="noopener noreferrer">or on Panoramax</a></p>
     </div>
   );
 }
@@ -56,7 +57,7 @@ interface EvidenceRef { evidence_id: string; sha256: string; provider: string; l
 interface Verification {
   verification_id: string; mode: 'live' | 'simulated' | 'unavailable' | 'nominatim'; banner?: string; never_a_verdict?: string;
   geocode: { lat: number; lon: number; normalized_address: string; confidence_label: string; coverage_confidence: string; provider?: string };
-  street_view: { status: 'captured' | 'data_gap'; reason?: string; evidence_id?: string };
+  street_view: { status: 'captured' | 'data_gap'; reason?: string; evidence_id?: string; provider?: string; image_url?: string; viewer_url?: string; image_date?: string | null; licence?: string; attribution?: string };
   building_footprint: { status: string; source: string; innocent_explanations: string[] };
   evidence_ids: string[]; innocent_explanations: string[]; human_actions: string[];
 }
@@ -73,6 +74,23 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Error((j as { error?: { message?: string } }).error?.message ?? `Request failed (${r.status}).`);
   return j as T;
+}
+
+/** Shows a sealed street-level photo. The bytes come from ClaimTrace, not from Mapillary or
+ *  Panoramax, so the reviewer's browser never contacts the photo provider. */
+function EvidencePhoto({ evidenceId, alt }: { evidenceId?: string; alt: string }) {
+  const [src, setSrc] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!evidenceId) return;
+    let url: string | null = null; let live = true;
+    fetch(`/api/v1/maps/evidence/${encodeURIComponent(evidenceId)}/image`, { headers: authHeader() })
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((b) => { if (b && live) { url = URL.createObjectURL(b); setSrc(url); } })
+      .catch(() => undefined);
+    return () => { live = false; if (url) URL.revokeObjectURL(url); };
+  }, [evidenceId]);
+  if (!src) return <div className="ct-photo-wait" role="img" aria-label={`${alt} (loading)`} />;
+  return <img src={src} alt={alt} className="w-full max-h-72 object-cover rounded-lg border border-slate-200" />;
 }
 
 export function AddressVerificationView(props: { claimId?: string }) {
@@ -116,12 +134,8 @@ export function AddressVerificationView(props: { claimId?: string }) {
 
   return (
     <div className="max-w-2xl mx-auto space-y-4 p-4">
-      <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4">
-        <h2 className="text-xl font-bold flex items-center gap-2"><MapPin size={20} /> Address verification</h2>
-        <p className="text-sm text-slate-600 mt-1">
-          Checks an address on a claim and shows the evidence, the gaps and the ordinary explanations.
-          It never labels an address; a person decides every next step.
-        </p>
+      <div className="ct-inline-note text-sm text-slate-600">It never labels an address; a person decides every next step.
+        <InfoNote title="How the address check works"><p>The address is found on OpenStreetMap. ClaimTrace records the map point, any building outline nearby and, where one exists, an openly licensed street-level photo from Panoramax or Mapillary. Each item is sealed with a SHA-256 hash.</p><p>A failed lookup or a missing photo is a data gap, not a finding. Nothing is taken from Google.</p></InfoNote>
       </div>
 
       <form onSubmit={(e) => void verify(e)} className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-3">
@@ -136,7 +150,7 @@ export function AddressVerificationView(props: { claimId?: string }) {
             value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Street address to verify" />
         </label>
         <button type="button" data-testid="sample-address" className="text-xs underline text-slate-600" onClick={() => { setAddress('1 Adderley Street, Cape Town'); if (!claimId) setClaimId('CLM-2026-00421'); }}>Use a sample address that OpenStreetMap can find</button>
-        <p className="text-xs text-slate-500">A found address shows the map, Street View and satellite links, and a SHA-256 of the evidence record. A failed lookup is a data gap, not a finding.</p>
+        <p className="text-xs text-slate-500">A found address shows the open map, an open street-level photo where one exists, and a SHA-256 of each record.</p>
         <button type="submit" disabled={busy}
           className="w-full inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-2 text-sm font-bold disabled:opacity-40">
           {busy && <Loader2 size={14} className="animate-spin" />} Verify address
@@ -174,7 +188,14 @@ export function AddressVerificationView(props: { claimId?: string }) {
           <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-2 text-sm">
             <h3 className="font-bold">Street-level imagery</h3>
             {result.street_view.status === 'captured' ? (
-              <p className="flex items-center gap-1"><ShieldCheck size={14} className="text-emerald-700" /> {result.mode === 'live' ? 'Imagery captured and sealed into the Evidence Vault (hash below).' : 'Simulated stand-in record sealed into the Evidence Vault (hash below). This is not real imagery of the address.'} Image date: {evidence[0]?.image_date ?? 'not supplied by the provider'}.</p>
+              result.street_view.image_url ? (
+                <figure className="space-y-1" data-testid="street-level-capture">
+                  <EvidencePhoto evidenceId={result.street_view.evidence_id} alt={`Street-level photo near the address from ${result.street_view.provider}`} />
+                  <figcaption className="text-xs text-slate-600">{result.street_view.provider}{result.street_view.image_date ? ` · taken ${result.street_view.image_date}` : ''} · {result.street_view.licence} · {result.street_view.attribution}. Sealed in the Evidence Vault. A photo nearby does not prove anyone lives here. {result.street_view.viewer_url && <a className="underline" href={result.street_view.viewer_url} target="_blank" rel="noopener noreferrer">Open the original</a>}</figcaption>
+                </figure>
+              ) : (
+                <p className="flex items-center gap-1"><ShieldCheck size={14} className="text-emerald-700" /> {result.mode === 'live' ? 'Imagery captured and sealed into the Evidence Vault (hash below).' : 'Simulated stand-in record sealed into the Evidence Vault (hash below). This is not real imagery of the address.'} Image date: {evidence[0]?.image_date ?? 'not supplied by the provider'}.</p>
+              )
             ) : (
               <p className="flex items-start gap-1"><AlertTriangle size={14} className="mt-0.5 text-amber-600" /> {result.street_view.reason} This is a data gap, not a finding.</p>
             )}

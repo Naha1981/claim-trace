@@ -9,27 +9,14 @@ html[data-theme] body { background:var(--ct-ground)!important; color:var(--ct-in
 .enterprise-assurance-strip { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
 .cs-banner { flex:1; margin:0; border:1px solid var(--ns-rule); border-left:3px solid var(--ct-gold); background:var(--ns-surface); padding:7px 10px; border-radius:var(--ct-radius-xs); color:var(--ns-secondary); font-size:12.5px; line-height:1.4; }
 .enterprise-assurance-strip a { margin-left:0; white-space:nowrap; }
-.enterprise-page-heading h1 { font-size:22px!important; margin-top:2px; }
-.enterprise-page-heading > div > p { text-transform:none; letter-spacing:0; font-size:12px; font-weight:400; }
-html .enterprise-shell .ns-sidebar nav[aria-label="Primary modules"] button[aria-current="page"] { border-left:3px solid var(--ct-gold)!important; border-radius:var(--ct-radius-sm)!important; }
-.menu-section > summary { font-size:11px!important; letter-spacing:.08em; }
-@media (max-width:767px) { .enterprise-assurance-strip { flex-wrap:wrap; gap:6px; } .enterprise-assurance-strip a { font-size:12px; } .enterprise-page-heading h1 { font-size:20px!important; } }
 
-.util-toggle { display:none; }
-.cs-tabbar { display:none; }
+@media (max-width:767px) { .enterprise-assurance-strip { flex-wrap:wrap; gap:6px; } .enterprise-assurance-strip a { font-size:12px; } }
+
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 @media (max-width:767px) {
-  .enterprise-shell > header { flex-wrap:wrap; position:sticky; top:0; z-index:40; }
-  .enterprise-shell > header .demo-pill { display:none; }
-  .util-toggle { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border:1px solid var(--ns-rule); border-radius:var(--ct-radius-sm); background:var(--ns-surface); color:var(--ns-ink); font-size:18px; }
-  .util-zone { display:none!important; position:absolute; top:60px; right:8px; left:8px; z-index:60; flex-wrap:wrap; gap:8px; padding:10px; background:var(--ns-surface); border:1px solid var(--ns-rule); border-radius:var(--ct-radius); }
-  .util-zone.is-open { display:flex!important; }
+
   .enterprise-shell .ns-main { padding-bottom:84px; }
-  .cs-tabbar { display:flex; position:fixed; left:0; right:0; bottom:0; height:62px; z-index:45; background:var(--ns-surface); border-top:1px solid var(--ns-rule); justify-content:space-around; align-items:center; }
-  .cs-tabbar a { color:var(--ns-secondary); font-size:12px; min-width:60px; min-height:44px; display:flex; align-items:center; justify-content:center; text-decoration:none; }
-  .cs-tabbar a.on { color:var(--enterprise-olive); font-weight:600; border-top:2px solid var(--ct-gold); }
-  .cs-tabbar .cs-tab-mic { width:48px; height:48px; min-width:48px; border-radius:50%; background:var(--ns-accent); margin-top:-18px; border:3px solid var(--ns-ground); }
-  .cs-tabbar .cs-tab-mic::after { content:''; width:18px; height:18px; background:var(--ct-on-primary); -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0 0 14 0M12 18v3'/></svg>") center/contain no-repeat; mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'><rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0 0 14 0M12 18v3'/></svg>") center/contain no-repeat; }
+
 }
 
 .ct-ref, .mono-ref { font-family:var(--ct-font-mono); font-size:.92em; }
@@ -42,7 +29,7 @@ html .enterprise-shell .ns-sidebar nav[aria-label="Primary modules"] button[aria
 .ct-kpi{display:grid;gap:4px;padding:14px 16px;color:var(--ns-ink);border-right:1px solid var(--ns-rule);margin:0;background:transparent;border-radius:0;box-shadow:none}
 .ct-kpi:last-child{border-right:0}
 .ct-kpi span{font-size:13px;opacity:.75}
-.ct-kpi strong{font-size:22px;font-weight:600;font-family:var(--ct-font-mono)}
+.ct-kpi strong{font-size:22px;font-weight:600;font-family:var(--ct-font-sans);font-variant-numeric:tabular-nums}
 .ct-kpi small{font-size:12px;opacity:.7}
 .ct-kpi-main strong{color:var(--ns-accent)}
 .ct-table{width:100%;border-collapse:collapse;border:1px solid var(--ns-rule);background:var(--ns-surface);font-size:14px}
@@ -50,7 +37,7 @@ html .enterprise-shell .ns-sidebar nav[aria-label="Primary modules"] button[aria
 .ct-table th,.ct-table td{padding:9px 14px;border-top:1px solid var(--ns-rule);text-align:left;font-weight:400}
 .ct-table td{text-align:right}
 .ct-total th,.ct-total td{font-weight:600}
-.ct-num{font-family:var(--ct-font-mono);font-variant-numeric:tabular-nums}
+.ct-num{font-family:var(--ct-font-sans);font-variant-numeric:tabular-nums}
 .ct-foot{font-size:12px;opacity:.75;margin:0}
 @media (max-width:767px){.ct-kpis{grid-template-columns:1fr 1fr}.ct-kpi:nth-child(2){border-right:0}.ct-kpi:nth-child(-n+2){border-bottom:1px solid var(--ns-rule)}.ct-kpi strong{font-size:18px}}
 .ct-table th,.ct-table td{padding:7px 14px!important;color:var(--ns-ink)!important;line-height:1.3}

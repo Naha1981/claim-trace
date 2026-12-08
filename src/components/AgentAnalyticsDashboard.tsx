@@ -1,4 +1,5 @@
 import {useQueueView, QueueControls} from './QueueControls';
+import { InfoNote } from './Note';
 import React from 'react';
 import {
   Area,
@@ -176,9 +177,9 @@ export const AgentAnalyticsDashboard: React.FC<
               Agent Analytics &amp; Efficiency Reporting
             </h2>
           </div>
-          <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
+          <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
             Sample seeded runs plus activity in this workspace. Not real insurer productivity, fraud accuracy or compliance evidence.
-          </p></details>
+          </p></InfoNote>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto min-w-0">

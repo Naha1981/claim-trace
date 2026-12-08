@@ -1,47 +1,63 @@
-// Independently pinned navigation contract after the recorded menu consolidation.
-// 9cfc7db: Claims -> Claims queue; 61e20c5: AI tools -> AI agents;
-// 701ac3a: Manager -> Value's Claims manager role. Do not derive at runtime
-// from LayoutShell: that would hide accidental menu removals.
+// Independently pinned navigation contract. Do not derive at runtime from
+// src/navigation.ts: that would hide accidental menu removals.
+// Dec 2026 redesign: eight primary sections (plus Settings and Help) replace the
+// five long groups. Every one of the previous 41 destinations is still in the
+// menu under a plainer name, and /executive holds the former Value overview.
 export const EXPECTED_MENU = [
-  { label: 'Value', path: '/' },
-  { label: 'Evidence & value', path: '/value-evidence' },
-  { label: 'Needs Your OK', path: '/needs-ok' },
+  { label: 'Home', path: '/' },
+  { label: 'Needs your OK', path: '/needs-ok' },
   { label: 'Claims queue', path: '/claims' },
-  { label: 'Claims Workspace', path: '/case-workspace' },
   { label: 'Finding reviews', path: '/finding-reviews' },
-  { label: 'Intake', path: '/intake' },
-  { label: 'Risk Radar', path: '/risk-radar' },
   { label: 'Inquiries & WhatsApp', path: '/inquiries' },
-  { label: 'AI agents', path: '/ai-agents' },
-  { label: 'Leakage scan', path: '/leakage' },
+  { label: 'Intake', path: '/intake' },
+  { label: 'Look-back scan', path: '/leakage' },
   { label: 'Six-month audit', path: '/retro-audit' },
-  { label: 'Recovery Desk & NRV', path: '/recovery' },
-  { label: 'Legal Escalation', path: '/legal-escalation' },
-  { label: 'Case and recovery desk', path: '/case-desk' },
-  { label: 'Savings Ledger', path: '/savings-ledger' },
-  { label: 'Rand found', path: '/rand-found' },
-  { label: 'Verification costs', path: '/verification-costs' },
-  { label: 'Bank Reconciliation', path: '/bank-reconciliation' },
-  { label: 'Finance sign-off', path: '/value-board' },
-  { label: 'Finance & Invoices', path: '/finance' },
-  { label: 'Dispatch Centre', path: '/dispatch' },
-  { label: 'Board ROI & Reports', path: '/reports' },
-  { label: 'Document Studio', path: '/document-studio' },
-  { label: 'Evidence', path: '/vault' },
+  { label: 'Case workspace', path: '/case-workspace' },
+  { label: 'Risk Radar', path: '/risk-radar' },
+  { label: 'Relationship map', path: '/network' },
   { label: 'Document forensics', path: '/document-forensics' },
+  { label: 'Address check', path: '/address-verification' },
+  { label: 'SIM swap & RICA check', path: '/sim-rica' },
   { label: 'Risk scores & forensics', path: '/checks' },
   { label: 'SIM, RICA, mule rules', path: '/rule-checks' },
-  { label: 'Address check', path: '/address-verification' },
-  { label: 'Syndicate & Network Graph', path: '/network' },
+  { label: 'Recovery desk', path: '/recovery' },
+  { label: 'Legal escalation', path: '/legal-escalation' },
+  { label: 'Case and recovery desk', path: '/case-desk' },
+  { label: 'Bank reconciliation', path: '/bank-reconciliation' },
+  { label: 'Dispatch centre', path: '/dispatch' },
+  { label: 'Savings ledger', path: '/savings-ledger' },
+  { label: 'Executive board', path: '/executive' },
+  { label: 'Evidence & value', path: '/value-evidence' },
+  { label: 'Rand found', path: '/rand-found' },
+  { label: 'Verification costs', path: '/verification-costs' },
+  { label: 'Finance sign-off', path: '/value-board' },
+  { label: 'Finance & invoices', path: '/finance' },
+  { label: 'Board reports', path: '/reports' },
+  { label: 'Document studio', path: '/document-studio' },
+  { label: 'AI agents', path: '/ai-agents' },
+  { label: 'Scheduled checks', path: '/ops' },
+  { label: 'Agent connections', path: '/connected-agents' },
+  { label: 'POPIA & audit trail', path: '/compliance' },
+  { label: 'Evidence vault', path: '/vault' },
   { label: 'Consent', path: '/consent' },
-  { label: 'SIM swap & RICA check', path: '/sim-rica' },
-  { label: 'POPIA & Audit Trail', path: '/compliance' },
   { label: 'Settings', path: '/settings' },
-  { label: 'Ops', path: '/ops' },
-  { label: 'Connected apps', path: '/connected-agents' },
-  { label: 'Connected Apps', path: '/tools' },
-  { label: 'Sample sign-in', path: '/tenant' },
-  { label: 'Acceptance map', path: '/acceptance' },
-  { label: 'Example', path: '/see-worked-case-example' },
+  { label: 'Connected accounts', path: '/tools' },
   { label: 'Sign in', path: '/login' },
+  { label: 'Example', path: '/see-worked-case-example' },
+  { label: 'Acceptance map', path: '/acceptance' },
+  { label: 'Sample sign-in', path: '/tenant' },
+] as const;
+
+/** The eight primary rail sections, in order. */
+export const EXPECTED_SECTIONS = ['Home', 'Claims', 'Look-back', 'Investigate', 'Recovery', 'Value & Reports', 'AI agents', 'Compliance'] as const;
+
+/** Every URL that worked before the redesign must still open a page (bookmarks, links in emails, tests). */
+export const PRESERVED_ROUTES = [
+  '/', '/risk-radar', '/inquiries', '/bank-reconciliation', '/legal-escalation', '/dispatch', '/finance', '/document-studio',
+  '/document-intelligence', '/intake', '/ops', '/needs-ok', '/case-workspace', '/finding-reviews', '/forensic-desk',
+  '/external-research', '/claim-intelligence', '/ai-ops', '/reports', '/value-evidence', '/savings-ledger', '/rand-found',
+  '/verification-costs', '/claims', '/investigator', '/network', '/annotate', '/leakage', '/manager', '/recovery', '/vault',
+  '/consent', '/compliance', '/workforce', '/tools', '/login', '/settings', '/address-verification', '/sim-rica', '/checks',
+  '/tenant', '/rule-checks', '/map-preview', '/case-desk', '/acceptance', '/retro-audit', '/document-forensics', '/value-board',
+  '/browser-agent', '/connected-agents', '/voice', '/ai-chat', '/map-check', '/see-worked-case-example', '/owner', '/ai-agents',
 ] as const;

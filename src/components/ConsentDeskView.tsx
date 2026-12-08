@@ -1,4 +1,5 @@
 import {useQueueView, QueueControls} from './QueueControls';
+import { InfoNote } from './Note';
 import React from 'react';
 import { AlertOctagon, CheckCircle2, Smartphone, ShieldAlert } from 'lucide-react';
 import {
@@ -149,9 +150,9 @@ export const ConsentDeskView: React.FC<ConsentDeskViewProps> = ({
           <h2 className="font-display text-2xl font-bold text-white tracking-tight">
             Consent & cover checks
           </h2>
-          <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
+          <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
             Checks that the insured person agreed to the cover, confirmed on a separate channel. You review the gaps.
-          </p></details>
+          </p></InfoNote>
         </div>
         <div className="shrink-0 flex flex-col items-start sm:items-end gap-1">
           <span className="rounded-full border border-slate-600 px-2.5 py-1 text-[11px] font-semibold text-slate-300">Simulated connector · no real messages</span>

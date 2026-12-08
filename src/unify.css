@@ -1,8 +1,7 @@
 /* App-wide design unification (design audit, Nov 2026).
    Loaded last so every page shares one typeface, one card style and one button style. */
 
-/* 1. One typeface. IBM Plex Sans for all text, IBM Plex Mono for code and hashes.
-   Replaces the stray Inter, DM Sans, Space Grotesk and JetBrains Mono rules. */
+/* 1. One typeface. Inter for all text and money (tabular figures); IBM Plex Mono only for hashes and IDs. */
 .enterprise-shell { --font-sans: var(--ct-font-sans); --font-mono: var(--ct-font-mono); }
 .enterprise-shell *:not(code):not(pre):not(kbd):not(samp):not(svg):not(svg *):not(.mw-hash):not(.mw-hash *):not(.ct-ref):not(.mono-ref):not(code *):not(pre *) {
   font-family: var(--ct-font-sans);
@@ -104,11 +103,6 @@ html[data-theme="dark"] .enterprise-shell .mw-btn:not(.ghost):hover:not(:disable
 .enterprise-shell .ct-btn-primary { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 20px; border-radius: var(--ct-radius-md); font-size: var(--ct-text-base); font-weight: 600; background: var(--ct-primary); color: var(--ct-on-primary); border: 0; cursor: pointer; text-decoration: none; }
 .enterprise-shell .ct-btn-primary:hover { background: var(--ct-primary-hover); }
 
-/* 9. Sidebar Map check link: same weight as a nav item. */
-.enterprise-shell .ct-side-link { color: var(--ns-secondary); border: 1px solid var(--ns-rule); text-decoration: none; }
-.enterprise-shell .ct-side-link:hover { color: var(--ns-ink); background: var(--ct-hover-wash); }
-.enterprise-shell .ct-side-link[aria-current="page"] { color: var(--ns-ink); background: var(--ct-active-wash); }
-
 /* 10. The shell header already shows the page title; keep the inner mw-page h1 for screen readers only. */
 .enterprise-shell .mw-page > h1 { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .enterprise-shell .mw-page > h1 + p { margin-top: 0; }
@@ -117,4 +111,4 @@ html[data-theme="dark"] .enterprise-shell .mw-btn:not(.ghost):hover:not(:disable
 html[data-theme="dark"] .enterprise-shell .ve-entrypoint { background: var(--ns-surface); color: var(--ns-ink); border-color: var(--ns-rule); }
 html[data-theme="dark"] .enterprise-shell .ve-entrypoint p { color: var(--ns-secondary); }
 html[data-theme="dark"] .enterprise-shell .ve-entrypoint button { background: var(--ct-primary); color: var(--ct-on-primary); }
-html[data-theme="dark"] .enterprise-shell .landing-intro-link { color: var(--ct-link) !important; background: none !important; }
+

@@ -1,8 +1,7 @@
-import {DocumentIntelligenceReview} from './components/document-intelligence/DocumentIntelligenceReview';
 import {BootSplash} from './components/BootSplash';
 import {FirstRunChecklist} from './components/FirstRunChecklist';
-import { AIAgentsView } from './components/AIAgentsView';
 import {LandingIntro} from './components/LandingIntro';
+import { HomeView } from './components/HomeView';
 const AddressVerificationView = React.lazy(() => import('./components/AddressVerificationView').then(m => ({ default: m.AddressVerificationView })));
 import { storedAuth } from './lib/auth/clientAuth';
 import './network.css';
@@ -10,17 +9,7 @@ import React from 'react';
 import { LayoutShell, type NavRoute } from './components/LayoutShell';
 import { installErrorReporting, trackEvent } from './lib/observability';
 import { parseRouteFromLocation, legacyWorkforceRedirectHref } from './routes';
-import { OverviewLedgerView } from './components/OverviewLedgerView';
-import { NeedsOkView } from './components/NeedsOkView';
-import { CaseWorkspaceView } from './components/CaseWorkspaceView';
-import { SavingsLedgerView, RandFoundView } from './components/SavingsLedgerView';
-import { ReportsView } from './components/ReportsView';
-import { ValueEvidencePage } from './components/ValueEvidencePage';
 import './components/value-evidence.css';
-import { RecoveryDeskView } from './components/RecoveryDeskView';
-import { EvidenceVaultView } from './components/EvidenceVaultView';
-import { ConsentDeskView } from './components/ConsentDeskView';
-import { ClaimsPreviewView } from './components/ClaimsPreviewView';
 const ComplianceAuditView = React.lazy(() => import('./components/ComplianceAuditView').then(m => ({ default: m.ComplianceAuditView })));
 import type { KpiAuditNoteRecord, RoleId } from './lib/engine/types';
 import type {
@@ -28,11 +17,29 @@ import type {
   ApplyDigitalSignatureResult,
 } from './components/StakeholderApprovalWorkflow';
 import { apiFetch } from './utils/format';
-import { ENTERPRISE_ROUTES, EnterpriseWorkspace } from './components/enterprise/EnterpriseWorkspace';
+import { ENTERPRISE_ROUTES } from './components/enterprise/enterpriseRoutes';
 import { findStandaloneRoute } from './components/app/StandaloneRoutes';
 import { AppConnectionError } from './components/app/AppConnectionError';
 import type { AppBootstrapPayload } from './components/app/bootstrap';
 
+// Every page loads on demand, so the first screen downloads only the shell and Home.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const lazyNamed = <M extends Record<K, React.ComponentType<any>>, K extends keyof M>(load: () => Promise<M>, name: K) =>
+  React.lazy(() => load().then((m) => ({ default: m[name] })));
+const DocumentIntelligenceReview = lazyNamed(() => import('./components/document-intelligence/DocumentIntelligenceReview'), 'DocumentIntelligenceReview');
+const AIAgentsView = lazyNamed(() => import('./components/AIAgentsView'), 'AIAgentsView');
+const OverviewLedgerView = lazyNamed(() => import('./components/OverviewLedgerView'), 'OverviewLedgerView');
+const NeedsOkView = lazyNamed(() => import('./components/NeedsOkView'), 'NeedsOkView');
+const CaseWorkspaceView = lazyNamed(() => import('./components/CaseWorkspaceView'), 'CaseWorkspaceView');
+const SavingsLedgerView = lazyNamed(() => import('./components/SavingsLedgerView'), 'SavingsLedgerView');
+const RandFoundView = lazyNamed(() => import('./components/SavingsLedgerView'), 'RandFoundView');
+const ReportsView = lazyNamed(() => import('./components/ReportsView'), 'ReportsView');
+const ValueEvidencePage = lazyNamed(() => import('./components/ValueEvidencePage'), 'ValueEvidencePage');
+const RecoveryDeskView = lazyNamed(() => import('./components/RecoveryDeskView'), 'RecoveryDeskView');
+const EvidenceVaultView = lazyNamed(() => import('./components/EvidenceVaultView'), 'EvidenceVaultView');
+const ConsentDeskView = lazyNamed(() => import('./components/ConsentDeskView'), 'ConsentDeskView');
+const ClaimsPreviewView = lazyNamed(() => import('./components/ClaimsPreviewView'), 'ClaimsPreviewView');
+const EnterpriseWorkspace = lazyNamed(() => import('./components/enterprise/EnterpriseWorkspace'), 'EnterpriseWorkspace');
 
 export default function App() {
   React.useEffect(()=>{fetch('/api/health',{cache:'no-store'}).then(r=>r.json()).then(j=>{const mine=document.querySelector('script[src*="/assets/index-"]')?.getAttribute('src')?.match(/index-([A-Za-z0-9_-]+)\.js/)?.[1];if(mine&&j.build_id&&j.build_id!==mine&&!sessionStorage.getItem('ct-reloaded')){sessionStorage.setItem('ct-reloaded','1');const u=new URL(location.href);u.searchParams.set('v',j.build_id);location.replace(u.toString())}}).catch(()=>{})},[]);
@@ -173,8 +180,8 @@ export default function App() {
   }
 
   function handleOpenReadout() {
-    if (route !== '/') {
-      navigate('/');
+    if (route !== '/executive') {
+      navigate('/executive');
     }
     setReadoutModalOpen(true);
   }
@@ -241,8 +248,8 @@ export default function App() {
   }
 
   function handleInspectHeatmap() {
-    if (route !== '/') {
-      navigate('/');
+    if (route !== '/executive') {
+      navigate('/executive');
     }
     window.setTimeout(() => {
       const el = document.querySelector(
@@ -261,7 +268,7 @@ export default function App() {
   if(route==='/browser-agent'){ window.setTimeout(()=>navigate('/ai-agents/browser' as NavRoute),0); }
   if(route==='/workforce')return <div role="status" className="p-6">Opening the selected workspace tool...</div>;
   if(route==='/ai-ops'){ window.setTimeout(()=>navigate('/ai-agents/ops' as NavRoute),0); }
-  if(route==='/manager'){ try{sessionStorage.setItem('ct-valueview','claims')}catch{} window.setTimeout(()=>navigate('/'),0); return null; }
+  if(route==='/manager'){ try{sessionStorage.setItem('ct-valueview','claims')}catch{} window.setTimeout(()=>navigate('/executive'),0); return null; }
   if(route==='/investigator'){ window.setTimeout(()=>navigate('/case-workspace'),0); }
   if (loading && !data) {
     return <BootSplash />;
@@ -300,8 +307,9 @@ export default function App() {
       {route === '/rand-found' && <RandFoundView entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} vaultValid={Boolean(data.vault_verification?.valid)} activeRole={activeRole}/>}
       {route === '/case-workspace' && <CaseWorkspaceView claims={data.claims_preview ?? []} decisions={data.decisions ?? []} auditLog={data.audit_log ?? []} evidenceItems={data.evidence_items ?? []} activeRole={activeRole} onNavigate={navigate}/>}
       {route === '/' && storedAuth() && <FirstRunChecklist onNavigate={navigate}/>}
-      {route === '/' && !storedAuth() && <LandingIntro onOpenWorkedCase={()=>navigate('/see-worked-case-example')} onOpenMap={()=>navigate('/map-check')}/>}
-      {route === '/' && (
+      {route === '/' && !storedAuth() && <LandingIntro onOpenWorkedCase={()=>navigate('/see-worked-case-example')}/>}
+      {route === '/' && <HomeView claims={data.claims_preview ?? []} entries={data.ledger_entries} recoveryCases={data.recovery_cases} activeRole={activeRole} onNavigate={navigate}/>}
+      {route === '/executive' && (
         <OverviewLedgerView
           orgId={data.org_id}
           entries={data.ledger_entries}
