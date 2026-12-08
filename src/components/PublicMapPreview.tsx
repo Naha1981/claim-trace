@@ -137,7 +137,7 @@ export function PublicMapPreview({ embedded = false }: { embedded?: boolean }) {
         <ul className="list-disc pl-5 mt-2 space-y-1 text-slate-600">
           <li>A map view is context, not proof of residence, occupancy or ownership.</li>
           <li>A missing building or an out-of-date map never shows an address is false.</li>
-          <li>No street-level photos are captured, and nothing is scraped from Google Maps or Street View.</li>
+          <li>This public preview captures no street-level photos. Signed-in checks use open Panoramax or Mapillary photos. Nothing is scraped from Google.</li>
           <li>Sample address only. A real disputed address goes to an authorised reviewer with source records.</li>
           <li>Named reviewers run the hosted map agent from <a className="underline" href="/ai-agents">AI agents → Run a browser task</a>.</li>
         </ul>

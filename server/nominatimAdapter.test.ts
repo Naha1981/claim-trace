@@ -66,3 +66,40 @@ test('open-data explanations never call a central address rural or informal', ()
   assert.match(explanationsFor('footprint', true).join(' '), /OpenStreetMap/);
   assert.match(explanationsFor('footprint', false).join(' '), /Rural or informal/);
 });
+
+test('open street-level: Panoramax is used without a key and the photo bytes are what gets hashed', async () => {
+  const { openStreetLevel } = await import('./mapsApi.ts');
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  const seen: string[] = [];
+  const fetchImpl = (async (url: string | URL) => {
+    const u = String(url); seen.push(u);
+    if (u.includes('/api/search')) return new Response(JSON.stringify({ features: [{ id: 'pic-1', properties: { datetime: '2025-03-04T10:00:00Z', license: 'CC-BY-SA-4.0', 'geovisio:producer': 'Sam' }, assets: { sd: { href: 'https://pmx.test/pic-1.jpg' } } }] }), { status: 200 });
+    return new Response(jpeg, { status: 200 });
+  }) as typeof fetch;
+  const r = await openStreetLevel(-26.19, 28.04, { PANORAMAX_URL: 'https://pmx.test' } as NodeJS.ProcessEnv, fetchImpl);
+  assert.equal(r.status, 'captured');
+  assert.equal(r.provider, 'Panoramax');
+  assert.equal(r.licence, 'CC-BY-SA-4.0');
+  assert.equal(r.image_date, '2025-03-04');
+  assert.deepEqual(r.payload, jpeg);
+  assert.ok(seen[0].startsWith('https://pmx.test/api/search?bbox='));
+  assert.ok(!seen.some((u) => u.includes('google')), 'never calls Google');
+});
+
+test('open street-level: Mapillary is tried first when a token is set, then Panoramax; nothing nearby is a data gap', async () => {
+  const { openStreetLevel, streetLevelProviders } = await import('./mapsApi.ts');
+  assert.deepEqual(streetLevelProviders({} as NodeJS.ProcessEnv), ['panoramax']);
+  assert.deepEqual(streetLevelProviders({ MAPILLARY_TOKEN: 't' } as NodeJS.ProcessEnv), ['mapillary', 'panoramax']);
+  assert.deepEqual(streetLevelProviders({ STREET_LEVEL_ADAPTER: 'off', MAPILLARY_TOKEN: 't' } as NodeJS.ProcessEnv), []);
+  const order: string[] = [];
+  const fetchImpl = (async (url: string | URL) => {
+    const u = String(url); order.push(u.includes('mapillary') ? 'mapillary' : 'panoramax');
+    return new Response(JSON.stringify(u.includes('mapillary') ? { data: [] } : { features: [] }), { status: 200 });
+  }) as typeof fetch;
+  const r = await openStreetLevel(-26.19, 28.04, { MAPILLARY_TOKEN: 't' } as NodeJS.ProcessEnv, fetchImpl);
+  assert.deepEqual(order, ['mapillary', 'panoramax']);
+  assert.equal(r.status, 'data_gap');
+  assert.match(r.reason ?? '', /Mapillary, Panoramax/);
+  const off = await openStreetLevel(-26.19, 28.04, { STREET_LEVEL_ADAPTER: 'off' } as NodeJS.ProcessEnv, fetchImpl);
+  assert.equal(off.status, 'data_gap');
+});

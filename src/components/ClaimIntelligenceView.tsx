@@ -1,4 +1,5 @@
 import React from "react";
+import { formatDate } from '../utils/format';
 import { authHeader, storedAuth } from "../lib/auth/clientAuth";
 import { ScanSearch } from "lucide-react";
 import { EmptyState } from "./EmptyState";
@@ -138,7 +139,7 @@ export function ClaimIntelligenceView({ onSignIn }: { onSignIn: () => void }) {
         )}
         <div>
           <small>
-            Found {i.discovered_at} · Published {i.published_at ?? "unknown"} · {i.retrieval_method} · Confidence {i.confidence} · {i.verification}
+            Found {formatDate(i.discovered_at)} · Published {i.published_at ? formatDate(i.published_at) : "unknown"} · {i.retrieval_method} · Confidence {i.confidence} · {i.verification}
           </small>
         </div>
         {i.kind === "death_notice" && (

@@ -1,7 +1,7 @@
 // Agent Operations Hub (/ai-agents): one place for every agent.
-// Workforce · Bot builder · Orchestrator · Research & evidence ·
-// Execution centre · Approvals & audit. All six areas read one overview and
-// share one task contract (src/lib/agent/taskContract.ts).
+// Sub-menu: New task · My agents · Needs you · Activity. The seven areas
+// under it read one overview and share one task contract
+// (src/lib/agent/taskContract.ts).
 import React from 'react';
 import './agentOps/agentOps.css';
 import type { RoleId } from '../lib/engine/types';
@@ -10,21 +10,33 @@ import { AiOperationsView } from './AiOperationsView';
 import { BrowserAgentLab } from './BrowserAgentLab';
 import { useAgentOps } from './agentOps/useAgentOps';
 import { WorkforcePanel } from './agentOps/WorkforcePanel';
+import { AgentRoster } from './agentOps/AgentRoster';
 import { BotBuilder } from './agentOps/BotBuilder';
 import { OrchestratorPanel } from './agentOps/OrchestratorPanel';
 import { ResearchEvidencePanel } from './agentOps/ResearchEvidencePanel';
 import { ExecutionPanel } from './agentOps/ExecutionPanel';
 import { ApprovalsPanel } from './agentOps/ApprovalsPanel';
 
-type Area = 'workforce' | 'bots' | 'orchestrator' | 'research' | 'execution' | 'approvals';
+type Area = 'workforce' | 'orchestrator' | 'agents' | 'bots' | 'approvals' | 'execution' | 'research';
+type Group = 'new' | 'mine' | 'needs' | 'activity';
 
-export const HUB_TABS: Array<{ id: Area; label: string; path: string; aliases: string[] }> = [
-  { id: 'workforce', label: 'Workforce', path: '/ai-agents', aliases: ['team', ''] },
-  { id: 'bots', label: 'Bot builder', path: '/ai-agents/bots', aliases: [] },
-  { id: 'orchestrator', label: 'Orchestrator', path: '/ai-agents/orchestrator', aliases: ['chat'] },
-  { id: 'research', label: 'Research & evidence', path: '/ai-agents/research', aliases: [] },
-  { id: 'execution', label: 'Execution centre', path: '/ai-agents/execution', aliases: ['browser'] },
-  { id: 'approvals', label: 'Approvals & audit', path: '/ai-agents/approvals', aliases: ['ops'] },
+/** Every area keeps its own URL; old aliases (team, chat, browser, ops) still resolve. */
+export const HUB_TABS: Array<{ id: Area; group: Group; label: string; path: string; aliases: string[] }> = [
+  { id: 'workforce', group: 'new', label: 'Pick a task', path: '/ai-agents', aliases: ['team', ''] },
+  { id: 'orchestrator', group: 'new', label: 'Run an agent', path: '/ai-agents/orchestrator', aliases: ['chat'] },
+  { id: 'agents', group: 'mine', label: 'All agents', path: '/ai-agents/agents', aliases: ['roster'] },
+  { id: 'bots', group: 'mine', label: 'Bot builder', path: '/ai-agents/bots', aliases: [] },
+  { id: 'approvals', group: 'needs', label: 'Approvals & audit', path: '/ai-agents/approvals', aliases: ['ops'] },
+  { id: 'execution', group: 'activity', label: 'Running now', path: '/ai-agents/execution', aliases: ['browser'] },
+  { id: 'research', group: 'activity', label: 'Research sources', path: '/ai-agents/research', aliases: [] },
+];
+
+/** The four-item sub-menu: New task · My agents · Needs you · Activity. */
+export const HUB_GROUPS: Array<{ id: Group; label: string }> = [
+  { id: 'new', label: 'New task' },
+  { id: 'mine', label: 'My agents' },
+  { id: 'needs', label: 'Needs you' },
+  { id: 'activity', label: 'Activity' },
 ];
 
 export function hubArea(section: string): Area {
@@ -49,13 +61,16 @@ export function AIAgentsView({
   const [preselect, setPreselect] = React.useState('');
   const run = (agentId: string) => { setPreselect(agentId); onNavigate('/ai-agents/orchestrator'); };
   const needsData = area !== 'workforce';
+  const group = HUB_TABS.find((t) => t.id === area)!.group;
+  const siblings = HUB_TABS.filter((t) => t.group === group);
+  const waiting = ov?.summary.awaiting_approval ?? 0;
   return (
     <section aria-label="AI agents" className="ao">
       <div className="ao-head">
         <div role="tablist" aria-label="AI agents sections" className="ct-seg">
-          {HUB_TABS.map((t) => (
-            <button key={t.id} role="tab" aria-selected={area === t.id} onClick={() => onNavigate(t.path)}>
-              {t.label}{t.id === 'approvals' && ov && ov.summary.awaiting_approval > 0 ? <span aria-hidden="true"> ({ov.summary.awaiting_approval})</span> : null}
+          {HUB_GROUPS.map((g) => (
+            <button key={g.id} type="button" role="tab" aria-selected={group === g.id} onClick={() => onNavigate(HUB_TABS.find((t) => t.group === g.id)!.path)}>
+              {g.label}{g.id === 'needs' && waiting > 0 ? <span className="ao-count" aria-label={`${waiting} waiting`}>{waiting}</span> : null}
             </button>
           ))}
         </div>
@@ -67,9 +82,15 @@ export function AIAgentsView({
           </label>
         )}
       </div>
+      {siblings.length > 1 && (
+        <div role="tablist" aria-label={`${HUB_GROUPS.find((g) => g.id === group)!.label} views`} className="ct-subtabs ao-subtabs">
+          {siblings.map((t) => <button key={t.id} type="button" role="tab" aria-selected={area === t.id} className={area === t.id ? 'is-on' : undefined} onClick={() => onNavigate(t.path)}>{t.label}</button>)}
+        </div>
+      )}
       {needsData && ov && ov.actor_role !== viewAs && <p className="ao-muted" style={{ margin: 0 }} data-testid="ao-signed-role">Signed in as {ROLE_LABELS[ov.actor_role]}. Your sign-in sets what you can do.</p>}
       {error && <p role="alert" className="ao-alert" data-testid="ao-error">{error}</p>}
-      {area === 'workforce' && <WorkforcePanel ov={ov} activeRole={activeRole} onRecorded={onRecorded} onRun={run} />}
+      {area === 'workforce' && <WorkforcePanel activeRole={activeRole} onRecorded={onRecorded} />}
+      {ov && area === 'agents' && <AgentRoster ov={ov} onRun={run} />}
       {needsData && !ov && !error && <div role="status" className="ao-muted">Loading agent operations…</div>}
       {ov && area === 'bots' && <BotBuilder ov={ov} busy={busy} post={post} onRun={run} />}
       {ov && area === 'orchestrator' && (

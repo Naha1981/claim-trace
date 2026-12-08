@@ -6,6 +6,7 @@
 // Every figure carries a source link to the workspace it came from. Exports are
 // audit-logged through the real export endpoint. Tokens: project scale only.
 import React from 'react';
+import { InfoNote } from './Note';
 import type {
   ClaimAgentRunRecord,
   ClaimPreviewRecord,
@@ -72,7 +73,7 @@ export const ReportsView: React.FC<{
       <aside className="ve-entrypoint"><div><strong>Before presenting a financial result</strong><p>Check the outcome’s source trail and what remains unproven. A generated report is not independent assurance.</p></div><button type="button" onClick={() => onNavigate('/value-evidence')}>Inspect value evidence</button></aside>
       <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Reports &amp; assurance · Sample</p>
       <h1 className="text-2xl font-semibold text-slate-100 mt-2">Reports from auditable state</h1>
-      <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Every report is a snapshot of the system state you can inspect elsewhere in this workspace. No figure is typed by hand; every number links to its source.</p></details>
+      <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Every report is a snapshot of the system state you can inspect elsewhere in this workspace. No figure is typed by hand; every number links to its source.</p></InfoNote>
 
       <div className="mt-4 grid gap-3">
         {FORMATS.map((f) => (
@@ -115,7 +116,7 @@ export const ReportsView: React.FC<{
             </li>
             <li className="rounded-lg border border-slate-700 bg-slate-950 p-3">
               <p className="text-xs text-slate-400">Slide 5 · Assurance and boundaries</p>
-              <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">Sample workspace. Internally generated; not a regulator certification or independent assurance. Backtest value of {formatZar(summary.would_have_protected_backtest)} is excluded from live outcomes.</p></details>
+              <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Sample workspace. Internally generated; not a regulator certification or independent assurance. Backtest value of {formatZar(summary.would_have_protected_backtest)} is excluded from live outcomes.</p></InfoNote>
               <Source label="Audit & assurance" route="/compliance" />
             </li>
           </ol>
@@ -129,11 +130,11 @@ export const ReportsView: React.FC<{
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-slate-100 break-words">{c.claim_id} · {formatZar(c.claim_amount)}</p>
                     <p className="text-[13px] text-slate-300 mt-1 break-words">Findings: {[
-                      c.avs_r_status === 'MISMATCH' && 'AVS-R mismatch',
+                      c.avs_r_status === 'MISMATCH' && 'Bank check mismatch',
                       c.agent_churn_flag && 'agent movement',
                       c.living_person_signal && 'living-person signal',
                       c.dha_office_outlier && 'DHA office outlier',
-                      c.bi1663_box24_word_of_mouth && 'BI-1663 word-of-mouth',
+                      c.bi1663_box24_word_of_mouth && 'Death reported by word of mouth',
                     ].filter(Boolean).join(', ')}</p>
                     <p className="text-xs text-slate-400 mt-1">Methodology: deterministic sample rules over intake fields; every finding is a lead for human review, with evidence on the case tabs.</p>
                   </div>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatDateTime } from '../utils/format';
 import type { RoleId } from '../lib/engine/types';
 import type { DocumentFinding } from '../lib/engine/docForensics';
 import { FindingCitationPicker, appendFindingCitation } from './FindingCitationPicker';
@@ -58,7 +59,7 @@ export function FindingReviewSummary({ item }: { item: FindingReviewItem }) {
     {review && <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
       <p className="font-semibold">Recorded review: {FINDING_REVIEW_CHOICES.find(([value]) => value === review.outcome)?.[1] ?? review.outcome}</p>
       <p className="whitespace-pre-wrap">{review.reason}</p>
-      <p className="mt-1 text-xs">{review.reviewed_by} · {review.reviewed_at}</p>
+      <p className="mt-1 text-xs">{review.reviewed_by} · <time dateTime={review.reviewed_at}>{formatDateTime(review.reviewed_at)}</time></p>
       <p className="mt-1 text-xs">Citations: {review.evidence_ids.length ? review.evidence_ids.join(', ') : 'None recorded'}</p>
       <p className="mt-1 text-xs">This is a retained lead review, not source verification or a claim decision.</p>
       {review.evidence_ids.length > 0 && <details className="mt-2 text-xs"><summary className="cursor-pointer">Citation metadata at review time</summary>

@@ -45,8 +45,8 @@ export function OrchestratorPanel({ ov, busy, post, view, onView, preselect, act
         <React.Suspense fallback={<div role="status">Loading...</div>}><WorkforceTabs activeRole={activeRole} onRecorded={onRecorded} initialTab="chat" focused /></React.Suspense>
       ) : (
         <>
-          <section className="ao-card" aria-label="New task">
-            <h3>New task</h3>
+          <section className="ao-card" aria-label="Start a task">
+            <h3>Start a task</h3>
             <p className="ao-sub">Choose an agent and what it should look at. Read-only checks run now; anything else waits for approval.</p>
             {runnable.length === 0 ? <p className="ao-muted">Your role has no agents to run.</p> : (
               <div className="ao-form">

@@ -1,4 +1,5 @@
 import {useQueueView} from './QueueControls';
+import { plainBankCheck } from '../lib/plainLabels';
 import React from 'react';
 import {
   Bot,
@@ -272,12 +273,12 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
             <div className="flex items-center gap-2">
               <Bot className="w-4 h-4 text-emerald-400 shrink-0" />
               <h2 className="font-display text-base font-semibold text-white">
-                Agent Interaction
+                Claim agent
               </h2>
             </div>
             <p className="text-[13px] text-slate-400 mt-0.5">
               {claim
-                ? `${claim.claim_id} · ${claim.policy_ref} · Sample Data Only`
+                ? `${claim.claim_id} · ${claim.policy_ref} · Sample data`
                 : 'Select a claim row to inspect'}
             </p>
           </div>
@@ -299,15 +300,15 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
         {context && (
           <div className="grid grid-cols-3 gap-2 pt-1 text-[13px]">
             <div className="rounded bg-slate-900/90 border border-slate-800 px-2.5 py-1.5">
-              <div className="text-slate-400">Vault Items</div>
-              <div className="font-mono font-semibold text-white tabular-nums">
+              <div className="text-slate-400">Evidence items</div>
+              <div className="font-semibold text-white tabular-nums">
                 {context.related_evidence.length}
               </div>
             </div>
             <div className="rounded bg-slate-900/90 border border-slate-800 px-2.5 py-1.5">
-              <div className="text-slate-400">AVS-R Gate</div>
+              <div className="text-slate-400">Bank check</div>
               <div
-                className={`font-mono font-semibold ${
+                className={`font-semibold ${
                   context.claim.avs_r_status === 'MATCHED'
                     ? 'text-emerald-300'
                     : context.claim.avs_r_status === 'MISMATCH'
@@ -315,12 +316,12 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
                       : 'text-amber-300'
                 }`}
               >
-                {context.claim.avs_r_status}
+                {plainBankCheck(context.claim.avs_r_status)}
               </div>
             </div>
             <div className="rounded bg-slate-900/90 border border-slate-800 px-2.5 py-1.5">
-              <div className="text-slate-400">Adapters</div>
-              <div className="font-mono font-semibold text-amber-300">
+              <div className="text-slate-400">Data sources</div>
+              <div className="font-semibold text-amber-300">
                 Simulated
               </div>
             </div>
@@ -337,7 +338,7 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
         >
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
             <History className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            <span>Agent Action History</span>
+            <span>Agent history</span>
           </span>
           <span className="font-mono text-[13px] text-slate-300 tabular-nums whitespace-nowrap">
             {actionHistory.length}{' '}
@@ -356,7 +357,7 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
             htmlFor="claims-agent-selector"
             className="block text-xs font-medium text-slate-300 mb-1"
           >
-            Specialist Agent
+            Agent
           </label>
           <select
             id="claims-agent-selector"
@@ -372,9 +373,6 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
               </option>
             ))}
           </select>
-          <p className="text-[13px] text-slate-400 mt-1 leading-relaxed">
-            {selectedAgent.scope_summary}
-          </p>
         </div>
 
         <div>
@@ -382,7 +380,7 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
             htmlFor="claims-agent-prompt"
             className="block text-xs font-medium text-slate-300 mb-1"
           >
-            Officer Question or Scope Focus (Optional)
+            What should it look at? (optional)
           </label>
           <textarea
             id="claims-agent-prompt"
@@ -390,7 +388,7 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
             maxLength={400}
             value={officerPrompt}
             onChange={(e) => setOfficerPrompt(e.target.value)}
-            placeholder="e.g. Check BI-1663 Box 2.4 gaps, innocent explanations, and Basdeo SLA readiness."
+            placeholder="e.g. Check gaps in the death report, innocent explanations and the delay-notice deadline."
             className="w-full bg-slate-900 border border-slate-700 rounded-md px-2.5 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
           />
         </div>
@@ -484,7 +482,7 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            Case Brief
+            Brief
           </button>
           <button
             type="button"

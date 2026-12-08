@@ -1,3 +1,4 @@
+import { InfoNote } from './Note';
 import React from 'react';
 import { authHeader } from '../lib/auth/clientAuth';
 import type { SixMonthReview } from '../lib/engine/sixMonthReview';
@@ -68,9 +69,8 @@ export function HistoricalAuditUpload({ onResult }: { onResult(result: any): voi
     });
   }
   return <section className="network-box" aria-label="Resumable historical audit">
-    <h3>6–12 month historical audit · resumable upload</h3>
-    <p>CSV, XLSX or flat JSON · 2 MiB byte chunks · 250 MiB maximum / 150,000 source rows. A background worker analyses the whole file, including matches across chunks. No model receives this source.</p>
-    <p><strong>Synthetic evaluation only.</strong> This stores original source bytes and audit results on the application server. It does not create a verified finding, claims decision, Finance sign-off or recovered cash. Do not upload real claimant information.</p>
+    <h3>Large files <InfoNote title="About large-file audits"><p>CSV, XLSX or flat JSON, up to 250 MiB or 150,000 rows. The file uploads in 2 MiB pieces and can resume. A background worker checks the whole file, including matches across pieces. No AI model reads it.</p><p>The original file and results are kept on the server. Nothing here is a verified finding, a claims decision, a Finance sign-off or recovered cash.</p></InfoNote></h3>
+    <p className="network-muted">For 6–12 months of claims. Fictional data only; it can pause and resume.</p>
     <label>Synthetic historical source<input aria-label="Synthetic historical source" type="file" accept=".csv,.xlsx,.json" disabled={busy || job?.state === 'running'} onChange={event => { setFile(event.target.files?.[0] || null); setError(''); }}/></label>
     <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/> I confirm this is fictional test data and understand that saved candidates are not proven outcomes.</label>
     <div className="network-controls"><button type="button" disabled={busy || !file || !consent || job?.state === 'running'} onClick={() => void upload()}>Upload or resume audit</button>

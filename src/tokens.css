@@ -1,45 +1,45 @@
-/* ClaimTrace design tokens: the one source of colour, type, radius, shadow and spacing.
+/* ClaimTrace design tokens (palette from the Dec 2026 redesign brief): the one source of colour, type, radius, shadow and spacing.
    Every stylesheet (redesign, polish, unify, manager, page CSS) reads these variables.
    Light is the default; html[data-theme="dark"] swaps the palette. Legacy names
    (--ns-*, --enterprise-*) are aliases so older rules follow the same palette. */
 
 :root, html[data-theme="light"] {
   /* Surfaces */
-  --ct-ground: #F7F5F0;
+  --ct-ground: #F6F7F5;
   --ct-surface: #FFFFFF;
-  --ct-surface-muted: #EFECE5;
-  --ct-tint: #E6ECE7;
+  --ct-surface-muted: #F0F2EF;
+  --ct-tint: #E3F3EA;
   /* Text and lines */
-  --ct-ink: #26292B;
-  --ct-muted: #5F6468;
-  --ct-rule: #DAD6CD;
-  --ct-rule-strong: #C9C4B8;
+  --ct-ink: #1B211E;
+  --ct-muted: #5B645F;
+  --ct-rule: #E4E7E2;
+  --ct-rule-strong: #D2D7D0;
   /* Brand */
-  --ct-accent: #355241;
-  --ct-accent-hover: #2B4335;
+  --ct-accent: #1E7A55;
+  --ct-accent-hover: #176445;
   --ct-on-accent: #FFFFFF;
-  --ct-primary: #355241;
-  --ct-primary-hover: #2B4335;
+  --ct-primary: #1E7A55;
+  --ct-primary-hover: #176445;
   --ct-on-primary: #FFFFFF;
-  --ct-link: #355241;
+  --ct-link: #1A6B4A;
   /* Navigation rail (manager board) */
-  --ct-rail: #1F3328;
-  --ct-rail-ink: #E6ECE7;
-  --ct-rail-active: rgba(255, 255, 255, .12);
-  --ct-rail-hover: rgba(255, 255, 255, .06);
-  --ct-rail-line: rgba(255, 255, 255, .18);
-  --ct-rail-indicator: #8DBBA0;
+  --ct-rail: #FFFFFF;
+  --ct-rail-ink: #1B211E;
+  --ct-rail-active: #E3F3EA;
+  --ct-rail-hover: #F0F2EF;
+  --ct-rail-line: #E4E7E2;
+  --ct-rail-indicator: #1E7A55;
   /* Status */
-  --ct-green: #2E6B45;
-  --ct-red: #A93226;
-  --ct-amber: #9A6A12;
+  --ct-green: #1E7A55;
+  --ct-red: #B42318;
+  --ct-amber: #8A5A00;
   --ct-gold: #A8863A;
-  --ct-info: #2F5D7C;
-  --ct-green-bg: #E3EEE6;
-  --ct-red-bg: #F6E1DE;
-  --ct-amber-bg: #F7ECD6;
-  --ct-info-bg: #E1EAF1;
-  --ct-neutral-bg: #EFECE5;
+  --ct-info: #245E8F;
+  --ct-green-bg: #E3F3EA;
+  --ct-red-bg: #FBE7E5;
+  --ct-amber-bg: #FBF0DA;
+  --ct-info-bg: #E3EEF8;
+  --ct-neutral-bg: #F0F2EF;
   --ct-badge-on-accent: rgba(0, 0, 0, .18);
   --ct-hover-wash: rgba(0, 0, 0, .04);
   --ct-active-wash: rgba(0, 0, 0, .06);
@@ -48,7 +48,7 @@
   --ct-print-rule: #CCCCCC;
   --ct-print-accent: #0B5D3B;
   /* Type */
-  --ct-font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --ct-font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ct-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --ct-text-xs: 11px;
   --ct-text-sm: 12px;
@@ -64,11 +64,11 @@
   --ct-radius-sm: 6px;
   --ct-radius: 8px;
   --ct-radius-md: 10px;
-  --ct-radius-lg: 14px;
+  --ct-radius-lg: 12px;
   --ct-radius-xl: 16px;
   --ct-radius-pill: 999px;
-  --ct-shadow-1: 0 1px 2px rgba(15, 23, 42, .04);
-  --ct-shadow-2: 0 1px 2px rgba(15, 23, 42, .04), 0 6px 18px rgba(15, 23, 42, .04);
+  --ct-shadow-1: 0 1px 2px rgba(16, 24, 20, .05);
+  --ct-shadow-2: 0 1px 2px rgba(16, 24, 20, .04), 0 8px 24px rgba(16, 24, 20, .06);
   /* Spacing */
   --ct-space-1: 4px;
   --ct-space-2: 8px;
@@ -77,39 +77,58 @@
   --ct-space-5: 20px;
   --ct-space-6: 24px;
   --ct-control-h: 36px;
+  /* Money states: one fixed colour each, always shown with an icon and a label */
+  --ct-money-protected: #245E8F; --ct-money-protected-bg: #E3EEF8;
+  --ct-money-saved: #1E7A55; --ct-money-saved-bg: #E3F3EA;
+  --ct-money-found: #8A5A00; --ct-money-found-bg: #FBF0DA;
+  --ct-money-recovered: #0F6E6E; --ct-money-recovered-bg: #DDF1F0;
+  --ct-money-cleared: #5B645F; --ct-money-cleared-bg: #F0F2EF;
+  --ct-glow: radial-gradient(60% 120% at 50% 0%, rgba(30, 122, 85, .10), transparent 70%);
+  --ct-rail-w: 76px;
+  --ct-topbar-h: 56px;
+  --ct-content-max: 1200px;
+  --ct-ease: cubic-bezier(.2, .7, .2, 1);
 }
 
 html[data-theme="dark"] {
-  --ct-ground: #121518;
-  --ct-surface: #1A1E22;
-  --ct-surface-muted: #161A1D;
-  --ct-tint: #212A25;
-  --ct-ink: #E7E5E0;
-  --ct-muted: #9AA0A4;
-  --ct-rule: #2D3338;
-  --ct-rule-strong: #3A4147;
-  --ct-accent: #6FA183;
-  --ct-accent-hover: #82B095;
-  --ct-on-accent: #0F1A14;
-  --ct-primary: #3F6B52;
-  --ct-primary-hover: #4A7A5F;
+  --ct-rail-active: #12291E;
+  --ct-rail-hover: #1B211E;
+  --ct-ground: #0E1210;
+  --ct-surface: #151A17;
+  --ct-surface-muted: #1B211E;
+  --ct-tint: #12291E;
+  --ct-ink: #ECF1ED;
+  --ct-muted: #9BA7A0;
+  --ct-rule: #252C28;
+  --ct-rule-strong: #323A35;
+  --ct-accent: #3FBF8A;
+  --ct-accent-hover: #5CCB9C;
+  --ct-on-accent: #0E1210;
+  --ct-primary: #1E7A55;
+  --ct-primary-hover: #23895F;
   --ct-on-primary: #FFFFFF;
-  --ct-link: #8DBBA0;
-  --ct-rail: #101412;
-  --ct-rail-ink: #E7E5E0;
-  --ct-rail-indicator: #6FA183;
-  --ct-green: #6FA183;
-  --ct-red: #E0786C;
-  --ct-amber: #D9A441;
+  --ct-link: #5CCB9C;
+  --ct-rail: #121714;
+  --ct-rail-ink: #ECF1ED;
+  --ct-rail-indicator: #3FBF8A;
+  --ct-green: #4FC593;
+  --ct-red: #F08A7E;
+  --ct-amber: #E5B454;
   --ct-gold: #C9A55A;
-  --ct-info: #8DB3CF;
-  --ct-green-bg: #1E2B24;
-  --ct-red-bg: #3A2220;
-  --ct-amber-bg: #3A2F18;
-  --ct-info-bg: #1C2A35;
-  --ct-neutral-bg: #22272B;
+  --ct-info: #86B7E3;
+  --ct-green-bg: #12291E;
+  --ct-red-bg: #3A1D1A;
+  --ct-amber-bg: #33270F;
+  --ct-info-bg: #14263A;
+  --ct-neutral-bg: #1B211E;
   --ct-hover-wash: rgba(255, 255, 255, .04);
   --ct-active-wash: rgba(255, 255, 255, .06);
+  --ct-money-protected: #86B7E3; --ct-money-protected-bg: #14263A;
+  --ct-money-saved: #4FC593; --ct-money-saved-bg: #12291E;
+  --ct-money-found: #E5B454; --ct-money-found-bg: #33270F;
+  --ct-money-recovered: #5CCFCB; --ct-money-recovered-bg: #0F2A2A;
+  --ct-money-cleared: #9BA7A0; --ct-money-cleared-bg: #1B211E;
+  --ct-glow: radial-gradient(60% 120% at 50% 0%, rgba(63, 191, 138, .12), transparent 70%);
 }
 
 /* Legacy aliases: declared after enterprise.css/index.css so they win, and
@@ -128,3 +147,8 @@ html[data-theme="dark"] {
   --font-sans: var(--ct-font-sans);
   --font-mono: var(--ct-font-mono);
 }
+
+/* One typeface. Money and counts use tabular figures, never a code font. */
+html, body, .enterprise-shell { font-family: var(--ct-font-sans); font-feature-settings: 'cv11', 'ss01'; }
+.tabular-nums, .ct-num, .ct-money { font-family: var(--ct-font-sans); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; } }

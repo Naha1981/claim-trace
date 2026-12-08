@@ -1,4 +1,5 @@
 import {useQueueView, QueueControls} from './QueueControls';
+import { formatDateTime } from '../utils/format';
 import React from 'react';
 import {
   AlertTriangle,
@@ -43,7 +44,7 @@ const FILTER_TABS: Array<{ id: FilterOption; label: string }> = [
 function formatUtcTimestamp(iso: string): string {
   const dt = new Date(iso);
   if (Number.isNaN(dt.getTime())) return iso;
-  return `${dt.toISOString().replace('T', ' ').slice(0, 19)} UTC`;
+  return formatDateTime(dt);
 }
 
 function outcomeBadge(status: ClaimAgentActionOutcomeStatus): {
@@ -269,7 +270,7 @@ export const AgentActionHistoryDrawer: React.FC<
                   <span className="font-mono text-slate-200">
                     {claim?.claim_id ?? 'this claim'}
                   </span>{' '}
-                  yet. Execute an analysis to inspect SLA clocks, vault provenance, entity triangulation, and FIC tipping-off linting.
+                  yet. Run an analysis to review deadlines, evidence history, linked people and notice wording.
                 </p>
               </div>
               <button

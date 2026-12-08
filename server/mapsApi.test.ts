@@ -120,3 +120,33 @@ test('restart persists verifications, evidence, drafts and audit', async () => {
     if (evId) assert.equal((await get(`/v1/maps/evidence/${evId}`)).status, 200);
   }, file);
 });
+
+test('street-level photo is served back by ClaimTrace, same tenant only, with its hash', async () => {
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 9, 8, 7, 6]);
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: string | URL, init?: RequestInit) => {
+    const u = String(url);
+    if (u.startsWith('https://pmx.test/api/search')) return new Response(JSON.stringify({ features: [{ id: 'pic-9', properties: { datetime: '2025-05-01T08:00:00Z', license: 'CC-BY-SA-4.0', 'geovisio:producer': 'Sam' }, assets: { sd: { href: 'https://pmx.test/pic-9.jpg' } } }] }), { status: 200 });
+    if (u.startsWith('https://pmx.test/')) return new Response(jpeg, { status: 200 });
+    return realFetch(url, init);
+  }) as typeof fetch;
+  resetMapsStore();
+  const a = express(); a.use(express.json());
+  a.use('/v1', mapsApiRoutes({ MAPS_ADAPTER: 'nominatim', PANORAMAX_URL: 'https://pmx.test' } as NodeJS.ProcessEnv));
+  const srv = a.listen(0); await new Promise((r) => srv.once('listening', r));
+  const b = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
+  try {
+    const cap = await realFetch(`${b}/v1/maps/street-view`, { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': 'sl-img-1' }, body: JSON.stringify({ lat: -26.19, lon: 28.04 }) });
+    const body = await cap.json() as { status: string; evidence_id: string; sha256: string };
+    assert.equal(body.status, 'captured');
+    const img = await realFetch(`${b}/v1/maps/evidence/${body.evidence_id}/image`);
+    assert.equal(img.status, 200);
+    assert.equal(img.headers.get('content-type'), 'image/jpeg');
+    assert.equal(img.headers.get('x-evidence-sha256'), body.sha256);
+    assert.deepEqual(Buffer.from(await img.arrayBuffer()), jpeg);
+    const other = await realFetch(`${b}/v1/maps/evidence/${body.evidence_id}/image`, { headers: { 'x-tenant-id': 'ten_other' } });
+    assert.equal(other.status, 403);
+    const missing = await realFetch(`${b}/v1/maps/evidence/evd_nope/image`);
+    assert.equal(missing.status, 404);
+  } finally { srv.close(); globalThis.fetch = realFetch; resetMapsStore(); }
+});

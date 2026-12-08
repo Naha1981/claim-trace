@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { InfoNote } from '../components/Note';
 import { WorkedCaseSelector } from '../components/worked-cases/WorkedCaseSelector';
 import { ExecutiveValueBoard } from '../components/worked-cases/ExecutiveValueBoard';
 import type { WorkedCaseSummary } from '../lib/demo/workedCases';
@@ -36,9 +37,9 @@ export function WorkedCaseLanding({ onOpenCase, onSeed }: { onOpenCase: (caseId:
   return (
     <div style={{ maxWidth: 720, margin: '0 auto', padding: '16px 12px 48px' }}>
       <h1 style={{ fontSize: 22, margin: '4px 0 2px' }}>See worked-out case example<span style={badge}>SAMPLE DATA</span></h1>
-      <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
+      <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
         Explore how ClaimTrace protects revenue, prevents fraud, and pays valid claims quickly. Fictional sample data. Nothing is sent to anyone.
-      </p></details>
+      </p></InfoNote>
 
       <label className="ns-page-note" style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.4, display: 'block', marginBottom: 4 }}>Insurer name (fills the example)</label>
       <input
@@ -114,9 +115,9 @@ export function WorkedCaseLanding({ onOpenCase, onSeed }: { onOpenCase: (caseId:
         </details>
       </div>
 
-      <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
+      <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
         All figures on this page are sample figures for demonstration. Recovered counts only after bank reconciliation. Nothing here is sent, billed, or owed.
-      </p></details>
+      </p></InfoNote>
     </div>
   );
 }

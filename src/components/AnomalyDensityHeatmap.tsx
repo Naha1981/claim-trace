@@ -1,4 +1,5 @@
 import React from 'react';
+import { InfoNote } from './Note';
 import { ArrowUpRight, BellRing, Flame } from 'lucide-react';
 import {
   ANOMALY_PATTERNS,
@@ -128,9 +129,9 @@ export const AnomalyDensityHeatmap: React.FC<AnomalyDensityHeatmapProps> = ({
               Alert ≥{anomalyThresholdPct}% ({unacknowledgedCount} active)
             </span>
           </div>
-          <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
+          <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
             High-risk transactional pattern concentration across insurance product segments ({matrix.totalFlaggedSignals} active risk signals across {matrix.totalPolicies} policies · age-free PEPUDA rules).
-          </p></details>
+          </p></InfoNote>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">

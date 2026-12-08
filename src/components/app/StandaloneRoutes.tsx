@@ -1,37 +1,40 @@
 // Standalone pages: each renders inside the shell with no workspace bootstrap.
 // Kept out of App.tsx so the router stays readable; App picks the first match.
 import React from 'react';
-import { ExternalResearchView } from '../ExternalResearchView';
-import { ClaimIntelligenceView } from '../ClaimIntelligenceView';
-import { ForensicIntelligenceDesk } from '../ForensicIntelligenceDesk';
-import { RelationshipGraph } from '../RelationshipGraph';
-import { EvidenceAnnotator } from '../EvidenceAnnotator';
-import { RetrospectiveLeakageView } from '../RetrospectiveLeakageView';
-import { IntakeView } from '../IntakeView';
-import { ConnectToolsView } from '../ConnectToolsView';
-import { OwnerPage } from '../OwnerPage';
 import { FirstRunChecklist } from '../FirstRunChecklist';
-import { LoginView } from '../LoginView';
-import { SettingsView } from '../SettingsView';
-import { ValueBoard } from '../ValueBoard';
-import { RetroAudit } from '../RetroAudit';
-import { DocForensicsLab } from '../DocForensicsLab';
-import { AcceptanceMap } from '../AcceptanceMap';
-import { CaseDesk } from '../CaseDesk';
-import { RulesLab } from '../RulesLab';
-import { TenantLab } from '../TenantLab';
-import { ConnectorsLab } from '../ConnectorsLab';
 import { saveAuth } from '../../lib/auth/clientAuth';
-import { WorkedCaseLanding } from '../../pages/WorkedCaseLanding';
-import { WorkedCaseDetailPage } from '../../pages/WorkedCaseDetailPage';
 import { SYNTHETIC_RECOVERY_CASES } from '../../../db/seeds/syntheticData';
-import { ChecksLab } from '../ChecksLab';
 import type { NavRoute } from '../LayoutShell';
-import { OpsView } from '../OpsView';
-import { FindingReviewsWorkspace } from '../FindingReviewsWorkspace';
-import { RecoveryDeskView } from '../RecoveryDeskView';
 import type { RoleId } from '../../lib/engine/types';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const lazyNamed = <M extends Record<K, React.ComponentType<any>>, K extends keyof M>(load: () => Promise<M>, name: K) =>
+  React.lazy(() => load().then((m) => ({ default: m[name] })));
+const ExternalResearchView = lazyNamed(() => import('../ExternalResearchView'), 'ExternalResearchView');
+const ClaimIntelligenceView = lazyNamed(() => import('../ClaimIntelligenceView'), 'ClaimIntelligenceView');
+const ForensicIntelligenceDesk = lazyNamed(() => import('../ForensicIntelligenceDesk'), 'ForensicIntelligenceDesk');
+const RelationshipGraph = lazyNamed(() => import('../RelationshipGraph'), 'RelationshipGraph');
+const EvidenceAnnotator = lazyNamed(() => import('../EvidenceAnnotator'), 'EvidenceAnnotator');
+const RetrospectiveLeakageView = lazyNamed(() => import('../RetrospectiveLeakageView'), 'RetrospectiveLeakageView');
+const IntakeView = lazyNamed(() => import('../IntakeView'), 'IntakeView');
+const ConnectToolsView = lazyNamed(() => import('../ConnectToolsView'), 'ConnectToolsView');
+const OwnerPage = lazyNamed(() => import('../OwnerPage'), 'OwnerPage');
+const LoginView = lazyNamed(() => import('../LoginView'), 'LoginView');
+const SettingsView = lazyNamed(() => import('../SettingsView'), 'SettingsView');
+const ValueBoard = lazyNamed(() => import('../ValueBoard'), 'ValueBoard');
+const RetroAudit = lazyNamed(() => import('../RetroAudit'), 'RetroAudit');
+const DocForensicsLab = lazyNamed(() => import('../DocForensicsLab'), 'DocForensicsLab');
+const AcceptanceMap = lazyNamed(() => import('../AcceptanceMap'), 'AcceptanceMap');
+const CaseDesk = lazyNamed(() => import('../CaseDesk'), 'CaseDesk');
+const RulesLab = lazyNamed(() => import('../RulesLab'), 'RulesLab');
+const TenantLab = lazyNamed(() => import('../TenantLab'), 'TenantLab');
+const ConnectorsLab = lazyNamed(() => import('../ConnectorsLab'), 'ConnectorsLab');
+const WorkedCaseLanding = lazyNamed(() => import('../../pages/WorkedCaseLanding'), 'WorkedCaseLanding');
+const WorkedCaseDetailPage = lazyNamed(() => import('../../pages/WorkedCaseDetailPage'), 'WorkedCaseDetailPage');
+const ChecksLab = lazyNamed(() => import('../ChecksLab'), 'ChecksLab');
+const OpsView = lazyNamed(() => import('../OpsView'), 'OpsView');
+const FindingReviewsWorkspace = lazyNamed(() => import('../FindingReviewsWorkspace'), 'FindingReviewsWorkspace');
+const RecoveryDeskView = lazyNamed(() => import('../RecoveryDeskView'), 'RecoveryDeskView');
 const AddressVerificationView = React.lazy(() => import('../AddressVerificationView').then(m => ({ default: m.AddressVerificationView })));
 const PublicMapPreview = React.lazy(() => import('../PublicMapPreview').then(m => ({ default: m.PublicMapPreview })));
 const WorkforceTabs = React.lazy(() => import('../WorkforceTabs').then(m => ({ default: m.WorkforceTabs })));

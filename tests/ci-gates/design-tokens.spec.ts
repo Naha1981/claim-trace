@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const TOKENS = fs.readFileSync('src/tokens.css', 'utf8');
-const SHARED = ['src/manager.css', 'src/unify.css', 'src/polish.css', 'src/redesign.css', 'src/components/agentOps/agentOps.css'];
+const SHARED = ['src/manager.css', 'src/unify.css', 'src/polish.css', 'src/redesign.css', 'src/shell.css', 'src/components/agentOps/agentOps.css'];
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\("data:[^"]*"\)/g, 'url()');
 
 test('tokens.css defines the light palette, dark palette and every family once', () => {

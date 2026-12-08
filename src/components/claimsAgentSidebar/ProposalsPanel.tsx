@@ -61,7 +61,7 @@ export function ProposalsPanel({
                 </div>
 
                 <div className="text-[13px] text-slate-300 leading-relaxed">
-                  <AgentText text={prop.rationale}/>
+                  <AgentText plain text={prop.rationale}/>
                 </div>
 
                 {prop.proposed_payload.evidence_summary && (
@@ -70,7 +70,7 @@ export function ProposalsPanel({
                       Tag: {prop.proposed_payload.evidence_tag}
                     </div>
                     <div className="leading-relaxed">
-                      <AgentText text={prop.proposed_payload.evidence_summary}/>
+                      <AgentText plain text={prop.proposed_payload.evidence_summary}/>
                     </div>
                   </div>
                 )}
@@ -81,7 +81,7 @@ export function ProposalsPanel({
                       FIC Linter: {prop.lint_ok ? 'CLEAN' : `BLOCKED (${prop.lint_violations.join(', ')})`}
                     </div>
                     <div className="leading-relaxed">
-                      <AgentText text={prop.proposed_payload.notice_text}/>
+                      <AgentText plain text={prop.proposed_payload.notice_text}/>
                     </div>
                   </div>
                 )}

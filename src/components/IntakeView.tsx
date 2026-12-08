@@ -1,4 +1,5 @@
 import React from 'react';
+import { InfoNote } from './Note';
 import {authHeader} from '../lib/auth/clientAuth';
 const hasToken=()=>Boolean(authHeader().authorization);
 import {formatZar} from '../utils/format';
@@ -127,9 +128,9 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
  {loginOn===null?<p className="network-safety">Checking sign-in state...</p>:loginOn?<p className="network-safety">Sign-in is ON. Real insurer data may come in once the account owner agrees.</p>:<p className="network-safety"><mark>Sign-in is OFF</mark> (one server switch turns it on). Real insurer data should only go in once sign-in is ON and the account owner agrees.</p>}
  </header>
 
- <section className="network-box"><h3>Upload a file</h3><div className="network-controls"><label>CSV, Excel, PDF or scan<input aria-label="Upload claims file, PDF or scan" type="file" accept=".csv,.xlsx,.xlsm,.pdf,.png,.jpg,.jpeg,.webp,.tiff,.tif" onChange={onFile} disabled={busy==='file'}/></label></div><details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">PDFs are read from their text layer; scans and photos are read with open-source OCR on this server. Files are analysed in memory and discarded.</p></details></section>
+ <section className="network-box"><h3>Upload a file</h3><div className="network-controls"><label>CSV, Excel, PDF or scan<input aria-label="Upload claims file, PDF or scan" type="file" accept=".csv,.xlsx,.xlsm,.pdf,.png,.jpg,.jpeg,.webp,.tiff,.tif" onChange={onFile} disabled={busy==='file'}/></label></div><InfoNote title="About this"><p className="mt-1.5 leading-relaxed">PDFs are read from their text layer; scans and photos are read with open-source OCR on this server. Files are analysed in memory and discarded.</p></InfoNote></section>
 
- <section className="network-box"><h3>Connectors</h3><details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">A new insurer is configuration, not code: endpoint, sign-in type, field names, paging. Each connector has a test button with a plain answer.</p></details>
+ <section className="network-box"><h3>Connectors</h3><InfoNote title="About this"><p className="mt-1.5 leading-relaxed">A new insurer is configuration, not code: endpoint, sign-in type, field names, paging. Each connector has a test button with a plain answer.</p></InfoNote>
  {profiles.map(p=><article key={p.id} className="network-box"><h4>{p.label} <span className="network-badge">{p.status==='mock-proven'?'Proven on mock feed':'Config only'}</span></h4>
  <p className="network-muted">{p.insurer} · {p.protocol==='rest_json'?'pulls claims over REST':p.protocol==='file_url'?'pulls claim files over HTTPS':'receives webhook pushes'} · sign-in: {p.auth_type} · paging: {p.paging} · scheduled pulls: {p.schedule.enabled?`every ${p.schedule.interval_minutes} min`:'off'}</p>
  <label>Endpoint<input aria-label={`Endpoint for ${p.label}`} value={baseUrls[p.id]??''} onChange={e=>setBaseUrls(prev=>({...prev,[p.id]:e.target.value}))}/></label>

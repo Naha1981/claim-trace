@@ -30,6 +30,7 @@ test('sample labelling is present on the home screen', async ({ page }) => {
 
 test('report a bug modal submits and confirms', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'More options' }).click();
   await page.getByRole('button', { name: 'Report a bug' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Report a bug' });
   await expect(dialog).toBeVisible();

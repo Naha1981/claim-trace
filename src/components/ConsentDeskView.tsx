@@ -1,4 +1,5 @@
 import {useQueueView, QueueControls} from './QueueControls';
+import { InfoNote } from './Note';
 import React from 'react';
 import { AlertOctagon, CheckCircle2, Smartphone, ShieldAlert } from 'lucide-react';
 import {
@@ -141,7 +142,7 @@ export const ConsentDeskView: React.FC<ConsentDeskViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {selectedPolicy&&<section className="rounded-xl border border-slate-700 bg-slate-900 p-5" aria-label="Selected policy evidence"><h3>Policy evidence context</h3><div className="grid sm:grid-cols-3 gap-4 text-sm mt-3"><p><span className="text-slate-400">Policy</span><br/><strong>{selectedPolicy.policy_id}</strong></p><p><span className="text-slate-400">Source</span><br/>Sample policy fixture only</p><p><span className="text-slate-400">Purpose</span><br/>Review consent gaps, not claim eligibility</p></div><details className="mt-3 text-sm"><summary>Lawful basis and human decision boundary</summary><p className="mt-2">This screen models consent evidence and safe contact checks. It is not a case-specific lawful-processing register. An unsigned form, third-party payer or missing independent contact is a review indicator, not proof of fraud. No real consent request is delivered.</p><p className="mt-2">Reviewer must check original signed records, the applicable lawful basis, purpose and any other authority before processing real personal information.</p></details></section>}
+      {selectedPolicy&&<section className="rounded-xl border border-slate-700 bg-slate-900 p-5" aria-label="Selected policy evidence"><h3>Policy evidence context</h3><div className="grid sm:grid-cols-3 gap-4 text-sm mt-3"><p><span className="text-slate-400">Policy</span><br/><strong>{selectedPolicy.policy_id}</strong></p><p><span className="text-slate-400">Source</span><br/>Sample policy record only</p><p><span className="text-slate-400">Purpose</span><br/>Review consent gaps, not claim eligibility</p></div><details className="mt-3 text-sm"><summary>Lawful basis and human decision boundary</summary><p className="mt-2">This screen models consent evidence and safe contact checks. It is not a case-specific lawful-processing register. An unsigned form, third-party payer or missing independent contact is a review indicator, not proof of fraud. No real consent request is delivered.</p><p className="mt-2">Reviewer must check original signed records, the applicable lawful basis, purpose and any other authority before processing real personal information.</p></details></section>}
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800 pb-4">
@@ -149,9 +150,9 @@ export const ConsentDeskView: React.FC<ConsentDeskViewProps> = ({
           <h2 className="font-display text-2xl font-bold text-white tracking-tight">
             Consent & cover checks
           </h2>
-          <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
+          <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
             Checks that the insured person agreed to the cover, confirmed on a separate channel. You review the gaps.
-          </p></details>
+          </p></InfoNote>
         </div>
         <div className="shrink-0 flex flex-col items-start sm:items-end gap-1">
           <span className="rounded-full border border-slate-600 px-2.5 py-1 text-[11px] font-semibold text-slate-300">Simulated connector · no real messages</span>

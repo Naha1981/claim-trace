@@ -120,7 +120,7 @@ html .enterprise-operations textarea {
 }
 .enterprise-operations textarea {
   resize: vertical;
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-family: var(--ct-font-sans);
   line-height: 1.7;
 }
 .enterprise-operations input:disabled,

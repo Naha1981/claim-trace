@@ -20,15 +20,7 @@ import './operations.css';
 
 const formatZar = (value: number) => formatCents(Math.round(value * 100));
 
-export const ENTERPRISE_ROUTES: NavRoute[] = [
-  '/risk-radar',
-  '/inquiries',
-  '/bank-reconciliation',
-  '/legal-escalation',
-  '/dispatch',
-  '/finance',
-  '/document-studio',
-];
+export { ENTERPRISE_ROUTES } from './enterpriseRoutes';
 const moduleLinks: Array<[NavRoute, string]> = [
   ['/risk-radar', 'Risk radar'],
   ['/inquiries', 'Inquiries'],
@@ -71,7 +63,7 @@ function LegalWorkspace({ cases }: { cases: RecoveryCaseInput[] }) {
     <>
       <section className="ops-card ops-form">
         <div className="ops-card-heading">
-          <h2>Legal escalation & NRV scenarios</h2>
+          <h2>Legal escalation & recovery scenarios</h2>
           <span className="enterprise-chip">Counsel review required</span>
         </div>
         <p>

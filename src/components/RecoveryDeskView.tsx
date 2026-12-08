@@ -1,4 +1,5 @@
 import {useQueueView, QueueControls} from './QueueControls';
+import { InfoNote } from './Note';
 import {AgentText} from './AgentText';
 import React from 'react';
 import { RecoveryFinancialPosition } from './RecoveryFinancialPosition';
@@ -38,7 +39,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
   onDecisionRecorded,
 }) => {
   const [detailTab,setDetailTab]=React.useState(()=>typeof window!=='undefined'&&window.location.hash==='#tracing'?'tracing':'overview');
-  const detailTabs=[['overview','Overview'],['assets','Assets & legal'],['scenario','NRV scenarios'],['handover','Draft handover'],['decision','Human decisions'],['tracing','Tracing & ranking']];
+  const detailTabs=[['overview','Overview'],['assets','Assets & legal'],['scenario','Recovery scenarios'],['handover','Draft handover'],['decision','Human decisions'],['tracing','Tracing & ranking']];
   const [filter, setFilter] = React.useState<TriageFilter>('all');
   const [search, setSearch] = React.useState('');
   const [selectedCase, setSelectedCase] = React.useState<RecoveryCaseInput | null>(
@@ -289,9 +290,9 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
           <h2 className="font-display text-2xl font-bold text-white tracking-tight">
             Recovery & Asset-Tenure Triage Desk
           </h2>
-          <details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">
+          <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
             Separates paper ownership from legally accessible cash across 8 asset layers before litigation spend is committed.
-          </p></details>
+          </p></InfoNote>
         </div>
         <button
           type="button"
@@ -378,7 +379,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                   <th className="py-2.5 px-3 font-medium">Case</th>
                   <th className="py-2.5 px-3 font-medium">Tenure & Flags</th>
                   <th className="py-2.5 px-3 font-medium text-right">Payout</th>
-                  <th className="py-2.5 px-3 font-medium text-right">NRV Low / Recov.</th>
+                  <th className="py-2.5 px-3 font-medium text-right">Expected recovery</th>
                   <th className="py-2.5 px-3 font-medium">Recommended Route</th>
                 </tr>
               </thead>
@@ -433,7 +434,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                           {formatZar(triage.practically_recoverable)}
                         </div>
                         <div className="text-[13px] text-slate-400">
-                          NRV: {formatZar(triage.nrv_low)}
+                          Expected recovery (low): {formatZar(triage.nrv_low)}
                         </div>
                       </td>
                       <td className="py-2.5 px-3 align-top">
@@ -477,7 +478,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
             </div>
 
             <div role="tablist" aria-label="Recovery case details" className="flex flex-wrap gap-2">{detailTabs.map(([id,label])=><button key={id} type="button" role="tab" id={'recovery-tab-'+id} aria-controls={'recovery-panel-'+id} aria-selected={detailTab===id} className={'rounded-lg border px-3 py-2 text-sm '+(detailTab===id?'bg-emerald-800 text-white border-emerald-700':'border-slate-600')} onClick={()=>setDetailTab(id)}>{label}</button>)}</div>
-            <section id="recovery-panel-overview" role="tabpanel" aria-labelledby="recovery-tab-overview" hidden={detailTab!=='overview'}><h3 className="font-semibold">Recovery overview</h3><dl className="grid sm:grid-cols-2 gap-4 mt-3 text-sm"><div><dt>Illustrative original payout</dt><dd>{formatZar(selectedCase.original_payout)}</dd></div><div><dt>Recommended route, human review required</dt><dd>{liveTriage.recommended_route}</dd></div></dl><details className="rounded-lg border border-slate-700/50 bg-slate-900/40 px-3 py-2 my-2 text-xs text-slate-400"><summary className="cursor-pointer font-medium text-slate-300 select-none">About this</summary><p className="mt-1.5 leading-relaxed">This is a sample review model, not collectible cash, a court order or authority to contact a defendant. Use Assets & legal for the existing statutory flags, NRV scenarios for assumptions, then draft handover and the named human decision.</p></details></section>
+            <section id="recovery-panel-overview" role="tabpanel" aria-labelledby="recovery-tab-overview" hidden={detailTab!=='overview'}><h3 className="font-semibold">Recovery overview</h3><dl className="grid sm:grid-cols-2 gap-4 mt-3 text-sm"><div><dt>Illustrative original payout</dt><dd>{formatZar(selectedCase.original_payout)}</dd></div><div><dt>Recommended route, human review required</dt><dd>{liveTriage.recommended_route}</dd></div></dl><InfoNote title="About this"><p className="mt-1.5 leading-relaxed">This is a sample review model, not collectible cash, a court order or authority to contact a defendant. Use Assets & legal for the existing statutory flags, Recovery scenarios for assumptions, then draft handover and the named human decision.</p></InfoNote></section>
             <section id="recovery-panel-assets" role="tabpanel" aria-labelledby="recovery-tab-assets" hidden={detailTab!=='assets'} className="space-y-4">
             {/* Statutory Warning Banners */}
             <div className="space-y-2">
@@ -546,7 +547,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                   </div>
                 </div>
                 <div className="p-2.5 rounded bg-slate-900/80 border border-slate-800">
-                  <div className="text-[13px] text-slate-400">6. NRV Low / High</div>
+                  <div className="text-[13px] text-slate-400">6. Expected recovery, low / high</div>
                   <div className="font-mono text-slate-200 tabular-nums">
                     {formatZar(liveTriage.nrv_low)} / {formatZar(liveTriage.nrv_high)}
                   </div>
@@ -577,12 +578,12 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                 </div>
               )}
             </section><section id="recovery-panel-scenario" role="tabpanel" aria-labelledby="recovery-tab-scenario" hidden={detailTab!=='scenario'} className="space-y-4">
-            <h3 className="font-semibold">NRV scenario comparison</h3><p className="text-sm">Illustrative assumptions only. Existing deterministic triage calculation, no probability or recoverability guarantee. Changing a slider does not change the case or commit a decision.</p><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><th className="text-left p-2">Scenario</th><th className="text-left p-2">Discount</th><th className="text-left p-2">Legal cost</th><th className="text-left p-2">Model route</th></tr></thead><tbody>{[{name:'Lower discount / cost',discount:0.15,cost:25000},{name:'Recorded case assumptions',discount:selectedCase.forced_sale_discount??0.25,cost:selectedCase.legal_costs},{name:'Higher discount / cost',discount:0.5,cost:150000}].map(row=>{const evaluation=evaluateRecoveryCase({...selectedCase,forced_sale_discount:row.discount,legal_costs:row.cost});return <tr key={row.name} className="border-t border-slate-700"><td className="p-2">{row.name}</td><td className="p-2">{Math.round(row.discount*100)}%</td><td className="p-2">{formatZar(row.cost)}</td><td className="p-2">{evaluation.recommended_route}</td></tr>})}</tbody></table></div>
+            <h3 className="font-semibold">Recovery scenario comparison</h3><p className="text-sm">Illustrative assumptions only. Existing deterministic triage calculation, no probability or recoverability guarantee. Changing a slider does not change the case or commit a decision.</p><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr><th className="text-left p-2">Scenario</th><th className="text-left p-2">Discount</th><th className="text-left p-2">Legal cost</th><th className="text-left p-2">Model route</th></tr></thead><tbody>{[{name:'Lower discount / cost',discount:0.15,cost:25000},{name:'Recorded case assumptions',discount:selectedCase.forced_sale_discount??0.25,cost:selectedCase.legal_costs},{name:'Higher discount / cost',discount:0.5,cost:150000}].map(row=>{const evaluation=evaluateRecoveryCase({...selectedCase,forced_sale_discount:row.discount,legal_costs:row.cost});return <tr key={row.name} className="border-t border-slate-700"><td className="p-2">{row.name}</td><td className="p-2">{Math.round(row.discount*100)}%</td><td className="p-2">{formatZar(row.cost)}</td><td className="p-2">{evaluation.recommended_route}</td></tr>})}</tbody></table></div>
             {/* Live NRV Sensitivity Sliders */}
             <div className="p-3.5 rounded bg-slate-900/70 border border-slate-800 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold text-slate-200">
-                  Live NRV Sensitivity Modelling
+                  What-if recovery estimate
                 </h3>
                 <span className="text-xs font-mono text-emerald-300">
                   Route: {liveTriage.recommended_route}
@@ -755,7 +756,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                   rows={2}
                   value={reasonsText}
                   onChange={(e) => setReasonsText(e.target.value)}
-                  placeholder="e.g., WinDeed title verified freehold NRV exceeds payout; counsel confirmed s300(5)(b) window"
+                  placeholder="e.g., WinDeed title verified freehold expected recovery exceeds payout; counsel confirmed s300(5)(b) window"
                   className="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500"
                 />
               </div>
@@ -837,7 +838,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
           >
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h2 className="font-display text-base font-bold text-white">
-                Add / Import Loss-Register Case (Runs NRV Engine)
+                Add / Import Loss-Register Case (runs the recovery estimate)
               </h2>
               <button
                 type="button"

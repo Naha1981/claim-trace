@@ -94,16 +94,82 @@ export async function osmBuildingFootprint(
   }
 }
 
+// ---- Open street-level imagery (no Google): Mapillary when a token is set, else Panoramax (no key) ----
+// Both are crowd-sourced and openly licensed (CC BY-SA 4.0 for Mapillary; Panoramax instances publish
+// a licence per picture, usually CC BY-SA 4.0 or etalab-2.0). Coverage in South Africa is patchy, so a
+// miss is a data gap, never a finding. The nearest picture within ~60 m is captured and its bytes hashed.
+export interface StreetLevelResult {
+  status: 'captured' | 'data_gap'; reason?: string; provider: string; licence: string; attribution: string;
+  image_date: string | null; image_url?: string; viewer_url?: string; payload?: Buffer;
+}
+export function streetLevelProviders(env: NodeJS.ProcessEnv = process.env): Array<'mapillary' | 'panoramax'> {
+  if (env.STREET_LEVEL_ADAPTER === 'off') return [];
+  const list: Array<'mapillary' | 'panoramax'> = [];
+  if (env.MAPILLARY_TOKEN) list.push('mapillary');
+  if (env.STREET_LEVEL_ADAPTER !== 'mapillary') list.push('panoramax');
+  return list;
+}
+const MAX_STREET_IMAGE_BYTES = 3_000_000;
+async function fetchImageBytes(url: string, fetchImpl: typeof fetch): Promise<Buffer | null> {
+  try {
+    const r = await fetchImpl(url, { signal: AbortSignal.timeout(10_000) });
+    if (!r.ok) return null;
+    const buf = Buffer.from(await r.arrayBuffer());
+    return buf.length > 0 && buf.length <= MAX_STREET_IMAGE_BYTES ? buf : null;
+  } catch { return null; }
+}
+export async function openStreetLevel(
+  lat: number, lon: number, env: NodeJS.ProcessEnv = process.env, fetchImpl: typeof fetch = fetch,
+): Promise<StreetLevelResult> {
+  const d = 0.0006; // about 60 m either side
+  const bbox = [lon - d, lat - d, lon + d, lat + d].map((n) => n.toFixed(6)).join(',');
+  const ua = env.NOMINATIM_USER_AGENT ?? 'ClaimTrace address check (https://claimtrace.nahalabs.co.za)';
+  const providers = streetLevelProviders(env);
+  if (!providers.length) return { status: 'data_gap', reason: 'Open street-level imagery is switched off on this server.', provider: 'none', licence: '', attribution: '', image_date: null };
+  for (const p of providers) {
+    try {
+      if (p === 'mapillary') {
+        const url = `https://graph.mapillary.com/images?access_token=${encodeURIComponent(env.MAPILLARY_TOKEN ?? '')}&fields=id,captured_at,thumb_1024_url&bbox=${bbox}&limit=1`;
+        const r = await fetchImpl(url, { headers: { 'user-agent': ua }, signal: AbortSignal.timeout(8_000) });
+        if (!r.ok) continue;
+        const j = await r.json() as { data?: Array<{ id: string; captured_at?: number; thumb_1024_url?: string }> };
+        const hit = j.data?.[0];
+        if (!hit?.thumb_1024_url) continue;
+        const payload = await fetchImageBytes(hit.thumb_1024_url, fetchImpl);
+        if (!payload) continue;
+        return { status: 'captured', provider: 'Mapillary', licence: 'CC BY-SA 4.0', attribution: 'Mapillary contributors',
+          image_date: hit.captured_at ? new Date(hit.captured_at).toISOString().slice(0, 10) : null,
+          image_url: hit.thumb_1024_url, viewer_url: `https://www.mapillary.com/app/?pKey=${encodeURIComponent(hit.id)}`, payload };
+      }
+      const base = (env.PANORAMAX_URL ?? 'https://api.panoramax.xyz').replace(/\/$/, '');
+      const r = await fetchImpl(`${base}/api/search?bbox=${bbox}&limit=1`, { headers: { 'user-agent': ua, accept: 'application/geo+json' }, signal: AbortSignal.timeout(8_000) });
+      if (!r.ok) continue;
+      const j = await r.json() as { features?: Array<{ id: string; collection?: string; properties?: { datetime?: string; license?: string; 'geovisio:producer'?: string }; assets?: Record<string, { href?: string }>; providers?: Array<{ name?: string }> }> };
+      const f = j.features?.[0];
+      const href = f?.assets?.sd?.href ?? f?.assets?.thumb?.href;
+      if (!f || !href) continue;
+      const payload = await fetchImageBytes(href, fetchImpl);
+      if (!payload) continue;
+      const author = f.properties?.['geovisio:producer'] ?? f.providers?.[0]?.name ?? 'Panoramax contributors';
+      return { status: 'captured', provider: 'Panoramax', licence: f.properties?.license ?? 'See picture licence on Panoramax', attribution: `${author} via Panoramax`,
+        image_date: f.properties?.datetime ? f.properties.datetime.slice(0, 10) : null,
+        image_url: href, viewer_url: `https://api.panoramax.xyz/#focus=pic&pic=${encodeURIComponent(f.id)}`, payload };
+    } catch { /* try the next provider */ }
+  }
+  return { status: 'data_gap', reason: `No open street-level photo within about 60 m (${providers.map((p) => (p === 'mapillary' ? 'Mapillary' : 'Panoramax')).join(', ')} checked). Coverage is crowd-sourced and patchy.`, provider: providers.join(','), licence: '', attribution: '', image_date: null };
+}
+
 interface EvidenceRecord {
   evidence_id: string; tenant_id: string; claim_id?: string; kind: string;
   sha256: string; evidence_class: 'Verified Fact' | 'Documented Allegation' | 'Inference' | 'Hypothesis' | 'Unknown';
   provider: string; licence: string; attribution: string; capture_time: string;
+  image_url?: string; viewer_url?: string;
   coordinates: GeoPoint; image_date: string | null; mode: Mode; created_at: string;
 }
 interface VerificationRecord {
   verification_id: string; tenant_id: string; claim_id: string; address_input: string;
   geocode: GeoResult | { data_gap: string; mode: Mode };
-  street_view: { status: 'captured' | 'data_gap'; reason?: string; evidence_id?: string };
+  street_view: { status: 'captured' | 'data_gap'; reason?: string; evidence_id?: string; provider?: string; image_url?: string; viewer_url?: string; image_date?: string | null; licence?: string; attribution?: string };
   building_footprint: { status: 'found' | 'not_found' | 'data_gap'; source: string; innocent_explanations: string[] };
   evidence_ids: string[]; innocent_explanations: string[]; human_actions: string[];
   mode: Mode; created_at: string;
@@ -113,6 +179,21 @@ interface DraftCard { draft_id: string; tenant_id: string; claim_id: string; kin
 
 const verifications = new Map<string, VerificationRecord>();
 const evidenceRecords = new Map<string, EvidenceRecord>();
+// Captured street-level photo bytes, served back through ClaimTrace so the reviewer's browser never
+// calls Mapillary or Panoramax directly (no reviewer IP sent to a third party). In memory and bounded:
+// the hash in the evidence record stays the durable proof; a restart only drops the preview.
+const evidenceImages = new Map<string, Buffer>();
+const MAX_KEPT_IMAGES = 200;
+function keepEvidenceImage(id: string, bytes: Buffer) {
+  evidenceImages.set(id, bytes);
+  while (evidenceImages.size > MAX_KEPT_IMAGES) evidenceImages.delete(evidenceImages.keys().next().value as string);
+}
+export function imageContentType(b: Buffer): string | null {
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.length > 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+  if (b.length > 12 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
 const drafts = new Map<string, DraftCard>();
 const auditLog: AuditEntry[] = [];
 const idem = new Map<string, { status: number; body: unknown }>();
@@ -155,7 +236,7 @@ export function rehydrateMaps(file: string) {
 }
 function snapshotShape() { return { version: 1 as const, seq, verifications: [] as VerificationRecord[], evidence: [] as EvidenceRecord[], drafts: [] as DraftCard[], audit: [] as AuditEntry[], idem: [] as [string, { status: number; body: unknown }][] }; }
 export function resetMapsStore() {
-  verifications.clear(); evidenceRecords.clear(); drafts.clear(); auditLog.length = 0; idem.clear(); seq = 0;
+  verifications.clear(); evidenceRecords.clear(); evidenceImages.clear(); drafts.clear(); auditLog.length = 0; idem.clear(); seq = 0;
 }
 
 function audit(tenant_id: string, actor_id: string, action: string, details?: Record<string, unknown>) {
@@ -192,7 +273,7 @@ export function explanationsFor(kind: 'footprint' | 'street_view', openData: boo
   if (!openData) return INNOCENT_EXPLANATIONS;
   return kind === 'footprint'
     ? ['No building outline was found in OpenStreetMap at these coordinates. OpenStreetMap is volunteer-mapped, so a missing outline is a data gap and says nothing about the address itself', 'A new building may not be mapped yet', 'The coordinates may be a street point rather than the building']
-    : ['No free street-level imagery source is available here. Use the Google Street View link to look', 'Imagery can be blurred for privacy or out of date'];
+    : ['No open street-level photo (Mapillary or Panoramax) was found nearby. These are crowd-sourced, so coverage is patchy', 'Imagery can be blurred for privacy or out of date'];
 }
 
 async function liveGeocode(address: string, key: string): Promise<GeoResult | null> {
@@ -343,7 +424,16 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
     if (typeof lat !== 'number' || typeof lon !== 'number') return err(res, 400, 'VALIDATION_ERROR', 'lat and lon numbers are required.');
     const point = { lat, lon };
     if (mode() === 'nominatim' || mode() === 'unavailable') {
-      return res.json({ status: 'data_gap', mode: mode(), reason: 'No free street-level imagery source is connected, so none was captured. Use the external Google Street View link; coverage can be missing. This is a data gap, not a finding.' });
+      const sl = await openStreetLevel(lat, lon, env);
+      if (sl.status !== 'captured' || !sl.payload) {
+        audit(s.tenant_id, s.user_id, 'maps.street_view_data_gap', { reason: 'open street-level: none nearby', providers: sl.provider });
+        return res.json({ status: 'data_gap', mode: mode(), reason: sl.reason });
+      }
+      const e = recordEvidence(s, 'street_view', claim_id ? String(claim_id) : undefined, point, sl.payload, sl.provider, sl.licence, sl.attribution, sl.image_date);
+      e.image_url = sl.image_url; e.viewer_url = sl.viewer_url;
+      keepEvidenceImage(e.evidence_id, sl.payload);
+      persistMaps();
+      return res.status(201).json({ status: 'captured', ...e });
     }
     if (mode() === 'live') {
       try {
@@ -429,7 +519,16 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
     let footprintStatus: 'found' | 'not_found' | 'data_gap';
     let footprintSource: string;
     if (realOpenData) {
-      street_view = { status: 'data_gap', reason: 'No free street-level imagery source is connected, so none was captured. Use the external Google Street View link; coverage can be missing.' };
+      const sl = await openStreetLevel(g.lat, g.lon, env);
+      if (sl.status === 'captured' && sl.payload) {
+        const e = recordEvidence(s, 'street_view', claim_id, g, sl.payload, sl.provider, sl.licence, sl.attribution, sl.image_date);
+        e.image_url = sl.image_url; e.viewer_url = sl.viewer_url;
+        keepEvidenceImage(e.evidence_id, sl.payload);
+        evidence_ids.push(e.evidence_id);
+        street_view = { status: 'captured', evidence_id: e.evidence_id, provider: sl.provider, image_url: sl.image_url, viewer_url: sl.viewer_url, image_date: sl.image_date, licence: sl.licence, attribution: sl.attribution };
+      } else {
+        street_view = { status: 'data_gap', reason: sl.reason };
+      }
       const fp = await osmBuildingFootprint(g.lat, g.lon, env);
       footprintStatus = fp.status; footprintSource = fp.source;
       if (fp.status !== 'data_gap') {
@@ -508,6 +607,21 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
     if (!e) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
     if (e.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
     res.json(e);
+  });
+  // GET /maps/evidence/:id/image - the sealed photo bytes, same tenant only, hash in a header.
+  r.get('/maps/evidence/:id/image', (req, res) => {
+    const s = authorize(req, res, ['view_evidence']); if (!s) return;
+    const e = evidenceRecords.get(String(req.params.id));
+    if (!e) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
+    if (e.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    const bytes = evidenceImages.get(e.evidence_id);
+    const type = bytes ? imageContentType(bytes) : null;
+    if (!bytes || !type) return err(res, 404, 'NOT_FOUND', 'No stored photo for this evidence record. The hash in the record is still the proof.');
+    res.setHeader('Content-Type', type);
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Evidence-SHA256', e.sha256);
+    res.end(bytes);
   });
   r.get('/maps/audit', (req, res) => {
     const s = authorize(req, res, ['view_audit_log']); if (!s) return;

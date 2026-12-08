@@ -6,10 +6,10 @@ import { resolveSpoken } from '../../src/lib/voice/voiceCommands';
 // The grouped-menu migration removed duplicate entry points, not features.
 // E2E compares this pinned contract to the real DOM and visits each route.
 test('grouped navigation contract stays complete, distinct and local', () => {
-  // Finding reviews and Evidence & value add two destinations to the prior 38-page menu; Verification costs adds one more.
-  assert.equal(EXPECTED_MENU.length, 41);
-  assert.equal(new Set(EXPECTED_MENU.map(page => page.path)).size, 41);
-  assert.equal(new Set(EXPECTED_MENU.map(page => page.label)).size, 41);
+  // The 41 destinations of the old menu, plus /executive (the former Value overview).
+  assert.equal(EXPECTED_MENU.length, 42);
+  assert.equal(new Set(EXPECTED_MENU.map(page => page.path)).size, 42);
+  assert.equal(new Set(EXPECTED_MENU.map(page => page.label)).size, 42);
   for (const page of EXPECTED_MENU) {
     assert.match(page.path, /^\/(?!\/)/);
     assert.equal(new URL(page.path, 'https://synthetic.invalid').origin, 'https://synthetic.invalid');
@@ -20,7 +20,7 @@ test('grouped navigation contract stays complete, distinct and local', () => {
 test('each pinned menu name resolves to its own destination, not a loose partial match', () => {
   const pages = EXPECTED_MENU.map(page => ({ label: page.label, route: page.path }));
   for (const page of pages) {
-    const spoken = page.route === '/tools' ? 'Connected accounts' : page.label;
+    const spoken = page.label;
     assert.equal(resolveSpoken('open ' + spoken, pages)?.href, page.route, spoken);
   }
 });

@@ -1,4 +1,5 @@
 import { useCurrentTime } from '../lib/useCurrentTime';
+import { plainBankCheck } from '../lib/plainLabels';
 import { WorkspaceFindingReviewDesk } from './WorkspaceFindingReviewDesk';
 // Constraint brief (refactoring-ui Workflow B, steps 1-3):
 // Content ranking: PRIMARY = the case the investigator is working (header + active tab).
@@ -76,11 +77,11 @@ function stateTone(state: EvidenceRecord['state']): string {
 
 function claimFlags(claim: ClaimPreviewRecord): string[] {
   const flags: string[] = [];
-  if (claim.avs_r_status === 'MISMATCH') flags.push('AVS-R bank verification mismatch');
+  if (claim.avs_r_status === 'MISMATCH') flags.push('Bank account check mismatch');
   if (claim.agent_churn_flag) flags.push('Agent movement pattern');
   if (claim.living_person_signal) flags.push('Living-person signal');
   if (claim.dha_office_outlier) flags.push('DHA office outlier');
-  if (claim.bi1663_box24_word_of_mouth) flags.push('BI-1663 box 24 word-of-mouth');
+  if (claim.bi1663_box24_word_of_mouth) flags.push('Death reported by word of mouth');
   if (flags.length === 0) flags.push('Deterministic review rule');
   return flags;
 }
@@ -120,7 +121,7 @@ function deathMatrix(claim: ClaimPreviewRecord): Array<{ verification: string; s
       verification: 'Other corroboration',
       state: 'Pending',
       material: claim.bi1663_box24_word_of_mouth
-        ? 'BI-1663 box 24 indicates word-of-mouth notification; corroboration required. Source reference recorded.'
+        ? 'The death report says the death was reported by word of mouth; corroboration required. Source reference recorded.'
         : 'Source reference to be attached where the case circumstances require it.',
     },
     {
@@ -239,7 +240,7 @@ export const CaseWorkspaceView: React.FC<{
   const telecomRecords: EvidenceRecord[] = [
     {
       id: 'avs',
-      title: `Bank account verification (AVS-R): ${claim.avs_r_status}`,
+      title: `Bank account check: ${plainBankCheck(claim.avs_r_status).toLowerCase()}`,
       detail:
         claim.avs_r_status === 'MISMATCH'
           ? 'The beneficiary bank account verification returned a mismatch. A changed account or spelling variant can produce the same result.'
@@ -317,9 +318,9 @@ export const CaseWorkspaceView: React.FC<{
   ];
 
   const docRecords: EvidenceRecord[] = [
-    { id: 'bi1663', title: 'BI-1663 death notification', detail: claim.bi1663_box24_word_of_mouth ? 'Box 24 indicates word-of-mouth notification; corroboration required.' : 'No box 24 word-of-mouth flag on the sample form.', state: claim.bi1663_box24_word_of_mouth ? 'Flagged' : 'Sealed', source: `Reference SYN-DOC-${claim.claim_id.replace(/\D/g, '').slice(-3) || '000'} (sample).`, custody: 'Sealed in the sample evidence vault with hash.' },
+    { id: 'bi1663', title: 'Death notification', detail: claim.bi1663_box24_word_of_mouth ? 'Box 24 indicates word-of-mouth notification; corroboration required.' : 'No box 24 word-of-mouth flag on the sample form.', state: claim.bi1663_box24_word_of_mouth ? 'Flagged' : 'Sealed', source: `Reference SYN-DOC-${claim.claim_id.replace(/\D/g, '').slice(-3) || '000'} (sample).`, custody: 'Sealed in the sample evidence vault with hash.' },
     { id: 'claim-form', title: 'Claim form', detail: 'Submitted claim form with declared beneficiary and bank details.', state: 'Sealed', source: 'Source: sample intake.', custody: 'Sealed with received time.' },
-    { id: 'bank', title: 'Bank detail record', detail: `AVS-R outcome: ${claim.avs_r_status}.`, state: claim.avs_r_status === 'MISMATCH' ? 'Flagged' : 'Sealed', source: 'Source: simulated verification response.', custody: 'Sealed with received time.' },
+    { id: 'bank', title: 'Bank detail record', detail: `Bank check: ${plainBankCheck(claim.avs_r_status).toLowerCase()}.`, state: claim.avs_r_status === 'MISMATCH' ? 'Flagged' : 'Sealed', source: 'Source: simulated verification response.', custody: 'Sealed with received time.' },
   ];
 
   const aiFindings: EvidenceRecord[] = flags.map((flag, i) => ({
@@ -399,7 +400,7 @@ export const CaseWorkspaceView: React.FC<{
               <div data-testid="rule-hits" className="mt-3 rounded-lg border border-slate-700 p-3">
                 <p className="text-[13px] font-semibold text-slate-100">Rule hits: {flags.length} of 6 sample rules</p>
                 <table className="w-full text-left text-[13px] mt-2"><thead><tr><th>Rule</th><th>Hit</th></tr></thead><tbody>
-                  {['AVS-R bank verification mismatch','Agent movement pattern','Living-person signal','DHA office outlier','BI-1663 box 24 word-of-mouth','Deterministic review rule'].map((r) => <tr key={r}><td>{r}</td><td>{flags.includes(r) ? 'Yes' : 'No'}</td></tr>)}
+                  {['Bank account check mismatch','Agent movement pattern','Living-person signal','DHA office outlier','Death reported by word of mouth','Deterministic review rule'].map((r) => <tr key={r}><td>{r}</td><td>{flags.includes(r) ? 'Yes' : 'No'}</td></tr>)}
                 </tbody></table>
                 <p className="text-xs text-slate-400 mt-2">Scored by rule: this is a count of rules that fired, not a probability and not a calibrated fraud score. Duplicate and evidence checks are on the Documents and Relationships tabs. A person decides.</p>
               </div>

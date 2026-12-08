@@ -1,0 +1,110 @@
+import React from 'react';
+import { ArrowRight, History, Sparkles, ListChecks } from 'lucide-react';
+import type { ClaimPreviewRecord, LedgerEntryInput, RecoveryCaseInput, RoleId } from '../lib/engine/types';
+import { summarizeLedger } from '../lib/engine/ledger';
+import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
+import { executiveAttribution } from '../lib/engine/executiveValue';
+import { evaluateClaimTimers } from '../lib/engine/timers';
+import { useCurrentTime } from '../lib/useCurrentTime';
+import { formatZar } from '../utils/format';
+import { MoneyTile } from './MoneyState';
+import type { NavRoute } from '../routes';
+
+interface Props {
+  claims: ClaimPreviewRecord[];
+  entries: LedgerEntryInput[];
+  recoveryCases: RecoveryCaseInput[];
+  activeRole: RoleId;
+  onNavigate: (route: NavRoute) => void;
+}
+
+function reason(c: ClaimPreviewRecord): string {
+  if (c.avs_r_status === 'MISMATCH') return 'Bank details do not match';
+  if (c.living_person_signal) return 'Person may still be alive';
+  if (c.agent_churn_flag) return 'Agent pattern to check';
+  if (c.dha_office_outlier) return 'Unusual registration office';
+  return 'Review lead';
+}
+
+function daysLeft(c: ClaimPreviewRecord, nowIso: string): number {
+  const t = evaluateClaimTimers(c, nowIso);
+  return t.dispute_business_days_remaining ?? t.initial_business_days_remaining ?? 99;
+}
+
+/** Home: what needs you, then the money. Same figures as the ledger; nothing is recalculated here. */
+export function HomeView({ claims, entries, recoveryCases, activeRole, onNavigate }: Props) {
+  const nowIso = useCurrentTime();
+  const lost = React.useMemo(() => summarizeRecoveryPortfolio(recoveryCases).total_lost, [recoveryCases]);
+  const summary = React.useMemo(() => summarizeLedger(entries, lost), [entries, lost]);
+  const { net } = executiveAttribution(summary);
+  const queue = React.useMemo(
+    () => [...claims].sort((a, b) => (daysLeft(a, nowIso) - daysLeft(b, nowIso)) || (b.claim_amount - a.claim_amount)),
+    [claims, nowIso],
+  );
+  const top = queue.slice(0, 5);
+  const claimsFirst = activeRole === 'head_of_forensics' || activeRole === 'legal_recoveries';
+
+  const needs = (
+    <section className="ct-card" aria-labelledby="home-needs">
+      <header className="ct-card-head">
+        <h2 id="home-needs">Needs you</h2>
+        <span className="ct-muted">{queue.length} waiting</span>
+      </header>
+      {top.length === 0 ? <p className="ct-empty">Nothing is waiting for a decision.</p> : (
+        <ul className="ct-rows">
+          {top.map((c) => {
+            const d = daysLeft(c, nowIso);
+            return (
+              <li key={c.claim_id}>
+                <button type="button" className="ct-row" onClick={() => onNavigate('/needs-ok')}>
+                  <span className="ct-row-main"><strong>{c.policy_ref}</strong><small>{reason(c)}</small></span>
+                  <span className={`ct-chip ${d <= 0 ? 'ct-chip-red' : d <= 2 ? 'ct-chip-amber' : ''}`}>{d <= 0 ? 'Overdue' : `${d} day${d === 1 ? '' : 's'} left`}</span>
+                  <span className="ct-num ct-row-amount">{formatZar(c.claim_amount)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <button type="button" className="ct-link" onClick={() => onNavigate('/needs-ok')}>See all that need you <ArrowRight size={14} aria-hidden="true" /></button>
+    </section>
+  );
+
+  const money = (
+    <section aria-label="Executive intelligence board" className="ct-card executive-board">
+      <header className="ct-card-head">
+        <div>
+          <h2>Money to date</h2>
+          <p className="ct-muted">Sample figures. Inspect the proof before relying on one.</p>
+        </div>
+        <button type="button" className="ct-btn ct-btn-secondary" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value</button>
+      </header>
+      <div className="ct-net">
+        <span>Net value</span>
+        <strong className="ct-money" data-testid="executive-net">{formatZar(net)}</strong>
+        <small>After review and legal costs</small>
+      </div>
+      <div className="ct-money-grid">
+        <MoneyTile state="protected" value={formatZar(summary.incremental_protected_live)} note="Stopped before payout" />
+        <MoneyTile state="saved" value={formatZar(summary.futile_spend_avoided)} note="Legal spend avoided" />
+        <MoneyTile state="found" value={formatZar(summary.would_have_protected_backtest)} note="Look-back, not in net" />
+        <MoneyTile state="recovered" value={formatZar(summary.bank_reconciled_cash_received)} note="Not added to net attributable value" testId="executive-cash" />
+        <MoneyTile state="cleared" value={String(summary.cleared_fp_count)} note="Claims cleared as genuine" />
+      </div>
+    </section>
+  );
+
+  return (
+    <div className="ct-home">
+      <div className="ct-actions">
+        <button type="button" className="ct-btn ct-btn-primary" onClick={() => onNavigate('/needs-ok')}>Review what needs you</button>
+      </div>
+      {claimsFirst ? <>{needs}{money}</> : <>{money}{needs}</>}
+      <section className="ct-start" aria-label="Start something">
+        <button type="button" className="ct-start-card" onClick={() => onNavigate('/leakage')}><History size={20} aria-hidden="true" /><strong>Run a look-back</strong><small>Check claims you already paid.</small></button>
+        <button type="button" className="ct-start-card" onClick={() => onNavigate('/ai-agents')}><Sparkles size={20} aria-hidden="true" /><strong>Ask an AI agent</strong><small>You approve every step.</small></button>
+        <button type="button" className="ct-start-card" onClick={() => onNavigate('/claims')}><ListChecks size={20} aria-hidden="true" /><strong>Open the claims queue</strong><small>Ranked by deadline and amount.</small></button>
+      </section>
+    </div>
+  );
+}
