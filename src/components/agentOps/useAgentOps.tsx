@@ -36,7 +36,7 @@ export function useAgentOps(role: RoleId) {
     try {
       const out = await apiFetch<T>(`${AO_BASE}${path}`, role, { method: 'POST', body: JSON.stringify(body) });
       setError(''); await load(); return out;
-    } catch (e) { setError(e instanceof Error ? e.message : 'Request failed. Nothing was run.'); return null; }
+    } catch (e) { setError(e instanceof Error ? e.message : 'That did not run. Nothing was changed. Try again.'); return null; }
     finally { setBusy(false); }
   }, [role, load]);
   return { ov, error, busy, load, post, setError };

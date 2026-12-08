@@ -6,6 +6,7 @@ import { ChevronLeft } from 'lucide-react';
 import {formatZar, formatZarCompact} from '../utils/format';
 import{fallbackBoardClaims}from'../lib/demo/investigatorBoard';
 import type {RoleId} from '../lib/engine/types';
+import { friendlyMessage } from '../lib/friendlyError';
 
 // Investigator home + case workspace from Thabiso's spec 2 section 9.
 // Sample data only. Phone rule: big numbers, one line per note, details
@@ -25,7 +26,7 @@ async function api(role:RoleId,method:string,url:string,body?:unknown){
  if(body!==undefined){headers['Content-Type']='application/json';headers['Idempotency-Key']=crypto.randomUUID();}
  const res=await fetch(url,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
  const data=await res.json().catch(()=>({}));
- if(!res.ok)throw new Error((data as {error?:{message?:string}}).error?.message||`Request failed (${res.status})`);
+ if(!res.ok)throw new Error(friendlyMessage(res.status,data));
  return data;
 }
 

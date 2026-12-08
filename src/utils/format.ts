@@ -1,5 +1,6 @@
 import type { RoleId } from '../lib/engine/types';
 import { authHeader } from '../lib/auth/clientAuth';
+import { friendlyMessage } from '../lib/friendlyError';
 
 function sampleToken(): string { try { return sessionStorage.getItem('ct-sample-token') ?? ''; } catch { return ''; } }
 /** Rand with space thousands separators, the same on every browser: "R 1 250 000". */
@@ -96,9 +97,7 @@ export async function apiFetch<T>(
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(
-      (data as { error?: string }).error || `Request failed (${res.status})`,
-    );
+    throw Object.assign(new Error(friendlyMessage(res.status, data)), { status: res.status });
   }
   return data as T;
 }

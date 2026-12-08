@@ -81,6 +81,29 @@ export function loadSeedUsers(env: NodeJS.ProcessEnv = process.env): SeedUser[] 
   }
 }
 
+// Fourteen fictional role accounts for synthetic-data hosts (sample workspace only),
+// so a pitch or trial can sign in as each role without editing host settings.
+// Never seeded when the host may hold insurer data, or when NAHASHIELD_SAMPLE_ROLES=off.
+// The password is the published sample password (src/lib/engine/tenantAccess.ts).
+export const SAMPLE_ROLE_PASSWORD = 'Sample#2026';
+export const SAMPLE_ROLE_TENANT = 'ten_sample_roles';
+const SAMPLE_ROLE_LABELS: Record<SpecRole, string> = {
+  policyholder: 'Policyholder', beneficiary: 'Beneficiary', agent: 'Broker or agent', assessor: 'Assessor',
+  claims_manager: 'Claims manager', investigator: 'Investigator', senior_investigator: 'Senior investigator',
+  head_of_recoveries: 'Head of recoveries', finance: 'Finance', compliance: 'Compliance', legal: 'Legal',
+  executive: 'Executive', insurer_admin: 'Insurer admin', nahalabs_support: 'NahaLabs support',
+};
+export function sampleRolesEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return (env.CLAIMTRACE_DATA_MODE || 'synthetic') !== 'insurer' && env.NAHASHIELD_SAMPLE_ROLES !== 'off';
+}
+export function sampleRoleUsers(env: NodeJS.ProcessEnv = process.env): Array<SeedUser & { label: string }> {
+  if (!sampleRolesEnabled(env)) return [];
+  return (Object.keys(SAMPLE_ROLE_LABELS) as SpecRole[]).map((role) => ({
+    user_id: `usr_sample_${role}`, email: `${role.replace(/_/g, '.')}@sample.claimtrace.test`, password: SAMPLE_ROLE_PASSWORD,
+    role, tenant_id: SAMPLE_ROLE_TENANT, label: SAMPLE_ROLE_LABELS[role],
+  }));
+}
+
 export type AuthContext = {
   user: AuthUser;
   via: 'token' | 'access-code';
@@ -94,7 +117,12 @@ export function authSecret(env: NodeJS.ProcessEnv = process.env): string {
 
 export function authRoutes(env: NodeJS.ProcessEnv = process.env) {
   const r = express.Router();
-  const users = loadSeedUsers(env);
+  const seeded = loadSeedUsers(env);
+  const samples = sampleRoleUsers(env).filter((u) => !seeded.some((x) => x.email.toLowerCase() === u.email));
+  const users: SeedUser[] = [...seeded, ...samples];
+  r.get('/sample-roles', (_req, res) => {
+    res.json({ password: samples.length ? SAMPLE_ROLE_PASSWORD : null, roles: samples.map((u) => ({ email: u.email, role: u.role, label: u.label })) });
+  });
   r.post('/login', (req, res) => {
     const email = String(req.body?.email ?? '').toLowerCase().trim();
     const password = String(req.body?.password ?? '');

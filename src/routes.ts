@@ -35,6 +35,9 @@ export type NavRoute =
   | '/settings'
   | '/address-verification'
   | '/sim-rica'
+  | '/rooms'
+  | '/hub'
+  | '/agent-operations'
   | '/checks'
   | '/tenant'
   | '/rule-checks'
@@ -101,6 +104,9 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/settings' },
   { route: '/address-verification' },
   { route: '/sim-rica' },
+  { route: '/rooms', prefix: true },
+  { route: '/hub' },
+  { route: '/agent-operations' },
   { route: '/checks' },
   { route: '/tenant' },
   { route: '/rule-checks' },

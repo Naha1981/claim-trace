@@ -2,6 +2,7 @@ import React from 'react';
 import {
   House, ListChecks, History, ScanSearch, HandCoins, ChartColumn, Sparkles, ShieldCheck, Settings, CircleHelp,
   Menu, X, PanelLeftClose, PanelLeftOpen, Info, Sun, Moon, Ellipsis, FileDown, Receipt, ChevronRight,
+  FileText, MessagesSquare, Bot,
 } from 'lucide-react';
 import { BUILD_COMMIT } from '../buildInfo';
 import { ModuleCommandSearch } from './ModuleCommandSearch';
@@ -43,6 +44,14 @@ export const MENU_ROUTE_COUNT = MENU_PAGES.length;
 export const NAV_ROUTE_COUNT = ALL_PAGES.length;
 export const PRIMARY_SECTION_COUNT = PRIMARY_SECTIONS.length;
 export const VOICE_PAGES = ALL_PAGES.map((p) => ({ route: p.route as string, label: p.label }));
+/** Mobile bottom bar (design ref-09): Home, Claims, Rooms, AI Agents, Settings. */
+const MOBILE_TABS: Array<{ route: NavRoute; label: string; Icon: typeof House; match: (r: string) => boolean }> = [
+  { route: '/', label: 'Home', Icon: House, match: (r) => r === '/' },
+  { route: '/claims', label: 'Claims', Icon: FileText, match: (r) => r.startsWith('/claims') || r.startsWith('/investigate') || r.startsWith('/review') },
+  { route: '/rooms', label: 'Rooms', Icon: MessagesSquare, match: (r) => r.startsWith('/rooms') },
+  { route: '/ai-agents', label: 'AI Agents', Icon: Bot, match: (r) => r.startsWith('/ai-agents') || r.startsWith('/workforce') || r.startsWith('/browser-agent') },
+  { route: '/settings', label: 'Settings', Icon: Settings, match: (r) => r.startsWith('/settings') || r.startsWith('/login') },
+];
 const SEARCH_PAGES = ALL_PAGES.map((p) => ({ route: p.route, label: p.label, sublabel: `${sectionFor(p.route).label} · ${p.intro}` }));
 
 function initials(name: string) {
@@ -164,14 +173,13 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             {mobileOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
           </button>
           <a href="/" className="ct-brand" onClick={(e) => { e.preventDefault(); onNavigate('/'); }}>
-            <span aria-hidden="true" className="claimtrace-mark" /><span className="ct-brand-text">ClaimTrace</span>
+            <img className="ct-logo-tile" src="/claimtrace-icon-180.png" alt="" width={32} height={32} /><span className="ct-brand-text">ClaimTrace</span>
           </a>
-          <span className="demo-pill" title="Sample workspace: fictional data, no live actions or payments">Sample<span className="ct-hide-sm">{'\u00a0· fictional data'}</span></span>
+          <span className="demo-pill" title="Sample workspace: fictional data, no live actions or payments">Sample data<span className="ct-hide-sm">{'\u00a0· fictional'}</span></span>
         </div>
 
         <div className="ct-search" data-header-control="">
           <ModuleCommandSearch destinations={SEARCH_PAGES} onNavigate={onNavigate} />
-          <VoiceMic pages={VOICE_PAGES} onGo={(href) => { const [path, hash] = href.split('#'); onNavigate(path as NavRoute); if (hash) setTimeout(() => { window.location.hash = hash; }, 60); }} />
         </div>
 
         <div className="ct-top-right">
@@ -187,6 +195,10 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                 {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
                 <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
               </button>
+              <div className="ct-menu-item ct-menu-voice">
+                <VoiceMic pages={VOICE_PAGES} onGo={(href) => { setMoreOpen(false); const [path, hash] = href.split('#'); onNavigate(path as NavRoute); if (hash) setTimeout(() => { window.location.hash = hash; }, 60); }} />
+                <span>Voice command</span>
+              </div>
               <button type="button" className="ct-menu-item" onClick={() => { setMoreOpen(false); setInfoOpen(true); }}>
                 <Info size={16} aria-hidden="true" /><span>About this page</span>
               </button>
@@ -260,12 +272,11 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
       </div>
 
       <nav className="cs-tabbar" aria-label="Main tabs">
-        {(['home', 'claims', 'lookback', 'recovery'] as SectionId[]).map((id) => {
-          const s = NAV_SECTIONS.find((x) => x.id === id)!;
-          return <a key={id} href={s.home} className={section.id === id ? 'on' : ''} aria-current={section.id === id ? 'page' : undefined}
-            onClick={(e) => { e.preventDefault(); onNavigate(s.home); }}>{s.label}</a>;
+        {MOBILE_TABS.map((t) => {
+          const on = t.match(current);
+          return <a key={t.route} href={t.route} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}
+            onClick={(e) => { e.preventDefault(); onNavigate(t.route); }}><t.Icon size={20} aria-hidden="true" /><span>{t.label}</span></a>;
         })}
-        <a href="#menu" onClick={(e) => { e.preventDefault(); setMobileOpen((v) => !v); }}>More</a>
       </nav>
 
       {infoOpen && <InfoDrawer route={current} title={title} intro={intro} account={account} onClose={() => setInfoOpen(false)} />}

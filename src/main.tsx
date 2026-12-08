@@ -5,7 +5,7 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import {authHeader} from './lib/auth/clientAuth.ts';
 import {ErrorBoundary} from './components/ErrorBoundary.tsx';
-import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/noto-sans/wght.css';
 import '@fontsource/ibm-plex-mono/latin-400.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import './index.css';
@@ -15,6 +15,7 @@ import './redesign.css';
 import './polish.css';
 import './unify.css';
 import './shell.css';
+import './design.css';
 import {installChunkReload} from './lib/chunkReload.ts';
 installChunkReload();
 

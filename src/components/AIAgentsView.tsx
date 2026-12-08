@@ -16,8 +16,9 @@ import { OrchestratorPanel } from './agentOps/OrchestratorPanel';
 import { ResearchEvidencePanel } from './agentOps/ResearchEvidencePanel';
 import { ExecutionPanel } from './agentOps/ExecutionPanel';
 import { ApprovalsPanel } from './agentOps/ApprovalsPanel';
+import { AgentHubOverview } from './agentOps/AgentHubOverview';
 
-type Area = 'workforce' | 'orchestrator' | 'agents' | 'bots' | 'approvals' | 'execution' | 'research';
+type Area = 'hub' | 'workforce' | 'orchestrator' | 'agents' | 'bots' | 'approvals' | 'execution' | 'research';
 type Group = 'new' | 'mine' | 'needs' | 'activity';
 
 /** Every area keeps its own URL; old aliases (team, chat, browser, ops) still resolve. */
@@ -29,6 +30,7 @@ export const HUB_TABS: Array<{ id: Area; group: Group; label: string; path: stri
   { id: 'approvals', group: 'needs', label: 'Approvals & audit', path: '/ai-agents/approvals', aliases: ['ops'] },
   { id: 'execution', group: 'activity', label: 'Running now', path: '/ai-agents/execution', aliases: ['browser'] },
   { id: 'research', group: 'activity', label: 'Research sources', path: '/ai-agents/research', aliases: [] },
+  { id: 'hub', group: 'activity', label: 'Overview', path: '/ai-agents/hub', aliases: ['overview'] },
 ];
 
 /** The four-item sub-menu: New task · My agents · Needs you · Activity. */
@@ -90,6 +92,7 @@ export function AIAgentsView({
       {needsData && ov && ov.actor_role !== viewAs && <p className="ao-muted" style={{ margin: 0 }} data-testid="ao-signed-role">Signed in as {ROLE_LABELS[ov.actor_role]}. Your sign-in sets what you can do.</p>}
       {error && <p role="alert" className="ao-alert" data-testid="ao-error">{error}</p>}
       {area === 'workforce' && <WorkforcePanel activeRole={activeRole} onRecorded={onRecorded} />}
+      {ov && area === 'hub' && <AgentHubOverview ov={ov} busy={busy} post={post} onNavigate={onNavigate} />}
       {ov && area === 'agents' && <AgentRoster ov={ov} onRun={run} />}
       {needsData && !ov && !error && <div role="status" className="ao-muted">Loading agent operations…</div>}
       {ov && area === 'bots' && <BotBuilder ov={ov} busy={busy} post={post} onRun={run} />}

@@ -54,12 +54,22 @@ export default function App() {
   const [error, setError] = React.useState<string | null>(null);
   const [readoutModalOpen, setReadoutModalOpen] = React.useState(false);
 
+  const [bootAttempt, setBootAttempt] = React.useState(0);
   const loadState = React.useCallback(async (roleToUse: RoleId) => {
     try {
-      const payload = await apiFetch<AppBootstrapPayload>(
-        '/api/state',
-        roleToUse,
-      );
+      // A host waking from idle can answer 502/503/504 or drop the connection for a
+      // few seconds. Retry the first load with growing gaps before showing an error.
+      let payload: AppBootstrapPayload | null = null;
+      for (let attempt = 0; ; attempt++) {
+        try { payload = await apiFetch<AppBootstrapPayload>('/api/state', roleToUse); break; }
+        catch (e) {
+          const status = (e as { status?: number }).status;
+          const retryable = status === undefined || status === 502 || status === 503 || status === 504;
+          if (!retryable || attempt >= 5) throw e;
+          setBootAttempt(attempt + 1);
+          await new Promise((r) => window.setTimeout(r, [1500, 3000, 5000, 8000, 12000][attempt]));
+        }
+      }
       setData(payload);
       setError(null);
     } catch (err) {
@@ -268,10 +278,11 @@ export default function App() {
   if(route==='/browser-agent'){ window.setTimeout(()=>navigate('/ai-agents/browser' as NavRoute),0); }
   if(route==='/workforce')return <div role="status" className="p-6">Opening the selected workspace tool...</div>;
   if(route==='/ai-ops'){ window.setTimeout(()=>navigate('/ai-agents/ops' as NavRoute),0); }
+  if(route==='/hub'||route==='/agent-operations'){ window.setTimeout(()=>navigate('/ai-agents/hub' as NavRoute),0); }
   if(route==='/manager'){ try{sessionStorage.setItem('ct-valueview','claims')}catch{} window.setTimeout(()=>navigate('/executive'),0); return null; }
   if(route==='/investigator'){ window.setTimeout(()=>navigate('/case-workspace'),0); }
   if (loading && !data) {
-    return <BootSplash />;
+    return <BootSplash attempt={bootAttempt} />;
   }
 
   if (error || !data) {
@@ -285,7 +296,7 @@ export default function App() {
 
   return (
     <LayoutShell
-      activeRoute={(route.startsWith('/ai-agents') ? '/ai-agents' : route) as NavRoute}
+      activeRoute={((route as string) === '/ai-agents/hub' ? route : route.startsWith('/ai-agents') ? '/ai-agents' : route) as NavRoute}
       onNavigate={navigate}
       activeRole={activeRole}
       onChangeRole={handleChangeRole}

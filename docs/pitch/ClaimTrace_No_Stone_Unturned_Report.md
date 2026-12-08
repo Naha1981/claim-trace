@@ -1,0 +1,1308 @@
+# NO STONE UNTURNED
+
+**ClaimTrace pitch research report: every feature, every AI worker, every button**
+
+_Prepared 29 Nov 2026 from the live app (main at commit 4cefe41), its source code and its own documents. Plain-language edition._
+
+**Sample data · Leads, not proof · A person decides.**
+
+## 1. How to read this report
+
+This report lists what ClaimTrace does, in plain words, so you can pitch it with confidence and without overselling. Every statement was checked against the running app, its code or its own limits file.
+
+Each feature carries one of three status labels. Use them in the room. Insurers trust a labelled sample more than a green tick that turns out to be fake.
+
+| Label | What it means | How to say it |
+|---|---|---|
+| LIVE | Real working code in this build. It runs today on sample data and would run the same way on real data. | "This works today." |
+| SAMPLE | The screen and the logic are built, but the outside connection (telco, Home Affairs, bank, register) is simulated and clearly marked. | "The engine is built. The live feed switches on when you sign the provider contract." |
+| PLANNED | Named in the product but a person does it today. | "On the roadmap. A person does this today." |
+
+> All people, claims, policies and Rand figures in the app are fictional. Nothing in ClaimTrace pays, sends, files, books or contacts anyone by itself. Every outside effect is a draft that a named person approves.
+
+## 2. The one-minute pitch
+
+### The problem
+
+- Life and funeral insurers in South Africa pay out about one million death claims a year (ASISA 2025: 1 080 930 death claims).
+- Fraud that is caught is only the tip: ASISA counted 3 854 fraud cases worth R 54.9 million in 2025. Most leakage is never found because nobody looks back at claims already paid.
+- Investigators work across spreadsheets, e-mail, WhatsApp, registers and paper. Evidence goes missing, deadlines slip, and good claims wait as long as bad ones.
+- Every identity check costs money. Home Affairs charges R 10 for a real-time check, or R 1 per field in a batch (since 1 Jul 2025). Most insurers pay full price for every check.
+
+### What ClaimTrace does
+
+ClaimTrace finds the Rands leaking out of claims, and keeps the proof. In one place it:
+
+- Looks back over claims you already paid and ranks the ones worth a second look (Look-back).
+- Speeds up honest claims and holds risky ones before payment (Claims and Needs your OK).
+- Gives investigators one workspace with every check, map, document and timeline (Investigate).
+- Turns findings into recovery and legal draft packs (Recovery).
+- Counts every Rand in five clear states, with two-person Finance sign-off, and produces board-ready reports (Value & Reports).
+- Adds a team of AI workers that draft, check and fetch, but never decide, never pay and never press submit (AI agents).
+- Proves compliance: POPIA, a tamper-evident evidence vault, the regulated claim clocks and a full audit trail (Compliance).
+- Cuts the cost of Home Affairs and other identity checks by sending each check down the cheapest suitable route (Verification costs).
+
+### The line to land
+
+"ClaimTrace finds money already lost, speeds up the good claims, holds the risky ones, and only people make decisions."
+
+## 3. What the insurer sees first
+
+The first screen is Home. It is built to answer three questions in five seconds: what needs me, how much money is at stake, and what do I do next.
+
+| Part of Home | What it shows (sample figures) | Why the insurer cares |
+|---|---|---|
+| Headline | "ClaimTrace finds the Rands leaking out of claims, and keeps the proof." | Says the value in one line. |
+| Needs you | 10 claims waiting, ranked by deadline then Rand. Example: POL-SYN-5104, agent pattern to check, overdue, R 120 000. | Regulated clocks and money at risk. This is the first worry of a claims head. |
+| Money to date | Net value R 518 375. Protected R 572 000. Saved R 117 000. | The CFO question: is this paying for itself? |
+| Three main actions | Run a look-back. Ask an AI agent. Open the claims queue. | One click to the three jobs that create value. |
+| Worked example | A clean claim and a fraud pattern, side by side. | Lets a new user see the full story before touching real data. |
+
+### What they care about first, in order
+
+- 1. Money: how much is leaking, how much we protected, how much came back to the bank.
+- 2. Deadlines: which claims breach the regulated clock first (2 + 14 South African business days).
+- 3. Proof: can every Rand and every decision be traced to evidence that would stand up in front of a court, an ombud or an auditor?
+- 4. Control: does a person decide? (Yes, always. The AI only drafts.)
+- 5. Privacy and hosting: POPIA, data kept in South Africa, no claim text sent to an overseas AI model.
+- 6. Cost: what does the platform cost, and does it save more than it costs?
+
+### The menu they see
+
+Eight items, plus Settings and Help: Home, Claims, Look-back, Investigate, Recovery, Value & Reports, AI agents, Compliance. Every page has one title, one sentence and one main button. Background detail sits behind the "i" Info button.
+
+## 4. The insurer's journey and what success means
+
+### Journey: from first look to monthly routine
+
+| Stage | What the insurer does | What they get | Where in the app |
+|---|---|---|---|
+| 1. First look (day 1) | Opens Home, reads the worked example, clicks around as a visitor. | Understands the story in 10 minutes without training. | Home, Help > Example |
+| 2. Free look-back (week 1) | Exports 6 to 12 months of paid claims (CSV or Excel, messy headers allowed) and uploads it. | A ranked list of leads (High, Medium, Low) with the Rand at stake, why each was flagged, an innocent explanation and the next human step. | Look-back |
+| 3. Investigate (weeks 1 to 4) | Opens the top leads in the case workspace, runs death checks, address checks, document checks, SIM and bank checks. | A full case file with sealed evidence and a timeline. | Investigate |
+| 4. Decide (ongoing) | A named person clears, keeps investigating or escalates. Declines need a second person. | A recorded, defensible decision with an appeal route. | Needs your OK |
+| 5. Recover (month 1 to 3) | Picks recoverable cases, prepares legal drafts, hands over to attorneys or the AFU. | Letter of demand, Rule 46A notice, s300 referral memo, attorney handover pack. | Recovery |
+| 6. Prove the value (monthly) | Finance signs off each saving (two people), the bank file is matched. | Board PDF, Finance statement, Rand-found statement, savings ledger. | Value & Reports |
+| 7. Live claims (go-live) | Connects the claims system by file, REST API or webhook. | New claims checked as they arrive; honest claims fast-tracked; risky ones held before payment. | Claims > Intake |
+| 8. Routine | Scheduled checks run hourly, daily, weekly and monthly and leave drafts. | No claim falls through the cracks; monthly POPIA and security reviews ready to sign. | AI agents > Activity, Ops |
+
+### What the experience feels like
+
+- Calm: one title, one sentence, one main button per page. No walls of text.
+- Honest: every sample or simulated check says so on screen.
+- Fast for good claims: the fast track is the default. Honest families are not slowed down.
+- Safe: nothing irreversible happens without a named person. Risky actions need two people.
+- Same look everywhere: Inter font, light and dark themes, Rand shown as "R 1 250 000" and dates as "8 Dec 2026".
+
+### Success for the insurer: business outcomes
+
+| Outcome | How ClaimTrace shows it |
+|---|---|
+| Money found in paid claims | Look-back totals and the "found" line on the savings ledger. |
+| Money protected before payout | "Protected" line: a risky payment stopped before it left. |
+| Cash recovered | "Recovered" line, counted only once matched to a bank line. |
+| Lower verification spend | Verification costs page: estimated, verified and net saving per lever. |
+| Faster honest claims | Fast-track count and claim-clock view. |
+| No regulator or ombud surprises | Clock breaches, appeal routes, POPIA review and audit trail. |
+| Board confidence | Two-person Finance sign-off and a server-made board PDF. |
+
+### Success for the insurer: the pilot test targets
+
+These are the measurable tests in the Success Definition. Use them to agree the pilot scorecard up front.
+
+| # | Target | Status today |
+|---|---|---|
+| S1 | A 100 000-row claims file goes through the web upload. | Met. 95 523 rows (24.2 MB) in about 8 seconds. Default limit 50 MB, up to 250 MB. |
+| S2 | At least 95% of planted fraud ranked High or Medium; at least 70% of rings ranked High. | Not yet. 76% of planted fraud is caught, but only 18% lands in High or Medium. Tier re-weighting (fix F-4) is waiting for your decision. |
+| S3 | At most 2% of clean claims ranked High. | Met on the 30 000-row test: only 10 claims landed in High in total. |
+| S4 | Duplicate rows are flagged, never deleted. | Met. |
+| S5 | Row counts and Rand totals reconcile from upload to report. | Met. |
+| S6 | A thin file (few columns) still finds rings. | Partly. Works with the core columns; richer files find more. |
+| S7 | Valid claims are not slowed down. | Met by design: fast track is the default. |
+| S8 | Server-made PDF and Excel, hash-stamped. | Partly. Board PDF is made on the server; server Excel export is open (fix F-7). |
+| S9 | Hosted in South Africa; no US AI model. | Ready by design: default is rules only, and the AI option runs a local model only. Production hosting must be in af-south-1 or Azure SA North. |
+
+## 5. Every feature: problem, deliverable, example, technology
+
+One row per feature, grouped by the menu. "Deliverable" is what the insurer can hold in their hand afterwards.
+
+### Home
+
+#### Home dashboard
+
+- **Problem:** Managers do not know what to look at first.
+- **What it does:** Shows what needs you, money to date and the three main actions.
+- **Deliverable:** A ranked to-do list and a live money summary.
+- **Example:** Monday 08:00: the claims head sees 3 overdue claims worth R 270 000 and opens the top one.
+- **Technology:** React web app, Node/Express API, savings ledger engine.
+- **Status:** LIVE
+
+#### Needs your OK
+
+- **Problem:** AI suggestions and risky decisions could slip through without a person.
+- **What it does:** A queue of every decision waiting for a named person, ranked by deadline then Rand. Each needs a 5-point checklist before a choice.
+- **Deliverable:** A recorded human decision: cleared as innocent, keep investigating, or escalate for second approval.
+- **Example:** SYN-CLM-003 (bank details do not match, R 65 000): the reviewer ticks the checklist and escalates; a second person must approve.
+- **Technology:** Approval workflow engine, four-eyes rule, audit log.
+- **Status:** LIVE
+
+#### Notifications
+
+- **Problem:** Deadlines and alerts get lost in e-mail.
+- **What it does:** A bell with waiting items (7 in the sample).
+- **Deliverable:** One place for alerts.
+- **Example:** A clock is at 75%: the bell shows it before it breaches.
+- **Technology:** PPR clock engine, scheduled sweep.
+- **Status:** LIVE
+
+#### Search and voice commands
+
+- **Problem:** Too many screens to remember.
+- **What it does:** Type or speak a command such as "show high risk claims" or "open the AI group chat".
+- **Deliverable:** Hands-free navigation; 12+ voice commands.
+- **Example:** An investigator in the field says "check CLM-2026-00887" and the claim opens.
+- **Technology:** Vosk speech-to-text running in the browser (no audio leaves the device), command registry, ID masking before preview.
+- **Status:** LIVE
+
+### Claims
+
+#### Claims queue
+
+- **Problem:** Every claim gets the same slow treatment.
+- **What it does:** Lists claims with deadline, signals, bank check and status. Plain labels: In dispute, Held before payment, Fast track, Agent review.
+- **Deliverable:** A ranked queue; honest claims fast-tracked; risky ones held before payment.
+- **Example:** CLM-2026-00421 (R 25 000, clean) is fast-tracked and paid; CLM-2026-00887 (R 75 000, several signals) is held.
+- **Technology:** Rules engine, SA business-day clock with public holidays.
+- **Status:** LIVE
+
+#### Claim detail tabs (Summary, Sources, Agent, Delay notice)
+
+- **Problem:** Information about a claim is spread across systems.
+- **What it does:** One claim, four tabs: the summary, the source documents, an AI agent analysis, and the delay notice check.
+- **Deliverable:** A one-page claim view and a lawful delay notice if needed.
+- **Example:** The assessor runs Agent Analysis on SYN-CLM-001 and reads 9 guardrails the agent obeyed.
+- **Technology:** Claim intelligence API, 9 agent guardrails, delay-notice rules.
+- **Status:** LIVE
+
+#### Finding reviews
+
+- **Problem:** Leads are acted on without a second look.
+- **What it does:** A signed-in workspace to review a lead, record reasons and get an independent second review.
+- **Deliverable:** A draft review worksheet with citations.
+- **Example:** A second reviewer disagrees with a lead and records why; the lead is closed.
+- **Technology:** Workspace API with tenant and permission checks.
+- **Status:** LIVE (sign-in needed)
+
+#### Inquiries & WhatsApp drafts
+
+- **Problem:** Information requests to claimants are slow and can tip off a suspect.
+- **What it does:** Prepares e-mail and WhatsApp request drafts linked to the claim, for independent review.
+- **Deliverable:** A reviewed request draft. Nothing is sent by the app.
+- **Example:** Draft a neutral request for a missing hospital record; a colleague reviews the wording.
+- **Technology:** Document workbench, tipping-off wording check.
+- **Status:** LIVE (sending switched off)
+
+#### Intake: files, APIs and webhooks
+
+- **Problem:** Getting claims data in is slow and manual.
+- **What it does:** Upload CSV, Excel, PDF or scans, or connect the claims system by REST pull or webhook push.
+- **Deliverable:** Claims flowing into the checks and recovery desk.
+- **Example:** Harbour Mutual profile: "Test connection", then "Pull claims" over REST with an API key.
+- **Technology:** Express API, connector profiles (API key, bearer token, paging), ExcelJS, PDF.js, Tesseract OCR.
+- **Status:** LIVE on mock feeds
+
+### Look-back
+
+#### Look-back scan
+
+- **Problem:** Money already paid wrongly is never found.
+- **What it does:** Reads a paid-claims file and runs 14 rules (duplicates, shared bank accounts, reused documents, early claims, late reports, amount outliers and more).
+- **Deliverable:** Ranked leads with why, an innocent explanation, Rand at risk and the next human step; template CSV; duplicates flagged not deleted.
+- **Example:** Upload six months of funeral claims; the scan finds one bank account paid for four unrelated lives.
+- **Technology:** Leakage engine (TypeScript), CSV/Excel parser, in-memory processing (file is discarded).
+- **Status:** LIVE
+
+#### Six-month audit and large files
+
+- **Problem:** Big books (12 months, 100 000+ rows) crash ordinary tools.
+- **What it does:** Processes the file in chunks of 5 000 rows, checks across chunk edges, can pause and resume.
+- **Deliverable:** Candidate list; values stay at zero until a person verifies and Finance signs twice.
+- **Example:** A 200 000-row annual file is uploaded and resumed after a network drop.
+- **Technology:** Chunked worker, saved audit ID.
+- **Status:** LIVE
+
+#### Death verification checklist
+
+- **Problem:** Investigators pay for checks they could do free.
+- **What it does:** Six steps: the original death report through Home Affairs, then free checks of the estate file, Gazette notice, funeral parlour, certifying doctor and trust payout.
+- **Deliverable:** A checklist per lead with links to the free public sources.
+- **Example:** Before paying for a Home Affairs check, the investigator finds no estate file and no Gazette notice 10 weeks after the death.
+- **Technology:** Tracing sources list (Master's office, Gazettes.Africa, Trust register).
+- **Status:** LIVE (guidance)
+
+### Investigate
+
+#### Case workspace
+
+- **Problem:** Evidence for one case lives in ten places.
+- **What it does:** One case, 10 tabs: overview, timeline, identity and death, relationships, geospatial, SIM/RICA/bank, documents, AI findings, human decisions, audit history.
+- **Deliverable:** A complete case file, and a 30-second video summary for adjusters.
+- **Example:** SYN-CLM-001 (R 180 000): 4 of 6 rules fired; the workspace shows each with its evidence.
+- **Technology:** React, evidence vault, video summary (node-canvas + ffmpeg, no audio, no outside calls).
+- **Status:** LIVE
+
+#### Seven-point death corroboration
+
+- **Problem:** A forged death certificate can pass a single check.
+- **What it does:** Checks the death against independent groups: Home Affairs record, biometric validation, funeral home, hospital, employer, other corroboration, human determination.
+- **Deliverable:** A matrix showing which points are verified and which are pending. Never says "fake death".
+- **Example:** A living-person signal keeps biometric validation pending until checked independently.
+- **Technology:** Death corroboration engine: needs at least two independent evidence groups; conflicts create a review task.
+- **Status:** LIVE (sample sources)
+
+#### Risk radar
+
+- **Problem:** No overview of which providers keep appearing.
+- **What it does:** Claim signals and provider clusters (parlours, doctors, agents).
+- **Deliverable:** A filterable list of review signals by claim and by provider.
+- **Example:** One funeral parlour appears on 9 claims with review signals.
+- **Technology:** Rules engine. No calibrated score, no automatic decision.
+- **Status:** LIVE
+
+#### Relationship map
+
+- **Problem:** Fraud rings hide behind shared phones, accounts and addresses.
+- **What it does:** A graph of people, claims, policies, phones, bank accounts, devices, doctors and parlours (32 entities, 75 links, 15 leads in the sample).
+- **Deliverable:** Leads you can explore and export as CSV.
+- **Example:** One phone token links 3 claimants and an agent across 8 policies.
+- **Technology:** D3 graph, synthetic graph engine.
+- **Status:** LIVE (sample data)
+
+#### Document forensics
+
+- **Problem:** Edited certificates and reused documents slip through.
+- **What it does:** PDF edit scan, SHA-256 fingerprint, date conflicts, serial numbers, SA ID checksum, the same signature under different doctors, photo similarity.
+- **Deliverable:** A list of inconsistencies, each with innocent explanations and what would resolve it.
+- **Example:** Certificate says date of death 2 Oct, claim says 4 Oct: flagged for review, not rejected.
+- **Technology:** PDF.js, perceptual hash (dHash), SHA-256, ID checksum.
+- **Status:** LIVE
+
+#### Document intelligence
+
+- **Problem:** Staff retype data from PDFs.
+- **What it does:** Extracts fields from claim forms, payment advice and schedules, with page provenance.
+- **Deliverable:** Reviewed fields exported as JSON or CSV.
+- **Example:** Pull the claim reference, amount and policy number from a scanned claim form.
+- **Technology:** PDF.js, Tesseract OCR, Python document lab.
+- **Status:** LIVE (sample files)
+
+#### Evidence annotation
+
+- **Problem:** Reviewers mark up printouts by hand.
+- **What it does:** Pen, highlight, arrow, box and note on a document image.
+- **Deliverable:** An annotated copy to download, and a draft note.
+- **Example:** Circle the mismatched signature and add a note for the legal team.
+- **Technology:** Fabric.js canvas.
+- **Status:** LIVE
+
+#### Address check and map
+
+- **Problem:** Fake addresses and empty plots are hard to spot from an office.
+- **What it does:** Finds the address on an open map, shows a street-level photo where one exists, and fingerprints each record.
+- **Deliverable:** A captured, hashed map view as evidence.
+- **Example:** The claimant's address is an open field on the map and in the street photo.
+- **Technology:** OpenStreetMap search, MapLibre with OpenFreeMap tiles, Panoramax or Mapillary street photos. Google is never called.
+- **Status:** LIVE
+
+#### SIM swap & RICA check
+
+- **Problem:** Fraudsters swap SIMs to take over bank accounts and OTPs.
+- **What it does:** Fixed rules on SIM swap timing, SIM age, number changes, shared numbers; RICA name and address match.
+- **Deliverable:** A risk view with a proposed payment hold that a person must approve.
+- **Example:** SIM swapped 40 hours before the bank details changed: lead raised, hold proposed.
+- **Technology:** Telco rules engine with a CAMARA-ready connector.
+- **Status:** SAMPLE (no live telco)
+
+#### SIM, RICA and mule-account rules
+
+- **Problem:** Payouts land in mule accounts that empty within hours.
+- **What it does:** Rule tabs: SIM swap, RICA, mule accounts, staged incident, payments, catalogue.
+- **Deliverable:** Rule results with plain reasons and innocent explanations.
+- **Example:** A new account (under 90 days) receives credits from 3 unrelated payers and pays out within 48 hours.
+- **Technology:** SIM and mule rules engine.
+- **Status:** LIVE (sample events)
+
+#### Risk scores and forensics
+
+- **Problem:** No consistent view of agents and providers who keep appearing.
+- **What it does:** Agent and provider integrity scores, bank statement forensics, savings classes and approvals.
+- **Deliverable:** Bands and leaderboards that recommend, never block.
+- **Example:** An agent with a high early-claim rate appears in the top band for review.
+- **Technology:** Integrity score engine, running-balance check on bank statements.
+- **Status:** LIVE
+
+#### ClaimTrace Intelligence, Forensic Desk, External Research
+
+- **Problem:** Public information (court cases, news, regulations) is researched by hand.
+- **What it does:** Signed-in research workspaces: court cases, case library, regulations, news, monitoring, public leads, field capture.
+- **Deliverable:** Cited research notes with source and time of access.
+- **Example:** Search SAFLII for prior judgments involving a funeral parlour.
+- **Technology:** Separate research worker, PDF worker, OSINT worker (Maigret, Social Analyzer) behind four-eyes approval.
+- **Status:** LIVE (sign-in; OSINT needs approval)
+
+### Recovery
+
+#### Recovery desk
+
+- **Problem:** Recoverable money is written off because nobody ranks it.
+- **What it does:** 24 sample cases with filters (CPA s300, Write-off, Rule 46A, Ring/AFU), an 8-layer asset profile, recovery scenarios and tracing.
+- **Deliverable:** Ranked recovery cases and an Attorney / AFU handover pack.
+- **Example:** Portfolio loss R 11 158 000, potentially recoverable R 7 483 500 (modelled).
+- **Technology:** Recovery engine, legal pack generator.
+- **Status:** LIVE
+
+#### Legal escalation
+
+- **Problem:** Legal action is started without testing whether it pays.
+- **What it does:** Tests the maths: sale proceeds less bonds, arrears and legal costs; drafts a counsel review pack.
+- **Deliverable:** A source-linked counsel pack draft.
+- **Example:** A house worth R 900 000 with a R 700 000 bond: net recovery after costs is too low, so the team chooses a repayment plan instead.
+- **Technology:** Legal escalation calculator, draft workbench.
+- **Status:** LIVE
+
+#### Case and recovery desk
+
+- **Problem:** Notes, holds and payments are tracked in spreadsheets.
+- **What it does:** Assign, note, hold, escalate, record payment, close, write off; POPIA requests; board PDF from the server.
+- **Deliverable:** Exported case and network CSVs and a board PDF.
+- **Example:** Record a R 5 000 repayment and see the balance update.
+- **Technology:** Case desk API, server PDF (jsPDF).
+- **Status:** LIVE
+
+#### Bank reconciliation
+
+- **Problem:** Recovered money is claimed but never matched to the bank.
+- **What it does:** Imports bank and expected-receipt CSVs and proposes exact matches.
+- **Deliverable:** Match proposals and exceptions. Does not change the ledger by itself.
+- **Example:** R 201 500 matched to bank lines; R 38 500 still unmatched.
+- **Technology:** Reconciliation engine.
+- **Status:** LIVE
+
+#### Dispatch centre
+
+- **Problem:** Letters go out without a second check.
+- **What it does:** Holds documents until a second authorised person has reviewed them.
+- **Deliverable:** A dispatch-ready list. Nothing is sent, filed or paid by the app.
+- **Example:** A letter of demand appears here only after the legal reviewer approves it.
+- **Technology:** Four-eyes review gate.
+- **Status:** LIVE
+
+### Value & Reports
+
+#### Savings ledger
+
+- **Problem:** Savings claims are vague and cannot be audited.
+- **What it does:** Every Rand sits in one of five states: found, protected, recovery started, cash received, bank-reconciled.
+- **Deliverable:** Position, reconciliation and transaction views with receipts.
+- **Example:** Found R 1 280 000; protected R 572 000; recovery started R 1 170 000; received R 240 000; reconciled R 201 500.
+- **Technology:** Ledger engine with frozen statement hashes.
+- **Status:** LIVE
+
+#### Executive board
+
+- **Problem:** Executives get numbers they cannot trace.
+- **What it does:** Executive, claims manager and investigator views with links to evidence.
+- **Deliverable:** Traceable KPIs and a draft dossier.
+- **Example:** The CEO clicks "How are these calculated?" and sees the source of R 518 375.
+- **Technology:** Executive value engine.
+- **Status:** LIVE
+
+#### Evidence & value
+
+- **Problem:** Different teams need different proof.
+- **What it does:** Value evidence by audience (CFO, investigators, IT) and per record.
+- **Deliverable:** A proof trail for every value item.
+- **Example:** Finance opens SYN-002 (cash recovered) and sees it is bank-reconciled.
+- **Technology:** Value evidence engine.
+- **Status:** LIVE
+
+#### Rand found
+
+- **Problem:** One defensible headline number is needed.
+- **What it does:** Adds only confirmed protected value, bank-reconciled cash and spend avoided. Unreconciled cash and estimates are left out.
+- **Deliverable:** A Rand-found PDF statement.
+- **Example:** R 890 500 = R 572 000 protected + R 201 500 reconciled + R 117 000 avoided.
+- **Technology:** jsPDF.
+- **Status:** LIVE
+
+#### Verification costs
+
+- **Problem:** Insurers overpay for Home Affairs and bureau checks.
+- **What it does:** Routes each check to the cheapest suitable option, buys only the fields needed, blocks duplicates and invalid IDs, reconciles provider invoices.
+- **Deliverable:** Estimated, verified and net saving; CFO statement PDF; rate card; invoice reconciliation.
+- **Example:** A monthly death sweep of 100 000 policies buys only the "alive or deceased" field in batch: R 1 each instead of R 10.
+- **Technology:** Verification cost engine, synthetic policy book, hash-chained ledger.
+- **Status:** LIVE engine; SAMPLE providers
+
+#### Finance sign-off
+
+- **Problem:** Savings are billed before anyone checks them.
+- **What it does:** Each money type stays on its own line; only Finance-approved items can be billed; two sign-offs needed.
+- **Deliverable:** Board PDF and Finance statement, CSV export, deadline clock.
+- **Example:** Finance-approved R 348 500; fees due R 60 850 under the sample fee table.
+- **Technology:** Server PDF, sign-off workflow.
+- **Status:** LIVE
+
+#### Finance & invoices
+
+- **Problem:** Invoices are built by hand.
+- **What it does:** Line-item invoice drafts with exact-cent arithmetic.
+- **Deliverable:** An invoice draft for review. Not issued by the app.
+- **Example:** Draft the month's fee invoice from approved savings.
+- **Technology:** Draft workbench.
+- **Status:** LIVE (issuing off)
+
+#### Board reports
+
+- **Problem:** Board packs take days to prepare.
+- **What it does:** Executive briefing (5 to 10 slides), detailed forensic report, finance and assurance statement.
+- **Deliverable:** A PDF export, with the source of each slide shown.
+- **Example:** Export the executive briefing PDF the night before the board meeting.
+- **Technology:** jsPDF with autotable.
+- **Status:** LIVE
+
+#### Document studio
+
+- **Problem:** Board and investigation documents are re-typed.
+- **What it does:** Creates board and investigation documents from current records, with revisions and independent review.
+- **Deliverable:** Clearly marked draft PDFs.
+- **Example:** Draft a quarterly fraud report from live figures.
+- **Technology:** Draft workbench.
+- **Status:** LIVE
+
+### AI agents
+
+#### AI agents hub
+
+- **Problem:** Investigators spend hours on routine reading and checking.
+- **What it does:** Describe a task or pick one; it opens in a side panel; nothing runs until a person approves.
+- **Deliverable:** Drafts, checks and findings with sources.
+- **Example:** "Who else used this certifier?" returns 4 other claims for review.
+- **Technology:** Agent operations API, 27 agents, task contracts.
+- **Status:** LIVE
+
+#### Group room (team chat)
+
+- **Problem:** One question needs many specialists.
+- **What it does:** Pick up to 12 specialists, ask once, each replies in turn and sees earlier answers.
+- **Deliverable:** A multi-angle review draft.
+- **Example:** Ask the room what a reviewer should check on an unsigned form.
+- **Technology:** Group room engine, local model or rules-only replies.
+- **Status:** LIVE
+
+#### Bot builder
+
+- **Problem:** Each insurer has its own checks.
+- **What it does:** Build a bot from approved tools, with a purpose, rules, approval level and roles.
+- **Deliverable:** Your own bots, versioned and audited.
+- **Example:** Build a "Funeral claim screener" that leads with missing documents.
+- **Technology:** Custom bot contracts (patterns from OpenMausBot, Apache-2.0).
+- **Status:** LIVE
+
+#### Browser agent (computer use)
+
+- **Problem:** Staff retype searches into public registers.
+- **What it does:** Opens an allow-listed site, fills the search, takes screenshots, stops before submit.
+- **Deliverable:** Hashed screenshots and a read result.
+- **Example:** Fill the CIPC search for a parlour's company name.
+- **Technology:** Playwright and Chromium in an isolated runner.
+- **Status:** SAMPLE (register access pending)
+
+#### Scheduled checks
+
+- **Problem:** Checks are forgotten when people are busy.
+- **What it does:** 9 jobs from hourly to monthly, each producing drafts.
+- **Deliverable:** Drafted escalations, reports and reviews.
+- **Example:** Monday morning: the weekly duplicate audit draft is waiting.
+- **Technology:** Scheduler, ops screen.
+- **Status:** LIVE
+
+#### Agent connections
+
+- **Problem:** Evidence sits in e-mail, chat and drives.
+- **What it does:** Read-only search across 13 work apps; drafts only; correlate across tools.
+- **Deliverable:** Hashed attachments and correlated leads.
+- **Example:** A WhatsApp message and a Drive file both mention the same parlour.
+- **Technology:** Composio (demo only), replaced by the insurer's own integrations.
+- **Status:** SAMPLE
+
+### Compliance
+
+#### Controls and audit trail
+
+- **Problem:** Regulators and auditors ask for proof of controls.
+- **What it does:** 10 controls (CG-01 to CG-10), agent analytics, recorded audit events, regulatory research.
+- **Deliverable:** CSV exports and an auditable control list.
+- **Example:** Show the auditor that no adverse decision is automated (CG-01, POPIA s71).
+- **Technology:** Audit store, compliance engine.
+- **Status:** LIVE
+
+#### Evidence vault
+
+- **Problem:** Evidence can be changed after the fact.
+- **What it does:** Seals each item with a SHA-256 hash chain and a Merkle root; tags each item by strength; tamper check.
+- **Deliverable:** A tamper-evident evidence record with inclusion proofs.
+- **Example:** Run the tamper check: 6 of 6 records intact.
+- **Technology:** Pure TypeScript SHA-256, hash chain, Merkle tree.
+- **Status:** LIVE
+
+#### Consent
+
+- **Problem:** Policies are taken out on people who never agreed.
+- **What it does:** Consent and channel gaps, burner-SIM signals, WhatsApp/USSD consent simulator with a silent "Not Me" duress option.
+- **Deliverable:** Consent gap lists and duress alerts.
+- **Example:** 21 of 30 third-party policies; 5 missing consent; R 2 000 000 exposed.
+- **Technology:** Consent engine.
+- **Status:** SAMPLE channel
+
+#### POPIA and privacy
+
+- **Problem:** POPIA breaches carry fines and reputational damage.
+- **What it does:** Consent coverage, retention, rights requests (access, correction, deletion), breach-alert drafts, ID masking by role.
+- **Deliverable:** A monthly POPIA review draft.
+- **Example:** Log a deletion request and track it to closure.
+- **Technology:** POPIA API, role masking.
+- **Status:** LIVE
+
+### Settings & Help
+
+#### Sign-in, roles and two-factor
+
+- **Problem:** Shared logins break accountability.
+- **What it does:** Organisation accounts, roles, RFC 6238 two-factor codes, tenant isolation.
+- **Deliverable:** Every action tied to a named person.
+- **Example:** Maria (forensics) and the finance user see different screens.
+- **Technology:** Identity service, TOTP, RBAC matrix.
+- **Status:** LIVE
+
+#### Help: worked example, acceptance map, voice
+
+- **Problem:** New users need to learn fast.
+- **What it does:** A clean claim and a fraud claim worked end to end; a map of acceptance tests; the voice command list.
+- **Deliverable:** Self-service training.
+- **Example:** A new assessor watches the clean claim go through in 4 steps.
+- **Technology:** Static guides.
+- **Status:** LIVE
+
+#### Ops: errors, analytics, bug reports
+
+- **Problem:** Problems are reported by e-mail and lost.
+- **What it does:** Report a bug from any screen; error log; privacy-safe usage analytics.
+- **Deliverable:** Triage list for the admin.
+- **Example:** A user reports a broken export with a screenshot.
+- **Technology:** Self-hosted error and analytics endpoints. Nothing sent abroad.
+- **Status:** LIVE
+
+## 6. The AI: how it works and how it works with the software
+
+### The big idea in one paragraph
+
+ClaimTrace is software first and AI second. The rules engine does the counting and checking: duplicates, clocks, ID checksums, SIM timing, hash chains, Rand totals. These are fixed rules a person can read and audit. The AI sits on top, as a team of assistants that read, summarise, draft, fetch and suggest. They never decide a claim, never pay, never send a message and never press submit. Every AI output is a draft that a named person approves.
+
+### Three layers
+
+| Layer | What it does | Example |
+|---|---|---|
+| 1. Rules engine (always on) | Fixed, testable rules. Gives the same answer every time. | "SIM swapped within 72 hours before a bank-detail change." |
+| 2. AI workers (optional) | Read the rule results and evidence; write briefs, drafts and suggestions. | "Here is a balanced brief on SYN-CLM-001 with three missing documents." |
+| 3. People (always in charge) | Approve, decline, escalate, sign off. Two people for adverse or financial steps. | The Head of Forensics approves the brief; a second person approves a decline. |
+
+### Where the AI model runs
+
+- Default mode is "rules only": no AI model is called at all. Replies come from the rules and are labelled as such.
+- The optional "local" mode runs an approved open model on the insurer's own server (loopback address only), through the NahaLabs intelligence SDK.
+- Cloud AI models are switched off in code. No claim text goes to an overseas model. This answers the POPIA and residency question directly.
+- Every AI call is logged in the audit trail with who asked, for which workspace and when.
+
+### Safety rules every AI worker obeys
+
+- No agent can approve, reject or pay a claim.
+- No agent presses submit on any form. Submit is always a person.
+- Leads, not findings: every flag comes with an innocent explanation.
+- OSINT on a person needs two named approvers and a recorded lawful basis.
+- Real ID numbers and e-mail addresses are blocked from chat (9+ digit numbers and e-mails are rejected).
+- Bot instructions that ask for autonomy ("auto-submit", "approve claims", "pay without") are refused when the bot is built.
+
+### All 27 agents and the problem each solves
+
+| Agent | Type | Problem it solves | What it delivers |
+|---|---|---|---|
+| Investigator Lead & Evidence Pack Assistant | Claims role | Findings are scattered. | A balanced case brief from source-backed findings. |
+| Claims SLA & Completeness Coordinator | Claims role | Clock breaches and missing documents. | Clock status (2 + 14 business days) and a list of missing documents. |
+| Document Evidence Analyst | Claims role | Inconsistent or reused documents. | Missing documents, extraction gaps, possible duplicate media. |
+| Entity & Geospatial Verification Analyst | Claims role | Living-person signals, odd registration offices, certifier clusters. | Relationship and location anomalies, with innocent explanations. |
+| Network, Timeline & Payout Pattern Analyst | Claims role | Rings and suspicious timing. | Material relationships and timing patterns. |
+| Tool & Integration Auditor | Claims role | Treating a simulated check as live. | A matrix of what is live, simulated or unavailable. |
+| Death-Event Corroboration | Specialist | Fake or unproven deaths. | Corroboration across independent evidence groups. |
+| Recovery and Asset | Specialist | Unrecovered money. | Recovery cases, savings ledger and value trail. |
+| Intake & FNOL Triage | Specialist (planned) | Slow first notice of loss. | Planned. A person does this today. |
+| Policy Servicing | Specialist (planned) | Endorsements and changes. | Planned. |
+| Payout Operations | Specialist (planned) | Payment preparation. | Planned. Payments stay fully human. |
+| Provider Network Liaison | Specialist (planned) | Parlour and doctor coordination. | Planned. |
+| Ombud & Complaints | Specialist (planned) | Complaint tracking. | Planned. |
+| Retention & Lapse Watch | Specialist (planned) | Lapses after clawback. | Planned. |
+| Public research (Last30Days) | Research | Keeping up with public technology changes. | A dated summary of fixed public repositories. Never people or claim text. |
+| OSINT worker | Remote worker | Public footprint of a deceased or claimant. | Maigret, SpiderFoot and Social Analyzer results, only after four-eyes approval and a lawful basis. |
+| Private document worker | Remote worker | Document arithmetic on sample documents. | Checked document sums. Named reviewer sign-in only. |
+| Browser agent | Browser | Manual register searches. | A filled search form and screenshots; stops before submit. |
+| Hourly PPR sweep | Scheduled job | Missed regulated deadlines. | Draft escalations for due or breached claims. |
+| Daily scoring | Scheduled job | Stale integrity scores. | Refreshed agent and provider scores. |
+| Daily missing docs | Scheduled job | Claims stuck waiting for documents. | Draft document requests. |
+| Weekly duplicate audit | Scheduled job | Duplicate payments. | A duplicate summary report. |
+| Weekly graph audit | Scheduled job | Unreviewed clusters in the relationship graph. | A cluster report. |
+| Monthly retrospective | Scheduled job | Lessons not learned. | Decisions, overturns and false-flag learnings. |
+| Monthly finance pack | Scheduled job | Month-end reporting effort. | Savings statement and fee summary. |
+| Monthly POPIA review | Scheduled job | Privacy gaps. | Consent coverage, retention and open rights requests. |
+| Monthly security review | Scheduled job | Access risks. | Access patterns, cross-tenant denials, audit coverage. |
+
+> Claims-role and research agents run read-only checks freely. Every other agent asks before each step.
+
+### The group room: the AI team chat
+
+Open AI agents, then the "Ask the team" card. The chat panel has four tabs: Group room, Ask one agent, Meeting notes and Meet the team.
+
+- 1. You (the manager) pick the case and tick "I am using fictional data only".
+- 2. You pick which of the 12 specialists join (1 to 12).
+- 3. You ask one question.
+- 4. Each specialist answers in turn, speaking for its own lane. Each one sees the question and the earlier answers in the same round, so later answers build on earlier ones.
+- 5. Each reply shows whether it came from the model or is a sample reply, and which model, if any.
+- 6. If you ask the same thing twice, ClaimTrace offers to save it as a reusable skill. One click reruns it with the same specialists.
+- 7. If you ask for a browser job in the chat ("go to this page", "fill the call-back form"), the room shows a proposal card with every step. Nothing runs until you press Approve.
+
+#### The 12 specialists in the room
+
+| Specialist | What it must deliver |
+|---|---|
+| ClaimTrace assistant | General questions and plain-language draft help. |
+| Investigator Lead & Evidence Pack Assistant | A balanced, reviewable case brief. |
+| Claims SLA & Completeness Coordinator | Document completeness and the regulated clock. |
+| Document Evidence Analyst | Missing documents, inconsistencies, provenance, duplicate media. |
+| Entity & Geospatial Verification Analyst | Relationship and location anomalies, with innocent explanations. |
+| Network, Timeline & Payout Pattern Analyst | Relationships and timing patterns a single-claim review misses. |
+| Tool & Integration Auditor | What is genuinely connected, simulated or unavailable. |
+| DevSecOps & Privacy Assurance Analyst | Security findings, access, residency and privacy readiness. |
+| Consent & Insurable-Interest Analyst | Presence and independence of consent evidence. |
+| Estate & Benefit Authority Analyst | Executor, estate and beneficiary-authority documents. |
+| Agent Remuneration Auditor | Early claims, lapses after clawback, commission flows, shared contacts. |
+| Authorised Public-Source Research Analyst | Public sources, with exact source, access time and limits. |
+
+#### What the AI workers must deliver
+
+- A written answer in its own lane, in plain language.
+- The source documents it relied on, or the ones still needed.
+- Innocent explanations next to any concern.
+- The next human step (what the reviewer should do).
+- A clear label: AI draft for human review. No decision, no payment, no message.
+- For browser and fetch tasks: screenshots with SHA-256 fingerprints and an audit entry.
+
+#### How a person joins the group chat
+
+- The person running the room is the human in the chat. They post the question, read every answer, and approve or decline any proposed action.
+- A person can hand an agent's draft to another specialist to correct (up to 3 hand-offs) and add their own note.
+- Colleagues join through the shared workspace: they sign in to the same organisation and see the same case, decisions and audit trail. Any decision a draft leads to goes to Needs your OK, where a second named person approves.
+- Meeting notes: paste a meeting transcript and ClaimTrace lists the action points, decisions and open questions, quoting each line. Copy them, download a CSV, or post them to the team's Slack channel through a Slack webhook.
+- Honest note: there is no separate chat app and no live multi-person typing in one room yet. People collaborate through the shared case, approvals and Slack.
+
+### Bot builder: how users create their own bots
+
+Only the Head of Forensics or Compliance can build bots. The builder sits under AI agents > My agents > Bot builder.
+
+| Step | What you fill in | Rules |
+|---|---|---|
+| 1. Start | Start blank, or pick a template. | Templates: Funeral claim screener, Document consistency checker, Register look-up bot, Request letter drafter. |
+| 2. Name | A short name. | Up to 60 characters, one line. |
+| 3. Rules it applies | Which specialist's lens the bot uses (for example investigator lead or document evidence). | Six lenses to choose from. |
+| 4. Purpose | One sentence on what it is for. | Up to 280 characters. |
+| 5. Instructions (optional) | Style and checks, e.g. "Lead with what is missing." | Up to 2 000 characters. Requests for autonomy are refused. |
+| 6. Tools | Up to 4 of: claim brief, evidence lookup, public research, OSINT request, browser form fill, draft a note. | Each tool has a fixed effect: read-only, draft, browser fill or four-eyes. |
+| 7. Approval | "Read-only runs freely" or "Ask before every task". | Any tool that drafts, fills or does OSINT always needs approval. |
+| 8. Who may run it | Pick roles: forensics, legal, finance, underwriter, compliance. |  |
+| 9. Browser playbook | If the bot uses the browser: steps in visible field names. | The last step always stops before submit. |
+| 10. Create, then activate | Create bot. It starts as a draft. | If it drafts, fills forms or requests OSINT, a second person must activate it. You can pause it any time. Every change is versioned in the bot change log. |
+
+#### Other ways to shape a bot
+
+- Template marketplace: 8 ready-made life and funeral bots (for example "Life: late beneficiary change", "Funeral: parlour and payout patterns"). Preview the notes, then "Add to my team".
+- Teach this agent: give a specialist up to 20 short notes such as "always list the missing document first". Notes shape style and checks; they cannot widen the bot's powers.
+- Saved skills: a repeated question becomes a one-click skill.
+
+### Computer use: how agents use their own browser
+
+"Computer use" means an agent works a web page the way a person would: open, read, type and click. In ClaimTrace it is fenced in tightly. Four kinds of browser task exist:
+
+| Task | What it is for | How it is kept safe |
+|---|---|---|
+| Browser task (public register) | Fill the search on an approved public register such as CIPC or HPCSA, read the record, capture it. | Step plan shown first; Run or Skip each step; typing and clicking need Approve; stops before submit. Register access is a labelled placeholder today. |
+| Form fill from chat | Fill a form with proposed values (practice call-back form). | You see every field and value first. Fill only after Approve. Always stops before Submit. Payment, login, banking and card forms are refused outright. |
+| Portal fetch | Sign in to a claims portal, fetch tables (claims register, payments), take screenshots. | Practice portal only today. Sign-in is used once and held in memory, never stored. Real portals plug into the hosted worker later, never with stored passwords. |
+| Web read | Open a public web page and pull out an answer. | Read-only. No forms, logins, posts or purchases. Proof is a SHA-256 of what was read. |
+
+#### The isolated portal runner
+
+- A separate browser worker (Playwright driving Chromium) that only talks to approved addresses.
+- It blocks every outside address and every write request at the network layer.
+- Only synthetic case references on an assigned list can be opened.
+- "Request final submission" never clicks anything. It always returns "human approval required".
+- Every screenshot is fingerprinted; every action goes into a hash-chained audit log.
+- A recorded flow can be saved as a skill (a list of steps, not a script) and replayed only with a one-time approval token.
+- Results go into the evidence vault only after a reviewer approves.
+
+#### Example
+
+An investigator types "Check Eternal Rest Funeral Parlours on CIPC". The agent shows four steps: open the registry page, read the company record, type the company name, click Search. Steps 1 and 2 run on Run; steps 3 and 4 need Approve. The agent captures screenshots, shows what it found (company, year registered, directors), and stops. A person decides what happens next.
+
+### Scheduled checks (9 jobs)
+
+| Job | How often | What it drafts |
+|---|---|---|
+| PPR sweep | Hourly | Escalation notices for due or breached claims. |
+| Scoring | Daily | Refreshed agent and provider integrity scores. |
+| Missing documents | Daily | Document requests. |
+| Duplicate audit | Weekly | A duplicate summary across open claims. |
+| Graph audit | Weekly | A report on unreviewed clusters. |
+| Retrospective | Monthly | Decisions, overturns and false-flag lessons. |
+| Finance pack | Monthly | Savings statement and fee summary. |
+| POPIA review | Monthly | Consent, retention and rights requests. |
+| Security review | Monthly | Access patterns and cross-tenant denials. |
+
+> Jobs prepare drafts only. Nothing sends, holds or books by itself.
+
+## 7. Verification: fake deaths, SIM and RICA, and cheaper Home Affairs checks
+
+### How a suspicious death is checked
+
+ClaimTrace never says "fake death". It says whether the death is corroborated, partly corroborated, has a data gap, or has conflicts for a person to review. Three tools work together.
+
+#### 1. The six-step death checklist (free checks first)
+
+| Step | What to do | Source | Cost |
+|---|---|---|---|
+| 1. Original death report | Get the original death notice (form DHA-1663) and confirm it with Home Affairs through the insurer's accredited channel. | Department of Home Affairs | Official channel (paid) |
+| 2. Estate file | Search for a deceased-estate file in the name and ID. No file weeks later is a lead, not proof. | Master's Deceased Estates Online | Free |
+| 3. Gazette notice | Search deceased-estate notices (Forms J187/J29) and compare the executor with the claimant. | Gazettes.Africa | Free |
+| 4. Funeral parlour | Call the parlour on an independently found number and confirm the service took place. | Claim documents | Free |
+| 5. Certifying doctor | Contact the doctor through practice records, not the number on the form. | Claim documents | Free |
+| 6. Trust payout | If the payout goes to a trust, look up its beneficial owners. | Master's Trust register | Free |
+
+#### 2. Seven-point corroboration (case workspace)
+
+Home Affairs death record, biometric validation, funeral home, hospital information, employer information, other corroboration, and the human determination. Each shows Verified or Pending, with the supporting material. Not every point applies to every case.
+
+#### 3. The corroboration engine
+
+- Needs at least two independent groups of evidence: medical, mortuary, police, community, financial or telecom.
+- Looks for conflicts: activity on the deceased's phone, bank or policy after the death; the same death claimed twice; the same certificate, doctor signature or mortuary on other claims.
+- Every conflict becomes a human review task with innocent explanations (a family member using the phone, for example).
+
+#### Example
+
+SYN-CLM-001, R 180 000: the death was reported by word of mouth, the registering office is unusual for the area, and there is a living-person signal. Biometric validation stays Pending. The investigator checks for an estate file (none), calls the parlour on an independent number, then requests the original death notice. Only then does the team pay for a Home Affairs confirmation.
+
+### How SIM-swap, RICA and mule-account checks work
+
+| Rule | What fires it | Innocent explanation shown |
+|---|---|---|
+| S1 | SIM swap within 72 hours before a bank-detail change. | A lost phone is often replaced just before bank details are updated. |
+| S2 | SIM swap within 168 hours (7 days) before the claim. | A bereaved family may change SIM or number around a death. |
+| S3 | SIM younger than 30 days. | A new SIM after a lost or stolen phone. |
+| S4 | More than one number in 90 days. | People change numbers when they change networks. |
+| S5 | Number shared with an agent or another claim. | Families often share one phone. |
+| RICA | The RICA name and address do not match the claimant. | Shown on the RICA tab with the record. |
+| M1 | Bank account younger than 90 days. | New accounts are opened for estates. |
+| M2 | 5 or more credits in 30 days. | Shown with the facts. |
+| M3 | Credits from 3 or more unrelated payers. | Shown with the facts. |
+| M4 | Paid out within 48 hours of the credit. | Shown with the facts. |
+
+- The SIM and RICA view gives a fixed-rule score (not AI), a timeline, innocent explanations and a step-up plan.
+- A payment hold can be proposed but never applied automatically. A named person approves it.
+- Status: SAMPLE. There is no live telco connection yet. The connector is built to the CAMARA standard that SA networks are adopting, so it can switch on when a telco contract is signed.
+
+### Saving money on Home Affairs checks (R 10 real-time and R 1 per field)
+
+Since 1 Jul 2025 Home Affairs charges R 10 for a real-time check and R 1 per field in a batch. Most insurers pay the full real-time price, often through a reseller with a markup, and often buy every field. ClaimTrace saves money with four levers:
+
+| Lever | How it saves | Example |
+|---|---|---|
+| 1. Tier and provider routing | Sends each check to the cheapest suitable route: batch where time allows, real-time only when a live claim needs it. | A book sweep is never real-time. |
+| 2. Field minimisation | Buys only the fields the job needs. The ID number is free; each other field costs R 1 in batch. | A death sweep buys only "alive or deceased": R 1 instead of R 9 for all nine fields (89% less). |
+| 3. Duplicates blocked | Stops the same person being checked twice in a short time. | Two departments ask about the same ID on the same day: one charge, not two. |
+| 4. Invalid IDs stopped | Runs the free SA ID checksum first. Invalid IDs are never sent. | A mistyped ID is caught for free instead of costing R 10. |
+
+#### What each job buys
+
+| Job | Fields bought | Batch cost | Real-time cost |
+|---|---|---|---|
+| Book sweep (alive or deceased) | Alive or deceased | R 1 | Never real-time |
+| Death claim check | Forenames, surname, alive or deceased, date of death | R 4 | R 10 (only when the claim is live) |
+| New policy identity check | Forenames, surname, date of birth, alive or deceased | R 4 | R 10 (when live) |
+| Beneficiary tracing | Forenames, surname, marital status, alive or deceased | R 4 | Never real-time |
+
+#### Worked example: a 100 000-policy book swept every month
+
+| Approach | Cost per month |
+|---|---|
+| Real-time check per policy (R 10) | R 1 000 000 |
+| Batch, all nine fields (R 9) | R 900 000 |
+| ClaimTrace: batch, death field only (R 1) | R 100 000 |
+| ClaimTrace, after invalid IDs and duplicates are removed (say 3%) | about R 97 000 |
+
+A sweep also finds policyholders who have died but whose premiums are still collected, or whose claims were never lodged: these appear as death leads for a person to confirm.
+
+#### Other parts of the Verification costs page
+
+- Run a check: pick a job and see the route, fields and price before running.
+- Book sweep: sweep the sample book and get death leads.
+- Invoices: load a provider invoice and reconcile it line by line against the ledger.
+- Rate card: enter signed contract rates; a contract rate always beats the reference price.
+- Ledger: every check is recorded in a hash-chained ledger.
+- Pilot mode: Active (route to cheapest) or Shadow (record what it would have saved without changing anything). Finance or Compliance can switch.
+- Sample fee model on the page: 20% of verified saving, minimum R 5 000 a month.
+- Status: the engine is LIVE; the providers (Home Affairs OVS, two sample intermediaries) are SAMPLE. Experian, VerifyNow and XDS/TransUnion are listed but need contracts. Before go-live: a Home Affairs access agreement, a confirmed ClaimTrace role (agent, operator or reseller), contracts that allow batching, and a POPIA operator agreement.
+
+### Other verification tools
+
+- Document forensics: PDF edits, date conflicts, serial numbers, ID checksums, reused signatures and photos.
+- Address check: open map, street photo and a fingerprint of each record.
+- Bank account checks (AVS-R): SAMPLE only. Never presented as a live bank check.
+- CIPC and HPCSA registers: labelled placeholders that stop before submit and never invent a result.
+
+## 8. How reports, evidence and the court pack are put together
+
+### 1. Evidence: sealed as it comes in
+
+- Every document, photo, screenshot or capture goes into the evidence vault (drag and drop, camera or browse).
+- Each item must be tagged by strength: Verified fact, Documented allegation, Inference, Hypothesis or Unknown. The tag cannot be left empty.
+- Each item gets a SHA-256 fingerprint and is linked to the one before it (a hash chain). Changing any item breaks the chain.
+- A Merkle root gives one fingerprint for the whole vault, and each item has an inclusion proof.
+- "Run tamper check" re-checks every link. "Simulate tamper attack" shows what a broken chain looks like.
+- Agent screenshots and map captures are sealed only after a reviewer approves.
+- Honest note: this is tamper-evident custody. It is not a legal admissibility ruling. A court still decides.
+
+### 2. The case file
+
+The case workspace pulls the sealed evidence, timeline, death corroboration, relationships, map, SIM/RICA/bank results, document checks, AI findings, human decisions and audit history into one file. "Make video summary" renders a 30-second slide video for adjusters.
+
+### 3. Reports
+
+| Report | Who it is for | How it is made |
+|---|---|---|
+| Executive briefing (5 to 10 slides) | Board and executives | Reports page > Export as PDF. Each slide shows its source (savings ledger, Needs your OK, case workspace, AI workforce, audit). |
+| Detailed forensic report | Investigators, legal | Case-level findings, method and evidence. |
+| Finance and assurance statement | CFO, auditors | Transaction-level calculations, reconciliation and sign-offs. |
+| Board PDF and Finance statement | Board, Finance | Made on the server after two Finance sign-offs (Finance sign-off page). |
+| Rand-found statement | CFO | PDF of confirmed value only. |
+| CFO verification statement | CFO | PDF from the Verification costs page. |
+| CSV exports | Analysts | Leads, cases, network report, agent analytics, ledger. |
+| Document studio drafts | Board, investigators | Draft PDFs marked as drafts, with revisions and an independent review. |
+
+### 4. The court-preparation and legal pack
+
+| Document | What it is | Where |
+|---|---|---|
+| Letter of demand | Demands repayment within 14 days, with the claim, policy and basis for recovery filled in. | Recovery |
+| Rule 46A notice | The notice needed before executing against a primary residence. | Recovery |
+| Section 300 referral memo | Referral under CPA s300 (criminal compensation order). | Recovery |
+| Attorney / AFU handover pack | Bundles the case, evidence references and recovery position for the attorney or the Asset Forfeiture Unit. | Recovery > Draft handover |
+| Counsel review pack | Source-linked pack after testing the recovery maths (sale proceeds less bonds, arrears and costs). | Legal escalation |
+
+Every legal document carries the banner "SAMPLE DRAFT, NOT LEGAL ADVICE, requires review and signature by the insurer's legal panel".
+
+### 5. Review and dispatch
+
+- Draft in Inquiries, Legal, Finance or Document studio.
+- A different authorised person reviews it.
+- Only then does it appear in the Dispatch centre.
+- ClaimTrace itself never sends, files or pays. The insurer's own channels do.
+
+## 9. Connections: stakeholders and third-party tools
+
+### Stakeholders and how each one uses ClaimTrace
+
+| Stakeholder | What they do in ClaimTrace | What they get |
+|---|---|---|
+| Claims assessors and managers | Work the claims queue and Needs your OK. | Faster honest claims, held risky ones. |
+| Head of Forensics and investigators | Case workspace, checks, AI team, bot builder. | Complete case files. |
+| Legal and recoveries | Recovery desk, legal escalation, dispatch. | Legal drafts and recovery ranking. |
+| Finance and CFO | Savings ledger, Finance sign-off, bank reconciliation, verification costs. | Signed-off numbers and statements. |
+| Compliance and Information Officer (DPO) | Compliance, vault, consent, POPIA. | Proof of controls and privacy. |
+| Underwriters | Risk scores, agent and provider patterns. | Feedback on bad business. |
+| Board and executives | Executive board, reports. | Traceable board packs. |
+| Claimants and families | Not users. Benefit from the fast track, neutral wording and an appeal route. | Fair, faster treatment. |
+| Funeral parlours, doctors, employers | Contacted by people using independently found numbers. | Confirmation requests, never accusations. |
+| Home Affairs, Master's office, Gazette | Death and estate sources. | Checks through official channels or free public sources. |
+| Banks, telcos, bureaus | Bank account checks, SIM/RICA, identity checks. | Via contracted connectors (sample today). |
+| Attorneys, counsel, SAPS, AFU | Receive handover packs. | Evidence-backed packs. |
+| Regulators and ombud (FSCA, PA, Information Regulator, FAIS/Insurance ombud) | Rely on the audit trail and clocks. | Defensible decisions. |
+
+### Third-party tools and services
+
+| Tool or service | Used for | Status |
+|---|---|---|
+| Insurer claims system (REST or webhook) | Bringing claims in. | LIVE on mock feeds; profiles for API key and bearer token |
+| CSV / Excel / PDF / scans | File intake. | LIVE |
+| OpenStreetMap, MapLibre, OpenFreeMap | Address search and maps. | LIVE |
+| Panoramax / Mapillary | Open street-level photos. | LIVE (Mapillary when a key is set) |
+| Google Maps | Optional, only if the insurer supplies a key. | Not used by default |
+| Home Affairs OVS and resellers (Experian, VerifyNow, XDS/TransUnion) | Identity and death checks. | SAMPLE / contract needed |
+| Telco SIM-swap and RICA (CAMARA standard) | SIM checks. | SAMPLE |
+| BankservAfrica AVS-R and DebiCheck | Bank account checks. | SAMPLE source |
+| Deeds Office, WinDeed, CIPC | Property and company tracing. | SAMPLE source; CIPC placeholder |
+| HPCSA register | Doctor checks. | Placeholder |
+| XTND, Astute, ICB exports | Industry data. | SAMPLE source |
+| WhatsApp Business and USSD | Consent confirmation. | SAMPLE source |
+| Gmail, Calendar, Drive, Outlook, OneDrive, Teams, Slack, WhatsApp, Salesforce, HubSpot, Jira, Trello, Notion | Read-only evidence search and drafts. | SAMPLE via Composio (demo only, replaced by the insurer's own integrations) |
+| Slack incoming webhook | Posting meeting action points. | LIVE (the insurer's webhook) |
+| SAFLII and public research sources | Court cases and research. | LIVE research worker (sign-in) |
+| Maigret, SpiderFoot, Social Analyzer | OSINT public footprint. | Separate worker, four-eyes approval |
+| GitHub Actions | Hosted batch runs for sample skills. | Needs setup |
+| PostgreSQL | Optional database. | Optional (local store by default) |
+
+### Technology behind ClaimTrace
+
+| Part | Technology |
+|---|---|
+| Web app | React, Vite, Tailwind, Inter font, lucide icons, Recharts and D3 charts, Fabric.js annotation. |
+| Server | Node.js with Express (TypeScript), local write-through store or PostgreSQL. |
+| Maps | MapLibre, OpenFreeMap tiles, OpenStreetMap search, Panoramax or Mapillary photos. |
+| Documents | PDF.js, Tesseract OCR, ExcelJS, jsPDF and autotable, Python document lab. |
+| Video | node-canvas and ffmpeg (no audio, no outside calls). |
+| Voice | Vosk speech recognition in the browser. |
+| AI | NahaLabs intelligence SDK; rules-only by default; optional local model on the insurer's server. |
+| Browser agent | Playwright driving Chromium in an isolated runner. |
+| Security | SHA-256 hash chain and Merkle tree, RFC 6238 two-factor codes, role-based access, tenant isolation. |
+| Hosting | Sample deployment today; production must be in South Africa (AWS af-south-1 or Azure SA North). |
+
+## 10. Every button, page by page
+
+Buttons were collected by crawling all 53 pages of the live app. Repeated row buttons (one per claim or case) are listed once.
+
+### Header (every page)
+
+| Button or click | What happens |
+|---|---|
+| ClaimTrace logo | Goes back to Home. |
+| Search modules | Type to jump to any page. |
+| Speak a command | Say a command; it is transcribed in the browser and run. |
+| Notifications (7) | Opens waiting alerts and clock warnings. |
+| More options | About this page, export overview, ledger alerts, light or dark theme, report a bug. |
+| Account | Sign in or out, see your role. |
+| i (Info) | Opens the background detail for the page. |
+
+### Home (/)
+
+| Button or click | What happens |
+|---|---|
+| See a worked example | Opens the clean claim and fraud claim walkthrough. |
+| Hide introduction | Hides the intro panel. |
+| Review what needs you | Opens Needs your OK. |
+| Each waiting claim row (e.g. POL-SYN-5104, R 120 000) | Opens that claim's decision. |
+| See all that need you | Opens the full queue. |
+| Open evidence & value | Opens the money proof page. |
+| Run a look-back | Opens Look-back to check claims already paid. |
+| Ask an AI agent | Opens AI agents. |
+| Open the claims queue | Opens Claims, ranked by deadline and amount. |
+
+### Needs your OK (/needs-ok)
+
+| Button or click | What happens |
+|---|---|
+| Each claim row | Opens the decision panel for that claim. |
+| 5 checklist boxes | Must be ticked before a decision can be recorded. |
+| Record: cleared as innocent | Records that the innocent explanation was confirmed. |
+| Record: keep investigating | Keeps the case open. |
+| Escalate for second approval | Sends it to a second named person. |
+
+### Claims queue (/claims)
+
+| Button or click | What happens |
+|---|---|
+| Search, previous/next page, view options | Find and page through claims. |
+| Claim row (e.g. SYN-CLM-001) | Opens the claim. |
+| Tabs: Summary, Sources, Agent, Delay notice | Switch the claim view. |
+| About these indicators | Explains each signal. |
+| Load sources and assemble view | Pulls the source documents into one view. |
+| Sync context | Refreshes the claim context for the agent. |
+| Agent history | Shows actions the agent took. |
+| View 9 agent guardrails | Lists the rules the agent obeys. |
+| Run agent analysis | Runs the AI review (draft only). |
+| About delay notices / Try a blocked example / Check and record notice | Checks whether a delay notice is lawful and records it. |
+
+### Finding reviews (/finding-reviews)
+
+| Button or click | What happens |
+|---|---|
+| Sign in for workspace access | Sign in to see permitted records. |
+| Find permitted workspace records | Search records you may see. |
+| Open workspace finding reviews | Open the review list. |
+| Read notification draft | Read the drafted notice. |
+
+### Inquiries, Finance & invoices, Document studio, Legal escalation
+
+| Button or click | What happens |
+|---|---|
+| New draft | Starts a new draft linked to a source record. |
+| Save draft | Saves a revision for review. |
+| Add line item / Remove line (invoices) | Edit invoice lines. |
+| Start a draft from this scenario (legal) | Creates a counsel pack draft from the tested scenario. |
+
+### Intake (/intake)
+
+| Button or click | What happens |
+|---|---|
+| Upload a file | CSV, Excel, PDF or scan. |
+| Test connection | Checks the claims-system connector. |
+| Pull claims | Fetches claims over REST. |
+| Test a webhook push | Sends a test push to check webhook set-up. |
+| About this | Explains intake and sign-in settings. |
+
+### Look-back (/leakage) and Six-month audit (/retro-audit)
+
+| Button or click | What happens |
+|---|---|
+| Upload claims file | Upload your paid-claims CSV or Excel. |
+| Load sample file | 38 fictional claims. |
+| Load synthetic six-month book | About 2 000 fictional claims with planted patterns. |
+| Download template CSV | The column template. |
+| How the scan works | Explains the rules. |
+| About large-file audits / Upload or resume audit / Start another audit / Reload saved historical audit | Handle 6 to 12-month files in chunks. |
+| Run the six-month audit | Runs the chunked audit on the sample. |
+
+### Case workspace (/case-workspace)
+
+| Button or click | What happens |
+|---|---|
+| Case picker | Choose SYN-CLM-001 to 010. |
+| 10 tabs | Overview, timeline, identity & death, relationships, geospatial, SIM/RICA/bank, documents, AI findings, human decisions, audit. |
+| Inspect evidence: ... | Opens the evidence behind that signal. |
+| Make video summary | Renders a 30-second adjuster video. |
+| Open relationships / evidence vault / AI workforce | Jump to the related page. |
+
+### Risk radar (/risk-radar)
+
+| Button or click | What happens |
+|---|---|
+| Claim signals / Provider clusters | Switch between views. |
+| Review filter | All, with signals, or verification gaps. |
+| Open source | Opens the source record. |
+
+### Relationship map (/network)
+
+| Button or click | What happens |
+|---|---|
+| Entity buttons (address, agent, bank, claim, device, document, doctor, parlour, person, phone, policy) | Select an entity to see its links. |
+| Explore ... | Expands that entity's links. |
+| Show all 15 leads | Lists every lead. |
+| Export these 15 leads (CSV) | Downloads the leads. |
+
+### Document forensics (/document-forensics)
+
+| Button or click | What happens |
+|---|---|
+| Use the sample edited PDF | Runs the edit scan on a sample. |
+| Upload the sample PDF file / photo file | Fingerprints and checks the file. |
+
+### Address check (/address-verification) and Map check (/map-preview)
+
+| Button or click | What happens |
+|---|---|
+| How the address check works | Explains sources. |
+| Use a sample address | Fills an address OpenStreetMap can find. |
+| Verify address | Searches, shows map and street photo, and fingerprints each record. |
+| Zoom in / out / rotate | Map controls. |
+| Capture this view | Saves the map view with provenance. |
+| Open in OpenStreetMap | Opens the location on OSM. |
+
+### SIM swap & RICA (/sim-rica) and rules (/rule-checks)
+
+| Button or click | What happens |
+|---|---|
+| Test scenario picker | Shared number, office number, unavailable data. |
+| Approve sample brief for the Vault | A named reviewer seals the brief. |
+| Tabs: SIM swap, RICA, Mule accounts, Staged incident, Payments, Catalogue | Switch rule sets. |
+| Scenario buttons (e.g. PIN after a SIM swap) | Run the rules on that scenario. |
+
+### Risk scores (/checks)
+
+| Button or click | What happens |
+|---|---|
+| Risk scores / Bank statement forensics / Savings classes / Savings approval | Switch between the four tools. |
+
+### Research pages (/claim-intelligence, /external-research, /forensic-desk)
+
+| Button or click | What happens |
+|---|---|
+| Sign in / Open research workspace / Open signed workspace | Enter the signed workspace. |
+| Research search, Court cases, Case library, Regulatory, News, History, Monitoring | Research areas. |
+| Overview, Documents, Public leads, Findings & review, Timeline & links, Field capture | Forensic desk areas. |
+
+### Document intelligence (/document-intelligence) and Annotation (/annotate)
+
+| Button or click | What happens |
+|---|---|
+| Document buttons (claim form, payment advice, policy schedule) | Pick a document. |
+| Mark document reviewed / Reset | Record review. |
+| Generate JSON / Generate CSV | Export fields. |
+| Load synthetic sample | Load an image to mark up. |
+| Pen, Highlight, Arrow, Box, Note, Move, colours, Undo, Erase, Clear | Drawing tools. |
+| Save draft note / Download annotated copy | Keep the work. |
+
+### Recovery (/recovery)
+
+| Button or click | What happens |
+|---|---|
+| Read recorded recovery position | Reads a recorded case from the recovery API (sign-in). |
+| Add / Import case | Add a recovery case. |
+| Filters: All, CPA s300, Write-off, Rule 46A, Ring/AFU | Filter the list. |
+| Case rows SYN-RC-001 to 024 | Open a case. |
+| Tabs: Overview, Assets & legal, Scenarios, Draft handover, Human decisions, Tracing | Case views. |
+| Generate Attorney / AFU handover pack | Creates the handover draft. |
+| Draft brief | AI drafts a brief for review. |
+| Record reviewer decision | Records the human decision. |
+
+### Case and recovery desk (/case-desk)
+
+| Button or click | What happens |
+|---|---|
+| Assign / Add note / Hold / Escalate | Case actions. |
+| Export cases CSV / Export network report CSV | Downloads. |
+| Record payment / Close recovery / Write off | Recovery actions. |
+| Sample: pay the rest / write off with a reason / Start a new sample recovery | Practice actions. |
+| Download board PDF from the server | Server-made PDF. |
+| Log access / correction / deletion request | POPIA requests. |
+| Simulate a breach alert | Drafts a breach alert (sending off). |
+
+### Bank reconciliation (/bank-reconciliation) and Dispatch (/dispatch)
+
+| Button or click | What happens |
+|---|---|
+| Load synthetic CSV example | Loads sample files. |
+| Import and propose matches | Proposes matches. |
+| Dispatch: no buttons until a reviewed document arrives | By design. |
+
+### Value pages
+
+| Button or click | What happens |
+|---|---|
+| Savings ledger tabs: Position, Reconciliation, Transactions; How the ledger counts | Ledger views. |
+| Executive tabs: Executive, Claims manager, Investigator; Review; Open the tray; Open decisions | Executive views. |
+| Evidence & value: CFO, Investigation team, IT; value record rows | Proof by audience. |
+| Rand found: Export PDF statement | Downloads the statement. |
+| Verification costs tabs: Savings, Run a check, Book sweep, Invoices, Rate card, Ledger | Cost views. |
+| Switch to shadow / Run check / Run sweep / Load sample invoice / Reconcile / Add rate / CFO statement (PDF) | Cost actions. |
+| Finance sign-off tabs: Summary, Ledger, Board pack, Deadline clock | Sign-off views. |
+| Finance sign-off / Export CSV / Generate board PDF and Finance statement | Sign and export. |
+| Reports: report type cards, Source links, Export as PDF | Board reports. |
+
+### AI agents (/ai-agents)
+
+| Button or click | What happens |
+|---|---|
+| Tabs: New task, My agents, Needs you, Activity | Main views. |
+| Start (with task box) | Describe a task in words. |
+| Quick tasks: check address, read sample PDF, look for SIM swap, who else used this certifier | One-click tasks. |
+| Task cards: Fetch portal data, Research a question, Read a file, Ask the team, Check an address, Review messages, Run a browser task, Check a SIM, Open a tool | Open each task in a side panel. |
+| How it works & safeguards | Explains the rules. |
+| My agents: Run, Show all 27, filter, Bot builder | Agent list and builder. |
+| Bot builder: template, Start blank, Create bot, Cancel, Activate, Pause | Build and control bots. |
+| Needs you: approval queue and bot change log | Approve agent work. |
+| Activity: New browser task, Run step, Skip step, Approve step, download screenshot | Run the browser agent step by step. |
+| Research sources: New request, Open Forensic Desk / Claim Intelligence / documents | Research workers. |
+| Group room: pick specialists, Ask, Save as skill, Approve run / fill / submit, Decline | Team chat actions. |
+| Meeting notes: Find action points, Use a fictional example, Copy, Download CSV, Post to Slack, Forget the address | Transcript to actions. |
+| Template marketplace: Preview the notes, Add to my team | Add ready-made bots. |
+
+### Ops (/ops) and Agent connections (/connected-agents)
+
+| Button or click | What happens |
+|---|---|
+| Run <job> now (9 buttons) | Runs a scheduled check now; drafts only. |
+| App tabs (Gmail ... Notion) | Pick a connected app. |
+| Hash attachment | Fingerprints an attachment for the vault. |
+| Draft: send reply / create event / share file / post message | Drafts only, into the approval queue. |
+| Correlate | Finds links across apps. |
+
+### Compliance (/compliance), Vault (/vault), Consent (/consent)
+
+| Button or click | What happens |
+|---|---|
+| About this, Export CSV, Analyze SYN-CLM-005, Search, paging | Controls and analytics. |
+| Control rows CG-01 to CG-10 | Open each control. |
+| Run tamper check / Simulate tamper attack | Check the vault chain. |
+| Drag & drop / Camera capture / Browse files | Add evidence. |
+| Append & compute SHA-256 chain | Seal the item. |
+| Confirm + comprehension answer / Decline / Silent duress ("Not Me") | Consent simulator. |
+| All policies / Consent & channel gaps / Silent duress | Filters. |
+
+### Settings, Sign-in and Help
+
+| Button or click | What happens |
+|---|---|
+| Sign in / Go to sign-in | Settings and tools need sign-in. |
+| Sign in with email / Log in to organisation / Continue as visitor / Create organisation account | Sign-in options. |
+| Sample accounts (Maria, Sipho, Thandi, Finance, Admin, Lerato) | Try each role. |
+| Worked example: clean claim, fraud pattern, Load these sample cases | Training. |
+| Voice: Speak the command, command chips, Check command | Voice commands. |
+
+## 11. What is live, what is sample, and what is still open
+
+### Live today
+
+- Look-back scan (100 000-row files), claims queue, Needs your OK, case workspace, document forensics, address check with open maps.
+- Savings ledger, Finance sign-off, board PDF, Rand found, reports, bank reconciliation, dispatch gate.
+- AI agents hub, group room, bot builder, templates, scheduled checks, browser agent on sample pages.
+- Evidence vault (hash chain and Merkle root), audit trail, POPIA tools, sign-in with two-factor and tenant isolation.
+- Verification cost engine (routing, field minimisation, dedupe, invalid ID, invoices, ledger).
+
+### Sample (built, waiting for a contract or access)
+
+- Home Affairs and identity bureaus, telco SIM-swap and RICA, bank account checks (AVS-R), CIPC and HPCSA registers, WhatsApp/USSD consent, Composio app connections.
+
+### Still open
+
+- Ranking accuracy (S2): planted fraud is caught (76%) but too much lands in Low. The fix (F-4, re-weighting and the funeral-parlour rule) is waiting for your decision.
+- Server-made Excel export (F-7).
+- Production hosting in South Africa (the current deployment is a sample).
+- Planned specialists: intake triage, policy servicing, payout operations, provider liaison, ombud, retention.
+- Live multi-person chat in the group room.
+
+### What the insurer needs to provide for go-live
+
+- A claims export (6 to 12 months) for the free look-back.
+- Named approvers for each role.
+- Provider contracts: Home Affairs access (directly or via a reseller), telco, bank verification.
+- A POPIA operator agreement and a South African hosting choice.
+
+## 12. Plain-language glossary
+
+| Term | Meaning |
+|---|---|
+| Lead | Something worth a second look. Not proof. |
+| Innocent explanation | A normal reason the signal could appear. |
+| Four-eyes | Two different people must approve. |
+| Protected | A risky payment stopped before it left. |
+| Saved | Confirmed after review and Finance sign-off. |
+| Found | Already paid wrongly, found in a look-back. |
+| Recovered | Cash back in the bank, matched to a bank line. |
+| PPR clock | The regulated claim decision timeline: 2 + 14 SA business days. |
+| SHA-256 | A digital fingerprint. Change one letter and the fingerprint changes. |
+| Hash chain | Each fingerprint includes the one before, so tampering shows. |
+| Merkle root | One fingerprint for the whole vault. |
+| RICA | The law that links every SIM card to a registered person and address. |
+| SIM swap | Moving a phone number to a new SIM card. |
+| Mule account | A bank account used to receive and quickly move fraud money. |
+| OSINT | Open-source intelligence: public information online. |
+| AFU | The NPA's Asset Forfeiture Unit. |
+| Rule 46A | Court rule protecting a primary home from execution without court oversight. |
+| CPA s300 | Criminal Procedure Act section for compensation orders. |
+| DHA-1663 | The Home Affairs death notice form. |
+| Computer use | An AI agent working a web page like a person: open, read, type, click. |

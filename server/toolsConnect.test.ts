@@ -168,13 +168,20 @@ test('disconnect disables the connected account and is idempotent when absent', 
   } finally { close(); }
 });
 
-test('all tools routes require an authenticated principal', async () => {
+test('signed-out visitors see a static not-connected status; every other tools route needs a principal', async () => {
   const { base, calls, close } = await withServer(() => ({ json: {} }), { key: 'test-key', principal: null });
   try {
     const r = await fetch(base + '/api/tools/status');
-    assert.equal(r.status, 401);
-    assert.equal((await r.json()).error, 'AUTH_REQUIRED');
-    assert.equal(calls.length, 0);
+    assert.equal(r.status, 200);
+    const j = await r.json();
+    assert.equal(j.signed_in, false);
+    assert.ok(j.tools.every((t: { connected: boolean }) => t.connected === false));
+    for (const path of ['/api/tools/search', '/api/tools/connect', '/api/tools/disconnect']) {
+      const x = await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      assert.equal(x.status, 401, path);
+      assert.equal((await x.json()).error, 'AUTH_REQUIRED');
+    }
+    assert.equal(calls.length, 0, 'a visitor never reaches Composio');
   } finally { close(); }
 });
 

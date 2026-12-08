@@ -22,6 +22,7 @@ import {popiaRoutes} from './server/popiaApi';
 import {observabilityRoutes, initObservabilityPersistence, logServerError} from './server/observabilityApi';
 import {identityRoutes, initIdentityPersistence, enforceIdentitySession} from './server/identity';
 import {mapsApiRoutes, initMapsPersistence} from './server/mapsApi';
+import {teamRoomsRoutes} from './server/teamRooms';
 import {telcoApiRoutes, initTelcoPersistence} from './server/telcoApi';
 import {incidentControlRoutes} from './server/incidentControl';
 import {enterpriseOperationsRoutes} from './server/enterpriseOperations';
@@ -181,6 +182,11 @@ async function startServer() {
   // bearer token from /api/auth/login; the bootstrap access code
   // (NAHASHIELD_ACCESS_CODE) still works as a fallback.
   const LOGIN_ON = process.env.NAHASHIELD_LOGIN === 'on';
+  // Sample address checks call public OpenStreetMap services: keep signed-out use gentle.
+  const visitorAddressHits=new Map<string,number[]>();
+  const visitorAddressLimit=(ip:string)=>{const now=Date.now();const hits=(visitorAddressHits.get(ip)??[]).filter(t=>now-t<10*60_000);if(hits.length>=10)return false;hits.push(now);visitorAddressHits.set(ip,hits);if(visitorAddressHits.size>5000)visitorAddressHits.clear();return true;};
+  // Sample screens a signed-out visitor can read on a synthetic-data host (fictional data only).
+  const VISITOR_SAMPLE_READS=['/enterprise/state','/intake/log','/synthetic-graph','/insurance-team','/v1/agent-ops/overview','/v1/worked-cases','/verification-costs/overview','/verification-costs/config','/ai/regulatory-feed','/infrastructure/health'];
   app.use('/api/auth',authRoutes(),googleAuthRoutes());
   // Sample-tenant bearer tokens are a separate two-part demonstration
   // credential, never an account JWT. Keep their verifier confined to this
@@ -203,6 +209,21 @@ async function startServer() {
       (req.method==='GET'&&/^\/claims\/[A-Za-z0-9_-]+\/agent-context$/.test(req.path))||
       (req.method==='POST'&&['/workforce/register','/workforce/communications','/audit/view'].includes(req.path)));
     if(visitorOpen)return next();
+    // Read-only sample views and the fictional address walkthrough, for signed-out
+    // visitors on a synthetic-data host only. Never opened when real insurer data is allowed.
+    const syntheticHost=(process.env.CLAIMTRACE_DATA_MODE||'synthetic')!=='insurer';
+    const visitorSample=syntheticHost&&!req.headers.authorization&&!req.headers['x-nahashield-access-code']&&(
+      (req.method==='GET'&&VISITOR_SAMPLE_READS.includes(req.path))||
+      (req.method==='GET'&&/^\/rooms(\/[a-z0-9-]{1,40}\/(messages|stream))?$/.test(req.path))||
+      (req.method==='POST'&&/^\/rooms\/[a-z0-9-]{1,40}\/messages$/.test(req.path))||
+      (req.method==='GET'&&/^\/v1\/maps\/evidence\/[A-Za-z0-9_-]+(\/image)?$/.test(req.path))||
+      (req.method==='POST'&&/^\/v1\/claims\/[A-Za-z0-9_-]{1,64}\/address-verification$/.test(req.path)));
+    if(visitorSample){
+      // Visitors always act as the shared fictional demo tenant: tenant and role headers are ignored.
+      delete req.headers['x-tenant-id'];delete req.headers['x-nahashield-demo-role'];delete req.headers['x-nahashield-demo-user'];
+      if(req.method==='POST'&&req.path.endsWith('/address-verification')&&!visitorAddressLimit(req.ip||'unknown'))return res.status(429).json({error:'Too many sample address checks from this connection. Wait a few minutes, or sign in.',code:'VISITOR_RATE_LIMIT'});
+      return next();
+    }
     return requireAuth()(req,res,next);
   });
   app.use('/api',attachSignedInScope());
@@ -217,6 +238,8 @@ async function startServer() {
   // Verification cost optimisation: router, append-only ledger, invoice reconciliation (simulated providers only).
   app.use('/api/verification-costs', verificationCostRoutes({ store: new VerificationStore(process.env.NAHASHIELD_VERIFICATION_DATA || dataPath('verification-costs.sqlite')), workspace: isolation.current, actor: getActorContext }));
   app.use('/api/admin/owner',ownerAdminRoutes(isolation.claimsLoaded));
+  // Live team rooms (people and agents in one channel, SSE). Visitors share one public sample space.
+  app.use('/api/rooms',teamRoomsRoutes());
   app.use('/api/insurance-team',insuranceTeamRoutes(undefined,(ref:string)=>store.getSnapshot().claims_preview.find(c=>c.claim_id===ref)));
   app.use('/api/slack-relay',slackRelayRoutes({allowLocalTestHost:process.env.SLACK_RELAY_ALLOW_LOCAL_TEST==='1'}));
   app.use('/api/synthetic-graph',graphRoutes());
@@ -1209,8 +1232,10 @@ async function startServer() {
         fallbackErr instanceof Error
           ? fallbackErr.message
           : 'Open-source RSS fallback failed.';
+      console.warn('[regulatory-feed]', topic, fallbackMsg);
       res.status(502).json({
-        error: `${primaryErrorReason ? `Primary search error: ${primaryErrorReason} ` : ''}${fallbackMsg}`.trim(),
+        error: 'The FSCA and Information Regulator news feeds did not answer. Try again in a few minutes.',
+        code: 'FEED_UNAVAILABLE',
       });
     }
   });
@@ -1305,19 +1330,21 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
+    // index.html ships a static splash between <!--ct-boot--> markers; server-rendered pages replace it.
+    const ROOT_SLOT=/<div id="root">(?:<!--ct-boot-->[\s\S]*?<!--\/ct-boot-->)?<\/div>/;
     // App routes: first paint is the branded ClaimTrace loading state (theme
     // comes from the inline data-theme script in index.html), never a landing
     // page. The readable no-JS review keeps its own pre-rendered routes.
     app.get(['/', '/workforce','/recovery','/vault','/consent','/claims','/compliance'],(req,res)=>{
       const splash=renderToString(React.createElement(BootSplash));
-      const html=readFileSync(path.join(distDir,'index.html'),'utf8').replace('<div id="root"></div>','<div id="root">'+splash+'</div>');
+      const html=readFileSync(path.join(distDir,'index.html'),'utf8').replace(ROOT_SLOT,'<div id="root">'+splash+'</div>');
       res.setHeader('Cache-Control','no-store');res.type('html').send(html);
     });
     const readable:Record<string,string>={'/review':'workforce'};
     app.get(['/review','/review/:module'],(req,res)=>{
       const module=req.params.module||readable[req.path]||'workforce';
       const snapshot=renderToString(React.createElement(PublicReview,{module}));
-      const html=readFileSync(path.join(distDir,'index.html'),'utf8').replace('<html lang="en">','<html lang="en" data-theme="light">').replace('<div id="root"></div>','<div id="root">'+snapshot+'</div>');
+      const html=readFileSync(path.join(distDir,'index.html'),'utf8').replace('<html lang="en">','<html lang="en" data-theme="light">').replace(ROOT_SLOT,'<div id="root">'+snapshot+'</div>');
       res.setHeader('Cache-Control','no-store');res.type('html').send(html);
     });
     app.use(express.static(distDir,{index:false,setHeaders:(res,fp)=>{if(/[\\/](voice-models|vendor)[\\/]/.test(fp))res.setHeader('Cache-Control','public, max-age=604800');}}));

@@ -87,6 +87,10 @@ export function toolsConnectRoutes(authorize: (q: express.Request) => { id: stri
   r.use((q, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     const p = authorize(q);
+    // A signed-out visitor sees every tool as not connected, not an error.
+    if (!p && q.method === 'GET' && q.path === '/status') {
+      return res.json({ tools: Object.keys(AUTH_CONFIGS).map((toolkit) => ({ toolkit, connected: false })), live_search: false, searchable: [], signed_in: false });
+    }
     if (!p) return res.status(401).json({ error: 'AUTH_REQUIRED' });
     (q as any).principal = p;
     next();

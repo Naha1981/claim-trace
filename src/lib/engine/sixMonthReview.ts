@@ -2,6 +2,7 @@ import { analyseRows, claimStatusKind, claimPaymentStatusIndex, parseAmount, typ
 import { addSaBusinessDays } from './timers';
 import type { IngestReport } from './claimsFileIngest';
 import { round2 } from './num';
+import { DEFAULT_RULE_WEIGHT, scoreClaim, type RiskTier } from './riskTiering';
 
 // Six-month claims intelligence review.
 // Turns the claim rows and the rule findings into the five sections a claims
@@ -41,26 +42,10 @@ export type Decision = {
 };
 export type Decisions = Record<string, Decision>;
 
-export type RiskTier = 'High' | 'Medium' | 'Low';
+export type { RiskTier } from './riskTiering';
 
-// Weight per rule. A strong rule points straight at money or documents; a weak
-// one is a concentration that has many innocent explanations.
-const RULE_WEIGHT: Record<string, number> = {
-  'Possible duplicate payment': 3,
-  'Same insured, date and amount on different references': 3,
-  'Shared bank account across unrelated claims': 3,
-  'Reused document across claims': 3,
-  'Beneficiary across unrelated lives': 3,
-  'Same insured identity paid more than once': 3,
-  'Claim soon after policy start': 2,
-  'Amount far above typical claim': 2,
-  'Claim reported long after the event': 2,
-  "Cover held over another person's life": 2,
-  'Originator concentration': 1,
-  'Elevated early-claim rate against peers': 4,
-  'Funeral parlour across many claims': 1,
-  'Certifying doctor across many claims': 1,
-};
+// Weights, rings and the stacking bonus live in riskTiering.ts (F-4).
+const RULE_WEIGHT = DEFAULT_RULE_WEIGHT;
 
 export type SuspiciousClaim = {
   claim_ref: string;
@@ -153,13 +138,6 @@ export type SixMonthReview = {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthLabel = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1] ?? ym.slice(5, 7)} ${ym.slice(0, 4)}`;
-
-function tierOf(score: number): RiskTier {
-  if (score >= 5) return 'High';
-  if (score >= 3) return 'Medium';
-  return 'Low';
-}
-
 
 export function reconcileSource(rowsInFile: number, totalInFile: number, declared: SourceCheck): Reconciliation {
   const haveDeclared = declared.declared_rows != null || declared.declared_total_zar != null;
@@ -347,9 +325,8 @@ export function buildSixMonthReview(
     const first = claimRows[0];
     if (!first) continue;
     const rules = [...new Set(findings.map((f) => f.rule))];
-    const baseScore = rules.reduce((t, rule) => t + (RULE_WEIGHT[rule] ?? 1), 0);
-    const cluster = findings.some(f => ['Shared bank account across unrelated claims', 'Reused document across claims', 'Beneficiary across unrelated lives', 'Same insured identity paid more than once'].includes(f.rule) && f.claim_refs.length >= 4);
-    const score = Math.max(baseScore, cluster ? 5 : 0);
+    const tiering = scoreClaim(findings, claimRows);
+    const score = tiering.score;
     const strongest = findings.slice().sort((a, b) => (RULE_WEIGHT[b.rule] ?? 1) - (RULE_WEIGHT[a.rule] ?? 1))[0];
     const decision = decisions[ref];
     const paymentStatus = paymentStatuses.get(ref);
@@ -369,8 +346,8 @@ export function buildSixMonthReview(
       finding_ids: findings.map((f) => f.id),
       evidence_rows: new Set(findings.flatMap((f) => f.evidence_rows)).size,
       risk_score: score,
-      risk_tier: tierOf(score),
-      tier_basis: `Score ${score}: ${rules.map((r) => `${r} (${RULE_WEIGHT[r] ?? 1})`).join(' + ')}${cluster ? '; cluster of at least four claim references raises review priority to 5' : ''}. 5 or more is High, 3 to 4 Medium, below 3 Low.`,
+      risk_tier: tiering.tier,
+      tier_basis: tiering.basis,
       corroboration: `${rules.length} rule(s); related rules may share the same source and are not independent corroboration`,
       limitation: strongest.innocent_explanation + (paymentStatus?.conflict ? ' Contradictory statuses may reflect a legitimate transition, separate benefits or an export error; no chronology is inferred.' : ''),
       recommended_next_step: paymentStatus?.conflict ? 'Reconcile contradictory payment statuses against original transaction history before any prevention or recovery action.' : strongest.next_check,

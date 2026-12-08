@@ -1,6 +1,7 @@
 import React from 'react';
 import { authHeader } from '../../lib/auth/clientAuth';
 import type { OperationsState } from '../../lib/enterprise/types';
+import { friendlyMessage } from '../../lib/friendlyError';
 
 export async function operationsRequest<T>(
   path: string,
@@ -24,12 +25,7 @@ export async function operationsRequest<T>(
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok)
-    throw Error(
-      typeof data.error === 'string'
-        ? data.error
-        : data.error?.message ||
-            `Request failed (${response.status}). No success is claimed.`,
-    );
+    throw Error(friendlyMessage(response.status, data, 'That did not work. No success is claimed.'));
   return data as T;
 }
 export function useOperations() {
