@@ -81,7 +81,6 @@ export const SavingsLedgerView: React.FC<{
       {/* Reconciliation bridge */}
       <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
         <h2 className="text-sm font-semibold text-slate-100">Reconciliation bridge</h2>
-        <p className="text-xs text-slate-400 mt-1">Exactly how each amount was calculated, from gross protected to net attributable value.</p>
         <dl className="mt-3 space-y-2 text-[13px]">
           <div className="flex justify-between gap-3"><dt className="text-slate-300">Gross protected (potential + confirmed)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZar(grossProtected)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-slate-300">Less: awaiting dual sign-off</dt><dd className="font-semibold text-slate-100 shrink-0">-{formatZar(stages[0].amount)}</dd></div>
@@ -94,9 +93,9 @@ export const SavingsLedgerView: React.FC<{
       </div>
 
       {/* Illustrative fee reconciliation (Thabiso's worked example, 28 Nov) */}
-      <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
-        <h2 className="text-sm font-semibold text-slate-100">Fee reconciliation · worked example</h2>
-        <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Illustrative sample figures, separate from the live ledger above. Each field is computed, never typed.</p></InfoNote>
+      <details className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
+        <summary className="text-sm font-semibold text-slate-100 cursor-pointer">Fee reconciliation example</summary>
+        <p className="text-xs text-slate-400 mt-2">Illustrative sample figures, separate from the live ledger above. Each field is computed, never typed.</p>
         <dl className="mt-3 space-y-2 text-[13px]">
           <div className="flex justify-between gap-3"><dt className="text-slate-300">Fee base (protected value)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZar(feeExample.base)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-slate-300">Fee rate</dt><dd className="font-semibold text-slate-100 shrink-0">15%</dd></div>
@@ -105,7 +104,7 @@ export const SavingsLedgerView: React.FC<{
           <div className="flex justify-between gap-3 border-t border-slate-700 pt-2"><dt className="text-slate-300">Variance to review</dt><dd className="font-semibold text-amber-300 shrink-0">{formatZar(feeExample.variance)}</dd></div>
         </dl>
         <p className="text-xs text-slate-400 mt-2">A variance is a review item, never an accusation. Nothing is settled in this sample.</p>
-      </div>
+      </details>
 
       {/* Transaction ledger */}
       <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">

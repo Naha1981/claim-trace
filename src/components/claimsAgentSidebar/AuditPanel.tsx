@@ -60,7 +60,7 @@ export function AuditPanel({ claimId, auditTrail, trailQueue, context }: {
         <div className="pt-2 border-t border-slate-800 space-y-1.5">
           <div className="text-[13px] font-semibold text-slate-300 flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Linked Vault Custody ({context.related_evidence.length})</span>
+            <span>Linked evidence ({context.related_evidence.length})</span>
           </div>
           {context.related_evidence.map((ev) => (
             <div

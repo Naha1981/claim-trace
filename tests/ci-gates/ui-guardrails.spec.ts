@@ -58,6 +58,23 @@ test('visible shell, navigation and Home copy carry no internal jargon or projec
   }
 });
 
+// Every screen, not just the shell. Comments are stripped; identifiers such as
+// avs_r_status, bi1663_box24 or NEGATIVE_NRV_BLOCKED are stored codes and stay.
+const SCREEN_BANNED = [...BANNED, /\bTriangulation\b/, /\bNRV\b(?!_)/, /(?<![\w_])[Ff]ixtures?\b(?!_)/];
+test('no component shows internal jargon in visible copy', () => {
+  const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.isDirectory() ? walk(path.join(dir, d.name)) : /\.tsx$/.test(d.name) && !/\.test\./.test(d.name) ? [path.join(dir, d.name)] : []);
+  const strip = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1').replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, '');
+  const hits: string[] = [];
+  for (const f of walk('src/components')) {
+    const text = strip(fs.readFileSync(f, 'utf8'));
+    for (const b of SCREEN_BANNED) {
+      const m = text.match(b);
+      if (m && !/NEGATIVE_NRV_BLOCKED/.test(text.slice(Math.max(0, (m.index ?? 0) - 9), (m.index ?? 0) + 12))) hits.push(`${f}: ${m[0]}`);
+    }
+  }
+  assert.deepEqual(hits, []);
+});
+
 test('the Firebase project ID never reaches the browser bundle source', () => {
   const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.isDirectory() ? walk(path.join(dir, d.name)) : /\.(tsx?|css)$/.test(d.name) ? [path.join(dir, d.name)] : []);
   for (const f of walk('src')) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /flavourly-27292/, f);

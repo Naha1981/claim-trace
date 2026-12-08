@@ -10,7 +10,7 @@ test('bundled preflight scenarios run without loading, importing or mutating sig
   await exercise.getByText('Open synthetic preflight exercise', { exact: true }).click();
   await expect(exercise.locator('input[type=file], textarea')).toHaveCount(0);
   const choices = [
-    ['balanced', 'Fixture controls match — exercise only'],
+    ['balanced', 'Sample controls match — exercise only'],
     ['missing_field', 'INVALID_AMOUNT'],
     ['duplicate_transaction', 'DUPLICATE_TRANSACTION'],
     ['mismatched_totals', 'CONTROL_TOTAL_MISMATCH'],
@@ -34,7 +34,7 @@ test('changing scenarios, reset and reload discard the prior exercise result', a
   const exercise = page.getByRole('region', { name: 'Synthetic extract preflight exercise', exact: true });
   await exercise.getByText('Open synthetic preflight exercise', { exact: true }).click();
   const run = exercise.getByRole('button', { name: 'Run synthetic preflight', exact: true });
-  await run.click(); await expect(exercise.getByRole('status')).toContainText('Fixture controls match');
+  await run.click(); await expect(exercise.getByRole('status')).toContainText('Sample controls match');
   await exercise.getByRole('combobox', { name: 'Synthetic preflight scenario', exact: true }).selectOption('foreign_scope');
   await expect(exercise.getByLabel('Synthetic preflight result', { exact: true })).toHaveCount(0);
   await run.click(); await expect(exercise).toContainText('INVALID_SCOPE');

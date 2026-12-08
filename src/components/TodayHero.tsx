@@ -23,7 +23,7 @@ interface TodayHeroProps {
 
 
 function claimReason(claim: ClaimPreviewRecord): string {
-  if (claim.avs_r_status === 'MISMATCH') return 'AVS-R mismatch';
+  if (claim.avs_r_status === 'MISMATCH') return 'Bank check mismatch';
   if (claim.agent_churn_flag) return 'agent churn check';
   if (claim.living_person_signal) return 'living-person signal';
   if (claim.dha_office_outlier) return 'DHA office outlier';

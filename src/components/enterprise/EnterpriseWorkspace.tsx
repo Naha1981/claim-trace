@@ -63,7 +63,7 @@ function LegalWorkspace({ cases }: { cases: RecoveryCaseInput[] }) {
     <>
       <section className="ops-card ops-form">
         <div className="ops-card-heading">
-          <h2>Legal escalation & NRV scenarios</h2>
+          <h2>Legal escalation & recovery scenarios</h2>
           <span className="enterprise-chip">Counsel review required</span>
         </div>
         <p>

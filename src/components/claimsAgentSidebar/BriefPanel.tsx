@@ -1,5 +1,6 @@
 // Brief tab: the latest agent run's case brief, or a ready state before any run.
 import React from 'react';
+import { plainClock } from '../../lib/plainLabels';
 import { FileSearch, ShieldAlert } from 'lucide-react';
 import { DATED_VISUAL_RECORD_DISCLAIMER } from '../../lib/engine/claimsAgents';
 import type { ClaimAgentRunRecord, ClaimPreviewRecord } from '../../lib/engine/types';
@@ -20,14 +21,14 @@ export function BriefPanel({ claim, context, latestRun, pendingCount, onReviewAp
         <div className="p-4 rounded bg-slate-900/70 border border-slate-800 text-xs text-slate-300 space-y-2">
           <div className="font-semibold text-white flex items-center gap-1.5">
             <FileSearch className="w-4 h-4 text-emerald-400" />
-            <span>Ready to Analyze {claim?.claim_id ?? 'Claim'}</span>
+            <span>Ready to check {claim?.claim_id ?? 'this claim'}</span>
           </div>
           <p className="text-slate-400 leading-relaxed">
-            Click <strong className="text-slate-200">Run Agent Analysis</strong> to inspect ClaimTrace SLA clocks, hash-chained Evidence Vault items, living-person/cluster signals, AVS-R status, and generate human-gated proposals.
+            Click <strong className="text-slate-200">Run Agent Analysis</strong> to review deadlines, evidence, risk signals and the bank check. It suggests next steps; you approve them.
           </p>
           {context && (
-            <div className="pt-1 text-[13px] text-slate-400 font-mono">
-              Current SLA: {context.timer.clock_label}
+            <div className="pt-1 text-[13px] text-slate-400">
+              Deadline: {plainClock(context.timer.clock_label)}
             </div>
           )}
         </div>
@@ -77,7 +78,7 @@ export function BriefPanel({ claim, context, latestRun, pendingCount, onReviewAp
               {latestRun.brief.case_reference}
             </div>
             <div className="text-xs text-slate-200 leading-relaxed pt-1">
-              <AgentText text={latestRun.brief.narrative_summary}/>
+              <AgentText plain text={latestRun.brief.narrative_summary}/>
             </div>
           </div>
 
@@ -113,7 +114,7 @@ export function BriefPanel({ claim, context, latestRun, pendingCount, onReviewAp
                     </span>
                   </div>
                   <div className="text-xs text-slate-200 leading-relaxed">
-                    <AgentText text={f.summary}/>
+                    <AgentText plain text={f.summary}/>
                   </div>
                   <div className="text-[13px] font-mono text-slate-500">
                     Source: {f.source_ref} · {f.evidence_type}

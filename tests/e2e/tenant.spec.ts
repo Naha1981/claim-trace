@@ -387,6 +387,8 @@ test('voice: typed high-risk command explains itself, nothing runs, Open lands o
 });
 test('PPR boundary cases, rule-hit view and graph lead export', async ({ page }) => {
   await page.goto('/value-board', { waitUntil: 'domcontentloaded' });
+  // The boundary table sits under "Holiday examples" to keep the page short.
+  await page.getByText('Holiday examples', { exact: true }).click();
   const rows = page.getByTestId('ppr-cases');
   const due = async (d: string) => rows.locator('tr', { hasText: d }).first().locator('td').last().innerText();
   expect(await due('2026-12-15')).toBe('2026-12-18');
@@ -452,7 +454,7 @@ test('audit actor is the signed-in user, journey is on the first screen, sidebar
   await nav.locator('summary[title="AI agents"]').click();
   await nav.getByRole('button', { name: 'AI agents', exact: true }).click();
   await expect(page).toHaveURL(/\/ai-agents$/);
-  await page.getByRole('tab', { name: 'Orchestrator', exact: true }).click();
+  await page.getByRole('tab', { name: 'Run an agent', exact: true }).click();
   await page.getByRole('button', { name: 'Team chat', exact: true }).click();
   await expect(page).toHaveURL(/\/ai-agents\/chat$/); await expect(present.chat()).toBeVisible(); await expect(present.voice()).toHaveCount(0);
   await page.goto('/voice', { waitUntil: 'domcontentloaded' });

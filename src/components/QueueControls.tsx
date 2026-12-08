@@ -12,8 +12,9 @@ export function queuePage<T>(rows:T[],config:QueueConfig,page:number){
  const pages=Math.max(1,Math.ceil(ordered.length/config.size));const current=Math.max(1,Math.min(pages,page));
  return {rows:ordered.slice((current-1)*config.size,current*config.size),total:ordered.length,pages,page:current,start:ordered.length?(current-1)*config.size+1:0,end:Math.min(current*config.size,ordered.length)};
 }
-export function useQueueView<T>(key:string,rows:T[],options:{filters?:Record<string,string>;onRestore?:(filters:Record<string,string>)=>void}={}){
- const [config,setConfig]=React.useState<QueueConfig>(DEFAULT_QUEUE_CONFIG),[page,setPage]=React.useState(1),[views,setViews]=React.useState<SavedQueueView[]>([]),[name,setName]=React.useState(''),[selected,setSelected]=React.useState(''),[status,setStatus]=React.useState('');
+export function useQueueView<T>(key:string,rows:T[],options:{filters?:Record<string,string>;onRestore?:(filters:Record<string,string>)=>void;pageSize?:number}={}){
+ const initial=React.useMemo<QueueConfig>(()=>({...DEFAULT_QUEUE_CONFIG,size:options.pageSize??DEFAULT_QUEUE_CONFIG.size}),[options.pageSize]);
+ const [config,setConfig]=React.useState<QueueConfig>(initial),[page,setPage]=React.useState(1),[views,setViews]=React.useState<SavedQueueView[]>([]),[name,setName]=React.useState(''),[selected,setSelected]=React.useState(''),[status,setStatus]=React.useState('');
  const storageKey='nahashield.queue-views.v1.'+key;
  React.useEffect(()=>{try{setViews(validViews(JSON.parse(localStorage.getItem(storageKey)||'[]')))}catch{setViews([])}},[storageKey]);
  const filterKey=JSON.stringify(options.filters||{});
@@ -23,9 +24,30 @@ export function useQueueView<T>(key:string,rows:T[],options:{filters?:Record<str
  const save=()=>{const n=name.trim();if(!n){setStatus('Enter a view name.');return}if(!views.some(v=>v.name===n)&&views.length>=20){setStatus('20 views maximum. Delete a view first.');return}const next=[...views.filter(v=>v.name!==n),{name:n,config,filters:options.filters||{}}];if(persist(next)){setSelected(n);setStatus('View saved on this browser only.')}};
  const restore=(n:string)=>{setSelected(n);const v=views.find(x=>x.name===n);if(!v)return;setName(v.name);setConfig(v.config);setPage(1);options.onRestore?.(v.filters);setStatus('Saved view applied.');};
  const remove=()=>{if(!selected)return;if(persist(views.filter(v=>v.name!==selected))){setSelected('');setName('');setStatus('Saved view deleted.')}};
- return {...result,config,setConfig,setPage,views,name,setName,selected,status,save,restore,remove,reset:()=>{setConfig(DEFAULT_QUEUE_CONFIG);setPage(1);setSelected('');setStatus('Search, order and page size reset. Section filters are unchanged.')}};
+ return {...result,config,setConfig,setPage,views,name,setName,selected,status,save,restore,remove,reset:()=>{setConfig(initial);setPage(1);setSelected('');setStatus('Search, order and page size reset. Section filters are unchanged.')}};
 }
 export function QueueControls({label,queue:q,hideSearch}:{label:string;queue:ReturnType<typeof useQueueView<any>>;hideSearch?:boolean}){
- const input='rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-sm min-w-0';const button=input+' disabled:opacity-40 disabled:cursor-not-allowed';
- return <section aria-label={label+' queue controls'} className="queue-controls border-y border-slate-700 bg-slate-900/50 p-4 space-y-3"><div className="flex flex-wrap gap-3 items-end">{hideSearch?null:<label className="flex flex-col gap-1 text-sm flex-1 min-w-[140px]">Search {label}<input aria-label={'Search '+label} className={input} maxLength={200} value={q.config.query} onChange={e=>q.setConfig(c=>({...c,query:e.target.value}))}/></label>}<label className="flex flex-col gap-1 text-sm">Rows per page<select aria-label={label+' rows per page'} className={input} value={q.config.size} onChange={e=>q.setConfig(c=>({...c,size:Number(e.target.value)}))}>{[5,10,25,50].map(n=><option key={n} value={n}>{n}</option>)}</select></label><label className="flex flex-col gap-1 text-sm">Order<select aria-label={label+' order'} className={input} value={String(q.config.reverse)} onChange={e=>q.setConfig(c=>({...c,reverse:e.target.value==='true'}))}><option value="false">Original order</option><option value="true">Reverse order</option></select></label><button type="button" className={button} onClick={q.reset}>Reset view</button></div><details className="ct-saved text-sm"><summary className="cursor-pointer font-medium">Saved views</summary><div className="flex flex-wrap gap-2 items-end mt-2"><label className="flex flex-col gap-1 text-sm">Saved views<select aria-label={label+' saved views'} className={input} value={q.selected} onChange={e=>q.restore(e.target.value)}><option value="">Choose saved view</option>{q.views.map(v=><option key={v.name}>{v.name}</option>)}</select></label><label className="flex flex-col gap-1 text-sm flex-1 min-w-[130px]">View name<input aria-label={label+' view name'} className={input} maxLength={60} value={q.name} onChange={e=>q.setName(e.target.value)}/></label><button type="button" className={button} onClick={q.save}>Save view</button><button type="button" className={button} disabled={!q.selected} onClick={q.remove}>Delete saved view</button></div><p className="mt-2 text-xs text-slate-400">Browser-only preferences, not shared or access controls. Search, order, page size and this section's filters are saved, never queue records. Saving the same name replaces it. Exports still use the full section-filtered dataset, not just this page.</p></details><div className="flex flex-wrap items-center justify-between gap-3 text-sm"><p role="status">{q.total?`${q.start}-${q.end} of ${q.total} results`:'No matching records'} · Page {q.page} of {q.pages}</p><div className="flex gap-2"><button type="button" aria-label={label+' previous page'} className={button} disabled={q.page<=1} onClick={()=>q.setPage(q.page-1)}>Previous</button><button type="button" aria-label={label+' next page'} className={button} disabled={q.page>=q.pages} onClick={()=>q.setPage(q.page+1)}>Next</button></div></div>{q.status&&<p role="status" className="text-sm">{q.status}</p>}</section>
+ // One row: search, result count and pager. Page size, order and saved views sit behind "View options".
+ const field='ct-q-field';
+ return <section aria-label={label+' queue controls'} className="ct-queue">
+  <div className="ct-queue-row">
+   {hideSearch?null:<label className="ct-queue-search"><span className="sr-only">Search {label}</span><input type="search" aria-label={'Search '+label} placeholder={'Search '+label.toLowerCase()} maxLength={200} value={q.config.query} onChange={e=>q.setConfig(c=>({...c,query:e.target.value}))}/></label>}
+   <p role="status" className="ct-queue-count">{q.total?`${q.start}–${q.end} of ${q.total}`:'No matching records'}{q.pages>1?` · Page ${q.page} of ${q.pages}`:''}</p>
+   <div className="ct-queue-pager">
+    <button type="button" aria-label={label+' previous page'} disabled={q.page<=1} onClick={()=>q.setPage(q.page-1)}>‹</button>
+    <button type="button" aria-label={label+' next page'} disabled={q.page>=q.pages} onClick={()=>q.setPage(q.page+1)}>›</button>
+   </div>
+   <details className="ct-queue-more"><summary>View options</summary>
+    <div className="ct-queue-pop">
+     <label>Rows per page<select aria-label={label+' rows per page'} className={field} value={q.config.size} onChange={e=>q.setConfig(c=>({...c,size:Number(e.target.value)}))}>{[5,10,25,50].map(n=><option key={n} value={n}>{n}</option>)}</select></label>
+     <label>Order<select aria-label={label+' order'} className={field} value={String(q.config.reverse)} onChange={e=>q.setConfig(c=>({...c,reverse:e.target.value==='true'}))}><option value="false">Original order</option><option value="true">Reverse order</option></select></label>
+     <label>Saved views<select aria-label={label+' saved views'} className={field} value={q.selected} onChange={e=>q.restore(e.target.value)}><option value="">Choose saved view</option>{q.views.map(v=><option key={v.name}>{v.name}</option>)}</select></label>
+     <label>View name<input aria-label={label+' view name'} className={field} maxLength={60} value={q.name} onChange={e=>q.setName(e.target.value)}/></label>
+     <div className="ct-queue-actions"><button type="button" onClick={q.save}>Save view</button><button type="button" disabled={!q.selected} onClick={q.remove}>Delete saved view</button><button type="button" onClick={q.reset}>Reset view</button></div>
+     <p className="ct-sub">Saved in this browser only. Records are never saved; exports still use the full filtered list.</p>
+    </div>
+   </details>
+  </div>
+  {q.status&&<p role="status" className="ct-sub">{q.status}</p>}
+ </section>;
 }

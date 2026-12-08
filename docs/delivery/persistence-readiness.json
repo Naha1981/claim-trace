@@ -1108,21 +1108,21 @@
     "server/workspaceApi.ts": "7c11f5f0fef4ad4995d60e7a92c81fc981125076c6652f981762c04460f5f0b7",
     "server/workspaceIsolation.ts": "a1f7d6867943a479e95aec9e7f86060f0f65545be5d41c2cdc76b76c2ee0d82a",
     "src/App.tsx": "cc9bb876d42a442d38244f238de6a0c47adc7fce956bb60b75128685fc8d28de",
-    "src/components/ClaimsPreviewView.tsx": "ec85f835b3127e1eaa07cafd48b400af7d3408384db806c35efd637dcaf1b603",
+    "src/components/ClaimsPreviewView.tsx": "106e9918a0172d228683bbae4db96abedb5c29d03be1d8b42740b99a30b7a916",
     "src/components/ErrorBoundary.tsx": "dc3eba5bf8b140796b8c997806248a97f486ffcaffcda73c0fccf18da06d9bac",
     "src/components/EvidenceVaultView.tsx": "7a3ee619cf829de22700a6792dcfbc4931775bba924f25c7bce4d0979c90033c",
     "src/components/FirstRunChecklist.tsx": "af1ed036643d39369d4cbdbb06f96781ec16d2a2f237398c49a7bd22f5760034",
     "src/components/IntakeView.tsx": "c2bff1a55452d063947f34aa8177559e1985bf3b98f6a917b2bfeed1bcb2ac8f",
     "src/components/InvestigatorView.tsx": "ab0f659e64640e8a996e81a0b06d408e1fb190267caf11a6498281491025d7ef",
     "src/components/LandingIntro.tsx": "de763365e83d65a379cdc733215a8cfd5717f296096ce50547e3b83bb8a5a747",
-    "src/components/LayoutShell.tsx": "2f7e674f3ae390559305b82a27679a97d47049403066815df68406f3bb61936c",
+    "src/components/LayoutShell.tsx": "d0fced56f6b220e032654467a24cbbe9bb1d20cb7b6d306c0097b645c921e43c",
     "src/components/ManagerWorkspace.tsx": "6ff480710893dc2c160147ef76106b34b36df4c385f63d2b0181d168acf88105",
-    "src/components/OverviewLedgerView.tsx": "9f3e8bf517918f80888c4dd138d4db8c34412a54adce508d7e0a82d93a4050fb",
-    "src/components/QueueControls.tsx": "47a7b2d7659a422709c8dc1312ec201e20bd417d6da9f20bf9a38fab7c33cadb",
-    "src/components/RecoveryDeskView.tsx": "6368584357b1177f131a09cae6c47baf9b6cc09aed16dc94f3ba9bd4af11a087",
+    "src/components/OverviewLedgerView.tsx": "9d0c4963c4a9f1cce7e8151b3eed3190859668733c93c4fe07bc6e18c869a693",
+    "src/components/QueueControls.tsx": "e55b7944a4624b6f75df328b970d821969d23db57a82df46a71cb3463a5f143a",
+    "src/components/RecoveryDeskView.tsx": "c34c57d30daa963b4e4470ce605f4bcbe42ae2764e74004636d21506523a4466",
     "src/components/RetrospectiveLeakageView.tsx": "059bb255a9b16dc359ffe102db8f106ac6da426109a37690807927cd5b431c8b",
     "src/components/SixMonthReviewPanel.tsx": "32cd6d30788200f21a661e82917c9d4e8d35230b420fdd2f9d68127002fdbfda",
-    "src/components/TodayHero.tsx": "d4b18ddbc3e9729776e76e30c40713127098914e2ebb665825d547e0f721d77b",
+    "src/components/TodayHero.tsx": "0da042fbe24fc4bfcdd7671e17c5cbe2df359fd9beb9337424a975424a2ed52b",
     "src/components/document-intelligence/DocumentIntelligenceReview.tsx": "ae9d7def00c458507096a704190747c5ca9e5c2d2af9296df28429970eef2c38",
     "src/lib/agent/botMemory.ts": "7c8a3e3f7148e7b3adefca0a66255745464bc5b24dfe3f67eca54bb4b6514db5",
     "src/lib/agent/savedSkills.ts": "c50598de71b218197cfcc8522612c78173395a1f4f32829f10efd5118f7afb86",
@@ -1145,14 +1145,14 @@
     "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
     "src/components/FindingReviewWorksheet.tsx": "b469a86bb4014e116cde969548304d01b3ded8b05f782dd2b8a1b211a0efebd4",
     "src/components/WorkspaceFindingReviewDesk.tsx": "d3f28d7509b1f4f7383f788eed8df6331d26a86886121c7f9773d6bf5030ed3f",
-    "src/components/CaseWorkspaceView.tsx": "9310cd46a581c901e413959a382c4042cb056a62a8c223bce8e9c2f2156a511b",
+    "src/components/CaseWorkspaceView.tsx": "843234ee61179ecee59ae4b1c3745f86fdabd13d8143e30f51af9051f90d11bd",
     "src/components/WorkspaceFindingClaimPicker.tsx": "54ddc6e5dc52d17e1f9f27bad5cd31cb1990897f592e2c3ac62abf1ea3215530",
     "src/components/FindingCitationPicker.tsx": "0a577088fd9c00f10a211ce00ec23ee7bbe218ef357f3d04b884025e8a6a3551",
     "src/components/FindingReviewsWorkspace.tsx": "77de74da21055e6f6070bec4945c6a5f1a0edca1d9c71978e237ad375cf2c310",
     "src/polish.css": "27b2384f0cb0e3394cf14c38da65240c2809d162eaef6fceb955372d30b4c98b",
     "src/components/FindingWorksheetHtml.tsx": "c6b7775b59c08384c156528ff1d880196aa75f727f6750e85f7357ab3a0cd7a0",
     "src/lib/demo/syntheticExtractPreflight.ts": "8038e2c40822399620c9754f5eb2ef964c8c550f32133cd08799b398614d574e",
-    "src/components/SyntheticExtractPreflight.tsx": "45d57392bc07fda06159b3e2c3bed8f353cd92dc0bafc088281da8e886e68f99",
+    "src/components/SyntheticExtractPreflight.tsx": "804c3d7256a036ec5e86b1491d7b3fd7437d25a777c4ec302081b7872be437ad",
     "src/components/FindingWorksheetFollowUps.tsx": "04f937eef8993fc4a9d5c55d1c92fb052bb9bd77b26bcab7fd75d87cc7d1853f",
     "src/components/RecoveryFinancialPosition.tsx": "86b58ccb9d1f892f2f53306e40d508277e718af03967608fbac069cf8c61082e",
     "src/components/NotificationDraftReview.tsx": "544e41ec9e2a399b2ecc1c244fe63cbcf628e14849302826e168f7d52acae0ab",
@@ -1173,18 +1173,18 @@
     "src/components/ManagerHandoff.tsx": "c82f2bdc0c27c7a297c39586627b8af62c8a0662ea38cd47e26cdab39a3ec15e",
     "src/components/ReviewCost.tsx": "5a51f3ecfe986faf23da0e17521fffdb1c397659205097c0be37d4d60967b669",
     "src/components/reviewCsv.ts": "5aebeda6c0b3763fd6fb5a2104c1984824d1ed1781b9b85d5db493a55259a29e",
-    "src/components/ReportsView.tsx": "68f1d991d00daffba5adbb4e68216f9f2acc9b3299273047d04bc9735eef399a",
-    "src/components/ScreenGuide.tsx": "8269e9115000cb72dcdca7ace7244de8c953da075b60fbef10b1b33c7d27582e",
+    "src/components/ReportsView.tsx": "5eae89731cd6979af5bcfee3dc711c1b0c7cd224d95b3af94174e2cac01c6484",
+    "src/components/ScreenGuide.tsx": "af3e853b2a7eb5e3d47e86187d8b499faea6dbf00bd7c6abf913cd5586d252fc",
     "src/components/ExecutiveBoard.tsx": "23ec440116112e2930440f66d28736cc478e381838428846d6a0e83698637aba",
-    "src/components/ValueEvidenceWorkspace.tsx": "267ae79a364a85808f92a1c4617b24653fbb3854611e92661b8871f4ac70d21b",
+    "src/components/ValueEvidenceWorkspace.tsx": "0bee375efb298def9463afab9c2720b25cfcacf6c587e8f6e7d45aeed6e6ded7",
     "src/lib/engine/valueEvidence.ts": "51545609b7a680086f2a7d0a49fc72f324c393f3efe8ed197bb4a4ac15f92425",
     "src/components/value-evidence.css": "86576a9ae5e064ee3c10d1e1297ae7f53505141be5dca3b8ad11558221a1dcf8",
     "src/components/ValueEvidencePage.tsx": "f7f6f5c48fb27db0f37bc9066d5582c39bf840c7a91405ec4200b31fe411194f",
-    "src/components/InvestigationSurface.tsx": "01a4952d155e9f4ae1b18fde30143bc08be4e8d779a702d2a502a2fcfe0a0052",
+    "src/components/InvestigationSurface.tsx": "9729acd57bb635c7c36c6561978bab99de57e366dbec71cd21d66b1c9d8703a0",
     "src/lib/engine/investigationSurface.ts": "96766a586a628286b3092d3dd630d04cd41669d06da5180dadbd8a200e4b3170",
     "server/sourceInvestigationHttp.ts": "eb20cd7c30f957929c6525fd6fc36f7e87fa9911441692e56c6d6de3cabab5b8",
     "src/lib/engine/sourceInvestigation.ts": "85d64d777b0e5459d0583a06f1d6bc3858f2101b9cea35dbfb63c45427e1f7f9",
-    "src/components/ClaimSourceInvestigation.tsx": "bddce9faa985bbc94f826baecf798f5b6000ffac722b9a8ed2fc0f1aa2de2b15",
+    "src/components/ClaimSourceInvestigation.tsx": "24689356930067fe023d184342afa32e13005090fe075091a8738311166e8c95",
     "server/localIntelligence.ts": "4c567456d15f95516414f993e188b259c6abe5db77fa4551d0729395ebca747c",
     "src/components/ForensicIntelligenceDesk.tsx": "7772ec5e563ed9984a3cd969c629e4db877cf221546ebb69afcb26fa7e34e6a9",
     "src/lib/engine/fieldCapture.ts": "8c39b612334ba0ce17e1744440a2cb553f589e24c70b9dd3aae84c291fc8c6f6",
@@ -1472,7 +1472,7 @@
         {
           "path": "src/components/CaseWorkspaceView.tsx",
           "previous_sha256": null,
-          "sha256": "9310cd46a581c901e413959a382c4042cb056a62a8c223bce8e9c2f2156a511b",
+          "sha256": "843234ee61179ecee59ae4b1c3745f86fdabd13d8143e30f51af9051f90d11bd",
           "previously_in_source_inventory": false
         }
       ],
@@ -1684,7 +1684,7 @@
         {
           "path": "src/components/SyntheticExtractPreflight.tsx",
           "previous_sha256": null,
-          "sha256": "45d57392bc07fda06159b3e2c3bed8f353cd92dc0bafc088281da8e886e68f99",
+          "sha256": "804c3d7256a036ec5e86b1491d7b3fd7437d25a777c4ec302081b7872be437ad",
           "previously_in_source_inventory": false
         },
         {
@@ -2815,7 +2815,7 @@
         {
           "path": "src/components/TodayHero.tsx",
           "previous_sha256": "63d29ecd8c2e7b424872f584e71eb9e4c1640a6e3f62ba5c2a7b1cad8b4da086",
-          "sha256": "d4b18ddbc3e9729776e76e30c40713127098914e2ebb665825d547e0f721d77b",
+          "sha256": "0da042fbe24fc4bfcdd7671e17c5cbe2df359fd9beb9337424a975424a2ed52b",
           "previously_in_source_inventory": true
         },
         {
@@ -2859,7 +2859,7 @@
         {
           "path": "src/components/ValueEvidenceWorkspace.tsx",
           "previous_sha256": "407900e8fe4facb67799b9b0e18cd61d423be72a5d0fc9da6833e9e419dca16d",
-          "sha256": "267ae79a364a85808f92a1c4617b24653fbb3854611e92661b8871f4ac70d21b",
+          "sha256": "0bee375efb298def9463afab9c2720b25cfcacf6c587e8f6e7d45aeed6e6ded7",
           "previously_in_source_inventory": true
         },
         {
@@ -2909,7 +2909,7 @@
         {
           "path": "src/components/ClaimSourceInvestigation.tsx",
           "previous_sha256": null,
-          "sha256": "bddce9faa985bbc94f826baecf798f5b6000ffac722b9a8ed2fc0f1aa2de2b15",
+          "sha256": "24689356930067fe023d184342afa32e13005090fe075091a8738311166e8c95",
           "previously_in_source_inventory": false
         },
         {
@@ -2921,7 +2921,7 @@
         {
           "path": "src/components/InvestigationSurface.tsx",
           "previous_sha256": "c5c94e51c0bd3eb050bb0070f0b56966623e0009c249a884834454f666f369d2",
-          "sha256": "01a4952d155e9f4ae1b18fde30143bc08be4e8d779a702d2a502a2fcfe0a0052",
+          "sha256": "9729acd57bb635c7c36c6561978bab99de57e366dbec71cd21d66b1c9d8703a0",
           "previously_in_source_inventory": true
         },
         {

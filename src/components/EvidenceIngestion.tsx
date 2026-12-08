@@ -622,7 +622,7 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
                     : 'Drop insurance document or claim record here'}
                 </p>
                 <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
-                  Supports BI-1663 scans, policy schedules, sheriff returns, CSV bordereaux, JSON claim records, and claim photos or clips (PDF, PNG, JPEG, WebP, MP4, CSV, JSON, TXT · max 5 MB).
+                  Supports death-notice scans, policy schedules, sheriff returns, CSV bordereaux, JSON claim records, and claim photos or clips (PDF, PNG, JPEG, WebP, MP4, CSV, JSON, TXT · max 5 MB).
                 </p></InfoNote>
               </div>
 
@@ -901,7 +901,7 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
                   maxLength={400}
                   value={investigatorNote}
                   onChange={(e) => setInvestigatorNote(e.target.value)}
-                  placeholder="e.g., Original DHA-1663 stamped by mortuary; matches BI-1663 box 24 discrepancy..."
+                  placeholder="e.g., Original DHA-1663 stamped by mortuary; matches the death-report discrepancy..."
                   className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white placeholder:text-slate-500"
                 />
               </div>

@@ -6,6 +6,7 @@
 // countdown gate per the 28 Nov alignment review). Tokens: project scale only,
 // two weights, three text colours; mobile stacks queue -> evidence -> decision.
 import React from 'react';
+import { plainBankCheck } from '../lib/plainLabels';
 import type { ClaimPreviewRecord, HumanDecisionRecord, RoleId } from '../lib/engine/types';
 import { evaluateClaimTimers } from '../lib/engine/timers';
 import { apiFetch, formatZar, ROLE_LABELS } from '../utils/format';
@@ -24,7 +25,7 @@ interface ReasonInfo {
 function reasonInfo(claim: ClaimPreviewRecord): ReasonInfo {
   if (claim.avs_r_status === 'MISMATCH')
     return {
-      label: 'AVS-R mismatch',
+      label: 'Bank check mismatch',
       why: 'Bank account verification returned a mismatch for the beneficiary reference.',
       innocent: 'A recently changed bank account or a spelling variant can produce the same mismatch.',
       recommendation: 'Request a bank confirmation letter before any payout step.',
@@ -190,9 +191,9 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
             <p className="text-sm font-semibold text-slate-100">Why flagged</p>
             <p className="text-sm text-slate-300 mt-1">{info.why}</p>
             <ul className="mt-2 space-y-1 text-[13px] text-slate-400">
-              <li>BI-1663 box 24 word of mouth: {selected.bi1663_box24_word_of_mouth ? 'yes' : 'no'}</li>
+              <li>Death reported by word of mouth: {selected.bi1663_box24_word_of_mouth ? 'yes' : 'no'}</li>
               <li>Living-person signal: {selected.living_person_signal ? 'yes' : 'no'}</li>
-              <li>AVS-R: {selected.avs_r_status}</li>
+              <li>Bank check: {plainBankCheck(selected.avs_r_status)}</li>
               <li>DHA office outlier: {selected.dha_office_outlier ? 'yes' : 'no'}</li>
               <li>Agent churn flag: {selected.agent_churn_flag ? 'yes' : 'no'}</li>
             </ul>

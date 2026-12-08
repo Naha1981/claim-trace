@@ -57,7 +57,7 @@ export const AiOperationsView: React.FC<{
   return (
     <section aria-label="AI checks overview">
       <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">AI checks · Sample</p>
-      <h1 className="text-2xl font-semibold text-slate-100 mt-2">What the AI helpers did</h1>
+      <h2 className="text-2xl font-semibold text-slate-100 mt-2">What the AI helpers did</h2>
       <p className="text-sm text-slate-300 mt-1 max-w-prose">
         Six AI helpers check claims and prepare the paperwork. You decide what happens.
       </p>

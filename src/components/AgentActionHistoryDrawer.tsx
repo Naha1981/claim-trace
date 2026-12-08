@@ -270,7 +270,7 @@ export const AgentActionHistoryDrawer: React.FC<
                   <span className="font-mono text-slate-200">
                     {claim?.claim_id ?? 'this claim'}
                   </span>{' '}
-                  yet. Execute an analysis to inspect SLA clocks, vault provenance, entity triangulation, and FIC tipping-off linting.
+                  yet. Run an analysis to review deadlines, evidence history, linked people and notice wording.
                 </p>
               </div>
               <button

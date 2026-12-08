@@ -44,29 +44,28 @@ export function ValueBoard() {
       <M id="finance" label="Finance-approved (billable)" v={t.financeApproved} note="Evidence, approval and sign-off present" />
       <M id="fees" label="Fees due" v={t.fees} note="A 15%, B 7.5%, C and D 0%, found 10%, recovered 20%" />
     </div>
-    <section className="mw-panel"><h2>ROI</h2><p data-testid="roi">Confirmed value {formatZar(t.financeApproved)} against platform cost {formatZar(COST)} (sample) = <b>{V.roi(t.financeApproved, COST).toFixed(1)}x</b>. Monthly trend: Aug 2.1x, Sep 4.3x, Oct {V.roi(t.financeApproved, COST).toFixed(1)}x (sample).</p></section>
-    <section className="mw-panel"><h2>Ledger: evidence, approval, Finance sign-off, bank reconciliation</h2>
+    <section className="mw-panel"><h2>ROI</h2><p data-testid="roi">Confirmed value {formatZar(t.financeApproved)} against platform cost {formatZar(COST)} (sample) = <b>{V.roi(t.financeApproved, COST).toFixed(1)}x</b>. </p></section>
+    <section className="mw-panel"><h2>Ledger</h2>
       <table className="mw-table" data-testid="ledger"><thead><tr><th>Id</th><th>Claim</th><th>Type</th><th>Class</th><th>Amount</th><th>Evidence and hash</th><th>Human</th><th>Finance</th><th>Bank</th><th>Fee</th><th></th></tr></thead><tbody>{es.map(e => <tr key={e.id}><td>{e.id}</td><td>{e.claim}</td><td>{e.kind}</td><td>{e.cls}</td><td>{formatZar(e.amount)}</td><td>{e.evidence} <code>{e.sha}</code></td><td>{e.humanApproved ? 'yes' : 'no'}</td><td>{e.financeSigned ? 'signed by 2' : `${e.signers.length} of 2 signatures`}</td><td>{e.kind === 'recovered' ? (e.bankMatched ? 'matched' : 'not matched') : 'n/a'}</td><td>{formatZar(V.fee(e))}</td>
         <td>{!e.financeSigned && e.humanApproved && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Sign in at /tenant as a manager or finance user'} onClick={() => void sign(e.id, 'finance')}>Finance sign-off {e.id}</button>}{e.kind === 'recovered' && !e.bankMatched && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Sign in at /tenant as a manager or finance user'} onClick={() => void sign(e.id, 'bank')}>Match bank line {e.id}</button>}</td></tr>)}</tbody></table>
-      {!mayApprove && <p data-testid="signin-needed" className="mw-grey">Sign-off and bank match need a signed-in manager or finance user. Sign in at the sample sign-in page. Two different people must sign.</p>}
+      {!mayApprove && <div data-testid="signin-needed" className="mw-grey ct-inline-note">Sign in as a manager or finance user to sign off.<InfoNote title="About sign-off"><p>Sign-off and bank match need a signed-in manager or finance user. Two different people must sign.</p><p>Sign-offs are saved on the server for the tenant, so a second person on another device sees the first signature.</p></InfoNote></div>}
       {srvMsg && <p role="alert">{srvMsg}</p>}
-      <p className="mw-grey">Sign-offs are saved on the server for the tenant, so a second person on another device sees the first signature.</p>
       <p><button className="mw-btn" onClick={csv}>Export CSV</button> {mayApprove && <button className="mw-btn ghost" onClick={() => void reset()}>Reset sample ledger</button>} <button className="mw-btn" onClick={() => window.print()}>Print or save board PDF</button></p>
     </section>
     <section className="mw-panel" data-testid="board-pack"><h2>Board PDF and Finance statement</h2>
-      <p className="mw-grey">Made by the server from the same ledger as this page. Sample figures. Exposure is an upper bound until Finance validates it.</p>
+      <p className="mw-grey">Built from this ledger. Exposure is an upper bound until Finance validates it.</p>
       <button className="mw-btn" data-testid="board-pdf-btn" onClick={() => void boardPdf()}>Generate board PDF and Finance statement</button>
       {pdfMsg && <p data-testid="board-pdf-msg">{pdfMsg}</p>}
       {stmt.length > 0 && <pre data-testid="finance-statement" style={{ whiteSpace: 'pre-wrap' }}>{stmt.join('\n')}</pre>}
     </section>
-    <section className="mw-panel" data-testid="ppr"><h2>PPR clock (funeral claims)</h2>
-      <p>Decide within 2 business days after the last document is received, or dispute and notify.</p>
+    <section className="mw-panel" data-testid="ppr"><h2>Claim deadline clock (funeral claims)</h2>
+      <p>Decide within 2 business days of the last document, or dispute and notify.</p>
       <label>Last document received <input type="date" aria-label="Last document received" value={lastDoc} onChange={e => setLastDoc(e.target.value)} /></label> <label>Today <input type="date" aria-label="Today" value={today} onChange={e => setToday(e.target.value)} /></label>
-      <p data-testid="ppr-out">Decision due <b>{ppr.due}</b>: <b>{ppr.state}</b>. Weekends and South African public holidays (including 16, 25 and 26 December) are skipped.</p>
-      <table className="mw-table" data-testid="ppr-cases"><caption>Changed-date and holiday-boundary cases (computed live)</caption><thead><tr><th>Last document received</th><th>Why it matters</th><th>Decision due</th></tr></thead><tbody>
+      <p data-testid="ppr-out">Decision due <b>{ppr.due}</b>: <b>{ppr.state}</b>. Weekends and public holidays are skipped.</p>
+      <details className="mw-details"><summary>Holiday examples</summary><table className="mw-table" data-testid="ppr-cases"><caption className="sr-only">Changed-date and holiday-boundary cases (computed live)</caption><thead><tr><th>Last document received</th><th>Why it matters</th><th>Decision due</th></tr></thead><tbody>
         {[['2026-12-15','Day after: 16 Dec is a holiday'],['2026-12-24','25 Dec holiday, 26 Dec holiday and Saturday, 27 Dec Sunday'],['2026-12-31','1 Jan holiday'],['2026-11-27','Friday: weekend skipped'],['2026-11-30','Changed date: a later document restarts the clock']].map(([d,w])=><tr key={d}><td>{d}</td><td>{w}</td><td>{V.pprStatus(d,today).due}</td></tr>)}
-      </tbody></table>
-      <p className="mw-grey">If a later document arrives, change "Last document received" and the clock restarts from that date.</p>
+      </tbody></table></details>
+      <p className="mw-grey">A later document restarts the clock.</p>
     </section>
     <section className="mw-panel" data-testid="verdict"><h2>Did the insurer get what it is paying for?</h2>
       {missing.length === 0 ? <p>Yes for the items shown: every billable value has evidence, a hash, human approval and Finance sign-off, and recovered cash is bank-matched.</p> : <p>The insurer would not pay for this yet. Missing: {missing.map(m => `${m.id} (${!m.financeSigned ? 'Finance sign-off' : 'bank match'})`).join(', ')}.</p>}

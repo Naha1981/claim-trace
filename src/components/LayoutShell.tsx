@@ -108,7 +108,15 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   React.useLayoutEffect(() => {
     const el = bodyRef.current;
     if (!el) return;
-    const check = () => setPageOwnsTitle([...el.querySelectorAll('h1')].some((h) => h.getBoundingClientRect().width > 1));
+    // Visible means rendered and larger than a screen-reader-only 1px box; closed <details> content does not count.
+    const shown = (h: HTMLElement) => (typeof h.checkVisibility === 'function' ? h.checkVisibility({ contentVisibilityAuto: true, opacityProperty: true, visibilityProperty: true } as CheckVisibilityOptions) : true) && h.getBoundingClientRect().width > 1;
+    const check = () => {
+      const heads = [...el.querySelectorAll<HTMLElement>('h1')];
+      const owns = heads.some(shown);
+      // When the shell shows the title, hidden page H1s would be a second title for screen readers.
+      heads.forEach((h) => { if (!owns && !shown(h)) h.setAttribute('aria-hidden', 'true'); });
+      setPageOwnsTitle(owns);
+    };
     check();
     const mo = new MutationObserver(check);
     mo.observe(el, { childList: true, subtree: true });

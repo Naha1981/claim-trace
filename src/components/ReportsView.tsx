@@ -130,11 +130,11 @@ export const ReportsView: React.FC<{
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-slate-100 break-words">{c.claim_id} · {formatZar(c.claim_amount)}</p>
                     <p className="text-[13px] text-slate-300 mt-1 break-words">Findings: {[
-                      c.avs_r_status === 'MISMATCH' && 'AVS-R mismatch',
+                      c.avs_r_status === 'MISMATCH' && 'Bank check mismatch',
                       c.agent_churn_flag && 'agent movement',
                       c.living_person_signal && 'living-person signal',
                       c.dha_office_outlier && 'DHA office outlier',
-                      c.bi1663_box24_word_of_mouth && 'BI-1663 word-of-mouth',
+                      c.bi1663_box24_word_of_mouth && 'Death reported by word of mouth',
                     ].filter(Boolean).join(', ')}</p>
                     <p className="text-xs text-slate-400 mt-1">Methodology: deterministic sample rules over intake fields; every finding is a lead for human review, with evidence on the case tabs.</p>
                   </div>

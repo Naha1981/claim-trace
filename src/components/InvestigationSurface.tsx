@@ -21,8 +21,8 @@ export function InvestigationSurface({ dossier, onNavigate }: { dossier: ValueEv
     try { setWire(investigationSurfaceMessage(surfaceId, planInvestigationPanels(question))); setError(''); }
     catch { setError('Layout refused. Keep the request within 600 characters; the existing tools remain available.'); }
   }
-  return <section className="ve-panel ct-investigation" aria-label="A2UI investigation workspace">
-    <p className="ve-eyebrow">A2UI 1.0 · CLAIMTRACE READ-ONLY CATALOGUE</p>
+  return <section className="ve-panel ct-investigation" aria-label="Investigation workspace">
+    <p className="ve-eyebrow">Read-only view</p>
     <h2>Assemble this investigation view</h2>
     <p><strong>{e.case_ref}</strong> · selected sample entry {e.entry_id}. Local layout planner, not a live AI connection. Requests stay in this component and are not saved or sent to a model.</p>
     {go('/claims', 'Open source-connected claim investigation')}
@@ -37,6 +37,6 @@ export function InvestigationSurface({ dossier, onNavigate }: { dossier: ValueEv
       {p === 'relationships' && <><p>Shared case metadata is not evidence of a personal, bank-account or beneficiary relationship. No graph edge is fabricated here.</p>{dossier.related_case_evidence.length > 0 && <ul>{dossier.related_case_evidence.map(item => <li key={item.evidence_id}>{item.evidence_id} · {item.title} · {item.source_adapter} · metadata only</li>)}</ul>}{go('/network', 'Open existing relationship graph')}{go('/address-verification', 'Open maps and physical-address checks')}{go('/sim-rica', 'Open RICA and SIM checks')}</>}
       {p === 'recovery' && <><dl><dt>Recorded amount at stake</dt><dd>{formatZar(e.amount_at_stake)} · not actual recovered cash</dd><dt>Actual recovered / protected value</dt><dd>Not established from this sample metadata</dd><dt>Bank and authority proof</dt><dd>Recorded flags are not authenticated bank evidence, Finance approval or a release receipt.</dd></dl><p>Keep suspected loss, legally recoverable principal, demands, receipts, bank cash, prevention and net corrections/costs separate.</p>{go('/recovery', 'Open existing recovery desk')}{go('/bank-reconciliation', 'Open independent reconciliation')}</>}
     </article>)}</div>
-    <details><summary>Inspect the layout-only A2UI message</summary><p>Application-owned constrained receiver; not the upstream React renderer or a general A2UI implementation. No actions, functions, URLs, HTML, data bindings or outbound data model.</p><pre>{wire}</pre></details>
+    <details><summary>Inspect the layout message</summary><p>Application-owned constrained receiver; not the upstream React renderer or a general layout-protocol implementation. No actions, functions, URLs, HTML, data bindings or outbound data model.</p><pre>{wire}</pre></details>
   </section>;
 }
