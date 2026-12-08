@@ -7,7 +7,7 @@ import {FileCheckCard} from './RetrospectiveLeakageView';
 import type {IngestReport} from '../lib/engine/claimsFileIngest';
 import type {NavRoute} from './LayoutShell';
 import type {RoleId} from '../lib/engine/types';
-import {bytesToBase64,countCsvRows,decodeCsvBytes,describeReadFailure,isCsvName,isExcelName,readChosenFileBytes} from '../lib/intake/readUpload';
+import {bytesToBase64,countCsvRows,decodeCsvBytes,describeReadFailure,isCsvName,isExcelName,lookbackUploadParts,readChosenFileBytes} from '../lib/intake/readUpload';
 
 // Insurer intake: one screen to bring claims in by file (CSV, Excel, PDF,
 // scan), by API pull, or by webhook push, driven by connector profiles. Every
@@ -23,6 +23,15 @@ const time=(iso:string)=>{try{return new Date(iso).toLocaleTimeString('en-ZA',{h
 async function postJson(url:string,role:RoleId,body:unknown){
  let code='';try{code=localStorage.getItem('nahashield-access-code')??'';}catch{/* unavailable */}
  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-nahashield-role':role,...authHeader(),...(code?{'x-nahashield-access-code':code}:{})},body:JSON.stringify(body)});
+ const data=await res.json().catch(()=>({}));
+ if(!res.ok)throw new Error((data as {error?:string}).error||`Request failed (${res.status})`);
+ return data;
+}
+// Look-back files go as the raw body (no base64), so 12-month exports fit.
+async function postFile(role:RoleId,name:string,bytes:Uint8Array){
+ let code='';try{code=localStorage.getItem('nahashield-access-code')??'';}catch{/* unavailable */}
+ const parts=lookbackUploadParts(name,bytes);
+ const res=await fetch('/api/leakage/upload',{method:'POST',headers:{...parts.headers,'x-nahashield-role':role,...authHeader(),...(code?{'x-nahashield-access-code':code}:{})},body:parts.body as BodyInit});
  const data=await res.json().catch(()=>({}));
  if(!res.ok)throw new Error((data as {error?:string}).error||`Request failed (${res.status})`);
  return data;
@@ -82,9 +91,9 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
     const text=decodeCsvBytes(bytes);
     rows=countCsvRows(text);
     if(rows===0)throw new Error('The file was read but it has no data rows under the header line.');
-    r=await postJson('/api/leakage/analyse',activeRole,{csv:text,file_name:f.name}) as AnalysisResult;
+    r=await postFile(activeRole,f.name,bytes) as AnalysisResult;
    }else if(isExcelName(f.name)){
-    r=await postJson('/api/leakage/analyse-file',activeRole,{file_name:f.name,content_base64:bytesToBase64(bytes)}) as AnalysisResult;
+    r=await postFile(activeRole,f.name,bytes) as AnalysisResult;
    }else{
     r=await postJson('/api/intake/file',activeRole,{file_name:f.name,content_base64:bytesToBase64(bytes)}) as AnalysisResult;
    }

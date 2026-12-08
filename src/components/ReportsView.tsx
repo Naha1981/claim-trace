@@ -71,9 +71,6 @@ export const ReportsView: React.FC<{
   return (
     <section aria-label="Reports">
       <aside className="ve-entrypoint"><div><strong>Before presenting a financial result</strong><p>Check the outcome’s source trail and what remains unproven. A generated report is not independent assurance.</p></div><button type="button" onClick={() => onNavigate('/value-evidence')}>Inspect value evidence</button></aside>
-      <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Reports &amp; assurance · Sample</p>
-      <h1 className="text-2xl font-semibold text-slate-100 mt-2">Reports from auditable state</h1>
-      <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Every report is a snapshot of the system state you can inspect elsewhere in this workspace. No figure is typed by hand; every number links to its source.</p></InfoNote>
 
       <div className="mt-4 grid gap-3">
         {FORMATS.map((f) => (

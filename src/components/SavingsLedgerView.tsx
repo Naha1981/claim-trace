@@ -17,6 +17,17 @@ import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
 import { apiFetch, formatZar, ROLE_LABELS } from '../utils/format';
 
 
+const LEDGER_TABS = [
+  { id: 'position', label: 'Position' },
+  { id: 'reconciliation', label: 'Reconciliation' },
+  { id: 'transactions', label: 'Transactions' },
+] as const;
+type LedgerTab = typeof LEDGER_TABS[number]['id'];
+// A link such as /savings-ledger#transactions opens that tab.
+function ledgerTabFromHash(): LedgerTab {
+  try { const h = window.location.hash.slice(1); return LEDGER_TABS.find((t) => t.id === h)?.id ?? 'position'; } catch { return 'position'; }
+}
+
 function formatZarExact(amount: number): string {
   const cents = Math.round(amount * 100);
   const neg = cents < 0;
@@ -41,6 +52,8 @@ export const SavingsLedgerView: React.FC<{
   activeRole: RoleId;
   onNavigate: (route: import('../routes').NavRoute) => void;
 }> = ({ entries, recoveryCases, activeRole, onNavigate }) => {
+  const [tab, setTabState] = React.useState<LedgerTab>(() => ledgerTabFromHash());
+  const setTab = (id: LedgerTab) => { setTabState(id); try { window.history.replaceState(window.history.state, '', id === 'position' ? window.location.pathname : `#${id}`); } catch { /* history unavailable */ } };
   const summary = React.useMemo(
     () => summarizeLedger(entries, summarizeRecoveryPortfolio(recoveryCases).total_lost),
     [entries, recoveryCases],
@@ -62,8 +75,12 @@ export const SavingsLedgerView: React.FC<{
 
   return (
     <section aria-label="Savings ledger">
+      <div role="tablist" aria-label="Savings ledger views" className="ct-subtabs">
+        {LEDGER_TABS.map((x) => <button key={x.id} type="button" role="tab" id={`sl-tab-${x.id}`} aria-controls={`sl-panel-${x.id}`} aria-selected={tab === x.id} className={tab === x.id ? 'is-on' : undefined} onClick={() => setTab(x.id)}>{x.label}</button>)}
+      </div>
       <InfoNote title="How the ledger counts"><p className="mt-1.5 leading-relaxed">Prevented losses are never recovered cash. Backtest value is never a live outcome. Each state below is counted separately.</p></InfoNote>
 
+      <div role="tabpanel" id="sl-panel-position" aria-labelledby="sl-tab-position" hidden={tab !== 'position'}>
       {summary.integrity&&(summary.integrity.duplicate_snapshot_count>0||summary.integrity.held_entry_ids.length>0)&&<p role="status">Ledger snapshot review: {summary.integrity.duplicate_snapshot_count} repeated snapshots counted once; {summary.integrity.held_entry_ids.length} missing or conflicting entry identities excluded from totals. Original rows remain available for review. Different entry IDs still require source transaction reconciliation.</p>}
 
       {/* Financial position: six lifecycle states */}
@@ -78,6 +95,9 @@ export const SavingsLedgerView: React.FC<{
         ))}
       </ol>
 
+      </div>
+
+      <div role="tabpanel" id="sl-panel-reconciliation" aria-labelledby="sl-tab-reconciliation" hidden={tab !== 'reconciliation'}>
       {/* Reconciliation bridge */}
       <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
         <h2 className="text-sm font-semibold text-slate-100">Reconciliation bridge</h2>
@@ -93,8 +113,8 @@ export const SavingsLedgerView: React.FC<{
       </div>
 
       {/* Illustrative fee reconciliation (Thabiso's worked example, 28 Nov) */}
-      <details className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
-        <summary className="text-sm font-semibold text-slate-100 cursor-pointer">Fee reconciliation example</summary>
+      <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
+        <h2 className="text-sm font-semibold text-slate-100">Fee reconciliation example</h2>
         <p className="text-xs text-slate-400 mt-2">Illustrative sample figures, separate from the live ledger above. Each field is computed, never typed.</p>
         <dl className="mt-3 space-y-2 text-[13px]">
           <div className="flex justify-between gap-3"><dt className="text-slate-300">Fee base (protected value)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZar(feeExample.base)}</dd></div>
@@ -104,11 +124,13 @@ export const SavingsLedgerView: React.FC<{
           <div className="flex justify-between gap-3 border-t border-slate-700 pt-2"><dt className="text-slate-300">Variance to review</dt><dd className="font-semibold text-amber-300 shrink-0">{formatZar(feeExample.variance)}</dd></div>
         </dl>
         <p className="text-xs text-slate-400 mt-2">A variance is a review item, never an accusation. Nothing is settled in this sample.</p>
-      </details>
+      </div>
 
+      </div>
+
+      <div role="tabpanel" id="sl-panel-transactions" aria-labelledby="sl-tab-transactions" hidden={tab !== 'transactions'}>
       {/* Transaction ledger */}
       <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
-        <h2 className="text-sm font-semibold text-slate-100">Transaction ledger</h2>
         <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Fictional sample rows. Every transaction traces to claim, classification, integer-cents calculation, attribution, rule, evidence, sign-off and reconciliation.</p></InfoNote>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left text-[13px] min-w-[560px]">
@@ -148,6 +170,7 @@ export const SavingsLedgerView: React.FC<{
           </ul>
         </details>
         <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Sign-off and recovery actions: <InlineNavLink onClick={() => onNavigate('/recovery')}>open Recovery desk</InlineNavLink>. Signed in as {ROLE_LABELS[activeRole]} (sample view).</p></InfoNote>
+      </div>
       </div>
     </section>
   );

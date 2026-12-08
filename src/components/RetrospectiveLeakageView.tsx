@@ -9,7 +9,8 @@ import type {RecoveryCaseInput, RoleId} from '../lib/engine/types';
 import type {NavRoute} from './LayoutShell';
 import {SixMonthReviewPanel} from './SixMonthReviewPanel';
 import type {SixMonthReview} from '../lib/engine/sixMonthReview';
-import {bytesToBase64,decodeCsvBytes,describeReadFailure,readChosenFileBytes,readChosenInput} from '../lib/intake/readUpload';
+import {plainText} from '../lib/plainLabels';
+import {describeReadFailure,lookbackUploadParts,readChosenFileBytes,readChosenInput} from '../lib/intake/readUpload';
 
 type Row=Record<string,string>;
 type Candidate={subject:string;claims:string[];paid_zar:number;rules:string[];suggested_next_step:string};
@@ -60,16 +61,15 @@ export function RetrospectiveLeakageView({onNavigate,activeRole}:{onNavigate?:(r
   const bytesP=readChosenInput(input,f);bytesP.catch(()=>{});
   setBusy(true);setError('');setSentCase('');
   const isExcel=/\.(xlsx|xlsm)$/i.test(f.name);
-  if(isExcel){
-   bytesP.then(bytes=>fetch('/api/leakage/analyse-file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file_name:f.name,content_base64:bytesToBase64(bytes)})})
-     .then(async r=>{const body=await r.json().catch(()=>({}));if(!r.ok)throw Error((body as {error?:string}).error||'api unavailable');return body as Analysis;})
-     .then(setData)
-     .catch(err=>setError('Could not analyse this workbook: '+(err as Error).message))
-     .finally(()=>setBusy(false)),
-     err=>{lastAt.current=0;setError('Could not read the file from this device ('+describeReadFailure(err)+'). Choose it again, or use the sample file.');setBusy(false);});
-   return;
-  }
-  bytesP.then(decodeCsvBytes).then(csv=>{const ac=new AbortController();const to=setTimeout(()=>ac.abort(),60000);fetch('/api/leakage/analyse',{signal:ac.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csv,file_name:f.name})}).then(async r=>{const body=await r.json().catch(()=>({}));if(!r.ok)throw Error((body as {error?:string}).error||'api unavailable');return body as Analysis;}).then(setData).catch(err=>{setError('Server analysis failed. No browser fallback or successful result is claimed: '+(err as Error).message);}).finally(()=>{clearTimeout(to);setBusy(false);});}).catch(err=>{lastAt.current=0;setError('Could not read this file ('+describeReadFailure(err)+'). Choose it again, or use the sample file.');setBusy(false);});
+  bytesP.then(bytes=>{
+   const parts=lookbackUploadParts(f.name,bytes);
+   const ac=new AbortController();const to=setTimeout(()=>ac.abort(),180000);
+   return fetch('/api/leakage/upload',{signal:ac.signal,method:'POST',headers:parts.headers,body:parts.body as BodyInit})
+    .then(async r=>{const body=await r.json().catch(()=>({}));if(!r.ok)throw Error((body as {error?:string}).error||'api unavailable');return body as Analysis;})
+    .then(setData)
+    .catch(err=>setError((isExcel?'Could not analyse this workbook: ':'Server analysis failed. No browser fallback or successful result is claimed: ')+(err as Error).message))
+    .finally(()=>{clearTimeout(to);setBusy(false);});
+  },err=>{lastAt.current=0;setError('Could not read this file ('+describeReadFailure(err)+'). Choose it again, or use the sample file.');setBusy(false);});
  };
  React.useEffect(()=>{if(window.location.hash==='#sample'||window.location.hash==='#demo')sample();},[]);
  // Handoff from the Intake screen: an analysis produced there opens here.
@@ -122,7 +122,7 @@ export function RetrospectiveLeakageView({onNavigate,activeRole}:{onNavigate?:(r
  {data.recovery_candidates.length>0&&<div className="network-flags">{data.recovery_candidates.map((c,i)=><article key={c.subject}><span className="network-badge">Recover</span><h4>Recover up to {formatZar(c.paid_zar)}</h4><p><strong>{c.subject}</strong> · {c.claims.length} claim(s): {c.claims.join(', ')}</p><p><strong>Why:</strong> {c.rules.join('; ')}.</p><details><summary>Recovery plan, step by step</summary><ol className="network-links"><li>Trace free first with the <a href="#tracing-sources">tracing sources</a> below: confirm who received the money and where they are.</li><li>Confirm the finding with the evidence pack: match the claim rows to the payment runs before anyone is accused of anything.</li><li>Send the case to the Recovery Desk. The recoveries lead adds asset and employment details, and the desk works out the net recoverable value and the cheapest route.</li><li>A human makes every decision. Nothing here contacts anyone, stops a payment or starts legal action on its own.</li></ol><p><button type="button" className="network-cta" onClick={()=>sendToRecovery(c,i)}>Send to Recovery Desk</button> <small>Opens the Recovery Desk with this case prefilled. Registering a case needs the Forensics lead or Legal / Recoveries view.</small></p></details></article>)}</div>}
  {sentCase&&<p className="network-muted">Prefilled for the Recovery Desk: {sentCase}. Complete the asset fields there and register.</p>}
  </section>
- <section className="network-box" id="death-checklist"><h3>Verify a death</h3><p className="network-safety">Free checks first · Home Affairs decides</p><ol className="network-links">{data.death_checklist.map(s=><li key={s.step}><details><summary>{s.step}<span className={costClass(s.cost)}>{s.cost}</span></summary><p>{s.detail}</p><small>{s.source}{s.url?<> · <a href={s.url} target="_blank" rel="noreferrer">open source</a></>:null}</small></details></li>)}</ol></section>
+ <section className="network-box" id="death-checklist"><h3>Verify a death</h3><p className="network-safety">Free checks first · Home Affairs decides</p><ol className="network-links">{data.death_checklist.map(s=><li key={s.step}><details><summary>{s.step}<span className={costClass(s.cost)}>{s.cost}</span></summary><p>{plainText(s.detail)}</p><small>{s.source}{s.url?<> · <a href={s.url} target="_blank" rel="noreferrer">open source</a></>:null}</small></details></li>)}</ol></section>
  <section className="network-box" id="tracing-sources"><h3>Tracing sources</h3><p className="network-safety"><mark>Free first</mark> · fee sources marked</p><ol className="network-links">{data.tracing_sources.map(s=><li key={s.name}><details><summary>{s.name}<span className={costClass(s.cost)}>{s.cost}</span></summary><p><a href={s.url} target="_blank" rel="noreferrer">{s.url.replace('https://','')}</a></p><p>{s.what}</p><p className="network-muted">{s.use}</p></details></li>)}</ol></section>
  <details className="network-box"><summary>Limits</summary><ul>{data.limits.map(x=><li key={x}>{x}</li>)}</ul></details>
  </>}

@@ -10,8 +10,14 @@ export async function signIn(page: Page, email: string) {
   await expect(page.getByTestId('signed-in')).toBeVisible();
 }
 
+/** Finance sign-off keeps each part in its own tab: Summary, Ledger, Board pack, Deadline clock. */
+export async function openValueTab(page: Page, name: 'Summary' | 'Ledger' | 'Board pack' | 'Deadline clock') {
+  await page.getByRole('tab', { name, exact: true }).click();
+}
+
 export async function resetLedger(page: Page) {
   await page.goto('/value-board',{waitUntil:'domcontentloaded'});
+  await openValueTab(page, 'Ledger');
   await page.getByRole('button', { name: 'Reset sample ledger' }).click();
   await expect(page.getByTestId('ledger')).toContainText('0 of 2 signatures');
 }

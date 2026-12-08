@@ -39,6 +39,10 @@ export function plainClock(label: string | null | undefined): string {
 
 const TERMS: Array<[RegExp, string]> = [
   [/AVS-R(?:\s+(?:status|gate|matches?))?/g, 'bank account check'],
+  // Form numbers: name the form; keep the current Home Affairs number for people who file it.
+  [/DHA-1663\s*\/\s*BI-1663 death report/g, 'Home Affairs death notice (form DHA-1663)'],
+  [/Death Notice\s*\/\s*BI-1663/g, 'Death notice (DHA-1663)'],
+  [/BI-1663 box 24 word-of-mouth/gi, 'death reported by word of mouth'],
   [/BI-1663(?:\s+Box\s*2\.4)?(?:\s+(?:flags?|gaps?))?/g, 'death-report gaps'],
   [/Basdeo(?:\s+(?:deferment|SLA|notice))*(?:\s+status)?/g, 'delay-notice'],
   [/\bPPR\s*2\s*\+\s*14(?:\s+clock)?/g, '2- and 14-day deadlines'],
