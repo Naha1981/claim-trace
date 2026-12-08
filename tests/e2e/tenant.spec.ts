@@ -45,16 +45,23 @@ test('connector panels, approval gate, cross-tool', async ({ page }) => {
 });
 test('browser agent: allow list, approval gates, never submits', async ({ page }) => {
   await page.goto('/browser-agent',{waitUntil:'domcontentloaded'});
-  await page.getByRole('button', { name: 'Run this step' }).click();
-  await page.getByRole('button', { name: 'Run this step' }).click();
-  await page.getByRole('button', { name: 'Approve this step' }).click();
-  await page.getByRole('button', { name: 'Approve this step' }).click();
-  await expect(page.getByTestId('shots').locator('img')).toHaveCount(4);
+  await expect(page.getByTestId('shots').locator('img')).toHaveCount(2); // two sample entries, never empty
+  await expect(page.getByTestId('ba-log').locator('tbody tr')).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'Approve step 3' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Run step 1' }).click();
+  await page.getByRole('button', { name: 'Run step 2' }).click();
+  await expect(page.getByTestId('found')).toContainText('Eternal Rest Funeral Parlours');
+  await page.getByRole('button', { name: 'Approve step 3' }).click();
+  await page.getByRole('button', { name: 'Approve step 4' }).click();
+  await expect(page.getByTestId('shots').locator('img')).toHaveCount(6);
   await expect(page.getByTestId('shots').locator('code').first()).toHaveText(/^[0-9a-f]{64}$/);
-  await page.getByRole('button', { name: 'Try the submit step' }).click();
-  await expect(page.getByTestId('ba-msg')).toContainText('never submits');
+  await expect(page.getByTestId('step-4')).toContainText('Done');
+  await expect(page.getByRole('button', { name: /submit/i })).toHaveCount(0);
+  await page.getByRole('button', { name: 'About this screen and safety' }).click();
+  await expect(page.getByRole('dialog')).toContainText('never submits a form');
+  await page.keyboard.press('Escape');
   await page.getByLabel('Site').fill('evil.example');
-  await page.getByRole('button', { name: 'Run this step' }).click();
+  await page.getByRole('button', { name: 'Run step 1' }).click();
   await expect(page.getByTestId('ba-msg')).toContainText('allow list');
 });
 test('value board: separate metrics, visitor blocked, dual finance sign-off, PPR clock with holidays', async ({ page }) => {
