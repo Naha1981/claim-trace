@@ -30,3 +30,10 @@ test('plainText removes internal codes from agent summaries', () => {
   assert.equal(plainText('A2UI · CURRENT SOURCES'), 'CURRENT SOURCES');
   assert.equal(plainText(undefined), '');
 });
+test('plainText names the death notice form instead of showing two form codes', () => {
+  const step = plainText("Require the original DHA-1663 / BI-1663 death report and confirm it with Home Affairs through the insurer's accredited channel.");
+  assert.match(step, /Home Affairs death notice \(form DHA-1663\)/);
+  assert.doesNotMatch(step, /BI-1663/);
+  assert.equal(plainText('Death Notice / BI-1663'), 'Death notice (DHA-1663)');
+  assert.equal(plainText('BI-1663 box 24 word-of-mouth'), 'death reported by word of mouth');
+});

@@ -17,6 +17,17 @@ export * from '../src/lib/engine/sixMonthReview';
 const MAX_CSV_CHARS = 6_000_000;
 const MAX_FILE_BASE64_CHARS = 14_000_000; // about 10 MB decoded
 
+// Large look-back files (12 months, 100,000+ rows) go to POST /upload as the raw
+// file body, not JSON text or base64. Measured: 95,500 rows (24 MB) take about
+// 10 s and peak near 750 MB of heap, so the default cap is 50 MB (about 200,000
+// rows). LOOKBACK_MAX_UPLOAD_MB raises it, up to 250 MB, on a host with the RAM.
+export function lookbackUploadLimitBytes(env: NodeJS.ProcessEnv = process.env): number {
+  const mb = Number(env.LOOKBACK_MAX_UPLOAD_MB);
+  const chosen = Number.isFinite(mb) && mb > 0 ? Math.min(mb, 250) : 50;
+  return Math.round(chosen * 1024 * 1024);
+}
+let largeUploadBusy = false;
+
 export function leakageRoutes() {
   const r = express.Router();
 
@@ -78,6 +89,45 @@ export function leakageRoutes() {
       });
     } catch (e) {
       res.status(400).json({ error: 'Could not read this workbook: ' + (e as Error).message });
+    }
+  });
+
+  // Raw file body. Headers: X-File-Name (URI-encoded), optional X-Sheet for Excel.
+  const limit = lookbackUploadLimitBytes();
+  const raw = express.raw({ type: () => true, limit });
+  r.post('/upload', (req, res, next) => {
+    const declared = Number(req.headers['content-length'] ?? 0);
+    if (declared > limit) return res.status(413).json({ error: `File too large: ${(declared / 1048576).toFixed(0)} MB. The limit is ${(limit / 1048576).toFixed(0)} MB (about ${Math.round(limit / 1048576 * 4000).toLocaleString('en-ZA')} rows). Split the file by month and upload each part.`, code: 'FILE_TOO_LARGE' });
+    if (largeUploadBusy) return res.status(429).json({ error: 'Another large file is being read. Try again in a minute.', code: 'LOOKBACK_BUSY' });
+    largeUploadBusy = true;
+    let released = false;
+    const release = () => { if (!released) { released = true; largeUploadBusy = false; } };
+    res.on('finish', release); res.on('close', release);
+    raw(req, res, (err?: unknown) => {
+      if (err) {
+        const tooBig = (err as { type?: string }).type === 'entity.too.large';
+        return res.status(tooBig ? 413 : 400).json({ error: tooBig ? `File too large. The limit is ${(limit / 1048576).toFixed(0)} MB. Split the file by month and upload each part.` : 'Could not receive this file.', code: tooBig ? 'FILE_TOO_LARGE' : 'UPLOAD_FAILED' });
+      }
+      next();
+    });
+  }, async (req, res) => {
+    let fileName = 'uploaded.csv';
+    try { fileName = decodeURIComponent(String(req.headers['x-file-name'] ?? 'uploaded.csv')).slice(0, 200) || 'uploaded.csv'; } catch { /* keep default */ }
+    const body = req.body;
+    if (!Buffer.isBuffer(body) || body.length === 0) return res.status(400).json({ error: 'File content is required', code: 'EMPTY_FILE' });
+    try {
+      if (/\.(xlsx|xlsm)$/i.test(fileName)) {
+        const sheet = await rowsFromXlsx(body, req.headers['x-sheet'] ? String(req.headers['x-sheet']) : undefined);
+        const { rows, report } = ingestClaimRows(sheet.headers, sheet.rows, fileName, sheet.source_rows);
+        const analysis = analyseRows(rows);
+        return res.json({ file_name: fileName, synthetic: false, format: 'xlsx', sheet_name: sheet.sheet_name, bytes: body.length, ingest_report: report, ...analysis, review: buildSixMonthReview(rows, { analysis, ingest: report }) });
+      }
+      if (!/\.(csv|txt)$/i.test(fileName)) return res.status(400).json({ error: 'Upload a .csv or .xlsx file.', code: 'UNSUPPORTED_TYPE' });
+      const { rows, report } = ingestCsvText(body.toString('utf8'), fileName, parseCsv);
+      const analysis = analyseRows(rows);
+      return res.json({ file_name: fileName, synthetic: false, format: 'csv', bytes: body.length, ingest_report: report, ...analysis, review: buildSixMonthReview(rows, { analysis, ingest: report }) });
+    } catch (e) {
+      return res.status(400).json({ error: 'Could not read this file: ' + (e as Error).message, code: 'UNREADABLE' });
     }
   });
 

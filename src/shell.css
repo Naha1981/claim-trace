@@ -426,3 +426,13 @@ html .ct-app .mw-details > summary { cursor: pointer; font-size: var(--ct-text-s
   html .ct-app .ao-head .ct-seg button { flex: 0 0 auto; padding-left: 10px; padding-right: 10px; }
 }
 html .ct-app .ct-newtask-page { display: grid; gap: var(--ct-space-5); }
+
+/* Older "light surface" cards (team chat, sample panels) used navy in dark mode.
+   Map them onto the app's dark tokens so every card and input matches. */
+html.dark .ct-app .ns-light-surface { background-color: var(--ct-surface) !important; color: var(--ct-ink) !important; border-color: var(--ct-rule) !important; }
+html.dark .ct-app .ns-light-surface h1, html.dark .ct-app .ns-light-surface h2, html.dark .ct-app .ns-light-surface h3, html.dark .ct-app .ns-light-surface h4, html.dark .ct-app .ns-light-surface strong, html.dark .ct-app .ns-light-surface summary { color: var(--ct-ink) !important; }
+html.dark .ct-app .ns-light-surface .text-slate-400, html.dark .ct-app .ns-light-surface .text-slate-500, html.dark .ct-app .ns-light-surface .text-slate-600, html.dark .ct-app .ns-light-surface .text-slate-700 { color: var(--ct-muted) !important; }
+html.dark .ct-app .ns-light-surface input:not([type=checkbox]):not([type=radio]), html.dark .ct-app .ns-light-surface select, html.dark .ct-app .ns-light-surface textarea { background-color: var(--ct-ground) !important; color: var(--ct-ink) !important; border: 1px solid var(--ct-rule-strong) !important; }
+html.dark .ct-app .ns-light-surface input::placeholder, html.dark .ct-app .ns-light-surface textarea::placeholder { color: var(--ct-muted) !important; }
+html.dark .ct-app .ns-light-surface .bg-slate-950, html.dark .ct-app .ns-light-surface .bg-slate-900, html.dark .ct-app .ns-light-surface .bg-white, html.dark .ct-app .ns-light-surface .bg-slate-50 { background-color: var(--ct-surface-muted) !important; }
+html.dark .ct-app .ns-light-surface .border-emerald-800 { border-color: var(--ct-rule-strong) !important; }

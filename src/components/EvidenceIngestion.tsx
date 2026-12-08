@@ -1,3 +1,4 @@
+import { plainText } from '../lib/plainLabels';
 import React from 'react';
 import { InfoNote } from './Note';
 import {
@@ -532,7 +533,7 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
                 <span className="font-mono font-semibold text-emerald-300">
                   {confirmation.evidence_id}
                 </span>{' '}
-                · {confirmation.ingestion.document_class}
+                · {plainText(confirmation.ingestion.document_class)}
               </div>
               <div className="font-mono text-[11px] text-emerald-200/85 tabular-nums">
                 File SHA-256 {shortHash(confirmation.ingestion.binary_sha256)} · Chain{' '}
@@ -745,7 +746,7 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
                     {staged.filename}
                   </div>
                   <div className="text-[11px] text-slate-400 font-mono tabular-nums mt-0.5">
-                    {staged.processed.meta.document_class} · {staged.mimeType} ·{' '}
+                    {plainText(staged.processed.meta.document_class)} · {staged.mimeType} ·{' '}
                     {formatByteSize(staged.byteSize)}
                   </div>
                 </div>
@@ -901,7 +902,7 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
                   maxLength={400}
                   value={investigatorNote}
                   onChange={(e) => setInvestigatorNote(e.target.value)}
-                  placeholder="e.g., Original DHA-1663 stamped by mortuary; matches the death-report discrepancy..."
+                  placeholder="e.g., Original Home Affairs death notice stamped by mortuary; matches the death-report discrepancy..."
                   className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white placeholder:text-slate-500"
                 />
               </div>

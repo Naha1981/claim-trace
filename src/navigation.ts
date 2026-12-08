@@ -71,7 +71,7 @@ export const NAV_SECTIONS: NavSection[] = [
     { route: '/verification-costs', label: 'Verification costs', intro: 'What each check costs and what it saved.', tab: true },
     { route: '/value-board', label: 'Finance sign-off', intro: 'Two people sign off each figure before it counts.', tab: true },
     { route: '/finance', label: 'Finance & invoices', intro: 'Contract lines and draft invoice arithmetic.', tab: true },
-    { route: '/reports', label: 'Board reports', intro: 'Board, forensic and finance reports to download.', tab: true },
+    { route: '/reports', label: 'Board reports', intro: 'Board, forensic and finance reports, every number linked to its source.', tab: true },
     { route: '/document-studio', label: 'Document studio', intro: 'Board snapshots and draft PDFs.', tab: true },
   ] },
   { id: 'agents', label: 'AI agents', home: '/ai-agents', placement: 'primary', pages: [

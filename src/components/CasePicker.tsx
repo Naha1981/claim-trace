@@ -1,4 +1,5 @@
 import React from 'react';
+import { plainStatus } from '../lib/plainLabels';
 
 export interface ClaimOption {
   claim_id: string;
@@ -33,7 +34,7 @@ export function CasePicker({ value, onChange, claims }: { value: string; onChang
       >
         {claims.map((c) => (
           <option key={c.claim_id} value={c.claim_id}>
-            {c.claim_id} · {c.deceased_alias} · {c.status}
+            {c.claim_id} · {c.deceased_alias.replace(/\s*\([^)]*\)\s*$/, '')} · {plainStatus(c.status)}
           </option>
         ))}
       </select>

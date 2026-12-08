@@ -1,66 +1,81 @@
-# Walkthrough script - 10 minutes for the pilot contact (Pride Life pilot)
+# Walkthrough script: 10 minutes for the pilot contact
 
-Two sample claims carry the whole story. Everything on screen is sample data;
-say so once at the start, then let the product talk.
+Two sample claims and one sample look-back file carry the story. Everything on
+screen is sample data. Say so once at the start, then let the product talk.
+Every page ends with the same footer: *Sample data · Leads, not proof · A person decides.*
 
-- **Case 1 - CLM-2026-00421, R25,000.** A valid funeral claim. Nothing flagged. Paid quickly.
-- **Case 2 - CLM-2026-00887, R75,000.** High-risk indicators. Payment held, investigated, declined with an appeal route. Protected R75,000, saved R75,000, recovered R0.
+- **Case 1: CLM-2026-00421, R 25 000.** A valid funeral claim. Nothing flagged. Paid quickly.
+- **Case 2: CLM-2026-00887, R 75 000.** Several risk signals. Payment held, investigated, declined with an appeal route. Protected R 75 000, saved R 75 000, recovered R 0.
+- **Look-back file:** the built-in six-month synthetic book (about 2 000 fictional claims with planted patterns).
 
-The point to land: ClaimTrace speeds up the good claims and holds the risky
-ones - and only people make decisions.
+The point to land: ClaimTrace finds money already lost, speeds up the good
+claims, holds the risky ones, and only people make decisions.
 
-## Minute 0-1 - Set the scene
+The menu has eight items: Home, Claims, Look-back, Investigate, Recovery,
+Value & Reports, AI agents, Compliance. Settings and Help sit at the bottom.
+Each page has one title, one sentence and one main button. Background detail
+sits behind the **Info** button at the top right.
 
-Open the Executive Board (`/`).
-Say: "Everything you'll see is sample data - fictional people, fictional claims. This is the money view: what came in, what was protected, what was saved."
-Point at the savings waterfall and the rand figures. One line each:
-*protected* = a risky payment stopped before it left; *saved* = confirmed after human review; *recovered* = money clawed back after the fact (R0 here - the win was stopping it, not chasing it).
+## Minute 0 to 1: set the scene
 
-## Minute 1-3 - Case 1: a clean claim moves fast
+Open **Home** (`/`).
+Say: "Everything you'll see is sample data: fictional people, fictional claims. This is what needs you today and the money protected so far."
+One line for each money type, each with its own colour and label:
+*protected* = a risky payment stopped before it left; *saved* = confirmed after human review and Finance sign-off; *found* = already paid wrongly, found in a look-back; *recovered* = cash back in the bank, matched to a bank line.
 
-Open the worked example for **CLM-2026-00421** (Example screen, `/see-worked-case-example`).
-Say: "A spouse claims R25,000 on a funeral policy. Watch what the system does with a *good* claim."
-Walk the timeline:
+## Minute 1 to 3: look-back finds what was missed
+
+Open **Look-back** (`/leakage`) and press **Load synthetic six-month book**.
+Say: "Drop in an export of paid claims, messy headers and all. This is the six-month sample."
+Point at:
+1. The ingest summary: rows read, rows analysed, rows rejected with a reason. Duplicate export rows are kept and flagged as possible duplicate payments, never deleted.
+2. The ranked leads (High, Medium, Low), each with why it was flagged, an innocent explanation, the Rand at risk and the next human step.
+3. **Verify a death**: free checks first; Home Affairs confirms the death notice (form DHA-1663) through the insurer's channel.
+
+Large books (12 months, 100 000+ rows) upload as a raw file; the default limit is 50 MB, about 200 000 rows. Say: "These are leads, never verdicts."
+
+## Minute 3 to 4: a clean claim moves fast
+
+Open **Help → Example** (`/see-worked-case-example`) for **CLM-2026-00421**.
 1. Claim received with consent on record.
-2. Automated checks run - identity, death, beneficiary, duplicates, telecom, agent, provider. All clean.
-3. The PPR clock runs on SA business days and only once the documents are complete - weekends and public holidays don't burn the claimant's time.
-4. A claims manager approves in one decision. R25,000 paid quickly.
-Land it: "No friction for honest families. The fast lane is the default."
+2. Checks run on identity, death, beneficiary, duplicates and agent. All clean.
+3. The decision clock counts SA business days from the last document. Weekends and public holidays are skipped.
+4. A claims manager approves in one decision.
+Land it: "No friction for honest families. The fast track is the default."
 
-## Minute 3-6 - Case 2: a risky claim gets held
+## Minute 4 to 6: a risky claim gets held
 
-Open **CLM-2026-00887** (R75,000, claimant is a cousin, not immediate family).
-Walk the timeline:
-1. Claim received.
-2. Automated checks raise multiple high-risk indicators - show the indicators panel. Say: "These are leads, never verdicts. Every indicator carries an innocent explanation and a next human step. We never call anyone a fraudster."
-3. A claims assessor holds payment **before** payout. That hold is the R75,000 protected.
-4. An investigator opens the evidence pack: cross-claim duplicates, document findings, provider patterns - each finding hashed into the evidence vault with its evidence class.
-5. A senior claims manager declines after review, with written reasons and an appeal route.
-Show the decision record: the decline was proposed by one person and approved by a *different* one. The proposer can never approve their own decline.
-Land it: "R75,000 protected, R75,000 saved, R0 recovered - because it never had to leave the account."
+Open **Claims** (`/claims`) and pick **CLM-2026-00887** (R 75 000, claimant is a cousin).
+Use the tabs on the claim: **Summary**, **Sources**, **Agent**, **Delay notice**.
+1. Show the signals. Each carries an innocent explanation and a next human step. Nobody is called a fraudster.
+2. Payment is held **before** payout. That hold is the R 75 000 protected.
+3. **Investigate → Case workspace** shows the evidence, each item sealed in the evidence vault.
+4. A senior claims manager declines with written reasons and an appeal route. The person who proposed the decline cannot approve it.
+Land it: "R 75 000 protected, R 75 000 saved, R 0 recovered, because it never left the account."
 
-## Minute 6-8 - The controls an insurer asks about
+## Minute 6 to 8: the controls an insurer asks about
 
-- **Needs Your OK** (`/needs-ok`): every AI recommendation waits here for a named human. Nothing pays, sends, or books by itself.
-- **Savings Ledger** (`/savings-ledger`): each rand has a lifecycle state and a Finance-confirmed receipt hash; statements freeze with a tamper-evident hash.
-- **Audit** (`/compliance`): every action, every decision, every approval, attributable and exportable.
-- **POPIA view**: consent coverage per claim, retention by record category, data-subject rights requests, PII masked by role. A claim without consent shows as a data gap, never a pass.
+- **Home → Needs your OK** (`/needs-ok`): every AI recommendation waits for a named person. Nothing pays, sends or books by itself.
+- **Value & Reports → Savings ledger** (`/savings-ledger`): tabs for **Position**, **Reconciliation** and **Transactions**. Each Rand has a state and a receipt.
+- **Value & Reports → Finance sign-off** (`/value-board`): tabs for **Summary**, **Ledger**, **Board pack** and **Deadline clock**. Two different people must sign; the board PDF is made by the server.
+- **Compliance** (`/compliance`): every action and approval, attributable and exportable. Consent gaps show as gaps, never as a pass.
+- **AI agents** (`/ai-agents`): describe a task or pick one; it opens in a side panel and nothing runs until a person approves. The agents never submit a form.
 
-## Minute 8-9 - What is simulated today (say it straight)
+## Minute 8 to 9: what is live and what is sample (say it straight)
 
-From the integration matrix on the AI team screen (mirrors `docs/LIMITATIONS.md`):
-- Maps/address checks, SIM-swap/RICA telco checks: simulated adapters, clearly labelled, swap-ready for live connectors.
-- CIPC and HPCSA register lookups: labelled placeholder walkthroughs until register access is arranged - they stop before submit and never invent a result.
-- Voice runs fully on-device (Vosk); audio never leaves the tab.
-Say: "I'd rather show you a labelled simulated check than a fake green tick."
+- Address checks use open data (OpenStreetMap search and public street photos from Panoramax, or Mapillary when a key is set). Google is never called.
+- SIM-swap and RICA checks are sample adapters, clearly labelled.
+- CIPC and HPCSA lookups are labelled walkthroughs until register access is arranged. They stop before submit and never invent a result.
+- Default model mode is rules only: no claim text is sent to an outside model.
+Say: "I'd rather show you a labelled sample check than a fake green tick."
 
-## Minute 9-10 - The ask
+## Minute 9 to 10: the ask
 
-"The pilot runs on your real claims data, in your region (af-south-1 / Azure SA North residency is the production design), with your claims managers as the approvers. ClaimTrace never decides - your people do, faster and with the evidence in front of them."
+"The pilot runs on your claims data, hosted in South Africa, with your claims managers as the approvers. ClaimTrace never decides. Your people do, faster and with the evidence in front of them."
 
 ## Do's and don'ts for the presenter
 
 - Do say "sample data". Don't say "demo".
-- Do show the simulated labels. Don't let anything read as a live register or bank check.
-- Do show the appeal route on a declined claim. Don't let an indicator sound like an accusation.
-- Don't promise a timeline on CIPC/HPCSA access; it is a placeholder pending real access.
+- Do show the sample labels. Don't let anything read as a live register or bank check.
+- Do show the appeal route on a declined claim. Don't let a signal sound like an accusation.
+- Don't promise a timeline on CIPC or HPCSA access.

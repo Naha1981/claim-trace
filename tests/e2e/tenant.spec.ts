@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { SAMPLE as SEEDED_VALUE_ENTRIES } from '../../src/lib/engine/valueBoard';
-import { signIn, resetLedger } from './helpers';
+import { signIn, resetLedger, openValueTab } from './helpers';
 import { demoCsv } from '../../src/lib/engine/leakageEngine';
 
 // 54a9655 intentionally aligned the practice ledger with the workspace seed.
@@ -68,9 +68,11 @@ test('value board: separate metrics, visitor blocked, dual finance sign-off, PPR
   await page.goto('/value-board',{waitUntil:'domcontentloaded'});
   await expect(page.getByTestId('m-flagged')).toContainText('80');
   await expect(page.getByTestId('verdict')).toContainText('would not pay for this yet');
+  await openValueTab(page, 'Ledger');
   await expect(page.getByRole('button', { name: 'Finance sign-off V4' })).toBeDisabled();
   await expect(page.getByTestId('signin-needed')).toBeVisible();
   await signIn(page, 'maria@sample-insurer-a.test'); await page.goto('/value-board',{waitUntil:'domcontentloaded'});
+  await openValueTab(page, 'Ledger');
   await expect(page.getByRole('button', { name: 'Finance sign-off V4' })).toBeDisabled();
   await signIn(page, 'sipho@sample-insurer-a.test'); await resetLedger(page);
   await page.getByRole('button', { name: 'Finance sign-off V4' }).click();
@@ -80,10 +82,12 @@ test('value board: separate metrics, visitor blocked, dual finance sign-off, PPR
   await page.getByRole('button', { name: 'Finance sign-off V4' }).click();
   await expect(page.getByTestId('ledger')).toContainText('1 of 2 signatures');
   await signIn(page, 'finance@sample-insurer-a.test'); await page.goto('/value-board',{waitUntil:'domcontentloaded'});
+  await openValueTab(page, 'Ledger');
   await page.getByRole('button', { name: 'Finance sign-off V4' }).click();
   await expect(page.getByTestId('verdict')).not.toContainText('V4');
   await expect(page.getByTestId('ledger')).toContainText('signed by 2');
   await expect(page.getByTestId('m-flagged')).toContainText('80');
+  await openValueTab(page, 'Deadline clock');
   await page.getByLabel('Last document received').fill('2026-12-15'); await page.getByLabel('Today').fill('2026-12-15');
   await expect(page.getByTestId('ppr-out')).toContainText('2026-12-18');
   await page.getByLabel('Last document received').fill('2026-12-24'); await page.getByLabel('Today').fill('2026-12-24');
@@ -108,6 +112,7 @@ test('light is the default, sign-in reaches the nav and gates approvals, lockout
   await expect(page.getByText('Sample tenant A · handler').first()).toBeVisible();
   await page.keyboard.press('Escape');
   await page.goto('/value-board',{waitUntil:'domcontentloaded'});
+  await openValueTab(page, 'Ledger');
   await expect(page.getByRole('button', { name: 'Finance sign-off V4' })).toBeDisabled();
 });
 test('six-month retrospective in 5,000-row chunks with class A, B, C', async ({ page }) => {
@@ -140,6 +145,7 @@ test('dual sign-off is shared on the server across two browsers', async ({ brows
   await expect(a.getByTestId('ledger')).toContainText('1 of 2 signatures');
   await signIn(b, 'finance@sample-insurer-a.test'); await b.goto('/value-board',{waitUntil:'domcontentloaded'});
   await expect(b.getByTestId('ledger')).toContainText('1 of 2 signatures');
+  await openValueTab(b, 'Ledger');
   await b.getByRole('button', { name: `Finance sign-off ${id}` }).click();
   await expect(b.getByTestId('ledger')).toContainText('signed by 2');
   await expect(a.getByTestId('ledger')).toContainText('signed by 2', { timeout: 15000 });
@@ -387,8 +393,8 @@ test('voice: typed high-risk command explains itself, nothing runs, Open lands o
 });
 test('PPR boundary cases, rule-hit view and graph lead export', async ({ page }) => {
   await page.goto('/value-board', { waitUntil: 'domcontentloaded' });
-  // The boundary table sits under "Holiday examples" to keep the page short.
-  await page.getByText('Holiday examples', { exact: true }).click();
+  // The boundary table sits in the Deadline clock tab to keep the page short.
+  await openValueTab(page, 'Deadline clock');
   const rows = page.getByTestId('ppr-cases');
   const due = async (d: string) => rows.locator('tr', { hasText: d }).first().locator('td').last().innerText();
   expect(await due('2026-12-15')).toBe('2026-12-18');
@@ -421,6 +427,7 @@ test('the voice page can open a microphone stream (fake audio device); speech re
 });
 test('board PDF and Finance statement from the value board; duplicate-rule view; journey; worked example tie-out', async ({ page }) => {
   await signIn(page, 'maria@sample-insurer-a.test'); await page.goto('/value-board', { waitUntil: 'domcontentloaded' });
+  await openValueTab(page, 'Board pack');
   const dl = page.waitForEvent('download');
   await page.getByTestId('board-pdf-btn').click(); await dl;
   await expect(page.getByTestId('board-pdf-msg')).toContainText('made by the server');

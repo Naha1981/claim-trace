@@ -85,3 +85,18 @@ export async function readChosenInput(input: { files: FileList | null }, first: 
   }
   throw lastErr;
 }
+
+/**
+ * Request parts for POST /api/leakage/upload: the file goes as the raw body, not JSON or base64, so a
+ * 12-month export (100,000+ rows) fits. CSV text is decoded here first (BOM dropped) and sent as UTF-8.
+ */
+export function lookbackUploadParts(name: string, bytes: Uint8Array): { body: string | Uint8Array; headers: Record<string, string> } {
+  const excel = isExcelName(name);
+  return {
+    body: excel ? bytes : decodeCsvBytes(bytes),
+    headers: {
+      'Content-Type': excel ? 'application/octet-stream' : 'text/csv; charset=utf-8',
+      'X-File-Name': encodeURIComponent(name),
+    },
+  };
+}
