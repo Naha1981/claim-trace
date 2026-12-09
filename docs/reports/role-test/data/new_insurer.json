@@ -1,0 +1,1869 @@
+{
+ "persona": {
+  "id": "new_insurer",
+  "label": "New insurer (sign-up admin + invited user)",
+  "kind": "new"
+ },
+ "signedIn": true,
+ "setup": [
+  {
+   "name": "Sign up: create organisation \"Ubuntu Life (pilot)\"",
+   "ok": true,
+   "detail": "Account admin.1796844561680@pilot-insurer.test created, landed on /.",
+   "alerts": [],
+   "api": []
+  },
+  {
+   "name": "Home after sign-up: first-run checklist",
+   "ok": true,
+   "detail": "no first-run checklist text"
+  },
+  {
+   "name": "Settings: invite a Claims manager",
+   "ok": true,
+   "detail": "cm.1796844565952@pilot-insurer.test added as Claims manager.",
+   "api": [
+    "403 GET /api/admin/owner/overview"
+   ]
+  },
+  {
+   "name": "Invited Claims manager logs in to the organisation",
+   "ok": true,
+   "detail": "Landed on /."
+  }
+ ],
+ "pages": [
+  {
+   "route": "/",
+   "ms": 1445,
+   "gotoErr": "",
+   "path": "/",
+   "h1": [
+    "Home"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1464,
+   "buttons": 11,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 7,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/needs-ok",
+   "ms": 1436,
+   "gotoErr": "",
+   "path": "/needs-ok",
+   "h1": [
+    "Nothing waiting"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 177,
+   "buttons": 1,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/claims",
+   "ms": 1437,
+   "gotoErr": "",
+   "path": "/claims",
+   "h1": [
+    "Claims queue"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 336,
+   "buttons": 3,
+   "disabled": 2,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/finding-reviews",
+   "ms": 1437,
+   "gotoErr": "",
+   "path": "/finding-reviews",
+   "h1": [
+    "Finding review workspace"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 2569,
+   "buttons": 5,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 5,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/inquiries",
+   "ms": 1438,
+   "gotoErr": "",
+   "path": "/inquiries",
+   "h1": [
+    "Inquiries & WhatsApp"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 939,
+   "buttons": 3,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/intake",
+   "ms": 1445,
+   "gotoErr": "",
+   "path": "/intake",
+   "h1": [
+    "Intake"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1509,
+   "buttons": 12,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/leakage",
+   "ms": 1461,
+   "gotoErr": "",
+   "path": "/leakage",
+   "h1": [
+    "Look-back scan"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 844,
+   "buttons": 8,
+   "disabled": 2,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/retro-audit",
+   "ms": 1449,
+   "gotoErr": "",
+   "path": "/retro-audit",
+   "h1": [
+    "Six-month audit",
+    "Six-month retrospective audit"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 411,
+   "buttons": 2,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/case-workspace",
+   "ms": 1441,
+   "gotoErr": "",
+   "path": "/case-workspace",
+   "h1": [
+    "No sample cases"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 301,
+   "buttons": 1,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/rooms",
+   "ms": 1444,
+   "gotoErr": "",
+   "path": "/rooms",
+   "h1": [
+    "Investigation rooms"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 2138,
+   "buttons": 5,
+   "disabled": 1,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/risk-radar",
+   "ms": 1436,
+   "gotoErr": "",
+   "path": "/risk-radar",
+   "h1": [
+    "Risk Radar"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 993,
+   "buttons": 3,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/network",
+   "ms": 1447,
+   "gotoErr": "",
+   "path": "/network",
+   "h1": [
+    "Relationship map"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 5595,
+   "buttons": 47,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/document-forensics",
+   "ms": 1433,
+   "gotoErr": "",
+   "path": "/document-forensics",
+   "h1": [
+    "Document forensics",
+    "Document forensics"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 2463,
+   "buttons": 4,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/address-verification",
+   "ms": 1443,
+   "gotoErr": "",
+   "path": "/address-verification",
+   "h1": [
+    "Address check"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 557,
+   "buttons": 4,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/sim-rica",
+   "ms": 1438,
+   "gotoErr": "",
+   "path": "/sim-rica",
+   "h1": [
+    "SIM swap & RICA check"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1478,
+   "buttons": 2,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/checks",
+   "ms": 1455,
+   "gotoErr": "",
+   "path": "/checks",
+   "h1": [
+    "Risk scores and forensics"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 3584,
+   "buttons": 5,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/rule-checks",
+   "ms": 1446,
+   "gotoErr": "",
+   "path": "/rule-checks",
+   "h1": [
+    "SIM, RICA, mule rules",
+    "Rule checks"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1297,
+   "buttons": 7,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/recovery",
+   "ms": 1449,
+   "gotoErr": "",
+   "path": "/recovery",
+   "h1": [
+    "Recovery desk"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 910,
+   "buttons": 11,
+   "disabled": 2,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/legal-escalation",
+   "ms": 1447,
+   "gotoErr": "",
+   "path": "/legal-escalation",
+   "h1": [
+    "Legal escalation"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1426,
+   "buttons": 4,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/case-desk",
+   "ms": 1457,
+   "gotoErr": "",
+   "path": "/case-desk",
+   "h1": [
+    "Case and recovery desk",
+    "Case desk"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1497,
+   "buttons": 28,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/bank-reconciliation",
+   "ms": 1458,
+   "gotoErr": "",
+   "path": "/bank-reconciliation",
+   "h1": [
+    "Bank reconciliation"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1030,
+   "buttons": 3,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/dispatch",
+   "ms": 1458,
+   "gotoErr": "",
+   "path": "/dispatch",
+   "h1": [
+    "Dispatch centre"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 499,
+   "buttons": 1,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/savings-ledger",
+   "ms": 1504,
+   "gotoErr": "",
+   "path": "/savings-ledger",
+   "h1": [
+    "Savings ledger"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1038,
+   "buttons": 5,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/executive",
+   "ms": 1450,
+   "gotoErr": "",
+   "path": "/executive",
+   "h1": [
+    "Executive board"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1994,
+   "buttons": 6,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [
+    "502 GET /api/ai/regulatory-feed"
+   ],
+   "pageErrors": []
+  },
+  {
+   "route": "/value-evidence",
+   "ms": 1556,
+   "gotoErr": "",
+   "path": "/value-evidence",
+   "h1": [
+    "Evidence & value"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 2121,
+   "buttons": 8,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/rand-found",
+   "ms": 1476,
+   "gotoErr": "",
+   "path": "/rand-found",
+   "h1": [
+    "Rand found"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 423,
+   "buttons": 4,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/verification-costs",
+   "ms": 1471,
+   "gotoErr": "",
+   "path": "/verification-costs",
+   "h1": [
+    "Verification costs",
+    "Verification costs"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1504,
+   "buttons": 8,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/value-board",
+   "ms": 1549,
+   "gotoErr": "",
+   "path": "/value-board",
+   "h1": [
+    "Finance sign-off",
+    "Finance sign-off"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1079,
+   "buttons": 6,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/finance",
+   "ms": 1436,
+   "gotoErr": "",
+   "path": "/finance",
+   "h1": [
+    "Finance & invoices"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1284,
+   "buttons": 5,
+   "disabled": 1,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/reports",
+   "ms": 1444,
+   "gotoErr": "",
+   "path": "/reports",
+   "h1": [
+    "Board reports"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1326,
+   "buttons": 12,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/document-studio",
+   "ms": 1506,
+   "gotoErr": "",
+   "path": "/document-studio",
+   "h1": [
+    "Document studio"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1279,
+   "buttons": 3,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/ai-agents",
+   "ms": 1467,
+   "gotoErr": "",
+   "path": "/ai-agents",
+   "h1": [
+    "AI agents"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 971,
+   "buttons": 22,
+   "disabled": 1,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/ai-agents/hub",
+   "ms": 1435,
+   "gotoErr": "",
+   "path": "/ai-agents/hub",
+   "h1": [
+    "Agent operations hub"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 717,
+   "buttons": 9,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/ops",
+   "ms": 1491,
+   "gotoErr": "",
+   "path": "/ops",
+   "h1": [
+    "Ops · Scheduled checks"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [
+    "Sign in to see and run scheduled checks."
+   ],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 630,
+   "buttons": 1,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [
+    "401 GET /api/v1/ops/scheduler"
+   ],
+   "pageErrors": []
+  },
+  {
+   "route": "/connected-agents",
+   "ms": 1445,
+   "gotoErr": "",
+   "path": "/connected-agents",
+   "h1": [
+    "Agent connections",
+    "Connected apps: investigator agents"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 2148,
+   "buttons": 17,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [
+    "400 GET /api/tools/status"
+   ],
+   "pageErrors": []
+  },
+  {
+   "route": "/compliance",
+   "ms": 1450,
+   "gotoErr": "",
+   "path": "/compliance",
+   "h1": [
+    "POPIA & audit trail"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [
+    "LOCKED · NOT AUTHORISED"
+   ],
+   "crashed": false,
+   "loading": false,
+   "textLen": 3254,
+   "buttons": 10,
+   "disabled": 4,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/vault",
+   "ms": 1519,
+   "gotoErr": "",
+   "path": "/vault",
+   "h1": [
+    "Evidence vault"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1000,
+   "buttons": 13,
+   "disabled": 2,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/consent",
+   "ms": 1453,
+   "gotoErr": "",
+   "path": "/consent",
+   "h1": [
+    "Consent"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1387,
+   "buttons": 10,
+   "disabled": 2,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/settings",
+   "ms": 1462,
+   "gotoErr": "",
+   "path": "/settings",
+   "h1": [
+    "Settings"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1546,
+   "buttons": 5,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [
+    "403 GET /api/admin/owner/overview"
+   ],
+   "pageErrors": []
+  },
+  {
+   "route": "/tools",
+   "ms": 1495,
+   "gotoErr": "",
+   "path": "/tools",
+   "h1": [
+    "Connected accounts"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 2037,
+   "buttons": 15,
+   "disabled": 10,
+   "overflowX": false,
+   "headerCtl": 5,
+   "account": "A",
+   "api": [
+    "400 GET /api/tools/status"
+   ],
+   "pageErrors": []
+  },
+  {
+   "route": "/login",
+   "ms": 1445,
+   "gotoErr": "",
+   "path": "/login",
+   "h1": [
+    "Sign in"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 677,
+   "buttons": 6,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/see-worked-case-example",
+   "ms": 1472,
+   "gotoErr": "",
+   "path": "/see-worked-case-example",
+   "h1": [
+    "See worked-out case exampleSAMPLE DATA"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1939,
+   "buttons": 6,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/acceptance",
+   "ms": 1510,
+   "gotoErr": "",
+   "path": "/acceptance",
+   "h1": [
+    "Acceptance map",
+    "Acceptance map: where each of the 50 tests can be seen"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 4349,
+   "buttons": 1,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/tenant",
+   "ms": 1441,
+   "gotoErr": "",
+   "path": "/tenant",
+   "h1": [
+    "Sample sign-in",
+    "Sample tenant sign-in"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1572,
+   "buttons": 8,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/hub",
+   "ms": 1449,
+   "gotoErr": "",
+   "path": "/ai-agents/hub",
+   "h1": [
+    "Agent operations hub"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 717,
+   "buttons": 9,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/agent-operations",
+   "ms": 1525,
+   "gotoErr": "",
+   "path": "/ai-agents/hub",
+   "h1": [
+    "Agent operations hub"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 717,
+   "buttons": 9,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/rooms/ct-10482",
+   "ms": 1468,
+   "gotoErr": "",
+   "path": "/rooms/ct-10482",
+   "h1": [
+    "Investigation rooms"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 2138,
+   "buttons": 5,
+   "disabled": 1,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/ai-agents/orchestrator",
+   "ms": 1438,
+   "gotoErr": "",
+   "path": "/ai-agents/orchestrator",
+   "h1": [
+    "AI agents"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1049,
+   "buttons": 10,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/ai-agents/agents",
+   "ms": 1485,
+   "gotoErr": "",
+   "path": "/ai-agents/agents",
+   "h1": [
+    "AI agents"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1744,
+   "buttons": 14,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/ai-agents/bots",
+   "ms": 1516,
+   "gotoErr": "",
+   "path": "/ai-agents/bots",
+   "h1": [
+    "AI agents"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1035,
+   "buttons": 12,
+   "disabled": 5,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/ai-agents/approvals",
+   "ms": 1445,
+   "gotoErr": "",
+   "path": "/ai-agents/approvals",
+   "h1": [
+    "AI agents"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 623,
+   "buttons": 5,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/ai-agents/execution",
+   "ms": 1473,
+   "gotoErr": "",
+   "path": "/ai-agents/execution",
+   "h1": [
+    "AI agents"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 2045,
+   "buttons": 17,
+   "disabled": 6,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/ai-agents/research",
+   "ms": 1508,
+   "gotoErr": "",
+   "path": "/ai-agents/research",
+   "h1": [
+    "AI agents"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1110,
+   "buttons": 12,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/document-intelligence",
+   "ms": 1445,
+   "gotoErr": "",
+   "path": "/document-intelligence",
+   "h1": [
+    "ClaimTrace document intelligence"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 2255,
+   "buttons": 8,
+   "disabled": 2,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/annotate",
+   "ms": 1510,
+   "gotoErr": "",
+   "path": "/annotate",
+   "h1": [
+    "Evidence annotation"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1084,
+   "buttons": 18,
+   "disabled": 2,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/map-preview",
+   "ms": 1499,
+   "gotoErr": "",
+   "path": "/map-preview",
+   "h1": [
+    "Map check"
+   ],
+   "alerts": [
+    "Some map data did not load. A blank area is not vacant land."
+   ],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 789,
+   "buttons": 5,
+   "disabled": 1,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/forensic-desk",
+   "ms": 1466,
+   "gotoErr": "",
+   "path": "/forensic-desk",
+   "h1": [
+    "Forensic Intelligence Desk"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1040,
+   "buttons": 9,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/claim-intelligence",
+   "ms": 1499,
+   "gotoErr": "",
+   "path": "/claim-intelligence",
+   "h1": [
+    "ClaimTrace Intelligence"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 438,
+   "buttons": 2,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 5,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  },
+  {
+   "route": "/external-research",
+   "ms": 1494,
+   "gotoErr": "",
+   "path": "/external-research",
+   "h1": [
+    "External Intelligence & Evidence Research"
+   ],
+   "alerts": [],
+   "raw": [],
+   "signin": [],
+   "denied": [],
+   "crashed": false,
+   "loading": false,
+   "textLen": 1007,
+   "buttons": 10,
+   "disabled": 0,
+   "overflowX": false,
+   "headerCtl": 4,
+   "account": "A",
+   "api": [],
+   "pageErrors": []
+  }
+ ],
+ "actions": [
+  {
+   "name": "Home: key card and \"Review what needs you\"",
+   "ok": true,
+   "detail": "Money figure on Home: none. After click: /needs-ok",
+   "expectedBlock": false,
+   "alerts": [],
+   "api": [],
+   "pageErrors": [],
+   "raw": ""
+  },
+  {
+   "name": "Look-back: \"Load synthetic six-month book\"",
+   "ok": true,
+   "detail": "Result: six-month review shown; High · 91 Medium · 137 Low. Each s",
+   "expectedBlock": false,
+   "alerts": [
+    "No source totals entered. Enter the row count and total from the insurer system to check this file against it."
+   ],
+   "api": [],
+   "pageErrors": [],
+   "raw": "500"
+  },
+  {
+   "name": "Needs your OK: open a claim, tick checks, record \"keep investigating\"",
+   "ok": false,
+   "detail": "Queue is empty for this user.",
+   "expectedBlock": false,
+   "alerts": [],
+   "api": [],
+   "pageErrors": [],
+   "raw": ""
+  },
+  {
+   "name": "Claims queue: open a claim, \"Run agent analysis\"",
+   "ok": false,
+   "detail": "No claims listed.",
+   "expectedBlock": false,
+   "alerts": [
+    "No matching records"
+   ],
+   "api": [],
+   "pageErrors": [],
+   "raw": ""
+  },
+  {
+   "name": "Case workspace: open all 10 tabs",
+   "ok": false,
+   "detail": "0 tabs opened. All rendered.",
+   "expectedBlock": false,
+   "alerts": [],
+   "api": [],
+   "pageErrors": [],
+   "raw": ""
+  },
+  {
+   "name": "Investigation room CT-10482: send \"@fraud ...\" and get a reply",
+   "ok": true,
+   "detail": "Own message shown: yes. Fraud Bot reply: yes.",
+   "expectedBlock": false,
+   "alerts": [],
+   "api": [],
+   "pageErrors": [],
+   "raw": ""
+  },
+  {
+   "name": "Room: \"Approve recommendation\" then \"Yes, record it\"",
+   "ok": true,
+   "detail": "Approval message posted with the user name.",
+   "expectedBlock": false,
+   "alerts": [],
+   "api": [],
+   "pageErrors": [],
+   "raw": ""
+  },
+  {
+   "name": "Agent operations hub: counters and approvals",
+   "ok": true,
+   "detail": "4/4 counters. Approve buttons: 0. Says nothing is waiting.",
+   "expectedBlock": false,
+   "alerts": [],
+   "api": [],
+   "pageErrors": [],
+   "raw": ""
+  },
+  {
+   "name": "Browser agent: \"Run step\" 1 then step 2",
+   "ok": true,
+   "detail": "Step 1 -> Page opened; Run step 2; Submit step shows \"never submits\": yes",
+   "expectedBlock": false,
+   "alerts": [],
+   "api": [],
+   "pageErrors": [],
+   "raw": ""
+  },
+  {
+   "name": "Address check: \"Use a sample address\" then \"Verify address\"",
+   "ok": false,
+   "detail": "Result: Your role cannot use address verification. (map data service is offline in the test sandbox)",
+   "expectedBlock": false,
+   "alerts": [
+    "Your role cannot use address verification."
+   ],
+   "api": [
+    "403 POST /api/v1/claims/CLM-2026-00421/address-verification"
+   ],
+   "pageErrors": [],
+   "raw": "",
+   "failedWrite": [
+    "403 POST /api/v1/claims/CLM-2026-00421/address-verification"
+   ]
+  },
+  {
+   "name": "Evidence vault: \"Run Tamper Check\"",
+   "ok": true,
+   "detail": "Screen says: Run Tamper Check",
+   "expectedBlock": false,
+   "alerts": [
+    "All 0 of 0 records intactFingerprints match the chain. Details: every content_hash and prev_chain_hash link matches the cryptographic SHA-256 chain.Status: Chec",
+    "No matching records"
+   ],
+   "api": [],
+   "pageErrors": [],
+   "raw": ""
+  },
+  {
+   "name": "Finance sign-off page: sign-off controls",
+   "ok": true,
+   "detail": "Sign-off related buttons: none. ",
+   "expectedBlock": false,
+   "alerts": [],
+   "api": [],
+   "pageErrors": [],
+   "raw": ""
+  },
+  {
+   "name": "Recovery desk: open SYN-RC-001",
+   "ok": false,
+   "detail": "No recovery cases listed. ",
+   "expectedBlock": false,
+   "alerts": [
+    "No matching records"
+   ],
+   "api": [],
+   "pageErrors": [],
+   "raw": ""
+  },
+  {
+   "name": "Settings: account card and admin tools",
+   "ok": true,
+   "detail": "Signed in shown: yes. . \"Add user\" visible: yes.",
+   "expectedBlock": false,
+   "alerts": [],
+   "api": [
+    "403 GET /api/admin/owner/overview"
+   ],
+   "pageErrors": [],
+   "raw": ""
+  }
+ ],
+ "started": "2026-12-09T19:29:21.680Z",
+ "invite": {
+  "email": "admin.1796844561680@pilot-insurer.test",
+  "inv": "cm.1796844565952@pilot-insurer.test",
+  "invited": true
+ },
+ "invited": {
+  "pages": [
+   {
+    "route": "/",
+    "ms": 1515,
+    "gotoErr": "",
+    "path": "/",
+    "h1": [
+     "Home"
+    ],
+    "alerts": [],
+    "raw": [],
+    "signin": [],
+    "denied": [],
+    "crashed": false,
+    "loading": false,
+    "textLen": 1462,
+    "buttons": 11,
+    "disabled": 0,
+    "overflowX": false,
+    "headerCtl": 7,
+    "account": "C",
+    "api": [],
+    "pageErrors": []
+   },
+   {
+    "route": "/needs-ok",
+    "ms": 1458,
+    "gotoErr": "",
+    "path": "/needs-ok",
+    "h1": [
+     "Nothing waiting"
+    ],
+    "alerts": [],
+    "raw": [],
+    "signin": [],
+    "denied": [],
+    "crashed": false,
+    "loading": false,
+    "textLen": 177,
+    "buttons": 1,
+    "disabled": 0,
+    "overflowX": false,
+    "headerCtl": 4,
+    "account": "C",
+    "api": [],
+    "pageErrors": []
+   },
+   {
+    "route": "/claims",
+    "ms": 1468,
+    "gotoErr": "",
+    "path": "/claims",
+    "h1": [
+     "Claims queue"
+    ],
+    "alerts": [],
+    "raw": [],
+    "signin": [],
+    "denied": [],
+    "crashed": false,
+    "loading": false,
+    "textLen": 336,
+    "buttons": 3,
+    "disabled": 2,
+    "overflowX": false,
+    "headerCtl": 4,
+    "account": "C",
+    "api": [],
+    "pageErrors": []
+   },
+   {
+    "route": "/leakage",
+    "ms": 1474,
+    "gotoErr": "",
+    "path": "/leakage",
+    "h1": [
+     "Look-back scan"
+    ],
+    "alerts": [],
+    "raw": [],
+    "signin": [],
+    "denied": [],
+    "crashed": false,
+    "loading": false,
+    "textLen": 844,
+    "buttons": 8,
+    "disabled": 2,
+    "overflowX": false,
+    "headerCtl": 4,
+    "account": "C",
+    "api": [],
+    "pageErrors": []
+   },
+   {
+    "route": "/case-workspace",
+    "ms": 1457,
+    "gotoErr": "",
+    "path": "/case-workspace",
+    "h1": [
+     "No sample cases"
+    ],
+    "alerts": [],
+    "raw": [],
+    "signin": [],
+    "denied": [],
+    "crashed": false,
+    "loading": false,
+    "textLen": 301,
+    "buttons": 1,
+    "disabled": 0,
+    "overflowX": false,
+    "headerCtl": 4,
+    "account": "C",
+    "api": [],
+    "pageErrors": []
+   },
+   {
+    "route": "/rooms/ct-10482",
+    "ms": 1495,
+    "gotoErr": "",
+    "path": "/rooms/ct-10482",
+    "h1": [
+     "Investigation rooms"
+    ],
+    "alerts": [],
+    "raw": [],
+    "signin": [],
+    "denied": [],
+    "crashed": false,
+    "loading": false,
+    "textLen": 2610,
+    "buttons": 5,
+    "disabled": 1,
+    "overflowX": false,
+    "headerCtl": 4,
+    "account": "C",
+    "api": [],
+    "pageErrors": []
+   },
+   {
+    "route": "/ai-agents/hub",
+    "ms": 1530,
+    "gotoErr": "",
+    "path": "/ai-agents/hub",
+    "h1": [
+     "Agent operations hub"
+    ],
+    "alerts": [],
+    "raw": [],
+    "signin": [],
+    "denied": [],
+    "crashed": false,
+    "loading": false,
+    "textLen": 717,
+    "buttons": 9,
+    "disabled": 0,
+    "overflowX": false,
+    "headerCtl": 4,
+    "account": "C",
+    "api": [],
+    "pageErrors": []
+   },
+   {
+    "route": "/recovery",
+    "ms": 1445,
+    "gotoErr": "",
+    "path": "/recovery",
+    "h1": [
+     "Recovery desk"
+    ],
+    "alerts": [],
+    "raw": [],
+    "signin": [],
+    "denied": [],
+    "crashed": false,
+    "loading": false,
+    "textLen": 910,
+    "buttons": 11,
+    "disabled": 2,
+    "overflowX": false,
+    "headerCtl": 4,
+    "account": "C",
+    "api": [],
+    "pageErrors": []
+   },
+   {
+    "route": "/value-board",
+    "ms": 1514,
+    "gotoErr": "",
+    "path": "/value-board",
+    "h1": [
+     "Finance sign-off",
+     "Finance sign-off"
+    ],
+    "alerts": [],
+    "raw": [],
+    "signin": [],
+    "denied": [],
+    "crashed": false,
+    "loading": false,
+    "textLen": 1079,
+    "buttons": 6,
+    "disabled": 0,
+    "overflowX": false,
+    "headerCtl": 4,
+    "account": "C",
+    "api": [],
+    "pageErrors": []
+   },
+   {
+    "route": "/settings",
+    "ms": 1495,
+    "gotoErr": "",
+    "path": "/settings",
+    "h1": [
+     "Settings"
+    ],
+    "alerts": [],
+    "raw": [],
+    "signin": [],
+    "denied": [],
+    "crashed": false,
+    "loading": false,
+    "textLen": 985,
+    "buttons": 2,
+    "disabled": 0,
+    "overflowX": false,
+    "headerCtl": 4,
+    "account": "C",
+    "api": [
+     "403 GET /api/admin/owner/overview"
+    ],
+    "pageErrors": []
+   }
+  ],
+  "actions": [
+   {
+    "name": "Look-back: \"Load synthetic six-month book\"",
+    "ok": true,
+    "detail": "Result: six-month review shown; High · 91 Medium · 137 Low. Each s",
+    "expectedBlock": false,
+    "alerts": [
+     "No source totals entered. Enter the row count and total from the insurer system to check this file against it."
+    ],
+    "api": [],
+    "pageErrors": [],
+    "raw": "500"
+   },
+   {
+    "name": "Needs your OK: open a claim, tick checks, record \"keep investigating\"",
+    "ok": false,
+    "detail": "Queue is empty for this user.",
+    "expectedBlock": false,
+    "alerts": [],
+    "api": [],
+    "pageErrors": [],
+    "raw": ""
+   },
+   {
+    "name": "Investigation room CT-10482: send \"@fraud ...\" and get a reply",
+    "ok": true,
+    "detail": "Own message shown: yes. Fraud Bot reply: yes.",
+    "expectedBlock": false,
+    "alerts": [],
+    "api": [],
+    "pageErrors": [],
+    "raw": ""
+   },
+   {
+    "name": "Settings: account card and admin tools",
+    "ok": true,
+    "detail": "Signed in shown: yes. . \"Add user\" visible: no.",
+    "expectedBlock": false,
+    "alerts": [],
+    "api": [
+     "403 GET /api/admin/owner/overview"
+    ],
+    "pageErrors": [],
+    "raw": ""
+   }
+  ]
+ },
+ "finished": "2026-12-09T19:31:49.899Z"
+}

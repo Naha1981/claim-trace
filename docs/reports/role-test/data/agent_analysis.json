@@ -1,0 +1,22 @@
+{
+ "policyholder": "No claims listed",
+ "visitor": "Clicked. 1–5 of 10 · Page 1 of 2 | Sign in to do this. You can still look around the sample. Claim\tDeadline\tSignals\tBank check\tAmount\tStatus API 401 POST /api/claims/SYN-CLM-001/agent-analyze ",
+ "beneficiary": "Clicked. 1–5 of 10 · Page 1 of 2 | Investigator Lead & Evidence Pack Assistant completed analysis on SYN-CLM-001 (2 human-gated proposals queued). Claim\tDeadline\tSignals\tBank check\tAmount\tStatus  ",
+ "agent": "Clicked. 1–5 of 10 · Page 1 of 2 | Investigator Lead & Evidence Pack Assistant completed analysis on SYN-CLM-001 (2 human-gated proposals queued). Claim\tDeadline\tSignals\tBank check\tAmount\tStatus  ",
+ "claims_manager": "Clicked. 1–5 of 10 · Page 1 of 2 | Investigator Lead & Evidence Pack Assistant completed analysis on SYN-CLM-001 (2 human-gated proposals queued). Claim\tDeadline\tSignals\tBank check\tAmount\tStatus  ",
+ "lookback500": [
+  "on's recorded decision moves a claim into an outcome. 238 claims worth R 24 276 500 are still awaiting a decision.",
+  "Awaiting human decision\t238\tR 24 276 500",
+  "86 000) is larger than the value of the flagged claims that were paid (R 24 167 500): when a file pays the same claim reference twice, each pay"
+ ],
+ "investigator": "Clicked. 1–5 of 10 · Page 1 of 2 | Investigator Lead & Evidence Pack Assistant completed analysis on SYN-CLM-001 (2 human-gated proposals queued). Claim\tDeadline\tSignals\tBank check\tAmount\tStatus  ",
+ "senior_investigator": "Clicked. 1–5 of 10 · Page 1 of 2 | Investigator Lead & Evidence Pack Assistant completed analysis on SYN-CLM-001 (2 human-gated proposals queued). Claim\tDeadline\tSignals\tBank check\tAmount\tStatus  ",
+ "finance": "Clicked. 1–5 of 10 · Page 1 of 2 | Investigator Lead & Evidence Pack Assistant completed analysis on SYN-CLM-001 (2 human-gated proposals queued). Claim\tDeadline\tSignals\tBank check\tAmount\tStatus  ",
+ "assessor": "Clicked. 1–5 of 10 · Page 1 of 2 | Investigator Lead & Evidence Pack Assistant completed analysis on SYN-CLM-001 (2 human-gated proposals queued). Claim\tDeadline\tSignals\tBank check\tAmount\tStatus  ",
+ "compliance": "Clicked. 1–5 of 10 · Page 1 of 2 | Investigator Lead & Evidence Pack Assistant completed analysis on SYN-CLM-001 (2 human-gated proposals queued). Claim\tDeadline\tSignals\tBank check\tAmount\tStatus  ",
+ "legal": "Clicked. 1–5 of 10 · Page 1 of 2 | Investigator Lead & Evidence Pack Assistant completed analysis on SYN-CLM-001 (2 human-gated proposals queued). Claim\tDeadline\tSignals\tBank check\tAmount\tStatus  ",
+ "insurer_admin": "Clicked. 1–5 of 10 · Page 1 of 2 | Investigator Lead & Evidence Pack Assistant completed analysis on SYN-CLM-001 (2 human-gated proposals queued). Claim\tDeadline\tSignals\tBank check\tAmount\tStatus  ",
+ "head_of_recoveries": "Clicked. 1–5 of 10 · Page 1 of 2 | Investigator Lead & Evidence Pack Assistant completed analysis on SYN-CLM-001 (2 human-gated proposals queued). Claim\tDeadline\tSignals\tBank check\tAmount\tStatus  ",
+ "nahalabs_support": "Clicked. 1–5 of 10 · Page 1 of 2 | Investigator Lead & Evidence Pack Assistant completed analysis on SYN-CLM-001 (2 human-gated proposals queued). Claim\tDeadline\tSignals\tBank check\tAmount\tStatus  ",
+ "executive": "Clicked. 1–5 of 10 · Page 1 of 2 | Investigator Lead & Evidence Pack Assistant completed analysis on SYN-CLM-001 (2 human-gated proposals queued). Claim\tDeadline\tSignals\tBank check\tAmount\tStatus  "
+}
