@@ -2,7 +2,7 @@
 
 **ClaimTrace pitch research report: every feature, every AI worker, every button**
 
-_Prepared 29 Nov 2026 from the live app (main at commit 4cefe41), its source code and its own documents. Plain-language edition._
+_Updated 8 Dec 2026 from main at commit 8e8d215 (PR #61), its source code and its own documents. First edition 29 Nov 2026 (commit 4cefe41). Plain-language edition._
 
 **Sample data · Leads, not proof · A person decides.**
 
@@ -20,7 +20,25 @@ Each feature carries one of three status labels. Use them in the room. Insurers 
 
 > All people, claims, policies and Rand figures in the app are fictional. Nothing in ClaimTrace pays, sends, files, books or contacts anyone by itself. Every outside effect is a draft that a named person approves.
 
-## 2. The one-minute pitch
+## 2. What changed in this edition (8 Dec 2026)
+
+Everything below is merged into main (PR #61) and passed the full automated checks. Check the live host shows a new build number before the pitch.
+
+| Change | What it means in the room | Status |
+|---|---|---|
+| Ranking fix (F-4, target S2) | Planted fraud now lands where a reviewer looks. On the large test books, 100% of planted fraud claims are ranked High or Medium (was 76%), and no clean control claim is ranked High. | LIVE |
+| Investigation rooms (live team chat) | People and AI agents talk in one live room. Two people on two devices see each other's messages instantly. Ask an agent with @, for example @address. | LIVE |
+| Agent Operations Hub | One screen for every agent: what is running, what needs your OK, what is done, and the team. Opens at /hub and /agent-operations. | LIVE |
+| 14 role logins | Sign in as any of the 14 roles (Claims manager, Investigator, Finance, Legal and more) on the sample host. Each role sees its own screens. | LIVE (sample host) |
+| Signed-out visitors | The address check works without signing in. No red sign-in banners on load, and no raw error codes anywhere. | LIVE |
+| Faster recovery after idle | A loading screen shows at once, and the app retries on its own if the server is waking up. | LIVE |
+| New look | Navy header and menu, white cards, green key cards and buttons, round coloured agent icons, Noto Sans type. Phone bottom bar: Home, Claims, Rooms, AI Agents, Settings. | LIVE |
+| Cleaner header | Four controls: search, bell, More, account. The voice mic sits inside More. | LIVE |
+| Google sign-in | Hidden on hosts where Google is not set up, so there is no dead button. | LIVE |
+
+> Still open: the Claims list, Case detail, Evidence vault, Address, SIM and Fetch screens use the new colours and type but keep their earlier layout. On a phone the claims table scrolls sideways. Room messages are held in memory and clear when the server restarts.
+
+## 3. The one-minute pitch
 
 ### The problem
 
@@ -46,16 +64,19 @@ ClaimTrace finds the Rands leaking out of claims, and keeps the proof. In one pl
 
 "ClaimTrace finds money already lost, speeds up the good claims, holds the risky ones, and only people make decisions."
 
-## 3. What the insurer sees first
+## 4. What the insurer sees first
 
 The first screen is Home. It is built to answer three questions in five seconds: what needs me, how much money is at stake, and what do I do next.
 
 | Part of Home | What it shows (sample figures) | Why the insurer cares |
 |---|---|---|
 | Headline | "ClaimTrace finds the Rands leaking out of claims, and keeps the proof." | Says the value in one line. |
+| Green key card | Net value to date R 518 375, with one button: Review what needs you. | The money and the next step in one glance. |
+| Today | Waiting 10. Overdue 7. Cleared 1. | How much work is on the desk right now. |
 | Needs you | 10 claims waiting, ranked by deadline then Rand. Example: POL-SYN-5104, agent pattern to check, overdue, R 120 000. | Regulated clocks and money at risk. This is the first worry of a claims head. |
 | Money to date | Net value R 518 375. Protected R 572 000. Saved R 117 000. | The CFO question: is this paying for itself? |
-| Three main actions | Run a look-back. Ask an AI agent. Open the claims queue. | One click to the three jobs that create value. |
+| Your agents | Five round coloured icons: Investigator, Identity, Fraud, Evidence and Chief, each with its job in a few words. | Shows the AI team is there to help, not to decide. |
+| Three main actions | Run a look-back. Open a team room. Open the claims queue. | One click to the three jobs that create value. |
 | Worked example | A clean claim and a fraud pattern, side by side. | Lets a new user see the full story before touching real data. |
 
 ### What they care about first, in order
@@ -71,7 +92,9 @@ The first screen is Home. It is built to answer three questions in five seconds:
 
 Eight items, plus Settings and Help: Home, Claims, Look-back, Investigate, Recovery, Value & Reports, AI agents, Compliance. Every page has one title, one sentence and one main button. Background detail sits behind the "i" Info button.
 
-## 4. The insurer's journey and what success means
+The header has four controls: search, the bell, More and the account. On a phone a bottom bar gives one-tap access to Home, Claims, Rooms, AI Agents and Settings, with the active tab in green.
+
+## 5. The insurer's journey and what success means
 
 ### Journey: from first look to monthly routine
 
@@ -113,16 +136,16 @@ These are the measurable tests in the Success Definition. Use them to agree the 
 | # | Target | Status today |
 |---|---|---|
 | S1 | A 100 000-row claims file goes through the web upload. | Met. 95 523 rows (24.2 MB) in about 8 seconds. Default limit 50 MB, up to 250 MB. |
-| S2 | At least 95% of planted fraud ranked High or Medium; at least 70% of rings ranked High. | Not yet. 76% of planted fraud is caught, but only 18% lands in High or Medium. Tier re-weighting (fix F-4) is waiting for your decision. |
-| S3 | At most 2% of clean claims ranked High. | Met on the 30 000-row test: only 10 claims landed in High in total. |
+| S2 | At least 95% of planted fraud ranked High or Medium; at least 70% of rings ranked High. | Met on the test books (fix F-4, 8 Dec). 100% of planted fraud is High or Medium on every book (15 000 and 30 000 rows, with and without the household column, and a thin file). Rings in High: 87% to 100%. Before the fix: 76.5%. In the built-in 2 030-row sample, 101 of 116 planted claims are High or Medium; the other 15 are early claims (91 to 365 days after cover started) that still show Low. |
+| S3 | At most 2% of clean claims ranked High. | Met. After the F-4 fix, 0% of clean control claims land in High on every test book. |
 | S4 | Duplicate rows are flagged, never deleted. | Met. |
 | S5 | Row counts and Rand totals reconcile from upload to report. | Met. |
-| S6 | A thin file (few columns) still finds rings. | Partly. Works with the core columns; richer files find more. |
+| S6 | A thin file (few columns) still finds rings. | Met on the thin test book: 100% of planted fraud High or Medium and 100% of rings in High. Richer files still add detail. |
 | S7 | Valid claims are not slowed down. | Met by design: fast track is the default. |
 | S8 | Server-made PDF and Excel, hash-stamped. | Partly. Board PDF is made on the server; server Excel export is open (fix F-7). |
 | S9 | Hosted in South Africa; no US AI model. | Ready by design: default is rules only, and the AI option runs a local model only. Production hosting must be in af-south-1 or Azure SA North. |
 
-## 5. Every feature: problem, deliverable, example, technology
+## 6. Every feature: problem, deliverable, example, technology
 
 One row per feature, grouped by the menu. "Deliverable" is what the insurer can hold in their hand afterwards.
 
@@ -158,7 +181,7 @@ One row per feature, grouped by the menu. "Deliverable" is what the insurer can 
 #### Search and voice commands
 
 - **Problem:** Too many screens to remember.
-- **What it does:** Type or speak a command such as "show high risk claims" or "open the AI group chat".
+- **What it does:** Type a search, or open More and tap the mic to speak a command such as "show high risk claims".
 - **Deliverable:** Hands-free navigation; 12+ voice commands.
 - **Example:** An investigator in the field says "check CLM-2026-00887" and the claim opens.
 - **Technology:** Vosk speech-to-text running in the browser (no audio leaves the device), command registry, ID masking before preview.
@@ -249,6 +272,15 @@ One row per feature, grouped by the menu. "Deliverable" is what the insurer can 
 - **Deliverable:** A complete case file, and a 30-second video summary for adjusters.
 - **Example:** SYN-CLM-001 (R 180 000): 4 of 6 rules fired; the workspace shows each with its evidence.
 - **Technology:** React, evidence vault, video summary (node-canvas + ffmpeg, no audio, no outside calls).
+- **Status:** LIVE
+
+#### Investigation rooms (live team chat)
+
+- **Problem:** Investigators, managers and specialists discuss a case in e-mail and phone calls, and nobody sees the whole thread.
+- **What it does:** A live room per case or desk. People and AI agents post in one channel; everyone sees new messages instantly. Ask an agent with @ (for example @address, or @team for the Chief). The CT-10482 room shows the claim details, a checklist with progress, the participants and three quick actions.
+- **Deliverable:** One shared, time-stamped discussion next to the claim, with agent answers clearly labelled.
+- **Example:** Two people open room CT-10482 on a laptop and a phone. One asks "@address can you confirm the street-level check?"; both see the question and the Address agent's reply.
+- **Technology:** Server-sent events (live stream), Node/Express room service, rules-only agent replies, round coloured agent icons.
 - **Status:** LIVE
 
 #### Seven-point death corroboration
@@ -491,6 +523,15 @@ One row per feature, grouped by the menu. "Deliverable" is what the insurer can 
 - **Technology:** Agent operations API, 27 agents, task contracts.
 - **Status:** LIVE
 
+#### Agent Operations Hub
+
+- **Problem:** Managers cannot see what every agent is doing or what is waiting for them.
+- **What it does:** One screen with four numbers (running now, needs your OK, done, agents ready), the latest agent activity with progress bars, the team as round icons, and a Needs you card with Approve and Not yet.
+- **Deliverable:** A live picture of the AI team and the next approval.
+- **Example:** The manager opens /hub, sees one browser step waiting, reads it and presses Approve; the task carries on.
+- **Technology:** Agent operations API, task contract, approval rules.
+- **Status:** LIVE
+
 #### Group room (team chat)
 
 - **Problem:** One question needs many specialists.
@@ -579,11 +620,20 @@ One row per feature, grouped by the menu. "Deliverable" is what the insurer can 
 #### Sign-in, roles and two-factor
 
 - **Problem:** Shared logins break accountability.
-- **What it does:** Organisation accounts, roles, RFC 6238 two-factor codes, tenant isolation.
+- **What it does:** Organisation accounts, roles, RFC 6238 two-factor codes, tenant isolation. Google sign-in shows only on hosts where it is set up.
 - **Deliverable:** Every action tied to a named person.
 - **Example:** Maria (forensics) and the finance user see different screens.
 - **Technology:** Identity service, TOTP, RBAC matrix.
 - **Status:** LIVE
+
+#### Sample role logins (14 roles)
+
+- **Problem:** A buyer wants to see the app through the eyes of each role, without setting up accounts.
+- **What it does:** The sign-in page lists 14 fictional role accounts (for example claims.manager@sample.claimtrace.test). Tap one, then press Sign in. Only on hosts that hold sample data; never on a host set up for insurer data.
+- **Deliverable:** A role-by-role demo in seconds.
+- **Example:** In the pitch, sign in as Finance, then as Investigator, and show how the screens differ.
+- **Technology:** Signed tokens (HMAC-SHA256), scrypt password hashing, role matrix.
+- **Status:** LIVE (sample host)
 
 #### Help: worked example, acceptance map, voice
 
@@ -603,7 +653,7 @@ One row per feature, grouped by the menu. "Deliverable" is what the insurer can 
 - **Technology:** Self-hosted error and analytics endpoints. Nothing sent abroad.
 - **Status:** LIVE
 
-## 6. The AI: how it works and how it works with the software
+## 7. The AI: how it works and how it works with the software
 
 ### The big idea in one paragraph
 
@@ -711,7 +761,19 @@ Open AI agents, then the "Ask the team" card. The chat panel has four tabs: Grou
 - A person can hand an agent's draft to another specialist to correct (up to 3 hand-offs) and add their own note.
 - Colleagues join through the shared workspace: they sign in to the same organisation and see the same case, decisions and audit trail. Any decision a draft leads to goes to Needs your OK, where a second named person approves.
 - Meeting notes: paste a meeting transcript and ClaimTrace lists the action points, decisions and open questions, quoting each line. Copy them, download a CSV, or post them to the team's Slack channel through a Slack webhook.
-- Honest note: there is no separate chat app and no live multi-person typing in one room yet. People collaborate through the shared case, approvals and Slack.
+- For live talk between people, use Investigation rooms (below).
+
+### Investigation rooms: people and agents, live
+
+Open Rooms in the menu or the phone bottom bar. Four sample channels: CT-10482 team room, Funeral claims desk, Recoveries, and Compliance and POPIA.
+
+- 1. Type your name and role and join. Signed-in users join under their own name.
+- 2. Messages appear instantly for everyone in the room, on any device. The header shows how many people are online.
+- 3. People show as initials; agents show as round coloured icons with tinted bubbles. The Chief's summary is a navy "Final" bubble.
+- 4. Ask an agent with @ (for example @policy, @identity, @address). @team asks the Chief. Agents give short sample answers and never decide.
+- 5. Quick actions in the CT-10482 room: Request more checks, Upload evidence, and Approve recommendation. Approve asks you to confirm first and only records your decision as a message; it does not change the claim.
+- 6. Limits: 600 characters per message, 20 messages a minute per connection. Visitors share one public sample room; signed-in users see only their own organisation's rooms.
+- Honest note: room messages are held in server memory (the last 300 per room) and clear when the server restarts. They are not yet part of the sealed evidence record.
 
 ### Bot builder: how users create their own bots
 
@@ -777,7 +839,7 @@ An investigator types "Check Eternal Rest Funeral Parlours on CIPC". The agent s
 
 > Jobs prepare drafts only. Nothing sends, holds or books by itself.
 
-## 7. Verification: fake deaths, SIM and RICA, and cheaper Home Affairs checks
+## 8. Verification: fake deaths, SIM and RICA, and cheaper Home Affairs checks
 
 ### How a suspicious death is checked
 
@@ -876,7 +938,7 @@ A sweep also finds policyholders who have died but whose premiums are still coll
 - Bank account checks (AVS-R): SAMPLE only. Never presented as a live bank check.
 - CIPC and HPCSA registers: labelled placeholders that stop before submit and never invent a result.
 
-## 8. How reports, evidence and the court pack are put together
+## 9. How reports, evidence and the court pack are put together
 
 ### 1. Evidence: sealed as it comes in
 
@@ -924,7 +986,7 @@ Every legal document carries the banner "SAMPLE DRAFT, NOT LEGAL ADVICE, require
 - Only then does it appear in the Dispatch centre.
 - ClaimTrace itself never sends, files or pays. The insurer's own channels do.
 
-## 9. Connections: stakeholders and third-party tools
+## 10. Connections: stakeholders and third-party tools
 
 ### Stakeholders and how each one uses ClaimTrace
 
@@ -982,9 +1044,9 @@ Every legal document carries the banner "SAMPLE DRAFT, NOT LEGAL ADVICE, require
 | Security | SHA-256 hash chain and Merkle tree, RFC 6238 two-factor codes, role-based access, tenant isolation. |
 | Hosting | Sample deployment today; production must be in South Africa (AWS af-south-1 or Azure SA North). |
 
-## 10. Every button, page by page
+## 11. Every button, page by page
 
-Buttons were collected by crawling all 53 pages of the live app. Repeated row buttons (one per claim or case) are listed once.
+Buttons were collected by crawling all 53 pages of the live app on 29 Nov and updated for the 8 Dec pages (Rooms, Hub, sign-in roles). Repeated row buttons (one per claim or case) are listed once.
 
 ### Header (every page)
 
@@ -992,9 +1054,8 @@ Buttons were collected by crawling all 53 pages of the live app. Repeated row bu
 |---|---|
 | ClaimTrace logo | Goes back to Home. |
 | Search modules | Type to jump to any page. |
-| Speak a command | Say a command; it is transcribed in the browser and run. |
 | Notifications (7) | Opens waiting alerts and clock warnings. |
-| More options | About this page, export overview, ledger alerts, light or dark theme, report a bug. |
+| More options | Voice command (mic), light or dark theme, about this page, export overview, ledger alerts, report a bug. |
 | Account | Sign in or out, see your role. |
 | i (Info) | Opens the background detail for the page. |
 
@@ -1009,7 +1070,8 @@ Buttons were collected by crawling all 53 pages of the live app. Repeated row bu
 | See all that need you | Opens the full queue. |
 | Open evidence & value | Opens the money proof page. |
 | Run a look-back | Opens Look-back to check claims already paid. |
-| Ask an AI agent | Opens AI agents. |
+| Review what needs you | Opens Needs your OK. |
+| Open a team room | Opens Investigation rooms. |
 | Open the claims queue | Opens Claims, ranked by deadline and amount. |
 
 ### Needs your OK (/needs-ok)
@@ -1203,6 +1265,26 @@ Buttons were collected by crawling all 53 pages of the live app. Repeated row bu
 | Finance sign-off / Export CSV / Generate board PDF and Finance statement | Sign and export. |
 | Reports: report type cards, Source links, Export as PDF | Board reports. |
 
+### Investigation rooms (/rooms)
+
+| Button or click | What happens |
+|---|---|
+| Channel names | Switch room. |
+| Your name, Your role, Join the room | Join as a visitor; signed-in users join directly. |
+| Message box and Send | Post to everyone in the room; use @ to ask an agent. |
+| Request more checks | Asks @team to run the open checks on the claim. |
+| Upload evidence | Opens the Evidence vault. |
+| Approve recommendation, Yes record it, Not yet | Records a human approval message after a confirm step. |
+
+### Agent Operations Hub (/hub)
+
+| Button or click | What happens |
+|---|---|
+| Start a task | Opens AI agents when nothing has run yet. |
+| Approve | Approves the waiting agent step (roles that may approve). |
+| Not yet | Hides the item for now; nothing runs. |
+| See all | Opens every approval waiting. |
+
 ### AI agents (/ai-agents)
 
 | Button or click | What happens |
@@ -1247,19 +1329,22 @@ Buttons were collected by crawling all 53 pages of the live app. Repeated row bu
 
 | Button or click | What happens |
 |---|---|
+| Sign in as a sample role | Lists the 14 fictional role accounts; tap one to fill the form. |
 | Sign in / Go to sign-in | Settings and tools need sign-in. |
 | Sign in with email / Log in to organisation / Continue as visitor / Create organisation account | Sign-in options. |
 | Sample accounts (Maria, Sipho, Thandi, Finance, Admin, Lerato) | Try each role. |
 | Worked example: clean claim, fraud pattern, Load these sample cases | Training. |
 | Voice: Speak the command, command chips, Check command | Voice commands. |
 
-## 11. What is live, what is sample, and what is still open
+## 12. What is live, what is sample, and what is still open
 
 ### Live today
 
 - Look-back scan (100 000-row files), claims queue, Needs your OK, case workspace, document forensics, address check with open maps.
 - Savings ledger, Finance sign-off, board PDF, Rand found, reports, bank reconciliation, dispatch gate.
-- AI agents hub, group room, bot builder, templates, scheduled checks, browser agent on sample pages.
+- AI agents hub, Agent Operations Hub, group room, live Investigation rooms, bot builder, templates, scheduled checks, browser agent on sample pages.
+- Ranking fix F-4: 100% of planted fraud High or Medium on every test book; 0% of clean controls in High.
+- 14 sample role logins on the sample host; address check and sample pages work for signed-out visitors.
 - Evidence vault (hash chain and Merkle root), audit trail, POPIA tools, sign-in with two-factor and tenant isolation.
 - Verification cost engine (routing, field minimisation, dedupe, invalid ID, invoices, ledger).
 
@@ -1269,11 +1354,12 @@ Buttons were collected by crawling all 53 pages of the live app. Repeated row bu
 
 ### Still open
 
-- Ranking accuracy (S2): planted fraud is caught (76%) but too much lands in Low. The fix (F-4, re-weighting and the funeral-parlour rule) is waiting for your decision.
+- Early claims 91 to 365 days after cover started can still show Low in the built-in sample (15 of 116 planted claims).
+- Six screens (Claims list, Case detail, Evidence vault, Address, SIM, Fetch) still to be rebuilt card for card to the new design; the claims table scrolls sideways on a phone.
+- Room messages are kept in memory only; saving them to the sealed evidence record is next.
 - Server-made Excel export (F-7).
 - Production hosting in South Africa (the current deployment is a sample).
 - Planned specialists: intake triage, policy servicing, payout operations, provider liaison, ombud, retention.
-- Live multi-person chat in the group room.
 
 ### What the insurer needs to provide for go-live
 
@@ -1282,7 +1368,7 @@ Buttons were collected by crawling all 53 pages of the live app. Repeated row bu
 - Provider contracts: Home Affairs access (directly or via a reseller), telco, bank verification.
 - A POPIA operator agreement and a South African hosting choice.
 
-## 12. Plain-language glossary
+## 13. Plain-language glossary
 
 | Term | Meaning |
 |---|---|
