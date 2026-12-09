@@ -8,6 +8,7 @@ import { BUILD_COMMIT } from '../buildInfo';
 import { ModuleCommandSearch } from './ModuleCommandSearch';
 import { VoiceMic } from './VoiceMic';
 import { storedAuth } from '../lib/auth/clientAuth';
+import { isOrgAccount, roleLabel } from '../lib/auth/roleAccess';
 import { getSession } from '../lib/engine/tenantAccess';
 import { InfoDrawer } from './ScreenGuide';
 import { getLedgerAlerts } from '../lib/engine/ledgerAlerts';
@@ -138,7 +139,9 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   const [openSections, setOpenSections] = React.useState<Record<string, boolean>>({});
   const isOpen = (s: NavSection) => openSections[s.id] ?? s.id === section.id;
 
-  const account = <p>{orgName}. {identity ? `Signed in as ${identity.name}.` : 'Visitor session.'} Viewing as {ROLE_LABELS[activeRole]}. The server decides what you may do; the menu and view do not grant access. Sample data only.</p>;
+  // A real organisation account works on its own private data, so it is not labelled as the fictional sample.
+  const orgAccount = !!identity && isOrgAccount();
+  const account = <p>{orgName}. {identity ? `Signed in as ${identity.name}.` : 'Visitor session.'} Viewing as {identity ? roleLabel(identity.role) : ROLE_LABELS[activeRole]}. The server decides what you may do; the menu and view do not grant access. {orgAccount ? 'Private to your organisation.' : 'Sample data only.'}</p>;
 
   const renderSection = (s: NavSection) => {
     const Icon = ICONS[s.id];
@@ -175,7 +178,9 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           <a href="/" className="ct-brand" onClick={(e) => { e.preventDefault(); onNavigate('/'); }}>
             <img className="ct-logo-tile" src="/claimtrace-icon-180.png" alt="" width={32} height={32} /><span className="ct-brand-text">ClaimTrace</span>
           </a>
-          <span className="demo-pill" title="Sample workspace: fictional data, no live actions or payments">Sample data<span className="ct-hide-sm">{'\u00a0· fictional'}</span></span>
+          {orgAccount
+            ? <span className="demo-pill" data-testid="org-pill" title="Your organisation's private workspace. No action is taken without a person.">Pilot<span className="ct-hide-sm">{'\u00a0· private'}</span></span>
+            : <span className="demo-pill" title="Sample workspace: fictional data, no live actions or payments">Sample data<span className="ct-hide-sm">{'\u00a0· fictional'}</span></span>}
         </div>
 
         <div className="ct-search" data-header-control="">
@@ -266,7 +271,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               </button>
             </div>
             <div ref={bodyRef} className="ct-page-body"><React.Suspense fallback={<div className="ct-loading" role="status"><span className="ct-skel" /><span className="ct-skel" /><span className="ct-skel is-short" /><span className="sr-only">Loading…</span></div>}><React.Fragment key={activeRoute}>{children}</React.Fragment></React.Suspense></div>
-            <footer className="ct-footline">Sample data · Leads, not proof · A person decides.</footer>
+            <footer className="ct-footline">{orgAccount ? 'Leads, not proof · A person decides.' : 'Sample data · Leads, not proof · A person decides.'}</footer>
           </div>
         </main>
       </div>

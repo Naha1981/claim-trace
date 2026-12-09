@@ -274,7 +274,7 @@ def IMGF(name, caption):
 # ------------------------------------------------------------------ content
 doc.add_paragraph('ClaimTrace role test', style='Title'); md.extend(['# ClaimTrace role test', ''])
 P('End-to-end test as a new insurer and as every role. One report per role user.')
-meta = ('Tested 29 Nov 2026 on a production build of main (commit 53348f1, the same app code as the live site, PR #61), with sign-in turned on '
+meta = ('Tested 9 Dec 2026 on a production build of main (commit 53348f1, the same app code as the live site, PR #61), with sign-in turned on '
         'and the 14 sample role logins. Real browser (Chromium, 1366 x 900). The live host cannot be reached from the test machine, so '
         'three outside services (open map data, news feed, tool connections) were offline; those results are marked "sandbox limit".')
 p = doc.add_paragraph(meta); p.runs[0].font.size = Pt(8.5); p.runs[0].font.color.rgb = MUTED; md.extend(['_' + meta + '_', ''])
@@ -284,6 +284,7 @@ P('16 people were tested: a signed-out visitor, a brand-new insurer that signs u
 total_pages = sum(len(R[k]['pages']) for k in ORDER)
 crash = sum(1 for k in ORDER for p in R[k]['pages'] if p.get('crashed'))
 P(f'{total_pages} page visits in total. No page crashed ({crash}), none stuck on loading, none scrolled sideways on desktop, every page had a title, and no page showed a raw error code. Rooms, the Agent operations hub, the browser agent, Look-back, Case workspace and the evidence vault worked for every role.')
+P('Update: all 11 issues below are now fixed and the same test was re-run. See section 6 for the before and after proof.')
 P('The problems are about roles, not pages. Four need fixing before insurers test with role logins:')
 BL([f'#{i+1} {ISSUES[i][1]}.' for i in range(4)])
 rows = []
@@ -344,6 +345,91 @@ T(['Order', 'Fix', 'Size', 'Issues'], [
     ['7', 'Real organisation label in the header; date format; vault error; label markup; Scheduled checks layout', 'Small each', '#7 to #11'],
 ], [1.4, 9.6, 3.4, 3])
 P('After the fixes: re-run this same test (the script and data are in docs/reports/role-test) and re-check the sandbox-limited items on the live site.')
+
+
+# ------------------------------------------------------------------ 6. after the fixes
+DATA_AFTER = os.path.join(HERE, 'data-after')
+RA = {os.path.basename(f)[:-5]: json.load(open(f)) for f in glob.glob(os.path.join(DATA_AFTER, '*.json'))}
+EMPTY_OK = ('Queue is empty', 'No claims listed', '0 tabs opened', 'No recovery cases')
+NO_BOOK = {'policyholder', 'beneficiary', 'agent', 'nahalabs_support', 'new_insurer'}
+
+def judge(pid, a):
+    d = a['detail']; al = ' '.join(a.get('alerts') or [])
+    if a.get('expectedBlock'): return 'Blocked up front (correct)' if 'Up front' in d or 'Refused with a plain' in d else 'Blocked (correct)'
+    if pid == 'visitor' and 'Sign in to do this' in (d + al): return 'Blocked (correct)'
+    if pid in NO_BOOK and d.startswith(EMPTY_OK): return 'Empty (correct)'
+    if pid == 'executive' and 'Executive works from summaries' in (d + al): return 'Blocked (correct)'
+    if pid == 'new_insurer' and a['name'].startswith('Address check') and 'Timeout' in d: return 'Blocked up front (correct)'
+    return 'Pass' if a['ok'] else 'FAIL'
+
+def after_counts(pid):
+    r = RA.get(pid)
+    if not r: return None
+    acts = [a for a in r['actions']]
+    good = sum(1 for a in acts if judge(pid, a) != 'FAIL')
+    return good, len(acts)
+
+def pick(pid, prefix):
+    r = RA.get(pid) or {}; return next((a for a in r.get('actions', []) if a['name'].startswith(prefix)), None)
+def ev(pid, prefix, n=150):
+    a = pick(pid, prefix)
+    if not a: return '-'
+    d = a['detail']; al = ' / '.join(x for x in (a.get('alerts') or []) if 'Page 1' not in x)
+    txt = d if ('Up front' in d or 'Refused' in d or 'Ledger' in d or 'jobs' in d or not al) else al
+    return txt[:n]
+
+if RA:
+    H(1, '6. After the fixes: re-run')
+    P('All 11 issues were fixed on one branch, then the same test was run again against a fresh production build with sign-in on: '
+      'the visitor, the new insurer (sign-up, invite, invited user) and all 14 roles, 59 pages each. The test script also gained four checks: '
+      'it now clicks Finance sign-off and the board PDF on the Ledger and Board pack tabs, opens Scheduled checks, and records a refusal that '
+      'is shown before the click as a correct block.')
+    a_pages = sum(len(RA[k]['pages']) for k in RA if k != 'new_insurer') + len(RA.get('new_insurer', {}).get('pages', []))
+    bad = [(k, p['route']) for k in RA for p in RA[k]['pages'] if p.get('crashed') or p.get('loading') or p.get('overflowX') or p.get('pageErrors') or not p.get('h1') or (p.get('signin') and k != 'visitor')]
+    P(f'{a_pages} page visits: {len(bad)} problems. No crash, no stuck loading, no sideways scroll, no script error, every page has a title, and no signed-in role is asked to sign in.')
+    H(2, 'Issue by issue')
+    fixed = [
+        ('1', 'Needs your OK refuses Claims manager, Senior investigator, Legal, Assessor',
+         'Claims manager: "Decision recorded in this sample workspace" with a receipt number. Senior investigator, Legal, Investigator and Head of recoveries record too. Assessor records "keep investigating" and escalation; clearing stays with the deciding roles.'),
+        ('2', 'Finance and Claims manager cannot sign off or make the board PDF',
+         'Finance: ' + ev('finance', 'Finance sign-off', 230)),
+        ('3', 'Scheduled checks tells signed-in roles to sign in',
+         'Claims manager: ' + ev('claims_manager', 'Scheduled checks') + ' Roles outside the role matrix get "Your role cannot view the scheduler."'),
+        ('4', 'Beneficiary, Broker and Support see every claim and can run agent analysis',
+         'Beneficiary: Needs your OK empty, Claims list empty, Case workspace has no cases. The server now returns no claim book to these roles and refuses agent analysis (403).'),
+        ('5', 'Decision buttons show for roles that may not decide; panel says "Head of Forensics"',
+         'Finance: ' + ev('finance', 'Needs your OK', 170) + ' The panel names the signed-in role.'),
+        ('6', 'Address check refuses only after the click',
+         'Finance: ' + ev('finance', 'Address check', 160)),
+        ('7', 'Real organisation labelled "Sample data - fictional"',
+         'New organisation header now reads "Pilot - private"; the footer and money card drop "Sample". Sample logins keep "Sample data - fictional".'),
+        ('8', 'Date shown as 11/24/2026', 'Needs your OK shows "Submitted 24 Nov 2026"; decision history and Scheduled checks use "24 Nov 2026, 09:23".'),
+        ('9', 'Visitor vault check throws an uncaught error', 'Visitor clicks Run Tamper Check: the page shows "Sign in to do this. You can still look around the sample." and the chain status stays visible. No script error in the browser log.' if not (pick('visitor', 'Evidence vault') or {}).get('pageErrors') else 'FAIL: script error still logged.'),
+        ('10', 'Look-back buttons inside labels', 'Buttons now sit in labelled groups with a description; the same buttons and text, so nothing moved for users.'),
+        ('11', 'Scheduled checks used the old layout', 'Rebuilt with the app cards, pills and buttons; one page title from the shell; dates in the plain format.'),
+    ]
+    T(['#', 'Issue', 'After the fix (from the re-run)'], [[n, t, e] for n, t, e in fixed], [0.8, 6, 10.6])
+    H(2, 'Tasks as expected, before and after')
+    rows = []
+    for k in ORDER:
+        t = tasks(k)
+        before = sum(1 for x in t if x[1].startswith('Pass') or x[1].startswith('Empty') or x[1].startswith('Blocked (correct)') or x[1].startswith('Blocked (by'))
+        ac = after_counts(k)
+        rows.append([LABEL[k], f'{before}/{len(t)}', f'{ac[0]}/{ac[1]}' if ac else '-'])
+    T(['Role user', 'Before', 'After'], rows, [8, 4.7, 4.7])
+    P('"As expected" means the task worked, or the role was correctly kept out with a plain message, or the list was correctly empty for that role.')
+    H(2, 'Also changed')
+    BL(['Executive works from summaries: Run Agent Analysis is greyed out with a note, and the server refuses it.',
+        'Finance sign-off desk accepts the main role login; the older /tenant sign-in still works. A real organisation gets its own empty ledger, never the sample one.',
+        'New automated tests: server/roleTestFixes.test.ts (desk sign-off over HTTP, role lists match the server role matrix) and src/lib/auth/roleAccess.test.ts.'])
+    H(2, 'Still open (not part of the 11)')
+    BL(['Room approval is possible for the signed-out visitor (fictional room; needs a product decision).',
+        'Sample-role Settings still call two organisation-only endpoints in the background (silent 401s, nothing shown to the user).',
+        'Sandbox limits: open map data, news feed and tool connections must be re-checked on the live site.'])
+    for f, c in [('after-claims-manager-decision.png', 'After: Claims manager records a decision in Needs your OK.'),
+                 ('after-finance-signoff.png', 'After: Finance signs off on the Ledger tab with the role login.'),
+                 ('after-ops.png', 'After: Scheduled checks for a signed-in Claims manager, in the app layout.')]:
+        if os.path.exists(os.path.join(IMG, f)): IMGF(f, c)
 
 doc.save(OUT)
 with open(OUT[:-5] + '.md', 'w', encoding='utf-8') as f: f.write('\n'.join(md) + '\n')

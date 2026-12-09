@@ -45,6 +45,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
     'Manual Investigator Upload',
   );
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [actionError, setActionError] = React.useState<string | null>(null);
   const downloadOriginal = async (evidenceId: string) => {
     setFormError(null);
     try {
@@ -91,9 +92,12 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   const evidenceQueue=useQueueView('vault',visibleItems,{filters:{caseFilter},onRestore:f=>setCaseFilter(f.caseFilter||'ALL')});
   async function handleRunVerify() {
     setBusy(true);
+    setActionError(null);
     try {
       await apiFetch('/api/vault/verify', activeRole, { method: 'POST' });
       await onRefresh();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'That did not run. Try again.');
     } finally {
       setBusy(false);
     }
@@ -101,11 +105,14 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
 
   async function handleSimulateTamper() {
     setBusy(true);
+    setActionError(null);
     try {
       await apiFetch('/api/vault/simulate-tamper', activeRole, {
         method: 'POST',
       });
       await onRefresh();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'That did not run. Try again.');
     } finally {
       setBusy(false);
     }
@@ -113,9 +120,12 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
 
   async function handleRestore() {
     setBusy(true);
+    setActionError(null);
     try {
       await apiFetch('/api/vault/restore', activeRole, { method: 'POST' });
       await onRefresh();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'That did not run. Try again.');
     } finally {
       setBusy(false);
     }
@@ -204,6 +214,8 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
           )}
         </div>
       </div>
+
+      {actionError && <p role="alert" data-testid="vault-action-error" className="text-sm text-amber-200 px-1">{actionError}</p>}
 
       {/* Live Hash Chain Verification Status Banner */}
       <div

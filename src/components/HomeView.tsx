@@ -1,4 +1,5 @@
 import React from 'react';
+import { isOrgAccount } from '../lib/auth/roleAccess';
 import { ArrowRight, History, ListChecks, MessagesSquare } from 'lucide-react';
 import type { ClaimPreviewRecord, LedgerEntryInput, RecoveryCaseInput, RoleId } from '../lib/engine/types';
 import { summarizeLedger } from '../lib/engine/ledger';
@@ -79,7 +80,7 @@ export function HomeView({ claims, entries, recoveryCases, activeRole, onNavigat
     <section aria-label="Net value" className="ct-card is-hero ct-hero">
       <p className="ct-eyebrow">Net value to date</p>
       <strong className="ct-money ct-hero-figure" data-testid="executive-net">{formatZar(net)}</strong>
-      <p className="ct-hero-note">After review and legal costs. Sample figures.</p>
+      <p className="ct-hero-note">After review and legal costs.{isOrgAccount() ? '' : ' Sample figures.'}</p>
       <button type="button" className="ct-btn ct-btn-light ct-btn-block" onClick={() => onNavigate('/needs-ok')}>Review what needs you <ArrowRight size={16} aria-hidden="true" /></button>
     </section>
   );
