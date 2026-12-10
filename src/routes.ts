@@ -25,6 +25,9 @@ export type NavRoute =
   | '/verification-costs'
   | '/recovery'
   | '/vault'
+  | '/intake-snapshot'
+  | '/reconcile'
+  | '/regulator-proof'
   | '/consent'
   | '/claims'
   | '/compliance'
@@ -96,6 +99,9 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/manager' },
   { route: '/recovery' },
   { route: '/vault' },
+  { route: '/intake-snapshot' },
+  { route: '/reconcile' },
+  { route: '/regulator-proof' },
   { route: '/consent' },
   { route: '/compliance' },
   { route: '/workforce' },

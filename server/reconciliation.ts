@@ -1,0 +1,422 @@
+import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { Pool } from 'pg';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { authUserOf } from './auth';
+import { verifiedPostgresConfig } from './postgresTransport';
+import {
+  buildProof, CLAIM_REF_RE, claimProofs, deriveClaims, FIELD_LABELS, fmtR, intakeExtrasReader, intakeFromRow, maskBank,
+  sealEvent, validateLodge, validateOutcome, validateReview, verifyReconChain,
+  type ClaimState, type EventDraft, type EventKind, type IntakePayload, type Label, type ReconEvent,
+} from '../src/lib/engine/intakeReconciliation';
+import type { EvidenceTag } from '../src/lib/engine/types';
+import type { ClaimRow } from '../src/lib/engine/leakageEngine';
+
+// Intake snapshot and outcome reconciliation, stored in PostgreSQL only.
+// There is no local-file fallback: without a database these routes answer 503.
+
+type Rows<T> = { rows: T[] };
+export interface Q { query<T = Record<string, unknown>>(text: string, params?: unknown[]): Promise<Rows<T>> }
+export interface ReconDb extends Q {
+  kind: 'postgres' | 'pglite';
+  exec(sql: string): Promise<void>;
+  tx<T>(fn: (q: Q) => Promise<T>): Promise<T>;
+  close(): Promise<void>;
+}
+
+export function pgDb(pool: Pool): ReconDb {
+  return {
+    kind: 'postgres',
+    query: (text, params) => pool.query(text, params as unknown[]) as never,
+    exec: async (sql) => { await pool.query(sql); },
+    async tx(fn) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const out = await fn({ query: (t, p) => client.query(t, p as unknown[]) as never });
+        await client.query('COMMIT');
+        return out;
+      } catch (e) {
+        await client.query('ROLLBACK').catch(() => undefined);
+        throw e;
+      } finally { client.release(); }
+    },
+    close: () => pool.end(),
+  };
+}
+
+/** In-process PostgreSQL (PGlite). For tests and the local preview only. */
+export async function pgliteDb(dataDir?: string): Promise<ReconDb> {
+  const { PGlite } = await import('@electric-sql/pglite');
+  const db = dataDir ? new PGlite(dataDir) : new PGlite();
+  await db.waitReady;
+  return {
+    kind: 'pglite',
+    query: (text, params) => db.query(text, params as unknown[]) as never,
+    exec: async (sql) => { await db.exec(sql); },
+    tx: (fn) => db.transaction((t) => fn({ query: (text, params) => t.query(text, params as unknown[]) as never })),
+    close: () => db.close(),
+  };
+}
+
+/**
+ * Opens the reconciliation database. Production uses DATABASE_URL through the
+ * TLS-verified config. A local preview may use CLAIMTRACE_DEV_PGLITE_DIR,
+ * refused on an insurer-data host. Returns null when neither is set.
+ */
+export async function openReconciliationDb(env: NodeJS.ProcessEnv = process.env): Promise<ReconDb | null> {
+  if (env.DATABASE_URL) return pgDb(new Pool(verifiedPostgresConfig(env.DATABASE_URL, env.CLAIMTRACE_CORE_DB_CA_PEM)));
+  const dir = env.CLAIMTRACE_DEV_PGLITE_DIR;
+  if (dir) {
+    if ((env.CLAIMTRACE_DATA_MODE || 'synthetic') === 'insurer') throw Error('RECON_DEV_DB_REFUSED: an insurer-data host needs DATABASE_URL');
+    fs.mkdirSync(dir, { recursive: true });
+    return pgliteDb(dir);
+  }
+  return null;
+}
+
+const MIGRATION = path.resolve(process.cwd(), 'db/migrations/003_reconciliation.sql');
+
+type Row = {
+  tenant_id: string; seq: number; event_id: string; claim_ref: string; kind: EventKind; label: Label;
+  actor_id: string; actor_role: string; evidence_tag: string; title: string; content: string;
+  sha256_content: string; prev_chain_hash: string; chain_hash: string; created_at: string;
+};
+
+const toEvent = (r: Row): ReconEvent => ({
+  evidence_id: r.event_id, org_id: r.tenant_id, case_ref: r.claim_ref, title: r.title, content_summary: r.content,
+  evidence_tag: r.evidence_tag as EvidenceTag, source_adapter: 'intake-reconciliation', sha256_content: r.sha256_content,
+  prev_chain_hash: r.prev_chain_hash, chain_hash: r.chain_hash, uploader_id: r.actor_id,
+  access_authority: 'Claims administration under the insurer contract', custody_log: [{ actor: r.actor_id, action: r.kind, ts: r.created_at }],
+  created_at: r.created_at, seq: Number(r.seq), kind: r.kind, label: r.label, actor_role: r.actor_role,
+});
+
+export class ReconStore {
+  constructor(public readonly db: ReconDb, private readonly now: () => Date = () => new Date()) {}
+
+  async init(): Promise<void> {
+    await this.db.exec(fs.readFileSync(MIGRATION, 'utf8'));
+  }
+
+  async events(tenant: string, claimRef?: string): Promise<ReconEvent[]> {
+    const r = claimRef
+      ? await this.db.query<Row>('SELECT * FROM recon_events WHERE tenant_id = $1 AND claim_ref = $2 ORDER BY seq', [tenant, claimRef])
+      : await this.db.query<Row>('SELECT * FROM recon_events WHERE tenant_id = $1 ORDER BY seq', [tenant]);
+    return r.rows.map(toEvent);
+  }
+
+  /**
+   * Appends records to the tenant's chain in one transaction. An intake for a
+   * claim that already has one is skipped (the first snapshot stays frozen).
+   */
+  async append(tenant: string, label: Label, drafts: EventDraft[]): Promise<{ added: ReconEvent[]; skipped: string[] }> {
+    return this.db.tx(async (q) => {
+      await q.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['recon:' + tenant]);
+      const head = await q.query<{ seq: number; chain_hash: string }>('SELECT seq, chain_hash FROM recon_events WHERE tenant_id = $1 ORDER BY seq DESC LIMIT 1', [tenant]);
+      let seq = head.rows[0] ? Number(head.rows[0].seq) : 0;
+      let prev = head.rows[0]?.chain_hash ?? '0'.repeat(64);
+      const intakeRefs = drafts.filter((d) => d.kind === 'intake_captured').map((d) => d.claim_ref);
+      const existing = new Set<string>();
+      if (intakeRefs.length) {
+        const r = await q.query<{ claim_ref: string }>("SELECT claim_ref FROM recon_events WHERE tenant_id = $1 AND kind = 'intake_captured' AND claim_ref = ANY($2::text[])", [tenant, intakeRefs]);
+        r.rows.forEach((x) => existing.add(x.claim_ref));
+      }
+      const added: ReconEvent[] = [];
+      const skipped: string[] = [];
+      for (const draft of drafts) {
+        if (draft.kind === 'intake_captured' && existing.has(draft.claim_ref)) { skipped.push(draft.claim_ref); continue; }
+        if (draft.kind === 'intake_captured') existing.add(draft.claim_ref);
+        seq += 1;
+        const e = sealEvent({ tenant_id: tenant, seq, prev_chain_hash: prev, event_id: 'rec_' + randomUUID(), created_at: this.now().toISOString(), label, draft });
+        await q.query(
+          `INSERT INTO recon_events (tenant_id, seq, event_id, claim_ref, kind, label, actor_id, actor_role, evidence_tag, title, content, sha256_content, prev_chain_hash, chain_hash, created_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+          [tenant, seq, e.evidence_id, e.case_ref, e.kind, e.label, e.uploader_id, e.actor_role, e.evidence_tag, e.title, e.content_summary, e.sha256_content, e.prev_chain_hash, e.chain_hash, e.created_at],
+        );
+        prev = e.chain_hash;
+        added.push(e);
+      }
+      return { added, skipped };
+    });
+  }
+}
+
+// ---------------- Access ----------------
+
+const READ_ROLES = new Set(['assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'insurer_admin']);
+const PROOF_ROLES = new Set([...READ_ROLES, 'executive']);
+const REVIEW_ROLES = new Set(['assessor', 'claims_manager', 'investigator', 'senior_investigator', 'insurer_admin']);
+const ASSESS_ROLES = new Set(['assessor', 'claims_manager', 'insurer_admin']);
+const OUTCOME_ROLES = new Set(['claims_manager', 'head_of_recoveries', 'insurer_admin']);
+export const LODGE_ROLES = new Set(['assessor', 'investigator', 'senior_investigator', 'claims_manager', 'head_of_recoveries', 'insurer_admin']);
+
+const DEMO_TENANTS = new Set(['ten_sample_roles', 'ten_bootstrap']);
+export const labelForTenant = (tenant: string): Label => (DEMO_TENANTS.has(tenant) || tenant.startsWith('ten_sample') ? 'demo' : 'uploaded');
+
+type Who = { tenant: string; user_id: string; email: string; role: string; label: Label };
+
+function err(res: express.Response, status: number, code: string, error: string) {
+  res.status(status).json({ error, code });
+}
+
+// ---------------- Upload hook ----------------
+
+export type UploadIntake = {
+  file_name: string;
+  headers: string[];
+  raw_by_source_row: Map<string, Record<string, string>>;
+  rows: ClaimRow[];
+  refs: Set<string>; // claims the upload accepted
+};
+
+export type FreezeResult = { frozen: number; already_frozen: number; database: boolean };
+
+/** Freezes the intake snapshot for every claim an upload accepted. */
+export async function freezeUploadIntake(store: ReconStore | null, who: { tenant: string; actor: string; role: string }, u: UploadIntake): Promise<FreezeResult> {
+  if (!store) return { frozen: 0, already_frozen: 0, database: false };
+  const extras = intakeExtrasReader(u.headers);
+  const seen = new Set<string>();
+  const drafts: EventDraft[] = [];
+  for (const row of u.rows) {
+    const ref = String(row.claim_ref || '').trim();
+    if (!ref || !u.refs.has(ref) || seen.has(ref)) continue;
+    seen.add(ref);
+    const raw = u.raw_by_source_row.get(String(row.source_row ?? '')) ?? {};
+    drafts.push({
+      claim_ref: ref.slice(0, 120), kind: 'intake_captured', actor_id: who.actor, actor_role: who.role,
+      payload: intakeFromRow(row, { source_file: u.file_name, fallback_source: 'portal', extras: extras(raw) }),
+    });
+  }
+  if (!drafts.length) return { frozen: 0, already_frozen: 0, database: true };
+  const { added, skipped } = await store.append(who.tenant, labelForTenant(who.tenant), drafts);
+  return { frozen: added.length, already_frozen: skipped.length, database: true };
+}
+
+// ---------------- Views ----------------
+
+const summary = (c: ClaimState) => ({
+  claim_ref: c.claim_ref, label: c.label, status: c.status, captured_at: c.captured_at, lodged_on: c.lodged_on,
+  amount_claimed_zar: c.amount_claimed_zar, product: c.product, source_file: c.source_file,
+  fields_captured: c.fields.filter((f) => f.intake.value).length,
+  low_confidence: c.fields.filter((f) => f.low_confidence).length,
+  awaiting_check: c.fields.filter((f) => f.needs_check && !f.reviews.length).length,
+  checked_before_assessment: c.checked_before_assessment,
+  variance: c.variance ? { variances: c.variance.variances, leakage: c.variance.leakage, corrected: c.variance.corrected, rand_found_zar: c.variance.rand_found_zar, rand_protected_zar: c.variance.rand_protected_zar } : null,
+});
+
+function chainView(events: ReconEvent[]) {
+  const v = verifyReconChain(events);
+  return { valid: v.valid, records: v.checked_count, head_hash: v.head_hash, merkle_root: v.merkle_root, reason: v.reason };
+}
+
+// ---------------- Evidence pack ----------------
+
+const CLASS_LABEL: Record<string, string> = { clean: 'Clean', corrected: 'Corrected', leakage: 'Leakage', not_proven: 'Not in settlement record' };
+const ACTION_LABEL: Record<string, string> = { confirmed: 'Confirmed', corrected: 'Corrected', overridden: 'Overrode' };
+const shown = (field: string, v: string) => (field === 'bank_details' ? maskBank(v) : v) || '—';
+
+export function evidencePackPdf(claim: ClaimState, tenantEvents: ReconEvent[], generatedAt: string, generatedBy: string): Buffer {
+  const d = new jsPDF();
+  const green: [number, number, number] = [11, 122, 74];
+  let y = 18;
+  const line = (t: string, size = 10, gap = 2, bold = false) => {
+    d.setFont('helvetica', bold ? 'bold' : 'normal'); d.setFontSize(size);
+    const parts = d.splitTextToSize(t, 182);
+    if (y + parts.length * (size / 2 + 1) > 285) { d.addPage(); y = 18; }
+    d.text(parts, 14, y); y += parts.length * (size / 2 + 1.5) + gap;
+  };
+  const table = (head: string[], body: string[][], widths?: Record<number, number>) => {
+    autoTable(d, {
+      startY: y, head: [head], body, theme: 'grid', margin: { left: 14, right: 14 },
+      styles: { fontSize: 7.5, cellPadding: 1.6, overflow: 'linebreak' }, headStyles: { fillColor: green, textColor: 255 },
+      columnStyles: Object.fromEntries(Object.entries(widths ?? {}).map(([k, w]) => [k, { cellWidth: w }])),
+    });
+    y = ((d as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y) + 6;
+  };
+  const chain = verifyReconChain(tenantEvents);
+  const proofs = claimProofs(tenantEvents, claim.claim_ref);
+
+  line('ClaimTrace evidence pack', 17, 1, true);
+  line(`Claim ${claim.claim_ref}`, 12, 3, true);
+  if (claim.label === 'demo') line('SAMPLE DATA: this claim belongs to a demonstration workspace.', 9, 3, true);
+  line(`Generated ${generatedAt.replace('T', ' ').slice(0, 16)} UTC by ${generatedBy}. Status: ${claim.status.replace('_', ' ')}.`, 9, 1);
+  line(`Intake frozen ${claim.captured_at.replace('T', ' ').slice(0, 16)} UTC from ${claim.source_file}. Amount claimed ${fmtR(claim.amount_claimed_zar)}.`, 9, 4);
+
+  if (claim.outcome) {
+    const o = claim.outcome;
+    line('Outcome', 12, 2, true);
+    line(`${o.outcome[0].toUpperCase() + o.outcome.slice(1)} on ${o.decided_on}. Paid ${fmtR(o.amount_paid_zar)}${o.amount_due_zar !== null ? `, proven entitlement ${fmtR(o.amount_due_zar)}` : ''}. Settlement record ${o.settlement_ref || 'not given'}. Recorded by ${o.recorded_by}.`, 9, 2);
+    if (claim.variance) line(`Variances: ${claim.variance.variances} (${claim.variance.corrected} corrected, ${claim.variance.leakage} leakage). Rand found ${fmtR(claim.variance.rand_found_zar)}. Rand protected ${fmtR(claim.variance.rand_protected_zar)}.`, 9, 4, true);
+  } else {
+    line('Outcome: not yet recorded. Variances appear once the claim is paid, declined or closed.', 9, 4);
+  }
+
+  line('Field by field', 12, 2, true);
+  const rows = claim.fields.map((f) => {
+    const v = claim.variance?.fields.find((x) => x.field === f.field);
+    const r = f.reviews[f.reviews.length - 1];
+    return [
+      FIELD_LABELS[f.field], shown(f.field, f.intake.value),
+      `${f.intake.source}${f.intake.source_basis === 'import_default' ? ' (not stated)' : ''}, ${f.intake.confidence}${f.low_confidence ? ' low' : ''}`,
+      r ? `${ACTION_LABEL[r.action]} by ${r.actor_id}, ${r.at.slice(0, 10)}` : f.needs_check ? 'Not checked' : '—',
+      v ? shown(f.field, v.proven_value) : '—', v ? v.difference : '—', v ? CLASS_LABEL[v.class] : '—',
+      v ? (v.rand_found_zar ? `Found ${fmtR(v.rand_found_zar)}` : v.rand_protected_zar ? `Protected ${fmtR(v.rand_protected_zar)}` : 'R 0') : '—',
+    ];
+  });
+  table(['Field', 'Intake said', 'Source, confidence', 'Human check', 'Outcome proved', 'Difference', 'Class', 'Rand effect'], rows, { 0: 22, 1: 26, 2: 22, 3: 28, 4: 26, 5: 20, 6: 16, 7: 22 });
+
+  const reasons = claim.fields.flatMap((f) => f.reviews.filter((r) => r.action !== 'confirmed').map((r) => [FIELD_LABELS[f.field], ACTION_LABEL[r.action], shown(f.field, r.value), r.reason, `${r.actor_id} (${r.actor_role.replace(/_/g, ' ')})`, r.at.slice(0, 16).replace('T', ' ')]));
+  if (reasons.length) { line('Changes and reasons', 12, 2, true); table(['Field', 'Action', 'New value', 'Reason', 'Who', 'When (UTC)'], reasons); }
+  if (claim.variance) {
+    line('How each rand effect was worked out', 12, 2, true);
+    for (const v of claim.variance.fields.filter((x) => x.class === 'corrected' || x.class === 'leakage')) line(`${v.label}: ${v.basis}`, 8.5, 1);
+    line('A claim is counted once: the claim total is the largest single field effect, never the sum.', 8.5, 4);
+  }
+
+  line('Hash-chain proof', 12, 2, true);
+  line(`Chain for this workspace: ${chain.checked_count} records, ${chain.valid ? 'intact' : 'BROKEN: ' + chain.reason}. Merkle root ${chain.merkle_root ?? 'none'}.`, 8.5, 1);
+  line('Each record hash is sha256 over the previous hash, the content hash and the record identity, the same rule as the Evidence Vault. Changing or removing any record breaks every hash after it.', 8.5, 3);
+  table(['#', 'Record', 'When (UTC)', 'Previous hash', 'This record hash'], proofs.records.map((p) => [String(p.seq), p.kind.replace(/_/g, ' '), p.created_at.slice(0, 19).replace('T', ' '), p.prev_chain_hash, p.chain_hash]), { 0: 8, 1: 26, 2: 26, 3: 61, 4: 61 });
+  line('Bank details show the last four digits only. The sealed record holds the full value. ClaimTrace records decisions made by people; it does not decide claims.', 8, 2);
+  return Buffer.from(d.output('arraybuffer'));
+}
+
+// ---------------- Routes ----------------
+
+export function reconciliationRoutes(deps: { getStore: () => ReconStore | null; loginOn: () => boolean; today?: () => string }): express.Router {
+  const r = express.Router();
+  const today = deps.today ?? (() => new Date().toISOString().slice(0, 10));
+  r.use((_q, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+
+  const who = (req: express.Request, res: express.Response, roles: Set<string>): Who | null => {
+    if (!deps.loginOn()) { err(res, 403, 'SIGN_IN_OFF', 'Intake snapshots need sign-in, which is off on this server.'); return null; }
+    const au = authUserOf(req);
+    if (!au || au.via !== 'token') { err(res, 401, 'SIGN_IN_REQUIRED', 'Sign in to see intake snapshots.'); return null; }
+    if (!roles.has(au.user.role)) { err(res, 403, 'FORBIDDEN', 'Your role cannot do this here.'); return null; }
+    return { tenant: au.user.tenant_id, user_id: au.user.user_id, email: au.user.email, role: au.user.role, label: labelForTenant(au.user.tenant_id) };
+  };
+  const store = (res: express.Response): ReconStore | null => {
+    const s = deps.getStore();
+    if (!s) err(res, 503, 'DATABASE_NOT_CONNECTED', 'Intake snapshots need the workspace database. Ask your administrator to connect it.');
+    return s;
+  };
+  const refOf = (req: express.Request, res: express.Response): string | null => {
+    const ref = String(req.params.ref ?? '');
+    if (!ref || ref.length > 120 || /[\u0000-\u001f]/.test(ref)) { err(res, 400, 'BAD_CLAIM_REF', 'That claim number is not valid.'); return null; }
+    return ref;
+  };
+  const claimOf = async (s: ReconStore, w: Who, ref: string) => {
+    const events = await s.events(w.tenant, ref);
+    return deriveClaims(events)[0] ?? null;
+  };
+  const safe = (fn: (req: express.Request, res: express.Response) => Promise<unknown>) => (req: express.Request, res: express.Response) => {
+    fn(req, res).catch(() => { if (!res.headersSent) err(res, 500, 'RECON_FAILED', 'That did not save. Nothing was changed. Try again in a moment.'); });
+  };
+
+  r.get('/status', (req, res) => {
+    const w = who(req, res, PROOF_ROLES); if (!w) return;
+    res.json({ database: !!deps.getStore(), label: w.label, can_review: REVIEW_ROLES.has(w.role), can_assess: ASSESS_ROLES.has(w.role), can_close: OUTCOME_ROLES.has(w.role), can_lodge: LODGE_ROLES.has(w.role) });
+  });
+
+  r.get('/claims', safe(async (req, res) => {
+    const w = who(req, res, READ_ROLES); if (!w) return;
+    const s = store(res); if (!s) return;
+    const events = await s.events(w.tenant);
+    const claims = deriveClaims(events).sort((a, b) => b.captured_at.localeCompare(a.captured_at) || a.claim_ref.localeCompare(b.claim_ref));
+    res.json({ label: w.label, chain: chainView(events), claims: claims.map(summary) });
+  }));
+
+  r.get('/claims/:ref', safe(async (req, res) => {
+    const w = who(req, res, READ_ROLES); if (!w) return;
+    const s = store(res); if (!s) return;
+    const ref = refOf(req, res); if (!ref) return;
+    const all = await s.events(w.tenant);
+    const claim = deriveClaims(all.filter((e) => e.case_ref === ref))[0];
+    if (!claim) return err(res, 404, 'NOT_FOUND', 'No intake snapshot for that claim in your workspace.');
+    res.json({ claim, chain: chainView(all), proof: claimProofs(all, ref) });
+  }));
+
+  r.post('/lodge', safe(async (req, res) => {
+    const w = who(req, res, LODGE_ROLES); if (!w) return;
+    const s = store(res); if (!s) return;
+    const v = validateLodge(req.body, today(), w.email);
+    if (!v.ok) return err(res, 400, 'INVALID', v.error);
+    const out = await s.append(w.tenant, w.label, [{ claim_ref: v.claim_ref, kind: 'intake_captured', payload: v.value, actor_id: w.email, actor_role: w.role }]);
+    if (out.skipped.length) return err(res, 409, 'ALREADY_FROZEN', 'That claim already has an intake snapshot. It stays frozen; record a check instead.');
+    res.status(201).json({ ok: true, claim_ref: v.claim_ref, chain_hash: out.added[0].chain_hash });
+  }));
+
+  r.post('/claims/:ref/review', safe(async (req, res) => {
+    const w = who(req, res, REVIEW_ROLES); if (!w) return;
+    const s = store(res); if (!s) return;
+    const ref = refOf(req, res); if (!ref) return;
+    const claim = await claimOf(s, w, ref);
+    if (!claim) return err(res, 404, 'NOT_FOUND', 'No intake snapshot for that claim in your workspace.');
+    if (claim.outcome) return err(res, 409, 'CLOSED', 'This claim is closed. Intake checks are locked once the outcome is recorded.');
+    const v = validateReview(req.body);
+    if (!v.ok) return err(res, 400, 'INVALID', v.error);
+    const out = await s.append(w.tenant, claim.label, [{ claim_ref: ref, kind: 'field_reviewed', payload: v.value, actor_id: w.email, actor_role: w.role }]);
+    res.status(201).json({ ok: true, chain_hash: out.added[0].chain_hash });
+  }));
+
+  r.post('/claims/:ref/assessment', safe(async (req, res) => {
+    const w = who(req, res, ASSESS_ROLES); if (!w) return;
+    const s = store(res); if (!s) return;
+    const ref = refOf(req, res); if (!ref) return;
+    const claim = await claimOf(s, w, ref);
+    if (!claim) return err(res, 404, 'NOT_FOUND', 'No intake snapshot for that claim in your workspace.');
+    if (claim.assessment_opened_at || claim.outcome) return err(res, 409, 'ALREADY_OPENED', 'This claim has already reached assessment.');
+    const note = String(req.body?.note ?? '').trim().slice(0, 300);
+    const out = await s.append(w.tenant, claim.label, [{ claim_ref: ref, kind: 'assessment_opened', payload: { note }, actor_id: w.email, actor_role: w.role }]);
+    res.status(201).json({ ok: true, chain_hash: out.added[0].chain_hash });
+  }));
+
+  r.post('/claims/:ref/outcome', safe(async (req, res) => {
+    const w = who(req, res, OUTCOME_ROLES); if (!w) return;
+    const s = store(res); if (!s) return;
+    const ref = refOf(req, res); if (!ref) return;
+    const claim = await claimOf(s, w, ref);
+    if (!claim) return err(res, 404, 'NOT_FOUND', 'No intake snapshot for that claim in your workspace.');
+    if (claim.outcome) return err(res, 409, 'ALREADY_CLOSED', 'The outcome for this claim is already recorded and sealed.');
+    const v = validateOutcome(req.body, today());
+    if (!v.ok) return err(res, 400, 'INVALID', v.error);
+    if (claim.lodged_on && v.value.decided_on < claim.lodged_on) return err(res, 400, 'INVALID', 'The decision date is before the claim was lodged.');
+    try {
+      await s.append(w.tenant, claim.label, [{ claim_ref: ref, kind: 'outcome_recorded', payload: v.value, actor_id: w.email, actor_role: w.role }]);
+    } catch (e) {
+      if (/unique|duplicate/i.test(String((e as Error).message))) return err(res, 409, 'ALREADY_CLOSED', 'The outcome for this claim is already recorded and sealed.');
+      throw e;
+    }
+    const after = await claimOf(s, w, ref);
+    res.status(201).json({ ok: true, variance: after?.variance ?? null });
+  }));
+
+  r.get('/proof', safe(async (req, res) => {
+    const w = who(req, res, PROOF_ROLES); if (!w) return;
+    const s = store(res); if (!s) return;
+    const events = await s.events(w.tenant);
+    const claims = deriveClaims(events);
+    res.json({ label: w.label, demo_files: claims.filter((c) => c.label === 'demo').length, chain: chainView(events), proof: buildProof(claims) });
+  }));
+
+  r.get('/claims/:ref/evidence-pack.pdf', safe(async (req, res) => {
+    const w = who(req, res, READ_ROLES); if (!w) return;
+    const s = store(res); if (!s) return;
+    const ref = refOf(req, res); if (!ref) return;
+    const all = await s.events(w.tenant);
+    const claim = deriveClaims(all.filter((e) => e.case_ref === ref))[0];
+    if (!claim) return err(res, 404, 'NOT_FOUND', 'No intake snapshot for that claim in your workspace.');
+    const pdf = evidencePackPdf(claim, all, new Date().toISOString(), w.email);
+    const safeName = ref.replace(/[^A-Za-z0-9._-]/g, '_');
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="ClaimTrace_Evidence_Pack_${safeName}.pdf"`);
+    res.send(pdf);
+  }));
+
+  return r;
+}
+
+export type { IntakePayload };

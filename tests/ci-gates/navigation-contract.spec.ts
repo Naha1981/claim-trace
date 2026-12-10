@@ -7,10 +7,11 @@ import { resolveSpoken } from '../../src/lib/voice/voiceCommands';
 // E2E compares this pinned contract to the real DOM and visits each route.
 test('grouped navigation contract stays complete, distinct and local', () => {
   // The 41 destinations of the old menu, plus /executive (the former Value overview),
-  // plus Investigation rooms and the Agent operations hub (8 Dec 2026).
-  assert.equal(EXPECTED_MENU.length, 44);
-  assert.equal(new Set(EXPECTED_MENU.map(page => page.path)).size, 44);
-  assert.equal(new Set(EXPECTED_MENU.map(page => page.label)).size, 44);
+  // plus Investigation rooms and the Agent operations hub (8 Dec 2026),
+  // plus Intake snapshot, Close & reconcile and Regulator proof (10 Dec 2026).
+  assert.equal(EXPECTED_MENU.length, 47);
+  assert.equal(new Set(EXPECTED_MENU.map(page => page.path)).size, 47);
+  assert.equal(new Set(EXPECTED_MENU.map(page => page.label)).size, 47);
   for (const page of EXPECTED_MENU) {
     assert.match(page.path, /^\/(?!\/)/);
     assert.equal(new URL(page.path, 'https://synthetic.invalid').origin, 'https://synthetic.invalid');
