@@ -3,9 +3,9 @@
 // tenant and role. Messages shown to people never contain status codes.
 import { authHeader } from './auth/clientAuth';
 import { friendlyMessage, needsSignIn } from './friendlyError';
-import { fmtR as fmtRPlain, type ClaimState, type FieldVariance, type Proof, type VarianceClass } from './engine/intakeReconciliation';
+import { fmtR as fmtRPlain, isPersonalField, maskBank as maskBankPlain, type ClaimState, type FieldVariance, type IntakeField, type Proof, type ValueState, type VarianceClass } from './engine/intakeReconciliation';
 
-export type { ClaimState, FieldVariance, Proof, VarianceClass };
+export type { ClaimState, FieldVariance, Proof, ValueState, VarianceClass };
 export { FIELD_LABELS, INTAKE_FIELDS, CAPTURE_SOURCES, LOW_CONFIDENCE_BELOW, maskBank } from './engine/intakeReconciliation';
 /** Rand amount for the screen; non-breaking spaces keep "R 15 000" on one line. */
 export const fmtR = (n: number) => fmtRPlain(n).replace(/ /g, '\u00a0');
@@ -16,9 +16,9 @@ export type ClaimSummary = {
   claim_ref: string; label: 'uploaded' | 'demo'; status: ClaimState['status']; captured_at: string; lodged_on: string | null;
   amount_claimed_zar: number; product: string; source_file: string; fields_captured: number; low_confidence: number; awaiting_check: number;
   checked_before_assessment: boolean | null;
-  variance: { variances: number; leakage: number; corrected: number; rand_found_zar: number; rand_protected_zar: number } | null;
+  variance: { variances: number; leakage: number; unexplained: number; corrected: number; rand_found_zar: number; rand_protected_zar: number } | null;
 };
-export type ReconStatus = { database: boolean; label: 'uploaded' | 'demo'; can_review: boolean; can_assess: boolean; can_close: boolean; can_lodge: boolean };
+export type ReconStatus = { database: boolean; label: 'uploaded' | 'demo'; can_see_personal: boolean; can_review: boolean; can_assess: boolean; can_close: boolean; can_lodge: boolean };
 
 export class ReconError extends Error {
   constructor(message: string, readonly signIn: boolean, readonly status: number) { super(message); }
@@ -77,8 +77,15 @@ export const STATUS_LABEL: Record<ClaimState['status'], string> = {
   open: 'Open', in_assessment: 'In assessment', paid: 'Paid', declined: 'Declined', closed: 'Closed',
 };
 export const SOURCE_LABEL: Record<string, string> = { voice: 'Voice', chat: 'Chat', document: 'Document', portal: 'Portal', manual: 'Manual' };
-export const CLASS_LABEL: Record<VarianceClass, string> = { clean: 'Clean', corrected: 'Corrected', leakage: 'Leakage', not_proven: 'Not stated' };
-export const CLASS_TONE: Record<VarianceClass, string> = { clean: 'is-ok', corrected: 'is-info', leakage: 'is-bad', not_proven: '' };
+export const CLASS_LABEL: Record<VarianceClass, string> = { clean: 'Clean', corrected: 'Corrected', leakage: 'Leakage', unexplained: 'Unexplained', not_proven: 'Not stated' };
+export const CLASS_TONE: Record<VarianceClass, string> = { clean: 'is-ok', corrected: 'is-info', leakage: 'is-bad', unexplained: 'is-warn', not_proven: '' };
+
+const STATE_TEXT: Partial<Record<ValueState, string>> = { erased: 'Erased after retention', tampered: 'Does not match its sealed hash', withheld: 'Withheld' };
+/** A field value for the screen. Bank accounts always show the last four digits; erased or tampered values say so. */
+export function displayValue(field: IntakeField, value: string, state: ValueState = 'shown'): string {
+  if (isPersonalField(field) && STATE_TEXT[state]) return STATE_TEXT[state]!;
+  return field === 'bank_details' ? maskBankPlain(value) : value;
+}
 export const ACTION_LABEL: Record<string, string> = { confirmed: 'Confirmed', corrected: 'Corrected', overridden: 'Overrode' };
 
 export const pct = (v: number | null) => (v === null ? '—' : `${Number.isInteger(v) ? v : v.toFixed(1)}%`);

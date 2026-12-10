@@ -43,7 +43,7 @@ export const EXPECTED_MENU = [
   { label: 'Agent connections', path: '/connected-agents' },
   { label: 'POPIA & audit trail', path: '/compliance' },
   { label: 'Evidence vault', path: '/vault' },
-  { label: 'Regulator proof', path: '/regulator-proof' },
+  { label: 'Proposed internal controls', path: '/proposed-internal-controls' },
   { label: 'Consent', path: '/consent' },
   { label: 'Settings', path: '/settings' },
   { label: 'Connected accounts', path: '/tools' },

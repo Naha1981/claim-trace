@@ -1,14 +1,14 @@
 import React from 'react';
 import {
-  CLASS_LABEL, CLASS_TONE, claimFromUrl, downloadEvidencePack, FIELD_LABELS, fmtR, maskBank, openWithClaim, reconFetch, ReconError,
+  CLASS_LABEL, CLASS_TONE, claimFromUrl, displayValue, downloadEvidencePack, FIELD_LABELS, fmtR, openWithClaim, reconFetch, ReconError,
   shortHash, SOURCE_LABEL, STATUS_LABEL,
-  type ChainView, type ClaimState, type ClaimSummary, type IntakeField, type ReconStatus,
+  type ChainView, type ClaimState, type ClaimSummary, type IntakeField, type ReconStatus, type ValueState,
 } from '../../lib/reconClient';
 import { ClaimList, ReconGate, SampleBadge } from './ReconShared';
 
 type ClaimDetail = { claim: ClaimState; chain: ChainView };
 const OUTCOMES = [['paid', 'Paid'], ['declined', 'Declined'], ['closed', 'Closed']] as const;
-const shown = (field: IntakeField, v: string) => (field === 'bank_details' ? maskBank(v) : v) || '—';
+const shown = (field: IntakeField, v: string, state?: ValueState) => displayValue(field, v, state) || '—';
 
 export function ReconcileView({ onNavigate }: { onNavigate: (route: '/intake-snapshot' | '/login') => void }) {
   const [status, setStatus] = React.useState<ReconStatus | null>(null);
@@ -119,7 +119,7 @@ function OutcomeForm({ claim, onDone }: { claim: ClaimState; onDone: (msg: strin
             {claim.fields.map((f) => (
               <tr key={f.field}>
                 <th scope="row">{FIELD_LABELS[f.field]}</th>
-                <td>{shown(f.field, f.current_value)}<div className="ct-muted ct-recon-who">{SOURCE_LABEL[f.intake.source]} · {f.intake.confidence}</div></td>
+                <td>{shown(f.field, f.current_value, f.reviews.length && f.reviews[f.reviews.length - 1].action !== 'confirmed' ? f.reviews[f.reviews.length - 1].value_state : f.intake.value_state)}<div className="ct-muted ct-recon-who">{SOURCE_LABEL[f.intake.source]} · {f.intake.confidence}</div></td>
                 <td>
                   <div className="ct-recon-proven">
                     <input aria-label={`${FIELD_LABELS[f.field]} proven`} value={proven[f.field] ?? ''} onChange={(e) => setProven({ ...proven, [f.field]: e.target.value })} maxLength={300} type={f.field === 'event_date' ? 'date' : 'text'} />
@@ -148,7 +148,7 @@ function VarianceView({ claim, chain, onNotice }: { claim: ClaimState; chain: Ch
     <>
       <section className="ct-kpis" aria-label="Variance summary">
         <div className="ct-card ct-kpi"><span>Fields with a variance</span><strong className={v.variances ? 'is-amber' : 'is-green'}>{v.variances}</strong><small className="ct-muted">{v.clean} clean · {v.not_proven} not stated</small></div>
-        <div className="ct-card ct-kpi"><span>Leakage</span><strong className={v.leakage ? 'is-amber' : 'is-green'}>{v.leakage}</strong><small className="ct-muted">{v.corrected} corrected in time</small></div>
+        <div className="ct-card ct-kpi"><span>Leakage</span><strong className={v.leakage ? 'is-amber' : 'is-green'}>{v.leakage}</strong><small className="ct-muted">{v.corrected} corrected · {v.unexplained} unexplained</small></div>
         <div className="ct-card ct-kpi"><span>Rand found</span><strong className={v.rand_found_zar ? 'is-amber' : ''}>{fmtR(v.rand_found_zar)}</strong><small className="ct-muted">Paid on unsupported values</small></div>
         <div className="ct-card ct-kpi"><span>Rand protected</span><strong className="is-green">{fmtR(v.rand_protected_zar)}</strong><small className="ct-muted">Put right before payment</small></div>
       </section>
@@ -160,21 +160,21 @@ function VarianceView({ claim, chain, onNotice }: { claim: ClaimState; chain: Ch
             {v.fields.map((f) => (
               <tr key={f.field}>
                 <th scope="row">{f.label}<div className="ct-muted ct-recon-who">{SOURCE_LABEL[f.source]} · {f.confidence}{f.review ? ` · ${f.review.action}` : ''}</div></th>
-                <td>{shown(f.field, f.intake_value)}{f.decision_value !== f.intake_value && <div className="ct-recon-now">Changed to {shown(f.field, f.decision_value)}</div>}</td>
-                <td>{shown(f.field, f.proven_value)}</td>
+                <td>{shown(f.field, f.intake_value, f.value_state)}{f.review && f.review.action !== 'confirmed' && <div className="ct-recon-now">Changed to {shown(f.field, f.decision_value, f.review.value_state)}</div>}</td>
+                <td>{f.class === 'not_proven' ? '—' : shown(f.field, f.proven_value, f.personal && !f.proven_value ? 'erased' : 'shown')}</td>
                 <td>{f.difference}</td>
                 <td><span className={`ct-pill ${CLASS_TONE[f.class]}`}>{CLASS_LABEL[f.class]}</span></td>
-                <td title={f.basis}>{f.rand_found_zar ? <span className="is-amber">Found {fmtR(f.rand_found_zar)}</span> : f.rand_protected_zar ? <span className="is-green">Protected {fmtR(f.rand_protected_zar)}</span> : <span className="ct-muted">R 0</span>}</td>
+                <td title={f.basis}>{f.rand_found_zar ? <><span className="is-amber">{fmtR(f.rand_found_zar)}</span><div className="ct-muted ct-recon-who">Found</div></> : f.rand_protected_zar ? <><span className="is-green">{fmtR(f.rand_protected_zar)}</span><div className="ct-muted ct-recon-who">Protected</div></> : <span className="ct-muted">R 0</span>}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {v.fields.some((f) => f.class === 'corrected' || f.class === 'leakage') && (
+      {v.fields.some((f) => f.class === 'corrected' || f.class === 'leakage' || f.class === 'unexplained') && (
         <details className="ct-recon-basis">
           <summary>How each rand effect was worked out</summary>
-          <ul>{v.fields.filter((f) => f.class === 'corrected' || f.class === 'leakage').map((f) => <li key={f.field}><strong>{f.label}.</strong> {f.basis}</li>)}</ul>
-          <p className="ct-muted">A claim counts once: its total is the largest single field effect, never the sum.</p>
+          <ul>{v.fields.filter((f) => f.class === 'corrected' || f.class === 'leakage' || f.class === 'unexplained').map((f) => <li key={f.field}><strong>{f.label}.</strong> {f.basis}</li>)}</ul>
+          <p className="ct-muted">A claim counts once: its total is the largest single field effect, never the sum. Leakage means a rand effect is shown; a mismatch with none is unexplained.</p>
         </details>
       )}
       <footer className="ct-recon-foot">

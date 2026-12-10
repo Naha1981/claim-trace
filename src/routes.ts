@@ -27,11 +27,12 @@ export type NavRoute =
   | '/vault'
   | '/intake-snapshot'
   | '/reconcile'
-  | '/regulator-proof'
+  | '/proposed-internal-controls'
   | '/consent'
   | '/claims'
   | '/compliance'
   | '/workforce'
+  | '/regulator-proof'
   | '/ai-agents'
   | '/tools'
   | '/login'
@@ -101,10 +102,11 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/vault' },
   { route: '/intake-snapshot' },
   { route: '/reconcile' },
-  { route: '/regulator-proof' },
+  { route: '/proposed-internal-controls' },
   { route: '/consent' },
   { route: '/compliance' },
   { route: '/workforce' },
+  { route: '/regulator-proof' },
   { route: '/tools' },
   { route: '/login' },
   { route: '/settings' },
@@ -143,6 +145,12 @@ export function parseRouteFromLocation(): NavRoute {
   return import.meta.env?.VITE_STATIC_PREVIEW ? '/leakage' : '/';
 }
 
+/** Retired paths and where they now live. Destinations are fixed here, never read from a URL. */
+const LEGACY_ALIASES: Partial<Record<NavRoute, NavRoute>> = {
+  '/workforce': '/ai-agents',
+  '/regulator-proof': '/proposed-internal-controls',
+};
+
 /** Resolve the retired workspace entry without losing the chosen tool.
  * Only this known local alias redirects; query values are never destinations.
  * Keeping search/hash verbatim preserves existing bookmarks and command links.
@@ -153,10 +161,11 @@ export function legacyWorkforceRedirectHref(
   hash: string,
   baseUrl = '/',
 ): string | null {
-  if (route !== '/workforce') return null;
+  const destination = LEGACY_ALIASES[route];
+  if (!destination) return null;
   // Vite may supply a deployment subpath. Never build a protocol-relative or
   // external redirect from configuration or a query-string value.
   if (!baseUrl.startsWith('/') || baseUrl.startsWith('//') || /[?#\\]/.test(baseUrl)) throw Error('Expected a local application base path');
   if ((search && !search.startsWith('?')) || (hash && !hash.startsWith('#'))) throw Error('Expected URL search and hash components');
-  return baseUrl.replace(/\/$/, '') + '/ai-agents' + search + hash;
+  return baseUrl.replace(/\/$/, '') + destination + search + hash;
 }

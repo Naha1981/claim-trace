@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ACTION_LABEL, CAPTURE_SOURCES, claimFromUrl, FIELD_LABELS, INTAKE_FIELDS, LOW_CONFIDENCE_BELOW, maskBank, openWithClaim, reconFetch,
+  ACTION_LABEL, CAPTURE_SOURCES, claimFromUrl, displayValue, FIELD_LABELS, INTAKE_FIELDS, LOW_CONFIDENCE_BELOW, openWithClaim, reconFetch,
   ReconError, shortDate, shortHash, SOURCE_LABEL, STATUS_LABEL, fmtR,
   type ChainView, type ClaimState, type ClaimSummary, type IntakeField, type ReconStatus,
 } from '../../lib/reconClient';
@@ -11,7 +11,6 @@ type Edit = { field: IntakeField; action: 'corrected' | 'overridden'; value: str
 
 /** Short name for a person in a table cell; the full email is on hover and in the sealed record. */
 const who = (id: string) => id.split('@')[0];
-const shownValue = (field: IntakeField, v: string) => (field === 'bank_details' ? maskBank(v) : v);
 
 export function IntakeSnapshotView({ onNavigate }: { onNavigate: (route: '/intake' | '/login') => void }) {
   const [status, setStatus] = React.useState<ReconStatus | null>(null);
@@ -104,6 +103,7 @@ export function IntakeSnapshotView({ onNavigate }: { onNavigate: (route: '/intak
                     <span className={`ct-pill ${c.outcome ? 'is-ok' : 'is-info'}`}>{STATUS_LABEL[c.status]}</span>
                   </header>
 
+                  {status && !status.can_see_personal && <p className="ct-muted ct-recon-hint">ID numbers, names and bank details are masked for your role.</p>}
                   <div className="ct-table-wrap">
                     <table className="ct-table ct-recon-table">
                       <thead><tr><th scope="col">Field</th><th scope="col">Intake value</th><th scope="col">Source</th><th scope="col">Confidence</th><th scope="col">Human check</th></tr></thead>
@@ -114,8 +114,8 @@ export function IntakeSnapshotView({ onNavigate }: { onNavigate: (route: '/intak
                             <React.Fragment key={f.field}>
                               <tr className={f.needs_check && !last ? 'is-flagged' : ''}>
                                 <th scope="row">{FIELD_LABELS[f.field]}</th>
-                                <td>{f.intake.value ? shownValue(f.field, f.intake.value) : <span className="ct-muted">Not given</span>}
-                                  {last && last.action !== 'confirmed' && <div className="ct-recon-now">Now: {shownValue(f.field, f.current_value)}</div>}</td>
+                                <td>{f.present ? <span className={f.intake.value_state === 'shown' || f.intake.value_state === 'masked' ? '' : 'ct-muted'}>{displayValue(f.field, f.intake.value, f.intake.value_state)}</span> : <span className="ct-muted">Not given</span>}
+                                  {last && last.action !== 'confirmed' && <div className="ct-recon-now">Now: {displayValue(f.field, f.current_value, last.value_state)}</div>}</td>
                                 <td>{SOURCE_LABEL[f.intake.source]}{f.intake.source_basis === 'import_default' && <span className="ct-muted"> · not stated</span>}</td>
                                 <td><Confidence value={f.intake.confidence} basis={f.intake.confidence_basis} /></td>
                                 <td>{last

@@ -11,7 +11,7 @@ import { intelligenceScopeMiddleware } from './server/localIntelligence';
 import {leakageRoutes} from './server/retrospectiveLeakage';
 import {intakeRoutes} from './server/insurerIntake';
 import {uploadStoreRoutes} from './server/uploadStore';
-import {openReconciliationDb, ReconStore, reconciliationRoutes, freezeUploadIntake} from './server/reconciliation';
+import {startReconciliation, ReconStore, reconciliationRoutes, freezeUploadIntake} from './server/reconciliation';
 import {authRoutes, requireAuth, attachSignedInScope, authUserOf} from './server/auth';
 import {DEMO_ROLE_MAP} from './server/rbacMatrix';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
@@ -170,15 +170,11 @@ async function startServer() {
   }
   const originalStore = new NahaShieldStore();
   await originalStore.init();
-  // Intake snapshots and outcome reconciliation live in PostgreSQL only. A
-  // configured database that fails to start stops the server (no file fallback).
-  let reconStore: ReconStore | null = null;
-  try {
-    const reconDb = await openReconciliationDb();
-    if (reconDb) { reconStore = new ReconStore(reconDb); await reconStore.init(); }
-  } catch {
-    throw Error('RECON_STARTUP_FAILED: reconciliation database could not initialize; local fallback refused');
-  }
+  // Intake snapshots and outcome reconciliation live in PostgreSQL only. If the
+  // database or its migration fails, the server still starts and these routes
+  // answer 503 (never a file fallback); the rest of ClaimTrace keeps working.
+  const recon = await startReconciliation();
+  const reconStore: ReconStore | null = recon.store;
   // P0-5: workspace records (claims, evidence, adverse actions, appeals,
   // notification drafts, idempotency keys) persist to a local store and
   // reload on boot, so a restart never loses a claim.
@@ -275,8 +271,8 @@ async function startServer() {
   const auditJobs = historicalAuditJobs(dataPath('historical-audits.sqlite'), isolation.current);
   app.use('/api/historical-audits', auditJobs);
   const intake=intakeRoutes();
-  app.use('/api/intake',uploadStoreRoutes(()=>isolation.store as any,()=>LOGIN_ON,(who,u)=>freezeUploadIntake(reconStore,who,u)));
-  app.use('/api/reconciliation',reconciliationRoutes({getStore:()=>reconStore,loginOn:()=>LOGIN_ON}));
+  app.use('/api/intake',uploadStoreRoutes(()=>isolation.store as any,()=>LOGIN_ON,(who,u)=>freezeUploadIntake(reconStore,who,u,recon.unavailable)));
+  app.use('/api/reconciliation',reconciliationRoutes({getStore:()=>reconStore,loginOn:()=>LOGIN_ON,unavailable:()=>recon.unavailable}));
   app.use('/api/intake',intake.router);
   app.use('/api/mock-insurer',intake.mockRouter);
   const workforce = workforceRoutes(store);

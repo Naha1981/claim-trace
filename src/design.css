@@ -262,7 +262,7 @@ html .ct-app .ct-menu-voice .voice-mic-btn { width: 30px; height: 30px; min-heig
 html .ct-app .ct-menu-voice .voice-mic-btn.is-listening { background: var(--ct-red); color: var(--ct-on-primary); }
 html .ct-app .ct-menu-voice .voice-mic-pop { position: absolute; right: 0; top: 40px; z-index: 61; }
 
-/* ---------- Intake snapshot, reconciliation and regulator proof ---------- */
+/* ---------- Intake snapshot, reconciliation and proposed internal controls ---------- */
 html .ct-app .ct-recon { display: grid; gap: var(--ct-space-4); min-width: 0; }
 html .ct-app .ct-recon-grid { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: var(--ct-space-4); align-items: start; }
 html .ct-app .ct-recon-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ct-space-3); margin-bottom: var(--ct-space-3); }

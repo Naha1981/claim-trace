@@ -86,7 +86,7 @@ export const NAV_SECTIONS: NavSection[] = [
   { id: 'compliance', label: 'Compliance', home: '/compliance', placement: 'primary', pages: [
     { route: '/compliance', label: 'POPIA & audit trail', intro: 'Who did what, when, and the safeguards behind it.', tab: true },
     { route: '/vault', label: 'Evidence vault', intro: 'Every piece of evidence, sealed and in order.', tab: true },
-    { route: '/regulator-proof', label: 'Regulator proof', intro: 'Checks, overrides and variance a regulator can test, on one screen.', tab: true },
+    { route: '/proposed-internal-controls', label: 'Proposed internal controls', intro: 'Our proposed controls for intake checks, overrides and variance, measured on your files.', tab: true },
     { route: '/consent', label: 'Consent', intro: 'Consent records for each policy, and what they allow.', tab: true },
   ] },
   { id: 'settings', label: 'Settings', home: '/settings', placement: 'footer', pages: [

@@ -7,11 +7,11 @@ type ProofResponse = { label: 'uploaded' | 'demo'; demo_files: number; chain: Ch
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthLabel = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1] ?? m} ${m.slice(2, 4)}`;
 
-export function RegulatorProofView({ onNavigate }: { onNavigate: (route: '/intake-snapshot' | '/reconcile' | '/login') => void }) {
+export function ProposedControlsView({ onNavigate }: { onNavigate: (route: '/intake-snapshot' | '/reconcile' | '/login') => void }) {
   const [data, setData] = React.useState<ProofResponse | null>(null);
   const [error, setError] = React.useState<ReconError | null>(null);
   React.useEffect(() => {
-    reconFetch<ProofResponse>('/proof').then(setData, (e) => setError(e as ReconError));
+    reconFetch<ProofResponse>('/controls').then(setData, (e) => setError(e as ReconError));
   }, []);
   const p = data?.proof;
 
@@ -19,7 +19,8 @@ export function RegulatorProofView({ onNavigate }: { onNavigate: (route: '/intak
     <ReconGate error={error} onSignIn={() => onNavigate('/login')}>
       <div className="ct-recon">
         {data && data.demo_files > 0 && <p className="ct-note">Sample data: {data.demo_files} file{data.demo_files === 1 ? '' : 's'} here are from a demonstration workspace.</p>}
-        <section className="ct-kpis" aria-label="Regulator proof">
+        <p className="ct-muted ct-recon-hint">Set by ClaimTrace, not by any regulator.</p>
+        <section className="ct-kpis" aria-label="Proposed internal controls">
           <div className="ct-card ct-kpi">
             <span>Files checked field by field before assessment</span>
             <strong className="is-green">{p ? pct(p.checked_share) : '—'}</strong>
@@ -55,6 +56,7 @@ export function RegulatorProofView({ onNavigate }: { onNavigate: (route: '/intak
             <section className="ct-card ct-recon-wide" aria-label="Variance trend by month">
               <header className="ct-recon-head"><h2>Variance trend by month</h2><span className="ct-muted">{p.portfolio.files_closed} files closed</span></header>
               <div className="ct-recon-trend"><Trend trend={p.trend} /></div>
+              <p className="ct-muted ct-recon-hint">Rand effects only. Mismatches with no rand effect are counted as unexplained, not here.</p>
             </section>
 
             <section className="ct-card" aria-label="Portfolio reconciliation">
@@ -63,7 +65,8 @@ export function RegulatorProofView({ onNavigate }: { onNavigate: (route: '/intak
                 <div><dt>Files with any variance</dt><dd>{p.portfolio.files_with_variance} of {p.portfolio.files_closed} ({pct(p.portfolio.share_with_variance)})</dd></div>
                 <div><dt>Field variances</dt><dd>{p.portfolio.field_variances}</dd></div>
                 <div><dt>Corrected before payment</dt><dd>{p.portfolio.corrected}</dd></div>
-                <div><dt>Leakage (paid as captured, proved wrong)</dt><dd>{p.portfolio.leakage}</dd></div>
+                <div><dt>Leakage (paid on a wrong value, rand effect shown)</dt><dd>{p.portfolio.leakage}</dd></div>
+                <div><dt>Unexplained (mismatch, no rand effect shown)</dt><dd>{p.portfolio.unexplained}</dd></div>
                 <div><dt>Low-confidence fields confirmed, then proved wrong</dt><dd>{p.confirmed_then_proved_wrong}</dd></div>
               </dl>
               <div className="ct-recon-actions"><button type="button" className="ct-btn ct-btn-outline" onClick={() => onNavigate('/reconcile')}>Open a file and export its evidence pack</button></div>
@@ -93,16 +96,6 @@ export function RegulatorProofView({ onNavigate }: { onNavigate: (route: '/intak
           </div>
         )}
 
-        <details className="ct-card ct-recon-basis">
-          <summary>What regulators are asking</summary>
-          <ul>
-            <li><strong>South Africa.</strong> PPR rule 17.2 needs an adequate claims management framework. The SARB, FSCA and PA paper of 1 Dec 2026 proposes risk tiers and names agentic AI; comments close 26 Feb 2027.</li>
-            <li><strong>United Kingdom.</strong> The FCA (19 Oct 2026) lists rubber-stamp human review as poor practice.</li>
-            <li><strong>United States.</strong> The NAIC asks whether overrides happen and are recorded with reasons.</li>
-            <li><strong>European Union.</strong> EIOPA (Aug 2025) expects defined oversight roles and training.</li>
-          </ul>
-          <p className="ct-muted">Manual audits typically sample about 2% of files. This screen covers every recorded file.</p>
-        </details>
       </div>
     </ReconGate>
   );
@@ -118,27 +111,27 @@ function Trend({ trend }: { trend: Proof['trend'] }) {
   return (
     <>
       <div>
-      <svg className="ct-trend" width={width} height={h + 34} viewBox={`0 0 ${width} ${h + 34}`} role="img" aria-label="Files closed and files with a variance, by month">
+      <svg className="ct-trend" width={width} height={h + 34} viewBox={`0 0 ${width} ${h + 34}`} role="img" aria-label="Files closed and files with a rand effect, by month">
         {trend.map((m, i) => {
           const x = gap + i * (w + gap);
           const all = (m.files_closed / max) * h;
-          const varH = (m.files_with_variance / max) * h;
+          const varH = (m.files_with_rand_effect / max) * h;
           return (
             <g key={m.month}>
               <rect className="ct-trend-all" x={x} y={h - all} width={w} height={all} rx={4} />
               <rect className="ct-trend-var" x={x} y={h - varH} width={w} height={varH} rx={4} />
               <text x={x + w / 2} y={h + 16} textAnchor="middle">{monthLabel(m.month)}</text>
-              <text x={x + w / 2} y={h + 30} textAnchor="middle" className="ct-trend-sub">{m.files_closed ? Math.round((m.files_with_variance / m.files_closed) * 100) : 0}%</text>
+              <text x={x + w / 2} y={h + 30} textAnchor="middle" className="ct-trend-sub">{m.files_closed ? Math.round((m.files_with_rand_effect / m.files_closed) * 100) : 0}%</text>
             </g>
           );
         })}
       </svg>
-      <p className="ct-trend-key"><span className="ct-trend-swatch is-all" aria-hidden="true" /> Files closed <span className="ct-trend-swatch is-var" aria-hidden="true" /> With a variance</p>
+      <p className="ct-trend-key"><span className="ct-trend-swatch is-all" aria-hidden="true" /> Files closed <span className="ct-trend-swatch is-var" aria-hidden="true" /> With a rand effect</p>
       </div>
       <div className="ct-table-wrap">
         <table className="ct-table">
-          <thead><tr><th scope="col">Month</th><th scope="col">Closed</th><th scope="col">With variance</th><th scope="col">Leakage fields</th><th scope="col">Rand found</th><th scope="col">Rand protected</th></tr></thead>
-          <tbody>{trend.map((m) => <tr key={m.month}><th scope="row">{monthLabel(m.month)}</th><td>{m.files_closed}</td><td>{m.files_with_variance}</td><td>{m.leakage}</td><td>{fmtR(m.rand_found_zar)}</td><td>{fmtR(m.rand_protected_zar)}</td></tr>)}</tbody>
+          <thead><tr><th scope="col">Month</th><th scope="col">Closed</th><th scope="col">With a rand effect</th><th scope="col">Leakage fields</th><th scope="col">Rand found</th><th scope="col">Rand protected</th></tr></thead>
+          <tbody>{trend.map((m) => <tr key={m.month}><th scope="row">{monthLabel(m.month)}</th><td>{m.files_closed}</td><td>{m.files_with_rand_effect}</td><td>{m.leakage}</td><td>{fmtR(m.rand_found_zar)}</td><td>{fmtR(m.rand_protected_zar)}</td></tr>)}</tbody>
         </table>
       </div>
     </>

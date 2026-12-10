@@ -50,7 +50,7 @@ export function ClaimList({ claims, selected, onSelect, heading, extra, closedFi
               <span className="ct-recon-list-main"><strong>{c.claim_ref}</strong><span className="ct-muted">{fmtR(c.amount_claimed_zar)}</span></span>
               <span className="ct-recon-list-meta">
                 {c.variance
-                  ? <span className={`ct-pill ${c.variance.leakage ? 'is-bad' : c.variance.variances ? 'is-info' : 'is-ok'}`}>{c.variance.leakage ? `${c.variance.leakage} leakage` : c.variance.variances ? `${c.variance.variances} corrected` : 'Clean'}</span>
+                  ? <span className={`ct-pill ${c.variance.leakage ? 'is-bad' : c.variance.unexplained ? 'is-warn' : c.variance.variances ? 'is-info' : 'is-ok'}`}>{c.variance.leakage ? `${c.variance.leakage} leakage` : c.variance.unexplained ? `${c.variance.unexplained} unexplained` : c.variance.corrected ? `${c.variance.corrected} corrected` : 'Clean'}</span>
                   : c.awaiting_check ? <span className="ct-pill is-warn">{c.awaiting_check} to check</span> : <span className="ct-pill">{STATUS_LABEL[c.status]}</span>}
               </span>
             </button>

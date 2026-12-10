@@ -8,7 +8,7 @@ import { resolveSpoken } from '../../src/lib/voice/voiceCommands';
 test('grouped navigation contract stays complete, distinct and local', () => {
   // The 41 destinations of the old menu, plus /executive (the former Value overview),
   // plus Investigation rooms and the Agent operations hub (8 Dec 2026),
-  // plus Intake snapshot, Close & reconcile and Regulator proof (10 Dec 2026).
+  // plus Intake snapshot, Close & reconcile and Proposed internal controls (10 Dec 2026).
   assert.equal(EXPECTED_MENU.length, 47);
   assert.equal(new Set(EXPECTED_MENU.map(page => page.path)).size, 47);
   assert.equal(new Set(EXPECTED_MENU.map(page => page.label)).size, 47);

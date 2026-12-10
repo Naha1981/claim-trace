@@ -1,4 +1,4 @@
-import { computeChainHash, computeContentHash, computeMerkleProof, computeMerkleRoot, GENESIS_CHAIN_HASH, verifyEvidenceChain } from './vault';
+import { computeChainHash, computeContentHash, computeMerkleProof, computeMerkleRoot, GENESIS_CHAIN_HASH, sha256Hex, verifyEvidenceChain } from './vault';
 import type { EvidenceItemRecord, EvidenceTag, VaultVerificationResult } from './types';
 import { parseClaimDate } from './claimsFileIngest';
 import { deathCause } from './policyAge';
@@ -11,12 +11,15 @@ import type { ClaimRow } from './leakageEngine';
 // 2. When the claim is paid, declined or closed, the proven values from the
 //    settlement record are compared with intake, field by field, with the
 //    rand effect of each difference.
-// 3. The roll-up answers three regulator questions: what share of files had a
-//    field-level check before assessment, what the low-confidence triggers are,
-//    and how often people override low-confidence fields.
+// 3. The roll-up measures ClaimTrace's proposed internal controls: what share
+//    of files had a field-level check before assessment, what the
+//    low-confidence triggers are, and how often people override them.
 //
 // Every record is an append-only event sealed in the Evidence Vault format
 // (computeChainHash), so the vault's own verifier checks the chain.
+// Personal values (claimant identity, beneficiary, bank details) never go into
+// a sealed record: the record holds a salted hash reference, and the value is
+// kept in a separate table that can be erased without breaking the chain.
 // Nothing here estimates or invents a value: figures come from the file and
 // from what people record.
 
@@ -61,6 +64,12 @@ export const ROUTING_FIELDS: readonly IntakeField[] = ['claimant_identity', 'ben
 export const ELIGIBILITY_FIELDS: readonly IntakeField[] = ['policy_number', 'event_date', 'cause'];
 /** Fields kept for accuracy; a difference has no direct rand effect. */
 export const ACCURACY_FIELDS: readonly IntakeField[] = ['location', 'documents_received'];
+/**
+ * Fields that hold personal information: the claimant's ID number or name, the
+ * beneficiary's name and the bank account. Their values are never sealed.
+ */
+export const PERSONAL_FIELDS: readonly IntakeField[] = ['claimant_identity', 'beneficiary', 'bank_details'];
+export const isPersonalField = (f: IntakeField) => PERSONAL_FIELDS.includes(f);
 
 export const ESCALATION_TRIGGERS = [
   `Any field captured with confidence below ${LOW_CONFIDENCE_BELOW} out of 100`,
@@ -73,12 +82,16 @@ export type EventKind = 'intake_captured' | 'field_reviewed' | 'assessment_opene
 
 export type FieldCapture = {
   field: IntakeField;
-  value: string;
+  value: string; // always '' for a personal field in a sealed record; see value_ref
+  value_ref?: string; // salted hash reference to a personal value held outside the chain
   source: CaptureSource;
   confidence: number;
   confidence_basis: 'file' | 'format_check';
   source_basis: 'file' | 'import_default';
 };
+
+/** How a personal value reached this view. Only 'shown' is the real value. */
+export type ValueState = 'shown' | 'masked' | 'withheld' | 'erased' | 'tampered';
 
 export type IntakePayload = {
   lodged_on: string | null;
@@ -87,7 +100,9 @@ export type IntakePayload = {
   source_file: string;
   fields: FieldCapture[];
 };
-export type ReviewPayload = { field: IntakeField; action: ReviewAction; value: string; reason: string };
+export type ReviewPayload = { field: IntakeField; action: ReviewAction; value: string; reason: string; value_ref?: string; reason_ref?: string };
+/** Comparison of a personal field, made on the real values when the outcome is sealed. */
+export type PersonalCheck = { intake_matches: boolean; decision_matches: boolean; difference: string };
 export type AssessmentPayload = { note: string };
 export type OutcomePayload = {
   outcome: Outcome;
@@ -95,7 +110,9 @@ export type OutcomePayload = {
   amount_due_zar: number | null; // proven entitlement; null when the settlement record does not say
   settlement_ref: string;
   decided_on: string;
-  proven: Partial<Record<IntakeField, string>>;
+  proven: Partial<Record<IntakeField, string>>; // never holds a personal field once sealed
+  proven_refs?: Partial<Record<IntakeField, string>>;
+  personal_checks?: Partial<Record<IntakeField, PersonalCheck>>;
 };
 export type EventPayload = IntakePayload | ReviewPayload | AssessmentPayload | OutcomePayload;
 
@@ -144,6 +161,7 @@ export function sealEvent(params: {
   draft: EventDraft;
 }): ReconEvent {
   const { draft } = params;
+  if (holdsPersonalValue(draft.kind, draft.payload)) throw Error('PERSONAL_VALUE_IN_SEALED_RECORD: protect the payload before sealing');
   const content_summary = canonicalContent(draft.kind, draft.claim_ref, draft.payload);
   const sha256_content = computeContentHash(content_summary);
   const base = {
@@ -194,6 +212,83 @@ export function claimProofs(events: ReconEvent[], claimRef: string) {
 }
 
 export const payloadOf = <T extends EventPayload>(e: ReconEvent): T => (JSON.parse(e.content_summary) as { payload: T }).payload;
+
+// ---------------- Personal values, kept out of the chain ----------------
+
+export type PersonalPart = 'value' | 'reason';
+/** One personal value to store outside the chain. The ref is what gets sealed. */
+export type PersonalValue = { ref: string; field: IntakeField; part: PersonalPart; value: string; salt: string };
+
+/**
+ * Salted hash reference to a personal value. The salt is random per value and
+ * is stored (and erased) with the value, so once a value is erased its ref can
+ * no longer be linked to anyone, even by guessing ID numbers.
+ */
+export function personalRef(salt: string, field: IntakeField, part: PersonalPart, value: string): string {
+  return 'pv_' + sha256Hex(`${salt}\u001f${field}\u001f${part}\u001f${value}`);
+}
+
+/** True when a payload still carries a personal value that must not be sealed. */
+export function holdsPersonalValue(kind: EventKind, payload: EventPayload): boolean {
+  if (kind === 'intake_captured') return (payload as IntakePayload).fields.some((f) => isPersonalField(f.field) && f.value !== '');
+  if (kind === 'field_reviewed') { const p = payload as ReviewPayload; return isPersonalField(p.field) && (p.value !== '' || p.reason !== ''); }
+  if (kind === 'outcome_recorded') return PERSONAL_FIELDS.some((f) => String((payload as OutcomePayload).proven[f] ?? '') !== '');
+  return false;
+}
+
+/**
+ * Takes the personal values out of a payload before it is sealed. Each value
+ * is replaced by its salted hash reference and returned for separate storage.
+ */
+export function protectPayload(kind: EventKind, payload: EventPayload, newSalt: () => string): { payload: EventPayload; personal: PersonalValue[] } {
+  const personal: PersonalValue[] = [];
+  const take = (field: IntakeField, part: PersonalPart, value: string): string => {
+    const salt = newSalt();
+    const ref = personalRef(salt, field, part, value);
+    personal.push({ ref, field, part, value, salt });
+    return ref;
+  };
+  if (kind === 'intake_captured') {
+    const p = payload as IntakePayload;
+    return { payload: { ...p, fields: p.fields.map((f) => (isPersonalField(f.field) && f.value ? { ...f, value: '', value_ref: take(f.field, 'value', f.value) } : f)) }, personal };
+  }
+  if (kind === 'field_reviewed') {
+    const p = payload as ReviewPayload;
+    if (!isPersonalField(p.field)) return { payload: p, personal };
+    const out: ReviewPayload = { ...p, value: '', reason: '' };
+    if (p.value) out.value_ref = take(p.field, 'value', p.value);
+    if (p.reason) out.reason_ref = take(p.field, 'reason', p.reason);
+    return { payload: out, personal };
+  }
+  if (kind === 'outcome_recorded') {
+    const p = payload as OutcomePayload;
+    const proven = { ...p.proven };
+    const refs: Partial<Record<IntakeField, string>> = {};
+    for (const f of PERSONAL_FIELDS) {
+      const v = String(proven[f] ?? '');
+      delete proven[f];
+      if (v) refs[f] = take(f, 'value', v);
+    }
+    return { payload: { ...p, proven, ...(Object.keys(refs).length ? { proven_refs: refs } : {}) }, personal };
+  }
+  return { payload, personal };
+}
+
+/** Looks up a personal value by its ref. What comes back depends on who is asking. */
+export type PersonalResolver = (ref: string, field: IntakeField, part: PersonalPart) => { value: string; state: ValueState };
+/** Resolver that reveals nothing: used where values are not needed (lists, roll-ups). */
+export const withholdPersonal: PersonalResolver = () => ({ value: '', state: 'withheld' });
+
+/** Initials for a name, last four digits for an ID number or account. */
+export function maskPersonal(field: IntakeField, v: string): string {
+  const s = String(v ?? '').trim();
+  if (!s) return '';
+  if (field === 'bank_details') return maskBank(s);
+  const d = s.replace(/\D/g, '');
+  if (d.length >= 6) return '•••• ' + d.slice(-4);
+  if (s.startsWith('•')) return s;
+  return s.split(/\s+/).filter(Boolean).map((w) => `${w[0].toUpperCase()}.`).join(' ');
+}
 
 // ---------------- Confidence at intake ----------------
 
@@ -402,14 +497,22 @@ export function describeDifference(field: IntakeField, from: string, to: string)
   return 'Changed';
 }
 
-export type VarianceClass = 'clean' | 'corrected' | 'leakage' | 'not_proven';
+/**
+ * clean: intake matched the outcome.
+ * corrected: a person put it right before the decision, or nothing was paid.
+ * leakage: paid on a value the outcome does not support, with a rand effect shown.
+ * unexplained: paid on a mismatched value, but no rand effect can be shown.
+ * not_proven: the settlement record does not state the field.
+ */
+export type VarianceClass = 'clean' | 'corrected' | 'leakage' | 'unexplained' | 'not_proven';
 
-export type FieldReview = ReviewPayload & { actor_id: string; actor_role: string; at: string; event_id: string };
+export type FieldReview = ReviewPayload & { actor_id: string; actor_role: string; at: string; event_id: string; value_state: ValueState };
 
 export type FieldState = {
   field: IntakeField;
   label: string;
-  intake: FieldCapture;
+  intake: FieldCapture & { value_state: ValueState };
+  present: boolean; // a value was captured at intake (true even when the value is withheld or erased)
   low_confidence: boolean;
   needs_check: boolean; // an escalation trigger applies
   reviews: FieldReview[];
@@ -422,6 +525,8 @@ export type FieldVariance = {
   intake_value: string;
   decision_value: string; // the value the claim was decided on (intake, or a person's change)
   proven_value: string;
+  personal: boolean;
+  value_state: ValueState; // of the intake value; personal values may be masked or erased
   source: CaptureSource;
   confidence: number;
   review: FieldReview | null;
@@ -438,6 +543,7 @@ export type ClaimVariance = {
   clean: number;
   corrected: number;
   leakage: number;
+  unexplained: number;
   not_proven: number;
   any_variance: boolean;
   rand_found_zar: number;
@@ -469,25 +575,66 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 /** "R 1 250 000", the format used across ClaimTrace. Whole rand. */
 export const fmtR = (n: number) => 'R ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
+/** The value a claim was decided on: intake, unless a person changed it by the given time. */
+function decisionOf(f: FieldState, at: string | null): { review: FieldReview | null; value: string; present: boolean } {
+  const review = [...f.reviews].filter((r) => at === null || r.at <= at).pop() ?? null;
+  if (review && review.action !== 'confirmed') return { review, value: review.value, present: true };
+  return { review, value: f.intake.value, present: f.present };
+}
+
+/** Field comparison on real values. Shared by sealing (personal fields) and classify (other fields). */
+function compareValues(field: IntakeField, intakeValue: string, decisionValue: string, provenValue: string): PersonalCheck {
+  const n = (v: string) => normaliseValue(field, v);
+  return { intake_matches: n(intakeValue) === n(provenValue), decision_matches: n(decisionValue) === n(provenValue), difference: describeDifference(field, intakeValue, provenValue) };
+}
+
+/**
+ * Compares the personal fields when an outcome is sealed. Needs the claim with
+ * its real values; the results are sealed instead of the values themselves.
+ * Returns the fields it could not compare because a value is not available.
+ */
+export function personalChecks(claim: Pick<ClaimState, 'fields'>, proven: Partial<Record<IntakeField, string>>): { checks: Partial<Record<IntakeField, PersonalCheck>>; unavailable: IntakeField[] } {
+  const checks: Partial<Record<IntakeField, PersonalCheck>> = {};
+  const unavailable: IntakeField[] = [];
+  for (const f of claim.fields) {
+    if (!isPersonalField(f.field)) continue;
+    const provenValue = String(proven[f.field] ?? '').trim();
+    if (!provenValue) continue;
+    const d = decisionOf(f, null);
+    const intakeOk = !f.present || f.intake.value_state === 'shown';
+    const decisionOk = !d.review || d.review.action === 'confirmed' || d.review.value_state === 'shown';
+    if (!intakeOk || !decisionOk) { unavailable.push(f.field); continue; }
+    checks[f.field] = compareValues(f.field, f.intake.value, d.value, provenValue);
+  }
+  return { checks, unavailable };
+}
+
 function classify(f: FieldState, proven: string | undefined, outcome: OutcomePayload & { recorded_at: string }, claimed: number): FieldVariance {
   const intakeValue = f.intake.value;
-  const lastBeforeDecision = [...f.reviews].filter((r) => r.at <= outcome.recorded_at).pop() ?? null;
-  const decisionValue = lastBeforeDecision && lastBeforeDecision.action !== 'confirmed' ? lastBeforeDecision.value : intakeValue;
+  const d = decisionOf(f, outcome.recorded_at);
+  const lastBeforeDecision = d.review;
+  const decisionValue = d.value;
   const provenValue = String(proven ?? '').trim();
+  const personal = isPersonalField(f.field);
+  const sealedCheck = personal ? outcome.personal_checks?.[f.field] : undefined;
   const base = {
     field: f.field, label: f.label, intake_value: intakeValue, decision_value: decisionValue, proven_value: provenValue,
-    source: f.intake.source, confidence: f.intake.confidence, review: lastBeforeDecision,
+    personal, value_state: f.intake.value_state, source: f.intake.source, confidence: f.intake.confidence, review: lastBeforeDecision,
   };
-  if (!provenValue) {
+  // A personal field is compared on the check sealed with the outcome. Without
+  // one, it is compared only when the real values are in hand (never masked ones).
+  const comparable = !personal || (f.intake.value_state === 'shown' && (!lastBeforeDecision || lastBeforeDecision.value_state === 'shown'));
+  const provenGiven = sealedCheck !== undefined || (comparable && provenValue !== '');
+  if (!provenGiven) {
     return { ...base, difference: 'Not in the settlement record', class: 'not_proven', rand_found_zar: 0, rand_protected_zar: 0, basis: 'The settlement record does not state this field, so it is not compared.' };
   }
-  const n = (v: string) => normaliseValue(f.field, v);
-  const intakeRight = n(intakeValue) === n(provenValue);
-  const decisionRight = n(decisionValue) === n(provenValue);
+  const cmp = sealedCheck ?? compareValues(f.field, intakeValue, decisionValue, provenValue);
+  const intakeRight = cmp.intake_matches;
+  const decisionRight = cmp.decision_matches;
   const paid = outcome.outcome === 'paid' && outcome.amount_paid_zar > 0;
   const routing = ROUTING_FIELDS.includes(f.field);
   const eligibility = ELIGIBILITY_FIELDS.includes(f.field);
-  const difference = describeDifference(f.field, intakeValue, provenValue);
+  const difference = cmp.difference;
 
   if (intakeRight && decisionRight) {
     return { ...base, difference: 'Same', class: 'clean', rand_found_zar: 0, rand_protected_zar: 0, basis: 'Intake matched the settlement record.' };
@@ -501,16 +648,21 @@ function classify(f: FieldState, proven: string | undefined, outcome: OutcomePay
     const who = decisionRight && !intakeRight ? 'A person corrected intake before the decision.' : 'Caught before any payment was made.';
     return { ...base, difference: intakeRight ? 'Changed at review' : difference, class: 'corrected', rand_found_zar: 0, rand_protected_zar: round2(protectedZar), basis: `${who} ${why}` };
   }
-  // Paid on a value the settlement record does not support.
+  // Paid on a value the settlement record does not support. It is leakage only
+  // when a rand effect can be shown; otherwise it is unexplained.
   let found = 0;
-  let why = 'No direct rand effect: this field is kept for accuracy.';
+  let why = 'No rand effect can be shown: this field is kept for accuracy.';
   if (routing) { found = outcome.amount_paid_zar; why = `${fmtR(outcome.amount_paid_zar)} was paid using a value the settlement record does not support.`; }
   else if (eligibility) {
-    if (outcome.amount_due_zar === null) why = 'No proven entitlement was entered, so the rand effect is not counted.';
-    else { found = Math.max(0, outcome.amount_paid_zar - outcome.amount_due_zar); why = `Paid ${fmtR(outcome.amount_paid_zar)} against a proven entitlement of ${fmtR(outcome.amount_due_zar)}.`; }
+    if (outcome.amount_due_zar === null) why = 'No proven entitlement was entered, so no rand effect can be shown.';
+    else {
+      found = Math.max(0, outcome.amount_paid_zar - outcome.amount_due_zar);
+      why = found > 0 ? `Paid ${fmtR(outcome.amount_paid_zar)} against a proven entitlement of ${fmtR(outcome.amount_due_zar)}.` : `Paid ${fmtR(outcome.amount_paid_zar)}, within the proven entitlement of ${fmtR(outcome.amount_due_zar)}, so no rand effect is shown.`;
+    }
   }
   const changedAway = intakeRight ? ' Intake was right; the value was changed at review.' : '';
-  return { ...base, difference: intakeRight ? 'Changed at review' : difference, class: 'leakage', rand_found_zar: round2(found), rand_protected_zar: 0, basis: `Not put right before payment.${changedAway} ${why}` };
+  const cls: VarianceClass = found > 0 ? 'leakage' : 'unexplained';
+  return { ...base, difference: intakeRight ? 'Changed at review' : difference, class: cls, rand_found_zar: round2(found), rand_protected_zar: 0, basis: `Not put right before payment.${changedAway} ${why}` };
 }
 
 export function computeVariance(claim: Pick<ClaimState, 'fields' | 'amount_claimed_zar'>, outcome: OutcomePayload & { recorded_at: string }): ClaimVariance {
@@ -519,12 +671,14 @@ export function computeVariance(claim: Pick<ClaimState, 'fields' | 'amount_claim
   // One payment cannot be found or protected twice: take the largest field effect, capped at the claim.
   const found = Math.min(outcome.amount_paid_zar, Math.max(0, ...fields.map((f) => f.rand_found_zar)));
   const prot = Math.min(Math.max(claim.amount_claimed_zar, outcome.amount_paid_zar), Math.max(0, ...fields.map((f) => f.rand_protected_zar)));
-  const variances = count('corrected') + count('leakage');
-  return { fields, variances, clean: count('clean'), corrected: count('corrected'), leakage: count('leakage'), not_proven: count('not_proven'), any_variance: variances > 0, rand_found_zar: round2(found), rand_protected_zar: round2(prot) };
+  const variances = count('corrected') + count('leakage') + count('unexplained');
+  return { fields, variances, clean: count('clean'), corrected: count('corrected'), leakage: count('leakage'), unexplained: count('unexplained'), not_proven: count('not_proven'), any_variance: variances > 0, rand_found_zar: round2(found), rand_protected_zar: round2(prot) };
 }
 
 /** Rebuilds the state of every claim from its sealed records. */
-export function deriveClaims(events: ReconEvent[]): ClaimState[] {
+export function deriveClaims(events: ReconEvent[], resolve: PersonalResolver = withholdPersonal): ClaimState[] {
+  const open = (field: IntakeField, part: PersonalPart, value: string, ref: string | undefined): { value: string; state: ValueState } =>
+    ref ? resolve(ref, field, part) : { value, state: 'shown' };
   const ordered = [...events].sort((a, b) => a.seq - b.seq);
   const claims = new Map<string, ClaimState>();
   for (const e of ordered) {
@@ -534,12 +688,16 @@ export function deriveClaims(events: ReconEvent[]): ClaimState[] {
       claims.set(e.case_ref, {
         claim_ref: e.case_ref, label: e.label, captured_at: e.created_at, captured_by: e.uploader_id, lodged_on: p.lodged_on,
         amount_claimed_zar: p.amount_claimed_zar, product: p.product, source_file: p.source_file,
-        fields: p.fields.map((c) => ({
-          field: c.field, label: FIELD_LABELS[c.field], intake: c,
-          low_confidence: c.confidence < LOW_CONFIDENCE_BELOW,
-          needs_check: c.confidence < LOW_CONFIDENCE_BELOW || ROUTING_FIELDS.includes(c.field) || !c.value,
-          reviews: [], current_value: c.value,
-        })),
+        fields: p.fields.map((c) => {
+          const v = open(c.field, 'value', c.value, c.value_ref);
+          const present = Boolean(c.value_ref) || c.value !== '';
+          return {
+            field: c.field, label: FIELD_LABELS[c.field], intake: { ...c, value: v.value, value_state: v.state }, present,
+            low_confidence: c.confidence < LOW_CONFIDENCE_BELOW,
+            needs_check: c.confidence < LOW_CONFIDENCE_BELOW || ROUTING_FIELDS.includes(c.field) || !present,
+            reviews: [], current_value: v.value,
+          };
+        }),
         assessment_opened_at: null, assessment_opened_by: null, outcome: null, status: 'open', checked_before_assessment: null,
         intake_chain_hash: e.chain_hash, variance: null,
       });
@@ -551,14 +709,18 @@ export function deriveClaims(events: ReconEvent[]): ClaimState[] {
       const p = payloadOf<ReviewPayload>(e);
       const f = c.fields.find((x) => x.field === p.field);
       if (!f) continue;
-      f.reviews.push({ ...p, actor_id: e.uploader_id, actor_role: e.actor_role, at: e.created_at, event_id: e.evidence_id });
-      if (p.action !== 'confirmed') f.current_value = p.value;
+      const v = open(p.field, 'value', p.value, p.value_ref);
+      const why = open(p.field, 'reason', p.reason, p.reason_ref);
+      f.reviews.push({ ...p, value: v.value, reason: why.value, value_state: v.state, actor_id: e.uploader_id, actor_role: e.actor_role, at: e.created_at, event_id: e.evidence_id });
+      if (p.action !== 'confirmed') f.current_value = v.value;
     } else if (e.kind === 'assessment_opened') {
       if (!c.assessment_opened_at) { c.assessment_opened_at = e.created_at; c.assessment_opened_by = e.uploader_id; }
       if (c.status === 'open') c.status = 'in_assessment';
     } else if (e.kind === 'outcome_recorded' && !c.outcome) {
       const p = payloadOf<OutcomePayload>(e);
-      c.outcome = { ...p, recorded_at: e.created_at, recorded_by: e.uploader_id };
+      const proven = { ...p.proven };
+      for (const [f, ref] of Object.entries(p.proven_refs ?? {}) as Array<[IntakeField, string]>) proven[f] = open(f, 'value', '', ref).value;
+      c.outcome = { ...p, proven, recorded_at: e.created_at, recorded_by: e.uploader_id };
       c.status = p.outcome;
     }
   }
@@ -573,7 +735,8 @@ export function deriveClaims(events: ReconEvent[]): ClaimState[] {
 
 // ---------------- Portfolio and proof ----------------
 
-export type TrendRow = { month: string; files_closed: number; files_with_variance: number; field_variances: number; leakage: number; rand_found_zar: number; rand_protected_zar: number };
+/** Money only: mismatches with no rand effect (unexplained) are not in the trend. */
+export type TrendRow = { month: string; files_closed: number; files_with_rand_effect: number; leakage: number; rand_found_zar: number; rand_protected_zar: number };
 
 export type Proof = {
   low_confidence_below: number;
@@ -596,7 +759,8 @@ export type Proof = {
     share_with_variance: number | null;
     field_variances: number;
     corrected: number;
-    leakage: number;
+    leakage: number; // fields with a rand effect shown
+    unexplained: number; // mismatches with no rand effect shown
     rand_found_zar: number;
     rand_protected_zar: number;
   };
@@ -625,17 +789,16 @@ export function buildProof(claims: ClaimState[]): Proof {
   const assessed = claims.filter((c) => c.checked_before_assessment !== null);
   const closed = claims.filter((c) => c.variance);
   const withVariance = closed.filter((c) => c.variance!.any_variance);
-  const sum = (k: 'rand_found_zar' | 'rand_protected_zar' | 'variances' | 'corrected' | 'leakage', list = closed) => list.reduce((t, c) => t + (c.variance![k] as number), 0);
+  const sum = (k: 'rand_found_zar' | 'rand_protected_zar' | 'variances' | 'corrected' | 'leakage' | 'unexplained', list = closed) => list.reduce((t, c) => t + (c.variance![k] as number), 0);
 
   const months = new Map<string, TrendRow>();
   for (const c of closed) {
     const d = /^\d{4}-\d{2}-\d{2}$/.test(c.outcome!.decided_on) ? c.outcome!.decided_on : c.outcome!.recorded_at.slice(0, 10);
     const key = d.slice(0, 7);
-    if (!months.has(key)) months.set(key, { month: key, files_closed: 0, files_with_variance: 0, field_variances: 0, leakage: 0, rand_found_zar: 0, rand_protected_zar: 0 });
+    if (!months.has(key)) months.set(key, { month: key, files_closed: 0, files_with_rand_effect: 0, leakage: 0, rand_found_zar: 0, rand_protected_zar: 0 });
     const m = months.get(key)!;
     m.files_closed++;
-    if (c.variance!.any_variance) m.files_with_variance++;
-    m.field_variances += c.variance!.variances;
+    if (c.variance!.rand_found_zar > 0 || c.variance!.rand_protected_zar > 0) m.files_with_rand_effect++;
     m.leakage += c.variance!.leakage;
     m.rand_found_zar = round2(m.rand_found_zar + c.variance!.rand_found_zar);
     m.rand_protected_zar = round2(m.rand_protected_zar + c.variance!.rand_protected_zar);
@@ -663,6 +826,7 @@ export function buildProof(claims: ClaimState[]): Proof {
       field_variances: sum('variances'),
       corrected: sum('corrected'),
       leakage: sum('leakage'),
+      unexplained: sum('unexplained'),
       rand_found_zar: round2(sum('rand_found_zar')),
       rand_protected_zar: round2(sum('rand_protected_zar')),
     },
@@ -734,7 +898,7 @@ export function validateLodge(body: unknown, today: string, actorId: string): { 
   };
 }
 
-/** Bank details shown as the last four digits only. The sealed record keeps the full value. */
+/** Bank details shown as the last four digits only. The sealed record never holds the account. */
 export function maskBank(v: string): string {
   const d = String(v ?? '').replace(/\D/g, '');
   if (!d) return String(v ?? '').trim() ? '••••' : '';
