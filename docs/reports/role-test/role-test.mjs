@@ -1,4 +1,3 @@
-// Re-run: start the server with NAHASHIELD_LOGIN=on on port 3795, then: node docs/reports/role-test/role-test.mjs [personaIds]. Results go to .cache/roletest; copy them to docs/reports/role-test/data and run build_report.py.
 // End-to-end role test: visitor, a brand-new insurer (sign-up + invited user), and the 14 sample roles.
 // Usage: node roletest.tmp.mjs [personaFilter]
 import { chromium } from '@playwright/test';
@@ -99,6 +98,8 @@ const ACTIONS = [
     const boxes = p.locator('main input[type=checkbox]:visible');
     const n = await boxes.count(); for (let i = 0; i < n; i++) await boxes.nth(i).check({ timeout: 2000 }).catch(() => {});
     const ta = p.locator('main textarea:visible').first(); if (await ta.count()) await ta.fill('Role test: open documents first, then decide.').catch(() => {});
+    const vo = p.locator('[data-testid=needs-ok-view-only]:visible');
+    if (await vo.count()) return { ok: true, expectedBlock: true, detail: `Up front: "${(await vo.innerText()).slice(0, 150)}" No decision buttons shown.` };
     const keep = p.getByRole('button', { name: /keep investigating/i }).first();
     if (!(await keep.count())) return { ok: false, detail: `No "keep investigating" button (${n} checkboxes).` };
     const dis = await keep.isDisabled();
@@ -114,7 +115,7 @@ const ACTIONS = [
     if (!(await row.count())) return { ok: false, detail: 'No claims listed.' };
     await row.click({ timeout: 4000 }); await p.waitForTimeout(1000);
     const tab = p.locator('[role=tab]', { hasText: /^Agent$/ }).first(); if (await tab.count()) { await tab.click().catch(() => {}); await p.waitForTimeout(600); }
-    await p.waitForTimeout(800); const run = p.locator('button', { hasText: /Run agent analysis/ }).first();
+    await p.waitForTimeout(800); const run = p.locator('button', { hasText: /Run agent analysis/i }).first();
     if (!(await run.count())) return { ok: false, detail: 'Claim opened; no "Run agent analysis" button.' };
     if (await run.isDisabled()) return { ok: false, detail: '"Run agent analysis" disabled.', expectedBlock: true };
     await run.click(); await p.waitForTimeout(3000);
@@ -163,6 +164,8 @@ const ACTIONS = [
   }],
   ['Address check: "Use a sample address" then "Verify address"', async (p) => {
     await p.goto(B + '/address-verification', { waitUntil: 'load' }); await settle(p);
+    const note = p.locator('[data-testid=address-role-note]:visible');
+    if (await note.count()) { const off = await p.getByRole('button', { name: /Verify address/ }).first().isDisabled(); return { ok: off, expectedBlock: true, detail: `Up front: "${(await note.innerText()).slice(0, 150)}" Verify button ${off ? 'disabled' : 'still enabled'}.` }; }
     await p.getByRole('button', { name: /Use a sample address/ }).first().click({ timeout: 5000 });
     await p.getByRole('button', { name: /Verify address/ }).first().click({ timeout: 5000 });
     let a = []; for (let i = 0; i < 16; i++) { await p.waitForTimeout(1000); a = await visAlerts(p); if (a.length) break; }
@@ -175,13 +178,30 @@ const ACTIONS = [
     if (!(await b.count())) return { ok: false, detail: 'No "Run Tamper Check" button.' };
     await b.click(); await p.waitForTimeout(1500);
     const t = await textOf(p); const m = (t.match(/[^\n]*(intact|valid|verified|tamper)[^\n]*/i) || [''])[0];
-    return { ok: !RAW.test(t), detail: `Screen says: ${m.slice(0, 140)}` };
+    const ve = p.locator('[data-testid=vault-action-error]:visible'); const veT = (await ve.count()) ? (await ve.innerText()) : '';
+    return { ok: !RAW.test(t), expectedBlock: !!veT, detail: veT ? `Shown on screen: "${veT.slice(0, 120)}"` : `Screen says: ${m.slice(0, 140)}` };
   }],
   ['Finance sign-off page: sign-off controls', async (p) => {
-    await p.goto(B + '/value-board', { waitUntil: 'load' }); await settle(p, 1500);
+    await p.goto(B + '/value-board#ledger', { waitUntil: 'load' }); await settle(p, 1500);
     const btns = await p.locator('main button:visible').evaluateAll((bs) => bs.map((b) => (b.disabled ? '[off] ' : '') + b.textContent.trim().slice(0, 40)).filter((x) => /sign|approve|confirm|PDF|Export/i.test(x)));
-    const t = await textOf(p); const pend = (t.match(/Awaiting[^\n]{0,60}/) || [''])[0];
-    return { ok: !RAW.test(t), detail: `Sign-off related buttons: ${btns.slice(0, 6).join(', ') || 'none'}. ${pend}` };
+    let t = await textOf(p); const pend = (t.match(/Awaiting[^\n]{0,60}/) || [''])[0];
+    const on = p.locator('main button:visible:not([disabled])', { hasText: /^Finance sign-off/ }).first(); let did = '';
+    if (await on.count()) { const label = (await on.innerText()).trim(); await on.click(); await p.waitForTimeout(1500); const al = await visAlerts(p); did = ` Clicked "${label}": ${al.length ? 'refused: ' + al.join(' | ').slice(0, 100) : 'signed'}.`; }
+    const note = p.locator('[data-testid=signin-needed]:visible'); const nt = (await note.count()) ? ` Note: "${(await note.innerText()).split('\n')[0].slice(0, 110)}"` : '';
+    await p.locator('main [role=tab]', { hasText: 'Board pack' }).first().click().catch(() => {}); await p.waitForTimeout(500);
+    let pdf = ''; const g = p.locator('[data-testid=board-pdf-btn]');
+    if (await g.count()) { await g.first().click(); await p.waitForTimeout(2500); pdf = ` Board PDF: ${((await textOf(p)).match(/[^\n]*(Board PDF made by the server[^\n.]*|cannot make the board pack|Sign in first|did not download)[^\n]*/) || ['no message'])[0].slice(0, 110)}`; }
+    t = await textOf(p);
+    return { ok: !RAW.test(t), detail: `Ledger buttons: ${btns.slice(0, 4).join(', ') || 'none'}. ${pend}${did}${nt}${pdf}` };
+  }],
+  ['Scheduled checks (/ops): jobs list', async (p) => {
+    await p.goto(B + '/ops', { waitUntil: 'load' }); await settle(p, 1500);
+    const t = await textOf(p); const jobs = await p.getByRole('button', { name: /^Run .* now$/ }).count();
+    const signed = await p.evaluate(() => !!localStorage.getItem('nahashield-auth-session'));
+    if (/Sign in to see and run scheduled checks/.test(t)) return signed ? { ok: false, detail: 'Says "Sign in to see and run scheduled checks" although signed in.' } : { ok: true, expectedBlock: true, detail: 'Signed out: asks to sign in (correct).' };
+    const denied = (t.match(/Your role cannot view the scheduler[^\n]*/) || [''])[0];
+    if (denied) return { ok: true, expectedBlock: true, detail: `Refused with a plain message: "${denied}"` };
+    return { ok: jobs > 0 && !RAW.test(t), detail: `${jobs} jobs listed with "Run now".` };
   }],
   ['Recovery desk: open SYN-RC-001', async (p) => {
     await p.goto(B + '/recovery', { waitUntil: 'load' }); await settle(p, 1500);

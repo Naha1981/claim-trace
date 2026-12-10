@@ -106,6 +106,23 @@ const VALID_ROLES = new Set<RoleId>([
   'compliance_dpo',
 ]);
 
+// Account role -> workspace desk. Investigation roles share the investigations desk; Legal and
+// Recoveries share the legal desk (server/rbacMatrix.ts gives both decision rights).
+const SPEC_TO_DESK: Record<string, RoleId> = {
+  investigator: 'head_of_forensics', senior_investigator: 'head_of_forensics', claims_manager: 'head_of_forensics',
+  legal: 'legal_recoveries', head_of_recoveries: 'legal_recoveries', finance: 'finance_cfo', compliance: 'compliance_dpo', assessor: 'underwriter',
+};
+// Account roles that never see the claim book: own claims only (none in the sample book), or no evidence at all.
+const NO_CLAIM_BOOK = new Set(['policyholder', 'beneficiary', 'agent', 'nahalabs_support']);
+// Account roles allowed to record claim-review decisions; an assessor may keep a claim open or escalate it.
+const DECIDES = new Set(['claims_manager', 'investigator', 'senior_investigator', 'legal', 'head_of_recoveries']);
+const DECIDES_LIMITED: Record<string, string[]> = { assessor: ['keep_investigating', 'escalate_second_approval'] };
+const NO_DECISION_MESSAGE = 'Your role can look at this claim but cannot record a decision. A claims manager, investigator or legal reviewer decides.';
+function tokenRoleOf(req: express.Request): string | null {
+  const au = authUserOf(req);
+  return au?.via === 'token' ? String(au.user.role) : null;
+}
+
 function getActorContext(req: express.Request): {
   role: RoleId;
   userId: string;
@@ -120,8 +137,9 @@ function getActorContext(req: express.Request): {
   // Signed in with a bearer token: the token's role is the actor. A role header can never widen it.
   const signed = authUserOf(req);
   if (signed && signed.via === 'token') {
-    const mapped = (Object.keys(DEMO_ROLE_MAP) as RoleId[]).find((r) => DEMO_ROLE_MAP[r] === signed.user.role);
-    // Spec roles with no sample view get the role with the least decision power.
+    // Each of the 14 account roles works on the nearest workspace desk. Roles with no desk of
+    // their own get the desk with the least decision power.
+    const mapped = SPEC_TO_DESK[signed.user.role] ?? (Object.keys(DEMO_ROLE_MAP) as RoleId[]).find((r) => DEMO_ROLE_MAP[r] === signed.user.role);
     return { role: mapped ?? 'finance_cfo', userId: signed.user.user_id, displayName: signed.user.email };
   }
   const named=(req as any).namedReviewer as {id:string;role:RoleId}|undefined;
@@ -356,9 +374,9 @@ async function startServer() {
   app.get('/api/state', async (req, res) => {
     const actor = getActorContext(req);
     const snap = store.getSnapshot();
-    // Signed in as a policyholder: the investigator queue and the ledger are not theirs to read.
+    // Policyholder, beneficiary, broker and NahaLabs support: the claim book, the queue and the ledger are not theirs to read.
     const au = authUserOf(req);
-    if (au?.via === 'token' && au.user.role === 'policyholder') {
+    if (au?.via === 'token' && NO_CLAIM_BOOK.has(String(au.user.role))) {
       snap.claims_preview = [];
       snap.ledger_entries = [];
       snap.agent_proposals = [];
@@ -763,15 +781,24 @@ async function startServer() {
   app.post('/api/decisions', async (req, res) => {
     // A policyholder cannot record decisions at all: it sees no queue, so it could only decide blind.
     const au0 = authUserOf(req);
-    if (au0?.via === 'token' && au0.user.role === 'policyholder') {
+    const specRole = tokenRoleOf(req);
+    if (au0?.via === 'token' && specRole && NO_CLAIM_BOOK.has(specRole)) {
       await store.logAudit({ actor_role: 'underwriter', actor_id: au0.user.user_id, action: 'RBAC_DENIED_HUMAN_DECISION', object_type: 'decision', object_id: String(req.body?.target_ref || 'unknown') });
-      return res.status(403).json({ error: 'RBAC Denied: a policyholder cannot record case decisions.' });
+      return res.status(403).json({ error: NO_DECISION_MESSAGE });
     }
     const actor = getActorContext(req);
+    // Signed in: the account role decides (role matrix). Visitor sample mode keeps the desk rule.
+    const limited = specRole ? DECIDES_LIMITED[specRole] : undefined;
+    const accountMay = specRole ? (DECIDES.has(specRole) || (!!limited && limited.includes(String(req.body?.selected_action || '')))) : false;
+    if (limited && !accountMay) {
+      await store.logAudit({ actor_role: actor.role, actor_id: actor.userId, action: 'RBAC_DENIED_HUMAN_DECISION', object_type: 'decision', object_id: String(req.body?.target_ref || 'unknown') });
+      return res.status(403).json({ error: 'An assessor can keep a claim open or escalate it. Clearing a claim needs a claims manager, investigator or legal reviewer.' });
+    }
     if (
+      specRole ? !accountMay : (
       actor.role !== 'head_of_forensics' &&
       actor.role !== 'legal_recoveries' &&
-      actor.role !== 'underwriter'
+      actor.role !== 'underwriter')
     ) {
       await store.logAudit({
         actor_role: actor.role,
@@ -781,8 +808,7 @@ async function startServer() {
         object_id: String(req.body?.target_ref || 'unknown'),
       });
       res.status(403).json({
-        error:
-          'RBAC Denied: Current role is not authorised to record binding case decisions.',
+        error: NO_DECISION_MESSAGE,
       });
       return;
     }
@@ -1087,6 +1113,17 @@ async function startServer() {
   });
 
   // Claims-Agents Integration: Fetch scoped claim context, evidence, and audit trail
+  // Roles with no claim book cannot open a claim's agent context or run agent analysis.
+  const claimBookOnly: express.RequestHandler = (req, res, next) => {
+    const role = tokenRoleOf(req);
+    if (role && NO_CLAIM_BOOK.has(role)) return res.status(403).json({ error: 'Your role cannot open claim analysis. Claims and investigation roles can.', code: 'ROLE_NOT_ALLOWED' });
+    next();
+  };
+  app.use(['/api/claims/:claimId/agent-context', '/api/claims/:claimId/agent-analyze', '/api/claims/:claimId/investigation-surface'], claimBookOnly);
+  // Executive works from summaries only (role matrix): it may read a claim but not run an analysis.
+  app.use('/api/claims/:claimId/agent-analyze', (req, res, next) => tokenRoleOf(req) === 'executive'
+    ? res.status(403).json({ error: 'Executive works from summaries. Claims and investigation roles run claim analysis.', code: 'ROLE_NOT_ALLOWED' })
+    : next());
   app.get('/api/claims/:claimId/agent-context', claimAgentContextHandler(store, getActorContext));
 
   // Read-only source-connected layout: no agent run/proposal/decision writes.

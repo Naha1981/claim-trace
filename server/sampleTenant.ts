@@ -3,6 +3,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 import * as T from '../src/lib/engine/tenantAccess';
 import { SAMPLE, signOff, totals, fee, billable, type Entry } from '../src/lib/engine/valueBoard';
 import { jsPDF } from 'jspdf';
+import { authSecret, verifyToken } from './auth';
 
 // Sample tenant sessions and a shared per-tenant sign-off ledger. Fictional data only, held in memory.
 const secret = randomBytes(32);
@@ -11,6 +12,25 @@ const mint = (u: T.SampleUser) => { const p = Buffer.from(JSON.stringify({ e: u.
 export function userOf(tok: string | undefined): T.SampleUser | null {
   if (!tok) return null; const [p, s] = tok.split('.'); if (!p || !s || sign(p) !== s) return null;
   try { const o = JSON.parse(Buffer.from(p, 'base64url').toString()); if (o.x < Date.now()) return null; return T.USERS.find(u => u.email === o.e) ?? null; } catch { return null; }
+}
+// The main role login may also use this desk. Finance and the claims manager sign off; audit-type
+// roles read only. Other roles have no desk. The sample role book shares sample tenant A's ledger;
+// a real organisation gets its own empty ledger.
+const ACCOUNT_DESK_ROLE: Record<string, T.Role> = {
+  finance: 'finance', claims_manager: 'manager',
+  head_of_recoveries: 'auditor', compliance: 'auditor', executive: 'auditor', legal: 'auditor', insurer_admin: 'admin',
+};
+export const SAMPLE_ROLE_TENANT = 'ten_sample_roles';
+function deskUserOf(q: express.Request): T.SampleUser | null {
+  const tok = String(q.headers.authorization || '').replace(/^Bearer /, '');
+  const sample = userOf(tok);
+  if (sample) return sample;
+  const acct = tok ? verifyToken(tok, authSecret()) : null;
+  const role = acct ? ACCOUNT_DESK_ROLE[String(acct.role)] : undefined;
+  if (!acct || !role) return null;
+  // Tenant is a ledger key here; real organisations never share sample tenant A or B.
+  const tenant = (acct.tenant_id === SAMPLE_ROLE_TENANT ? 'A' : `org:${acct.tenant_id}`) as T.SampleUser['tenant'];
+  return { email: acct.email, name: acct.email, tenant, role };
 }
 const fails = new Map<string, number>();
 const ledgers = new Map<string, Entry[]>();
@@ -32,26 +52,26 @@ export function sampleTenantRoutes() {
     res.json({ token: mint(a.user), user: a.user });
   });
   r.get('/ledger', (q, res) => {
-    const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
-    if (!u) return res.status(401).json({ error: 'Sign in first' });
+    const u = deskUserOf(q);
+    if (!u) return res.status(401).json({ error: 'Sign in first. Finance, claims manager and audit roles can open this desk.' });
     res.json({ tenant: u.tenant, entries: ledgerFor(u.tenant) });
   });
   r.post('/ledger/sign', (q, res) => {
-    const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
-    if (!u) return res.status(401).json({ error: 'Sign in first' });
+    const u = deskUserOf(q);
+    if (!u) return res.status(401).json({ error: 'Sign in first. Finance, claims manager and audit roles can open this desk.' });
     const kind = q.body?.kind === 'bank' ? 'bank' : 'finance'; const id = String(q.body?.id || '');
     if (!T.can(u, 'approve_savings')) { log(u, u.email, `${kind} sign-off ${id}`, 'denied'); return res.status(403).json({ error: 'Your role cannot approve savings' }); }
     const cur = ledgerFor(u.tenant); const next = signOff(cur, id, kind, u.email); ledgers.set(u.tenant, next);
     log(u, u.email, `${kind} sign-off ${id}`, 'allowed'); res.json({ tenant: u.tenant, entries: next });
   });
   r.get('/recovery', (q, res) => {
-    const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
-    if (!u) return res.status(401).json({ error: 'Sign in first' });
+    const u = deskUserOf(q);
+    if (!u) return res.status(401).json({ error: 'Sign in first. Finance, claims manager and audit roles can open this desk.' });
     res.json({ rec: recoveries.get(u.tenant) ?? recDefault() });
   });
   r.put('/recovery', (q, res) => {
-    const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
-    if (!u) return res.status(401).json({ error: 'Sign in first' });
+    const u = deskUserOf(q);
+    if (!u) return res.status(401).json({ error: 'Sign in first. Finance, claims manager and audit roles can open this desk.' });
     if (!T.can(u, 'approve_savings')) { log(u, u.email, 'save recovery desk', 'denied'); return res.status(403).json({ error: 'Your role cannot change the recovery desk' }); }
     const b = q.body?.rec; const states = ['open', 'part_paid', 'recovered', 'closed', 'written_off'];
     if (!b || typeof b.claim !== 'string' || !(b.owed > 0) || !(b.paid >= 0) || b.paid > b.owed || !states.includes(b.state) || !Array.isArray(b.log)) return res.status(400).json({ error: 'Bad recovery record' });
@@ -59,8 +79,8 @@ export function sampleTenantRoutes() {
     recoveries.set(u.tenant, rec); log(u, u.email, `recovery desk saved (${rec.state})`, 'allowed'); res.json({ rec });
   });
   r.post('/ledger/recovery', (q, res) => {
-    const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
-    if (!u) return res.status(401).json({ error: 'Sign in first' });
+    const u = deskUserOf(q);
+    if (!u) return res.status(401).json({ error: 'Sign in first. Finance, claims manager and audit roles can open this desk.' });
     if (!T.can(u, 'approve_savings')) { log(u, u.email, 'post recovery', 'denied'); return res.status(403).json({ error: 'Your role cannot post a recovery' }); }
     const claim = String(q.body?.claim || '').slice(0, 40); const amount = Number(q.body?.amount); const ref = String(q.body?.bankRef || '').trim().slice(0, 40);
     if (!claim || !(amount > 0) || !ref) return res.status(400).json({ error: 'Claim, amount and bank reference are needed' });
@@ -70,13 +90,13 @@ export function sampleTenantRoutes() {
     log(u, u.email, `recovery posted ${claim}`, 'allowed'); res.json({ tenant: u.tenant, entries: next });
   });
   r.post('/ledger/reset', (q, res) => {
-    const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
+    const u = deskUserOf(q);
     if (!u || !T.can(u, 'approve_savings')) return res.status(403).json({ error: 'Your role cannot reset the sample ledger' });
     recoveries.delete(u.tenant); ledgers.set(u.tenant, u.tenant === 'A' ? structuredClone(SAMPLE) : []); log(u, u.email, 'reset sample ledger', 'allowed'); res.json({ tenant: u.tenant, entries: ledgerFor(u.tenant) });
   });
   r.post('/session/expire-demo', (q, res) => {
-    const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
-    if (!u) return res.status(401).json({ error: 'Sign in first' });
+    const u = deskUserOf(q);
+    if (!u) return res.status(401).json({ error: 'Sign in first. Finance, claims manager and audit roles can open this desk.' });
     const p = Buffer.from(JSON.stringify({ e: u.email, x: Date.now() - 1000 })).toString('base64url'); log(u, u.email, 'session expiry demo', 'ok');
     res.json({ token: `${p}.${sign(p)}` });
   });
@@ -96,20 +116,20 @@ export function sampleTenantRoutes() {
     return L;
   };
   r.get('/board.txt', (q, res) => {
-    const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
-    if (!u) return res.status(401).json({ error: 'Sign in first' });
+    const u = deskUserOf(q);
+    if (!u) return res.status(401).json({ error: 'Sign in first. Finance, claims manager and audit roles can open this desk.' });
     res.json({ lines: boardLines(u).map(l => l.t) });
   });
   r.get('/board.pdf', (q, res) => {
-    const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
-    if (!u) return res.status(401).json({ error: 'Sign in first' });
+    const u = deskUserOf(q);
+    if (!u) return res.status(401).json({ error: 'Sign in first. Finance, claims manager and audit roles can open this desk.' });
     const d = new jsPDF(); let y = 18;
     for (const l of boardLines(u)) { d.setFontSize(l.s); d.text(d.splitTextToSize(l.t, 180), 14, y); y += (l.s + 2) * Math.max(1, d.splitTextToSize(l.t, 180).length); if (l.s >= 12) y += 3; }
     const buf = Buffer.from(d.output('arraybuffer')); log(u, u.email, 'board PDF generated', 'ok');
     res.setHeader('Content-Type', 'application/pdf'); res.setHeader('Content-Disposition', 'attachment; filename="claimtrace-board-report.pdf"'); res.send(buf);
   });
   r.get('/audit', (q, res) => {
-    const u = userOf(String(q.headers.authorization || '').replace(/^Bearer /, ''));
+    const u = deskUserOf(q);
     if (!u || !T.can(u, 'view_audit')) return res.status(403).json({ error: 'Denied' });
     res.json({ audit: audit.filter(a => a.tenant === u.tenant).slice(0, 50) });
   });

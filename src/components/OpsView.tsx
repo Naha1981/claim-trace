@@ -4,13 +4,16 @@
 import * as React from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { friendlyMessage, SIGN_IN_MESSAGE } from '../lib/friendlyError';
+import { authHeader } from '../lib/auth/clientAuth';
+import { formatDateTime } from '../utils/format';
 
 type Job = { job_id: string; description: string; cadence: string; external_effects: string };
 type Run = { run_id: string; job_id: string; status: string; started_at: string; finished_at?: string; outputs: { kind: string; ref: string; status: string }[] };
 type OpsData = { jobs: Job[]; recent_runs: Run[]; external_effects: string };
 
 let activeRoleHeader: Record<string, string> = {};
-function roleHeaders(): Record<string, string> { return activeRoleHeader; }
+// A signed-in account sends its own session; the sample role header is only for visitors.
+function roleHeaders(): Record<string, string> { return { ...activeRoleHeader, ...authHeader() }; }
 
 async function getOps(): Promise<OpsData> {
   const r = await fetch('/api/v1/ops/scheduler', { headers: roleHeaders() });
@@ -61,7 +64,7 @@ export function ObservabilityAdmin() {
       <ul style={{ fontSize: 13, listStyle: 'none', padding: 0 }}>
         {(errors ?? []).slice(0, 20).map((e) => (
           <li key={e.error_id} style={{ border: '1px solid #eee', borderRadius: 6, padding: 6, marginBottom: 4 }}>
-            <strong>{e.status}</strong> · {e.source} · {e.route} · {e.message} · {new Date(e.created_at).toLocaleString()}
+            <strong>{e.status}</strong> · {e.source} · {e.route} · {e.message} · {formatDateTime(e.created_at)}
           </li>
         ))}
       </ul>
@@ -69,7 +72,7 @@ export function ObservabilityAdmin() {
       <ul style={{ fontSize: 13, listStyle: 'none', padding: 0 }}>
         {(bugs ?? []).slice(0, 20).map((b) => (
           <li key={b.report_id} style={{ border: '1px solid #eee', borderRadius: 6, padding: 6, marginBottom: 4 }}>
-            <strong>{b.severity}</strong> · {b.status} · {b.summary} · {new Date(b.created_at).toLocaleString()}
+            <strong>{b.severity}</strong> · {b.status} · {b.summary} · {formatDateTime(b.created_at)}
           </li>
         ))}
       </ul>
@@ -99,56 +102,55 @@ export function OpsView({ activeRole = 'claims_manager' }: { activeRole?: string
   React.useEffect(() => { void refresh(); }, [refresh]);
 
   return (
-    <div style={{ padding: 16, maxWidth: 960 }}>
-      <h1 style={{ fontSize: 20, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
-        <ShieldCheck size={20} aria-hidden /> Ops · Scheduled checks
-      </h1>
-      <p style={{ color: '#555', maxWidth: 720 }}>
-        Scheduled background checks across the sample book. Every run produces drafts for human review.
-        Nothing here sends a message, pays out, or contacts anyone: external effects are approval-gated.
+    <div className="ct-ops" style={{ display: 'grid', gap: 16, maxWidth: 960 }}>
+      <p className="ct-note" style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'center' }}>
+        <ShieldCheck size={16} aria-hidden /> Every run makes drafts for a person to review. Nothing sends, pays or contacts anyone: outside effects are approval-gated.
       </p>
       {error && (error === SIGN_IN_MESSAGE && !data
         ? <p className="ct-muted" data-testid="ops-signin">Sign in to see and run scheduled checks.</p>
-        : <p role="alert" style={{ color: '#b91c1c' }}>{error}</p>)}
+        : <p role="alert" className="ct-note is-bad">{error}</p>)}
       {data && (
         <>
-          <h2 style={{ fontSize: 15, fontWeight: 600, marginTop: 16 }}>Jobs</h2>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead>
-              <tr style={{ textAlign: 'left', borderBottom: '1px solid #ddd' }}>
-                <th style={{ padding: 6 }}>Job</th><th style={{ padding: 6 }}>Cadence</th><th style={{ padding: 6 }}>Outputs</th><th style={{ padding: 6 }} />
-              </tr>
-            </thead>
-            <tbody>
+          <section className="ct-card" aria-labelledby="ops-jobs">
+            <div className="ct-card-head"><h2 id="ops-jobs">Jobs</h2></div>
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>
               {data.jobs.map((j) => (
-                <tr key={j.job_id} style={{ borderBottom: '1px solid #eee' }}>
-                  <td style={{ padding: 6 }}><strong>{j.job_id}</strong><div style={{ color: '#555' }}>{j.description}</div></td>
-                  <td style={{ padding: 6 }}>{j.cadence}</td>
-                  <td style={{ padding: 6 }}>drafts only</td>
-                  <td style={{ padding: 6 }}>
-                    <button
-                      type="button"
-                      disabled={busy === j.job_id}
-                      onClick={async () => { setBusy(j.job_id); try { await runJob(j.job_id); await refresh(); } catch (e) { setError(e instanceof Error ? e.message : 'Run failed'); } finally { setBusy(null); } }}
-                      aria-label={`Run ${j.job_id} now`}
-                    >
-                      {busy === j.job_id ? 'Running…' : 'Run now'}
-                    </button>
-                  </td>
-                </tr>
+                <li key={j.job_id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 12, alignItems: 'center', padding: '12px 0', borderTop: '1px solid var(--ct-rule)' }}>
+                  <div style={{ minWidth: 0 }}>
+                    <strong style={{ display: 'block' }}>{j.job_id.replace(/_/g, ' ')}</strong>
+                    <span className="ct-muted" style={{ fontSize: 13 }}>{j.description}</span>
+                    <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                      <span className="ct-pill is-info">{j.cadence}</span>
+                      <span className="ct-pill is-ok">Drafts only</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="ct-btn ct-btn-outline"
+                    disabled={busy === j.job_id}
+                    onClick={async () => { setBusy(j.job_id); try { await runJob(j.job_id); await refresh(); } catch (e) { setError(e instanceof Error ? e.message : 'Run failed'); } finally { setBusy(null); } }}
+                    aria-label={`Run ${j.job_id} now`}
+                  >
+                    {busy === j.job_id ? 'Running…' : 'Run now'}
+                  </button>
+                </li>
               ))}
-            </tbody>
-          </table>
-          <h2 style={{ fontSize: 15, fontWeight: 600, marginTop: 20 }}>Recent runs</h2>
-          {data.recent_runs.length === 0 && <p style={{ color: '#555' }}>No runs yet in this session.</p>}
-          <ul style={{ fontSize: 13, paddingLeft: 0, listStyle: 'none' }}>
-            {data.recent_runs.map((run) => (
-              <li key={run.run_id} style={{ border: '1px solid #eee', borderRadius: 6, padding: 8, marginBottom: 6 }}>
-                <strong>{run.job_id}</strong> · {run.status} · {new Date(run.started_at).toLocaleString()} ·{' '}
-                {run.outputs.length === 0 ? 'no findings' : `${run.outputs.length} draft output${run.outputs.length === 1 ? '' : 's'}`}
-              </li>
-            ))}
-          </ul>
+            </ul>
+          </section>
+          <section className="ct-card" aria-labelledby="ops-runs">
+            <div className="ct-card-head"><h2 id="ops-runs">Recent runs</h2></div>
+            {data.recent_runs.length === 0 && <p className="ct-muted" style={{ margin: 0 }}>No runs yet in this session.</p>}
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>
+              {data.recent_runs.map((run) => (
+                <li key={run.run_id} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: '10px 0', borderTop: '1px solid var(--ct-rule)', fontSize: 14 }}>
+                  <strong>{run.job_id.replace(/_/g, ' ')}</strong>
+                  <span className={`ct-pill ${run.status === 'succeeded' || run.status === 'completed' ? 'is-ok' : 'is-warn'}`}>{run.status}</span>
+                  <span className="ct-muted">{formatDateTime(run.started_at)}</span>
+                  <span className="ct-muted">{run.outputs.length === 0 ? 'No findings' : `${run.outputs.length} draft output${run.outputs.length === 1 ? '' : 's'}`}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         </>
       )}
       <ObservabilityAdmin />

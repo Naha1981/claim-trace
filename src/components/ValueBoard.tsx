@@ -4,6 +4,7 @@ import '../manager.css';
 import * as V from '../lib/engine/valueBoard';
 import { formatZar } from '../utils/format';
 import { getSession, can, getToken } from '../lib/engine/tenantAccess';
+import { deskToken, roleMaySignOff, roleLabel, signedInRole } from '../lib/auth/roleAccess';
 
 const COST = 10000;
 const TABS = [
@@ -20,17 +21,17 @@ function tabFromHash(): TabId {
 export function ValueBoard() {
   const [es, setEs] = React.useState<V.Entry[]>(V.SAMPLE);
   const [srvMsg, setSrvMsg] = React.useState('');
-  const load = React.useCallback(async () => { const t = getToken(); if (!t) return; const r = await fetch('/api/sample-tenant/ledger', { headers: { Authorization: `Bearer ${t}` } }); if (r.ok) setEs((await r.json()).entries); }, []);
+  const load = React.useCallback(async () => { const t = deskToken(); if (!t) return; const r = await fetch('/api/sample-tenant/ledger', { headers: { Authorization: `Bearer ${t}` } }); if (r.ok) setEs((await r.json()).entries); }, []);
   React.useEffect(() => { void load(); const i = setInterval(() => void load(), 4000); return () => clearInterval(i); }, [load]);
-  async function reset() { const r = await fetch('/api/sample-tenant/ledger/reset', { method: 'POST', headers: { Authorization: `Bearer ${getToken()}` } }); if (r.ok) setEs((await r.json()).entries); }
+  async function reset() { const r = await fetch('/api/sample-tenant/ledger/reset', { method: 'POST', headers: { Authorization: `Bearer ${deskToken()}` } }); if (r.ok) setEs((await r.json()).entries); }
   async function sign(id: string, kind: 'finance' | 'bank') {
-    const r = await fetch('/api/sample-tenant/ledger/sign', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` }, body: JSON.stringify({ id, kind }) });
+    const r = await fetch('/api/sample-tenant/ledger/sign', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${deskToken()}` }, body: JSON.stringify({ id, kind }) });
     const j = await r.json().catch(() => ({})); if (r.ok) { setEs(j.entries); setSrvMsg(''); } else setSrvMsg(j.error || 'Not allowed');
   }
   const [pdfMsg, setPdfMsg] = React.useState(''); const [stmt, setStmt] = React.useState<string[]>([]);
   async function boardPdf() {
-    const tk = getToken(); if (!tk) { setPdfMsg('Sign in at /tenant first. The server makes the PDF and the Finance statement for your tenant.'); return; }
-    const r = await fetch('/api/sample-tenant/board.pdf', { headers: { Authorization: `Bearer ${tk}` } }); if (!r.ok) { setPdfMsg('The server refused the request.'); return; }
+    const tk = deskToken(); if (!tk) { setPdfMsg('Sign in first. The server makes the PDF and the Finance statement for your organisation.'); return; }
+    const r = await fetch('/api/sample-tenant/board.pdf', { headers: { Authorization: `Bearer ${tk}` } }); if (!r.ok) { setPdfMsg(r.status === 401 ? 'Your role cannot make the board pack. Finance, claims manager and audit roles can.' : 'The board pack did not download. Try again.'); return; }
     const tx = await fetch('/api/sample-tenant/board.txt', { headers: { Authorization: `Bearer ${tk}` } }); if (tx.ok) setStmt((await tx.json()).lines);
     const bl = await r.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'claimtrace-board-report.pdf'; a.click(); setPdfMsg(`Board PDF made by the server, ${bl.size} bytes. The Finance statement is below. Finance validates exposure before it is reported.`);
   }
@@ -38,7 +39,8 @@ export function ValueBoard() {
   const setTab = (id: TabId) => { setTabState(id); try { window.history.replaceState(window.history.state, '', id === 'summary' ? window.location.pathname : `#${id}`); } catch { /* history unavailable */ } };
   const [lastDoc, setLastDoc] = React.useState('2026-11-27');
   const [today, setToday] = React.useState('2026-11-30');
-  const sess = getSession(); const mayApprove = !!sess && !!getToken() && can(sess, 'approve_savings');
+  // The older /tenant sample sign-in wins when present; otherwise the main role login decides.
+  const sess = getSession(); const acct = signedInRole(); const mayApprove = getToken() ? (!!sess && can(sess, 'approve_savings')) : roleMaySignOff(acct);
   const t = V.totals(es);
   const ppr = V.pprStatus(lastDoc, today);
   const missing = es.filter(e => (e.kind === 'saved' || e.kind === 'found' || e.kind === 'recovered') && !V.billable(e));
@@ -69,8 +71,8 @@ export function ValueBoard() {
     <div role="tabpanel" id="vb-panel-ledger" aria-labelledby="vb-tab-ledger" hidden={tab !== 'ledger'}>
     <section className="mw-panel" aria-label="Ledger">
       <table className="mw-table" data-testid="ledger"><thead><tr><th>Id</th><th>Claim</th><th>Type</th><th>Class</th><th>Amount</th><th>Evidence and hash</th><th>Human</th><th>Finance</th><th>Bank</th><th>Fee</th><th></th></tr></thead><tbody>{es.map(e => <tr key={e.id}><td>{e.id}</td><td>{e.claim}</td><td>{e.kind}</td><td>{e.cls}</td><td>{formatZar(e.amount)}</td><td>{e.evidence} <code>{e.sha}</code></td><td>{e.humanApproved ? 'yes' : 'no'}</td><td>{e.financeSigned ? 'signed by 2' : `${e.signers.length} of 2 signatures`}</td><td>{e.kind === 'recovered' ? (e.bankMatched ? 'matched' : 'not matched') : 'n/a'}</td><td>{formatZar(V.fee(e))}</td>
-        <td>{!e.financeSigned && e.humanApproved && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Sign in at /tenant as a manager or finance user'} onClick={() => void sign(e.id, 'finance')}>Finance sign-off {e.id}</button>}{e.kind === 'recovered' && !e.bankMatched && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Sign in at /tenant as a manager or finance user'} onClick={() => void sign(e.id, 'bank')}>Match bank line {e.id}</button>}</td></tr>)}</tbody></table>
-      {!mayApprove && <div data-testid="signin-needed" className="mw-grey ct-inline-note">Sign in as a manager or finance user to sign off.<InfoNote title="About sign-off"><p>Sign-off and bank match need a signed-in manager or finance user. Two different people must sign.</p><p>Sign-offs are saved on the server for the tenant, so a second person on another device sees the first signature.</p></InfoNote></div>}
+        <td>{!e.financeSigned && e.humanApproved && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Finance or a claims manager signs off'} onClick={() => void sign(e.id, 'finance')}>Finance sign-off {e.id}</button>}{e.kind === 'recovered' && !e.bankMatched && <button className="mw-btn" disabled={!mayApprove} title={mayApprove ? '' : 'Finance or a claims manager signs off'} onClick={() => void sign(e.id, 'bank')}>Match bank line {e.id}</button>}</td></tr>)}</tbody></table>
+      {!mayApprove && <div data-testid="signin-needed" className="mw-grey ct-inline-note">{acct ? `View only. As ${roleLabel(acct)} you cannot sign off; Finance or a claims manager does.` : 'Sign in as Finance or a claims manager to sign off.'}<InfoNote title="About sign-off"><p>Sign-off and bank match need a signed-in manager or finance user. Two different people must sign.</p><p>Sign-offs are saved on the server for the tenant, so a second person on another device sees the first signature.</p></InfoNote></div>}
       {srvMsg && <p role="alert">{srvMsg}</p>}
       <p><button className="mw-btn" onClick={csv}>Export CSV</button> {mayApprove && <button className="mw-btn ghost" onClick={() => void reset()}>Reset sample ledger</button>}</p>
     </section>

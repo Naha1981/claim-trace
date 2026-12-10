@@ -9,7 +9,8 @@ import React from 'react';
 import { plainBankCheck } from '../lib/plainLabels';
 import type { ClaimPreviewRecord, HumanDecisionRecord, RoleId } from '../lib/engine/types';
 import { evaluateClaimTimers } from '../lib/engine/timers';
-import { apiFetch, formatZar, ROLE_LABELS } from '../utils/format';
+import { apiFetch, formatDate, formatDateTime, formatZar, ROLE_LABELS } from '../utils/format';
+import { decisionRight, roleLabel, signedInRole } from '../lib/auth/roleAccess';
 import { Fold } from './Fold';
 import { useCurrentTime } from '../lib/useCurrentTime';
 
@@ -117,7 +118,14 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
 
   const info = reasonInfo(selected);
   const allChecked = checked.every(Boolean);
-  const canDecide = allChecked && reason.trim().length >= 10 && !busy;
+  // Signed in: the account role decides. Visitor sample view: the sample desk decides.
+  const accountRole = signedInRole();
+  const right = accountRole ? decisionRight(accountRole) : (DECIDING_ROLES.includes(activeRole) || activeRole === 'underwriter' ? 'all' : 'none');
+  const viewOnly = right === 'none';
+  const ready = allChecked && reason.trim().length >= 10 && !busy;
+  const canDecide = ready && right === 'all';
+  const canKeepOrEscalate = ready && (right === 'all' || right === 'limited');
+  const whoLabel = accountRole ? roleLabel(accountRole) : `${ROLE_LABELS[activeRole] ?? activeRole} (sample view)`;
   const timer = evaluateClaimTimers(selected, nowIso);
   const ageDays = Math.max(0, Math.round((Date.parse(nowIso) - Date.parse(selected.submitted_at)) / 86400000));
 
@@ -205,7 +213,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
           <div>
             <p className="text-sm font-semibold text-slate-100">Timeline</p>
             <p className="text-[13px] text-slate-400 mt-1">
-              Submitted {new Date(selected.submitted_at).toLocaleDateString()} · death to registration {selected.death_to_reg_days}d · inception to death {selected.inception_to_death_days}d
+              Submitted {formatDate(selected.submitted_at)} · death to registration {selected.death_to_reg_days}d · inception to death {selected.inception_to_death_days}d
               {timer.dispute_business_days_remaining != null && ` · ${timer.dispute_business_days_remaining} business days left on dispute clock`}
             </p>
           </div>
@@ -255,20 +263,30 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
             />
           </label>
           <p className="text-[13px] text-slate-400">
-            Who can decide: {DECIDING_ROLES.map((r) => ROLE_LABELS[r] ?? r).join(', ')}. Current sample view: {ROLE_LABELS[activeRole] ?? activeRole}. Consequential actions need two-person approval; the AI never repudiates, pays, freezes or litigates on its own.
+            Who can decide: claims manager, investigators, legal and head of recoveries. An assessor can keep a claim open or escalate it. You are signed in as {whoLabel}. Consequential actions need two-person approval; the AI never repudiates, pays, freezes or litigates on its own.
           </p>
-          <div className="grid grid-cols-1 gap-2">
-            <button
+          {viewOnly && (
+            <p role="note" data-testid="needs-ok-view-only" className="rounded-md border border-slate-600 px-3 py-2 text-sm text-slate-200">
+              View only. As {whoLabel} you can read this claim and its evidence, but a claims manager, investigator or legal reviewer records the decision.
+            </p>
+          )}
+          {right === 'limited' && (
+            <p role="note" data-testid="needs-ok-limited" className="rounded-md border border-slate-600 px-3 py-2 text-sm text-slate-200">
+              As {whoLabel} you can keep this claim open or escalate it. Clearing it needs a claims manager, investigator or legal reviewer.
+            </p>
+          )}
+          {!viewOnly && <div className="grid grid-cols-1 gap-2">
+            {right === 'all' && <button
               type="button"
               disabled={!canDecide}
               onClick={() => void decide('cleared_innocent')}
               className="rounded-md bg-emerald-800 px-4 py-3 font-semibold text-white disabled:opacity-40"
             >
               Record: cleared as innocent
-            </button>
+            </button>}
             <button
               type="button"
-              disabled={!canDecide}
+              disabled={!canKeepOrEscalate}
               onClick={() => void decide('keep_investigating')}
               className="rounded-md border border-slate-500 px-4 py-3 font-semibold text-slate-100 disabled:opacity-40"
             >
@@ -276,13 +294,13 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
             </button>
             <button
               type="button"
-              disabled={!canDecide}
+              disabled={!canKeepOrEscalate}
               onClick={() => void decide('escalate_second_approval')}
               className="rounded-md border border-amber-600 px-4 py-3 font-semibold text-amber-300 disabled:opacity-40"
             >
               Escalate for second approval
             </button>
-          </div>
+          </div>}
           {message && <p role="alert" className="text-sm text-amber-200">{message}</p>}
           {receipt && <p role="status" className="text-sm text-emerald-300">{receipt}</p>}
         </div>
@@ -297,7 +315,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
               <tbody>
                 {rows.map((d) => (
                   <tr key={d.decision_id}>
-                    <td>{new Date(d.decided_at).toLocaleString()}</td>
+                    <td>{formatDateTime(d.decided_at)}</td>
                     <td>{d.target_ref}</td>
                     <td>{d.selected_action.replace(/_/g, ' ')}</td>
                     <td>{ROLE_LABELS[d.reviewer_role] ?? d.reviewer_role}</td>

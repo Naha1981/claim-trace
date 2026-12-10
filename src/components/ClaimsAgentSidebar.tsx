@@ -1,6 +1,7 @@
 import {useQueueView} from './QueueControls';
 import { plainBankCheck } from '../lib/plainLabels';
 import React from 'react';
+import { signedInRole } from '../lib/auth/roleAccess';
 import {
   Bot,
   History,
@@ -75,6 +76,8 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
   const [selectedAgentId, setSelectedAgentId] =
     React.useState<ClaimAgentId>('investigator_lead');
   const [officerPrompt, setOfficerPrompt] = React.useState('');
+  // Executive works from summaries (role matrix): say so on the button instead of refusing after the click.
+  const summaryOnly = signedInRole() === 'executive';
   const [runningAnalysis, setRunningAnalysis] = React.useState(false);
   const [analysisError, setAnalysisError] = React.useState<string | null>(null);
   const [actionFeedback, setActionFeedback] = React.useState<string | null>(
@@ -404,13 +407,15 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
           </button>
           <button
             type="submit"
-            disabled={runningAnalysis || reviewBusyId !== null || !claimId}
+            disabled={runningAnalysis || reviewBusyId !== null || !claimId || summaryOnly}
+            title={summaryOnly ? 'Executive works from summaries. Claims and investigation roles run claim analysis.' : undefined}
             data-testid="run-claim-agent-btn"
             className="px-3.5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-colors"
           >
             {runningAnalysis ? 'Running Analysis...' : 'Run Agent Analysis'}
           </button>
         </div>
+        {summaryOnly && <p role="note" data-testid="agent-summary-only" className="text-[13px] text-slate-300">Executive works from summaries. Claims and investigation roles run claim analysis.</p>}
 
         {showGuardrails && (
           <div className="p-2.5 rounded bg-slate-900/90 border border-slate-800 space-y-1 text-[13px] text-slate-300">

@@ -2,7 +2,7 @@
 
 End-to-end test as a new insurer and as every role. One report per role user.
 
-_Tested 29 Nov 2026 on a production build of main (commit 53348f1, the same app code as the live site, PR #61), with sign-in turned on and the 14 sample role logins. Real browser (Chromium, 1366 x 900). The live host cannot be reached from the test machine, so three outside services (open map data, news feed, tool connections) were offline; those results are marked "sandbox limit"._
+_Tested 9 Dec 2026 on a production build of main (commit 53348f1, the same app code as the live site, PR #61), with sign-in turned on and the 14 sample role logins. Real browser (Chromium, 1366 x 900). The live host cannot be reached from the test machine, so three outside services (open map data, news feed, tool connections) were offline; those results are marked "sandbox limit"._
 
 
 ## 1. Summary
@@ -10,6 +10,8 @@ _Tested 29 Nov 2026 on a production build of main (commit 53348f1, the same app 
 16 people were tested: a signed-out visitor, a brand-new insurer that signs up its own organisation and invites a colleague, and all 14 sample roles. Each one opened 59 pages (every menu item, every AI agents tab, Rooms, the hub and the old links) and then did 15 real tasks by clicking, the way an insurer would.
 
 944 page visits in total. No page crashed (0), none stuck on loading, none scrolled sideways on desktop, every page had a title, and no page showed a raw error code. Rooms, the Agent operations hub, the browser agent, Look-back, Case workspace and the evidence vault worked for every role.
+
+Update: all 11 issues below are now fixed and the same test was re-run. See section 6 for the before and after proof.
 
 The problems are about roles, not pages. Four need fixing before insurers test with role logins:
 
@@ -670,4 +672,75 @@ Issues for this role: #4 Beneficiary, Broker/agent and NahaLabs support see ever
 | 7 | Real organisation label in the header; date format; vault error; label markup; Scheduled checks layout | Small each | #7 to #11 |
 
 After the fixes: re-run this same test (the script and data are in docs/reports/role-test) and re-check the sandbox-limited items on the live site.
+
+
+## 6. After the fixes: re-run
+
+All 11 issues were fixed on one branch, then the same test was run again against a fresh production build with sign-in on: the visitor, the new insurer (sign-up, invite, invited user) and all 14 roles, 59 pages each. The test script also gained four checks: it now clicks Finance sign-off and the board PDF on the Ledger and Board pack tabs, opens Scheduled checks, and records a refusal that is shown before the click as a correct block.
+
+944 page visits: 0 problems. No crash, no stuck loading, no sideways scroll, no script error, every page has a title, and no signed-in role is asked to sign in.
+
+
+### Issue by issue
+
+| # | Issue | After the fix (from the re-run) |
+|---|---|---|
+| 1 | Needs your OK refuses Claims manager, Senior investigator, Legal, Assessor | Claims manager: "Decision recorded in this sample workspace" with a receipt number. Senior investigator, Legal, Investigator and Head of recoveries record too. Assessor records "keep investigating" and escalation; clearing stays with the deciding roles. |
+| 2 | Finance and Claims manager cannot sign off or make the board PDF | Finance: Ledger buttons: Finance sign-off V6, Export CSV.  Clicked "Finance sign-off V6": signed. Board PDF: Board PDF made by the server, 6113 bytes. The Finance statement is below. Finance validates exposure before it |
+| 3 | Scheduled checks tells signed-in roles to sign in | Claims manager: 9 jobs listed with "Run now". Roles outside the role matrix get "Your role cannot view the scheduler." |
+| 4 | Beneficiary, Broker and Support see every claim and can run agent analysis | Beneficiary: Needs your OK empty, Claims list empty, Case workspace has no cases. The server now returns no claim book to these roles and refuses agent analysis (403). |
+| 5 | Decision buttons show for roles that may not decide; panel says "Head of Forensics" | Finance: Up front: "View only. As Finance you can read this claim and its evidence, but a claims manager, investigator or legal reviewer records the decision." No decision buttons The panel names the signed-in role. |
+| 6 | Address check refuses only after the click | Finance: Up front: "The address check is for claims and investigation roles. As Finance you can read results but not run a check." Verify button disabled. |
+| 7 | Real organisation labelled "Sample data - fictional" | New organisation header now reads "Pilot - private"; the footer and money card drop "Sample". Sample logins keep "Sample data - fictional". |
+| 8 | Date shown as 11/24/2026 | Needs your OK shows "Submitted 24 Nov 2026"; decision history and Scheduled checks use "24 Nov 2026, 09:23". |
+| 9 | Visitor vault check throws an uncaught error | Visitor clicks Run Tamper Check: the page shows "Sign in to do this. You can still look around the sample." and the chain status stays visible. No script error in the browser log. |
+| 10 | Look-back buttons inside labels | Buttons now sit in labelled groups with a description; the same buttons and text, so nothing moved for users. |
+| 11 | Scheduled checks used the old layout | Rebuilt with the app cards, pills and buttons; one page title from the shell; dates in the plain format. |
+
+
+### Tasks as expected, before and after
+
+| Role user | Before | After |
+|---|---|---|
+| Visitor (signed out) | 15/15 | 15/15 |
+| New insurer (organisation sign-up) | 14/15 | 15/15 |
+| Policyholder | 14/15 | 15/15 |
+| Beneficiary | 12/15 | 15/15 |
+| Broker or agent | 12/15 | 15/15 |
+| Assessor | 13/15 | 15/15 |
+| Claims manager | 12/15 | 15/15 |
+| Investigator | 14/15 | 15/15 |
+| Senior investigator | 13/15 | 15/15 |
+| Head of recoveries | 13/15 | 15/15 |
+| Finance | 12/15 | 15/15 |
+| Compliance | 13/15 | 15/15 |
+| Legal | 13/15 | 15/15 |
+| Executive | 13/15 | 15/15 |
+| Insurer admin | 13/15 | 15/15 |
+| NahaLabs support | 12/15 | 15/15 |
+
+"As expected" means the task worked, or the role was correctly kept out with a plain message, or the list was correctly empty for that role.
+
+
+### Also changed
+
+- Executive works from summaries: Run Agent Analysis is greyed out with a note, and the server refuses it.
+- Finance sign-off desk accepts the main role login; the older /tenant sign-in still works. A real organisation gets its own empty ledger, never the sample one.
+- New automated tests: server/roleTestFixes.test.ts (desk sign-off over HTTP, role lists match the server role matrix) and src/lib/auth/roleAccess.test.ts.
+
+
+### Still open (not part of the 11)
+
+- Room approval is possible for the signed-out visitor (fictional room; needs a product decision).
+- Sample-role Settings still call two organisation-only endpoints in the background (silent 401s, nothing shown to the user).
+- Sandbox limits: open map data, news feed and tool connections must be re-checked on the live site.
+
+![After: Claims manager records a decision in Needs your OK.](images/after-claims-manager-decision.png)
+_After: Claims manager records a decision in Needs your OK._
+
+![After: Finance signs off on the Ledger tab with the role login.](images/after-finance-signoff.png)
+_After: Finance signs off on the Ledger tab with the role login._
+
+![After: Scheduled checks for a signed-in Claims manager, in the app layout.](images/after-ops.png)
+_After: Scheduled checks for a signed-in Claims manager, in the app layout._
 

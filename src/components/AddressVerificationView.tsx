@@ -9,6 +9,7 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Loader2, ShieldCheck, AlertTriangle, FileText } from 'lucide-react';
 import { authHeader } from '../lib/auth/clientAuth';
+import { addressCheckBlock } from '../lib/auth/roleAccess';
 import { InfoNote } from './Note';
 import { ExternalMapLinks } from './ExternalMapLinks';
 import { evidenceLabel } from '../lib/maps/externalLinks';
@@ -98,6 +99,8 @@ export function AddressVerificationView(props: { claimId?: string }) {
   const [claimId, setClaimId] = React.useState(props.claimId ?? '');
   const [address, setAddress] = React.useState('');
   const [busy, setBusy] = React.useState(false);
+  // Say up front when the signed-in role may not run a check, instead of refusing after the click.
+  const blocked = addressCheckBlock();
   const [error, setError] = React.useState('');
   const [result, setResult] = React.useState<Verification | null>(null);
   const [evidence, setEvidence] = React.useState<EvidenceRef[]>([]);
@@ -139,6 +142,7 @@ export function AddressVerificationView(props: { claimId?: string }) {
         <InfoNote title="How the address check works"><p>The address is found on OpenStreetMap. ClaimTrace records the map point, any building outline nearby and, where one exists, an openly licensed street-level photo from Panoramax or Mapillary. Each item is sealed with a SHA-256 hash.</p><p>A failed lookup or a missing photo is a data gap, not a finding. Nothing is taken from Google.</p></InfoNote>
       </div>
 
+      {blocked && <p role="note" data-testid="address-role-note" className="text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">{blocked}</p>}
       <form onSubmit={(e) => void verify(e)} className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-3">
         <label className="block text-sm font-semibold">
           Claim reference
@@ -152,7 +156,7 @@ export function AddressVerificationView(props: { claimId?: string }) {
         </label>
         <button type="button" data-testid="sample-address" className="text-xs underline text-slate-600" onClick={() => { setAddress('1 Adderley Street, Cape Town'); if (!claimId) setClaimId('CLM-2026-00421'); }}>Use a sample address that OpenStreetMap can find</button>
         <p className="text-xs text-slate-500">A found address shows the open map, an open street-level photo where one exists, and a SHA-256 of each record.</p>
-        <button type="submit" disabled={busy}
+        <button type="submit" disabled={busy || !!blocked}
           className="w-full inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-2 text-sm font-bold disabled:opacity-40">
           {busy && <Loader2 size={14} className="animate-spin" />} Verify address
         </button>
