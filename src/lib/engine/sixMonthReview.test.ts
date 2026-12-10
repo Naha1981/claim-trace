@@ -39,6 +39,8 @@ test('the engine finds every planted pattern and nothing else', () => {
   assert.equal(byRule('Reused document across claims'), 8);
   assert.equal(byRule("Cover held over another person's life"), 4);
   assert.equal(byRule('Claim soon after policy start'), 25);
+  assert.equal(byRule('Natural death inside the waiting period'), truth.waiting_natural_refs.length);
+  assert.ok(truth.waiting_natural_refs.length > 0);
 });
 
 test('review totals match hand-computed totals from the rows', () => {

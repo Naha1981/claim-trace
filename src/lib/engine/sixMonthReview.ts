@@ -3,6 +3,7 @@ import { addSaBusinessDays } from './timers';
 import type { IngestReport } from './claimsFileIngest';
 import { round2 } from './num';
 import { DEFAULT_RULE_WEIGHT, scoreClaim, type RiskTier } from './riskTiering';
+import { deathCause, policyAge, POLICY_AGE_BAND_LABELS, WAITING_PERIOD_MONTHS, type PolicyAgeBand } from './policyAge';
 
 // Six-month claims intelligence review.
 // Turns the claim rows and the rule findings into the five sections a claims
@@ -67,6 +68,32 @@ export type SuspiciousClaim = {
   recommended_next_step: string;
   review_status: 'Awaiting human decision' | 'Decided';
   decision?: Decision;
+  policy_age_days?: number | null; // days from policy start to the claim date; null when a date is missing
+  policy_age_band?: string; // POLICY_AGE_BAND_LABELS
+};
+
+type Money = { count: number; value_zar: number };
+/** One policy-age band. Counts every row in the file, so the bands add up to the portfolio overview. */
+export type EarlyBandRow = {
+  band: PolicyAgeBand;
+  label: string;
+  claims: number;
+  value_zar: number;
+  paid: Money;
+  pending: Money;
+  rejected: Money;
+  unknown: Money;
+  natural_death: Money | null; // null when the file has no cause-of-death column
+};
+/** Early claims (first 12 months), split at the waiting period. Figures come from the file only; no share is assumed fraudulent. */
+export type EarlyClaims = {
+  waiting_period_months: number;
+  rule_basis: string;
+  has_inception_date: boolean;
+  has_cause_of_death: boolean;
+  bands: EarlyBandRow[]; // waiting, months_7_12, over_12, unknown, in that order
+  first_year: { claims: number; paid_zar: number; pending_zar: number };
+  note: string;
 };
 
 /** Funeral claims still open, measured against the two-business-day clock. The clock here starts at the claim date in the file. */
@@ -132,6 +159,7 @@ export type SixMonthReview = {
     bank_reconciled_zar: number | null;
     note: string;
   };
+  early_claims?: EarlyClaims;
   recommendations: Array<{ title: string; detail: string; basis: string }>;
   limits: string[];
 };
@@ -329,6 +357,7 @@ export function buildSixMonthReview(
     const score = tiering.score;
     const strongest = findings.slice().sort((a, b) => (RULE_WEIGHT[b.rule] ?? 1) - (RULE_WEIGHT[a.rule] ?? 1))[0];
     const decision = decisions[ref];
+    const age = policyAge(first);
     const paymentStatus = paymentStatuses.get(ref);
     // Supplied maximum, not a latest/verified payment. Status conflicts cannot
     // grant action eligibility or establish chronology from row order.
@@ -353,6 +382,8 @@ export function buildSixMonthReview(
       recommended_next_step: paymentStatus?.conflict ? 'Reconcile contradictory payment statuses against original transaction history before any prevention or recovery action.' : strongest.next_check,
       review_status: decision ? 'Decided' : 'Awaiting human decision',
       decision,
+      policy_age_days: age.days,
+      policy_age_band: age.label,
     });
   }
   suspicious.sort((a, b) => b.risk_score - a.risk_score || b.amount_zar - a.amount_zar || a.claim_ref.localeCompare(b.claim_ref));
@@ -404,6 +435,46 @@ export function buildSixMonthReview(
     for (const r of paidRows.slice(1)) dupSurplus += amountOf(r);
   }
 
+  // ---------- Early claims: policy age at claim, split at the waiting period ----------
+  const hasInception = rows.some((r) => (r.policy_inception_date || '').trim() !== '');
+  const hasCause = rows.some((r) => (r.cause_of_death || '').trim() !== '');
+  const zero = (): Money => ({ count: 0, value_zar: 0 });
+  const bandRows = new Map<PolicyAgeBand, EarlyBandRow>();
+  for (const band of ['waiting', 'months_7_12', 'over_12', 'unknown'] as PolicyAgeBand[]) {
+    bandRows.set(band, { band, label: POLICY_AGE_BAND_LABELS[band], claims: 0, value_zar: 0, paid: zero(), pending: zero(), rejected: zero(), unknown: zero(), natural_death: hasCause ? zero() : null });
+  }
+  for (const r of rows) {
+    const b = bandRows.get(policyAge(r).band)!;
+    const a = amountOf(r);
+    b.claims++;
+    b.value_zar += a;
+    const k = kindOf(r);
+    b[k].count++;
+    b[k].value_zar += a;
+    if (b.natural_death && deathCause(r.cause_of_death) === 'natural') {
+      b.natural_death.count++;
+      b.natural_death.value_zar += a;
+    }
+  }
+  const roundMoney = (m: Money): Money => ({ count: m.count, value_zar: round2(m.value_zar) });
+  const bands = [...bandRows.values()].map((b) => ({ ...b, value_zar: round2(b.value_zar), paid: roundMoney(b.paid), pending: roundMoney(b.pending), rejected: roundMoney(b.rejected), unknown: roundMoney(b.unknown), natural_death: b.natural_death ? roundMoney(b.natural_death) : null }));
+  const waitingBand = bands[0];
+  const sevenTwelve = bands[1];
+  const earlyClaims: EarlyClaims = {
+    waiting_period_months: WAITING_PERIOD_MONTHS,
+    rule_basis: `PPR Rule 2A.6 allows a funeral waiting period of at most ${WAITING_PERIOD_MONTHS} months for natural death and none for accidental death. Months 1–6 normally pay accidental death only; months 7–12 are payable but premium history is short.`,
+    has_inception_date: hasInception,
+    has_cause_of_death: hasCause,
+    bands,
+    first_year: {
+      claims: waitingBand.claims + sevenTwelve.claims,
+      paid_zar: round2(waitingBand.paid.value_zar + sevenTwelve.paid.value_zar),
+      pending_zar: round2(waitingBand.pending.value_zar + sevenTwelve.pending.value_zar),
+    },
+    note: (hasInception ? 'Counts and rands come from this file only. Paid is money already out; pending could still be held. No share of these claims is assumed fraudulent: a person decides each one.' : 'No policy inception date in this file, so policy age cannot be worked out. Every claim sits in Unknown.') +
+      (hasCause ? '' : ' No cause-of-death column, so natural and accidental deaths cannot be told apart in months 1–6.'),
+  };
+
   // ---------- E. Recommendations (each one cites the count it comes from) ----------
   const recs: SixMonthReview['recommendations'] = [];
   const rc = (rule: string) => by_rule[rule] ?? 0;
@@ -428,11 +499,18 @@ export function buildSixMonthReview(
       basis: `${rc('Reused document across claims')} claims share a document fingerprint with another claim.`,
     });
   }
+  if (rc('Natural death inside the waiting period') > 0) {
+    recs.push({
+      title: 'Check natural deaths inside the waiting period before payment',
+      detail: 'For each one, confirm the waiting period and any waiver on the policy schedule, the first premium date, and the cause of death on the death notification. A waiver or a wrong date can explain it.',
+      basis: `${rc('Natural death inside the waiting period')} claims record a natural death in the first ${WAITING_PERIOD_MONTHS} months of the policy.`,
+    });
+  }
   if (rc('Claim soon after policy start') > 0) {
     recs.push({
       title: 'Review early claims before payment',
       detail: 'Check waiting periods and cause of death on claims made within a year of policy start. Timing alone proves nothing, so treat it as a prompt to look.',
-      basis: `${rc('Claim soon after policy start')} claims were made within 365 days of the policy start.`,
+      basis: `${rc('Claim soon after policy start')} claims were made in the first 12 months of the policy. The early-claims table counts ${waitingBand.claims} rows in months 1–6 and ${sevenTwelve.claims} in months 7–12.`,
     });
   }
   if (rc('Amount far above typical claim') > 0) {
@@ -525,6 +603,7 @@ export function buildSixMonthReview(
       note:
         'Source overview totals include all retained source rows, not verified distinct payments. Exposure excludes exact export copies and repeated payment references; other overlaps remain unverified. Candidate repeat value requires distinct supplied payment references, not bank proof. Potential exposure is the supplied paid value on flagged claims. It is an upper bound: a flagged claim can still be genuine. Prevented, recovery, cash and bank figures stay empty until a person records them as events with proof.',
     },
+    early_claims: earlyClaims,
     recommendations: recs,
     limits: [
       'Leads, not proof. A flag becomes a finding only after a person decides, and nothing here is labelled confirmed fraud automatically.',

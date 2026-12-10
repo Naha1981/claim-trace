@@ -1,3 +1,4 @@
+import { deathCause, isFirstYear, policyAge, WAITING_PERIOD_MONTHS, waitingRuleApplies } from './policyAge';
 import {
   DEATH_VERIFICATION_CHECKLIST,
   TRACING_SOURCES,
@@ -30,7 +31,7 @@ export const LEAKAGE_COLUMNS = [
   'household',
 ];
 
-export const SHORT_WINDOW_DAYS = 365; // illustrative, not calibrated
+export const SHORT_WINDOW_DAYS = 365; // first year; the bands themselves are set in policyAge.ts
 export const OUTLIER_MIN_CLAIMS = 8; // illustrative, not calibrated
 export const OUTLIER_MULTIPLE = 5; // illustrative, not calibrated
 export const LATE_REPORT_DAYS = 180; // illustrative, not calibrated
@@ -344,12 +345,25 @@ export function analyseRows(rows: ClaimRow[]) {
     }
   }
 
-  // 5. Claim soon after policy start.
+  // 5. Claim in the first year of the policy, split into the waiting-period
+  // band (months 1-6) and months 7-12. See policyAge.ts.
   for (const r of rows) {
-    const d = days(r.policy_inception_date, r.claim_date);
-    if (!Number.isNaN(d) && d >= 0 && d <= SHORT_WINDOW_DAYS) {
-      add('Claim soon after policy start', r.policy_ref || r.claim_ref, [r], `Claim is dated ${d} days after the policy started. Illustrative threshold: ${SHORT_WINDOW_DAYS} days. Early claims are often valid; timing alone proves nothing.`, 'Genuine early loss happens. Waiting periods and policy terms decide validity, not this review.', 'Check application date disclosures and run the death-verification checklist if this is a death claim.', true, paid(r));
-    }
+    const age = policyAge(r);
+    if (!isFirstYear(age.band)) continue;
+    const bandText = age.band === 'waiting'
+      ? `inside the first ${WAITING_PERIOD_MONTHS} months, when a funeral policy normally pays accidental death only`
+      : 'in months 7 to 12, when premium history is still short';
+    add('Claim soon after policy start', r.policy_ref || r.claim_ref, [r], `Claim is dated ${age.days} days after the policy started (${age.label}), ${bandText}. Early claims are often valid; timing alone proves nothing.`, 'Genuine early loss happens. Waiting periods, waivers and policy terms decide validity, not this review.', 'Check application date disclosures and run the death-verification checklist if this is a death claim.', true, paid(r));
+  }
+
+  // 5a. Natural death inside the waiting period. Only fires when the file has a
+  // cause-of-death column that says natural; accidental death is covered from
+  // the first premium and is never flagged here. Funeral cover only: a row
+  // whose product is plainly life cover is left out.
+  for (const r of rows) {
+    const age = policyAge(r);
+    if (age.band !== 'waiting' || deathCause(r.cause_of_death) !== 'natural' || !waitingRuleApplies(r.product)) continue;
+    add('Natural death inside the waiting period', r.policy_ref || r.claim_ref, [r], `Natural death recorded ${age.days} days after the policy started, inside the first ${WAITING_PERIOD_MONTHS} months. In that window a funeral policy normally pays accidental death only, so either a waiver applies or a date or cause does not hold.`, 'A waiting-period waiver (for example cover continued from another insurer), a shorter waiting period on this product, a wrong inception date, or a cause of death captured wrongly.', 'Confirm the waiting period and any waiver on the policy schedule, the first premium date and premiums received, and the cause of death on the death notification and medical certificate.', true, paid(r));
   }
 
   // 5b. Amount far above the file's typical claim. Compared with the median of

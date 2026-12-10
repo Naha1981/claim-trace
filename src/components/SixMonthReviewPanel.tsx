@@ -5,7 +5,7 @@ import {useReviewDecisionStorage,REVIEW_WRITE_BLOCKED} from './useReviewDecision
 import {useReviewLedgerStorage,LEDGER_SAVE_FAILURE} from './useReviewLedgerStorage';
 import {formatZar} from '../utils/format';
 import {applyLedger,replayLedger,sampleLedgerEvents,EVENT_LABELS,type LedgerEvent,type LedgerEventType} from '../lib/engine/claimLedger';
-import {applyDecisions,reconcileSource,OUTCOME_LABELS,type Decision,type Decisions,type OutcomeId,type SixMonthReview,type SuspiciousClaim} from '../lib/engine/sixMonthReview';
+import {applyDecisions,reconcileSource,OUTCOME_LABELS,type Decision,type Decisions,type OutcomeId,type SixMonthReview,type SuspiciousClaim,type EarlyClaims} from '../lib/engine/sixMonthReview';
 
 // Six-month claims intelligence review: five sections for a claims manager.
 // Everything shown comes from the uploaded or synthetic file. A flag is a lead
@@ -35,6 +35,24 @@ export function DecisionForm({claim,onSave,onClear,disabled=false}:{claim:Suspic
 }
 
 type ReviewPanelProps={review:SixMonthReview;fileName:string;findingsCount?:number};
+// Early claims, split at the waiting period. Rands come from the file only;
+// no share of these claims is assumed fraudulent.
+export function EarlyClaimsBlock({early}:{early?:EarlyClaims}){
+ if(!early)return null;
+ const [waiting,later,over,unknown]=early.bands;
+ const n=(v:number)=>v.toLocaleString('en-ZA');
+ const cell=(m:{count:number;value_zar:number})=>`${n(m.count)} · ${formatZar(m.value_zar)}`;
+ return <div className="sm-early" data-testid="early-claims">
+  <h4>Early claims · first 12 months</h4>
+  <table className="sm-table"><caption>Policy age at claim</caption><thead><tr><th>Band</th><th>Claims</th><th>Paid</th><th>Pending</th><th>Natural death</th></tr></thead><tbody>
+   {[waiting,later].map(b=><tr key={b.band} data-band={b.band}><td>{b.label}</td><td>{n(b.claims)}</td><td>{cell(b.paid)}</td><td>{cell(b.pending)}</td><td>{b.natural_death?cell(b.natural_death):'Not in file'}</td></tr>)}
+   <tr data-band="first_year"><td><strong>First year</strong></td><td><strong>{n(early.first_year.claims)}</strong></td><td><strong>{formatZar(early.first_year.paid_zar)}</strong></td><td><strong>{formatZar(early.first_year.pending_zar)}</strong></td><td></td></tr>
+  </tbody></table>
+  <p className="network-muted">{early.note} Over 12 months: {n(over.claims)} claims{unknown.claims?` · policy age unknown: ${n(unknown.claims)}`:''}.</p>
+  <details className="network-info"><summary>Why months 1–6 and 7–12</summary><p>{early.rule_basis}</p></details>
+ </div>;
+}
+
 export function SixMonthReviewPanel(props:ReviewPanelProps){
  // Existing storage is file-name keyed. Remount all associated local state
  // together: never carry another file's events/drafts into a new storage key.
@@ -116,7 +134,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
     <p><strong>Corroboration:</strong> {s.corroboration}. This is a lead, not a probability.</p>
     <p><strong>Rule out first:</strong> {s.limitation}</p>
     <p><strong>Next check:</strong> {s.recommended_next_step}</p>
-    <p className="network-muted">Policy {s.policy_ref||'not in file'} · claim date {s.claim_date||'not in file'} · {s.evidence_rows} evidence row{s.evidence_rows===1?'':'s'} in the file</p>
+    <p className="network-muted">Policy {s.policy_ref||'not in file'} · claim date {s.claim_date||'not in file'} · policy age {s.policy_age_days==null?'unknown':`${s.policy_age_days.toLocaleString('en-ZA')} days`}{s.policy_age_band&&s.policy_age_band!=='Unknown'?` · ${s.policy_age_band}`:''} · {s.evidence_rows} evidence row{s.evidence_rows===1?'':'s'} in the file</p>
     <DecisionForm claim={s} disabled={reviewBlocked} onSave={d=>save({...decisions,[s.claim_ref]:d})} onClear={()=>{const n={...decisions};delete n[s.claim_ref];return save(n);}}/>
    </div>}
   </li>)}</ul>
@@ -141,6 +159,8 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
   </div>
   <p className="network-muted">{f.note}</p>
   <p className="network-muted" data-testid="exposure-note">Why the first figure ({formatZar(f.paid_on_flagged_zar)}) is larger than the value of the flagged claims that were paid ({formatZar(paidFlaggedValue)}): when a file pays the same claim reference twice, each payment row counts as paid money, while the claim is listed once. The difference of {formatZar(Math.round((f.paid_on_flagged_zar-paidFlaggedValue)*100)/100)} is the repeat payments.</p>
+
+  <EarlyClaimsBlock early={r.early_claims}/>
 
   <h4>Money events</h4>
   <p className="network-muted">Record each step with proof and positive whole-cent amounts. Fractional cents are refused, never rounded. Unsupported total precision holds the computed ledger for reconciliation; original records are retained. A step that would count the same rand twice is refused with the reason.</p>
