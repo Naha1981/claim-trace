@@ -276,7 +276,7 @@ export default function App() {
   if(route==='/ai-chat'){ window.setTimeout(()=>navigate('/ai-agents/chat' as NavRoute),0); }
   if(route==='/map-check'){ window.setTimeout(()=>navigate('/address-verification'),0); return <LayoutShell activeRoute={'/address-verification'} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="Address verification" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><React.Suspense fallback={<div className="p-6 text-sm text-slate-500" role="status">Loading map tools...</div>}><AddressVerificationView/></React.Suspense></LayoutShell>; }
   if(route==='/browser-agent'){ window.setTimeout(()=>navigate('/ai-agents/browser' as NavRoute),0); }
-  if(route==='/workforce')return <div role="status" className="p-6">Opening the selected workspace tool...</div>;
+  if(route==='/workforce'||route==='/regulator-proof')return <div role="status" className="p-6">Opening the selected workspace tool...</div>;
   if(route==='/ai-ops'){ window.setTimeout(()=>navigate('/ai-agents/ops' as NavRoute),0); }
   if(route==='/hub'||route==='/agent-operations'){ window.setTimeout(()=>navigate('/ai-agents/hub' as NavRoute),0); }
   if(route==='/manager'){ try{sessionStorage.setItem('ct-valueview','claims')}catch{} window.setTimeout(()=>navigate('/executive'),0); return null; }

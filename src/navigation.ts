@@ -35,6 +35,8 @@ export const NAV_SECTIONS: NavSection[] = [
     { route: '/finding-reviews', label: 'Finding reviews', intro: 'Signed reviews of findings, with sources attached.', tab: true },
     { route: '/inquiries', label: 'Inquiries & WhatsApp', intro: 'Draft requests to claimants and providers, sent only by a person.', tab: true },
     { route: '/intake', label: 'Intake', intro: 'Bring claims in from files, systems or webhooks.', tab: true },
+    { route: '/intake-snapshot', label: 'Intake snapshot', intro: 'What each claim said at first notice, field by field, sealed.', tab: true },
+    { route: '/reconcile', label: 'Close & reconcile', intro: 'Record the outcome and see what intake got right and wrong.', tab: true },
   ] },
   { id: 'lookback', label: 'Look-back', home: '/leakage', placement: 'primary', pages: [
     { route: '/leakage', label: 'Look-back scan', intro: 'Upload claims you already paid and see what slipped through.', tab: true },
@@ -84,6 +86,7 @@ export const NAV_SECTIONS: NavSection[] = [
   { id: 'compliance', label: 'Compliance', home: '/compliance', placement: 'primary', pages: [
     { route: '/compliance', label: 'POPIA & audit trail', intro: 'Who did what, when, and the safeguards behind it.', tab: true },
     { route: '/vault', label: 'Evidence vault', intro: 'Every piece of evidence, sealed and in order.', tab: true },
+    { route: '/proposed-internal-controls', label: 'Proposed internal controls', intro: 'Our proposed controls for intake checks, overrides and variance, measured on your files.', tab: true },
     { route: '/consent', label: 'Consent', intro: 'Consent records for each policy, and what they allow.', tab: true },
   ] },
   { id: 'settings', label: 'Settings', home: '/settings', placement: 'footer', pages: [

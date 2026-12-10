@@ -9,6 +9,7 @@ import type {NavRoute} from './LayoutShell';
 import type {RoleId} from '../lib/engine/types';
 import {bytesToBase64,countCsvRows,decodeCsvBytes,describeReadFailure,isCsvName,isExcelName,lookbackUploadParts,readChosenFileBytes} from '../lib/intake/readUpload';
 import { friendlyMessage } from '../lib/friendlyError';
+import { intakeSaveMessage, type StoreFileResult } from '../lib/intake/intakeSaveMessage';
 
 // Insurer intake: one screen to bring claims in by file (CSV, Excel, PDF,
 // scan), by API pull, or by webhook push, driven by connector profiles. Every
@@ -49,6 +50,8 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
  const[loginOn,setLoginOn]=React.useState<boolean|null>(null);
  const picked=React.useRef<{name:string;b64:string}|null>(null);
  const[saveMsg,setSaveMsg]=React.useState('');
+ const[saveWarn,setSaveWarn]=React.useState('');
+ const[saveLink,setSaveLink]=React.useState(false);
  const[profiles,setProfiles]=React.useState<ProfileCard[]>([]);
  const[events,setEvents]=React.useState<IntakeEvent[]>([]);
  const[result,setResult]=React.useState<AnalysisResult|null>(null);
@@ -85,7 +88,7 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
    try{bytes=await readChosenFileBytes(f);}
    catch(e){throw new Error('Could not read the file from this device. Pick the file again, or save a copy and retry. ('+describeReadFailure(e)+')');}
    // Step 2: send it for analysis. A failure here is a server or file-format problem, not a read problem.
-   picked.current={name:f.name,b64:bytesToBase64(bytes)};setSaveMsg('');
+   picked.current={name:f.name,b64:bytesToBase64(bytes)};setSaveMsg('');setSaveWarn('');setSaveLink(false);
    let r:AnalysisResult;
    let rows=0;
    if(isCsvName(f.name)){
@@ -175,7 +178,8 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
  {Boolean(result.summary.conflicting_payment_status_claims)&&<p role="status">{result.summary.conflicting_payment_status_claims} exact claim references have contradictory payment statuses. Source totals retain all rows; conflicts are excluded from inferred financial positions and recovery candidates pending reconciliation.</p>}
  {Boolean(result.summary.unknown_status_claims)&&<p role="status">{result.summary.unknown_status_claims} rows have unknown payment status ({formatZar(result.summary.unknown_status_value_zar??0)} source value). Not counted as paid or pending; verify original payment records.</p>}
  <p className="network-muted">{result.file_name}{result.synthetic?' (mock feed, sample)':''}{result.pages_read?` · ${result.pages_read} page(s) read`:''} · {saveMsg?'saved to this workspace':'analysed in memory, nothing stored'}</p>
- {loginOn&&hasToken()&&picked.current&&result.file_name===picked.current.name&&<p><button type="button" className="network-cta" disabled={busy==='save'} onClick={()=>run('save',async()=>{const r=await postJson('/api/intake/store-file',activeRole,{file_name:picked.current!.name,content_base64:picked.current!.b64}) as {stored:number;skipped:unknown[]};setSaveMsg(`${r.stored} saved${r.skipped.length?`, ${r.skipped.length} skipped`:''}`);})}>{busy==='save'?'Saving...':'Save to my workspace'}</button> {saveMsg&&<span role="status">{saveMsg}. They now show in Claims queue, Needs Your OK and the ledger, labelled sample.</span>}</p>}
+ {loginOn&&hasToken()&&picked.current&&result.file_name===picked.current.name&&<p><button type="button" className="network-cta" disabled={busy==='save'} onClick={()=>run('save',async()=>{const r=await postJson('/api/intake/store-file',activeRole,{file_name:picked.current!.name,content_base64:picked.current!.b64}) as StoreFileResult;const m=intakeSaveMessage(r);setSaveMsg(m.status);setSaveWarn(m.warning);setSaveLink(m.snapshotLink);})}>{busy==='save'?'Saving...':'Save to my workspace'}</button> {saveMsg&&<span role="status">{saveMsg} They now show in Claims queue, Needs Your OK and the ledger, labelled sample. {saveLink&&<button type="button" className="ct-link-btn" onClick={()=>onNavigate?.('/intake-snapshot')}>See the intake snapshot</button>}</span>}</p>}
+ {saveWarn&&<p role="alert" className="ct-note is-bad">{saveWarn}</p>}
  <p><button type="button" className="network-cta" onClick={openInLeakage}>Open findings in Leakage check</button></p>
  </section>
  {result.ingest_report&&<FileCheckCard report={result.ingest_report} sheetName={result.sheet_name}/>}

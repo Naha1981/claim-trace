@@ -14,10 +14,19 @@
     {
       "manifest": "package.json",
       "lockfile": "package-lock.json",
-      "manifest_sha256": "f482197d589fafa0056510cb2ee73687b16a570c66d520b33e0fa16d95af6d21",
-      "lockfile_sha256": "90ea37e10080d657732f9beacb46f216b09eb8d90102ff4328ef1ea69f401b5c",
-      "package_records": 948,
+      "manifest_sha256": "68ef91bf009c30b3ba119dc97fbe589a22e48448179341510c46a9470e9a710a",
+      "lockfile_sha256": "b791282538329eff3d29dc8df9d1b4aee45e2e3174bf916fe71e3d23dd7a5295",
+      "package_records": 949,
       "dependencies": [
+        {
+          "name": "@electric-sql/pglite",
+          "section": "devDependencies",
+          "requested": "0.6.3",
+          "version": "0.6.3",
+          "license": "Apache-2.0",
+          "resolved": "https://registry.npmjs.org/@electric-sql/pglite/-/pglite-0.6.3.tgz",
+          "integrity": "sha512-iTCYXXUbH81ZxLZ2A79/pOSpVfPlP2lzxmWSCKTfvI6C6MoXuouHPl/PJwSPbvdq9YzJX+Vqp0SmsmykrUAYOQ=="
+        },
         {
           "name": "@firebase/eslint-plugin-security-rules",
           "section": "dependencies",

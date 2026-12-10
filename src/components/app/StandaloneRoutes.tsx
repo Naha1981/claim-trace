@@ -39,6 +39,9 @@ const AddressVerificationView = React.lazy(() => import('../AddressVerificationV
 const PublicMapPreview = React.lazy(() => import('../PublicMapPreview').then(m => ({ default: m.PublicMapPreview })));
 const WorkforceTabs = React.lazy(() => import('../WorkforceTabs').then(m => ({ default: m.WorkforceTabs })));
 const RoomsView = React.lazy(() => import('../rooms/RoomsView').then(m => ({ default: m.RoomsView })));
+const IntakeSnapshotView = lazyNamed(() => import('../recon/IntakeSnapshotView'), 'IntakeSnapshotView');
+const ReconcileView = lazyNamed(() => import('../recon/ReconcileView'), 'ReconcileView');
+const ProposedControlsView = lazyNamed(() => import('../recon/ProposedControlsView'), 'ProposedControlsView');
 const VerificationCostsView = React.lazy(() => import('../VerificationCostsView').then(m => ({ default: m.VerificationCostsView })));
 
 export interface StandaloneContext { route: NavRoute; activeRole: RoleId; navigate: (route: NavRoute) => void }
@@ -58,6 +61,9 @@ export const STANDALONE_ROUTES: StandaloneRoute[] = [
   { match: (r) => r==='/checks', title: 'Risk scores and forensics', render: () => <ChecksLab/> },
   { match: (r) => r==='/tenant', title: 'Sample tenant sign-in', render: () => <TenantLab/> },
   { match: (r) => r==='/value-board', title: 'Value board', render: () => <ValueBoard/> },
+  { match: (r) => r==='/intake-snapshot', title: 'Intake snapshot', render: ({ navigate }) => <IntakeSnapshotView onNavigate={(to) => navigate(to as NavRoute)}/> },
+  { match: (r) => r==='/reconcile', title: 'Close and reconcile', render: ({ navigate }) => <ReconcileView onNavigate={(to) => navigate(to as NavRoute)}/> },
+  { match: (r) => r==='/proposed-internal-controls', title: 'Proposed internal controls', render: ({ navigate }) => <ProposedControlsView onNavigate={(to) => navigate(to as NavRoute)}/> },
   { match: (r) => r==='/retro-audit', title: 'Retrospective audit', render: () => <RetroAudit/> },
   { match: (r) => r==='/document-forensics', title: 'Document forensics', render: () => <DocForensicsLab/> },
   { match: (r) => r==='/acceptance', title: 'Acceptance map', render: () => <AcceptanceMap/> },

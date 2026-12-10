@@ -261,3 +261,69 @@ html .ct-app .ct-menu-voice { position: relative; padding-left: 4px; }
 html .ct-app .ct-menu-voice .voice-mic-btn { width: 30px; height: 30px; min-height: 0; border: 0; border-radius: var(--ct-radius-pill); background: var(--ct-tint); color: var(--ct-green); display: inline-flex; align-items: center; justify-content: center; }
 html .ct-app .ct-menu-voice .voice-mic-btn.is-listening { background: var(--ct-red); color: var(--ct-on-primary); }
 html .ct-app .ct-menu-voice .voice-mic-pop { position: absolute; right: 0; top: 40px; z-index: 61; }
+
+/* ---------- Intake snapshot, reconciliation and proposed internal controls ---------- */
+html .ct-app .ct-recon { display: grid; gap: var(--ct-space-4); min-width: 0; }
+html .ct-app .ct-recon-grid { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: var(--ct-space-4); align-items: start; }
+html .ct-app .ct-recon-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ct-space-3); margin-bottom: var(--ct-space-3); }
+html .ct-app .ct-recon-head h2 { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+html .ct-app .ct-recon-head p { margin: 4px 0 0; }
+html .ct-app .ct-recon-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 560px; overflow-y: auto; }
+html .ct-app .ct-recon-list ul button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px; border: 1px solid transparent; border-radius: var(--ct-radius-md); background: transparent; color: var(--ct-ink); text-align: left; cursor: pointer; }
+html .ct-app .ct-recon-list ul button:hover { background: var(--ct-surface-muted); }
+html .ct-app .ct-recon-list ul button[aria-current="true"] { background: var(--ct-tint); border-color: var(--ct-green); }
+html .ct-app .ct-recon-list-main { display: grid; min-width: 0; }
+html .ct-app .ct-recon-list-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html .ct-app .ct-recon-list-main span { font-size: var(--ct-text-sm); }
+html .ct-app .ct-recon-detail { min-width: 0; }
+html .ct-app .ct-table-wrap { width: 100%; overflow-x: auto; }
+html .ct-app .ct-recon-table th[scope="row"] { font-weight: 600; white-space: nowrap; }
+html .ct-app .ct-recon-table td, html .ct-app .ct-recon-table th { vertical-align: top; }
+html .ct-app .ct-recon-table tr.is-flagged > * { background: var(--ct-amber-bg); }
+html .ct-app .ct-recon-now { margin-top: 4px; font-size: var(--ct-text-sm); font-weight: 600; color: var(--ct-green); }
+html .ct-app .ct-recon-who { margin-top: 4px; font-size: var(--ct-text-sm); }
+html .ct-app .ct-recon-row-actions { display: flex; flex-wrap: nowrap; gap: 14px; margin-top: 6px; white-space: nowrap; }
+html .ct-app .ct-recon-row-actions > .ct-link-btn { padding: 0; min-height: 0; height: auto; line-height: 1.4; }
+html .ct-app .ct-recon-table td:has(> .ct-recon-row-actions) { min-width: 200px; }
+html .ct-app .ct-link-btn { border: 0; background: none; padding: 2px 6px; color: var(--ct-green); font-weight: 600; font-size: var(--ct-text-ui); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+html .ct-app .ct-link-btn:disabled { opacity: .55; cursor: not-allowed; }
+html .ct-app .ct-btn-sm { height: 32px; padding: 0 12px; font-size: var(--ct-text-sm); }
+html .ct-app .ct-recon-edit td { background: var(--ct-surface-muted); }
+html .ct-app .ct-recon-form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--ct-space-3); }
+html .ct-app .ct-recon-form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 0 var(--ct-space-3); }
+html .ct-app .ct-recon-form-grid .ct-field, html .ct-app .ct-recon-form-row .ct-field { margin: var(--ct-space-2) 0; }
+html .ct-app .ct-recon-actions { display: flex; flex-wrap: wrap; gap: var(--ct-space-2); align-items: center; }
+html .ct-app .ct-recon-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--ct-space-3); margin-top: var(--ct-space-4); padding-top: var(--ct-space-3); border-top: 1px solid var(--ct-rule); }
+html .ct-app .ct-recon-hint { margin: var(--ct-space-2) 0 0; font-size: var(--ct-text-sm); }
+html .ct-app .ct-recon code { font-size: var(--ct-text-sm); }
+html .ct-app .ct-conf { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+html .ct-app .ct-conf-bar { position: relative; width: 56px; height: 6px; border-radius: var(--ct-radius-pill); background: var(--ct-surface-muted); overflow: hidden; }
+html .ct-app .ct-conf-bar > span { position: absolute; inset: 0 auto 0 0; background: var(--ct-green); border-radius: inherit; }
+html .ct-app .ct-conf-bar > span.is-low { background: var(--ct-amber); }
+html .ct-app .ct-recon-outcome h3 { margin: var(--ct-space-4) 0 var(--ct-space-2); font-size: var(--ct-text-md); }
+html .ct-app .ct-recon-proven { display: flex; gap: 6px; align-items: center; }
+html .ct-app .ct-recon-proven input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border-radius: var(--ct-radius-md); border: 1px solid var(--ct-rule-strong); background: var(--ct-surface); color: var(--ct-ink); }
+html .ct-app .ct-recon-basis summary { cursor: pointer; font-weight: 600; color: var(--ct-green); }
+html .ct-app .ct-recon-basis ul { margin: var(--ct-space-2) 0; padding-left: 18px; display: grid; gap: 6px; font-size: var(--ct-text-ui); }
+html .ct-app .ct-recon-proof { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ct-space-4); }
+html .ct-app .ct-recon-bullets { margin: 0 0 var(--ct-space-3); padding-left: 18px; display: grid; gap: 6px; font-size: var(--ct-text-ui); }
+html .ct-app .ct-kpi small { font-size: var(--ct-text-sm); }
+html .ct-app .ct-trend { max-width: 100%; height: auto; display: block; }
+html .ct-app .ct-recon-wide { grid-column: 1 / -1; }
+html .ct-app .ct-recon-trend { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ct-space-5); align-items: start; }
+html .ct-app .ct-recon-table td[title] { white-space: nowrap; }
+html .ct-app .ct-trend text { font-size: 11px; fill: var(--ct-muted); }
+html .ct-app .ct-trend .ct-trend-sub { font-weight: 700; fill: var(--ct-ink); }
+html .ct-app .ct-trend-all { fill: var(--ct-green-bg); stroke: var(--ct-green); stroke-width: 1; }
+html .ct-app .ct-trend-var { fill: var(--ct-amber); }
+html .ct-app .ct-trend-key { display: flex; align-items: center; gap: 8px; font-size: var(--ct-text-sm); color: var(--ct-muted); }
+html .ct-app .ct-trend-swatch { display: inline-block; width: 12px; height: 12px; border-radius: var(--ct-radius-xs); }
+html .ct-app .ct-trend-swatch.is-all { background: var(--ct-green-bg); border: 1px solid var(--ct-green); }
+html .ct-app .ct-trend-swatch.is-var { background: var(--ct-amber); margin-left: 8px; }
+@media (max-width: 900px) {
+  html .ct-app .ct-recon-grid, html .ct-app .ct-recon-proof { grid-template-columns: minmax(0, 1fr); }
+  html .ct-app .ct-recon .ct-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html .ct-app .ct-recon-form-row { grid-template-columns: minmax(0, 1fr); }
+  html .ct-app .ct-recon-trend { grid-template-columns: minmax(0, 1fr); }
+  html .ct-app .ct-recon-list ul { max-height: 300px; }
+}

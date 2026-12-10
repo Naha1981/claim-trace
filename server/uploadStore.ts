@@ -5,6 +5,10 @@ import { ingestClaimRows, ingestCsvText } from '../src/lib/engine/claimsFileInge
 import { parseCsv } from '../src/lib/engine/leakageEngine';
 import { rowsFromXlsx } from './claimsFileParse';
 import type { ClaimPreviewRecord, LedgerEntryInput } from '../src/lib/engine/types';
+import type { FreezeResult, UploadIntake } from './reconciliation';
+
+/** Freezes the intake snapshot for accepted claims (PostgreSQL). Optional so older wiring keeps working. */
+export type FreezeIntake = (who: { tenant: string; actor: string; role: string }, u: UploadIntake) => Promise<FreezeResult>;
 
 // Per-account upload storage. Only mounted behind sign-in: the signed-in tenant
 // workspace (see workspaceIsolation) holds the stored claims, so a tenant never
@@ -50,7 +54,7 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
   return { claims, ledger, skipped };
 }
 
-export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => boolean): express.Router {
+export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => boolean, freezeIntake?: FreezeIntake): express.Router {
   const r = express.Router();
   r.post('/store-file', async (req, res) => {
     if (!loginOn()) return res.status(403).json({ error: 'Storing uploads needs sign-in. Sign-in is off here.' });
@@ -65,16 +69,34 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
     try {
       const buffer = Buffer.from(b64, 'base64');
       let ingested;
-      if (/\.csv$/i.test(fileName)) ingested = ingestCsvText(buffer.toString('utf8').replace(/^\uFEFF/, ''), fileName, parseCsv);
-      else if (/\.xls[xm]$/i.test(fileName)) { const sheet = await rowsFromXlsx(buffer); ingested = ingestClaimRows(sheet.headers, sheet.rows, fileName, sheet.source_rows); }
-      else { const parsed = await documentToRows(buffer, fileName); ingested = ingestClaimRows(parsed.headers, parsed.rows, fileName); }
+      // Raw records by source row, for the intake-only columns (location, documents, channel).
+      let headers: string[] = [];
+      const rawBySourceRow = new Map<string, Record<string, string>>();
+      const keepRaw = (h: string[], raws: Array<Record<string, string>>, sourceRows?: number[]) => { headers = h; raws.forEach((raw, i) => rawBySourceRow.set(String(sourceRows?.[i] ?? i + 2), raw)); };
+      if (/\.csv$/i.test(fileName)) {
+        const text = buffer.toString('utf8').replace(/^\uFEFF/, '');
+        ingested = ingestCsvText(text, fileName, parseCsv);
+        const table = parseCsv(text);
+        const h = (table[0] ?? []).map((x) => x.trim());
+        keepRaw(h, table.slice(1).map((cells) => Object.fromEntries(h.map((k, i) => [k, (cells[i] ?? '').trim()]))));
+      }
+      else if (/\.xls[xm]$/i.test(fileName)) { const sheet = await rowsFromXlsx(buffer); ingested = ingestClaimRows(sheet.headers, sheet.rows, fileName, sheet.source_rows); keepRaw(sheet.headers, sheet.rows, sheet.source_rows); }
+      else { const parsed = await documentToRows(buffer, fileName); ingested = ingestClaimRows(parsed.headers, parsed.rows, fileName); keepRaw(parsed.headers, parsed.rows); }
       const { rows, report } = ingested;
       if (rows.length > MAX_STORED_ROWS) return res.status(413).json({ error: `Too many rows to store (limit ${MAX_STORED_ROWS}).` });
       const store = getStore();
       const existing = new Set(store.getSnapshot().claims_preview.map((c) => c.claim_id));
       const { claims, ledger, skipped } = rowsToRecords(rows, existing, new Date().toISOString());
       if (claims.length) await store.addUploadedClaims({ claims, ledger, actor_role: user.role, actor_id: user.user_id, file_name: fileName });
-      res.json({ ok: true, synthetic: true, label: 'sample', stored: claims.length, skipped, rows_read: report.rows_used });
+      // Freeze the intake snapshot for every claim this file lodged, including ones stored earlier
+      // that have no snapshot yet. The first snapshot of a claim is never replaced.
+      let intake: FreezeResult | null = null;
+      if (freezeIntake) {
+        const refs = new Set([...claims.map((c) => c.claim_id), ...skipped.filter((s) => s.reason === 'Already stored').map((s) => s.claim_ref)]);
+        try { intake = await freezeIntake({ tenant: user.tenant_id, actor: user.email, role: user.role }, { file_name: fileName, headers, raw_by_source_row: rawBySourceRow, rows, refs }); }
+        catch { intake = null; console.warn('[ClaimTrace] intake snapshot failed during upload; claims saved without a snapshot'); }
+      }
+      res.json({ ok: true, synthetic: true, label: 'sample', stored: claims.length, skipped, rows_read: report.rows_used, intake_frozen: intake?.frozen ?? 0, intake_already_frozen: intake?.already_frozen ?? 0, intake_database: intake ? intake.database : null, intake_database_not_ready: !!intake?.database_not_ready, intake_failed: !!freezeIntake && !intake });
     } catch (e) {
       res.status(400).json({ error: (e as Error).message });
     }
