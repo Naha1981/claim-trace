@@ -1,4 +1,5 @@
 import type { ClaimRow, Finding } from './leakageEngine';
+import { policyAge, POLICY_AGE_BAND_LABELS } from './policyAge';
 
 // F-4 risk tiering. Turns the rule findings on one claim into a score and a
 // tier, with a plain "why this tier" line. A tier is review priority only: a
@@ -14,7 +15,8 @@ export type TieringConfig = {
   medium_at: number; // score at or above this is Medium
   ring_size: number; // claims (or lives) on one account, document, beneficiary or holder that make a ring
   same_life_policies: number; // policies on one insured life that make the same-life-many-policies signature
-  early_days: number; // a claim this many days or fewer after policy start weighs more
+  early_days: number; // a claim this many days or fewer after policy start weighs at least 3
+  waiting_weight: number; // weight of a claim inside the waiting period (months 1-6)
   family_cap_volume: number; // a shared-surname group at or above this size is not softened
   weights: Record<string, number>;
 };
@@ -27,7 +29,8 @@ export const DEFAULT_RULE_WEIGHT: Record<string, number> = {
   'Beneficiary across unrelated lives': 3,
   'Same insured identity paid more than once': 3,
   "Cover held over another person's life": 3,
-  'Claim soon after policy start': 2,
+  'Claim soon after policy start': 3, // months 7-12; months 1-6 use waiting_weight
+  'Natural death inside the waiting period': 5,
   'Amount far above typical claim': 2,
   'Claim reported long after the event': 2,
   'Originator concentration': 1,
@@ -42,6 +45,7 @@ export const DEFAULT_TIERING: TieringConfig = {
   ring_size: 4,
   same_life_policies: 3,
   early_days: 90,
+  waiting_weight: 4,
   family_cap_volume: 8,
   weights: DEFAULT_RULE_WEIGHT,
 };
@@ -66,6 +70,7 @@ const FAMILY: Record<string, string> = {
   "Cover held over another person's life": 'people',
   'Reused document across claims': 'document',
   'Claim soon after policy start': 'timing',
+  'Natural death inside the waiting period': 'timing',
   'Elevated early-claim rate against peers': 'timing',
   'Claim reported long after the event': 'timing',
   'Amount far above typical claim': 'amount',
@@ -121,12 +126,16 @@ export function scoreClaim(findings: Finding[], claimRows: ClaimRow[], cfg: Tier
   let base = 0;
   for (const rule of rules) {
     let w = cfg.weights[rule] ?? 1;
+    let label = rule;
     if (rule === 'Claim soon after policy start' && first) {
       const d = dayGap(first.policy_inception_date, first.claim_date);
       if (Number.isFinite(d) && d >= 0 && d <= cfg.early_days) w = Math.max(w, 3);
+      const band = policyAge(first).band;
+      if (band === 'waiting') w = Math.max(w, cfg.waiting_weight ?? DEFAULT_TIERING.waiting_weight);
+      if (band === 'waiting' || band === 'months_7_12') label = `${rule}, ${POLICY_AGE_BAND_LABELS[band].toLowerCase()}`;
     }
     base += w;
-    parts.push(`${rule} (${w})`);
+    parts.push(`${label} (${w})`);
   }
 
   const families = new Set(rules.filter((r) => (cfg.weights[r] ?? 1) >= 2).map((r) => FAMILY[r]).filter(Boolean));

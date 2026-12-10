@@ -31,6 +31,7 @@ export const CANONICAL_COLUMNS = [
   'payment_date',
   'payment_run_id',
   'payment_amount_zar',
+  'cause_of_death',
 ] as const;
 
 export type CanonicalColumn = (typeof CANONICAL_COLUMNS)[number];
@@ -118,6 +119,10 @@ const ALIASES: Record<CanonicalColumn, string[]> = {
   ],
   status: ['status', 'claimstatus', 'state', 'claimstate'],
   household: ['household', 'householdid', 'familyid', 'family', 'hh', 'hhid'],
+  cause_of_death: [
+    'causeofdeath', 'deathcause', 'cause', 'mannerofdeath', 'deathtype', 'typeofdeath',
+    'natureofdeath', 'naturalorunnatural', 'naturalunnatural', 'deathcategory', 'causeofloss',
+  ],
   product: ['product', 'producttype', 'claimtype', 'policytype', 'producttype', 'benefittype', 'coverttype', 'covertype', 'cover', 'line', 'lineofbusiness'],
 };
 
@@ -133,6 +138,7 @@ for (const [canonical, aliases] of Object.entries(ALIASES) as [CanonicalColumn, 
 // Fallback "contains" rules, applied only when no exact alias matched and the
 // target column is still unmapped. Ordered by confidence.
 const CONTAINS_RULES: Array<[RegExp, CanonicalColumn]> = [
+  [/causeofdeath|deathcause|mannerofdeath|deathtype|typeofdeath|natureofdeath/, 'cause_of_death'],
   [/inception|commencement|coverstart|policystart/, 'policy_inception_date'],
   [/report.*date|date.*report|notif.*date|date.*notif/, 'report_date'],
   [/lossdate|dateofloss|dateofdeath|incidentdate|claimdate|dateofclaim/, 'claim_date'],

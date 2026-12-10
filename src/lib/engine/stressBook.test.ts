@@ -51,11 +51,11 @@ test('same life on three policies held by different people is High (murder-for-m
   assert.equal(scoreClaim([finding('Same insured identity paid more than once', rows)], [rows[0]]).tier, 'High');
 });
 
-test('an early claim inside 90 days is Medium; a later one stays Low; two independent families stack', () => {
+test('an early claim inside the waiting period is Medium; months 7-12 are Medium too; two independent families stack', () => {
   const early = row({ policy_inception_date: '2026-03-15' });
   const late = row({ policy_inception_date: '2025-09-01' });
   assert.equal(scoreClaim([finding('Claim soon after policy start', [early])], [early]).tier, 'Medium');
-  assert.equal(scoreClaim([finding('Claim soon after policy start', [late])], [late]).tier, 'Low');
+  assert.equal(scoreClaim([finding('Claim soon after policy start', [late])], [late]).tier, 'Medium');
   const both = scoreClaim([finding('Claim soon after policy start', [early]), finding('Reused document across claims', [early, row({ claim_ref: 'SYN-2' })])], [early]);
   assert.equal(both.tier, 'High');
   assert.match(both.basis, /\+1/);

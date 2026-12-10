@@ -1,4 +1,5 @@
 import { LEAKAGE_COLUMNS } from './leakageEngine';
+import { policyAge, waitingRuleApplies } from './policyAge';
 
 // Synthetic six-month life and funeral claims file, for testing and demos only.
 // Every name, number and account is fictional and starts with SYN. The pattern
@@ -10,6 +11,7 @@ export const SYNTHETIC_SIX_MONTH_START = '2026-05-01';
 export const SYNTHETIC_SIX_MONTH_END = '2026-10-31';
 
 export const SYNTHETIC_PRODUCT_COLUMN = 'product';
+export const SYNTHETIC_CAUSE_COLUMN = 'cause_of_death';
 
 export type PlantedTruth = {
   total_rows: number;
@@ -19,6 +21,7 @@ export type PlantedTruth = {
   beneficiary_refs: string[];
   reused_document_refs: string[];
   early_claim_refs: string[];
+  waiting_natural_refs: string[]; // funeral claims in months 1-6 with a natural death recorded
   other_life_holder_refs: string[];
   parlour_concentration_parlour: string;
   parlour_concentration_count: number;
@@ -57,6 +60,7 @@ export function syntheticSixMonthRows(seed = 20261130, baseClaims = 1800): { row
     beneficiary_refs: [],
     reused_document_refs: [],
     early_claim_refs: [],
+    waiting_natural_refs: [],
     other_life_holder_refs: [],
     parlour_concentration_parlour: 'SYN Parlour Hot',
     parlour_concentration_count: 0,
@@ -95,6 +99,8 @@ export function syntheticSixMonthRows(seed = 20261130, baseClaims = 1800): { row
       status,
       household: `SYN-HH-${id}`,
       [SYNTHETIC_PRODUCT_COLUMN]: product,
+      // Set from the row number, not the random stream, so every other value stays the same.
+      [SYNTHETIC_CAUSE_COLUMN]: n % 7 === 0 ? 'Unnatural - road accident' : 'Natural causes',
     };
     Object.assign(row, over);
     rows.push(row);
@@ -166,8 +172,10 @@ export function syntheticSixMonthRows(seed = 20261130, baseClaims = 1800): { row
       claim_date: iso(claimMs),
       policy_inception_date: iso(claimMs - int(20, 300) * dayMs),
       status: 'Paid',
+      [SYNTHETIC_CAUSE_COLUMN]: i % 3 === 0 ? 'Unnatural - road accident' : 'Natural causes',
     });
     mark(truth.early_claim_refs, c.claim_ref);
+    if (policyAge(c).band === 'waiting' && i % 3 !== 0 && waitingRuleApplies(c.product)) truth.waiting_natural_refs.push(c.claim_ref);
   }
 
   // 7. A policyholder with cover over three other lives (4 holders).
@@ -193,7 +201,7 @@ export function syntheticSixMonthRows(seed = 20261130, baseClaims = 1800): { row
 }
 
 export function syntheticSixMonthCsv(seed = 20261130, baseClaims = 1800): string {
-  const cols = [...LEAKAGE_COLUMNS, SYNTHETIC_PRODUCT_COLUMN];
+  const cols = [...LEAKAGE_COLUMNS, SYNTHETIC_PRODUCT_COLUMN, SYNTHETIC_CAUSE_COLUMN];
   const { rows } = syntheticSixMonthRows(seed, baseClaims);
   const esc = (v: string) => (/[",\n]/.test(v) ? '"' + v.replaceAll('"', '""') + '"' : v);
   return [cols.join(','), ...rows.map((r) => cols.map((c) => esc(r[c] ?? '')).join(','))].join('\n');
