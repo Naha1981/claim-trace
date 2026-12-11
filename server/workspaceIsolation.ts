@@ -7,8 +7,10 @@ import { NahaShieldStore } from './store';
 import { authUserOf, verifyToken, authSecret } from './auth';
 import { dataPath } from './dataPaths';
 import { identityTenantName } from './identity';
+import type { WorkspaceRepo } from './workspaceDb';
 
-export function workspaceIsolation(original: NahaShieldStore) {
+export function workspaceIsolation(original: NahaShieldStore, opts: { workspaceDb?: WorkspaceRepo | null } = {}) {
+  const workspaceDb = opts.workspaceDb ?? null;
   const context = new AsyncLocalStorage<{ id: string; store: NahaShieldStore }>();
   const stores = new Map<string, { store: Promise<NahaShieldStore>; active: number; used: number }>();
   const dir = dataPath(); fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -56,7 +58,7 @@ export function workspaceIsolation(original: NahaShieldStore) {
         }
         if (!stores.has(id)) {
           const orgName = user ? identityTenantName(user.tenant_id) : null;
-          const store = new NahaShieldStore(id, orgName ? { empty: true, orgName } : undefined);
+          const store = new NahaShieldStore(id, orgName ? { empty: true, orgName, kind: 'tenant' } : { kind: user ? 'tenant' : 'visitor' });
           stores.set(id, { store: store.init().then(() => store), active: 0, used: Date.now() });
         }
         const entry = stores.get(id)!; entry.active++; entry.used = Date.now();
@@ -65,7 +67,13 @@ export function workspaceIsolation(original: NahaShieldStore) {
         res.once('finish', release); res.once('close', release);
         try { selected = await entry.store; } catch (error) { release(); stores.delete(id); throw error; }
       }
-      selected.assertAvailable();
+      try { selected.assertAvailable(); }
+      catch (error) {
+        // With a database, a store that failed a write is dropped so the next request reloads the
+        // stored state in a new instance. Memory that was never stored is never served again.
+        if (workspaceDb && id !== 'original') stores.delete(id);
+        throw error;
+      }
       context.run({ id, store: selected }, () => {
         if (requestPath === '/api/workspace' && req.method === 'GET') return res.json({ id, mode: user ? 'authenticated_tenant_workspace' : 'isolated_synthetic_session', private_reviewer: id === 'original', real_data_allowed: false, account_identity: Boolean(user) });
         if (requestPath === '/api/workforce/login' && req.method === 'POST') {
@@ -85,9 +93,10 @@ export function workspaceIsolation(original: NahaShieldStore) {
     const id = wsIdFor(tenantId);
     const live = stores.get(id);
     if (live) return (await live.store).getSnapshot().claims_preview.length;
+    if (workspaceDb) { try { return await workspaceDb.claimsCount(id); } catch { return 0; } }
     const file = path.join(dir, 'workspaces', id + '.json');
     if (!fs.existsSync(file)) return 0;
     try { const j = JSON.parse(fs.readFileSync(file, 'utf8')); return Array.isArray(j.claims_preview) ? j.claims_preview.length : 0; } catch { return 0; }
   };
-  return { middleware, store: proxy, current: () => context.getStore()?.id || 'original', claimsLoaded };
+  return { middleware, store: proxy, current: () => context.getStore()?.id || 'original', claimsLoaded, workspaceIdFor: wsIdFor };
 }

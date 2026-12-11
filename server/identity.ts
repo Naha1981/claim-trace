@@ -16,6 +16,8 @@ import path from 'node:path';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { hashPassword, verifyPassword, signToken, verifyToken, authSecret, type AuthUser, authUserOf } from './auth';
 import type { SpecRole } from './rbacMatrix';
+import type { ReconDb } from './reconciliation';
+import { IdentityRepo, IdentityDiff, type IdSnapshot } from './identityDb';
 
 const ASSIGNABLE_ROLES: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
 
@@ -33,8 +35,55 @@ let seq = 0;
 const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
 const now = () => new Date().toISOString();
 
-// ---- persistence (write-through, same contract as P0-5) ------------------
+// ---- persistence -----------------------------------------------------------
+// With a database: PostgreSQL only. Each change is written in one transaction
+// and the response waits for it; a failed write stops identity changes (503)
+// until a restart reloads from the database. Without a database: the local
+// file, for fictional-data hosts only (see server/coreDb.ts).
 let persistFile: string | null = null;
+let repo: IdentityRepo | null = null;
+const diff = new IdentityDiff();
+let writeChain: Promise<void> = Promise.resolve();
+let writeFailed = false;
+
+function currentSnapshot(): IdSnapshot {
+  return { seq, tenants: [...tenants.values()], users: [...users.values()], sessions: [...sessions.values()], audit: identityAudit };
+}
+
+/**
+ * Load identity from PostgreSQL. On first start against an empty database an
+ * existing identity file is imported in one transaction and renamed with an
+ * .imported suffix (kept as a backup, never read again).
+ */
+export async function initIdentityDb(db: ReconDb, legacyFile?: string): Promise<{ imported: boolean }> {
+  const next = new IdentityRepo(db);
+  persistFile = null; writeFailed = false; writeChain = Promise.resolve();
+  if (legacyFile && fs.existsSync(legacyFile) && await next.isEmpty()) {
+    rehydrateIdentity(legacyFile);
+    diff.baseline({ seq: 0, tenants: [], users: [], sessions: [], audit: [] });
+    await next.write(diff.take(currentSnapshot()));
+    fs.renameSync(legacyFile, `${legacyFile}.imported-${new Date().toISOString().slice(0, 10)}`);
+    repo = next;
+    return { imported: true };
+  }
+  const snap = await next.load();
+  resetIdentityStore();
+  for (const t of snap.tenants) tenants.set(t.tenant_id, t);
+  for (const u of snap.users) users.set(u.user_id, u as IdentityUser);
+  for (const x of snap.sessions) sessions.set(x.session_id, x);
+  identityAudit.push(...snap.audit);
+  seq = snap.seq;
+  diff.baseline(snap);
+  repo = next;
+  return { imported: false };
+}
+
+/** Detach the database (tests). */
+export function disableIdentityDb() { repo = null; writeFailed = false; writeChain = Promise.resolve(); }
+
+/** Resolves once every change made so far is stored; rejects if a write failed. */
+export function identityWritesSettled(): Promise<void> { return writeChain; }
+export function identityWriteFailed(): boolean { return writeFailed; }
 
 interface IdentitySnapshot { version: 1; seq: number; tenants: Tenant[]; users: IdentityUser[]; sessions: RefreshSession[]; audit: IdentityAudit[] }
 
@@ -45,6 +94,13 @@ export function initIdentityPersistence(file?: string) {
 export function disableIdentityPersistence() { persistFile = null; }
 
 function persistIdentity() {
+  if (repo) {
+    const target = repo;
+    const changes = diff.take(currentSnapshot());
+    writeChain = writeChain.then(() => target.write(changes)).catch((e) => { writeFailed = true; throw e; });
+    writeChain.catch(() => undefined); // observed by identityWritesSettled
+    return;
+  }
   if (!persistFile) return;
   const snap: IdentitySnapshot = {
     version: 1, seq,
@@ -218,6 +274,19 @@ export function identityRoutes(): express.Router {
 
   r.use((req, res, next) => {
     res.setHeader('x-request-id', String(req.headers['x-request-id'] ?? `req_${randomBytes(8).toString('hex')}`));
+    if (writeFailed) return res.status(503).json({ error: { code: 'IDENTITY_STORE_PAUSED', message: 'Sign-in changes are paused while the database is checked. Nothing was changed. Try again shortly.', request_id: res.getHeader('x-request-id') } });
+    if (repo) {
+      // A response is sent only after every change it depends on is in PostgreSQL.
+      const send = res.json.bind(res);
+      res.json = ((body: unknown) => {
+        writeChain.then(() => send(body), () => {
+          if (res.headersSent) return;
+          res.status(503);
+          send({ error: { code: 'IDENTITY_STORE_PAUSED', message: 'That change could not be saved. Nothing was changed. Try again shortly.', request_id: res.getHeader('x-request-id') } });
+        });
+        return res;
+      }) as typeof res.json;
+    }
     next();
   });
   const err = (res: express.Response, status: number, code: string, message: string, details?: unknown) =>

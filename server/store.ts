@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { dataPath } from './dataPaths';
 import path from 'node:path';
+import type { WorkspaceRepo, WorkspaceKind } from './workspaceDb';
 import { createHash, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { verifiedPostgresConfig } from './postgresTransport';
@@ -107,6 +108,11 @@ function assertLocalCoreShape(value: unknown, orgId: string): asserts value is A
 const DATA_DIR = dataPath();
 const STATE_FILE = path.join(DATA_DIR, 'nahashield-state.json');
 
+// With DATABASE_URL set, every non-original workspace store reads and writes
+// its row in workspace_state (server/workspaceDb.ts) instead of a JSON file.
+let sharedWorkspaceDb: WorkspaceRepo | null = null;
+export function attachWorkspaceDb(repo: WorkspaceRepo | null): void { sharedWorkspaceDb = repo; }
+
 export class NahaShieldStore {
   private state: AppStateSnapshot;
   private pool: Pool | null = null;
@@ -119,9 +125,16 @@ export class NahaShieldStore {
   private stateFile:string;
   private workspaceId:string;
   private originals = new EvidenceOriginals();
-  constructor(workspaceId='original', opts?: { empty?: boolean; orgName?: string }) {
+  // Tenant and visitor workspaces live in PostgreSQL when a database is attached
+  // (see server/workspaceDb.ts); the JSON file is then never read or written.
+  private wsRepo: WorkspaceRepo | null = null;
+  private wsKind: WorkspaceKind = 'visitor';
+  private wsVersion = 0;
+  private wsWrites: Promise<void> = Promise.resolve();
+  constructor(workspaceId='original', opts?: { empty?: boolean; orgName?: string; kind?: WorkspaceKind }) {
     if(!/^(original|ws_[a-f0-9]{32})$/.test(workspaceId))throw Error('Invalid workspace');
     this.workspaceId=workspaceId;
+    if (workspaceId !== 'original') { this.wsRepo = sharedWorkspaceDb; this.wsKind = opts?.kind ?? (opts?.empty ? 'tenant' : 'visitor'); }
     this.stateFile=workspaceId==='original'?STATE_FILE:path.join(DATA_DIR,'workspaces',workspaceId+'.json');
     this.state = this.createInitialSeedState();
     if(workspaceId!=='original'){
@@ -255,6 +268,8 @@ export class NahaShieldStore {
       }
     }
 
+    if (this.wsRepo) { await this.initializeFromWorkspaceDb(this.wsRepo); return; }
+
     // Only a genuinely absent file permits first-run synthetic seeding.
     // Open directly: existsSync treats dangling symlinks as missing.
     let fd: number;
@@ -276,12 +291,37 @@ export class NahaShieldStore {
       // historical approval authentication and never a corrupt-JSON fallback.
       if(this.workspaceId!=='original'&&!verifyEvidenceChain(this.state.evidence_items).valid){
         const old=structuredClone(this.state.evidence_items);for(const item of old)item.org_id=DEFAULT_ORG_ID;
-        if(verifyEvidenceChain(old).valid){let prev=GENESIS_CHAIN_HASH;for(const item of this.state.evidence_items){item.prev_chain_hash=prev;item.chain_hash=computeChainHash(item);prev=item.chain_hash;}this.persistLocal();}
+        if(verifyEvidenceChain(old).valid){let prev=GENESIS_CHAIN_HASH;for(const item of this.state.evidence_items){item.prev_chain_hash=prev;item.chain_hash=computeChainHash(item);prev=item.chain_hash;}await this.persistLocal();}
       }
-      if (this.ensureAnomalyStateInitialized()) this.persistLocal();
+      if (this.ensureAnomalyStateInitialized()) await this.persistLocal();
     } catch {
       throw Error('LOCAL_STATE_UNAVAILABLE: existing state could not be loaded; automatic reseeding refused');
     } finally { fs.closeSync(fd); }
+  }
+
+  private async initializeFromWorkspaceDb(repo: WorkspaceRepo): Promise<void> {
+    let row;
+    try { row = await repo.load(this.workspaceId); }
+    catch { throw Error('WORKSPACE_DB_UNAVAILABLE: workspace could not be read; no file fallback'); }
+    if (!row) {
+      // Only a genuinely absent row permits first-run seeding.
+      try { await repo.create(this.workspaceId, this.wsKind, JSON.stringify(this.state)); this.wsVersion = 1; this.dbMode = 'postgres'; return; }
+      catch { throw Error('WORKSPACE_DB_UNAVAILABLE: first-run workspace could not be stored'); }
+    }
+    try {
+      assertLocalCoreShape(row.state, this.state.org_id);
+    } catch {
+      throw Error('WORKSPACE_DB_UNAVAILABLE: stored workspace failed its shape check; automatic reseeding refused');
+    }
+    this.state = row.state;
+    this.wsVersion = row.version;
+    this.dbMode = 'postgres';
+    // Same compatibility repair as the file loader, for workspaces imported from older files.
+    if(!verifyEvidenceChain(this.state.evidence_items).valid){
+      const old=structuredClone(this.state.evidence_items);for(const item of old)item.org_id=DEFAULT_ORG_ID;
+      if(verifyEvidenceChain(old).valid){let prev=GENESIS_CHAIN_HASH;for(const item of this.state.evidence_items){item.prev_chain_hash=prev;item.chain_hash=computeChainHash(item);prev=item.chain_hash;}await this.persistLocal();}
+    }
+    if (this.ensureAnomalyStateInitialized()) await this.persistLocal();
   }
 
   private ensureAnomalyStateInitialized(): boolean {
@@ -712,14 +752,25 @@ export class NahaShieldStore {
     }));
   }
 
-  private persistLocal(firstRun = false): void {
+  private persistLocal(firstRun = false): Promise<void> {
     this.assertUsable();
-    if (this.pool) return;
+    if (this.pool) return Promise.resolve();
+    if (this.wsRepo) {
+      // Writes go out in order; each sends the state as it was when the change was made.
+      let snapshot: string;
+      try { snapshot = JSON.stringify(this.state); }
+      catch { this.failureLatched = true; throw Error('LOCAL_STATE_WRITE_FAILED: serialization failed; nothing was stored'); }
+      const repo = this.wsRepo;
+      this.wsWrites = this.wsWrites.then(async () => { this.wsVersion = await repo.save(this.workspaceId, snapshot, this.wsVersion); })
+        .catch((e) => { this.failureLatched = true; throw Error('LOCAL_STATE_WRITE_FAILED: workspace could not be stored', { cause: e }); });
+      return this.wsWrites;
+    }
     try {
       let snapshot: string;
       try { snapshot = JSON.stringify(this.state, null, 2); }
       catch { throw Error('LOCAL_STATE_WRITE_FAILED: serialization failed; destination was not replaced'); }
       writeLocalSnapshot(this.stateFile, snapshot, firstRun);
+      return Promise.resolve();
     } catch (error) {
       // Do not roll back an ambiguous commit or let a later write publish dirty
       // memory. This instance remains unavailable even if the disk recovers.
@@ -790,7 +841,7 @@ export class NahaShieldStore {
     }
 
     this.state.audit_log = [record, ...this.state.audit_log].slice(0, 150);
-    this.persistLocal();
+    await this.persistLocal();
     return cloneCommandData(record);
   }
 
@@ -935,7 +986,7 @@ export class NahaShieldStore {
       );
     }
 
-    this.persistLocal();
+    await this.persistLocal();
     await this.logAudit({
       actor_role: params.actor_role,
       actor_id: params.actor_id,
@@ -1077,7 +1128,7 @@ export class NahaShieldStore {
       );
     }
 
-    this.persistLocal();
+    await this.persistLocal();
     await this.logAudit({
       actor_role: params.actor_role,
       actor_id: signerId,
@@ -1187,7 +1238,7 @@ export class NahaShieldStore {
       );
     }
 
-    this.persistLocal();
+    await this.persistLocal();
     await this.logAudit({
       actor_role: params.actor_role,
       actor_id: params.actor_id,
@@ -1251,7 +1302,7 @@ export class NahaShieldStore {
     }
 
     this.state.recovery_cases = [newCase, ...this.state.recovery_cases];
-    this.persistLocal();
+    await this.persistLocal();
     await this.logAudit({
       actor_role,
       actor_id,
@@ -1333,7 +1384,7 @@ export class NahaShieldStore {
       }
     }
 
-    this.persistLocal();
+    await this.persistLocal();
     await this.logAudit({
       actor_role: params.reviewer_role,
       actor_id: params.reviewer_id,
@@ -1355,7 +1406,7 @@ export class NahaShieldStore {
     if (this.pool) throw new Error('Upload storage is local-store only in this build.');
     this.state.claims_preview = [...params.claims, ...this.state.claims_preview];
     this.state.ledger_entries = [...params.ledger, ...this.state.ledger_entries];
-    this.persistLocal();
+    await this.persistLocal();
     await this.logAudit({ actor_role: params.actor_role as RoleId, actor_id: params.actor_id, action: 'UPLOAD_STORED_SAMPLE', object_type: 'claim', object_id: params.file_name, details: { claims: params.claims.length } });
   }
 
@@ -1495,7 +1546,7 @@ export class NahaShieldStore {
       }
 
       this.state.evidence_items = [...this.state.evidence_items, item];
-      this.persistLocal();
+      await this.persistLocal();
       await this.logAudit({
         actor_role: params.actor_role,
         actor_id: params.uploader_id,
@@ -1529,7 +1580,7 @@ export class NahaShieldStore {
         this.state.evidence_items[targetIdx].content_summary +
         ' [SIMULATED_TAMPER_ALTERED_FIGURE]',
     };
-    this.persistLocal();
+    await this.persistLocal();
     const verification = verifyEvidenceChain(this.state.evidence_items);
     await this.logAudit({
       actor_role,
@@ -1547,7 +1598,7 @@ export class NahaShieldStore {
     if (this.state.tamper_backup_items) {
       this.state.evidence_items = structuredClone(this.state.tamper_backup_items);
       this.state.tamper_backup_items = null;
-      this.persistLocal();
+      await this.persistLocal();
     }
     const verification = verifyEvidenceChain(this.state.evidence_items);
     await this.logAudit({
@@ -1643,7 +1694,7 @@ export class NahaShieldStore {
       });
     }
 
-    this.persistLocal();
+    await this.persistLocal();
     await this.logAudit({
       actor_role: params.actor_role,
       actor_id: params.actor_id,
@@ -1689,7 +1740,7 @@ export class NahaShieldStore {
       existingAlerts: this.state.anomaly_alerts ?? [],
     });
     this.state.anomaly_alerts = evaluated.alerts;
-    this.persistLocal();
+    await this.persistLocal();
 
     for (const item of evaluated.newlyTriggered) {
       await this.logAudit({
@@ -1727,7 +1778,7 @@ export class NahaShieldStore {
     }
     const rounded = Math.round(thresholdPct);
     this.state.anomaly_threshold_pct = rounded;
-    this.persistLocal();
+    await this.persistLocal();
 
     await this.logAudit({
       actor_role: actorRole,
@@ -1793,7 +1844,7 @@ export class NahaShieldStore {
       return b.density_pct - a.density_pct || b.exposure_zar - a.exposure_zar;
     });
 
-    this.persistLocal();
+    await this.persistLocal();
     await this.logAudit({
       actor_role: actorRole,
       actor_id: actorId,
@@ -1838,7 +1889,7 @@ export class NahaShieldStore {
       );
     }
 
-    this.persistLocal();
+    await this.persistLocal();
     await this.logAudit({
       actor_role: params.actor_role,
       actor_id: params.actor_id,
@@ -1876,7 +1927,7 @@ export class NahaShieldStore {
       ? this.state.kpi_audit_notes
       : [];
     this.state.kpi_audit_notes = [note, ...existing].slice(0, 25);
-    this.persistLocal();
+    await this.persistLocal();
 
     await this.logAudit({
       actor_role: params.actor_role,
@@ -1912,7 +1963,7 @@ export class NahaShieldStore {
         ? { ...n, include_in_pdf: params.include_in_pdf }
         : n,
     );
-    this.persistLocal();
+    await this.persistLocal();
 
     await this.logAudit({
       actor_role: params.actor_role,
@@ -1941,7 +1992,7 @@ export class NahaShieldStore {
     this.state.kpi_audit_notes = notes.filter(
       (n) => n.note_id !== params.note_id,
     );
-    this.persistLocal();
+    await this.persistLocal();
 
     await this.logAudit({
       actor_role: params.actor_role,
@@ -1964,6 +2015,15 @@ export class NahaShieldStore {
     const start = performance.now();
     if (this.pool) {
       await this.pool.query('SELECT 1');
+      return {
+        ok: true,
+        mode: 'postgres',
+        latencyMs: Math.round((performance.now() - start) * 10) / 10,
+      };
+    }
+
+    if (this.wsRepo) {
+      await this.wsRepo.ping();
       return {
         ok: true,
         mode: 'postgres',
@@ -2109,7 +2169,7 @@ export class NahaShieldStore {
         ...createdProposals,
         ...(this.state.agent_proposals ?? []),
       ].slice(0, 80);
-      this.persistLocal();
+      await this.persistLocal();
 
       await this.logAudit({
         actor_role: params.actor_role,
@@ -2267,7 +2327,7 @@ export class NahaShieldStore {
       proposal.reviewed_at = now;
       proposal.committed_ref = committedRef;
 
-      this.persistLocal();
+      await this.persistLocal();
       await this.logAudit({
         actor_role: params.actor_role,
         actor_id: params.actor_id,

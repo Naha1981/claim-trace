@@ -12,18 +12,18 @@ This is a review, not a plan. It changes no code. Proposals already on file are 
 
 ## Summary
 
-ClaimTrace runs as one Node process: Express API and the built React app. Heavy or risky work runs in separate workers. Users, tenant workspaces and several modules still persist to local JSON and SQLite files beside the process. Only the core original workspace (when `DATABASE_URL` is set) and the intake reconciliation tables use PostgreSQL. Limits, schedules and rate counters live in process memory. That is fine for a pilot on one instance. It is the first thing to change before a second instance or real insurer data.
+ClaimTrace runs as one Node process: Express API and the built React app. Heavy or risky work runs in separate workers. With `DATABASE_URL` set, users, sessions, organisations, tenant and visitor workspaces, the core original workspace and the intake reconciliation tables are in PostgreSQL. Identity and workspace tables use forced row-level security. Several modules still persist to SQLite files beside the process. Limits, schedules and rate counters live in process memory. Without a database the app runs only in synthetic mode, on local files. That is fine for a pilot on one instance. It is the first thing to change before a second instance or real insurer data.
 
 ```text
 Browser (React, same origin)
    │  HTTPS, bearer token, same-origin check on writes
    ▼
 server.ts  ── Express, one process ───────────────────────────────┐
-   │  identity (.data/identity.json)        scheduler (in memory)  │
-   │  tenant workspaces (.data/workspaces/*.json)                  │
+   │  scheduler (in memory)                                        │
    │  module stores (*.sqlite, some encrypted)                     │
    │  local OCR, media check, local text model (loopback only)     │
-   ├── PostgreSQL: core original workspace, intake reconciliation  │
+   ├── PostgreSQL: users and sessions, all workspaces,             │
+   │   intake reconciliation (row-level security)                  │
    └───────────────────────────────────────────────────────────────┘
         │ approved jobs only (four-eyes)
         ▼
@@ -63,7 +63,7 @@ osint-worker/   external-research/   portal-runner/   (own hosts)
 | 17 | Client | Vite + React app served by the same Express process. Relative API URLs. | Confirmed | `server.ts` (static `dist`), `vite.config.ts` |
 | 18 | API | About 45 routers under `/api`, mounted in `server.ts`. Sign-in, tenant scope and same-origin checks run before them. | Confirmed | `server.ts` lines ~200–320 |
 | 19 | Services | One process for the API. OSINT, external research and portal checks run as separate workers on their own hosts. | Confirmed | [OSINT worker deployment](delivery/OSINT-WORKER-DEPLOYMENT.md), [research host](delivery/EXTERNAL-RESEARCH-FREE-HOST.md) |
-| 20 | Database | PostgreSQL for the core original workspace and the reconciliation tables. Users in `identity.json`. Tenant workspaces in `workspaces/<id>.json`. Seven module stores in SQLite. | Confirmed | `server/store.ts`, `server/identity.ts`, `server/workspaceIsolation.ts`, `server.ts` |
+| 20 | Database | PostgreSQL for users, sessions, organisations, all workspaces and the reconciliation tables. Existing `identity.json` and `workspaces/<id>.json` files are imported once on first start, then renamed and never read. Visitor files older than the 24-hour visitor cookie are left in place, not imported. Seven module stores in SQLite. Without `DATABASE_URL`, local files are allowed in synthetic mode only. | Confirmed | `db/migrations/004_identity_workspaces.sql`, `server/identityDb.ts`, `server/workspaceDb.ts`, `server/coreStorage.ts`, `server.ts` |
 | 21 | Cache | No shared cache. Static vendor and voice-model files are browser-cached; HTML and API answers are `no-store`. | Confirmed | `server.ts` |
 | 22 | Queue | No queue service. Workers hold small in-process queues (OSINT: 20 queued jobs, 20 per scope per hour). | Confirmed | `osint-worker/jobs.mjs` |
 | 23 | Worker | Workers pick jobs from their own encrypted store, one at a time, with a 5-minute timeout. | Confirmed | `osint-worker/jobs.mjs` |
@@ -73,7 +73,7 @@ osint-worker/   external-research/   portal-runner/   (own hosts)
 
 | # | Question | Answer | Label | Source |
 |---|---|---|---|---|
-| 25 | Schema | Core tables in `001`, evidence originals in `002`, reconciliation events, personal values and views in `003`. | Confirmed | `db/migrations/` |
+| 25 | Schema | Core tables in `001`, evidence originals in `002`, reconciliation events, personal values and views in `003`, identity and workspace state in `004`. | Confirmed | `db/migrations/` |
 | 26 | Relational fit | Yes. Ledgers, events and reviews are relational and append-only. | Confirmed | `003_reconciliation.sql` |
 | 27 | Document store | Not used for new work. Firebase files are leftovers from the starter template. | Confirmed | `src/lib/firebase.ts` (one screen imports it) |
 | 28 | Indexes | Reconciliation has indexes on tenant and claim, and unique indexes allow one intake and one outcome per claim. Duplicate matching has no identifier index yet. | Confirmed | `003_reconciliation.sql`, [performance proof](perf/PERF_PROOF.md) |
@@ -87,7 +87,7 @@ osint-worker/   external-research/   portal-runner/   (own hosts)
 | # | Question | Answer | Label | Source |
 |---|---|---|---|---|
 | 33 | Load balancer | Render's front end, one web instance. `trust proxy` is set to 1. | Confirmed | `render.yaml`, `server.ts` |
-| 34 | Horizontal scaling | Not safe today: file stores, in-memory sessions and limits would split across instances. Workers can scale on their own. | Assumption | file and memory stores listed above |
+| 34 | Horizontal scaling | Not safe today. Each process loads users and sessions at start and holds them in memory, so a second instance would not see sign-ins made on the first. Workspace saves carry a version check, so a stale instance stops instead of overwriting. Limits are per process. Workers can scale on their own. | Assumption | `server/identity.ts`, `server/workspaceDb.ts` |
 | 35 | Vertical scaling | OCR, media checks and the local model run in the API process, one at a time each. More CPU helps directly. | Confirmed | `server/documentClaimsParse.ts`, `server/mediaCheck.ts`, `server/localIntelligence.ts` |
 | 36 | CDN | Static files from Express. A CDN outside South Africa may serve static assets only. | Confirmed | ADR-001 |
 | 37 | Caching | None for API data, which avoids cross-tenant leaks. | Confirmed | `server.ts` |
@@ -136,15 +136,15 @@ osint-worker/   external-research/   portal-runner/   (own hosts)
 
 ## What breaks first at 10 times the volume
 
-1. **File stores.** Tenant workspaces and users in JSON files are rewritten whole on change. Large books slow every write, and a second instance would diverge.
+1. **Whole-workspace writes.** Each workspace is one JSON row, rewritten whole on change. Large books slow every write.
 2. **Duplicate checks.** Each probe scans every claim. At 10 times the claims, each check is about 10 times slower.
 3. **One-at-a-time heavy work.** OCR, media checks, the local model and look-back audits each allow one job per process. Users see more "try again" answers.
 4. **In-memory limits and sessions.** These reset on restart and don't hold across instances.
-5. **No tested recovery.** A lost disk loses file-stored workspaces.
+5. **No tested recovery.** Database backups and restore are not yet tested.
 
 ## Suggested order of work (for the owner to approve)
 
-1. Move tenant workspaces and users into PostgreSQL, matching the reconciliation tables.
+1. Done: tenant workspaces and users are in PostgreSQL with forced row-level security (`004`).
 2. Turn on row-level security for `002` and `003` tables, as ADR-002 requires.
 3. Index identifiers for duplicate matching.
 4. Set an availability target, then add backups with a tested restore.
