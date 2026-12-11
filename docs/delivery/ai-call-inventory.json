@@ -32,7 +32,7 @@
     },
     {
       "file": "server/localIntelligence.ts",
-      "line": 38,
+      "line": 43,
       "kind": "local_sdk_text_transport",
       "anchor": "this.fetcher(",
       "target": "Pinned NahaLabs ClaimTrace router → loopback-only HTTP draft provider; disabled by default, no cloud fallback"
@@ -113,6 +113,7 @@
     "scripts/rc-live-verify.cjs": "5b038cfd36b31f1524489a0f99f8aaca8a32ba6ba1bace5f467fa8f989a329ff",
     "scripts/rc-pack.cjs": "af0414c076eb19685f650fea18216b94d50b133363a804051865d1ddb5c477fb",
     "scripts/rc-shots.cjs": "6e560b4d53fe6a27959d43b73aed2874cb8d005ed1102a3af1c0f58e791ec4cf",
+    "scripts/refresh-delivery-hashes.mjs": "835713fdb83c2d5fcec1a7cfd74ce1c16cae8243f3c5b4cdd2c29e4f3a2984b0",
     "scripts/report-generation-adapter.mjs": "44599991aad198c97476c426dd6e18a9fd43db49692048667e7556986e285f9b",
     "scripts/report-release-proposal.mjs": "288e734fc2158db753965da8d17811731832604a2c0c7f75e90dc04d9eacd006",
     "scripts/run-ci-unit.mjs": "b5a7706280a5a20ab959146859df1fe98e70567687be5574683130dc363a587d",
@@ -160,7 +161,7 @@
     "server/insuranceTeam.ts": "9a2825c896cf3e56e7ecf1404118fed8b57a9c5fc4c9e4af0191e4a4b05ef1b8",
     "server/insurerConnector.ts": "171418c8f3279d0211f551f90f1a3eff777cec492ec5152fbe17c0d5fe509000",
     "server/insurerIntake.ts": "3eca8031e7e80f9193b973fca6db5c6d8307068ef49dfe4e1c55856d88187ed7",
-    "server/localIntelligence.ts": "4c567456d15f95516414f993e188b259c6abe5db77fa4551d0729395ebca747c",
+    "server/localIntelligence.ts": "c2f46725df46d20dac4b2da6ab5a53f63adeb86edfbac5d99e828073b92a5bd8",
     "server/localSnapshotFile.ts": "2e7e47fdf4b0a3824c4875be5e22add9f423561c67e311053e19739d2abb8a7e",
     "server/mapsApi.ts": "432fbe5be3b6bf91ebbb0337cf3e5ac95e4f94756e7bb9e8913800f65713c3f2",
     "server/mediaCheck.ts": "666b4ca40bdabfb8ae6c7af4c10b951409672f3d9c0c6b6013a400b7cd6d6732",
