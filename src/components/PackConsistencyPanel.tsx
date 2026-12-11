@@ -75,7 +75,7 @@ export function PackConsistencyPanel() {
             {field('holder', 'Statement account holder')}{field('account_number', 'Statement account number')}
             {field('opening', 'Opening balance')}{field('closing', 'Closing balance')}
             <label className="pc-field pc-wide">Statement lines: date, description, amount, balance<textarea rows={5} value={f.lines} aria-label="Statement lines" onChange={(e) => setF({ ...f, lines: e.target.value })} /></label>
-            {field('id_number', 'ID number on the ID')}{field('id_name', 'Name on the ID')}
+            {field('id_number', 'Number printed on the ID card')}{field('id_name', 'Name on the ID')}
             {field('dc_name', 'Name on death certificate')}{field('dc_date', 'Date of death on certificate', 'date')}{field('dc_issued', 'Certificate issued', 'date')}
           </fieldset>
         </div>
