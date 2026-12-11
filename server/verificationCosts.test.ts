@@ -8,8 +8,9 @@ import type { AddressInfo } from 'node:net';
 import { VerificationStore, verificationCostRoutes } from './verificationCosts';
 import { bookPolicy } from '../src/lib/engine/verificationBook';
 import { saIdChecksumValid } from '../src/lib/engine/docForensics';
+import { syntheticValidSaId } from '../src/lib/engine/syntheticSaId';
 
-const VALID_ID = '6001015009089';
+const VALID_ID = syntheticValidSaId('600101500908'); // check digit computed; no valid ID stored
 const tmpDb = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ct-verif-')), 'v.sqlite');
 
 async function server(file = tmpDb(), now = () => new Date('2026-12-08T09:00:00Z')) {

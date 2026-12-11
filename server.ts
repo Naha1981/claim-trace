@@ -1,3 +1,6 @@
+import { assertLoginForRealData } from './server/loginPolicy';
+import { slidingLimiter } from './server/slidingLimiter';
+import { guardAsyncRoutes, storeFaultResponses, isStoreFault, STORE_FAULT_MESSAGE, keepServingOnUnhandledRejection } from './server/asyncGuard';
 import { externalResearchRoutes } from './server/externalResearch';
 import { claimIntelligenceRoutes } from './server/claimIntelligence';
 import { agentOpsRoutes, AgentOpsStore } from './server/agentOps';
@@ -13,7 +16,6 @@ import {intakeRoutes} from './server/insurerIntake';
 import {uploadStoreRoutes} from './server/uploadStore';
 import {startReconciliation, ReconStore, reconciliationRoutes, freezeUploadIntake} from './server/reconciliation';
 import {authRoutes, requireAuth, attachSignedInScope, authUserOf} from './server/auth';
-import {DEMO_ROLE_MAP} from './server/rbacMatrix';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
 import {workspaceApiRoutes, initWorkspacePersistence} from './server/workspaceApi';
@@ -119,6 +121,14 @@ const NO_CLAIM_BOOK = new Set(['policyholder', 'beneficiary', 'agent', 'nahalabs
 const DECIDES = new Set(['claims_manager', 'investigator', 'senior_investigator', 'legal', 'head_of_recoveries']);
 const DECIDES_LIMITED: Record<string, string[]> = { assessor: ['keep_investigating', 'escalate_second_approval'] };
 const NO_DECISION_MESSAGE = 'Your role can look at this claim but cannot record a decision. A claims manager, investigator or legal reviewer decides.';
+const NO_EVIDENCE_MESSAGE = 'Your role cannot add evidence. Claims and investigation roles can.';
+/** Account roles outside the claim book cannot write to the evidence vault. Answers 403 and returns true when refused. */
+function refuseOutsideClaimBook(req: express.Request, res: express.Response): boolean {
+  const role = tokenRoleOf(req);
+  if (role && NO_CLAIM_BOOK.has(role)) { res.status(403).json({ error: NO_EVIDENCE_MESSAGE, code: 'ROLE_NOT_ALLOWED' }); return true; }
+  return false;
+}
+const syntheticDataMode = () => (process.env.CLAIMTRACE_DATA_MODE || 'synthetic') === 'synthetic';
 function tokenRoleOf(req: express.Request): string | null {
   const au = authUserOf(req);
   return au?.via === 'token' ? String(au.user.role) : null;
@@ -140,10 +150,18 @@ function getActorContext(req: express.Request): {
   if (signed && signed.via === 'token') {
     // Each of the 14 account roles works on the nearest workspace desk. Roles with no desk of
     // their own get the desk with the least decision power.
-    const mapped = SPEC_TO_DESK[signed.user.role] ?? (Object.keys(DEMO_ROLE_MAP) as RoleId[]).find((r) => DEMO_ROLE_MAP[r] === signed.user.role);
+    // No reverse lookup through DEMO_ROLE_MAP: that turned a policyholder into the underwriter desk.
+    const mapped = SPEC_TO_DESK[signed.user.role];
     return { role: mapped ?? 'finance_cfo', userId: signed.user.user_id, displayName: signed.user.email };
   }
   const named=(req as any).namedReviewer as {id:string;role:RoleId}|undefined;
+  // The role header is the sample-data desk switcher only. On anything but synthetic data the role
+  // comes from the signed-in session; the access code and signed-out calls get the desk with the least
+  // decision power and cannot pick another with a header.
+  if (!syntheticDataMode() && !named) {
+    const fallback = SYNTHETIC_USERS.find((u) => u.role === 'finance_cfo') ?? SYNTHETIC_USERS[0];
+    return { role: 'finance_cfo', userId: signed?.user.user_id ?? fallback.user_id, displayName: fallback.display_name };
+  }
   const rawRole = named?.role || String(req.header('x-nahashield-role') || 'head_of_forensics');
   const role: RoleId = VALID_ROLES.has(rawRole as RoleId)
     ? (rawRole as RoleId)
@@ -158,15 +176,20 @@ function getActorContext(req: express.Request): {
 }
 
 
+// Set when the legacy evaluation mirror is on; awaited before a clean exit.
+let flushBeforeExit: (() => Promise<unknown>) | null = null;
+
 async function startServer() {
+  assertLoginForRealData();
   assertEvaluationRelease();
+  keepServingOnUnhandledRejection();
   // Optional legacy evaluation mirror, not canonical backup/restore acceptance.
   if (durableEnabled()) {
     try { await restoreDurableFiles(); }
     catch (error) { throw durableMirrorStartupError(error); }
     startDurableMirror();
     console.log('[ClaimTrace] legacy evaluation mirror restored');
-    process.once('SIGTERM', () => { void flushDurableFiles(); });
+    flushBeforeExit = flushDurableFiles;
   }
   const originalStore = new NahaShieldStore();
   await originalStore.init();
@@ -197,7 +220,11 @@ async function startServer() {
     .catch(() => {});
 
   const app = express();
+  guardAsyncRoutes(app);
+  app.disable('x-powered-by');
   app.set('trust proxy',1);
+  app.use((_req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin'); next(); });
+  app.use(storeFaultResponses());
   app.use(express.json({ limit: '8mb' }));
 
   // One-switch login. Off by default while the pilot contact tests; set
@@ -207,8 +234,8 @@ async function startServer() {
   // (NAHASHIELD_ACCESS_CODE) still works as a fallback.
   const LOGIN_ON = process.env.NAHASHIELD_LOGIN === 'on';
   // Sample address checks call public OpenStreetMap services: keep signed-out use gentle.
-  const visitorAddressHits=new Map<string,number[]>();
-  const visitorAddressLimit=(ip:string)=>{const now=Date.now();const hits=(visitorAddressHits.get(ip)??[]).filter(t=>now-t<10*60_000);if(hits.length>=10)return false;hits.push(now);visitorAddressHits.set(ip,hits);if(visitorAddressHits.size>5000)visitorAddressHits.clear();return true;};
+  const visitorAddressLimiter=slidingLimiter({max:10,windowMs:10*60_000,maxKeys:5000});
+  const visitorAddressLimit=(ip:string)=>visitorAddressLimiter.allow(ip);
   // Sample screens a signed-out visitor can read on a synthetic-data host (fictional data only).
   const VISITOR_SAMPLE_READS=['/enterprise/state','/intake/log','/synthetic-graph','/insurance-team','/v1/agent-ops/overview','/v1/worked-cases','/verification-costs/overview','/verification-costs/config','/ai/regulatory-feed','/infrastructure/health'];
   app.use('/api/auth',authRoutes(),googleAuthRoutes());
@@ -856,6 +883,7 @@ async function startServer() {
 
   // Append-Only Evidence Vault (C1)
   app.post('/api/vault/evidence', async (req, res) => {
+    if (refuseOutsideClaimBook(req, res)) return;
     const actor = getActorContext(req);
     try {
       const item = await store.appendEvidence({
@@ -883,6 +911,7 @@ async function startServer() {
 
   // Secure Document & Camera Capture Evidence Ingestion (C1)
   app.post('/api/vault/ingest', async (req, res) => {
+    if (refuseOutsideClaimBook(req, res)) return;
     const actor = getActorContext(req);
     try {
       const contentBase64 = String(req.body?.content_base64 || '').trim();
@@ -1404,6 +1433,7 @@ async function startServer() {
     const tenant = String(req.headers['x-tenant-id'] ?? 'ten_demo');
     logServerError(tenant, err?.message ?? 'unknown error', req.path, err?.stack);
     if (res.headersSent) return;
+    if (isStoreFault(err)) return res.status(503).json({ error: STORE_FAULT_MESSAGE, code: 'STORAGE_PAUSED' });
     res.status(500).json({ error: { code: 'INTERNAL', message: 'Something went wrong on our side. It has been logged for a person to review.', request_id: res.getHeader('x-request-id') ?? null } });
   });
 
@@ -1414,7 +1444,14 @@ async function startServer() {
     );
   });
   let stopping = false;
-  const stop = () => { if (stopping) return; stopping = true; const deadline = setTimeout(() => process.exit(1), 30000); deadline.unref(); httpServer.close(() => { void auditJobs.closeStore().then(() => process.exit(0), () => process.exit(1)); }); };
+  // Clean stop: stop taking requests, flush, close stores, exit 0. Exit 1 only when that fails or takes over 30 s.
+  const stop = () => {
+    if (stopping) return; stopping = true;
+    const deadline = setTimeout(() => process.exit(1), 30000); deadline.unref();
+    httpServer.close(() => {
+      void (async () => { await flushBeforeExit?.(); await auditJobs.closeStore(); })().then(() => process.exit(0), () => process.exit(1));
+    });
+  };
   process.once('SIGTERM', stop); process.once('SIGINT', stop);
 }
 

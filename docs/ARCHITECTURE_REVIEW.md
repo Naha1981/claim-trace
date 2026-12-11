@@ -1,6 +1,6 @@
 # Architecture review: 8 stages, 64 questions
 
-Reviewed 10 Dec 2026 against branch `arena/d4ca1e25-claim-trace`. Every answer comes from the code or the docs in this repository.
+Reviewed 11 Dec 2026 against branch `arena/d4ca1e25-claim-trace`. Every answer comes from the code or the docs in this repository.
 
 Each answer carries one label:
 

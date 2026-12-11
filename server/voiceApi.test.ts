@@ -24,9 +24,9 @@ async function call(method: string, p: string, body?: unknown, headers: Record<s
 
 test('P1-8: redact-before-preview, 12 commands, confirm flow, reply draft, no raw audio, tenant-safe', () => withServer(async () => {
   // Transcribe: PII redacted, no audio stored.
-  const t = await call('POST', '/v1/voice/transcribe', { transcript_text: 'check claim status for ID 8001015009087 on 0821234567', engine: 'vosk-browser' });
+  const t = await call('POST', '/v1/voice/transcribe', { transcript_text: 'check claim status for ID 8001015009088 on 0821234567', engine: 'vosk-browser' });
   assert.equal(t.status, 200, JSON.stringify(t.body));
-  assert.ok(!t.body.redacted_transcript.includes('8001015009087'));
+  assert.ok(!t.body.redacted_transcript.includes('8001015009088'));
   assert.equal(t.body.raw_audio_stored, false);
   assert.equal(t.body.mode, 'live-local');
   // Commands list: exactly 12.

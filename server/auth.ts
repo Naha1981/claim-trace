@@ -145,6 +145,13 @@ function hashPasswordPreview(password: string): string {
   return previewCache.get(password)!;
 }
 
+/** Constant-time comparison so response timing does not reveal how much of the code matched. */
+export function sameSecret(given: string, expected: string): boolean {
+  const a = crypto.createHash('sha256').update(given).digest();
+  const b = crypto.createHash('sha256').update(expected).digest();
+  return crypto.timingSafeEqual(a, b) && given.length === expected.length;
+}
+
 // Express middleware: accepts a Bearer token, or the bootstrap access code
 // (x-nahashield-access-code) when one is configured. Attaches req.authUser.
 export function requireAuth(env: NodeJS.ProcessEnv = process.env): express.RequestHandler {
@@ -160,7 +167,7 @@ export function requireAuth(env: NodeJS.ProcessEnv = process.env): express.Reque
     }
     if (header) return res.status(401).json({ error: 'Unsupported authorization scheme.' });
     const accessCode = env.NAHASHIELD_ACCESS_CODE;
-    if (accessCode && String(req.headers['x-nahashield-access-code'] ?? '') === accessCode) {
+    if (accessCode && sameSecret(String(req.headers['x-nahashield-access-code'] ?? ''), accessCode)) {
       (req as express.Request & { authUser?: AuthContext }).authUser = {
         user: { user_id: 'usr_access_code', email: '', role: 'insurer_admin', tenant_id: 'ten_bootstrap' },
         via: 'access-code',

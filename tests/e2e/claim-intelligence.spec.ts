@@ -31,7 +31,7 @@ test("ClaimTrace Intelligence: automatic deceased record, four-eyes search, lead
   await maker.getByRole("button", { name: "Record basis" }).click();
   await expect(maker.getByText(/recorded by SYN-INTEL-MAKER/)).toBeVisible();
   // Forbidden identifier refused with a clear message
-  await maker.getByLabel("Identifier value").fill("8001015009087");
+  await maker.getByLabel("Identifier value").fill("8001015009088");
   await maker.getByLabel("Source document").fill("Synthetic claim form");
   await maker.getByRole("button", { name: "Add identifier" }).click();
   await expect(maker.getByRole("alert")).toContainText(/NEVER_SEARCHED/);

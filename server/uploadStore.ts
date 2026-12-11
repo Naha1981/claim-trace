@@ -1,3 +1,4 @@
+import { parseZarAmount } from '../src/lib/engine/zarAmount';
 import express from 'express';
 import { authUserOf } from './auth';
 import { documentToRows } from './documentClaimsParse';
@@ -31,8 +32,9 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
     if (!ref) { skipped.push({ claim_ref: '', reason: 'No claim reference' }); continue; }
     if (existing.has(ref)) { skipped.push({ claim_ref: ref, reason: 'Already stored' }); continue; }
     const rawAmt = String(r.amount_zar || '').trim();
-    const amount = rawAmt === '' ? 0 : /\d/.test(rawAmt) ? Number(rawAmt.replace(/[^0-9.\-]/g, '')) : NaN;
-    if (!Number.isFinite(amount) || amount < 0) { skipped.push({ claim_ref: ref, reason: 'Amount is not a number' }); continue; }
+    const amount = rawAmt === '' ? 0 : parseZarAmount(rawAmt);
+    if (amount === null) { skipped.push({ claim_ref: ref, reason: /\d/.test(rawAmt) ? 'Amount is unclear. Use 1500,50 or 1500.50' : 'Amount is not a number' }); continue; }
+    if (amount < 0) { skipped.push({ claim_ref: ref, reason: 'Amount is below zero' }); continue; }
     existing.add(ref);
     const date = /^\d{4}-\d{2}-\d{2}$/.test(r.claim_date || '') ? r.claim_date : nowIso.slice(0, 10);
     claims.push({

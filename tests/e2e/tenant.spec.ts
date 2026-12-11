@@ -280,7 +280,7 @@ test('session expiry is enforced by the server', async ({ page }) => {
 test('POPIA sample controls: masking, consent, requests, breach alert', async ({ page }) => {
   await page.goto('/case-desk', { waitUntil: 'domcontentloaded' });
   await page.getByRole('tab', { name: 'POPIA & integrations' }).click();
-  const out = page.getByTestId('pii-out'); await expect(out).toContainText('Masked: Call Thandi'); await expect(out).not.toContainText('8001015009087'); await expect(out).not.toContainText('0821234567'); await expect(out).not.toContainText('thandi@example.com');
+  const out = page.getByTestId('pii-out'); await expect(out).toContainText('Masked: Call Thandi'); await expect(out).not.toContainText('8001015009088'); await expect(out).not.toContainText('0821234567'); await expect(out).not.toContainText('thandi@example.com');
   await expect(page.getByTestId('consent-out')).toContainText('No consent recorded'); await page.getByLabel('Claimant consent').check(); await expect(page.getByTestId('consent-out')).toContainText('Consent captured');
   await page.getByRole('button', { name: 'Log deletion request' }).click(); await expect(page.getByTestId('dsr')).toContainText('Deletion request logged');
   await page.getByRole('button', { name: 'Simulate a breach alert' }).click(); await expect(page.getByTestId('breach')).toContainText('Nothing was sent');

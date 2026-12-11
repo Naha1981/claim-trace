@@ -176,7 +176,7 @@ test("identifier rules: SA ID, card and medical details refused; no unknown fiel
     await f.call("/context");
     const add = (value: string, type = "username") =>
       f.call(`/cases/${f.claimId}/identifiers`, "POST", { subject: "deceased", type, value, source_document: "Synthetic claim form" });
-    assert.match((await add("8001015009087")).body.error, /SA_ID|NEVER/);
+    assert.match((await add("8001015009088")).body.error, /SA_ID|NEVER/);
     assert.match((await add("4111 1111 1111 1111", "phone")).body.error, /NEVER|INVALID/);
     assert.match((await add("Died of TB", "full_name")).body.error, /MEDICAL/);
     assert.equal((await add("x", "id_number")).status, 400);

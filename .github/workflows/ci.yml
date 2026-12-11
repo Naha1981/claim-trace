@@ -34,6 +34,9 @@ jobs:
       - name: Licence gate (no AGPL/BUSL/SSPL/NC in production deps)
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: npm run check:licenses
+      - name: Dependency audit gate (no unreviewed high or critical advisories)
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: node scripts/check-audit.mjs
       - name: Provenance register completeness (not legal clearance)
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node scripts/check-provenance.mjs

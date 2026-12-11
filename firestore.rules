@@ -28,12 +28,10 @@ service cloud.firestore {
       return resource.data;
     }
 
-    // Admin bootstrap check (verified user email or trusted admins doc)
+    // Admins are listed in /admins only (managed in the console). No address is trusted by name.
     function isAdmin() {
-      return isVerifiedUser() && (
-        request.auth.token.email == 'naha.thabiso@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
     // Trusted org membership check via stakeholder profile
@@ -45,6 +43,22 @@ service cloud.firestore {
 
     function isAuthorizedStakeholder(orgId) {
       return isAdmin() || isOrgMember(orgId);
+    }
+
+    // The role an admin gave this user in this org.
+    function memberRole(orgId) {
+      return get(/databases/$(database)/documents/orgs/$(orgId)/stakeholder_profiles/$(request.auth.uid)).data.assignedRole;
+    }
+
+    function isOrgMemberWithRole(orgId, role) {
+      return isOrgMember(orgId) && memberRole(orgId) == role;
+    }
+
+    // A signature field is unchanged, cleared, or applied by its own role holder.
+    function signatureChangeAllowed(orgId, field, role) {
+      return !(field in incoming()) || incoming()[field] == null ||
+        (resource != null && field in existing() && incoming()[field] == existing()[field]) ||
+        (incoming()[field].signerUid == request.auth.uid && isOrgMemberWithRole(orgId, role));
     }
 
     // Health check endpoint doc used by client startup testConnection()
@@ -211,14 +225,21 @@ service cloud.firestore {
       );
       allow list: if isAdmin();
 
-      // Users can register their own profile without self-escalating to privileged roles unless admin
+      // Membership is granted, never claimed: an admin creates the profile, or the user accepts
+      // an invite an admin wrote for them in this org, with the role on that invite.
       allow create: if isValidId(orgId) && isValidId(userId) &&
         isVerifiedUser() &&
-        request.auth.uid == userId &&
         isValidStakeholderProfile(incoming(), orgId, userId) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
-        (isAdmin() || incoming().assignedRole in ['underwriter', 'legal_recoveries', 'compliance_dpo']);
+        (
+          isAdmin() ||
+          (
+            request.auth.uid == userId &&
+            exists(/databases/$(database)/documents/orgs/$(orgId)/invites/$(userId)) &&
+            get(/databases/$(database)/documents/orgs/$(orgId)/invites/$(userId)).data.assignedRole == incoming().assignedRole
+          )
+        );
 
       allow update: if isValidId(orgId) && isValidId(userId) &&
         isVerifiedUser() &&
@@ -239,6 +260,13 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Invites are written by admins in the console; a user may read only their own.
+    match /orgs/{orgId}/invites/{userId} {
+      allow get: if isValidId(orgId) && isValidId(userId) && ((isVerifiedUser() && request.auth.uid == userId) || isAdmin());
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
     match /orgs/{orgId}/ledger_approvals/{entryId} {
       allow get: if isValidId(orgId) && isValidId(entryId) && isAuthorizedStakeholder(orgId);
       allow list: if isVerifiedUser() && resource.data.orgId == orgId && isAuthorizedStakeholder(orgId);
@@ -247,7 +275,11 @@ service cloud.firestore {
         isAuthorizedStakeholder(orgId) &&
         isValidLedgerApproval(incoming(), orgId, entryId) &&
         incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time;
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (
+          signatureChangeAllowed(orgId, 'forensicsSignature', 'head_of_forensics') &&
+          signatureChangeAllowed(orgId, 'cfoSignature', 'finance_cfo')
+        ));
 
       allow update: if isValidId(orgId) && isValidId(entryId) &&
         isAuthorizedStakeholder(orgId) &&
@@ -261,8 +293,10 @@ service cloud.firestore {
           (
             existing().workflowStatus != 'Verified' &&
             (
-              // Action: Forensics signature update
-              (incoming().diff(existing()).affectedKeys().hasOnly([
+              // Action: Forensics signature update, by the head of forensics only
+              (isOrgMemberWithRole(orgId, 'head_of_forensics') &&
+               signatureChangeAllowed(orgId, 'forensicsSignature', 'head_of_forensics') &&
+               incoming().diff(existing()).affectedKeys().hasOnly([
                 'forensicsSigned',
                 'forensicsSignature',
                 'workflowStatus',
@@ -270,8 +304,10 @@ service cloud.firestore {
                 'updatedByUid',
                 'updatedAt'
               ])) ||
-              // Action: CFO signature update
-              (incoming().diff(existing()).affectedKeys().hasOnly([
+              // Action: CFO signature update, by finance only
+              (isOrgMemberWithRole(orgId, 'finance_cfo') &&
+               signatureChangeAllowed(orgId, 'cfoSignature', 'finance_cfo') &&
+               incoming().diff(existing()).affectedKeys().hasOnly([
                 'cfoSigned',
                 'cfoSignature',
                 'workflowStatus',
@@ -294,7 +330,8 @@ service cloud.firestore {
       allow create: if isValidId(orgId) && isValidId(auditId) &&
         isAuthorizedStakeholder(orgId) &&
         isValidApprovalAudit(incoming(), orgId, auditId) &&
-        incoming().createdAt == request.time;
+        incoming().createdAt == request.time &&
+        (isAdmin() || incoming().actorRole == memberRole(orgId));
 
       allow update, delete: if false;
     }

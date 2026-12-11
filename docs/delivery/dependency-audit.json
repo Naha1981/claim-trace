@@ -1,0 +1,13 @@
+{
+  "purpose": "Reviewed exceptions for scripts/check-audit.mjs. CI fails on any high or critical npm advisory not listed here. Each entry needs a reason that the vulnerable code is not reachable, and a date to look again.",
+  "reviewed_at": "2026-12-11",
+  "exceptions": [
+    {
+      "advisory": "https://github.com/advisories/GHSA-2756-j7rr-9464",
+      "package": "unzipper",
+      "via": "exceljs 4.4.0 (latest; no fixed release)",
+      "reason": "Zip Slip when extracting an archive to disk. Only exceljs's streaming WorkbookReader (lib/stream/xlsx/workbook-reader.js) loads unzipper. ClaimTrace reads workbooks with workbook.xlsx.load(buffer) in server/claimsFileParse.ts, which unzips in memory with JSZip and writes no files. Archive entry counts and sizes are bounded before load.",
+      "review_by": "2027-03-11"
+    }
+  ]
+}

@@ -278,7 +278,7 @@ test('search refuses ID numbers, unknown toolkits and unconnected apps before ex
   const s = await withServer(liveResponder, { key: 'test-key' });
   process.env.COMPOSIO_LIVE_SEARCH = 'on';
   try {
-    assert.equal((await search(s.base, { toolkit: 'gmail', query: '6001015009089' })).json.error, 'QUERY_HAS_ID_OR_ACCOUNT_NUMBER');
+    assert.equal((await search(s.base, { toolkit: 'gmail', query: '6001015009088' })).json.error, 'QUERY_HAS_ID_OR_ACCOUNT_NUMBER');
     assert.equal((await search(s.base, { toolkit: 'github', query: 'x' })).json.error, 'TOOLKIT_NOT_SEARCHABLE');
     assert.equal(s.calls.length, 0);
     const r = await search(s.base, { toolkit: 'slack', query: 'CLM-1' });

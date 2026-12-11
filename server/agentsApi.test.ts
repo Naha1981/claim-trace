@@ -64,9 +64,9 @@ test('P1-9: honest 14-agent registry, chat + group chat structure, browser task 
   assert.equal(sim.body.status, 'awaiting_approval');
   assert.ok(sim.body.steps.some((st: { state: string }) => st.state === 'stopped_before_submit'));
   // Voice task redacts PII; scheduled task records.
-  const vt = await call('POST', '/v1/agents/investigator_lead/voice-task', { transcript_text: 'Brief me on the claim, my ID is 8001015009087' });
+  const vt = await call('POST', '/v1/agents/investigator_lead/voice-task', { transcript_text: 'Brief me on the claim, my ID is 8001015009088' });
   assert.equal(vt.status, 201);
-  assert.ok(!vt.body.instruction.includes('8001015009087'));
+  assert.ok(!vt.body.instruction.includes('8001015009088'));
   const st = await call('POST', '/v1/agents/claims_sla_coordinator/scheduled-task', { instruction: 'Morning clock sweep', schedule: 'daily 08:00' });
   assert.equal(st.status, 201);
   assert.equal(st.body.external_effects_require_approval, true);

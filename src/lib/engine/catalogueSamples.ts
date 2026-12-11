@@ -9,6 +9,7 @@ import type { DeceasedIdentityFacts, UnnaturalDeathFacts } from './deceasedIdent
 import type { PaymentSafetyFacts } from './paymentSafetyRules';
 import type { TimelineEvent } from './timelineEngine';
 import type { AgentQualityFacts } from './integrityScores';
+import { syntheticValidSaId } from './syntheticSaId';
 
 export interface CatalogueScenario {
   id: string;
@@ -25,8 +26,9 @@ export interface CatalogueScenario {
   agent: AgentQualityFacts;
 }
 
-// A valid-checksum fictional SA ID number (1 Jan 1960). It is not linked to anyone in this build.
-const SAMPLE_ID = '6001015009089';
+// A fictional SA ID number (1 Jan 1960). The clean sample must pass the check-digit rule (A1), so the
+// check digit is computed at run time; no checksum-valid number is stored in the repository.
+const SAMPLE_ID = syntheticValidSaId('600101500908');
 
 const CLEAN_ESTATE: EstateFacts = {
   date_of_death: '2026-09-02', letter_type: 'none', letter_issued_at: null, masters_office: null, estate_number: null,

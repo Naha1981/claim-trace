@@ -2,6 +2,7 @@ import React from 'react';
 import '../manager.css';
 import * as D from '../lib/engine/docForensics';
 import { sha256Hex } from '../lib/engine/lawrenceChecks';
+import { syntheticValidSaId } from '../lib/engine/syntheticSaId';
 
 function Findings({ f, id }: { f: D.DocumentFinding[]; id: string }) {
   if (f.length === 0) return <p data-testid={id}>Nothing to review on this check. That is not proof the document is genuine.</p>;
@@ -15,7 +16,7 @@ export function DocForensicsLab() {
   const [dod, setDod] = React.useState('2026-10-02');
   const [claimDod, setClaimDod] = React.useState('2026-10-04');
   const [issued, setIssued] = React.useState('2026-11-20');
-  const [sid, setSid] = React.useState('8001015009087');
+  const [sid, setSid] = React.useState(() => syntheticValidSaId('800101500908'));
   const [ser, setSer] = React.useState('DC-77120'); const [ref, setRef] = React.useState('DC-77102');
   async function scan(name: string, bytes: Uint8Array) { setPdf({ name, sha: await sha256Hex(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer), scan: D.scanPdfForEdits(bytes) }); }
   const [img, setImg] = React.useState<{ name: string; sha: string; bytes: number } | null>(null);

@@ -5,6 +5,7 @@ import {
   dateConflictFindings, serialFindings, saIdChecksumValid, signatureReuseFindings,
   balanceMathFindings,
 } from './docForensics';
+import { syntheticValidSaId } from './syntheticSaId';
 
 // Minimal synthetic PDF with a given number of incremental updates and Info dates.
 function makePdf(opts: { updates: number; creation?: string; mod?: string; producer?: string }): Buffer {
@@ -51,8 +52,8 @@ test('dHash: identical images match, a one-pixel change stays within threshold, 
 test('date, serial, signature, balance checks stay neutral and carry evidence class', () => {
   const dates = dateConflictFindings({ claim_id: 'c1', claim_date_of_death: '2026-11-20', document_label: 'BI-1663', document_date_of_death: '2026-11-21', document_issue_date: '2026-11-25', claim_submitted_at: '2026-11-24T10:00:00Z' });
   assert.equal(dates.length, 2);
-  // Known-valid SA ID (Luhn) and an invalid one.
-  const valid = '8001015009087';
+  // A checksum-valid fictional ID built at run time, and an invalid one.
+  const valid = syntheticValidSaId('800101500908');
   assert.equal(saIdChecksumValid(valid), true);
   const serials = serialFindings({ claim_id: 'c1', document_label: 'Death certificate', serial_number: 'SN-001', reference_serial_number: 'SN-002', sa_id_number: '8001015009088' });
   assert.equal(serials.length, 2);

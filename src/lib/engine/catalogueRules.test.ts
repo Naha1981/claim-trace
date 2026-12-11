@@ -119,7 +119,7 @@ test('W5 80% of fund on first withdrawal', () => {
 const app = (o: Partial<ApplicationFacts>): ApplicationFacts => ({ ...clean.application, ...o });
 
 test('saIdDateOfBirth reads YYMMDD with the right century and rejects impossible dates', () => {
-  assert.equal(saIdDateOfBirth('6001015009089', T), '1960-01-01');
+  assert.equal(saIdDateOfBirth('6001015009088', T), '1960-01-01');
   assert.equal(saIdDateOfBirth('0502295009089', T), null); // 29 Feb 2005 does not exist
   assert.equal(saIdDateOfBirth('0101015009089', T), '2001-01-01');
   assert.equal(saIdDateOfBirth('123', T), null);
