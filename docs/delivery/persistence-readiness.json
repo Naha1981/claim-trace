@@ -1177,7 +1177,7 @@
     "server/sourceInvestigationHttp.ts": "eb20cd7c30f957929c6525fd6fc36f7e87fa9911441692e56c6d6de3cabab5b8",
     "src/lib/engine/sourceInvestigation.ts": "85d64d777b0e5459d0583a06f1d6bc3858f2101b9cea35dbfb63c45427e1f7f9",
     "src/components/ClaimSourceInvestigation.tsx": "24689356930067fe023d184342afa32e13005090fe075091a8738311166e8c95",
-    "server/localIntelligence.ts": "4c567456d15f95516414f993e188b259c6abe5db77fa4551d0729395ebca747c",
+    "server/localIntelligence.ts": "c2f46725df46d20dac4b2da6ab5a53f63adeb86edfbac5d99e828073b92a5bd8",
     "src/components/ForensicIntelligenceDesk.tsx": "7772ec5e563ed9984a3cd969c629e4db877cf221546ebb69afcb26fa7e34e6a9",
     "src/lib/engine/fieldCapture.ts": "8c39b612334ba0ce17e1744440a2cb553f589e24c70b9dd3aae84c291fc8c6f6",
     "src/components/ExternalResearchView.tsx": "39dbb360623f8b4ed3901866a7822db0a8af0d94ea99e13702fe94aa096d48c1",
