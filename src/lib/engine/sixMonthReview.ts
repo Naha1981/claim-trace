@@ -2,8 +2,10 @@ import { analyseRows, claimStatusKind, claimPaymentStatusIndex, parseAmount, typ
 import { addSaBusinessDays } from './timers';
 import type { IngestReport } from './claimsFileIngest';
 import { round2 } from './num';
-import { DEFAULT_RULE_WEIGHT, scoreClaim, type RiskTier } from './riskTiering';
+import { DEFAULT_RULE_WEIGHT, scoreClaim, tieringForProduct, type ProductThresholds, type RiskTier } from './riskTiering';
 import { deathCause, policyAge, POLICY_AGE_BAND_LABELS, WAITING_PERIOD_MONTHS, type PolicyAgeBand } from './policyAge';
+import { buildMonitoring, type Monitoring } from './monitoring';
+import { emptyLightTotals, LIGHT_LABEL, LIGHT_MEANING, lightForTier, type Light, type LightTotals } from './trafficLight';
 
 // Six-month claims intelligence review.
 // Turns the claim rows and the rule findings into the five sections a claims
@@ -62,6 +64,8 @@ export type SuspiciousClaim = {
   evidence_rows: number;
   risk_score: number;
   risk_tier: RiskTier;
+  /** Front-page colour: red for High, amber otherwise. */
+  light: Light;
   tier_basis: string;
   corroboration: string;
   limitation: string;
@@ -145,6 +149,10 @@ export type SixMonthReview = {
   };
   suspicious: SuspiciousClaim[];
   suspicious_summary: { claims: number; high: number; medium: number; low: number; by_rule: Record<string, number> };
+  /** Red, amber and green across every claim in the file, with supplied claim values. */
+  traffic_light: LightTotals & { meaning: Record<Light, string>; labels: Record<Light, string> };
+  /** Leakage, fraud signals, data checks and possible underpayments, with rands at stake per category. */
+  by_category?: Analysis['summary']['by_category'];
   outcomes: Array<{ id: OutcomeId; label: string; claims: number; value_zar: number }>;
   awaiting_decision: { claims: number; value_zar: number };
   financial: {
@@ -160,12 +168,27 @@ export type SixMonthReview = {
     note: string;
   };
   early_claims?: EarlyClaims;
+  /** KPIs against the 48-hour deadline, fairness by province and language, and drift by month. */
+  monitoring?: Monitoring;
   recommendations: Array<{ title: string; detail: string; basis: string }>;
   limits: string[];
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthLabel = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1] ?? ym.slice(5, 7)} ${ym.slice(0, 4)}`;
+
+function trafficTotals(rows: ClaimRow[], suspicious: SuspiciousClaim[], amountOf: (r: ClaimRow) => number): SixMonthReview['traffic_light'] {
+  const totals = emptyLightTotals();
+  const lightByRef = new Map(suspicious.map((s) => [s.claim_ref, s.light]));
+  const valueByRef = new Map<string, number>();
+  for (const r of rows) valueByRef.set(r.claim_ref, Math.max(valueByRef.get(r.claim_ref) ?? 0, amountOf(r)));
+  for (const [ref, value] of valueByRef) {
+    const light = lightByRef.get(ref) ?? 'green';
+    totals[light].claims++;
+    totals[light].value_zar = round2(totals[light].value_zar + value);
+  }
+  return { ...totals, meaning: LIGHT_MEANING, labels: LIGHT_LABEL };
+}
 
 export function reconcileSource(rowsInFile: number, totalInFile: number, declared: SourceCheck): Reconciliation {
   const haveDeclared = declared.declared_rows != null || declared.declared_total_zar != null;
@@ -264,6 +287,8 @@ export function buildSixMonthReview(
     synthetic?: boolean;
     source?: SourceCheck;
     decisions?: Decisions;
+    /** Per-product High and Medium cut-offs; products without an entry use the defaults. */
+    thresholds?: ProductThresholds;
   } = {},
 ): SixMonthReview {
   const analysis = options.analysis ?? analyseRows(rows);
@@ -353,7 +378,7 @@ export function buildSixMonthReview(
     const first = claimRows[0];
     if (!first) continue;
     const rules = [...new Set(findings.map((f) => f.rule))];
-    const tiering = scoreClaim(findings, claimRows);
+    const tiering = scoreClaim(findings, claimRows, tieringForProduct(options.thresholds, first.product));
     const score = tiering.score;
     const strongest = findings.slice().sort((a, b) => (RULE_WEIGHT[b.rule] ?? 1) - (RULE_WEIGHT[a.rule] ?? 1))[0];
     const decision = decisions[ref];
@@ -376,6 +401,7 @@ export function buildSixMonthReview(
       evidence_rows: new Set(findings.flatMap((f) => f.evidence_rows)).size,
       risk_score: score,
       risk_tier: tiering.tier,
+      light: lightForTier(tiering.tier),
       tier_basis: tiering.basis,
       corroboration: `${rules.length} rule(s); related rules may share the same source and are not independent corroboration`,
       limitation: strongest.innocent_explanation + (paymentStatus?.conflict ? ' Contradictory statuses may reflect a legitimate transition, separate benefits or an export error; no chronology is inferred.' : ''),
@@ -582,6 +608,8 @@ export function buildSixMonthReview(
       months,
     },
     suspicious,
+    traffic_light: trafficTotals(rows, suspicious, amountOf),
+    by_category: analysis.summary.by_category,
     suspicious_summary: {
       claims: suspicious.length,
       high: suspicious.filter((s) => s.risk_tier === 'High').length,
@@ -604,6 +632,7 @@ export function buildSixMonthReview(
         'Source overview totals include all retained source rows, not verified distinct payments. Exposure excludes exact export copies and repeated payment references; other overlaps remain unverified. Candidate repeat value requires distinct supplied payment references, not bank proof. Potential exposure is the supplied paid value on flagged claims. It is an upper bound: a flagged claim can still be genuine. Prevented, recovery, cash and bank figures stay empty until a person records them as events with proof.',
     },
     early_claims: earlyClaims,
+    monitoring: buildMonitoring(rows, suspicious),
     recommendations: recs,
     limits: [
       'Leads, not proof. A flag becomes a finding only after a person decides, and nothing here is labelled confirmed fraud automatically.',

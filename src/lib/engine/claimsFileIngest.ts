@@ -32,7 +32,38 @@ export const CANONICAL_COLUMNS = [
   'payment_run_id',
   'payment_amount_zar',
   'cause_of_death',
+  // Optional columns. Each check that needs one runs only when the file has it.
+  'insured_gender',
+  'insured_birth_date',
+  'claimant_id',
+  'email',
+  'address',
+  'account_holder',
+  'bank_branch_code',
+  'sum_assured_zar',
+  'benefit_due_zar',
+  'premium_arrears_zar',
+  'last_premium_date',
+  'reinstatement_date',
+  'parlour_invoice_zar',
+  'parlour_paid_zar',
+  'excess_zar',
+  'excess_recovered_zar',
+  'salvage_value_zar',
+  'salvage_recovered_zar',
+  'third_party_liable',
+  'third_party_recovered_zar',
+  'province',
+  'dha_office',
+  'death_registered_date',
+  'received_at',
+  'saps_case_number',
+  'saps_station',
+  'language',
 ] as const;
+
+/** Optional date columns, read with the same day-first rules as the claim date. */
+export const EXTRA_DATE_COLUMNS = ['insured_birth_date', 'last_premium_date', 'reinstatement_date', 'death_registered_date', 'received_at'] as const;
 
 export type CanonicalColumn = (typeof CANONICAL_COLUMNS)[number];
 
@@ -123,6 +154,33 @@ const ALIASES: Record<CanonicalColumn, string[]> = {
     'causeofdeath', 'deathcause', 'cause', 'mannerofdeath', 'deathtype', 'typeofdeath',
     'natureofdeath', 'naturalorunnatural', 'naturalunnatural', 'deathcategory', 'causeofloss',
   ],
+  insured_gender: ['insuredgender', 'gender', 'sex', 'deceasedgender', 'genderofdeceased', 'lifeassuredgender', 'insuredsex'],
+  insured_birth_date: ['insuredbirthdate', 'dateofbirth', 'dob', 'birthdate', 'deceaseddob', 'deceaseddateofbirth', 'insureddob', 'insureddateofbirth'],
+  claimant_id: ['claimantid', 'claimantidnumber', 'claimantidno', 'beneficiaryid', 'beneficiaryidnumber', 'beneficiaryidno', 'payeeid', 'payeeidnumber'],
+  email: ['email', 'emailaddress', 'claimantemail', 'beneficiaryemail', 'contactemail', 'emailadres'],
+  address: ['address', 'physicaladdress', 'residentialaddress', 'streetaddress', 'claimantaddress', 'homeaddress', 'postaladdress', 'insuredaddress'],
+  account_holder: ['accountholder', 'accountholdername', 'accountname', 'nameofaccountholder', 'bankaccountholder', 'bankaccountname'],
+  bank_branch_code: ['bankbranchcode', 'branchcode', 'universalbranchcode', 'bankbranch'],
+  sum_assured_zar: ['sumassuredzar', 'sumassured', 'coveramount', 'sumassuredamount', 'insuredamount', 'coverlevel', 'benefitlimit', 'policycover', 'coverr'],
+  benefit_due_zar: ['benefitduezar', 'benefitdue', 'benefitpayable', 'amountdue', 'calculatedbenefit', 'amountpayable', 'payableamount'],
+  premium_arrears_zar: ['premiumarrearszar', 'premiumarrears', 'arrears', 'outstandingpremiums', 'arrearsamount', 'premiumsoutstanding'],
+  last_premium_date: ['lastpremiumdate', 'lastpremiumpaid', 'lastpremiumreceived', 'lastpaymentreceived', 'lastdebitdate', 'lastcollectiondate', 'datelastpremium'],
+  reinstatement_date: ['reinstatementdate', 'reinstateddate', 'datereinstated', 'reinstated'],
+  parlour_invoice_zar: ['parlourinvoicezar', 'parlourinvoice', 'funeralinvoice', 'invoiceamount', 'parlourinvoiceamount', 'funeralinvoiceamount'],
+  parlour_paid_zar: ['parlourpaidzar', 'parlourpaid', 'paidtoparlour', 'parlourpayment', 'amountpaidtoparlour', 'parlouramountpaid'],
+  excess_zar: ['excesszar', 'excess', 'excessamount', 'excesspayable'],
+  excess_recovered_zar: ['excessrecoveredzar', 'excessrecovered', 'excesscollected', 'excessreceived'],
+  salvage_value_zar: ['salvagevaluezar', 'salvagevalue', 'salvage', 'salvageamount'],
+  salvage_recovered_zar: ['salvagerecoveredzar', 'salvagerecovered', 'salvagereceived', 'salvagesold'],
+  third_party_liable: ['thirdpartyliable', 'thirdpartyatfault', 'thirdpartyfault', 'recoverablefromthirdparty', 'thirdpartyrecoverable'],
+  third_party_recovered_zar: ['thirdpartyrecoveredzar', 'thirdpartyrecovered', 'thirdpartyrecovery', 'thirdpartyrecoveryreceived'],
+  province: ['province', 'region', 'provinceofresidence', 'insuredprovince'],
+  dha_office: ['dhaoffice', 'homeaffairsoffice', 'registrationoffice', 'dharegistrationoffice', 'officeofregistration'],
+  death_registered_date: ['deathregistereddate', 'deathregistrationdate', 'dateofdeathregistration', 'dharegistrationdate', 'dateofregistrationofdeath'],
+  saps_case_number: ['sapscasenumber', 'sapscaseno', 'sapscase', 'casnumber', 'casno', 'policecasenumber', 'policecaseno', 'policecase'],
+  saps_station: ['sapsstation', 'policestation', 'sapspolicestation'],
+  language: ['language', 'preferredlanguage', 'homelanguage', 'claimantlanguage'],
+  received_at: ['receivedat', 'datereceived', 'receiveddate', 'documentscomplete', 'documentscompletedate', 'datedocumentscomplete', 'lodgeddate', 'datelodged'],
   product: ['product', 'producttype', 'claimtype', 'policytype', 'producttype', 'benefittype', 'coverttype', 'covertype', 'cover', 'line', 'lineofbusiness'],
 };
 
@@ -207,6 +265,18 @@ const iso = (y: number, m: number, d: number): string | null => {
   if (date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null;
   return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 };
+
+// Birth dates fall before 1990, which parseClaimDate rejects as a claim date.
+function parseBirthDate(raw: string): string | null {
+  const v = raw.trim();
+  const m = v.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/) ?? null;
+  const n = m ? null : v.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+  const [y, mo, d] = m ? [Number(m[1]), Number(m[2]), Number(m[3])] : n ? [Number(n[3]), Number(n[2]), Number(n[1])] : [NaN, NaN, NaN];
+  if (!(y >= 1900 && y <= 2100)) return null;
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  if (date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return null;
+  return date.toISOString().slice(0, 10);
+}
 
 // Understands YYYY-MM-DD, DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY, YYYY/MM/DD,
 // "5 Jun 2026", "Jun 5 2026" and Excel serial day numbers. South African
@@ -346,6 +416,10 @@ export function ingestClaimRows(
       const parsed = parseClaimDate(row.policy_inception_date);
       if (parsed) row.policy_inception_date = parsed;
       else row.policy_inception_date = '';
+    }
+
+    for (const c of EXTRA_DATE_COLUMNS) {
+      if (row[c]) row[c] = c === 'insured_birth_date' ? (parseBirthDate(row[c]) ?? '') : (parseClaimDate(row[c]) ?? '');
     }
 
     if (!row.claim_ref) rowsMissingRef++;

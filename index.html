@@ -33,7 +33,7 @@
     </style>
     <script>
       /* Wake watchdog: after a quiet spell the host can answer 502 for a few seconds.
-         If a script or stylesheet fails to load, reload with growing gaps (bounded, never a loop). */
+         If one of our own scripts or stylesheets fails to load, reload with growing gaps (bounded, never a loop). */
       (function(){
         var KEY='claimtrace-boot-retries',GAPS=[1500,4000,8000,12000,16000];
         function retry(){
@@ -45,7 +45,9 @@
             setTimeout(function(){location.reload()},gap);
           }catch(e){}
         }
-        window.addEventListener('error',function(e){var t=e.target;if(t&&(t.tagName==='SCRIPT'||(t.tagName==='LINK'&&t.rel==='stylesheet')||(t.tagName==='LINK'&&t.rel==='modulepreload')))retry();},true);
+        /* Only the app's own files: a blocked third-party script (Google sign-in, maps) must never reload the page. */
+        function own(u){try{return new URL(u,location.href).origin===location.origin}catch(e){return false}}
+        window.addEventListener('error',function(e){var t=e.target;if(t&&((t.tagName==='SCRIPT'&&own(t.src))||(t.tagName==='LINK'&&(t.rel==='stylesheet'||t.rel==='modulepreload')&&own(t.href))))retry();},true);
         window.addEventListener('load',function(){setTimeout(function(){try{if(document.querySelector('#root [data-ct-static-boot]')===null)sessionStorage.removeItem(KEY)}catch(e){}},20000)});
       })();
     </script>

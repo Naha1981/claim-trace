@@ -33,6 +33,7 @@ import {
   syncStakeholderProfileToFirestore,
 } from '../lib/firebase';
 import { formatZar, formatDateTime } from '../utils/format';
+import { sharedRecordNote } from '../lib/auth/sharedRecordNotes';
 
 export interface ApplyDigitalSignaturePayload {
   entryId: string;
@@ -131,9 +132,7 @@ export const StakeholderApprovalWorkflow: React.FC<
           orgId,
           assignedRole: activeRole,
         }).catch((err) => {
-          setFirestoreNote(
-            err instanceof Error ? err.message : 'Firestore profile sync note',
-          );
+          setFirestoreNote(sharedRecordNote(err, 'profile'));
         });
       }
     });
@@ -153,7 +152,7 @@ export const StakeholderApprovalWorkflow: React.FC<
         setFirestoreNote(null);
       },
       (err) => {
-        setFirestoreNote(err.message);
+        setFirestoreNote(sharedRecordNote(err, 'watch'));
       },
     );
     return unsub;
@@ -234,24 +233,35 @@ export const StakeholderApprovalWorkflow: React.FC<
     setAuthBusy(true);
     setFirestoreNote(null);
     setWorkflowError(null);
+    let user: User;
     try {
-      const user = await signInStakeholderWithGoogle();
-      setFirebaseUser(user);
+      user = await signInStakeholderWithGoogle();
+    } catch (err) {
+      setFirestoreNote(sharedRecordNote(err, 'sign_in'));
+      setAuthBusy(false);
+      return;
+    }
+    // Signed in from here on. A refused approver profile (not invited yet) is a
+    // note, not a failed sign-in: signatures still save in ClaimTrace.
+    setFirebaseUser(user);
+    let copied = false;
+    try {
       if (user.emailVerified) {
         await syncStakeholderProfileToFirestore({
           user,
           orgId,
           assignedRole: activeRole,
         });
+        copied = true;
       }
-      setWorkflowNotice(
-        `Firebase stakeholder identity verified: ${user.email ?? user.uid}. Dual-factor signatures will also replicate to Cloud Firestore.`,
-      );
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : 'Firebase Google sign-in cancelled.';
-      setFirestoreNote(msg);
+      setFirestoreNote(sharedRecordNote(err, 'profile'));
     } finally {
+      setWorkflowNotice(
+        copied
+          ? `Signed in as ${user.email ?? 'your Google account'}. Signatures will also be copied to the shared sign-off record.`
+          : `Signed in as ${user.email ?? 'your Google account'}.`,
+      );
       setAuthBusy(false);
     }
   }
@@ -303,11 +313,7 @@ export const StakeholderApprovalWorkflow: React.FC<
             signatureDigest: res.signature.signature_digest,
           });
         } catch (fbErr) {
-          setFirestoreNote(
-            fbErr instanceof Error
-              ? fbErr.message
-              : 'Firestore replication deferred.',
-          );
+          setFirestoreNote(sharedRecordNote(fbErr, 'sign'));
         }
       }
 
@@ -361,11 +367,7 @@ export const StakeholderApprovalWorkflow: React.FC<
             signatureDigest: 'revoked',
           });
         } catch (fbErr) {
-          setFirestoreNote(
-            fbErr instanceof Error
-              ? fbErr.message
-              : 'Firestore revocation sync deferred.',
-          );
+          setFirestoreNote(sharedRecordNote(fbErr, 'revoke'));
         }
       }
 
@@ -537,7 +539,7 @@ export const StakeholderApprovalWorkflow: React.FC<
 
       {firestoreNote && (
         <div className="mx-4 mt-3 px-3 py-2 rounded bg-slate-900 border border-slate-700 text-[11px] text-slate-300">
-          Firestore status: {firestoreNote}
+          Shared sign-off: {firestoreNote}
         </div>
       )}
 

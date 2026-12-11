@@ -103,6 +103,32 @@ export function computeChainHash(params: {
 }
 
 /**
+ * Puts evidence items in the order their stored chain links describe, starting
+ * from the genesis link. A database read ordered by date can disagree with
+ * append order (an item dated earlier can be appended later). Uses only the
+ * stored hashes, never recomputes them; when the links do not form one
+ * complete chain (fork, gap, deleted item, cycle) the input order is returned
+ * unchanged so verification still reports the break.
+ */
+export function orderByChainLinks<T extends Pick<EvidenceItemRecord, 'prev_chain_hash' | 'chain_hash'>>(items: T[]): T[] {
+  const byPrev = new Map<string, T[]>();
+  for (const item of items) {
+    const list = byPrev.get(item.prev_chain_hash) ?? [];
+    list.push(item);
+    byPrev.set(item.prev_chain_hash, list);
+  }
+  const ordered: T[] = [];
+  let link = GENESIS_CHAIN_HASH;
+  while (ordered.length < items.length) {
+    const next = byPrev.get(link);
+    if (!next || next.length !== 1) return items.slice();
+    ordered.push(next[0]);
+    link = next[0].chain_hash;
+  }
+  return ordered;
+}
+
+/**
  * Verifies an ordered chronological sequence of append-only evidence items.
  * Fails closed on any missing tag, content hash mismatch, prev_chain_hash break,
  * or chain_hash mismatch.

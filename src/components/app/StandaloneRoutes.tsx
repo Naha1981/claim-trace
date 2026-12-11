@@ -16,6 +16,9 @@ const ForensicIntelligenceDesk = lazyNamed(() => import('../ForensicIntelligence
 const RelationshipGraph = lazyNamed(() => import('../RelationshipGraph'), 'RelationshipGraph');
 const EvidenceAnnotator = lazyNamed(() => import('../EvidenceAnnotator'), 'EvidenceAnnotator');
 const RetrospectiveLeakageView = lazyNamed(() => import('../RetrospectiveLeakageView'), 'RetrospectiveLeakageView');
+const BeforePayoutView = lazyNamed(() => import('../BeforePayoutView'), 'BeforePayoutView');
+const ClaimantPortalView = lazyNamed(() => import('../ClaimantPortalView'), 'ClaimantPortalView');
+const AiGovernanceView = lazyNamed(() => import('../AiGovernanceView'), 'AiGovernanceView');
 const IntakeView = lazyNamed(() => import('../IntakeView'), 'IntakeView');
 const ConnectToolsView = lazyNamed(() => import('../ConnectToolsView'), 'ConnectToolsView');
 const OwnerPage = lazyNamed(() => import('../OwnerPage'), 'OwnerPage');
@@ -70,6 +73,9 @@ export const STANDALONE_ROUTES: StandaloneRoute[] = [
   { match: (r) => r==='/rule-checks', title: 'SIM, RICA and mule rules', render: () => <RulesLab/> },
   { match: (r) => r==='/case-desk', title: 'Case desk', render: () => <CaseDesk/> },
   { match: (r) => r==='/connected-agents', title: 'Connected apps', render: () => <ConnectorsLab/> },
+  { match: (r) => r==='/before-payout', title: 'Before payout', render: () => <BeforePayoutView/> },
+  { match: (r) => r==='/claimant-portal', title: 'Claimant portal', render: () => <ClaimantPortalView/> },
+  { match: (r) => r==='/ai-governance', title: 'AI governance', render: () => <AiGovernanceView/> },
   { match: (r) => r==='/leakage', title: 'Sample leakage preview', render: ({ activeRole, navigate }) => <RetrospectiveLeakageView onNavigate={navigate} activeRole={activeRole}/> },
   { match: (r) => r==='/ops', title: 'Scheduled checks', render: ({ activeRole }) => <OpsView activeRole={activeRole}/> },
   { match: (r) => r==='/intake', title: 'Insurer intake', render: ({ activeRole, navigate }) => <IntakeView onNavigate={navigate} activeRole={activeRole}/> },

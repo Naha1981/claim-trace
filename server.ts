@@ -23,7 +23,10 @@ import {agentsApiRoutes, initAgentsPersistence} from './server/agentsApi';
 import {schedulerRoutes, startScheduler} from './server/scheduler';
 import {popiaRoutes} from './server/popiaApi';
 import {observabilityRoutes, initObservabilityPersistence, logServerError} from './server/observabilityApi';
-import {identityRoutes, initIdentityPersistence, enforceIdentitySession} from './server/identity';
+import {identityRoutes, initIdentityPersistence, initIdentityDb, identityOverview, enforceIdentitySession} from './server/identity';
+import { openCoreDb } from './server/coreDb';
+import { assertCoreStorageAllowed } from './server/coreStorage';
+import { WorkspaceRepo } from './server/workspaceDb';
 import {mapsApiRoutes, initMapsPersistence} from './server/mapsApi';
 import {teamRoomsRoutes} from './server/teamRooms';
 import {telcoApiRoutes, initTelcoPersistence} from './server/telcoApi';
@@ -60,7 +63,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
-import { NahaShieldStore } from './server/store';
+import { NahaShieldStore, attachWorkspaceDb } from './server/store';
 import { proposalReviewHandler } from './server/proposalReviewHttp';
 import { claimAgentAnalysisHandler } from './server/claimAgentAnalysisHttp';
 import { sourceInvestigationHandler } from './server/sourceInvestigationHttp';
@@ -196,7 +199,13 @@ async function startServer() {
   // Intake snapshots and outcome reconciliation live in PostgreSQL only. If the
   // database or its migration fails, the server still starts and these routes
   // answer 503 (never a file fallback); the rest of ClaimTrace keeps working.
-  const recon = await startReconciliation();
+  // Users, organisations and tenant workspaces: PostgreSQL whenever a database is configured, with no
+  // file fallback. A configured database that cannot start stops the server. Without a database, the
+  // local files are allowed only on a fictional-data host (server/coreStorage.ts).
+  const coreDb = await openCoreDb();
+  assertCoreStorageAllowed(coreDb !== null);
+  const workspaceDb = coreDb ? new WorkspaceRepo(coreDb) : null;
+  const recon = coreDb ? await startReconciliation(process.env, { sharedDb: coreDb }) : await startReconciliation();
   const reconStore: ReconStore | null = recon.store;
   // P0-5: workspace records (claims, evidence, adverse actions, appeals,
   // notification drafts, idempotency keys) persist to a local store and
@@ -205,12 +214,22 @@ async function startServer() {
   initObservabilityPersistence(process.env.NAHASHIELD_OBSERVABILITY_DATA || dataPath('observability.json'));
   initAgentsPersistence(process.env.NAHASHIELD_AGENTS_DATA || dataPath('agents-api.json'));
   // P0-7: authenticated tenants, users, roles and MFA persist too.
-  initIdentityPersistence(process.env.NAHASHIELD_IDENTITY_DATA || dataPath('identity.json'));
+  const identityFile = process.env.NAHASHIELD_IDENTITY_DATA || dataPath('identity.json');
+  if (coreDb) {
+    const { imported } = await initIdentityDb(coreDb, identityFile);
+    if (imported) console.log('[ClaimTrace] identity file imported into PostgreSQL; the file was renamed and is no longer read');
+  } else initIdentityPersistence(identityFile);
   // P1-1: address-verification records persist too.
   initMapsPersistence(process.env.NAHASHIELD_MAPS_DATA || dataPath('maps-api.json'));
   // P1-2: telco reports persist too.
   initTelcoPersistence(process.env.NAHASHIELD_TELCO_DATA || dataPath('telco-api.json'));
-  const isolation=workspaceIsolation(originalStore);
+  const isolation=workspaceIsolation(originalStore,{workspaceDb});
+  if (workspaceDb) {
+    const tenantWorkspaces = new Set(identityOverview().map((t) => isolation.workspaceIdFor(t.tenant_id)));
+    const moved = await workspaceDb.importLegacyDir(dataPath('workspaces'), (id) => tenantWorkspaces.has(id) ? 'tenant' : 'visitor');
+    if (moved.imported) console.log(`[ClaimTrace] workspaces: ${moved.imported} imported into PostgreSQL (files renamed, no longer read); ${moved.expired} expired visitor file(s) left in place and never read`);
+    attachWorkspaceDb(workspaceDb);
+  }
   const store=isolation.store;
   const healthMonitor = new InfrastructureHealthMonitor();
   // Warm up two initial real latency samples in the background so sparklines start with genuine trajectory data

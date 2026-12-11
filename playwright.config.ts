@@ -11,10 +11,20 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     ...(process.env.CT_CHROME ? { launchOptions: { executablePath: process.env.CT_CHROME, args: ['--no-sandbox'] } } : {}),
   },
-  webServer: process.env.CT_URL ? undefined : {
-    command: 'PORT=3100 NAHASHIELD_SCHEDULER=off SLACK_RELAY_ALLOW_LOCAL_TEST=1 CLAIMTRACE_SAMPLE_MODEL_STUB=1 MAPS_ADAPTER=nominatim npm run dev',
-    url: 'http://127.0.0.1:3100',
-    reuseExistingServer: false,
-    timeout: 90_000,
-  },
+  // The address tests talk to a local stand-in for the open map services, so CI
+  // does not depend on public OpenStreetMap servers. The app itself is unchanged.
+  webServer: process.env.CT_URL ? undefined : [
+    {
+      command: 'node tests/e2e/fixtures/fake-open-maps.mjs',
+      url: 'http://127.0.0.1:3199',
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+    {
+      command: 'PORT=3100 NAHASHIELD_SCHEDULER=off SLACK_RELAY_ALLOW_LOCAL_TEST=1 CLAIMTRACE_SAMPLE_MODEL_STUB=1 MAPS_ADAPTER=nominatim NOMINATIM_URL=http://127.0.0.1:3199 OVERPASS_URL=http://127.0.0.1:3199/api/interpreter PANORAMAX_URL=http://127.0.0.1:3199 npm run dev',
+      url: 'http://127.0.0.1:3100',
+      reuseExistingServer: false,
+      timeout: 90_000,
+    },
+  ],
 });

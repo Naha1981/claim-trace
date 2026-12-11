@@ -23,6 +23,10 @@ export type TieringConfig = {
 
 export const DEFAULT_RULE_WEIGHT: Record<string, number> = {
   'Possible duplicate payment': 3,
+  'Paid twice under one claim reference': 5,
+  'Unnatural death without a SAPS case number': 2,
+  'SAPS case number is not in the usual format': 2,
+  'SAPS case opened before the death': 3,
   'Same insured, date and amount on different references': 3,
   'Shared bank account across unrelated claims': 3,
   'Reused document across claims': 3,
@@ -37,6 +41,27 @@ export const DEFAULT_RULE_WEIGHT: Record<string, number> = {
   'Elevated early-claim rate against peers': 4,
   'Funeral parlour across many claims': 1,
   'Certifying doctor across many claims': 1,
+  // The file contradicts itself: a person checks before payment.
+  'ID number fails its check digit': 5,
+  'ID gender digit differs from the recorded gender': 5,
+  'Birth date differs from the ID number': 5,
+  'Bank account number cannot be valid': 5,
+  'One ID number under different names': 3,
+  'Shared phone number across unrelated claims': 2,
+  'Shared e-mail address across unrelated claims': 2,
+  'Shared address across unrelated claims': 2,
+  // Leakage: money already out of the door.
+  'Paid above the cover amount': 5,
+  'Paid more than the benefit due': 5,
+  'Parlour paid more than its invoice': 5,
+  'Premium arrears not deducted from the payout': 3,
+  'Paid while premiums had stopped': 4,
+  'Excess not recovered': 3,
+  'Salvage not recovered': 3,
+  'Third-party recovery not claimed': 3,
+  'Paid less than the benefit due': 2,
+  'Policy reinstated shortly before death': 3,
+  'Many late death registrations at one Home Affairs office': 2,
 };
 
 export const DEFAULT_TIERING: TieringConfig = {
@@ -57,12 +82,19 @@ const RING_RULES = new Set([
   'Beneficiary across unrelated lives',
   'Same insured identity paid more than once',
   "Cover held over another person's life",
+  'Shared phone number across unrelated claims',
+  'Shared e-mail address across unrelated claims',
 ]);
+const CONTACT_RULES = new Set(['Shared phone number across unrelated claims', 'Shared e-mail address across unrelated claims']);
 
 // Independent families. Two different families on one claim earn a stacking
 // bonus; two rules from one family share a source and do not.
 const FAMILY: Record<string, string> = {
   'Possible duplicate payment': 'payment',
+  'Paid twice under one claim reference': 'payment',
+  'Unnatural death without a SAPS case number': 'registry',
+  'SAPS case number is not in the usual format': 'registry',
+  'SAPS case opened before the death': 'registry',
   'Same insured, date and amount on different references': 'payment',
   'Same insured identity paid more than once': 'life',
   'Shared bank account across unrelated claims': 'money',
@@ -74,6 +106,21 @@ const FAMILY: Record<string, string> = {
   'Elevated early-claim rate against peers': 'timing',
   'Claim reported long after the event': 'timing',
   'Amount far above typical claim': 'amount',
+  'ID number fails its check digit': 'identity',
+  'ID gender digit differs from the recorded gender': 'identity',
+  'Birth date differs from the ID number': 'identity',
+  'One ID number under different names': 'identity',
+  'Bank account number cannot be valid': 'money',
+  'Shared phone number across unrelated claims': 'contact',
+  'Shared e-mail address across unrelated claims': 'contact',
+  'Shared address across unrelated claims': 'contact',
+  'Paid above the cover amount': 'overpaid',
+  'Paid more than the benefit due': 'overpaid',
+  'Parlour paid more than its invoice': 'overpaid',
+  'Premium arrears not deducted from the payout': 'overpaid',
+  'Paid while premiums had stopped': 'policy',
+  'Policy reinstated shortly before death': 'policy',
+  'Many late death registrations at one Home Affairs office': 'registry',
 };
 
 const norm = (s: string | undefined) => (s ?? '').trim().toLowerCase();
@@ -100,6 +147,7 @@ function linkSize(f: Finding): number {
   if (f.rule === 'Beneficiary across unrelated lives' || f.rule === "Cover held over another person's life") {
     return new Set(f.evidence_rows.map((r) => norm(r.insured_id || r.insured_name || r.claim_ref))).size;
   }
+  if (CONTACT_RULES.has(f.rule)) return new Set(f.evidence_rows.map((r) => norm(r.claimant_name || r.beneficiary_name || r.claim_ref))).size;
   return f.claim_refs.length;
 }
 
@@ -171,4 +219,30 @@ export function scoreClaim(findings: Finding[], claimRows: ClaimRow[], cfg: Tier
   const tier = tierFromScore(score, cfg);
   const basis = `Score ${score}: ${parts.join(' + ')}${notes.length ? '; ' + notes.join('; ') : ''}. ${cfg.high_at} or more is High, ${cfg.medium_at} to ${cfg.high_at - 1} Medium, below ${cfg.medium_at} Low. A tier sets review order only; it is a lead, not a finding of fraud.`;
   return { score, tier, basis, ring };
+}
+
+/**
+ * Per-product cut-offs: a funeral book that must pay in 48 hours may want a
+ * different High line from a life book. Keys are product names, compared
+ * without case. A product without an entry uses the defaults.
+ */
+export type ProductThresholds = Record<string, { high_at: number; medium_at: number }>;
+
+export function cleanThresholds(raw: unknown): ProductThresholds {
+  const out: ProductThresholds = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [product, v] of Object.entries(raw as Record<string, unknown>).slice(0, 20)) {
+    const t = v as { high_at?: unknown; medium_at?: unknown } | null;
+    const high = Number(t?.high_at), medium = Number(t?.medium_at);
+    const key = product.trim().toLowerCase().slice(0, 60);
+    if (!key || !Number.isInteger(high) || !Number.isInteger(medium)) continue;
+    if (medium < 1 || high <= medium || high > 20) continue;
+    out[key] = { high_at: high, medium_at: medium };
+  }
+  return out;
+}
+
+export function tieringForProduct(thresholds: ProductThresholds | undefined, product: string | undefined, base: TieringConfig = DEFAULT_TIERING): TieringConfig {
+  const t = thresholds?.[String(product ?? '').trim().toLowerCase()];
+  return t ? { ...base, high_at: t.high_at, medium_at: t.medium_at } : base;
 }

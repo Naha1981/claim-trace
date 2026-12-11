@@ -510,11 +510,13 @@ export type ReconStartup = { store: ReconStore | null; unavailable: string | nul
  * Personal values past their retention date are erased at start and every
  * few hours after.
  */
-export async function startReconciliation(env: NodeJS.ProcessEnv = process.env, opts: { log?: (m: string) => void; openDb?: (env: NodeJS.ProcessEnv) => Promise<ReconDb | null>; purgeEveryMs?: number } = {}): Promise<ReconStartup> {
+export async function startReconciliation(env: NodeJS.ProcessEnv = process.env, opts: { log?: (m: string) => void; openDb?: (env: NodeJS.ProcessEnv) => Promise<ReconDb | null>; purgeEveryMs?: number; sharedDb?: ReconDb | null } = {}): Promise<ReconStartup> {
   const log = opts.log ?? ((m: string) => console.warn(m));
   let db: ReconDb | null = null;
+  // A shared connection belongs to the caller: it is used, never closed here.
+  const shared = opts.sharedDb !== undefined;
   try {
-    db = await (opts.openDb ?? openReconciliationDb)(env);
+    db = shared ? opts.sharedDb! : await (opts.openDb ?? openReconciliationDb)(env);
     if (!db) return { store: null, unavailable: null, stop: () => undefined };
     const store = new ReconStore(db, undefined, { retentionDays: retentionDaysFrom(env) });
     await store.init();
@@ -527,7 +529,7 @@ export async function startReconciliation(env: NodeJS.ProcessEnv = process.env, 
   } catch (e) {
     const code = String((e as Error)?.message ?? e).split(':')[0].slice(0, 80);
     log(`[ClaimTrace] reconciliation unavailable (${code}); intake snapshot routes answer 503 until the database is fixed`);
-    await db?.close().catch(() => undefined);
+    if (!shared) await db?.close().catch(() => undefined);
     return { store: null, unavailable: 'database_not_ready', stop: () => undefined };
   }
 }

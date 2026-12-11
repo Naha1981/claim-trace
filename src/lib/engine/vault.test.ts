@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { sha256Hex, computeChainHash, GENESIS_CHAIN_HASH, verifyEvidenceChain } from './vault';
+import { sha256Hex, computeChainHash, GENESIS_CHAIN_HASH, orderByChainLinks, verifyEvidenceChain } from './vault';
 
 // P0-6: the vault hashing is pure TypeScript now so the browser dev bundle
 // renders. These vectors and the differential check pin it to the exact
@@ -59,4 +59,37 @@ test('chain hash and verification still work end to end', () => {
     } as never,
   ]);
   assert.equal(result.valid, true);
+});
+
+function sealedChain(dates: string[]) {
+  let prev = GENESIS_CHAIN_HASH;
+  return dates.map((created_at, i) => {
+    const content_summary = `Synthetic evidence ${i + 1}`;
+    const item = { evidence_id: `EVD-${String(i + 1).padStart(4, '0')}`, org_id: 'org_demo', case_ref: 'SYN-1', evidence_tag: 'Inference' as const, uploader_id: 'usr_1', created_at, content_summary, sha256_content: sha256Hex(content_summary), prev_chain_hash: prev, chain_hash: '' };
+    item.chain_hash = computeChainHash(item);
+    prev = item.chain_hash;
+    return item;
+  });
+}
+
+test('a database read ordered by date is put back in chain order, so a valid vault stays valid', () => {
+  // Item 3 is dated before item 2 but was appended after it (as in the seed data).
+  const chain = sealedChain(['2026-10-01T08:00:00.000Z', '2026-11-23T10:00:00.000Z', '2026-11-13T15:00:00.000Z']);
+  const byDate = [...chain].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  assert.equal(verifyEvidenceChain(byDate as never).valid, false, 'date order alone breaks the chain');
+  const restored = orderByChainLinks(byDate);
+  assert.deepEqual(restored.map((x) => x.evidence_id), ['EVD-0001', 'EVD-0002', 'EVD-0003']);
+  assert.equal(verifyEvidenceChain(restored as never).valid, true);
+});
+
+test('chain ordering never hides tampering: a gap, a fork or an edit still fails verification', () => {
+  const chain = sealedChain(['2026-10-01T08:00:00.000Z', '2026-10-02T08:00:00.000Z', '2026-10-03T08:00:00.000Z']);
+  const gap = [chain[0], chain[2]];
+  assert.deepEqual(orderByChainLinks(gap), gap, 'deleted middle item: input order kept');
+  assert.equal(verifyEvidenceChain(orderByChainLinks(gap) as never).valid, false);
+  const fork = [...chain, { ...chain[2], evidence_id: 'EVD-0099' }];
+  assert.deepEqual(orderByChainLinks(fork), fork, 'two items on one link: input order kept');
+  const edited = chain.map((x, i) => (i === 1 ? { ...x, content_summary: 'changed' } : x));
+  assert.equal(verifyEvidenceChain(orderByChainLinks(edited) as never).valid, false, 'edited content still caught');
+  assert.deepEqual(orderByChainLinks([]), []);
 });

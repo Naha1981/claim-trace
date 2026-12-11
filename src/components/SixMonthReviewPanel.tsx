@@ -5,6 +5,7 @@ import {useReviewDecisionStorage,REVIEW_WRITE_BLOCKED} from './useReviewDecision
 import {useReviewLedgerStorage,LEDGER_SAVE_FAILURE} from './useReviewLedgerStorage';
 import {formatZar} from '../utils/format';
 import {applyLedger,replayLedger,sampleLedgerEvents,EVENT_LABELS,type LedgerEvent,type LedgerEventType} from '../lib/engine/claimLedger';
+import {FrontPageLights} from './FrontPageLights';
 import {applyDecisions,reconcileSource,OUTCOME_LABELS,type Decision,type Decisions,type OutcomeId,type SixMonthReview,type SuspiciousClaim,type EarlyClaims} from '../lib/engine/sixMonthReview';
 
 // Six-month claims intelligence review: five sections for a claims manager.
@@ -32,6 +33,29 @@ export function DecisionForm({claim,onSave,onClear,disabled=false}:{claim:Suspic
   {err&&<p role="alert" className="sm-bad" style={{gridColumn:'1/-1',margin:0}}>{err}</p>}
   {claim.decision&&<small>Saved {new Date(claim.decision.decided_at).toLocaleString('en-ZA')} · this browser only</small>}
  </form>;
+}
+
+// Is it working, and is it fair? KPIs against the 48-hour deadline, flag
+// rates by province and language, and rules that drift month to month.
+export function MonitoringBlock({m}:{m?:SixMonthReview['monitoring']}){
+ if(!m)return null;
+ const k=m.kpis;const pct=(v:number|null)=>v==null?'Not in file':`${Math.round(v*100)}%`;
+ const watch=[...m.fairness.flatMap(f=>f.watch),...(m.drift?.watch??[]).map(w=>`"${w.rule}" ${w.change==='up'?`rose from ${w.earlier_per_100} to ${w.latest_per_100} per 100 claims in ${m.drift!.latest}`:`stopped firing in ${m.drift!.latest}`}. ${w.note}`)];
+ return <div className="sm-monitor" data-testid="monitoring">
+  <h4>Is it working, and is it fair?</h4>
+  <div className="sm-cards">
+   <span><b>{k.paid_within_48h==null?'Not in file':`${k.paid_within_48h} of ${k.paid_with_dates}`}</b><small>Paid within 48 hours of documents ({pct(k.paid_within_48h_share)})</small></span>
+   <span><b>{k.median_days_to_pay==null?'Not in file':`${k.median_days_to_pay} days`}</b><small>Typical time to pay</small></span>
+   <span><b>{k.green_claims.toLocaleString('en-ZA')} of {k.all_claims.toLocaleString('en-ZA')}</b><small>Green: could go straight through ({pct(k.green_share)})</small></span>
+   <span><b>{k.honest_delayed?`${k.honest_delayed.claims} · ${formatZar(k.honest_delayed.value_zar)}`:'Not in file'}</b><small>Green claims still paid after 48 hours</small></span>
+  </div>
+  {watch.length?<ul className="sm-watch" aria-label="Watch list">{watch.map(w=><li key={w}>{w}</li>)}</ul>:<p className="network-muted">No province or language is flagged far more than the rest, and no rule changed sharply in the latest month.</p>}
+  {(m.fairness.length>0||m.drift)&&<details className="network-info"><summary>Flag rates by group and month</summary>
+   {m.fairness.map(f=><table key={f.by} className="sm-table"><caption>By {f.by}</caption><thead><tr><th>{f.by}</th><th>Claims</th><th>Flagged</th><th>Red</th><th>Rate</th><th>Against the rest</th></tr></thead><tbody>{f.groups.map(g=><tr key={g.name}><td>{g.name}</td><td>{g.claims}</td><td>{g.flagged}</td><td>{g.red}</td><td>{pct(g.flag_rate)}</td><td>{g.ratio==null?'n/a':`${g.ratio}×`}</td></tr>)}</tbody></table>)}
+   {m.drift&&<table className="sm-table"><caption>By month</caption><thead><tr><th>Month</th><th>Claims</th><th>Flagged</th><th>Rate</th></tr></thead><tbody>{m.drift.months.map(x=><tr key={x.month}><td>{x.month}</td><td>{x.claims}</td><td>{x.flagged}</td><td>{pct(x.flag_rate)}</td></tr>)}</tbody></table>}
+  </details>}
+  {m.notes.length>0&&<p className="network-muted">{m.notes.join(' ')} A gap between groups is a question for a person, not proof of bias or of fraud.</p>}
+ </div>;
 }
 
 type ReviewPanelProps={review:SixMonthReview;fileName:string;findingsCount?:number};
@@ -83,7 +107,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
  const r=React.useMemo(()=>applyLedger(decided,ledger),[decided,ledger]);
  const o=r.overview;
  const rec=React.useMemo(()=>reconcileSource(o.claims_received,o.total_claim_value_zar,{declared_rows:declRows.trim()===''?undefined:Number(declRows),declared_total_zar:declTotal.trim()===''?undefined:Number(declTotal.replace(/[R\s,]/g,''))}),[o.claims_received,o.total_claim_value_zar,declRows,declTotal]);
- const list=r.suspicious.filter(s=>tier==='all'||s.risk_tier===tier);
+ const list=r.suspicious.filter(s=>tier==='all'||(tier==='amber'?s.risk_tier!=='High':s.risk_tier===tier));
  const shown=showAll?list:list.slice(0,25);
  const maxMonth=Math.max(1,...o.months.map(m=>m.claims));
  const f=r.financial;
@@ -95,6 +119,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
 
   {decisionError&&<p role="alert" data-testid="decision-storage-error">{decisionError}</p>}
   {storageError&&<p role="alert" data-testid="ledger-storage-error">{storageError}</p>}
+  <FrontPageLights review={r} fileName={fileName} onPick={l=>{if(l==='green')return;setTier(l==='red'?'High':'amber');setShowAll(false);document.getElementById('sm-flagged')?.scrollIntoView({behavior:'smooth',block:'start'});}}/>
   <h4>1. Portfolio overview</h4>
   <div className="sm-cards">
    <span><b>{fmtDate(o.period_start)} to {fmtDate(o.period_end)}</b><small>Period in file</small></span>
@@ -117,15 +142,15 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
   {o.import_exceptions.length>0&&<details className="network-info"><summary>Import exceptions ({o.import_exceptions.length})</summary><ul>{o.import_exceptions.map(w=><li key={w}>{w}</li>)}</ul></details>}
 
   {Boolean(o.payment_status_conflicts)&&<p role="status">{o.payment_status_conflicts} exact claim references have contradictory payment statuses. Source totals retain all rows, but no paid/pending financial position or prevention/recovery eligibility is inferred for these conflicts. Reconcile original transaction history first.</p>}
-  <h4>2. Suspicious claims</h4>
+  <h4 id="sm-flagged">2. Suspicious claims</h4>
   <p className="network-muted"><b>{r.suspicious_summary.claims}</b> flagged · {r.suspicious_summary.high} High · {r.suspicious_summary.medium} Medium · {r.suspicious_summary.low} Low. Each shows the rule that fired, the evidence rows, and an innocent explanation to rule out first.</p>
   <p className="network-muted" data-testid="review-csv-notice">{REVIEW_CSV_NOTICE}</p>
-  <div className="network-controls"><label>Risk tier<select aria-label="Filter by risk tier" value={tier} onChange={e=>{setTier(e.target.value);setShowAll(false);}}><option value="all">All tiers</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select></label><button type="button" aria-label="Download flagged claims (CSV)" onClick={()=>{const text=flaggedClaimsCsv(r.suspicious);download('flagged-claims.csv',text);setReceipt(`Downloaded flagged-claims.csv: ${r.suspicious.length} flagged claims, ${text.length.toLocaleString('en-ZA')} characters, at ${new Date().toLocaleTimeString('en-ZA')}. Check your Downloads folder.`);}}>Download flagged claims (CSV)</button></div>
+  <div className="network-controls"><label>Risk tier<select aria-label="Filter by risk tier" value={tier} onChange={e=>{setTier(e.target.value);setShowAll(false);}}><option value="all">All tiers</option><option value="High">High (red)</option><option value="amber">Medium and Low (amber)</option><option value="Medium">Medium</option><option value="Low">Low</option></select></label><button type="button" aria-label="Download flagged claims (CSV)" onClick={()=>{const text=flaggedClaimsCsv(r.suspicious);download('flagged-claims.csv',text);setReceipt(`Downloaded flagged-claims.csv: ${r.suspicious.length} flagged claims, ${text.length.toLocaleString('en-ZA')} characters, at ${new Date().toLocaleTimeString('en-ZA')}. Check your Downloads folder.`);}}>Download flagged claims (CSV)</button></div>
   {receipt&&<p role="status" className="sm-ok" data-testid="csv-receipt">{receipt}</p>}
   {findingsCount!=null&&<p className="network-muted" data-testid="findings-note">Why {findingsCount} findings but {r.suspicious_summary.claims} flagged claims: this review counts distinct claims, and adds rules the Findings list further down does not use (shared payout account, shared beneficiary, early claims, cover over other lives, provider share). One claim can carry several findings, and one finding can involve several claims.</p>}
   <ul className="sm-list">{shown.map(s=><li key={s.claim_ref} className="sm-item">
    <button type="button" aria-expanded={open===s.claim_ref} aria-label={`Claim ${s.claim_ref}, ${s.risk_tier} risk`} onClick={()=>setOpen(open===s.claim_ref?'':s.claim_ref)}>
-    <span className={tierClass(s.risk_tier)}>{s.risk_tier}</span> <strong>{s.claim_ref}</strong> · {s.product} · {formatZar(s.amount_zar)} · {s.status} · {s.rules.length} rule{s.rules.length===1?'':'s'} <span className={s.review_status==='Decided'?'sm-ok':'network-muted'}>· {s.review_status}</span>
+    <span className={tierClass(s.risk_tier)}>{s.risk_tier==='High'?'Red':'Amber'} · {s.risk_tier}</span> <strong>{s.claim_ref}</strong> · {s.product} · {formatZar(s.amount_zar)} · {s.status} · {s.rules.length} rule{s.rules.length===1?'':'s'} <span className={s.review_status==='Decided'?'sm-ok':'network-muted'}>· {s.review_status}</span>
    </button>
    {open===s.claim_ref&&<div className="sm-detail">
     {s.payment_status_conflict&&<p role="status"><strong>Payment status conflict:</strong> {s.source_status_kinds?.join(', ')}. No status transition is inferred from row order; reconcile source transactions before any action.</p>}
@@ -188,6 +213,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
   {ledger.rejected.length>0&&<details className="network-info"><summary>Refused events ({ledger.rejected.length})</summary><ul>{ledger.rejected.map(x=><li key={x.event.id}>{x.event.claim_ref} · {EVENT_LABELS[x.event.type]} · {x.event.id} · {formatZar(x.event.amount_zar)} · Transaction reference: {x.event.transaction_ref||'Not supplied'}: {x.reason}</li>)}</ul></details>}
   {ledger.accepted.length>0&&<table className="sm-table" data-testid="event-table"><thead><tr><th>Claim</th><th>Step</th><th>Amount</th><th>Transaction reference</th><th>Proof</th><th>By</th></tr></thead><tbody>{ledger.accepted.map(x=><tr key={x.id}><td>{x.claim_ref}</td><td>{EVENT_LABELS[x.type]}</td><td>{formatZar(x.amount_zar)}</td><td>{x.transaction_ref||'Not supplied'}</td><td>{x.evidence}</td><td>{x.recorded_by}</td></tr>)}</tbody></table>}
 
+  <MonitoringBlock m={r.monitoring}/>
   <h4>5. What to do next</h4>
   <ol className="sm-recs">{r.recommendations.map(x=><li key={x.title}><strong>{x.title}.</strong> {x.detail}<small>Based on: {x.basis}</small></li>)}</ol>
   <details className="network-box"><summary>Limits</summary><ul>{r.limits.map(x=><li key={x}>{x}</li>)}</ul></details>
