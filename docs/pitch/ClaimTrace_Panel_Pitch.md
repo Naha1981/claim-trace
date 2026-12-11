@@ -28,7 +28,7 @@ And ASISA counted three thousand eight hundred and fifty-four fraud cases. Worth
 
 [Pause]
 
-Now. Everyone in this room knows that's not the size of the problem. That's the size of what got *caught*.
+Now. Everyone in this room knows that's not the size of the problem. That's the size of what got _caught_.
 
 The real question, and honestly it's the question nobody likes to ask out loud, is: what about the claims we already paid? The ones that went through clean, got paid, got filed, and nobody ever looked at again?
 
@@ -62,7 +62,7 @@ This is the Look-back. An insurer exports six to twelve months of paid claims. U
 
 [Click: "Load synthetic six-month book". Wait for the findings.]
 
-What I've just loaded is a fictional book. About two thousand claims. And before I came in here, I'll be honest with you, we *planted* fraud in it. We know exactly which claims are bad. A hundred and sixteen of them.
+What I've just loaded is a fictional book. About two thousand claims. And before I came in here, I'll be honest with you, we _planted_ fraud in it. We know exactly which claims are bad. A hundred and sixteen of them.
 
 Duplicate payments. One bank account getting paid for four unrelated people who died. The same death certificate used on two claims. The same person insured on three policies held by three different people. Natural deaths inside the waiting period. Claims that come in weeks after the policy started.
 
@@ -96,7 +96,7 @@ You know the problem. You buy a system, it lights up like a Christmas tree, your
 
 [Pause]
 
-So we built traps in the other direction too. Honest claims that *look* suspicious.
+So we built traps in the other direction too. Honest claims that _look_ suspicious.
 
 A big family where everyone shares one bank account. That's normal in South Africa. A mother or a grandmother who's the beneficiary for the whole extended family. Also normal. A busy funeral parlour in a township that genuinely handles a lot of funerals. A policy held for fifteen years and claimed late because the family didn't know about it.
 
@@ -124,7 +124,7 @@ Okay, but here's the thing. Everything I've just shown you, we built. And I know
 
 You're right. So don't take my word for it.
 
-Here's what I'm offering. Give us six to twelve months of your paid claims. And, um, this is the part I like: take some cases your team has *already* caught. Fraud you already know about. Hide them in the file. Don't tell us which ones.
+Here's what I'm offering. Give us six to twelve months of your paid claims. And, um, this is the part I like: take some cases your team has _already_ caught. Fraud you already know about. Hide them in the file. Don't tell us which ones.
 
 We run the look-back. Your own investigators check every lead. If your hidden cases don't come out near the top, you've lost nothing, and you can show us the door.
 
@@ -140,7 +140,7 @@ That's a blind test, on your data, judged by your people. I can't think of a fai
 
 So that's money already gone. Now, the claims coming in tomorrow.
 
-The same checks run on every new claim as it arrives. A claim that looks risky is held *before* payment. Not declined. Held. It goes to this queue, ranked by deadline first, then by Rand.
+The same checks run on every new claim as it arrives. A claim that looks risky is held _before_ payment. Not declined. Held. It goes to this queue, ranked by deadline first, then by Rand.
 
 [Click the top claim row.]
 
