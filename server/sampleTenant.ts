@@ -1,4 +1,5 @@
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import * as T from '../src/lib/engine/tenantAccess';
 import { SAMPLE, signOff, totals, fee, billable, type Entry } from '../src/lib/engine/valueBoard';
@@ -51,7 +52,10 @@ function deskRefused(q: express.Request, res: express.Response) {
 export function sampleTenantRoutes() {
   const r = express.Router();
   r.use((_q, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
-  r.post('/login', async (q, res) => {
+  // Per-connection request limits: generous for people, a wall for scripts.
+  r.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Wait a minute and try again.' } }));
+  const loginLimit = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many sign-in attempts. Wait a minute and try again.' } });
+  r.post('/login', loginLimit, async (q, res) => {
     const email = String(q.body?.email || '').trim().toLowerCase(); const f = fails.get(email) ?? 0;
     const a = T.login(email, String(q.body?.password || ''), f);
     if (!a.ok || !a.user) { if (f < 3) fails.set(email, f + 1); log(null, email, 'sign-in', 'failed'); return res.status(401).json({ error: a.reason }); }
