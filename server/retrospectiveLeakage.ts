@@ -147,12 +147,12 @@ export function leakageRoutes() {
     let fileName = 'uploaded.csv';
     try { fileName = decodeURIComponent(String(req.headers['x-file-name'] ?? 'uploaded.csv')).slice(0, 200) || 'uploaded.csv'; } catch { /* keep default */ }
     const body = req.body;
-    if (!Buffer.isBuffer(body) || body.length === 0) return res.status(400).json({ error: 'File content is required', code: 'EMPTY_FILE' });
+    if (Array.isArray(body) || !Buffer.isBuffer(body) || body.byteLength === 0) return res.status(400).json({ error: 'File content is required', code: 'EMPTY_FILE' });
     if (!/\.(xlsx|xlsm|csv|txt)$/i.test(fileName)) return res.status(400).json({ error: 'Upload a .csv or .xlsx file.', code: 'UNSUPPORTED_TYPE' });
     try {
       const sheetHeader = req.headers['x-sheet'];
       const out = await analyseInWorker({ mode: 'analyse', fileName, bytes: new Uint8Array(body.buffer, body.byteOffset, body.byteLength), sheet: typeof sheetHeader === 'string' ? sheetHeader : undefined });
-      return res.json({ file_name: fileName, synthetic: false, bytes: body.length, ...out });
+      return res.json({ file_name: fileName, synthetic: false, bytes: body.byteLength, ...out });
     } catch (e) {
       return sendJobError(res, e, 'This file could not be read. Check that it is a CSV or Excel export with a header row.');
     }
