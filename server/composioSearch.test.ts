@@ -23,7 +23,7 @@ test('checkQuery refuses ID numbers and account-sized numbers but allows claim r
   assert.deepEqual(checkQuery('  Sample   Broker\nCo '), { ok: true, query: 'Sample Broker Co' });
   assert.equal(checkQuery('0821234567').ok, true);
   assert.equal(checkQuery('+27 82 123 4567').ok, true);
-  assert.deepEqual(checkQuery('6001015009089'), { ok: false, error: 'QUERY_HAS_ID_OR_ACCOUNT_NUMBER' });
+  assert.deepEqual(checkQuery('6001015009088'), { ok: false, error: 'QUERY_HAS_ID_OR_ACCOUNT_NUMBER' });
   assert.deepEqual(checkQuery('ID 600101 5009 089'), { ok: false, error: 'QUERY_HAS_ID_OR_ACCOUNT_NUMBER' });
   assert.deepEqual(checkQuery('acc 62123456789'), { ok: false, error: 'QUERY_HAS_ID_OR_ACCOUNT_NUMBER' });
   assert.deepEqual(checkQuery('4111-1111-1111-1111'), { ok: false, error: 'QUERY_HAS_ID_OR_ACCOUNT_NUMBER' });

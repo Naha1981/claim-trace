@@ -330,9 +330,9 @@ test('vault merkle: one root fingerprints the vault; per-record inclusion proofs
 
 test('popia pdf: masks SA IDs, emails, and phones and builds separated KPI & ledger metrics', () => {
   const masked = sanitizePopiaText(
-    'Claimant ID 8001015009087 email claimant@example.co.za phone +27821234567 and 0834567890',
+    'Claimant ID 8001015009088 email claimant@example.co.za phone +27821234567 and 0834567890',
   );
-  assert.equal(masked.includes('8001015009087'), false);
+  assert.equal(masked.includes('8001015009088'), false);
   assert.equal(masked.includes('claimant@example.co.za'), false);
   assert.equal(masked.includes('+27821234567'), false);
   assert.equal(masked.includes('0834567890'), false);
@@ -710,7 +710,7 @@ test('evidence ingestion: validates MIME/magic bytes, sanitizes filenames, extra
 
   // Processes CSV claim bordereaux with PII masking & claim ref extraction
   const csvBytes = new TextEncoder().encode(
-    'claim_id,policy_ref,sa_id,phone,amount\nCLM-SYN-9044,SYN-POL-006,8001015009087,0825550199,340000\n',
+    'claim_id,policy_ref,sa_id,phone,amount\nCLM-SYN-9044,SYN-POL-006,8001015009088,0825550199,340000\n',
   );
   const csvResult = processEvidencePayload({
     bytes: csvBytes,
@@ -725,7 +725,7 @@ test('evidence ingestion: validates MIME/magic bytes, sanitizes filenames, extra
   assert.deepEqual(csvResult.meta.extracted_refs, ['CLM-SYN-9044', 'SYN-POL-006']);
   assert.equal(csvResult.suggested_case_ref, 'CLM-SYN-9044');
   assert.ok(csvResult.meta.pii_redactions_count >= 3);
-  assert.equal(csvResult.extracted_summary.includes('8001015009087'), false);
+  assert.equal(csvResult.extracted_summary.includes('8001015009088'), false);
   assert.equal(csvResult.extracted_summary.includes('0825550199'), false);
   assert.equal(csvResult.extracted_summary.includes('assessor@insurer.co.za'), false);
   assert.ok(csvResult.extracted_summary.includes('[SA-ID-REDACTED]'));

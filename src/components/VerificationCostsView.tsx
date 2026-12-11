@@ -5,13 +5,15 @@ import type { RoleId } from '../lib/engine/types';
 import { apiFetch, apiHeaders, ROLE_LABELS } from '../utils/format';
 import { EmptyState } from './EmptyState';
 import { formatRand, fieldLabel, providerName, LEVER_LABELS, type FieldId, type Lever, type RouteDecision } from '../lib/engine/verificationCosts';
+import { syntheticValidSaId } from '../lib/engine/syntheticSaId';
 
 // Verification cost optimisation (PRD v0.2). Fictional book, simulated providers.
 // Every number on this page comes from the server ledger; nothing is computed in the browser.
 
 type Tab = 'overview' | 'check' | 'sweep' | 'invoices' | 'rates' | 'ledger';
 const TABS: [Tab, string][] = [['overview', 'Savings'], ['check', 'Run a check'], ['sweep', 'Book sweep'], ['invoices', 'Invoices'], ['rates', 'Rate card'], ['ledger', 'Ledger']];
-const SAMPLE_ID = '6001015009089';
+// Fictional; the check digit is computed so the sample passes the checksum gate.
+const SAMPLE_ID = syntheticValidSaId('600101500908');
 const BASE = '/api/verification-costs';
 
 interface Overview {

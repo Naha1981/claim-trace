@@ -99,7 +99,7 @@ async function probe(base: string, kind: string): Promise<unknown> {
     case 'scheduler':
       return call(base, 'GET', '/v1/ops/scheduler');
     case 'observability':
-      return call(base, 'POST', '/v1/errors', { message: 'acceptance probe: screen froze near ID 8001015009087', route: '/acceptance-probe', app_version: 'acceptance' });
+      return call(base, 'POST', '/v1/errors', { message: 'acceptance probe: screen froze near ID 8001015009088', route: '/acceptance-probe', app_version: 'acceptance' });
     default:
       return { skipped: 'no probe' };
   }

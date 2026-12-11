@@ -15,8 +15,8 @@
       "manifest": "package.json",
       "lockfile": "package-lock.json",
       "manifest_sha256": "68ef91bf009c30b3ba119dc97fbe589a22e48448179341510c46a9470e9a710a",
-      "lockfile_sha256": "b791282538329eff3d29dc8df9d1b4aee45e2e3174bf916fe71e3d23dd7a5295",
-      "package_records": 949,
+      "lockfile_sha256": "30179ebf0973353081c0aa65ca95cbcc0e7811e0ff8625132e6511d971f1c747",
+      "package_records": 961,
       "dependencies": [
         {
           "name": "@electric-sql/pglite",
@@ -319,10 +319,10 @@
           "name": "firebase",
           "section": "dependencies",
           "requested": "^13.4.0",
-          "version": "13.4.0",
+          "version": "13.5.0",
           "license": "Apache-2.0",
-          "resolved": "https://registry.npmjs.org/firebase/-/firebase-13.4.0.tgz",
-          "integrity": "sha512-4B7M7U7eOF4cEaQgmooXNwCm7zAJEuPs+YJdZaGUCe9AGRuZ7Mo5OQhTzlT60Ncr/f3vQsefsxvzJCFK61GM6w=="
+          "resolved": "https://registry.npmjs.org/firebase/-/firebase-13.5.0.tgz",
+          "integrity": "sha512-9UzXCKt0Gei0zrrU5C0jGx8huEfgtcjGmKezd+a43QgPe0/E3IK4G5r8Pl76CbaurPuPFLV8N1xVK/IX+mPfkg=="
         },
         {
           "name": "jsdom",

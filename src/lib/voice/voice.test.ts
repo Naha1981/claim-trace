@@ -4,8 +4,8 @@ import { redactPii } from './piiRedact';
 import { resolveVoiceCommand, VOICE_COMMANDS } from './voiceCommands';
 
 test('redaction: SA ID, phone, bank account, email hidden before preview', () => {
-  const r = redactPii('Call me on 0821234567 or +27 82 123 4567, my ID is 8001015009087, pay into 12345678901, email sipho.dlamini@example.co.za');
-  assert.ok(!r.redacted.includes('8001015009087'));
+  const r = redactPii('Call me on 0821234567 or +27 82 123 4567, my ID is 8001015009088, pay into 12345678901, email sipho.dlamini@example.co.za');
+  assert.ok(!r.redacted.includes('8001015009088'));
   assert.ok(!r.redacted.includes('0821234567'));
   assert.ok(!r.redacted.includes('sipho.dlamini@example.co.za'));
   assert.ok(!r.redacted.includes('12345678901'));

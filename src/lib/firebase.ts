@@ -193,13 +193,14 @@ export async function syncApprovalRecordToFirestore(params: {
       params.record.entry_id,
     );
 
+    // The signature this person applies carries their own Firebase uid; the rules refuse any other.
     const mapSignature = (
       sig: LedgerApprovalWorkflowRecord['forensics_signature'],
     ) =>
       sig
         ? {
             role: sig.role,
-            signerUid: sig.signer_id,
+            signerUid: sig.role === params.actorRole ? uid : sig.signer_id,
             signerName: sig.signer_name,
             signatureDigest: sig.signature_digest,
             challengeCode: sig.challenge_code,

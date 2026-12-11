@@ -142,8 +142,10 @@ export function buildStatement(tenantId: string, month: string): Statement {
     row.entries += 1; row.credited_cents += e.credited_cents; row.fee_cents += e.fee_cents;
   }
   const existing = [...statements.values()].find((st) => st.tenant_id === tenantId && st.month === month && st.status === 'frozen');
+  // A frozen statement is a sealed record: its totals must keep matching frozen_hash. Hand it back unchanged.
+  if (existing) return existing;
   const st: Statement = {
-    statement_id: existing?.statement_id ?? nid('stm'), tenant_id: tenantId, month,
+    statement_id: nid('stm'), tenant_id: tenantId, month,
     confirmed_entry_ids: confirmed.map((e) => e.entry_id), totals,
     executive_summary: {
       headline: totals.entries === 0 ? 'No confirmed savings this month.' : `R${(totals.credited_cents / 100).toFixed(2)} credited across ${totals.entries} confirmed entr${totals.entries === 1 ? 'y' : 'ies'}.`,
@@ -153,8 +155,8 @@ export function buildStatement(tenantId: string, month: string): Statement {
       month, generated_at: now(), totals, class_breakdown: classBreakdown,
       note: 'Board pack data. The board-ready PDF is rendered from this object by the existing report generator (src/utils/pdfReport.ts); protected money is shown separately and never charged a fee.',
     },
-    status: existing?.status ?? 'open', frozen_hash: existing?.frozen_hash, frozen_by: existing?.frozen_by, frozen_at: existing?.frozen_at,
-    created_at: existing?.created_at ?? now(),
+    status: 'open',
+    created_at: now(),
   };
   statements.set(st.statement_id, st);
   persist();
