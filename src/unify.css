@@ -112,3 +112,29 @@ html[data-theme="dark"] .enterprise-shell .ve-entrypoint { background: var(--ns-
 html[data-theme="dark"] .enterprise-shell .ve-entrypoint p { color: var(--ns-secondary); }
 html[data-theme="dark"] .enterprise-shell .ve-entrypoint button { background: var(--ct-primary); color: var(--ct-on-primary); }
 
+
+/* Front page: red, amber, green, then the rands Finance signs. Tokens only. */
+.ct-front{margin:var(--ct-space-4) 0;padding:var(--ct-space-4);border:1px solid var(--ct-rule);border-radius:var(--ct-radius-card);background:var(--ct-surface)}
+.ct-front-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--ct-space-3);flex-wrap:wrap}
+.ct-front-head h4{margin:0;border:0;padding:0;font-size:var(--ct-text-md)}
+.ct-front-head p{margin:var(--ct-space-1) 0 0;color:var(--ct-muted);font-size:var(--ct-text-sm)}
+.ct-lights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--ct-space-3);margin-top:var(--ct-space-3)}
+.ct-light{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:var(--ct-space-3);border-radius:var(--ct-radius-md);border:1px solid var(--ct-rule);border-left-width:6px;background:var(--ct-surface);color:var(--ct-ink);cursor:pointer;font:inherit;min-width:0}
+.ct-light:hover{background:var(--ct-hover-wash)}
+.ct-light-k{display:flex;align-items:center;gap:var(--ct-space-2);font-size:var(--ct-text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.ct-light-k i{width:10px;height:10px;border-radius:var(--ct-radius-pill);display:inline-block}
+.ct-light b{font-size:var(--ct-text-2xl);line-height:1.1}
+.ct-light small{color:var(--ct-muted);font-size:var(--ct-text-sm)}
+.ct-light-m{color:var(--ct-muted);font-size:var(--ct-text-xs);margin-top:var(--ct-space-1)}
+.ct-light-red{border-left-color:var(--ct-red);background:var(--ct-red-bg)}.ct-light-red i{background:var(--ct-red)}.ct-light-red .ct-light-k{color:var(--ct-red)}
+.ct-light-amber{border-left-color:var(--ct-amber);background:var(--ct-amber-bg)}.ct-light-amber i{background:var(--ct-amber)}.ct-light-amber .ct-light-k{color:var(--ct-amber)}
+.ct-light-green{border-left-color:var(--ct-green);background:var(--ct-green-bg)}.ct-light-green i{background:var(--ct-green)}.ct-light-green .ct-light-k{color:var(--ct-green)}
+.ct-front-money{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--ct-space-2);margin-top:var(--ct-space-3)}
+.ct-front-money span{border:1px solid var(--ct-rule);border-radius:var(--ct-radius-sm);padding:var(--ct-space-2) var(--ct-space-3);min-width:0}
+.ct-front-money b{display:block;font-size:var(--ct-text-md)}
+.ct-front-money small{color:var(--ct-muted);font-size:var(--ct-text-xs)}
+.ct-front-reds{list-style:none;margin:var(--ct-space-3) 0 0;padding:0;display:grid;gap:var(--ct-space-1)}
+.ct-front-reds li{display:grid;grid-template-columns:150px 1fr auto;gap:var(--ct-space-3);font-size:var(--ct-text-sm);padding:var(--ct-space-1) 0;border-bottom:1px solid var(--ct-rule)}
+.ct-front-reds em{font-style:normal;color:var(--ct-muted)}
+.ct-front,.ct-front b,.ct-front-head h4,.ct-front-reds b,.ct-front-reds span{color:var(--ct-ink)}
+@media(max-width:760px){.ct-lights,.ct-front-money{grid-template-columns:1fr}.ct-front-reds li{grid-template-columns:1fr auto}.ct-front-reds li span{grid-column:1/-1}}

@@ -1,4 +1,5 @@
 import express from 'express';
+import { funeralLeakageSample } from '../src/lib/engine/funeralLeakageSample';
 import { analyseLeakage, analyseRows, demoCsv, parseCsv } from '../src/lib/engine/leakageEngine';
 import { ingestCsvText, ingestClaimRows } from '../src/lib/engine/claimsFileIngest';
 import { rowsFromXlsx } from './claimsFileParse';
@@ -49,6 +50,15 @@ export function leakageRoutes() {
       ...analysis,
       review: buildSixMonthReview(rows, { analysis, ingest: report, synthetic: true }),
     });
+  });
+
+  // Fictional funeral book with leakage and the claim-form checks a claims team
+  // misses under a 48-hour deadline. Same ingest and analysis path as an upload.
+  r.get('/funeral-sample', (_req, res) => {
+    const fileName = 'fictional-funeral-book-with-leakage.csv';
+    const { rows, report } = ingestCsvText(funeralLeakageSample().csv, fileName, parseCsv);
+    const analysis = analyseRows(rows);
+    res.json({ file_name: fileName, synthetic: true, format: 'csv', ingest_report: report, ...analysis, review: buildSixMonthReview(rows, { analysis, ingest: report, synthetic: true }) });
   });
 
   r.post('/analyse', (req, res) => {

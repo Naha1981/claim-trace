@@ -3,6 +3,7 @@ import {
   DEATH_VERIFICATION_CHECKLIST,
   TRACING_SOURCES,
 } from './tracingSources';
+import { bankAccountProblem, GENDER_WORD, moneyOrNull, normaliseContact, normaliseGender, normaliseProviderName, parseSaId, yesNo } from './claimDataChecks';
 
 // Retrospective claims-file leakage review.
 // Read-only and in-memory: an uploaded CSV is analysed and discarded. Nothing is
@@ -38,6 +39,41 @@ export const LATE_REPORT_DAYS = 180; // illustrative, not calibrated
 export const AGENT_MIN_CLAIMS = 5; // illustrative, not calibrated
 export const AGENT_MIN_SHARE = 0.3; // illustrative, not calibrated
 export const PROVIDER_MIN_CLAIMS = 3; // illustrative, not calibrated
+/** One month of cover plus a 30-day grace period. Illustrative; the policy schedule decides. */
+export const LAPSE_GRACE_DAYS = 60;
+export const REINSTATEMENT_WINDOW_DAYS = 90;
+export const LATE_REGISTRATION_DAYS = 30;
+export const OFFICE_MIN_LATE = 5;
+
+/**
+ * What kind of money question a finding raises. Leakage is money paid out
+ * that should not have been, with nobody suspecting anything; a fraud signal is
+ * a pattern that needs an investigator; a data check is a file that
+ * contradicts itself; customer means the family may have been underpaid.
+ */
+export type FindingCategory = 'leakage' | 'fraud_signal' | 'data_check' | 'customer';
+
+export const RULE_CATEGORY: Record<string, FindingCategory> = {
+  'Possible duplicate payment': 'leakage',
+  'Paid twice under one claim reference': 'leakage',
+  'Same insured, date and amount on different references': 'leakage',
+  'Same insured identity paid more than once': 'leakage',
+  'Paid above the cover amount': 'leakage',
+  'Paid more than the benefit due': 'leakage',
+  'Premium arrears not deducted from the payout': 'leakage',
+  'Paid while premiums had stopped': 'leakage',
+  'Parlour paid more than its invoice': 'leakage',
+  'Excess not recovered': 'leakage',
+  'Salvage not recovered': 'leakage',
+  'Third-party recovery not claimed': 'leakage',
+  'Paid less than the benefit due': 'customer',
+  'ID number fails its check digit': 'data_check',
+  'ID gender digit differs from the recorded gender': 'data_check',
+  'Birth date differs from the ID number': 'data_check',
+  'Bank account number cannot be valid': 'data_check',
+};
+export const categoryOf = (rule: string): FindingCategory => RULE_CATEGORY[rule] ?? 'fraud_signal';
+
 export const PROVIDER_MIN_SHARE = 0.05; // illustrative; applied only to files of 100+ claims so a big book is not all flagged
 
 export type Finding = {
@@ -54,6 +90,10 @@ export type Finding = {
   evidence_rows: ClaimRow[];
   status: 'Needs human investigation';
   evidence_class?: 'Inference';
+  /** Leakage, fraud signal, data check or customer. */
+  category?: FindingCategory;
+  /** Rands at stake on this finding: the overpaid part for leakage, the paid value otherwise. */
+  exposure_zar?: number;
 };
 
 export function parseCsv(text: string): string[][] {
@@ -275,14 +315,20 @@ export function analyseRows(rows: ClaimRow[]) {
     next_check: string,
     death_checklist: boolean,
     tracing: boolean,
+    exposure?: number,
   ) => {
     const refs = [...new Set(group.map((r, i) => ref(r, rowIndices.get(r) ?? 0)))];
+    const flaggedPaid = sumPaid(group.filter(paid));
+    const amounts = group.filter(paid).map((r) => parseAmount(r.amount_zar));
+    const repeatOnly = rule === 'Possible duplicate payment' || rule === 'Paid twice under one claim reference' || rule === 'Same insured, date and amount on different references' || rule === 'Same insured identity paid more than once';
     findings.push({
       id: `LEAK-${String(findings.length + 1).padStart(3, '0')}`,
       rule,
       subject,
       claim_refs: refs,
-      amount_flagged_zar: sumPaid(group.filter(paid)),
+      amount_flagged_zar: flaggedPaid,
+      category: categoryOf(rule),
+      exposure_zar: Math.round((exposure ?? (repeatOnly && amounts.length > 1 ? flaggedPaid - Math.max(...amounts) : flaggedPaid)) * 100) / 100,
       reason,
       innocent_explanation,
       next_check,
@@ -309,6 +355,11 @@ export function analyseRows(rows: ClaimRow[]) {
   // 1. Possible duplicate payment: same claim reference more than once, or the
   // same insured, date and amount twice.
   for (const [k, g] of by((r) => norm(r.claim_ref))) {
+    const payRefs = new Set(g.filter(paid).map((r) => norm(r.payment_ref || '')).filter(Boolean));
+    if (k && payRefs.size > 1) {
+      add('Paid twice under one claim reference', g[0].claim_ref || k, g, `Claim reference ${k} was paid ${payRefs.size} times under different payment references.`, 'A second benefit on the same claim (for example a parlour payment and a family payment) can carry its own payment reference.', 'Match each payment reference to the bank statement; if one claim was paid twice, open a recovery.', false, true);
+      continue;
+    }
     if (k && g.length > 1) {
       add('Possible duplicate payment', g[0].claim_ref || k, g, `Claim reference ${k} appears ${g.length} times in the file. Repeated rows may describe one payment or multiple benefits; no duplicate settlement is established.`, 'A corrected re-submission or a system export duplication can look identical. Check payment run IDs.', 'Match both rows to bank payment runs; if one claim was paid twice, quantify and start recovery.', false, true);
     }
@@ -432,9 +483,126 @@ export function analyseRows(rows: ClaimRow[]) {
 
   // 9. Service provider concentration (funeral parlour or doctor).
   for (const [field, label] of [['funeral_parlour', 'Funeral parlour across many claims'], ['doctor', 'Certifying doctor across many claims']] as const) {
-    for (const [k, g] of by((r) => norm(r[field]))) {
+    for (const [k, g] of by((r) => normaliseProviderName(r[field]))) {
       if (k && g.length >= PROVIDER_MIN_CLAIMS && distinct(g.map(householdOf)) >= PROVIDER_MIN_CLAIMS && (rows.length < 100 || g.length / rows.length >= PROVIDER_MIN_SHARE)) {
         add(label, g[0][field], g, `One fictional ${field.replace('_', ' ')} appears on ${g.length} unrelated claims. Association is not wrongdoing.`, 'High service volume or a popular provider explains most concentrations.', 'Confirm each service directly with the provider using independently found contact details.', true, false);
+      }
+    }
+  }
+
+  // ---------- Checks the file can settle by itself ----------
+  // 10. SA ID numbers: check digit, gender digit, birth date. Only 13-digit
+  // values are read; internal references are skipped.
+  for (const r of rows) {
+    for (const [col, who] of [['insured_id', 'insured'], ['claimant_id', 'claimant']] as const) {
+      const id = parseSaId(r[col] || '', r.claim_date || undefined);
+      if (!id) continue;
+      if (!id.checksum_ok) {
+        add('ID number fails its check digit', `${r.claim_ref}: ${who} ID`, [r], `The ${who} ID number on this claim fails the Home Affairs check digit, so at least one digit is wrong.`, 'A typing slip when the number was captured is the usual cause.', `Compare the ${who} ID number with the certified ID copy on file, then confirm it with Home Affairs before payment.`, who === 'insured', false);
+        continue;
+      }
+      if (who !== 'insured') continue;
+      const recorded = normaliseGender(r.insured_gender);
+      if (recorded && recorded !== id.gender) {
+        add('ID gender digit differs from the recorded gender', r.claim_ref, [r], `Digits 7 to 10 of the ID number (${id.id.slice(6, 10)}) mean ${GENDER_WORD[id.gender]}, but the claim records the insured as ${GENDER_WORD[recorded]}. Both cannot be right.`, 'A capture slip in the gender field, or a person whose ID was reissued after a legal change of gender.', 'Check the certified ID copy and the death certificate. Confirm the ID with Home Affairs before payment.', true, false);
+      }
+      const dob = r.insured_birth_date || '';
+      if (dob && id.birth_date && dob !== id.birth_date) {
+        add('Birth date differs from the ID number', r.claim_ref, [r], `The ID number gives a birth date of ${id.birth_date}, but the claim records ${dob}.`, 'A capture slip in either field. Very old IDs can carry a different date from other records.', 'Check the certified ID copy and the death certificate, then confirm with Home Affairs.', true, false);
+      }
+    }
+  }
+
+  // 11. Bank account numbers that cannot exist (from the file alone).
+  for (const r of rows) {
+    const problem = bankAccountProblem(r.bank_account);
+    if (problem) add('Bank account number cannot be valid', r.claim_ref, [r], `The payout account number ${problem}.`, 'A capture slip, or a placeholder typed while the real number was awaited.', 'Get a bank confirmation letter and run an account verification with the bank before any payment.', false, paid(r));
+  }
+
+  // 12. One ID number under different names.
+  for (const [id, g] of by((r) => (parseSaId(r.insured_id || '') ? norm(r.insured_id) : ''))) {
+    const names = new Set(g.map((r) => norm(r.insured_name).replace(/_/g, ' ')).filter(Boolean));
+    if (id && names.size >= 2) add('One ID number under different names', g[0].insured_id, g, `One ID number appears under ${names.size} different insured names.`, 'Spelling differences, a married name or initials against a full name.', 'Compare the names with the ID copy; confirm with Home Affairs which person holds this ID number.', true, true);
+  }
+
+  // 13. A phone number, e-mail or address shared by unrelated claimants.
+  // Groups where every claim came through one funeral parlour are left out:
+  // parlours often lodge claims for families and give their own contact details.
+  for (const [kind, label] of [['phone', 'phone number'], ['email', 'e-mail address'], ['address', 'address']] as const) {
+    for (const [k, g] of by((r) => normaliseContact(kind, r[kind]))) {
+      if (!k) continue;
+      const claimants = distinct(g.map((r) => norm(r.claimant_name || r.beneficiary_name || r.claim_ref)));
+      const households = distinct(g.map(householdOf));
+      const parlours = new Set(g.map((r) => normaliseProviderName(r.funeral_parlour)));
+      if (claimants < 2 || households < 2) continue;
+      if (parlours.size === 1 && !parlours.has('')) continue;
+      add(`Shared ${label} across unrelated claims`, g[0][kind], g, `One ${label} is given by ${claimants} different claimants on ${new Set(g.map((r) => r.claim_ref)).size} claims, with no household link between them.`, kind === 'address' ? 'Flats, hostels, care homes and family homes house several claimants lawfully.' : 'A family member, a broker or a parlour may have lodged the claims for several families.', `Phone or write to each claimant on details found independently and ask who the ${label} belongs to.`, false, true);
+    }
+  }
+
+  // ---------- Leakage: money paid out that nobody questioned ----------
+  for (const r of rows) {
+    if (!paid(r)) continue;
+    const amount = parseAmount(r.amount_zar);
+    const cover = moneyOrNull(r.sum_assured_zar);
+    const due = moneyOrNull(r.benefit_due_zar);
+    const arrears = moneyOrNull(r.premium_arrears_zar);
+    if (cover !== null && cover > 0 && amount > cover + 0.5) {
+      add('Paid above the cover amount', r.claim_ref, [r], `Paid R${amount.toLocaleString('en-ZA')} against cover of R${cover.toLocaleString('en-ZA')} on the policy.`, 'A second benefit or rider paid in the same line, or a cover increase not yet in this extract.', 'Compare the payment with the policy schedule and any rider; if it was overpaid, open a recovery.', false, true, amount - cover);
+    }
+    if (due !== null && due > 0 && amount > due + 0.5 && !(cover !== null && amount > cover + 0.5)) {
+      add('Paid more than the benefit due', r.claim_ref, [r], `Paid R${amount.toLocaleString('en-ZA')} where the benefit due was R${due.toLocaleString('en-ZA')}.`, 'Interest on a late payment, or a benefit recalculated after this extract.', 'Recalculate the benefit from the policy schedule; if it was overpaid, open a recovery.', false, true, amount - due);
+    }
+    if (due !== null && due > 0 && amount + 0.5 < due && (arrears === null || Math.abs(due - amount - arrears) > 0.5)) {
+      add('Paid less than the benefit due', r.claim_ref, [r], `Paid R${amount.toLocaleString('en-ZA')} where the benefit due was R${due.toLocaleString('en-ZA')}. The family may be owed R${(due - amount).toLocaleString('en-ZA')}.`, 'Premium arrears, a parlour payment made separately, or a lawful deduction.', 'Check what was deducted and why. Underpaying a family is a Treating Customers Fairly risk.', false, false, 0);
+    }
+    if (arrears !== null && arrears > 0 && ((cover !== null && amount >= cover - 0.5) || (due !== null && amount >= due - 0.5))) {
+      add('Premium arrears not deducted from the payout', r.claim_ref, [r], `R${arrears.toLocaleString('en-ZA')} of premiums were outstanding, but the full benefit was paid.`, 'The policy may waive arrears, or the arrears were collected separately.', 'Check the policy terms on arrears and the collection history.', false, true, arrears);
+    }
+    if (r.last_premium_date && r.claim_date) {
+      const gap = days(r.last_premium_date, r.claim_date);
+      if (Number.isFinite(gap) && gap > LAPSE_GRACE_DAYS) {
+        add('Paid while premiums had stopped', r.claim_ref, [r], `The last premium was received ${gap} days before the date of death. Illustrative grace: ${LAPSE_GRACE_DAYS} days (one month of cover plus 30 days).`, 'A premium holiday, a paid-up policy, a payroll deduction not in this extract, or a longer grace period on this product.', 'Check the premium history and the policy status on the date of death.', false, true, amount);
+      }
+    }
+    const invoice = moneyOrNull(r.parlour_invoice_zar);
+    const toParlour = moneyOrNull(r.parlour_paid_zar);
+    if (invoice !== null && toParlour !== null && toParlour > invoice + 0.5) {
+      add('Parlour paid more than its invoice', `${r.claim_ref}: ${r.funeral_parlour || 'parlour'}`, [r], `The parlour was paid R${toParlour.toLocaleString('en-ZA')} against an invoice of R${invoice.toLocaleString('en-ZA')}.`, 'A second invoice for extra services may not be in this extract.', 'Ask the parlour for every invoice on this funeral and reconcile them with the payments.', false, true, toParlour - invoice);
+    }
+    for (const [due2, got, label, why] of [
+      [moneyOrNull(r.excess_zar), moneyOrNull(r.excess_recovered_zar), 'Excess not recovered', 'The excess may have been waived under the policy.'],
+      [moneyOrNull(r.salvage_value_zar), moneyOrNull(r.salvage_recovered_zar), 'Salvage not recovered', 'The salvage may still be at auction, or its value was revised.'],
+    ] as const) {
+      if (due2 !== null && due2 > 0 && (got ?? 0) + 0.5 < due2) {
+        add(label, r.claim_ref, [r], `${label.split(' ')[0]} of R${due2.toLocaleString('en-ZA')} with R${(got ?? 0).toLocaleString('en-ZA')} recovered.`, why, 'Check the recovery file and start collection if it was missed.', false, true, due2 - (got ?? 0));
+      }
+    }
+    if (yesNo(r.third_party_liable) === 'yes' && !(moneyOrNull(r.third_party_recovered_zar) ?? 0)) {
+      add('Third-party recovery not claimed', r.claim_ref, [r], 'The file marks a third party as liable, but nothing has been recovered from them.', 'A recovery may be open with attorneys and not yet in this extract.', 'Check the recovery register; send the claim to the recoveries team if no claim was lodged.', false, true, amount);
+    }
+  }
+
+  // 14. Policy reinstated shortly before the death.
+  for (const r of rows) {
+    if (!r.reinstatement_date || !r.claim_date) continue;
+    const gap = days(r.reinstatement_date, r.claim_date);
+    if (Number.isFinite(gap) && gap >= 0 && gap <= REINSTATEMENT_WINDOW_DAYS) {
+      add('Policy reinstated shortly before death', r.claim_ref, [r], `The policy was reinstated ${gap} days before the date of death. Illustrative window: ${REINSTATEMENT_WINDOW_DAYS} days.`, 'Families often bring a lapsed policy up to date when a relative falls ill, which the policy may allow.', 'Check whether a new waiting period applied after reinstatement and what health questions were asked.', true, paid(r));
+    }
+  }
+
+  // 15. Many late death registrations from one Home Affairs office.
+  if (rows.some((r) => r.dha_office && r.death_registered_date)) {
+    const late = (r: ClaimRow) => { const d = days(r.claim_date, r.death_registered_date); return Number.isFinite(d) && d > LATE_REGISTRATION_DAYS; };
+    const withDates = rows.filter((r) => r.dha_office && r.death_registered_date && r.claim_date);
+    const allLate = withDates.filter(late).length;
+    for (const [office, g] of by((r) => (r.death_registered_date && r.claim_date ? norm(r.dha_office) : ''))) {
+      const lateHere = g.filter(late);
+      const peerN = withDates.length - g.length;
+      const peerRate = peerN ? (allLate - lateHere.length) / peerN : 0;
+      if (office && lateHere.length >= OFFICE_MIN_LATE && lateHere.length / g.length >= Math.max(0.3, peerRate * 3)) {
+        add('Many late death registrations at one Home Affairs office', g[0].dha_office, lateHere, `${lateHere.length} of ${g.length} deaths registered at this office were registered more than ${LATE_REGISTRATION_DAYS} days after the date of death, against ${(peerRate * 100).toFixed(0)}% at other offices.`, 'Rural offices, backlogs and late registrations by headmen (DHA-1680) are common.', 'Ask Home Affairs to confirm each registration; check the notification of death (BI-1663) for each claim.', true, false);
       }
     }
   }
@@ -511,6 +679,21 @@ export function analyseRows(rows: ClaimRow[]) {
 
   const by_rule: Record<string, number> = {};
   for (const f of findings) by_rule[f.rule] = (by_rule[f.rule] ?? 0) + 1;
+  // Rands per category. A claim can sit in several findings; exposure is added
+  // per finding, so the categories are not summed into one headline figure.
+  const by_category: Record<FindingCategory, { findings: number; claims: number; exposure_zar: number }> = {
+    leakage: { findings: 0, claims: 0, exposure_zar: 0 }, fraud_signal: { findings: 0, claims: 0, exposure_zar: 0 },
+    data_check: { findings: 0, claims: 0, exposure_zar: 0 }, customer: { findings: 0, claims: 0, exposure_zar: 0 },
+  };
+  const claimsByCategory = new Map<FindingCategory, Set<string>>();
+  for (const f of findings) {
+    const c = f.category ?? 'fraud_signal';
+    by_category[c].findings++;
+    by_category[c].exposure_zar = Math.round((by_category[c].exposure_zar + (f.exposure_zar ?? 0)) * 100) / 100;
+    if (!claimsByCategory.has(c)) claimsByCategory.set(c, new Set());
+    for (const r of f.claim_refs) claimsByCategory.get(c)!.add(r);
+  }
+  for (const [c, set] of claimsByCategory) by_category[c].claims = set.size;
 
   return {
     summary: {
@@ -524,6 +707,7 @@ export function analyseRows(rows: ClaimRow[]) {
       flagged_paid_zar: flaggedPaidZar,
       findings_count: findings.length,
       by_rule,
+      by_category,
     },
     findings,
     recovery_candidates,

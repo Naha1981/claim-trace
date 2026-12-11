@@ -5,6 +5,7 @@ import {useReviewDecisionStorage,REVIEW_WRITE_BLOCKED} from './useReviewDecision
 import {useReviewLedgerStorage,LEDGER_SAVE_FAILURE} from './useReviewLedgerStorage';
 import {formatZar} from '../utils/format';
 import {applyLedger,replayLedger,sampleLedgerEvents,EVENT_LABELS,type LedgerEvent,type LedgerEventType} from '../lib/engine/claimLedger';
+import {FrontPageLights} from './FrontPageLights';
 import {applyDecisions,reconcileSource,OUTCOME_LABELS,type Decision,type Decisions,type OutcomeId,type SixMonthReview,type SuspiciousClaim,type EarlyClaims} from '../lib/engine/sixMonthReview';
 
 // Six-month claims intelligence review: five sections for a claims manager.
@@ -83,7 +84,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
  const r=React.useMemo(()=>applyLedger(decided,ledger),[decided,ledger]);
  const o=r.overview;
  const rec=React.useMemo(()=>reconcileSource(o.claims_received,o.total_claim_value_zar,{declared_rows:declRows.trim()===''?undefined:Number(declRows),declared_total_zar:declTotal.trim()===''?undefined:Number(declTotal.replace(/[R\s,]/g,''))}),[o.claims_received,o.total_claim_value_zar,declRows,declTotal]);
- const list=r.suspicious.filter(s=>tier==='all'||s.risk_tier===tier);
+ const list=r.suspicious.filter(s=>tier==='all'||(tier==='amber'?s.risk_tier!=='High':s.risk_tier===tier));
  const shown=showAll?list:list.slice(0,25);
  const maxMonth=Math.max(1,...o.months.map(m=>m.claims));
  const f=r.financial;
@@ -95,6 +96,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
 
   {decisionError&&<p role="alert" data-testid="decision-storage-error">{decisionError}</p>}
   {storageError&&<p role="alert" data-testid="ledger-storage-error">{storageError}</p>}
+  <FrontPageLights review={r} fileName={fileName} onPick={l=>{if(l==='green')return;setTier(l==='red'?'High':'amber');setShowAll(false);document.getElementById('sm-flagged')?.scrollIntoView({behavior:'smooth',block:'start'});}}/>
   <h4>1. Portfolio overview</h4>
   <div className="sm-cards">
    <span><b>{fmtDate(o.period_start)} to {fmtDate(o.period_end)}</b><small>Period in file</small></span>
@@ -117,15 +119,15 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
   {o.import_exceptions.length>0&&<details className="network-info"><summary>Import exceptions ({o.import_exceptions.length})</summary><ul>{o.import_exceptions.map(w=><li key={w}>{w}</li>)}</ul></details>}
 
   {Boolean(o.payment_status_conflicts)&&<p role="status">{o.payment_status_conflicts} exact claim references have contradictory payment statuses. Source totals retain all rows, but no paid/pending financial position or prevention/recovery eligibility is inferred for these conflicts. Reconcile original transaction history first.</p>}
-  <h4>2. Suspicious claims</h4>
+  <h4 id="sm-flagged">2. Suspicious claims</h4>
   <p className="network-muted"><b>{r.suspicious_summary.claims}</b> flagged · {r.suspicious_summary.high} High · {r.suspicious_summary.medium} Medium · {r.suspicious_summary.low} Low. Each shows the rule that fired, the evidence rows, and an innocent explanation to rule out first.</p>
   <p className="network-muted" data-testid="review-csv-notice">{REVIEW_CSV_NOTICE}</p>
-  <div className="network-controls"><label>Risk tier<select aria-label="Filter by risk tier" value={tier} onChange={e=>{setTier(e.target.value);setShowAll(false);}}><option value="all">All tiers</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select></label><button type="button" aria-label="Download flagged claims (CSV)" onClick={()=>{const text=flaggedClaimsCsv(r.suspicious);download('flagged-claims.csv',text);setReceipt(`Downloaded flagged-claims.csv: ${r.suspicious.length} flagged claims, ${text.length.toLocaleString('en-ZA')} characters, at ${new Date().toLocaleTimeString('en-ZA')}. Check your Downloads folder.`);}}>Download flagged claims (CSV)</button></div>
+  <div className="network-controls"><label>Risk tier<select aria-label="Filter by risk tier" value={tier} onChange={e=>{setTier(e.target.value);setShowAll(false);}}><option value="all">All tiers</option><option value="High">High (red)</option><option value="amber">Medium and Low (amber)</option><option value="Medium">Medium</option><option value="Low">Low</option></select></label><button type="button" aria-label="Download flagged claims (CSV)" onClick={()=>{const text=flaggedClaimsCsv(r.suspicious);download('flagged-claims.csv',text);setReceipt(`Downloaded flagged-claims.csv: ${r.suspicious.length} flagged claims, ${text.length.toLocaleString('en-ZA')} characters, at ${new Date().toLocaleTimeString('en-ZA')}. Check your Downloads folder.`);}}>Download flagged claims (CSV)</button></div>
   {receipt&&<p role="status" className="sm-ok" data-testid="csv-receipt">{receipt}</p>}
   {findingsCount!=null&&<p className="network-muted" data-testid="findings-note">Why {findingsCount} findings but {r.suspicious_summary.claims} flagged claims: this review counts distinct claims, and adds rules the Findings list further down does not use (shared payout account, shared beneficiary, early claims, cover over other lives, provider share). One claim can carry several findings, and one finding can involve several claims.</p>}
   <ul className="sm-list">{shown.map(s=><li key={s.claim_ref} className="sm-item">
    <button type="button" aria-expanded={open===s.claim_ref} aria-label={`Claim ${s.claim_ref}, ${s.risk_tier} risk`} onClick={()=>setOpen(open===s.claim_ref?'':s.claim_ref)}>
-    <span className={tierClass(s.risk_tier)}>{s.risk_tier}</span> <strong>{s.claim_ref}</strong> · {s.product} · {formatZar(s.amount_zar)} · {s.status} · {s.rules.length} rule{s.rules.length===1?'':'s'} <span className={s.review_status==='Decided'?'sm-ok':'network-muted'}>· {s.review_status}</span>
+    <span className={tierClass(s.risk_tier)}>{s.risk_tier==='High'?'Red':'Amber'} · {s.risk_tier}</span> <strong>{s.claim_ref}</strong> · {s.product} · {formatZar(s.amount_zar)} · {s.status} · {s.rules.length} rule{s.rules.length===1?'':'s'} <span className={s.review_status==='Decided'?'sm-ok':'network-muted'}>· {s.review_status}</span>
    </button>
    {open===s.claim_ref&&<div className="sm-detail">
     {s.payment_status_conflict&&<p role="status"><strong>Payment status conflict:</strong> {s.source_status_kinds?.join(', ')}. No status transition is inferred from row order; reconcile source transactions before any action.</p>}
