@@ -38,6 +38,7 @@ import {
   computeChainHash,
   computeContentHash,
   GENESIS_CHAIN_HASH,
+  orderByChainLinks,
   VALID_EVIDENCE_TAGS,
   verifyEvidenceChain,
 } from '../src/lib/engine/vault';
@@ -707,7 +708,8 @@ export class NahaShieldStore {
       status: r.status,
     }));
 
-    this.state.evidence_items = evRes.rows.map((r) => ({
+    // Dates can disagree with append order, so restore the order the chain links describe.
+    this.state.evidence_items = orderByChainLinks(evRes.rows.map((r) => ({
       evidence_id: r.evidence_id,
       org_id: r.org_id,
       case_ref: r.case_ref,
@@ -724,7 +726,7 @@ export class NahaShieldStore {
       created_at: new Date(r.created_at).toISOString(),
       ...(r.attachment_meta ? { attachment_meta: r.attachment_meta } : {}),
       ...(r.original_stored ? { original_stored: true } : {}),
-    }));
+    })));
 
     this.state.decisions = decRes.rows.map((r) => ({
       decision_id: r.decision_id,

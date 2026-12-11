@@ -4,7 +4,7 @@ import express from 'express';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { pgliteDb, type ReconDb } from './reconciliation';
+import { pgDb, pgliteDb, type ReconDb } from './reconciliation';
 import { migrateCoreDb, scoped } from './coreDb';
 import { assertCoreStorageAllowed } from './coreStorage';
 import { WorkspaceRepo } from './workspaceDb';
@@ -16,22 +16,61 @@ import {
   initIdentityDb, disableIdentityDb, identityWritesSettled,
 } from './identity';
 
-// Users, organisations and tenant workspaces in PostgreSQL (PGlite here).
+// Users, organisations and tenant workspaces in PostgreSQL. PGlite by default;
+// set CT_TEST_PG_URL (a superuser URL, as in the CI postgres job) to run every
+// test against a real PostgreSQL server, one fresh database per test.
 // The app runs as an ordinary role that owns the tables, like the app user on
 // a hosted database: a superuser would skip row-level security entirely.
 
 const TABLES = ['identity_tenants', 'identity_users', 'identity_sessions', 'identity_audit', 'identity_meta', 'workspace_state'];
+const OWN_TABLES = `GRANT USAGE ON SCHEMA public TO ct_app;
+    ${TABLES.map((t) => `ALTER TABLE ${t} OWNER TO ct_app;`).join('\n')}
+    ALTER SEQUENCE identity_audit_seq_seq OWNER TO ct_app;`;
+
+async function assertAppRole(db: ReconDb) {
+  const who = await db.query<{ u: string; su: boolean }>("SELECT current_user AS u, (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS su");
+  assert.equal(who.rows[0].u, 'ct_app'); assert.equal(who.rows[0].su, false);
+}
+
+let pgDbCount = 0;
+async function realPgDb(adminUrl: string): Promise<ReconDb> {
+  const { Pool } = await import('pg');
+  const name = `ct_core_${process.pid}_${++pgDbCount}`;
+  const admin = new Pool({ connectionString: adminUrl, max: 1 });
+  try {
+    await admin.query(`CREATE DATABASE ${name}`);
+    await admin.query("DO $$ BEGIN CREATE ROLE ct_app NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$");
+  } finally { await admin.end(); }
+  const url = new URL(adminUrl); url.pathname = '/' + name;
+  const setup = pgDb(new Pool({ connectionString: url.toString(), max: 1 }));
+  try { await migrateCoreDb(setup); await setup.exec(OWN_TABLES); } finally { await setup.close(); }
+  // Every pooled connection acts as the ordinary app role.
+  const pool = new Pool({ connectionString: url.toString(), max: 4 });
+  pool.on('connect', (client) => { void client.query('SET ROLE ct_app'); });
+  const db = pgDb(pool);
+  const close = db.close.bind(db);
+  db.close = async () => {
+    await close();
+    const drop = new Pool({ connectionString: adminUrl, max: 1 });
+    try { await drop.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`); } finally { await drop.end(); }
+  };
+  return db;
+}
 
 async function appDb(): Promise<ReconDb> {
+  const realUrl = process.env.CT_TEST_PG_URL;
+  if (realUrl) {
+    const db = await realPgDb(realUrl);
+    assert.equal(db.kind, 'postgres');
+    await assertAppRole(db);
+    return db;
+  }
   const db = await pgliteDb();
   await migrateCoreDb(db);
   await db.exec(`CREATE ROLE ct_app NOLOGIN;
-    GRANT USAGE ON SCHEMA public TO ct_app;
-    ${TABLES.map((t) => `ALTER TABLE ${t} OWNER TO ct_app;`).join('\n')}
-    ALTER SEQUENCE identity_audit_seq_seq OWNER TO ct_app;
+    ${OWN_TABLES}
     SET ROLE ct_app;`);
-  const who = await db.query<{ u: string; su: boolean }>("SELECT current_user AS u, (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS su");
-  assert.equal(who.rows[0].u, 'ct_app'); assert.equal(who.rows[0].su, false);
+  await assertAppRole(db);
   return db;
 }
 

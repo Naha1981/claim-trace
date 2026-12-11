@@ -79,6 +79,41 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
+  postgres-integration:
+    # Users, sessions and tenant workspaces against a real PostgreSQL server
+    # (the main job uses PGlite). Each test gets a fresh database and runs as an
+    # ordinary app role, so row-level security is really enforced. Throwaway
+    # service container, synthetic data only, no secrets.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['16', '17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: ci-synthetic-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.13.0'
+          cache: npm
+      - run: npm ci
+      - name: Identity and workspace tests on PostgreSQL ${{ matrix.postgres }}
+        env:
+          CT_TEST_PG_URL: postgres://postgres:ci-synthetic-only@localhost:5432/postgres
+        run: npx tsx --test server/coreDb.test.ts
+
   mock-data-generator:
     runs-on: ubuntu-latest
     steps:
