@@ -640,6 +640,13 @@
       "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
     },
     {
+      "path": "src/components/BeforePayoutView.tsx",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; existing auth session header or presentation preference read. No claim data stored in browser. Not proof a live persistence call runs."
+    },
+    {
       "path": "src/components/ClaimIntelligenceView.tsx",
       "signals": [
         "localStorage"
@@ -764,6 +771,13 @@
         "sessionStorage"
       ],
       "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/useIssuerCheckStatus.ts",
+      "signals": [
+        "localStorage"
+      ],
+      "assessment": "Lexical source signal only; existing auth session header or presentation preference read. No claim data stored in browser. Not proof a live persistence call runs."
     },
     {
       "path": "src/components/useReviewDecisionStorage.ts",
@@ -1112,8 +1126,8 @@
     "src/components/OverviewLedgerView.tsx": "9d0c4963c4a9f1cce7e8151b3eed3190859668733c93c4fe07bc6e18c869a693",
     "src/components/QueueControls.tsx": "e55b7944a4624b6f75df328b970d821969d23db57a82df46a71cb3463a5f143a",
     "src/components/RecoveryDeskView.tsx": "c34c57d30daa963b4e4470ce605f4bcbe42ae2764e74004636d21506523a4466",
-    "src/components/RetrospectiveLeakageView.tsx": "c1751da23ca04b52959de7c4d9f691ac916f49c8679a4ba495b75ec0fb5b4f5a",
-    "src/components/SixMonthReviewPanel.tsx": "369b322421399d2c27d99603fde862f874801602527ef057b3196ffbd7aa70bf",
+    "src/components/RetrospectiveLeakageView.tsx": "591ec59406502520d8db27f59f4595297c96877e7ec496a2508019459d790a34",
+    "src/components/SixMonthReviewPanel.tsx": "661dafee91fe82f7de144b7c79fa49b46f811d223004fd388dd9ea3a7f4face6",
     "src/components/TodayHero.tsx": "0da042fbe24fc4bfcdd7671e17c5cbe2df359fd9beb9337424a975424a2ed52b",
     "src/components/document-intelligence/DocumentIntelligenceReview.tsx": "ae9d7def00c458507096a704190747c5ca9e5c2d2af9296df28429970eef2c38",
     "src/lib/agent/botMemory.ts": "7c8a3e3f7148e7b3adefca0a66255745464bc5b24dfe3f67eca54bb4b6514db5",
@@ -1133,7 +1147,7 @@
     "src/pages/WorkedCaseLanding.tsx": "8f4096ed90ac772051f3e6ad15a70062082564a09dd2902b3567175cd8e475b2",
     "server/pprClock.ts": "82e844e684a5a469497c90ddb47eea3d305294d857d3125fef7b6c935d65c774",
     "src/components/DocumentFindingReviewsPanel.tsx": "6dfbb6a51ef1880573bb06f9f90626b9f98356e15d048f417a5e181d0a56441d",
-    "src/routes.ts": "b6c8b2b584a99d7746d375ef8d4773e1290a7b560b3af2304f629ebcca960633",
+    "src/routes.ts": "d248f6436ed781a89dd444e2789dd2beb25fd62745cb763193273c4d669feec9",
     "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
     "src/components/FindingReviewWorksheet.tsx": "b469a86bb4014e116cde969548304d01b3ded8b05f782dd2b8a1b211a0efebd4",
     "src/components/WorkspaceFindingReviewDesk.tsx": "d3f28d7509b1f4f7383f788eed8df6331d26a86886121c7f9773d6bf5030ed3f",
@@ -1154,9 +1168,9 @@
     "server/proposalReviewHttp.ts": "03951721114884e49169e31a33c70c9ed51786224faf4c93c8d4a93381fd0c04",
     "server/claimAgentAnalysisHttp.ts": "15c97a456a85249da2343375f2a32f68aafdda47cbf4fb9d04a7ece77eb11aca",
     "server/claimAgentContextHttp.ts": "5ff92d78fa535919ea913c8391e5bdda6607eef797d81643037330744a5802ea",
-    "src/lib/engine/leakageEngine.ts": "daab99aa802fa70dd158b419bf4e5bacc7d19b449e5d9af70d6f42dc3e334b8e",
-    "src/lib/engine/claimsFileIngest.ts": "96fb0290ffdb5a89bc00c72ba6b9dbeae30dde5b38d19230828805aa8a459273",
-    "src/lib/engine/sixMonthReview.ts": "0b730f8810ffe3726f68617066943605a4997795601308085248c83615ff6b4a",
+    "src/lib/engine/leakageEngine.ts": "d35f0d9de3740c849ffc22991aa1da092e712bcaa1879a27e34dde30b855c9bb",
+    "src/lib/engine/claimsFileIngest.ts": "fc86229b3a665a0c323549198e7197e18d9589948dd17b0b7a0177232ae3e36d",
+    "src/lib/engine/sixMonthReview.ts": "edd63c273922d04c0c84e5fb89d46b38c4e84edf9646b0a3d41fc2c2bd7de4f6",
     "server/durableStartupDiagnostics.ts": "fb711011bee35f2390bfe5841ad0231badcc39c5f8e52c0ab9127daac2f94910",
     "src/lib/engine/claimLedger.ts": "18d85b4248fc43ef2d476d868654f063d40a1b3e10c0b6d4422f13bca6b5ea48",
     "src/lib/engine/ledgerMoney.ts": "c733325beb3c0549baac5956b5326a616ce400ca068803ec12c53eba6270b611",
@@ -1186,7 +1200,9 @@
     "external-research/retrieve.mjs": "ae7409744897b8bc06c9ea8fe00f232082a5c7aa8427e51d700f7d0e6df3b283",
     "src/components/ClaimIntelligenceView.tsx": "b59ca5b4bf7239608beb85675968ef13f8a5435e208b8fd0f823fd185db433e1",
     "server/verificationCosts.ts": "66373a05da15b003349fee8a2edf35e643fbcd0c645ce0790550bc473e611323",
-    "src/lib/engine/verificationCosts.ts": "ba657e4409d2009946a838d68c82389a94d595c313d5de6955796ae40b758bb8"
+    "src/lib/engine/verificationCosts.ts": "ba657e4409d2009946a838d68c82389a94d595c313d5de6955796ae40b758bb8",
+    "src/components/BeforePayoutView.tsx": "791ab8398ff2dd278dad71790e33e30cce68c44b93a0c8dd7eace8e48fefe5aa",
+    "src/components/useIssuerCheckStatus.ts": "a0b9c0c43d4c66b0e000dacadd10c7d9fa02b85f8f99a174ad6362102cde56f2"
   },
   "subsequent_source_reviews": [
     {

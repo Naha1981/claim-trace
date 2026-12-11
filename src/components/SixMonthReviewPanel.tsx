@@ -35,6 +35,29 @@ export function DecisionForm({claim,onSave,onClear,disabled=false}:{claim:Suspic
  </form>;
 }
 
+// Is it working, and is it fair? KPIs against the 48-hour deadline, flag
+// rates by province and language, and rules that drift month to month.
+export function MonitoringBlock({m}:{m?:SixMonthReview['monitoring']}){
+ if(!m)return null;
+ const k=m.kpis;const pct=(v:number|null)=>v==null?'Not in file':`${Math.round(v*100)}%`;
+ const watch=[...m.fairness.flatMap(f=>f.watch),...(m.drift?.watch??[]).map(w=>`"${w.rule}" ${w.change==='up'?`rose from ${w.earlier_per_100} to ${w.latest_per_100} per 100 claims in ${m.drift!.latest}`:`stopped firing in ${m.drift!.latest}`}. ${w.note}`)];
+ return <div className="sm-monitor" data-testid="monitoring">
+  <h4>Is it working, and is it fair?</h4>
+  <div className="sm-cards">
+   <span><b>{k.paid_within_48h==null?'Not in file':`${k.paid_within_48h} of ${k.paid_with_dates}`}</b><small>Paid within 48 hours of documents ({pct(k.paid_within_48h_share)})</small></span>
+   <span><b>{k.median_days_to_pay==null?'Not in file':`${k.median_days_to_pay} days`}</b><small>Typical time to pay</small></span>
+   <span><b>{k.green_claims.toLocaleString('en-ZA')} of {k.all_claims.toLocaleString('en-ZA')}</b><small>Green: could go straight through ({pct(k.green_share)})</small></span>
+   <span><b>{k.honest_delayed?`${k.honest_delayed.claims} · ${formatZar(k.honest_delayed.value_zar)}`:'Not in file'}</b><small>Green claims still paid after 48 hours</small></span>
+  </div>
+  {watch.length?<ul className="sm-watch" aria-label="Watch list">{watch.map(w=><li key={w}>{w}</li>)}</ul>:<p className="network-muted">No province or language is flagged far more than the rest, and no rule changed sharply in the latest month.</p>}
+  {(m.fairness.length>0||m.drift)&&<details className="network-info"><summary>Flag rates by group and month</summary>
+   {m.fairness.map(f=><table key={f.by} className="sm-table"><caption>By {f.by}</caption><thead><tr><th>{f.by}</th><th>Claims</th><th>Flagged</th><th>Red</th><th>Rate</th><th>Against the rest</th></tr></thead><tbody>{f.groups.map(g=><tr key={g.name}><td>{g.name}</td><td>{g.claims}</td><td>{g.flagged}</td><td>{g.red}</td><td>{pct(g.flag_rate)}</td><td>{g.ratio==null?'n/a':`${g.ratio}×`}</td></tr>)}</tbody></table>)}
+   {m.drift&&<table className="sm-table"><caption>By month</caption><thead><tr><th>Month</th><th>Claims</th><th>Flagged</th><th>Rate</th></tr></thead><tbody>{m.drift.months.map(x=><tr key={x.month}><td>{x.month}</td><td>{x.claims}</td><td>{x.flagged}</td><td>{pct(x.flag_rate)}</td></tr>)}</tbody></table>}
+  </details>}
+  {m.notes.length>0&&<p className="network-muted">{m.notes.join(' ')} A gap between groups is a question for a person, not proof of bias or of fraud.</p>}
+ </div>;
+}
+
 type ReviewPanelProps={review:SixMonthReview;fileName:string;findingsCount?:number};
 // Early claims, split at the waiting period. Rands come from the file only;
 // no share of these claims is assumed fraudulent.
@@ -190,6 +213,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
   {ledger.rejected.length>0&&<details className="network-info"><summary>Refused events ({ledger.rejected.length})</summary><ul>{ledger.rejected.map(x=><li key={x.event.id}>{x.event.claim_ref} · {EVENT_LABELS[x.event.type]} · {x.event.id} · {formatZar(x.event.amount_zar)} · Transaction reference: {x.event.transaction_ref||'Not supplied'}: {x.reason}</li>)}</ul></details>}
   {ledger.accepted.length>0&&<table className="sm-table" data-testid="event-table"><thead><tr><th>Claim</th><th>Step</th><th>Amount</th><th>Transaction reference</th><th>Proof</th><th>By</th></tr></thead><tbody>{ledger.accepted.map(x=><tr key={x.id}><td>{x.claim_ref}</td><td>{EVENT_LABELS[x.type]}</td><td>{formatZar(x.amount_zar)}</td><td>{x.transaction_ref||'Not supplied'}</td><td>{x.evidence}</td><td>{x.recorded_by}</td></tr>)}</tbody></table>}
 
+  <MonitoringBlock m={r.monitoring}/>
   <h4>5. What to do next</h4>
   <ol className="sm-recs">{r.recommendations.map(x=><li key={x.title}><strong>{x.title}.</strong> {x.detail}<small>Based on: {x.basis}</small></li>)}</ol>
   <details className="network-box"><summary>Limits</summary><ul>{r.limits.map(x=><li key={x}>{x}</li>)}</ul></details>

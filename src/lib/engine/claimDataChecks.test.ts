@@ -142,3 +142,28 @@ test('funeral sample: every planted pattern flagged, honest look-alikes green, n
   for (const ref of sample.controls) assert.equal(light.get(ref), undefined, `honest look-alike ${ref} stays green`);
   assert.equal(review.suspicious.filter((s) => !planted.has(s.claim_ref)).length, 0);
 });
+
+test('test-run pseudonyms: same leads and colours, no original names, phones, e-mails or ID numbers', async () => {
+  const { funeralLeakageSample } = await import('./funeralLeakageSample');
+  const { ingestCsvText } = await import('./claimsFileIngest');
+  const { parseCsv } = await import('./leakageEngine');
+  const { pseudonymiseRows, rowsToCsv, newPseudonymKey } = await import('./pseudonymise');
+  const { rows } = ingestCsvText(funeralLeakageSample().csv, 'sample.csv', parseCsv);
+  const key = newPseudonymKey();
+  const { rows: masked, report } = pseudonymiseRows(rows, key);
+  const lights = (rs: typeof rows) => Object.fromEntries(buildSixMonthReview(rs).suspicious.map((s) => [s.claim_ref, `${s.light}:${s.rules.join('|')}`]));
+  assert.deepEqual(lights(masked), lights(rows), 'every lead, rule and colour survives pseudonyms');
+  // Round-trip through CSV, as the browser sends it.
+  const again = ingestCsvText(rowsToCsv(masked), 'masked.csv', parseCsv).rows;
+  assert.deepEqual(lights(again), lights(rows));
+  const text = JSON.stringify(masked);
+  for (const r of rows.slice(0, 60)) {
+    for (const v of [r.insured_name, r.claimant_name, r.phone, r.email, r.address, r.insured_id]) if (v) assert.ok(!text.includes(v), `original value leaked: ${v}`);
+  }
+  assert.ok(report.replaced.insured_name > 400 && report.replaced.phone > 400);
+  assert.ok(report.kept.includes('claim_ref') && report.kept.includes('funeral_parlour'));
+  // Same key, same pseudonyms; another key, different pseudonyms.
+  assert.deepEqual(pseudonymiseRows(rows.slice(0, 5), key).rows, masked.slice(0, 5));
+  assert.notDeepEqual(pseudonymiseRows(rows.slice(0, 5), newPseudonymKey()).rows, masked.slice(0, 5));
+  assert.throws(() => pseudonymiseRows(rows, 'short'));
+});

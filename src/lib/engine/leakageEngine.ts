@@ -56,6 +56,9 @@ export type FindingCategory = 'leakage' | 'fraud_signal' | 'data_check' | 'custo
 export const RULE_CATEGORY: Record<string, FindingCategory> = {
   'Possible duplicate payment': 'leakage',
   'Paid twice under one claim reference': 'leakage',
+  'Unnatural death without a SAPS case number': 'data_check',
+  'SAPS case number is not in the usual format': 'data_check',
+  'SAPS case opened before the death': 'data_check',
   'Same insured, date and amount on different references': 'leakage',
   'Same insured identity paid more than once': 'leakage',
   'Paid above the cover amount': 'leakage',
@@ -603,6 +606,28 @@ export function analyseRows(rows: ClaimRow[]) {
       const peerRate = peerN ? (allLate - lateHere.length) / peerN : 0;
       if (office && lateHere.length >= OFFICE_MIN_LATE && lateHere.length / g.length >= Math.max(0.3, peerRate * 3)) {
         add('Many late death registrations at one Home Affairs office', g[0].dha_office, lateHere, `${lateHere.length} of ${g.length} deaths registered at this office were registered more than ${LATE_REGISTRATION_DAYS} days after the date of death, against ${(peerRate * 100).toFixed(0)}% at other offices.`, 'Rural offices, backlogs and late registrations by headmen (DHA-1680) are common.', 'Ask Home Affairs to confirm each registration; check the notification of death (BI-1663) for each claim.', true, false);
+      }
+    }
+  }
+
+  // SAPS case number on unnatural deaths. Only when the file carries case
+  // numbers at all, so a file without the column is never flagged for it.
+  if (rows.some((r) => (r.saps_case_number || '').trim())) {
+    for (const r of rows) {
+      if (deathCause(r.cause_of_death) !== 'accidental') continue;
+      const raw = (r.saps_case_number || '').trim();
+      if (!raw) {
+        add('Unnatural death without a SAPS case number', r.claim_ref, [r], 'The cause of death is unnatural but no SAPS case number is recorded.', 'The case number may be on the paper file and not captured, or the inquest is still being registered.', 'Ask the claimant for the case number and station, then confirm it with the station before payment.', true, paid(r));
+        continue;
+      }
+      const m = /^(?:cas\s*)?(\d{1,5})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})$/i.exec(raw);
+      if (!m) {
+        add('SAPS case number is not in the usual format', r.claim_ref, [r], `Case number "${raw}" is not in the usual CAS number/month/year form.`, 'An inquest or accident report number, or a capturing typo.', 'Confirm the case number and station directly with SAPS before payment.', true, paid(r));
+        continue;
+      }
+      const caseMonth = `${m[3]}-${m[2].padStart(2, '0')}`;
+      if (/^\d{4}-\d{2}/.test(r.claim_date || '') && caseMonth < r.claim_date.slice(0, 7)) {
+        add('SAPS case opened before the death', r.claim_ref, [r], `The case number is from ${caseMonth}, before the date of death ${r.claim_date}.`, 'An existing case (for example an assault) to which the death was later added, or a wrong date of death.', 'Confirm with the station what the case is about and when the death was added to it.', true, paid(r));
       }
     }
   }

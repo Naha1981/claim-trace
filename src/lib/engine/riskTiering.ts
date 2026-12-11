@@ -24,6 +24,9 @@ export type TieringConfig = {
 export const DEFAULT_RULE_WEIGHT: Record<string, number> = {
   'Possible duplicate payment': 3,
   'Paid twice under one claim reference': 5,
+  'Unnatural death without a SAPS case number': 2,
+  'SAPS case number is not in the usual format': 2,
+  'SAPS case opened before the death': 3,
   'Same insured, date and amount on different references': 3,
   'Shared bank account across unrelated claims': 3,
   'Reused document across claims': 3,
@@ -89,6 +92,9 @@ const CONTACT_RULES = new Set(['Shared phone number across unrelated claims', 'S
 const FAMILY: Record<string, string> = {
   'Possible duplicate payment': 'payment',
   'Paid twice under one claim reference': 'payment',
+  'Unnatural death without a SAPS case number': 'registry',
+  'SAPS case number is not in the usual format': 'registry',
+  'SAPS case opened before the death': 'registry',
   'Same insured, date and amount on different references': 'payment',
   'Same insured identity paid more than once': 'life',
   'Shared bank account across unrelated claims': 'money',
@@ -213,4 +219,30 @@ export function scoreClaim(findings: Finding[], claimRows: ClaimRow[], cfg: Tier
   const tier = tierFromScore(score, cfg);
   const basis = `Score ${score}: ${parts.join(' + ')}${notes.length ? '; ' + notes.join('; ') : ''}. ${cfg.high_at} or more is High, ${cfg.medium_at} to ${cfg.high_at - 1} Medium, below ${cfg.medium_at} Low. A tier sets review order only; it is a lead, not a finding of fraud.`;
   return { score, tier, basis, ring };
+}
+
+/**
+ * Per-product cut-offs: a funeral book that must pay in 48 hours may want a
+ * different High line from a life book. Keys are product names, compared
+ * without case. A product without an entry uses the defaults.
+ */
+export type ProductThresholds = Record<string, { high_at: number; medium_at: number }>;
+
+export function cleanThresholds(raw: unknown): ProductThresholds {
+  const out: ProductThresholds = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [product, v] of Object.entries(raw as Record<string, unknown>).slice(0, 20)) {
+    const t = v as { high_at?: unknown; medium_at?: unknown } | null;
+    const high = Number(t?.high_at), medium = Number(t?.medium_at);
+    const key = product.trim().toLowerCase().slice(0, 60);
+    if (!key || !Number.isInteger(high) || !Number.isInteger(medium)) continue;
+    if (medium < 1 || high <= medium || high > 20) continue;
+    out[key] = { high_at: high, medium_at: medium };
+  }
+  return out;
+}
+
+export function tieringForProduct(thresholds: ProductThresholds | undefined, product: string | undefined, base: TieringConfig = DEFAULT_TIERING): TieringConfig {
+  const t = thresholds?.[String(product ?? '').trim().toLowerCase()];
+  return t ? { ...base, high_at: t.high_at, medium_at: t.medium_at } : base;
 }

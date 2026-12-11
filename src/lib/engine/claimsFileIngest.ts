@@ -57,6 +57,9 @@ export const CANONICAL_COLUMNS = [
   'dha_office',
   'death_registered_date',
   'received_at',
+  'saps_case_number',
+  'saps_station',
+  'language',
 ] as const;
 
 /** Optional date columns, read with the same day-first rules as the claim date. */
@@ -174,6 +177,9 @@ const ALIASES: Record<CanonicalColumn, string[]> = {
   province: ['province', 'region', 'provinceofresidence', 'insuredprovince'],
   dha_office: ['dhaoffice', 'homeaffairsoffice', 'registrationoffice', 'dharegistrationoffice', 'officeofregistration'],
   death_registered_date: ['deathregistereddate', 'deathregistrationdate', 'dateofdeathregistration', 'dharegistrationdate', 'dateofregistrationofdeath'],
+  saps_case_number: ['sapscasenumber', 'sapscaseno', 'sapscase', 'casnumber', 'casno', 'policecasenumber', 'policecaseno', 'policecase'],
+  saps_station: ['sapsstation', 'policestation', 'sapspolicestation'],
+  language: ['language', 'preferredlanguage', 'homelanguage', 'claimantlanguage'],
   received_at: ['receivedat', 'datereceived', 'receiveddate', 'documentscomplete', 'documentscompletedate', 'datedocumentscomplete', 'lodgeddate', 'datelodged'],
   product: ['product', 'producttype', 'claimtype', 'policytype', 'producttype', 'benefittype', 'coverttype', 'covertype', 'cover', 'line', 'lineofbusiness'],
 };

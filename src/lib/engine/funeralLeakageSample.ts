@@ -30,7 +30,7 @@ const COLUMNS = [
   'beneficiary_name', 'bank_account', 'account_holder', 'phone', 'email', 'address', 'document_hash', 'funeral_parlour', 'doctor', 'agent',
   'amount_zar', 'sum_assured_zar', 'benefit_due_zar', 'premium_arrears_zar', 'last_premium_date', 'reinstatement_date', 'parlour_invoice_zar', 'parlour_paid_zar',
   'claim_date', 'report_date', 'received_at', 'policy_inception_date', 'status', 'household', 'product', 'cause_of_death', 'province', 'dha_office', 'death_registered_date',
-  'payment_ref',
+  'payment_ref', 'saps_case_number', 'saps_station', 'payment_date',
 ] as const;
 type Row = Partial<Record<(typeof COLUMNS)[number], string>>;
 
@@ -121,7 +121,17 @@ export function funeralLeakageSample(claims = 420): FuneralSample {
       dha_office: pick(OFFICES),
       death_registered_date: registered,
       payment_ref: `SYN-EFT-${pad(i)}`,
+      saps_case_number: '',
+      saps_station: '',
+      payment_date: '',
     });
+    const last = rows[rows.length - 1];
+    if (last.cause_of_death!.startsWith('Unnatural')) {
+      last.saps_case_number = `CAS ${100 + (i % 800)}/${death.slice(5, 7)}/${death.slice(0, 4)}`;
+      last.saps_station = `Fictional SAPS ${pick(['Central', 'Riverside', 'Hillcrest', 'Valley'])}`;
+    }
+    // Most claims are paid within two days of the documents arriving; some take longer.
+    if (last.status === 'Paid') last.payment_date = addDays(last.received_at!, r() < 0.8 ? Math.floor(r() * 3) : 3 + Math.floor(r() * 6));
   }
   const at = (n: number) => rows[n - 1];
   const paidRow = (n: number) => { at(n).status = 'Paid'; return at(n); };
@@ -159,7 +169,71 @@ export function funeralLeakageSample(claims = 420): FuneralSample {
   for (const n of [401, 402, 403]) { const x = paidRow(n); x.phone = '0825550101'; x.bank_account = '6209914455'; x.household = 'SYN-FHH-FAMILY-1'; x.address = '22 Fictional Avenue, Limpopo'; controls.push(x.claim_ref!); }
   for (const n of [404, 405, 406, 407, 408, 409, 410, 411]) { const x = paidRow(n); x.phone = '0115550123'; x.funeral_parlour = 'Fictional Sizwe Funeral Services (Pty) Ltd'; controls.push(x.claim_ref!); }
 
-  const esc = (v: string) => (/[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
-  const csv = COLUMNS.join(',') + '\n' + rows.map((x) => COLUMNS.map((c) => esc(x[c] ?? '')).join(',')).join('\n') + '\n';
-  return { csv, planted, controls };
+  return { csv: toCsv(rows), planted, controls };
+}
+
+const esc = (v: string) => (/[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
+const toCsv = (rows: Row[]) => COLUMNS.join(',') + '\n' + rows.map((x) => COLUMNS.map((c) => esc(x[c] ?? '')).join(',')).join('\n') + '\n';
+
+export type PayoutSamplePattern =
+  | 'phone_from_old_ring' | 'impossible_account' | 'id_gender' | 'account_from_old_claims' | 'no_saps_case'
+  | 'saps_case_before_death' | 'waiting_period_natural' | 'reinstated';
+
+/**
+ * Today's open claims on top of the six-month funeral book. Received dates are
+ * set relative to `now`, so the 48-hour clocks are live. Some new claims reuse
+ * a phone or bank account from older claims, which only a check against the
+ * whole book can see.
+ */
+export function payoutQueueSample(now: Date = new Date()): { csv: string; planted: Record<PayoutSamplePattern, string[]>; clean: string[]; saps_clean: string[] } {
+  const history = funeralLeakageSample();
+  const today = new Date(now.getTime() + 2 * 3_600_000).toISOString().slice(0, 10); // SA date
+  const planted = {} as Record<PayoutSamplePattern, string[]>;
+  const clean: string[] = [];
+  const sapsClean: string[] = [];
+  const rows: Row[] = [];
+  const parlours = ['Fictional Ubuntu Funerals', 'Fictional Hope Funeral Home', 'Fictional Lesedi Funeral Directors', 'Fictional Khanya Funerals'];
+  for (let i = 1; i <= 24; i++) {
+    const gender: 'F' | 'M' = i % 2 ? 'F' : 'M';
+    const birth = `19${50 + (i * 3) % 40}-${String(1 + (i % 12)).padStart(2, '0')}-${String(1 + (i * 7) % 27).padStart(2, '0')}`;
+    const ageDays = i % 3; // received today, yesterday or the day before
+    const received = addDays(today, -ageDays);
+    const death = addDays(received, -(2 + (i % 4)));
+    const surname = SURNAMES[(i * 7) % SURNAMES.length];
+    const first = (gender === 'F' ? FIRST_F : FIRST_M)[(i * 5) % 15];
+    const claimant = FIRST_ALL[(i * 11) % FIRST_ALL.length];
+    const cover = COVER[i % COVER.length];
+    rows.push({
+      claim_ref: `SYN-NEW-${pad(i, 3)}`, policy_ref: `SYN-NPOL-${pad(i, 3)}`, insured_id: fictionalId(birth, gender, 5000 + i),
+      insured_name: `${first} ${surname} New (fictional)`, insured_gender: gender === 'F' ? 'Female' : 'Male', insured_birth_date: birth,
+      policyholder_id: `SYN-NHOLD-${pad(i, 3)}`, claimant_name: `${claimant} ${surname} New (fictional)`, beneficiary_name: `${claimant} ${surname} New (fictional)`,
+      bank_account: String(6300000000 + i * 7919), account_holder: `${claimant} ${surname} New (fictional)`, phone: `083${pad(4400000 + i * 37, 7)}`,
+      email: `newclaimant${pad(i, 3)}@example.test`, address: `${10 + i} Fictional New Road, Gauteng`, document_hash: `syn-new-cert-${pad(i, 3)}`,
+      funeral_parlour: parlours[i % parlours.length], doctor: `Fictional Dr N${pad(i, 3)}`, agent: `Fictional agent ${1 + (i % 25)}`,
+      amount_zar: String(cover), sum_assured_zar: String(cover), benefit_due_zar: String(cover), premium_arrears_zar: '0',
+      last_premium_date: addDays(death, -12), reinstatement_date: '', parlour_invoice_zar: '', parlour_paid_zar: '',
+      claim_date: death, report_date: received, received_at: received, policy_inception_date: `20${19 + (i % 5)}-0${1 + (i % 9)}-15`,
+      status: 'Pending', household: `SYN-NHH-${pad(i, 3)}`, product: 'Funeral', cause_of_death: 'Natural causes', province: PROVINCES[i % PROVINCES.length],
+      dha_office: OFFICES[i % OFFICES.length], death_registered_date: addDays(death, 3), payment_ref: '', saps_case_number: '', saps_station: '', payment_date: '',
+    });
+  }
+  const at = (n: number) => rows[n - 1];
+  const plant = (p: PayoutSamplePattern, n: number) => { (planted[p] ??= []).push(at(n).claim_ref!); return at(n); };
+  plant('phone_from_old_ring', 1).phone = '0825550199';
+  plant('impossible_account', 2).bank_account = '1111111111';
+  { const x = plant('id_gender', 3); x.insured_gender = x.insured_gender === 'Female' ? 'Male' : 'Female'; }
+  { const x = plant('account_from_old_claims', 4); x.bank_account = '6211907744'; x.address = '7 Fictional Close, Gauteng'; x.claimant_name = x.account_holder = x.beneficiary_name = 'Thabo Quick New (fictional)'; }
+  { const x = plant('no_saps_case', 5); x.cause_of_death = 'Unnatural (road accident)'; }
+  { const x = plant('saps_case_before_death', 6); x.cause_of_death = 'Unnatural (assault)'; x.saps_case_number = 'CAS 41/01/2026'; x.saps_station = 'Fictional SAPS Hillcrest'; }
+  { const x = plant('waiting_period_natural', 7); x.policy_inception_date = addDays(x.claim_date!, -75); }
+  { const x = plant('reinstated', 8); x.reinstatement_date = addDays(x.claim_date!, -25); }
+  for (const n of [9, 10]) {
+    const x = at(n); x.cause_of_death = 'Unnatural (road accident)';
+    x.saps_case_number = `CAS ${200 + n}/${x.claim_date!.slice(5, 7)}/${x.claim_date!.slice(0, 4)}`; x.saps_station = 'Fictional SAPS Central';
+    sapsClean.push(x.claim_ref!);
+  }
+  for (let n = 11; n <= 24; n++) clean.push(at(n).claim_ref!);
+  // The older book is settled: only today's claims are open.
+  const settled = history.csv.replace(/,Pending,/g, ',Paid,');
+  return { csv: settled + toCsv(rows).split('\n').slice(1).join('\n'), planted, clean, saps_clean: sapsClean };
 }

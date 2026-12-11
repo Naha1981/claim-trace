@@ -32,6 +32,7 @@ export const NAV_SECTIONS: NavSection[] = [
   ] },
   { id: 'claims', label: 'Claims', home: '/claims', placement: 'primary', pages: [
     { route: '/claims', label: 'Claims queue', intro: 'Every open claim, ranked by deadline and amount.', tab: true },
+    { route: '/before-payout', label: 'Before payout', intro: 'Check open claims against your whole book before you pay, inside 48 hours.', tab: true },
     { route: '/finding-reviews', label: 'Finding reviews', intro: 'Signed reviews of findings, with sources attached.', tab: true },
     { route: '/inquiries', label: 'Inquiries & WhatsApp', intro: 'Draft requests to claimants and providers, sent only by a person.', tab: true },
     { route: '/intake', label: 'Intake', intro: 'Bring claims in from files, systems or webhooks.', tab: true },

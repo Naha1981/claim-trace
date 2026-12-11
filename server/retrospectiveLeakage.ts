@@ -1,5 +1,7 @@
 import express from 'express';
-import { funeralLeakageSample } from '../src/lib/engine/funeralLeakageSample';
+import { funeralLeakageSample, payoutQueueSample } from '../src/lib/engine/funeralLeakageSample';
+import { screenBeforePayout } from '../src/lib/engine/prePayout';
+import { cleanThresholds } from '../src/lib/engine/riskTiering';
 import { analyseLeakage, analyseRows, demoCsv, parseCsv } from '../src/lib/engine/leakageEngine';
 import { ingestCsvText, ingestClaimRows } from '../src/lib/engine/claimsFileIngest';
 import { rowsFromXlsx } from './claimsFileParse';
@@ -59,6 +61,36 @@ export function leakageRoutes() {
     const { rows, report } = ingestCsvText(funeralLeakageSample().csv, fileName, parseCsv);
     const analysis = analyseRows(rows);
     res.json({ file_name: fileName, synthetic: true, format: 'csv', ingest_report: report, ...analysis, review: buildSixMonthReview(rows, { analysis, ingest: report, synthetic: true }) });
+  });
+
+  // Screening before payout. Open claims are checked against the whole file
+  // and returned in the order a person should work them, with the 48-hour
+  // clock. Read-only and in memory, like every route here.
+  r.post('/screen', async (req, res) => {
+    const thresholds = cleanThresholds(req.body?.thresholds);
+    try {
+      if (req.body?.sample === true) {
+        const fileName = 'fictional-open-claims-today.csv';
+        const { rows, report } = ingestCsvText(payoutQueueSample().csv, fileName, parseCsv);
+        return res.json({ file_name: fileName, synthetic: true, ingest_report: report, thresholds, screen: screenBeforePayout(rows, { synthetic: true, thresholds }) });
+      }
+      const fileName = String(req.body?.file_name ?? 'uploaded.csv').slice(0, 200);
+      const b64 = String(req.body?.content_base64 ?? '');
+      if (b64) {
+        if (b64.length > MAX_FILE_BASE64_CHARS) return res.status(413).json({ error: 'This file is larger than 10 MB. Split it by month and screen each part.' });
+        if (!/\.(xlsx|xlsm)$/i.test(fileName)) return res.status(400).json({ error: 'Choose an Excel (.xlsx) or CSV file.' });
+        const sheet = await rowsFromXlsx(Buffer.from(b64, 'base64'));
+        const { rows, report } = ingestClaimRows(sheet.headers, sheet.rows, fileName, sheet.source_rows);
+        return res.json({ file_name: fileName, synthetic: false, ingest_report: report, thresholds, screen: screenBeforePayout(rows, { thresholds }) });
+      }
+      const csv = String(req.body?.csv ?? '');
+      if (!csv.trim()) return res.status(400).json({ error: 'Choose a claims file, or load the sample.' });
+      if (csv.length > MAX_CSV_CHARS) return res.status(413).json({ error: 'This file is larger than 6 MB. Split it by month and screen each part.' });
+      const { rows, report } = ingestCsvText(csv, fileName, parseCsv);
+      res.json({ file_name: fileName, synthetic: false, ingest_report: report, thresholds, screen: screenBeforePayout(rows, { thresholds }) });
+    } catch {
+      res.status(400).json({ error: 'This file could not be read. Check that it is a CSV or Excel export with a header row.' });
+    }
   });
 
   r.post('/analyse', (req, res) => {

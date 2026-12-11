@@ -3,6 +3,12 @@ import '../manager.css';
 import * as D from '../lib/engine/docForensics';
 import { sha256Hex } from '../lib/engine/lawrenceChecks';
 import { syntheticValidSaId } from '../lib/engine/syntheticSaId';
+import { scanFileMarkers, type FileMarkers } from '../lib/engine/documentConsistency';
+import { PackConsistencyPanel } from './PackConsistencyPanel';
+
+function Markers({ m }: { m: FileMarkers }) {
+  return <div data-testid="file-markers"><p><b>Fonts:</b> {m.fonts.length ? m.fonts.join(', ') : 'none listed'}{m.fonts_added_in_edit.length ? ` · added in a later edit: ${m.fonts_added_in_edit.join(', ')}` : ''}. <b>AI markers:</b> {m.ai_markers.length ? m.ai_markers.join('; ') : 'none found'}.</p>{m.notes.map(n => <p key={n}>{n}</p>)}</div>;
+}
 
 function Findings({ f, id }: { f: D.DocumentFinding[]; id: string }) {
   if (f.length === 0) return <p data-testid={id}>Nothing to review on this check. That is not proof the document is genuine.</p>;
@@ -12,15 +18,15 @@ const samplePdf = () => new TextEncoder().encode('%PDF-1.4\n1 0 obj<</Producer (
 const grid = (flip: boolean) => Array.from({ length: 72 }, (_, i) => ((i * 37 + (flip && i % 11 === 0 ? 90 : 0)) % 256));
 
 export function DocForensicsLab() {
-  const [pdf, setPdf] = React.useState<{ name: string; sha: string; scan: D.PdfEditScan } | null>(null);
+  const [pdf, setPdf] = React.useState<{ name: string; sha: string; scan: D.PdfEditScan; markers: FileMarkers } | null>(null);
   const [dod, setDod] = React.useState('2026-10-02');
   const [claimDod, setClaimDod] = React.useState('2026-10-04');
   const [issued, setIssued] = React.useState('2026-11-20');
   const [sid, setSid] = React.useState(() => syntheticValidSaId('800101500908'));
   const [ser, setSer] = React.useState('DC-77120'); const [ref, setRef] = React.useState('DC-77102');
-  async function scan(name: string, bytes: Uint8Array) { setPdf({ name, sha: await sha256Hex(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer), scan: D.scanPdfForEdits(bytes) }); }
-  const [img, setImg] = React.useState<{ name: string; sha: string; bytes: number } | null>(null);
-  async function hashImage(x: File) { const b = await x.arrayBuffer(); setImg({ name: x.name, bytes: b.byteLength, sha: await sha256Hex(b) }); }
+  async function scan(name: string, bytes: Uint8Array) { setPdf({ name, sha: await sha256Hex(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer), scan: D.scanPdfForEdits(bytes), markers: scanFileMarkers(bytes) }); }
+  const [img, setImg] = React.useState<{ name: string; sha: string; bytes: number; markers: FileMarkers } | null>(null);
+  async function hashImage(x: File) { const b = await x.arrayBuffer(); setImg({ name: x.name, bytes: b.byteLength, sha: await sha256Hex(b), markers: scanFileMarkers(new Uint8Array(b)) }); }
   async function fetchSamplePdf() { const r = await fetch('/samples/claim-sample-edited.pdf'); const b = await r.blob(); const f = new File([b], 'claim-sample-edited.pdf', { type: 'application/pdf' }); await scan(f.name, new Uint8Array(await f.arrayBuffer())); }
   async function fetchSampleImage() { const r = await fetch('/claimtrace-logo.png'); const b = await r.blob(); await hashImage(new File([b], 'sample-photo.png', { type: 'image/png' })); }
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) { const x = e.target.files?.[0]; if (x) await scan(x.name, new Uint8Array(await x.arrayBuffer())); }
@@ -33,13 +39,15 @@ export function DocForensicsLab() {
   return <div className="mw-page" data-testid="doc-lab">
     <h1>Document forensics</h1>
     <p className="mw-grey">Every result is an inconsistency to review, with innocent explanations and what resolves it. Nothing is rejected or sent by this screen, and no check alone proves a document is false.</p>
+    <PackConsistencyPanel />
     <section className="mw-panel"><h2>PDF edit scan and file fingerprint</h2>
       <input type="file" accept="application/pdf" aria-label="Upload a PDF" onChange={onFile} /> <button className="mw-btn" onClick={() => scan('sample-edited.pdf', samplePdf())}>Use the sample edited PDF</button> <button className="mw-btn" onClick={() => void fetchSamplePdf()}>Upload the sample PDF file</button>
-      {pdf && <div data-testid="pdf-out"><p>{pdf.name}: SHA-256 <code>{pdf.sha}</code>. Incremental updates: {pdf.scan.incremental_update_count}. Producer: {pdf.scan.producer || 'not stated'}. Created {pdf.scan.creation_date || 'n/a'}, modified {pdf.scan.mod_date || 'n/a'}.</p><Findings f={pdf.scan.findings} id="pdf-findings" /></div>}
+      {pdf && <div data-testid="pdf-out"><p>{pdf.name}: SHA-256 <code>{pdf.sha}</code>. Incremental updates: {pdf.scan.incremental_update_count}. Producer: {pdf.scan.producer || 'not stated'}. Created {pdf.scan.creation_date || 'n/a'}, modified {pdf.scan.mod_date || 'n/a'}.</p><Findings f={pdf.scan.findings} id="pdf-findings" /><Markers m={pdf.markers} /></div>}
     </section>
     <section className="mw-panel" data-testid="img-panel"><h2>Photo fingerprint (SHA-256)</h2>
       <input type="file" accept="image/*" aria-label="Upload a photo" onChange={e => { const x = e.target.files?.[0]; if (x) void hashImage(x); }} /> <button className="mw-btn" onClick={() => void fetchSampleImage()}>Upload the sample photo file</button>
       {img && <p data-testid="photo-hash-out">{img.name}, {img.bytes} bytes. SHA-256 <code>{img.sha}</code>. The same photo on two claims gives the same hash. A different hash does not prove a different photo, because resizing changes it.</p>}
+      {img && <Markers m={img.markers} />}
     </section>
     <section className="mw-panel"><h2>Dates on the document against the claim</h2>
       <label>Date of death on certificate <input type="date" aria-label="Certificate date" value={dod} onChange={e => setDod(e.target.value)} /></label> <label>Date of death on claim <input type="date" aria-label="Claim date" value={claimDod} onChange={e => setClaimDod(e.target.value)} /></label> <label>Certificate issued <input type="date" aria-label="Issue date" value={issued} onChange={e => setIssued(e.target.value)} /></label>

@@ -2,8 +2,9 @@ import { analyseRows, claimStatusKind, claimPaymentStatusIndex, parseAmount, typ
 import { addSaBusinessDays } from './timers';
 import type { IngestReport } from './claimsFileIngest';
 import { round2 } from './num';
-import { DEFAULT_RULE_WEIGHT, scoreClaim, type RiskTier } from './riskTiering';
+import { DEFAULT_RULE_WEIGHT, scoreClaim, tieringForProduct, type ProductThresholds, type RiskTier } from './riskTiering';
 import { deathCause, policyAge, POLICY_AGE_BAND_LABELS, WAITING_PERIOD_MONTHS, type PolicyAgeBand } from './policyAge';
+import { buildMonitoring, type Monitoring } from './monitoring';
 import { emptyLightTotals, LIGHT_LABEL, LIGHT_MEANING, lightForTier, type Light, type LightTotals } from './trafficLight';
 
 // Six-month claims intelligence review.
@@ -167,6 +168,8 @@ export type SixMonthReview = {
     note: string;
   };
   early_claims?: EarlyClaims;
+  /** KPIs against the 48-hour deadline, fairness by province and language, and drift by month. */
+  monitoring?: Monitoring;
   recommendations: Array<{ title: string; detail: string; basis: string }>;
   limits: string[];
 };
@@ -284,6 +287,8 @@ export function buildSixMonthReview(
     synthetic?: boolean;
     source?: SourceCheck;
     decisions?: Decisions;
+    /** Per-product High and Medium cut-offs; products without an entry use the defaults. */
+    thresholds?: ProductThresholds;
   } = {},
 ): SixMonthReview {
   const analysis = options.analysis ?? analyseRows(rows);
@@ -373,7 +378,7 @@ export function buildSixMonthReview(
     const first = claimRows[0];
     if (!first) continue;
     const rules = [...new Set(findings.map((f) => f.rule))];
-    const tiering = scoreClaim(findings, claimRows);
+    const tiering = scoreClaim(findings, claimRows, tieringForProduct(options.thresholds, first.product));
     const score = tiering.score;
     const strongest = findings.slice().sort((a, b) => (RULE_WEIGHT[b.rule] ?? 1) - (RULE_WEIGHT[a.rule] ?? 1))[0];
     const decision = decisions[ref];
@@ -627,6 +632,7 @@ export function buildSixMonthReview(
         'Source overview totals include all retained source rows, not verified distinct payments. Exposure excludes exact export copies and repeated payment references; other overlaps remain unverified. Candidate repeat value requires distinct supplied payment references, not bank proof. Potential exposure is the supplied paid value on flagged claims. It is an upper bound: a flagged claim can still be genuine. Prevented, recovery, cash and bank figures stay empty until a person records them as events with proof.',
     },
     early_claims: earlyClaims,
+    monitoring: buildMonitoring(rows, suspicious),
     recommendations: recs,
     limits: [
       'Leads, not proof. A flag becomes a finding only after a person decides, and nothing here is labelled confirmed fraud automatically.',
