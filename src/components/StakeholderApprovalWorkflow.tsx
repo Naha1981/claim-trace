@@ -34,6 +34,7 @@ import {
 } from '../lib/firebase';
 import { formatZar, formatDateTime } from '../utils/format';
 import { sharedRecordNote } from '../lib/auth/sharedRecordNotes';
+import { safeErrorText } from '../lib/friendlyError';
 
 export interface ApplyDigitalSignaturePayload {
   entryId: string;
@@ -328,11 +329,7 @@ export const StakeholderApprovalWorkflow: React.FC<
       setEnteredChallenge('');
       setAttestationAccepted(false);
     } catch (err) {
-      setWorkflowError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to apply digital signature.',
-      );
+      setWorkflowError(safeErrorText(err, 'The signature was not applied. Nothing was changed. Try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -375,9 +372,7 @@ export const StakeholderApprovalWorkflow: React.FC<
         `${ROLE_TO_LABEL[slotRole]} signature revoked on ${selectedEntry.entry_id}. Entry is no longer Verified.`,
       );
     } catch (err) {
-      setWorkflowError(
-        err instanceof Error ? err.message : 'Unable to revoke signature.',
-      );
+      setWorkflowError(safeErrorText(err, 'The signature was not revoked. Nothing was changed. Try again.'));
     } finally {
       setSubmitting(false);
     }

@@ -18,6 +18,7 @@ import type {
 import { apiFetch, formatZar } from '../utils/format';
 import { TRACING_SOURCES } from '../lib/engine/tracingSources';
 import { buildLegalPack } from '../lib/engine/legalPack';
+import { safeErrorText } from '../lib/friendlyError';
 
 interface RecoveryDeskViewProps {
   cases: RecoveryCaseInput[];
@@ -235,7 +236,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
       await onDecisionRecorded();
     } catch (err) {
       setDecisionError(
-        err instanceof Error ? err.message : 'Failed to record decision',
+        safeErrorText(err, 'Failed to record decision'),
       );
     }
   }
@@ -253,7 +254,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
       await onCaseAdded();
     } catch (err) {
       setImportError(
-        err instanceof Error ? err.message : 'Failed to import case',
+        safeErrorText(err, 'Failed to import case'),
       );
     }
   }
@@ -274,7 +275,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
       setAiBrief(res.text);
     } catch (err) {
       setAiError(
-        err instanceof Error ? err.message : 'Unable to generate brief',
+        safeErrorText(err, 'Unable to generate brief'),
       );
     } finally {
       setAiLoading(false);

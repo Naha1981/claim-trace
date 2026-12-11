@@ -21,6 +21,7 @@ import type {
 } from '../lib/engine/types';
 import { formatZar, formatZarCompact, ROLE_LABELS } from '../utils/format';
 import type { NavRoute } from './LayoutShell';
+import { safeErrorText } from '../lib/friendlyError';
 
 interface KpiSummaryWidgetProps {
   recoveryCases: RecoveryCaseInput[];
@@ -68,7 +69,7 @@ export const KpiSummaryWidget: React.FC<KpiSummaryWidgetProps> = ({
       onDraftAuditNoteChange?.('');
     } catch (err) {
       setNoteError(
-        err instanceof Error ? err.message : 'Unable to attach audit note.',
+        safeErrorText(err, 'Unable to attach audit note.'),
       );
     } finally {
       setNoteBusy(false);

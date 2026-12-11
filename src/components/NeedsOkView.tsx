@@ -13,6 +13,7 @@ import { apiFetch, formatDate, formatDateTime, formatZar, ROLE_LABELS } from '..
 import { decisionRight, roleLabel, signedInRole } from '../lib/auth/roleAccess';
 import { Fold } from './Fold';
 import { useCurrentTime } from '../lib/useCurrentTime';
+import { safeErrorText } from '../lib/friendlyError';
 
 const DECIDING_ROLES: RoleId[] = ['head_of_forensics', 'legal_recoveries'];
 
@@ -146,7 +147,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
       setReceipt(`Decision recorded in this sample workspace${j.decision?.decision_id ? ` · receipt ${j.decision.decision_id}` : ''}. Never a claim approval or payout.`);
       onChanged?.();
     } catch (e) {
-      setMessage(String(e instanceof Error ? e.message : e));
+      setMessage(String(safeErrorText(e)));
     } finally {
       setBusy(false);
     }

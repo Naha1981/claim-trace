@@ -16,6 +16,7 @@ import { RiskRadar } from './RiskRadar';
 import { useOperations } from './useOperations';
 import { Send } from 'lucide-react';
 import { EmptyState } from '../EmptyState';
+import { safeErrorText } from '../../lib/friendlyError';
 import './operations.css';
 
 const formatZar = (value: number) => formatCents(Math.round(value * 100));
@@ -52,7 +53,7 @@ function LegalWorkspace({ cases }: { cases: RecoveryCaseInput[] }) {
       zarToCents(values.arrears) -
       zarToCents(values.costs);
   } catch (cause) {
-    invalid = cause instanceof Error ? cause.message : 'Invalid scenario.';
+    invalid = safeErrorText(cause, 'Invalid scenario.');
   }
   const makeSource = (): DraftSource => ({
     id: record?.case_id || 'SYN-LEGAL',

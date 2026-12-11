@@ -1,5 +1,6 @@
 import React from 'react';
 import type { RoleId } from '../lib/engine/types';
+import { safeErrorText } from '../lib/friendlyError';
 type Request = (role: RoleId, method: string, url: string, body?: unknown) => Promise<unknown>;
 type CitationPage = { claim_id: string; items: { evidence_id: string }[]; page: number; page_size: number; total_count: number; has_more: boolean; source_verified: false };
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -42,7 +43,7 @@ export function FindingCitationPicker({ claimId, role, request, disabled, onSele
       const params = new URLSearchParams({ q: query, page: String(page), page_size: '10' });
       const data = parseFindingCitationPage(await request(role, 'GET', `/api/v1/claims/${encodeURIComponent(claimId)}/finding-review-evidence?${params}`), claimId, page, query);
       if (attempt.current === seq) setResult({ ...context, data });
-    } catch (e) { if (attempt.current === seq) setResult({ ...context, error: e instanceof Error ? e.message : 'Citation IDs could not be loaded.' }); }
+    } catch (e) { if (attempt.current === seq) setResult({ ...context, error: safeErrorText(e, 'Citation IDs could not be loaded.') }); }
   }
   return <section aria-label="Find citation record IDs" className="rounded border p-3 space-y-2">
     <p className="text-xs">Find existing evidence IDs on this workspace claim only. IDs are citation candidates, not source verification or proof. Inspect the source through your authorised evidence process before citing it. Saving rechecks current metadata.</p>
@@ -56,7 +57,7 @@ export function FindingCitationPicker({ claimId, role, request, disabled, onSele
       <ul>{current.data.items.map(item => <li key={item.evidence_id}><button type="button" disabled={disabled} className="break-all rounded border px-3 py-1 disabled:opacity-50" onClick={() => {
         if (disabled) return;
         try { onSelect(item.evidence_id); setNotice(`Citation list includes ${item.evidence_id}. Review and save explicitly; nothing has been recorded yet.`); }
-        catch (e) { setNotice(e instanceof Error ? e.message : 'Citation could not be added.'); }
+        catch (e) { setNotice(safeErrorText(e, 'Citation could not be added.')); }
       }}>Add citation {item.evidence_id}</button></li>)}</ul>
       <button type="button" disabled={disabled || current.data.page <= 1} className="rounded border px-3 py-1 disabled:opacity-50" onClick={() => void load(current.data!.page - 1)}>Previous citation IDs</button>
       <button type="button" disabled={disabled || !current.data.has_more || current.data.page >= 100000} className="ml-2 rounded border px-3 py-1 disabled:opacity-50" onClick={() => void load(current.data!.page + 1)}>Next citation IDs</button>

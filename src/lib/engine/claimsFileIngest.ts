@@ -1,3 +1,5 @@
+import { parseZarAmount } from './zarAmount';
+import { detectDelimiter } from './fileText';
 import { claimStatusKind, parseAmount, type ClaimRow } from './leakageEngine';
 
 // Real-world claims-file ingest.
@@ -323,6 +325,7 @@ export type IngestReport = {
   rows_missing_amount: number;
   rows_missing_date: number;
   dates_not_understood: number;
+  amounts_not_understood?: number;
   duplicate_rows_removed: number; // legacy compatibility; always zero
   duplicate_rows_retained?: number;
   rows_rejected?: number;
@@ -371,6 +374,7 @@ export function ingestClaimRows(
   let rowsMissingAmount = 0;
   let rowsMissingDate = 0;
   let datesNotUnderstood = 0;
+  let amountsNotUnderstood = 0;
   let firstDate: string | null = null;
   let lastDate: string | null = null;
 
@@ -390,6 +394,14 @@ export function ingestClaimRows(
       row.duplicate_export_row = 'true';
     }
     seenSignatures.add(signature);
+
+    // Rand columns are read strictly ("R 1 250,00", "1,250.00", "1.250,00", "(500)").
+    // An amount that could mean two values is cleared and counted, never guessed.
+    for (const c of Object.keys(row)) {
+      if (!c.endsWith('_zar') || !row[c]) continue;
+      const v = parseZarAmount(row[c]);
+      if (v === null) { amountsNotUnderstood++; if (c === 'amount_zar') row.amount_unclear_raw = row[c]; row[c] = ''; } else row[c] = String(v);
+    }
 
     if (row.claim_date) {
       const parsed = parseClaimDate(row.claim_date);
@@ -448,6 +460,7 @@ export function ingestClaimRows(
   if (rowsMissingRef > 0) warnings.push(`${rowsWord(rowsMissingRef)} had no claim number: kept as row-N`);
   if (rowsMissingAmount > 0) warnings.push(`${rowsWord(rowsMissingAmount)} had no amount; counted as R0.`);
   if (rowsMissingDate > 0) warnings.push(`${rowsWord(rowsMissingDate)} had no readable claim date.`);
+  if (amountsNotUnderstood > 0) warnings.push(`${amountsNotUnderstood} amount${amountsNotUnderstood === 1 ? '' : 's'} could not be read safely (for example "1.500"); left blank, not guessed. Check the original file.`);
   if (datesNotUnderstood > 0) warnings.push(`${datesNotUnderstood} date${datesNotUnderstood === 1 ? '' : 's'} not understood; skipped in date checks.`);
   if (duplicateRowsRetained > 0) warnings.push(`${duplicateRowsRetained} identical export rows retained for payment-run verification; not proof of additional payments.`);
   if (rejected.length) warnings.push(`${rejected.length} rows excluded from analysis: see rejected_rows. No original source is overwritten.`);
@@ -466,6 +479,7 @@ export function ingestClaimRows(
       rows_missing_amount: rowsMissingAmount,
       rows_missing_date: rowsMissingDate,
       dates_not_understood: datesNotUnderstood,
+      amounts_not_understood: amountsNotUnderstood,
       duplicate_rows_removed: 0,
       duplicate_rows_retained: duplicateRowsRetained,
       rows_rejected: rejected.length,
@@ -479,8 +493,9 @@ export function ingestClaimRows(
 }
 
 // Convenience for CSV text: reuse the tolerant CSV parser, then ingest.
-export function ingestCsvText(csvText: string, fileName: string, parseCsv: (t: string) => string[][]): IngestResult {
-  const table = parseCsv(csvText);
+export function ingestCsvText(csvText: string, fileName: string, parseCsv: (t: string, delimiter?: string) => string[][]): IngestResult {
+  const text = csvText.charCodeAt(0) === 0xfeff ? csvText.slice(1) : csvText;
+  const table = parseCsv(text, detectDelimiter(text));
   if (table.length < 2) throw new Error('The file needs a header row and at least one claim row.');
   const headers = table[0].map((h) => h.trim());
   if (headers.some(h => !h) || new Set(headers.map(h => h.toLowerCase())).size !== headers.length) throw Error('CSV headers must be nonempty and unique. No source columns were overwritten.');

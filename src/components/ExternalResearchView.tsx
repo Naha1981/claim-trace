@@ -1,5 +1,6 @@
 import React from "react";
 import { formatDateTime } from '../utils/format';
+import { safeErrorText } from '../lib/friendlyError';
 import { authHeader, storedAuth } from "../lib/auth/clientAuth";
 import "./forensic-desk.css";
 const headers = () => {
@@ -94,7 +95,7 @@ export function ExternalResearchView({ onSignIn }: { onSignIn: () => void }) {
       await fn();
     } catch (e) {
       if (g === epoch.current)
-        setError(e instanceof Error ? e.message : "Research unavailable.");
+        setError(safeErrorText(e, "Research unavailable."));
     } finally {
       setBusy(false);
     }

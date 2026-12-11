@@ -3,6 +3,7 @@ import { authHeader, storedAuth } from '../lib/auth/clientAuth';
 import { BrowserCaptureStorage, FieldCaptureVault, type FieldCapture } from '../lib/engine/fieldCapture';
 import './forensic-desk.css';
 import { FORENSIC_SCENARIOS } from '../lib/demo/forensicScenarios';
+import { safeErrorText } from '../lib/friendlyError';
 const storage = new BrowserCaptureStorage();
 const deskHeaders = () => {
   let code = ''; try { code = localStorage.getItem('nahashield-access-code') ?? ''; } catch { /* browser storage unavailable */ }
@@ -39,7 +40,7 @@ export function ForensicIntelligenceDesk({ onSignIn }: { onSignIn: () => void })
     void storage.keys().then(keys => setVaults(keys.filter(k => k.startsWith('vault:')).map(k => k.slice(6)))).catch(() => {});
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', visibility); window.removeEventListener('storage', changed); invalidate(); vault.current?.lock(); };
   }, [lock]);
-  const act = async (run: () => Promise<void>) => { const g = generation.current; setBusy(true); setError(''); setNotice(''); try { await run(); } catch (e) { if (g === generation.current) setError(e instanceof Error ? e.message : 'Operation unavailable.'); } finally { setBusy(false); } };
+  const act = async (run: () => Promise<void>) => { const g = generation.current; setBusy(true); setError(''); setNotice(''); try { await run(); } catch (e) { if (g === generation.current) setError(safeErrorText(e, 'Operation unavailable.')); } finally { setBusy(false); } };
   const open = async (ref: string) => { const g = ++generation.current; setInvestigation(undefined); setNote(''); setFinding(''); setSupporting(''); setContradictory(''); setReason(''); setPublicOK(false); const value = await api('/investigations/' + encodeURIComponent(ref)); if (g === generation.current) { setInvestigation(value); setCaptureRef(value.id); } };
   const refresh = async () => { const g = generation.current; const value = await api('/context'); if (g !== generation.current) return; setContext(value); setBinding(value.binding); if (!claim) setClaim(value.claims[0]?.claim_id ?? ''); };
   const post = async (suffix: string, value: unknown) => { const g = generation.current, ref = investigation.id; await api('/investigations/' + ref + suffix, 'POST', value); if (g === generation.current) await open(ref); };

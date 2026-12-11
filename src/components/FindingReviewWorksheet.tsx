@@ -3,6 +3,7 @@ import { formatDateTime } from '../utils/format';
 import type { RoleId } from '../lib/engine/types';
 import { FindingWorksheetFollowUps } from './FindingWorksheetFollowUps';
 import { FindingReviewSummary, validSecondReviewDisplay, type FindingReviewItem, type CitationMetadata } from './DocumentFindingReviewsPanel';
+import { safeErrorText } from '../lib/friendlyError';
 
 type Citation = { evidence_id: string; availability: 'available_metadata' | 'unavailable'; hash?: string; evidence_class?: string; document_id?: string;
   comparison?: 'unchanged_metadata' | 'metadata_changed' | 'unavailable' | 'not_captured'; review_metadata?: CitationMetadata };
@@ -97,7 +98,7 @@ export function FindingReviewWorksheet({ claimId, role, request }: { claimId: st
     try {
       const data = parseFindingWorksheet(await request(role, 'GET', `/api/v1/claims/${encodeURIComponent(claimId)}/document-finding-worksheet`), claimId);
       if (attempt.current === seq) setResult({ ...context, data });
-    } catch (e) { if (attempt.current === seq) setResult({ ...context, error: e instanceof Error ? e.message : 'Worksheet could not be prepared.' }); }
+    } catch (e) { if (attempt.current === seq) setResult({ ...context, error: safeErrorText(e, 'Worksheet could not be prepared.') }); }
   }
   function saveDownload(content: string, type: string, filename: string) {
     const url = URL.createObjectURL(new Blob([content], { type }));
@@ -114,7 +115,7 @@ export function FindingReviewWorksheet({ claimId, role, request }: { claimId: st
       // pending lazy module load, including a scope change and return.
       if (attempt.current !== seq) return;
       saveDownload(findingWorksheetHtml(context.data, claimId), 'text/html;charset=utf-8', 'finding-review-worksheet-DRAFT.html');
-    } catch (e) { if (attempt.current === seq) setResult({ ...context, error: e instanceof Error ? e.message : 'Draft HTML could not be prepared.' }); }
+    } catch (e) { if (attempt.current === seq) setResult({ ...context, error: safeErrorText(e, 'Draft HTML could not be prepared.') }); }
   }
   function download() {
     if (!current?.data) return;

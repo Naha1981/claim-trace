@@ -1,6 +1,7 @@
 import React from 'react';
 import { authHeader } from '../lib/auth/clientAuth';
 import type { RoleId } from '../lib/engine/types';
+import { safeErrorText } from '../lib/friendlyError';
 
 type Draft = { notification_id: string; claim_id: string; recipient_id: string; channel: 'sms'; language: 'en'; template_id: string;
   rendered_body: string; wording_warnings: string[]; status: 'draft_requires_human_approval' | 'draft_needs_rewording' | 'draft_approved_not_sent';
@@ -44,7 +45,7 @@ export function NotificationDraftReview({ role }: { role: RoleId }) {
     try { if (!ref(id)) throw Error('Enter an independent notification ID of up to 256 characters without control characters.');
       const data = parseNotificationDraft(await request(role, 'GET', `/api/v1/notifications/${encodeURIComponent(id)}`), id);
       if (seq === attempt.current) setResult({ id, role, session, data });
-    } catch (e) { if (seq === attempt.current) setResult({ id, role, session, error: e instanceof Error ? e.message : 'Draft could not be read.' }); }
+    } catch (e) { if (seq === attempt.current) setResult({ id, role, session, error: safeErrorText(e, 'Draft could not be read.') }); }
   }
   async function approve() {
     if (!current?.data || !ack || current.busy || !canApprove(current.data)) return;
@@ -53,7 +54,7 @@ export function NotificationDraftReview({ role }: { role: RoleId }) {
       const data = parseNotificationDraft(await request(role, 'POST', `/api/v1/notifications/${encodeURIComponent(id)}/approval`, { expected_draft_sha256: old.draft_sha256, acknowledged_not_sent: true }), id);
       if (data.status !== 'draft_approved_not_sent' || data.approval_integrity !== 'recorded_metadata_matches' || data.approved_draft_sha256 !== old.draft_sha256) throw Error('The exact reviewed wording approval was not returned. Read the draft again; no successful approval is inferred.');
       if (seq === attempt.current) setResult({ id, role, session, data });
-    } catch (e) { if (seq === attempt.current) setResult({ id, role, session, error: e instanceof Error ? e.message : 'Wording approval could not be recorded.' }); }
+    } catch (e) { if (seq === attempt.current) setResult({ id, role, session, error: safeErrorText(e, 'Wording approval could not be recorded.') }); }
   }
   return <section aria-label="Independent notification wording review" className="finding-review-surface rounded-xl border p-4 text-sm" style={{ backgroundColor: 'var(--ns-surface)', color: 'var(--ns-ink)' }}>
     <h2 className="font-semibold">Claimant-message draft review — wording only</h2>

@@ -24,6 +24,7 @@ import { CLAIM_AGENT_REGISTRY } from '../lib/engine/claimsAgents';
 import { apiFetch, formatZar, ROLE_LABELS } from '../utils/format';
 import { authHeader } from '../lib/auth/clientAuth';
 import type { NavRoute } from '../routes';
+import { safeErrorText } from '../lib/friendlyError';
 
 type TabId =
   | 'overview'
@@ -183,7 +184,7 @@ export const CaseWorkspaceView: React.FC<{
       if (!file.ok) throw new Error('Video summary is not ready yet.');
       setVideoSummary({ url: URL.createObjectURL(await file.blob()), seconds: res.video.seconds });
     } catch (error) {
-      setVideoError(error instanceof Error ? error.message : 'Video summary failed.');
+      setVideoError(safeErrorText(error, 'Video summary failed.'));
     } finally {
       setVideoBusy(false);
     }

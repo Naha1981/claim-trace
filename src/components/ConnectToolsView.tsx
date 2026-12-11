@@ -7,6 +7,7 @@
 import React from 'react';
 import { Plug, Check, ExternalLink, Loader2, LogIn, ShieldCheck, Unplug } from 'lucide-react';
 import { storedAuth, clearAuth } from '../lib/auth/clientAuth';
+import { safeErrorText } from '../lib/friendlyError';
 import {
   TOOL_CATALOG,
   listToolStatus,
@@ -87,7 +88,7 @@ export function ConnectToolsView({ onSignIn }: { onSignIn?: () => void }) {
       // callback returns here with ?connected=<toolkit> anyway.
       window.location.assign(url);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(safeErrorText(e));
     } finally {
       setBusy('');
     }
@@ -100,7 +101,7 @@ export function ConnectToolsView({ onSignIn }: { onSignIn?: () => void }) {
       await disconnectTool(toolkit);
       await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(safeErrorText(e));
     } finally {
       setBusy('');
     }

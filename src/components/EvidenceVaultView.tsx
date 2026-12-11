@@ -11,7 +11,7 @@ import type {
 } from '../lib/engine/types';
 import { formatDateTime, apiFetch, shortHash } from '../utils/format';
 import { EvidenceIngestion } from './EvidenceIngestion';
-import { friendlyMessage } from '../lib/friendlyError';
+import { friendlyMessage, safeErrorText } from '../lib/friendlyError';
 
 interface EvidenceVaultViewProps {
   items: EvidenceItemRecord[];
@@ -71,7 +71,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Download failed');
+      setFormError(safeErrorText(err, 'Download failed'));
     }
   };
   const [busy, setBusy] = React.useState(false);
@@ -97,7 +97,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
       await apiFetch('/api/vault/verify', activeRole, { method: 'POST' });
       await onRefresh();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'That did not run. Try again.');
+      setActionError(safeErrorText(err, 'That did not run. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -112,7 +112,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
       });
       await onRefresh();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'That did not run. Try again.');
+      setActionError(safeErrorText(err, 'That did not run. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -125,7 +125,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
       await apiFetch('/api/vault/restore', activeRole, { method: 'POST' });
       await onRefresh();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'That did not run. Try again.');
+      setActionError(safeErrorText(err, 'That did not run. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -162,7 +162,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
       await onRefresh();
     } catch (err) {
       setFormError(
-        err instanceof Error ? err.message : 'Failed to append evidence',
+        safeErrorText(err, 'Failed to append evidence'),
       );
     } finally {
       setBusy(false);

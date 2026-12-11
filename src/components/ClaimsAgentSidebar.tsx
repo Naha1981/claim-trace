@@ -32,6 +32,7 @@ import { assertClaimAgentReviewConfirmation, UnconfirmedProposalReviewError } fr
 import { BriefPanel } from './claimsAgentSidebar/BriefPanel';
 import { ProposalsPanel } from './claimsAgentSidebar/ProposalsPanel';
 import { AuditPanel } from './claimsAgentSidebar/AuditPanel';
+import { safeErrorText } from '../lib/friendlyError';
 
 export interface ClaimAgentContextPayload {
   claim: ClaimPreviewRecord;
@@ -127,9 +128,7 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
       } catch (err) {
         if (!current()) return;
         setContextError(
-          err instanceof Error
-            ? err.message
-            : 'Unable to load claim agent context',
+          safeErrorText(err, 'Unable to load claim agent context'),
         );
       } finally {
         if (current()) setLoadingContext(false);
@@ -178,7 +177,7 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
     } catch (err) {
       if (!alive.current) return;
       setAnalysisError(
-        err instanceof Error ? err.message : 'Agent analysis failed',
+        safeErrorText(err, 'Agent analysis failed'),
       );
     } finally {
       mutationInFlight.current = false;
@@ -238,7 +237,7 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
       if (!alive.current) return;
       if (err instanceof UnconfirmedProposalReviewError) setContext(null);
       setReviewError(
-        err instanceof Error ? err.message : 'Failed to review proposal',
+        safeErrorText(err, 'Failed to review proposal'),
       );
     } finally {
       mutationInFlight.current = false;

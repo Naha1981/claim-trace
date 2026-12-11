@@ -8,6 +8,7 @@ import { forensicDeskRoutes } from './server/forensicDesk';
 import { ForensicStore } from './server/forensicStore';
 import { VerificationStore, verificationCostRoutes } from './server/verificationCosts';
 import { assertEvaluationRelease } from './server/releasePolicy';
+import { acquireDatabaseLock, acquireLease, databaseLockMode } from './server/singleInstance';
 import {graphRoutes} from './server/syntheticGraph';
 import { historicalAuditJobs } from './server/historicalAuditJobs';
 import { intelligenceScopeMiddleware } from './server/localIntelligence';
@@ -185,6 +186,8 @@ let flushBeforeExit: (() => Promise<unknown>) | null = null;
 async function startServer() {
   assertLoginForRealData();
   assertEvaluationRelease();
+  // ADR-006: one server per data store. A second server on the same data folder refuses to start.
+  const lease = acquireLease(dataPath());
   keepServingOnUnhandledRejection();
   // Optional legacy evaluation mirror, not canonical backup/restore acceptance.
   if (durableEnabled()) {
@@ -1456,6 +1459,13 @@ async function startServer() {
     res.status(500).json({ error: { code: 'INTERNAL', message: 'Something went wrong on our side. It has been logged for a person to review.', request_id: res.getHeader('x-request-id') ?? null } });
   });
 
+  // ADR-006: the database lock is taken last, just before serving. On a zero-downtime deploy the new
+  // server takes over and the old one stops cleanly (CLAIMTRACE_DB_LOCK=refuse makes it refuse instead).
+  let onLockLost: () => void = () => process.exit(1);
+  const dbLockMode = databaseLockMode();
+  const dbLock = process.env.DATABASE_URL && dbLockMode !== 'off'
+    ? await acquireDatabaseLock(process.env.DATABASE_URL, process.env.CLAIMTRACE_CORE_DB_CA_PEM, () => onLockLost(), dbLockMode)
+    : null;
   const port = Number(process.env.PORT || 3000);
   const httpServer = app.listen(port, '0.0.0.0', () => {
     console.log(
@@ -1468,10 +1478,11 @@ async function startServer() {
     if (stopping) return; stopping = true;
     const deadline = setTimeout(() => process.exit(1), 30000); deadline.unref();
     httpServer.close(() => {
-      void (async () => { await flushBeforeExit?.(); await auditJobs.closeStore(); })().then(() => process.exit(0), () => process.exit(1));
+      void (async () => { await flushBeforeExit?.(); await auditJobs.closeStore(); await dbLock?.release(); lease.release(); })().then(() => process.exit(0), () => process.exit(1));
     });
   };
   process.once('SIGTERM', stop); process.once('SIGINT', stop);
+  onLockLost = stop;
 }
 
 startServer().catch((err) => {

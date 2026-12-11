@@ -6,6 +6,7 @@ import React from 'react';
 import { Building2, Loader2, KeyRound } from 'lucide-react';
 import { tenantSignup, tenantLogin, tenantLoginMfa, tenantResetPassword } from '../lib/auth/tenantAuth';
 import type { AuthSession } from '../lib/auth/clientAuth';
+import { safeErrorText } from '../lib/friendlyError';
 
 export function OrgAccountAuth(props: { onSignedIn: (s: AuthSession) => void }) {
   const [mode, setMode] = React.useState<'login' | 'signup'>('login');
@@ -23,7 +24,7 @@ export function OrgAccountAuth(props: { onSignedIn: (s: AuthSession) => void }) 
     setBusy(true);
     setError('');
     try { props.onSignedIn(await fn()); }
-    catch (e) { setError(e instanceof Error ? e.message : String(e)); setBusy(false); }
+    catch (e) { setError(safeErrorText(e)); setBusy(false); }
   };
 
   const submit = async (ev: React.FormEvent) => {
@@ -43,7 +44,7 @@ export function OrgAccountAuth(props: { onSignedIn: (s: AuthSession) => void }) 
       if (r.kind === 'mfa') { setMfaToken(r.mfaToken); setBusy(false); }
       else props.onSignedIn(r.session);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(safeErrorText(e));
       setBusy(false);
     }
   };
@@ -58,7 +59,7 @@ export function OrgAccountAuth(props: { onSignedIn: (s: AuthSession) => void }) 
           <form className="space-y-3" onSubmit={async (ev) => {
             ev.preventDefault(); setBusy(true); setError('');
             try { await tenantResetPassword(resetToken, password); setResetDone(true); }
-            catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+            catch (e) { setError(safeErrorText(e)); }
             setBusy(false);
           }}>
             <label className="block text-sm font-semibold">New password (at least 10 characters)

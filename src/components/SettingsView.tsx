@@ -7,7 +7,7 @@ import React from 'react';
 import { Settings, Users, ShieldCheck, Loader2, Plug, Archive } from 'lucide-react';
 import { EmptyState } from './EmptyState';
 import { storedAuth, type AuthSession } from '../lib/auth/clientAuth';
-import { SIGN_IN_MESSAGE } from '../lib/friendlyError';
+import { SIGN_IN_MESSAGE, safeErrorText } from '../lib/friendlyError';
 import {
   tenantMe, tenantUsers, tenantCreateUser, tenantAssignRole, tenantResetLink,
   mfaSetup, mfaEnable, mfaDisable, ASSIGNABLE_ROLES, type TenantUser, type TenantInfo,
@@ -29,7 +29,9 @@ export function SettingsView(props: { onSignIn: () => void }) {
   const [busy, setBusy] = React.useState(false);
   const [resetUrl, setResetUrl] = React.useState('');
   const [isOwner, setIsOwner] = React.useState(false);
-  React.useEffect(() => { if (session) fetch('/api/admin/owner/overview', { headers: { authorization: `Bearer ${session.token}` } }).then((r) => setIsOwner(r.status === 200)).catch(() => {}); }, [session]);
+  // Sample role logins never have an organisation account: skip the calls that would only return 401.
+  const sampleLogin = Boolean(session?.userId?.startsWith('usr_sample_'));
+  React.useEffect(() => { if (session && !sampleLogin) fetch('/api/admin/owner/overview', { headers: { authorization: `Bearer ${session.token}` } }).then((r) => setIsOwner(r.status === 200)).catch(() => {}); }, [session, sampleLogin]);
 
   // MFA
   const [mfaSecret, setMfaSecret] = React.useState('');
@@ -46,12 +48,13 @@ export function SettingsView(props: { onSignIn: () => void }) {
   }, []);
 
   React.useEffect(() => {
+    if (session && sampleLogin) { setOrgAccount(false); return; }
     if (session) refresh(session).catch((e) => {
-      const msg = e instanceof Error ? e.message : String(e);
+      const raw = e instanceof Error ? e.message : String(e);
       // Sample role and env-seeded logins have no organisation account: say so, no red banner.
-      if (msg === SIGN_IN_MESSAGE || /sign in|401/i.test(msg)) setOrgAccount(false); else setError(msg);
+      if (raw === SIGN_IN_MESSAGE || /sign in|401/i.test(raw)) setOrgAccount(false); else setError(safeErrorText(e));
     });
-  }, [session, refresh]);
+  }, [session, sampleLogin, refresh]);
 
   if (!session) {
     return (
@@ -85,7 +88,7 @@ export function SettingsView(props: { onSignIn: () => void }) {
   const act = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true); setError(''); setNotice('');
     try { await fn(); await refresh(session); setNotice(ok); }
-    catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    catch (e) { setError(safeErrorText(e)); }
     finally { setBusy(false); }
   };
 

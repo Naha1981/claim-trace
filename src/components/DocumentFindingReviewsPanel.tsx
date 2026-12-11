@@ -3,6 +3,7 @@ import { formatDateTime } from '../utils/format';
 import type { RoleId } from '../lib/engine/types';
 import type { DocumentFinding } from '../lib/engine/docForensics';
 import { FindingCitationPicker, appendFindingCitation } from './FindingCitationPicker';
+import { safeErrorText } from '../lib/friendlyError';
 
 export const FINDING_REVIEW_CHOICES = [
   ['needs_source_check', 'Needs source check'],
@@ -92,7 +93,7 @@ export function IndependentFindingReviewForm({ claimId, item, role, request, onR
       const payload = findingSecondReviewPayload(outcome, reason, acknowledged);
       await request(role, 'POST', `/api/v1/claims/${encodeURIComponent(claimId)}/document-findings/${encodeURIComponent(item.finding.finding_id)}/second-review`, payload);
       setRecorded(true); await onRecorded();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Independent review could not be recorded.'); } finally { setBusy(false); } })();
+    } catch (e) { setError(safeErrorText(e, 'Independent review could not be recorded.')); } finally { setBusy(false); } })();
   }}>
     <p className="font-semibold">Independent second review — a different signed-in reviewer is required</p>
     <label className="block">Second-review outcome<select className="block w-full rounded border p-2" disabled={busy || recorded} value={outcome} onChange={e => setOutcome(e.target.value)}><option value="agree_with_review">Agree with retained review</option><option value="request_reconciliation">Request reconciliation</option></select></label>
@@ -118,7 +119,7 @@ function FindingReviewCard({ item, claimId, role, request, canReview, onRecorded
       const payload = findingReviewPayload(outcome, reason, citations, acknowledged);
       await request(role, 'POST', `/api/v1/claims/${encodeURIComponent(claimId)}/document-findings/${encodeURIComponent(item.finding.finding_id)}/review`, payload);
       setRecorded(true); await onRecorded();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Review could not be recorded.'); }
+    } catch (e) { setError(safeErrorText(e, 'Review could not be recorded.')); }
     finally { setBusy(false); }
   }
   return <article className="rounded-xl border border-slate-200 p-3">
@@ -154,7 +155,7 @@ export function DocumentFindingReviewsPanel({ claimId, role, request }: { claimI
       if (!Array.isArray(result.items)) throw Error('Review history response was unavailable.');
       if (result.items.some(item => item.second_review !== null && item.second_review !== undefined && !validSecondReviewDisplay(item.second_review, item))) throw Error('Independent review history was inconsistent.');
       setItems(result.items); setCanReview(result.can_record_review === true); setState('ready');
-    }).catch(e => { if (current) { setError(e instanceof Error ? e.message : 'Review history could not be loaded.'); setState('error'); } });
+    }).catch(e => { if (current) { setError(safeErrorText(e, 'Review history could not be loaded.')); setState('error'); } });
     return () => { current = false; };
   }, [claimId, role, request, refresh]);
   return <section aria-label="Document finding reviews" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm">

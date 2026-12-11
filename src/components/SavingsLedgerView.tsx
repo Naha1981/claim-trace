@@ -15,6 +15,7 @@ import { evaluateLedgerEntry, summarizeLedger } from '../lib/engine/ledger';
 import { lifecycleStages, randFoundParts } from '../lib/engine/ledgerStages';
 import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
 import { apiFetch, formatZar, ROLE_LABELS } from '../utils/format';
+import { safeErrorText } from '../lib/friendlyError';
 
 
 const LEDGER_TABS = [
@@ -205,7 +206,7 @@ export const RandFoundView: React.FC<{
       setReceipt(`Export logged${j.report_id ? ` · report ${j.report_id}` : ''}. Your browser print dialog opens next; choose Save as PDF.`);
       window.print();
     } catch (e) {
-      setReceipt(String(e instanceof Error ? e.message : e));
+      setReceipt(String(safeErrorText(e)));
     }
   };
 

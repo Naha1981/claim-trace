@@ -31,7 +31,8 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
     const ref = (r.claim_ref || '').trim();
     if (!ref) { skipped.push({ claim_ref: '', reason: 'No claim reference' }); continue; }
     if (existing.has(ref)) { skipped.push({ claim_ref: ref, reason: 'Already stored' }); continue; }
-    const rawAmt = String(r.amount_zar || '').trim();
+    // The reader blanks an amount that could mean two values and keeps the original here.
+    const rawAmt = String(r.amount_unclear_raw || r.amount_zar || '').trim();
     const amount = rawAmt === '' ? 0 : parseZarAmount(rawAmt);
     if (amount === null) { skipped.push({ claim_ref: ref, reason: /\d/.test(rawAmt) ? 'Amount is unclear. Use 1500,50 or 1500.50' : 'Amount is not a number' }); continue; }
     if (amount < 0) { skipped.push({ claim_ref: ref, reason: 'Amount is below zero' }); continue; }

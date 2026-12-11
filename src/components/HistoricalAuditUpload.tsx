@@ -2,7 +2,7 @@ import { InfoNote } from './Note';
 import React from 'react';
 import { authHeader } from '../lib/auth/clientAuth';
 import type { SixMonthReview } from '../lib/engine/sixMonthReview';
-import { friendlyMessage } from '../lib/friendlyError';
+import { friendlyMessage, safeErrorText } from '../lib/friendlyError';
 
 type Job = { id: string; state: string; expected_bytes: number; received_bytes: number; next_chunk: number; error?: string; result_sha256?: string };
 async function api(path: string, init: RequestInit = {}) {
@@ -25,7 +25,7 @@ export function HistoricalAuditUpload({ onResult }: { onResult(result: any): voi
   React.useEffect(() => { mounted.current = true; return () => { mounted.current = false; if (timer.current) clearTimeout(timer.current); }; }, []);
   async function task(run: () => Promise<void>) {
     if (lock.current) return; lock.current = true; setBusy(true); setError('');
-    try { await run(); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Audit unavailable.'); } finally { lock.current = false; if (mounted.current) setBusy(false); }
+    try { await run(); } catch (cause) { setError(safeErrorText(cause, 'Audit unavailable.')); } finally { lock.current = false; if (mounted.current) setBusy(false); }
   }
   async function refresh(jobId: string) {
     const saved: Job = await (await api(`/jobs/${encodeURIComponent(jobId)}`)).json();

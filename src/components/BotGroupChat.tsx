@@ -10,6 +10,7 @@ import { memoryPayload } from '../lib/agent/botMemory';
 import { CasePicker, useClaimsList } from './CasePicker';
 import { recordTask, loadSkills, findSkill, saveSkill, markRun, deleteSkill, defaultSkillName, skillSteps, type SavedSkill } from '../lib/agent/savedSkills';
 import { planFormFill, runFormFill, type FormFillPlan, type FormFillResult } from '../lib/agent/formTask';
+import { safeErrorText } from '../lib/friendlyError';
 
 const CheckDot = () => <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 mt-1 mr-1 shrink-0" />;
 
@@ -88,7 +89,7 @@ export function BotGroupChat() {
     try {
       turns = buildRoomTurns(pickedNames, questionText);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(safeErrorText(err));
       return;
     }
     setBusy(true);
@@ -227,7 +228,7 @@ export function BotGroupChat() {
                   setFormTask((t) => t && { ...t, status: 'filled', result: r });
                   setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'Filled ' + r.filled + ' fields with the approved sample values and stopped before Submit. Screenshot sealed with SHA-256 below.', at: new Date().toISOString(), source: 'sample' }]);
                 } catch (err) {
-                  setFormTask((t) => t && { ...t, status: 'failed', error: err instanceof Error ? err.message : String(err) });
+                  setFormTask((t) => t && { ...t, status: 'failed', error: safeErrorText(err) });
                 }
               }}>Approve fill</button>
               <button className="bg-slate-700 rounded px-4 py-2" onClick={() => setFormTask(null)}>Decline</button>
@@ -296,9 +297,9 @@ export function BotGroupChat() {
                   if (reason === 'PAGE_NOT_BROWSER_READABLE' || reason === 'PAGE_TIMEOUT') {
                     const r = await sampleWebTaskResult(webTask.plan);
                     setWebTask((t) => t && { ...t, status: 'done', result: r });
-                    setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'This host could not read that page live from the browser (' + reason + '). Showing the labelled sample proof shape below; nothing was fetched.', at: new Date().toISOString(), source: 'sample' }]);
+                    setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'This host could not read that page live from the browser. Showing the labelled sample proof shape below; nothing was fetched.', at: new Date().toISOString(), source: 'sample' }]);
                   } else {
-                    setWebTask((t) => t && { ...t, status: 'failed', error: reason });
+                    setWebTask((t) => t && { ...t, status: 'failed', error: safeErrorText(err) });
                   }
                 }
               }}>Approve run</button>
@@ -335,7 +336,7 @@ export function BotGroupChat() {
                   setTask((t) => t && { ...t, status: 'done', result: r });
                   setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'Done. Fetched ' + r.tables.map((x) => x.label + ' (' + x.rows.length + ' rows)').join(' and ') + '. Each page screenshot is sealed with its SHA-256 below. Run proof: ' + r.runDigest.slice(0, 16) + '...', at: new Date().toISOString(), source: 'sample' }]);
                 } catch (err) {
-                  setTask((t) => t && { ...t, status: 'failed', error: err instanceof Error ? err.message : String(err) });
+                  setTask((t) => t && { ...t, status: 'failed', error: safeErrorText(err) });
                 }
               }}>Approve run</button>
               <button className="bg-slate-700 rounded px-4 py-2" onClick={() => setTask(null)}>Decline</button>

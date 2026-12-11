@@ -15,6 +15,7 @@ import type { SimulatedAdapterMeta } from '../lib/adapters';
 import { RULE_CATALOGUE_V1 } from '../lib/engine/rules';
 import { apiFetch } from '../utils/format';
 import { AgentAnalyticsDashboard } from './AgentAnalyticsDashboard';
+import { safeErrorText } from '../lib/friendlyError';
 
 interface GuardrailItem {
   id: string;
@@ -72,7 +73,7 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({
       await onRefresh();
     } catch (err) {
       setSearchError(
-        err instanceof Error ? err.message : 'Regulatory search failed',
+        safeErrorText(err, 'Regulatory search failed'),
       );
     } finally {
       setSearching(false);

@@ -20,6 +20,7 @@ import {
 import { formatCents } from '../../lib/enterprise/format';
 import { storedAuth } from '../../lib/auth/clientAuth';
 import { downloadJson, useOperations } from './useOperations';
+import { safeErrorText } from '../../lib/friendlyError';
 
 export interface DraftSource {
   id: string;
@@ -124,7 +125,7 @@ export function DraftDesk({
       totals = invoiceTotals(invoice);
     } catch (cause) {
       financeError =
-        cause instanceof Error ? cause.message : 'Invalid line item.';
+        safeErrorText(cause, 'Invalid line item.');
     }
   }
   function loadDraft(draft: OperationsDraft) {

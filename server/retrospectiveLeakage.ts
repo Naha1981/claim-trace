@@ -3,10 +3,10 @@ import { funeralLeakageSample, payoutQueueSample } from '../src/lib/engine/funer
 import { screenBeforePayout } from '../src/lib/engine/prePayout';
 import { cleanThresholds } from '../src/lib/engine/riskTiering';
 import { analyseLeakage, analyseRows, demoCsv, parseCsv } from '../src/lib/engine/leakageEngine';
-import { ingestCsvText, ingestClaimRows } from '../src/lib/engine/claimsFileIngest';
-import { rowsFromXlsx } from './claimsFileParse';
+import { ingestCsvText } from '../src/lib/engine/claimsFileIngest';
 import { buildSixMonthReview } from '../src/lib/engine/sixMonthReview';
 import { syntheticSixMonthCsv } from '../src/lib/engine/syntheticSixMonth';
+import { analyseInWorker, LeakageJobError } from './leakageJob';
 
 // Retrospective claims-file leakage review routes.
 // Read-only and in-memory: an uploaded file is analysed and discarded. Nothing
@@ -30,6 +30,12 @@ export function lookbackUploadLimitBytes(env: NodeJS.ProcessEnv = process.env): 
   return Math.round(chosen * 1024 * 1024);
 }
 let largeUploadBusy = false;
+
+function sendJobError(res: express.Response, e: unknown, fallback: string) {
+  if (e instanceof LeakageJobError) return res.status(e.status).json({ error: e.message, code: e.code });
+  console.error('[leakage]', e);
+  return res.status(400).json({ error: fallback, code: 'UNREADABLE' });
+}
 
 export function leakageRoutes() {
   const r = express.Router();
@@ -79,31 +85,28 @@ export function leakageRoutes() {
       if (b64) {
         if (b64.length > MAX_FILE_BASE64_CHARS) return res.status(413).json({ error: 'This file is larger than 10 MB. Split it by month and screen each part.' });
         if (!/\.(xlsx|xlsm)$/i.test(fileName)) return res.status(400).json({ error: 'Choose an Excel (.xlsx) or CSV file.' });
-        const sheet = await rowsFromXlsx(Buffer.from(b64, 'base64'));
-        const { rows, report } = ingestClaimRows(sheet.headers, sheet.rows, fileName, sheet.source_rows);
-        return res.json({ file_name: fileName, synthetic: false, ingest_report: report, thresholds, screen: screenBeforePayout(rows, { thresholds }) });
+        const out = await analyseInWorker({ mode: 'screen', fileName, bytes: Buffer.from(b64, 'base64'), thresholds: req.body?.thresholds });
+        return res.json({ file_name: fileName, synthetic: false, ...out });
       }
       const csv = String(req.body?.csv ?? '');
       if (!csv.trim()) return res.status(400).json({ error: 'Choose a claims file, or load the sample.' });
       if (csv.length > MAX_CSV_CHARS) return res.status(413).json({ error: 'This file is larger than 6 MB. Split it by month and screen each part.' });
-      const { rows, report } = ingestCsvText(csv, fileName, parseCsv);
-      res.json({ file_name: fileName, synthetic: false, ingest_report: report, thresholds, screen: screenBeforePayout(rows, { thresholds }) });
-    } catch {
-      res.status(400).json({ error: 'This file could not be read. Check that it is a CSV or Excel export with a header row.' });
+      const out = await analyseInWorker({ mode: 'screen', fileName, text: csv, thresholds: req.body?.thresholds });
+      res.json({ file_name: fileName, synthetic: false, ...out });
+    } catch (e) {
+      sendJobError(res, e, 'This file could not be read. Check that it is a CSV or Excel export with a header row.');
     }
   });
 
-  r.post('/analyse', (req, res) => {
+  r.post('/analyse', async (req, res) => {
     const csv = String(req.body?.csv ?? '');
     if (!csv.trim()) return res.status(400).json({ error: 'CSV text is required' });
     if (csv.length > MAX_CSV_CHARS) return res.status(413).json({ error: 'File too large for this preview (6 MB of text)' });
-    const fileName = String(req.body?.file_name ?? 'uploaded.csv');
+    const fileName = String(req.body?.file_name ?? 'uploaded.csv').slice(0, 200);
     try {
-      const { rows, report } = ingestCsvText(csv, fileName, parseCsv);
-      const analysis = analyseRows(rows);
-      res.json({ file_name: fileName, synthetic: false, format: 'csv', ingest_report: report, ...analysis, review: buildSixMonthReview(rows, { analysis, ingest: report }) });
+      res.json({ file_name: fileName, synthetic: false, ...(await analyseInWorker({ mode: 'analyse', fileName, text: csv })) });
     } catch (e) {
-      res.status(400).json({ error: 'Could not read this file: ' + (e as Error).message });
+      sendJobError(res, e, 'This file could not be read. Check that it is a CSV export with a header row.');
     }
   });
 
@@ -116,21 +119,9 @@ export function leakageRoutes() {
       return res.status(400).json({ error: 'Only Excel .xlsx workbooks are accepted on this route; save other formats as CSV and use the CSV upload.' });
     }
     try {
-      const buffer = Buffer.from(b64, 'base64');
-      const sheet = await rowsFromXlsx(buffer, req.body?.sheet ? String(req.body.sheet) : undefined);
-      const { rows, report } = ingestClaimRows(sheet.headers, sheet.rows, fileName, sheet.source_rows);
-      const analysis = analyseRows(rows);
-      res.json({
-        file_name: fileName,
-        synthetic: false,
-        format: 'xlsx',
-        sheet_name: sheet.sheet_name,
-        ingest_report: report,
-        ...analysis,
-        review: buildSixMonthReview(rows, { analysis, ingest: report }),
-      });
+      res.json({ file_name: fileName, synthetic: false, ...(await analyseInWorker({ mode: 'analyse', fileName, bytes: Buffer.from(b64, 'base64'), sheet: req.body?.sheet ? String(req.body.sheet) : undefined })) });
     } catch (e) {
-      res.status(400).json({ error: 'Could not read this workbook: ' + (e as Error).message });
+      sendJobError(res, e, 'This workbook could not be read. Check that it is an Excel export with a header row.');
     }
   });
 
@@ -157,19 +148,12 @@ export function leakageRoutes() {
     try { fileName = decodeURIComponent(String(req.headers['x-file-name'] ?? 'uploaded.csv')).slice(0, 200) || 'uploaded.csv'; } catch { /* keep default */ }
     const body = req.body;
     if (!Buffer.isBuffer(body) || body.length === 0) return res.status(400).json({ error: 'File content is required', code: 'EMPTY_FILE' });
+    if (!/\.(xlsx|xlsm|csv|txt)$/i.test(fileName)) return res.status(400).json({ error: 'Upload a .csv or .xlsx file.', code: 'UNSUPPORTED_TYPE' });
     try {
-      if (/\.(xlsx|xlsm)$/i.test(fileName)) {
-        const sheet = await rowsFromXlsx(body, req.headers['x-sheet'] ? String(req.headers['x-sheet']) : undefined);
-        const { rows, report } = ingestClaimRows(sheet.headers, sheet.rows, fileName, sheet.source_rows);
-        const analysis = analyseRows(rows);
-        return res.json({ file_name: fileName, synthetic: false, format: 'xlsx', sheet_name: sheet.sheet_name, bytes: body.length, ingest_report: report, ...analysis, review: buildSixMonthReview(rows, { analysis, ingest: report }) });
-      }
-      if (!/\.(csv|txt)$/i.test(fileName)) return res.status(400).json({ error: 'Upload a .csv or .xlsx file.', code: 'UNSUPPORTED_TYPE' });
-      const { rows, report } = ingestCsvText(body.toString('utf8'), fileName, parseCsv);
-      const analysis = analyseRows(rows);
-      return res.json({ file_name: fileName, synthetic: false, format: 'csv', bytes: body.length, ingest_report: report, ...analysis, review: buildSixMonthReview(rows, { analysis, ingest: report }) });
+      const out = await analyseInWorker({ mode: 'analyse', fileName, bytes: body, sheet: req.headers['x-sheet'] ? String(req.headers['x-sheet']) : undefined });
+      return res.json({ file_name: fileName, synthetic: false, bytes: body.length, ...out });
     } catch (e) {
-      return res.status(400).json({ error: 'Could not read this file: ' + (e as Error).message, code: 'UNREADABLE' });
+      return sendJobError(res, e, 'This file could not be read. Check that it is a CSV or Excel export with a header row.');
     }
   });
 

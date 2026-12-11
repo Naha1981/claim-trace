@@ -9,6 +9,7 @@
 
 import express from 'express';
 import { authUserOf } from './auth';
+import { can, type SpecRole } from './rbacMatrix';
 import { AGENTS, agentById } from '../src/lib/agent/agentIdentity';
 
 export type RoomMessage = {
@@ -167,8 +168,10 @@ export function teamRoomsRoutes(opts: { now?: () => number; botDelayMs?: number 
   const roleOf = (req: express.Request, raw: unknown) => {
     const u = authUserOf(req);
     if (u) return String(u.user.role).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
-    const v = String(raw ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 30);
-    return v || 'Guest';
+    // Visitors may pick a role to try the sample room, but it is always marked
+    // as a visitor so nobody can pass as signed-in staff.
+    const v = String(raw ?? '').replace(/[\u0000-\u001f<>()]/g, '').trim().slice(0, 30);
+    return v ? `${v} (visitor)` : 'Visitor';
   };
 
   r.use((req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
@@ -230,6 +233,11 @@ export function teamRoomsRoutes(opts: { now?: () => number; botDelayMs?: number 
     const text = String(req.body?.text ?? '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim();
     if (!text) return res.status(400).json({ error: 'Type a message first.' });
     if (text.length > MAX_TEXT) return res.status(400).json({ error: `Keep messages under ${MAX_TEXT} characters.` });
+    if (req.body?.approval === true) {
+      const u = authUserOf(req);
+      if (!u) return res.status(401).json({ error: 'Sign in to record an approval. Visitors can chat but cannot approve.' });
+      if (!can(String(u.user.role) as SpecRole, 'request_documents')) return res.status(403).json({ error: 'Your role cannot approve this recommendation. A claims manager, assessor or investigator can.' });
+    }
     const ipKey = `${scopeOf(req)}|${req.ip || 'unknown'}`;
     const t = now();
     const recent = (hits.get(ipKey) ?? []).filter((x) => t - x < 60_000);

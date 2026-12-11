@@ -4,6 +4,7 @@ import type { AgentTask, ApprovalMode, TaskSummary, ToolId, ToolSpec } from '../
 import type { CustomBot, CustomBotSpec } from '../../lib/agent/customBots';
 import type { RoleId } from '../../lib/engine/types';
 import { apiFetch } from '../../utils/format';
+import { safeErrorText } from '../../lib/friendlyError';
 
 export const AO_BASE = '/api/v1/agent-ops';
 
@@ -27,7 +28,7 @@ export function useAgentOps(role: RoleId) {
   const [busy, setBusy] = React.useState(false);
   const load = React.useCallback(async () => {
     try { setOv(await apiFetch<Overview>(`${AO_BASE}/overview`, role)); setError(''); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Agent operations are unavailable.'); }
+    catch (e) { setError(safeErrorText(e, 'Agent operations are unavailable.')); }
   }, [role]);
   React.useEffect(() => { setOv(null); void load(); }, [load]);
   /** POST, then refresh the overview. Returns the parsed body, or null on error (shown in `error`). */
@@ -36,7 +37,7 @@ export function useAgentOps(role: RoleId) {
     try {
       const out = await apiFetch<T>(`${AO_BASE}${path}`, role, { method: 'POST', body: JSON.stringify(body) });
       setError(''); await load(); return out;
-    } catch (e) { setError(e instanceof Error ? e.message : 'That did not run. Nothing was changed. Try again.'); return null; }
+    } catch (e) { setError(safeErrorText(e, 'That did not run. Nothing was changed. Try again.')); return null; }
     finally { setBusy(false); }
   }, [role, load]);
   return { ov, error, busy, load, post, setError };

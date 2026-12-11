@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, Download, Loader2, BookOpen } from 'lucide-react';
 import { runResearch, type ResearchBrief } from '../lib/agent/researchBrief';
+import { safeErrorText } from '../lib/friendlyError';
 
 const STARTER = 'What is a funeral insurance waiting period in South Africa?';
 
@@ -24,7 +25,7 @@ export function ResearchPanel() {
     try {
       setBrief(await runResearch(text));
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(safeErrorText(err));
     } finally {
       setBusy(false);
     }

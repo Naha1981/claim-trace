@@ -13,6 +13,7 @@ import type {
   RoleId,
 } from '../lib/engine/types';
 import { apiFetch, formatZar } from '../utils/format';
+import { safeErrorText } from '../lib/friendlyError';
 
 interface ConsentDeskViewProps {
   policies: ConsentPolicyInput[];
@@ -133,7 +134,7 @@ export const ConsentDeskView: React.FC<ConsentDeskViewProps> = ({
       await onRefresh();
     } catch (err) {
       setSimError(
-        err instanceof Error ? err.message : 'Consent simulation failed',
+        safeErrorText(err, 'Consent simulation failed'),
       );
     } finally {
       setSimBusy(false);

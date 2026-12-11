@@ -3,6 +3,7 @@ import React from 'react';
 import '../manager.css';
 import * as C from '../lib/engine/connectors';
 import { LIVE_TOOLKIT_FOR_PANEL, liveSearch, liveSearchErrorText, liveSearchStatus, type LiveSearchAnswer, type LiveSearchStatus } from '../lib/tools/connectTools';
+import { safeErrorText } from '../lib/friendlyError';
 
 export function ConnectorsLab() {
   const [key, setKey] = React.useState('gmail');
@@ -25,7 +26,7 @@ export function ConnectorsLab() {
   async function runLive() {
     if (!liveToolkit) return;
     setLiveBusy(true); setLiveErr(''); setLiveAns(null);
-    try { setLiveAns(await liveSearch(liveToolkit, q)); } catch (e) { setLiveErr(liveSearchErrorText(e instanceof Error ? e.message : String(e))); } finally { setLiveBusy(false); }
+    try { setLiveAns(await liveSearch(liveToolkit, q)); } catch (e) { setLiveErr(liveSearchErrorText(safeErrorText(e))); } finally { setLiveBusy(false); }
   }
   async function hashIt(id: string, text: string) { const sha = await C.sha256(text); setHash(h => ({ ...h, [id]: sha })); setVault(v => v.some(e => e.sha === sha) ? v : [...v, { id, sha }]); }
   const draft = () => setDrafts(d => [...d, { id: d.length + 1, connector: c.name, action: c.gated, status: 'awaiting approval' }]);
