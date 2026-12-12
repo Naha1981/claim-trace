@@ -23,7 +23,7 @@ jobs:
       - run: npm --prefix portal-runner test && npm --prefix portal-runner run e2e
         env:
           PORTAL_RUNNER_CHROME: /nonexistent/use-playwright
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: synthetic-executor-proof
