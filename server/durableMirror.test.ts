@@ -56,3 +56,37 @@ test('a stored path that tries to leave the data directory rejects restore', asy
   assert.equal(fs.existsSync(path.join(dir, '..', 'escape.txt')), false);
   resetDurableMirrorForTest();
 });
+
+// Render deploy regression (PR #71 preview): the old server's mirror held its
+// single-server lease; the new container restored it and stopped itself.
+test('the single-server lease is never mirrored or restored, so a redeploy keeps running', async () => {
+  const { acquireLease, LEASE_FILE } = await import('./singleInstance');
+  const db = fakeDb();
+  // A mirror written by an older build still carries another machine's fresh lease.
+  const foreign = Buffer.from(JSON.stringify({ pid: 1, host: 'old-container', started: new Date().toISOString() }));
+  db.rows.set('default/' + LEASE_FILE, { content: foreign, sha256: (await import('node:crypto')).createHash('sha256').update(foreign).digest('hex') });
+
+  // New container: take the lease first (as server.ts does), then restore.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-lease-'));
+  resetDurableMirrorForTest();
+  const lease = acquireLease(dir);
+  try {
+    await restoreDurableFiles(db, dir);
+    const mine = JSON.parse(fs.readFileSync(path.join(dir, LEASE_FILE), 'utf8'));
+    assert.equal(mine.pid, process.pid, 'the restore must not overwrite this server\'s lease');
+    assert.equal(mine.host, os.hostname());
+
+    // Flushing must not publish this server's lease either.
+    fs.writeFileSync(path.join(dir, 'identity.json'), '{}');
+    await flushDurableFiles(dir);
+    assert.equal(db.rows.has('default/identity.json'), true);
+    for (const k of db.rows.keys()) if (k !== 'default/' + LEASE_FILE) assert.ok(!k.includes(LEASE_FILE), `mirrored ${k}`);
+
+    // One lease check runs every 5 s; a lost lease would exit the process here.
+    await new Promise((r) => setTimeout(r, 5_600));
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, LEASE_FILE), 'utf8')).pid, process.pid);
+  } finally {
+    lease.release();
+    resetDurableMirrorForTest();
+  }
+});

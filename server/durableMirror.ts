@@ -5,6 +5,7 @@ import { Pool, type PoolClient } from 'pg';
 import { recordDurableStartupFailure, type DurableStartupStep } from './durableStartupDiagnostics';
 import { verifiedPostgresConfig } from './postgresTransport';
 import { dataPath } from './dataPaths';
+import { isLeaseFile } from './singleInstance';
 
 /**
  * Optional legacy file mirror for synthetic evaluation. Periodic file copying
@@ -31,7 +32,8 @@ function listFiles(root: string, dir = root): string[] {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, e.name);
     if (e.isDirectory()) out.push(...listFiles(root, full));
-    else if (e.isFile() && !e.name.endsWith('.tmp')) out.push(path.relative(root, full));
+    // The single-server lease is per process and per machine: never mirror it (ADR-006).
+    else if (e.isFile() && !e.name.endsWith('.tmp') && !isLeaseFile(e.name)) out.push(path.relative(root, full));
   }
   return out;
 }
@@ -80,6 +82,9 @@ export async function restoreDurableFiles(client?: Queryable, root = dataPath())
     for (const r of rows) {
       if (typeof r.path !== 'string' || !r.path.startsWith(prefix)) throw Error('DURABLE_RESTORE_PATH: invalid namespace');
       const rel: string = r.path.slice(prefix.length);
+      // Mirrors written by older builds may hold another server's lease. Restoring
+      // it would make this server stop itself (ADR-006), so it is never restored.
+      if (isLeaseFile(rel)) continue;
       const parts = rel.split('/');
       if (rel.includes('\\') || rel.includes('\0') || parts.some(p => !p || p === '.' || p === '..') || parts[0].includes(':') || rel.endsWith('.tmp') || paths.has(rel)) throw Error('DURABLE_RESTORE_PATH: invalid or duplicate relative path');
       const target = path.resolve(resolvedRoot, rel);

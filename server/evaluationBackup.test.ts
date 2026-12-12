@@ -29,3 +29,14 @@ test('backup refuses links, unexpected files and unsafe manifest paths', () => {
     fs.symlinkSync(path.join(source,'one'),path.join(source,'linked')); assert.throws(() => snapshot(source,path.join(dir,'second')),/Links/);
   } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 });
+
+test('a backup never carries the single-server lease left by a crashed server', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-backup-lease-'));
+  try {
+    const source = path.join(dir, 'source'), backup = path.join(dir, 'backup'); fs.mkdirSync(source);
+    fs.writeFileSync(path.join(source, 'identity.json'), '{}');
+    fs.writeFileSync(path.join(source, '.claimtrace-writer.lock'), '{"pid":1,"host":"crashed"}');
+    fs.writeFileSync(path.join(source, '.claimtrace-writer.lock.stale'), '{}');
+    assert.deepEqual(snapshot(source, backup).files.map((f: { path: string }) => f.path), ['identity.json']);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

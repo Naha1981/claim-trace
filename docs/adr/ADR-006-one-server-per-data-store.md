@@ -21,18 +21,32 @@ enforces it (`server/singleInstance.ts`):
    A lease not refreshed for 30 seconds, or left by a process that is no longer
    running on the same host, is taken over, so a crash never blocks a restart.
 2. **Database lock.** When `DATABASE_URL` is set, the server also takes a
-   PostgreSQL advisory lock on its own connection. This covers servers on
-   different machines sharing one database. If that connection drops, the
-   server stops, so the platform restarts it and it takes the lock again.
+   PostgreSQL advisory lock on its own connection before it accepts traffic.
+   This covers servers on different machines sharing one database. The
+   behaviour is set by `CLAIMTRACE_DB_LOCK`:
+   - `takeover` (default): the new server ends the old server's lock session,
+     waits up to 15 seconds for the lock, and the old server stops itself as
+     soon as it notices. This fits platforms that start the new version before
+     stopping the old one (Render's zero-downtime deploys).
+   - `refuse`: a second server exits instead of taking over.
+   - `off`: no database lock (single-machine setups that rely on the lease).
+   If the lock connection drops, the server stops, so the platform restarts it
+   and it takes the lock again.
+3. **The lease is never copied.** The lease belongs to one process on one
+   machine. The optional evaluation mirror (`server/durableMirror.ts`) and the
+   offline backup script (`scripts/evaluation-backup.mjs`) skip it, and a
+   mirror written by an older build that still holds a lease is not restored.
+   Copying it made a freshly deployed server think another server owned its
+   new, empty folder, and stop (found on the PR #71 test deploy, 11 Dec 2026).
 
 Heavy file analysis runs on worker threads inside that one process
 (`server/leakageJob.ts`), so one large book does not stall other users.
 
 ## Consequences
 
-- Deploy with exactly one instance and no zero-downtime overlap. A new server
-  waits for the old one to stop; if they overlap, the new one exits and the
-  platform retries.
+- Deploy with exactly one instance. During a deploy the new server takes over
+  the database lock and the old one stops; on one machine, a second server on
+  the same data folder exits with a plain message.
 - Capacity comes from a bigger machine, not more machines. Measured on 2 vCPU
   and 4 GB: a 184,550-row, 49 MB claims file is analysed in about 43 seconds
   while the server keeps answering in milliseconds.

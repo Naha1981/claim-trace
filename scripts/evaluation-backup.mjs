@@ -4,11 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+const LEASE_FILE = '.claimtrace-writer.lock';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 function files(root, relative = '') {
   if (!relative && fs.lstatSync(root).isSymbolicLink()) throw Error('Source root cannot be a link.');
   return fs.readdirSync(path.join(root, relative), { withFileTypes: true }).sort((a,b) => a.name.localeCompare(b.name)).flatMap(entry => {
     const name = path.join(relative, entry.name);
+    // The single-server lease (server/singleInstance.ts) belongs to one running process; never back it up.
+    if (entry.name === LEASE_FILE || entry.name.startsWith(`${LEASE_FILE}.`)) return [];
     if (entry.isSymbolicLink() || (!entry.isDirectory() && !entry.isFile())) throw Error('Links and special files are not supported.');
     return entry.isDirectory() ? files(root, name) : [name];
   });

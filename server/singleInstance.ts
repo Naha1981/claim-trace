@@ -19,6 +19,17 @@ import { verifiedPostgresConfig } from './postgresTransport';
 // docs/adr/ADR-006-one-server-per-data-store.md).
 
 export const LEASE_FILE = '.claimtrace-writer.lock';
+
+/**
+ * True for the lease file and its working copies (`.stale`, `.<pid>.<random>`).
+ * The lease belongs to one running process on one machine: copying it (the
+ * durable mirror, a backup) and restoring it on another machine would make the
+ * new server believe a different server owns the folder. Never copy it.
+ */
+export function isLeaseFile(name: string): boolean {
+  const base = name.split(/[\\/]/).pop() ?? name;
+  return base === LEASE_FILE || base.startsWith(`${LEASE_FILE}.`);
+}
 export const LEASE_REFRESH_MS = 5_000;
 export const LEASE_STALE_MS = 30_000;
 /** Fixed advisory-lock key: "ClaimTrace writer". */
