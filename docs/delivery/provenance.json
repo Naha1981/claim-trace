@@ -14,9 +14,9 @@
     {
       "manifest": "package.json",
       "lockfile": "package-lock.json",
-      "manifest_sha256": "d25f986afc2e5adbceab6932f53f0519c62ff02b8b4c6908bba373174a53736d",
-      "lockfile_sha256": "3e16b283e362e24af414b0a94dc0f7954b212c0684ebaf6a8f955eda0d71cd4e",
-      "package_records": 963,
+      "manifest_sha256": "7616eb531f000945e5aba28237c28b1c7e63d77d45c654cb4b407179570e85b4",
+      "lockfile_sha256": "18ad938ef499d5a1ea12cf700b8e2c29e4d868efe473a03df0412e4da801a1fe",
+      "package_records": 964,
       "dependencies": [
         {
           "name": "@electric-sql/pglite",
@@ -359,6 +359,15 @@
           "license": "MIT",
           "resolved": "https://registry.npmjs.org/jspdf/-/jspdf-4.2.1.tgz",
           "integrity": "sha512-YyAXyvnmjTbR4bHQRLzex3CuINCDlQnBqoSYyjJwTP2x9jDLuKDzy7aKUl0hgx3uhcl7xzg32agn5vlie6HIlQ=="
+        },
+        {
+          "name": "libphonenumber-js",
+          "section": "dependencies",
+          "requested": "1.13.16",
+          "version": "1.13.16",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/libphonenumber-js/-/libphonenumber-js-1.13.16.tgz",
+          "integrity": "sha512-tIOCM9yx2Go6d5/ZANe0K+G4AZek1Ymx81HxQpf19Sri4zMP95eQbKdnUGHAvFQ4nx0PeLhFqvAfisTADXj3tQ=="
         },
         {
           "name": "license-checker",

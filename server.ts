@@ -26,6 +26,7 @@ import {popiaRoutes} from './server/popiaApi';
 import {observabilityRoutes, initObservabilityPersistence, logServerError} from './server/observabilityApi';
 import {identityRoutes, initIdentityPersistence, initIdentityDb, identityOverview, enforceIdentitySession} from './server/identity';
 import { openCoreDb } from './server/coreDb';
+import { startPartyCards, partyRoutes, captureUploadParties, captureLodgeParties } from './server/partyCards';
 import { assertCoreStorageAllowed } from './server/coreStorage';
 import { WorkspaceRepo } from './server/workspaceDb';
 import {mapsApiRoutes, initMapsPersistence} from './server/mapsApi';
@@ -225,6 +226,8 @@ async function startServer() {
   const workspaceDb = coreDb ? new WorkspaceRepo(coreDb) : null;
   const recon = coreDb ? await startReconciliation(process.env, { sharedDb: coreDb }) : await startReconciliation();
   const reconStore: ReconStore | null = recon.store;
+  // Party cards share the reconciliation database; a failure leaves their routes on 503.
+  const parties = await startPartyCards(reconStore?.db ?? null, process.env);
   // P0-5: workspace records (claims, evidence, adverse actions, appeals,
   // notification drafts, idempotency keys) persist to a local store and
   // reload on boot, so a restart never loses a claim.
@@ -355,8 +358,16 @@ async function startServer() {
   const auditJobs = historicalAuditJobs(dataPath('historical-audits.sqlite'), isolation.current);
   app.use('/api/historical-audits', auditJobs);
   const intake=intakeRoutes();
-  app.use('/api/intake',uploadStoreRoutes(()=>isolation.store as any,()=>LOGIN_ON,(who,u)=>freezeUploadIntake(reconStore,who,u,recon.unavailable)));
-  app.use('/api/reconciliation',reconciliationRoutes({getStore:()=>reconStore,loginOn:()=>LOGIN_ON,unavailable:()=>recon.unavailable}));
+  app.use('/api/intake',uploadStoreRoutes(()=>isolation.store as any,()=>LOGIN_ON,async(who,u)=>{
+    const frozen=await freezeUploadIntake(reconStore,who,u,recon.unavailable);
+    // Party cards are extra: a failure never fails the upload or its snapshot.
+    await captureUploadParties(parties.store,who,u).catch(()=>console.warn('[ClaimTrace] party cards: capture failed during upload'));
+    return frozen;
+  }));
+  app.use('/api/reconciliation',reconciliationRoutes({getStore:()=>reconStore,loginOn:()=>LOGIN_ON,unavailable:()=>recon.unavailable,
+    onLodged:(who,ref,fields)=>captureLodgeParties(parties.store,who,ref,fields),
+    onClosed:async(who,ref)=>{await parties.store?.extendRetention(who.tenant,ref);}}));
+  app.use('/api/parties',partyRoutes({getStore:()=>parties.store,loginOn:()=>LOGIN_ON,unavailable:()=>parties.unavailable}));
   app.use('/api/intake',intake.router);
   app.use('/api/mock-insurer',intake.mockRouter);
   const workforce = workforceRoutes(store);

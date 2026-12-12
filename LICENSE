@@ -1,0 +1,13 @@
+Copyright (c) 2026 NahaLabs (GitHub: Naha1981). All rights reserved.
+
+ClaimTrace (also called NahaShield in parts of the code) is proprietary
+software. The source is visible on GitHub while it is being built. That does
+not grant any licence.
+
+No one may copy, modify, distribute, sublicense, host or sell this software,
+or use it to build a competing product, without prior written permission from
+the copyright owner.
+
+Third-party components keep their own licences. They are listed in NOTICE and
+in the notices folders next to each component (for example
+osint-worker/notices, external-research/notices and vendor/*/LICENSE).

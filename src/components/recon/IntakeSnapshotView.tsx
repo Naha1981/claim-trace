@@ -5,6 +5,7 @@ import {
   type ChainView, type ClaimState, type ClaimSummary, type IntakeField, type ReconStatus,
 } from '../../lib/reconClient';
 import { ClaimList, ReconGate, SampleBadge } from './ReconShared';
+import { PartyCardPanel } from './PartyCardPanel';
 
 type ClaimDetail = { claim: ClaimState; chain: ChainView };
 type Edit = { field: IntakeField; action: 'corrected' | 'overridden'; value: string; reason: string } | null;
@@ -167,6 +168,7 @@ export function IntakeSnapshotView({ onNavigate }: { onNavigate: (route: '/intak
                     <p className="ct-muted ct-recon-hint">Check every flagged field first. Opening for assessment with fields unchecked counts against the check rate.</p>
                   )}
                   {c.assessment_opened_at && <p className="ct-muted ct-recon-hint">Opened for assessment {c.assessment_opened_at.slice(0, 16).replace('T', ' ')} UTC by {c.assessment_opened_by}. {c.checked_before_assessment ? 'Every flagged field was checked first.' : 'Some flagged fields were not checked first.'}</p>}
+                  <PartyCardPanel claimRef={c.claim_ref} onOpenClaim={(ref) => openWithClaim('/intake-snapshot', ref)} />
                 </>
               )}
               {notice && <p className="ct-note" role="status">{notice}</p>}
