@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildSizedBook } from '../src/lib/engine/patternLab';
 import { BANNED_WORDS, PILOT_BANNER, SYNTHETIC_BANNER } from '../src/lib/lookbackReport';
-import { MENU_PAGES } from '../src/navigation';
+import { MENU_PAGES, sectionFor } from '../src/navigation';
 
 const BASE = (process.argv[2] || process.env.LIVE_URL || '').replace(/\/$/, '');
 if (!/^https?:\/\//.test(BASE)) { console.error('Give the site address, for example https://claimtrace.nahalabs.co.za'); process.exit(2); }
@@ -40,18 +40,26 @@ for (;;) {
   if (Date.now() - wake0 > 300_000) { console.error('The site did not answer within 5 minutes.'); process.exit(1); }
   await new Promise((r) => setTimeout(r, 5000));
 }
+let agentsMenu = 'unknown';
+try { agentsMenu = ((await (await fetch(`${BASE}/api/ui-settings`)).json()) as { ai_agents_menu?: string }).ai_agents_menu ?? 'unknown'; } catch { /* older build */ }
+notes.push(`AI agents menu switch: ${agentsMenu}.`);
 notes.push(`Site answered after ${((Date.now() - wake0) / 1000).toFixed(0)} s; build ${health.build_id}; data region ${health.residency_region}; sign-in ${health.login_on ? 'on' : 'off'}.`);
 
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
 const ctx = await b.newContext({ viewport: { width: 1360, height: 900 }, acceptDownloads: true });
+ctx.setDefaultTimeout(60_000); // no step may hang the run
 const p = await ctx.newPage();
 p.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
 p.on('response', (r) => { if (r.status() >= 400 && !/analytics\/events/.test(r.url())) errs.push(`HTTP ${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`); });
 const T0 = Date.now();
+let missingPage = false;
 async function step(name: string, fn: () => Promise<string | void>) {
   const t = Date.now();
+  if (missingPage && name !== 'sign in (sample claims manager)') { steps.push([name, 0, 'FAILED skipped: the six-month check page is not on this site']); return; }
   try { const note = (await fn()) ?? ''; steps.push([name, Date.now() - t, `ok ${note}`]); }
   catch (e) { steps.push([name, Date.now() - t, `FAILED ${String(e).split('\n')[0].slice(0, 240)}`]); await shot(`failed-${steps.length}`, 'body').catch(() => {}); }
+  // Progress so far, in case the run is stopped part-way.
+  fs.writeFileSync(path.join(OUT, 'summary.md'), [`# Live demo check (in progress): ${BASE}`, '', ...notes, '', ...steps.map(([n, ms, r]) => `- ${n} (${(ms / 1000).toFixed(1)} s): ${r}`)].join('\n') + '\n');
 }
 async function shot(name: string, sel = '[data-testid="six-month-check"]') {
   await p.addStyleTag({ content: 'header.ct-top{position:static !important}' });
@@ -80,7 +88,8 @@ await step('sign in (sample claims manager)', async () => {
 });
 await step('open Six-month check', async () => {
   await p.goto(`${BASE}/six-month-check`, { waitUntil: 'load' });
-  await p.locator('[data-testid="lab-upload"]').waitFor({ timeout: 60000 });
+  try { await p.locator('[data-testid="lab-upload"]').waitFor({ timeout: 60000 }); }
+  catch (e) { missingPage = true; await shot('00-what-the-site-shows', 'body').catch(() => {}); throw e; }
   await labels('upload tab');
   await shot('01-upload');
 });
@@ -191,10 +200,23 @@ const walkErrors = errs.splice(0);
 
 // Every menu page: the SYNTHETIC DATA label must be on screen.
 const missing: string[] = [];
+const hidden: string[] = [];
+if (agentsMenu === 'off') {
+  await p.goto(`${BASE}/`, { waitUntil: 'load', timeout: 60000 });
+  await p.locator('[data-testid="synthetic-pill"]').waitFor({ timeout: 20000 }).catch(() => {});
+  if (await p.locator('nav[aria-label="Primary modules"] [data-section="agents"]').count()) missing.push('AI agents group still in the menu although the switch is off');
+}
 for (const page of MENU_PAGES) {
   try {
+    if (agentsMenu === 'off' && sectionFor(page.route).id === 'agents') {
+      await p.goto(`${BASE}${page.route}`, { waitUntil: 'load', timeout: 60000 });
+      await p.locator('[data-testid="agents-switched-off"]').waitFor({ timeout: 20000 });
+      if (!/SYNTHETIC DATA/.test(await p.locator('body').innerText())) missing.push(page.route);
+      hidden.push(page.route);
+      continue;
+    }
     await p.goto(`${BASE}${page.route}`, { waitUntil: 'load', timeout: 60000 });
-    await p.locator('[data-testid="synthetic-pill"]').waitFor({ timeout: 20000 });
+    await p.locator('[data-testid="synthetic-pill"]').waitFor({ timeout: missingPage ? 3000 : 20000 });
     const text = await p.locator('body').innerText();
     if (!/SYNTHETIC DATA/.test(text)) missing.push(page.route);
   } catch (e) { missing.push(`${page.route} (${String(e).split('\n')[0].slice(0, 80)})`); }
@@ -214,6 +236,7 @@ const lines = [
   '',
   ...walkErrors.map((e) => `- page error: ${e}`),
   `**SYNTHETIC DATA label: on ${MENU_PAGES.length - missing.length} of ${MENU_PAGES.length} menu pages.**`,
+  ...(hidden.length ? [`Hidden by the AI agents switch (show a short "switched off" notice): ${hidden.join(', ')}.`] : []),
   ...missing.map((m) => `- missing: ${m}`),
   ...errs.map((e) => `- page error while visiting menu pages: ${e}`),
 ];

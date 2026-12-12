@@ -18,6 +18,7 @@ import type { AnomalyAlertRecord } from '../lib/engine/anomaly';
 import type { RoleId } from '../lib/engine/types';
 import { ROLE_LABELS } from '../utils/format';
 import type { NavRoute } from '../routes';
+import { useAgentsMenu, AGENTS_SWITCH_SECTIONS } from '../lib/uiSettings';
 import { NAV_SECTIONS, PRIMARY_SECTIONS, ALL_PAGES, MENU_PAGES, sectionFor, pageFor, canonicalRoute, type NavSection, type SectionId } from '../navigation';
 export type { NavRoute };
 
@@ -108,9 +109,16 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   const current = canonicalRoute(activeRoute);
   const section = sectionFor(activeRoute);
   const page = pageFor(activeRoute);
-  const title = page?.label ?? 'ClaimTrace';
-  const intro = page?.intro ?? '';
-  const tabs = section.pages.filter((p) => p.tab);
+  // One switch (CLAIMTRACE_AI_AGENTS_MENU) hides the AI agents group; nothing is deleted.
+  const agentsMenu = useAgentsMenu();
+  const shownSection = (id: SectionId) => agentsMenu === 'on' || !AGENTS_SWITCH_SECTIONS.includes(id);
+  const switchedOff = !shownSection(section.id);
+  const title = switchedOff ? (agentsMenu === 'off' ? 'Not on this site' : 'ClaimTrace') : page?.label ?? 'ClaimTrace';
+  const intro = switchedOff ? '' : page?.intro ?? '';
+  const tabs = switchedOff ? [] : section.pages.filter((p) => p.tab);
+  const searchPages = React.useMemo(() => SEARCH_PAGES.filter((p) => shownSection(sectionFor(p.route).id)), [agentsMenu]); // eslint-disable-line react-hooks/exhaustive-deps
+  const voicePages = React.useMemo(() => VOICE_PAGES.filter((p) => shownSection(sectionFor(p.route).id)), [agentsMenu]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mobileTabs = MOBILE_TABS.filter((t) => shownSection(sectionFor(t.route).id));
 
   // One H1 per screen: when the page brings its own, the shell steps back.
   const bodyRef = React.useRef<HTMLDivElement | null>(null);
@@ -184,7 +192,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
         </div>
 
         <div className="ct-search" data-header-control="">
-          <ModuleCommandSearch destinations={SEARCH_PAGES} onNavigate={onNavigate} />
+          <ModuleCommandSearch destinations={searchPages} onNavigate={onNavigate} />
         </div>
 
         <div className="ct-top-right">
@@ -201,7 +209,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                 <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
               </button>
               <div className="ct-menu-item ct-menu-voice">
-                <VoiceMic pages={VOICE_PAGES} onGo={(href) => { setMoreOpen(false); const [path, hash] = href.split('#'); onNavigate(path as NavRoute); if (hash) setTimeout(() => { window.location.hash = hash; }, 60); }} />
+                <VoiceMic pages={voicePages} onGo={(href) => { setMoreOpen(false); const [path, hash] = href.split('#'); onNavigate(path as NavRoute); if (hash) setTimeout(() => { window.location.hash = hash; }, 60); }} />
                 <span>Voice command</span>
               </div>
               <button type="button" className="ct-menu-item" onClick={() => { setMoreOpen(false); setInfoOpen(true); }}>
@@ -244,7 +252,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
         {mobileOpen && <div className="ct-scrim ct-only-mobile" aria-hidden="true" onClick={() => setMobileOpen(false)} />}
         <aside className={`ns-sidebar ct-rail${mobileOpen ? ' is-open' : ''}`} data-collapsed={collapsed}>
           <nav aria-label="Primary modules" className="ct-nav">
-            <div className="ct-nav-group">{PRIMARY_SECTIONS.map(renderSection)}</div>
+            <div className="ct-nav-group">{PRIMARY_SECTIONS.filter((s) => shownSection(s.id)).map(renderSection)}</div>
             <div className="ct-nav-group ct-nav-foot">{NAV_SECTIONS.filter((s) => s.placement !== 'primary').map(renderSection)}</div>
           </nav>
           <button type="button" className="ct-collapse" onClick={() => setCollapsed((v) => !v)} aria-expanded={!collapsed}
@@ -270,14 +278,16 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                 <Info size={16} aria-hidden="true" /><span>Info</span>
               </button>
             </div>
-            <div ref={bodyRef} className="ct-page-body"><React.Suspense fallback={<div className="ct-loading" role="status"><span className="ct-skel" /><span className="ct-skel" /><span className="ct-skel is-short" /><span className="sr-only">Loading…</span></div>}><React.Fragment key={activeRoute}>{children}</React.Fragment></React.Suspense></div>
+            <div ref={bodyRef} className="ct-page-body"><React.Suspense fallback={<div className="ct-loading" role="status"><span className="ct-skel" /><span className="ct-skel" /><span className="ct-skel is-short" /><span className="sr-only">Loading…</span></div>}><React.Fragment key={activeRoute}>{!switchedOff ? children : agentsMenu === 'off'
+              ? <section className="ct-card" data-testid="agents-switched-off"><p>This area is switched off on this site.</p><button type="button" className="ct-btn ct-btn-primary" onClick={() => onNavigate('/')}>Go to Home</button></section>
+              : <div className="ct-loading" role="status"><span className="ct-skel" /><span className="sr-only">Loading…</span></div>}</React.Fragment></React.Suspense></div>
             <footer className="ct-footline">{orgAccount ? 'Leads, not findings · A person decides.' : 'SYNTHETIC DATA, no real people · Leads, not findings · A person decides.'}</footer>
           </div>
         </main>
       </div>
 
       <nav className="cs-tabbar" aria-label="Main tabs">
-        {MOBILE_TABS.map((t) => {
+        {mobileTabs.map((t) => {
           const on = t.match(current);
           return <a key={t.route} href={t.route} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}
             onClick={(e) => { e.preventDefault(); onNavigate(t.route); }}><t.Icon size={20} aria-hidden="true" /><span>{t.label}</span></a>;

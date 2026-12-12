@@ -28,6 +28,10 @@ services:
         value: "on"
       - key: NAHASHIELD_SCHEDULER
         value: "off"
+      # One switch for the AI agents menu group (AI agents, Agent operations hub, Scheduled checks,
+      # Agent connections). "off" hides it from the demo; set "on" to bring it back. Nothing is deleted.
+      - key: CLAIMTRACE_AI_AGENTS_MENU
+        value: "off"
       - key: NAHASHIELD_REGION
         value: demo-render-synthetic-only
       - key: NAHASHIELD_ORG_ID
