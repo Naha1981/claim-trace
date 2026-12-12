@@ -9,10 +9,16 @@ separate service or is skipped. The full shortlist and advice is in
 | --- | --- | --- | --- | --- | --- | --- |
 | libphonenumber-js | 1.13.16 (published 2026-11-10) | MIT | https://www.npmjs.com/package/libphonenumber-js | Phone numbers to E.164 for party matching | npm dependency, server only (`libphonenumber-js/min`) | 1 |
 
+Phase 2 (collision rules) adds no third-party component. The peer-rate
+statistics (Wilson interval) are written in the app.
+
 ## Changes from the Step 0 pins
 
-- **libphonenumber-js:** Step 0 named 1.13.17, but that release was published
-  on 2026-11-19, under 14 days ago. 1.13.16 is used instead.
+- **libphonenumber-js:** Step 0 named 1.13.17 (published 2026-11-19). 1.13.16
+  (published 2026-11-10) was installed instead. Correction: an earlier note
+  here said 1.13.17 was under 14 days old. That was wrong: it was 23 days old
+  when Phase 1 was built and met the rule. Both versions meet it; 1.13.16 stays
+  until there is a reason to move.
 
 ## Considered, not added
 

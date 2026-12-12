@@ -68,7 +68,7 @@ Checked on 12 Dec 2026. "Pin" means the newest release that is at least 14 days 
 | RapidFuzz | yes | MIT | 3.14.6 (30 Aug) | LIBRARY in the Python worker | **Use for batch scoring.** In the app, use PostgreSQL `pg_trgm` and the existing trigram code for candidates, so there is no second fuzzy library in Node. |
 | Dedupe | yes | MIT | 3.0.3 (Aug 2024) | benchmark only | **Benchmark once.** No release since 2024. |
 | libpostal | yes | MIT | pypostal 1.1.11; C library v1.1 (2018) | SERVICE | **Stub first.** Needs about 2 GB of model data and about 2 GB of RAM, and its South African coverage is unproven. Keep the existing address cleaning as the fallback. |
-| libphonenumber | yes | Apache-2.0 (Google), MIT (JS port) | libphonenumber-js 1.13.17 (19 Nov) | LIBRARY in Node | **Use the JS port** inside the app (phone checks must run in the 4-hour lane), and `phonenumbers` 9.0.44 in the worker. |
+| libphonenumber | yes | Apache-2.0 (Google), MIT (JS port) | libphonenumber-js 1.13.17 (19 Nov; 1.13.16 installed, see THIRD_PARTY.md) | LIBRARY in Node | **Use the JS port** inside the app (phone checks must run in the 4-hour lane), and `phonenumbers` 9.0.44 in the worker. |
 | OpenRefine | yes | BSD-3 | 3.10.1 | ANALYST | Document the cleaning workflow only. |
 | Apache AGE | yes | Apache-2.0 | (1.8.0-rc for PG18) | — | **Skip.** Render Postgres does not offer it. Use relational node and edge tables in PostgreSQL (with RLS and recursive queries) and NetworkX in the worker. |
 | NetworkX | yes | BSD-3 | 3.7 (21 Sep) | LIBRARY in the worker | **Use** for centrality, communities and paths. |
