@@ -5,7 +5,8 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 45_000,
   retries: 0,
-  reporter: [['list'], ['html', { outputFolder: 'docs/acceptance/report/playwright', open: 'never' }]],
+  // On GitHub, failures are also posted as notes on the run, readable without downloading logs.
+  reporter: [['list'], ['html', { outputFolder: 'docs/acceptance/report/playwright', open: 'never' }], ...(process.env.GITHUB_ACTIONS ? [['github'] as ['github']] : [])],
   use: {
     baseURL: process.env.CT_URL || 'http://127.0.0.1:3100',
     screenshot: 'only-on-failure',
