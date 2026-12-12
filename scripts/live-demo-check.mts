@@ -44,14 +44,19 @@ notes.push(`Site answered after ${((Date.now() - wake0) / 1000).toFixed(0)} s; b
 
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
 const ctx = await b.newContext({ viewport: { width: 1360, height: 900 }, acceptDownloads: true });
+ctx.setDefaultTimeout(60_000); // no step may hang the run
 const p = await ctx.newPage();
 p.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
 p.on('response', (r) => { if (r.status() >= 400 && !/analytics\/events/.test(r.url())) errs.push(`HTTP ${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`); });
 const T0 = Date.now();
+let missingPage = false;
 async function step(name: string, fn: () => Promise<string | void>) {
   const t = Date.now();
+  if (missingPage && name !== 'sign in (sample claims manager)') { steps.push([name, 0, 'FAILED skipped: the six-month check page is not on this site']); return; }
   try { const note = (await fn()) ?? ''; steps.push([name, Date.now() - t, `ok ${note}`]); }
   catch (e) { steps.push([name, Date.now() - t, `FAILED ${String(e).split('\n')[0].slice(0, 240)}`]); await shot(`failed-${steps.length}`, 'body').catch(() => {}); }
+  // Progress so far, in case the run is stopped part-way.
+  fs.writeFileSync(path.join(OUT, 'summary.md'), [`# Live demo check (in progress): ${BASE}`, '', ...notes, '', ...steps.map(([n, ms, r]) => `- ${n} (${(ms / 1000).toFixed(1)} s): ${r}`)].join('\n') + '\n');
 }
 async function shot(name: string, sel = '[data-testid="six-month-check"]') {
   await p.addStyleTag({ content: 'header.ct-top{position:static !important}' });
@@ -80,7 +85,8 @@ await step('sign in (sample claims manager)', async () => {
 });
 await step('open Six-month check', async () => {
   await p.goto(`${BASE}/six-month-check`, { waitUntil: 'load' });
-  await p.locator('[data-testid="lab-upload"]').waitFor({ timeout: 60000 });
+  try { await p.locator('[data-testid="lab-upload"]').waitFor({ timeout: 60000 }); }
+  catch (e) { missingPage = true; await shot('00-what-the-site-shows', 'body').catch(() => {}); throw e; }
   await labels('upload tab');
   await shot('01-upload');
 });
@@ -194,7 +200,7 @@ const missing: string[] = [];
 for (const page of MENU_PAGES) {
   try {
     await p.goto(`${BASE}${page.route}`, { waitUntil: 'load', timeout: 60000 });
-    await p.locator('[data-testid="synthetic-pill"]').waitFor({ timeout: 20000 });
+    await p.locator('[data-testid="synthetic-pill"]').waitFor({ timeout: missingPage ? 3000 : 20000 });
     const text = await p.locator('body').innerText();
     if (!/SYNTHETIC DATA/.test(text)) missing.push(page.route);
   } catch (e) { missing.push(`${page.route} (${String(e).split('\n')[0].slice(0, 80)})`); }
