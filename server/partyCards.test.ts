@@ -1,6 +1,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
@@ -87,7 +88,7 @@ before(async () => {
   parties = new PartyStore(db, { retentionDays: 30, now: () => clock });
   const app = express();
   app.use(express.json({ limit: '8mb' }));
-  app.use('/api', requireAuth(env));
+  app.use('/api', rateLimit({ windowMs: 60_000, limit: 10_000, standardHeaders: 'draft-8', legacyHeaders: false }), requireAuth(env));
   const locals = new Map<string, StoreLike>();
   app.use('/api/intake', uploadStoreRoutes(
     (() => { const t = 'all'; if (!locals.has(t)) locals.set(t, fakeLocalStore()); return locals.get(t)!; }) as () => StoreLike,
