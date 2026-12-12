@@ -3,7 +3,7 @@
 // stays a draft and external effects stay approval-gated.
 import * as React from 'react';
 import { ShieldCheck } from 'lucide-react';
-import { friendlyMessage, SIGN_IN_MESSAGE } from '../lib/friendlyError';
+import { friendlyMessage, SIGN_IN_MESSAGE, safeErrorText } from '../lib/friendlyError';
 import { authHeader } from '../lib/auth/clientAuth';
 import { formatDateTime } from '../utils/format';
 
@@ -97,7 +97,7 @@ export function OpsView({ activeRole = 'claims_manager' }: { activeRole?: string
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
   const refresh = React.useCallback(async () => {
-    try { setData(await getOps()); setError(null); } catch (e) { setError(e instanceof Error ? e.message : 'That did not load. Try again.'); }
+    try { setData(await getOps()); setError(null); } catch (e) { setError(safeErrorText(e, 'That did not load. Try again.')); }
   }, []);
   React.useEffect(() => { void refresh(); }, [refresh]);
 
@@ -128,7 +128,7 @@ export function OpsView({ activeRole = 'claims_manager' }: { activeRole?: string
                     type="button"
                     className="ct-btn ct-btn-outline"
                     disabled={busy === j.job_id}
-                    onClick={async () => { setBusy(j.job_id); try { await runJob(j.job_id); await refresh(); } catch (e) { setError(e instanceof Error ? e.message : 'Run failed'); } finally { setBusy(null); } }}
+                    onClick={async () => { setBusy(j.job_id); try { await runJob(j.job_id); await refresh(); } catch (e) { setError(safeErrorText(e, 'Run failed')); } finally { setBusy(null); } }}
                     aria-label={`Run ${j.job_id} now`}
                   >
                     {busy === j.job_id ? 'Running…' : 'Run now'}

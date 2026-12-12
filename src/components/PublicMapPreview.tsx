@@ -2,6 +2,7 @@ import React from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Camera, Download, ExternalLink, MapPin } from 'lucide-react';
+import { safeErrorText } from '../lib/friendlyError';
 maplibregl.setWorkerUrl('/maplibre-worker.mjs');
 
 // Map check: one fictional public address, an interactive open map, and a
@@ -57,7 +58,7 @@ export function PublicMapPreview({ embedded = false }: { embedded?: boolean }) {
       setDownloaded(false);
       setError('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(safeErrorText(e));
     }
   }
 

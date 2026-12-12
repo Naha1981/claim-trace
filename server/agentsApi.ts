@@ -16,6 +16,7 @@ import { authUserOf } from './auth';
 import { workspaceStore } from './workspaceApi';
 import { corroborateDeath } from '../src/lib/engine/deathCorroboration';
 import { redactPii } from '../src/lib/voice/piiRedact';
+import { readState, writeState, stateExists, quarantineState } from './stateDb';
 
 export interface AgentDef {
   agent_id: string; name: string; role_title: string; status: 'available' | 'planned';
@@ -76,9 +77,9 @@ const now = () => new Date().toISOString();
 let persistFile: string | null = null;
 export function initAgentsPersistence(file?: string) {
   persistFile = file ?? path.resolve('.data', 'agents-api.json');
-  if (fs.existsSync(persistFile)) {
+  if (stateExists(persistFile)) {
     try {
-      const snap = JSON.parse(fs.readFileSync(persistFile, 'utf8')) as { version: 1; seq: number; chats: ChatMessage[]; browserTasks: BrowserTask[]; agentTasks: AgentTask[]; agentAudit: AgentAudit[] };
+      const snap = JSON.parse(readState(persistFile) ?? '') as { version: 1; seq: number; chats: ChatMessage[]; browserTasks: BrowserTask[]; agentTasks: AgentTask[]; agentAudit: AgentAudit[] };
       if (snap.version !== 1) throw new Error('bad snapshot');
       resetAgentsStore();
       chats.push(...snap.chats);
@@ -87,7 +88,7 @@ export function initAgentsPersistence(file?: string) {
       agentAudit.push(...snap.agentAudit);
       seq = snap.seq;
     } catch (e) {
-      fs.renameSync(persistFile, `${persistFile}.corrupt-${Date.now()}`);
+      quarantineState(persistFile);
       console.error(`[agents-api] persisted state at ${persistFile} was unreadable and was quarantined: ${(e as Error).message}`);
     }
   }
@@ -96,10 +97,7 @@ export function disableAgentsPersistence() { persistFile = null; }
 function persist() {
   if (!persistFile) return;
   const snap = { version: 1, seq, chats, browserTasks: [...browserTasks.values()], agentTasks: [...agentTasks.values()], agentAudit };
-  fs.mkdirSync(path.dirname(persistFile), { recursive: true });
-  const tmp = `${persistFile}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(snap));
-  fs.renameSync(tmp, persistFile);
+  writeState(persistFile, JSON.stringify(snap));
 }
 export function resetAgentsStore() { chats.length = 0; browserTasks.clear(); agentTasks.clear(); agentAudit.length = 0; seq = 0; }
 

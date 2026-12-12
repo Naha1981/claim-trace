@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+// Every Render blueprint in the repository root must start on a clean host:
+// the supported Node version, a locked install, explicit synthetic/rules-only
+// modes, sign-in on, a generated sign-in secret and no prompts for keys no code reads.
+// Fixed-shape text checks, not a Render schema validator or a deployment test.
+const BLUEPRINTS = ['render.yaml', 'render.demo.yaml', 'render.test.yaml'];
+const value = (source: string, key: string) => {
+  const m = [...source.matchAll(new RegExp(`^      - key: ${key}\\r?\\n        value: ([^\\r\\n]+)$`, 'gm'))];
+  assert.equal(m.length, 1, `exactly one ${key}`);
+  return m[0][1].replace(/^"|"$/g, '');
+};
+
+for (const file of BLUEPRINTS) {
+  test(`${file} boots on a clean host with the supported settings`, () => {
+    const s = fs.readFileSync(file, 'utf8');
+    assert.equal(value(s, 'NODE_VERSION'), fs.readFileSync('.nvmrc', 'utf8').trim());
+    assert.equal(value(s, 'NODE_ENV'), 'production');
+    assert.equal(value(s, 'CLAIMTRACE_DATA_MODE'), 'synthetic');
+    assert.equal(value(s, 'CLAIMTRACE_MODEL_MODE'), 'rules_only');
+    assert.equal(value(s, 'NAHASHIELD_LOGIN'), 'on');
+    assert.match(s, /^    buildCommand: npm ci --include=dev && npm run build$/m, 'locked install');
+    assert.match(s, /^    autoDeploy: false$/m);
+    assert.match(s, /^      - key: NAHASHIELD_AUTH_SECRET\r?\n        generateValue: true$/m, 'generated sign-in secret');
+    assert.ok(!s.includes('GEMINI_API_KEY'), 'no prompt for a key the app never reads');
+    // A database URL is never generated from the internal (non-TLS) connection string.
+    assert.ok(!/fromDatabase:/.test(s), 'DATABASE_URL must be the verified-TLS external URL, set by the operator');
+  });
+}

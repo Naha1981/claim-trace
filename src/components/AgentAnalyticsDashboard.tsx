@@ -28,6 +28,7 @@ import type {
   RoleId,
 } from '../lib/engine/types';
 import { apiFetch } from '../utils/format';
+import { safeErrorText } from '../lib/friendlyError';
 
 interface AgentAnalyticsDashboardProps {
   runs: ClaimAgentRunRecord[];
@@ -111,7 +112,7 @@ export const AgentAnalyticsDashboard: React.FC<
       );
     } catch (err) {
       setRunError(
-        err instanceof Error ? err.message : 'Unable to execute benchmark run',
+        safeErrorText(err, 'Unable to execute benchmark run'),
       );
     } finally {
       setRunningSample(false);

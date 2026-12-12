@@ -1,7 +1,7 @@
 import React from 'react';
 import { authHeader } from '../../lib/auth/clientAuth';
 import type { OperationsState } from '../../lib/enterprise/types';
-import { friendlyMessage } from '../../lib/friendlyError';
+import { friendlyMessage, safeErrorText } from '../../lib/friendlyError';
 
 export async function operationsRequest<T>(
   path: string,
@@ -40,7 +40,7 @@ export function useOperations() {
       setError('');
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : 'Workspace unavailable.',
+        safeErrorText(cause, 'Workspace unavailable.'),
       );
     }
   }, []);
@@ -64,9 +64,7 @@ export function useOperations() {
       setError(
         cause instanceof TypeError
           ? 'Request outcome unknown. Reload to check saved state before retrying.'
-          : cause instanceof Error
-            ? cause.message
-            : 'Request failed. Reload to check saved state.',
+          : safeErrorText(cause, 'Request failed. Reload to check saved state.'),
       );
       return null;
     } finally {

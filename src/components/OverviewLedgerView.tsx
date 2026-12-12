@@ -35,6 +35,7 @@ import {
   type LedgerApprovalWorkflowRecord,
 } from '../lib/engine/approvalWorkflow';
 import type { NavRoute } from './LayoutShell';
+import { safeErrorText } from '../lib/friendlyError';
 
 interface OverviewLedgerViewProps {
   orgId: string;
@@ -174,7 +175,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
       await onToggleSignoff(entryId, signoffType, nextVal);
     } catch (err) {
       setRbacError(
-        err instanceof Error ? err.message : 'Sign-off action rejected',
+        safeErrorText(err, 'Sign-off action rejected'),
       );
     } finally {
       setBusyId(null);
@@ -240,7 +241,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
       }
     } catch (err) {
       setRbacError(
-        err instanceof Error ? err.message : 'Unable to export POPIA PDF report',
+        safeErrorText(err, 'Unable to export POPIA PDF report'),
       );
     } finally {
       setPdfBusy(false);

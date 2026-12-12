@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, Circle, CircleDot, Copy, FileUp, MessageCircle, Monitor, ShieldCheck, Video } from 'lucide-react';
 import { sha256Hex } from '../lib/engine/lawrenceChecks';
+import { safeErrorText } from '../lib/friendlyError';
 import {
   CONSENT_SCOPES, issueOtp, verifyOtp, withdrawConsent,
   type ConsentReceipt, type ConsentScope, type OtpChallenge,
@@ -74,7 +75,7 @@ export function ClaimantPortalView() {
     try {
       const r = issueOtp({ claim_ref: SAMPLE_REF, phone, scopes, now: new Date() });
       setChallenge(r.challenge); setSampleCode(r.code); setTyped(''); setOtpMsg('');
-    } catch (e) { setOtpMsg(e instanceof Error ? e.message : 'Could not send a code.'); }
+    } catch (e) { setOtpMsg(safeErrorText(e, 'Could not send a code.')); }
   };
   const agree = () => {
     if (!challenge) return;

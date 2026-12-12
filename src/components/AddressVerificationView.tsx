@@ -13,7 +13,7 @@ import { addressCheckBlock } from '../lib/auth/roleAccess';
 import { InfoNote } from './Note';
 import { ExternalMapLinks } from './ExternalMapLinks';
 import { evidenceLabel } from '../lib/maps/externalLinks';
-import { friendlyMessage } from '../lib/friendlyError';
+import { friendlyMessage, safeErrorText } from '../lib/friendlyError';
 
 maplibregl.setWorkerUrl('/maplibre-worker.mjs');
 
@@ -122,7 +122,7 @@ export function AddressVerificationView(props: { claimId?: string }) {
       }));
       setEvidence(refs.filter((e): e is EvidenceRef => e !== null));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(safeErrorText(e));
     } finally { setBusy(false); }
   };
 
@@ -132,7 +132,7 @@ export function AddressVerificationView(props: { claimId?: string }) {
     try {
       await post(`/api/v1/claims/${encodeURIComponent(claimId || 'clm_walkthrough')}/request-proof-of-residence`, {});
       setDraftNote('Approval card created. It is a draft: a person approves the wording and sends it from the insurer\'s own systems. ClaimTrace never sends it.');
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setError(safeErrorText(e)); }
     finally { setBusy(false); }
   };
 

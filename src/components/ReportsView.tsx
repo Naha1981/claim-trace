@@ -18,6 +18,7 @@ import type {
 import { summarizeLedger } from '../lib/engine/ledger';
 import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
 import { apiFetch, formatZar } from '../utils/format';
+import { safeErrorText } from '../lib/friendlyError';
 
 type Format = 'briefing' | 'forensic' | 'finance';
 
@@ -57,7 +58,7 @@ export const ReportsView: React.FC<{
       setTimeout(() => { try { window.print(); } catch { /* the receipt above stays visible */ } }, 400);
     } catch (e) {
       setReceiptIsError(true);
-      setReceipt(`Export failed, nothing was logged: ${String(e instanceof Error ? e.message : e)}`);
+      setReceipt(`Export failed, nothing was logged: ${String(safeErrorText(e))}`);
     } finally { setExporting(false); }
   };
 

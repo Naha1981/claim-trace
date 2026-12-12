@@ -39,6 +39,23 @@ export class WorkspaceRepo {
     });
   }
 
+  /**
+   * The workspace signing key, stored once in the database (migration 005).
+   * `candidate` is written only if no key exists yet: pass the key from an
+   * existing .data/workspace-signing-key so tenants keep their workspaces,
+   * otherwise fresh random bytes. Every later start gets the stored key back.
+   */
+  async signingKey(candidate: Buffer): Promise<Buffer> {
+    if (candidate.length !== 32) throw Error('WORKSPACE_KEY_INVALID: a workspace signing key is 32 bytes');
+    return scoped(this.db, { service: true }, async (q) => {
+      await q.query('INSERT INTO workspace_signing_key (id, key) VALUES (1, $1) ON CONFLICT (id) DO NOTHING', [candidate]);
+      const r = await q.query<{ key: Buffer | Uint8Array }>('SELECT key FROM workspace_signing_key WHERE id = 1');
+      const key = r.rows[0]?.key ? Buffer.from(r.rows[0].key) : null;
+      if (!key || key.length !== 32) throw Error('WORKSPACE_KEY_INVALID: stored workspace signing key is missing or damaged');
+      return key;
+    });
+  }
+
   /** Round trip to the database for health checks; reads no workspace rows. */
   async ping(): Promise<void> {
     await this.db.query('SELECT 1');

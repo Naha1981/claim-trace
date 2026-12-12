@@ -21,6 +21,7 @@ import { ENTERPRISE_ROUTES } from './components/enterprise/enterpriseRoutes';
 import { findStandaloneRoute } from './components/app/StandaloneRoutes';
 import { AppConnectionError } from './components/app/AppConnectionError';
 import type { AppBootstrapPayload } from './components/app/bootstrap';
+import { safeErrorText } from './lib/friendlyError';
 
 // Every page loads on demand, so the first screen downloads only the shell and Home.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -74,7 +75,7 @@ export default function App() {
       setError(null);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Unable to load ClaimTrace state',
+        safeErrorText(err, 'Unable to load ClaimTrace state'),
       );
     } finally {
       setLoading(false);

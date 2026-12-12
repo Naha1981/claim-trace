@@ -1,5 +1,6 @@
 import React from "react";
 import { formatDate } from '../utils/format';
+import { safeErrorText } from '../lib/friendlyError';
 import { authHeader, storedAuth } from "../lib/auth/clientAuth";
 import { ScanSearch } from "lucide-react";
 import { EmptyState } from "./EmptyState";
@@ -70,7 +71,7 @@ export function ClaimIntelligenceView({ onSignIn }: { onSignIn: () => void }) {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unavailable.");
+      setError(safeErrorText(e, "Unavailable."));
     } finally {
       setBusy(false);
     }

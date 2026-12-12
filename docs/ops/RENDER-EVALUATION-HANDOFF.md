@@ -16,7 +16,9 @@ The public service is reachable from this inspection; that does not prove every 
 
 ## Repository correction
 
-The existing `render.test.yaml` specifies Node22, an old feature branch, unlocked `npm install`, no explicit data/model/login/scheduler policy, and an external-model key prompt. The app/CI require Node24.13.0. It remains unchanged because the live service’s Blueprint linkage/auto-sync is unknown. A **new, non-applied** `docs/ops/render-evaluation.proposed.yaml` template specifies:
+**Update (12 Dec 2026):** `render.test.yaml` now matches the proposal below: Node 24.13.0, `branch: main`, locked `npm ci`, `autoDeploy: false`, synthetic and rules-only modes, sign-in on, scheduler off, and a generated auth secret instead of an external-model key prompt. `render.yaml` describes the separate paid evaluation stack (`nahashield-web` plus a PostgreSQL database). A CI check (`tests/ci-gates/render-blueprints.spec.ts`) keeps every root blueprint on these settings. **If `claimtrace-test` is linked to `render.test.yaml` with Blueprint sync, the next sync will apply these settings and restart it.** Data on that free service is not kept across restarts either way.
+
+The text below records the earlier state, when `render.test.yaml` still specified Node 22 and an old feature branch. A **new, non-applied** `docs/ops/render-evaluation.proposed.yaml` template specifies:
 
 - Node24.13.0; `npm ci --include=dev && npm run build`; `npm start`. Development dependencies are needed for the existing build and runtime `tsx` start command.
 - `branch: main`, `autoDeploy: false`; no automatic deployment or alternate branch push. This session still works and pushes only on its tracked Arena branch; main here is the post-merge deployment source, not a workspace branch switch.

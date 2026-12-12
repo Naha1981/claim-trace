@@ -5,6 +5,7 @@ import type { WorkspaceRepo, WorkspaceKind } from './workspaceDb';
 import { createHash, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { verifiedPostgresConfig } from './postgresTransport';
+import { survivePoolErrors } from './pgPoolErrors';
 import { writeLocalSnapshot } from './localSnapshotFile';
 import { cloneCommandData } from './storeCommandData';
 import {
@@ -243,7 +244,11 @@ export class NahaShieldStore {
   private async initialize(): Promise<void> {
     if (process.env.DATABASE_URL && this.workspaceId==='original') {
       try {
-        this.pool = new Pool(verifiedPostgresConfig(process.env.DATABASE_URL, process.env.CLAIMTRACE_CORE_DB_CA_PEM));
+        // Row-level security (006): every connection of this store is bound to its one
+        // organisation when it opens (a startup setting, before any query can run), so the
+        // database itself refuses other organisations' rows. The id is a fixed constant.
+        if (!/^[a-z0-9_]+$/.test(DEFAULT_ORG_ID)) throw Error('Invalid organisation id');
+        this.pool = survivePoolErrors(new Pool({ ...verifiedPostgresConfig(process.env.DATABASE_URL, process.env.CLAIMTRACE_CORE_DB_CA_PEM), options: `-c app.org_id=${DEFAULT_ORG_ID}` }), 'core store');
         const migrationPath = path.resolve(
           process.cwd(),
           'db/migrations/001_initial_schema.sql',
@@ -255,6 +260,7 @@ export class NahaShieldStore {
           'db/migrations/002_evidence_originals.sql',
         );
         await this.pool.query(fs.readFileSync(originalsMigration, 'utf8'));
+        await this.pool.query(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/006_core_tables_rls.sql'), 'utf8'));
         await this.seedPostgresIfEmpty();
         await this.loadFromPostgres();
         this.ensureAnomalyStateInitialized();

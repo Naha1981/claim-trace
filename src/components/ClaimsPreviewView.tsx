@@ -10,6 +10,7 @@ import type { ClaimPreviewRecord, RoleId } from '../lib/engine/types';
 import { apiFetch, formatZar, formatDate } from '../utils/format';
 import { ClaimSourceInvestigation } from './ClaimSourceInvestigation';
 import { ClaimsAgentSidebar } from './ClaimsAgentSidebar';
+import { safeErrorText } from '../lib/friendlyError';
 
 interface ClaimsPreviewViewProps {
   claims: ClaimPreviewRecord[];
@@ -79,7 +80,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
       await onRefresh();
     } catch (err) {
       setDispatchError(
-        err instanceof Error ? err.message : 'Failed to issue notice',
+        safeErrorText(err, 'Failed to issue notice'),
       );
     } finally {
       setBusy(false);

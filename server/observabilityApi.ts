@@ -9,6 +9,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { canAccessObject, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
+import { readState, writeState, stateExists, quarantineState } from './stateDb';
 
 // ---------- shared privacy guard ----------
 // Free text arriving from browsers is scanned for common SA PII shapes.
@@ -87,26 +88,22 @@ const bugReports = new Map<string, BugReport>();
 let persistFile: string | null = null;
 export function initObservabilityPersistence(file?: string) {
   persistFile = file ?? path.resolve('.data', 'observability.json');
-  if (fs.existsSync(persistFile)) {
+  if (stateExists(persistFile)) {
     try {
-      const snap = JSON.parse(fs.readFileSync(persistFile, 'utf8')) as { seq: number; errors: ErrorRecord[]; analytics: AnalyticsEvent[]; bugs: BugReport[] };
+      const snap = JSON.parse(readState(persistFile) ?? '') as { seq: number; errors: ErrorRecord[]; analytics: AnalyticsEvent[]; bugs: BugReport[] };
       seq = snap.seq ?? 0;
       for (const e of snap.errors ?? []) errorRecords.set(e.error_id, e);
       analyticsEvents.push(...(snap.analytics ?? []));
       for (const b of snap.bugs ?? []) bugReports.set(b.report_id, b);
     } catch {
-      const bad = `${persistFile}.corrupt-${Date.now()}`;
-      fs.renameSync(persistFile, bad); // quarantine, never crash boot
+      quarantineState(persistFile); // quarantine, never crash boot
     }
   }
 }
 export function disableObservabilityPersistence() { persistFile = null; }
 function persistObservability() {
   if (!persistFile) return;
-  fs.mkdirSync(path.dirname(persistFile), { recursive: true });
-  const tmp = `${persistFile}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify({ version: 1, seq, errors: [...errorRecords.values()], analytics: analyticsEvents.slice(-50_000), bugs: [...bugReports.values()] }));
-  fs.renameSync(tmp, persistFile);
+  writeState(persistFile, JSON.stringify({ version: 1, seq, errors: [...errorRecords.values()], analytics: analyticsEvents.slice(-50_000), bugs: [...bugReports.values()] }));
 }
 export function resetObservabilityStore() { errorRecords.clear(); analyticsEvents.length = 0; bugReports.clear(); seq = 0; }
 

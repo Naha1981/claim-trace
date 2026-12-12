@@ -15,11 +15,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { hashPassword, verifyPassword, signToken, verifyToken, authSecret, type AuthUser, authUserOf } from './auth';
-import type { SpecRole } from './rbacMatrix';
+import { SPEC_ROLES, type SpecRole } from './rbacMatrix';
 import type { ReconDb } from './reconciliation';
 import { IdentityRepo, IdentityDiff, type IdSnapshot } from './identityDb';
 
-const ASSIGNABLE_ROLES: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
+const ASSIGNABLE_ROLES: readonly SpecRole[] = SPEC_ROLES;
 
 interface Tenant { tenant_id: string; name: string; created_at: string }
 interface MfaState { enabled: boolean; secret_base32?: string }

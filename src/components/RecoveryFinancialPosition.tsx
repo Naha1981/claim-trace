@@ -1,6 +1,7 @@
 import React from 'react';
 import type { RoleId } from '../lib/engine/types';
 import { authHeader } from '../lib/auth/clientAuth';
+import { safeErrorText } from '../lib/friendlyError';
 const AMOUNTS = ['paid_principal_cents', 'pending_receipts_cents', 'recorded_cleared_receipts_cents', 'written_off_cents', 'unallocated_principal_cents'] as const;
 const STATUSES = ['open', 'investigating', 'pending_approval', 'pursuing', 'closed_recovered', 'closed_written_off'];
 export type RecoveryPosition = { schema_version: 1; mode: 'recorded_recovery_position'; recovery_case_id: string; status: string; generated_at: string; currency: 'unspecified';
@@ -44,7 +45,7 @@ export function RecoveryFinancialPosition({ role }: { role: RoleId }) {
       if (!response.ok) throw Error(typeof body?.error?.message === 'string' ? body.error.message : `Recovery position request failed (${response.status}).`);
       const data = parseRecoveryPosition(body, id);
       if (attempt.current === seq) setResult({ id, role, data });
-    } catch (e) { if (attempt.current === seq) setResult({ id, role, error: e instanceof Error ? e.message : 'Recovery position could not be read.' }); }
+    } catch (e) { if (attempt.current === seq) setResult({ id, role, error: safeErrorText(e, 'Recovery position could not be read.') }); }
   }
   return <section aria-label="Independent recovery financial position" className="finding-review-surface rounded-xl border p-4 text-sm" style={{ backgroundColor: 'var(--ns-surface)', color: 'var(--ns-ink)', borderColor: 'var(--ns-rule)' }}>
     <h2 className="font-semibold">Recorded recovery financial position — separate API record</h2>

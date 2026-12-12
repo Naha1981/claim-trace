@@ -38,3 +38,19 @@ export async function throwIfFailed(res: Response, fallback?: string): Promise<u
   if (!res.ok) throw new Error(friendlyMessage(res.status, body, fallback));
   return body;
 }
+
+const TECHNICAL = /failed to fetch|networkerror|load failed|network request|unexpected (token|end)|json\.parse|json at position|not valid json|is not a function|is not defined|undefined|\bnull\b|cannot read|typeerror|syntaxerror|referenceerror|\bat \S+ \(|econn|etimedout|firebase|auth\/|abort|stack|exception|status code|http \d|\(\d{3}\)/i;
+
+export const GENERIC_FAILURE = 'That did not work. Nothing was changed. Try again.';
+
+/**
+ * Text that is safe to show for any caught error. Messages written for people
+ * (for example by friendlyMessage) pass through; technical text such as a
+ * network failure, a code exception, a status or an error code is replaced by
+ * the fallback.
+ */
+export function safeErrorText(err: unknown, fallback: string = GENERIC_FAILURE): string {
+  const msg = (err instanceof Error ? err.message : typeof err === 'string' ? err : '').trim();
+  if (!msg || msg.length > 240 || CODE_LIKE.test(msg) || TECHNICAL.test(msg)) return fallback;
+  return msg;
+}

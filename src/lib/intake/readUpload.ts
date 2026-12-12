@@ -1,10 +1,10 @@
+import { decodeClaimsBytes } from '../engine/fileText';
 // Reads a chosen claims file in the browser without mangling text. CSV bytes are decoded as UTF-8 (a leading
 // byte-order mark is dropped); other formats are sent as base64. Kept free of DOM types so it can be tested in Node.
 
+/** Text of a CSV export: UTF-8 (with or without a BOM), UTF-16, or Windows-1252 from older Excel. */
 export function decodeCsvBytes(bytes: Uint8Array): string {
-  let text = new TextDecoder('utf-8').decode(bytes);
-  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
-  return text;
+  return decodeClaimsBytes(bytes).text;
 }
 
 export function bytesToBase64(bytes: Uint8Array): string {

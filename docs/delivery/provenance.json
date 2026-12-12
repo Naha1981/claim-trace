@@ -14,9 +14,9 @@
     {
       "manifest": "package.json",
       "lockfile": "package-lock.json",
-      "manifest_sha256": "68ef91bf009c30b3ba119dc97fbe589a22e48448179341510c46a9470e9a710a",
-      "lockfile_sha256": "30179ebf0973353081c0aa65ca95cbcc0e7811e0ff8625132e6511d971f1c747",
-      "package_records": 961,
+      "manifest_sha256": "d25f986afc2e5adbceab6932f53f0519c62ff02b8b4c6908bba373174a53736d",
+      "lockfile_sha256": "3e16b283e362e24af414b0a94dc0f7954b212c0684ebaf6a8f955eda0d71cd4e",
+      "package_records": 963,
       "dependencies": [
         {
           "name": "@electric-sql/pglite",
@@ -287,6 +287,15 @@
           "license": "MIT",
           "resolved": "https://registry.npmjs.org/exceljs/-/exceljs-4.4.0.tgz",
           "integrity": "sha512-XctvKaEMaj1Ii9oDOqbW/6e1gXknSY4g/aLCDicOXqBE4M0nRWkUu0PTp++UPNzoFY12BNHMfs/VadKIS6llvg=="
+        },
+        {
+          "name": "express-rate-limit",
+          "section": "dependencies",
+          "requested": "^8.7.6",
+          "version": "8.7.6",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/express-rate-limit/-/express-rate-limit-8.7.6.tgz",
+          "integrity": "sha512-dJhOEVq65pkGdDvM1sw/w8FbZTC+zvbfK53sW/7wXLnIaNw6p9lD9R5jz87T1XAyOKrxU8ICDlibW9VvlZ9p4Q=="
         },
         {
           "name": "express",

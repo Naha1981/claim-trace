@@ -90,6 +90,39 @@ test('P0-5: audit trail survives a restart', () => withServer(tmpFile(), async (
   assert.ok(actions.some((a: string) => a.includes('claim')), `audit events reloaded, got: ${JSON.stringify(actions)}`);
 }));
 
+const FIN = { 'x-nahashield-demo-role': 'finance' };
+test('savings ledger entries and a confirmation survive a restart', () => withServer(tmpFile(), async () => {
+  const file = currentFile();
+  const made = await call('POST', '/v1/savings-ledger', { kind: 'saving', savings_class: 'A', gross_cents: 3_000_000, description: 'Restart check saving (sample)' }, { ...FIN, 'idempotency-key': 'sav-restart-1' });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  const conf = await call('POST', `/v1/savings-ledger/${made.body.entry_id}/confirm`, undefined, { ...FIN, 'idempotency-key': 'sav-confirm-1' });
+  assert.equal(conf.status, 200, JSON.stringify(conf.body));
+
+  resetWorkspaceStore();
+  rehydrateWorkspaceState(file);
+
+  const list = await call('GET', '/v1/savings-ledger', undefined, FIN);
+  assert.equal(list.status, 200);
+  const entry = list.body.items.find((e: { entry_id: string }) => e.entry_id === made.body.entry_id);
+  assert.ok(entry, 'the entry is still there after a restart');
+  assert.equal(entry.status, 'confirmed');
+  assert.equal(entry.receipt.sha256, conf.body.receipt.sha256);
+  // A second saving after the restart gets a fresh id, not a reused one.
+  const next = await call('POST', '/v1/savings-ledger', { kind: 'saving', savings_class: 'A', gross_cents: 1_000_000, description: 'Second sample saving' }, { ...FIN, 'idempotency-key': 'sav-restart-2' });
+  assert.notEqual(next.body.entry_id, made.body.entry_id);
+  const other = await call('GET', '/v1/savings-ledger', undefined, { ...FIN, 'x-tenant-id': 'ten_other' });
+  assert.equal(other.body.items.length, 0, 'another tenant still sees none');
+}));
+
+test('a corrupt savings ledger in the saved state is refused, not half-loaded', () => withServer(tmpFile(), async () => {
+  const file = currentFile();
+  await call('POST', '/v1/claims', CLAIM_BODY, { 'idempotency-key': 'p05-bad-sav' });
+  const snap = JSON.parse(fs.readFileSync(file, 'utf8'));
+  snap.savings = { version: 1, seq: -1, entries: 'nope', statements: [] };
+  fs.writeFileSync(file, JSON.stringify(snap));
+  assert.throws(() => rehydrateWorkspaceState(file), /savings ledger is invalid/);
+}));
+
 // withServer sets the active file path so tests can reach it.
 let activeFile = '';
 function currentFile() { return activeFile; }

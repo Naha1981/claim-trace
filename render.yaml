@@ -1,23 +1,44 @@
+# ClaimTrace with its own PostgreSQL database, on Render. Fictional (synthetic) data only.
+# This is an evaluation blueprint, not production approval. Real insurer data needs
+# South African hosting, a signed data-processing agreement and the release gate lifted;
+# see docs/INSURER_READINESS_2026-11-29.md.
+#
+# Before the first deploy:
+# - DATABASE_URL: paste the database's EXTERNAL connection URL and add
+#   ?sslmode=verify-full at the end. ClaimTrace refuses unverified TLS, so the internal
+#   (plain) URL will not start. If the certificate is from a private CA, also set
+#   CLAIMTRACE_CORE_DB_CA_PEM to that CA certificate (the PEM text itself).
+# - Exactly one instance (docs/adr/ADR-006). During a deploy the new server takes over
+#   from the old one (CLAIMTRACE_DB_LOCK=takeover, the default).
 services:
   - type: web
     name: nahashield-web
     runtime: node
     plan: starter
-    buildCommand: npm install && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
+    autoDeploy: false
     envVars:
+      - key: NODE_VERSION
+        value: "24.13.0"
       - key: NODE_ENV
         value: production
+      - key: CLAIMTRACE_DATA_MODE
+        value: synthetic
+      - key: CLAIMTRACE_MODEL_MODE
+        value: rules_only
+      - key: NAHASHIELD_LOGIN
+        value: "on"
+      - key: NAHASHIELD_SCHEDULER
+        value: "off"
       - key: NAHASHIELD_REGION
         value: demo-render-synthetic-only
       - key: NAHASHIELD_ORG_ID
         value: org_sa_partner_01
+      - key: NAHASHIELD_AUTH_SECRET
+        generateValue: true
       - key: DATABASE_URL
-        fromDatabase:
-          name: nahashield-db
-          property: connectionString
-      - key: GEMINI_API_KEY
         sync: false
 
 databases:

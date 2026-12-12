@@ -4,7 +4,7 @@
 import React from 'react';
 import { Check, FileUp, Paperclip, Search, Send } from 'lucide-react';
 import { authHeader, storedAuth } from '../../lib/auth/clientAuth';
-import { friendlyMessage } from '../../lib/friendlyError';
+import { friendlyMessage, safeErrorText } from '../../lib/friendlyError';
 import { AgentIcon, PersonAvatar, personColor } from '../agents/AgentIcon';
 import { agentById } from '../../lib/agent/agentIdentity';
 
@@ -46,7 +46,7 @@ export function RoomsView({ roomId, onNavigate }: { roomId?: string; onNavigate:
     fetch('/api/rooms', { headers: authHeader() })
       .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(friendlyMessage(r.status, j)); return j; })
       .then((j) => { if (live) setRooms(j.rooms ?? []); })
-      .catch((e) => { if (live) setError(e instanceof Error ? e.message : 'Rooms did not load. Try again.'); });
+      .catch((e) => { if (live) setError(safeErrorText(e, 'Rooms did not load. Try again.')); });
     return () => { live = false; };
   }, []);
   const room = rooms.find((r) => r.id === roomId) ?? rooms[0];
@@ -157,16 +157,19 @@ function RoomChat({ room, name, role, onNavigate }: { room: Room; name: string; 
 
   React.useEffect(() => { const el = listRef.current; if (el) el.scrollTop = el.scrollHeight; }, [messages.length]);
 
-  const send = async (body: string) => {
+  // Approving is a recorded decision: only signed-in roles that may request documents.
+  const signedRole = storedAuth()?.role ?? '';
+  const mayApprove = ['assessor', 'claims_manager', 'investigator', 'senior_investigator'].includes(signedRole);
+  const send = async (body: string, approval = false) => {
     const msg = body.trim();
     if (!msg || sending) return;
     setSending(true); setSendError('');
     try {
-      const r = await fetch(`/api/rooms/${room.id}/messages`, { method: 'POST', headers: { 'content-type': 'application/json', ...authHeader() }, body: JSON.stringify({ name, role, text: msg }) });
+      const r = await fetch(`/api/rooms/${room.id}/messages`, { method: 'POST', headers: { 'content-type': 'application/json', ...authHeader() }, body: JSON.stringify({ name, role, text: msg, ...(approval ? { approval: true } : {}) }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(friendlyMessage(r.status, j));
       setText('');
-    } catch (e) { setSendError(e instanceof Error ? e.message : 'Your message did not send. Try again.'); }
+    } catch (e) { setSendError(safeErrorText(e, 'Your message did not send. Try again.')); }
     finally { setSending(false); }
   };
 
@@ -191,11 +194,13 @@ function RoomChat({ room, name, role, onNavigate }: { room: Room; name: string; 
           {confirmApprove ? (
             <span className="ct-confirm">
               <span>Record your approval in this room?</span>
-              <button type="button" className="ct-btn ct-btn-primary" onClick={() => { setConfirmApprove(false); void send('I approve the recommendation: get the outstanding documents and verify the identity link. Human decision, recorded here.'); }}>Yes, record it</button>
+              <button type="button" className="ct-btn ct-btn-primary" onClick={() => { setConfirmApprove(false); void send('I approve the recommendation: get the outstanding documents and verify the identity link. Human decision, recorded here.', true); }}>Yes, record it</button>
               <button type="button" className="ct-btn ct-btn-outline" onClick={() => setConfirmApprove(false)}>Not yet</button>
             </span>
           ) : (
-            <button type="button" className="ct-btn ct-btn-outline" onClick={() => setConfirmApprove(true)}><Check size={16} aria-hidden />Approve recommendation</button>
+            mayApprove
+              ? <button type="button" className="ct-btn ct-btn-outline" onClick={() => setConfirmApprove(true)}><Check size={16} aria-hidden />Approve recommendation</button>
+              : <span className="ct-muted" data-testid="room-approve-locked">Approvals need a signed-in claims manager, assessor or investigator.</span>
           )}
         </div>
       )}

@@ -14,6 +14,7 @@ import {
   type AuthSession,
 } from '../lib/auth/clientAuth';
 import { OrgAccountAuth } from './OrgAccountAuth';
+import { safeErrorText } from '../lib/friendlyError';
 
 export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onContinueAsVisitor: () => void }) {
   const googleRef = React.useRef<HTMLDivElement>(null);
@@ -37,9 +38,9 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
         setError('');
         signInWithGoogle(credential)
           .then((s) => { if (!cancelled) props.onSignedIn(s); })
-          .catch((e) => { if (!cancelled) { setError(e instanceof Error ? e.message : String(e)); setBusy(false); } });
+          .catch((e) => { if (!cancelled) { setError(safeErrorText(e)); setBusy(false); } });
       }).then((ok) => { if (!cancelled) setGoogleReady(ok); })
-        .catch((e) => { if (!cancelled) setError(e instanceof Error ? e.message : String(e)); });
+        .catch((e) => { if (!cancelled) setError(safeErrorText(e)); });
     }
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -52,7 +53,7 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
     try {
       props.onSignedIn(await signInWithPassword(email, password));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(safeErrorText(e));
       setBusy(false);
     }
   };

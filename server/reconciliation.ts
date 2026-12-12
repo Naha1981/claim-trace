@@ -15,6 +15,7 @@ import {
 } from '../src/lib/engine/intakeReconciliation';
 import type { EvidenceTag } from '../src/lib/engine/types';
 import type { ClaimRow } from '../src/lib/engine/leakageEngine';
+import { survivePoolErrors } from './pgPoolErrors';
 
 // Intake snapshot and outcome reconciliation, stored in PostgreSQL only.
 // There is no local-file fallback: without a database these routes answer 503.
@@ -69,7 +70,7 @@ export async function pgliteDb(dataDir?: string): Promise<ReconDb> {
  * refused on an insurer-data host. Returns null when neither is set.
  */
 export async function openReconciliationDb(env: NodeJS.ProcessEnv = process.env): Promise<ReconDb | null> {
-  if (env.DATABASE_URL) return pgDb(new Pool(verifiedPostgresConfig(env.DATABASE_URL, env.CLAIMTRACE_CORE_DB_CA_PEM)));
+  if (env.DATABASE_URL) return pgDb(survivePoolErrors(new Pool(verifiedPostgresConfig(env.DATABASE_URL, env.CLAIMTRACE_CORE_DB_CA_PEM)), 'identity and workspaces'));
   const dir = env.CLAIMTRACE_DEV_PGLITE_DIR;
   if (dir) {
     if ((env.CLAIMTRACE_DATA_MODE || 'synthetic') === 'insurer') throw Error('RECON_DEV_DB_REFUSED: an insurer-data host needs DATABASE_URL');

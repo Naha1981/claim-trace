@@ -1,0 +1,10 @@
+# Secret-scan settings (CI: .github/workflows/security.yml). Default gitleaks rules,
+# plus one allowlist: docs/delivery/*.json are generated SHA-256 checksum lists of
+# repository files. Their hex digests sit next to file names such as
+# "OrgAccountAuth.tsx" and trip the generic key rule; they hold no secrets.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated file-checksum manifests"
+paths = ['''^docs/delivery/[^/]+\.json$''']

@@ -49,9 +49,10 @@ test('#2 audit roles read the desk but cannot sign; claim-side roles get nothing
     assert.equal(c.status, 200);
     const s = await fetch(`${base}/ledger/sign`, { method: 'POST', headers: bearer(tokenFor('compliance')), body: JSON.stringify({ id: 'x', kind: 'finance' }) });
     assert.equal(s.status, 403);
-    for (const role of ['policyholder', 'beneficiary', 'agent', 'nahalabs_support', 'investigator']) {
+    // Signed in without view_savings_ledger (Legal included): a plain 403, not "sign in".
+    for (const role of ['policyholder', 'beneficiary', 'agent', 'nahalabs_support', 'investigator', 'legal']) {
       const r = await fetch(`${base}/ledger`, { headers: bearer(tokenFor(role)) });
-      assert.equal(r.status, 401, `${role} has no desk`);
+      assert.equal(r.status, 403, `${role} has no desk`);
     }
     const forged = await fetch(`${base}/ledger`, { headers: bearer(`${tokenFor('finance')}x`) });
     assert.equal(forged.status, 401, 'a tampered token is refused');

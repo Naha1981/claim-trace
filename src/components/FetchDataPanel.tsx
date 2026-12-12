@@ -1,6 +1,7 @@
 import React from 'react';
 import { Globe, Lock, Play, Download, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { PORTAL_CONNECTORS, runPortalFetch, type PortalFetchResult } from '../lib/agent/portalAgent';
+import { safeErrorText } from '../lib/friendlyError';
 
 const SAMPLE_USER = 'agent@practice.example';
 const SAMPLE_PASS = 'Practice!234';
@@ -44,7 +45,7 @@ export function FetchDataPanel() {
       });
       setResult(r);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(safeErrorText(e));
     } finally {
       setBusy(false);
       setPass('');

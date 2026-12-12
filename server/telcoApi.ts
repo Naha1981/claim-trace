@@ -12,6 +12,7 @@ import path from 'node:path';
 import { canAccessObject, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
 import { simulatedTelcoAdapter, telecomScore, type TelecomInput } from '../src/lib/engine/telecomRisk';
+import { readState, writeState, stateExists, quarantineState } from './stateDb';
 
 interface AuditEntry { audit_id: string; tenant_id: string; actor_id: string; action: string; details?: Record<string, unknown>; at: string }
 interface TelcoReport { report_id: string; tenant_id: string; claim_id: string; kind: string; input: Record<string, unknown>; result: Record<string, unknown>; created_at: string }
@@ -26,25 +27,22 @@ const now = () => new Date().toISOString();
 let persistFile: string | null = null;
 export function initTelcoPersistence(file?: string) {
   persistFile = file ?? path.resolve('.data', 'telco-api.json');
-  if (fs.existsSync(persistFile)) rehydrateTelco(persistFile);
+  if (stateExists(persistFile)) rehydrateTelco(persistFile);
 }
 export function disableTelcoPersistence() { persistFile = null; }
 function persistTelco() {
   if (!persistFile) return;
   const snap = { version: 1, seq, reports: [...reports.values()], audit: auditLog.slice(-5000), idem: [...idem.entries()] };
-  fs.mkdirSync(path.dirname(persistFile), { recursive: true });
-  const tmp = `${persistFile}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(snap));
-  fs.renameSync(tmp, persistFile);
+  writeState(persistFile, JSON.stringify(snap));
 }
 export function rehydrateTelco(file: string) {
   interface Snap { version: number; seq: number; reports: TelcoReport[]; audit: AuditEntry[]; idem: [string, { status: number; body: unknown }][] }
   let snap: Snap;
   try {
-    snap = JSON.parse(fs.readFileSync(file, 'utf8')) as Snap;
+    snap = JSON.parse(readState(file) ?? '') as Snap;
     if (snap.version !== 1 || !Array.isArray(snap.reports)) throw new Error('bad snapshot');
   } catch (e) {
-    fs.renameSync(file, `${file}.corrupt-${Date.now()}`);
+    quarantineState(file);
     console.error(`[telco] persisted state at ${file} was unreadable and was quarantined: ${(e as Error).message}`);
     return;
   }

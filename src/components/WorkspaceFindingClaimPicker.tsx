@@ -1,5 +1,6 @@
 import React from 'react';
 import type { RoleId } from '../lib/engine/types';
+import { safeErrorText } from '../lib/friendlyError';
 type Request = (role: RoleId, method: string, url: string, body?: unknown) => Promise<unknown>;
 export type FindingClaimPage = { items: { claim_id: string }[]; page: number; page_size: number; total_count: number; has_more: boolean };
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -34,7 +35,7 @@ export function WorkspaceFindingClaimPicker({ role, request, onSelect, sampleCas
       const params = new URLSearchParams({ q: query, page: String(page), page_size: '10' });
       const data = parseFindingClaimPage(await request(role, 'GET', `/api/v1/finding-review-claims?${params}`), page, query);
       if (attempt.current === seq) setResult({ ...context, data });
-    } catch (e) { if (attempt.current === seq) setResult({ ...context, error: e instanceof Error ? e.message : 'Workspace records could not be loaded.' }); }
+    } catch (e) { if (attempt.current === seq) setResult({ ...context, error: safeErrorText(e, 'Workspace records could not be loaded.') }); }
   }
   return <section aria-label="Find workspace review records" className="mt-3 rounded border p-3">
     <p className="text-xs">List workspace IDs permitted by your signed session. No names, policy details or amounts are included. {sampleCaseShown ? 'Selecting an ID does not link it to the sample case above.' : 'Selecting an ID opens that workspace record only; it does not join it to any sample case.'}</p>

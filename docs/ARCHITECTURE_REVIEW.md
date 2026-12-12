@@ -40,7 +40,7 @@ osint-worker/   external-research/   portal-runner/   (own hosts)
 | 4 | Non-functional requirements | p95 duplicate check under 1.5 s in the load test; tamper-evident hash chains; POPIA controls; WCAG AA. | Confirmed | `load/k6/load.js`, [privacy controls](delivery/PRIVACY_CONTROLS.md) |
 | 5 | Constraints | Free and open-source tools only. Render starter web service with a free Postgres in the demo. South African residency for real data. | Confirmed | `render.yaml`, ADR-001 |
 | 6 | Assumptions | This build accepts synthetic data only. Any other `CLAIMTRACE_DATA_MODE` blocks the local model and closes the signed-out sample routes. | Confirmed | `server/releasePolicy.ts`, `server.ts` |
-| 7 | Scope now | Pilot on one instance with sample and uploaded files. A dedicated insurer data plane is proposed, not built. | Confirmed | ADR-004 |
+| 7 | Scope now | Pilot on one instance with sample and uploaded files. One server per data store is enforced at start (data-folder lease and PostgreSQL advisory lock). A dedicated insurer data plane is proposed, not built. | Confirmed | ADR-004, [ADR-006](adr/ADR-006-one-server-per-data-store.md), `server/singleInstance.ts` |
 | 8 | Success criteria | Override rate on low-confidence fields, share checked before assessment, rand found and protected. No target figures are set. | Confirmed / Not found | Proposed internal controls screen; no targets in repo |
 
 ## Stage 2: Estimate the scale
