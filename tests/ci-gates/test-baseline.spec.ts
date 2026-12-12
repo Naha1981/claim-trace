@@ -46,7 +46,18 @@ test('CI attempts every diagnostic gate after a successful install and retains b
     assert.match(block, /!cancelled\(\)/, name);
     assert.doesNotMatch(block, /continue-on-error/, name);
   }
-  assert.match(ci, /actions\/upload-artifact@v4/);
+  // What matters is that the browser failure evidence is still uploaded even when
+  // an earlier gate failed, not which major version of the upload action carries
+  // it. Pin nothing; prove the evidence step itself: its own cancellation guard,
+  // its artifact name and the exact paths that hold the browser report.
+  assert.match(ci, /actions\/upload-artifact@v\d+/);
+  const evidence = ci.slice(ci.indexOf('- name: Retain synthetic browser failure evidence')).split(/\n      - /)[0];
+  assert.match(evidence, /actions\/upload-artifact@v\d+/);
+  assert.match(evidence, /!cancelled\(\)/);
+  assert.doesNotMatch(evidence, /continue-on-error/);
+  assert.match(evidence, /synthetic-browser-report/);
+  assert.match(evidence, /docs\/acceptance\/report\/playwright\//);
+  assert.match(evidence, /test-results\//);
   assert.match(ci, /src\/components\/\*\.test\.ts/);
 });
 
