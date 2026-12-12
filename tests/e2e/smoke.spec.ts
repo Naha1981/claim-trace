@@ -25,7 +25,10 @@ test('ops screen shows the scheduled checks, drafts only', async ({ page }) => {
 
 test('sample labelling is present on the home screen', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText(/sample/i).first()).toBeVisible({ timeout: 15_000 });
+  // The sample workspace is labelled with the exact required wording, in the top bar and the footer.
+  await expect(page.getByTestId('synthetic-pill')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('synthetic-pill')).toContainText('SYNTHETIC DATA');
+  await expect(page.locator('footer').filter({ hasText: 'SYNTHETIC DATA, no real people' }).first()).toBeAttached();
 });
 
 test('report a bug modal submits and confirms', async ({ page }) => {

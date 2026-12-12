@@ -1,5 +1,6 @@
 import { recentTechnicalResearch } from './recentResearch';
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { randomUUID } from 'node:crypto';
 import { authUserOf, authSecret, verifyToken } from './auth';
 import { enforceIdentitySession } from './identity';
@@ -27,6 +28,7 @@ export function forensicDeskRoutes(deps: {
 }) {
   const router = express.Router(), env = deps.env ?? process.env, now = deps.now ?? Date.now;
   const busy = new Set<string>(); const limits = new Map<string, number[]>();
+  router.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
   router.use(enforceIdentitySession(), (req, res, next) => {
     res.setHeader('Cache-Control', 'private, no-store'); res.setHeader('X-Content-Type-Options', 'nosniff');
     const signed = authUserOf(req);
