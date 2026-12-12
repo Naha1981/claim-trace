@@ -36,7 +36,7 @@ jobs:
       RESEARCH_SOURCE_POLICY_FILE: external-research/source-policy.saflii-only.json
       RESEARCH_EGRESS_APPROVAL_REF: github-actions-run-${{ github.run_id }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 24
