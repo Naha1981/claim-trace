@@ -83,7 +83,7 @@ export default function App() {
   }, []);
 
   React.useEffect(() => {
-    if(route!=='/finding-reviews'&&route!=='/network'&&route!=='/leakage'&&route!=='/manager'&&!(import.meta.env.VITE_STATIC_PREVIEW&&route==='/recovery'))loadState(activeRole);
+    if(route!=='/finding-reviews'&&route!=='/network'&&route!=='/leakage'&&route!=='/six-month-check'&&route!=='/manager'&&!(import.meta.env.VITE_STATIC_PREVIEW&&route==='/recovery'))loadState(activeRole);
   }, [activeRole, route, loadState]);
 
   React.useEffect(() => {

@@ -45,7 +45,7 @@ test('the header shows at most four controls', () => {
 test('the shell does not bring back inline "About this screen" blocks', () => {
   const shell = fs.readFileSync('src/components/LayoutShell.tsx', 'utf8');
   assert.doesNotMatch(shell, /<ScreenGuide\b/);
-  assert.match(shell, /Sample data · Leads, not proof · A person decides\./);
+  assert.match(shell, /Sample data · Leads, not findings · A person decides\./);
 });
 
 // Internal names that mean nothing to an insurer, and the cloud project ID.

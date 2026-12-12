@@ -68,6 +68,6 @@ table{width:100%;border-collapse:collapse;font-size:11.5px}th{background:#1f6b47
 ${reds.length ? `<table><tr><th>Claim</th><th>Date</th><th>Value</th><th>Why</th><th>Next step</th></tr>${reds.map(row).join('')}</table>` : '<p>No red claims.</p>'}
 <h2>Amber: investigate (${ambers.length}${ambers.length > 50 ? ', first 50 shown' : ''})</h2>
 ${ambers.length ? `<table><tr><th>Claim</th><th>Date</th><th>Value</th><th>Why</th><th>Next step</th></tr>${ambers.slice(0, 50).map(row).join('')}</table>` : '<p>No amber claims.</p>'}
-<p class="foot">Leads, not proof. Colour sets the order a person works in; it never decides a claim or stops a payment. Thresholds are illustrative until tuned on the insurer's own book. Protected and recovered stay empty until a person records them with proof.</p>
+<p class="foot">Leads, not findings. Colour sets the order a person works in; it never decides a claim or stops a payment. Thresholds are illustrative until tuned on the insurer's own book. Protected and recovered stay empty until a person records them with proof.</p>
 </body></html>`;
 }

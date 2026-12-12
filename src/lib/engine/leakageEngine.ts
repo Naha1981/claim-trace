@@ -739,7 +739,7 @@ export function analyseRows(rows: ClaimRow[]) {
     death_checklist: DEATH_VERIFICATION_CHECKLIST,
     tracing_sources: TRACING_SOURCES,
     limits: [
-      'Leads, not proof. Every finding needs a human investigator before any decision.',
+      'Leads, not findings. Every finding needs a human investigator before any decision.',
       'Amounts come from the supplied file only; no external data is joined.',
       'Only explicit paid or settled source statuses contribute to source-paid totals; missing or unrecognised statuses remain unknown, not pending. Contradictory statuses on one exact claim reference are excluded from inferred financial positions and recovery candidates. Source labels are not bank verification.',
       'Thresholds are illustrative and not calibrated to any insurer book.',

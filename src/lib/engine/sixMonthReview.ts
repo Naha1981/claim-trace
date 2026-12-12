@@ -635,7 +635,7 @@ export function buildSixMonthReview(
     monitoring: buildMonitoring(rows, suspicious),
     recommendations: recs,
     limits: [
-      'Leads, not proof. A flag becomes a finding only after a person decides, and nothing here is labelled confirmed fraud automatically.',
+      'Leads, not findings. A flag becomes a finding only after a person decides, and nothing here is labelled confirmed fraud automatically.',
       'Figures come from the supplied file only. Nothing is joined from outside and nothing is estimated.',
       'Only explicit paid or settled source statuses count as source-paid; unknown statuses are neither paid nor pending. Contradictory statuses for an exact claim reference do not grant prevention/recovery eligibility. No chronology, bank settlement or authority to act is inferred.',
       'Rule thresholds are illustrative and not calibrated to any insurer book.',

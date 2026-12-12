@@ -13,6 +13,7 @@ import {graphRoutes} from './server/syntheticGraph';
 import { historicalAuditJobs } from './server/historicalAuditJobs';
 import { intelligenceScopeMiddleware } from './server/localIntelligence';
 import {leakageRoutes} from './server/retrospectiveLeakage';
+import { lookbackLabRoutes } from './server/lookbackLab';
 import {intakeRoutes} from './server/insurerIntake';
 import {uploadStoreRoutes} from './server/uploadStore';
 import {startReconciliation, ReconStore, reconciliationRoutes, freezeUploadIntake} from './server/reconciliation';
@@ -359,6 +360,8 @@ async function startServer() {
   app.use('/api/slack-relay',slackRelayRoutes({allowLocalTestHost:process.env.SLACK_RELAY_ALLOW_LOCAL_TEST==='1'}));
   app.use('/api/synthetic-graph',graphRoutes());
   app.use('/api/leakage',leakageRoutes());
+  // Six-month check: upload, column mapping, scan and the synthetic demonstrations. Refuses on an insurer-data host.
+  app.use('/api/lookback',lookbackLabRoutes({loginOn:()=>LOGIN_ON,mappingFile:dataPath('lookback-mappings.json')}));
   const auditJobs = historicalAuditJobs(dataPath('historical-audits.sqlite'), isolation.current);
   app.use('/api/historical-audits', auditJobs);
   const intake=intakeRoutes();

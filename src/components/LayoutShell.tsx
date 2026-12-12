@@ -271,7 +271,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               </button>
             </div>
             <div ref={bodyRef} className="ct-page-body"><React.Suspense fallback={<div className="ct-loading" role="status"><span className="ct-skel" /><span className="ct-skel" /><span className="ct-skel is-short" /><span className="sr-only">Loading…</span></div>}><React.Fragment key={activeRoute}>{children}</React.Fragment></React.Suspense></div>
-            <footer className="ct-footline">{orgAccount ? 'Leads, not proof · A person decides.' : 'Sample data · Leads, not proof · A person decides.'}</footer>
+            <footer className="ct-footline">{orgAccount ? 'Leads, not findings · A person decides.' : 'Sample data · Leads, not findings · A person decides.'}</footer>
           </div>
         </main>
       </div>
