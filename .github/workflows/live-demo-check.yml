@@ -38,7 +38,11 @@ jobs:
         run: npx tsx scripts/live-demo-check.mts "$LIVE_URL"
       - name: Summary
         if: ${{ always() }}
-        run: test -f live-demo-check/summary.md && cat live-demo-check/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+        run: |
+          test -f live-demo-check/summary.md || exit 0
+          cat live-demo-check/summary.md >> "$GITHUB_STEP_SUMMARY"
+          # Also as one run note, readable through the checks API.
+          echo "::notice title=Live demo check::$(sed -e 's/%/%25/g' live-demo-check/summary.md | awk '{printf "%s%%0A", $0}')"
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
