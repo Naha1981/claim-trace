@@ -23,8 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24.13.0'
           cache: npm
@@ -43,7 +43,7 @@ jobs:
           cat live-demo-check/summary.md >> "$GITHUB_STEP_SUMMARY"
           # Also as one run note, readable through the checks API.
           echo "::notice title=Live demo check::$(sed -e 's/%/%25/g' live-demo-check/summary.md | awk '{printf "%s%%0A", $0}')"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:
           name: live-demo-check
