@@ -125,7 +125,7 @@ export const RULES: Record<RuleId, RuleSpec> = {
     id: 'g', label: 'Claimant with no recorded link to the deceased',
     needs: 'claimant and deceased names',
     innocent: 'Claimants are often relatives with another surname (married or extended family), or a friend or church member who paid for the funeral.',
-    next_check: 'Ask the claimant for their relationship and proof (affidavit, birth or marriage record).',
+    next_check: 'Ask the claimant for their relationship and a supporting document (affidavit, birth or marriage record).',
     params: {
       maxBookShare: { value: 0.15, min: 0.01, max: 1, label: 'Skip when this share of the book has no link (the file lacks the fields)' },
     },
@@ -232,6 +232,8 @@ export type NetLead = {
   /** Which form of the rule raised it, when a rule has more than one (rule c: informant or outside_area). */
   variant: string;
 };
+/** How one named provider compares with its peers on a rate rule, flagged or not. Asked for by name (fairness screen). */
+export type PeerCheck = { rule: RuleId; variant: string; label: string; what: string; count: number; total: number; rate: number; lower: number; peer_rate: number; floor: number; multiple: number; flagged: boolean; reason: string };
 export type RuleRun = { rule: RuleId; label: string; state: 'ran' | 'skipped' | 'off'; reason: string | null; considered: number; leads: number; baseline: string | null };
 export type CollisionResult = {
   checked_at: string;
@@ -243,6 +245,8 @@ export type CollisionResult = {
   own_book_only: true;
   cross_insurer_feeds: typeof CROSS_INSURER_FEEDS;
   honest_limits: readonly string[];
+  /** Only when explain names were passed: how those providers compare with peers. */
+  peer_checks?: PeerCheck[];
 };
 
 // ---------------- helpers ----------------
@@ -302,7 +306,7 @@ const CONFIDENCE_BASIS: Record<string, string> = {
   household: 'same household reference',
 };
 
-type Ctx = { cfg: CollisionConfig; at: string; leads: NetLead[]; runs: RuleRun[] };
+type Ctx = { cfg: CollisionConfig; at: string; leads: NetLead[]; runs: RuleRun[]; explain?: Set<string>; peerChecks: PeerCheck[] };
 let seq = 0;
 
 function lead(ctx: Ctx, rule: RuleId, l: Omit<NetLead, 'id' | 'rule' | 'rule_label' | 'innocent' | 'next_check' | 'checked_at' | 'hold' | 'hold_reason'> & { hold?: boolean; hold_reason?: string | null; innocent?: string }): NetLead {
@@ -363,7 +367,11 @@ function runRate(ctx: Ctx, spec: RateSpec): { considered: number; leads: number;
   for (const x of judged) { const a = byArea.get(x.area) ?? { k: 0, n: 0, count: 0 }; a.k += x.k; a.n += x.n; a.count++; byArea.set(x.area, a); }
   let made = 0;
   for (const x of judged) {
-    if (x.n < p.minClaims || x.k < p.minEvents) continue;
+    const asked = ctx.explain?.has(x.s.label.toLowerCase().trim()) ?? false;
+    const note = (flagged: boolean, reason: string, peer = 0, floor = 0) => {
+      if (asked) ctx.peerChecks.push({ rule: spec.rule, variant: spec.variant ?? '', label: x.s.label, what: spec.what, count: x.k, total: x.n, rate: x.n ? x.k / x.n : 0, lower: wilsonLower(x.k, x.n), peer_rate: peer, floor, multiple: p.multiple, flagged, reason });
+    };
+    if (x.n < p.minClaims || x.k < p.minEvents) { note(false, x.n < p.minClaims ? `Fewer than ${p.minClaims} claims, so not rated.` : `Fewer than ${p.minEvents} matching claims, so not rated.`); continue; }
     const area = byArea.get(x.area);
     const useArea = !!x.area && !!area && area.count - 1 >= 3;
     const bookN = totalN - x.n;
@@ -371,13 +379,14 @@ function runRate(ctx: Ctx, spec: RateSpec): { considered: number; leads: number;
     const peerK = (useArea ? area!.k : totalK) - x.k;
     const peerN = (useArea ? area!.n : totalN) - x.n;
     const peerCount = (useArea ? area!.count : judged.length) - 1;
-    if (peerN <= 0 || peerCount < 1) continue;
+    if (peerN <= 0 || peerCount < 1) { note(false, 'No peers to compare with.'); continue; }
     const localRate = peerK / peerN;
     // The higher of the local peer rate and the rest of the book, so a few unusually quiet peers cannot make an honest provider stand out.
     const peer = Math.max(localRate, bookRate);
     const lower = wilsonLower(x.k, x.n);
     const floor = Math.max(peer * p.multiple, 0.0001);
-    if (lower < floor) continue;
+    if (lower < floor) { note(false, `Even the high end of chance gives at least ${pct(lower)}, which is below the line of ${pct(floor)} (${p.multiple} times the peer rate of ${pct(peer)}).`, peer, floor); continue; }
+    note(true, `At least ${pct(lower)} after allowing for chance, which is above the line of ${pct(floor)} (${p.multiple} times the peer rate of ${pct(peer)}).`, peer, floor);
     const rate = x.k / x.n;
     const multiple = peer > 0 ? rate / peer : null;
     const group = useArea ? (spec.rule === 'j' ? 'other doctors at this office' : `peers in ${x.area}`) : (spec.rule === 'j' ? 'all offices: too few doctors at this office' : 'peers in all areas: too few in this province');
@@ -650,11 +659,21 @@ function done(ctx: Ctx, rule: RuleId, considered: number, leads: number, baselin
 const RUNNERS: Record<RuleId, (ctx: Ctx, claims: NetClaim[]) => void> = { a: ruleA, b: ruleB, c: ruleC, d: ruleD, e: ruleE, f: ruleF, g: ruleG, h: ruleH, j: ruleJ };
 
 /** Runs every enabled rule over one insurer's book. */
-export function runCollisionRules(claims: NetClaim[], opts: { config?: CollisionConfig; now?: Date } = {}): CollisionResult {
+export type RunOptions = {
+  config?: CollisionConfig;
+  now?: Date;
+  /** Called before each rule runs (progress bars). */
+  onRule?: (rule: RuleId, index: number, total: number) => void;
+  /** Provider names to report peer comparisons for, flagged or not (fairness screen). */
+  explain?: string[];
+};
+
+export function runCollisionRules(claims: NetClaim[], opts: RunOptions = {}): CollisionResult {
   const cfg = opts.config ?? defaultConfig();
-  const ctx: Ctx = { cfg, at: (opts.now ?? new Date()).toISOString(), leads: [], runs: [] };
+  const ctx: Ctx = { cfg, at: (opts.now ?? new Date()).toISOString(), leads: [], runs: [], peerChecks: [], explain: opts.explain?.length ? new Set(opts.explain.map((x) => x.toLowerCase().trim())) : undefined };
   seq = 0;
-  for (const id of RULE_IDS) {
+  for (const [i, id] of RULE_IDS.entries()) {
+    opts.onRule?.(id, i, RULE_IDS.length);
     if (!cfg[id].enabled) { ctx.runs.push({ rule: id, label: RULES[id].label, state: 'off', reason: 'Turned off in the settings.', considered: 0, leads: 0, baseline: null }); continue; }
     RUNNERS[id](ctx, claims);
   }
@@ -665,6 +684,7 @@ export function runCollisionRules(claims: NetClaim[], opts: { config?: Collision
     checked_at: ctx.at, claims: claims.length, leads: ctx.leads, rules: ctx.runs,
     lane: { hold_claims: [...hold].sort(), in_lane: claims.length - hold.size },
     thresholds: 'illustrative', own_book_only: true, cross_insurer_feeds: CROSS_INSURER_FEEDS, honest_limits: HONEST_LIMITS,
+    ...(ctx.explain ? { peer_checks: ctx.peerChecks } : {}),
   };
 }
 
@@ -733,7 +753,7 @@ export function netClaimFromRow(row: ClaimRow): NetClaim | null {
 }
 
 /** The network rules on a look-back file. Nothing is stored. */
-export function collisionRulesForRows(rows: ClaimRow[], opts: { config?: CollisionConfig; now?: Date } = {}): CollisionResult {
+export function collisionRulesForRows(rows: ClaimRow[], opts: RunOptions = {}): CollisionResult {
   const seen = new Set<string>();
   const claims: NetClaim[] = [];
   for (const r of rows) {

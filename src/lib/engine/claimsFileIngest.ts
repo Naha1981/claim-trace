@@ -230,6 +230,9 @@ const CONTAINS_RULES: Array<[RegExp, CanonicalColumn]> = [
   [/product|claimtype|policytype|benefittype/, 'product'],
 ];
 
+/** The column a heading is a known alias for (exact match after cleaning), if any. */
+export const aliasFor = (header: string): CanonicalColumn | undefined => ALIAS_LOOKUP.get(normaliseHeader(header));
+
 export type HeaderMapping = {
   // canonical column -> source header it came from
   matched: Partial<Record<CanonicalColumn, string>>;
@@ -261,6 +264,20 @@ export function mapHeaders(headers: string[]): HeaderMapping {
     }
   }
   return { matched, unmapped: headers.filter((h) => !usedHeaders.has(h)) };
+}
+
+/** A person's column choices as a mapping. Unknown columns and headers not in the file are dropped; one header feeds one column. */
+export function mappingFromOverride(headers: string[], override: Partial<Record<CanonicalColumn, string>>): HeaderMapping {
+  const known = new Set<string>(CANONICAL_COLUMNS);
+  const present = new Set(headers);
+  const matched: Partial<Record<CanonicalColumn, string>> = {};
+  const used = new Set<string>();
+  for (const [col, h] of Object.entries(override)) {
+    if (!known.has(col) || typeof h !== 'string' || !present.has(h) || used.has(h)) continue;
+    matched[col as CanonicalColumn] = h;
+    used.add(h);
+  }
+  return { matched, unmapped: headers.filter((h) => !used.has(h)) };
 }
 
 const MONTHS: Record<string, number> = {
@@ -353,8 +370,10 @@ export function ingestClaimRows(
   rawRows: Array<Record<string, string>>,
   fileName: string,
   sourceRows?: number[],
+  /** Column choices confirmed by a person on the mapping screen. When given, only these are used: nothing is guessed. */
+  mappingOverride?: Partial<Record<CanonicalColumn, string>>,
 ): IngestResult {
-  const mapping = mapHeaders(headers);
+  const mapping = mappingOverride ? mappingFromOverride(headers, mappingOverride) : mapHeaders(headers);
   const warnings: string[] = [];
   if (!mapping.matched.claim_ref) {
     throw new Error(
@@ -500,7 +519,7 @@ export function ingestClaimRows(
 }
 
 // Convenience for CSV text: reuse the tolerant CSV parser, then ingest.
-export function ingestCsvText(csvText: string, fileName: string, parseCsv: (t: string, delimiter?: string) => string[][]): IngestResult {
+export function ingestCsvText(csvText: string, fileName: string, parseCsv: (t: string, delimiter?: string) => string[][], mappingOverride?: Partial<Record<CanonicalColumn, string>>): IngestResult {
   const text = csvText.charCodeAt(0) === 0xfeff ? csvText.slice(1) : csvText;
   const table = parseCsv(text, detectDelimiter(text));
   if (table.length < 2) throw new Error('The file needs a header row and at least one claim row.');
@@ -514,5 +533,5 @@ export function ingestCsvText(csvText: string, fileName: string, parseCsv: (t: s
     });
     return rec;
   });
-  return ingestClaimRows(headers, rawRows, fileName);
+  return ingestClaimRows(headers, rawRows, fileName, undefined, mappingOverride);
 }

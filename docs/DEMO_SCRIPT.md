@@ -2,7 +2,7 @@
 
 Two sample claims and one sample look-back file carry the story. Everything on
 screen is sample data. Say so once at the start, then let the product talk.
-Every page ends with the same footer: *Sample data · Leads, not proof · A person decides.*
+Every page ends with the same footer: *Sample data · Leads, not findings · A person decides.*
 
 - **Case 1: CLM-2026-00421, R 25 000.** A valid funeral claim. Nothing flagged. Paid quickly.
 - **Case 2: CLM-2026-00887, R 75 000.** Several risk signals. Payment held, investigated, declined with an appeal route. Protected R 75 000, saved R 75 000, recovered R 0.

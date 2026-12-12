@@ -42,6 +42,7 @@ export const NAV_SECTIONS: NavSection[] = [
   ] },
   { id: 'lookback', label: 'Look-back', home: '/leakage', placement: 'primary', pages: [
     { route: '/leakage', label: 'Look-back scan', intro: 'Upload claims you already paid and see what slipped through.', tab: true },
+    { route: '/six-month-check', label: 'Six-month check', intro: 'Check six months of claims for patterns across claims, with column mapping and board-ready results.', tab: true },
     { route: '/retro-audit', label: 'Six-month audit', intro: 'Run a large historic file in chunks and sort leads by strength.', tab: true },
   ] },
   { id: 'investigate', label: 'Investigate', home: '/case-workspace', placement: 'primary', pages: [

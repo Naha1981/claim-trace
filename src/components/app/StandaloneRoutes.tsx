@@ -13,6 +13,7 @@ const lazyNamed = <M extends Record<K, React.ComponentType<any>>, K extends keyo
 const ExternalResearchView = lazyNamed(() => import('../ExternalResearchView'), 'ExternalResearchView');
 const ClaimIntelligenceView = lazyNamed(() => import('../ClaimIntelligenceView'), 'ClaimIntelligenceView');
 const ForensicIntelligenceDesk = lazyNamed(() => import('../ForensicIntelligenceDesk'), 'ForensicIntelligenceDesk');
+const SixMonthCheckView = lazyNamed(() => import('../lookback/SixMonthCheckView'), 'SixMonthCheckView');
 const RelationshipGraph = lazyNamed(() => import('../RelationshipGraph'), 'RelationshipGraph');
 const EvidenceAnnotator = lazyNamed(() => import('../EvidenceAnnotator'), 'EvidenceAnnotator');
 const RetrospectiveLeakageView = lazyNamed(() => import('../RetrospectiveLeakageView'), 'RetrospectiveLeakageView');
@@ -76,6 +77,7 @@ export const STANDALONE_ROUTES: StandaloneRoute[] = [
   { match: (r) => r==='/before-payout', title: 'Before payout', render: () => <BeforePayoutView/> },
   { match: (r) => r==='/claimant-portal', title: 'Claimant portal', render: () => <ClaimantPortalView/> },
   { match: (r) => r==='/ai-governance', title: 'AI governance', render: () => <AiGovernanceView/> },
+  { match: (r) => r==='/six-month-check', title: 'Six-month check', render: () => <React.Suspense fallback={<div className="ct-loading" role="status">Loading…</div>}><SixMonthCheckView/></React.Suspense> },
   { match: (r) => r==='/leakage', title: 'Sample leakage preview', render: ({ activeRole, navigate }) => <RetrospectiveLeakageView onNavigate={navigate} activeRole={activeRole}/> },
   { match: (r) => r==='/ops', title: 'Scheduled checks', render: ({ activeRole }) => <OpsView activeRole={activeRole}/> },
   { match: (r) => r==='/intake', title: 'Insurer intake', render: ({ activeRole, navigate }) => <IntakeView onNavigate={navigate} activeRole={activeRole}/> },

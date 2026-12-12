@@ -13,7 +13,7 @@ export function LookbackNetworkSection({ network, synthetic }: { network: Collis
   return (
     <section className="network-box ct-net" aria-label="Where claims meet" data-testid="lookback-network">
       <h3>Where claims meet</h3>
-      <p className="network-safety">Leads, not proof · rates compared with peers · thresholds illustrative, not calibrated{synthetic ? ' · SYNTHETIC data' : ''}</p>
+      <p className="network-safety">Leads, not findings · rates compared with peers · thresholds illustrative, not calibrated{synthetic ? ' · SYNTHETIC data' : ''}</p>
       <div className="network-stats">
         <span><b>{network.leads.length}</b>lead{network.leads.length === 1 ? '' : 's'}</span>
         <span><b>{network.lane.hold_claims.length}</b>claims where the payment should wait</span>
