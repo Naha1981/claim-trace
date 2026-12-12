@@ -24,10 +24,19 @@ export class ReconError extends Error {
   constructor(message: string, readonly signIn: boolean, readonly status: number) { super(message); }
 }
 
-export async function reconFetch<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export function reconFetch<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  return apiJson<T>('/api/reconciliation' + path, init);
+}
+
+/** Party cards (people, providers and contact points on a claim). */
+export function partyFetch<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  return apiJson<T>('/api/parties' + path, init);
+}
+
+async function apiJson<T>(url: string, init: { method?: string; body?: unknown }): Promise<T> {
   let res: Response;
   try {
-    res = await fetch('/api/reconciliation' + path, {
+    res = await fetch(url, {
       method: init.method ?? 'GET',
       headers: { ...authHeader(), ...(init.body ? { 'content-type': 'application/json' } : {}) },
       body: init.body ? JSON.stringify(init.body) : undefined,
