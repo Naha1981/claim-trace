@@ -4,7 +4,7 @@
 
 _Updated 8 Dec 2026 from main at commit 8e8d215 (PR #61), its source code and its own documents. First edition 29 Nov 2026 (commit 4cefe41). Plain-language edition._
 
-**Sample data · Leads, not proof · A person decides.**
+**Sample data · Leads, not findings · A person decides.**
 
 ## 1. How to read this report
 
@@ -49,7 +49,7 @@ Everything below is merged into main (PR #61) and passed the full automated chec
 
 ### What ClaimTrace does
 
-ClaimTrace finds the Rands leaking out of claims, and keeps the proof. In one place it:
+ClaimTrace finds the Rands leaking out of claims, and keeps the evidence. In one place it:
 
 - Looks back over claims you already paid and ranks the ones worth a second look (Look-back).
 - Speeds up honest claims and holds risky ones before payment (Claims and Needs your OK).
@@ -70,7 +70,7 @@ The first screen is Home. It is built to answer three questions in five seconds:
 
 | Part of Home | What it shows (sample figures) | Why the insurer cares |
 |---|---|---|
-| Headline | "ClaimTrace finds the Rands leaking out of claims, and keeps the proof." | Says the value in one line. |
+| Headline | "ClaimTrace finds the Rands leaking out of claims, and keeps the evidence." | Says the value in one line. |
 | Green key card | Net value to date R 518 375, with one button: Review what needs you. | The money and the next step in one glance. |
 | Today | Waiting 10. Overdue 7. Cleared 1. | How much work is on the desk right now. |
 | Needs you | 10 claims waiting, ranked by deadline then Rand. Example: POL-SYN-5104, agent pattern to check, overdue, R 120 000. | Regulated clocks and money at risk. This is the first worry of a claims head. |
@@ -83,7 +83,7 @@ The first screen is Home. It is built to answer three questions in five seconds:
 
 - 1. Money: how much is leaking, how much we protected, how much came back to the bank.
 - 2. Deadlines: which claims breach the regulated clock first (2 + 14 South African business days).
-- 3. Proof: can every Rand and every decision be traced to evidence that would stand up in front of a court, an ombud or an auditor?
+- 3. Evidence: can every Rand and every decision be traced to evidence that would stand up in front of a court, an ombud or an auditor?
 - 4. Control: does a person decide? (Yes, always. The AI only drafts.)
 - 5. Privacy and hosting: POPIA, data kept in South Africa, no claim text sent to an overseas AI model.
 - 6. Cost: what does the platform cost, and does it save more than it costs?
@@ -451,9 +451,9 @@ One row per feature, grouped by the menu. "Deliverable" is what the insurer can 
 
 #### Evidence & value
 
-- **Problem:** Different teams need different proof.
+- **Problem:** Different teams need different evidence.
 - **What it does:** Value evidence by audience (CFO, investigators, IT) and per record.
-- **Deliverable:** A proof trail for every value item.
+- **Deliverable:** An evidence trail for every value item.
 - **Example:** Finance opens SYN-002 (cash recovered) and sees it is bank-reconciled.
 - **Technology:** Value evidence engine.
 - **Status:** LIVE
@@ -581,7 +581,7 @@ One row per feature, grouped by the menu. "Deliverable" is what the insurer can 
 
 #### Controls and audit trail
 
-- **Problem:** Regulators and auditors ask for proof of controls.
+- **Problem:** Regulators and auditors ask for evidence of controls.
 - **What it does:** 10 controls (CG-01 to CG-10), agent analytics, recorded audit events, regulatory research.
 - **Deliverable:** CSV exports and an auditable control list.
 - **Example:** Show the auditor that no adverse decision is automated (CG-01, POPIA s71).
@@ -592,7 +592,7 @@ One row per feature, grouped by the menu. "Deliverable" is what the insurer can 
 
 - **Problem:** Evidence can be changed after the fact.
 - **What it does:** Seals each item with a SHA-256 hash chain and a Merkle root; tags each item by strength; tamper check.
-- **Deliverable:** A tamper-evident evidence record with inclusion proofs.
+- **Deliverable:** A tamper-evident evidence record with inclusion checks.
 - **Example:** Run the tamper check: 6 of 6 records intact.
 - **Technology:** Pure TypeScript SHA-256, hash chain, Merkle tree.
 - **Status:** LIVE
@@ -807,7 +807,7 @@ Only the Head of Forensics or Compliance can build bots. The builder sits under 
 | Browser task (public register) | Fill the search on an approved public register such as CIPC or HPCSA, read the record, capture it. | Step plan shown first; Run or Skip each step; typing and clicking need Approve; stops before submit. Register access is a labelled placeholder today. |
 | Form fill from chat | Fill a form with proposed values (practice call-back form). | You see every field and value first. Fill only after Approve. Always stops before Submit. Payment, login, banking and card forms are refused outright. |
 | Portal fetch | Sign in to a claims portal, fetch tables (claims register, payments), take screenshots. | Practice portal only today. Sign-in is used once and held in memory, never stored. Real portals plug into the hosted worker later, never with stored passwords. |
-| Web read | Open a public web page and pull out an answer. | Read-only. No forms, logins, posts or purchases. Proof is a SHA-256 of what was read. |
+| Web read | Open a public web page and pull out an answer. | Read-only. No forms, logins, posts or purchases. The record is a SHA-256 fingerprint of what was read. |
 
 #### The isolated portal runner
 
@@ -850,7 +850,7 @@ ClaimTrace never says "fake death". It says whether the death is corroborated, p
 | Step | What to do | Source | Cost |
 |---|---|---|---|
 | 1. Original death report | Get the original death notice (form DHA-1663) and confirm it with Home Affairs through the insurer's accredited channel. | Department of Home Affairs | Official channel (paid) |
-| 2. Estate file | Search for a deceased-estate file in the name and ID. No file weeks later is a lead, not proof. | Master's Deceased Estates Online | Free |
+| 2. Estate file | Search for a deceased-estate file in the name and ID. No file weeks later is a lead, not a finding. | Master's Deceased Estates Online | Free |
 | 3. Gazette notice | Search deceased-estate notices (Forms J187/J29) and compare the executor with the claimant. | Gazettes.Africa | Free |
 | 4. Funeral parlour | Call the parlour on an independently found number and confirm the service took place. | Claim documents | Free |
 | 5. Certifying doctor | Contact the doctor through practice records, not the number on the form. | Claim documents | Free |
@@ -945,7 +945,7 @@ A sweep also finds policyholders who have died but whose premiums are still coll
 - Every document, photo, screenshot or capture goes into the evidence vault (drag and drop, camera or browse).
 - Each item must be tagged by strength: Verified fact, Documented allegation, Inference, Hypothesis or Unknown. The tag cannot be left empty.
 - Each item gets a SHA-256 fingerprint and is linked to the one before it (a hash chain). Changing any item breaks the chain.
-- A Merkle root gives one fingerprint for the whole vault, and each item has an inclusion proof.
+- A Merkle root gives one fingerprint for the whole vault, and each item can be checked against it.
 - "Run tamper check" re-checks every link. "Simulate tamper attack" shows what a broken chain looks like.
 - Agent screenshots and map captures are sealed only after a reviewer approves.
 - Honest note: this is tamper-evident custody. It is not a legal admissibility ruling. A court still decides.
@@ -996,7 +996,7 @@ Every legal document carries the banner "SAMPLE DRAFT, NOT LEGAL ADVICE, require
 | Head of Forensics and investigators | Case workspace, checks, AI team, bot builder. | Complete case files. |
 | Legal and recoveries | Recovery desk, legal escalation, dispatch. | Legal drafts and recovery ranking. |
 | Finance and CFO | Savings ledger, Finance sign-off, bank reconciliation, verification costs. | Signed-off numbers and statements. |
-| Compliance and Information Officer (DPO) | Compliance, vault, consent, POPIA. | Proof of controls and privacy. |
+| Compliance and Information Officer (DPO) | Compliance, vault, consent, POPIA. | Evidence of controls and privacy. |
 | Underwriters | Risk scores, agent and provider patterns. | Feedback on bad business. |
 | Board and executives | Executive board, reports. | Traceable board packs. |
 | Claimants and families | Not users. Benefit from the fast track, neutral wording and an appeal route. | Fair, faster treatment. |
@@ -1068,7 +1068,7 @@ Buttons were collected by crawling all 53 pages of the live app on 29 Nov and up
 | Review what needs you | Opens Needs your OK. |
 | Each waiting claim row (e.g. POL-SYN-5104, R 120 000) | Opens that claim's decision. |
 | See all that need you | Opens the full queue. |
-| Open evidence & value | Opens the money proof page. |
+| Open evidence & value | Opens the money evidence page. |
 | Run a look-back | Opens Look-back to check claims already paid. |
 | Review what needs you | Opens Needs your OK. |
 | Open a team room | Opens Investigation rooms. |
@@ -1257,7 +1257,7 @@ Buttons were collected by crawling all 53 pages of the live app on 29 Nov and up
 |---|---|
 | Savings ledger tabs: Position, Reconciliation, Transactions; How the ledger counts | Ledger views. |
 | Executive tabs: Executive, Claims manager, Investigator; Review; Open the tray; Open decisions | Executive views. |
-| Evidence & value: CFO, Investigation team, IT; value record rows | Proof by audience. |
+| Evidence & value: CFO, Investigation team, IT; value record rows | Evidence by audience. |
 | Rand found: Export PDF statement | Downloads the statement. |
 | Verification costs tabs: Savings, Run a check, Book sweep, Invoices, Rate card, Ledger | Cost views. |
 | Switch to shadow / Run check / Run sweep / Load sample invoice / Reconcile / Add rate / CFO statement (PDF) | Cost actions. |
@@ -1372,7 +1372,7 @@ Buttons were collected by crawling all 53 pages of the live app on 29 Nov and up
 
 | Term | Meaning |
 |---|---|
-| Lead | Something worth a second look. Not proof. |
+| Lead | Something worth a second look. Not a finding. |
 | Innocent explanation | A normal reason the signal could appear. |
 | Four-eyes | Two different people must approve. |
 | Protected | A risky payment stopped before it left. |

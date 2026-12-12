@@ -608,7 +608,7 @@ export function workspaceApiRoutes(): express.Router {
         'DRAFT finding-review worksheet only, not a final insurer report or court-ready submission.',
         'Findings are unverified leads; explained reviews do not authenticate a source or decide a claim.',
         'Current citation metadata is compared with captured review-time hash/class/document-reference metadata when present. Legacy reviews are not backfilled. Unavailable citations retain historical metadata only, never foreign replacement metadata. Neither snapshot authenticates original bytes or detects changes to unrecorded metadata fields.',
-        'Source changes require reconciliation. Original reviewer snapshots and local receipt hashes are retained, not independent signatures or custody proof.',
+        'Source changes require reconciliation. Original reviewer snapshots and local receipt hashes are retained, not independent signatures or a custody record.',
         'This subset omits other feature contributions, financial reconciliation, originals, disclosure review, legal review and required signatures. It is not complete report coverage.',
         'This worksheet is not persisted or sealed. Preparation time is not a source event time; later downloads can differ. No claim, clock, review or audit state is changed.',
       ],

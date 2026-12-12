@@ -1,5 +1,6 @@
 import { recentTechnicalResearch } from './recentResearch';
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { randomUUID } from 'node:crypto';
 import { authUserOf, authSecret, verifyToken } from './auth';
 import { enforceIdentitySession } from './identity';
@@ -27,6 +28,7 @@ export function forensicDeskRoutes(deps: {
 }) {
   const router = express.Router(), env = deps.env ?? process.env, now = deps.now ?? Date.now;
   const busy = new Set<string>(); const limits = new Map<string, number[]>();
+  router.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
   router.use(enforceIdentitySession(), (req, res, next) => {
     res.setHeader('Cache-Control', 'private, no-store'); res.setHeader('X-Content-Type-Options', 'nosniff');
     const signed = authUserOf(req);
@@ -165,7 +167,7 @@ export function forensicDeskRoutes(deps: {
     }));
   }));
   router.get('/captures/:capture', handle((req, res, c) => res.json(c.tx('capture.reconciled', req.params.capture, (s: DeskState) => { const receipt = s.captures[c.actor + ':' + req.params.capture]; if (!receipt) throw new DeskError(404, 'No receipt recorded for this capture.'); return receipt; }))));
-  router.get('/investigations/:id/report', handle((req, res, c) => res.json(c.tx('report.exported', req.params.id, (s: DeskState) => { const v = c.inv(s, req.params.id); return { title: 'ClaimTrace evidence-led investigation report', generated_at: new Date(now()).toISOString(), ...summary(v), linked_host_evidence: hostEvidence(v), analysis: analyseClaim(c.claim(v.claim_id), deps.store.getSnapshot().claims_preview), audit: s.events.filter((e: any) => e.object === v.id), limitations: ['Hash proves integrity since preservation, not authenticity or truth.', 'A username match is a lead, not identity verification.', 'Risk indicators are not proof of fraud. No automatic claim rejection, delay or repudiation.', 'No prevention, recovered cash or verified savings recorded by this desk. Use the existing independently approved financial ledger.'] }; }))));
+  router.get('/investigations/:id/report', handle((req, res, c) => res.json(c.tx('report.exported', req.params.id, (s: DeskState) => { const v = c.inv(s, req.params.id); return { title: 'ClaimTrace evidence-led investigation report', generated_at: new Date(now()).toISOString(), ...summary(v), linked_host_evidence: hostEvidence(v), analysis: analyseClaim(c.claim(v.claim_id), deps.store.getSnapshot().claims_preview), audit: s.events.filter((e: any) => e.object === v.id), limitations: ['Hash proves integrity since preservation, not authenticity or truth.', 'A username match is a lead, not identity verification.', 'Risk indicators are not findings of fraud. No automatic claim rejection, delay or repudiation.', 'No prevention, recovered cash or verified savings recorded by this desk. Use the existing independently approved financial ledger.'] }; }))));
   router.delete('/investigations/:id', handle((req, res, c) => { if (c.role !== 'compliance' && c.role !== 'insurer_admin') throw new DeskError(403, 'Compliance retention authority required.'); res.json(c.tx('investigation.purged', req.params.id, (s: DeskState) => { const v = Object.hasOwn(s.investigations, req.params.id) ? s.investigations[req.params.id] : undefined; if (!v) throw new DeskError(404, 'Investigation not found.'); delete s.investigations[req.params.id]; return { purged: true, retained: 'Minimal audit/anti-replay receipts only; backup retention is a separate operator responsibility.' }; })); }));
   return router;
 }

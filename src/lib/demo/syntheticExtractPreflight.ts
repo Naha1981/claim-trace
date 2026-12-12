@@ -57,7 +57,7 @@ export function preflightSyntheticExtract(value: unknown): SyntheticPreflightRep
       production_import_authorised: false, source_verified: false, fraud_determined: false,
       issue_count: count, issues, issues_truncated: count > issues.length, computed_totals: totals,
       limitations: [
-        'Synthetic exercise only. Fixture markers and SYN references are not proof of anonymisation or permission to process real data.',
+        'Synthetic exercise only. Fixture markers and SYN references do not show anonymisation or permission to process real data.',
         'Matching supplied totals does not authenticate the source, prove completeness or determine fraud.',
         'No import, storage, report approval, payment, recovery or claim decision is performed.',
         'One fixed synthetic plane, ZAR and at most 256 rows are demonstration bounds, not insurer policy or an approved production schema.',

@@ -94,7 +94,7 @@ export function PublicMapPreview({ embedded = false }: { embedded?: boolean }) {
             <span className={`${chip} amber`}>Awaiting review</span>
           </div>
           <div className="grid md:grid-cols-2 gap-4 mt-3">
-            <img src={capture.url} alt="Captured public map view, not proof of an address" className="w-full rounded-lg border border-slate-200" />
+            <img src={capture.url} alt="Captured public map view; it does not confirm an address" className="w-full rounded-lg border border-slate-200" />
             <div className="space-y-3 text-sm">
               <label className="block font-semibold">Your observation
                 <textarea className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal" rows={4} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What does the map show? What still needs checking?" />
@@ -136,7 +136,7 @@ export function PublicMapPreview({ embedded = false }: { embedded?: boolean }) {
       <details className={`${card} p-4 text-sm`} data-testid="map-limits">
         <summary className="cursor-pointer font-semibold">Limits of this check</summary>
         <ul className="list-disc pl-5 mt-2 space-y-1 text-slate-600">
-          <li>A map view is context, not proof of residence, occupancy or ownership.</li>
+          <li>A map view is context; it does not confirm residence, occupancy or ownership.</li>
           <li>A missing building or an out-of-date map never shows an address is false.</li>
           <li>This public preview captures no street-level photos. Signed-in checks use open Panoramax or Mapillary photos. Nothing is scraped from Google.</li>
           <li>Sample address only. A real disputed address goes to an authorised reviewer with source records.</li>

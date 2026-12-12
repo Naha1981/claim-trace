@@ -23,7 +23,7 @@ META = "Draft 1 · 29 Nov 2026 · Runtime about 4 minutes · 16:9 screen recordi
 OVERVIEW = [
     ("Goal", "Show an insurer, in four minutes, how ClaimTrace finds money already lost, speeds up good claims, holds risky ones, and keeps a person in charge."),
     ("Audience", "Heads of claims, fraud and finance at South African life and funeral insurers."),
-    ("Story", "One working day: the money on Home, a look-back over paid claims, a decision by a person, the case file, the live team room with AI agents, then proof and value."),
+    ("Story", "One working day: the money on Home, a look-back over paid claims, a decision by a person, the case file, the live team room with AI agents, then evidence and value."),
     ("Tone", "Calm, confident, plain words. No hype. Say \"lead\", not \"fraudster\". Say \"draft\", not \"sent\"."),
     ("Line to land", "\"ClaimTrace finds money already lost, speeds up the good claims, holds the risky ones, and only people make decisions.\""),
 ]
@@ -82,8 +82,8 @@ SCENES = [
         ("Click the Activity tab, then Running now. Click \"Run step\" on step 1 (Open registry page), then \"Approve\" on the next step.", "The browser agent works one step at a time on a sample company registry, and a person approves each step.", "You approve every step"),
         ("Point at the last step, \"Submit request form\", marked \"Blocked, agent never submits\".", "And it stops before Submit. It never presses it.", "The agent never submits"),
     ]),
-    ("9", "Proof: the evidence vault", "3:20 - 3:35", "Compliance > Evidence vault (/vault)", [
-        ("Open Compliance in the menu, click Evidence vault. Click \"Run Tamper Check\".", "Every piece of evidence is fingerprinted with SHA-256 and chained. Change one byte and the check shows it. That is proof an auditor, an ombud or a court can follow.", "Tamper-evident · SHA-256 chain"),
+    ("9", "Evidence vault: tamper check", "3:20 - 3:35", "Compliance > Evidence vault (/vault)", [
+        ("Open Compliance in the menu, click Evidence vault. Click \"Run Tamper Check\".", "Every piece of evidence is fingerprinted with SHA-256 and chained. Change one byte and the check shows it. That is evidence an auditor, an ombud or a court can follow.", "Tamper-evident · SHA-256 chain"),
     ]),
     ("10", "Value: every Rand counted and signed off", "3:35 - 3:50", "Value & Reports > Finance sign-off (/value-board)", [
         ("Open Value & Reports in the menu, click Finance sign-off. Point at Summary, then hover \"Generate board PDF and Finance statement\".", "Every Rand is counted: found, protected, recovered. Two people in Finance sign it off, and the board pack comes from the server.", "Two-person Finance sign-off"),

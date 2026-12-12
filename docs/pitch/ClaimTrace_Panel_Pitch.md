@@ -40,7 +40,7 @@ That's what I'm here to talk about. Money that's already gone, that you can stil
 
 So, um, let me be clear about what ClaimTrace is, and just as clear about what it isn't.
 
-ClaimTrace is software for claims, fraud and finance teams at life and funeral insurers. It looks back at claims you've already paid. It watches new claims as they come in. And it keeps the proof.
+ClaimTrace is software for claims, fraud and finance teams at life and funeral insurers. It looks back at claims you've already paid. It watches new claims as they come in. And it keeps the evidence.
 
 What it isn't, and I want to say this early because I know some of you are thinking it: it is not a robot that declines claims.
 
@@ -52,7 +52,7 @@ ClaimTrace never declines a claim. It never pays a claim. It never sends a lette
 
 I'll come back to that, because I know it matters in this industry more than anywhere.
 
-### 3. Proof, part one: we hid fraud, and it found all of it (2 minutes 30)
+### 3. Evidence, part one: we hid fraud patterns in made-up claims, and it found every one (2 minutes 30)
 
 [Click: Look-back > Look-back scan.]
 
@@ -86,7 +86,7 @@ And look at what each lead gives you. Why it was flagged. A possible innocent ex
 
 It doesn't say "fraudster". It says "lead". Because that's what it is until your investigator says otherwise.
 
-### 4. Proof, part two: it doesn't cry wolf (1 minute 30)
+### 4. Evidence, part two: it doesn't cry wolf (1 minute 30)
 
 [Turn away from the screen, face the panel.]
 
@@ -114,7 +114,7 @@ When a group shares a surname, the system softens the score and says, in plain w
 
 That's what protects your honest customers. And frankly, it's what protects you from complaints.
 
-### 5. Proof, part three: the only proof that really counts (1 minute)
+### 5. Evidence, part three: the only evidence that really counts (1 minute)
 
 [Step forward a little.]
 
@@ -184,7 +184,7 @@ When the team agrees, a person approves it, with their name on it.
 
 And on the AI, because I know someone's going to ask. By default ClaimTrace runs on rules, not AI. Where the AI is switched on, it's a local model running on our own server. The app makes no calls to any overseas AI company. Your claims data stays with us, in South Africa. And the agents stop before any submit button. They physically can't press it.
 
-### 8. Proof that holds up: ombud, auditor, court (1 minute)
+### 8. Evidence that holds up: ombud, auditor, court (1 minute)
 
 [Click: Compliance > Evidence vault > "Run Tamper Check".]
 

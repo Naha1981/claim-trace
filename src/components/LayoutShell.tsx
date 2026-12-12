@@ -180,7 +180,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           </a>
           {orgAccount
             ? <span className="demo-pill" data-testid="org-pill" title="Your organisation's private workspace. No action is taken without a person.">Pilot<span className="ct-hide-sm">{'\u00a0· private'}</span></span>
-            : <span className="demo-pill" title="Sample workspace: fictional data, no live actions or payments">Sample data<span className="ct-hide-sm">{'\u00a0· fictional'}</span></span>}
+            : <span className="demo-pill" data-testid="synthetic-pill" title="Sample workspace: SYNTHETIC DATA, no real people, no live actions or payments">SYNTHETIC DATA<span className="ct-hide-sm">{'\u00a0· no real people'}</span></span>}
         </div>
 
         <div className="ct-search" data-header-control="">
@@ -271,7 +271,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               </button>
             </div>
             <div ref={bodyRef} className="ct-page-body"><React.Suspense fallback={<div className="ct-loading" role="status"><span className="ct-skel" /><span className="ct-skel" /><span className="ct-skel is-short" /><span className="sr-only">Loading…</span></div>}><React.Fragment key={activeRoute}>{children}</React.Fragment></React.Suspense></div>
-            <footer className="ct-footline">{orgAccount ? 'Leads, not findings · A person decides.' : 'Sample data · Leads, not findings · A person decides.'}</footer>
+            <footer className="ct-footline">{orgAccount ? 'Leads, not findings · A person decides.' : 'SYNTHETIC DATA, no real people · Leads, not findings · A person decides.'}</footer>
           </div>
         </main>
       </div>

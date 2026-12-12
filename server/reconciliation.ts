@@ -345,7 +345,7 @@ export function evidencePackPdf(claim: ClaimState, tenantEvents: ReconEvent[], g
     line('A claim is counted once: the claim total is the largest single field effect, never the sum. Leakage means a rand effect is shown; a mismatch with no rand effect is unexplained and is not counted as leakage.', 8.5, 4);
   }
 
-  line('Hash-chain proof', 12, 2, true);
+  line('Hash-chain check', 12, 2, true);
   line(`Chain for this workspace: ${chain.checked_count} records, ${chain.valid ? 'intact' : 'BROKEN: ' + chain.reason}. Merkle root ${chain.merkle_root ?? 'none'}.`, 8.5, 1);
   line('Each record hash is sha256 over the previous hash, the content hash and the record identity, the same rule as the Evidence Vault. Changing or removing any record breaks every hash after it.', 8.5, 3);
   table(['#', 'Record', 'When (UTC)', 'Previous hash', 'This record hash'], proofs.records.map((p) => [String(p.seq), p.kind.replace(/_/g, ' '), p.created_at.slice(0, 19).replace('T', ' '), p.prev_chain_hash, p.chain_hash]), { 0: 8, 1: 26, 2: 26, 3: 61, 4: 61 });

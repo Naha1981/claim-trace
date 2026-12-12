@@ -14,7 +14,7 @@ test('selected sample outcome yields a byte-verifiable draft, never a released p
   await page.goto('/value-evidence');
   const list = page.getByRole('group', { name: 'Select a sample ledger entry' });
   await list.getByRole('button').filter({ hasText: 'Cash recovered' }).first().click();
-  await expect(page.getByRole('heading', { name: 'Proof still required' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Evidence still required' })).toBeVisible();
   const wait = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download selected draft dossier' }).click();
   const file = await wait; expect(file.suggestedFilename()).toBe('claimtrace-value-evidence-SYNTHETIC-DRAFT.json');

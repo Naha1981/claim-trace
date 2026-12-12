@@ -12,7 +12,7 @@ async function setup(mode='ok',raw=JSON.stringify(events)){
  const render=async()=>act(async()=>root.render(React.createElement(SixMonthReviewPanel,{review,fileName:file})));
  const input=(name:string)=>{const el=container.querySelector<HTMLInputElement|HTMLSelectElement>(`[aria-label="${name}"]`);assert(el,name);return el;};
  const set=async(name:string,v:string)=>{const el=input(name);await act(async()=>{Object.getOwnPropertyDescriptor(el.tagName==='SELECT'?dom.window.HTMLSelectElement.prototype:dom.window.HTMLInputElement.prototype,'value')!.set!.call(el,v);el.dispatchEvent(new dom.window.Event(el.tagName==='SELECT'?'change':'input',{bubbles:true}));});};
- const fill=async()=>{for(const[n,v]of [['Claim reference for the event','SYN-PAID'],['Event type','cash_received'],['Event amount','30'],['Event transaction reference','SYN-RECEIPT:001'],['Event proof','SYN original receipt'],['Event recorded by','SYN reviewer']])await set(n,v);};
+ const fill=async()=>{for(const[n,v]of [['Claim reference for the event','SYN-PAID'],['Event type','cash_received'],['Event amount','30'],['Event transaction reference','SYN-RECEIPT:001'],['Event evidence','SYN original receipt'],['Event recorded by','SYN reviewer']])await set(n,v);};
  const submit=async()=>act(async()=>input('Event amount').closest('form')!.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true})));
  const click=async(text:string)=>{const b=[...container.querySelectorAll('button')].find(b=>b.textContent===text);assert(b,text);await act(async()=>b.click());};
  return{container,storage,render,input,fill,submit,click,writes:()=>writes,fault:(v:string)=>{fault=v;},close:async()=>{await act(async()=>root.unmount());dom.window.close();for(const[k,d]of saved){if(d)Object.defineProperty(globalThis,k,d);else Reflect.deleteProperty(globalThis,k);}}};
@@ -25,7 +25,7 @@ test('unverified write outcome preserves draft and blocks retry without guessing
  await f.render();await f.fill();await f.submit();const written=f.storage.get(ek);assert.equal(JSON.parse(written!).length,2);assert.equal(f.input('Event amount').value,'30');assert.match(f.container.textContent!,/reconcil/i);f.fault('ok');await f.submit();assert.equal(f.writes(),1);assert.equal(f.storage.get(ek),written);assert.equal(f.container.querySelectorAll('[data-testid="event-table"] tbody tr').length,1);
 }));
 test('failure latch blocks further money writes even if browser storage starts working again',()=>fixture('throw',async f=>{
- await f.render();await f.fill();await f.submit();f.fault('ok');await f.submit();assert.equal(f.writes(),1);assert.equal(f.storage.get(ek),JSON.stringify(events));assert.equal(f.input('Event proof').value,'SYN original receipt');
+ await f.render();await f.fill();await f.submit();f.fault('ok');await f.submit();assert.equal(f.writes(),1);assert.equal(f.storage.get(ek),JSON.stringify(events));assert.equal(f.input('Event evidence').value,'SYN original receipt');
 }));
 for(const raw of ['{bad-json','null','{}','[null]'])test(`unreadable ledger envelope ${raw} cannot silently become an editable empty ledger`,()=>fixture('ok',async f=>{
  await f.render();assert.match(f.container.textContent!,/could not be read|cannot be read/i);await f.fill();await f.submit();assert.equal(f.writes(),0);assert.equal(f.storage.get(ek),raw);assert.doesNotMatch(f.container.querySelector('[data-testid="event-msg"]')?.textContent??'',/^Event recorded/);

@@ -119,7 +119,7 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
           <div className="today-kpi-num" data-tone="purple">
             {formatZar(recoveredCash)}
           </div>
-          <div className="today-kpi-one">recorded bank flag and sign-offs · not bank proof</div>
+          <div className="today-kpi-one">recorded bank flag and sign-offs · not bank-confirmed</div>
           <div className="today-kpi-bar">
             <i style={{ width: `${Math.max(recoveredPct, 4)}%` }} />
           </div>

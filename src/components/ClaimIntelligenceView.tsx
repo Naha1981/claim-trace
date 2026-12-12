@@ -110,7 +110,7 @@ export function ClaimIntelligenceView({ onSignIn }: { onSignIn: () => void }) {
         headingLevel="h1"
         title="ClaimTrace Intelligence"
         body="Deceased-person checks for funeral claims. Every search needs a named sign-in and a second person's approval."
-        points={["Public-record leads, never proof", "Four-eyes approval before any search", "Dossier export with sources"]}
+        points={["Public-record leads, never findings", "Four-eyes approval before any search", "Dossier export with sources"]}
         action={<button type="button" className="ct-btn-primary" onClick={onSignIn}>Sign in</button>}
       />
     );

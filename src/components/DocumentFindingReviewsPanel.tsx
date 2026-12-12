@@ -65,7 +65,7 @@ export function FindingReviewSummary({ item }: { item: FindingReviewItem }) {
       <p className="mt-1 text-xs">This is a retained lead review, not source verification or a claim decision.</p>
       {review.evidence_ids.length > 0 && <details className="mt-2 text-xs"><summary className="cursor-pointer">Citation metadata at review time</summary>
         {review.citation_snapshots === undefined ? <p>Not captured at review time. Current metadata must not be substituted for the historical record.</p>
-          : <><ul>{review.citation_snapshots.map(c => <li key={c.evidence_id} className="break-all">{c.evidence_id} · {c.evidence_class} · {c.hash}{c.document_id ? ` · Registered document: ${c.document_id}` : ''}</li>)}</ul><p>Captured metadata only, not authenticated original bytes or custody proof. Prepare a fresh worksheet to compare with current metadata.</p></>}
+          : <><ul>{review.citation_snapshots.map(c => <li key={c.evidence_id} className="break-all">{c.evidence_id} · {c.evidence_class} · {c.hash}{c.document_id ? ` · Registered document: ${c.document_id}` : ''}</li>)}</ul><p>Captured metadata only, not authenticated original bytes or a custody record. Prepare a fresh worksheet to compare with current metadata.</p></>}
       </details>}
 
       {item.review_state === 'source_changed' && <p role="alert" className="mt-2 font-semibold text-amber-900">Finding changed after review. Original review retained; reconciliation is required before a new review.</p>}

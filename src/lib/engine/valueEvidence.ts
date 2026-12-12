@@ -27,7 +27,7 @@ export const VALUE_REQUIREMENTS: Record<ValuePath, readonly string[]> = {
     'Distinct authorised Finance and investigation approvals and a released versioned evidence snapshot.',
   ],
   not_an_outcome: [
-    'This record is not proof of recovered or protected revenue. Backtests, exposure, orders, promises and review friction remain separate.',
+    'This record does not confirm recovered or protected revenue. Backtests, exposure, orders, promises and review friction remain separate.',
     'Use the appropriate confirmed outcome and its original source chain before making a financial claim.',
   ],
 };

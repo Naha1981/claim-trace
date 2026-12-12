@@ -29,7 +29,7 @@ export interface ClaimAgentDefinition {
 }
 
 export const DATED_VISUAL_RECORD_DISCLAIMER =
-  'Dated visual record only — not proof of ownership, occupancy, or fraud.';
+  'Dated visual record only — it does not establish ownership, occupancy, or fraud.';
 
 export const AGENT_ADVISORY_DISCLAIMER =
   'SAMPLE DATA ONLY · ADVISORY DRAFT FOR HUMAN REVIEW (POPIA s71) · Payout, fraud, and legal decisions remain strictly human.';
@@ -37,9 +37,9 @@ export const AGENT_ADVISORY_DISCLAIMER =
 export const NON_NEGOTIABLE_AGENT_RULES: string[] = [
   'No autonomous claims, repudiation, or payout decisions (POPIA s71).',
   'All flags are investigation leads written in neutral, non-accusatory language.',
-  'Unknown or unverified data is never treated as proof of fraud.',
+  'Unknown or unverified data is never treated as a finding of fraud.',
   'Every finding carries an explicit Evidence Tag (Verified Fact, Documented Allegation, Inference, Hypothesis, Unknown).',
-  'Screenshots, camera captures, and map images are dated records only — never proof of ownership, occupancy, or fraud.',
+  'Screenshots, camera captures, and map images are dated records only — they never establish ownership, occupancy, or fraud.',
   'Deterministic ClaimTrace engines (2+14 SA business-day timers, FIC linting, vault hashes) override LLM estimates.',
   'Simulated adapters are labeled Simulated and never presented as live registry checks.',
   'All claimant drafts must pass FIC Act s29(4)/s53 tipping-off linting and explicit human approval.',
@@ -100,7 +100,7 @@ export const CLAIM_AGENT_REGISTRY: ClaimAgentDefinition[] = [
     role_title: 'Connector Truthfulness Specialist',
     phase: 'Phase 1 / Core',
     scope_summary:
-      'Verifies which ClaimTrace integrations are live vs simulated so analysts never treat simulated checks as live statutory proof.',
+      'Verifies which ClaimTrace integrations are live vs simulated so analysts never treat simulated checks as live statutory verification.',
   },
 ];
 

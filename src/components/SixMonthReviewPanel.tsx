@@ -54,7 +54,7 @@ export function MonitoringBlock({m}:{m?:SixMonthReview['monitoring']}){
    {m.fairness.map(f=><table key={f.by} className="sm-table"><caption>By {f.by}</caption><thead><tr><th>{f.by}</th><th>Claims</th><th>Flagged</th><th>Red</th><th>Rate</th><th>Against the rest</th></tr></thead><tbody>{f.groups.map(g=><tr key={g.name}><td>{g.name}</td><td>{g.claims}</td><td>{g.flagged}</td><td>{g.red}</td><td>{pct(g.flag_rate)}</td><td>{g.ratio==null?'n/a':`${g.ratio}×`}</td></tr>)}</tbody></table>)}
    {m.drift&&<table className="sm-table"><caption>By month</caption><thead><tr><th>Month</th><th>Claims</th><th>Flagged</th><th>Rate</th></tr></thead><tbody>{m.drift.months.map(x=><tr key={x.month}><td>{x.month}</td><td>{x.claims}</td><td>{x.flagged}</td><td>{pct(x.flag_rate)}</td></tr>)}</tbody></table>}
   </details>}
-  {m.notes.length>0&&<p className="network-muted">{m.notes.join(' ')} A gap between groups is a question for a person, not proof of bias or of fraud.</p>}
+  {m.notes.length>0&&<p className="network-muted">{m.notes.join(' ')} A gap between groups is a question for a person, not a finding of bias or of fraud.</p>}
  </div>;
 }
 
@@ -115,7 +115,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
  return <section className="network-box sm-review" id="six-month-review" aria-label="Six-month claims review">
   <header><span className="network-kicker">SIX-MONTH CLAIMS REVIEW</span>
    <h3>What happened in the last {o.months_covered??'?'} months of claims</h3>
-   <p className="network-muted"><span className={r.label==='SYNTHETIC'?'sm-badge sm-syn':'sm-badge sm-up'}>{r.label==='SYNTHETIC'?'SYNTHETIC · fictional data':'UPLOADED · not verified by anyone'}</span> {fileName} · analysed in memory · leads for a person to decide, never proof</p></header>
+   <p className="network-muted"><span className={r.label==='SYNTHETIC'?'sm-badge sm-syn':'sm-badge sm-up'}>{r.label==='SYNTHETIC'?'SYNTHETIC · fictional data':'UPLOADED · not verified by anyone'}</span> {fileName} · analysed in memory · leads for a person to decide, never findings</p></header>
 
   {decisionError&&<p role="alert" data-testid="decision-storage-error">{decisionError}</p>}
   {storageError&&<p role="alert" data-testid="ledger-storage-error">{storageError}</p>}
@@ -176,7 +176,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
   <div className="sm-cards">
    <span><b>{formatZar(f.paid_on_flagged_zar)}</b><small>Potential exposure: paid on flagged claims (upper bound)</small></span>
    <span><b>{formatZar(f.pending_flagged_zar)}</b><small>Flagged but not yet paid: could still be held</small></span>
-   <span><b>{formatZar(f.duplicate_payment_surplus_zar)}</b><small>Candidate repeat value · distinct supplied payment references, not bank proof</small></span>
+   <span><b>{formatZar(f.duplicate_payment_surplus_zar)}</b><small>Candidate repeat value · distinct supplied payment references, not bank-confirmed</small></span>
    <span><b>{money(f.payment_prevented_zar)}</b><small>Payment prevented</small></span>
    <span><b>{money(f.recovery_initiated_zar)}</b><small>Recovery initiated</small></span>
    <span><b>{money(f.cash_received_zar)}</b><small>Cash received</small></span>
@@ -188,7 +188,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
   <EarlyClaimsBlock early={r.early_claims}/>
 
   <h4>Money events</h4>
-  <p className="network-muted">Record each step with proof and positive whole-cent amounts. Fractional cents are refused, never rounded. Unsupported total precision holds the computed ledger for reconciliation; original records are retained. A step that would count the same rand twice is refused with the reason.</p>
+  <p className="network-muted">Record each step with evidence and positive whole-cent amounts. Fractional cents are refused, never rounded. Unsupported total precision holds the computed ledger for reconciliation; original records are retained. A step that would count the same rand twice is refused with the reason.</p>
   <div className="sm-cards" data-testid="ledger-totals">
    <span><b>{money(f.payment_prevented_zar)}</b><small>Payment prevented</small></span>
    <span><b>{money(f.recovery_initiated_zar)}</b><small>Recovery initiated</small></span>
@@ -197,21 +197,21 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
    <span><b>{ledger.accepted.length?formatZar(ledger.totals.creditable_zar):'Not recorded yet'}</b><small>Counted as saved</small></span>
   </div>
   <p className="network-muted">Counted as saved = prevented payments plus bank-reconciled cash. The stages are not added together.</p>
-  <p className="network-muted">Cash/bank steps require a separate source-namespaced transaction reference; proof text is not an identity. These are local recorded steps, not independent bank verification or Finance approval.</p>
+  <p className="network-muted">Cash/bank steps require a separate source-namespaced transaction reference; evidence text is not an identity. These are local recorded steps, not independent bank verification or Finance approval.</p>
   <form className="sm-decide" onSubmit={e=>{e.preventDefault();const amt=Number(evForm.amount.replace(/[R\s,]/g,''));const ev:LedgerEvent={id:'E-'+Date.now().toString(36)+'-'+events.length,claim_ref:evForm.claim.trim(),type:evForm.type,amount_zar:amt,transaction_ref:evForm.transaction.trim()||undefined,evidence:evForm.evidence.trim(),recorded_by:evForm.by.trim(),at:new Date().toISOString()};const t=replayLedger(decided,decisions,[...events,ev]);const bad=t.rejected.find(x=>x.event.id===ev.id);if(bad){setEvMsg(bad.reason);return;}if(!saveEvents([...events,ev])){setEvMsg(storageError?LEDGER_SAVE_FAILURE:REVIEW_WRITE_BLOCKED);return;}setEvMsg('Event recorded.');setEvForm({...evForm,amount:'',transaction:'',evidence:''});}}>
    <label>Claim ref<input aria-label="Claim reference for the event" list="sm-claims" value={evForm.claim} onChange={e=>setEvForm({...evForm,claim:e.target.value})} placeholder="Decided claim"/></label>
    <datalist id="sm-claims">{r.suspicious.filter(x=>x.decision).map(x=><option key={x.claim_ref} value={x.claim_ref}/>)}</datalist>
    <label>Step<select aria-label="Event type" value={evForm.type} onChange={e=>setEvForm({...evForm,type:e.target.value as LedgerEventType})}>{(Object.keys(EVENT_LABELS) as LedgerEventType[]).map(t=><option key={t} value={t}>{EVENT_LABELS[t]}</option>)}</select></label>
    <label>Amount (R)<input aria-label="Event amount" inputMode="decimal" value={evForm.amount} onChange={e=>setEvForm({...evForm,amount:e.target.value})}/></label>
    <label>Transaction reference<input aria-label="Event transaction reference" value={evForm.transaction} onChange={e=>setEvForm({...evForm,transaction:e.target.value})} placeholder="Source namespace:receipt or bank transaction" required={evForm.type==='cash_received'||evForm.type==='bank_reconciled'}/></label>
-   <label>Proof reference<input aria-label="Event proof" value={evForm.evidence} onChange={e=>setEvForm({...evForm,evidence:e.target.value})} placeholder="Letter, receipt or bank line"/></label>
+   <label>Evidence reference<input aria-label="Event evidence" value={evForm.evidence} onChange={e=>setEvForm({...evForm,evidence:e.target.value})} placeholder="Letter, receipt or bank line"/></label>
    <label>Recorded by<input aria-label="Event recorded by" value={evForm.by} onChange={e=>setEvForm({...evForm,by:e.target.value})}/></label>
    <div className="sm-row"><button type="submit" disabled={reviewBlocked} className="network-cta">Record event</button><button type="button" disabled={reviewBlocked} onClick={()=>{const smp=sampleLedgerEvents(decided,decisions);if(!saveEvents([...events.filter(x=>!x.id.startsWith('S-')),...smp.events])){setEvMsg(storageError?LEDGER_SAVE_FAILURE:REVIEW_WRITE_BLOCKED);return;}if(!save({...decisions,...smp.decisions})){setEvMsg(REVIEW_WRITE_BLOCKED);return;}setEvMsg('SAMPLE events loaded on fictional claims, labelled SAMPLE. Your own decisions were not changed.');}}>Load SAMPLE events</button>{events.length>0&&<button type="button" disabled={reviewBlocked} onClick={()=>{if(!saveEvents([])){setEvMsg(storageError?LEDGER_SAVE_FAILURE:REVIEW_WRITE_BLOCKED);return;}setEvMsg('Events cleared.');}}>Clear events</button>}</div>
    {evMsg&&<p role="status" data-testid="event-msg" className={evMsg.startsWith('Event recorded')||evMsg.startsWith('SAMPLE')||evMsg.endsWith('cleared.')?'sm-ok':'sm-bad'} style={{gridColumn:'1/-1',margin:0}}>{evMsg}</p>}
   </form>
   {ledger.rejected.length>0&&<p role="status">{ledger.rejected.length} ledger records are excluded from totals. Review the refusal reasons against original source records; do not round, guess or clear retained evidence to make the totals fit.</p>}
   {ledger.rejected.length>0&&<details className="network-info"><summary>Refused events ({ledger.rejected.length})</summary><ul>{ledger.rejected.map(x=><li key={x.event.id}>{x.event.claim_ref} · {EVENT_LABELS[x.event.type]} · {x.event.id} · {formatZar(x.event.amount_zar)} · Transaction reference: {x.event.transaction_ref||'Not supplied'}: {x.reason}</li>)}</ul></details>}
-  {ledger.accepted.length>0&&<table className="sm-table" data-testid="event-table"><thead><tr><th>Claim</th><th>Step</th><th>Amount</th><th>Transaction reference</th><th>Proof</th><th>By</th></tr></thead><tbody>{ledger.accepted.map(x=><tr key={x.id}><td>{x.claim_ref}</td><td>{EVENT_LABELS[x.type]}</td><td>{formatZar(x.amount_zar)}</td><td>{x.transaction_ref||'Not supplied'}</td><td>{x.evidence}</td><td>{x.recorded_by}</td></tr>)}</tbody></table>}
+  {ledger.accepted.length>0&&<table className="sm-table" data-testid="event-table"><thead><tr><th>Claim</th><th>Step</th><th>Amount</th><th>Transaction reference</th><th>Evidence</th><th>By</th></tr></thead><tbody>{ledger.accepted.map(x=><tr key={x.id}><td>{x.claim_ref}</td><td>{EVENT_LABELS[x.type]}</td><td>{formatZar(x.amount_zar)}</td><td>{x.transaction_ref||'Not supplied'}</td><td>{x.evidence}</td><td>{x.recorded_by}</td></tr>)}</tbody></table>}
 
   <MonitoringBlock m={r.monitoring}/>
   <h4>5. What to do next</h4>

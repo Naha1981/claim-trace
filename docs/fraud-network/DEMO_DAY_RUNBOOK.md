@@ -9,7 +9,7 @@ release checklist, the data-sharing agreement and POPIA sign-off are done.
 
 | Step | What to do | Check |
 |---|---|---|
-| 1 | Open the app and sign in as the sample **Claims manager**. | The home page loads. |
+| 1 | Open **https://claimtrace.nahalabs.co.za** and sign in as the sample **Claims manager** (Sign in → "Sign in as a sample role" → Claims manager → Sign in with email). The free hosting sleeps after 15 minutes, so open it 5 minutes early. | The home page loads and the top bar says SYNTHETIC DATA. |
 | 2 | Menu → **Look-back** → **Six-month check**. | A yellow strip says "SYNTHETIC DATA, no real people · Pilot on real claims starts after the data-sharing agreement and POPIA sign-off." |
 | 3 | Do one practice run of the 5 minutes below, then refresh the page. A refresh clears every result. | Every step works. |
 | 4 | Open the fallback folder `docs/fraud-network/demo-fallback/` in a second window. Have the screen recording ready to play. | You can see 11 pictures and the recording. |
@@ -65,8 +65,9 @@ If there is time, show **1. Upload and map**: download a synthetic file, upload 
 | "A person decides every claim." | "The system stops fraudulent payments." |
 | "Pilot after the data-sharing agreement and POPIA sign-off." | "Send us your file today." Real files are blocked until sign-off. |
 
-**Do not read aloud:** older screens in the app (the main dashboard footer is fine, but some older look-back
-pages and older notes use the phrase "not proof"). Stay on the six-month check tabs.
+Every screen carries "SYNTHETIC DATA" in the top bar and "SYNTHETIC DATA, no real people · Leads, not findings ·
+A person decides." in the footer. Older screens and the pitch documents use the same "lead, not a finding" wording.
+Even so, stay on the six-month check tabs: the older screens were not part of this rehearsal.
 
 ## Known limits (say them if asked, do not hide them)
 

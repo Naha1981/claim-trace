@@ -156,7 +156,7 @@ export function ExternalResearchView({ onSignIn }: { onSignIn: () => void }) {
         <span className="fd-badge">Human-led · synthetic evaluation</span>
       </header>
       <div className="fd-safety">
-        Primary describes the publisher, not proof of a proposition. News
+        Primary describes the publisher, not confirmation of a statement. News
         allegations are secondary reporting, not established court findings. No
         automatic identity matching, adverse claim action or financial
         recognition.
@@ -168,7 +168,7 @@ export function ExternalResearchView({ onSignIn }: { onSignIn: () => void }) {
         <button onClick={onSignIn}>Sign in</button>
         <span>
           {context?.connected
-            ? "External endpoint configured — real independent retrieval still requires proof."
+            ? "External endpoint configured — real independent retrieval still requires verification."
             : "External service not connected. Local installation does not remove Arena network restrictions."}
         </span>
       </div>
@@ -373,7 +373,7 @@ export function ExternalResearchView({ onSignIn }: { onSignIn: () => void }) {
                     {library.length === 0 && (
                       <p>
                         No retrieved source records in this workspace. Empty is
-                        not proof of absence.
+                        not a sign of absence.
                       </p>
                     )}
                     {library.map((r: any) => (

@@ -128,7 +128,7 @@ doc.add_paragraph(TITLE, style='Title')
 p = doc.add_paragraph(); r = p.add_run(SUBTITLE); r.font.size = Pt(15); r.font.color.rgb = INK; r.font.name = FONT
 p = doc.add_paragraph(); p.paragraph_format.space_before = Pt(24)
 r = p.add_run(META); r.font.size = Pt(10); r.font.color.rgb = MUTED; r.font.name = FONT
-p = doc.add_paragraph(); r = p.add_run("Sample data · Leads, not proof · A person decides."); r.bold = True; r.font.color.rgb = GREEN; r.font.name = FONT
+p = doc.add_paragraph(); r = p.add_run("Sample data · Leads, not findings · A person decides."); r.bold = True; r.font.color.rgb = GREEN; r.font.name = FONT
 doc.add_page_break()
 
 # ---- contents
@@ -154,14 +154,14 @@ for i, (h1, blocks) in enumerate(S, 1):
 # footer
 for s in doc.sections:
     fp = s.footer.paragraphs[0]
-    fp.text = "ClaimTrace · No Stone Unturned · Sample data, leads not proof, a person decides."
+    fp.text = "ClaimTrace · No Stone Unturned · Sample data, leads not findings, a person decides."
     fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
     for r in fp.runs: r.font.size = Pt(8); r.font.color.rgb = MUTED; r.font.name = FONT
 
 doc.save(OUT)
 
 # ---- markdown copy
-md = [f"# {TITLE}", "", f"**{SUBTITLE}**", "", f"_{META}_", "", "**Sample data · Leads, not proof · A person decides.**", ""]
+md = [f"# {TITLE}", "", f"**{SUBTITLE}**", "", f"_{META}_", "", "**Sample data · Leads, not findings · A person decides.**", ""]
 def mdt(h, rows):
     esc = lambda s: str(s).replace('|', '\\|')
     out = ["| " + " | ".join(map(esc, h)) + " |", "|" + "---|" * len(h)]

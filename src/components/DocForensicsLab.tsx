@@ -11,7 +11,7 @@ function Markers({ m }: { m: FileMarkers }) {
 }
 
 function Findings({ f, id }: { f: D.DocumentFinding[]; id: string }) {
-  if (f.length === 0) return <p data-testid={id}>Nothing to review on this check. That is not proof the document is genuine.</p>;
+  if (f.length === 0) return <p data-testid={id}>Nothing to review on this check. That does not confirm the document is genuine.</p>;
   return <div data-testid={id}>{f.map(x => <div key={x.finding_id} className="mw-panel"><p><b>{x.kind.replace(/_/g, ' ')}</b> <span className="mw-pill">{x.evidence_class.replace(/_/g, ' ')}</span></p><p>{x.summary}</p><p><b>Innocent explanations:</b> {x.innocent_explanations.join(' ')}</p><p><b>What resolves it:</b> {x.next_human_step}</p></div>)}</div>;
 }
 const samplePdf = () => new TextEncoder().encode('%PDF-1.4\n1 0 obj<</Producer (Sample Editor 9)/CreationDate (D:20261001090000)/ModDate (D:20261020150000)>>endobj\ntrailer<<>>\n%%EOF\nupdate\n%%EOF\n');

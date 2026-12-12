@@ -141,8 +141,8 @@ export function FetchDataPanel() {
 
       {result && (
         <div className="rounded-lg border border-emerald-700 bg-emerald-950 p-4 space-y-5">
-          <h3 className="font-bold text-lg flex items-center gap-2"><ShieldCheck size={18} /> Run {result.runId} · proof ready</h3>
-          <p className="text-xs text-slate-300 break-all">Run proof SHA-256: <span className="font-mono">{result.runDigest}</span></p>
+          <h3 className="font-bold text-lg flex items-center gap-2"><ShieldCheck size={18} /> Run {result.runId} · evidence ready</h3>
+          <p className="text-xs text-slate-300 break-all">Run fingerprint SHA-256: <span className="font-mono">{result.runDigest}</span></p>
           {result.tables.map((t) => (
             <div key={t.scope}>
               <h4 className="font-semibold mb-2">{t.label} <span className="text-xs text-slate-300">({t.rows.length} rows, fetched live)</span></h4>

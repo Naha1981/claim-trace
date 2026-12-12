@@ -49,6 +49,17 @@ export function pseudonymiseRows(rows: ClaimRow[], key: string): { rows: ClaimRo
   const replaced: Record<string, number> = {};
   const count = (col: string) => { replaced[col] = (replaced[col] ?? 0) + 1; };
 
+  // A pseudonym must never equal a real ID number, phone number or bank account in the same
+  // file: an SA ID pseudonym keeps the birth date and gender digits, so it can otherwise land on
+  // another person's real ID number.
+  const originals = new Set<string>();
+  for (const row of rows) {
+    for (const col of SA_ID_COLUMNS) if (row[col]) originals.add(row[col].replace(/\D/g, ''));
+    if (row.phone) { const v = normaliseContact('phone', row.phone); if (v) originals.add(v); originals.add(row.phone.replace(/\D/g, '')); }
+    if (row.bank_account) originals.add(row.bank_account.replace(/\D/g, ''));
+  }
+  originals.delete('');
+
   // Same value, same pseudonym; two different values never share one.
   const memo = new Map<string, string>();
   const owner = new Map<string, string>();
@@ -58,6 +69,7 @@ export function pseudonymiseRows(rows: ClaimRow[], key: string): { rows: ClaimRo
     if (hit !== undefined) return hit;
     for (let salt = 0; salt < 50; salt++) {
       const token = make(salt);
+      if (originals.has(token)) continue;
       const taken = owner.get(`${kind}\u0000${token}`);
       if (taken === undefined || taken === value) { owner.set(`${kind}\u0000${token}`, value); memo.set(memoKey, token); return token; }
     }

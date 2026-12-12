@@ -1,0 +1,47 @@
+name: live-demo-check
+
+# Manual only. Runs the six-month check walkthrough in a real browser against the hosted demo site,
+# signed in as the public sample claims manager, with a made-up file. SYNTHETIC DATA only.
+# It changes nothing on the site except in-memory demo results that expire within 30 minutes.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Site address to check'
+        required: true
+        default: 'https://claimtrace.nahalabs.co.za'
+      claims:
+        description: 'Size of the synthetic file to upload'
+        required: true
+        default: '20000'
+
+permissions:
+  contents: read
+
+jobs:
+  walkthrough:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.13.0'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Walkthrough on the live site
+        env:
+          LIVE_OUT: live-demo-check
+          LIVE_CLAIMS: ${{ inputs.claims }}
+          LIVE_URL: ${{ inputs.url }}
+        run: npx tsx scripts/live-demo-check.mts "$LIVE_URL"
+      - name: Summary
+        if: ${{ always() }}
+        run: test -f live-demo-check/summary.md && cat live-demo-check/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: live-demo-check
+          path: live-demo-check/
+          retention-days: 14

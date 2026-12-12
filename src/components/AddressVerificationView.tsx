@@ -33,7 +33,7 @@ function GeocodedMap({ lat, lon, label }: { lat: number; lon: number; label: str
   return (
     <div>
       <div ref={ref} style={{ height: 320 }} className="rounded-xl overflow-hidden border border-slate-200" aria-label={`Map of geocoded address: ${label}`} />
-      <p className="text-xs text-slate-500 mt-1">OpenFreeMap (c) OpenMapTiles. Data (c) OpenStreetMap contributors. A map match is not proof of residence or occupancy.</p>
+      <p className="text-xs text-slate-500 mt-1">OpenFreeMap (c) OpenMapTiles. Data (c) OpenStreetMap contributors. A map match does not confirm residence or occupancy.</p>
     </div>
   );
 }
@@ -175,7 +175,7 @@ export function AddressVerificationView(props: { claimId?: string }) {
 
           {result.mode === 'nominatim' && (
             <p role="note" className="text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
-              Live open data: the address was matched by OpenStreetMap Nominatim and buildings come from OpenStreetMap. Nothing here is simulated. A map match is not proof of residence.
+              Live open data: the address was matched by OpenStreetMap Nominatim and buildings come from OpenStreetMap. Nothing here is simulated. A map match does not confirm residence.
             </p>
           )}
 

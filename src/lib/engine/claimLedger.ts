@@ -85,7 +85,7 @@ export function replayLedger(review: SixMonthReview, decisions: Decisions, event
     ? 'This event was already recorded (same id). Counted once.'
     : 'Missing or conflicting event identity. All conflicting versions are held for review.');
   for (const r of byReceipt.rejected) reject(r.record, r.reason === 'missing_identity'
-    ? 'A source-namespaced transaction reference is required for cash or bank reconciliation. Existing proof text is not an identity; retained legacy events need review.'
+    ? 'A source-namespaced transaction reference is required for cash or bank reconciliation. Existing evidence text is not an identity; retained legacy events need review.'
     : r.reason === 'duplicate_identity'
       ? 'This transaction reference was already recorded for this stage. Counted once, even with a new event id.'
       : 'Conflicting claim or amount for this transaction reference. All conflicting versions are held for review.');
@@ -101,7 +101,7 @@ export function replayLedger(review: SixMonthReview, decisions: Decisions, event
     if (cents === null) { reject(e, 'Event amount must be positive whole cents within the supported safe range; no rounding is applied.'); continue; }
     const amount = ledgerCents(claim.amount_zar);
     if (amount === null) { reject(e, 'Claim amount must be positive whole cents within the supported safe range; reconcile the original claim ceiling.'); continue; }
-    if (!e.evidence || e.evidence.trim().length < 3) { reject(e, 'Proof is required: add the letter, receipt or bank line reference.'); continue; }
+    if (!e.evidence || e.evidence.trim().length < 3) { reject(e, 'Evidence is required: add the letter, receipt or bank line reference.'); continue; }
     if (!e.recorded_by || e.recorded_by.trim().length < 2) { reject(e, 'Say who recorded this event.'); continue; }
     const p = positions.get(e.claim_ref) ?? emptyPosition();
     if (e.type === 'prevented') {
