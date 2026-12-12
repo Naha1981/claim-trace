@@ -3,6 +3,7 @@ import { Worker } from 'node:worker_threads';
 import { analyseRows, parseCsv } from '../src/lib/engine/leakageEngine';
 import { ingestCsvText, ingestClaimRows } from '../src/lib/engine/claimsFileIngest';
 import { buildSixMonthReview } from '../src/lib/engine/sixMonthReview';
+import { collisionRulesForRows } from '../src/lib/engine/collisionRules';
 import { screenBeforePayout } from '../src/lib/engine/prePayout';
 import { cleanThresholds } from '../src/lib/engine/riskTiering';
 import { decodeClaimsBytes } from '../src/lib/engine/fileText';
@@ -24,6 +25,8 @@ export type LeakageJob = {
   text?: string;
   sheet?: string;
   thresholds?: unknown;
+  /** ISO time stamped on network leads; defaults to now. Tests pass one so worker and inline runs compare exactly. */
+  now?: string;
 };
 
 export class LeakageJobError extends Error {
@@ -51,7 +54,8 @@ export async function runLeakageJob(job: LeakageJob): Promise<Record<string, unk
     return { ...extra, ingest_report: report, thresholds, screen: screenBeforePayout(rows, { thresholds }) };
   }
   const analysis = analyseRows(rows);
-  return { ...extra, ingest_report: report, ...analysis, review: buildSixMonthReview(rows, { analysis, ingest: report }) };
+  // Where claims meet (Fraud Network Phase 2): leads for a person to check, own book only, illustrative thresholds.
+  return { ...extra, ingest_report: report, ...analysis, review: buildSixMonthReview(rows, { analysis, ingest: report }), network: collisionRulesForRows(rows, job.now ? { now: new Date(job.now) } : {}) };
 }
 
 /** Memory cap per file, in MB. LOOKBACK_WORKER_MB overrides; default is 60% of host memory, 512 to 4,096. */

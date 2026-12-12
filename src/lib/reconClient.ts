@@ -33,6 +33,11 @@ export function partyFetch<T>(path: string, init: { method?: string; body?: unkn
   return apiJson<T>('/api/parties' + path, init);
 }
 
+/** Claim network leads (collision rules, Fraud Network Phase 2). */
+export function networkFetch<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  return apiJson<T>('/api/network' + path, init);
+}
+
 async function apiJson<T>(url: string, init: { method?: string; body?: unknown }): Promise<T> {
   let res: Response;
   try {

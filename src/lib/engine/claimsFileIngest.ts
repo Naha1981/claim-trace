@@ -62,6 +62,9 @@ export const CANONICAL_COLUMNS = [
   'saps_case_number',
   'saps_station',
   'language',
+  // Fraud network rules: the claimant's stated link to the deceased, and who reported the death.
+  'claimant_relationship',
+  'informant',
 ] as const;
 
 /** Optional date columns, read with the same day-first rules as the claim date. */
@@ -177,6 +180,8 @@ const ALIASES: Record<CanonicalColumn, string[]> = {
   third_party_liable: ['thirdpartyliable', 'thirdpartyatfault', 'thirdpartyfault', 'recoverablefromthirdparty', 'thirdpartyrecoverable'],
   third_party_recovered_zar: ['thirdpartyrecoveredzar', 'thirdpartyrecovered', 'thirdpartyrecovery', 'thirdpartyrecoveryreceived'],
   province: ['province', 'region', 'provinceofresidence', 'insuredprovince'],
+  claimant_relationship: ['relationship', 'claimantrelationship', 'relationshiptodeceased', 'relationtodeceased', 'relationshiptoinsured', 'relationshiptothedeceased', 'claimantrelationshiptodeceased', 'relationshiptolifeassured'],
+  informant: ['informant', 'informantname', 'deathinformant', 'informantofdeath', 'nameofinformant'],
   dha_office: ['dhaoffice', 'homeaffairsoffice', 'registrationoffice', 'dharegistrationoffice', 'officeofregistration'],
   death_registered_date: ['deathregistereddate', 'deathregistrationdate', 'dateofdeathregistration', 'dharegistrationdate', 'dateofregistrationofdeath'],
   saps_case_number: ['sapscasenumber', 'sapscaseno', 'sapscase', 'casnumber', 'casno', 'policecasenumber', 'policecaseno', 'policecase'],
@@ -199,6 +204,8 @@ for (const [canonical, aliases] of Object.entries(ALIASES) as [CanonicalColumn, 
 // target column is still unmapped. Ordered by confidence.
 const CONTAINS_RULES: Array<[RegExp, CanonicalColumn]> = [
   [/causeofdeath|deathcause|mannerofdeath|deathtype|typeofdeath|natureofdeath/, 'cause_of_death'],
+  [/relationship|relationto/, 'claimant_relationship'],
+  [/informant/, 'informant'],
   [/inception|commencement|coverstart|policystart/, 'policy_inception_date'],
   [/report.*date|date.*report|notif.*date|date.*notif/, 'report_date'],
   [/lossdate|dateofloss|dateofdeath|incidentdate|claimdate|dateofclaim/, 'claim_date'],
