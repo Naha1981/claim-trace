@@ -207,4 +207,22 @@ function persist() {
   fs.writeFileSync(tmp, JSON.stringify(snap));
   fs.renameSync(tmp, persistFile);
 }
+// Carried inside the workspace snapshot so the ledger is saved wherever the
+// workspace is (PostgreSQL when a database is set) and survives a restart.
+export interface SavingsSnapshot { version: 1; seq: number; entries: SavingsEntry[]; statements: Statement[] }
+export function exportSavingsState(): SavingsSnapshot {
+  return { version: 1, seq, entries: [...entries.values()], statements: [...statements.values()] };
+}
+export function validSavingsSnapshot(v: unknown): v is SavingsSnapshot {
+  const s = v as SavingsSnapshot;
+  return Boolean(s) && s.version === 1 && Number.isInteger(s.seq) && s.seq >= 0
+    && Array.isArray(s.entries) && s.entries.every((e) => e && typeof e.entry_id === 'string' && typeof e.tenant_id === 'string')
+    && Array.isArray(s.statements) && s.statements.every((t) => t && typeof t.statement_id === 'string' && typeof t.tenant_id === 'string');
+}
+export function importSavingsState(snap: SavingsSnapshot) {
+  resetSavingsStore();
+  for (const e of snap.entries) entries.set(e.entry_id, e);
+  for (const t of snap.statements) statements.set(t.statement_id, t);
+  seq = snap.seq;
+}
 export function resetSavingsStore() { entries.clear(); statements.clear(); seq = 0; }

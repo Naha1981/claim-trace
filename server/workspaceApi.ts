@@ -28,6 +28,7 @@ import * as savings from './savingsLedger';
 import { redactPii } from '../src/lib/voice/piiRedact';
 import { resolveVoiceCommand, VOICE_COMMANDS } from '../src/lib/voice/voiceCommands';
 import * as voiceStore from './voiceStore';
+import { readState, writeState, stateExists, quarantineState } from './stateDb';
 
 const KNOWN_ROLES: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
 interface Subject { role: SpecRole; tenant_id: string; user_id: string }
@@ -1561,12 +1562,13 @@ function runDocumentFindings(c: Claim, b: DocFindingsBody): { findings: Document
 // ---- P0-5: local persistent store for workspace records -----------------
 // Records stay tenant-scoped in the maps above (every route checks
 // tenant_id); local snapshots preserve the known collections and scoped replay receipts.
-// This is not canonical PostgreSQL persistence or a crash/multi-writer guarantee.
+// With a database the snapshot is one PostgreSQL row (server/stateDb.ts); without
+// one it is a local file. One writer only (ADR-006). The savings ledger rides along.
 let persistFile: string | null = null;
 
 export function initWorkspacePersistence(file?: string) {
   const candidate = file ?? path.resolve('.data', 'workspace-api.json');
-  if (fs.existsSync(candidate)) rehydrateWorkspaceState(candidate);
+  if (stateExists(candidate)) rehydrateWorkspaceState(candidate);
   persistFile = candidate;
 }
 
@@ -1582,6 +1584,7 @@ interface WorkspaceSnapshot {
   idem: [string, { status: number; body: unknown }][];
   scoped_idem_version?: 1;
   scoped_idem?: [string, ScopedWorkspaceReplay][];
+  savings?: savings.SavingsSnapshot;
 }
 
 export function persistWorkspaceState(file?: string) {
@@ -1594,11 +1597,9 @@ export function persistWorkspaceState(file?: string) {
     notifications: [...notifications.values()], auditEvents: [...auditEvents.values()],
     docRegistry: [...docRegistry.values()], riskScores: [...riskScores.entries()], idem: [...idem.entries()],
     scoped_idem_version: 1, scoped_idem: [...scopedIdem.entries()],
+    savings: savings.exportSavingsState(),
   };
-  fs.mkdirSync(path.dirname(f), { recursive: true });
-  const tmp = `${f}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(snap));
-  fs.renameSync(tmp, f);
+  writeState(f, JSON.stringify(snap));
 }
 
 // Replaces all in-memory state with the file contents (a simulated restart).
@@ -1607,10 +1608,10 @@ export function persistWorkspaceState(file?: string) {
 export function rehydrateWorkspaceState(file: string) {
   let snap: WorkspaceSnapshot;
   try {
-    snap = JSON.parse(fs.readFileSync(file, 'utf8')) as WorkspaceSnapshot;
+    snap = JSON.parse(readState(file) ?? '') as WorkspaceSnapshot;
     if (snap.version !== 1 || !Array.isArray(snap.claims)) throw new Error('bad snapshot');
   } catch (e) {
-    fs.renameSync(file, `${file}.corrupt-${Date.now()}`);
+    quarantineState(file);
     console.error(`[workspace] persisted state at ${file} was unreadable and was quarantined: ${(e as Error).message}`);
     return;
   }
@@ -1623,6 +1624,7 @@ export function rehydrateWorkspaceState(file: string) {
   })) throw Error('Workspace replay history is invalid; original file retained.');
   if ((snap.scoped_idem !== undefined || snap.scoped_idem_version !== undefined)
     && (snap.scoped_idem_version !== 1 || !validScopedReplayEntries(snap.scoped_idem))) throw Error('Workspace scoped replay metadata is invalid; original file retained.');
+  if (snap.savings !== undefined && !savings.validSavingsSnapshot(snap.savings)) throw Error('Workspace savings ledger is invalid; original file retained.');
   if (['dupChecks', 'dupSignals', 'evidence', 'adverseActions', 'appeals', 'notifications', 'auditEvents'].some(key => !Array.isArray((snap as unknown as Record<string, unknown>)[key]))) throw Error('Workspace collections are invalid; original file retained.');
   resetWorkspaceStore();
   for (const c of snap.claims) claims.set(c.claim_id, c);
@@ -1637,6 +1639,7 @@ export function rehydrateWorkspaceState(file: string) {
   for (const [k, v] of snap.riskScores ?? []) riskScores.set(k, v);
   for (const [k, v] of snap.idem) idem.set(k, v);
   for (const [k, v] of snap.scoped_idem ?? []) scopedIdem.set(k, v);
+  if (snap.savings) savings.importSavingsState(snap.savings); else savings.resetSavingsStore();
   seq = snap.seq;
 }
 

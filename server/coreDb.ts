@@ -22,6 +22,8 @@ export function scoped<T>(db: ReconDb, scope: Scope, fn: (q: Q) => Promise<T>): 
 /** Create the identity and workspace tables. Safe to run on every start. */
 export async function migrateCoreDb(db: ReconDb): Promise<void> {
   await db.exec(fs.readFileSync(MIGRATION(), 'utf8'));
+  await db.exec(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/005_workspace_key.sql'), 'utf8'));
+  await db.exec(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/007_app_state.sql'), 'utf8'));
 }
 
 /**

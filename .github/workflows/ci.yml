@@ -109,10 +109,10 @@ jobs:
           node-version: '24.13.0'
           cache: npm
       - run: npm ci
-      - name: Identity and workspace tests on PostgreSQL ${{ matrix.postgres }}
+      - name: Identity, workspace, saved-state and core-table isolation tests on PostgreSQL ${{ matrix.postgres }}
         env:
           CT_TEST_PG_URL: postgres://postgres:ci-synthetic-only@localhost:5432/postgres
-        run: npx tsx --test server/coreDb.test.ts
+        run: npx tsx --test server/coreDb.test.ts server/coreTablesRls.test.ts
 
   mock-data-generator:
     runs-on: ubuntu-latest

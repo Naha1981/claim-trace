@@ -38,6 +38,16 @@ enforces it (`server/singleInstance.ts`):
    mirror written by an older build that still holds a lease is not restored.
    Copying it made a freshly deployed server think another server owned its
    new, empty folder, and stop (found on the PR #71 test deploy, 11 Dec 2026).
+4. **Lock before load.** The database lock is taken straight after the lease
+   and before any saved state is read. During a deploy the old server has
+   stopped writing before the new one loads, so the new one never starts from
+   a stale copy.
+5. **Saved state carries a version.** With a database, the API state that used
+   to be JSON files lives in `app_state` (migration 007), one row per store,
+   stored as exact text. Every write checks the row version it last saw. If
+   another server changed the row, this server stops writing and
+   `/api/health` answers 503, instead of overwriting the other server's data.
+   A failed write is retried every 2 seconds and also turns health to 503.
 
 Heavy file analysis runs on worker threads inside that one process
 (`server/leakageJob.ts`), so one large book does not stall other users.

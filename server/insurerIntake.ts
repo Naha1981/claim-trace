@@ -17,6 +17,8 @@ import {
 import { ingestClaimRows } from '../src/lib/engine/claimsFileIngest';
 import { analyseRows } from '../src/lib/engine/leakageEngine';
 import { documentToRows } from './documentClaimsParse';
+import { loginRequired } from './loginPolicy';
+import { rateLimit } from 'express-rate-limit';
 
 // Insurer intake: file drops (CSV, Excel, PDF, scans), REST pulls, webhook
 // pushes and connection tests, all driven by connector profiles. Every event
@@ -184,8 +186,8 @@ const MAX_FILE_BASE64_CHARS = 14_000_000;
 // feeds stay open in every mode so connectors can always be proven first.
 function realDataGate(baseUrl: string): { ok: true } | { ok: false; message: string } {
   if (/\/mock-insurer\//.test(baseUrl)) return { ok: true };
-  if (process.env.NAHASHIELD_LOGIN === 'on') return { ok: true }; // auth enforced by the global middleware
-  return { ok: false, message: 'Sign-in is OFF. Real insurer data only comes in once the login switch is ON and the account owner agrees. Test with the mock feed.' };
+  if (loginRequired()) return { ok: true }; // auth enforced by the global middleware
+  return { ok: false, message: 'Sign-in is off on this host. Real insurer data only comes in once the login switch is ON and the account owner agrees. Test with the mock feed.' };
 }
 
 export function intakeRoutes() {
@@ -273,11 +275,14 @@ export function intakeRoutes() {
     }
   });
 
-  r.post('/webhook/:profileId', (req, res) => {
+  // The webhook is reachable from outside without a session (the shared secret is the
+  // check), so it is rate limited per caller like the other open routes.
+  const webhookLimit = rateLimit({ windowMs: 60_000, limit: 1200, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many pushes. Wait a minute and try again.' } });
+  r.post('/webhook/:profileId', webhookLimit, (req, res) => {
     const profile = getProfile(String(req.params.profileId), customProfiles);
     if (!profile) return res.status(404).json({ error: 'Unknown connector profile.' });
     const expectedSecret = process.env[profile.webhook_secret_env];
-    if (process.env.NAHASHIELD_LOGIN === 'on' && !expectedSecret) {
+    if (loginRequired() && !expectedSecret) {
       return res.status(503).json({ error: 'Sign-in is ON but this connector has no webhook secret configured. Set the secret env var before receiving real pushes.' });
     }
     if (expectedSecret) {
@@ -343,7 +348,7 @@ export function intakeRoutes() {
     const page = Math.max(1, Number(req.query.page ?? 1) || 1);
     const offset = Math.max(0, Number(req.query.offset ?? 0) || 0);
     const size = Math.min(1000, Math.max(1, Number(req.query.pageSize ?? req.query.limit ?? 500) || 500));
-    const effectivePage = req.query.offset != null ? Math.floor(offset / size) + 1 : page;
+    const effectivePage = req.query.offset !== undefined ? Math.floor(offset / size) + 1 : page;
     const batch = feed(effectivePage, size);
     const body: Record<string, unknown> = { total: batch.total, synthetic: true };
     if (batch.key) body[batch.key] = batch.rows;

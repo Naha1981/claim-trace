@@ -6,6 +6,7 @@ import { recordDurableStartupFailure, type DurableStartupStep } from './durableS
 import { verifiedPostgresConfig } from './postgresTransport';
 import { dataPath } from './dataPaths';
 import { isLeaseFile } from './singleInstance';
+import { survivePoolErrors } from './pgPoolErrors';
 
 /**
  * Optional legacy file mirror for synthetic evaluation. Periodic file copying
@@ -63,7 +64,7 @@ export async function restoreDurableFiles(client?: Queryable, root = dataPath())
   let lease: PoolClient | undefined;
   let phase: Exclude<DurableStartupStep, 'tls'> = 'config';
   try {
-    const candidate = client ?? (ownedPool = new Pool(verifiedPostgresConfig(process.env.CLAIMTRACE_DURABLE_DB_URL, process.env.CLAIMTRACE_DURABLE_DB_CA_PEM)));
+    const candidate = client ?? (ownedPool = survivePoolErrors(new Pool(verifiedPostgresConfig(process.env.CLAIMTRACE_DURABLE_DB_URL, process.env.CLAIMTRACE_DURABLE_DB_CA_PEM)), 'evaluation mirror'));
     let reader: Queryable = candidate;
     if (ownedPool) {
       phase = 'connect';

@@ -9,15 +9,30 @@ import { dataPath } from './dataPaths';
 import { identityTenantName } from './identity';
 import type { WorkspaceRepo } from './workspaceDb';
 
-export function workspaceIsolation(original: NahaShieldStore, opts: { workspaceDb?: WorkspaceRepo | null } = {}) {
+/** The key in .data/workspace-signing-key, if a valid one exists (used once, to carry it into the database). */
+export function localWorkspaceKey(dir = dataPath()): Buffer | null {
+  try { const k = fs.readFileSync(path.join(dir, 'workspace-signing-key')); return k.length === 32 ? k : null; }
+  catch { return null; }
+}
+
+/**
+ * `signingKey`: pass the key stored in the database (WorkspaceRepo.signingKey) whenever
+ * a database is configured, so a tenant maps to the same workspace after any restart or
+ * deploy. Without it the key lives in the data folder, next to the files it protects.
+ */
+export function workspaceIsolation(original: NahaShieldStore, opts: { workspaceDb?: WorkspaceRepo | null; signingKey?: Buffer } = {}) {
   const workspaceDb = opts.workspaceDb ?? null;
   const context = new AsyncLocalStorage<{ id: string; store: NahaShieldStore }>();
   const stores = new Map<string, { store: Promise<NahaShieldStore>; active: number; used: number }>();
   const dir = dataPath(); fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const keyFile = path.join(dir, 'workspace-signing-key');
-  try { fs.writeFileSync(keyFile, randomBytes(32), { mode: 0o600, flag: 'wx' }); }
-  catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; }
-  const key = fs.readFileSync(keyFile);
+  if (workspaceDb && !opts.signingKey) throw Error('WORKSPACE_KEY_REQUIRED: with a database the workspace signing key must come from the database');
+  const keyFromFile = () => {
+    const keyFile = path.join(dir, 'workspace-signing-key');
+    try { fs.writeFileSync(keyFile, randomBytes(32), { mode: 0o600, flag: 'wx' }); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; }
+    return fs.readFileSync(keyFile);
+  };
+  const key = opts.signingKey ?? keyFromFile();
   if (key.length !== 32) throw Error('Invalid workspace signing key. Restore a verified backup.');
   const sign = (id: string) => id + '.' + createHmac('sha256', key).update(id).digest('hex');
   const decode = (token: string) => {

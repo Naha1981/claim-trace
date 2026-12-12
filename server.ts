@@ -1,4 +1,4 @@
-import { assertLoginForRealData } from './server/loginPolicy';
+import { assertLoginForRealData, loginRequired } from './server/loginPolicy';
 import { slidingLimiter } from './server/slidingLimiter';
 import { guardAsyncRoutes, storeFaultResponses, isStoreFault, STORE_FAULT_MESSAGE, keepServingOnUnhandledRejection } from './server/asyncGuard';
 import { externalResearchRoutes } from './server/externalResearch';
@@ -8,7 +8,7 @@ import { forensicDeskRoutes } from './server/forensicDesk';
 import { ForensicStore } from './server/forensicStore';
 import { VerificationStore, verificationCostRoutes } from './server/verificationCosts';
 import { assertEvaluationRelease } from './server/releasePolicy';
-import { acquireDatabaseLock, acquireLease, databaseLockMode } from './server/singleInstance';
+import { acquireDatabaseLock, acquireLease, databaseLockMode, SecondInstanceError } from './server/singleInstance';
 import {graphRoutes} from './server/syntheticGraph';
 import { historicalAuditJobs } from './server/historicalAuditJobs';
 import { intelligenceScopeMiddleware } from './server/localIntelligence';
@@ -41,7 +41,9 @@ import {mediaCheckEvidence} from './server/mediaCheck';
 import {workedExampleRoutes, workedCasesRoutes} from './server/workedExample';
 import {reviewerGate} from './server/reviewerGate';
 import {toolsConnectRoutes} from './server/toolsConnect';
-import {workspaceIsolation} from './server/workspaceIsolation';
+import {workspaceIsolation,localWorkspaceKey} from './server/workspaceIsolation';
+import { attachStateDb, flushState, stateDbStatus } from './server/stateDb';
+import { healthProblem } from './server/healthCheck';
 import {ownerAdminRoutes} from './server/ownerAdmin';
 import {durableEnabled,restoreDurableFiles,startDurableMirror,flushDurableFiles,durableStatus} from './server/durableMirror';
 import {insuranceTeamRoutes} from './server/insuranceTeam';
@@ -61,7 +63,7 @@ import { runFreeModelChain, holdClaimAffectingModelReply } from './server/freeMo
 import 'dotenv/config';
 import express from 'express';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
 import { NahaShieldStore, attachWorkspaceDb } from './server/store';
@@ -188,6 +190,19 @@ async function startServer() {
   assertEvaluationRelease();
   // ADR-006: one server per data store. A second server on the same data folder refuses to start.
   const lease = acquireLease(dataPath());
+  // The database lock comes before anything is loaded, so during a deploy the old server
+  // has stopped writing before this one reads any stored state (ADR-006).
+  let onLockLost: () => void = () => process.exit(1);
+  const dbLockMode = databaseLockMode();
+  const dbLock = process.env.DATABASE_URL && dbLockMode !== 'off'
+    ? await acquireDatabaseLock(process.env.DATABASE_URL, process.env.CLAIMTRACE_CORE_DB_CA_PEM, () => onLockLost(), dbLockMode).catch((error: unknown) => {
+      // "Another server holds it" keeps its own message. Anything else (bad settings,
+      // no answer) is the same startup failure operators already watch for.
+      if (error instanceof SecondInstanceError) throw error;
+      const step = /^POSTGRES_CONFIG_INVALID/.test((error as Error)?.message ?? '') ? 'config' : 'connect';
+      throw Error(`POSTGRES_STARTUP_FAILED: configured core database lock step=${step}; local fallback refused`);
+    })
+    : null;
   keepServingOnUnhandledRejection();
   // Optional legacy evaluation mirror, not canonical backup/restore acceptance.
   if (durableEnabled()) {
@@ -213,9 +228,23 @@ async function startServer() {
   // P0-5: workspace records (claims, evidence, adverse actions, appeals,
   // notification drafts, idempotency keys) persist to a local store and
   // reload on boot, so a restart never loses a claim.
-  initWorkspacePersistence(process.env.NAHASHIELD_WORKSPACE_DATA || dataPath('workspace-api.json'));
-  initObservabilityPersistence(process.env.NAHASHIELD_OBSERVABILITY_DATA || dataPath('observability.json'));
-  initAgentsPersistence(process.env.NAHASHIELD_AGENTS_DATA || dataPath('agents-api.json'));
+  const stateFiles = {
+    workspace: process.env.NAHASHIELD_WORKSPACE_DATA || dataPath('workspace-api.json'),
+    observability: process.env.NAHASHIELD_OBSERVABILITY_DATA || dataPath('observability.json'),
+    agents: process.env.NAHASHIELD_AGENTS_DATA || dataPath('agents-api.json'),
+    maps: process.env.NAHASHIELD_MAPS_DATA || dataPath('maps-api.json'),
+    telco: process.env.NAHASHIELD_TELCO_DATA || dataPath('telco-api.json'),
+  };
+  // With a database, these subsystems keep their saved state in PostgreSQL (app_state,
+  // migration 007), not in files that vanish on a host without a disk. Existing files
+  // are imported once and renamed.
+  if (coreDb) {
+    const { imported } = await attachStateDb(coreDb, Object.values(stateFiles));
+    if (imported.length) console.log(`[ClaimTrace] saved state imported into PostgreSQL: ${imported.join(', ')}`);
+  }
+  initWorkspacePersistence(stateFiles.workspace);
+  initObservabilityPersistence(stateFiles.observability);
+  initAgentsPersistence(stateFiles.agents);
   // P0-7: authenticated tenants, users, roles and MFA persist too.
   const identityFile = process.env.NAHASHIELD_IDENTITY_DATA || dataPath('identity.json');
   if (coreDb) {
@@ -223,10 +252,13 @@ async function startServer() {
     if (imported) console.log('[ClaimTrace] identity file imported into PostgreSQL; the file was renamed and is no longer read');
   } else initIdentityPersistence(identityFile);
   // P1-1: address-verification records persist too.
-  initMapsPersistence(process.env.NAHASHIELD_MAPS_DATA || dataPath('maps-api.json'));
+  initMapsPersistence(stateFiles.maps);
   // P1-2: telco reports persist too.
-  initTelcoPersistence(process.env.NAHASHIELD_TELCO_DATA || dataPath('telco-api.json'));
-  const isolation=workspaceIsolation(originalStore,{workspaceDb});
+  initTelcoPersistence(stateFiles.telco);
+  // The tenant-to-workspace key lives in PostgreSQL when there is one (migration 005), so a
+  // restart or deploy on a host without a disk never strands an insurer's workspace.
+  const signingKey = workspaceDb ? await workspaceDb.signingKey(localWorkspaceKey() ?? randomBytes(32)) : undefined;
+  const isolation=workspaceIsolation(originalStore,{workspaceDb,signingKey});
   if (workspaceDb) {
     const tenantWorkspaces = new Set(identityOverview().map((t) => isolation.workspaceIdFor(t.tenant_id)));
     const moved = await workspaceDb.importLegacyDir(dataPath('workspaces'), (id) => tenantWorkspaces.has(id) ? 'tenant' : 'visitor');
@@ -249,12 +281,12 @@ async function startServer() {
   app.use(storeFaultResponses());
   app.use(express.json({ limit: '8mb' }));
 
-  // One-switch login. Off by default while the pilot contact tests; set
-  // NAHASHIELD_LOGIN=on to require sign-in on every /api route (health,
-  // the login endpoint and the synthetic mock feeds stay open). Sign-in is a
-  // bearer token from /api/auth/login; the bootstrap access code
+  // Sign-in on every /api route (health, the login endpoints and the synthetic
+  // mock feeds stay open). ON by default in production; only a synthetic-data
+  // host may switch it off, with NAHASHIELD_LOGIN=off (server/loginPolicy.ts).
+  // Sign-in is a bearer token from /api/auth/login; the bootstrap access code
   // (NAHASHIELD_ACCESS_CODE) still works as a fallback.
-  const LOGIN_ON = process.env.NAHASHIELD_LOGIN === 'on';
+  const LOGIN_ON = loginRequired();
   // Sample address checks call public OpenStreetMap services: keep signed-out use gentle.
   const visitorAddressLimiter=slidingLimiter({max:10,windowMs:10*60_000,maxKeys:5000});
   const visitorAddressLimit=(ip:string)=>visitorAddressLimiter.allow(ip);
@@ -271,6 +303,9 @@ async function startServer() {
   }, sampleTenantRoutes());
   app.use('/api',(req,res,next)=>{
     if(!LOGIN_ON)return next();
+    // With sign-in on, the tenant only ever comes from a verified login token
+    // (requireAuth sets it); a request can never choose one with a header.
+    delete req.headers['x-tenant-id'];
     if(req.path==='/health'||req.path.startsWith('/mock-insurer/')||req.path.startsWith('/auth/')||req.path.startsWith('/v1/auth/'))return next();
     // Insurer webhook pushes authenticate with their shared secret, not a user login.
     if(req.path.startsWith('/intake/webhook/'))return next();
@@ -378,9 +413,11 @@ async function startServer() {
       res.json({ count: Array.isArray(j.locked) ? j.locked.length : 0, rule: j.rule, source: j.source, locked: j.locked });
     } catch { res.status(404).json({ error: 'Lock list not available in this build' }); }
   });
-  app.get('/api/health', (_req, res) => {
+  app.get('/api/health', async (_req, res) => {
     const snap = store.getSnapshot();
     res.setHeader('Cache-Control', 'no-store');
+    const problem = await healthProblem({ ping: workspaceDb ? () => workspaceDb.ping() : undefined, saved: stateDbStatus() });
+    if (problem) return res.status(503).json({ status: 'unavailable', service: 'nahashield', build_id: buildId, error: problem });
     res.json({
       status: 'ok',
       service: 'nahashield',
@@ -1461,11 +1498,6 @@ async function startServer() {
 
   // ADR-006: the database lock is taken last, just before serving. On a zero-downtime deploy the new
   // server takes over and the old one stops cleanly (CLAIMTRACE_DB_LOCK=refuse makes it refuse instead).
-  let onLockLost: () => void = () => process.exit(1);
-  const dbLockMode = databaseLockMode();
-  const dbLock = process.env.DATABASE_URL && dbLockMode !== 'off'
-    ? await acquireDatabaseLock(process.env.DATABASE_URL, process.env.CLAIMTRACE_CORE_DB_CA_PEM, () => onLockLost(), dbLockMode)
-    : null;
   const port = Number(process.env.PORT || 3000);
   const httpServer = app.listen(port, '0.0.0.0', () => {
     console.log(
@@ -1478,7 +1510,7 @@ async function startServer() {
     if (stopping) return; stopping = true;
     const deadline = setTimeout(() => process.exit(1), 30000); deadline.unref();
     httpServer.close(() => {
-      void (async () => { await flushBeforeExit?.(); await auditJobs.closeStore(); await dbLock?.release(); lease.release(); })().then(() => process.exit(0), () => process.exit(1));
+      void (async () => { await flushBeforeExit?.(); await flushState(); await auditJobs.closeStore(); await dbLock?.release(); lease.release(); })().then(() => process.exit(0), () => process.exit(1));
     });
   };
   process.once('SIGTERM', stop); process.once('SIGINT', stop);

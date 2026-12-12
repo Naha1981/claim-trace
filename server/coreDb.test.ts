@@ -22,7 +22,7 @@ import {
 // The app runs as an ordinary role that owns the tables, like the app user on
 // a hosted database: a superuser would skip row-level security entirely.
 
-const TABLES = ['identity_tenants', 'identity_users', 'identity_sessions', 'identity_audit', 'identity_meta', 'workspace_state'];
+const TABLES = ['identity_tenants', 'identity_users', 'identity_sessions', 'identity_audit', 'identity_meta', 'workspace_state', 'workspace_signing_key', 'app_state'];
 const OWN_TABLES = `GRANT USAGE ON SCHEMA public TO ct_app;
     ${TABLES.map((t) => `ALTER TABLE ${t} OWNER TO ct_app;`).join('\n')}
     ALTER SEQUENCE identity_audit_seq_seq OWNER TO ct_app;`;
@@ -297,4 +297,95 @@ test('without a database, only a fictional-data host may start', () => {
   assert.doesNotThrow(() => assertCoreStorageAllowed(false, { CLAIMTRACE_DATA_MODE: 'synthetic' }));
   assert.throws(() => assertCoreStorageAllowed(false, { CLAIMTRACE_DATA_MODE: 'insurer' }), /DATABASE_REQUIRED/);
   assert.doesNotThrow(() => assertCoreStorageAllowed(true, { CLAIMTRACE_DATA_MODE: 'insurer' }));
+});
+
+
+// ---------- workspace signing key (migration 005) ----------
+
+test('the workspace signing key is stored once and survives a restart, so a tenant keeps its workspace', async () => {
+  const db = await appDb();
+  try {
+    const { randomBytes, createHmac } = await import('node:crypto');
+    const fromOldDisk = randomBytes(32);
+    const first = await new WorkspaceRepo(db).signingKey(fromOldDisk);
+    assert.deepEqual(first, fromOldDisk, 'an existing key from the data folder is carried into the database');
+    // "Restart" on a fresh host with no disk: a different candidate, the same stored key.
+    const second = await new WorkspaceRepo(db).signingKey(randomBytes(32));
+    assert.deepEqual(second, first);
+    const wsId = (k: Buffer) => 'ws_' + createHmac('sha256', k).update('tenant:ten_a').digest('hex').slice(0, 32);
+    assert.equal(wsId(second), wsId(fromOldDisk), 'same tenant, same workspace id after restart');
+    // Hidden from every scope except the service scope, and it cannot be changed.
+    assert.equal(Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM workspace_signing_key')).rows[0].n), 0);
+    assert.equal(Number((await scoped(db, { workspace: WS_A }, (q) => q.query<{ n: string }>('SELECT count(*) AS n FROM workspace_signing_key'))).rows[0].n), 0);
+    const changed = await scoped(db, { service: true }, (q) => q.query('UPDATE workspace_signing_key SET key = $1 WHERE id = 1', [randomBytes(32)]));
+    assert.equal((changed as { rowCount?: number | null }).rowCount ?? 0, 0, 'no policy allows an update');
+    assert.deepEqual(await new WorkspaceRepo(db).signingKey(randomBytes(32)), first);
+    await assert.rejects(new WorkspaceRepo(db).signingKey(Buffer.alloc(8)), /WORKSPACE_KEY_INVALID/);
+  } finally { await db.close(); }
+});
+
+
+// ---------- saved state for file-backed subsystems (migration 007) ----------
+
+test('saved state lives in PostgreSQL: an old file is imported once, changes survive a restart with no files', async () => {
+  const db = await appDb();
+  const st = await import('./stateDb');
+  try {
+    const dir = tmpDir();
+    const file = path.join(dir, 'workspace-api.json');
+    fs.writeFileSync(file, JSON.stringify({ version: 1, claims: ['from-file'] }));
+    const { imported } = await st.attachStateDb(db, [file]);
+    assert.deepEqual(imported, ['workspace-api']);
+    assert.equal(fs.existsSync(file), false, 'the file is renamed after import');
+    assert.equal(fs.existsSync(file + '.imported'), true);
+    assert.deepEqual(JSON.parse(st.readState(file)!).claims, ['from-file']);
+
+    st.writeState(file, JSON.stringify({ version: 1, claims: ['from-file', 'new-claim'] }));
+    await st.flushState();
+    assert.equal(fs.existsSync(file), false, 'no file is written while the database is attached');
+    assert.equal(st.stateDbStatus().healthy, true);
+
+    // Restart on an empty folder: the database has the latest state.
+    st.detachStateDbForTest();
+    const fresh = path.join(tmpDir(), 'workspace-api.json');
+    await st.attachStateDb(db, [fresh]);
+    assert.deepEqual(JSON.parse(st.readState(fresh)!).claims, ['from-file', 'new-claim']);
+    // Byte for byte: key order and spacing survive, so digests over the text still match.
+    const exact = '{"z":1,"a":{"y":2.50,"b":[3]}}';
+    st.writeState(fresh, exact); await st.flushState();
+    st.detachStateDbForTest(); await st.attachStateDb(db, [fresh]);
+    assert.equal(st.readState(fresh), exact);
+    // Hidden from every scope except the service scope.
+    assert.equal(Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM app_state')).rows[0].n), 0);
+  } finally { st.detachStateDbForTest(); await db.close(); }
+});
+
+test('saved state: a second server writing the same row is detected, and this server stops writing instead of overwriting', async () => {
+  const db = await appDb();
+  const st = await import('./stateDb');
+  try {
+    const file = path.join(tmpDir(), 'telco-api.json');
+    await st.attachStateDb(db, [file]);
+    st.writeState(file, JSON.stringify({ v: 'mine-1' }));
+    await st.flushState();
+    // Someone else writes the row behind this server's back.
+    await scoped(db, { service: true }, (q) => q.query("UPDATE app_state SET state = '{\"v\":\"theirs\"}', version = version + 1 WHERE name = 'telco-api'"));
+    st.writeState(file, JSON.stringify({ v: 'mine-2' }));
+    await st.flushState();
+    const status = st.stateDbStatus();
+    assert.equal(status.conflict, true);
+    assert.equal(status.healthy, false, 'health reports unavailable');
+    const row = await scoped(db, { service: true }, (q) => q.query<{ s: string }>("SELECT (state::jsonb)->>'v' AS s FROM app_state WHERE name = 'telco-api'"));
+    assert.equal(row.rows[0].s, 'theirs', 'the other server\'s data was not overwritten');
+  } finally { st.detachStateDbForTest(); await db.close(); }
+});
+
+test('saved state: without a database, the file is used exactly as before', async () => {
+  const st = await import('./stateDb');
+  st.detachStateDbForTest();
+  const file = path.join(tmpDir(), 'maps-api.json');
+  assert.equal(st.stateExists(file), false);
+  st.writeState(file, '{"a":1}');
+  assert.equal(fs.readFileSync(file, 'utf8'), '{"a":1}');
+  assert.equal(st.readState(file), '{"a":1}');
 });

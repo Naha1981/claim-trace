@@ -1,3 +1,4 @@
+import type { RoleId } from '../src/lib/engine/types';
 // Role-based access control matrix from Thabiso's implementation spec
 // (2026-11-28, PRD v1.2 section 30). Encoded as data so the backend
 // authorises every request against it: access by role, tenant and object;
@@ -12,21 +13,25 @@
 
 export type Access = 'yes' | 'no' | 'limited' | 'summary';
 
-export type SpecRole =
-  | 'policyholder'
-  | 'beneficiary'
-  | 'agent'
-  | 'assessor'
-  | 'claims_manager'
-  | 'investigator'
-  | 'senior_investigator'
-  | 'head_of_recoveries'
-  | 'finance'
-  | 'compliance'
-  | 'legal'
-  | 'executive'
-  | 'insurer_admin'
-  | 'nahalabs_support';
+/** The one list of roles. Sign-up, role assignment, the access matrix and the tests all read this. */
+export const SPEC_ROLES = [
+  'policyholder',
+  'beneficiary',
+  'agent',
+  'assessor',
+  'claims_manager',
+  'investigator',
+  'senior_investigator',
+  'head_of_recoveries',
+  'finance',
+  'compliance',
+  'legal',
+  'executive',
+  'insurer_admin',
+  'nahalabs_support',
+] as const;
+export type SpecRole = (typeof SPEC_ROLES)[number];
+export const isSpecRole = (r: unknown): r is SpecRole => typeof r === 'string' && (SPEC_ROLES as readonly string[]).includes(r);
 
 export type Capability =
   | 'view_own_policy'
@@ -146,7 +151,8 @@ export function canAccessObject(
 // The sample roles the pilot contact tests with, mapped to the nearest spec role. Sample
 // mode keeps working exactly as before; this mapping is only used so the new
 // spec endpoints answer consistently while auth is off.
-export const DEMO_ROLE_MAP: Record<string, SpecRole> = {
+// Typed on the legacy RoleId list, so a legacy role without a mapping does not compile.
+export const DEMO_ROLE_MAP: Record<RoleId, SpecRole> & Record<string, SpecRole | undefined> = {
   head_of_forensics: 'investigator',
   legal_recoveries: 'head_of_recoveries',
   finance_cfo: 'finance',

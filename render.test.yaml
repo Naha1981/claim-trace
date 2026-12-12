@@ -1,24 +1,34 @@
-# Free test copy for stranger testing. No database, no persistent disk, no paid plan.
-# Free web services sleep after 15 minutes without traffic and take about a minute to wake.
-# Data on this copy is not kept across restarts. Fictional data only.
+# Free test copy for stranger testing. Fictional data only. Not production approval.
+# No database, no persistent disk, no paid plan. Free web services sleep after 15 minutes
+# without traffic and take about a minute to wake; data is not kept across restarts.
+# Sign-in stays on: signed-out visitors still see the sample screens and the built-in
+# fictional checks. Same settings as docs/ops/render-evaluation.proposed.yaml.
 services:
   - type: web
     name: claimtrace-test
     runtime: node
     plan: free
-    branch: feature/slack-webhook-20261130
-    buildCommand: npm install --include=dev && npm run build
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: false
     envVars:
       - key: NODE_VERSION
-        value: "22"
+        value: "24.13.0"
       - key: NODE_ENV
         value: production
+      - key: CLAIMTRACE_DATA_MODE
+        value: synthetic
+      - key: CLAIMTRACE_MODEL_MODE
+        value: rules_only
+      - key: NAHASHIELD_LOGIN
+        value: "on"
+      - key: NAHASHIELD_SCHEDULER
+        value: "off"
       - key: NAHASHIELD_REGION
         value: demo-render-synthetic-only
       - key: NAHASHIELD_ORG_ID
         value: org_sa_partner_01
-      - key: GEMINI_API_KEY
-        sync: false
+      - key: NAHASHIELD_AUTH_SECRET
+        generateValue: true

@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { canAccessObject, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
+import { readState, writeState, stateExists, quarantineState } from './stateDb';
 
 type Mode = 'live' | 'simulated' | 'unavailable' | 'nominatim';
 const sha256Hex = (s: string | Buffer) => createHash('sha256').update(s).digest('hex');
@@ -205,24 +206,21 @@ const now = () => new Date().toISOString();
 let persistFile: string | null = null;
 export function initMapsPersistence(file?: string) {
   persistFile = file ?? path.resolve('.data', 'maps-api.json');
-  if (fs.existsSync(persistFile)) rehydrateMaps(persistFile);
+  if (stateExists(persistFile)) rehydrateMaps(persistFile);
 }
 export function disableMapsPersistence() { persistFile = null; }
 function persistMaps() {
   if (!persistFile) return;
   const snap = { version: 1, seq, verifications: [...verifications.values()], evidence: [...evidenceRecords.values()], drafts: [...drafts.values()], audit: auditLog.slice(-5000), idem: [...idem.entries()] };
-  fs.mkdirSync(path.dirname(persistFile), { recursive: true });
-  const tmp = `${persistFile}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(snap));
-  fs.renameSync(tmp, persistFile);
+  writeState(persistFile, JSON.stringify(snap));
 }
 export function rehydrateMaps(file: string) {
   let snap: ReturnType<typeof snapshotShape>;
   try {
-    snap = JSON.parse(fs.readFileSync(file, 'utf8'));
+    snap = JSON.parse(readState(file) ?? '');
     if (snap.version !== 1 || !Array.isArray(snap.verifications)) throw new Error('bad snapshot');
   } catch (e) {
-    fs.renameSync(file, `${file}.corrupt-${Date.now()}`);
+    quarantineState(file);
     console.error(`[maps] persisted state at ${file} was unreadable and was quarantined: ${(e as Error).message}`);
     return;
   }
