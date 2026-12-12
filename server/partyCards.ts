@@ -30,7 +30,8 @@ export class PartyStore {
     await this.db.exec(fs.readFileSync(MIGRATION(), 'utf8'));
   }
 
-  private async key(q: Q, tenant: string): Promise<Buffer> {
+  /** The tenant's token key, shared with the collision rules (policy tokens). */
+  async key(q: Q, tenant: string): Promise<Buffer> {
     const hit = this.keys.get(tenant);
     if (hit) return hit;
     await q.query('INSERT INTO party_token_key (tenant_id, key) VALUES ($1, $2) ON CONFLICT (tenant_id) DO NOTHING', [tenant, randomBytes(32)]);

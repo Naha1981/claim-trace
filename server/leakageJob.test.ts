@@ -11,9 +11,10 @@ function bookCsv(claims: number): string {
 
 test('a worker gives the same answer as the inline reader', async () => {
   const csv = bookCsv(3000);
-  const job = { mode: 'analyse' as const, fileName: 'book.csv', bytes: new TextEncoder().encode(csv) };
+  const now = '2026-12-12T08:00:00.000Z';
+  const job = { mode: 'analyse' as const, fileName: 'book.csv', bytes: new TextEncoder().encode(csv), now };
   const inWorker = await analyseInWorker(job);
-  const inline = await runLeakageJob({ mode: 'analyse', fileName: 'book.csv', bytes: new TextEncoder().encode(csv) });
+  const inline = await runLeakageJob({ mode: 'analyse', fileName: 'book.csv', bytes: new TextEncoder().encode(csv), now });
   assert.deepEqual(inWorker, inline);
   assert.equal(inWorker.format, 'csv');
 });

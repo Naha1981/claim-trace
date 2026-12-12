@@ -7,6 +7,8 @@ import { ingestCsvText } from '../src/lib/engine/claimsFileIngest';
 import { buildSixMonthReview } from '../src/lib/engine/sixMonthReview';
 import { syntheticSixMonthCsv } from '../src/lib/engine/syntheticSixMonth';
 import { analyseInWorker, LeakageJobError } from './leakageJob';
+import { collisionRulesForRows } from '../src/lib/engine/collisionRules';
+import { collisionSampleCsv } from '../src/lib/engine/collisionRulesSample';
 
 // Retrospective claims-file leakage review routes.
 // Read-only and in-memory: an uploaded file is analysed and discarded. Nothing
@@ -57,6 +59,7 @@ export function leakageRoutes() {
       ingest_report: report,
       ...analysis,
       review: buildSixMonthReview(rows, { analysis, ingest: report, synthetic: true }),
+      network: collisionRulesForRows(rows),
     });
   });
 
@@ -66,7 +69,16 @@ export function leakageRoutes() {
     const fileName = 'fictional-funeral-book-with-leakage.csv';
     const { rows, report } = ingestCsvText(funeralLeakageSample().csv, fileName, parseCsv);
     const analysis = analyseRows(rows);
-    res.json({ file_name: fileName, synthetic: true, format: 'csv', ingest_report: report, ...analysis, review: buildSixMonthReview(rows, { analysis, ingest: report, synthetic: true }) });
+    res.json({ file_name: fileName, synthetic: true, format: 'csv', ingest_report: report, ...analysis, review: buildSixMonthReview(rows, { analysis, ingest: report, synthetic: true }), network: collisionRulesForRows(rows) });
+  });
+
+  // Fictional book for the collision rules (Fraud Network Phase 2): one planted
+  // pattern and one innocent control per rule. Same ingest path as an upload.
+  r.get('/network-sample', (_req, res) => {
+    const fileName = 'synthetic-claim-network-book.csv';
+    const { rows, report } = ingestCsvText(collisionSampleCsv(), fileName, parseCsv);
+    const analysis = analyseRows(rows);
+    res.json({ file_name: fileName, synthetic: true, format: 'csv', ingest_report: report, ...analysis, review: buildSixMonthReview(rows, { analysis, ingest: report, synthetic: true }), network: collisionRulesForRows(rows) });
   });
 
   // Screening before payout. Open claims are checked against the whole file

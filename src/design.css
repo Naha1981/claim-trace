@@ -336,3 +336,22 @@ html .ct-app .ct-trend-swatch.is-var { background: var(--ct-amber); margin-left:
   html .ct-app .ct-recon-trend { grid-template-columns: minmax(0, 1fr); }
   html .ct-app .ct-recon-list ul { max-height: 300px; }
 }
+
+/* Claim network leads (collision rules, Fraud Network Phase 2) */
+.ct-net-lead { border: 1px solid var(--ct-rule); border-radius: var(--ct-radius-md); padding: 14px 16px; margin: 12px 0; min-width: 0; overflow-wrap: anywhere; }
+.ct-net-lead h4 { margin: 8px 0 2px; font-size: 1rem; }
+.ct-net-lead p { margin: 6px 0; }
+html .ct-app .ct-net-lead-head, .ct-net-lead-head { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; align-items: center; background: transparent; }
+.ct-net-rule { font-size: 0.85rem; margin-top: 0; }
+.ct-net-measure { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 16px; margin: 10px 0; }
+.ct-net-measure dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.75; }
+.ct-net-measure dd { margin: 2px 0 0; }
+.ct-net-hold { border-left: 4px solid var(--ct-red); background: var(--ct-red-bg); color: var(--ct-red); padding: 8px 12px; border-radius: var(--ct-radius-sm); }
+.ct-net-lane { font-size: 0.9rem; }
+.ct-net-matched summary { cursor: pointer; font-weight: 600; }
+.ct-net-form textarea { width: 100%; }
+.ct-net-lane-badge { align-self: flex-start; }
+html .ct-app .ct-net .ct-pill, .ct-net .ct-pill { display: inline-flex; width: auto; flex: 0 0 auto; font-size: 0.75rem; padding: 2px 8px; border-radius: var(--ct-radius-pill); border: 1px solid currentColor; }
+.ct-net .ct-pill.is-bad { color: var(--ct-red); background: var(--ct-red-bg); }
+.ct-net .ct-pill.is-ok { color: var(--ct-green); background: var(--ct-green-bg); }
+.ct-net .ct-pill.is-warn { color: var(--ct-amber); background: var(--ct-amber-bg); }
