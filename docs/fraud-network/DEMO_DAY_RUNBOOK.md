@@ -98,3 +98,12 @@ Every screen was checked for the synthetic label, the pilot banner and the banne
 | 3 | 13 of 13 | 14.3 s | 0 | 8 of 8 found, 0 of 6 look-alikes flagged | Fallback pictures taken from this run |
 
 The times are machine clicks. Spoken aloud, the flow takes the 5 minutes above.
+
+## The AI agents switch
+
+The demo site hides the AI agents group (AI agents, Agent operations hub, Scheduled checks, Agent connections),
+so insurers never see screens that look half-connected. Nothing is deleted.
+
+To bring it back: Render dashboard → **claimtrace-test** → **Environment** → set `CLAIMTRACE_AI_AGENTS_MENU`
+to `on` → **Save changes**. Render restarts the site in about a minute. Set it to `off` to hide the group again.
+

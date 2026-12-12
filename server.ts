@@ -47,6 +47,7 @@ import {toolsConnectRoutes} from './server/toolsConnect';
 import {workspaceIsolation,localWorkspaceKey} from './server/workspaceIsolation';
 import { attachStateDb, flushState, stateDbStatus } from './server/stateDb';
 import { healthProblem } from './server/healthCheck';
+import { mountUiSettings } from './server/uiSettings';
 import {ownerAdminRoutes} from './server/ownerAdmin';
 import {durableEnabled,restoreDurableFiles,startDurableMirror,flushDurableFiles,durableStatus} from './server/durableMirror';
 import {insuranceTeamRoutes} from './server/insuranceTeam';
@@ -300,6 +301,8 @@ async function startServer() {
   const visitorAddressLimit=(ip:string)=>visitorAddressLimiter.allow(ip);
   // Sample screens a signed-out visitor can read on a synthetic-data host (fictional data only).
   const VISITOR_SAMPLE_READS=['/enterprise/state','/intake/log','/synthetic-graph','/insurance-team','/v1/agent-ops/overview','/v1/worked-cases','/verification-costs/overview','/verification-costs/config','/ai/regulatory-feed','/infrastructure/health'];
+  // Public, read-only menu settings (which groups to show); mounted before sign-in checks.
+  mountUiSettings(app);
   app.use('/api/auth',authRoutes(),googleAuthRoutes());
   // Sample-tenant bearer tokens are a separate two-part demonstration
   // credential, never an account JWT. Keep their verifier confined to this

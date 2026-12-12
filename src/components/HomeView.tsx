@@ -7,6 +7,7 @@ import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
 import { executiveAttribution } from '../lib/engine/executiveValue';
 import { evaluateClaimTimers } from '../lib/engine/timers';
 import { useCurrentTime } from '../lib/useCurrentTime';
+import { useAgentsMenu } from '../lib/uiSettings';
 import { formatZar } from '../utils/format';
 import { MoneyTile } from './MoneyState';
 import type { NavRoute } from '../routes';
@@ -39,6 +40,8 @@ function daysLeft(c: ClaimPreviewRecord, nowIso: string): number {
 /** Home: what needs you, then the money. Same figures as the ledger; nothing is recalculated here. */
 export function HomeView({ claims, entries, recoveryCases, activeRole, onNavigate }: Props) {
   const nowIso = useCurrentTime();
+  // The AI agents switch (CLAIMTRACE_AI_AGENTS_MENU) also hides the "Your agents" card.
+  const agentsMenu = useAgentsMenu();
   const lost = React.useMemo(() => summarizeRecoveryPortfolio(recoveryCases).total_lost, [recoveryCases]);
   const summary = React.useMemo(() => summarizeLedger(entries, lost), [entries, lost]);
   const { net } = executiveAttribution(summary);
@@ -128,7 +131,7 @@ export function HomeView({ claims, entries, recoveryCases, activeRole, onNavigat
   return (
     <div className="ct-home">
       {claimsFirst ? <>{needs}{board}</> : <>{board}{needs}</>}
-      {team}
+      {agentsMenu === 'on' && team}
       <section className="ct-start" aria-label="Start something">
         <button type="button" className="ct-start-card" onClick={() => onNavigate('/leakage')}><History size={20} aria-hidden="true" /><strong>Run a look-back</strong><small>Check claims you already paid.</small></button>
         <button type="button" className="ct-start-card" onClick={() => onNavigate('/rooms' as NavRoute)}><MessagesSquare size={20} aria-hidden="true" /><strong>Open a team room</strong><small>People and agents, live.</small></button>
