@@ -46,7 +46,7 @@ export function FindingCitationPicker({ claimId, role, request, disabled, onSele
     } catch (e) { if (attempt.current === seq) setResult({ ...context, error: safeErrorText(e, 'Citation IDs could not be loaded.') }); }
   }
   return <section aria-label="Find citation record IDs" className="rounded border p-3 space-y-2">
-    <p className="text-xs">Find existing evidence IDs on this workspace claim only. IDs are citation candidates, not source verification or proof. Inspect the source through your authorised evidence process before citing it. Saving rechecks current metadata.</p>
+    <p className="text-xs">Find existing evidence IDs on this workspace claim only. IDs are citation candidates, not source verification or a finding. Inspect the source through your authorised evidence process before citing it. Saving rechecks current metadata.</p>
     <label className="block">Search citation IDs<input value={query} maxLength={256} disabled={disabled} className="block w-full rounded border p-2" onChange={e => { attempt.current++; setQuery(e.target.value); setResult(undefined); setNotice(''); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void load(1); } }} /></label>
     <button type="button" disabled={disabled || current?.busy} className="rounded border px-3 py-1 disabled:opacity-50" onClick={() => void load(1)}>{current?.busy ? 'Loading citation IDs…' : 'Find same-claim citation IDs'}</button>
     {current?.error && <p role="alert" className="text-red-700">{current.error}</p>}

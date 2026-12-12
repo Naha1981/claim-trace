@@ -109,7 +109,7 @@ export function HomeView({ claims, entries, recoveryCases, activeRole, onNavigat
       <header className="ct-card-head">
         <div>
           <h2>Money to date</h2>
-          <p className="ct-muted">Inspect the proof before relying on a figure.</p>
+          <p className="ct-muted">Inspect the evidence before relying on a figure.</p>
         </div>
         <button type="button" className="ct-btn ct-btn-outline" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value</button>
       </header>

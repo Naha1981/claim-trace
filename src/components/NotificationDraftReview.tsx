@@ -64,7 +64,7 @@ export function NotificationDraftReview({ role }: { role: RoleId }) {
     {current?.error && <p role="alert" className="mt-2 text-red-700">{current.error}</p>}
     {current?.data && <div aria-label="Notification draft snapshot" className="mt-3 space-y-2">
       <p className="break-all">Notification {current.data.notification_id} · Claim {current.data.claim_id} · Recipient reference {current.data.recipient_id} · SMS draft · English only</p>
-      <p className="whitespace-pre-wrap break-words rounded border p-3">{current.data.rendered_body}</p><p className="break-all text-xs">Reviewed content/target fingerprint: {current.data.draft_sha256}. Local metadata consistency only, not a signature or original-source proof.</p>
+      <p className="whitespace-pre-wrap break-words rounded border p-3">{current.data.rendered_body}</p><p className="break-all text-xs">Reviewed content/target fingerprint: {current.data.draft_sha256}. Local metadata consistency only, not a signature or original-source verification.</p>
       {current.data.wording_warnings.length > 0 && <p role="alert" className="text-amber-900">Wording checks flagged: {current.data.wording_warnings.join(', ')}. Approval is unavailable; no warning was cleared.</p>}
       {current.data.approval_integrity === 'review_required' && <p role="alert" className="text-amber-900">Retained approval metadata needs review. No approval is inferred or replaced.</p>}
       {current.data.status === 'draft_needs_rewording' && <p className="text-amber-900">Draft needs rewording. Read a separately corrected draft after authorised review; this panel does not edit it.</p>}

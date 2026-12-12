@@ -58,8 +58,8 @@ const KIND: Record<CheckKind, { issuer: Issuer; question: string; draft: (ref: s
   },
   parlour_invoice: {
     issuer: 'Funeral parlour',
-    question: 'Ask for the invoice and proof the funeral took place (burial order or cemetery record).',
-    draft: (ref) => `Claim ${ref}: please send your invoice for this funeral and proof that it took place, such as the burial order or cemetery record.`,
+    question: 'Ask for the invoice and evidence the funeral took place (burial order or cemetery record).',
+    draft: (ref) => `Claim ${ref}: please send your invoice for this funeral and evidence that it took place, such as the burial order or cemetery record.`,
   },
   doctor_notification: {
     issuer: 'Doctor',

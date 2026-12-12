@@ -53,7 +53,7 @@ function reservedReceipts(k: RecoveryCase): bigint | null {
 }
 
 
-// Current in-memory, single-unspecified-currency position; not bank-source proof.
+// Current in-memory, single-unspecified-currency position; not bank-source confirmation.
 function financialAmounts(k: RecoveryCase) {
   const reserved = reservedReceipts(k);
   if (reserved === null || reserved + BigInt(k.amount_written_off_cents) > BigInt(k.amount_paid_cents)
@@ -391,7 +391,7 @@ export function recoveryRoutes(): express.Router {
     if (p.bank_statement_id && p.bank_statement_id !== bankStatement) return res.status(409).json({ error: { code: 'BANK_PROOF_CONFLICT', message: 'The statement reference conflicts with the recorded receipt.' } });
     const response = () => ({ payment_id: p.payment_id, reconciliation_status: p.reconciliation_status, amount_recovered_cents: p.amount_cents, ledger_status: 'recovered', matched_by: p.matched_by, bank_statement_id: p.matched_bank_statement_id, bank_statement_line_id: p.bank_statement_line_id, cleared_at: p.cleared_at });
     if (p.reconciliation_status === 'cleared') {
-      if (p.bank_statement_line_id !== line || p.matched_bank_statement_id !== bankStatement) return res.status(409).json({ error: { code: 'BANK_PROOF_CONFLICT', message: 'A cleared receipt cannot be assigned different banking proof.' } });
+      if (p.bank_statement_line_id !== line || p.matched_bank_statement_id !== bankStatement) return res.status(409).json({ error: { code: 'BANK_PROOF_CONFLICT', message: 'A cleared receipt cannot be assigned a different bank record.' } });
       return res.json(response()); // Preserve original actor/time; no second event.
     }
     for (const other of cases.values()) {

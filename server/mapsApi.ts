@@ -471,7 +471,7 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
     if (mode() === 'nominatim') {
       const fp = await osmBuildingFootprint(lat, lon, env);
       audit(s.tenant_id, s.user_id, 'maps.building_footprint', { status: fp.status, mode: mode() });
-      return res.json({ status: fp.status, source: fp.source, mode: mode(), count: fp.count, innocent_explanations: fp.status === 'found' ? [] : INNOCENT_EXPLANATIONS, note: fp.status === 'found' ? 'OpenStreetMap lists a building within 40 m. This is open data, not proof of residence.' : 'No OpenStreetMap building within 40 m, or the lookup failed. That is a data gap, not a finding.' });
+      return res.json({ status: fp.status, source: fp.source, mode: mode(), count: fp.count, innocent_explanations: fp.status === 'found' ? [] : INNOCENT_EXPLANATIONS, note: fp.status === 'found' ? 'OpenStreetMap lists a building within 40 m. This is open data; it does not confirm residence.' : 'No OpenStreetMap building within 40 m, or the lookup failed. That is a data gap, not a finding.' });
     }
     const h = createHash('sha256').update(`footprint:${lat.toFixed(3)},${lon.toFixed(3)}`).digest();
     const found = h[0] % 4 !== 0;
@@ -614,7 +614,7 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
     if (e.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
     const bytes = evidenceImages.get(e.evidence_id);
     const type = bytes ? imageContentType(bytes) : null;
-    if (!bytes || !type) return err(res, 404, 'NOT_FOUND', 'No stored photo for this evidence record. The hash in the record is still the proof.');
+    if (!bytes || !type) return err(res, 404, 'NOT_FOUND', 'No stored photo for this evidence record. The hash in the record is still the evidence.');
     res.setHeader('Content-Type', type);
     res.setHeader('Cache-Control', 'private, max-age=3600');
     res.setHeader('X-Content-Type-Options', 'nosniff');

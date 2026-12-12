@@ -119,7 +119,7 @@ export function BotGroupChat() {
     const intent = detectBrowserTask(question);
     if (intent && !task && !webPlan) {
       setTask({ intent, status: 'proposed', steps: [] });
-      setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'I can do that as a browser task: ' + intent.summary + '. I sign in with the sample sign-in shown on the practice portal, fetch the data and screenshot each page with proof. Approve below and watch me work.', at: new Date().toISOString(), source: 'sample' }]);
+      setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'I can do that as a browser task: ' + intent.summary + '. I sign in with the sample sign-in shown on the practice portal, fetch the data and screenshot each page as evidence. Approve below and watch me work.', at: new Date().toISOString(), source: 'sample' }]);
     }
     for (const turn of turns) {
       await new Promise((r) => setTimeout(r, 550));
@@ -291,13 +291,13 @@ export function BotGroupChat() {
                 try {
                   const r = await runWebTask(webTask.plan);
                   setWebTask((t) => t && { ...t, status: 'done', result: r });
-                  setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'Done. Read ' + r.finalUrl + ' ("' + r.title + '"). Excerpt and SHA-256 proof below.', at: new Date().toISOString(), source: 'sample' }]);
+                  setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'Done. Read ' + r.finalUrl + ' ("' + r.title + '"). Excerpt and SHA-256 fingerprint below.', at: new Date().toISOString(), source: 'sample' }]);
                 } catch (err) {
                   const reason = err instanceof Error ? err.message : String(err);
                   if (reason === 'PAGE_NOT_BROWSER_READABLE' || reason === 'PAGE_TIMEOUT') {
                     const r = await sampleWebTaskResult(webTask.plan);
                     setWebTask((t) => t && { ...t, status: 'done', result: r });
-                    setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'This host could not read that page live from the browser. Showing the labelled sample proof shape below; nothing was fetched.', at: new Date().toISOString(), source: 'sample' }]);
+                    setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'This host could not read that page live from the browser. Showing the labelled sample evidence shape below; nothing was fetched.', at: new Date().toISOString(), source: 'sample' }]);
                   } else {
                     setWebTask((t) => t && { ...t, status: 'failed', error: safeErrorText(err) });
                   }
@@ -312,7 +312,7 @@ export function BotGroupChat() {
           {webTask.status === 'failed' && <p role="alert" className="text-amber-200 text-sm mt-3">Run stopped: {webTask.error}. Nothing was sealed or sent.</p>}
           {webTask.status === 'done' && webTask.result && (
             <div className="mt-3 rounded border border-slate-600 p-3 bg-slate-900 space-y-2">
-              {webTask.result.sample && <p className="text-xs text-amber-200 font-semibold">Sample proof - SYNTHETIC / FICTIONAL TEST DATA, no live fetch happened.</p>}
+              {webTask.result.sample && <p className="text-xs text-amber-200 font-semibold">Sample evidence - SYNTHETIC / FICTIONAL TEST DATA, no live fetch happened.</p>}
               <p className="text-sm font-semibold break-all">{webTask.result.title}</p>
               <p className="text-xs text-slate-300 break-all">{webTask.result.finalUrl} · read {new Date(webTask.result.fetchedAt).toLocaleString()}</p>
               <p className="text-xs whitespace-pre-wrap">{webTask.result.excerpt}</p>
@@ -334,7 +334,7 @@ export function BotGroupChat() {
                 try {
                   const r = await runPortalFetch({ portalId: task.intent.portalId, scopeIds: task.intent.scopeIds, username: 'agent@practice.example', password: 'Practice!234', iframe: frameRef.current, width: 760, cb: { onStep: (st) => setTask((t) => t && { ...t, steps: [...t.steps, st] }) } });
                   setTask((t) => t && { ...t, status: 'done', result: r });
-                  setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'Done. Fetched ' + r.tables.map((x) => x.label + ' (' + x.rows.length + ' rows)').join(' and ') + '. Each page screenshot is sealed with its SHA-256 below. Run proof: ' + r.runDigest.slice(0, 16) + '...', at: new Date().toISOString(), source: 'sample' }]);
+                  setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'Done. Fetched ' + r.tables.map((x) => x.label + ' (' + x.rows.length + ' rows)').join(' and ') + '. Each page screenshot is sealed with its SHA-256 below. Run fingerprint: ' + r.runDigest.slice(0, 16) + '...', at: new Date().toISOString(), source: 'sample' }]);
                 } catch (err) {
                   setTask((t) => t && { ...t, status: 'failed', error: safeErrorText(err) });
                 }

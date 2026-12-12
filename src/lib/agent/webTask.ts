@@ -119,7 +119,7 @@ export async function runWebTask(plan: WebTaskPlan): Promise<WebTaskResult> {
 /** Labelled sample read for hosts where the live fetch cannot run. */
 export async function sampleWebTaskResult(plan: WebTaskPlan): Promise<WebTaskResult> {
   const fetchedAt = new Date().toISOString();
-  const text = 'Sample read of ' + plan.url + ' - SYNTHETIC / FICTIONAL TEST DATA. On this preview host the page could not be read live from the browser, so this card shows the shape of the proof the live run posts: page title, excerpt, fetch time and SHA-256 of the bytes read.';
+  const text = 'Sample read of ' + plan.url + ' - SYNTHETIC / FICTIONAL TEST DATA. On this preview host the page could not be read live from the browser, so this card shows the shape of the evidence the live run posts: page title, excerpt, fetch time and SHA-256 of the bytes read.';
   return {
     url: plan.url,
     finalUrl: plan.url,

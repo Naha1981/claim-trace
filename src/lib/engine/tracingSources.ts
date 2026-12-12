@@ -80,7 +80,7 @@ export const DEATH_VERIFICATION_CHECKLIST: DeathChecklistStep[] = [
   },
   {
     step: '2. Estate file check',
-    detail: "Search the Master's deceased-estate system for an estate file in the reported name and ID. No estate file weeks after a reported death is a review lead, not proof.",
+    detail: "Search the Master's deceased-estate system for an estate file in the reported name and ID. No estate file weeks after a reported death is a review lead, not a finding.",
     source: "Master's Deceased Estates Online",
     url: 'https://dojonline.justice.gov.za',
     cost: 'Free',

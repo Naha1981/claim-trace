@@ -12,7 +12,7 @@ export function LandingIntro({ onOpenWorkedCase }: { onOpenWorkedCase: () => voi
   return (
     <section data-testid="landing-intro" aria-label="What ClaimTrace does" className="ct-welcome">
       <div>
-        <strong>ClaimTrace finds the Rands leaking out of claims, and keeps the proof.</strong>
+        <strong>ClaimTrace finds the Rands leaking out of claims, and keeps the evidence.</strong>
         <p>Bring claims in. Checks flag what looks wrong. Two people sign off what was saved.</p>
       </div>
       <button type="button" className="ct-btn ct-btn-secondary" onClick={onOpenWorkedCase}>See a worked example</button>

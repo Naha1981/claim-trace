@@ -28,7 +28,7 @@ test('initial page is unselected, honestly scoped and has no download or invente
   assert.match(f.container.textContent!, /No case is selected automatically/); assert(!f.button('Download selected')); assert.equal(f.downloads(), 0);
 }));
 test('selecting an entry shows missing proof and recorded flags without promoting it to assurance', () => fixture(async f => {
-  await f.click('SYN-002'); assert.match(f.container.textContent!, /Recorded yes · not authenticated bank cash/); assert.match(f.container.textContent!, /Proof still required/); assert.match(f.container.textContent!, /Calculated net recovered amount/); assert.match(f.container.textContent!, /not a gross bank-statement receipt/);
+  await f.click('SYN-002'); assert.match(f.container.textContent!, /Recorded yes · not authenticated bank cash/); assert.match(f.container.textContent!, /Evidence still required/); assert.match(f.container.textContent!, /Calculated net recovered amount/); assert.match(f.container.textContent!, /not a gross bank-statement receipt/);
   assert.match(f.container.textContent!, /0 related case evidence/); assert(f.button('Download selected draft dossier')); assert.equal(f.calls(), 0);
 }));
 test('specialist navigation preserves physical address, RICA SIM, AI agents and graph workbenches', () => fixture(async f => {

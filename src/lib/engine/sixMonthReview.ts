@@ -629,7 +629,7 @@ export function buildSixMonthReview(
       cash_received_zar: null,
       bank_reconciled_zar: null,
       note:
-        'Source overview totals include all retained source rows, not verified distinct payments. Exposure excludes exact export copies and repeated payment references; other overlaps remain unverified. Candidate repeat value requires distinct supplied payment references, not bank proof. Potential exposure is the supplied paid value on flagged claims. It is an upper bound: a flagged claim can still be genuine. Prevented, recovery, cash and bank figures stay empty until a person records them as events with proof.',
+        'Source overview totals include all retained source rows, not verified distinct payments. Exposure excludes exact export copies and repeated payment references; other overlaps remain unverified. Candidate repeat value requires distinct supplied payment references, not bank-confirmed. Potential exposure is the supplied paid value on flagged claims. It is an upper bound: a flagged claim can still be genuine. Prevented, recovery, cash and bank figures stay empty until a person records them as events with evidence.',
     },
     early_claims: earlyClaims,
     monitoring: buildMonitoring(rows, suspicious),

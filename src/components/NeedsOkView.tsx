@@ -220,7 +220,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
           </div>
           <div>
             <p className="text-sm font-semibold text-slate-100">Source support</p>
-            <p className="text-[13px] text-slate-400 mt-1">Sample claim record {selected.claim_id} · policy ref {selected.policy_ref}. Original documents live in Evidence; a lead is not proof.</p>
+            <p className="text-[13px] text-slate-400 mt-1">Sample claim record {selected.claim_id} · policy ref {selected.policy_ref}. Original documents live in Evidence; a lead is not a finding.</p>
           </div>
         </div>
 

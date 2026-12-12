@@ -53,7 +53,7 @@ export function analysePack(docs: Doc[]): { leads: Lead[]; not_assessed: string[
   if (claim && pay && need(!!val(claim, 'Bank reference') && !!val(pay, 'Bank reference'), 'Bank reference comparison needs both claim form and payment advice')) {
     const a = val(claim, 'Bank reference')!, b = val(pay, 'Bank reference')!;
     if (a !== b) push('bank_reference_differs', 'Payment destination needs review',
-      'The bank reference on the claim form differs from the payment advice. This is an investigation lead, not proof of wrongdoing or a verified saving.',
+      'The bank reference on the claim form differs from the payment advice. This is an investigation lead, not a finding of wrongdoing or a verified saving.',
       'An approved bank-detail change may not be included in this pack.',
       'Obtain the authorised beneficiary-change instruction and reconcile the payment destination through the insurer approved process.',
       paid ?? 0, [src(claim, 'Bank reference'), src(pay, 'Bank reference')]);
@@ -78,19 +78,19 @@ export function analysePack(docs: Doc[]): { leads: Lead[]; not_assessed: string[
     const x = val(a, label), y = val(b, label);
     if (a && b && x && y && x !== y)
       push(`${label.toLowerCase().replace(/ /g, '_')}_differs`, `${label} differs between documents`,
-        `The ${label.toLowerCase()} on ${a.name} differs from ${b.name}. This is an investigation lead, not proof of wrongdoing.`,
+        `The ${label.toLowerCase()} on ${a.name} differs from ${b.name}. This is an investigation lead, not a finding of wrongdoing.`,
         'A typing error, re-issued reference or document from another claim may have been included.',
         'Confirm the reference against the insurer system of record.', paid ?? 0, [src(a, label), src(b, label)]);
   }
   const cd = isoDate(val(claim, 'Claim date')), pd = isoDate(val(pay, 'Payment date')), inc = isoDate(val(pol, 'Inception date'));
   if (cd && pd && pd < cd)
     push('paid_before_claim', 'Payment date is before the claim date',
-      'The payment date is earlier than the claim date. This is a lead for review, not proof of wrongdoing.',
+      'The payment date is earlier than the claim date. This is a lead for review, not a finding of wrongdoing.',
       'The claim form may carry a later re-submission date, or the payment may relate to an earlier claim.',
       'Check the claim registration timestamp and the payment ledger.', paid ?? 0, [src(claim!, 'Claim date'), src(pay!, 'Payment date')]);
   if (cd && inc && cd < inc)
     push('claim_before_inception', 'Claim date is before policy inception',
-      'The claim date is earlier than the policy inception date. This is a lead for review, not proof of wrongdoing.',
+      'The claim date is earlier than the policy inception date. This is a lead for review, not a finding of wrongdoing.',
       'The policy may have been replaced or re-incepted, or the date may be mistyped.',
       'Check prior policy history and the original claim notification.', paid ?? 0, [src(claim!, 'Claim date'), src(pol!, 'Inception date')]);
   return { leads, not_assessed: na };
@@ -110,7 +110,7 @@ export function crossPackLeads(packs: Array<{ id: string; docs: Doc[] }>): Lead[
     const claims = new Set(hits.map((h) => h.claim));
     if (hits.length > 1 && claims.size > 1)
       out.push(mk(++n, 'payment_reference_reused', 'Same payment reference appears on different claims',
-        'The same payment reference appears on payment advices for different claims. This is an investigation lead, not proof of a duplicate payment.',
+        'The same payment reference appears on payment advices for different claims. This is an investigation lead, not a confirmed duplicate payment.',
         'A batch payment or a reference re-used by the payer system may cover several claims.',
         'Check the bank statement lines for each payment.', null, 0,
         hits.map((h) => ({ file: `${h.pack}/${h.doc.name}`, page: get(h.doc, 'Payment reference')?.page ?? null, field: 'Payment reference', value: ref }))));

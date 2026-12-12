@@ -19,7 +19,7 @@ export const NO_IMAGERY_NOTE =
 export function evidenceLabel(verificationMode: string, evidenceMode?: string): string {
   const mode = evidenceMode ?? verificationMode;
   if (verificationMode === 'simulated' || mode === 'simulated') return 'Simulated sample, not a verified fact';
-  if (mode === 'nominatim') return 'Open data record (OpenStreetMap), not proof of residence';
+  if (mode === 'nominatim') return 'Open data record (OpenStreetMap), does not confirm residence';
   if (verificationMode === 'live' && mode === 'live') return 'Verified Fact';
   return 'Simulated sample, not a verified fact';
 }

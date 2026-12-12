@@ -70,9 +70,9 @@ export const NAV_SECTIONS: NavSection[] = [
     { route: '/dispatch', label: 'Dispatch centre', intro: 'Reviewed packs that are ready to deliver.', tab: true },
   ] },
   { id: 'value', label: 'Value & Reports', home: '/savings-ledger', placement: 'primary', pages: [
-    { route: '/savings-ledger', label: 'Savings ledger', intro: 'Every Rand protected, saved, found and recovered, with its proof.', tab: true },
+    { route: '/savings-ledger', label: 'Savings ledger', intro: 'Every Rand protected, saved, found and recovered, with its evidence.', tab: true },
     { route: '/executive', label: 'Executive board', intro: 'Net value for the board, with costs taken off.', tab: true },
-    { route: '/value-evidence', label: 'Evidence & value', intro: 'The proof trail behind each value figure.', tab: true },
+    { route: '/value-evidence', label: 'Evidence & value', intro: 'The evidence trail behind each value figure.', tab: true },
     { route: '/rand-found', label: 'Rand found', intro: 'A sealed statement of savings found.', tab: true },
     { route: '/verification-costs', label: 'Verification costs', intro: 'What each check costs and what it saved.', tab: true },
     { route: '/value-board', label: 'Finance sign-off', intro: 'Two people sign off each figure before it counts.', tab: true },

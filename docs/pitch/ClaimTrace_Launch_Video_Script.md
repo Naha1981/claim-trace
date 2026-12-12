@@ -9,7 +9,7 @@ _Draft 1 · 29 Nov 2026 · Runtime about 4 minutes · 16:9 screen recording with
 |---|---|
 | **Goal** | Show an insurer, in four minutes, how ClaimTrace finds money already lost, speeds up good claims, holds risky ones, and keeps a person in charge. |
 | **Audience** | Heads of claims, fraud and finance at South African life and funeral insurers. |
-| **Story** | One working day: the money on Home, a look-back over paid claims, a decision by a person, the case file, the live team room with AI agents, then proof and value. |
+| **Story** | One working day: the money on Home, a look-back over paid claims, a decision by a person, the case file, the live team room with AI agents, then evidence and value. |
 | **Tone** | Calm, confident, plain words. No hype. Say "lead", not "fraudster". Say "draft", not "sent". |
 | **Line to land** | "ClaimTrace finds money already lost, speeds up the good claims, holds the risky ones, and only people make decisions." |
 
@@ -109,13 +109,13 @@ Click = what to do on screen. Voice-over = what to say. On-screen text = caption
 | 2 | Click the Activity tab, then Running now. Click "Run step" on step 1 (Open registry page), then "Approve" on the next step. | The browser agent works one step at a time on a sample company registry, and a person approves each step. | You approve every step |
 | 3 | Point at the last step, "Submit request form", marked "Blocked, agent never submits". | And it stops before Submit. It never presses it. | The agent never submits |
 
-### Scene 9. Proof: the evidence vault (3:20 - 3:35)
+### Scene 9. Evidence vault: tamper check (3:20 - 3:35)
 
 **Screen:** Compliance > Evidence vault (/vault)
 
 | # | Click | Voice-over | On-screen text |
 |---|---|---|---|
-| 1 | Open Compliance in the menu, click Evidence vault. Click "Run Tamper Check". | Every piece of evidence is fingerprinted with SHA-256 and chained. Change one byte and the check shows it. That is proof an auditor, an ombud or a court can follow. | Tamper-evident · SHA-256 chain |
+| 1 | Open Compliance in the menu, click Evidence vault. Click "Run Tamper Check". | Every piece of evidence is fingerprinted with SHA-256 and chained. Change one byte and the check shows it. That is evidence an auditor, an ombud or a court can follow. | Tamper-evident · SHA-256 chain |
 
 ### Scene 10. Value: every Rand counted and signed off (3:35 - 3:50)
 
@@ -185,7 +185,7 @@ Click = what to do on screen. Voice-over = what to say. On-screen text = caption
 
 **Scene 8 (3:00 - 3:20)** Give the team a job in plain words. Fetch portal data, read a file, check an address, check a SIM, and more. The browser agent works one step at a time on a sample company registry, and a person approves each step. And it stops before Submit. It never presses it.
 
-**Scene 9 (3:20 - 3:35)** Every piece of evidence is fingerprinted with SHA-256 and chained. Change one byte and the check shows it. That is proof an auditor, an ombud or a court can follow.
+**Scene 9 (3:20 - 3:35)** Every piece of evidence is fingerprinted with SHA-256 and chained. Change one byte and the check shows it. That is evidence an auditor, an ombud or a court can follow.
 
 **Scene 10 (3:35 - 3:50)** Every Rand is counted: found, protected, recovered. Two people in Finance sign it off, and the board pack comes from the server.
 

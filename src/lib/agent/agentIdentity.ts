@@ -25,7 +25,7 @@ export const AGENTS: AgentIdentity[] = [
   { id: 'fraud', name: 'Fraud Intelligence Bot', short: 'Fraud', job: 'Patterns across claims', color: '#7C3AED', tint: '#EFE8FD', ink: '#5B21B6', icon: 'robot' },
   { id: 'document', name: 'Document Bot', short: 'Document', job: 'Reads forms and certificates', color: '#0E9AAE', tint: '#E3F6F8', ink: '#0B6B79', icon: 'file' },
   { id: 'financial', name: 'Financial Bot', short: 'Financial', job: 'Payments and bank details', color: '#1C9A4A', tint: '#E4F6EA', ink: '#136B33', icon: 'bars' },
-  { id: 'evidence', name: 'Evidence Bot', short: 'Evidence', job: 'Keeps the proof chain', color: '#EA6A0C', tint: '#FDEEE2', ink: '#A9480A', icon: 'folder' },
+  { id: 'evidence', name: 'Evidence Bot', short: 'Evidence', job: 'Keeps the evidence chain', color: '#EA6A0C', tint: '#FDEEE2', ink: '#A9480A', icon: 'folder' },
   { id: 'critic', name: 'Critic Bot', short: 'Critic', job: 'Challenges every finding', color: '#D9870B', tint: '#FDF3E1', ink: '#8E5605', icon: 'scales' },
   { id: 'chief', name: 'Chief Investigator Bot', short: 'Chief', job: 'Sums up and recommends', color: '#1E2A5A', tint: '#1E2A5A', ink: '#FFFFFF', icon: 'crown' },
   { id: 'address', name: 'Address Bot', short: 'Address', job: 'Address and street photo check', color: '#DB2777', tint: '#FCE8F1', ink: '#A3195A', icon: 'pin' },

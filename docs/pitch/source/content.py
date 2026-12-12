@@ -47,7 +47,7 @@ S.append(("The one-minute pitch", [
         "Every identity check costs money. Home Affairs charges R 10 for a real-time check, or R 1 per field in a batch (since 1 Jul 2025). Most insurers pay full price for every check.",
     ]),
     ('h2', "What ClaimTrace does"),
-    ('p', "ClaimTrace finds the Rands leaking out of claims, and keeps the proof. In one place it:"),
+    ('p', "ClaimTrace finds the Rands leaking out of claims, and keeps the evidence. In one place it:"),
     ('bullets', [
         "Looks back over claims you already paid and ranks the ones worth a second look (Look-back).",
         "Speeds up honest claims and holds risky ones before payment (Claims and Needs your OK).",
@@ -66,7 +66,7 @@ S.append(("The one-minute pitch", [
 S.append(("What the insurer sees first", [
     ('p', "The first screen is Home. It is built to answer three questions in five seconds: what needs me, how much money is at stake, and what do I do next."),
     ('table', ["Part of Home", "What it shows (sample figures)", "Why the insurer cares"], [
-        ["Headline", "\"ClaimTrace finds the Rands leaking out of claims, and keeps the proof.\"", "Says the value in one line."],
+        ["Headline", "\"ClaimTrace finds the Rands leaking out of claims, and keeps the evidence.\"", "Says the value in one line."],
         ["Green key card", "Net value to date R 518 375, with one button: Review what needs you.", "The money and the next step in one glance."],
         ["Today", "Waiting 10. Overdue 7. Cleared 1.", "How much work is on the desk right now."],
         ["Needs you", "10 claims waiting, ranked by deadline then Rand. Example: POL-SYN-5104, agent pattern to check, overdue, R 120 000.", "Regulated clocks and money at risk. This is the first worry of a claims head."],
@@ -79,7 +79,7 @@ S.append(("What the insurer sees first", [
     ('bullets', [
         "1. Money: how much is leaking, how much we protected, how much came back to the bank.",
         "2. Deadlines: which claims breach the regulated clock first (2 + 14 South African business days).",
-        "3. Proof: can every Rand and every decision be traced to evidence that would stand up in front of a court, an ombud or an auditor?",
+        "3. Evidence: can every Rand and every decision be traced to evidence that would stand up in front of a court, an ombud or an auditor?",
         "4. Control: does a person decide? (Yes, always. The AI only drafts.)",
         "5. Privacy and hosting: POPIA, data kept in South Africa, no claim text sent to an overseas AI model.",
         "6. Cost: what does the platform cost, and does it save more than it costs?",
@@ -178,7 +178,7 @@ feat("Recovery", "Dispatch centre", "Letters go out without a second check.", "H
 # Value
 feat("Value & Reports", "Savings ledger", "Savings claims are vague and cannot be audited.", "Every Rand sits in one of five states: found, protected, recovery started, cash received, bank-reconciled.", "Position, reconciliation and transaction views with receipts.", "Found R 1 280 000; protected R 572 000; recovery started R 1 170 000; received R 240 000; reconciled R 201 500.", "Ledger engine with frozen statement hashes.", "LIVE")
 feat("Value & Reports", "Executive board", "Executives get numbers they cannot trace.", "Executive, claims manager and investigator views with links to evidence.", "Traceable KPIs and a draft dossier.", "The CEO clicks \"How are these calculated?\" and sees the source of R 518 375.", "Executive value engine.", "LIVE")
-feat("Value & Reports", "Evidence & value", "Different teams need different proof.", "Value evidence by audience (CFO, investigators, IT) and per record.", "A proof trail for every value item.", "Finance opens SYN-002 (cash recovered) and sees it is bank-reconciled.", "Value evidence engine.", "LIVE")
+feat("Value & Reports", "Evidence & value", "Different teams need different evidence.", "Value evidence by audience (CFO, investigators, IT) and per record.", "An evidence trail for every value item.", "Finance opens SYN-002 (cash recovered) and sees it is bank-reconciled.", "Value evidence engine.", "LIVE")
 feat("Value & Reports", "Rand found", "One defensible headline number is needed.", "Adds only confirmed protected value, bank-reconciled cash and spend avoided. Unreconciled cash and estimates are left out.", "A Rand-found PDF statement.", "R 890 500 = R 572 000 protected + R 201 500 reconciled + R 117 000 avoided.", "jsPDF.", "LIVE")
 feat("Value & Reports", "Verification costs", "Insurers overpay for Home Affairs and bureau checks.", "Routes each check to the cheapest suitable option, buys only the fields needed, blocks duplicates and invalid IDs, reconciles provider invoices.", "Estimated, verified and net saving; CFO statement PDF; rate card; invoice reconciliation.", "A monthly death sweep of 100 000 policies buys only the \"alive or deceased\" field in batch: R 1 each instead of R 10.", "Verification cost engine, synthetic policy book, hash-chained ledger.", "LIVE engine; SAMPLE providers")
 feat("Value & Reports", "Finance sign-off", "Savings are billed before anyone checks them.", "Each money type stays on its own line; only Finance-approved items can be billed; two sign-offs needed.", "Board PDF and Finance statement, CSV export, deadline clock.", "Finance-approved R 348 500; fees due R 60 850 under the sample fee table.", "Server PDF, sign-off workflow.", "LIVE")
@@ -194,8 +194,8 @@ feat("AI agents", "Browser agent (computer use)", "Staff retype searches into pu
 feat("AI agents", "Scheduled checks", "Checks are forgotten when people are busy.", "9 jobs from hourly to monthly, each producing drafts.", "Drafted escalations, reports and reviews.", "Monday morning: the weekly duplicate audit draft is waiting.", "Scheduler, ops screen.", "LIVE")
 feat("AI agents", "Agent connections", "Evidence sits in e-mail, chat and drives.", "Read-only search across 13 work apps; drafts only; correlate across tools.", "Hashed attachments and correlated leads.", "A WhatsApp message and a Drive file both mention the same parlour.", "Composio (demo only), replaced by the insurer's own integrations.", "SAMPLE")
 # Compliance
-feat("Compliance", "Controls and audit trail", "Regulators and auditors ask for proof of controls.", "10 controls (CG-01 to CG-10), agent analytics, recorded audit events, regulatory research.", "CSV exports and an auditable control list.", "Show the auditor that no adverse decision is automated (CG-01, POPIA s71).", "Audit store, compliance engine.", "LIVE")
-feat("Compliance", "Evidence vault", "Evidence can be changed after the fact.", "Seals each item with a SHA-256 hash chain and a Merkle root; tags each item by strength; tamper check.", "A tamper-evident evidence record with inclusion proofs.", "Run the tamper check: 6 of 6 records intact.", "Pure TypeScript SHA-256, hash chain, Merkle tree.", "LIVE")
+feat("Compliance", "Controls and audit trail", "Regulators and auditors ask for evidence of controls.", "10 controls (CG-01 to CG-10), agent analytics, recorded audit events, regulatory research.", "CSV exports and an auditable control list.", "Show the auditor that no adverse decision is automated (CG-01, POPIA s71).", "Audit store, compliance engine.", "LIVE")
+feat("Compliance", "Evidence vault", "Evidence can be changed after the fact.", "Seals each item with a SHA-256 hash chain and a Merkle root; tags each item by strength; tamper check.", "A tamper-evident evidence record with inclusion checks.", "Run the tamper check: 6 of 6 records intact.", "Pure TypeScript SHA-256, hash chain, Merkle tree.", "LIVE")
 feat("Compliance", "Consent", "Policies are taken out on people who never agreed.", "Consent and channel gaps, burner-SIM signals, WhatsApp/USSD consent simulator with a silent \"Not Me\" duress option.", "Consent gap lists and duress alerts.", "21 of 30 third-party policies; 5 missing consent; R 2 000 000 exposed.", "Consent engine.", "SAMPLE channel")
 feat("Compliance", "POPIA and privacy", "POPIA breaches carry fines and reputational damage.", "Consent coverage, retention, rights requests (access, correction, deletion), breach-alert drafts, ID masking by role.", "A monthly POPIA review draft.", "Log a deletion request and track it to closure.", "POPIA API, role masking.", "LIVE")
 feat("Settings & Help", "Sign-in, roles and two-factor", "Shared logins break accountability.", "Organisation accounts, roles, RFC 6238 two-factor codes, tenant isolation. Google sign-in shows only on hosts where it is set up.", "Every action tied to a named person.", "Maria (forensics) and the finance user see different screens.", "Identity service, TOTP, RBAC matrix.", "LIVE")
@@ -352,7 +352,7 @@ S.append(("The AI: how it works and how it works with the software", [
         ["Browser task (public register)", "Fill the search on an approved public register such as CIPC or HPCSA, read the record, capture it.", "Step plan shown first; Run or Skip each step; typing and clicking need Approve; stops before submit. Register access is a labelled placeholder today."],
         ["Form fill from chat", "Fill a form with proposed values (practice call-back form).", "You see every field and value first. Fill only after Approve. Always stops before Submit. Payment, login, banking and card forms are refused outright."],
         ["Portal fetch", "Sign in to a claims portal, fetch tables (claims register, payments), take screenshots.", "Practice portal only today. Sign-in is used once and held in memory, never stored. Real portals plug into the hosted worker later, never with stored passwords."],
-        ["Web read", "Open a public web page and pull out an answer.", "Read-only. No forms, logins, posts or purchases. Proof is a SHA-256 of what was read."],
+        ["Web read", "Open a public web page and pull out an answer.", "Read-only. No forms, logins, posts or purchases. The record is a SHA-256 fingerprint of what was read."],
     ]),
     ('h3', "The isolated portal runner"),
     ('bullets', [
@@ -389,7 +389,7 @@ S.append(("Verification: fake deaths, SIM and RICA, and cheaper Home Affairs che
     ('h3', "1. The six-step death checklist (free checks first)"),
     ('table', ["Step", "What to do", "Source", "Cost"], [
         ["1. Original death report", "Get the original death notice (form DHA-1663) and confirm it with Home Affairs through the insurer's accredited channel.", "Department of Home Affairs", "Official channel (paid)"],
-        ["2. Estate file", "Search for a deceased-estate file in the name and ID. No file weeks later is a lead, not proof.", "Master's Deceased Estates Online", "Free"],
+        ["2. Estate file", "Search for a deceased-estate file in the name and ID. No file weeks later is a lead, not a finding.", "Master's Deceased Estates Online", "Free"],
         ["3. Gazette notice", "Search deceased-estate notices (Forms J187/J29) and compare the executor with the claimant.", "Gazettes.Africa", "Free"],
         ["4. Funeral parlour", "Call the parlour on an independently found number and confirm the service took place.", "Claim documents", "Free"],
         ["5. Certifying doctor", "Contact the doctor through practice records, not the number on the form.", "Claim documents", "Free"],
@@ -476,7 +476,7 @@ S.append(("How reports, evidence and the court pack are put together", [
         "Every document, photo, screenshot or capture goes into the evidence vault (drag and drop, camera or browse).",
         "Each item must be tagged by strength: Verified fact, Documented allegation, Inference, Hypothesis or Unknown. The tag cannot be left empty.",
         "Each item gets a SHA-256 fingerprint and is linked to the one before it (a hash chain). Changing any item breaks the chain.",
-        "A Merkle root gives one fingerprint for the whole vault, and each item has an inclusion proof.",
+        "A Merkle root gives one fingerprint for the whole vault, and each item can be checked against it.",
         "\"Run tamper check\" re-checks every link. \"Simulate tamper attack\" shows what a broken chain looks like.",
         "Agent screenshots and map captures are sealed only after a reviewer approves.",
         "Honest note: this is tamper-evident custody. It is not a legal admissibility ruling. A court still decides.",
@@ -520,7 +520,7 @@ S.append(("Connections: stakeholders and third-party tools", [
         ["Head of Forensics and investigators", "Case workspace, checks, AI team, bot builder.", "Complete case files."],
         ["Legal and recoveries", "Recovery desk, legal escalation, dispatch.", "Legal drafts and recovery ranking."],
         ["Finance and CFO", "Savings ledger, Finance sign-off, bank reconciliation, verification costs.", "Signed-off numbers and statements."],
-        ["Compliance and Information Officer (DPO)", "Compliance, vault, consent, POPIA.", "Proof of controls and privacy."],
+        ["Compliance and Information Officer (DPO)", "Compliance, vault, consent, POPIA.", "Evidence of controls and privacy."],
         ["Underwriters", "Risk scores, agent and provider patterns.", "Feedback on bad business."],
         ["Board and executives", "Executive board, reports.", "Traceable board packs."],
         ["Claimants and families", "Not users. Benefit from the fast track, neutral wording and an appeal route.", "Fair, faster treatment."],
@@ -583,7 +583,7 @@ B["Home (/)"] = [
     ("Review what needs you", "Opens Needs your OK."),
     ("Each waiting claim row (e.g. POL-SYN-5104, R 120 000)", "Opens that claim's decision."),
     ("See all that need you", "Opens the full queue."),
-    ("Open evidence & value", "Opens the money proof page."),
+    ("Open evidence & value", "Opens the money evidence page."),
     ("Run a look-back", "Opens Look-back to check claims already paid."),
     ("Review what needs you", "Opens Needs your OK."),
     ("Open a team room", "Opens Investigation rooms."),
@@ -715,7 +715,7 @@ B["Bank reconciliation (/bank-reconciliation) and Dispatch (/dispatch)"] = [
 B["Value pages"] = [
     ("Savings ledger tabs: Position, Reconciliation, Transactions; How the ledger counts", "Ledger views."),
     ("Executive tabs: Executive, Claims manager, Investigator; Review; Open the tray; Open decisions", "Executive views."),
-    ("Evidence & value: CFO, Investigation team, IT; value record rows", "Proof by audience."),
+    ("Evidence & value: CFO, Investigation team, IT; value record rows", "Evidence by audience."),
     ("Rand found: Export PDF statement", "Downloads the statement."),
     ("Verification costs tabs: Savings, Run a check, Book sweep, Invoices, Rate card, Ledger", "Cost views."),
     ("Switch to shadow / Run check / Run sweep / Load sample invoice / Reconcile / Add rate / CFO statement (PDF)", "Cost actions."),
@@ -819,7 +819,7 @@ S.append(("What is live, what is sample, and what is still open", [
 # ---------------------------------------------------------------- glossary
 S.append(("Plain-language glossary", [
     ('table', ["Term", "Meaning"], [
-        ["Lead", "Something worth a second look. Not proof."],
+        ["Lead", "Something worth a second look. Not a finding."],
         ["Innocent explanation", "A normal reason the signal could appear."],
         ["Four-eyes", "Two different people must approve."],
         ["Protected", "A risky payment stopped before it left."],

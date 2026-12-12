@@ -488,7 +488,7 @@ export function ingestClaimRows(
   if (rowsMissingDate > 0) warnings.push(`${rowsWord(rowsMissingDate)} had no readable claim date.`);
   if (amountsNotUnderstood > 0) warnings.push(`${amountsNotUnderstood} amount${amountsNotUnderstood === 1 ? '' : 's'} could not be read safely (for example "1.500"); left blank, not guessed. Check the original file.`);
   if (datesNotUnderstood > 0) warnings.push(`${datesNotUnderstood} date${datesNotUnderstood === 1 ? '' : 's'} not understood; skipped in date checks.`);
-  if (duplicateRowsRetained > 0) warnings.push(`${duplicateRowsRetained} identical export rows retained for payment-run verification; not proof of additional payments.`);
+  if (duplicateRowsRetained > 0) warnings.push(`${duplicateRowsRetained} identical export rows retained for payment-run verification; not evidence of additional payments.`);
   if (rejected.length) warnings.push(`${rejected.length} rows excluded from analysis: see rejected_rows. No original source is overwritten.`);
 
   return {

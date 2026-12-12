@@ -245,7 +245,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
             </div>
             {verification.merkle_root && (
               <div className="text-xs opacity-90 mt-1">
-                Merkle root <span className="font-mono break-all">{verification.merkle_root.slice(0, 20)}…</span>, one fingerprint for the whole vault; every record has an inclusion proof.
+                Merkle root <span className="font-mono break-all">{verification.merkle_root.slice(0, 20)}…</span>, one fingerprint for the whole vault; every record can be checked against that root.
                 <details className="mt-1"><summary className="cursor-pointer">Full root</summary><p className="font-mono break-all mt-1">{verification.merkle_root}</p></details>
               </div>
             )}

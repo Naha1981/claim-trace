@@ -155,7 +155,7 @@ export function RiskRadar({ claims }: { claims: ClaimPreviewRecord[] }) {
                           ))}
                         </ul>
                       ) : (
-                        'No listed signal · not proof of validity'
+                        'No listed signal · does not confirm validity'
                       )}
                     </td>
                     <td>
