@@ -83,7 +83,9 @@ test('AI governance page lists every use and the downloadable pack has the sign-
     const { createRoot } = await import('react-dom/client');
     const root = createRoot(el);
     await act(async () => root.render(React.createElement(AiGovernanceView)));
-    assert.equal(el.querySelectorAll('[data-testid=ag-register] > li').length, 6);
+    // Six uses plus 'AI drafts with your own key' (13 Dec 2026).
+    assert.equal(el.querySelectorAll('[data-testid=ag-register] > li').length, 7);
+    assert.match(el.querySelector('[data-testid=ag-register]')!.textContent!, /AI drafts with your own key/);
     assert.match(el.querySelector('[data-testid=ag-open]')!.textContent!, /liveness/i);
     await act(async () => root.unmount());
   });

@@ -54,7 +54,7 @@ Status on 13 Dec 2026, branch `arena/d4ca1e25-claim-trace`. Every number below c
 - **Accountability for a wrong decision:** The insurer's decision-maker is accountable, as today. ClaimTrace records who decided what, when and why, in a hash-chained audit log.
 - **Bias against rural or informal funerals:** Rules compare like with like. For example, late registrations are compared with other doctors at the same Home Affairs office, because rural offices are slower. Rule j now needs at least 4 late registrations before a lead. Fairness on real data is untested.
 - **How do the FSCA and PA view a vendor influencing claims?** The software does not decide claims; it gives reviewers leads. Under outsourcing rules you remain responsible, and the audit trail shows the human decision.
-- **Where AI decides versus rules:** AI decides nothing. All 14 agents run on rules, and real AI stays off until decision D1.
+- **Where AI decides versus rules:** AI decides nothing. All 14 agents find issues with rules. When AI is switched on with an API key, it writes a plain-English draft from the rule findings, labelled as a draft for a person to check.
 - **Continuity and exit if we fail:** Your data lives in your own copy. Exports are standard CSV, XLSX and PDF, and the rules are documented. Escrow of the code is to be agreed.
 
 ## Head of Claims
@@ -103,8 +103,8 @@ Status on 13 Dec 2026, branch `arena/d4ca1e25-claim-trace`. Every number below c
 - **Who can see it?** Signed-in users with roles and MFA. Sensitive fields are masked by role, and opening one needs a reason, which is logged.
 - **JS2?** Joint Standard 2 of 2024 applies to you. ClaimTrace has the security rules and CI scanners, but no JS2 mapping has been done; that is to build with your team.
 - **Pen test, SOC 2 or ISO 27001?** None. A free local scan was done (`docs/security/DEPENDENCY_SCAN_2026-12-13.md`): 0 critical, 2 high and 6 moderate, all through the spreadsheet library and none reachable. There is also a security gate review (finding CT-SEC-01, fixed).
-- **Separation between insurers:** One copy and storage per insurer (a non-negotiable). The signed-in token sets the organisation, and the client cannot choose it. Insurer-level isolation has not passed acceptance yet.
-- **What leaves your environment, and which AI or outside services touch it?** Nothing today: every outside source is off or synthetic, and real AI is off. When live, only the fields a check needs go to the contracted provider, and the log keeps a keyed hash, not the data.
+- **Separation between insurers:** Each insurer signs up as its own organisation, with its own users, roles and two-step sign-in. The signed-in token sets the organisation, and the browser cannot choose it. Tested on 13 Dec 2026: a second insurer could not see the first insurer's claims, uploaded files, users or agent chats. No outside security test has been done yet.
+- **What leaves your environment, and which AI or outside services touch it?** Outside data sources are off or synthetic. AI is off unless the operator adds an API key; then only the question and the rule findings go to that AI provider, with ID numbers and other personal details removed first. When live, only the fields a check needs go to the contracted provider, and the log keeps a keyed hash, not the data.
 - **Secrets and privileged access:** Secrets are in environment settings, never in git (scanned by gitleaks and trufflehog in CI). Provider keys are never logged. Mode changes need the head of forensics or the information officer.
 - **Incident response and breach notice speed:** The breach alert clock counts from discovery against a 72-hour internal target (illustrative). Notifying the Information Regulator is a human decision. A formal runbook is to be written with you.
 - **Securing agents and browser tools:** Agents read and propose only. Running a check needs a person, a purpose and a claim reference. Browser tasks stop before submit, and no software touches a register website.
@@ -150,11 +150,11 @@ Status on 13 Dec 2026, branch `arena/d4ca1e25-claim-trace`. Every number below c
 
 ## AI governance
 
-- **Which parts use AI?** None by default. Model mode is "rules_only". An optional local drafting model (same machine only, no cloud) exists but is off. Text reading (OCR) uses Tesseract.
+- **Which parts use AI?** Leads come from rules, not AI. When switched on with an API key, AI writes drafts: agent answers from the rule findings, team chat and research summaries. Text reading (OCR) uses Tesseract, and the photo check uses an open model on the server.
 - **Training on our data?** No. There is no trained model.
-- **Explaining AI output:** Not applicable today; every output is a rule with its reason.
+- **Explaining AI output:** Every lead is a rule with its reason. An AI draft sits beside the rule findings it was written from, so a reviewer can compare it line by line.
 - **Drift and error monitoring:** Look-alike books are re-run on every rule change, and checks that would mislead on a given file stand down with a note.
-- **Which provider, and where it runs:** None (decision D1 is held).
+- **Which provider, and where it runs:** The provider whose key is configured (any OpenAI-compatible service, such as OpenAI, Google Gemini or Anthropic). It runs at that provider. The status page /api/ai/status shows the provider and model, never the key.
 - **What stops an unapproved agent action?** In code, agents can only propose. Running a check refuses an agent caller, and the approval card cannot be switched off, even by the optional claims-agents service.
 - **FSCA AI expectations:** Principles are under consideration. The current design keeps a person in charge, explains every output and logs everything.
 

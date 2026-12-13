@@ -1,3 +1,4 @@
+import { saIdChecksumValid } from '../src/lib/engine/docForensics';
 import { parseZarAmount } from '../src/lib/engine/zarAmount';
 import express from 'express';
 import { authUserOf } from './auth';
@@ -57,6 +58,19 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
   return { claims, ledger, skipped };
 }
 
+/** Cells shaped like real South African ID numbers (13 digits, a real date of birth, a valid check digit).
+ * A warning only: test files may use such numbers; it never blocks an upload. */
+export function realShapedIdCount(rows: Iterable<Record<string, string>>): number {
+  let n = 0;
+  for (const raw of rows) for (const v of Object.values(raw)) {
+    const d = String(v ?? '').replace(/\s/g, '');
+    if (!/^\d{13}$/.test(d)) continue;
+    const mm = Number(d.slice(2, 4)), dd = Number(d.slice(4, 6));
+    if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31 && saIdChecksumValid(d)) n += 1;
+  }
+  return n;
+}
+
 export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => boolean, freezeIntake?: FreezeIntake): express.Router {
   const r = express.Router();
   r.post('/store-file', async (req, res) => {
@@ -99,7 +113,7 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
         try { intake = await freezeIntake({ tenant: user.tenant_id, actor: user.email, role: user.role }, { file_name: fileName, headers, raw_by_source_row: rawBySourceRow, rows, refs }); }
         catch { intake = null; console.warn('[ClaimTrace] intake snapshot failed during upload; claims saved without a snapshot'); }
       }
-      res.json({ ok: true, synthetic: true, label: 'sample', stored: claims.length, skipped, rows_read: report.rows_used, intake_frozen: intake?.frozen ?? 0, intake_already_frozen: intake?.already_frozen ?? 0, intake_database: intake ? intake.database : null, intake_database_not_ready: !!intake?.database_not_ready, intake_failed: !!freezeIntake && !intake });
+      res.json({ ok: true, synthetic: true, label: 'sample', real_shaped_ids: realShapedIdCount(rawBySourceRow.values()), stored: claims.length, skipped, rows_read: report.rows_used, intake_frozen: intake?.frozen ?? 0, intake_already_frozen: intake?.already_frozen ?? 0, intake_database: intake ? intake.database : null, intake_database_not_ready: !!intake?.database_not_ready, intake_failed: !!freezeIntake && !intake });
     } catch (e) {
       res.status(400).json({ error: (e as Error).message });
     }

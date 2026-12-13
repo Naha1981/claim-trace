@@ -31,3 +31,11 @@ test('re-saving a file reports snapshots that were already frozen', () => {
   assert.equal(m.status, '0 saved, 2 skipped. Intake frozen for 0 claims (2 already frozen).');
   assert.equal(m.snapshotLink, true);
 });
+
+test('real-shaped ID numbers add a warning but never block the save or hide the snapshot link', () => {
+  const m = intakeSaveMessage({ stored: 3, skipped: [], intake_frozen: 3, real_shaped_ids: 2 });
+  assert.equal(m.status.startsWith('3 saved.'), true);
+  assert.match(m.warning, /2 ID numbers in this file pass the South African ID check\. Test data is fine\./);
+  assert.equal(m.snapshotLink, true);
+  assert.equal(intakeSaveMessage({ stored: 1, skipped: [], real_shaped_ids: 0 }).warning, '');
+});

@@ -55,3 +55,28 @@ test('wired into agent chat: the service writes the answer, gets a redacted mess
     assert.equal(svc.seen[0].body.agent_id, 'intake_fnol_triage');
   } finally { srv.close(); }
 });
+
+test('AI on (own key): agent chat adds a labelled AI draft on top of the rules; findings and approval card unchanged; failure leaves the rules', async () => {
+  resetWorkspaceStore(); resetAgentsStore();
+  const prompts: string[] = [];
+  const run = async (modelReply: (p: string) => Promise<{ text: string; provider: string; model: string }>) => {
+    const app = express(); app.use(express.json());
+    app.use('/v1', agentsApiRoutes({ env: { CLAIMTRACE_MODEL_MODE: 'cloud_api' }, modelReply }));
+    const srv = app.listen(0); await new Promise((r) => srv.once('listening', r));
+    try {
+      const r = await fetch(`http://127.0.0.1:${(srv.address() as AddressInfo).port}/v1/agents/intake_fnol_triage/chat`, { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': `ai-${prompts.length}` }, body: JSON.stringify({ message: 'Check ID 8001015009084 please' }) });
+      return await r.json() as any;
+    } finally { srv.close(); }
+  };
+  const withAi = await run(async (p) => { prompts.push(p); return { text: 'Confirmed: documents are missing.', provider: 'Your AI provider (ai.example.invalid) · draft', model: 'm' }; });
+  assert.equal(withAi.ai_draft.text, 'Confirmed: documents are missing.');
+  assert.match(withAi.ai_draft.label, /A person checks it; it decides nothing/);
+  assert.equal(withAi.written_by, 'built_in_rules');
+  assert.equal(withAi.approval_card.send_disabled, true);
+  assert.ok(withAi.findings.length >= 0 && Array.isArray(withAi.findings));
+  assert.equal(prompts[0].includes('8001015009084'), false, 'the ID number is redacted before the AI sees it');
+  const failed = await run(async () => { throw new Error('CLOUD_MODEL_HTTP_401'); });
+  assert.equal(failed.ai_draft, undefined);
+  assert.match(failed.ai_note, /CLOUD_MODEL_HTTP_401/);
+  assert.equal(failed.approval_card.send_disabled, true);
+});

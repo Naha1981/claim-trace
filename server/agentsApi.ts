@@ -22,6 +22,12 @@ import { isSpecialistAgent, runSpecialistAgent } from '../src/lib/engine/special
 import { agentProposal } from './providerHub';
 import { isProviderKind } from '../src/lib/providers/catalogue';
 import { askClaimsAgentsBackend, type BackendFetch } from './claimsAgentsBackend';
+import { runFreeModelChain } from './freeModelChain';
+import { modelMode } from './modelPolicy';
+
+export type AgentModelReply = (prompt: string) => Promise<{ text: string; provider: string; model: string }>;
+/** AI is on when the operator set CLAIMTRACE_MODEL_MODE to cloud_api (own key) or local_sdk. */
+function aiOn(env: NodeJS.ProcessEnv): boolean { try { return modelMode(env) !== 'rules_only'; } catch { return false; } }
 
 export interface AgentDef {
   agent_id: string; name: string; role_title: string; status: 'available' | 'planned';
@@ -62,6 +68,8 @@ interface AgentResponse {
   synthetic_inputs?: string[];
   /** Who wrote the answer: the built-in rules, or the claims-agents service when one is configured. */
   written_by?: 'built_in_rules' | 'claims_agents_service';
+  ai_draft?: { text: string; provider: string; model: string; label: string };
+  ai_note?: string;
   backend_note?: string;
 }
 interface BrowserTask {
@@ -219,7 +227,7 @@ function respond(agentId: string, tenantId: string, caseRef: string | undefined,
   return base;
 }
 
-export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: BackendFetch } = {}): express.Router {
+export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: BackendFetch; modelReply?: AgentModelReply } = {}): express.Router {
   const env = opts.env ?? process.env;
   const r = express.Router();
   // Only this router's own paths: it is mounted on /api/v1 next to other routers.
@@ -292,6 +300,22 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
     if (backend.used === 'claims_agents_service') {
       response = { ...response, findings: backend.answer.findings, next_human_step: backend.answer.next_human_step, innocent_explanations: backend.answer.innocent_explanations.length ? backend.answer.innocent_explanations : response.innocent_explanations, written_by: 'claims_agents_service' };
     } else response = { ...response, written_by: 'built_in_rules', backend_note: backend.reason };
+    // AI draft on top of the rules' findings: plain English for the reviewer. It never changes the findings,
+    // the next step or the approval card, and it is labelled as a draft a person checks.
+    if (aiOn(env)) {
+      const prompt = [`You are the ClaimTrace ${a.name}. Explain these rule findings to a claims reviewer in at most 6 short sentences.`,
+        'Use only the findings below. Do not decide the claim, accuse anyone, or invent checks. End with the next human step as given.',
+        `Reviewer asked: ${redactPii(b.message).redacted.slice(0, 1500)}`,
+        `Findings: ${JSON.stringify(response.findings).slice(0, 6000)}`,
+        `Innocent explanations: ${JSON.stringify(response.innocent_explanations ?? []).slice(0, 2000)}`,
+        `Next human step: ${String(response.next_human_step ?? '')}`].join('\n');
+      try {
+        const draft = await (opts.modelReply ?? runFreeModelChain)(prompt);
+        response = { ...response, ai_draft: { text: draft.text, provider: draft.provider, model: draft.model, label: 'AI draft from the rule findings. A person checks it; it decides nothing.' } };
+      } catch (e) {
+        response = { ...response, ai_note: `AI draft not available (${String((e as Error).message).slice(0, 60)}); the rule findings above are complete.` };
+      }
+    }
     const e = audit(s, a.agent_id, 'agent.chat', { case_ref: b.case_ref ?? null, response_findings: response.findings.length });
     response.audit_refs.push(e.audit_id);
     chats.push({ message_id: nid('msg'), tenant_id: s.tenant_id, agent_id: a.agent_id, case_ref: b.case_ref, user_message: b.message, response, by: s.user_id, at: now() });

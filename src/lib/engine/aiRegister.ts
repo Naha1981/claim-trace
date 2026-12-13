@@ -47,6 +47,15 @@ export const AI_REGISTER: AiUse[] = [
     checks: 'Each draft and approval is written to the workspace audit trail.',
   },
   {
+    id: 'drafts-own-key', kinds: ['operator_key_text_transport'], name: 'AI drafts with your own key', in_product: true,
+    what: 'Writes plain-English drafts: agent answers from the rule findings, team chat and research summaries.',
+    technique: 'A language model from the provider whose API key the operator sets (any OpenAI-compatible chat service).',
+    where_it_runs: 'Off by default. On only when the operator sets CLAIMTRACE_MODEL_MODE=cloud_api with a key; the provider runs it outside ClaimTrace. Synthetic-data hosts only.',
+    data: 'The question and the rule findings, with ID numbers, phone numbers and other personal details removed first.',
+    who_decides: 'A person. Every reply is labelled as a draft; it never decides, pays, holds or sends.',
+    checks: 'Each request and reply is written to the workspace audit trail (fingerprints only, never the prompt or the key). If the provider fails, the rules still answer.',
+  },
+  {
     id: 'media', kinds: ['local_media_inference'], name: 'Photo and video check', in_product: true,
     what: 'Gives a lead when a claim photo or video may be machine-made or altered.',
     technique: 'An open deepfake-detection model (MIT licence) on CPU.',
