@@ -302,12 +302,16 @@ export function analyseLeakage(csvText: string) {
 
 // Analysis over canonical claim rows, however they arrived (clean template CSV
 // or a messy insurer export already mapped by claimsFileIngest).
+/** Above this share of named claims sharing a beneficiary name across unrelated lives, a name match is not used (illustrative, not calibrated). */
+export const NAME_ONLY_MAX_SHARE = 0.2;
+
 export function analyseRows(rows: ClaimRow[]) {
   const paymentStatuses = claimPaymentStatusIndex(rows);
   // Source totals stay source totals. Inferred financial positions/candidates
   // must not choose one status from a contradictory claim's rows.
   const paid = (row: ClaimRow) => sourcePaid(row) && !paymentStatuses.get(row.claim_ref)?.conflict;
   const findings: Finding[] = [];
+  const checksNotUsed: { rule: string; reason: string }[] = [];
   const rowIndices = new Map(rows.map((row, index) => [row, index]));
   const add = (
     rule: string,
@@ -383,13 +387,22 @@ export function analyseRows(rows: ClaimRow[]) {
     }
   }
 
-  // 3. Beneficiary across unrelated deceased lives.
-  for (const [b, g] of by((r) => norm(r.beneficiary_name))) {
+  // 3. Beneficiary across unrelated deceased lives. Matched on the name alone, so first check that names
+  //    tell people apart in this file: when many unrelated claims share a beneficiary name (common names,
+  //    or a file with few distinct names), a name match says nothing and the check is not used.
+  const benGroups = [...by((r) => norm(r.beneficiary_name))].filter(([b, g]) => b && distinct(g.map((r) => norm(r.insured_id || r.insured_name))) >= 2 && distinct(g.map(householdOf)) >= 2);
+  const named = rows.filter((r) => norm(r.beneficiary_name)).length;
+  const nameShared = benGroups.reduce((t, [, g]) => t + g.length, 0);
+  const nameShare = named ? nameShared / named : 0;
+  if (nameShare > NAME_ONLY_MAX_SHARE) {
+    checksNotUsed.push({
+      rule: 'Beneficiary across unrelated lives',
+      reason: `Beneficiary names repeat across unrelated lives on ${nameShared.toLocaleString('en-ZA')} of ${named.toLocaleString('en-ZA')} named claims (${Math.round(nameShare * 100)}%). In this file a name alone does not tell people apart, so this check was not used. Shared bank accounts, phones and addresses are still checked.`,
+    });
+  }
+  for (const [, g] of nameShare > NAME_ONLY_MAX_SHARE ? [] : benGroups) {
     const lives = distinct(g.map((r) => norm(r.insured_id || r.insured_name)));
-    const households = distinct(g.map(householdOf));
-    if (b && lives >= 2 && households >= 2) {
-      add('Beneficiary across unrelated lives', g[0].beneficiary_name, g, `One fictional beneficiary is named on claims over ${lives} different or unverified insured-life aliases. Names alone do not establish distinct identity. A repeat pattern needs source verification first.`, 'Executors, family representatives and funeral schemes appear on several claims lawfully.', 'Verify identity and relationship on each claim; run the death-verification checklist for each life.', true, true);
-    }
+    add('Beneficiary across unrelated lives', g[0].beneficiary_name, g, `One fictional beneficiary is named on claims over ${lives} different or unverified insured-life aliases. Names alone do not establish distinct identity. A repeat pattern needs source verification first.`, 'Executors, family representatives and funeral schemes appear on several claims lawfully.', 'Verify identity and relationship on each claim; run the death-verification checklist for each life.', true, true);
   }
 
   // 4. Reused document digest.
@@ -735,6 +748,8 @@ export function analyseRows(rows: ClaimRow[]) {
       by_category,
     },
     findings,
+    /** Checks that did not run on this file, each with a plain reason (never silently dropped). */
+    checks_not_used: checksNotUsed,
     recovery_candidates,
     death_checklist: DEATH_VERIFICATION_CHECKLIST,
     tracing_sources: TRACING_SOURCES,
