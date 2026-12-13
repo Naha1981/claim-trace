@@ -143,3 +143,4 @@
 .lk-steps { margin: 0; padding-left: 1.2em; font-size: var(--ct-text-sm); }
 .lk-time { font-variant-numeric: tabular-nums; color: var(--ct-muted); }
 .lk-url { overflow-wrap: anywhere; }
+.lk-changed { margin: 0; padding: var(--ct-space-2) var(--ct-space-3); border: 1px solid var(--ct-accent); border-left-width: 4px; border-radius: var(--ct-radius); background: var(--ct-hover-wash); color: var(--ct-ink); font-weight: 600; }

@@ -19,10 +19,10 @@ export const LOOKUP_REGISTER_KEY = 'ct_lookup_register';
 
 interface Step { n: number; url: string; at: string; http_status: number | null; shot: string; stop?: string }
 interface Run { run_id: string; register: string; status: string; message: string; steps: Step[]; blocked: Array<{ host: string; where: string }>; search_used: boolean }
-const DONE = new Set(['done', 'stopped_login', 'stopped_captcha', 'stopped_payment', 'refused_not_on_list', 'stopped_by_person', 'timeout', 'failed']);
+const DONE = new Set(['done', 'stopped_login', 'stopped_captcha', 'stopped_payment', 'page_changed', 'refused_not_on_list', 'stopped_by_person', 'timeout', 'failed']);
 const STATUS_WORDS: Record<string, string> = {
   queued: 'Starting', running: 'Running', done: 'Finished', stopped_login: 'Stopped at sign-in page', stopped_captcha: 'Stopped at captcha',
-  stopped_payment: 'Stopped at payment page', refused_not_on_list: 'Stopped: site not on the list', stopped_by_person: 'Stopped by you', timeout: 'Stopped: time limit', failed: 'Could not finish',
+  stopped_payment: 'Stopped at payment page', page_changed: 'Page looks different', refused_not_on_list: 'Stopped: site not on the list', stopped_by_person: 'Stopped by you', timeout: 'Stopped: time limit', failed: 'Could not finish',
 };
 
 async function api<T>(p: string, init?: RequestInit): Promise<T> {
@@ -110,7 +110,7 @@ export function AssistantLookups() {
             <span className="ao-muted">{REGISTERS.find((r) => r.id === run.register)?.label}</span>
             {!DONE.has(run.status) && <button type="button" className="ao-btn ghost" onClick={() => void stop()} data-testid="lookup-stop">Stop</button>}
           </div>
-          <p className="ao-muted" data-testid="lookup-message">{run.message}</p>
+          <p className={run.status === 'page_changed' ? 'lk-changed' : 'ao-muted'} role={run.status === 'page_changed' ? 'alert' : undefined} data-testid="lookup-message">{run.message}</p>
           {last ? <Shot runId={run.run_id} file={last.shot} alt={`Screenshot of page ${last.n}: ${last.url}`} /> : <div className="lk-shot lk-shot-wait" role="status">Waiting for the first page…</div>}
           <ol className="lk-steps" data-testid="lookup-steps">
             {run.steps.map((s) => (

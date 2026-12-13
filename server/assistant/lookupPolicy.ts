@@ -10,8 +10,11 @@
 import { APPROVED_LOOKUP_SITES, isApprovedLookupHost, type LookupSite } from './allowlist';
 
 export type LookupStop = 'stopped_login' | 'stopped_captcha' | 'stopped_payment';
-export type LookupStatus = 'queued' | 'running' | 'done' | LookupStop | 'refused_not_on_list' | 'stopped_by_person' | 'timeout' | 'failed';
-export const TERMINAL: readonly LookupStatus[] = ['done', 'stopped_login', 'stopped_captcha', 'stopped_payment', 'refused_not_on_list', 'stopped_by_person', 'timeout', 'failed'];
+export type LookupStatus = 'queued' | 'running' | 'done' | LookupStop | 'page_changed' | 'refused_not_on_list' | 'stopped_by_person' | 'timeout' | 'failed';
+export const TERMINAL: readonly LookupStatus[] = ['done', 'stopped_login', 'stopped_captcha', 'stopped_payment', 'page_changed', 'refused_not_on_list', 'stopped_by_person', 'timeout', 'failed'];
+
+/** Why a run reported "Page looks different". Fixed codes only, never page text. */
+export type PageChange = 'no_search_box' | 'results_not_shown';
 
 export const LOOKUP_LIMITS = Object.freeze({ maxPages: 6, maxSeconds: 60, perDay: 40, searchMax: 80 });
 
@@ -79,6 +82,7 @@ export const STOP_TEXT: Record<Exclude<LookupStatus, 'queued' | 'running'>, stri
   stopped_login: 'Stopped: the site asked someone to sign in. ClaimTrace never signs in. A person can continue on the site.',
   stopped_captcha: 'Stopped: the site showed a captcha. ClaimTrace never solves captchas. A person can continue on the site.',
   stopped_payment: 'Stopped: the site asked for payment. ClaimTrace never pays. A person decides what to do.',
+  page_changed: 'Page looks different: ClaimTrace could not complete the search. Do not record Not found from this. Open the register yourself.',
   refused_not_on_list: 'Stopped: the site tried to send the lookup to a website that is not on the approved list.',
   stopped_by_person: 'Stopped by a person.',
   timeout: 'Stopped: the lookup took longer than the time limit.',

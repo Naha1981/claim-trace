@@ -19,7 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { BrowserType, Browser, Page } from 'playwright-core';
 import type { LookupSite } from './allowlist';
-import { checkLookupUrl, LOOKUP_LIMITS, STOP_TEXT, TERMINAL, stopReason, type LookupStatus } from './lookupPolicy';
+import { checkLookupUrl, LOOKUP_LIMITS, STOP_TEXT, TERMINAL, stopReason, type LookupStatus, type PageChange } from './lookupPolicy';
 import { startLookupProxy, type ProxyAttempt } from './lookupProxy';
 
 export interface LookupStep { n: number; url: string; at: string; http_status: number | null; shot: string; shot_sha256: string; stop?: string }
@@ -35,6 +35,8 @@ export interface LookupRun {
   finished_at: string | null;
   steps: LookupStep[];
   blocked: BlockedRequest[];
+  /** Set when the run reported "Page looks different": which expected part was missing. */
+  changed?: PageChange;
   executed: false;
 }
 
@@ -113,7 +115,6 @@ export async function runLookup(input: LookupInput): Promise<LookupRun> {
   const proxy = await startLookupProxy(input.fixturePort !== undefined ? { fixturePort: input.fixturePort } : {});
   let browser: Browser | null = null;
   let offList = false;
-  let noBox = false;
   const seenProxy = new Set<ProxyAttempt>();
   const syncProxyBlocks = () => {
     for (const a of proxy.attempts) {
@@ -182,10 +183,15 @@ export async function runLookup(input: LookupInput): Promise<LookupRun> {
     let go = !TERMINAL.includes(run.status) && await shoot(resp?.status() ?? null);
 
     // Step 2 (optional): ONE search word in the site's own search box. No other field is touched.
+    // If the search cannot be completed (no search box, or no new page after pressing Enter), the run
+    // reports "Page looks different", never "Finished": a person must not read a start page or a
+    // half-loaded page as "Not found".
     if (go && input.search) {
       const boxes = page.locator(SEARCH_BOX).filter({ visible: true });
       if (await boxes.count() === 0) {
-        noBox = true;
+        run.changed = 'no_search_box';
+        finish('page_changed');
+        go = false;
       } else {
         run.search_used = true;
         const box = boxes.first();
@@ -193,7 +199,11 @@ export async function runLookup(input: LookupInput): Promise<LookupRun> {
         const nav = page.waitForEvent('framenavigated', { predicate: (f) => f === page.mainFrame(), timeout: 15_000 }).catch(() => null);
         await box.press('Enter');
         const navigated = await nav;
-        if (navigated) {
+        if (!navigated) {
+          run.changed = 'results_not_shown';
+          finish('page_changed');
+          go = false;
+        } else {
           try { await page.waitForLoadState('load', { timeout: 15_000 }); } catch { /* screenshot whatever loaded */ }
           syncProxyBlocks();
           if (page.url().startsWith('chrome-error:')) { navFailed(); go = false; }
@@ -202,7 +212,6 @@ export async function runLookup(input: LookupInput): Promise<LookupRun> {
       }
     }
     finish('done');
-    if (noBox && run.status === 'done') run.message = 'No search box on the start page. The start page is shown; a person can search on the site.';
   } catch {
     syncProxyBlocks();
     finish(input.signal?.aborted ? 'stopped_by_person' : 'failed');

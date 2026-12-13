@@ -1,13 +1,16 @@
 // Local stand-ins for the six approved register sites (tests only). SYNTHETIC DATA, no real people.
 // The lookup proxy, in test mode, sends every allowed HTTPS tunnel here; the Host header says
 // which register the browser thinks it is on. Each site shows one behaviour the lookup must handle:
-//   isystems.hpcsa.co.za  start page with a search box -> results page (normal run)
+//   isystems.hpcsa.co.za  start page with a search box -> results page (normal run). A search that
+//                         starts with "Redesigned" shows results in the page without loading a new one
+//                         (the run must report "Page looks different")
 //   www.lpc.org.za        redirects to a sign-in page   (run must stop: login)
 //   www.fsca.co.za        captcha challenge             (run must stop: captcha)
 //   www.joburg.org.za     card payment form             (run must stop: payment)
 //   www.bizportal.gov.za  search redirects to a site NOT on the list (run must be refused)
 //   www.saflii.org        page that pulls a tracker image from a site NOT on the list
-//                         (the image is blocked; the run carries on)
+//                         (the image is blocked; the run carries on). It has no search box, so a
+//                         run with a search word must report "Page looks different"
 // A throwaway self-signed certificate is made at start-up with openssl (never committed).
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -26,7 +29,7 @@ function routes(host, url) {
   const u = new URL(url, `https://${host}`);
   const p = u.pathname;
   if (host === 'isystems.hpcsa.co.za') {
-    if (p === '/iregister/') return { html: page('HPCSA iRegister', '<h1>Search the register</h1><form action="/iregister/results" method="get"><label>Name or registration number <input type="search" name="q"></label> <button>Search</button></form>') };
+    if (p === '/iregister/') return { html: page('HPCSA iRegister', '<h1>Search the register</h1><form action="/iregister/results" method="get" onsubmit="if (this.q.value.indexOf(\'Redesigned\') === 0) { document.getElementById(\'out\').textContent = \'Searching…\'; return false; }"><label>Name or registration number <input type="search" name="q"></label> <button>Search</button></form><p id="out"></p>') };
     if (p === '/iregister/results') return { html: page('HPCSA iRegister results', '<h1>Search results</h1><table><tr><th>Name</th><th>Registration</th><th>Status</th></tr><tr><td>Dr Sample Practitioner</td><td>MP 0000001</td><td>Active (sample)</td></tr></table>') };
   }
   if (host === 'www.lpc.org.za') {

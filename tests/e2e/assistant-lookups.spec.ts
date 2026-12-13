@@ -62,6 +62,23 @@ test.describe('lookup runner (real browser, local stand-ins)', () => {
     expect(r.blocked).toContainEqual(expect.objectContaining({ host: 'ads.offlist-tracker.example', where: 'browser' }));
   });
 
+  test('no search box: the run reports "Page looks different", never "Finished"', async () => {
+    // SAFLII stand-in has no search box. A start page must never be read as "Not found".
+    const r = await run(site('saflii'), 'Sample Judgment');
+    expect(r.status).toBe('page_changed');
+    expect(r.changed).toBe('no_search_box');
+    expect(r.search_used).toBe(false);
+    expect(r.message).toContain('Do not record Not found');
+    expect(r.steps).toHaveLength(1);
+  });
+
+  test('search pressed but no new page loads: "Page looks different", never "Finished"', async () => {
+    const r = await run(site('hpcsa'), 'Redesigned Sample');
+    expect(r.status).toBe('page_changed');
+    expect(r.changed).toBe('results_not_shown');
+    expect(r.steps.map((s) => s.url)).toEqual(['https://isystems.hpcsa.co.za/iregister/']);
+  });
+
   test('a normal lookup: start page, one search, a screenshot and fingerprint for every page', async () => {
     const d = dir();
     const r = await runLookup({ runId: 'lk_0123456789abcdef', site: site('hpcsa'), search: 'Sample Practitioner', dir: d, chromium, executablePath, fixturePort: sites.port });
