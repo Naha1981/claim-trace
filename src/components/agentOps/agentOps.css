@@ -62,3 +62,18 @@
   .ao-grid2, .ao-grid3, .ao-form { grid-template-columns: minmax(0, 1fr); }
   .ao-detail dl { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ClaimTrace Assistant (Phase B staging): cards, chat and ask box. Full screen design is Phase C. */
+.ao-assistant { display: grid; gap: var(--ct-space-3); }
+.ao-assistant h3 { margin: var(--ct-space-2) 0 0; font-size: 1rem; }
+.ao-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ct-space-2); }
+.ao-cards .ao-card { display: grid; gap: var(--ct-space-1); }
+.ao-chat { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ct-space-2); }
+.ao-chat:empty { display: none; }
+.ao-chat-you, .ao-chat-bot { border: 1px solid var(--ct-rule); border-radius: var(--ct-radius); padding: var(--ct-space-3) var(--ct-space-4); max-width: 80ch; }
+.ao-chat-you { justify-self: end; background: var(--ct-surface-2, var(--ct-surface)); }
+.ao-chat-bot { justify-self: start; background: var(--ct-surface); }
+.ao-assistant-form { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--ct-space-2); align-items: end; }
+.ao-assistant-form label { display: grid; gap: var(--ct-space-1); }
+.ao-assistant-form textarea { width: 100%; min-width: 0; }
+@media (max-width: 720px) { .ao-assistant-form { grid-template-columns: minmax(0, 1fr); } }

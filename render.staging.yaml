@@ -1,0 +1,87 @@
+# STAGING copy of ClaimTrace with the ClaimTrace Assistant. Fictional data only. Not the live demo.
+# Separate from claimtrace-test (the live demo) and claimtrace-demo: applying this file does not
+# touch either of them. Built from the Assistant working branch; nothing is merged to main.
+#
+# Two services:
+#  1. claimtrace-staging: the ClaimTrace web app people sign in to (sign-in on, sample data only).
+#  2. claimtrace-assistant-sample: the Assistant copy for the sample organisation (ten_sample_roles).
+#     A PRIVATE service: no public web address; only claimtrace-staging can reach it. It has its own
+#     disk. Every further insurer gets its own private service and disk, copied from this block
+#     with its own name, ASSISTANT_TENANT and secret (one copy per insurer, never shared).
+#
+# Held until the owner decides (Phase A decisions D1 to D5): no AI provider, no Composio, no voice,
+# no cloud computer. Region stays Frankfurt like the demo (D2: South African hosting for real claims).
+# Secrets are never written here: Render generates the Assistant secret and shares it between the
+# two services through fromService. Neither service prints chat text to its log.
+services:
+  - type: web
+    name: claimtrace-staging
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: arena/d4ca1e25-claim-trace
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: "24.13.0"
+      - key: NODE_ENV
+        value: production
+      - key: CLAIMTRACE_DATA_MODE
+        value: synthetic
+      - key: CLAIMTRACE_MODEL_MODE
+        value: rules_only
+      - key: NAHASHIELD_LOGIN
+        value: "on"
+      - key: NAHASHIELD_SCHEDULER
+        value: "off"
+      # Staging shows the AI agents menu so the Assistant can be tried. The live demo keeps it "off".
+      - key: CLAIMTRACE_AI_AGENTS_MENU
+        value: "on"
+      # Administrator switch for the whole Assistant: "off" stops every question at once.
+      - key: CLAIMTRACE_ASSISTANT
+        value: "on"
+      - key: NAHASHIELD_REGION
+        value: staging-render-synthetic-only
+      - key: NAHASHIELD_ORG_ID
+        value: org_sa_partner_01
+      - key: NAHASHIELD_AUTH_SECRET
+        generateValue: true
+      # The sample organisation's Assistant copy: private address and shared secret.
+      - key: CLAIMTRACE_ASSISTANT_URL_TEN_SAMPLE_ROLES
+        fromService:
+          type: pserv
+          name: claimtrace-assistant-sample
+          property: hostport
+      - key: CLAIMTRACE_ASSISTANT_SECRET_TEN_SAMPLE_ROLES
+        fromService:
+          type: pserv
+          name: claimtrace-assistant-sample
+          envVarKey: ASSISTANT_SERVICE_SECRET
+
+  - type: pserv
+    name: claimtrace-assistant-sample
+    runtime: node
+    plan: starter
+    region: frankfurt
+    branch: arena/d4ca1e25-claim-trace
+    buildCommand: npm ci --include=dev
+    startCommand: npx tsx server/assistant/serviceMain.ts
+    autoDeploy: false
+    disk:
+      name: assistant-sample-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "24.13.0"
+      - key: NODE_ENV
+        value: production
+      - key: ASSISTANT_TENANT
+        value: ten_sample_roles
+      - key: ASSISTANT_DATA_DIR
+        value: /data/assistant
+      - key: ASSISTANT_SERVICE_SECRET
+        generateValue: true

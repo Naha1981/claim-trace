@@ -48,6 +48,8 @@ import {workspaceIsolation,localWorkspaceKey} from './server/workspaceIsolation'
 import { attachStateDb, flushState, stateDbStatus } from './server/stateDb';
 import { healthProblem } from './server/healthCheck';
 import { mountUiSettings } from './server/uiSettings';
+import { assistantGateway } from './server/assistant/gateway';
+import type { CaseContext } from './server/assistant/backend';
 import {ownerAdminRoutes} from './server/ownerAdmin';
 import {durableEnabled,restoreDurableFiles,startDurableMirror,flushDurableFiles,durableStatus} from './server/durableMirror';
 import {insuranceTeamRoutes} from './server/insuranceTeam';
@@ -1250,6 +1252,17 @@ async function startServer() {
 
   // Claim analysis stays deterministic until exact-result SDK human review is integrated.
   app.post('/api/claims/:claimId/agent-analyze', claimAgentAnalysisHandler(store, getActorContext, holdClaimAffectingModelReply));
+
+  // ClaimTrace Assistant (staging, synthetic only): signed-in users reach their own insurer's
+  // Assistant copy through this gateway. Bots only propose; a person approves; nothing runs by itself.
+  app.use('/api/assistant/ask', claimBookOnly);
+  app.use('/api/assistant', assistantGateway({
+    caseContext: (_req, caseId) => store.getClaimAgentContext(caseId) as unknown as CaseContext,
+    actor: getActorContext,
+    audit: (_req, row) => store.logAudit(row),
+    dataDir: dataPath('assistant-gateway'),
+    loginOn: () => LOGIN_ON,
+  }));
 
   // Claims-Agents Integration: Mandatory Human Approval / Rejection for Proposed Findings & Actions
   app.post(

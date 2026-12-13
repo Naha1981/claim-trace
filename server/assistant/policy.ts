@@ -1,0 +1,101 @@
+// ClaimTrace Assistant: what a bot may and may not do (owner rules 1, 5, 10).
+//
+// Rule 1: no bot ever sends, pays, holds, contacts anyone or changes a claim. It can only
+// PROPOSE. A proposal does nothing until a person with the right role clicks Approve in
+// ClaimTrace, and even then the Assistant executes nothing itself: the approved step is
+// carried out by a person through ClaimTrace's normal screens.
+import { lintAccusatoryLanguage } from '../../src/lib/engine/lint';
+
+export type BotPreset = 'read_only' | 'draft_only' | 'needs_approval';
+
+export const PRESETS: Record<BotPreset, { label: string; mayDraft: boolean; mayPropose: boolean }> = {
+  read_only: { label: 'Read only', mayDraft: false, mayPropose: false },
+  draft_only: { label: 'Draft only', mayDraft: true, mayPropose: false },
+  needs_approval: { label: 'Needs approval', mayDraft: true, mayPropose: true },
+};
+
+/** Every kind of step that would touch the outside world or a claim. Only ever a proposal. */
+export const EXTERNAL_ACTION_KINDS = ['send', 'pay', 'hold', 'contact', 'change_claim'] as const;
+export type ExternalActionKind = (typeof EXTERNAL_ACTION_KINDS)[number];
+
+export interface ProposedStep {
+  kind: ExternalActionKind;
+  case_id: string;
+  title: string;
+  why: string;
+  draft?: string;
+}
+
+export interface Proposal extends ProposedStep {
+  proposal_id: string;
+  status: 'awaiting_approval' | 'approved' | 'declined';
+  executed: false;
+  created_at: string;
+  bot_id: string;
+  decided_by?: string;
+  decided_at?: string;
+}
+
+export interface BackendResult {
+  reply: string;
+  indicators?: string[];
+  proposed_steps?: unknown[];
+  sources?: string[];
+  stand_in?: boolean;
+  [k: string]: unknown;
+}
+
+export class PolicyViolation extends Error {
+  constructor(public readonly code: string, message: string) { super(message); }
+}
+
+/** Words the Assistant may never show (owner wording rule): leads, indicators, patterns only. */
+const BANNED_PHRASES: RegExp[] = [/\bfraud\s+proven\b/i, /\bproven\s+fraud\b/i, /\bfraudsters?\b/i, /\bproof\b/i];
+
+export function wordingProblems(text: string): string[] {
+  const out = BANNED_PHRASES.filter((r) => r.test(text)).map((r) => r.source);
+  const acc = lintAccusatoryLanguage(text);
+  return [...out, ...acc.violations];
+}
+
+const isKind = (k: unknown): k is ExternalActionKind => typeof k === 'string' && (EXTERNAL_ACTION_KINDS as readonly string[]).includes(k);
+
+/**
+ * Takes whatever a backend (stand-in rules today, claims-agents later) returned and makes it safe:
+ *  - refuses any result that claims something was executed, sent, paid, held or contacted;
+ *  - turns every requested step into a proposal awaiting a person's approval (or drops it if the
+ *    bot's preset does not allow proposals);
+ *  - refuses a reply that breaks the wording rule.
+ */
+export function sanitizeBackendResult(raw: BackendResult, ctx: { preset: BotPreset; botId: string; caseId: string; now: () => Date; newId: () => string }): { reply: string; indicators: string[]; sources: string[]; proposals: Proposal[]; stand_in: boolean } {
+  if (!raw || typeof raw !== 'object' || typeof raw.reply !== 'string') throw new PolicyViolation('BAD_BACKEND_RESULT', 'The assistant service returned an unreadable answer.');
+  for (const k of ['executed', 'actions_executed', 'actions_taken', 'sent', 'paid', 'held', 'contacted']) {
+    const v = (raw as Record<string, unknown>)[k];
+    if (v === true || (Array.isArray(v) && v.length) || (typeof v === 'number' && v > 0)) {
+      throw new PolicyViolation('EXECUTION_REFUSED', 'The assistant service reported acting on its own. Nothing was accepted; bots may only propose.');
+    }
+  }
+  const preset = PRESETS[ctx.preset];
+  const steps = Array.isArray(raw.proposed_steps) ? raw.proposed_steps : [];
+  const proposals: Proposal[] = [];
+  for (const s of steps.slice(0, 5)) {
+    const o = (s ?? {}) as Record<string, unknown>;
+    if (o.executed === true) throw new PolicyViolation('EXECUTION_REFUSED', 'A proposed step was marked as already done. Refused.');
+    if (!isKind(o.kind)) continue;
+    if (!preset.mayPropose) continue;
+    const title = String(o.title ?? '').slice(0, 160);
+    const why = String(o.why ?? '').slice(0, 600);
+    const draft = o.draft === undefined ? undefined : String(o.draft).slice(0, 4000);
+    const text = `${title}\n${why}\n${draft ?? ''}`;
+    if (wordingProblems(text).length) continue;
+    proposals.push({
+      proposal_id: ctx.newId(), kind: o.kind, case_id: ctx.caseId, title, why, draft,
+      status: 'awaiting_approval', executed: false, created_at: ctx.now().toISOString(), bot_id: ctx.botId,
+    });
+  }
+  const reply = raw.reply.slice(0, 6000);
+  if (wordingProblems(reply).length) throw new PolicyViolation('WORDING_REFUSED', 'The answer used wording ClaimTrace does not allow (leads and indicators only). It was not shown.');
+  const indicators = (Array.isArray(raw.indicators) ? raw.indicators : []).map((x) => String(x).slice(0, 300)).filter((x) => !wordingProblems(x).length).slice(0, 12);
+  const sources = (Array.isArray(raw.sources) ? raw.sources : []).map((x) => String(x).slice(0, 200)).slice(0, 12);
+  return { reply, indicators, sources, proposals, stand_in: raw.stand_in === true };
+}

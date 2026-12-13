@@ -17,14 +17,16 @@ import { ResearchEvidencePanel } from './agentOps/ResearchEvidencePanel';
 import { ExecutionPanel } from './agentOps/ExecutionPanel';
 import { ApprovalsPanel } from './agentOps/ApprovalsPanel';
 import { AgentHubOverview } from './agentOps/AgentHubOverview';
+import { AssistantPanel } from './agentOps/AssistantPanel';
 
-type Area = 'hub' | 'workforce' | 'orchestrator' | 'agents' | 'bots' | 'approvals' | 'execution' | 'research';
+type Area = 'assistant' | 'hub' | 'workforce' | 'orchestrator' | 'agents' | 'bots' | 'approvals' | 'execution' | 'research';
 type Group = 'new' | 'mine' | 'needs' | 'activity';
 
 /** Every area keeps its own URL; old aliases (team, chat, browser, ops) still resolve. */
 export const HUB_TABS: Array<{ id: Area; group: Group; label: string; path: string; aliases: string[] }> = [
   { id: 'workforce', group: 'new', label: 'Pick a task', path: '/ai-agents', aliases: ['team', ''] },
   { id: 'orchestrator', group: 'new', label: 'Run an agent', path: '/ai-agents/orchestrator', aliases: ['chat'] },
+  { id: 'assistant', group: 'new', label: 'Assistant', path: '/ai-agents/assistant', aliases: [] },
   { id: 'agents', group: 'mine', label: 'All agents', path: '/ai-agents/agents', aliases: ['roster'] },
   { id: 'bots', group: 'mine', label: 'Bot builder', path: '/ai-agents/bots', aliases: [] },
   { id: 'approvals', group: 'needs', label: 'Approvals & audit', path: '/ai-agents/approvals', aliases: ['ops'] },
@@ -62,7 +64,7 @@ export function AIAgentsView({
   const { ov, error, busy, post } = useAgentOps(viewAs);
   const [preselect, setPreselect] = React.useState('');
   const run = (agentId: string) => { setPreselect(agentId); onNavigate('/ai-agents/orchestrator'); };
-  const needsData = area !== 'workforce';
+  const needsData = area !== 'workforce' && area !== 'assistant';
   const group = HUB_TABS.find((t) => t.id === area)!.group;
   const siblings = HUB_TABS.filter((t) => t.group === group);
   const waiting = ov?.summary.awaiting_approval ?? 0;
@@ -92,6 +94,7 @@ export function AIAgentsView({
       {needsData && ov && ov.actor_role !== viewAs && <p className="ao-muted" style={{ margin: 0 }} data-testid="ao-signed-role">Signed in as {ROLE_LABELS[ov.actor_role]}. Your sign-in sets what you can do.</p>}
       {error && <p role="alert" className="ao-alert" data-testid="ao-error">{error}</p>}
       {area === 'workforce' && <WorkforcePanel activeRole={activeRole} onRecorded={onRecorded} />}
+      {area === 'assistant' && <AssistantPanel claims={claims} />}
       {ov && area === 'hub' && <AgentHubOverview ov={ov} busy={busy} post={post} onNavigate={onNavigate} />}
       {ov && area === 'agents' && <AgentRoster ov={ov} onRun={run} />}
       {needsData && !ov && !error && <div role="status" className="ao-muted">Loading agent operations…</div>}
