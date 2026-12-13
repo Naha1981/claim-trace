@@ -155,7 +155,7 @@ export function parseRouteFromLocation(): NavRoute {
 
 /** Retired paths and where they now live. Destinations are fixed here, never read from a URL. */
 const LEGACY_ALIASES: Partial<Record<NavRoute, NavRoute>> = {
-  '/workforce': '/ai-agents',
+  '/workforce': '/ai-agents/team' as NavRoute,
   '/regulator-proof': '/proposed-internal-controls',
 };
 

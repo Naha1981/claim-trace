@@ -1,0 +1,148 @@
+[
+  {
+    "verdict": "confirmed",
+    "fingerprint": "nlw-sec-b-admin-session-signed-with-empty-secret",
+    "title": "Admin content session accepted a cookie signed with an empty key when CONTENT_ADMIN_PASSWORD was unset",
+    "description": "content-upload and content-records verified the admin cookie with HMAC(CONTENT_ADMIN_PASSWORD or empty string). With the variable unset, anyone could compute a valid cookie. Login itself refused (content-auth.ts line 10), but the two endpoints did not.",
+    "root_cause": "validSession used process.env.CONTENT_ADMIN_PASSWORD || \"\" as the HMAC key and never refused an empty key.",
+    "intended_behavior": "No secret configured means no session is valid.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "api/content-records.ts",
+        "line": 29,
+        "scope": "handler",
+        "description": "Request carrying a forged admin cookie."
+      },
+      {
+        "kind": "propagation",
+        "file": "api/content-records.ts",
+        "line": 13,
+        "scope": "validSession",
+        "description": "HMAC keyed with an empty string when the variable is unset."
+      },
+      {
+        "kind": "sink",
+        "file": "api/content-upload.ts",
+        "line": 15,
+        "scope": "validSession",
+        "description": "Same empty-key HMAC on the upload endpoint."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "api/content-records.ts",
+        "line": 34,
+        "description": "With a forged cookie the request passed the 401 check at line 31 and reached the NOTION_TOKEN check (500), proving the session was accepted."
+      },
+      {
+        "file": "api/content-auth.ts",
+        "line": 10,
+        "description": "Login refuses an empty password, so only the cookie check was weak."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "system_configuration",
+        "description": "CONTENT_ADMIN_PASSWORD not set in the deployment."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Anonymous internet user.",
+      "payloads": [
+        "Cookie: <future expiry>.<HMAC-SHA256 of the expiry with an empty key>"
+      ],
+      "instructions": [
+        "Compute the cookie offline.",
+        "Call /api/content-records with it."
+      ],
+      "observed_result": "Local run at a6938e8^: 500 NOTION_TOKEN is not configured instead of 401 Unauthorized."
+    },
+    "remediation": {
+      "strategy": "Refuse when the secret is empty. Done on main in a6938e8 (content-upload.ts lines 7-8, content-records.ts lines 8-9)."
+    },
+    "severity": {
+      "likelihood": {
+        "score": "low",
+        "reason": "Only when the deployment lacks the variable."
+      },
+      "impact": {
+        "score": "high",
+        "reason": "Admin read and upload of site content."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Reproduced on the pre-fix code; fix verified on main."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "nlw-sec-c-store-order-amount-from-request-body",
+    "title": "Store order price came from the request body",
+    "description": "The order endpoint took the amount from the buyer's request and the owner's alert email said to charge that amount, so a buyer could set their own price, or order a product not on sale.",
+    "root_cause": "enquiries.ts read Number(raw.amount) instead of a server-side price list.",
+    "intended_behavior": "The server prices each product from its own list and refuses unknown products.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "api/enquiries.ts",
+        "line": 24,
+        "scope": "handler",
+        "description": "Order request with a tampered amount."
+      },
+      {
+        "kind": "propagation",
+        "file": "api/enquiries.ts",
+        "line": 49,
+        "scope": "order branch",
+        "description": "amount taken from the request body."
+      },
+      {
+        "kind": "sink",
+        "file": "api/enquiries.ts",
+        "line": 99,
+        "scope": "owner alert email",
+        "description": "Owner told to send a payment link for the buyer-chosen amount."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "api/enquiries.ts",
+        "line": 92,
+        "description": "Amount to charge line in the alert email uses the request value."
+      }
+    ],
+    "conditions": [],
+    "execution": {
+      "attacker_perspective": "Any website visitor placing an order.",
+      "payloads": [
+        "amount: 1 for a product priced R99",
+        "a product slug that is not on sale"
+      ],
+      "instructions": [
+        "POST an order to /api/enquiries with the tampered amount."
+      ],
+      "observed_result": "tests/store-order-price.test.ts against a6938e8^: stored amount 1 (expected 99); product not on sale returned 200 (expected 400). 6 of 6 pass on main."
+    },
+    "remediation": {
+      "strategy": "Price from api/_store-prices.ts keyed by product slug; ignore the body amount; refuse unknown products. Done on main in a6938e8."
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "Any visitor, no skill needed."
+      },
+      "impact": {
+        "score": "low",
+        "reason": "Money is collected by a manual payment link, so the owner could catch it; still a wrong instruction to charge."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Failing test on the pre-fix code, passing on main."
+    }
+  }
+]

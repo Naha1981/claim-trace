@@ -1,10 +1,25 @@
-# Secret-scan settings (CI: .github/workflows/security.yml). Default gitleaks rules,
-# plus one allowlist: docs/delivery/*.json are generated SHA-256 checksum lists of
-# repository files. Their hex digests sit next to file names such as
-# "OrgAccountAuth.tsx" and trip the generic key rule; they hold no secrets.
+# Secret-scan settings (CI: .github/workflows/security.yml, jobs secret-scan and history-secrets).
+# Default gitleaks rules, plus narrow, reviewed allowlists; one-off history results are listed by
+# exact fingerprint in .gitleaksignore. Each one names exactly what it
+# excuses and why; see docs/security/SECURITY_GATE_2026-12-13.md.
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Generated file-checksum manifests"
-paths = ['''^docs/delivery/[^/]+\.json$''']
+[[allowlists]]
+description = "Generated file-checksum manifests: hex SHA-256 digests next to file names such as OrgAccountAuth.tsx trip the generic key rule; they hold no secrets."
+paths = ['''^docs/delivery/.+\.json$''', '''^osint-worker/spiderfoot-manifest\.json$''', '''^docs/research/sa-insurance-research-verification\.json$''']
+
+[[allowlists]]
+description = "Third-party package files (dotenv README examples etc.) that a static-preview branch once committed under node_modules/. Not our code; removed in a7b14f68."
+paths = ['''^node_modules/''']
+
+[[allowlists]]
+description = "Firebase web-app config. Browser-public client identifier by design (src/lib/firebase.ts imports it into the page). Excused for the Google API key and generic key rules only, in this file only: any other secret type here still fails. Owner to keep API-key restrictions and Firestore rules tight."
+targetRules = ["gcp-api-key", "generic-api-key"]
+paths = ['''^firebase-applet-config\.json$''']
+
+[[allowlists]]
+description = "Made-up test passwords in test fixtures (e.g. Synthetic-pass-1 in server/coreDb.test.ts). Excused for the generic key rule only, and only when the whole value starts with Synthetic or Sample."
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = ['''^(Synthetic|Sample)[A-Za-z0-9#!_.-]*$''']

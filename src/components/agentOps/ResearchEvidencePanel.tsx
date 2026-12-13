@@ -11,7 +11,7 @@ export function ResearchEvidencePanel({ ov, busy, onNavigate, onRun }: { ov: Ove
   const refs = ov.tasks.flatMap((t) => t.evidence_refs.map((r) => ({ ...r, task: t }))).slice(0, 30);
   const [selected, setSelected] = React.useState('');
   const current = research.find((t) => t.id === selected);
-  const link: Record<string, [string, string]> = { osint_worker: ['/claim-intelligence', 'Open Claim Intelligence'], document_worker: ['/ai-agents', 'Open documents'], public_research: ['/forensic-desk', 'Open Forensic Desk'] };
+  const link: Record<string, [string, string]> = { osint_worker: ['/claim-intelligence', 'Open Claim Intelligence'], document_worker: ['/ai-agents/team', 'Open documents'], public_research: ['/forensic-desk', 'Open Forensic Desk'] };
   return (
     <div className="ao">
       <div className="ao-grid3" aria-label="Research sources">

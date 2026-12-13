@@ -640,6 +640,20 @@
       "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
     },
     {
+      "path": "src/components/agentOps/AssistantLookups.tsx",
+      "signals": [
+        "sessionStorage"
+      ],
+      "assessment": "Lexical source signal only; existing auth session header or presentation preference read. No claim data stored in browser. Not proof a live persistence call runs."
+    },
+    {
+      "path": "src/components/agentOps/AssistantPanel.tsx",
+      "signals": [
+        "sessionStorage"
+      ],
+      "assessment": "Lexical source signal only; existing auth session header or presentation preference read. No claim data stored in browser. Not proof a live persistence call runs."
+    },
+    {
       "path": "src/components/BeforePayoutView.tsx",
       "signals": [
         "localStorage"
@@ -1088,7 +1102,7 @@
     "portal-runner/audit.mjs": "bf750e4e02c6dce6572a4900c1b31bf140f74f2c8ef7f22fe23d89ae457cfeaf",
     "portal-runner/seal-to-vault.mjs": "a30e06af074dd09981d4ffe8802892a062719d38a3f9a093c7a0d63a678f2468",
     "scripts/evaluation-backup.mjs": "42ae011af0101dda01273b8e0c8cd1e7a851c99ade52acae59a044c6eb2e1d6b",
-    "server.ts": "1cbf7cbf66e9999b4bd8a6792d26e781c87f4740a9c5a85c9d25c05ff605348b",
+    "server.ts": "bf360304f74fde1c334721e0ebaa398e96131946b16f1290d3b34004a4e75658",
     "server/agentsApi.ts": "0f40a9180460b281589b71e3020ed85cca5849b0f7fa17715ef603665854c511",
     "server/auth.ts": "7b0dbf4b59117ac47d1a2f9c620d2c5fe04dd616560dd43fdcc2b635d5fa1911",
     "server/dataPaths.ts": "047f31de28fcba2fb713421ea1f202efbea64e31d389324b0768dff008f9e57b",
@@ -1114,14 +1128,14 @@
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
     "server/workspaceApi.ts": "54cbf08d84e851cc6e33d9996bf14a5981c305d5fac2c6c92ac5bf1c3c3f2947",
     "server/workspaceIsolation.ts": "ed2ad7a8ecf12c9777fd892a5ff4b3e3287d358a3939ed57c0e16aadd3888448",
-    "src/App.tsx": "8a87dfb4911c12daa01cb34f580009277b85c7f89cba16a41e0c9005b801aa86",
+    "src/App.tsx": "64ac71c7121775ed3169a03fc22fddb83b79196cfc2688881f86676bd8625ed3",
     "src/components/ClaimsPreviewView.tsx": "ecc8c7869a4a5bbd61730fef62d9f0ec39a8115d258a4fbc946c956c351b5d58",
     "src/components/EvidenceVaultView.tsx": "4674c1c6c166c442458f73dba400a2ae794c2f48593ef5ad4363675314bed99d",
     "src/components/FirstRunChecklist.tsx": "af1ed036643d39369d4cbdbb06f96781ec16d2a2f237398c49a7bd22f5760034",
     "src/components/IntakeView.tsx": "d3d6f7d6b1e4bc82535c83b3a83296f0d65470ca60135d4ff44b8e634d728a54",
     "src/components/InvestigatorView.tsx": "706d5205e5c2c41ece386f769a6ce149e7338e0361549183339d1e4220c08175",
     "src/components/LandingIntro.tsx": "95a290a3bc168c6bf01987a17e861ef2ae5e2bbb8f96d14f628e1a66aa6a5dcd",
-    "src/components/LayoutShell.tsx": "5e82a7c21504c4165334bf2fb82bc2563a6bf7d43afd57d3ba61f55f575277bc",
+    "src/components/LayoutShell.tsx": "1ccc82acb107e9210c747c4a929ad0114a433356ef42ade47f86776043d7a48c",
     "src/components/ManagerWorkspace.tsx": "bb4b4b5d86b49157695c6c682bc68e5521e54c2497aa90a7bb0432f91fc9b42e",
     "src/components/OverviewLedgerView.tsx": "f5f42c6a90d2bc37eaadee58178583237223f3845a035a2c4ff6d30f31b90f33",
     "src/components/QueueControls.tsx": "e55b7944a4624b6f75df328b970d821969d23db57a82df46a71cb3463a5f143a",
@@ -1147,7 +1161,7 @@
     "src/pages/WorkedCaseLanding.tsx": "8f4096ed90ac772051f3e6ad15a70062082564a09dd2902b3567175cd8e475b2",
     "server/pprClock.ts": "82e844e684a5a469497c90ddb47eea3d305294d857d3125fef7b6c935d65c774",
     "src/components/DocumentFindingReviewsPanel.tsx": "9af4182cb892e1b762a77aa2fa88d8ec3b2465564dfcf417fc990922dac6bb60",
-    "src/routes.ts": "7a9ca028454c6650e292c939e852375217156dcd18a4b5f4e55dacd69ed08d9d",
+    "src/routes.ts": "dda70d429d9f60ba91b4cd22072e866ce60802001860dadf334d4087edaf11f0",
     "src/components/EvidenceAnnotator.tsx": "4b04f73c8fa9e9459218a66faf1f58a070beb007fe6c97afe69bb7a08f53ecc9",
     "src/components/FindingReviewWorksheet.tsx": "0140a262518b918fad66108228e7c17e291205eadb216f6d9c46955a6c7f337c",
     "src/components/WorkspaceFindingReviewDesk.tsx": "d3f28d7509b1f4f7383f788eed8df6331d26a86886121c7f9773d6bf5030ed3f",
@@ -1202,7 +1216,9 @@
     "server/verificationCosts.ts": "66373a05da15b003349fee8a2edf35e643fbcd0c645ce0790550bc473e611323",
     "src/lib/engine/verificationCosts.ts": "ba657e4409d2009946a838d68c82389a94d595c313d5de6955796ae40b758bb8",
     "src/components/BeforePayoutView.tsx": "791ab8398ff2dd278dad71790e33e30cce68c44b93a0c8dd7eace8e48fefe5aa",
-    "src/components/useIssuerCheckStatus.ts": "a0b9c0c43d4c66b0e000dacadd10c7d9fa02b85f8f99a174ad6362102cde56f2"
+    "src/components/useIssuerCheckStatus.ts": "a0b9c0c43d4c66b0e000dacadd10c7d9fa02b85f8f99a174ad6362102cde56f2",
+    "src/components/agentOps/AssistantLookups.tsx": "c721baf6096d075fdf635330b8cf1ae70a4e1062f4b2b21d1ab0276a1ef00ac1",
+    "src/components/agentOps/AssistantPanel.tsx": "b132f0f1455d0a6611727994bceda1e74a0d0729eaa11afc261fbfc69204a258"
   },
   "subsequent_source_reviews": [
     {

@@ -3,7 +3,8 @@
 #   under Security > Code scanning.
 # - Secret scan: gitleaks over the commits a pull request or push adds, so a
 #   key or password never lands on main unnoticed.
-# The dependency advisory gate already runs in ci.yml (scripts/check-audit.mjs).
+# - Security gate jobs (below): full-history secrets, semgrep, trivy, osv-scanner and the
+#   findings-contract check. The npm advisory gate also runs in ci.yml (scripts/check-audit.mjs).
 name: Security
 
 on:
@@ -61,3 +62,154 @@ jobs:
             jq -r '.[] | "::error file=\(.File),line=\(.StartLine)::Possible secret (\(.RuleID)) added in commit \(.Commit[0:8])"' leaks.json
             exit 1
           fi
+
+  # ---------------------------------------------------------------------------------------------
+  # Security gate (13 Dec 2026). Method: cdmx-in/security-review (engine: semgrep, gitleaks,
+  # trufflehog, trivy, osv-scanner, all run here on the runner, no accounts, nothing paid) and the
+  # findings contract of cloudflare/security-audit-skill (security/vendor/cloudflare-security-audit).
+  # Every tool is pinned to a release at least 14 days old and checked against its sha256.
+  # Report and verdicts: docs/security/SECURITY_GATE_2026-12-13.md
+  # ---------------------------------------------------------------------------------------------
+  history-secrets:
+    name: Secrets in full history (gitleaks + trufflehog)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Fetch every branch, so all history is scanned
+        run: git fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*'
+      - name: Install gitleaks 8.30.1 and trufflehog 3.100.1 (checksums verified)
+        run: |
+          curl -sSfL -o gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz" | sha256sum -c -
+          curl -sSfL -o trufflehog.tgz https://github.com/trufflesecurity/trufflehog/releases/download/v3.100.1/trufflehog_3.100.1_linux_amd64.tar.gz
+          echo "b2460688116f29ce33f1afe16d14fef3fa3db928e74ba55a6c9fed392c60ad69  trufflehog.tgz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin" && tar xzf gitleaks.tgz -C "$RUNNER_TEMP/bin" gitleaks && tar xzf trufflehog.tgz -C "$RUNNER_TEMP/bin" trufflehog
+          rm gitleaks.tgz trufflehog.tgz
+      - name: gitleaks over every commit on every branch
+        run: |
+          summary() { [ -s "$2" ] && printf "::error title=%s::%s\n" "$1" "$(sed -e ':a' -e 'N' -e '$!ba' -e 's/%/%25/g' -e 's/\n/%0A/g' "$2")"; true; }
+          echo "Commits scanned: $(git rev-list --all | wc -l)"
+          if ! "$RUNNER_TEMP/bin/gitleaks" git --no-banner --redact --log-opts="--all" --report-format json --report-path "$RUNNER_TEMP/gitleaks.json" .; then
+            jq -r '.[] | "\(.File):\(.StartLine) \(.RuleID) commit \(.Commit[0:8])"' "$RUNNER_TEMP/gitleaks.json" | sort -u > "$RUNNER_TEMP/gl.txt"
+            summary "gitleaks: $(wc -l < "$RUNNER_TEMP/gl.txt") possible secret(s) in history (values redacted)" "$RUNNER_TEMP/gl.txt"
+            jq -r '.[] | "::error file=\(.File),line=\(.StartLine)::gitleaks \(.RuleID) in commit \(.Commit[0:8]) (value redacted)"' "$RUNNER_TEMP/gitleaks.json"
+            exit 1
+          fi
+      - name: trufflehog over every commit (no verification, so no candidate is ever sent to a vendor)
+        if: ${{ !cancelled() }}
+        run: |
+          summary() { [ -s "$2" ] && printf "::error title=%s::%s\n" "$1" "$(sed -e ':a' -e 'N' -e '$!ba' -e 's/%/%25/g' -e 's/\n/%0A/g' "$2")"; true; }
+          "$RUNNER_TEMP/bin/trufflehog" git "file://$PWD" --no-update --no-verification --json \
+            --exclude-paths security/trufflehog-exclude-paths.txt > "$RUNNER_TEMP/trufflehog.jsonl"
+          jq -r 'select(.DetectorName) | "\(.SourceMetadata.Data.Git.file):\(.SourceMetadata.Data.Git.line) \(.DetectorName) commit \(.SourceMetadata.Data.Git.commit[0:8])"' "$RUNNER_TEMP/trufflehog.jsonl" | sort -u > "$RUNNER_TEMP/th-all.txt"
+          # Reviewed history results (security/trufflehog-baseline.txt) are reported, not failed; anything else fails.
+          grep -v '^#' security/trufflehog-baseline.txt | sed '/^$/d' | sort -u > "$RUNNER_TEMP/th-base.txt"
+          comm -23 "$RUNNER_TEMP/th-all.txt" "$RUNNER_TEMP/th-base.txt" > "$RUNNER_TEMP/th.txt"
+          echo "trufflehog candidates: $(wc -l < "$RUNNER_TEMP/th-all.txt"), of which reviewed in the baseline: $(comm -12 "$RUNNER_TEMP/th-all.txt" "$RUNNER_TEMP/th-base.txt" | wc -l)"
+          if [ -s "$RUNNER_TEMP/th.txt" ]; then
+            summary "trufflehog: $(wc -l < "$RUNNER_TEMP/th.txt") new candidate(s), not in the reviewed baseline (values withheld)" "$RUNNER_TEMP/th.txt"
+            sed -E 's/^([^:]+):([0-9]+) (.*)$/::error file=\1,line=\2::trufflehog \3 (value withheld)/' "$RUNNER_TEMP/th.txt" | head -9
+            exit 1
+          fi
+
+  sast-semgrep:
+    name: Code scan (semgrep, local rules)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SEMGREP_RULES_COMMIT: a5ad1714f00c9f7fde980cab0ea1d6dc6d414fd2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install semgrep 1.187.0 and the community rules at a fixed commit (no login, metrics off)
+        run: |
+          python -m pip install --quiet semgrep==1.187.0
+          git init -q "$RUNNER_TEMP/rules" && git -C "$RUNNER_TEMP/rules" fetch -q --depth 1 https://github.com/semgrep/semgrep-rules "$SEMGREP_RULES_COMMIT" && git -C "$RUNNER_TEMP/rules" checkout -q FETCH_HEAD
+      - name: Scan (blocks on new ERROR/WARNING results in a pull request)
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+        run: |
+          summary() { [ -s "$2" ] && printf "::error title=%s::%s\n" "$1" "$(sed -e ':a' -e 'N' -e '$!ba' -e 's/%/%25/g' -e 's/\n/%0A/g' "$2")"; true; }
+          R="$RUNNER_TEMP/rules"
+          ARGS="--metrics=off --disable-version-check --quiet --config $R/javascript --config $R/typescript --config $R/generic/secrets --config $R/yaml/github-actions --config $R/dockerfile"
+          EXCL="--exclude node_modules --exclude dist --exclude test-results --exclude 'screenshots-*' --exclude docs/acceptance --exclude docs/delivery --exclude .data --exclude security/vendor"
+          eval semgrep scan $ARGS $EXCL --json --output "$RUNNER_TEMP/semgrep-all.json" . || true
+          echo "Full scan: $(jq '.results | length' "$RUNNER_TEMP/semgrep-all.json") results (reviewed in docs/security/SECURITY_GATE_2026-12-13.md)"
+          if [ -n "$BASE" ]; then
+            eval semgrep scan $ARGS $EXCL --severity ERROR --severity WARNING --baseline-commit "$BASE" --json --output "$RUNNER_TEMP/semgrep-new.json" . || true
+            # Style-only rules with thousands of hits (UI text not translated, template-string hints) never block.
+            jq -r '.results[] | select(.check_id | test("jsx-not-internationalized|missing-template-string-indicator|no-stringify-keys|no-replaceall") | not) | "::error file=\(.path),line=\(.start.line)::semgrep \(.check_id | split(".") | last): \(.extra.message | gsub("\n"; " ") | .[0:180])"' "$RUNNER_TEMP/semgrep-new.json" | tee "$RUNNER_TEMP/new.txt"
+            [ ! -s "$RUNNER_TEMP/new.txt" ] || { sed -E 's/^::error file=([^,]+),line=([0-9]+)::/\1:\2 /' "$RUNNER_TEMP/new.txt" > "$RUNNER_TEMP/new-sum.txt"; summary "semgrep: $(wc -l < "$RUNNER_TEMP/new.txt") new result(s)" "$RUNNER_TEMP/new-sum.txt"; echo "::error::semgrep: $(wc -l < "$RUNNER_TEMP/new.txt") new result(s) in this pull request"; exit 1; }
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: semgrep-results
+          path: ${{ runner.temp }}/semgrep-*.json
+          retention-days: 14
+
+  dependencies:
+    name: Dependencies and config (trivy + osv-scanner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install trivy 0.76.2 and osv-scanner 2.7.1 (checksums verified)
+        run: |
+          curl -sSfL -o trivy.tgz https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz
+          echo "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf  trivy.tgz" | sha256sum -c -
+          curl -sSfL -o osv-scanner https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+          echo "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8  osv-scanner" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin" && tar xzf trivy.tgz -C "$RUNNER_TEMP/bin" trivy && install -m 755 osv-scanner "$RUNNER_TEMP/bin/" && rm trivy.tgz osv-scanner
+      - name: One reviewed exception list for every dependency scanner (docs/delivery/dependency-audit.json)
+        run: |
+          jq -r '.exceptions[] | select(.review_by >= (now | strftime("%Y-%m-%d"))) | (.advisory | split("/") | last), (.aliases // [])[]' docs/delivery/dependency-audit.json > "$RUNNER_TEMP/.trivyignore"
+          { while read -r id; do printf '[[IgnoredVulns]]\nid = "%s"\nreason = "Reviewed in docs/delivery/dependency-audit.json"\n\n' "$id"; done < "$RUNNER_TEMP/.trivyignore"; } > "$RUNNER_TEMP/osv-scanner.toml"
+          echo "Reviewed exceptions in force:"; cat "$RUNNER_TEMP/.trivyignore"
+      - name: trivy (known-vulnerable packages, risky config, secrets in files; HIGH and CRITICAL block)
+        run: |
+          summary() { [ -s "$2" ] && printf "::error title=%s::%s\n" "$1" "$(sed -e ':a' -e 'N' -e '$!ba' -e 's/%/%25/g' -e 's/\n/%0A/g' "$2")"; true; }
+          "$RUNNER_TEMP/bin/trivy" fs --quiet --scanners vuln,misconfig,secret --severity HIGH,CRITICAL \
+            --ignorefile "$RUNNER_TEMP/.trivyignore" --skip-dirs docs/delivery --skip-dirs security/vendor \
+            --format json --output "$RUNNER_TEMP/trivy.json" .
+          jq -r '.Results[]? | .Target as $t | ((.Vulnerabilities // [])[] | "\($t): \(.VulnerabilityID) \(.PkgName) \(.InstalledVersion) (\(.Severity)), fixed in \(.FixedVersion // "no fix yet")"), ((.Misconfigurations // [])[] | "\($t):\(.CauseMetadata.StartLine // 1) \(.ID) \(.Title) (\(.Severity))"), ((.Secrets // [])[] | "\($t):\(.StartLine) secret \(.RuleID) (\(.Severity)), value withheld")' "$RUNNER_TEMP/trivy.json" | sort -u > "$RUNNER_TEMP/trivy.txt"
+          if [ -s "$RUNNER_TEMP/trivy.txt" ]; then
+            summary "trivy: $(wc -l < "$RUNNER_TEMP/trivy.txt") HIGH/CRITICAL result(s)" "$RUNNER_TEMP/trivy.txt"
+            head -9 "$RUNNER_TEMP/trivy.txt" | sed -E 's/^([^: ]+):?([0-9]*) (.*)$/::error file=\1::trivy \3/'
+            exit 1
+          fi
+      - name: osv-scanner (lockfiles against osv.dev; CVSS 7.0 and above blocks, same bar as the npm audit gate)
+        if: ${{ !cancelled() }}
+        run: |
+          summary() { [ -s "$2" ] && printf "::error title=%s::%s\n" "$1" "$(sed -e ':a' -e 'N' -e '$!ba' -e 's/%/%25/g' -e 's/\n/%0A/g' "$2")"; true; }
+          "$RUNNER_TEMP/bin/osv-scanner" scan source --recursive --config "$RUNNER_TEMP/osv-scanner.toml" --format json --output-file "$RUNNER_TEMP/osv.json" . || true
+          jq -r '.results[]? | .source.path as $f | .packages[] | .package as $p | .groups[] | select((.max_severity // "0" | tonumber? // 0) >= 7) | "\($f | sub("^" + env.GITHUB_WORKSPACE + "/"; "")) \(.ids | join(",")) \($p.name) \($p.version) (CVSS \(.max_severity))"' "$RUNNER_TEMP/osv.json" | sort -u > "$RUNNER_TEMP/osv.txt"
+          echo "osv-scanner, all severities: $(jq '[.results[]?.packages[]?.groups[]?] | length' "$RUNNER_TEMP/osv.json") group(s)"
+          if [ -s "$RUNNER_TEMP/osv.txt" ]; then
+            summary "osv-scanner: $(wc -l < "$RUNNER_TEMP/osv.txt") result(s) at CVSS 7.0+" "$RUNNER_TEMP/osv.txt"
+            head -9 "$RUNNER_TEMP/osv.txt" | sed -E 's/^([^ ]+) (.*)$/::error file=\1::osv-scanner \2/'
+            exit 1
+          fi
+
+  findings-contract:
+    name: Findings file points at real files and lines (cloudflare validator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Validate docs/security/findings.json against this checkout
+        run: node security/vendor/cloudflare-security-audit/validate-findings.cjs --repo . docs/security/findings.json
+      - name: Website findings point at real lines in the pre-fix website code (fixed on its main in a6938e8)
+        run: |
+          git init -q "$RUNNER_TEMP/nlw" && git -C "$RUNNER_TEMP/nlw" fetch -q --depth 1 https://github.com/Naha1981/nahalabs-website 510f2972f2afc3cfbc050b4ff0e1a34dc3fac42f && git -C "$RUNNER_TEMP/nlw" checkout -q FETCH_HEAD
+          node security/vendor/cloudflare-security-audit/validate-findings.cjs --repo "$RUNNER_TEMP/nlw" docs/security/nahalabs-website.findings.json

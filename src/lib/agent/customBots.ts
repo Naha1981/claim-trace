@@ -45,7 +45,7 @@ const text = (v: unknown, label: string, min: number, max: number, oneLine: bool
   return t;
 };
 
-const AUTONOMY = /\b(auto[- ]?submit|submit (the|any|all) forms?|send (it|them|emails?|messages?) (automatically|without)|pay(ment)? without|approve claims?|reject claims?|repudiate|skip (the )?(approval|review)|without (human|a person|approval))\b/i;
+export const AUTONOMY = /\b(auto[- ]?submit|submit (the|any|all) forms?|send (it|them|emails?|messages?) (automatically|without)|pay(ment)? without|approve claims?|reject claims?|repudiate|skip (the )?(approval|review)|without (human|a person|approval))\b/i;
 
 export function validateBotSpec(raw: unknown): CustomBotSpec {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new ContractError(400, 'BOT_INVALID', 'Send the bot as an object.');

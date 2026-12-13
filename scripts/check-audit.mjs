@@ -32,7 +32,8 @@ for (const [url, a] of advisories) {
   if (!ex) { console.error(`Audit gate: ${a.severity} ${a.package}: ${a.title} (${url}) is not reviewed.`); bad++; }
   else if (ex.review_by < today) { console.error(`Audit gate: review of ${a.package} (${url}) expired on ${ex.review_by}.`); bad++; }
 }
-for (const ex of reviewed.exceptions) if (!advisories.has(ex.advisory)) console.log(`Audit gate: exception ${ex.advisory} no longer needed; remove it.`);
+// Exceptions kept only for the other dependency scanners (trivy, osv-scanner in security.yml) are not npm audit's to retire.
+for (const ex of reviewed.exceptions) if (!advisories.has(ex.advisory) && (!ex.scanners || ex.scanners.includes('npm-audit'))) console.log(`Audit gate: exception ${ex.advisory} no longer needed; remove it.`);
 
 const counts = report.metadata?.vulnerabilities ?? {};
 if (bad) process.exit(1);

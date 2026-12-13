@@ -113,8 +113,10 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   const agentsMenu = useAgentsMenu();
   const shownSection = (id: SectionId) => agentsMenu === 'on' || !AGENTS_SWITCH_SECTIONS.includes(id);
   const switchedOff = !shownSection(section.id);
-  const title = switchedOff ? (agentsMenu === 'off' ? 'Not on this site' : 'ClaimTrace') : page?.label ?? 'ClaimTrace';
-  const intro = switchedOff ? '' : page?.intro ?? '';
+  // The AI agents landing page is the ClaimTrace Assistant (owner's sketch); the menu label stays "AI agents".
+  const assistantHome = !switchedOff && typeof window !== 'undefined' && /\/ai-agents\/?$/.test(window.location.pathname);
+  const title = switchedOff ? (agentsMenu === 'off' ? 'Not on this site' : 'ClaimTrace') : assistantHome ? 'Assistant' : page?.label ?? 'ClaimTrace';
+  const intro = switchedOff ? '' : assistantHome ? 'Sample data, fictional. Leads, not findings. A person decides.' : page?.intro ?? '';
   const tabs = switchedOff ? [] : section.pages.filter((p) => p.tab);
   const searchPages = React.useMemo(() => SEARCH_PAGES.filter((p) => shownSection(sectionFor(p.route).id)), [agentsMenu]); // eslint-disable-line react-hooks/exhaustive-deps
   const voicePages = React.useMemo(() => VOICE_PAGES.filter((p) => shownSection(sectionFor(p.route).id)), [agentsMenu]); // eslint-disable-line react-hooks/exhaustive-deps
