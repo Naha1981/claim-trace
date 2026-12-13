@@ -182,13 +182,19 @@ export function createAssistantService(opts: ServiceOptions): express.Express {
   // A PERSON starts a lookup; a schedule never can. One run at a time per insurer copy, capped
   // per day. The browser only opens the six approved registers and stops at sign-in, captcha
   // and payment pages (lookupRunner.ts). Pages and screenshots stay on this copy's own disk.
-  const lookupDir = path.join(root, 'lookups');
+  const lookupDir = path.resolve(root, 'lookups');
   fs.mkdirSync(lookupDir, { recursive: true, mode: 0o700 });
+  /** A file inside this copy's lookups folder, or null. Names are checked, then the resolved path must stay inside. */
+  const insideLookups = (...parts: string[]): string | null => {
+    const f = path.resolve(lookupDir, ...parts);
+    return f.startsWith(lookupDir + path.sep) ? f : null;
+  };
   const running = new Map<string, AbortController>();
   type LookupIndex = { day: string; count: number; runs: Array<{ run_id: string; register: string; by: string; at: string }> };
   const readRun = (id: string): (LookupRun & { started_by?: string }) | null => {
-    if (!RUN_RE.test(id)) return null;
-    try { return JSON.parse(fs.readFileSync(path.join(lookupDir, id, 'run.json'), 'utf8')); } catch { return null; }
+    const f = RUN_RE.test(id) ? insideLookups(id, 'run.json') : null;
+    if (!f) return null;
+    try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; }
   };
 
   app.get('/v1/lookups', (_req, res) => {
@@ -235,8 +241,8 @@ export function createAssistantService(opts: ServiceOptions): express.Express {
 
   app.get('/v1/lookups/:id/shot/:file', (req, res) => {
     if (!RUN_RE.test(req.params.id) || !SHOT_RE.test(req.params.file)) return res.status(404).end();
-    const f = path.join(lookupDir, req.params.id, req.params.file);
-    if (!fs.existsSync(f)) return res.status(404).end();
+    const f = insideLookups(req.params.id, req.params.file);
+    if (!f || !fs.existsSync(f)) return res.status(404).end();
     res.setHeader('Content-Type', 'image/png');
     res.setHeader('Cache-Control', 'private, no-store');
     res.send(fs.readFileSync(f));
