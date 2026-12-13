@@ -1,0 +1,175 @@
+// Insurer pack content: report anatomy, feature map, AI agents, browser tasks, video, technology.
+import { BT, BNS, PA, PL, NB } from './content-core.mts';
+
+// Sheet 5: final report anatomy (sections of buildBoardPdf in src/lib/lookbackReport.ts)
+export const ANATOMY: Array<{ section: string; shows: string; source: string; feature: string; reader: string; status: string; evidence: string }> = [
+  { section: 'Title', shows: '"Six-month look-back: results for the board"', source: 'Fixed text', feature: 'Board PDF', reader: 'CEO, board', status: BT, evidence: 'src/lib/lookbackReport.ts buildBoardPdf' },
+  { section: 'Synthetic banner', shows: '"SYNTHETIC DATA, no real people." on page 1; the pack copy adds it to the top and bottom of every page', source: 'result.synthetic flag', feature: 'Synthetic labelling', reader: 'Everyone', status: BT, evidence: 'src/lib/lookbackReport.ts SYNTHETIC_BANNER; scripts/insurer-pack/five-month-run.mts (header and footer on every page)' },
+  { section: 'Pilot banner', shows: '"Pilot on real claims starts after the data-sharing agreement and POPIA sign-off."', source: 'Fixed text', feature: 'Release gate', reader: 'Legal, CEO', status: BT, evidence: 'src/lib/lookbackReport.ts PILOT_BANNER' },
+  { section: 'File line', shows: 'File name, time prepared, "Thresholds are illustrative, not calibrated."', source: 'Upload + clock', feature: 'Six-month check', reader: 'Fraud/SIU, audit', status: BT, evidence: 'src/lib/lookbackReport.ts' },
+  { section: 'Summary', shows: 'Claims scanned, columns used, rules run, rules skipped, leads, payment holds', source: 'Scan summary (lookbackLabJob.ts summarise)', feature: 'Six-month check', reader: 'CFO, claims head', status: BT, evidence: 'server/lookbackLabJob.ts; docs/insurer-pack/runs/five-month-run.json (summary)' },
+  { section: 'Lane sentence', shows: 'How many claims stay in the normal 4-hour lane and how many wait for a hold', source: 'network.lane', feature: 'Payment hold lane', reader: 'Claims head, CFO', status: BT, evidence: 'src/lib/engine/collisionRules.ts' },
+  { section: 'Leads (first 80)', shows: 'For each lead: rule, what matched, comparison with the book, most likely innocent explanation, suggested next check, strength, match confidence, hold or no hold', source: 'network.leads via plainLead()', feature: 'Cross-claim rules a to j', reader: 'Fraud/SIU, investigators', status: BT, evidence: 'src/lib/lookbackReport.ts plainLead; src/lib/engine/lookbackReport.test.ts' },
+  { section: 'More leads note', shows: '"... and N more leads in the CSV export" when there are more than 80', source: 'Lead count', feature: 'CSV export', reader: 'Fraud/SIU', status: BT, evidence: 'src/lib/lookbackReport.ts' },
+  { section: 'What we did NOT check', shows: 'Other insurers\' claims, registers, documents, genuine policies with real deaths, corrupt officials, and any rules skipped for missing columns', source: 'notChecked(result)', feature: 'Honest limits', reader: 'Legal, board', status: BT, evidence: 'src/lib/lookbackReport.ts notChecked' },
+  { section: 'Threshold note', shows: '"Set them on your own past claims before relying on any number."', source: 'Fixed text', feature: 'Calibration warning', reader: 'Actuarial, CFO', status: BT, evidence: 'src/lib/lookbackReport.ts THRESHOLD_NOTE' },
+  { section: 'Not in this PDF', shows: 'Per-claim leakage results, documents, register checks, AI summaries and rand savings are not in the board PDF. Other screens have their own drafts.', source: 'n/a', feature: 'n/a', reader: 'Everyone', status: BT, evidence: 'src/lib/lookbackReport.ts (sections listed above are the whole PDF)' },
+];
+
+// Sheet 6: feature-to-deliverable map, one row per page in the app (src/navigation.ts)
+// [route, status, deliverable, evidence]
+export const FEATURE_STATUS: Record<string, [string, string, string]> = {
+  '/': [BNS, 'Home: key figures, table, then "Needs you"', 'tests/e2e (4+ specs open this page); sample figures only'],
+  '/needs-ok': [BNS, 'List of decisions waiting for a person', 'docs/delivery/FEATURE_INVENTORY.md (manager: synthetic/sample-only)'],
+  '/claims': [BNS, 'Ranked claims queue', 'docs/delivery/FEATURE_INVENTORY.md (dashboard-ledger)'],
+  '/before-payout': [BNS, 'Pre-payment check of open claims against the book', 'src/lib/engine/prePayout.test.ts (7 pass); no e2e spec beyond page open'],
+  '/finding-reviews': [BNS, 'Signed finding reviews', 'UNVERIFIED (page opens in tests/e2e/voice-mic.spec.ts)'],
+  '/inquiries': [PA, 'Draft messages; nothing is sent', 'docs/delivery/FEATURE_INVENTORY.md (finance: partial)'],
+  '/claimant-portal': [PA, 'Family view (sample, browser only, no SMS or WhatsApp sent)', 'src/lib/engine/claimantPortal.test.ts (4 pass); docs/LIMITATIONS.md'],
+  '/intake': [BNS, 'File, system and webhook intake', 'docs/delivery/FEATURE_INVENTORY.md (file-adapters)'],
+  '/intake-snapshot': [BNS, 'Sealed first-notice record', 'UNVERIFIED (page opens in tests/e2e/voice-mic.spec.ts only)'],
+  '/reconcile': [BNS, 'Outcome against intake', 'UNVERIFIED (page opens in tests/e2e/voice-mic.spec.ts only)'],
+  '/leakage': [PA, 'Look-back scan of paid claims (per-claim rules)', 'server/retrospectiveLeakage.test.ts; docs/insurer-pack/runs/five-month-run.json (beneficiary-name rule marked all 20,000 synthetic claims)'],
+  '/six-month-check': [BT, 'Six-month check and board PDF', 'docs/insurer-pack/runs/five-month-run.json; docs/insurer-pack/runs/capacity.json'],
+  '/retro-audit': [BNS, 'Large historic file in chunks', 'src/lib/engine/retroAudit.test.ts'],
+  '/case-workspace': [BNS, 'One claim: evidence, timeline, findings', 'tests/e2e (4+ specs)'],
+  '/rooms': [PA, 'People and agents in one room (sample)', 'UNVERIFIED (page opens only)'],
+  '/risk-radar': [PA, 'Signals across providers', 'docs/delivery/FEATURE_INVENTORY.md (finance: partial)'],
+  '/network': [BNS, 'Relationship map (illustrative leads)', 'docs/delivery/FEATURE_INVENTORY.md (d3-graph)'],
+  '/document-forensics': [BNS, 'Document checks', 'src/lib/engine/docForensics.test.ts'],
+  '/address-verification': [PA, 'Address check on an open map (simulated provider)', 'docs/delivery/FEATURE_INVENTORY.md (maps: broken)'],
+  '/sim-rica': [PA, 'Phone signals on fictional events', 'src/lib/engine/telecomRisk.test.ts; docs/LIMITATIONS.md'],
+  '/checks': [BNS, 'Scores for claims, agents and providers', 'docs/delivery/FEATURE_INVENTORY.md (checks-labs)'],
+  '/rule-checks': [BNS, 'Catalogue rules on fictional samples', 'src/lib/engine/catalogueRules.test.ts (28 pass)'],
+  '/claim-intelligence': [PA, 'Approved public-record searches (no deployed worker)', 'server/claimIntelligence.test.ts (11 pass); docs/delivery/OSINT-WORKER-DEPLOYMENT.md'],
+  '/external-research': [PA, 'Court and regulator research (SAFLII only; worker not deployed)', 'server/externalResearch.test.ts (12 pass); docs/delivery/EXTERNAL-RESEARCH-DEPLOYMENT-REVIEW.md'],
+  '/forensic-desk': [PA, 'Evidence, public leads, encrypted field capture', 'server/forensicDesk.ts'],
+  '/map-preview': [PA, 'Open map of one address', 'docs/delivery/FEATURE_INVENTORY.md (maps: broken)'],
+  '/document-intelligence': [BNS, 'Reviewed sample document packs', 'docs/delivery/FEATURE_INVENTORY.md (document-intelligence)'],
+  '/annotate': [PA, 'Evidence image mark-up', 'docs/delivery/FEATURE_INVENTORY.md (fabric-evidence: unverified)'],
+  '/recovery': [PA, 'Recovery cases', 'docs/delivery/FEATURE_INVENTORY.md (recovery: partial)'],
+  '/legal-escalation': [PA, 'Draft pack for counsel', 'docs/delivery/FEATURE_INVENTORY.md (finance: partial)'],
+  '/case-desk': [BNS, 'Case assignment and steps', 'docs/delivery/FEATURE_INVENTORY.md (checks-labs)'],
+  '/bank-reconciliation': [PA, 'Bank lines matched to recoveries', 'docs/delivery/FEATURE_INVENTORY.md (finance: partial)'],
+  '/dispatch': [PA, 'Reviewed packs ready to deliver (nothing sent)', 'docs/delivery/FEATURE_INVENTORY.md (finance: partial)'],
+  '/savings-ledger': [BNS, 'Savings ledger with evidence (sample figures)', 'docs/delivery/FEATURE_INVENTORY.md (dashboard-ledger)'],
+  '/executive': [BNS, 'Net value for the board (sample)', 'docs/delivery/FEATURE_INVENTORY.md (manager)'],
+  '/value-evidence': [BNS, 'Evidence behind each figure', 'tests/e2e/value-evidence.spec.ts'],
+  '/rand-found': [BNS, 'Sealed savings statement (sample)', 'docs/delivery/FEATURE_INVENTORY.md (dashboard-ledger)'],
+  '/verification-costs': [PA, 'Cost per check and savings (simulated providers)', 'src/lib/engine/verificationCosts.test.ts'],
+  '/value-board': [BNS, 'Two-person Finance sign-off', 'docs/delivery/FEATURE_INVENTORY.md (dashboard-ledger)'],
+  '/finance': [PA, 'Contract lines and draft invoices', 'docs/delivery/FEATURE_INVENTORY.md (finance: partial)'],
+  '/reports': [BNS, 'Board, forensic and finance reports', 'docs/delivery/FEATURE_INVENTORY.md (manager)'],
+  '/document-studio': [PA, 'Board snapshots and draft PDFs', 'docs/delivery/FEATURE_INVENTORY.md (finance: partial)'],
+  '/ai-agents': [PA, 'ClaimTrace Assistant and agents: propose only', 'server/agentsApi.test.ts; docs/delivery/FEATURE_INVENTORY.md (claims-agents: partial)'],
+  '/ai-agents/hub': [PA, 'What each agent is doing', 'docs/delivery/FEATURE_INVENTORY.md (claims-agents: partial)'],
+  '/ops': [BNS, 'Scheduled checks that prepare drafts', 'docs/LIMITATIONS.md (Scheduler)'],
+  '/connected-agents': [PA, 'Sample apps behind approval', 'docs/delivery/FEATURE_INVENTORY.md (tools-connectors: partial)'],
+  '/compliance': [PA, 'POPIA view and audit trail', 'docs/delivery/PRIVACY_CONTROLS.md (reviews not accepted)'],
+  '/vault': [PA, 'Sealed evidence vault (no admissibility claim)', 'docs/delivery/FEATURE_INVENTORY.md (evidence-vault: partial)'],
+  '/proposed-internal-controls': [PA, 'Proposed controls', 'UNVERIFIED (page opens only)'],
+  '/ai-governance': [BNS, 'Where AI is used and who decides', 'src/lib/engine/aiRegister.test.ts'],
+  '/consent': [PA, 'Consent records (sample; code shown on screen, no SMS)', 'docs/LIMITATIONS.md'],
+  '/settings': [PA, 'Users, roles, MFA', 'docs/delivery/FEATURE_INVENTORY.md (rbac-mfa: partial)'],
+  '/tools': [PA, 'Connected accounts (templates, not live)', 'docs/delivery/FEATURE_INVENTORY.md (tools-connectors: partial)'],
+  '/login': [PA, 'Sign-in with MFA', 'docs/delivery/FEATURE_INVENTORY.md (rbac-mfa: partial)'],
+  '/owner': [BNS, 'Owner settings', 'UNVERIFIED (page opens only)'],
+  '/see-worked-case-example': [BNS, 'One fictional claim, start to finish', 'tests/e2e'],
+  '/acceptance': [BNS, 'Acceptance test map', 'docs/LIMITATIONS.md (acceptance tests partly blocked)'],
+  '/tenant': [PA, 'Sample sign-in and tenants', 'docs/delivery/FEATURE_INVENTORY.md (tenant-workspaces: partial)'],
+  '/voice': [PA, 'Voice commands (local speech recognition)', 'docs/delivery/FEATURE_INVENTORY.md (voice: partial)'],
+};
+
+// Sheet 7: AI agents
+export type AgentRow = { name: string; does: string; stage: string; inputs: string; outputs: string; model: string; leaves: string; kind: string; human: string; wrong: string; deliverable: string; status: string; evidence: string };
+const RULES_ONLY = 'None by default. Model mode is "rules_only". An optional local model (loopback only, no cloud fallback) can be switched on; it is off on the demo.';
+const NOTHING = 'Nothing. Runs inside ClaimTrace.';
+export const AGENT_ROWS: AgentRow[] = [
+  { name: 'Investigator Lead', does: 'Pulls the clock, evidence, indicators and next steps into one brief.', stage: 'All stages', inputs: 'Workspace claim, audit store', outputs: 'Draft brief', model: RULES_ONLY, leaves: NOTHING, kind: 'Rules engine (deterministic)', human: 'Investigator reads and edits; nothing is sent or decided.', wrong: 'A wrong brief is a draft; the person corrects it.', deliverable: 'Case brief', status: PA, evidence: 'server/agentsApi.ts (status: available); server/agentsApi.test.ts' },
+  { name: 'Claims SLA Coordinator', does: 'Tracks the business-day claim clocks and escalations.', stage: '3. Claim notified to 11. Payment decision', inputs: 'Notified and documents-complete dates', outputs: 'Clock status, escalation drafts', model: 'None (PPR clock engine)', leaves: NOTHING, kind: 'Rules engine', human: 'Claims manager acts.', wrong: 'Clock rules are fixed; a wrong date input gives a wrong clock, visible on screen.', deliverable: 'Deadline list', status: BNS, evidence: 'server/agentsApi.ts; docs/LIMITATIONS.md (PPR clock)' },
+  { name: 'Document & Evidence Analyst', does: 'Runs document checks and evidence classes.', stage: '4. Documents submitted', inputs: 'Uploaded documents', outputs: 'Document findings', model: 'None (document forensics engine)', leaves: NOTHING, kind: 'Rules engine', human: 'Investigator confirms with the issuer.', wrong: 'A missed edit stays missed; a false hit is checked by a person.', deliverable: 'Findings list', status: BNS, evidence: 'server/agentsApi.ts; src/lib/engine/docForensics.test.ts' },
+  { name: 'Entity & Geospatial Analyst', does: 'Address checks with labelled adapter modes.', stage: '7. Identity', inputs: 'Address', outputs: 'Map evidence (simulated by default)', model: 'None', leaves: 'Nothing on the demo (maps simulated). A live map key would send the address to the map provider.', kind: 'Rules engine', human: 'Investigator.', wrong: 'Simulated results are labelled "simulated" and never shown as live.', deliverable: 'Address record', status: PA, evidence: 'server/agentsApi.ts integrationAudit (google_maps: simulated); docs/delivery/FEATURE_INVENTORY.md (maps: broken)' },
+  { name: 'Network & Payout Analyst', does: 'Duplicate networks, agent and provider signals.', stage: '7. Identity, 8. Banking, 13. Review', inputs: 'Claims book', outputs: 'Leads', model: 'None (cross-claim matching)', leaves: NOTHING, kind: 'Rules engine', human: 'Investigator.', wrong: 'False leads cost a person\'s time; holds are released by a person.', deliverable: 'Lead list', status: BNS, evidence: 'server/agentsApi.ts; src/lib/engine/crossClaimMatching.test.ts' },
+  { name: 'Tool & Integration Auditor', does: 'Reports which integrations are live, simulated or unavailable.', stage: 'All', inputs: 'Environment settings', outputs: 'Integration table', model: 'None', leaves: NOTHING, kind: 'Rules engine', human: 'Reader.', wrong: 'If it disagrees with docs/LIMITATIONS.md, the app is wrong and must be fixed.', deliverable: 'Integration matrix on the AI team screen', status: BNS, evidence: 'server/agentsApi.ts integrationAudit; docs/LIMITATIONS.md' },
+  { name: 'Death-Event Corroboration', does: 'Checks a death across independent evidence groups.', stage: '5. Death notice', inputs: 'Death documents and records on file', outputs: 'Corroboration view', model: 'None', leaves: NOTHING, kind: 'Rules engine', human: 'Assessor.', wrong: 'Only as good as the records on file; no live register.', deliverable: 'Corroboration summary', status: PA, evidence: 'server/agentsApi.ts (status: available)' },
+  { name: 'Recovery and Asset', does: 'Recovery cases and the savings ledger.', stage: '13. Post-payment', inputs: 'Recovery records', outputs: 'Ledger entries (drafts)', model: 'None', leaves: NOTHING, kind: 'Rules engine', human: 'Finance signs off.', wrong: 'Nothing counts until two people sign off against the bank.', deliverable: 'Savings ledger', status: PA, evidence: 'server/agentsApi.ts' },
+  { name: 'ClaimTrace Assistant (bots from 19 templates)', does: 'Lets staff describe a task or pick a ready-made bot (life, funeral, copies of the specialists); proposes steps and drafts.', stage: 'All', inputs: 'The case the user opens', outputs: 'Proposals and drafts awaiting approval', model: RULES_ONLY, leaves: 'Nothing; only approved sites can be opened; chat text is not written to logs.', kind: 'Rules engine; language model only if switched on (off)', human: 'A person approves every step.', wrong: 'A proposal is rejected or edited; it cannot act alone.', deliverable: 'Drafts and checklists', status: PA, evidence: 'src/lib/agent/customBots.ts (19 templates); docs/delivery/FEATURE_INVENTORY.md (claims-agents: partial)' },
+  { name: 'Insurance specialist team (12 synthetic specialists)', does: 'Sample team of specialist roles for the demo.', stage: 'All', inputs: 'Sample data', outputs: 'Sample reviews', model: 'None', leaves: NOTHING, kind: 'Rules engine', human: 'n/a (demo)', wrong: 'Demo only; labelled synthetic.', deliverable: 'Demo screens', status: PA, evidence: 'server/insuranceTeam.test.ts (4 pass)' },
+  { name: 'Draft writing assistant', does: 'Drafts notes and messages for staff to edit.', stage: 'All', inputs: 'Case text the user picks', outputs: 'Draft text', model: 'Local model through the pinned NahaLabs router, loopback only. Off by default; off on the demo.', leaves: 'Nothing (no cloud fallback).', kind: 'Language model (when on)', human: 'Staff edit everything.', wrong: 'Claim-affecting replies are blocked until exact-result review exists (holdClaimAffectingModelReply).', deliverable: 'Draft text', status: PA, evidence: 'server/freeModelChain.ts; src/lib/engine/aiRegister.ts' },
+  { name: 'Intake & FNOL Triage', does: 'First-notice triage.', stage: '3. Claim notified', inputs: 'n/a', outputs: 'n/a', model: 'n/a', leaves: 'n/a', kind: 'n/a', human: 'A person does this today.', wrong: 'n/a', deliverable: 'n/a', status: PL, evidence: 'server/agentsApi.ts (status: planned, "not built yet")' },
+  { name: 'Policy Servicing', does: 'Endorsements and servicing.', stage: '1. Policy', inputs: 'n/a', outputs: 'n/a', model: 'n/a', leaves: 'n/a', kind: 'n/a', human: 'n/a', wrong: 'n/a', deliverable: 'n/a', status: PL, evidence: 'server/agentsApi.ts (planned)' },
+  { name: 'Payout Operations', does: 'Payment preparation. Payments stay fully human.', stage: '12. Payout', inputs: 'n/a', outputs: 'n/a', model: 'n/a', leaves: 'n/a', kind: 'n/a', human: 'n/a', wrong: 'n/a', deliverable: 'n/a', status: PL, evidence: 'server/agentsApi.ts (planned)' },
+  { name: 'Provider Network Liaison', does: 'Parlour and doctor network coordination.', stage: '6, 9', inputs: 'n/a', outputs: 'n/a', model: 'n/a', leaves: 'n/a', kind: 'n/a', human: 'n/a', wrong: 'n/a', deliverable: 'n/a', status: PL, evidence: 'server/agentsApi.ts (planned)' },
+  { name: 'Ombud & Complaints', does: 'Complaint and ombud tracking.', stage: '13', inputs: 'n/a', outputs: 'n/a', model: 'n/a', leaves: 'n/a', kind: 'n/a', human: 'n/a', wrong: 'n/a', deliverable: 'n/a', status: PL, evidence: 'server/agentsApi.ts (planned)' },
+  { name: 'Retention & Lapse Watch', does: 'Lapse monitoring.', stage: '1', inputs: 'n/a', outputs: 'n/a', model: 'n/a', leaves: 'n/a', kind: 'n/a', human: 'n/a', wrong: 'n/a', deliverable: 'n/a', status: PL, evidence: 'server/agentsApi.ts (planned)' },
+  { name: 'Developer test agent (not in the product)', does: 'Helps developers test the software.', stage: 'Development only', inputs: 'Code and test workspace, never claim data', outputs: 'Test results', model: 'A cloud model (Gemini by default) driven by OpenHands', leaves: 'Code only, from developer machines. Never claim data.', kind: 'Language model', human: 'Developers review.', wrong: 'Affects tests, not claims.', deliverable: 'None for the insurer', status: PA, evidence: 'src/lib/engine/aiRegister.ts (dev-qa, in_product: false)' },
+];
+
+// Sheet 8: browser-use tasks
+export type BrowserRow = { task: string; site: string; steps: string; collects: string; output: string; safeguards: string; status: string; failure: string; evidence: string };
+export const BROWSER_ROWS: BrowserRow[] = [
+  { task: 'Practice portal fill (synthetic)', site: 'ClaimTrace practice portal on the same machine (loopback only)', steps: '1. Opens the practice portal. 2. Opens a SYN- case only. 3. Fills allow-listed draft fields. 4. Stops at the final submit button and asks for a person (HUMAN_APPROVAL_REQUIRED). 5. Writes each step to a hash-chained audit log.', collects: 'Nothing from outside; fills fictional data', output: 'Audit record and replay', safeguards: 'Loopback only; SYN- cases only; allow-listed fields; never submits; recorded skills are digest-sealed', status: PA, failure: 'Stops and reports; never retries a submit', evidence: 'portal-runner/README.md' },
+  { task: 'CIPC company lookup', site: 'CIPC (placeholder)', steps: '1. Shows a walkthrough. 2. Stops before submit. 3. Returns no result (null). With CIPC_CONNECTOR=live and no access it returns 503, never an invented result.', collects: 'Nothing', output: 'Placeholder note', safeguards: 'Labelled SIMULATED PLACEHOLDER', status: NB, failure: '503 live_unreachable', evidence: 'server/agentsApi.ts (browser-task route); docs/LIMITATIONS.md (CIPC register)' },
+  { task: 'HPCSA doctor lookup', site: 'HPCSA (placeholder)', steps: 'Same as CIPC.', collects: 'Nothing', output: 'Placeholder note', safeguards: 'Labelled SIMULATED PLACEHOLDER', status: NB, failure: '503 live_unreachable', evidence: 'server/agentsApi.ts; docs/LIMITATIONS.md (HPCSA register)' },
+  { task: 'Register checks by a person (HPCSA, LPC, FSCA, BizPortal, SAFLII, Joburg)', site: 'The six approved public sites, opened in the person\'s own browser', steps: '1. ClaimTrace prepares what to search. 2. The person opens the site and searches. 3. The person uploads a screenshot. 4. ClaimTrace records page, time, screenshot hash and the person. 5. If the site page has changed, "Not found" is greyed out.', collects: 'The person\'s screenshot', output: 'Evidence record in the case', safeguards: 'Nothing automated touches a register; approval gate; audit log; page-changed detection', status: PA, failure: 'Error codes: PAGE_NOT_ON_REGISTER, SCREENSHOT_REQUIRED, NOT_FOUND_OFF_PAGE_CHANGED', evidence: 'THIRD_PARTY.md ("Register checks (Phase E)")' },
+  { task: 'Court judgment research', site: 'SAFLII only (authorised until 2027-02-27); judiciary, government, FSCA and ombud sites not authorised', steps: '1. A person starts a research job. 2. A separate worker uses Chrome DevTools MCP to open SAFLII. 3. Results are proposed for review. 4. A person accepts or rejects.', collects: 'Public judgment text', output: 'Research pack for review', safeguards: 'Source policy file; separate service; not deployed', status: PA, failure: 'Job marked failed; nothing invented', evidence: 'docs/delivery/EXTERNAL-RESEARCH-DEPLOYMENT-REVIEW.md; server/externalResearch.test.ts (12 pass)' },
+  { task: 'Public-record person search (OSINT)', site: 'Maigret, Social Analyzer, SpiderFoot (separate worker)', steps: '1. Investigator requests. 2. A second person approves (four eyes). 3. Worker runs. 4. Results kept 90 days.', collects: 'Public profiles', output: 'Leads for review', safeguards: 'Four-eyes approval; 90-day retention', status: PA, failure: 'No worker is deployed, so the search does not run', evidence: 'server/claimIntelligence.test.ts (11 pass); docs/delivery/OSINT-WORKER-DEPLOYMENT.md' },
+  { task: 'Unattended browsing of insurer or government portals', site: 'Any', steps: 'Not built and not allowed.', collects: 'n/a', output: 'n/a', safeguards: 'Bots only propose; only approved sites', status: NB, failure: 'n/a', evidence: 'docs/delivery/FEATURE_INVENTORY.md (browser-computer: partial; "not a licensed, safe insurer portal automation deployment")' },
+];
+
+// Sheet 9: video
+export const VIDEO_ROWS: Array<{ step: string; what: string; tech: string; data: string; helps: string; status: string; limits: string; evidence: string }> = [
+  { step: '1. Input', what: 'A claim photo or video uploaded to a case, or a selfie video captured in the claimant portal.', tech: 'Browser upload', data: 'Stays on the ClaimTrace server', helps: 'Keeps the original with the case', status: PA, limits: 'Portal capture is sample-only (no SMS or WhatsApp sent)', evidence: 'docs/LIMITATIONS.md (Liveness and face match)' },
+  { step: '2. AI-made check', what: 'Frames are scored by an open deepfake-detection model.', tech: 'DeepfakeDet-ViT (MIT) on onnxruntime-node, CPU', data: 'Nothing leaves the server', helps: 'A lead when an image may be machine-made', status: PA, limits: 'Model is downloaded separately (scripts/fetch-media-model.mjs) and not in the repo. Misses some generators. A low score never clears a claim.', evidence: 'server/mediaCheck.ts; server/mediaCheck.test.ts (1 test skipped: model not present)' },
+  { step: '3. Adjuster video summary', what: 'Makes a short (about 30 seconds) silent summary video of a case from slides.', tech: 'canvas + ffmpeg-static; 120-second time limit; no audio', data: 'Case facts already in ClaimTrace', helps: 'Quick hand-over to an adjuster', status: PA, limits: 'Slide length varies, so 30 seconds is not guaranteed. Tests check the plan, not the rendered video.', evidence: 'server/videoSummary.ts; server/videoSummary.test.ts (5 pass); docs/delivery/FEATURE_INVENTORY.md (video-summary: partial)' },
+  { step: '4. Liveness and face match', what: 'A random challenge video is sealed for a person to compare with the ID photo.', tech: 'Browser camera; sealed record', data: 'Stays on the server', helps: 'Gives the assessor something to compare', status: PA, limits: 'ClaimTrace does not score liveness or face match. That needs a certified provider (provider to be selected).', evidence: 'docs/LIMITATIONS.md' },
+  { step: '5. Video in this pack', what: 'No video is included in this pack.', tech: 'n/a', data: 'n/a', helps: 'n/a', status: NB, limits: 'Not produced for tomorrow.', evidence: 'This pack' },
+];
+
+// Sheet 10: technology (versions read from node_modules by the builder)
+export const TECH_ROWS: Array<{ name: string; use: string; mode: string; outside: string; status: string }> = [
+  { name: 'react / react-dom', use: 'Screens', mode: 'npm library', outside: 'Server-only (in the browser)', status: BT },
+  { name: 'vite', use: 'Builds the web app', mode: 'Build tool', outside: 'Build time only', status: BT },
+  { name: 'express', use: 'Web server and API', mode: 'npm library', outside: 'Server-only', status: BT },
+  { name: 'express-rate-limit', use: 'Limits repeated requests', mode: 'npm library', outside: 'Server-only', status: BT },
+  { name: 'tsx', use: 'Runs the TypeScript server (npm start)', mode: 'npm tool', outside: 'Server-only', status: BT },
+  { name: 'exceljs', use: 'Reads and writes Excel files (and this workbook)', mode: 'npm library', outside: 'Server-only', status: BT },
+  { name: 'jspdf', use: 'Board PDF', mode: 'npm library', outside: 'Server-only (in the browser)', status: BT },
+  { name: 'jspdf-autotable', use: 'Tables in PDFs', mode: 'npm library', outside: 'Server-only', status: BNS },
+  { name: 'libphonenumber-js', use: 'Reads phone numbers into +27 form', mode: 'npm library', outside: 'Server-only', status: BT },
+  { name: 'pdfjs-dist', use: 'Reads PDFs for document checks', mode: 'npm library', outside: 'Server-only', status: BNS },
+  { name: 'tesseract.js', use: 'Reads text from scanned documents (OCR)', mode: 'npm library', outside: 'Server-only', status: BNS },
+  { name: 'onnxruntime-node', use: 'Runs the photo and video model', mode: 'npm library', outside: 'Server-only (model downloaded once at setup)', status: PA },
+  { name: 'ffmpeg-static', use: 'Makes the adjuster summary video', mode: 'Bundled program', outside: 'Server-only', status: PA },
+  { name: 'canvas', use: 'Draws video slides', mode: 'npm library (native)', outside: 'Server-only', status: PA },
+  { name: 'pg', use: 'PostgreSQL database client', mode: 'npm library', outside: 'Calls the database only', status: BNS },
+  { name: 'firebase', use: 'Optional durable mirror and sign-in pieces', mode: 'npm library', outside: 'Calls Google Firebase when configured', status: PA },
+  { name: 'maplibre-gl', use: 'Open map display', mode: 'npm library', outside: 'Loads map tiles from the map server', status: PA },
+  { name: 'd3', use: 'Relationship map', mode: 'npm library', outside: 'Server-only (in the browser)', status: BNS },
+  { name: 'recharts', use: 'Charts', mode: 'npm library', outside: 'Server-only (in the browser)', status: BNS },
+  { name: 'fabric', use: 'Evidence image mark-up', mode: 'npm library', outside: 'Server-only (in the browser)', status: PA },
+  { name: 'adm-zip', use: 'Zip files for evidence packs', mode: 'npm library', outside: 'Server-only', status: BNS },
+  { name: 'dotenv', use: 'Reads settings', mode: 'npm library', outside: 'Server-only', status: BT },
+  { name: '@google/genai', use: 'Listed in package.json; no product code imports it', mode: 'npm library (unused)', outside: 'Not called by the product', status: NB },
+  { name: '@playwright/test', use: 'Automated browser tests; practice portal runner', mode: 'Test tool', outside: 'Test machines only', status: BT },
+  { name: 'typescript', use: 'Type checking', mode: 'Build tool', outside: 'Build time only', status: BT },
+  { name: 'Vosk (vendored browser build + small English model)', use: 'Voice commands, recognised in the browser', mode: 'Vendored files in public/vendor and public/voice-models', outside: 'Audio stays in the browser tab', status: PA },
+  { name: 'DeepfakeDet-ViT model', use: 'Photo and video check', mode: 'Downloaded model file (not in repo)', outside: 'Server-only after download', status: PA },
+  { name: 'Chrome DevTools MCP 1.14.0 (Apache-2.0)', use: 'External research worker (SAFLII)', mode: 'Separate service, not deployed', outside: 'Would call SAFLII only', status: PA },
+  { name: 'Maigret, Social Analyzer (AGPL), SpiderFoot', use: 'Public-record person search', mode: 'Separate worker, not deployed', outside: 'Would call public sites', status: PA },
+  { name: 'OpenMausBot (Apache-2.0)', use: 'Design patterns for the Assistant (bots, approval cards); no code copied from its enterprise folder', mode: 'Adapted patterns', outside: 'n/a', status: BT },
+  { name: 'claims-agents (Apache-2.0)', use: 'Planned backend for the Assistant', mode: 'Not yet in this repository', outside: 'n/a', status: PL },
+  { name: 'Security scanners: semgrep, gitleaks, trufflehog, trivy, osv-scanner', use: 'Security checks in CI', mode: 'Downloaded by CI at fixed versions; not shipped', outside: 'CI only', status: BT },
+  { name: 'Render (free plan)', use: 'Hosts the synthetic demo', mode: 'Hosting', outside: 'Hosted outside South Africa; synthetic data only', status: PA },
+];
+
+export const TECH_LICENCE_OVERRIDES: Record<string, [string, string]> = {
+  'Vosk (vendored browser build + small English model)': ['Apache-2.0 (see public/voice-models/COPYING)', 'vosk-model-small-en-us-0.15'],
+  'DeepfakeDet-ViT model': ['MIT', 'see scripts/fetch-media-model.mjs'],
+  'Chrome DevTools MCP 1.14.0 (Apache-2.0)': ['Apache-2.0', '1.14.0'],
+  'Maigret, Social Analyzer (AGPL), SpiderFoot': ['Social Analyzer AGPL-3.0 (server/claimIntelligence.ts); Maigret and SpiderFoot UNVERIFIED in repo', 'not pinned (worker not deployed)'],
+  'OpenMausBot (Apache-2.0)': ['Apache-2.0', 'commit c2c027d'],
+  'claims-agents (Apache-2.0)': ['Apache-2.0', 'n/a'],
+  'Security scanners: semgrep, gitleaks, trufflehog, trivy, osv-scanner': ['LGPL-2.1 / MIT / AGPL-3.0 / Apache-2.0 / Apache-2.0', '1.187.0 / 8.30.1 / 3.100.1 / 0.76.2 / 2.7.1'],
+  'Render (free plan)': ['Commercial service', 'render.test.yaml (plan: free)'],
+};

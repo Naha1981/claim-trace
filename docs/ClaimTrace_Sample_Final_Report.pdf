@@ -1,0 +1,1209 @@
+%PDF-1.3
+%ºß¬à
+3 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 4 0 R
+>>
+endobj
+4 0 obj
+<<
+/Length 8160
+>>
+stream
+0.200025 w
+0 G
+BT
+/F2 16 Tf
+18.3999999999999986 TL
+0 g
+44. 797.8899999999999864 Td
+(Six-month look-back: results for the board) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0 g
+44. 771.0900000000000318 Td
+(SYNTHETIC DATA, no real people.) Tj
+ET
+BT
+/F2 10 Tf
+11.5 TL
+0 g
+44. 752.7899999999999636 Td
+(Pilot on real claims starts after the data-sharing agreement and POPIA sign-off.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 735.7899999999999636 Td
+(synthetic-five-month-book-20000.csv · prepared 2026-12-13 13:58 UTC · Thresholds are illustrative, not calibrated.) Tj
+ET
+BT
+/F2 13 Tf
+14.9499999999999993 TL
+0 g
+44. 720.0900000000000318 Td
+(Summary) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0 g
+44. 699.1900000000000546 Td
+(Claims scanned: 20 000) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0 g
+44. 686.1900000000000546 Td
+(Columns used: 24) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0 g
+44. 673.1900000000000546 Td
+(Rules run: 9) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0 g
+44. 660.1900000000000546 Td
+(Rules skipped: 0) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0 g
+44. 647.1900000000000546 Td
+(Leads: 11) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0 g
+44. 634.1900000000000546 Td
+(Payment holds: 6) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0 g
+44. 615.1900000000000546 Td
+(Every result is a lead for a person to check: an indicator, never a finding. 19 994 claims stay in the 4-hour lane; 6) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0 g
+44. 602.1900000000000546 Td
+(wait for a hold to be checked.) Tj
+ET
+BT
+/F2 13 Tf
+14.9499999999999993 TL
+0 g
+44. 585.1900000000000546 Td
+(Leads) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 564.2899999999999636 Td
+(1. Rule a \(same deceased claimed more than once\): Same deceased claimed twice on one policy) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 549.6400000000001 Td
+(What matched: 2 claims on 1 policy, compared with 0.0% of 19 997 lives in this book have more than one claim.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 537.2899999999999636 Td
+(Matched on deceased on 2 claims.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 523.9400000000000546 Td
+(Most likely innocent explanation: A claim captured twice by mistake, or a claim re-lodged after a rejection.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 510.589999999999975 Td
+(Suggested next check: Confirm each policy is separate and valid, and that no payment is made twice on one policy.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 497.2399999999999523 Td
+(Strong pattern · 99% sure the records are the same party \(same 13-digit ID number\) · Hold payment: Two claims on one policy) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 485.5399999999999636 Td
+(for the same deceased \(SYN-C-003764, SYN-C-009492\). Confirm the first was not already paid.) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 467.839999999999975 Td
+(2. Rule d \(shared bank account, phone or e-mail\): One bank account on claims from 4 unrelated) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 454.1899999999999977 Td
+(households) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 439.5400000000000205 Td
+(What matched: 4 households across 4 claims, compared with 0.0% of 19 992 bank accounts appear for more than one) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 427.1899999999999977 Td
+(household. Matched on payout account on 4 claims.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 413.839999999999975 Td
+(Most likely innocent explanation: A relative or neighbour often receives a payout for a family without a bank account, and) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 401.4899999999999523 Td
+(a parlour receives ceded benefits.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 388.1399999999999295 Td
+(Suggested next check: Confirm the account holder and their link to each claimant; call each claimant on a number from) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 375.7899999999999068 Td
+(the policy file.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 362.439999999999884 Td
+(Strong pattern · 100% sure the records are the same party \(same account digits\) · Hold payment: One bank account would) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 350.7399999999998954 Td
+(receive payouts for 4 unrelated households. Confirm the account holder before paying.) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 333.0399999999999068 Td
+(3. Rule b \(doctor with many early claims\): Dr SYN KZN 26: 9 of 11 certified deaths within 365 days of) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 319.3899999999998727 Td
+(cover starting) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 304.7399999999998954 Td
+(What matched: 9 of 11 early claims \(82%\), compared with 8.1% across the rest of the book \(higher than 7.7% for 20) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 292.3899999999998727 Td
+(peers, peers in kwazulu-natal\). Matched on certifying doctor on 11 claims.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 279.0399999999998499 Td
+(Most likely innocent explanation: Hospital, hospice and district doctors certify many deaths, often of older people who) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 266.6899999999998272 Td
+(took cover recently.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 253.3399999999998045 Td
+(Suggested next check: Check the doctor on the HPCSA register and compare a sample of death notices with hospital) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 240.9899999999997817 Td
+(records.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 227.639999999999759 Td
+(Strong pattern · 80% sure the records are the same party \(same name after removing titles; spelling variants can be missed or) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 215.9399999999997135 Td
+(joined\) · No hold: the payment stays in the 4-hour lane while this is checked.) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 198.239999999999668 Td
+(4. Rule c \(funeral parlour as informant or out of area\): SYN Limpopo Funerals 14: informant on 11 of) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 184.5899999999996908 Td
+(13 deaths it handled) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 169.9399999999997135 Td
+(What matched: 11 of 13 deaths reported by the parlour itself \(85%\), compared with 11% across 13 peers \(peers in) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 157.5899999999996908 Td
+(limpopo\). Matched on funeral parlour on 13 claims.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 144.239999999999668 Td
+(Most likely innocent explanation: Families often ask the parlour to register the death, and burial at the family home in) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 131.8899999999996453 Td
+(another province is common.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 118.5399999999996226 Td
+(Suggested next check: Ask the families who reported the death; check the parlour against the NFDA / undertaker lists.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 105.1899999999995998 Td
+(Strong pattern · 80% sure the records are the same party \(same name after removing trading words; spelling variants can be) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 93.4899999999995543 Td
+(missed or joined\) · No hold: the payment stays in the 4-hour lane while this is checked.) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 75.7899999999995089 Td
+(5. Rule d \(shared bank account, phone or e-mail\): One phone on claims from 3 unrelated households) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 61.1399999999995316 Td
+(What matched: 3 households across 3 claims, compared with 0.0% of 19 993 phones appear for more than one) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 48.7899999999995089 Td
+(household. Matched on contact phone on 3 claims.) Tj
+ET
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+0.667 0.118 0.118 rg
+44. 817.8899999999999864 Td
+(SYNTHETIC DATA, NO REAL PEOPLE · SAMPLE REPORT FOR THE INSURER PACK) Tj
+ET
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+0.667 0.118 0.118 rg
+44. 8.8899999999999864 Td
+(SYNTHETIC DATA, NO REAL PEOPLE · SYNTHETIC, proves the logic, not real-world detection rates) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.353 g
+505.2799999999999727 8.8899999999999864 Td
+(Page 1 of 3) Tj
+ET
+endstream
+endobj
+5 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 6 0 R
+>>
+endobj
+6 0 obj
+<<
+/Length 9496
+>>
+stream
+0.200025 w
+0 G
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 797.8899999999999864 Td
+(Most likely innocent explanation: A relative or neighbour often receives a payout for a family without a bank account, and) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 785.5399999999999636 Td
+(a parlour receives ceded benefits.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 772.1899999999999409 Td
+(Suggested next check: Confirm the account holder and their link to each claimant; call each claimant on a number from) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 759.8400000000000318 Td
+(the policy file.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 746.4900000000000091 Td
+(Strong pattern · 98% sure the records are the same party \(same number after reading it to +27 form\) · No hold: the payment) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 734.7899999999999636 Td
+(stays in the 4-hour lane while this is checked.) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 717.0900000000000318 Td
+(6. Rule e \(shared address\): One address on claims from 6 unrelated households) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 702.4400000000000546 Td
+(What matched: 6 households at one address, compared with 0.0% of 19 990 addresses in this book have more than one) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 690.0900000000000318 Td
+(household; leads start at 3. Matched on address on 6 claims.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 676.7400000000000091 Td
+(Most likely innocent explanation: Flats, hostels, care homes, farms and shared postal addresses put unrelated families at) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 664.3899999999999864 Td
+(one address.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 651.0399999999999636 Td
+(Suggested next check: Look up the address type \(flat, hostel, PO box, business\) and confirm where each claimant lives.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 637.6900000000000546 Td
+(Strong pattern · 85% sure the records are the same party \(same address after cleaning; spelling variants can be missed\) · No) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 625.9900000000000091 Td
+(hold: the payment stays in the 4-hour lane while this is checked.) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 608.2900000000000773 Td
+(7. Rule h \(agent with claims just after the waiting period\): AG-SYN-034: 7 of 9 claims fall just after the) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 594.6400000000001 Td
+(180-day waiting period) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 579.9900000000000091 Td
+(What matched: 7 of 9 claims 180 to 270 days after cover started \(78%\), compared with 2.5% across 6 peers \(peers in) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 567.6400000000001 Td
+(limpopo\). Matched on agent on 9 claims.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 554.2899999999999636 Td
+(Most likely innocent explanation: Agents selling to older clients see more claims soon after cover starts; a product launch) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 541.9400000000000546 Td
+(bunches start dates.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 528.5899999999999181 Td
+(Suggested next check: Review the agent's sales calls and application forms for the bunched policies.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 515.2400000000000091 Td
+(Strong pattern · 95% sure the records are the same party \(same agent code or name\) · No hold: the payment stays in the) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 503.5399999999999636 Td
+(4-hour lane while this is checked.) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 485.839999999999975 Td
+(8. Rule j \(Home Affairs office and doctor with late registrations\): Dr SYN Limpopo 27 at Syn) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 472.1899999999999977 Td
+(Polokwane: 8 of 9 deaths registered more than 30 days late) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 457.5400000000000205 Td
+(What matched: 8 of 9 deaths registered more than 30 days late \(89%\), compared with 6.3% across the rest of the book) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 445.1899999999999977 Td
+(\(higher than 5.8% for 20 peers, other doctors at this office\). Matched on certifying doctor on 9 claims; home affairs office) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 432.839999999999975 Td
+(on 9 claims.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 419.4899999999999523 Td
+(Most likely innocent explanation: Rural offices and holiday periods slow registration, and one district doctor uses the) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 407.1399999999999295 Td
+(nearest office.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 393.7899999999999068 Td
+(Suggested next check: Request the death register entries from the office and check the doctor on the HPCSA register.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 380.439999999999884 Td
+(Strong pattern · 80% sure the records are the same party \(same name after removing titles; spelling variants can be missed or) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 368.7399999999998954 Td
+(joined\) · No hold: the payment stays in the 4-hour lane while this is checked.) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 351.0399999999999068 Td
+(9. Rule a \(same deceased claimed more than once\): Same deceased on 3 policies) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 336.3899999999999295 Td
+(What matched: 3 claims on 3 policies, compared with 0.0% of 19 997 lives in this book have more than one claim.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 324.0399999999999636 Td
+(Matched on deceased on 3 claims.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 310.6899999999999409 Td
+(Most likely innocent explanation: Several policies on one life are allowed, and different relatives often each take cover on) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 298.3399999999999181 Td
+(a parent.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 284.9899999999998954 Td
+(Suggested next check: Confirm each policy is separate and valid, and that no payment is made twice on one policy.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 271.6399999999998727 Td
+(Moderate pattern · 99% sure the records are the same party \(same 13-digit ID number\) · No hold: the payment stays in the) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 259.9399999999998272 Td
+(4-hour lane while this is checked.) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 242.2399999999997817 Td
+(10. Rule f \(one policyholder for many lives\): One policyholder on claims for 7 different lives) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 227.5899999999998045 Td
+(What matched: 7 lives under one policyholder, compared with 0.0% of 19 978 policyholders in this book claim on more) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 215.2399999999997817 Td
+(than one life; leads start at 4. Matched on deceased on 7 claims; policyholder on 7 claims.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 201.889999999999759 Td
+(Most likely innocent explanation: A breadwinner often pays cover for parents, in-laws and grandparents; a burial society) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 189.5399999999997362 Td
+(or employer pays for members.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 176.1899999999997135 Td
+(Suggested next check: Confirm the policyholder's insurable interest in each life and who paid the premiums.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 162.8399999999996908 Td
+(Moderate pattern · 99% sure the records are the same party \(same 13-digit ID number\) · No hold: the payment stays in the) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 151.1399999999996453 Td
+(4-hour lane while this is checked.) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 133.4399999999995998 Td
+(11. Rule g \(claimant with no link to the deceased\): Claimant is not the policyholder or beneficiary,) Tj
+ET
+BT
+/F2 10.5 Tf
+12.0749999999999993 TL
+0 g
+44. 119.7899999999996226 Td
+(shares no surname and gives no family relationship) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 105.1399999999996453 Td
+(What matched: No link found on the claim, compared with 0.0% of 20 000 claims in this book have no recorded link.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 92.7899999999996226 Td
+(Matched on deceased on 1 claim; policyholder on 1 claim; claimant on 1 claim; beneficiary on 1 claim.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 79.4399999999995998 Td
+(Most likely innocent explanation: Claimants are often relatives with another surname \(married or extended family\), or a) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 67.0899999999995771 Td
+(friend or church member who paid for the funeral.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 53.7399999999995543 Td
+(Suggested next check: Ask the claimant for their relationship and a supporting document \(affidavit, birth or marriage) Tj
+ET
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+0.667 0.118 0.118 rg
+44. 817.8899999999999864 Td
+(SYNTHETIC DATA, NO REAL PEOPLE · SAMPLE REPORT FOR THE INSURER PACK) Tj
+ET
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+0.667 0.118 0.118 rg
+44. 8.8899999999999864 Td
+(SYNTHETIC DATA, NO REAL PEOPLE · SYNTHETIC, proves the logic, not real-world detection rates) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.353 g
+505.2799999999999727 8.8899999999999864 Td
+(Page 2 of 3) Tj
+ET
+endstream
+endobj
+7 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 8 0 R
+>>
+endobj
+8 0 obj
+<<
+/Length 2838
+>>
+stream
+0.200025 w
+0 G
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 797.8899999999999864 Td
+(record\).) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 784.5399999999999636 Td
+(Moderate pattern · 100% sure the records are the same party \(fields on this claim only; no cross-claim match\) · No hold: the) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 772.8400000000000318 Td
+(payment stays in the 4-hour lane while this is checked.) Tj
+ET
+BT
+/F2 13 Tf
+14.9499999999999993 TL
+0 g
+44. 755.1399999999999864 Td
+(What we did NOT check) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 734.2400000000000091 Td
+(• Other insurers' claims: this scan uses your own book only. Industry feeds need their own access and a data-sharing) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 721.8899999999999864 Td
+(agreement.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 708.5399999999999636 Td
+(• Home Affairs, bank and doctor registers: no outside records were looked up in this scan.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 695.1900000000000546 Td
+(• Documents \(death certificates, affidavits\): not examined in this scan.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 681.8400000000000318 Td
+(• A genuine policy, a real death and the right beneficiary, including murder for money: the paperwork is correct.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 668.4900000000000091 Td
+(• A corrupt Home Affairs official or doctor whose records look correct on paper.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 655.1399999999999864 Td
+(• A false cause of death on an otherwise genuine certificate.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 641.7899999999999636 Td
+(• Informal funerals and burials with no paper trail.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 628.4400000000000546 Td
+(• It can wrongly point at honest doctors, parlours and agents who simply serve many families: every lead needs a person) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 616.0900000000000318 Td
+(to check it.) Tj
+ET
+BT
+/F1 9.5 Tf
+10.9249999999999989 TL
+0 g
+44. 602.7400000000000091 Td
+(• People are sometimes wrongly recorded as dead; a lead never stops a living person's cover.) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0 g
+44. 583.3900000000001 Td
+(Thresholds are illustrative, not calibrated. Set them on your own past claims before relying on any number.) Tj
+ET
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+0.667 0.118 0.118 rg
+44. 817.8899999999999864 Td
+(SYNTHETIC DATA, NO REAL PEOPLE · SAMPLE REPORT FOR THE INSURER PACK) Tj
+ET
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+0.667 0.118 0.118 rg
+44. 8.8899999999999864 Td
+(SYNTHETIC DATA, NO REAL PEOPLE · SYNTHETIC, proves the logic, not real-world detection rates) Tj
+ET
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.353 g
+505.2799999999999727 8.8899999999999864 Td
+(Page 3 of 3) Tj
+ET
+endstream
+endobj
+1 0 obj
+<</Type /Pages
+/Kids [3 0 R 5 0 R 7 0 R ]
+/Count 3
+>>
+endobj
+9 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+10 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+11 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-Oblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+12 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-BoldOblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+13 0 obj
+<<
+/Type /Font
+/BaseFont /Courier
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+14 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+15 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-Oblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+16 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-BoldOblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+17 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Roman
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+18 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+19 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Italic
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+20 0 obj
+<<
+/Type /Font
+/BaseFont /Times-BoldItalic
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+21 0 obj
+<<
+/Type /Font
+/BaseFont /ZapfDingbats
+/Subtype /Type1
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+22 0 obj
+<<
+/Type /Font
+/BaseFont /Symbol
+/Subtype /Type1
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+2 0 obj
+<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/Font <<
+/F1 9 0 R
+/F2 10 0 R
+/F3 11 0 R
+/F4 12 0 R
+/F5 13 0 R
+/F6 14 0 R
+/F7 15 0 R
+/F8 16 0 R
+/F9 17 0 R
+/F10 18 0 R
+/F11 19 0 R
+/F12 20 0 R
+/F13 21 0 R
+/F14 22 0 R
+>>
+/XObject <<
+>>
+>>
+endobj
+23 0 obj
+<<
+/Producer (jsPDF 4.2.1)
+/CreationDate (D:20261213135826-00'00')
+>>
+endobj
+24 0 obj
+<<
+/Type /Catalog
+/Pages 1 0 R
+/OpenAction [3 0 R /FitH null]
+/PageLayout /OneColumn
+>>
+endobj
+xref
+0 25
+0000000000 65535 f 
+0000021076 00000 n 
+0000022909 00000 n 
+0000000015 00000 n 
+0000000152 00000 n 
+0000008364 00000 n 
+0000008501 00000 n 
+0000018049 00000 n 
+0000018186 00000 n 
+0000021145 00000 n 
+0000021270 00000 n 
+0000021401 00000 n 
+0000021535 00000 n 
+0000021673 00000 n 
+0000021797 00000 n 
+0000021926 00000 n 
+0000022058 00000 n 
+0000022194 00000 n 
+0000022322 00000 n 
+0000022449 00000 n 
+0000022578 00000 n 
+0000022711 00000 n 
+0000022813 00000 n 
+0000023161 00000 n 
+0000023247 00000 n 
+trailer
+<<
+/Size 25
+/Root 24 0 R
+/Info 23 0 R
+/ID [ <1D973587A34331CF41B6DFFFCD5008F8> <1D973587A34331CF41B6DFFFCD5008F8> ]
+>>
+startxref
+23351
+%%EOF
