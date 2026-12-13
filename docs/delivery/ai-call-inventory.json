@@ -130,7 +130,7 @@
     "scripts/unslop-audit.mjs": "452746e877489930fd5acaafcb1a27becf7de9636422e89f0ebb56d20385d0e0",
     "scripts/verify-research-browser.mjs": "bee67e17e35c1dd78dd6ec0a122c135ed7e0f6d44e61177774f8b094c3b7e751",
     "scripts/voice-command-verify.cjs": "1341fb34270f18871562ff3e19b78e46a26b1a34728056b0f2285e7d50bd709c",
-    "server.ts": "5075aae08b3e051a1e1732fc3261bddbfee76877f34f2274b17741a02bf9b9b4",
+    "server.ts": "16bf299c14dea206b0d7cc363c842159991599d766d032141d029ea550a38b23",
     "server/agentOps.ts": "c5253ccbb22906d4b762c9735387e55ae907252d0f6603d882e464725fd5c361",
     "server/agentsApi.ts": "0f40a9180460b281589b71e3020ed85cca5849b0f7fa17715ef603665854c511",
     "server/apiIdentity.ts": "6f7211ebc1ad9c715268e1100488c1affd6e56d78820776cf40ffade21125932",
