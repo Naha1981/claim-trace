@@ -162,6 +162,8 @@ assumed or invented. Each lead and each screen says so.
 | g | Claimant not the policyholder or beneficiary, no shared surname, no family relationship | Share of the book with no link; skipped above 15% (the file lacks the fields) | `claimant_name`, `insured_name` (+ `claimant_relationship`) | No |
 | h | Agent's claims bunched just after the waiting period (180 + 90 days) | Other agents in the province | `agent`, `claim_date`, `policy_inception_date` | No |
 | j | Home Affairs office and doctor pair with many late registrations (30+ days) | Other doctors at the same office | `dha_office`, `doctor`, `claim_date`, `death_registered_date` | No |
+| k | Lawyer or claims representative whose claims mostly come with one funeral parlour and doctor | That pair's share of the province's other lawyer claims (the lawyer's own claims left out) | `lawyer`, `funeral_parlour`, `doctor` | No |
+| l | Doctor certifying many deaths of people who lived in another province | Other doctors where the deaths happen (a province with many migrant workers raises every doctor there) | `doctor`, `province`, `death_province` | No |
 
 Rule i (motor) is out of scope. Rule a across insurers needs a shared feed
 (Insurance Crime Bureau / Veritas): the slot is there and **off**. Each insurer
@@ -248,7 +250,7 @@ minute. Without a database the routes answer 503.
 ### Sample data
 
 `buildCollisionSample()` (in `src/lib/engine/collisionRulesSample.ts`) gives
-about 900 fictional claims, May to October 2026. For each rule it plants one
+about 975 fictional claims, May to October 2026. For each rule it plants one
 pattern and one innocent look-alike:
 
 | Rule | Planted | Innocent look-alike (must not raise a lead or hold) |
@@ -262,8 +264,10 @@ pattern and one innocent look-alike:
 | g | Three claimants with no link | Daughter-in-law with another surname |
 | h | Agent: 8 of 10 claims just after the waiting period | Busy agent at the normal rate |
 | j | Office and doctor pair: 6 of 7 registered late | Slow rural office where every doctor is late |
+| k | Lawyer: 6 of 7 claims with one parlour and doctor | Big law firm on 40 claims with every parlour and doctor |
+| l | Doctor: 7 of 9 deaths were of people from other provinces | Province where every doctor certifies deaths of migrant workers |
 
-On this book the rules raise 11 leads, every one planted, and hold six claims
+On this book the rules raise 13 leads, every one planted, and hold six claims
 (rules a and d). Eight seeds give the same result.
 
 The older stress book (`stressBook.ts`) uses placeholder bank accounts and ID

@@ -23,7 +23,7 @@ test('each lead reads in plain English: what matched, innocent explanation, next
   assert.ok(r.network.leads.length >= 10);
   for (const l of r.network.leads) {
     const p = plainLead(l);
-    assert.match(p.title, /^Rule [a-j] \(/);
+    assert.match(p.title, /^Rule [a-hjkl] \(/);
     assert.ok(p.what_matched.length > 20 && p.innocent.length > 20 && p.next_check.length > 20);
   }
 });

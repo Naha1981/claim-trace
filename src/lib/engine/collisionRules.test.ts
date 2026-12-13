@@ -136,6 +136,37 @@ test('rule h false positive: a busy agent at the normal rate raises nothing', ()
 test('rule j: office and doctor pair with late registrations against other doctors at the office', () => { assert.match(plantedLead('j').measure.baseline, /office/); });
 test('rule j false positive: a slow rural office where every doctor is late raises nothing', () => controlQuiet('j'));
 
+test('rule k: a lawyer whose claims mostly come with one parlour and doctor', () => {
+  const l = plantedLead('k');
+  assert.equal(l.subject_kind, 'lawyer');
+  assert.equal(l.subject_label, 'SYN Ring Attorneys');
+  assert.deepEqual(l.claim_refs, [...sample.planted.k].sort(), 'the lead holds exactly the six claims with the same three');
+  assert.ok(['lawyer', 'funeral_parlour', 'certifying_doctor'].every((role) => l.matched.some((m) => m.role === role)), 'lawyer, parlour and doctor are all shown');
+  assert.equal(l.hold, false, 'a network lead never holds a payment on its own');
+});
+test('rule k false positive: a big law firm working with every parlour and doctor raises nothing', () => controlQuiet('k'));
+test('rule k: the lawyer cannot raise its own baseline (its claims are left out of the pair share)', () => {
+  // Every claim of the pair names the ring lawyer, so with its own claims counted the pair share would be 100% and nothing would flag.
+  const l = plantedLead('k');
+  assert.ok((l.measure.peer_rate ?? 1) < 0.2, `pair share without the lawyer: ${l.measure.peer_rate}`);
+});
+test('rule l: a doctor certifying mostly deaths of people from other provinces', () => {
+  const l = plantedLead('l');
+  assert.equal(l.subject_label, 'Dr SYN Far Certifier');
+  assert.match(l.pattern, /7 of 9 deaths were of people who lived in another province/);
+});
+test('rule l false positive: a province where every doctor sees migrant workers raises nothing', () => controlQuiet('l'));
+test('rules k and l skip with a plain reason when the file has no lawyer or place-of-death column', () => {
+  const thin = sample.rows.map((r) => { const { lawyer: _l, death_province: _d, ...rest } = r; return rest; });
+  const r = collisionRulesForRows(thin, { now: NOW });
+  for (const id of ['k', 'l'] as const) {
+    const run = r.rules.find((x) => x.rule === id)!;
+    assert.equal(run.state, 'skipped', id);
+    assert.ok(run.reason && run.reason.length > 10, id);
+  }
+  assert.equal(leadsFor(r, 'k').length + leadsFor(r, 'l').length, 0);
+});
+
 test('a rule without its columns is skipped with a reason, never guessed', () => {
   const thin = sample.rows.slice(0, 300).map((r) => ({ claim_ref: r.claim_ref, amount_zar: r.amount_zar, claim_date: r.claim_date, status: r.status }));
   const r = collisionRulesForRows(thin, { now: NOW });

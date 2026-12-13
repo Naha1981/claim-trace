@@ -125,7 +125,7 @@ async function scan(job: Extract<LabJob, { kind: 'scan' }>, progress: Progress) 
   return { synthetic: false, file_name: job.fileName, ingest_report, network, plan, skipped: skippedReasons(network, plan), summary: summarise(network, report.rows_read, columns, Date.now() - t0) };
 }
 
-const ALL_COLUMNS: ColumnMapping = Object.fromEntries(['claim_ref', 'policy_ref', 'insured_id', 'insured_name', 'policyholder_id', 'claimant_id', 'claimant_name', 'claimant_relationship', 'beneficiary_name', 'bank_account', 'phone', 'address', 'household', 'funeral_parlour', 'informant', 'doctor', 'agent', 'province', 'dha_office', 'amount_zar', 'claim_date', 'policy_inception_date', 'death_registered_date', 'status'].map((c) => [c, c]));
+const ALL_COLUMNS: ColumnMapping = Object.fromEntries(['claim_ref', 'policy_ref', 'insured_id', 'insured_name', 'policyholder_id', 'claimant_id', 'claimant_name', 'claimant_relationship', 'beneficiary_name', 'bank_account', 'phone', 'address', 'household', 'funeral_parlour', 'informant', 'doctor', 'agent', 'province', 'dha_office', 'lawyer', 'death_province', 'amount_zar', 'claim_date', 'policy_inception_date', 'death_registered_date', 'status'].map((c) => [c, c]));
 
 function scanBook(book: LabBook, progress: Progress, now?: string, explain?: string[]) {
   const t0 = Date.now();

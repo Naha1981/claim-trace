@@ -22,6 +22,7 @@ import {
 } from '../src/lib/engine/collisionRules';
 
 const MIGRATION = () => path.resolve(process.cwd(), 'db/migrations/009_collision_rules.sql');
+const MIGRATION_K_L = () => path.resolve(process.cwd(), 'db/migrations/010_network_rules_k_l.sql');
 const CHUNK = 500;
 
 export const LEAD_STATUSES = ['open', 'looking', 'explained', 'referred'] as const;
@@ -80,6 +81,7 @@ export class CollisionStore {
 
   async init(): Promise<void> {
     await this.db.exec(fs.readFileSync(MIGRATION(), 'utf8'));
+    await this.db.exec(fs.readFileSync(MIGRATION_K_L(), 'utf8'));
   }
 
   /** Saves the claim-level fields the rules need. Written once per claim; a second capture adds nothing. */
@@ -94,15 +96,15 @@ export class CollisionStore {
         const at = this.now();
         const retain = new Date(at.getTime() + this.opts.retentionDays * 86400000).toISOString();
         const r = await q.query<{ claim_ref: string }>(
-          `INSERT INTO claim_fact (tenant_id, claim_ref, policy_token, death_date, inception_date, registered_date, province, dha_office, claimant_link, parlour_informant, source, captured_at, captured_by, retain_until)
-           SELECT $1, c, pt, dd::date, id::date, rd::date, pr, o, CASE WHEN l IS NULL THEN NULL ELSE string_to_array(l, ',') END, pi, $11, $12, $13, $14
-           FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[], $10::boolean[]) AS x(c, pt, dd, id, rd, pr, o, l, pi)
+          `INSERT INTO claim_fact (tenant_id, claim_ref, policy_token, death_date, inception_date, registered_date, province, dha_office, claimant_link, parlour_informant, source, captured_at, captured_by, retain_until, death_province)
+           SELECT $1, c, pt, dd::date, id::date, rd::date, pr, o, CASE WHEN l IS NULL THEN NULL ELSE string_to_array(l, ',') END, pi, $11, $12, $13, $14, dp
+           FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[], $10::boolean[], $15::text[]) AS x(c, pt, dd, id, rd, pr, o, l, pi, dp)
            ON CONFLICT DO NOTHING RETURNING claim_ref`,
           [
             tenant,
             chunk.map((c) => c.ref.slice(0, 120)), chunk.map((c) => tok(c.policy)), chunk.map((c) => c.death), chunk.map((c) => c.inception), chunk.map((c) => c.registered),
             chunk.map((c) => c.province.slice(0, 80)), chunk.map((c) => c.office.slice(0, 120)), chunk.map((c) => (c.link === null ? null : c.link.join(','))), chunk.map((c) => c.parlour_informant),
-            source.slice(0, 300), at.toISOString(), actor, retain,
+            source.slice(0, 300), at.toISOString(), actor, retain, chunk.map((c) => (c.death_province ?? '').slice(0, 80)),
           ],
         );
         return r.rows.length;
@@ -118,19 +120,19 @@ export class CollisionStore {
         `SELECT cp.claim_ref, cp.role, p.kind, p.token, p.label, cp.source, cp.notes
          FROM claim_party cp JOIN party p ON p.tenant_id = cp.tenant_id AND p.party_id = cp.party_id
          WHERE cp.tenant_id = $1`, [tenant]);
-      const facts = await q.query<{ claim_ref: string; policy_token: string | null; death_date: string | Date | null; inception_date: string | Date | null; registered_date: string | Date | null; province: string; dha_office: string; claimant_link: string[] | null; parlour_informant: boolean | null }>(
-        `SELECT claim_ref, policy_token, death_date, inception_date, registered_date, province, dha_office, claimant_link, parlour_informant
+      const facts = await q.query<{ claim_ref: string; policy_token: string | null; death_date: string | Date | null; inception_date: string | Date | null; registered_date: string | Date | null; province: string; death_province: string; dha_office: string; claimant_link: string[] | null; parlour_informant: boolean | null }>(
+        `SELECT claim_ref, policy_token, death_date, inception_date, registered_date, province, death_province, dha_office, claimant_link, parlour_informant
          FROM claim_fact WHERE tenant_id = $1`, [tenant]);
       const claims = new Map<string, NetClaim>();
       const get = (ref: string) => {
         let c = claims.get(ref);
-        if (!c) { c = { ref, policy: '', death: null, inception: null, registered: null, province: '', office: '', link: null, parlour_informant: null, parties: [] }; claims.set(ref, c); }
+        if (!c) { c = { ref, policy: '', death: null, inception: null, registered: null, province: '', death_province: '', office: '', link: null, parlour_informant: null, parties: [] }; claims.set(ref, c); }
         return c;
       };
       for (const f of facts.rows) {
         const c = get(f.claim_ref);
         c.policy = f.policy_token ?? ''; c.death = isoDate(f.death_date); c.inception = isoDate(f.inception_date); c.registered = isoDate(f.registered_date);
-        c.province = f.province; c.office = f.dha_office; c.link = f.claimant_link; c.parlour_informant = f.parlour_informant;
+        c.province = f.province; c.death_province = f.death_province ?? ''; c.office = f.dha_office; c.link = f.claimant_link; c.parlour_informant = f.parlour_informant;
       }
       for (const p of parties.rows) {
         const local = isLocalNote(p.notes);
