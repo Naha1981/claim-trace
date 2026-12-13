@@ -2,7 +2,8 @@
 // The lookup proxy, in test mode, sends every allowed HTTPS tunnel here; the Host header says
 // which register the browser thinks it is on. Each site shows one behaviour the lookup must handle:
 //   isystems.hpcsa.co.za  start page with a search box -> results page (normal run). A search that
-//                         starts with "Redesigned" shows results in the page without loading a new one
+//                         starts with "Redesigned" shows results in the page without loading a new one;
+//                         one that starts with "Moved" loads a page with no results table or message
 //                         (the run must report "Page looks different")
 //   www.lpc.org.za        redirects to a sign-in page   (run must stop: login)
 //   www.fsca.co.za        captcha challenge             (run must stop: captcha)
@@ -30,6 +31,9 @@ function routes(host, url) {
   const p = u.pathname;
   if (host === 'isystems.hpcsa.co.za') {
     if (p === '/iregister/') return { html: page('HPCSA iRegister', '<h1>Search the register</h1><form action="/iregister/results" method="get" onsubmit="if (this.q.value.indexOf(\'Redesigned\') === 0) { document.getElementById(\'out\').textContent = \'Searching…\'; return false; }"><label>Name or registration number <input type="search" name="q"></label> <button>Search</button></form><p id="out"></p>') };
+    // A search starting with "Moved" lands on a new page that shows neither a results table nor a
+    // no-results message (the register moved its results somewhere else).
+    if (p === '/iregister/results' && (u.searchParams.get('q') ?? '').startsWith('Moved')) return { html: page('HPCSA iRegister', '<h1>We have a new look</h1><p>Our register search has moved. Continue to the new service.</p>') };
     if (p === '/iregister/results') return { html: page('HPCSA iRegister results', '<h1>Search results</h1><table><tr><th>Name</th><th>Registration</th><th>Status</th></tr><tr><td>Dr Sample Practitioner</td><td>MP 0000001</td><td>Active (sample)</td></tr></table>') };
   }
   if (host === 'www.lpc.org.za') {

@@ -46,6 +46,10 @@ export interface Proposal extends ProposedStep {
   /** Who raised the card: a person's request, or a scheduled task (drafts only, always waits for a person). */
   source?: 'person' | 'schedule';
   schedule_id?: string;
+  /** Check cards: the last lookup a person started from this card, and whether its page looked different
+   *  (then "Not found" cannot be recorded on this card). */
+  lookup_run_id?: string;
+  lookup_changed?: boolean;
 }
 
 export interface BackendResult {

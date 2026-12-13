@@ -6,6 +6,7 @@ import { test, expect } from '@playwright/test';
 import { chromium } from 'playwright-core';
 import { runLookup } from '../../server/assistant/lookupRunner';
 import { APPROVED_LOOKUP_SITES, type LookupSite } from '../../server/assistant/allowlist';
+import { STAND_IN_PAGES, type RegisterPage } from '../../server/assistant/registerPages';
 import { startRegisterSites } from './fixtures/register-sites.mjs';
 
 // ClaimTrace Assistant, Phase E: register lookups in a real (headless) Chromium.
@@ -20,7 +21,8 @@ test.describe('lookup runner (real browser, local stand-ins)', () => {
   let sites: Sites;
   const dirs: string[] = [];
   const dir = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-lookup-e2e-')); dirs.push(d); return d; };
-  const run = (s: LookupSite, search = '') => runLookup({ runId: `lk_${crypto.randomBytes(8).toString('hex')}`, site: s, search, dir: dir(), chromium, executablePath, fixturePort: sites.port });
+  const run = (s: LookupSite, search = '', extra: { page?: RegisterPage; checkOnly?: boolean } = {}) => runLookup({ runId: `lk_${crypto.randomBytes(8).toString('hex')}`, site: s, search, dir: dir(), chromium, executablePath, fixturePort: sites.port, ...extra });
+  const hpcsaPage = STAND_IN_PAGES.hpcsa;
   test.beforeAll(async () => { sites = await startRegisterSites(); });
   test.afterAll(async () => { await sites.close(); for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });
 
@@ -79,6 +81,56 @@ test.describe('lookup runner (real browser, local stand-ins)', () => {
     expect(r.steps.map((s) => s.url)).toEqual(['https://isystems.hpcsa.co.za/iregister/']);
   });
 
+  test('register signs: a normal search with the confirmed page and its signs finishes', async () => {
+    const r = await run(site('hpcsa'), 'Sample Practitioner', { page: hpcsaPage });
+    expect(r.status).toBe('done');
+    expect(r.changed).toBeUndefined();
+  });
+
+  test('register signs: a start page missing one of its signs is "Page looks different" and nothing is typed', async () => {
+    // The register added a step: the page the owner confirmed no longer shows the sign they listed.
+    const page: RegisterPage = { ...hpcsaPage, startSigns: [...hpcsaPage.startSigns, { kind: 'selector', value: '#register-search-v1', label: 'register search form' }] };
+    const before = sites.hits.length;
+    const r = await run(site('hpcsa'), 'Sample Practitioner', { page });
+    expect(r.status).toBe('page_changed');
+    expect(r.changed).toBe('start_sign_missing');
+    expect(r.changed_sign).toBe('register search form');
+    expect(r.search_used).toBe(false);
+    expect(r.steps).toHaveLength(1);
+    expect(r.message).toContain('Do not record Not found');
+    expect(sites.hits.slice(before).some((h) => h.path.startsWith('/iregister/results'))).toBe(false);
+  });
+
+  test('register signs: a results page with no results table and no no-results message is "Page looks different"', async () => {
+    const r = await run(site('hpcsa'), 'Moved Sample', { page: hpcsaPage });
+    expect(r.status).toBe('page_changed');
+    expect(r.changed).toBe('result_sign_missing');
+    expect(r.changed_sign).toBe('results table or no-results message');
+    expect(r.steps.map((s) => s.url)).toEqual(['https://isystems.hpcsa.co.za/iregister/', 'https://isystems.hpcsa.co.za/iregister/results?q=Moved+Sample']);
+    // Our own label only: no page text is stored on the run.
+    expect(JSON.stringify(r)).not.toContain('new look');
+  });
+
+  test('a start page that is off the register\'s own hosts is refused before any browser starts', async () => {
+    const before = sites.hits.length;
+    const r = await run(site('hpcsa'), '', { page: { ...hpcsaPage, searchPage: 'https://www.lpc.org.za/' } });
+    expect(r.status).toBe('refused_not_on_list');
+    expect(sites.hits.length).toBe(before);
+  });
+
+  test('daily start-page check: start page only, no search even if a word is passed', async () => {
+    const before = sites.hits.length;
+    const r = await run(site('hpcsa'), 'Sample Practitioner', { page: hpcsaPage, checkOnly: true });
+    expect(r.status).toBe('done');
+    expect(r.check_only).toBe(true);
+    expect(r.search_used).toBe(false);
+    expect(r.steps.map((s) => s.url)).toEqual(['https://isystems.hpcsa.co.za/iregister/']);
+    expect(sites.hits.slice(before).map((h) => h.path).filter((x) => x.startsWith('/iregister/results'))).toEqual([]);
+    const changed = await run(site('hpcsa'), '', { page: { ...hpcsaPage, startSigns: [{ kind: 'text', value: 'Search the practitioner register v1', label: 'old heading' }] }, checkOnly: true });
+    expect(changed.status).toBe('page_changed');
+    expect(changed.changed).toBe('start_sign_missing');
+  });
+
   test('a normal lookup: start page, one search, a screenshot and fingerprint for every page', async () => {
     const d = dir();
     const r = await runLookup({ runId: 'lk_0123456789abcdef', site: site('hpcsa'), search: 'Sample Practitioner', dir: d, chromium, executablePath, fixturePort: sites.port });
@@ -129,6 +181,50 @@ test.describe('lookup and schedule screens', () => {
     await card.getByTestId('assistant-lookup').click();
     await expect(page).toHaveURL(/\/ai-agents\/lookups$/);
     await expect(page.getByTestId('lookup-register')).toHaveValue('hpcsa');
+  });
+
+  test('page looks different: the register pauses, "Not found" is greyed out on the card, Forensics switches it back on', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto('/ai-agents', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('assistant-panel')).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('assistant-task-verify_professional').click();
+    const card = page.getByTestId('assistant-proposal').filter({ hasText: 'Verify doctor' }).first();
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    await card.getByTestId('assistant-lookup').click();
+    await expect(page.getByTestId('lookup-register')).toHaveValue('hpcsa');
+    // The stand-in shows its results without loading a new page: the search cannot be completed.
+    await page.getByTestId('lookup-search').fill('Redesigned Sample');
+    await page.getByTestId('lookup-start').click();
+    await expect(page.getByTestId('lookup-status')).toHaveText('Page looks different', { timeout: 45_000 });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const banner = page.getByTestId('lookup-paused').filter({ hasText: 'HPCSA' });
+    await expect(banner).toHaveText(/HPCSA lookups paused: page changed\. Re-check before switching back on\./, { timeout: 30_000 });
+    await page.getByTestId('lookup-register').selectOption('hpcsa');
+    await expect(page.getByTestId('lookup-start')).toBeDisabled();
+    // Server: no new lookup on a paused register, and "Not found" cannot be recorded on the card.
+    const again = await page.evaluate(async () => (await fetch('/api/assistant/lookups', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ register: 'hpcsa', search: 'Sample' }) })).json());
+    expect(again.code).toBe('REGISTER_PAUSED');
+    await page.goto('/ai-agents', { waitUntil: 'domcontentloaded' });
+    const doctor = page.getByTestId('assistant-proposal').filter({ hasText: 'Verify doctor' }).first();
+    await expect(doctor.getByTestId('assistant-not-found-off')).toContainText('Not found cannot be recorded', { timeout: 30_000 });
+    // The card's link opens the real register in a new tab: answered locally here, nothing leaves the machine.
+    await page.context().route((u) => u.protocol === 'https:' && !['127.0.0.1', 'localhost'].includes(u.hostname), (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Stand-in</p>' }));
+    await doctor.getByRole('link', { name: 'Open register', exact: true }).click();
+    await expect(doctor.getByTestId('assistant-not-found')).toBeDisabled();
+    await expect(doctor.getByRole('button', { name: 'Found', exact: true })).toBeEnabled();
+    await expect(doctor.getByRole('button', { name: "Can't tell" })).toBeEnabled();
+    await expect(doctor.getByRole('link', { name: 'Open the register yourself' })).toBeVisible();
+    const cards = (await (await page.request.get('/api/assistant/proposals')).json()).proposals as Array<{ proposal_id: string; kind: string; register?: string; status: string; not_found_off?: string }>;
+    const off = cards.find((c) => c.kind === 'verify' && c.register === 'hpcsa' && c.status === 'awaiting_approval' && c.not_found_off)!;
+    const nf = await page.evaluate(async (id) => { const r = await fetch(`/api/assistant/proposals/${id}/decision`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision: 'not_found' }) }); return { status: r.status, code: (await r.json()).code }; }, off.proposal_id);
+    expect(nf).toEqual({ status: 409, code: 'NOT_FOUND_OFF_PAGE_CHANGED' });
+    // Forensics re-checks the page by hand and switches the register back on.
+    await page.goto('/ai-agents/lookups', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('lookup-paused').filter({ hasText: 'HPCSA' }).getByTestId('lookup-resume').click();
+    await expect(page.getByTestId('lookup-paused').filter({ hasText: 'HPCSA' })).toHaveCount(0, { timeout: 15_000 });
+    // Leave the card decided so later tests see only their own cards.
+    const skip = await page.evaluate(async (id) => (await fetch(`/api/assistant/proposals/${id}/decision`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision: 'unclear' }) })).status, off.proposal_id);
+    expect(skip).toBe(200);
   });
 
   test('scheduled task: Run now leaves draft cards waiting for a person; nothing is sent', async ({ page }) => {

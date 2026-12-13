@@ -17,6 +17,7 @@ import { egressAllowed } from './egressGuard';
 import { checkLookupUrl, cleanSearch, stopReason } from './lookupPolicy';
 import { startLookupProxy } from './lookupProxy';
 import type { LookupRun } from './lookupRunner';
+import { REGISTER_PAGES, STAND_IN_PAGES, isReady, readyRegisterPage, type RegisterPage } from './registerPages';
 import { checkScheduleInput, checkStoredSchedule } from './schedules';
 import type { RoleId } from '../../src/lib/engine/types';
 import { NahaShieldStore } from '../store';
@@ -39,28 +40,33 @@ const listen = (app: express.Express | http.Server) => new Promise<{ url: string
 });
 
 /** A stand-in for the browser run: writes the pages it was told to "visit", with screenshots. */
-function fakeLookups(script: (site: string) => Array<{ url: string; stop?: string }>, finalStatus: (site: string) => LookupRun['status']): { starter: LookupStarter; calls: string[] } {
+function fakeLookups(script: (site: string) => Array<{ url: string; stop?: string }>, finalStatus: (site: string) => LookupRun['status']): { starter: LookupStarter; calls: string[]; args: Array<{ site: string; search: string; page: RegisterPage; checkOnly?: boolean }> } {
   const calls: string[] = [];
-  const starter: LookupStarter = async ({ runId, site, dir }) => {
+  const args: Array<{ site: string; search: string; page: RegisterPage; checkOnly?: boolean }> = [];
+  const starter: LookupStarter = async ({ runId, site, dir, search, page, checkOnly }) => {
     calls.push(site.id);
+    args.push({ site: site.id, search, page, ...(checkOnly ? { checkOnly } : {}) });
     fs.mkdirSync(dir, { recursive: true });
     const steps = script(site.id).map((p, i) => {
       const shot = `${String(i + 1).padStart(2, '0')}.png`;
       fs.writeFileSync(path.join(dir, shot), PNG);
       return { n: i + 1, url: p.url, at: new Date().toISOString(), http_status: 200, shot, shot_sha256: 'f'.repeat(64), ...(p.stop ? { stop: p.stop } : {}) };
     });
-    const run: LookupRun = { run_id: runId, register: site.id, search_used: false, status: finalStatus(site.id), message: 'x', started_at: new Date().toISOString(), finished_at: new Date().toISOString(), steps, blocked: [], executed: false };
+    const status = finalStatus(site.id);
+    const run: LookupRun = { run_id: runId, register: site.id, search_used: false, status, message: 'x', started_at: new Date().toISOString(), finished_at: new Date().toISOString(), steps, blocked: [], ...(status === 'page_changed' ? { changed: 'start_sign_missing' as const, changed_sign: 'search box' } : {}), executed: false };
     fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify(run));
     return run;
   };
-  return { starter, calls };
+  return { starter, calls, args };
 }
 
-interface RigOpts { backend?: AgentBackend; lookups?: LookupStarter; timerMs?: number; now?: () => Date }
+interface RigOpts { backend?: AgentBackend; lookups?: LookupStarter; timerMs?: number; now?: () => Date; pageFor?: (id: RegisterPage['id']) => RegisterPage | null; realPages?: boolean; dailyCheckMs?: number; svcNow?: () => Date }
+/** Tests use the local stand-in pages unless they ask for the real (owner-confirmed) list. */
+const standIns = (id: RegisterPage['id']) => STAND_IN_PAGES[id];
 async function rig(o: RigOpts = {}) {
   await ready;
   const svcDir = tmp('svc');
-  const svc = await listen(createAssistantService({ tenant: 'ten_demo', secret: SECRET, dataDir: svcDir, backend: o.backend ?? standInBackend(() => new Date('2026-12-13T08:00:00Z')), log: () => {}, ...(o.lookups ? { lookups: o.lookups } : {}) }));
+  const svc = await listen(createAssistantService({ tenant: 'ten_demo', secret: SECRET, dataDir: svcDir, backend: o.backend ?? standInBackend(() => new Date('2026-12-13T08:00:00Z')), log: () => {}, ...(o.realPages ? {} : { pageFor: o.pageFor ?? standIns }), ...(o.dailyCheckMs ? { dailyCheckMs: o.dailyCheckMs } : {}), ...(o.svcNow ? { now: o.svcNow } : {}), ...(o.lookups ? { lookups: o.lookups } : {}) }));
   const ledgerDir = tmp('ledger');
   const outbound: string[] = [];
   const spy = (async (url: string | URL | Request, init?: RequestInit) => { outbound.push(String(url)); return fetch(url, init); }) as typeof fetch;
@@ -363,5 +369,176 @@ test('the timer runs due schedules by itself, still drafts only, and sets the ne
     clock = new Date('2026-12-20T08:00:00Z');
     await new Promise((res) => setTimeout(res, 300));
     assert.equal(r.rows().filter((x) => x.type === 'scheduled_run').length, before);
+  } finally { await r.close(); }
+});
+
+// ---- Register pages: "Page looks different" (owner decisions, 13 Dec) -----------------------
+
+const COMPLIANCE = 'ten_demo|compliance_dpo|usr_dpo';
+const LEGAL = 'ten_demo|legal_recoveries|usr_legal';
+
+test('a real register whose exact page has not been checked by hand is refused; no browser starts', async () => {
+  // Every real register is waiting for the owner's hand check (13 Dec): none is ready.
+  for (const id of Object.keys(REGISTER_PAGES) as Array<RegisterPage['id']>) assert.equal(readyRegisterPage(id), null, id);
+  // A page without signs, or not checked by hand, is never ready.
+  assert.equal(isReady(STAND_IN_PAGES.hpcsa), true);
+  assert.equal(isReady(STAND_IN_PAGES.lpc), false, 'confirmed but no signs');
+  assert.equal(isReady({ ...STAND_IN_PAGES.hpcsa, resultSigns: [] }), false);
+  assert.equal(isReady({ ...STAND_IN_PAGES.hpcsa, confirmed: null }), false);
+  assert.equal(isReady({ ...STAND_IN_PAGES.hpcsa, searchPage: null }), false);
+  const fake = fakeLookups(() => [{ url: 'https://isystems.hpcsa.co.za/iregister/' }], () => 'done');
+  const r = await rig({ lookups: fake.starter, realPages: true });
+  try {
+    for (const register of ['hpcsa', 'lpc', 'fsca', 'cipc', 'saflii', 'municipal']) {
+      const g = await r.call('POST', '/lookups', { register, search: 'Sample' });
+      assert.equal(g.status, 409, register); assert.equal(g.json.code, 'REGISTER_NOT_CONFIRMED');
+    }
+    const list = await r.call('GET', '/lookups');
+    assert.ok(list.json.registers.every((x: { ready: boolean }) => x.ready === false));
+    assert.deepEqual(fake.calls, [], 'the browser was never started');
+  } finally { await r.close(); }
+});
+
+test('the run gets the confirmed page and its signs', async () => {
+  const fake = fakeLookups(() => [{ url: 'https://isystems.hpcsa.co.za/iregister/' }], () => 'done');
+  const r = await rig({ lookups: fake.starter });
+  try {
+    const g = await r.call('POST', '/lookups', { register: 'hpcsa', search: 'Sample' });
+    assert.equal(g.status, 202);
+    await waitFor(() => fake.args.length === 1);
+    assert.equal(fake.args[0].page.searchPage, 'https://isystems.hpcsa.co.za/iregister/');
+    assert.equal(fake.args[0].page.startSigns[0].label, 'search box');
+    assert.equal(fake.args[0].checkOnly, undefined);
+  } finally { await r.close(); }
+});
+
+test('ONE "Page looks different" pauses that register for everyone; only Forensics or Compliance switch it back on', async () => {
+  const fake = fakeLookups(() => [{ url: 'https://isystems.hpcsa.co.za/iregister/' }], (id) => (id === 'hpcsa' ? 'page_changed' : 'done'));
+  const r = await rig({ lookups: fake.starter });
+  try {
+    const g = await r.call('POST', '/lookups', { register: 'hpcsa', search: 'Sample' });
+    const id = g.json.run_id as string;
+    assert.ok(await waitFor(async () => (await r.call('GET', `/lookups/${id}`)).json?.status === 'page_changed'));
+    assert.ok(await waitFor(async () => !!(await r.call('GET', '/lookups')).json.registers.find((x: { id: string }) => x.id === 'hpcsa').paused));
+    const paused = (await r.call('GET', '/lookups')).json.registers.find((x: { id: string }) => x.id === 'hpcsa').paused;
+    assert.equal(paused.reason, 'start_sign_missing'); assert.equal(paused.sign, 'search box'); assert.equal(paused.found_by, 'lookup');
+    // Paused for everyone, including the person who started it and other admins.
+    for (const user of [LEAD, COMPLIANCE]) {
+      const again = await r.call('POST', '/lookups', { register: 'hpcsa', search: 'Sample' }, user);
+      assert.equal(again.status, 423); assert.equal(again.json.code, 'REGISTER_PAUSED');
+    }
+    assert.equal(fake.calls.length, 1, 'no second browser run');
+    // Other registers still work.
+    assert.equal((await r.call('POST', '/lookups', { register: 'saflii' })).status, 202);
+    assert.ok(r.rows().some((x) => x.type === 'register_paused' && x.register === 'hpcsa' && x.sign === 'search box'));
+    // Who may switch it back on.
+    assert.equal((await r.call('GET', '/lookups', undefined, LEAD)).json.can_resume, true);
+    r.outbound.length = 0;
+    for (const user of [FINANCE, LEGAL]) assert.equal((await r.call('POST', '/lookups/pauses/hpcsa/resume', {}, user)).status, 403, user);
+    assert.ok(!r.outbound.some((u) => u.includes('/pauses/')), 'refused at the gateway, before the insurer copy is asked');
+    const svcNo = await r.svcCall('POST', '/v1/lookups/pauses/hpcsa/resume', { actor: { id: 'usr_legal', role: 'legal_recoveries' } });
+    assert.equal(svcNo.status, 403);
+    const ok = await r.call('POST', '/lookups/pauses/hpcsa/resume', {}, COMPLIANCE);
+    assert.equal(ok.status, 200);
+    assert.equal((await r.call('GET', '/lookups')).json.registers.find((x: { id: string }) => x.id === 'hpcsa').paused, null);
+    assert.ok(r.rows().some((x) => x.type === 'register_resumed' && x.user === 'usr_dpo'));
+  } finally { await r.close(); }
+});
+
+test('"Not found" cannot be recorded on a check card whose lookup page looked different (server enforced)', async () => {
+  const fake = fakeLookups(() => [{ url: 'https://isystems.hpcsa.co.za/iregister/' }], (id) => (id === 'hpcsa' ? 'page_changed' : 'done'));
+  const r = await rig({ lookups: fake.starter });
+  try {
+    const ask = await r.call('POST', '/ask', { case_id: claims()[0].claim_id, task: 'verify_professional', question: 'Verify the doctor' });
+    assert.equal(ask.status, 200);
+    const cards = ask.json.proposals.filter((p: { kind: string; register?: string }) => p.kind === 'verify' && p.register === 'hpcsa');
+    assert.ok(cards.length >= 1, 'a doctor check card');
+    const card = cards[0];
+    assert.equal(card.not_found_off, undefined);
+    // A card for another register cannot be tied to this lookup.
+    assert.equal((await r.call('POST', '/lookups', { register: 'saflii', proposal_id: card.proposal_id })).json.code, 'BAD_CARD');
+    const g = await r.call('POST', '/lookups', { register: 'hpcsa', search: 'Sample', proposal_id: card.proposal_id });
+    assert.equal(g.status, 202);
+    assert.ok(await waitFor(async () => (await r.call('GET', `/lookups/${g.json.run_id}`)).json?.status === 'page_changed'));
+    const listed = (await r.call('GET', '/proposals')).json.proposals.find((p: { proposal_id: string }) => p.proposal_id === card.proposal_id);
+    assert.match(listed.not_found_off, /Not found cannot be recorded/);
+    const nf = await r.call('POST', `/proposals/${card.proposal_id}/decision`, { decision: 'not_found' });
+    assert.equal(nf.status, 409); assert.equal(nf.json.code, 'NOT_FOUND_OFF_PAGE_CHANGED');
+    // Even after the register is switched back on, THIS card's lookup still never counts as Not found.
+    assert.ok(await waitFor(async () => !!(await r.call('GET', '/lookups')).json.registers.find((x: { id: string }) => x.id === 'hpcsa').paused));
+    assert.equal((await r.call('POST', '/lookups/pauses/hpcsa/resume', {}, LEAD)).status, 200);
+    const still = await r.call('POST', `/proposals/${card.proposal_id}/decision`, { decision: 'not_found' });
+    assert.equal(still.status, 409); assert.equal(still.json.code, 'NOT_FOUND_OFF_PAGE_CHANGED');
+    // Found and Can't tell stay available.
+    const ct = await r.call('POST', `/proposals/${card.proposal_id}/decision`, { decision: 'unclear' });
+    assert.equal(ct.status, 200); assert.equal(ct.json.proposal.result, 'unclear');
+  } finally { await r.close(); }
+});
+
+test('"Not found" is off on every check card for a paused register, and comes back after it is switched on', async () => {
+  const fake = fakeLookups(() => [{ url: 'https://isystems.hpcsa.co.za/iregister/' }], (id) => (id === 'hpcsa' ? 'page_changed' : 'done'));
+  const r = await rig({ lookups: fake.starter });
+  try {
+    const ask = await r.call('POST', '/ask', { case_id: claims()[1].claim_id, task: 'verify_professional', question: 'Verify the doctor' });
+    const card = ask.json.proposals.find((p: { kind: string; register?: string }) => p.kind === 'verify' && p.register === 'hpcsa');
+    assert.ok(card);
+    // A lookup NOT started from the card still pauses the register.
+    const g = await r.call('POST', '/lookups', { register: 'hpcsa', search: 'Sample' });
+    assert.ok(await waitFor(async () => (await r.call('GET', `/lookups/${g.json.run_id}`)).json?.status === 'page_changed'));
+    assert.ok(await waitFor(async () => !!(await r.call('GET', '/lookups')).json.registers.find((x: { id: string }) => x.id === 'hpcsa').paused));
+    const nf = await r.call('POST', `/proposals/${card.proposal_id}/decision`, { decision: 'not_found' });
+    assert.equal(nf.status, 409); assert.equal(nf.json.code, 'NOT_FOUND_OFF_PAGE_CHANGED');
+    assert.match((await r.call('GET', '/proposals')).json.proposals.find((p: { proposal_id: string }) => p.proposal_id === card.proposal_id).not_found_off, /paused/);
+    assert.equal((await r.call('POST', '/lookups/pauses/hpcsa/resume', {}, LEAD)).status, 200);
+    const ok = await r.call('POST', `/proposals/${card.proposal_id}/decision`, { decision: 'not_found' });
+    assert.equal(ok.status, 200); assert.equal(ok.json.proposal.result, 'not_found');
+  } finally { await r.close(); }
+});
+
+test('daily start-page check: confirmed registers only, start page only (no search), pauses a register whose page looks different', async () => {
+  const fake = fakeLookups((id) => [{ url: STAND_IN_PAGES[id as RegisterPage['id']].searchPage! }], (id) => (id === 'saflii' ? 'page_changed' : 'done'));
+  const only = new Set(['hpcsa', 'saflii']);
+  const r = await rig({ lookups: fake.starter, dailyCheckMs: 30, pageFor: (id) => (only.has(id) ? STAND_IN_PAGES[id] : null) });
+  try {
+    assert.ok(await waitFor(async () => Object.keys((await r.call('GET', '/lookups')).json.checks).length === 2, 8000), 'both confirmed registers checked');
+    assert.deepEqual([...new Set(fake.calls)].sort(), ['hpcsa', 'saflii'], 'unconfirmed registers are never opened');
+    assert.ok(fake.args.every((a) => a.checkOnly === true && a.search === ''), 'start page only, no search');
+    const list = (await r.call('GET', '/lookups')).json;
+    assert.equal(list.daily_check, true);
+    assert.equal(list.registers.find((x: { id: string }) => x.id === 'saflii').paused.found_by, 'daily_check');
+    assert.equal(list.registers.find((x: { id: string }) => x.id === 'hpcsa').paused, null);
+    // Once a day: no repeat runs, and the paused register is not checked again until switched on.
+    await new Promise((res) => setTimeout(res, 300));
+    assert.equal(fake.calls.length, 2);
+    assert.equal((await r.call('POST', '/lookups', { register: 'saflii' })).json.code, 'REGISTER_PAUSED');
+  } finally { await r.close(); }
+});
+
+test('daily start-page check never runs against the real registers until the owner confirms their pages', async () => {
+  const fake = fakeLookups(() => [], () => 'done');
+  const r = await rig({ lookups: fake.starter, dailyCheckMs: 20, realPages: true });
+  try {
+    await new Promise((res) => setTimeout(res, 300));
+    assert.deepEqual(fake.calls, []);
+  } finally { await r.close(); }
+});
+
+test('daily start-page check treats a new sign-in, captcha or payment page as "looks different" and pauses', async () => {
+  const fake = fakeLookups(() => [{ url: 'https://www.lpc.org.za/account/login/', stop: 'stopped_login' }], () => 'stopped_login');
+  const r = await rig({ lookups: fake.starter, dailyCheckMs: 30, pageFor: (id) => (id === 'lpc' ? STAND_IN_PAGES[id] : null) });
+  try {
+    assert.ok(await waitFor(async () => !!(await r.call('GET', '/lookups')).json.registers.find((x: { id: string }) => x.id === 'lpc').paused, 8000));
+    assert.equal((await r.call('GET', '/lookups')).json.registers.find((x: { id: string }) => x.id === 'lpc').paused.reason, 'stopped_login');
+  } finally { await r.close(); }
+});
+
+test('a person\'s lookup that stops at sign-in does NOT pause the register (that is a normal stop)', async () => {
+  const fake = fakeLookups(() => [{ url: 'https://www.lpc.org.za/account/login/', stop: 'stopped_login' }], () => 'stopped_login');
+  const r = await rig({ lookups: fake.starter });
+  try {
+    const g = await r.call('POST', '/lookups', { register: 'lpc' });
+    assert.ok(await waitFor(async () => (await r.call('GET', `/lookups/${g.json.run_id}`)).json?.status === 'stopped_login'));
+    await new Promise((res) => setTimeout(res, 100));
+    assert.equal((await r.call('GET', '/lookups')).json.registers.find((x: { id: string }) => x.id === 'lpc').paused, null);
   } finally { await r.close(); }
 });

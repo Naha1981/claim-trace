@@ -14,7 +14,7 @@ export type LookupStatus = 'queued' | 'running' | 'done' | LookupStop | 'page_ch
 export const TERMINAL: readonly LookupStatus[] = ['done', 'stopped_login', 'stopped_captcha', 'stopped_payment', 'page_changed', 'refused_not_on_list', 'stopped_by_person', 'timeout', 'failed'];
 
 /** Why a run reported "Page looks different". Fixed codes only, never page text. */
-export type PageChange = 'no_search_box' | 'results_not_shown';
+export type PageChange = 'no_search_box' | 'results_not_shown' | 'start_sign_missing' | 'result_sign_missing';
 
 export const LOOKUP_LIMITS = Object.freeze({ maxPages: 6, maxSeconds: 60, perDay: 40, searchMax: 80 });
 

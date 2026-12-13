@@ -95,16 +95,28 @@ export class AssistantLedger {
     fs.writeFileSync(path.join(this.dir, 'proposals.json'), JSON.stringify(list.slice(-500)), { mode: 0o600 });
   }
   /** Small named records next to the ledger (schedules, lookup logging progress). */
-  readMeta<T>(name: 'schedules' | 'lookups', empty: () => T): T {
+  readMeta<T>(name: 'schedules' | 'lookups' | 'paused-registers', empty: () => T): T {
     try { return JSON.parse(fs.readFileSync(path.join(this.dir, `${name}.json`), 'utf8')) as T; } catch { return empty(); }
   }
-  writeMeta(name: 'schedules' | 'lookups', v: unknown): void {
+  writeMeta(name: 'schedules' | 'lookups' | 'paused-registers', v: unknown): void {
     fs.writeFileSync(path.join(this.dir, `${name}.json`), JSON.stringify(v), { mode: 0o600 });
   }
 }
 
 /** Adds the register start page to check cards. The link only ever comes from the approved list. */
-const present = (p: Proposal) => (p.kind === 'verify' ? { ...p, link: registerLink(p.register) } : p);
+/** Why "Not found" cannot be recorded on this check card, or null. A lookup whose page looked different
+ *  never tells us someone is not on a register (owner, 13 Dec). */
+const notFoundOff = (p: Proposal, paused: ReadonlySet<string>): string | null => {
+  if (p.kind !== 'verify') return null;
+  if (p.lookup_changed) return 'The lookup for this check hit a page that looks different. Not found cannot be recorded from it. Open the register yourself, then record Found or Can\'t tell.';
+  if (p.register && paused.has(p.register)) return 'Lookups on this register are paused because its page looked different. Not found cannot be recorded until Forensics or Compliance re-checks it.';
+  return null;
+};
+const present = (p: Proposal, paused: ReadonlySet<string> = new Set<string>()) => {
+  if (p.kind !== 'verify') return p;
+  const off = notFoundOff(p, paused);
+  return { ...p, link: registerLink(p.register), ...(off ? { not_found_off: off } : {}) };
+};
 const VERIFY_RESULTS: Record<string, VerifyResult> = { found: 'found', not_found: 'not_found', unclear: 'unclear' };
 
 const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
@@ -150,6 +162,25 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     const r = await callService(svc, tenant, '/v1/bots', undefined, timeoutMs);
     if (!r.ok || !Array.isArray(r.json.bots)) throw new Error('bots_unavailable');
     return r.json as unknown as BotList;
+  };
+  // Registers whose lookups are paused (page looked different). The insurer's copy holds the truth;
+  // this organisation's log keeps a copy for the card list, refreshed whenever the copy is asked.
+  const pausedFrom = (json: Record<string, unknown>): string[] | null => {
+    if (!Array.isArray(json.registers)) return null;
+    return (json.registers as Array<{ id?: unknown; paused?: unknown }>).filter((x) => x && x.paused && typeof x.id === 'string' && registerLink(x.id)).map((x) => String(x.id));
+  };
+  const knownPaused = (ledger: AssistantLedger) => new Set(ledger.readMeta<string[]>('paused-registers', () => []));
+  const setKnownPaused = (ledger: AssistantLedger, ids: Iterable<string>) => ledger.writeMeta('paused-registers', [...new Set(ids)].sort());
+  /** Asks the insurer's copy (used before recording a result). Unreachable = the last known list. */
+  const pausedNow = async (tenant: string, ledger: AssistantLedger): Promise<Set<string>> => {
+    const svc = serviceFor(tenant, env);
+    if (svc && assistantSwitchOn(env)) {
+      try {
+        const ids = pausedFrom((await callService(svc, tenant, '/v1/lookups', undefined, 3_000)).json);
+        if (ids) { setKnownPaused(ledger, ids); return new Set(ids); }
+      } catch { /* fall back to the last known list */ }
+    }
+    return knownPaused(ledger);
   };
 
   router.get('/status', async (req, res) => {
@@ -294,7 +325,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       if (fresh.length) s.ledger.saveProposals([...existing, ...fresh]);
       s.ledger.append({ ...base, type: 'ask', question, saw, reply: lead.reply, answers: answers.map((a) => ({ bot: a.bot.id, reply: a.reply })), indicators: lead.indicators, proposals: proposals.map((p) => ({ id: p.proposal_id, kind: p.kind })), backend: String(raw.backend ?? ''), stand_in: lead.stand_in, outcome: 'answered', executed: false });
       await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: 'ASSISTANT_ASKED', object_type: 'claim', object_id: caseId, details: { bot: base.bot, task, bots: answers.length, proposals: proposals.length, stand_in: lead.stand_in, executed: false } });
-      res.json({ reply: lead.reply, indicators: lead.indicators, sources: lead.sources, stand_in: lead.stand_in, answers, skipped: Array.isArray(raw.skipped) ? raw.skipped : [], proposals: proposals.map(present), task, room, conversation_id: typeof raw.conversation_id === 'string' ? raw.conversation_id : undefined, bot: lead.bot, label: SYNTHETIC_LABEL });
+      res.json({ reply: lead.reply, indicators: lead.indicators, sources: lead.sources, stand_in: lead.stand_in, answers, skipped: Array.isArray(raw.skipped) ? raw.skipped : [], proposals: proposals.map((p) => present(p, knownPaused(s.ledger))), task, room, conversation_id: typeof raw.conversation_id === 'string' ? raw.conversation_id : undefined, bot: lead.bot, label: SYNTHETIC_LABEL });
     } catch (e) {
       const code = e instanceof PolicyViolation ? e.code : 'SERVICE_UNAVAILABLE';
       s.ledger.append({ ...base, type: 'refused', question, saw, outcome: code, executed: false });
@@ -305,13 +336,14 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     }
   });
 
-  router.get('/proposals', (req, res) => {
+  router.get('/proposals', async (req, res) => {
     const s = scope(req, res); if (!s) return;
+    const paused = knownPaused(s.ledger);
     // Waiting cards first, most urgent kind first (money held, then drafts, then checks), newest first.
     const urgency: Record<string, number> = { hold: 0, pay: 1, send: 2, contact: 3, verify: 4, change_claim: 5 };
     const list = s.ledger.proposals().sort((a, b) => Number(b.status === 'awaiting_approval') - Number(a.status === 'awaiting_approval')
       || (urgency[a.kind] ?? 9) - (urgency[b.kind] ?? 9) || b.created_at.localeCompare(a.created_at));
-    res.json({ proposals: list.slice(0, 100).map(present), label: SYNTHETIC_LABEL });
+    res.json({ proposals: list.slice(0, 100).map((p) => present(p, paused)), label: SYNTHETIC_LABEL });
   });
 
   router.post('/proposals/:id/decision', async (req, res) => {
@@ -327,6 +359,10 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     const allowed = p.kind === 'verify' ? ['found', 'not_found', 'unclear', 'skip'] : ['approve', 'decline'];
     if (!allowed.includes(decision)) return res.status(400).json({ error: `Choose ${allowed.join(', ')}.` });
     if (p.status !== 'awaiting_approval') return res.status(409).json({ error: 'Already decided.' });
+    if (decision === 'not_found') {
+      const off = notFoundOff(p, await pausedNow(s.tenant, s.ledger));
+      if (off) return res.status(409).json({ error: off, code: 'NOT_FOUND_OFF_PAGE_CHANGED' });
+    }
     if (p.kind === 'verify') {
       p.status = decision === 'skip' ? 'declined' : 'recorded';
       if (decision !== 'skip') p.result = VERIFY_RESULTS[decision];
@@ -355,7 +391,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
   // visits is written to this insurer's audit log with its time and screenshot fingerprint.
   const LOOKUP_ID = /^lk_[a-f0-9]{16}$/;
   const SHOT = /^\d{2}\.png$/;
-  type RunView = { run_id: string; register: string; status: LookupStatus; message: string; steps: Array<{ n: number; url: string; at: string; http_status: number | null; shot: string; shot_sha256: string; stop?: string }>; blocked: Array<{ host: string; at: string; where: string }>; started_at: string; finished_at: string | null; search_used: boolean };
+  type RunView = { run_id: string; register: string; status: LookupStatus; message: string; changed_sign?: string; steps: Array<{ n: number; url: string; at: string; http_status: number | null; shot: string; shot_sha256: string; stop?: string }>; blocked: Array<{ host: string; at: string; where: string }>; started_at: string; finished_at: string | null; search_used: boolean };
   const lookupDoor = (req: express.Request, res: express.Response) => {
     const s = scope(req, res); if (!s) return null;
     const actor = deps.actor(req);
@@ -376,6 +412,14 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     mark.pages = run.steps.length;
     if (!mark.done && TERMINAL.includes(run.status)) {
       mark.done = true;
+      if (run.status === 'page_changed') {
+        // The check card this lookup was started from can no longer record "Not found" (owner, 13 Dec).
+        const list = s.ledger.proposals();
+        const card = list.find((x) => x.kind === 'verify' && x.lookup_run_id === run.run_id);
+        if (card) { card.lookup_changed = true; s.ledger.saveProposals(list); }
+        setKnownPaused(s.ledger, [...knownPaused(s.ledger), run.register]);
+        s.ledger.append({ at: run.finished_at ?? now().toISOString(), tenant: s.tenant, type: 'register_paused', run_id: run.run_id, register: run.register, outcome: 'page_changed', ...(run.changed_sign ? { sign: run.changed_sign } : {}), executed: false });
+      }
       s.ledger.append({ at: run.finished_at ?? now().toISOString(), tenant: s.tenant, type: 'lookup_finished', run_id: run.run_id, register: run.register, outcome: run.status, pages: run.steps.length, blocked: run.blocked.map((b) => b.host).slice(0, 20), executed: false });
     }
     seen[run.run_id] = mark;
@@ -388,7 +432,9 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     const d = lookupDoor(req, res); if (!d) return;
     try {
       const r = await callService(d.svc, d.tenant, '/v1/lookups', undefined, 10_000);
-      res.json({ ...r.json, label: SYNTHETIC_LABEL });
+      const ids = pausedFrom(r.json);
+      if (ids) setKnownPaused(d.ledger, ids);
+      res.json({ ...r.json, can_resume: BUILD_ROLES.includes(d.actor.role), label: SYNTHETIC_LABEL });
     } catch { res.status(502).json({ error: 'Could not reach your Assistant copy.', code: 'SERVICE_UNAVAILABLE' }); }
   });
 
@@ -398,10 +444,19 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     if (!registerLink(register)) return res.status(400).json({ error: 'That site is not on the approved register list.', code: 'NOT_ON_LIST' });
     const search = cleanSearch(req.body?.search);
     if (!search.ok) return res.status(400).json({ error: search.error, code: 'BAD_SEARCH' });
+    // Started from a check card: it must be a waiting check card in this organisation for the same register.
+    const cardId = req.body?.proposal_id === undefined || req.body?.proposal_id === '' ? null : String(req.body.proposal_id).slice(0, 80);
+    const card = cardId ? d.ledger.proposals().find((x) => x.proposal_id === cardId) : null;
+    if (cardId && (!card || card.kind !== 'verify' || card.status !== 'awaiting_approval' || card.register !== register)) return res.status(400).json({ error: 'That check card is not waiting for this register.', code: 'BAD_CARD' });
     try {
       const r = await callService(d.svc, d.tenant, '/v1/lookups', { register, search: search.value, actor: { id: d.actor.userId, role: d.actor.role } }, 10_000);
       if (!r.ok) return res.status(typeof r.json.code === 'string' && r.status >= 400 && r.status < 600 ? r.status : 502).json({ error: typeof r.json.code === 'string' ? String(r.json.error ?? 'Refused.') : 'The lookup could not start. Nothing was done.', code: typeof r.json.code === 'string' ? r.json.code : 'LOOKUP_FAILED' });
       const runId = String(r.json.run_id ?? '');
+      if (card && LOOKUP_ID.test(runId)) {
+        const list = d.ledger.proposals();
+        const c = list.find((x) => x.proposal_id === card.proposal_id);
+        if (c) { c.lookup_run_id = runId; delete c.lookup_changed; d.ledger.saveProposals(list); }
+      }
       d.ledger.append({ at: now().toISOString(), tenant: d.tenant, user: d.actor.userId, role: d.actor.role, type: 'lookup_started', run_id: runId, register, question: search.value ? `search: ${search.value}` : '', executed: false });
       await deps.audit?.(req, { actor_role: d.actor.role, actor_id: d.actor.userId, action: 'ASSISTANT_LOOKUP_STARTED', object_type: 'register_lookup', object_id: runId, details: { register } });
       res.status(202).json({ run_id: runId, register, status: 'queued', label: SYNTHETIC_LABEL });
@@ -429,6 +484,22 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       res.setHeader('Content-Type', 'image/png');
       res.send(Buffer.from(await r.arrayBuffer()));
     } catch { res.status(502).end(); }
+  });
+
+  // Switch a paused register back on (Forensics or Compliance, after re-checking its page by hand).
+  router.post('/lookups/pauses/:register/resume', async (req, res) => {
+    const d = lookupDoor(req, res); if (!d) return;
+    if (!BUILD_ROLES.includes(d.actor.role)) return res.status(403).json({ error: 'Only Forensics or Compliance can switch a register back on.', code: 'ROLE_NOT_ALLOWED' });
+    const register = String(req.params.register ?? '');
+    if (!registerLink(register)) return res.status(404).json({ error: 'That register is not paused.' });
+    try {
+      const r = await callService(d.svc, d.tenant, `/v1/lookups/pauses/${register}/resume`, { actor: { id: d.actor.userId, role: d.actor.role } }, 10_000);
+      if (!r.ok) return res.status(r.status === 403 || r.status === 404 ? r.status : 502).json({ error: String(r.json.error ?? 'Could not switch it back on.'), code: r.json.code });
+      setKnownPaused(d.ledger, [...knownPaused(d.ledger)].filter((x) => x !== register));
+      d.ledger.append({ at: now().toISOString(), tenant: d.tenant, user: d.actor.userId, role: d.actor.role, type: 'register_resumed', register, executed: false });
+      await deps.audit?.(req, { actor_role: d.actor.role, actor_id: d.actor.userId, action: 'ASSISTANT_REGISTER_RESUMED', object_type: 'register_lookup', object_id: register, details: { register } });
+      res.json({ ok: true, register });
+    } catch { res.status(502).json({ error: 'Could not reach your Assistant copy.', code: 'SERVICE_UNAVAILABLE' }); }
   });
 
   router.post('/lookups/:id/stop', async (req, res) => {

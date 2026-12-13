@@ -7,7 +7,8 @@ export interface LookupSite {
   id: 'hpcsa' | 'lpc' | 'fsca' | 'cipc' | 'saflii' | 'municipal';
   label: string;
   hosts: readonly string[];
-  /** Public start page a PERSON opens to do the check themselves (never fetched by the Assistant). */
+  /** Public home page a PERSON opens to do the check themselves. Assistant lookups do not open it: they
+   *  open only the exact page the owner confirmed by hand (registerPages.ts), or are refused. */
   start: string;
 }
 

@@ -47,7 +47,7 @@ Screenshots (sample data, local stand-in register pages): `docs/agents/openmausb
 
 | Layer | What it does | Where |
 |---|---|---|
-| Who may start | Only Forensics, Legal, Underwriting, Compliance. A schedule never (refused at the gateway and again at the insurer copy). One run at a time per insurer; 40 a day; 6 pages; 60 seconds. | `gateway.ts` `lookupDoor`; `service.ts:204`; `lookupPolicy.ts` `LOOKUP_LIMITS` |
+| Who may start | Only Forensics, Legal, Underwriting, Compliance. A schedule never (refused at the gateway and again at the insurer copy). One run at a time per insurer; 40 a day; 6 pages; 60 seconds. | `gateway.ts` `lookupDoor`; `service.ts:272`; `lookupPolicy.ts` `LOOKUP_LIMITS` |
 | Which site | Register id must be one of the six (`allowlist.ts`). Start page re-checked before a browser starts. | `service.ts` `/v1/lookups`; `lookupRunner.ts` |
 | Every request, in the browser | Every page, image and script URL must be HTTPS, port 443, exact approved host. Others are aborted and listed as "blocked". | `lookupRunner.ts:145` |
 | Every connection, outside the browser | The browser's only route out is a local proxy that refuses any host not on the list **before** connecting. This catches redirects, which the in-browser check cannot see. Direct name lookups are switched off in the browser; QUIC, sync, updates, pings and WebRTC leaks are off. | `lookupProxy.ts:53`; `lookupRunner.ts:58` `SANDBOX_ARGS` |
@@ -118,3 +118,24 @@ as approved; pages logged twice. Each one made at least one Phase E unit test fa
 - Dependency: `playwright-core` 1.65.1 (Apache-2.0, published 13 Nov 2026, so older than 14 days)
   moved from test-only to a named production dependency. It was already in the lock file through
   `@playwright/test`; no new package was downloaded.
+
+## 7. When a register changes its page (owner decisions, 13 Dec)
+
+The owner read the one-page explanation and decided: grey out "Not found", pause after ONE
+"Page looks different", and run a daily start-page check. All three are built. SYNTHETIC DATA, no real people.
+
+| Feature | Status | Evidence |
+|---|---|---|
+| A run that cannot find the search box, or gets no new page after Enter, says "Page looks different", never "Finished" | BUILT AND TESTED | commit `a677cb9c`; e2e "no search box…", "search pressed but no new page loads…" |
+| Each register has an exact search page and signs; a real register with no hand-checked page is refused (`REGISTER_NOT_CONFIRMED`) | BUILT AND TESTED. All six real registers are unconfirmed, so no real lookup can run | `registerPages.ts`; unit "a real register whose exact page has not been checked by hand is refused" |
+| Start page must show EVERY start sign; results page must show AT LEAST ONE result sign, else "Page looks different". The log keeps our own sign label only, never page text | BUILT AND TESTED on stand-ins | `lookupRunner.ts`; e2e "register signs: …" (3 tests) |
+| The search page must be on that register's own hosts | BUILT AND TESTED | e2e "a start page that is off the register's own hosts is refused…" |
+| ONE "Page looks different" pauses that register for everyone. Banner: "<Register> lookups paused: page changed. Re-check before switching back on." Only Forensics or Compliance can switch it back on | BUILT AND TESTED | `service.ts` pause and resume doors, `gateway.ts` resume door; unit "ONE … pauses that register…"; e2e "page looks different: the register pauses…" |
+| "Not found" greyed out on a check card whose lookup page looked different, and on every check card of a paused register. Found, Can't tell and "Open the register yourself" stay. The server refuses it too (`NOT_FOUND_OFF_PAGE_CHANGED`) | BUILT AND TESTED | `gateway.ts` `notFoundOff`; `AssistantPanel.tsx`; two unit tests and the e2e test above |
+| Daily start-page check: once a day per confirmed register, start page only, never a search. A changed page, or a new sign-in, captcha or payment page, pauses the register | BUILT AND TESTED on stand-ins. Checks nothing for real until the owner confirms pages | `service.ts` daily check; unit "daily start-page check…" (3 tests); e2e "daily start-page check: start page only…" |
+
+Mutation check (each guard broken on purpose, then undone): 11 service/gateway guards and 4 browser
+guards. Every one made at least one test fail.
+
+Waiting on the owner: the exact search page and the signs for each of the six registers. Until then
+real lookups stay refused.

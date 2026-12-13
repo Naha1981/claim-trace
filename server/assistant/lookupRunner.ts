@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { BrowserType, Browser, Page } from 'playwright-core';
 import type { LookupSite } from './allowlist';
+import type { RegisterPage, Sign } from './registerPages';
 import { checkLookupUrl, LOOKUP_LIMITS, STOP_TEXT, TERMINAL, stopReason, type LookupStatus, type PageChange } from './lookupPolicy';
 import { startLookupProxy, type ProxyAttempt } from './lookupProxy';
 
@@ -37,6 +38,10 @@ export interface LookupRun {
   blocked: BlockedRequest[];
   /** Set when the run reported "Page looks different": which expected part was missing. */
   changed?: PageChange;
+  /** Our own label of the missing sign (for example "search box"). Never page text. */
+  changed_sign?: string;
+  /** True for the daily start-page check (no search). */
+  check_only?: boolean;
   executed: false;
 }
 
@@ -44,6 +49,10 @@ export interface LookupInput {
   runId: string;
   site: LookupSite;
   search: string;
+  /** The exact page and its signs (registerPages.ts). Without it the site's start page is used and no signs are checked. */
+  page?: RegisterPage;
+  /** Daily start-page check: open the start page only, check its signs, never search. */
+  checkOnly?: boolean;
   /** This run's own folder inside this insurer's storage. */
   dir: string;
   chromium: Pick<BrowserType, 'launch'>;
@@ -95,8 +104,10 @@ export async function runLookup(input: LookupInput): Promise<LookupRun> {
   fs.mkdirSync(input.dir, { recursive: true, mode: 0o700 });
   const run: LookupRun = {
     run_id: input.runId, register: input.site.id, search_used: false, status: 'running', message: 'Opening the register…',
-    started_at: now().toISOString(), finished_at: null, steps: [], blocked: [], executed: false,
+    started_at: now().toISOString(), finished_at: null, steps: [], blocked: [], ...(input.checkOnly ? { check_only: true } : {}), executed: false,
   };
+  const startUrl = input.page?.searchPage ?? input.site.start;
+  const search = input.checkOnly ? '' : input.search;
   const save = () => {
     fs.writeFileSync(path.join(input.dir, 'run.json'), JSON.stringify(run), { mode: 0o600 });
     input.onUpdate?.({ ...run, steps: [...run.steps], blocked: [...run.blocked] });
@@ -109,8 +120,9 @@ export async function runLookup(input: LookupInput): Promise<LookupRun> {
   };
   save();
 
-  // The start page itself must pass the rule before a browser is even started.
-  if (!checkLookupUrl(input.site.start).ok) { finish('refused_not_on_list'); save(); return run; }
+  // The start page itself must pass the rule, on this register's own hosts, before a browser is even started.
+  const startCheck = checkLookupUrl(startUrl);
+  if (!startCheck.ok || !input.site.hosts.includes(startCheck.host ?? '')) { finish('refused_not_on_list'); save(); return run; }
 
   const proxy = await startLookupProxy(input.fixturePort !== undefined ? { fixturePort: input.fixturePort } : {});
   let browser: Browser | null = null;
@@ -172,6 +184,16 @@ export async function runLookup(input: LookupInput): Promise<LookupRun> {
       save();
       return true;
     };
+    /** Every sign present? Returns the label of the first missing one, or null. */
+    const present = async (sign: Sign) => (sign.kind === 'selector' ? page.locator(sign.value) : page.getByText(sign.value, { exact: false })).count().then((n) => n > 0).catch(() => false);
+    const firstMissing = async (signs: Sign[]) => { for (const sg of signs) if (!(await present(sg))) return sg.label; return null; };
+    /** At least one sign present, waiting up to 10 seconds for results to appear. */
+    const anyAppears = async (signs: Sign[]) => {
+      const end = Date.now() + 10_000;
+      while (Date.now() < end) { for (const sg of signs) if (await present(sg)) return true; await page.waitForTimeout(250); }
+      return false;
+    };
+    const changed = (why: PageChange, sign?: string) => { run.changed = why; if (sign) run.changed_sign = sign; finish('page_changed'); };
     const navFailed = () => {
       syncProxyBlocks();
       finish(run.blocked.length || offList ? 'refused_not_on_list' : 'failed');
@@ -179,15 +201,20 @@ export async function runLookup(input: LookupInput): Promise<LookupRun> {
 
     // Step 1: the register's start page.
     let resp = null;
-    try { resp = await page.goto(input.site.start, { waitUntil: 'load', timeout: 20_000 }); } catch { navFailed(); }
+    try { resp = await page.goto(startUrl, { waitUntil: 'load', timeout: 20_000 }); } catch { navFailed(); }
     let go = !TERMINAL.includes(run.status) && await shoot(resp?.status() ?? null);
+    // The start page must show every sign the owner listed for it.
+    if (go && input.page?.startSigns.length) {
+      const missing = await firstMissing(input.page.startSigns);
+      if (missing) { changed('start_sign_missing', missing); go = false; }
+    }
 
     // Step 2 (optional): ONE search word in the site's own search box. No other field is touched.
     // If the search cannot be completed (no search box, or no new page after pressing Enter), the run
     // reports "Page looks different", never "Finished": a person must not read a start page or a
     // half-loaded page as "Not found".
-    if (go && input.search) {
-      const boxes = page.locator(SEARCH_BOX).filter({ visible: true });
+    if (go && search) {
+      const boxes = page.locator(input.page?.searchBox ?? SEARCH_BOX).filter({ visible: true });
       if (await boxes.count() === 0) {
         run.changed = 'no_search_box';
         finish('page_changed');
@@ -195,7 +222,7 @@ export async function runLookup(input: LookupInput): Promise<LookupRun> {
       } else {
         run.search_used = true;
         const box = boxes.first();
-        await box.fill(input.search);
+        await box.fill(search);
         const nav = page.waitForEvent('framenavigated', { predicate: (f) => f === page.mainFrame(), timeout: 15_000 }).catch(() => null);
         await box.press('Enter');
         const navigated = await nav;
@@ -208,7 +235,14 @@ export async function runLookup(input: LookupInput): Promise<LookupRun> {
           syncProxyBlocks();
           if (page.url().startsWith('chrome-error:')) { navFailed(); go = false; }
         }
-        if (go && !TERMINAL.includes(run.status)) go = await shoot(null);
+        if (go && !TERMINAL.includes(run.status)) {
+          // The results page must show at least one result sign (a results table, a no-results message…).
+          if (input.page?.resultSigns.length && !(await anyAppears(input.page.resultSigns))) {
+            await shoot(null).catch(() => false);
+            if (!TERMINAL.includes(run.status)) changed('result_sign_missing', input.page.resultSigns.map((x) => x.label).join(' or '));
+            go = false;
+          } else go = await shoot(null);
+        }
       }
     }
     finish('done');

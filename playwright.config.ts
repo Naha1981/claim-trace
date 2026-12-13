@@ -31,7 +31,9 @@ export default defineConfig({
     {
       // The sample organisation's private ClaimTrace Assistant copy (its own folder; outbound guard on).
       // Register lookups on, pointed at the local stand-ins (test mode; refused when NODE_ENV=production).
-      command: 'ASSISTANT_LOOKUPS=on ASSISTANT_LOOKUP_FIXTURE_PORT=3443 ASSISTANT_LOOKUP_CHROME=${CT_CHROME:-} ASSISTANT_TENANT=ten_demo ASSISTANT_SERVICE_SECRET=synthetic-e2e-assistant-shared-value ASSISTANT_DATA_DIR=$(mktemp -d) PORT=3312 npx tsx server/assistant/serviceMain.ts',
+      // The daily start-page check is off here (the stand-ins that show a stop would pause on purpose);
+      // it has its own tests.
+      command: 'ASSISTANT_LOOKUPS=on ASSISTANT_LOOKUP_DAILY_CHECK=off ASSISTANT_LOOKUP_FIXTURE_PORT=3443 ASSISTANT_LOOKUP_CHROME=${CT_CHROME:-} ASSISTANT_TENANT=ten_demo ASSISTANT_SERVICE_SECRET=synthetic-e2e-assistant-shared-value ASSISTANT_DATA_DIR=$(mktemp -d) PORT=3312 npx tsx server/assistant/serviceMain.ts',
       url: 'http://127.0.0.1:3312/v1/health',
       reuseExistingServer: false,
       timeout: 60_000,

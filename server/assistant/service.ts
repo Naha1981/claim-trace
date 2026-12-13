@@ -14,14 +14,15 @@ import path from 'node:path';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { CLAIMTRACE_ASSISTANT_BOT, isTask, TASKS, type AgentBackend, type CaseContext, type TaskId } from './backend';
-import { ALL_ROLES, applyBotAction, BotRuleError, countUsage, emptyRegistry, emptyUsage, listViews, refusal, usageCheck, viewOf, BOT_TEMPLATES, type BotAction, type RegistryState, type UsageState } from './bots';
+import { ALL_ROLES, BUILD_ROLES, applyBotAction, BotRuleError, countUsage, emptyRegistry, emptyUsage, listViews, refusal, usageCheck, viewOf, BOT_TEMPLATES, type BotAction, type RegistryState, type UsageState } from './bots';
 import type { RoleId } from '../../src/lib/engine/types';
 import { APPROVED_LOOKUP_SITES, type LookupSite } from './allowlist';
 import { cleanSearch, LOOKUP_LIMITS, TERMINAL } from './lookupPolicy';
 import type { LookupRun } from './lookupRunner';
+import { readyRegisterPage, type RegisterPage } from './registerPages';
 
 /** Starts one sandboxed register lookup (lookupRunner.runLookup with this copy's browser). */
-export type LookupStarter = (args: { runId: string; site: LookupSite; search: string; dir: string; signal: AbortSignal }) => Promise<LookupRun>;
+export type LookupStarter = (args: { runId: string; site: LookupSite; search: string; dir: string; signal: AbortSignal; page: RegisterPage; checkOnly?: boolean }) => Promise<LookupRun>;
 
 export interface ServiceOptions {
   tenant: string;
@@ -33,6 +34,10 @@ export interface ServiceOptions {
   now?: () => Date;
   /** Register lookups (Phase E). Absent = lookups are off on this copy. */
   lookups?: LookupStarter;
+  /** The confirmed page for a register, or null (refused). Default: registerPages.readyRegisterPage. */
+  pageFor?: (id: LookupSite['id']) => RegisterPage | null;
+  /** How often to look for registers due their daily start-page check (ms). 0 or absent = no daily check. */
+  dailyCheckMs?: number;
 }
 
 const TENANT_RE = /^[a-z0-9_]{2,64}$/;
@@ -182,6 +187,11 @@ export function createAssistantService(opts: ServiceOptions): express.Express {
   // A PERSON starts a lookup; a schedule never can. One run at a time per insurer copy, capped
   // per day. The browser only opens the six approved registers and stops at sign-in, captcha
   // and payment pages (lookupRunner.ts). Pages and screenshots stay on this copy's own disk.
+  // Only a register whose exact page the owner has confirmed can be looked up (registerPages.ts).
+  // "Page looks different" pauses that register at once (owner, 13 Dec: pause after one).
+  // A daily check opens each confirmed register's start page (no search) and pauses it if the
+  // page looks different.
+  const pageFor = opts.pageFor ?? readyRegisterPage;
   const lookupDir = path.resolve(root, 'lookups');
   fs.mkdirSync(lookupDir, { recursive: true, mode: 0o700 });
   /** A file inside this copy's lookups folder, or null. Names are checked, then the resolved path must stay inside. */
@@ -191,15 +201,67 @@ export function createAssistantService(opts: ServiceOptions): express.Express {
   };
   const running = new Map<string, AbortController>();
   type LookupIndex = { day: string; count: number; runs: Array<{ run_id: string; register: string; by: string; at: string }> };
+  type Pause = { at: string; run_id: string; reason: string; sign: string | null; found_by: 'lookup' | 'daily_check' };
+  type Check = { at: string; run_id: string; status: string; reason: string | null };
   const readRun = (id: string): (LookupRun & { started_by?: string }) | null => {
     const f = RUN_RE.test(id) ? insideLookups(id, 'run.json') : null;
     if (!f) return null;
     try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; }
   };
+  const pauses = () => readJson<Record<string, Pause>>('lookup-pauses.json', () => ({}));
+  const checks = () => readJson<Record<string, Check>>('lookup-checks.json', () => ({}));
+  /** The daily start page check counts a new sign-in, captcha, payment or redirect as "looks different" too:
+   *  a confirmed start page should never need any of those. */
+  const CHECK_BAD = new Set(['page_changed', 'stopped_login', 'stopped_captcha', 'stopped_payment', 'refused_not_on_list']);
+  const pauseIfChanged = (r: LookupRun, foundBy: Pause['found_by']) => {
+    const bad = foundBy === 'daily_check' ? CHECK_BAD.has(r.status) : r.status === 'page_changed';
+    if (!bad) return;
+    const p = pauses();
+    if (p[r.register]) return;
+    p[r.register] = { at: nowOf().toISOString(), run_id: r.run_id, reason: r.changed ?? r.status, sign: r.changed_sign ?? null, found_by: foundBy };
+    writeJson('lookup-pauses.json', p);
+    log(`[assistant-service] register-paused tenant=${opts.tenant} register=${r.register} reason=${String(r.changed ?? r.status).replace(/[^a-z_]/g, '')}`);
+  };
+
+  /** Starts one run (person or daily check). Returns null when it could not start (and why). */
+  const startRun = (site: LookupSite, page: RegisterPage, search: string, by: string, checkOnly: boolean): { runId: string } | { code: string; status: number; error: string } => {
+    if (running.size > 0) return { status: 409, code: 'LOOKUP_BUSY', error: 'A lookup is already running. Wait for it to finish or stop it.' };
+    const day = nowOf().toISOString().slice(0, 10);
+    const idx = readJson<LookupIndex>('lookups.json', () => ({ day, count: 0, runs: [] }));
+    if (idx.day !== day) { idx.day = day; idx.count = 0; }
+    if (idx.count >= LOOKUP_LIMITS.perDay) return { status: 429, code: 'LOOKUP_DAY_LIMIT', error: `Daily limit of ${LOOKUP_LIMITS.perDay} lookups reached.` };
+    const runId = `lk_${crypto.randomBytes(8).toString('hex')}`;
+    idx.count += 1;
+    idx.runs = [...idx.runs, { run_id: runId, register: site.id, by, at: nowOf().toISOString() }].slice(-200);
+    writeJson('lookups.json', idx);
+    const ctl = new AbortController();
+    running.set(runId, ctl);
+    void opts.lookups!({ runId, site, search, dir: path.join(lookupDir, runId), signal: ctl.signal, page, ...(checkOnly ? { checkOnly: true } : {}) })
+      .then((r) => {
+        if (checkOnly) {
+          const c = checks();
+          c[site.id] = { at: nowOf().toISOString(), run_id: runId, status: r.status, reason: r.changed ?? null };
+          writeJson('lookup-checks.json', c);
+        }
+        pauseIfChanged(r, checkOnly ? 'daily_check' : 'lookup');
+        log(`[assistant-service] lookup tenant=${opts.tenant} register=${site.id} kind=${checkOnly ? 'daily-check' : 'person'} status=${r.status} pages=${r.steps.length} blocked=${r.blocked.length}`);
+      })
+      .catch(() => log(`[assistant-service] lookup tenant=${opts.tenant} register=${site.id} status=failed`))
+      .finally(() => running.delete(runId));
+    return { runId };
+  };
 
   app.get('/v1/lookups', (_req, res) => {
     const idx = readJson<LookupIndex>('lookups.json', () => ({ day: '', count: 0, runs: [] }));
-    res.json({ enabled: !!opts.lookups, runs: idx.runs.slice(-20).reverse().map((r) => ({ ...r, status: readRun(r.run_id)?.status ?? 'failed' })), limits: LOOKUP_LIMITS });
+    const p = pauses();
+    res.json({
+      enabled: !!opts.lookups,
+      registers: APPROVED_LOOKUP_SITES.map((s) => ({ id: s.id, ready: !!pageFor(s.id), paused: p[s.id] ?? null })),
+      checks: checks(),
+      daily_check: (opts.dailyCheckMs ?? 0) > 0 && !!opts.lookups,
+      runs: idx.runs.slice(-20).reverse().map((r) => ({ ...r, status: readRun(r.run_id)?.status ?? 'failed' })),
+      limits: LOOKUP_LIMITS,
+    });
   });
 
   app.post('/v1/lookups', (req, res) => {
@@ -211,24 +273,29 @@ export function createAssistantService(opts: ServiceOptions): express.Express {
     if (registry().all_stopped) return res.status(423).json({ error: 'All bots are stopped by an administrator.', code: 'ALL_BOTS_STOPPED' });
     const site = APPROVED_LOOKUP_SITES.find((x) => x.id === req.body?.register);
     if (!site) return res.status(400).json({ error: 'That site is not on the approved register list.', code: 'NOT_ON_LIST' });
+    const page = pageFor(site.id);
+    if (!page) return res.status(409).json({ error: "This register's exact search page has not been checked by hand yet. Lookups on it are off.", code: 'REGISTER_NOT_CONFIRMED' });
+    if (pauses()[site.id]) return res.status(423).json({ error: "Lookups on this register are paused: its page looked different. Forensics or Compliance must re-check it and switch it back on.", code: 'REGISTER_PAUSED' });
     const search = cleanSearch(req.body?.search);
     if (!search.ok) return res.status(400).json({ error: search.error, code: 'BAD_SEARCH' });
-    if (running.size > 0) return res.status(409).json({ error: 'A lookup is already running. Wait for it to finish or stop it.', code: 'LOOKUP_BUSY' });
-    const day = nowOf().toISOString().slice(0, 10);
-    const idx = readJson<LookupIndex>('lookups.json', () => ({ day, count: 0, runs: [] }));
-    if (idx.day !== day) { idx.day = day; idx.count = 0; }
-    if (idx.count >= LOOKUP_LIMITS.perDay) return res.status(429).json({ error: `Daily limit of ${LOOKUP_LIMITS.perDay} lookups reached.`, code: 'LOOKUP_DAY_LIMIT' });
-    const runId = `lk_${crypto.randomBytes(8).toString('hex')}`;
-    idx.count += 1;
-    idx.runs = [...idx.runs, { run_id: runId, register: site.id, by: actor.id, at: nowOf().toISOString() }].slice(-200);
-    writeJson('lookups.json', idx);
-    const ctl = new AbortController();
-    running.set(runId, ctl);
-    void opts.lookups({ runId, site, search: search.value, dir: path.join(lookupDir, runId), signal: ctl.signal })
-      .then((r) => log(`[assistant-service] lookup tenant=${opts.tenant} register=${site.id} status=${r.status} pages=${r.steps.length} blocked=${r.blocked.length}`))
-      .catch(() => log(`[assistant-service] lookup tenant=${opts.tenant} register=${site.id} status=failed`))
-      .finally(() => running.delete(runId));
-    res.status(202).json({ run_id: runId, register: site.id, status: 'queued' });
+    const out = startRun(site, page, search.value, actor.id, false);
+    if ('code' in out) return res.status(out.status).json({ error: out.error, code: out.code });
+    res.status(202).json({ run_id: out.runId, register: site.id, status: 'queued' });
+  });
+
+  // Switch a paused register back on: Forensics or Compliance only, after re-checking the page.
+  app.post('/v1/lookups/pauses/:register/resume', (req, res) => {
+    const actor = actorOf(req.body?.actor);
+    if (!actor) return res.status(400).json({ error: 'Who is acting is missing.', code: 'NO_ACTOR' });
+    if (!BUILD_ROLES.includes(actor.role)) return res.status(403).json({ error: 'Only Forensics or Compliance can switch a register back on.', code: 'ROLE_NOT_ALLOWED' });
+    const site = APPROVED_LOOKUP_SITES.find((x) => x.id === req.params.register);
+    const p = pauses();
+    if (!site || !p[site.id]) return res.status(404).json({ error: 'That register is not paused.' });
+    const was = p[site.id];
+    delete p[site.id];
+    writeJson('lookup-pauses.json', p);
+    log(`[assistant-service] register-resumed tenant=${opts.tenant} register=${site.id}`);
+    res.json({ ok: true, register: site.id, was });
   });
 
   app.get('/v1/lookups/:id', (req, res) => {
@@ -254,6 +321,19 @@ export function createAssistantService(opts: ServiceOptions): express.Express {
     ctl.abort();
     res.json({ ok: true });
   });
+
+  // Daily start-page check: each confirmed, unpaused register once a day, start page only, no search.
+  if (opts.lookups && (opts.dailyCheckMs ?? 0) > 0) {
+    const DAY = 24 * 60 * 60_000;
+    const tick = () => {
+      if (running.size > 0 || registry().all_stopped) return;
+      const c = checks();
+      const p = pauses();
+      const due = APPROVED_LOOKUP_SITES.find((s) => !p[s.id] && pageFor(s.id) && (!c[s.id] || nowOf().getTime() - Date.parse(c[s.id].at) >= DAY));
+      if (due) startRun(due, pageFor(due.id)!, '', 'daily-check', true);
+    };
+    setInterval(tick, opts.dailyCheckMs).unref();
+  }
 
   return app;
 }

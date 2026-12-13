@@ -16,6 +16,9 @@ const REGISTERS: Array<{ id: string; label: string }> = [
   { id: 'municipal', label: 'Municipal undertaker lists' },
 ];
 export const LOOKUP_REGISTER_KEY = 'ct_lookup_register';
+/** The check card a lookup was started from ("Look it up for me"): a page that looks different greys out "Not found" on it. */
+export const LOOKUP_CARD_KEY = 'ct_lookup_card';
+interface RegisterState { id: string; ready: boolean; paused: { at: string; reason: string; found_by: string } | null }
 
 interface Step { n: number; url: string; at: string; http_status: number | null; shot: string; stop?: string }
 interface Run { run_id: string; register: string; status: string; message: string; steps: Step[]; blocked: Array<{ host: string; where: string }>; search_used: boolean }
@@ -50,6 +53,11 @@ export function AssistantLookups() {
   const [register, setRegister] = React.useState(() => {
     try { const v = sessionStorage.getItem(LOOKUP_REGISTER_KEY) ?? ''; sessionStorage.removeItem(LOOKUP_REGISTER_KEY); return REGISTERS.some((r) => r.id === v) ? v : 'hpcsa'; } catch { return 'hpcsa'; }
   });
+  const [card] = React.useState(() => {
+    try { const v = sessionStorage.getItem(LOOKUP_CARD_KEY) ?? ''; sessionStorage.removeItem(LOOKUP_CARD_KEY); return v; } catch { return ''; }
+  });
+  const [registers, setRegisters] = React.useState<RegisterState[]>([]);
+  const [canResume, setCanResume] = React.useState(false);
   const [search, setSearch] = React.useState('');
   const [run, setRun] = React.useState<Run | null>(null);
   const [error, setError] = React.useState('');
@@ -58,8 +66,8 @@ export function AssistantLookups() {
   const [enabled, setEnabled] = React.useState<boolean | null>(null);
 
   const loadPast = React.useCallback(() => {
-    api<{ enabled: boolean; runs: Array<{ run_id: string; register: string; status: string; at: string }> }>('/lookups')
-      .then((j) => { setEnabled(j.enabled); setPast(j.runs ?? []); })
+    api<{ enabled: boolean; runs: Array<{ run_id: string; register: string; status: string; at: string }>; registers?: RegisterState[]; can_resume?: boolean }>('/lookups')
+      .then((j) => { setEnabled(j.enabled); setPast(j.runs ?? []); setRegisters(j.registers ?? []); setCanResume(!!j.can_resume); })
       .catch((e: Error) => setError(e.message));
   }, []);
   React.useEffect(loadPast, [loadPast]);
@@ -77,11 +85,17 @@ export function AssistantLookups() {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const r = await api<{ run_id: string }>('/lookups', { method: 'POST', body: JSON.stringify({ register, search }) });
+      const r = await api<{ run_id: string }>('/lookups', { method: 'POST', body: JSON.stringify({ register, search, ...(card ? { proposal_id: card } : {}) }) });
       setRun({ run_id: r.run_id, register, status: 'queued', message: 'Opening the register…', steps: [], blocked: [], search_used: false });
     } catch (err) { setError((err as Error).message); }
     setBusy(false);
   };
+  const resume = async (id: string) => {
+    setError('');
+    try { await api(`/lookups/pauses/${id}/resume`, { method: 'POST', body: '{}' }); loadPast(); } catch (e) { setError((e as Error).message); }
+  };
+  const label = (id: string) => (REGISTERS.find((r) => r.id === id)?.label ?? id).replace(/ \(.*\)$/, '');
+  const chosen = registers.find((r) => r.id === register);
   const stop = async () => { if (run) await api(`/lookups/${run.run_id}/stop`, { method: 'POST', body: '{}' }).catch((e: Error) => setError(e.message)); };
   const open = async (id: string) => { try { setRun(await api<Run>(`/lookups/${id}`)); } catch (e) { setError((e as Error).message); } };
 
@@ -91,6 +105,13 @@ export function AssistantLookups() {
       <p className="ao-muted"><strong>SYNTHETIC DATA, no real people.</strong> ClaimTrace opens one approved public register for you and shows every page. It never signs in, solves a captcha or pays: it stops and a person takes over. You read the page and record what you found.</p>
       {enabled === false && <p role="status" className="ao-alert" data-testid="lookups-off">Register lookups are switched off for your organisation.</p>}
       {error && <p role="alert" className="ao-alert" data-testid="lookup-error">{error}</p>}
+      {registers.filter((r) => r.paused).map((r) => (
+        <p key={r.id} role="alert" className="lk-changed" data-testid="lookup-paused" data-register={r.id}>
+          {label(r.id)} lookups paused: page changed. Re-check before switching back on.
+          {canResume && <> <button type="button" className="ao-btn ghost" onClick={() => void resume(r.id)} data-testid="lookup-resume">I re-checked it: switch back on</button></>}
+        </p>
+      ))}
+      {chosen && !chosen.ready && <p role="status" className="ao-muted" data-testid="lookup-not-confirmed">This register's exact search page has not been checked by hand yet, so ClaimTrace will not open it. Open the register yourself.</p>}
       <form className="ab-row" onSubmit={start} aria-label="Start a register lookup">
         <label className="ab-field">Register
           <select value={register} onChange={(e) => setRegister(e.target.value)} data-testid="lookup-register">
@@ -100,7 +121,7 @@ export function AssistantLookups() {
         <label className="ab-field">Search word (optional)
           <input value={search} onChange={(e) => setSearch(e.target.value)} maxLength={80} placeholder="Name or number (sample data)" data-testid="lookup-search" />
         </label>
-        <button type="submit" className="ao-btn" disabled={busy || enabled === false || (!!run && !DONE.has(run.status))} data-testid="lookup-start">Look it up</button>
+        <button type="submit" className="ao-btn" disabled={busy || enabled === false || !!chosen?.paused || (!!run && !DONE.has(run.status))} data-testid="lookup-start">Look it up</button>
       </form>
 
       {run && (

@@ -8,10 +8,10 @@
 // Technical settings, the bot builder and the stop switches live under Admin.
 import React from 'react';
 import { authHeader } from '../../lib/auth/clientAuth';
-import { LOOKUP_REGISTER_KEY } from './AssistantLookups';
+import { LOOKUP_CARD_KEY, LOOKUP_REGISTER_KEY } from './AssistantLookups';
 
 type Kind = 'hold' | 'send' | 'pay' | 'contact' | 'change_claim' | 'verify';
-interface Proposal { proposal_id: string; kind: Kind; case_id: string; title: string; why: string; summary?: string; draft?: string; register?: string; link?: { url: string; label: string } | null; status: string; result?: string; bot_id?: string; source?: string }
+interface Proposal { proposal_id: string; kind: Kind; case_id: string; title: string; why: string; summary?: string; draft?: string; register?: string; link?: { url: string; label: string } | null; status: string; result?: string; bot_id?: string; source?: string; not_found_off?: string }
 interface Answer { bot: { id: string; name: string }; reply: string; stand_in: boolean }
 interface Turn { who: 'you' | 'bots'; text?: string; answers?: Answer[]; room?: boolean }
 interface Status { available: boolean; reason: string | null; bot: { name: string }; tasks: Array<{ id: string; label: string }>; room: Array<{ id: string; name: string; preset: string }>; all_stopped?: { by: string; at: string } | null }
@@ -63,9 +63,11 @@ function Card({ p, busy, decide, opened, lookup }: { p: Proposal; busy: boolean;
         {step === 'review' && <button type="button" className="as-btn" disabled={busy} onClick={() => decide(p, 'approve')}>Approve</button>}
         {step === 'record' && (<>
           <button type="button" className="as-btn" disabled={busy} onClick={() => decide(p, 'found')}>Found</button>
-          <button type="button" className="as-btn ghost" disabled={busy} onClick={() => decide(p, 'not_found')}>Not found</button>
+          <button type="button" className="as-btn ghost" disabled={busy || !!p.not_found_off} title={p.not_found_off} aria-describedby={p.not_found_off ? `nf-${p.proposal_id}` : undefined} onClick={() => decide(p, 'not_found')} data-testid="assistant-not-found">Not found</button>
           <button type="button" className="as-btn ghost" disabled={busy} onClick={() => decide(p, 'unclear')}>Can't tell</button>
+          {p.link && <a className="as-btn ghost" href={p.link.url} target="_blank" rel="noopener noreferrer" onClick={() => opened(p)}>Open the register yourself</a>}
         </>)}
+        {p.kind === 'verify' && p.not_found_off && <p className="lk-changed" id={`nf-${p.proposal_id}`} data-testid="assistant-not-found-off">{p.not_found_off}</p>}
         {step !== 'record' && <button type="button" className="as-btn ghost" disabled={busy} onClick={() => decide(p, p.kind === 'verify' ? 'skip' : 'decline')}>{SECONDARY[p.kind]}</button>}
       </div>
     </li>
@@ -131,7 +133,7 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
       refresh();
     } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   };
-  const lookup = (p: Proposal) => { try { sessionStorage.setItem(LOOKUP_REGISTER_KEY, p.register ?? ''); } catch { /* private mode */ } onNavigate('/ai-agents/lookups'); };
+  const lookup = (p: Proposal) => { try { sessionStorage.setItem(LOOKUP_REGISTER_KEY, p.register ?? ''); sessionStorage.setItem(LOOKUP_CARD_KEY, p.proposal_id); } catch { /* private mode */ } onNavigate('/ai-agents/lookups'); };
   const opened = (p: Proposal) => { void api(`/proposals/${p.proposal_id}/opened`, { method: 'POST', body: '{}' }).catch(() => {}); };
 
   const waiting = proposals.filter((p) => p.status === 'awaiting_approval');
