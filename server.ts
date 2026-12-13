@@ -149,13 +149,11 @@ function getActorContext(req: express.Request): {
   userId: string;
   displayName: string;
 } {
-  // A signed-in sample-tenant user is the actor: audit rows must name the person who is signed in.
-  const tenantUser = sampleTenantUserOf(String(req.header('x-sample-tenant-token') || ''));
-  if (tenantUser) {
-    const roleMap: Record<string, RoleId> = { finance: 'finance_cfo', admin: 'compliance_dpo', auditor: 'compliance_dpo', manager: 'head_of_forensics', handler: 'head_of_forensics' };
-    return { role: roleMap[tenantUser.role] ?? 'head_of_forensics', userId: tenantUser.email, displayName: tenantUser.name };
-  }
-  // Signed in with a bearer token: the token's role is the actor. A role header can never widen it.
+  // Signed in with a bearer token: the token's role is the actor. Neither a role header nor a
+  // sample-tenant token can widen it. This check comes first: the sample-tenant password and
+  // authenticator secret are published, so letting that token win let any signed-in account
+  // (e.g. Finance) act as Head of Forensics and sign both halves of a two-person ledger sign-off
+  // (security gate finding CT-SEC-01, docs/security/SECURITY_GATE_2026-12-13.md).
   const signed = authUserOf(req);
   if (signed && signed.via === 'token') {
     // Each of the 14 account roles works on the nearest workspace desk. Roles with no desk of
@@ -163,6 +161,13 @@ function getActorContext(req: express.Request): {
     // No reverse lookup through DEMO_ROLE_MAP: that turned a policyholder into the underwriter desk.
     const mapped = SPEC_TO_DESK[signed.user.role];
     return { role: mapped ?? 'finance_cfo', userId: signed.user.user_id, displayName: signed.user.email };
+  }
+  // A signed-in sample-tenant user (fictional accounts, no account token) is the actor: audit rows
+  // must name the person who is signed in.
+  const tenantUser = sampleTenantUserOf(String(req.header('x-sample-tenant-token') || ''));
+  if (tenantUser) {
+    const roleMap: Record<string, RoleId> = { finance: 'finance_cfo', admin: 'compliance_dpo', auditor: 'compliance_dpo', manager: 'head_of_forensics', handler: 'head_of_forensics' };
+    return { role: roleMap[tenantUser.role] ?? 'head_of_forensics', userId: tenantUser.email, displayName: tenantUser.name };
   }
   const named=(req as any).namedReviewer as {id:string;role:RoleId}|undefined;
   // The role header is the sample-data desk switcher only. On anything but synthetic data the role
