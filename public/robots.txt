@@ -1,0 +1,185 @@
+# As a condition of accessing this website, you agree to abide by the following
+# content signals:
+
+# (a)  If a Content-Signal = yes, you may collect content for the corresponding
+#      use.
+# (b)  If a Content-Signal = no, you may not collect content for the
+#      corresponding use.
+# (c)  If the website operator does not include a Content-Signal for a
+#      corresponding use, the website operator neither grants nor restricts
+#      permission via Content-Signal with respect to the corresponding use.
+
+# The content signals and their meanings are:
+
+# search:   building a search index and providing search results (e.g., returning
+#           hyperlinks and short excerpts from your website's contents). Search does not
+#           include providing AI-generated search summaries.
+# ai-input: inputting content into one or more AI models (e.g., retrieval
+#           augmented generation, grounding, or other real-time taking of content for
+#           generative AI search answers).
+# ai-train: training or fine-tuning AI models.
+# use:      how AI systems may consume the content (immediate, reference, or full).
+
+# ANY RESTRICTIONS EXPRESSED VIA CONTENT SIGNALS ARE EXPRESS RESERVATIONS OF
+# RIGHTS UNDER ARTICLE 4 OF THE EUROPEAN UNION DIRECTIVE 2019/790 ON COPYRIGHT
+# AND RELATED RIGHTS IN THE DIGITAL SINGLE MARKET.
+
+# BEGIN Cloudflare Managed content
+
+
+User-agent: *
+Content-Signal: search=yes,ai-train=no,use=reference
+Allow: /
+
+# Training crawlers
+User-agent: Amazonbot
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Diffbot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: omgili
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: Claude-Web
+Disallow: /
+
+User-agent: cohere-ai
+Disallow: /
+
+User-agent: MistralAI-Training
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /
+
+User-agent: GoogleOther
+Disallow: /
+
+User-agent: Baiduspider
+Disallow: /
+
+User-agent: PetalBot
+Disallow: /
+
+User-agent: AwarioSmartBot
+User-agent: AwarioRssBot
+Disallow: /
+
+User-agent: Google-CloudVertexBot
+Disallow: /
+
+User-agent: QualifiedBot
+Disallow: /
+
+User-agent: Cotoyogi
+Disallow: /
+
+User-agent: ICC-Crawler
+Disallow: /
+
+User-agent: atlassian-bot
+Disallow: /
+
+User-agent: FishBot
+Disallow: /
+
+User-agent: BorderxBot
+Disallow: /
+
+User-agent: NavuBot
+Disallow: /
+
+User-agent: SemrushBot-SWA
+Disallow: /
+
+User-agent: WARDBot
+Disallow: /
+
+User-agent: magpie-crawler
+Disallow: /
+
+User-agent: KimiBot
+Disallow: /
+
+User-agent: CitibotSiteCrawler
+Disallow: /
+
+# END Cloudflare Managed Content
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      try {
+        const theme = localStorage.getItem('nahashield-theme') === 'dark' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+      } catch {}
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClaimTrace — Insurance Integrity, Consent & Recovery Intelligence</title>
+    <meta name="description" content="Enterprise South African life and funeral insurance fraud prevention, third-party consent integrity, and post-payout financial recovery platform by NahaLabs." />
+    <meta property="og:title" content="ClaimTrace — Insurance Integrity, Consent & Recovery Intelligence" />
+    <meta property="og:description" content="Enterprise South African life and funeral insurance fraud prevention, third-party consent integrity, and post-payout financial recovery platform by NahaLabs." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" href="/claimtrace-logo.png" />
+    <link rel="apple-touch-icon" href="/claimtrace-icon-180.png" />
+    <style>.ct-boot{color:#fff;text-align:center;background:#172042;flex-direction:column;justify-content:center;align-items:center;gap:14px;min-height:100vh;padding:24px;font-family:Noto Sans,Noto Sans Variable,system-ui,-apple-system,Segoe UI,sans-serif;display:flex}.ct-boot-name{letter-spacing:-.01em;font-size:22px;font-weight:700}.ct-boot-msg{color:#c9d2e6;max-width:300px;font-size:14px;line-height:1.45}.ct-boot-msg a{color:#7fd8a8;text-decoration:underline}.ct-boot-bar{background:#ffffff26;border-radius:4px;width:180px;height:4px;overflow:hidden}.ct-boot-bar span{background:#2fa86e;border-radius:4px;width:40%;height:100%;animation:1.3s ease-in-out infinite ct-boot-slide;display:block}.ct-boot-retry{color:#fff;cursor:pointer;background:#1f7350;border:0;border-radius:12px;margin-top:4px;padding:10px 20px;font-size:14px;font-weight:700}.ct-boot-logo{background:#fff;border:3px solid #fff;border-radius:14px;width:56px;height:56px}@keyframes ct-boot-slide{0%{transform:translate(-100%)}to{transform:translate(250%)}}@media (prefers-reduced-motion:reduce){.ct-boot-bar span{width:100%;animation:none}}</style>
+    <script>
+      /* Wake watchdog: after a quiet spell the host can answer 502 for a few seconds.
+         If one of our own scripts or stylesheets fails to load, reload with growing gaps (bounded, never a loop). */
+      (function(){
+        var KEY='claimtrace-boot-retries',GAPS=[1500,4000,8000,12000,16000];
+        function retry(){
+          try{
+            var now=Date.now(),hits=JSON.parse(sessionStorage.getItem(KEY)||'[]').filter(function(t){return now-t<180000});
+            if(hits.length>=GAPS.length)return;
+            var gap=GAPS[hits.length];hits.push(now);sessionStorage.setItem(KEY,JSON.stringify(hits));
+            var m=document.getElementById('ct-boot-msg');if(m)m.textContent='Waking the server. Trying again in '+Math.ceil(gap/1000)+' seconds.';
+            setTimeout(function(){location.reload()},gap);
+          }catch(e){}
+        }
+        /* Only the app's own files: a blocked third-party script (Google sign-in, maps) must never reload the page. */
+        function own(u){try{return new URL(u,location.href).origin===location.origin}catch(e){return false}}
+        window.addEventListener('error',function(e){var t=e.target;if(t&&((t.tagName==='SCRIPT'&&own(t.src))||(t.tagName==='LINK'&&(t.rel==='stylesheet'||t.rel==='modulepreload')&&own(t.href))))retry();},true);
+        window.addEventListener('load',function(){setTimeout(function(){try{if(document.querySelector('#root [data-ct-static-boot]')===null)sessionStorage.removeItem(KEY)}catch(e){}},20000)});
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-C4bQrCEk.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-9C0vUP4u.js">
+    <link rel="modulepreload" crossorigin href="/assets/clientAuth-D33c6viY.js">
+    <link rel="modulepreload" crossorigin href="/assets/react-vendor-Djv-TLZN.js">
+    <link rel="modulepreload" crossorigin href="/assets/createLucideIcon-DSo6sq22.js">
+    <link rel="modulepreload" crossorigin href="/assets/friendlyError-CMKOT-Qv.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-U-nZfscl.css">
+  </head>
+  <body class="bg-[#0B1120] text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-100">
+    <script>if("serviceWorker"in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{const w=r.active||r.waiting||r.installing;if(w&&['/sw.js','/service-worker.js'].includes(new URL(w.scriptURL).pathname))r.unregister()})).catch(()=>{})}</script><div id="root"><!--ct-boot--><div class="ct-boot" role="status" aria-live="polite" data-ct-static-boot><img class="ct-boot-logo" src="/claimtrace-icon-180.png" alt="" width="56" height="56"><div class="ct-boot-name">ClaimTrace</div><div class="ct-boot-bar" aria-hidden="true"><span></span></div><div class="ct-boot-msg" id="ct-boot-msg">Loading your workspace…</div><noscript><p class="ct-boot-msg">JavaScript is off. <a href="/review">Open the readable public review</a>.</p></noscript></div><!--/ct-boot--></div><script>if(location.pathname==="/workforce"&&location.hash==="#workforce-tools"){var a=document.createElement("div");a.id="workforce-tools";a.setAttribute("data-anchor-stub","1");a.setAttribute("aria-hidden","true");document.body.appendChild(a)}</script>
+  </body>
+</html>
+
+Sitemap: https://claimtrace.nahalabs.co.za/sitemap.xml
