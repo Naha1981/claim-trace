@@ -1,6 +1,6 @@
 // AI agents (/ai-agents): the ClaimTrace Assistant screen (Needs your OK, six task buttons,
 // one chat box). Technical areas sit behind "Admin" (/ai-agents/team and the tabs below):
-// New task · My agents · Needs you · Activity. Those areas read one overview and share one
+// New task · My agents (Assistant bots: builder, review, stop switches) · Needs you · Activity. Those areas read one overview and share one
 // task contract (src/lib/agent/taskContract.ts).
 import React from 'react';
 import './agentOps/agentOps.css';
@@ -18,14 +18,16 @@ import { ExecutionPanel } from './agentOps/ExecutionPanel';
 import { ApprovalsPanel } from './agentOps/ApprovalsPanel';
 import { AgentHubOverview } from './agentOps/AgentHubOverview';
 import { AssistantPanel, AssistantLog } from './agentOps/AssistantPanel';
+import { AssistantBots } from './agentOps/AssistantBots';
 
-type Area = 'assistant' | 'assistant_log' | 'hub' | 'workforce' | 'orchestrator' | 'agents' | 'bots' | 'approvals' | 'execution' | 'research';
+type Area = 'assistant' | 'assistant_log' | 'assistant_bots' | 'hub' | 'workforce' | 'orchestrator' | 'agents' | 'bots' | 'approvals' | 'execution' | 'research';
 type Group = 'new' | 'mine' | 'needs' | 'activity';
 
 /** Every area keeps its own URL; old aliases (team, chat, browser, ops) still resolve. */
 export const HUB_TABS: Array<{ id: Area; group: Group; label: string; path: string; aliases: string[] }> = [
   { id: 'workforce', group: 'new', label: 'Pick a task', path: '/ai-agents/team', aliases: ['team'] },
   { id: 'orchestrator', group: 'new', label: 'Run an agent', path: '/ai-agents/orchestrator', aliases: ['chat'] },
+  { id: 'assistant_bots', group: 'mine', label: 'Assistant bots', path: '/ai-agents/assistant-bots', aliases: ['assistant-bots'] },
   { id: 'agents', group: 'mine', label: 'All agents', path: '/ai-agents/agents', aliases: ['roster'] },
   { id: 'bots', group: 'mine', label: 'Bot builder', path: '/ai-agents/bots', aliases: [] },
   { id: 'approvals', group: 'needs', label: 'Approvals & audit', path: '/ai-agents/approvals', aliases: ['ops'] },
@@ -66,7 +68,7 @@ export function AIAgentsView({
   const [preselect, setPreselect] = React.useState('');
   const run = (agentId: string) => { setPreselect(agentId); onNavigate('/ai-agents/orchestrator'); };
   if (area === 'assistant') return <AssistantPanel claims={claims} onNavigate={onNavigate} />;
-  const needsData = area !== 'workforce' && area !== 'assistant_log';
+  const needsData = area !== 'workforce' && area !== 'assistant_log' && area !== 'assistant_bots';
   const group = HUB_TABS.find((t) => t.id === area)!.group;
   const siblings = HUB_TABS.filter((t) => t.group === group);
   const waiting = ov?.summary.awaiting_approval ?? 0;
@@ -98,6 +100,7 @@ export function AIAgentsView({
       {error && <p role="alert" className="ao-alert" data-testid="ao-error">{error}</p>}
       {area === 'workforce' && <WorkforcePanel activeRole={activeRole} onRecorded={onRecorded} />}
       {area === 'assistant_log' && <AssistantLog />}
+      {area === 'assistant_bots' && <AssistantBots />}
       {ov && area === 'hub' && <AgentHubOverview ov={ov} busy={busy} post={post} onNavigate={onNavigate} />}
       {ov && area === 'agents' && <AgentRoster ov={ov} onRun={run} />}
       {needsData && !ov && !error && <div role="status" className="ao-muted">Loading agent operations…</div>}

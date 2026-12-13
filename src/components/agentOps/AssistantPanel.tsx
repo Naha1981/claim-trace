@@ -4,7 +4,8 @@
 //   3. One chat box with a case picker, and a "Team" switch for the group room.
 // The Assistant only proposes. Approve records a person's decision; nothing is sent, paid,
 // held or changed automatically. Verify cards open an official register for a PERSON to check.
-// Sample data only. Technical settings live under Admin.
+// Bot picker (Phase D): each bot has its own chat; the Assistant is the default. Sample data only.
+// Technical settings, the bot builder and the stop switches live under Admin.
 import React from 'react';
 import { authHeader } from '../../lib/auth/clientAuth';
 
@@ -12,7 +13,9 @@ type Kind = 'hold' | 'send' | 'pay' | 'contact' | 'change_claim' | 'verify';
 interface Proposal { proposal_id: string; kind: Kind; case_id: string; title: string; why: string; summary?: string; draft?: string; register?: string; link?: { url: string; label: string } | null; status: string; result?: string; bot_id?: string }
 interface Answer { bot: { id: string; name: string }; reply: string; stand_in: boolean }
 interface Turn { who: 'you' | 'bots'; text?: string; answers?: Answer[]; room?: boolean }
-interface Status { available: boolean; reason: string | null; bot: { name: string }; tasks: Array<{ id: string; label: string }>; room: Array<{ id: string; name: string; preset: string }> }
+interface Status { available: boolean; reason: string | null; bot: { name: string }; tasks: Array<{ id: string; label: string }>; room: Array<{ id: string; name: string; preset: string }>; all_stopped?: { by: string; at: string } | null }
+interface ChatBot { id: string; name: string; tasks: string[]; preset_label: string }
+const LEAD: ChatBot = { id: 'claimtrace-assistant', name: 'ClaimTrace Assistant', tasks: ['check_claim', 'find_connections', 'verify_professional', 'review_document', 'draft_letter', 'explain_lead'], preset_label: 'Needs approval' };
 
 const TASKS: Array<{ id: string; label: string }> = [
   { id: 'check_claim', label: 'Check a claim' },
@@ -70,10 +73,12 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
   const [caseId, setCaseId] = React.useState('');
   const [question, setQuestion] = React.useState('');
   const [team, setTeam] = React.useState(false);
-  const [turns, setTurns] = React.useState<Turn[]>([]);
+  // One chat per bot (and one for the group room), each with its own conversation.
+  const [bots, setBots] = React.useState<ChatBot[]>([LEAD]);
+  const [botId, setBotId] = React.useState(LEAD.id);
+  const [chats, setChats] = React.useState<Record<string, { turns: Turn[]; conv?: string }>>({});
   const [proposals, setProposals] = React.useState<Proposal[]>([]);
   const [status, setStatus] = React.useState<Status | null>(null);
-  const [conv, setConv] = React.useState<string | undefined>();
   const [busy, setBusy] = React.useState(false);
   const [note, setNote] = React.useState('');
   const [error, setError] = React.useState('');
@@ -83,18 +88,25 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
   const refresh = React.useCallback(() => {
     api<Status>('/status').then(setStatus).catch((e: Error) => setError(e.message));
     api<{ proposals: Proposal[] }>('/proposals').then((j) => setProposals(j.proposals)).catch(() => {});
+    api<{ bots: Array<ChatBot & { usable: boolean; settings: { roles: string[] } }>; me: { role: string } }>('/bots')
+      .then((j) => { const mine = j.bots.filter((b) => b.usable && b.settings.roles.includes(j.me.role)); setBots(mine.length ? mine : [LEAD]); })
+      .catch(() => {});
   }, []);
+  const bot = bots.find((b) => b.id === botId) ?? bots[0] ?? LEAD;
+  const chatKey = team ? 'room' : bot.id;
+  const turns = React.useMemo(() => chats[chatKey]?.turns ?? [], [chats, chatKey]);
+  const setTurns = (key: string, f: (t: Turn[]) => Turn[]) => setChats((c) => ({ ...c, [key]: { ...c[key], turns: f(c[key]?.turns ?? []) } }));
   React.useEffect(refresh, [refresh]);
   React.useEffect(() => { chatEnd.current?.scrollIntoView?.({ block: 'nearest' }); }, [turns]);
 
   const run = async (task: string, q: string, label: string) => {
     if (!caseId || busy) return;
     setBusy(true); setError(''); setNote('');
-    setTurns((t) => [...t, { who: 'you', text: `${label} · ${caseId}` }]);
+    const key = chatKey;
+    setTurns(key, (t) => [...t, { who: 'you', text: `${label} · ${caseId}` }]);
     try {
-      const j = await api<{ answers: Answer[]; conversation_id?: string; room: boolean }>('/ask', { method: 'POST', body: JSON.stringify({ case_id: caseId, task, question: q || undefined, room: team, conversation_id: conv }) });
-      setConv(j.conversation_id);
-      setTurns((t) => [...t, { who: 'bots', answers: j.answers, room: j.room }]);
+      const j = await api<{ answers: Answer[]; conversation_id?: string; room: boolean; skipped?: Array<{ bot_id: string; error: string }> }>('/ask', { method: 'POST', body: JSON.stringify({ case_id: caseId, task, question: q || undefined, room: team, bot_id: team ? undefined : bot.id, conversation_id: chats[key]?.conv }) });
+      setChats((c) => ({ ...c, [key]: { conv: j.conversation_id, turns: [...(c[key]?.turns ?? []), { who: 'bots', answers: j.answers, room: j.room, text: j.skipped?.length ? j.skipped.map((x) => x.error).join(' ') : undefined }] } }));
       refresh();
     } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   };
@@ -118,7 +130,7 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
   const opened = (p: Proposal) => { void api(`/proposals/${p.proposal_id}/opened`, { method: 'POST', body: '{}' }).catch(() => {}); };
 
   const waiting = proposals.filter((p) => p.status === 'awaiting_approval');
-  const off = status?.available === false;
+  const off = status?.available === false || !!status?.all_stopped;
   return (
     <section aria-label="ClaimTrace Assistant" className="as" data-testid="assistant-panel">
       <div className="as-top">
@@ -127,7 +139,7 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
       </div>
       {off && (
         <p role="status" className="as-alert" data-testid="assistant-unavailable">
-          {status?.reason === 'switched_off' ? 'The Assistant is switched off.' : 'The Assistant is not set up for your organisation yet.'}
+          {status?.all_stopped ? 'All bots are stopped by an administrator.' : status?.reason === 'switched_off' ? 'The Assistant is switched off.' : 'The Assistant is not set up for your organisation yet.'}
         </p>
       )}
       {error && <p role="alert" className="as-alert" data-testid="assistant-error">{error}</p>}
@@ -146,7 +158,7 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
           <h2 className="as-h">Start a task</h2>
           <div className="as-tasks" data-testid="assistant-tasks">
             {TASKS.map((t) => (
-              <button key={t.id} type="button" className="as-task" disabled={busy || off || !caseId} onClick={() => void run(t.id, '', t.label)} data-testid={`assistant-task-${t.id}`}>{t.label}</button>
+              <button key={t.id} type="button" className="as-task" disabled={busy || off || !caseId || (!team && !bot.tasks.includes(t.id))} onClick={() => void run(t.id, '', t.label)} data-testid={`assistant-task-${t.id}`}>{t.label}</button>
             ))}
           </div>
         </div>
@@ -164,6 +176,7 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
                     <div className="as-bot-text">{a.reply}</div>
                   </div>
                 ))}
+                {t.text && <div className="as-muted as-small" data-testid="assistant-skipped">{t.text}</div>}
                 {t.answers?.some((a) => a.stand_in) && <div className="as-muted as-small">Answered by ClaimTrace rules. No AI model connected yet.</div>}
               </li>
             ))}
@@ -174,7 +187,12 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
       <form onSubmit={ask} className="as-ask" aria-label="Ask about a case">
         <div className="as-ask-label">Ask about a case</div>
         <div className="as-ask-row">
-          <select value={caseId} onChange={(e) => { setCaseId(e.target.value); setConv(undefined); }} aria-label="Case" data-testid="assistant-case">
+          {bots.length > 1 && (
+            <select value={bot.id} onChange={(e) => setBotId(e.target.value)} disabled={team} aria-label="Bot" title={team ? 'The group room asks every bot in it' : bot.preset_label} data-testid="assistant-bot">
+              {bots.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          )}
+          <select value={caseId} onChange={(e) => { setCaseId(e.target.value); setChats({}); }} aria-label="Case" data-testid="assistant-case">
             {cases.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
           <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What should a human reviewer check?" maxLength={2000} aria-label="Question" data-testid="assistant-question" />

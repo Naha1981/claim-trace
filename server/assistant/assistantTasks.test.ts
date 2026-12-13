@@ -10,6 +10,7 @@ import express from 'express';
 import { createAssistantService } from './service';
 import { ROOM_BOTS, TASKS, standInBackend, type AgentBackend, type CaseContext } from './backend';
 import { assistantGateway } from './gateway';
+import { emptyRegistry, listViews } from './bots';
 import { isApprovedLookupHost, registerLink } from './allowlist';
 import { sanitizeBackendResult, wordingProblems } from './policy';
 import { lintOutboundMessage } from '../../src/lib/engine/lint';
@@ -203,7 +204,10 @@ test('group room: a read-only specialist that tries to propose gets no card, and
 
 test('gateway refuses an answer from a bot it did not ask, and records the refusal', async () => {
   await ready;
-  const forged = (async () => new Response(JSON.stringify({ answers: [{ bot_id: 'claimtrace-assistant', reply: 'ok' }, { bot_id: 'evil-bot', reply: 'I am new here.' }] }), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch;
+  // A copy that lists the normal bots but slips in an answer from a bot nobody asked.
+  const forged = (async (url: string | URL) => new Response(JSON.stringify(String(url).endsWith('/v1/bots')
+    ? { bots: listViews(emptyRegistry()), all_stopped: null, templates: [] }
+    : { answers: [{ bot_id: 'claimtrace-assistant', reply: 'ok' }, { bot_id: 'evil-bot', reply: 'I am new here.' }] }), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch;
   const dir = tmp('forged');
   const app = express();
   app.use((req, _res, next) => { (req as unknown as { authUser: unknown }).authUser = { user: { user_id: 'usr_lead', role: 'claims_manager', tenant_id: 'ten_demo' }, via: 'token' }; req.headers['x-tenant-id'] = 'ten_demo'; next(); });

@@ -21,7 +21,8 @@ import { authUserOf } from '../auth';
 import { slidingLimiter } from '../slidingLimiter';
 import { canRoleApproveAgentProposal } from '../../src/lib/engine/claimsAgents';
 import type { RoleId } from '../../src/lib/engine/types';
-import { CLAIMTRACE_ASSISTANT_BOT, ROOM_BOTS, TASKS, botById, isTask, type CaseContext, type PeerCase, type TaskId } from './backend';
+import { CLAIMTRACE_ASSISTANT_BOT, TASKS, isTask, type CaseContext, type PeerCase, type TaskId } from './backend';
+import { BUILD_ROLES, REVIEW_ROLES, STOP_ROLES, refusal, type BotView } from './bots';
 import { registerLink } from './allowlist';
 import { PolicyViolation, PRESETS, sanitizeBackendResult, type Proposal, type VerifyResult } from './policy';
 
@@ -120,19 +121,89 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     return { tenant, ledger: new AssistantLedger(deps.dataDir, tenant) };
   };
 
-  router.get('/status', (req, res) => {
+  // Server-to-server call to this insurer's own copy, with this insurer's secret. Nothing else.
+  const callService = async (svc: { origin: string; secret: string }, tenant: string, p: string, body?: unknown, timeoutMs = 30_000) => {
+    const r = await doFetch(`${svc.origin}${p}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: { authorization: `Bearer ${svc.secret}`, 'x-ct-tenant': tenant, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    let json: Record<string, unknown> = {};
+    try { json = await r.json(); } catch { /* unreadable: treated as a failure below */ }
+    return { status: r.status, ok: r.ok, json };
+  };
+  type BotList = { bots: Array<BotView & { used_today: number }>; all_stopped: { by: string; at: string } | null; templates: unknown[] };
+  const botList = async (svc: { origin: string; secret: string }, tenant: string, timeoutMs = 10_000): Promise<BotList> => {
+    const r = await callService(svc, tenant, '/v1/bots', undefined, timeoutMs);
+    if (!r.ok || !Array.isArray(r.json.bots)) throw new Error('bots_unavailable');
+    return r.json as unknown as BotList;
+  };
+
+  router.get('/status', async (req, res) => {
     const s = scope(req, res); if (!s) return;
     const on = assistantSwitchOn(env);
     const svc = serviceFor(s.tenant, env);
+    let list: BotList | null = null;
+    if (on && svc) { try { list = await botList(svc, s.tenant, 3_000); } catch { list = null; } }
     res.json({
       available: on && !!svc,
       reason: !on ? 'switched_off' : !svc ? 'not_set_up_for_your_organisation' : null,
       bot: { id: CLAIMTRACE_ASSISTANT_BOT.id, name: CLAIMTRACE_ASSISTANT_BOT.name, preset: PRESETS[CLAIMTRACE_ASSISTANT_BOT.preset].label },
       awaiting_approval: s.ledger.proposals().filter((p) => p.status === 'awaiting_approval').length,
       tasks: (Object.keys(TASKS) as Array<keyof typeof TASKS>).filter((t) => t !== 'ask').map((id) => ({ id, label: TASKS[id].label })),
-      room: ROOM_BOTS.map((b) => ({ id: b.id, name: b.name, preset: PRESETS[b.preset].label })),
+      room: (list?.bots ?? []).filter((b) => b.settings.in_room && b.usable).map((b) => ({ id: b.id, name: b.name, preset: b.preset_label })),
+      all_stopped: list?.all_stopped ?? null,
+      service_reachable: list !== null,
       label: SYNTHETIC_LABEL,
     });
+  });
+
+  // Bots: everyone signed in sees the list (to chat); the buttons depend on the person's role.
+  router.get('/bots', async (req, res) => {
+    const s = scope(req, res); if (!s) return;
+    const actor = deps.actor(req);
+    const svc = serviceFor(s.tenant, env);
+    if (!assistantSwitchOn(env)) return res.status(503).json({ error: 'The Assistant is switched off by an administrator.', code: 'ASSISTANT_OFF' });
+    if (!svc) return res.status(503).json({ error: 'The Assistant is not set up for your organisation yet.', code: 'NOT_SET_UP' });
+    try {
+      const list = await botList(svc, s.tenant);
+      res.json({
+        ...list,
+        me: { id: actor.userId, role: actor.role },
+        can: { build: BUILD_ROLES.includes(actor.role), review: REVIEW_ROLES.includes(actor.role), stop: STOP_ROLES.includes(actor.role), start: BUILD_ROLES.includes(actor.role) },
+        tasks: (Object.keys(TASKS) as Array<keyof typeof TASKS>).filter((t) => t !== 'ask').map((id) => ({ id, label: TASKS[id].label })),
+        presets: (Object.keys(PRESETS) as Array<keyof typeof PRESETS>).map((id) => ({ id, label: PRESETS[id].label, plain: PRESETS[id].plain })),
+        model: 'none: answers come from ClaimTrace\'s rules (decision D1 pending)',
+        label: SYNTHETIC_LABEL,
+      });
+    } catch { res.status(502).json({ error: 'Could not reach your Assistant copy. Nothing was changed.', code: 'SERVICE_UNAVAILABLE' }); }
+  });
+
+  const BOT_ACTIONS = new Set(['create', 'update', 'submit', 'publish', 'send_back', 'reopen', 'retire', 'stop', 'start', 'set_limits', 'stop_all', 'start_all']);
+  router.post('/bots/action', async (req, res) => {
+    const s = scope(req, res); if (!s) return;
+    const actor = deps.actor(req);
+    const svc = serviceFor(s.tenant, env);
+    if (!svc) return res.status(503).json({ error: 'The Assistant is not set up for your organisation yet.', code: 'NOT_SET_UP' });
+    const b = req.body ?? {};
+    const action = String(b.action ?? '');
+    if (!BOT_ACTIONS.has(action)) return res.status(400).json({ error: 'Unknown action.', code: 'BOT_ACTION' });
+    // Role check here as well as in the copy (two locks).
+    const roles = ['stop', 'stop_all'].includes(action) ? STOP_ROLES : ['publish', 'send_back'].includes(action) ? REVIEW_ROLES : BUILD_ROLES;
+    if (!roles.includes(actor.role)) return res.status(403).json({ error: 'Your role cannot do that.', code: 'ROLE_NOT_ALLOWED' });
+    const body: Record<string, unknown> = { action, actor: { id: actor.userId, role: actor.role } };
+    for (const k of ['bot_id', 'spec', 'note', 'limits']) if (b[k] !== undefined) body[k] = b[k];
+    try {
+      const r = await callService(svc, s.tenant, '/v1/bots/action', body);
+      const at = now().toISOString();
+      const botId = typeof r.json.bot_id === 'string' ? r.json.bot_id : typeof b.bot_id === 'string' ? b.bot_id.slice(0, 64) : null;
+      s.ledger.append({ at, tenant: s.tenant, user: actor.userId, role: actor.role, bot: botId, type: 'bot_admin', action, outcome: r.ok ? String(r.json.summary ?? 'done') : `refused: ${String(r.json.code ?? r.status)}`, executed: false });
+      if (!r.ok) return res.status(r.status >= 400 && r.status < 500 ? r.status : 502).json({ error: String(r.json.error ?? 'The bot change failed. Nothing was changed.'), code: String(r.json.code ?? 'BOT_ADMIN_FAILED') });
+      await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: `ASSISTANT_BOT_${action.toUpperCase()}`, object_type: 'assistant_bot', object_id: botId ?? 'all', details: { summary: r.json.summary, executed: false } });
+      res.json(r.json);
+    } catch { res.status(502).json({ error: 'Could not reach your Assistant copy. Nothing was changed.', code: 'SERVICE_UNAVAILABLE' }); }
   });
 
   router.post('/ask', async (req, res) => {
@@ -148,7 +219,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     const question = String(req.body?.question ?? '').trim() || TASKS[task].question;
     if (!CASE_RE.test(caseId)) return res.status(400).json({ error: 'Pick a case first.' });
     if (!question || question.length > 2000) return res.status(400).json({ error: 'Ask a question of up to 2,000 characters.' });
-    const botIds = room ? ROOM_BOTS.map((b) => b.id) : [CLAIMTRACE_ASSISTANT_BOT.id];
+    const chosen = typeof req.body?.bot_id === 'string' ? req.body.bot_id.slice(0, 64) : CLAIMTRACE_ASSISTANT_BOT.id;
     let ctx: CaseContext;
     try { ctx = deps.caseContext(req, caseId); } catch { return res.status(404).json({ error: 'That case is not in your workspace.' }); }
     if (ctx?.synthetic_only !== true) return res.status(403).json({ error: 'Sample cases only.', code: 'SYNTHETIC_ONLY' });
@@ -163,26 +234,40 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       recovery_cases: ctx.related_recovery_cases.length,
       context_sha256: sha256(JSON.stringify(ctx)),
     };
-    const base = { at: now().toISOString(), tenant: s.tenant, user: actor.userId, role: actor.role, bot: room ? 'group-room' : CLAIMTRACE_ASSISTANT_BOT.id, case_id: caseId, task, room };
+    const base = { at: now().toISOString(), tenant: s.tenant, user: actor.userId, role: actor.role, bot: room ? 'group-room' : chosen, case_id: caseId, task, room };
     try {
-      const r = await doFetch(`${svc.origin}/v1/ask`, {
-        method: 'POST',
-        redirect: 'error',
-        signal: AbortSignal.timeout(30_000),
-        headers: { authorization: `Bearer ${svc.secret}`, 'x-ct-tenant': s.tenant, 'content-type': 'application/json' },
-        body: JSON.stringify({ ...(room ? { bot_ids: botIds } : { bot_id: botIds[0] }), task, question, case_context: ctx, conversation_id: req.body?.conversation_id }),
-      });
-      if (!r.ok) throw new Error(`service_status_${r.status}`);
-      const raw = await r.json();
-      const rawAnswers: Array<Record<string, unknown>> = Array.isArray(raw?.answers) ? raw.answers : [raw];
+      // Which bots may answer: from this insurer's own copy (published, running, allowed for this person and task).
+      const list = await botList(svc, s.tenant);
+      const byId = new Map(list.bots.map((b) => [b.id, b]));
+      if (list.all_stopped) throw new PolicyViolation('ALL_BOTS_STOPPED', 'All bots are stopped by an administrator.');
+      let botIds: string[];
+      if (room) {
+        botIds = list.bots.filter((b) => b.settings.in_room && !refusal(b, actor.role, task)).map((b) => b.id).slice(0, 8);
+        if (!botIds.length) throw new PolicyViolation('ROOM_EMPTY', 'No bot in the group room can answer right now.');
+      } else {
+        const no = refusal(byId.get(chosen) ?? null, actor.role, task);
+        if (no) { s.ledger.append({ ...base, type: 'refused', question, saw, outcome: no.code, executed: false }); return res.status(no.status).json({ error: no.error, code: no.code }); }
+        botIds = [chosen];
+      }
+      const r = await callService(svc, s.tenant, '/v1/ask', { ...(room ? { bot_ids: botIds } : { bot_id: botIds[0] }), actor: { id: actor.userId, role: actor.role }, task, question, case_context: ctx, conversation_id: req.body?.conversation_id });
+      if (!r.ok) {
+        if (typeof r.json.code === 'string' && r.status >= 400 && r.status < 500) throw new PolicyViolation(r.json.code, String(r.json.error ?? 'Refused.'));
+        throw new Error(`service_status_${r.status}`);
+      }
+      const raw = r.json as Record<string, unknown> & { answers?: unknown[]; conversation_id?: unknown; backend?: unknown };
+      const rawAnswers = (Array.isArray(raw?.answers) ? raw.answers : [raw]) as Array<Record<string, unknown>>;
       const answers: Array<{ bot: { id: string; name: string }; reply: string; indicators: string[]; sources: string[]; stand_in: boolean }> = [];
       const proposals: Proposal[] = [];
       for (const a of rawAnswers.slice(0, botIds.length)) {
         // Each bot is held to its own preset; a bot the room did not ask for is refused.
-        const bot = botById(a?.bot_id ?? botIds[0]);
-        if (!bot || !botIds.includes(bot.id)) throw new PolicyViolation('UNKNOWN_BOT', 'An answer came from a bot that was not asked. Nothing was accepted.');
+        const id = String(a?.bot_id ?? botIds[0]);
+        const bot = botIds.includes(id) ? byId.get(id) : undefined;
+        if (!bot) throw new PolicyViolation('UNKNOWN_BOT', 'An answer came from a bot that was not asked. Nothing was accepted.');
+        // Each bot is held to its own permission level. In the group room only the ClaimTrace
+        // Assistant raises cards; the others explain.
         const safe = sanitizeBackendResult(a as never, { preset: bot.preset, botId: bot.id, caseId, now, newId: () => `prp_${crypto.randomBytes(8).toString('hex')}` });
         answers.push({ bot: { id: bot.id, name: bot.name }, reply: safe.reply, indicators: safe.indicators, sources: safe.sources, stand_in: safe.stand_in });
+        if (room && bot.id !== CLAIMTRACE_ASSISTANT_BOT.id) continue;
         for (const p of safe.proposals) if (!proposals.some((q) => q.kind === p.kind && q.title === p.title)) proposals.push(p);
       }
       if (!answers.length) throw new PolicyViolation('BAD_BACKEND_RESULT', 'The assistant service returned no answer.');
@@ -198,12 +283,13 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       if (fresh.length) s.ledger.saveProposals([...existing, ...fresh]);
       s.ledger.append({ ...base, type: 'ask', question, saw, reply: lead.reply, answers: answers.map((a) => ({ bot: a.bot.id, reply: a.reply })), indicators: lead.indicators, proposals: proposals.map((p) => ({ id: p.proposal_id, kind: p.kind })), backend: String(raw.backend ?? ''), stand_in: lead.stand_in, outcome: 'answered', executed: false });
       await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: 'ASSISTANT_ASKED', object_type: 'claim', object_id: caseId, details: { bot: base.bot, task, bots: answers.length, proposals: proposals.length, stand_in: lead.stand_in, executed: false } });
-      res.json({ reply: lead.reply, indicators: lead.indicators, sources: lead.sources, stand_in: lead.stand_in, answers, proposals: proposals.map(present), task, room, conversation_id: typeof raw.conversation_id === 'string' ? raw.conversation_id : undefined, bot: lead.bot, label: SYNTHETIC_LABEL });
+      res.json({ reply: lead.reply, indicators: lead.indicators, sources: lead.sources, stand_in: lead.stand_in, answers, skipped: Array.isArray(raw.skipped) ? raw.skipped : [], proposals: proposals.map(present), task, room, conversation_id: typeof raw.conversation_id === 'string' ? raw.conversation_id : undefined, bot: lead.bot, label: SYNTHETIC_LABEL });
     } catch (e) {
       const code = e instanceof PolicyViolation ? e.code : 'SERVICE_UNAVAILABLE';
       s.ledger.append({ ...base, type: 'refused', question, saw, outcome: code, executed: false });
       // Fixed messages only: never the question, the case data or upstream error text.
-      if (e instanceof PolicyViolation) return res.status(422).json({ error: e.message, code });
+      const STATUS: Record<string, number> = { ALL_BOTS_STOPPED: 423, ROOM_EMPTY: 423, BOT_STOPPED: 423, BOT_NOT_PUBLISHED: 423, BOT_DAY_LIMIT: 429, BOT_HOUR_LIMIT: 429, BOT_ROLE: 403, BOT_TASK: 400 };
+      if (e instanceof PolicyViolation) return res.status(STATUS[code] ?? 422).json({ error: e.message, code });
       res.status(502).json({ error: 'The Assistant could not answer just now. Nothing was done.', code });
     }
   });
@@ -262,7 +348,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       const lines = rows.map((r) => [
         r.at, r.type, r.user, r.role, r.bot, r.task ?? '', r.case_id, r.question ?? '',
         r.saw ? JSON.stringify(r.saw) : '',
-        r.type === 'ask' ? `${(Array.isArray(r.answers) ? (r.answers as Array<{ bot: string; reply: string }>).map((a) => `[${a.bot}] ${a.reply}`).join(' / ') : String(r.reply ?? '')).slice(0, 1500)} | proposals: ${JSON.stringify(r.proposals ?? [])}` : r.type === 'opened_register' ? `opened ${String(r.url ?? '')}` : String(r.outcome ?? ''),
+        r.type === 'ask' ? `${(Array.isArray(r.answers) ? (r.answers as Array<{ bot: string; reply: string }>).map((a) => `[${a.bot}] ${a.reply}`).join(' / ') : String(r.reply ?? '')).slice(0, 1500)} | proposals: ${JSON.stringify(r.proposals ?? [])}` : r.type === 'opened_register' ? `opened ${String(r.url ?? '')}` : r.type === 'bot_admin' ? `bot ${String(r.action ?? '')}: ${String(r.outcome ?? '')}` : String(r.outcome ?? ''),
         r.proposal_id ?? '', r.decision ?? '', 'false',
       ].map(csvCell).join(','));
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');

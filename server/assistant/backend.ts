@@ -39,6 +39,10 @@ export const isTask = (t: unknown): t is TaskId => typeof t === 'string' && Obje
 export interface AskInput {
   tenant: string;
   botId: string;
+  /** The bot's full definition (ready-made or insurer-built), resolved by the insurer's service. */
+  bot?: BotDefinition;
+  /** Group room: a short answer from this bot; the ClaimTrace Assistant gives the full one. */
+  brief?: boolean;
   task: TaskId;
   question: string;
   caseContext: CaseContext;
@@ -53,34 +57,64 @@ export interface AgentBackend {
   ask(input: AskInput): Promise<BackendResult>;
 }
 
+export type BotPresetId = 'read_only' | 'draft_only' | 'needs_approval';
+export type WorkTask = Exclude<TaskId, 'ask'>;
+export const WORK_TASKS = (Object.keys(TASKS) as TaskId[]).filter((t): t is WorkTask => t !== 'ask');
+
 export interface BotDefinition {
   id: string;
   name: string;
-  preset: 'read_only' | 'draft_only' | 'needs_approval';
-  /** Which ClaimTrace claim-analysis playbook the stand-in uses. */
+  /** One plain line: what the bot is for. */
+  job: string;
+  preset: BotPresetId;
+  /** Which ClaimTrace claim-analysis rule set answers for this bot. */
   playbook: ClaimAgentId;
+  /** 'own': ClaimTrace has a rule set for this specialist. 'general': it uses the general claim
+   *  rules, narrowed to its area, until its own rule set is built (said in every answer). */
+  rules: 'own' | 'general';
+  /** Indicator codes (prefixes) this bot looks at. Empty or missing: everything its rule set finds. */
+  focus?: string[];
+  special?: 'registers' | 'privacy';
+  /** The task buttons this bot handles. A free question is always allowed. */
+  tasks: WorkTask[];
+  /** The specialist this bot comes from in server/insuranceTeam.json. */
+  team_id?: string;
 }
 
-/** The lead bot. Only the Assistant proposes; specialists in the group room explain (read only). */
+/** The lead bot. In the group room it speaks last and is the only one that raises cards. */
 export const CLAIMTRACE_ASSISTANT_BOT: BotDefinition = Object.freeze({
   id: 'claimtrace-assistant',
   name: 'ClaimTrace Assistant',
+  job: 'Checks a case end to end and suggests the next step for a person.',
   preset: 'needs_approval',
   playbook: 'investigator_lead',
-});
+  rules: 'own',
+  tasks: [...WORK_TASKS],
+  team_id: '0cda9aa4-727c-4862-a9ec-9f3c5f0e827b',
+}) as BotDefinition;
 
-/** Group room members (Phase C). Phase D adds the remaining ready-made bots and the bot builder. */
-export const ROOM_BOTS: readonly BotDefinition[] = Object.freeze([
+/** The ready-made bots: ClaimTrace's existing specialists (server/insuranceTeam.json), one each. */
+export const READY_MADE_BOTS: readonly BotDefinition[] = Object.freeze([
   CLAIMTRACE_ASSISTANT_BOT,
-  { id: 'claims-sla', name: 'Claims SLA & Completeness', preset: 'read_only', playbook: 'claims_sla_coordinator' },
-  { id: 'document-evidence', name: 'Document Evidence', preset: 'read_only', playbook: 'document_evidence_analyst' },
-  { id: 'entity-geospatial', name: 'Entity & Geospatial', preset: 'read_only', playbook: 'entity_geospatial_analyst' },
-  { id: 'network-payout', name: 'Network, Timeline & Payout Pattern', preset: 'read_only', playbook: 'network_payout_analyst' },
-  { id: 'integration-auditor', name: 'Integration Auditor', preset: 'read_only', playbook: 'tool_integration_auditor' },
+  { id: 'investigator-lead', name: 'Investigator Lead & Evidence Pack', job: 'Pulls the indicators together and drafts what the investigator needs.', preset: 'draft_only', playbook: 'investigator_lead', rules: 'own', tasks: ['check_claim', 'explain_lead', 'review_document', 'draft_letter'], team_id: 'd50283cd-24ce-48d7-b436-19ac3e1f97c3' },
+  { id: 'claims-sla', name: 'Claims SLA & Completeness', job: 'Tracks response deadlines and missing documents; drafts the claimant letter.', preset: 'draft_only', playbook: 'claims_sla_coordinator', rules: 'own', tasks: ['check_claim', 'draft_letter'], team_id: '6874a011-ea60-4905-ad70-4d9c8ea84440' },
+  { id: 'document-evidence', name: 'Document Evidence', job: 'Reads the documents on a case and lists what needs a closer look.', preset: 'read_only', playbook: 'document_evidence_analyst', rules: 'own', tasks: ['check_claim', 'review_document'], team_id: '1616c155-c61f-4deb-8aa1-c59da05042f0' },
+  { id: 'entity-geospatial', name: 'Entity & Geospatial', job: 'Looks at places, offices and doctor groups that recur across claims.', preset: 'read_only', playbook: 'entity_geospatial_analyst', rules: 'own', tasks: ['check_claim', 'find_connections'], team_id: '8cd10a12-cead-4097-a8a3-56e0cc03d276' },
+  { id: 'network-payout', name: 'Network, Timeline & Payout Pattern', job: 'Looks at bank accounts, timing and shared links between claims.', preset: 'read_only', playbook: 'network_payout_analyst', rules: 'own', tasks: ['check_claim', 'find_connections', 'explain_lead'], team_id: '50830a36-635e-4059-8dc6-4880576130c5' },
+  { id: 'integration-auditor', name: 'Tool & Integration Auditor', job: 'Says which checks were live and which were simulated.', preset: 'read_only', playbook: 'tool_integration_auditor', rules: 'own', tasks: ['check_claim'], team_id: '763f23bb-8743-4096-95fc-65d416a4094a' },
+  { id: 'consent-interest', name: 'Consent & Insurable Interest', job: 'Looks at who is paid against who claimed, and early claims.', preset: 'read_only', playbook: 'investigator_lead', rules: 'general', focus: ['PRE_EFT_AVSR', 'EARLY_CLAIM'], tasks: ['check_claim', 'explain_lead'], team_id: '3197c01d-4023-4444-9cd7-89db2c0a4d65' },
+  { id: 'estate-benefit', name: 'Estate & Benefit Authority', job: 'Looks at who should receive the payout and whether the person may be alive.', preset: 'read_only', playbook: 'investigator_lead', rules: 'general', focus: ['PRE_EFT_AVSR', 'LIVING_PERSON'], tasks: ['check_claim', 'explain_lead'], team_id: '857f1d50-8f48-429a-8101-11178fb93bc0' },
+  { id: 'agent-remuneration', name: 'Agent Remuneration Auditor', job: 'Looks at early claims and selling-agent changes.', preset: 'read_only', playbook: 'network_payout_analyst', rules: 'general', focus: ['EARLY_CLAIM'], tasks: ['check_claim', 'find_connections'], team_id: '1459a373-1b95-45d1-b51a-8b87b048cc05' },
+  { id: 'public-source-research', name: 'Authorised Public-Source Research', job: 'Prepares register checks on the six approved public sites for a person to do.', preset: 'draft_only', playbook: 'investigator_lead', rules: 'general', special: 'registers', tasks: ['verify_professional'], team_id: '8accf538-289b-4bb7-b0ce-94aa2be77207' },
+  { id: 'privacy-assurance', name: 'Privacy Assurance', job: 'Says what case data an answer used and confirms nothing left ClaimTrace.', preset: 'read_only', playbook: 'tool_integration_auditor', rules: 'general', special: 'privacy', tasks: ['check_claim'], team_id: '0e5f1bab-bc1e-4233-baf6-d4a3e450f7aa' },
 ] as BotDefinition[]);
 
+/** The group room's starting members (an administrator can add or remove ready-made bots). */
+export const DEFAULT_ROOM_IDS: readonly string[] = Object.freeze(['claimtrace-assistant', 'claims-sla', 'document-evidence', 'entity-geospatial', 'network-payout', 'integration-auditor']);
+export const ROOM_BOTS: readonly BotDefinition[] = Object.freeze(DEFAULT_ROOM_IDS.map((id) => READY_MADE_BOTS.find((b) => b.id === id)!));
+
 export function botById(id: unknown): BotDefinition | undefined {
-  return ROOM_BOTS.find((b) => b.id === id);
+  return READY_MADE_BOTS.find((b) => b.id === id);
 }
 
 /** Short plain-English line per indicator (the full text stays in the audit log). */
@@ -166,35 +200,49 @@ export function standInBackend(now: () => Date = () => new Date()): AgentBackend
       if (!validDate(claim.submitted_at) || (claim.has_dispute_notice === true && !validDate(claim.dispute_opened_at))) {
         return { reply: `Sample case ${claim.claim_id} is missing a date ClaimTrace needs (submitted or dispute date). Fix the case record, then ask again.`, indicators: [], sources: [], proposed_steps: [], stand_in: true };
       }
-      const bot = botById(input.botId) ?? CLAIMTRACE_ASSISTANT_BOT;
+      const bot = input.bot ?? botById(input.botId) ?? CLAIMTRACE_ASSISTANT_BOT;
       const task: TaskId = isTask(input.task) ? input.task : 'ask';
       const t = now();
       const id = claim.claim_id;
+      const inFocus = (f: ClaimAgentFinding) => !bot.focus?.length || bot.focus.some((code) => f.reason_code.startsWith(code));
+      const general = bot.rules === 'general' ? 'I use ClaimTrace\'s general claim rules for my area; my own rule set is not built yet.' : '';
 
-      // Group room specialists: a short answer from their own playbook, no proposals.
-      if (bot.id !== CLAIMTRACE_ASSISTANT_BOT.id) {
+      // Privacy Assurance: what this answer used, and confirmation that nothing left ClaimTrace.
+      if (bot.special === 'privacy') {
+        const fields = Object.keys(claim).length;
+        const lines = [
+          `${id}: this answer used ${fields} fields of one sample case, ${ctx.related_evidence.length} document record(s) and ${ctx.related_policies.length} policy record(s).`,
+          'Nothing left ClaimTrace: no AI model, no outside service, nothing sent.',
+          'Bureau checks are simulated in this sample, not live.',
+        ];
+        return { reply: [...lines, general].filter(Boolean).join('\n'), indicators: lines.slice(1), sources: [], proposed_steps: [], stand_in: true };
+      }
+
+      // Group room: a short answer from this bot's own area; the Assistant gives the full one.
+      if (input.brief && bot.id !== CLAIMTRACE_ASSISTANT_BOT.id && bot.special !== 'registers') {
         const r = analyse(ctx, bot.playbook, input.question, t);
-        const lines = r.brief.findings.map(plainIndicator);
+        const lines = r.brief.findings.filter(inFocus).map(plainIndicator);
         return {
-          reply: lines.length ? lines.slice(0, 3).join('\n') : 'Nothing in my area for this case.',
+          reply: [lines.length ? lines.slice(0, 3).join('\n') : 'Nothing in my area for this case.', general].filter(Boolean).join('\n'),
           indicators: lines, sources: r.brief.audit_references.slice(0, 4), proposed_steps: [], stand_in: true,
         };
       }
 
-      const full = analyse(ctx, CLAIMTRACE_ASSISTANT_BOT.playbook, input.question, t);
+      const full = analyse(ctx, bot.playbook, input.question, t);
       const b = full.brief;
       // Most decision-relevant first: contradicted, then unconfirmed, then confirmed facts.
       const rank: Record<string, number> = { Contradicted: 0, Unverified: 1, Unavailable: 2, Verified: 3 };
       const indicators = b.findings
-        .filter((f) => f.reason_code !== 'INTEGRATION_SIMULATED_BOUNDARY')
+        .filter((f) => (bot.playbook === 'tool_integration_auditor' || f.reason_code !== 'INTEGRATION_SIMULATED_BOUNDARY') && inFocus(f))
         .map((f, i) => ({ f, i }))
         .sort((x, y) => (rank[x.f.coverage_status] ?? 9) - (rank[y.f.coverage_status] ?? 9) || x.i - y.i)
         .map(({ f }) => plainIndicator(f));
       const sources = b.audit_references.slice(0, 8);
       const tail = 'Leads, not findings. A person decides.';
-      const done = (reply: string[], steps: Step[], inds = indicators) => ({ reply: [...reply, tail].filter(Boolean).join('\n'), indicators: inds, sources, proposed_steps: steps, stand_in: true });
+      const done = (reply: string[], steps: Step[], inds = indicators) => ({ reply: [...reply, general, tail].filter(Boolean).join('\n'), indicators: inds, sources, proposed_steps: steps, stand_in: true });
 
-      switch (task) {
+      // Public-source research only prepares register checks, whatever was asked.
+      switch (bot.special === 'registers' ? 'verify_professional' : task) {
         case 'find_connections': {
           const peers = (ctx.peers ?? []).filter((p) => p.claim_id !== id);
           const doctor = typeof claim.certifier_cluster_id === 'string' ? claim.certifier_cluster_id : null;

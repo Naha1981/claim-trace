@@ -13,7 +13,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { CLAIMTRACE_ASSISTANT_BOT, botById, isTask, TASKS, type AgentBackend, type CaseContext, type TaskId } from './backend';
+import { CLAIMTRACE_ASSISTANT_BOT, isTask, TASKS, type AgentBackend, type CaseContext, type TaskId } from './backend';
+import { ALL_ROLES, applyBotAction, BotRuleError, countUsage, emptyRegistry, emptyUsage, listViews, refusal, usageCheck, viewOf, BOT_TEMPLATES, type BotAction, type RegistryState, type UsageState } from './bots';
+import type { RoleId } from '../../src/lib/engine/types';
 
 export interface ServiceOptions {
   tenant: string;
@@ -22,6 +24,7 @@ export interface ServiceOptions {
   backend: AgentBackend;
   /** Content-free status lines only. Defaults to console.log. */
   log?: (line: string) => void;
+  now?: () => Date;
 }
 
 const TENANT_RE = /^[a-z0-9_]{2,64}$/;
@@ -75,6 +78,43 @@ export function createAssistantService(opts: ServiceOptions): express.Express {
     try { return JSON.parse(fs.readFileSync(convFile(id), 'utf8')); } catch { return []; }
   };
 
+  // This insurer's bots, settings and usage: on this copy's own disk only (owner rule 2).
+  const nowOf = opts.now ?? (() => new Date());
+  const readJson = <T,>(name: string, empty: () => T): T => { try { return JSON.parse(fs.readFileSync(path.join(root, name), 'utf8')) as T; } catch { return empty(); } };
+  const writeJson = (name: string, v: unknown) => {
+    const tmp = path.join(root, `${name}.${process.pid}.tmp`);
+    fs.writeFileSync(tmp, JSON.stringify(v), { mode: 0o600 });
+    fs.renameSync(tmp, path.join(root, name));
+  };
+  const registry = () => readJson<RegistryState>('bots.json', emptyRegistry);
+  const usage = () => readJson<UsageState>('usage.json', emptyUsage);
+  const actorOf = (v: unknown): { id: string; role: RoleId } | null => {
+    const a = (v ?? {}) as { id?: unknown; role?: unknown };
+    return typeof a.id === 'string' && a.id.length > 0 && a.id.length <= 120 && ALL_ROLES.includes(a.role as RoleId) ? { id: a.id, role: a.role as RoleId } : null;
+  };
+
+  app.get('/v1/bots', (_req, res) => {
+    const state = registry();
+    const u = usage();
+    const day = nowOf().toISOString().slice(0, 10);
+    const today = u.day === day ? u.per_day : {};
+    res.json({ bots: listViews(state).map((v) => ({ ...v, used_today: today[v.id] ?? 0 })), all_stopped: state.all_stopped, templates: BOT_TEMPLATES });
+  });
+
+  app.post('/v1/bots/action', (req, res) => {
+    const actor = actorOf(req.body?.actor);
+    if (!actor) return res.status(400).json({ error: 'Who is acting is missing.', code: 'NO_ACTOR' });
+    try {
+      const out = applyBotAction(registry(), req.body as BotAction, actor, nowOf().toISOString(), () => crypto.randomBytes(5).toString('hex'));
+      writeJson('bots.json', out.state);
+      log(`[assistant-service] bot-admin tenant=${opts.tenant} action=${String(req.body?.action).replace(/[^a-z_]/g, '')}`);
+      res.json({ ok: true, bot_id: out.bot_id, summary: out.summary, bot: out.bot_id ? viewOf(out.state, out.bot_id) : null, all_stopped: out.state.all_stopped });
+    } catch (e) {
+      if (e instanceof BotRuleError) return res.status(e.status).json({ error: e.message, code: e.code });
+      res.status(500).json({ error: 'The bot change failed. Nothing was changed.', code: 'BOT_ADMIN_FAILED' });
+    }
+  });
+
   app.post('/v1/ask', async (req, res) => {
     const started = Date.now();
     try {
@@ -82,28 +122,45 @@ export function createAssistantService(opts: ServiceOptions): express.Express {
       const task: TaskId = isTask(body.task) ? body.task : 'ask';
       const question = String(body.question ?? '').trim() || TASKS[task].question;
       const ctx = body.case_context as CaseContext;
+      const actor = actorOf(body.actor) ?? { id: 'unknown', role: 'finance_cfo' as RoleId };
       if (!question || question.length > 4000) return res.status(400).json({ error: 'Ask a question of up to 4,000 characters.' });
-      // One bot, or a group room of several (each must exist in this copy).
-      const ids: unknown[] = Array.isArray(body.bot_ids) ? body.bot_ids.slice(0, 8) : [body.bot_id];
-      const bots = ids.map(botById);
-      if (!bots.length || bots.some((b) => !b)) return res.status(404).json({ error: 'No such bot in this copy.' });
       if (!ctx || ctx.synthetic_only !== true || !ctx.claim?.claim_id) return res.status(400).json({ error: 'Sample case context required.' });
+      // One bot, or a group room of several. Each must exist in this copy, be published, not stopped,
+      // allowed for this person and this task, and within its hourly and daily limits.
+      const ids: unknown[] = Array.isArray(body.bot_ids) ? body.bot_ids.slice(0, 8) : [body.bot_id ?? CLAIMTRACE_ASSISTANT_BOT.id];
+      const state = registry();
+      let u = usage();
+      const nowMs = nowOf().getTime();
+      const views = ids.map((id) => viewOf(state, String(id)));
+      if (!views.length || views.some((v) => !v)) return res.status(404).json({ error: 'No such bot in this copy.', code: 'UNKNOWN_BOT' });
+      if (state.all_stopped) return res.status(423).json({ error: 'All bots are stopped by an administrator.', code: 'ALL_BOTS_STOPPED' });
+      const room = views.length > 1;
+      const skipped: Array<{ bot_id: string; code: string; error: string }> = [];
+      const ready = views.filter((v) => {
+        const no = refusal(v, actor.role, task) ?? usageCheck(u, v!, nowMs);
+        if (no) skipped.push({ bot_id: v!.id, code: no.code, error: no.error });
+        return !no;
+      });
+      if (!room && skipped.length) { const no = refusal(views[0], actor.role, task) ?? usageCheck(u, views[0]!, nowMs)!; return res.status(no.status).json({ error: no.error, code: no.code }); }
+      if (!ready.length) return res.status(423).json({ error: 'No bot in the room can answer right now.', code: 'ROOM_EMPTY', skipped });
       const convId = CONV_RE.test(String(body.conversation_id ?? '')) ? String(body.conversation_id) : crypto.randomBytes(16).toString('hex');
       const history = readConv(convId).slice(-20);
       const answers: Array<Record<string, unknown>> = [];
       // Specialists speak first, the Assistant wraps up last (the room's fixed speaking order).
-      const order = [...bots.filter((b) => b!.id !== CLAIMTRACE_ASSISTANT_BOT.id), ...bots.filter((b) => b!.id === CLAIMTRACE_ASSISTANT_BOT.id)];
-      for (const bot of order) {
-        const result = await opts.backend.ask({ tenant: opts.tenant, botId: bot!.id, task, question, caseContext: ctx, history: history.map(({ role, text }) => ({ role, text })) });
-        answers.push({ ...result, bot_id: bot!.id });
+      const order = [...ready.filter((b) => b!.id !== CLAIMTRACE_ASSISTANT_BOT.id), ...ready.filter((b) => b!.id === CLAIMTRACE_ASSISTANT_BOT.id)];
+      for (const v of order) {
+        const result = await opts.backend.ask({ tenant: opts.tenant, botId: v!.id, bot: v!, brief: room && v!.id !== CLAIMTRACE_ASSISTANT_BOT.id, task, question, caseContext: ctx, history: history.map(({ role, text }) => ({ role, text })) });
+        answers.push({ ...result, bot_id: v!.id });
+        u = countUsage(u, v!.id, nowMs);
       }
+      writeJson('usage.json', u);
       const now = new Date().toISOString();
       const said = answers.map((a) => String(a.reply ?? '')).join('\n\n');
       const next = [...history, { role: 'person' as const, text: question, at: now }, { role: 'assistant' as const, text: said, at: now }].slice(-40);
       fs.writeFileSync(convFile(convId), JSON.stringify(next), { mode: 0o600 });
       log(`[assistant-service] answered tenant=${opts.tenant} bots=${answers.length} ms=${Date.now() - started}`);
       // Single-bot answers keep their fields at the top level as well (older callers).
-      res.json({ ...(answers.length === 1 ? answers[0] : {}), answers, conversation_id: convId, backend: opts.backend.id });
+      res.json({ ...(answers.length === 1 && !room ? answers[0] : {}), answers, skipped, conversation_id: convId, backend: opts.backend.id });
     } catch {
       // Never echo the question, the case or the error text (it could carry either).
       log(`[assistant-service] failed tenant=${opts.tenant} ms=${Date.now() - started}`);

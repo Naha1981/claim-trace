@@ -8,10 +8,10 @@ import { lintAccusatoryLanguage } from '../../src/lib/engine/lint';
 
 export type BotPreset = 'read_only' | 'draft_only' | 'needs_approval';
 
-export const PRESETS: Record<BotPreset, { label: string; mayDraft: boolean; mayPropose: boolean }> = {
-  read_only: { label: 'Read only', mayDraft: false, mayPropose: false },
-  draft_only: { label: 'Draft only', mayDraft: true, mayPropose: false },
-  needs_approval: { label: 'Needs approval', mayDraft: true, mayPropose: true },
+export const PRESETS: Record<BotPreset, { label: string; plain: string; mayDraft: boolean; mayPropose: boolean }> = {
+  read_only: { label: 'Read only', plain: 'Answers questions. Raises no cards.', mayDraft: false, mayPropose: false },
+  draft_only: { label: 'Draft only', plain: 'Can also write drafts and register checks for a person.', mayDraft: true, mayPropose: false },
+  needs_approval: { label: 'Needs approval', plain: 'Can also suggest a payment hold or a claim note. A person approves each one.', mayDraft: true, mayPropose: true },
 };
 
 /** Every kind of step that would touch the outside world or a claim. Only ever a proposal. */
@@ -67,6 +67,15 @@ export function wordingProblems(text: string): string[] {
   return [...out, ...acc.violations];
 }
 
+/** Which cards each preset may raise. Every card still waits for a person; none is ever executed. */
+export function presetAllows(preset: BotPreset, kind: CardKind, hasDraft: boolean): boolean {
+  const p = PRESETS[preset];
+  if (p.mayPropose) return true;
+  if (!p.mayDraft) return false;
+  // Draft only: a draft letter for a person to review (it must carry the draft), or a register check a person does.
+  return kind === 'verify' || (kind === 'send' && hasDraft);
+}
+
 const isKind = (k: unknown): k is CardKind => typeof k === 'string' && ([...EXTERNAL_ACTION_KINDS, ...HUMAN_CHECK_KINDS] as readonly string[]).includes(k);
 const REGISTERS = ['hpcsa', 'lpc', 'fsca', 'cipc', 'saflii', 'municipal'];
 
@@ -85,17 +94,16 @@ export function sanitizeBackendResult(raw: BackendResult, ctx: { preset: BotPres
       throw new PolicyViolation('EXECUTION_REFUSED', 'The assistant service reported acting on its own. Nothing was accepted; bots may only propose.');
     }
   }
-  const preset = PRESETS[ctx.preset];
   const steps = Array.isArray(raw.proposed_steps) ? raw.proposed_steps : [];
   const proposals: Proposal[] = [];
   for (const s of steps.slice(0, 5)) {
     const o = (s ?? {}) as Record<string, unknown>;
     if (o.executed === true) throw new PolicyViolation('EXECUTION_REFUSED', 'A proposed step was marked as already done. Refused.');
     if (!isKind(o.kind)) continue;
-    if (!preset.mayPropose) continue;
     const title = String(o.title ?? '').slice(0, 160);
     const why = String(o.why ?? '').slice(0, 600);
     const draft = o.draft === undefined ? undefined : String(o.draft).slice(0, 4000);
+    if (!presetAllows(ctx.preset, o.kind, !!draft?.trim())) continue;
     const summary = o.summary === undefined ? undefined : String(o.summary).slice(0, 160);
     const register = o.kind === 'verify' ? String(o.register ?? '') : undefined;
     if (o.kind === 'verify' && !REGISTERS.includes(register!)) continue; // checks only on the six approved registers
