@@ -18,7 +18,7 @@ const REGISTERS: Array<{ id: string; label: string }> = [
 export const LOOKUP_REGISTER_KEY = 'ct_lookup_register';
 /** The check card a lookup was started from ("Look it up for me"): a page that looks different greys out "Not found" on it. */
 export const LOOKUP_CARD_KEY = 'ct_lookup_card';
-interface RegisterState { id: string; ready: boolean; paused: { at: string; reason: string; found_by: string } | null }
+interface RegisterState { id: string; ready: boolean; paused: { at: string; reason: string; by: string } | null }
 
 interface Step { n: number; url: string; at: string; http_status: number | null; shot: string; stop?: string }
 interface Run { run_id: string; register: string; status: string; message: string; steps: Step[]; blocked: Array<{ host: string; where: string }>; search_used: boolean }

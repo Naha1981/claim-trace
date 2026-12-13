@@ -21,7 +21,7 @@ test.describe('lookup runner (real browser, local stand-ins)', () => {
   let sites: Sites;
   const dirs: string[] = [];
   const dir = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-lookup-e2e-')); dirs.push(d); return d; };
-  const run = (s: LookupSite, search = '', extra: { page?: RegisterPage; checkOnly?: boolean } = {}) => runLookup({ runId: `lk_${crypto.randomBytes(8).toString('hex')}`, site: s, search, dir: dir(), chromium, executablePath, fixturePort: sites.port, ...extra });
+  const run = (s: LookupSite, search = '', extra: { page?: RegisterPage } = {}) => runLookup({ runId: `lk_${crypto.randomBytes(8).toString('hex')}`, site: s, search, dir: dir(), chromium, executablePath, fixturePort: sites.port, ...extra });
   const hpcsaPage = STAND_IN_PAGES.hpcsa;
   test.beforeAll(async () => { sites = await startRegisterSites(); });
   test.afterAll(async () => { await sites.close(); for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });
@@ -116,19 +116,6 @@ test.describe('lookup runner (real browser, local stand-ins)', () => {
     const r = await run(site('hpcsa'), '', { page: { ...hpcsaPage, searchPage: 'https://www.lpc.org.za/' } });
     expect(r.status).toBe('refused_not_on_list');
     expect(sites.hits.length).toBe(before);
-  });
-
-  test('daily start-page check: start page only, no search even if a word is passed', async () => {
-    const before = sites.hits.length;
-    const r = await run(site('hpcsa'), 'Sample Practitioner', { page: hpcsaPage, checkOnly: true });
-    expect(r.status).toBe('done');
-    expect(r.check_only).toBe(true);
-    expect(r.search_used).toBe(false);
-    expect(r.steps.map((s) => s.url)).toEqual(['https://isystems.hpcsa.co.za/iregister/']);
-    expect(sites.hits.slice(before).map((h) => h.path).filter((x) => x.startsWith('/iregister/results'))).toEqual([]);
-    const changed = await run(site('hpcsa'), '', { page: { ...hpcsaPage, startSigns: [{ kind: 'text', value: 'Search the practitioner register v1', label: 'old heading' }] }, checkOnly: true });
-    expect(changed.status).toBe('page_changed');
-    expect(changed.changed).toBe('start_sign_missing');
   });
 
   test('a normal lookup: start page, one search, a screenshot and fingerprint for every page', async () => {

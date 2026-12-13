@@ -40,8 +40,6 @@ export interface LookupRun {
   changed?: PageChange;
   /** Our own label of the missing sign (for example "search box"). Never page text. */
   changed_sign?: string;
-  /** True for the daily start-page check (no search). */
-  check_only?: boolean;
   executed: false;
 }
 
@@ -51,8 +49,6 @@ export interface LookupInput {
   search: string;
   /** The exact page and its signs (registerPages.ts). Without it the site's start page is used and no signs are checked. */
   page?: RegisterPage;
-  /** Daily start-page check: open the start page only, check its signs, never search. */
-  checkOnly?: boolean;
   /** This run's own folder inside this insurer's storage. */
   dir: string;
   chromium: Pick<BrowserType, 'launch'>;
@@ -104,10 +100,10 @@ export async function runLookup(input: LookupInput): Promise<LookupRun> {
   fs.mkdirSync(input.dir, { recursive: true, mode: 0o700 });
   const run: LookupRun = {
     run_id: input.runId, register: input.site.id, search_used: false, status: 'running', message: 'Opening the register…',
-    started_at: now().toISOString(), finished_at: null, steps: [], blocked: [], ...(input.checkOnly ? { check_only: true } : {}), executed: false,
+    started_at: now().toISOString(), finished_at: null, steps: [], blocked: [], executed: false,
   };
   const startUrl = input.page?.searchPage ?? input.site.start;
-  const search = input.checkOnly ? '' : input.search;
+  const search = input.search;
   const save = () => {
     fs.writeFileSync(path.join(input.dir, 'run.json'), JSON.stringify(run), { mode: 0o600 });
     input.onUpdate?.({ ...run, steps: [...run.steps], blocked: [...run.blocked] });

@@ -6,7 +6,6 @@
 //   ASSISTANT_LOOKUPS          'on' turns on register lookups (sandboxed browser, six sites only). Off by default.
 //   ASSISTANT_LOOKUP_CHROME    optional path to the Chromium the lookups use
 //   ASSISTANT_LOOKUP_FIXTURE_PORT  TESTS ONLY (refused when NODE_ENV=production): local register stand-ins
-//   ASSISTANT_LOOKUP_DAILY_CHECK   'off' stops the daily start-page check (on whenever lookups are on)
 // Only registers whose exact page the owner has confirmed (registerPages.ts) can be looked up.
 // The outbound guard goes on before anything else: from here on, this process can reach
 // only the six approved lookup sites. No telemetry, no icons, no model calls.
@@ -34,11 +33,10 @@ const lookups: LookupStarter | undefined = String(process.env.ASSISTANT_LOOKUPS 
 
 // Which page each register opens: the owner-confirmed real pages, or (tests only) the local stand-ins.
 const pageFor = fixturePort ? (id: keyof typeof STAND_IN_PAGES) => STAND_IN_PAGES[id] : readyRegisterPage;
-const dailyCheckMs = lookups && String(process.env.ASSISTANT_LOOKUP_DAILY_CHECK ?? 'on').toLowerCase() !== 'off' ? 15 * 60_000 : 0;
 
 try {
-  const app = createAssistantService({ tenant, secret, dataDir, backend: standInBackend(), pageFor, dailyCheckMs, ...(lookups ? { lookups } : {}) });
-  app.listen(port, '0.0.0.0', () => console.log(`[assistant-service] ready tenant=${tenant} port=${port} backend=stand-in-rules outbound=allowlist-only lookups=${lookups ? 'on' : 'off'} daily-check=${dailyCheckMs ? 'on' : 'off'}`));
+  const app = createAssistantService({ tenant, secret, dataDir, backend: standInBackend(), pageFor, ...(lookups ? { lookups } : {}) });
+  app.listen(port, '0.0.0.0', () => console.log(`[assistant-service] ready tenant=${tenant} port=${port} backend=stand-in-rules outbound=allowlist-only lookups=${lookups ? 'on' : 'off'}`));
 } catch (e) {
   // Configuration messages only; they never contain chat text or secrets.
   console.error(`[assistant-service] not started: ${(e as Error).message.replace(/[^A-Za-z0-9_ .,()-]/g, '')}`);

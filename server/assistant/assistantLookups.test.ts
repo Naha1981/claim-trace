@@ -40,12 +40,12 @@ const listen = (app: express.Express | http.Server) => new Promise<{ url: string
 });
 
 /** A stand-in for the browser run: writes the pages it was told to "visit", with screenshots. */
-function fakeLookups(script: (site: string) => Array<{ url: string; stop?: string }>, finalStatus: (site: string) => LookupRun['status']): { starter: LookupStarter; calls: string[]; args: Array<{ site: string; search: string; page: RegisterPage; checkOnly?: boolean }> } {
+function fakeLookups(script: (site: string) => Array<{ url: string; stop?: string }>, finalStatus: (site: string) => LookupRun['status']): { starter: LookupStarter; calls: string[]; args: Array<{ site: string; search: string; page: RegisterPage }> } {
   const calls: string[] = [];
-  const args: Array<{ site: string; search: string; page: RegisterPage; checkOnly?: boolean }> = [];
-  const starter: LookupStarter = async ({ runId, site, dir, search, page, checkOnly }) => {
+  const args: Array<{ site: string; search: string; page: RegisterPage }> = [];
+  const starter: LookupStarter = async ({ runId, site, dir, search, page }) => {
     calls.push(site.id);
-    args.push({ site: site.id, search, page, ...(checkOnly ? { checkOnly } : {}) });
+    args.push({ site: site.id, search, page });
     fs.mkdirSync(dir, { recursive: true });
     const steps = script(site.id).map((p, i) => {
       const shot = `${String(i + 1).padStart(2, '0')}.png`;
@@ -60,13 +60,13 @@ function fakeLookups(script: (site: string) => Array<{ url: string; stop?: strin
   return { starter, calls, args };
 }
 
-interface RigOpts { backend?: AgentBackend; lookups?: LookupStarter; timerMs?: number; now?: () => Date; pageFor?: (id: RegisterPage['id']) => RegisterPage | null; realPages?: boolean; dailyCheckMs?: number; svcNow?: () => Date }
+interface RigOpts { backend?: AgentBackend; lookups?: LookupStarter; timerMs?: number; now?: () => Date; pageFor?: (id: RegisterPage['id']) => RegisterPage | null; realPages?: boolean; svcNow?: () => Date }
 /** Tests use the local stand-in pages unless they ask for the real (owner-confirmed) list. */
 const standIns = (id: RegisterPage['id']) => STAND_IN_PAGES[id];
 async function rig(o: RigOpts = {}) {
   await ready;
   const svcDir = tmp('svc');
-  const svc = await listen(createAssistantService({ tenant: 'ten_demo', secret: SECRET, dataDir: svcDir, backend: o.backend ?? standInBackend(() => new Date('2026-12-13T08:00:00Z')), log: () => {}, ...(o.realPages ? {} : { pageFor: o.pageFor ?? standIns }), ...(o.dailyCheckMs ? { dailyCheckMs: o.dailyCheckMs } : {}), ...(o.svcNow ? { now: o.svcNow } : {}), ...(o.lookups ? { lookups: o.lookups } : {}) }));
+  const svc = await listen(createAssistantService({ tenant: 'ten_demo', secret: SECRET, dataDir: svcDir, backend: o.backend ?? standInBackend(() => new Date('2026-12-13T08:00:00Z')), log: () => {}, ...(o.realPages ? {} : { pageFor: o.pageFor ?? standIns }), ...(o.svcNow ? { now: o.svcNow } : {}), ...(o.lookups ? { lookups: o.lookups } : {}) }));
   const ledgerDir = tmp('ledger');
   const outbound: string[] = [];
   const spy = (async (url: string | URL | Request, init?: RequestInit) => { outbound.push(String(url)); return fetch(url, init); }) as typeof fetch;
@@ -408,7 +408,7 @@ test('the run gets the confirmed page and its signs', async () => {
     await waitFor(() => fake.args.length === 1);
     assert.equal(fake.args[0].page.searchPage, 'https://isystems.hpcsa.co.za/iregister/');
     assert.equal(fake.args[0].page.startSigns[0].label, 'search box');
-    assert.equal(fake.args[0].checkOnly, undefined);
+    assert.equal(fake.args[0].search, 'Sample');
   } finally { await r.close(); }
 });
 
@@ -421,7 +421,7 @@ test('ONE "Page looks different" pauses that register for everyone; only Forensi
     assert.ok(await waitFor(async () => (await r.call('GET', `/lookups/${id}`)).json?.status === 'page_changed'));
     assert.ok(await waitFor(async () => !!(await r.call('GET', '/lookups')).json.registers.find((x: { id: string }) => x.id === 'hpcsa').paused));
     const paused = (await r.call('GET', '/lookups')).json.registers.find((x: { id: string }) => x.id === 'hpcsa').paused;
-    assert.equal(paused.reason, 'start_sign_missing'); assert.equal(paused.sign, 'search box'); assert.equal(paused.found_by, 'lookup');
+    assert.equal(paused.reason, 'start_sign_missing'); assert.equal(paused.sign, 'search box'); assert.equal(paused.by, 'usr_lead');
     // Paused for everyone, including the person who started it and other admins.
     for (const user of [LEAD, COMPLIANCE]) {
       const again = await r.call('POST', '/lookups', { register: 'hpcsa', search: 'Sample' }, user);
@@ -495,41 +495,27 @@ test('"Not found" is off on every check card for a paused register, and comes ba
   } finally { await r.close(); }
 });
 
-test('daily start-page check: confirmed registers only, start page only (no search), pauses a register whose page looks different', async () => {
-  const fake = fakeLookups((id) => [{ url: STAND_IN_PAGES[id as RegisterPage['id']].searchPage! }], (id) => (id === 'saflii' ? 'page_changed' : 'done'));
-  const only = new Set(['hpcsa', 'saflii']);
-  const r = await rig({ lookups: fake.starter, dailyCheckMs: 30, pageFor: (id) => (only.has(id) ? STAND_IN_PAGES[id] : null) });
+test('no register page is opened unless a person starts a lookup: no background check, no timer', async () => {
+  // Every stand-in register is "confirmed" here, so a background check would have something to open.
+  const fake = fakeLookups(() => [{ url: 'https://isystems.hpcsa.co.za/iregister/' }], () => 'page_changed');
+  const r = await rig({ lookups: fake.starter });
   try {
-    assert.ok(await waitFor(async () => Object.keys((await r.call('GET', '/lookups')).json.checks).length === 2, 8000), 'both confirmed registers checked');
-    assert.deepEqual([...new Set(fake.calls)].sort(), ['hpcsa', 'saflii'], 'unconfirmed registers are never opened');
-    assert.ok(fake.args.every((a) => a.checkOnly === true && a.search === ''), 'start page only, no search');
+    await new Promise((res) => setTimeout(res, 500));
+    assert.deepEqual(fake.calls, [], 'nothing opened on its own');
     const list = (await r.call('GET', '/lookups')).json;
-    assert.equal(list.daily_check, true);
-    assert.equal(list.registers.find((x: { id: string }) => x.id === 'saflii').paused.found_by, 'daily_check');
-    assert.equal(list.registers.find((x: { id: string }) => x.id === 'hpcsa').paused, null);
-    // Once a day: no repeat runs, and the paused register is not checked again until switched on.
-    await new Promise((res) => setTimeout(res, 300));
-    assert.equal(fake.calls.length, 2);
-    assert.equal((await r.call('POST', '/lookups', { register: 'saflii' })).json.code, 'REGISTER_PAUSED');
+    assert.equal(list.runs.length, 0);
+    assert.ok(list.registers.every((x: { paused: unknown }) => x.paused === null), 'nothing paused on its own');
+    assert.equal('daily_check' in list, false);
+    assert.equal('checks' in list, false);
   } finally { await r.close(); }
-});
-
-test('daily start-page check never runs against the real registers until the owner confirms their pages', async () => {
-  const fake = fakeLookups(() => [], () => 'done');
-  const r = await rig({ lookups: fake.starter, dailyCheckMs: 20, realPages: true });
-  try {
-    await new Promise((res) => setTimeout(res, 300));
-    assert.deepEqual(fake.calls, []);
-  } finally { await r.close(); }
-});
-
-test('daily start-page check treats a new sign-in, captcha or payment page as "looks different" and pauses', async () => {
-  const fake = fakeLookups(() => [{ url: 'https://www.lpc.org.za/account/login/', stop: 'stopped_login' }], () => 'stopped_login');
-  const r = await rig({ lookups: fake.starter, dailyCheckMs: 30, pageFor: (id) => (id === 'lpc' ? STAND_IN_PAGES[id] : null) });
-  try {
-    assert.ok(await waitFor(async () => !!(await r.call('GET', '/lookups')).json.registers.find((x: { id: string }) => x.id === 'lpc').paused, 8000));
-    assert.equal((await r.call('GET', '/lookups')).json.registers.find((x: { id: string }) => x.id === 'lpc').paused.reason, 'stopped_login');
-  } finally { await r.close(); }
+  // The insurer copy has no timer at all, and the runner always does the search the person typed.
+  const svcSrc = fs.readFileSync('server/assistant/service.ts', 'utf8');
+  const mainSrc = fs.readFileSync('server/assistant/serviceMain.ts', 'utf8');
+  for (const [name, src] of [['service.ts', svcSrc], ['serviceMain.ts', mainSrc]] as const) {
+    assert.equal(/\bset(Interval|Timeout)\s*\(/.test(src), false, `${name} starts no timer`);
+    assert.equal(/daily.?check|checkOnly/i.test(src), false, `${name} has no daily start-page check`);
+  }
+  assert.equal(/checkOnly|check_only/.test(fs.readFileSync('server/assistant/lookupRunner.ts', 'utf8')), false, 'runner has no start-page-only mode');
 });
 
 test('a person\'s lookup that stops at sign-in does NOT pause the register (that is a normal stop)', async () => {

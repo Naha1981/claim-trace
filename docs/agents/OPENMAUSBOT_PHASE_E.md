@@ -121,8 +121,9 @@ as approved; pages logged twice. Each one made at least one Phase E unit test fa
 
 ## 7. When a register changes its page (owner decisions, 13 Dec)
 
-The owner read the one-page explanation and decided: grey out "Not found", pause after ONE
-"Page looks different", and run a daily start-page check. All three are built. SYNTHETIC DATA, no real people.
+The owner read the one-page explanation and decided: grey out "Not found" and pause after ONE
+"Page looks different". A daily start-page check was built, then REMOVED on the owner's instruction
+(13 Dec): no register page is ever opened except during a lookup a person started. SYNTHETIC DATA, no real people.
 
 | Feature | Status | Evidence |
 |---|---|---|
@@ -132,10 +133,10 @@ The owner read the one-page explanation and decided: grey out "Not found", pause
 | The search page must be on that register's own hosts | BUILT AND TESTED | e2e "a start page that is off the register's own hosts is refused…" |
 | ONE "Page looks different" pauses that register for everyone. Banner: "<Register> lookups paused: page changed. Re-check before switching back on." Only Forensics or Compliance can switch it back on | BUILT AND TESTED | `service.ts` pause and resume doors, `gateway.ts` resume door; unit "ONE … pauses that register…"; e2e "page looks different: the register pauses…" |
 | "Not found" greyed out on a check card whose lookup page looked different, and on every check card of a paused register. Found, Can't tell and "Open the register yourself" stay. The server refuses it too (`NOT_FOUND_OFF_PAGE_CHANGED`) | BUILT AND TESTED | `gateway.ts` `notFoundOff`; `AssistantPanel.tsx`; two unit tests and the e2e test above |
-| Daily start-page check: once a day per confirmed register, start page only, never a search. A changed page, or a new sign-in, captcha or payment page, pauses the register | BUILT AND TESTED on stand-ins. Checks nothing for real until the owner confirms pages | `service.ts` daily check; unit "daily start-page check…" (3 tests); e2e "daily start-page check: start page only…" |
+| No register page is opened except during a lookup a person started. No background check and no timer in the insurer copy; page-changed detection runs only on that live lookup | BUILT AND TESTED | daily start-page check and its timer removed; unit "no register page is opened unless a person starts a lookup…" (also fails if a timer or a start-up run is added back) |
 
-Mutation check (each guard broken on purpose, then undone): 11 service/gateway guards and 4 browser
-guards. Every one made at least one test fail.
+Mutation check (each guard broken on purpose, then undone): service/gateway guards, browser guards,
+and two attempts to bring back a background run (a timer; a run at start-up). Every one made at least one test fail.
 
 Waiting on the owner: the exact search page and the signs for each of the six registers. Until then
 real lookups stay refused.
