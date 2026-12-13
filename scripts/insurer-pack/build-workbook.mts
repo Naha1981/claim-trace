@@ -180,9 +180,9 @@ tableSheet('2 CLAIM STAGE x FEATURE', 'Claim stage x feature matrix (main sheet)
     ['Claims with a payment hold', String(RUN.payment_hold_claims), 'Paused for a person to check; everything else stays in the normal lane.'],
     ['Claims in the normal lane', fmt(RUN.summary.in_lane), 'Paid as usual.'],
     ['Upload and read time', `${(RUN.upload_and_read_ms / 1000).toFixed(1)} s`, 'Through the app\'s own upload, on a local copy (see sheet 11).'],
-    ['Scan time', `${(RUN.scan_ms / 1000).toFixed(1)} s`, 'All 9 cross-claim rules.'],
+    ['Scan time', `${(RUN.scan_ms / 1000).toFixed(1)} s`, `All ${RUN.summary.rules_run} cross-claim rules.`],
     ['Same check on the six-month version', `${RUN.six_month_check.found} of ${RUN.six_month_check.planted} found; ${RUN.six_month_check.lookalikes_flagged} of ${RUN.six_month_check.lookalikes} look-alikes flagged`, 'Squeezing six months into five changed nothing.'],
-    ['Second engine (Look-back scan, per-claim rules) on the same file', `${fmt(lb.flagged_claims)} of ${fmt(RUN.rows)} claims marked`, 'KNOWN WEAKNESS: its beneficiary-name rule matched names only and the synthetic file reuses 320 names, so every claim was marked. Not used for the scorecard above. See sheet 13.'],
+    ['Second engine (Look-back scan, per-claim rules) on the same file', `${fmt(lb.traffic_light.red.claims)} red, ${fmt(lb.traffic_light.amber.claims)} amber, ${fmt(lb.traffic_light.green.claims)} green`, `Fixed (commit 9119d93): before, a names-only check marked all ${fmt(RUN.rows)} claims; it now stands down when names repeat too often in a file. Most amber marks come from "claim soon after policy start" (${fmt(lb.flagged_by_rule['Claim soon after policy start'] ?? 0)}) and "funeral parlour across many claims" (${fmt(lb.flagged_by_rule['Funeral parlour across many claims'] ?? 0)}); both often have an innocent explanation. Not used for the scorecard above.`],
   ];
   for (const r of score) ws.addRow(r).alignment = { wrapText: true, vertical: 'top' };
 
