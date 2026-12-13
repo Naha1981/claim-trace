@@ -117,7 +117,8 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
     let buffer: Buffer;
     if (isRaw) {
       try { fileName = decodeURIComponent(String(req.headers['x-file-name'] ?? '')).replace(/[\u0000-\u001f]/g, '_').slice(0, 200); } catch { fileName = ''; }
-      buffer = req.body as Buffer;
+      const body: unknown = req.body;
+      buffer = body instanceof Buffer ? body : Buffer.alloc(0);
     } else {
       fileName = String(req.body?.file_name ?? '').slice(0, 200);
       const b64 = String(req.body?.content_base64 ?? '');
