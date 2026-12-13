@@ -126,8 +126,8 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
       buffer = Buffer.from(b64, 'base64');
     }
     if (!fileName) return res.status(400).json({ error: 'The file has no name. Pick the file again.', code: 'FILE_NAME_REQUIRED' });
-    if (buffer.length > MAX_RAW) return res.status(413).json({ error: 'The file is too large. The limit is 10 MB. Split it into smaller files.', code: 'FILE_TOO_LARGE' });
-    if (!buffer.length) return res.status(400).json({ error: `${fileName} is empty. Nothing was added.`, code: 'FILE_EMPTY' });
+    if (buffer.byteLength > MAX_RAW) return res.status(413).json({ error: 'The file is too large. The limit is 10 MB. Split it into smaller files.', code: 'FILE_TOO_LARGE' });
+    if (!buffer.byteLength) return res.status(400).json({ error: `${fileName} is empty. Nothing was added.`, code: 'FILE_EMPTY' });
     if (!/\.(csv|xlsx|xlsm|pdf|png|jpe?g|webp|tiff?)$/i.test(fileName)) return res.status(415).json({ error: `${fileName} is not a file type ClaimTrace reads. Use CSV, Excel (.xlsx), PDF or a scan (PNG, JPG, TIFF).`, code: 'FILE_TYPE' });
     try {
       let ingested;
