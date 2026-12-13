@@ -1258,6 +1258,7 @@ async function startServer() {
   app.use('/api/assistant/ask', claimBookOnly);
   app.use('/api/assistant', assistantGateway({
     caseContext: (_req, caseId) => store.getClaimAgentContext(caseId) as unknown as CaseContext,
+    peers: () => store.getSnapshot().claims_preview.map((c) => ({ claim_id: c.claim_id, parlour_name: c.parlour_name, certifier_cluster_id: c.certifier_cluster_id, avs_r_status: c.avs_r_status })),
     actor: getActorContext,
     audit: (_req, row) => store.logAudit(row),
     dataDir: dataPath('assistant-gateway'),

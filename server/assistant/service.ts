@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { CLAIMTRACE_ASSISTANT_BOT, type AgentBackend, type CaseContext } from './backend';
+import { CLAIMTRACE_ASSISTANT_BOT, botById, isTask, TASKS, type AgentBackend, type CaseContext, type TaskId } from './backend';
 
 export interface ServiceOptions {
   tenant: string;
@@ -79,19 +79,31 @@ export function createAssistantService(opts: ServiceOptions): express.Express {
     const started = Date.now();
     try {
       const body = req.body ?? {};
-      const question = String(body.question ?? '').trim();
+      const task: TaskId = isTask(body.task) ? body.task : 'ask';
+      const question = String(body.question ?? '').trim() || TASKS[task].question;
       const ctx = body.case_context as CaseContext;
       if (!question || question.length > 4000) return res.status(400).json({ error: 'Ask a question of up to 4,000 characters.' });
-      if (body.bot_id !== CLAIMTRACE_ASSISTANT_BOT.id) return res.status(404).json({ error: 'No such bot in this copy.' });
+      // One bot, or a group room of several (each must exist in this copy).
+      const ids: unknown[] = Array.isArray(body.bot_ids) ? body.bot_ids.slice(0, 8) : [body.bot_id];
+      const bots = ids.map(botById);
+      if (!bots.length || bots.some((b) => !b)) return res.status(404).json({ error: 'No such bot in this copy.' });
       if (!ctx || ctx.synthetic_only !== true || !ctx.claim?.claim_id) return res.status(400).json({ error: 'Sample case context required.' });
       const convId = CONV_RE.test(String(body.conversation_id ?? '')) ? String(body.conversation_id) : crypto.randomBytes(16).toString('hex');
       const history = readConv(convId).slice(-20);
-      const result = await opts.backend.ask({ tenant: opts.tenant, botId: CLAIMTRACE_ASSISTANT_BOT.id, question, caseContext: ctx, history: history.map(({ role, text }) => ({ role, text })) });
+      const answers: Array<Record<string, unknown>> = [];
+      // Specialists speak first, the Assistant wraps up last (the room's fixed speaking order).
+      const order = [...bots.filter((b) => b!.id !== CLAIMTRACE_ASSISTANT_BOT.id), ...bots.filter((b) => b!.id === CLAIMTRACE_ASSISTANT_BOT.id)];
+      for (const bot of order) {
+        const result = await opts.backend.ask({ tenant: opts.tenant, botId: bot!.id, task, question, caseContext: ctx, history: history.map(({ role, text }) => ({ role, text })) });
+        answers.push({ ...result, bot_id: bot!.id });
+      }
       const now = new Date().toISOString();
-      const next = [...history, { role: 'person' as const, text: question, at: now }, { role: 'assistant' as const, text: String(result.reply ?? ''), at: now }].slice(-40);
+      const said = answers.map((a) => String(a.reply ?? '')).join('\n\n');
+      const next = [...history, { role: 'person' as const, text: question, at: now }, { role: 'assistant' as const, text: said, at: now }].slice(-40);
       fs.writeFileSync(convFile(convId), JSON.stringify(next), { mode: 0o600 });
-      log(`[assistant-service] answered tenant=${opts.tenant} ms=${Date.now() - started}`);
-      res.json({ ...result, conversation_id: convId, backend: opts.backend.id });
+      log(`[assistant-service] answered tenant=${opts.tenant} bots=${answers.length} ms=${Date.now() - started}`);
+      // Single-bot answers keep their fields at the top level as well (older callers).
+      res.json({ ...(answers.length === 1 ? answers[0] : {}), answers, conversation_id: convId, backend: opts.backend.id });
     } catch {
       // Never echo the question, the case or the error text (it could carry either).
       log(`[assistant-service] failed tenant=${opts.tenant} ms=${Date.now() - started}`);

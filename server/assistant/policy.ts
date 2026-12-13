@@ -17,19 +17,28 @@ export const PRESETS: Record<BotPreset, { label: string; mayDraft: boolean; mayP
 /** Every kind of step that would touch the outside world or a claim. Only ever a proposal. */
 export const EXTERNAL_ACTION_KINDS = ['send', 'pay', 'hold', 'contact', 'change_claim'] as const;
 export type ExternalActionKind = (typeof EXTERNAL_ACTION_KINDS)[number];
+/** A check a PERSON does on an approved public register, then records the result. Not an action. */
+export const HUMAN_CHECK_KINDS = ['verify'] as const;
+export type CardKind = ExternalActionKind | (typeof HUMAN_CHECK_KINDS)[number];
+export type VerifyResult = 'found' | 'not_found' | 'unclear';
 
 export interface ProposedStep {
-  kind: ExternalActionKind;
+  kind: CardKind;
   case_id: string;
   title: string;
   why: string;
+  /** One short plain sentence for the card (sketch style). */
+  summary?: string;
   draft?: string;
+  /** verify cards only: which approved register (see allowlist.ts). */
+  register?: string;
 }
 
 export interface Proposal extends ProposedStep {
   proposal_id: string;
-  status: 'awaiting_approval' | 'approved' | 'declined';
+  status: 'awaiting_approval' | 'approved' | 'declined' | 'recorded';
   executed: false;
+  result?: VerifyResult;
   created_at: string;
   bot_id: string;
   decided_by?: string;
@@ -58,7 +67,8 @@ export function wordingProblems(text: string): string[] {
   return [...out, ...acc.violations];
 }
 
-const isKind = (k: unknown): k is ExternalActionKind => typeof k === 'string' && (EXTERNAL_ACTION_KINDS as readonly string[]).includes(k);
+const isKind = (k: unknown): k is CardKind => typeof k === 'string' && ([...EXTERNAL_ACTION_KINDS, ...HUMAN_CHECK_KINDS] as readonly string[]).includes(k);
+const REGISTERS = ['hpcsa', 'lpc', 'fsca', 'cipc', 'saflii', 'municipal'];
 
 /**
  * Takes whatever a backend (stand-in rules today, claims-agents later) returned and makes it safe:
@@ -86,10 +96,14 @@ export function sanitizeBackendResult(raw: BackendResult, ctx: { preset: BotPres
     const title = String(o.title ?? '').slice(0, 160);
     const why = String(o.why ?? '').slice(0, 600);
     const draft = o.draft === undefined ? undefined : String(o.draft).slice(0, 4000);
-    const text = `${title}\n${why}\n${draft ?? ''}`;
+    const summary = o.summary === undefined ? undefined : String(o.summary).slice(0, 160);
+    const register = o.kind === 'verify' ? String(o.register ?? '') : undefined;
+    if (o.kind === 'verify' && !REGISTERS.includes(register!)) continue; // checks only on the six approved registers
+    const text = `${title}\n${why}\n${summary ?? ''}\n${draft ?? ''}`;
     if (wordingProblems(text).length) continue;
     proposals.push({
       proposal_id: ctx.newId(), kind: o.kind, case_id: ctx.caseId, title, why, draft,
+      ...(summary ? { summary } : {}), ...(register ? { register } : {}),
       status: 'awaiting_approval', executed: false, created_at: ctx.now().toISOString(), bot_id: ctx.botId,
     });
   }

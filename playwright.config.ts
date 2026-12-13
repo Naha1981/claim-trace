@@ -22,7 +22,14 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
-      command: 'PORT=3100 NAHASHIELD_SCHEDULER=off SLACK_RELAY_ALLOW_LOCAL_TEST=1 CLAIMTRACE_SAMPLE_MODEL_STUB=1 MAPS_ADAPTER=nominatim NOMINATIM_URL=http://127.0.0.1:3199 OVERPASS_URL=http://127.0.0.1:3199/api/interpreter PANORAMAX_URL=http://127.0.0.1:3199 npm run dev',
+      // The sample organisation's private ClaimTrace Assistant copy (its own folder; outbound guard on).
+      command: 'ASSISTANT_TENANT=ten_demo ASSISTANT_SERVICE_SECRET=synthetic-e2e-assistant-shared-value ASSISTANT_DATA_DIR=$(mktemp -d) PORT=3312 npx tsx server/assistant/serviceMain.ts',
+      url: 'http://127.0.0.1:3312/v1/health',
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      command: 'PORT=3100 CLAIMTRACE_ASSISTANT_URL_TEN_DEMO=http://127.0.0.1:3312 CLAIMTRACE_ASSISTANT_SECRET_TEN_DEMO=synthetic-e2e-assistant-shared-value NAHASHIELD_SCHEDULER=off SLACK_RELAY_ALLOW_LOCAL_TEST=1 CLAIMTRACE_SAMPLE_MODEL_STUB=1 MAPS_ADAPTER=nominatim NOMINATIM_URL=http://127.0.0.1:3199 OVERPASS_URL=http://127.0.0.1:3199/api/interpreter PANORAMAX_URL=http://127.0.0.1:3199 npm run dev',
       url: 'http://127.0.0.1:3100',
       reuseExistingServer: false,
       timeout: 90_000,

@@ -1,14 +1,35 @@
-// ClaimTrace Assistant (Phase B, staging): one chat with a case picker and approval cards.
-// The Assistant only proposes. Approve records a person's decision; nothing is sent,
-// paid, held or changed automatically. Sample data only.
+// ClaimTrace Assistant screen (AI agents landing page), from the owner's sketch:
+//   1. Needs your OK: approval cards, one sentence each, two buttons.
+//   2. Start a task: six big buttons; one click runs the task on the chosen case.
+//   3. One chat box with a case picker, and a "Team" switch for the group room.
+// The Assistant only proposes. Approve records a person's decision; nothing is sent, paid,
+// held or changed automatically. Verify cards open an official register for a PERSON to check.
+// Sample data only. Technical settings live under Admin.
 import React from 'react';
 import { authHeader } from '../../lib/auth/clientAuth';
 
-interface Proposal { proposal_id: string; kind: string; case_id: string; title: string; why: string; draft?: string; status: string }
-interface Turn { who: 'you' | 'assistant'; text: string; indicators?: string[]; standIn?: boolean }
-interface Status { available: boolean; reason: string | null; bot: { name: string; preset: string }; awaiting_approval: number }
+type Kind = 'hold' | 'send' | 'pay' | 'contact' | 'change_claim' | 'verify';
+interface Proposal { proposal_id: string; kind: Kind; case_id: string; title: string; why: string; summary?: string; draft?: string; register?: string; link?: { url: string; label: string } | null; status: string; result?: string; bot_id?: string }
+interface Answer { bot: { id: string; name: string }; reply: string; stand_in: boolean }
+interface Turn { who: 'you' | 'bots'; text?: string; answers?: Answer[]; room?: boolean }
+interface Status { available: boolean; reason: string | null; bot: { name: string }; tasks: Array<{ id: string; label: string }>; room: Array<{ id: string; name: string; preset: string }> }
 
-const KIND_LABEL: Record<string, string> = { hold: 'Hold payment', send: 'Send', contact: 'Contact', pay: 'Pay', change_claim: 'Change claim' };
+const TASKS: Array<{ id: string; label: string }> = [
+  { id: 'check_claim', label: 'Check a claim' },
+  { id: 'find_connections', label: 'Find connections' },
+  { id: 'verify_professional', label: 'Verify a doctor, lawyer or parlour' },
+  { id: 'review_document', label: 'Review a document' },
+  { id: 'draft_letter', label: 'Draft a letter' },
+  { id: 'explain_lead', label: 'Explain a lead' },
+];
+
+const REGISTER_WHO: Record<string, string> = { hpcsa: 'Verify doctor', lpc: 'Verify lawyer', fsca: 'Verify adviser', cipc: 'Verify parlour', municipal: 'Verify parlour', saflii: 'Check court records' };
+function kindLine(p: Proposal): string {
+  if (p.kind === 'verify') return REGISTER_WHO[p.register ?? ''] ?? 'Verify';
+  return { hold: 'Hold payment', send: 'Draft email', pay: 'Payment', contact: 'Contact', change_claim: 'Save to evidence vault' }[p.kind] ?? p.kind;
+}
+const PRIMARY: Record<Kind, string> = { hold: 'Approve hold', send: 'Review draft', pay: 'Approve payment', contact: 'Review', change_claim: 'Approve', verify: 'Open register' };
+const SECONDARY: Record<Kind, string> = { hold: 'Not now', send: 'Decline', pay: 'Not now', contact: 'Decline', change_claim: 'Not now', verify: 'Skip' };
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(`/api/assistant${path}`, { ...init, headers: { 'content-type': 'application/json', ...authHeader(), ...(init?.headers ?? {}) } });
@@ -17,16 +38,46 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return j as T;
 }
 
-export function AssistantPanel({ claims }: { claims: Array<{ claim_id: string }> }) {
+function Card({ p, busy, decide, opened }: { p: Proposal; busy: boolean; decide: (p: Proposal, d: string) => void; opened: (p: Proposal) => void }) {
+  const [open, setOpen] = React.useState(false);
+  const step = p.kind === 'verify' ? (open ? 'record' : 'start') : p.kind === 'send' || p.kind === 'contact' ? (open ? 'review' : 'start') : 'start';
+  return (
+    <li className="as-card" data-testid="assistant-proposal" data-kind={p.kind}>
+      <div className="as-card-kind">{p.case_id} · {kindLine(p)}</div>
+      <div className="as-card-text">{p.summary ?? p.title}</div>
+      {step === 'review' && p.draft && <pre className="as-draft" data-testid="assistant-draft">{p.draft}</pre>}
+      <div className="as-card-actions">
+        {step === 'start' && p.kind === 'verify' && p.link && (
+          <a className="as-btn" href={p.link.url} target="_blank" rel="noopener noreferrer" onClick={() => { opened(p); setOpen(true); }}>{PRIMARY.verify}</a>
+        )}
+        {step === 'start' && p.kind !== 'verify' && (
+          <button type="button" className="as-btn" disabled={busy} onClick={() => (p.kind === 'send' || p.kind === 'contact' ? setOpen(true) : decide(p, 'approve'))}>{PRIMARY[p.kind]}</button>
+        )}
+        {step === 'review' && <button type="button" className="as-btn" disabled={busy} onClick={() => decide(p, 'approve')}>Approve</button>}
+        {step === 'record' && (<>
+          <button type="button" className="as-btn" disabled={busy} onClick={() => decide(p, 'found')}>Found</button>
+          <button type="button" className="as-btn ghost" disabled={busy} onClick={() => decide(p, 'not_found')}>Not found</button>
+          <button type="button" className="as-btn ghost" disabled={busy} onClick={() => decide(p, 'unclear')}>Can't tell</button>
+        </>)}
+        {step !== 'record' && <button type="button" className="as-btn ghost" disabled={busy} onClick={() => decide(p, p.kind === 'verify' ? 'skip' : 'decline')}>{SECONDARY[p.kind]}</button>}
+      </div>
+    </li>
+  );
+}
+
+export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_id: string }>; onNavigate: (path: string) => void }) {
   const cases = React.useMemo(() => claims.map((c) => c.claim_id).filter((id) => /^SYN-/.test(id)).slice(0, 200), [claims]);
   const [caseId, setCaseId] = React.useState('');
   const [question, setQuestion] = React.useState('');
+  const [team, setTeam] = React.useState(false);
   const [turns, setTurns] = React.useState<Turn[]>([]);
   const [proposals, setProposals] = React.useState<Proposal[]>([]);
   const [status, setStatus] = React.useState<Status | null>(null);
   const [conv, setConv] = React.useState<string | undefined>();
   const [busy, setBusy] = React.useState(false);
+  const [note, setNote] = React.useState('');
   const [error, setError] = React.useState('');
+  const chatEnd = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => { if (!caseId && cases.length) setCaseId(cases[0]); }, [cases, caseId]);
   const refresh = React.useCallback(() => {
@@ -34,74 +85,137 @@ export function AssistantPanel({ claims }: { claims: Array<{ claim_id: string }>
     api<{ proposals: Proposal[] }>('/proposals').then((j) => setProposals(j.proposals)).catch(() => {});
   }, []);
   React.useEffect(refresh, [refresh]);
+  React.useEffect(() => { chatEnd.current?.scrollIntoView?.({ block: 'nearest' }); }, [turns]);
 
-  const ask = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!question.trim() || !caseId) return;
-    setBusy(true); setError('');
-    const q = question.trim();
-    setTurns((t) => [...t, { who: 'you', text: q }]);
-    setQuestion('');
+  const run = async (task: string, q: string, label: string) => {
+    if (!caseId || busy) return;
+    setBusy(true); setError(''); setNote('');
+    setTurns((t) => [...t, { who: 'you', text: `${label} · ${caseId}` }]);
     try {
-      const j = await api<{ reply: string; indicators: string[]; stand_in: boolean; conversation_id?: string }>('/ask', { method: 'POST', body: JSON.stringify({ case_id: caseId, question: q, conversation_id: conv }) });
+      const j = await api<{ answers: Answer[]; conversation_id?: string; room: boolean }>('/ask', { method: 'POST', body: JSON.stringify({ case_id: caseId, task, question: q || undefined, room: team, conversation_id: conv }) });
       setConv(j.conversation_id);
-      setTurns((t) => [...t, { who: 'assistant', text: j.reply, indicators: j.indicators, standIn: j.stand_in }]);
+      setTurns((t) => [...t, { who: 'bots', answers: j.answers, room: j.room }]);
       refresh();
     } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   };
 
-  const decide = async (p: Proposal, decision: 'approve' | 'decline') => {
-    setBusy(true); setError('');
-    try { await api(`/proposals/${p.proposal_id}/decision`, { method: 'POST', body: JSON.stringify({ decision }) }); refresh(); }
-    catch (err) { setError((err as Error).message); } finally { setBusy(false); }
+  const ask = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = question.trim();
+    if (!q) return;
+    setQuestion('');
+    void run('ask', q, q);
   };
 
+  const decide = async (p: Proposal, decision: string) => {
+    setBusy(true); setError('');
+    try {
+      const j = await api<{ note: string }>(`/proposals/${p.proposal_id}/decision`, { method: 'POST', body: JSON.stringify({ decision }) });
+      setNote(j.note);
+      refresh();
+    } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
+  };
+  const opened = (p: Proposal) => { void api(`/proposals/${p.proposal_id}/opened`, { method: 'POST', body: '{}' }).catch(() => {}); };
+
   const waiting = proposals.filter((p) => p.status === 'awaiting_approval');
+  const off = status?.available === false;
   return (
-    <section aria-label="ClaimTrace Assistant" className="ao-assistant" data-testid="assistant-panel">
-      <p className="ao-muted" data-testid="assistant-label"><strong>SYNTHETIC DATA, no real people.</strong> Leads, not findings. A person decides.</p>
-      {status && !status.available && (
-        <p role="status" className="ao-alert" data-testid="assistant-unavailable">
-          {status.reason === 'switched_off' ? 'The Assistant is switched off.' : 'The Assistant is not set up for your organisation yet.'}
+    <section aria-label="ClaimTrace Assistant" className="as" data-testid="assistant-panel">
+      <div className="as-top">
+        <span className="as-label" data-testid="assistant-label">SYNTHETIC DATA, no real people</span>
+        <button type="button" className="as-link" onClick={() => onNavigate('/ai-agents/team')} data-testid="assistant-admin">Admin</button>
+      </div>
+      {off && (
+        <p role="status" className="as-alert" data-testid="assistant-unavailable">
+          {status?.reason === 'switched_off' ? 'The Assistant is switched off.' : 'The Assistant is not set up for your organisation yet.'}
         </p>
       )}
-      {error && <p role="alert" className="ao-alert" data-testid="assistant-error">{error}</p>}
+      {error && <p role="alert" className="as-alert" data-testid="assistant-error">{error}</p>}
+      {note && <p role="status" className="as-note" data-testid="assistant-note">{note}</p>}
 
-      <h3>Needs your OK{waiting.length ? ` (${waiting.length})` : ''}</h3>
-      {waiting.length === 0 && <p className="ao-muted" data-testid="assistant-no-waiting">Nothing waiting.</p>}
-      <ul className="ao-cards" data-testid="assistant-proposals">
-        {waiting.map((p) => (
-          <li key={p.proposal_id} className="ao-card" data-testid="assistant-proposal">
-            <strong>{p.case_id} · {KIND_LABEL[p.kind] ?? p.kind}</strong>
-            <div>{p.title}</div>
-            <div className="ao-muted">{p.why}</div>
-            {p.draft && <details><summary>Draft</summary><pre style={{ whiteSpace: 'pre-wrap' }}>{p.draft}</pre></details>}
-            <div className="ao-actions">
-              <button type="button" className="ao-btn" disabled={busy} onClick={() => decide(p, 'approve')}>Approve</button>
-              <button type="button" className="ao-btn ghost" disabled={busy} onClick={() => decide(p, 'decline')}>Not now</button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <div className="as-grid">
+        <div>
+          <h2 className="as-h as-h-ok">Needs your OK ({waiting.length})</h2>
+          {waiting.length === 0 && <p className="as-muted" data-testid="assistant-no-waiting">Nothing waiting.</p>}
+          <ul className="as-cards" data-testid="assistant-proposals">
+            {waiting.slice(0, 6).map((p) => <Card key={p.proposal_id} p={p} busy={busy} decide={decide} opened={opened} />)}
+          </ul>
+          {waiting.length > 6 && <p className="as-muted">{waiting.length - 6} more waiting.</p>}
+        </div>
+        <div>
+          <h2 className="as-h">Start a task</h2>
+          <div className="as-tasks" data-testid="assistant-tasks">
+            {TASKS.map((t) => (
+              <button key={t.id} type="button" className="as-task" disabled={busy || off || !caseId} onClick={() => void run(t.id, '', t.label)} data-testid={`assistant-task-${t.id}`}>{t.label}</button>
+            ))}
+          </div>
+        </div>
+      </div>
 
-      <h3>Ask {status?.bot.name ?? 'ClaimTrace Assistant'}</h3>
-      <ol className="ao-chat" data-testid="assistant-chat">
-        {turns.map((t, i) => (
-          <li key={i} className={t.who === 'you' ? 'ao-chat-you' : 'ao-chat-bot'}>
-            <div style={{ whiteSpace: 'pre-wrap' }}>{t.text}</div>
-            {t.standIn && <div className="ao-muted">Stand-in answer from ClaimTrace rules. No AI model is connected yet.</div>}
-          </li>
-        ))}
-      </ol>
-      <form onSubmit={ask} className="ao-assistant-form">
-        <label>Case
-          <select value={caseId} onChange={(e) => { setCaseId(e.target.value); setConv(undefined); }} data-testid="assistant-case">
+      {turns.length > 0 && (
+        <ol className="as-chat" data-testid="assistant-chat" aria-live="polite">
+          {turns.slice(-8).map((t, i) => t.who === 'you'
+            ? <li key={i} className="as-you">{t.text}</li>
+            : (
+              <li key={i} className={t.room ? 'as-room' : 'as-bot-wrap'} data-testid={t.room ? 'assistant-room' : undefined}>
+                {(t.answers ?? []).map((a) => (
+                  <div key={a.bot.id} className="as-bot" data-testid="assistant-answer">
+                    {t.room && <div className="as-bot-name">{a.bot.name}</div>}
+                    <div className="as-bot-text">{a.reply}</div>
+                  </div>
+                ))}
+                {t.answers?.some((a) => a.stand_in) && <div className="as-muted as-small">Answered by ClaimTrace rules. No AI model connected yet.</div>}
+              </li>
+            ))}
+          <div ref={chatEnd} />
+        </ol>
+      )}
+
+      <form onSubmit={ask} className="as-ask" aria-label="Ask about a case">
+        <div className="as-ask-label">Ask about a case</div>
+        <div className="as-ask-row">
+          <select value={caseId} onChange={(e) => { setCaseId(e.target.value); setConv(undefined); }} aria-label="Case" data-testid="assistant-case">
             {cases.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
-        </label>
-        <textarea value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about this case" rows={2} maxLength={2000} data-testid="assistant-question" aria-label="Question" />
-        <button type="submit" className="ao-btn" disabled={busy || !question.trim() || !caseId || status?.available === false} data-testid="assistant-ask">Ask</button>
+          <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What should a human reviewer check?" maxLength={2000} aria-label="Question" data-testid="assistant-question" />
+          <button type="button" className={team ? 'as-btn ghost is-on' : 'as-btn ghost'} aria-pressed={team} onClick={() => setTeam((v) => !v)} title="Ask every bot in the group room" data-testid="assistant-team">Team</button>
+          <button type="submit" className="as-btn" disabled={busy || off || !question.trim() || !caseId} data-testid="assistant-ask">Ask</button>
+        </div>
       </form>
+    </section>
+  );
+}
+
+/** Admin → Assistant log: status, the group room's bots and their limits, and the audit download. */
+export function AssistantLog() {
+  const [status, setStatus] = React.useState<Status | null>(null);
+  const [rows, setRows] = React.useState<Array<Record<string, unknown>>>([]);
+  const [error, setError] = React.useState('');
+  React.useEffect(() => {
+    api<Status>('/status').then(setStatus).catch((e: Error) => setError(e.message));
+    api<{ rows: Array<Record<string, unknown>> }>('/audit').then((j) => setRows(j.rows.slice(-50).reverse())).catch((e: Error) => setError(e.message));
+  }, []);
+  const download = async () => {
+    try {
+      const r = await fetch('/api/assistant/audit?format=csv', { headers: authHeader() });
+      if (!r.ok) throw new Error('Your role cannot download the Assistant log.');
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement('a'); a.href = url; a.download = 'claimtrace-assistant-audit.csv'; a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { setError((e as Error).message); }
+  };
+  return (
+    <section aria-label="Assistant log" className="ao-card" data-testid="assistant-log">
+      <p className="ao-muted"><strong>SYNTHETIC DATA, no real people.</strong> Who asked, which bot, what it saw, what it suggested, who decided. Nothing is ever executed by a bot.</p>
+      {error && <p role="alert" className="ao-alert">{error}</p>}
+      {status && <p>Assistant: <strong>{status.available ? 'on' : status.reason === 'switched_off' ? 'switched off' : 'not set up for this organisation'}</strong>. Answers come from ClaimTrace rules; no AI model is connected.</p>}
+      {status && (
+        <table className="ao-table"><caption>Group room bots</caption><thead><tr><th>Bot</th><th>Limit</th></tr></thead>
+          <tbody>{status.room.map((b) => <tr key={b.id}><td>{b.name}</td><td>{b.preset}</td></tr>)}</tbody></table>
+      )}
+      <button type="button" className="ao-btn" onClick={() => void download()} data-testid="assistant-log-download">Download log (spreadsheet)</button>
+      <table className="ao-table"><caption>Latest 50 entries</caption><thead><tr><th>When</th><th>What</th><th>Who</th><th>Case</th><th>Result</th></tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i}><td>{String(r.at ?? '').replace('T', ' ').slice(0, 16)}</td><td>{String(r.type)}{r.task ? ` · ${String(r.task)}` : ''}</td><td>{String(r.user ?? '')}</td><td>{String(r.case_id ?? '')}</td><td>{String(r.decision ?? r.outcome ?? '')}</td></tr>)}</tbody></table>
     </section>
   );
 }

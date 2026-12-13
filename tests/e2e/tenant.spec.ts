@@ -461,6 +461,10 @@ test('audit actor is the signed-in user, journey is on the first screen, sidebar
   await nav.locator('summary[title="AI agents"]').click();
   await nav.getByRole('button', { name: 'AI agents', exact: true }).click();
   await expect(page).toHaveURL(/\/ai-agents$/);
+  // AI agents opens on the Assistant; the technical areas sit behind Admin.
+  await expect(page.getByTestId('assistant-panel')).toBeVisible();
+  await page.getByTestId('assistant-admin').click();
+  await expect(page).toHaveURL(/\/ai-agents\/team$/);
   await page.getByRole('tab', { name: 'Run an agent', exact: true }).click();
   await page.getByRole('button', { name: 'Team chat', exact: true }).click();
   await expect(page).toHaveURL(/\/ai-agents\/chat$/); await expect(present.chat()).toBeVisible(); await expect(present.voice()).toHaveCount(0);

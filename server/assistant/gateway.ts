@@ -21,8 +21,9 @@ import { authUserOf } from '../auth';
 import { slidingLimiter } from '../slidingLimiter';
 import { canRoleApproveAgentProposal } from '../../src/lib/engine/claimsAgents';
 import type { RoleId } from '../../src/lib/engine/types';
-import { CLAIMTRACE_ASSISTANT_BOT, type CaseContext } from './backend';
-import { PolicyViolation, PRESETS, sanitizeBackendResult, type Proposal } from './policy';
+import { CLAIMTRACE_ASSISTANT_BOT, ROOM_BOTS, TASKS, botById, isTask, type CaseContext, type PeerCase, type TaskId } from './backend';
+import { registerLink } from './allowlist';
+import { PolicyViolation, PRESETS, sanitizeBackendResult, type Proposal, type VerifyResult } from './policy';
 
 export const SYNTHETIC_LABEL = 'SYNTHETIC DATA, no real people';
 
@@ -30,6 +31,8 @@ export interface GatewayDeps {
   env?: NodeJS.ProcessEnv;
   /** Synthetic case context from the signed-in tenant's workspace. Throws when the case is unknown. */
   caseContext: (req: express.Request, caseId: string) => CaseContext;
+  /** Minimal facts about the other sample cases in the signed-in workspace (for "Find connections"). */
+  peers?: (req: express.Request) => PeerCase[];
   actor: (req: express.Request) => { role: RoleId; userId: string; displayName: string };
   /** ClaimTrace's main audit log (ids only, never chat text). */
   audit?: (req: express.Request, row: { actor_role: RoleId; actor_id: string; action: string; object_type: string; object_id: string; details?: Record<string, unknown> }) => Promise<unknown> | unknown;
@@ -88,6 +91,10 @@ export class AssistantLedger {
   }
 }
 
+/** Adds the register start page to check cards. The link only ever comes from the approved list. */
+const present = (p: Proposal) => (p.kind === 'verify' ? { ...p, link: registerLink(p.register) } : p);
+const VERIFY_RESULTS: Record<string, VerifyResult> = { found: 'found', not_found: 'not_found', unclear: 'unclear' };
+
 const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""').replace(/^([=+\-@\t\r])/, "'$1")}"`;
 
@@ -122,6 +129,8 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       reason: !on ? 'switched_off' : !svc ? 'not_set_up_for_your_organisation' : null,
       bot: { id: CLAIMTRACE_ASSISTANT_BOT.id, name: CLAIMTRACE_ASSISTANT_BOT.name, preset: PRESETS[CLAIMTRACE_ASSISTANT_BOT.preset].label },
       awaiting_approval: s.ledger.proposals().filter((p) => p.status === 'awaiting_approval').length,
+      tasks: (Object.keys(TASKS) as Array<keyof typeof TASKS>).filter((t) => t !== 'ask').map((id) => ({ id, label: TASKS[id].label })),
+      room: ROOM_BOTS.map((b) => ({ id: b.id, name: b.name, preset: PRESETS[b.preset].label })),
       label: SYNTHETIC_LABEL,
     });
   });
@@ -134,12 +143,19 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     if (!svc) return res.status(503).json({ error: 'The Assistant is not set up for your organisation yet.', code: 'NOT_SET_UP' });
     if (!limiter.allow(`${s.tenant}:${actor.userId}`)) return res.status(429).json({ error: 'Too many questions. Wait a few minutes.', code: 'RATE_LIMIT' });
     const caseId = String(req.body?.case_id ?? '');
-    const question = String(req.body?.question ?? '').trim();
+    const task: TaskId = isTask(req.body?.task) ? req.body.task : 'ask';
+    const room = req.body?.room === true;
+    const question = String(req.body?.question ?? '').trim() || TASKS[task].question;
     if (!CASE_RE.test(caseId)) return res.status(400).json({ error: 'Pick a case first.' });
     if (!question || question.length > 2000) return res.status(400).json({ error: 'Ask a question of up to 2,000 characters.' });
+    const botIds = room ? ROOM_BOTS.map((b) => b.id) : [CLAIMTRACE_ASSISTANT_BOT.id];
     let ctx: CaseContext;
     try { ctx = deps.caseContext(req, caseId); } catch { return res.status(404).json({ error: 'That case is not in your workspace.' }); }
     if (ctx?.synthetic_only !== true) return res.status(403).json({ error: 'Sample cases only.', code: 'SYNTHETIC_ONLY' });
+    if (task === 'find_connections' && deps.peers) {
+      // Only the four fields the connections check needs, from this insurer's own sample book.
+      ctx = { ...ctx, peers: deps.peers(req).slice(0, 500).map((p) => ({ claim_id: String(p.claim_id), parlour_name: p.parlour_name, certifier_cluster_id: p.certifier_cluster_id ?? null, avs_r_status: p.avs_r_status })) };
+    }
     const saw = {
       case_id: caseId,
       evidence_items: ctx.related_evidence.length,
@@ -147,22 +163,42 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       recovery_cases: ctx.related_recovery_cases.length,
       context_sha256: sha256(JSON.stringify(ctx)),
     };
-    const base = { at: now().toISOString(), tenant: s.tenant, user: actor.userId, role: actor.role, bot: CLAIMTRACE_ASSISTANT_BOT.id, case_id: caseId };
+    const base = { at: now().toISOString(), tenant: s.tenant, user: actor.userId, role: actor.role, bot: room ? 'group-room' : CLAIMTRACE_ASSISTANT_BOT.id, case_id: caseId, task, room };
     try {
       const r = await doFetch(`${svc.origin}/v1/ask`, {
         method: 'POST',
         redirect: 'error',
         signal: AbortSignal.timeout(30_000),
         headers: { authorization: `Bearer ${svc.secret}`, 'x-ct-tenant': s.tenant, 'content-type': 'application/json' },
-        body: JSON.stringify({ bot_id: CLAIMTRACE_ASSISTANT_BOT.id, question, case_context: ctx, conversation_id: req.body?.conversation_id }),
+        body: JSON.stringify({ ...(room ? { bot_ids: botIds } : { bot_id: botIds[0] }), task, question, case_context: ctx, conversation_id: req.body?.conversation_id }),
       });
       if (!r.ok) throw new Error(`service_status_${r.status}`);
       const raw = await r.json();
-      const safe = sanitizeBackendResult(raw, { preset: CLAIMTRACE_ASSISTANT_BOT.preset, botId: CLAIMTRACE_ASSISTANT_BOT.id, caseId, now, newId: () => `prp_${crypto.randomBytes(8).toString('hex')}` });
-      if (safe.proposals.length) s.ledger.saveProposals([...s.ledger.proposals(), ...safe.proposals]);
-      s.ledger.append({ ...base, type: 'ask', question, saw, reply: safe.reply, indicators: safe.indicators, proposals: safe.proposals.map((p) => ({ id: p.proposal_id, kind: p.kind })), backend: String(raw.backend ?? ''), stand_in: safe.stand_in, outcome: 'answered', executed: false });
-      await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: 'ASSISTANT_ASKED', object_type: 'claim', object_id: caseId, details: { bot: CLAIMTRACE_ASSISTANT_BOT.id, proposals: safe.proposals.length, stand_in: safe.stand_in, executed: false } });
-      res.json({ ...safe, conversation_id: typeof raw.conversation_id === 'string' ? raw.conversation_id : undefined, bot: { id: CLAIMTRACE_ASSISTANT_BOT.id, name: CLAIMTRACE_ASSISTANT_BOT.name }, label: SYNTHETIC_LABEL });
+      const rawAnswers: Array<Record<string, unknown>> = Array.isArray(raw?.answers) ? raw.answers : [raw];
+      const answers: Array<{ bot: { id: string; name: string }; reply: string; indicators: string[]; sources: string[]; stand_in: boolean }> = [];
+      const proposals: Proposal[] = [];
+      for (const a of rawAnswers.slice(0, botIds.length)) {
+        // Each bot is held to its own preset; a bot the room did not ask for is refused.
+        const bot = botById(a?.bot_id ?? botIds[0]);
+        if (!bot || !botIds.includes(bot.id)) throw new PolicyViolation('UNKNOWN_BOT', 'An answer came from a bot that was not asked. Nothing was accepted.');
+        const safe = sanitizeBackendResult(a as never, { preset: bot.preset, botId: bot.id, caseId, now, newId: () => `prp_${crypto.randomBytes(8).toString('hex')}` });
+        answers.push({ bot: { id: bot.id, name: bot.name }, reply: safe.reply, indicators: safe.indicators, sources: safe.sources, stand_in: safe.stand_in });
+        for (const p of safe.proposals) if (!proposals.some((q) => q.kind === p.kind && q.title === p.title)) proposals.push(p);
+      }
+      if (!answers.length) throw new PolicyViolation('BAD_BACKEND_RESULT', 'The assistant service returned no answer.');
+      const lead = answers.find((a) => a.bot.id === CLAIMTRACE_ASSISTANT_BOT.id) ?? answers[answers.length - 1];
+      // Asking again does not pile up cards: a card already waiting for the same case and step is reused.
+      const existing = s.ledger.proposals();
+      const fresh: Proposal[] = [];
+      for (let i = 0; i < proposals.length; i += 1) {
+        const p = proposals[i];
+        const same = existing.find((q) => q.status === 'awaiting_approval' && q.case_id === p.case_id && q.kind === p.kind && q.title === p.title);
+        if (same) proposals[i] = same; else fresh.push(p);
+      }
+      if (fresh.length) s.ledger.saveProposals([...existing, ...fresh]);
+      s.ledger.append({ ...base, type: 'ask', question, saw, reply: lead.reply, answers: answers.map((a) => ({ bot: a.bot.id, reply: a.reply })), indicators: lead.indicators, proposals: proposals.map((p) => ({ id: p.proposal_id, kind: p.kind })), backend: String(raw.backend ?? ''), stand_in: lead.stand_in, outcome: 'answered', executed: false });
+      await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: 'ASSISTANT_ASKED', object_type: 'claim', object_id: caseId, details: { bot: base.bot, task, bots: answers.length, proposals: proposals.length, stand_in: lead.stand_in, executed: false } });
+      res.json({ reply: lead.reply, indicators: lead.indicators, sources: lead.sources, stand_in: lead.stand_in, answers, proposals: proposals.map(present), task, room, conversation_id: typeof raw.conversation_id === 'string' ? raw.conversation_id : undefined, bot: lead.bot, label: SYNTHETIC_LABEL });
     } catch (e) {
       const code = e instanceof PolicyViolation ? e.code : 'SERVICE_UNAVAILABLE';
       s.ledger.append({ ...base, type: 'refused', question, saw, outcome: code, executed: false });
@@ -174,27 +210,46 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
 
   router.get('/proposals', (req, res) => {
     const s = scope(req, res); if (!s) return;
-    const list = s.ledger.proposals().sort((a, b) => Number(b.status === 'awaiting_approval') - Number(a.status === 'awaiting_approval') || b.created_at.localeCompare(a.created_at));
-    res.json({ proposals: list.slice(0, 100), label: SYNTHETIC_LABEL });
+    // Waiting cards first, most urgent kind first (money held, then drafts, then checks), newest first.
+    const urgency: Record<string, number> = { hold: 0, pay: 1, send: 2, contact: 3, verify: 4, change_claim: 5 };
+    const list = s.ledger.proposals().sort((a, b) => Number(b.status === 'awaiting_approval') - Number(a.status === 'awaiting_approval')
+      || (urgency[a.kind] ?? 9) - (urgency[b.kind] ?? 9) || b.created_at.localeCompare(a.created_at));
+    res.json({ proposals: list.slice(0, 100).map(present), label: SYNTHETIC_LABEL });
   });
 
   router.post('/proposals/:id/decision', async (req, res) => {
     const s = scope(req, res); if (!s) return;
     const actor = deps.actor(req);
     const decision = String(req.body?.decision ?? '');
-    if (!['approve', 'decline'].includes(decision)) return res.status(400).json({ error: 'Choose approve or decline.' });
     if (!canRoleApproveAgentProposal(actor.role)) return res.status(403).json({ error: 'Your role cannot approve Assistant proposals.', code: 'ROLE_NOT_ALLOWED' });
     const list = s.ledger.proposals();
     const p = list.find((x) => x.proposal_id === req.params.id);
     if (!p) return res.status(404).json({ error: 'No such proposal in your organisation.' });
+    // Action cards: approve or decline. Check cards: the person records what they found, or skips.
+    const allowed = p.kind === 'verify' ? ['found', 'not_found', 'unclear', 'skip'] : ['approve', 'decline'];
+    if (!allowed.includes(decision)) return res.status(400).json({ error: `Choose ${allowed.join(', ')}.` });
     if (p.status !== 'awaiting_approval') return res.status(409).json({ error: 'Already decided.' });
-    p.status = decision === 'approve' ? 'approved' : 'declined';
+    if (p.kind === 'verify') {
+      p.status = decision === 'skip' ? 'declined' : 'recorded';
+      if (decision !== 'skip') p.result = VERIFY_RESULTS[decision];
+    } else p.status = decision === 'approve' ? 'approved' : 'declined';
     p.decided_by = actor.userId;
     p.decided_at = now().toISOString();
     s.ledger.saveProposals(list);
-    s.ledger.append({ at: p.decided_at, tenant: s.tenant, user: actor.userId, role: actor.role, bot: p.bot_id, case_id: p.case_id, type: 'decision', proposal_id: p.proposal_id, kind: p.kind, decision: p.status, executed: false });
-    await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: p.status === 'approved' ? 'ASSISTANT_PROPOSAL_APPROVED' : 'ASSISTANT_PROPOSAL_DECLINED', object_type: 'claim', object_id: p.case_id, details: { proposal_id: p.proposal_id, kind: p.kind, executed: false } });
-    res.json({ proposal: p, executed: false, note: p.status === 'approved' ? 'Approved and recorded. Nothing was sent or changed automatically. A person carries out the step in ClaimTrace.' : 'Declined and recorded.' });
+    s.ledger.append({ at: p.decided_at, tenant: s.tenant, user: actor.userId, role: actor.role, bot: p.bot_id, case_id: p.case_id, type: 'decision', proposal_id: p.proposal_id, kind: p.kind, decision: p.result ? `${p.status}:${p.result}` : p.status, executed: false });
+    await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: p.status === 'approved' ? 'ASSISTANT_PROPOSAL_APPROVED' : p.status === 'recorded' ? 'ASSISTANT_CHECK_RECORDED' : 'ASSISTANT_PROPOSAL_DECLINED', object_type: 'claim', object_id: p.case_id, details: { proposal_id: p.proposal_id, kind: p.kind, result: p.result ?? null, executed: false } });
+    res.json({ proposal: present(p), executed: false, note: p.status === 'approved' ? 'Approved and recorded. Nothing was sent or changed automatically. A person carries out the step in ClaimTrace.' : p.status === 'recorded' ? 'Your check result is recorded.' : 'Declined and recorded.' });
+  });
+
+  // A person opened the register page for a check card: logged with the time (who, which register).
+  router.post('/proposals/:id/opened', (req, res) => {
+    const s = scope(req, res); if (!s) return;
+    const actor = deps.actor(req);
+    const p = s.ledger.proposals().find((x) => x.proposal_id === req.params.id);
+    if (!p || p.kind !== 'verify') return res.status(404).json({ error: 'No such check in your organisation.' });
+    const link = registerLink(p.register);
+    s.ledger.append({ at: now().toISOString(), tenant: s.tenant, user: actor.userId, role: actor.role, bot: p.bot_id, case_id: p.case_id, type: 'opened_register', proposal_id: p.proposal_id, register: link?.id ?? null, url: link?.url ?? null, executed: false });
+    res.json({ ok: true, link });
   });
 
   router.get('/audit', (req, res) => {
@@ -203,11 +258,11 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     if (!canRoleApproveAgentProposal(actor.role)) return res.status(403).json({ error: 'Your role cannot export the Assistant audit log.', code: 'ROLE_NOT_ALLOWED' });
     const rows = s.ledger.rows();
     if (req.query.format === 'csv') {
-      const head = ['when', 'type', 'who_asked', 'role', 'bot', 'case', 'question', 'what_it_saw', 'what_it_did', 'proposal', 'decision', 'executed'];
+      const head = ['when', 'type', 'who_asked', 'role', 'bot', 'task', 'case', 'question', 'what_it_saw', 'what_it_did', 'proposal', 'decision', 'executed'];
       const lines = rows.map((r) => [
-        r.at, r.type, r.user, r.role, r.bot, r.case_id, r.question ?? '',
+        r.at, r.type, r.user, r.role, r.bot, r.task ?? '', r.case_id, r.question ?? '',
         r.saw ? JSON.stringify(r.saw) : '',
-        r.type === 'ask' ? `${String(r.reply ?? '').slice(0, 500)} | proposals: ${JSON.stringify(r.proposals ?? [])}` : String(r.outcome ?? ''),
+        r.type === 'ask' ? `${(Array.isArray(r.answers) ? (r.answers as Array<{ bot: string; reply: string }>).map((a) => `[${a.bot}] ${a.reply}`).join(' / ') : String(r.reply ?? '')).slice(0, 1500)} | proposals: ${JSON.stringify(r.proposals ?? [])}` : r.type === 'opened_register' ? `opened ${String(r.url ?? '')}` : String(r.outcome ?? ''),
         r.proposal_id ?? '', r.decision ?? '', 'false',
       ].map(csvCell).join(','));
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
