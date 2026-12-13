@@ -6,7 +6,7 @@ useDefault = true
 
 [[allowlists]]
 description = "Generated file-checksum manifests: hex SHA-256 digests next to file names such as OrgAccountAuth.tsx trip the generic key rule; they hold no secrets."
-paths = ['''^docs/delivery/[^/]+\.json$''']
+paths = ['''^docs/delivery/.+\.json$''', '''^osint-worker/spiderfoot-manifest\.json$''']
 
 [[allowlists]]
 description = "Third-party package files (dotenv README examples etc.) that a static-preview branch once committed under node_modules/. Not our code; removed in a7b14f68."
@@ -16,3 +16,9 @@ paths = ['''^node_modules/''']
 description = "Firebase web-app config. Browser-public client identifier by design (src/lib/firebase.ts imports it into the page). Excused for the Google API key rule only, in this file only: any other secret type here still fails. Owner to keep API-key restrictions and Firestore rules tight."
 targetRules = ["gcp-api-key"]
 paths = ['''^firebase-applet-config\.json$''']
+
+[[allowlists]]
+description = "Made-up test passwords in test fixtures (e.g. Synthetic-pass-1 in server/coreDb.test.ts). Excused for the generic key rule only, and only when the whole value starts with Synthetic or Sample."
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = ['''^(Synthetic|Sample)[A-Za-z0-9#!_.-]*$''']

@@ -118,7 +118,7 @@ export function botById(id: unknown): BotDefinition | undefined {
 }
 
 /** Short plain-English line per indicator (the full text stays in the audit log). */
-const PLAIN: Record<string, (f: ClaimAgentFinding) => string> = {
+const PLAIN_TEXT: Record<string, (f: ClaimAgentFinding) => string> = {
   PPR_2A8_INITIAL_SLA_BREACH: () => 'The 2-working-day first response time has passed.',
   PPR_2A8_DISPUTE_CLOCK_ACTIVE: (f) => `Dispute deadline running: ${/(\d+) biz day/.exec(f.summary)?.[1] ?? 'few'} working day(s) left.`,
   PPR_2A8_DISPUTE_CLOCK_BREACHED: () => 'The 14-working-day dispute deadline has passed.',
@@ -133,8 +133,10 @@ const PLAIN: Record<string, (f: ClaimAgentFinding) => string> = {
   GREEN_LANE_CORROBORATION_NOMINAL: () => 'Nothing unusual found in this area.',
   INTEGRATION_SIMULATED_BOUNDARY: () => 'Bureau checks are simulated in this sample, not live.',
 };
+// A Map, not a property lookup: a code such as "constructor" can never reach an inherited function.
+const PLAIN = new Map(Object.entries(PLAIN_TEXT));
 export function plainIndicator(f: ClaimAgentFinding): string {
-  const fn = PLAIN[f.reason_code];
+  const fn = PLAIN.get(f.reason_code);
   if (fn) return fn(f);
   const first = f.summary.split(/(?<=\.)\s/)[0];
   return first.length > 140 ? `${first.slice(0, 137)}…` : first;

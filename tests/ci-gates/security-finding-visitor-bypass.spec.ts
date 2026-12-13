@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 
 const server = fs.readFileSync('server.ts', 'utf8');
 const lineOf = (needle: string) => server.split('\n').findIndex((l) => l.includes(needle)) + 1;
@@ -48,6 +49,7 @@ test('B. in insurer mode an anonymous request gets a fresh visitor workspace, ne
   const { signToken, authSecret } = await import('../../server/auth');
   const iso = workspaceIsolation(new NahaShieldStore());
   const app = express();
+  app.use(rateLimit({ windowMs: 60_000, limit: 1000, standardHeaders: 'draft-8', legacyHeaders: false }));
   app.use('/api', iso.middleware);
   app.get('/api/state', (_req, res) => res.json({ workspace: iso.current(), claims: iso.store.getSnapshot().claims_preview.map((c) => c.claim_id) }));
   const srv = app.listen(0, '127.0.0.1');

@@ -7,7 +7,10 @@
       "package": "unzipper",
       "via": "exceljs 4.4.0 (latest; no fixed release)",
       "reason": "Zip Slip when extracting an archive to disk. Only exceljs's streaming WorkbookReader (lib/stream/xlsx/workbook-reader.js) loads unzipper. ClaimTrace reads workbooks with workbook.xlsx.load(buffer) in server/claimsFileParse.ts, which unzips in memory with JSZip and writes no files. Archive entry counts and sizes are bounded before load.",
-      "review_by": "2027-03-11"
+      "review_by": "2027-03-11",
+      "aliases": [
+        "CVE-2026-59972"
+      ]
     }
   ]
 }

@@ -191,7 +191,12 @@ export function applyBotAction(state: RegistryState, a: BotAction, actor: Actor,
     if (!c) throw new BotRuleError(botById(id) ? 409 : 404, botById(id) ? 'READY_MADE' : 'UNKNOWN_BOT', botById(id) ? 'Ready-made bots cannot be edited. Copy one from a template instead.' : 'No such bot in your organisation.');
     return c;
   };
-  const settings = (id: string) => (next.settings[id] ??= {});
+  // Only real bot ids reach here (each caller checks viewOf first); the guard makes that local, so a
+  // key like "__proto__" can never select Object.prototype.
+  const settings = (id: string) => {
+    if (id === '__proto__' || id === 'constructor' || id === 'prototype' || !Object.hasOwn(next.settings, id) && !viewOf(next, id)) throw new BotRuleError(404, 'UNKNOWN_BOT', 'No such bot in your organisation.');
+    return (next.settings[id] ??= {});
+  };
   const fromSpec = (spec: BotSpec) => {
     const base = botById(spec.based_on)!;
     return { name: spec.name, job: spec.job, based_on: base.id, preset: spec.preset, tasks: spec.tasks, instructions: spec.instructions, playbook: base.playbook, rules: base.rules, ...(base.focus ? { focus: [...base.focus] } : {}), ...(base.special ? { special: base.special } : {}) };
@@ -282,7 +287,8 @@ export function applyBotAction(state: RegistryState, a: BotAction, actor: Actor,
       const in_room = l.in_room === undefined ? v.settings.in_room : l.in_room === true;
       if (in_room && !v.settings.in_room && listViews(next).filter((x) => x.settings.in_room).length >= 8) throw new BotRuleError(409, 'ROOM_FULL', 'The group room holds up to 8 bots.');
       if (a.bot_id === 'claimtrace-assistant' && !in_room) throw new BotRuleError(409, 'ROOM_LEAD', 'The ClaimTrace Assistant leads the group room and stays in it.');
-      Object.assign(settings(a.bot_id), { per_hour, per_day, in_room, roles: [...new Set(roles)] });
+      const s = settings(a.bot_id);
+      s.per_hour = per_hour; s.per_day = per_day; s.in_room = in_room; s.roles = [...new Set(roles)];
       return { state: next, bot_id: a.bot_id, summary: `limits: ${per_hour}/hour, ${per_day}/day, room ${in_room ? 'yes' : 'no'}, roles ${roles.length}` };
     }
     case 'stop_all': {
