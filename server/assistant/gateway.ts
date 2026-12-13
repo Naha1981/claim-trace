@@ -23,9 +23,9 @@ import { canRoleApproveAgentProposal } from '../../src/lib/engine/claimsAgents';
 import type { RoleId } from '../../src/lib/engine/types';
 import { CLAIMTRACE_ASSISTANT_BOT, TASKS, isTask, type CaseContext, type PeerCase, type TaskId } from './backend';
 import { BUILD_ROLES, REVIEW_ROLES, STOP_ROLES, refusal, type BotView } from './bots';
-import { registerLink } from './allowlist';
+import { APPROVED_LOOKUP_SITES, registerLink } from './allowlist';
 import { checkScheduleInput, checkStoredSchedule, isDue, isScheduleActor, nextRun, scheduleActorId, SCHEDULE_LIMITS, type Schedule } from './schedules';
-import { cleanSearch, TERMINAL, type LookupStatus } from './lookupPolicy';
+import { checkRegisterPage, readScreenshot } from './registerCheck';
 import { PolicyViolation, PRESETS, sanitizeBackendResult, type Proposal, type VerifyResult } from './policy';
 
 export const SYNTHETIC_LABEL = 'SYNTHETIC DATA, no real people';
@@ -94,22 +94,42 @@ export class AssistantLedger {
   saveProposals(list: Proposal[]): void {
     fs.writeFileSync(path.join(this.dir, 'proposals.json'), JSON.stringify(list.slice(-500)), { mode: 0o600 });
   }
-  /** Small named records next to the ledger (schedules, lookup logging progress). */
-  readMeta<T>(name: 'schedules' | 'lookups' | 'paused-registers', empty: () => T): T {
+  /** Small named records next to the ledger (schedules, paused registers). */
+  readMeta<T>(name: 'schedules' | 'paused-registers', empty: () => T): T {
     try { return JSON.parse(fs.readFileSync(path.join(this.dir, `${name}.json`), 'utf8')) as T; } catch { return empty(); }
   }
-  writeMeta(name: 'schedules' | 'lookups' | 'paused-registers', v: unknown): void {
+  writeMeta(name: 'schedules' | 'paused-registers', v: unknown): void {
     fs.writeFileSync(path.join(this.dir, `${name}.json`), JSON.stringify(v), { mode: 0o600 });
   }
+  /** Register-check screenshots, in this insurer's own folder. The name is checked, then the resolved path must stay inside. */
+  private shotPath(name: string): string | null {
+    if (!SHOT_NAME.test(name)) return null;
+    const dir = path.resolve(this.dir, 'register-checks');
+    const f = path.resolve(dir, name);
+    return f.startsWith(dir + path.sep) ? f : null;
+  }
+  saveShot(name: string, bytes: Buffer): boolean {
+    const f = this.shotPath(name);
+    if (!f) return false;
+    fs.mkdirSync(path.dirname(f), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(f, bytes, { mode: 0o600 });
+    return true;
+  }
+  readShot(name: string): Buffer | null {
+    const f = this.shotPath(name);
+    if (!f) return null;
+    try { return fs.readFileSync(f); } catch { return null; }
+  }
 }
+const SHOT_NAME = /^prp_[a-f0-9]{8,32}-\d{13}\.(png|jpg)$/;
 
 /** Adds the register start page to check cards. The link only ever comes from the approved list. */
-/** Why "Not found" cannot be recorded on this check card, or null. A lookup whose page looked different
- *  never tells us someone is not on a register (owner, 13 Dec). */
+/** Why "Not found" cannot be recorded on this check card, or null. A register page that looked different
+ *  never tells us someone is not on that register (owner, 13 Dec). */
 const notFoundOff = (p: Proposal, paused: ReadonlySet<string>): string | null => {
   if (p.kind !== 'verify') return null;
-  if (p.lookup_changed) return 'The lookup for this check hit a page that looks different. Not found cannot be recorded from it. Open the register yourself, then record Found or Can\'t tell.';
-  if (p.register && paused.has(p.register)) return 'Lookups on this register are paused because its page looked different. Not found cannot be recorded until Forensics or Compliance re-checks it.';
+  if (p.page_changed) return 'The register page looked different on this check. Not found cannot be recorded from it. Record Found or Can\'t tell.';
+  if (p.register && paused.has(p.register)) return 'This register is paused because its page looked different. Not found cannot be recorded until Forensics or Compliance re-checks it.';
   return null;
 };
 const present = (p: Proposal, paused: ReadonlySet<string> = new Set<string>()) => {
@@ -130,6 +150,8 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
   const router = express.Router();
   // Every door is rate-limited before any sign-in, secret or storage check.
   router.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
+  // A check result may carry one screenshot (at most 3 MB, base64): only that door takes a bigger body.
+  router.use('/proposals/:id/decision', express.json({ limit: '5mb' }));
   router.use(express.json({ limit: '64kb' }));
   router.use((_req, res, next) => { res.setHeader('Cache-Control', 'private, no-store'); next(); });
 
@@ -163,25 +185,14 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     if (!r.ok || !Array.isArray(r.json.bots)) throw new Error('bots_unavailable');
     return r.json as unknown as BotList;
   };
-  // Registers whose lookups are paused (page looked different). The insurer's copy holds the truth;
-  // this organisation's log keeps a copy for the card list, refreshed whenever the copy is asked.
-  const pausedFrom = (json: Record<string, unknown>): string[] | null => {
-    if (!Array.isArray(json.registers)) return null;
-    return (json.registers as Array<{ id?: unknown; paused?: unknown }>).filter((x) => x && x.paused && typeof x.id === 'string' && registerLink(x.id)).map((x) => String(x.id));
+  // Registers paused because a person reported their page looks different. Kept in this
+  // insurer's own log folder; only Forensics or Compliance switch a register back on.
+  type Pause = { at: string; by: string; proposal_id: string };
+  const pausesOf = (ledger: AssistantLedger) => {
+    const raw = ledger.readMeta<Record<string, Pause>>('paused-registers', () => ({}));
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   };
-  const knownPaused = (ledger: AssistantLedger) => new Set(ledger.readMeta<string[]>('paused-registers', () => []));
-  const setKnownPaused = (ledger: AssistantLedger, ids: Iterable<string>) => ledger.writeMeta('paused-registers', [...new Set(ids)].sort());
-  /** Asks the insurer's copy (used before recording a result). Unreachable = the last known list. */
-  const pausedNow = async (tenant: string, ledger: AssistantLedger): Promise<Set<string>> => {
-    const svc = serviceFor(tenant, env);
-    if (svc && assistantSwitchOn(env)) {
-      try {
-        const ids = pausedFrom((await callService(svc, tenant, '/v1/lookups', undefined, 3_000)).json);
-        if (ids) { setKnownPaused(ledger, ids); return new Set(ids); }
-      } catch { /* fall back to the last known list */ }
-    }
-    return knownPaused(ledger);
-  };
+  const pausedSet = (ledger: AssistantLedger) => new Set(Object.keys(pausesOf(ledger)).filter((id) => registerLink(id)));
 
   router.get('/status', async (req, res) => {
     const s = scope(req, res); if (!s) return;
@@ -325,7 +336,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       if (fresh.length) s.ledger.saveProposals([...existing, ...fresh]);
       s.ledger.append({ ...base, type: 'ask', question, saw, reply: lead.reply, answers: answers.map((a) => ({ bot: a.bot.id, reply: a.reply })), indicators: lead.indicators, proposals: proposals.map((p) => ({ id: p.proposal_id, kind: p.kind })), backend: String(raw.backend ?? ''), stand_in: lead.stand_in, outcome: 'answered', executed: false });
       await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: 'ASSISTANT_ASKED', object_type: 'claim', object_id: caseId, details: { bot: base.bot, task, bots: answers.length, proposals: proposals.length, stand_in: lead.stand_in, executed: false } });
-      res.json({ reply: lead.reply, indicators: lead.indicators, sources: lead.sources, stand_in: lead.stand_in, answers, skipped: Array.isArray(raw.skipped) ? raw.skipped : [], proposals: proposals.map((p) => present(p, knownPaused(s.ledger))), task, room, conversation_id: typeof raw.conversation_id === 'string' ? raw.conversation_id : undefined, bot: lead.bot, label: SYNTHETIC_LABEL });
+      res.json({ reply: lead.reply, indicators: lead.indicators, sources: lead.sources, stand_in: lead.stand_in, answers, skipped: Array.isArray(raw.skipped) ? raw.skipped : [], proposals: proposals.map((p) => present(p, pausedSet(s.ledger))), task, room, conversation_id: typeof raw.conversation_id === 'string' ? raw.conversation_id : undefined, bot: lead.bot, label: SYNTHETIC_LABEL });
     } catch (e) {
       const code = e instanceof PolicyViolation ? e.code : 'SERVICE_UNAVAILABLE';
       s.ledger.append({ ...base, type: 'refused', question, saw, outcome: code, executed: false });
@@ -338,7 +349,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
 
   router.get('/proposals', async (req, res) => {
     const s = scope(req, res); if (!s) return;
-    const paused = knownPaused(s.ledger);
+    const paused = pausedSet(s.ledger);
     // Waiting cards first, most urgent kind first (money held, then drafts, then checks), newest first.
     const urgency: Record<string, number> = { hold: 0, pay: 1, send: 2, contact: 3, verify: 4, change_claim: 5 };
     const list = s.ledger.proposals().sort((a, b) => Number(b.status === 'awaiting_approval') - Number(a.status === 'awaiting_approval')
@@ -355,14 +366,51 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     const list = s.ledger.proposals();
     const p = list.find((x) => x.proposal_id === req.params.id);
     if (!p) return res.status(404).json({ error: 'No such proposal in your organisation.' });
-    // Action cards: approve or decline. Check cards: the person records what they found, or skips.
-    const allowed = p.kind === 'verify' ? ['found', 'not_found', 'unclear', 'skip'] : ['approve', 'decline'];
+    // Action cards: approve or decline. Check cards: the person records what they found on the
+    // register (with the page they searched and their own screenshot), reports that the page looks
+    // different, or skips. Nothing here ever opens or searches a register.
+    const allowed = p.kind === 'verify' ? ['found', 'not_found', 'unclear', 'page_changed', 'skip'] : ['approve', 'decline'];
     if (!allowed.includes(decision)) return res.status(400).json({ error: `Choose ${allowed.join(', ')}.` });
     if (p.status !== 'awaiting_approval') return res.status(409).json({ error: 'Already decided.' });
     if (decision === 'not_found') {
-      const off = notFoundOff(p, await pausedNow(s.tenant, s.ledger));
+      const off = notFoundOff(p, pausedSet(s.ledger));
       if (off) return res.status(409).json({ error: off, code: 'NOT_FOUND_OFF_PAGE_CHANGED' });
     }
+    let evidence: Proposal['evidence'] | undefined;
+    if (p.kind === 'verify' && decision !== 'skip') {
+      const register = registerLink(p.register);
+      if (!register) return res.status(409).json({ error: 'This check has no approved register.', code: 'NO_REGISTER' });
+      const rawUrl = typeof req.body?.page_url === 'string' ? req.body.page_url.trim().slice(0, 500) : '';
+      if (rawUrl && !checkRegisterPage(rawUrl, register.id).ok) return res.status(400).json({ error: `The page must be on the ${register.label} site.`, code: 'PAGE_NOT_ON_REGISTER' });
+      const needShot = decision === 'found' || decision === 'not_found';
+      let shot: string | null = null;
+      let shotSha: string | null = null;
+      if (req.body?.screenshot !== undefined && req.body?.screenshot !== null && req.body?.screenshot !== '') {
+        const img = readScreenshot(req.body.screenshot);
+        if (!img.ok) return res.status(400).json({ error: img.error, code: 'BAD_SCREENSHOT' });
+        shot = `${p.proposal_id}-${now().getTime()}.${img.ext}`;
+        if (!s.ledger.saveShot(shot, img.bytes)) return res.status(400).json({ error: 'The screenshot could not be saved.', code: 'BAD_SCREENSHOT' });
+        shotSha = crypto.createHash('sha256').update(img.bytes).digest('hex');
+      } else if (needShot) return res.status(400).json({ error: 'Attach a screenshot of the register page you searched.', code: 'SCREENSHOT_REQUIRED' });
+      evidence = { url: rawUrl || null, at: now().toISOString(), shot, shot_sha256: shotSha };
+      s.ledger.append({ at: evidence.at, tenant: s.tenant, user: actor.userId, role: actor.role, bot: p.bot_id, case_id: p.case_id, type: 'register_check', proposal_id: p.proposal_id, register: register.id, outcome: decision, url: evidence.url, shot: evidence.shot, shot_sha256: evidence.shot_sha256, executed: false });
+    }
+    if (p.kind === 'verify' && decision === 'page_changed') {
+      // The card stays open (Found or Can't tell can still be recorded); the register pauses for everyone.
+      p.page_changed = { at: evidence!.at, by: actor.userId };
+      p.evidence = evidence;
+      s.ledger.saveProposals(list);
+      const pauses = pausesOf(s.ledger);
+      const register = registerLink(p.register)!.id;
+      if (!pauses[register]) {
+        pauses[register] = { at: evidence!.at, by: actor.userId, proposal_id: p.proposal_id };
+        s.ledger.writeMeta('paused-registers', pauses);
+        s.ledger.append({ at: evidence!.at, tenant: s.tenant, user: actor.userId, role: actor.role, type: 'register_paused', register, proposal_id: p.proposal_id, outcome: 'page_changed', executed: false });
+      }
+      await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: 'ASSISTANT_REGISTER_PAGE_CHANGED', object_type: 'register_check', object_id: register, details: { register } });
+      return res.json({ proposal: present(p, pausedSet(s.ledger)), executed: false, note: 'Recorded: the register page looks different. Not found is off for this register until Forensics or Compliance re-checks it.' });
+    }
+    if (evidence) p.evidence = evidence;
     if (p.kind === 'verify') {
       p.status = decision === 'skip' ? 'declined' : 'recorded';
       if (decision !== 'skip') p.result = VERIFY_RESULTS[decision];
@@ -372,7 +420,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     s.ledger.saveProposals(list);
     s.ledger.append({ at: p.decided_at, tenant: s.tenant, user: actor.userId, role: actor.role, bot: p.bot_id, case_id: p.case_id, type: 'decision', proposal_id: p.proposal_id, kind: p.kind, decision: p.result ? `${p.status}:${p.result}` : p.status, executed: false });
     await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: p.status === 'approved' ? 'ASSISTANT_PROPOSAL_APPROVED' : p.status === 'recorded' ? 'ASSISTANT_CHECK_RECORDED' : 'ASSISTANT_PROPOSAL_DECLINED', object_type: 'claim', object_id: p.case_id, details: { proposal_id: p.proposal_id, kind: p.kind, result: p.result ?? null, executed: false } });
-    res.json({ proposal: present(p), executed: false, note: p.status === 'approved' ? 'Approved and recorded. Nothing was sent or changed automatically. A person carries out the step in ClaimTrace.' : p.status === 'recorded' ? 'Your check result is recorded.' : 'Declined and recorded.' });
+    res.json({ proposal: present(p, pausedSet(s.ledger)), executed: false, note: p.status === 'approved' ? 'Approved and recorded. Nothing was sent or changed automatically. A person carries out the step in ClaimTrace.' : p.status === 'recorded' ? 'Your check result is recorded.' : 'Declined and recorded.' });
   });
 
   // A person opened the register page for a check card: logged with the time (who, which register).
@@ -386,130 +434,54 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     res.json({ ok: true, link });
   });
 
-  // ---- Register lookups (Phase E) ------------------------------------------------------
-  // A person starts a lookup in their insurer's own Assistant copy. Each page the browser
-  // visits is written to this insurer's audit log with its time and screenshot fingerprint.
-  const LOOKUP_ID = /^lk_[a-f0-9]{16}$/;
-  const SHOT = /^\d{2}\.png$/;
-  type RunView = { run_id: string; register: string; status: LookupStatus; message: string; changed_sign?: string; steps: Array<{ n: number; url: string; at: string; http_status: number | null; shot: string; shot_sha256: string; stop?: string }>; blocked: Array<{ host: string; at: string; where: string }>; started_at: string; finished_at: string | null; search_used: boolean };
-  const lookupDoor = (req: express.Request, res: express.Response) => {
+  // ---- Register checks (Phase E) --------------------------------------------------------
+  // A person checks the register in their own browser; ClaimTrace only records what they did.
+  const checkDoor = (req: express.Request, res: express.Response) => {
     const s = scope(req, res); if (!s) return null;
     const actor = deps.actor(req);
-    if (!canRoleApproveAgentProposal(actor.role)) { res.status(403).json({ error: 'Your role cannot run register lookups.', code: 'ROLE_NOT_ALLOWED' }); return null; }
-    if (isScheduleActor(actor.userId)) { res.status(403).json({ error: 'A schedule cannot start a lookup.', code: 'SCHEDULE_CANNOT_LOOK_UP' }); return null; }
-    if (!assistantSwitchOn(env)) { res.status(503).json({ error: 'The Assistant is switched off by an administrator.', code: 'ASSISTANT_OFF' }); return null; }
-    const svc = serviceFor(s.tenant, env);
-    if (!svc) { res.status(503).json({ error: 'The Assistant is not set up for your organisation yet.', code: 'NOT_SET_UP' }); return null; }
-    return { ...s, actor, svc };
-  };
-  /** Writes pages not yet in this insurer's audit log, and the result once the run has ended. */
-  const logLookup = (s: { tenant: string; ledger: AssistantLedger }, run: RunView) => {
-    const seen = s.ledger.readMeta<Record<string, { pages: number; done: boolean }>>('lookups', () => ({}));
-    const mark = seen[run.run_id] ?? { pages: 0, done: false };
-    for (const st of run.steps.slice(mark.pages)) {
-      s.ledger.append({ at: st.at, tenant: s.tenant, type: 'lookup_page', run_id: run.run_id, register: run.register, url: st.url, http_status: st.http_status, shot: st.shot, shot_sha256: st.shot_sha256, stop: st.stop ?? null, executed: false });
-    }
-    mark.pages = run.steps.length;
-    if (!mark.done && TERMINAL.includes(run.status)) {
-      mark.done = true;
-      if (run.status === 'page_changed') {
-        // The check card this lookup was started from can no longer record "Not found" (owner, 13 Dec).
-        const list = s.ledger.proposals();
-        const card = list.find((x) => x.kind === 'verify' && x.lookup_run_id === run.run_id);
-        if (card) { card.lookup_changed = true; s.ledger.saveProposals(list); }
-        setKnownPaused(s.ledger, [...knownPaused(s.ledger), run.register]);
-        s.ledger.append({ at: run.finished_at ?? now().toISOString(), tenant: s.tenant, type: 'register_paused', run_id: run.run_id, register: run.register, outcome: 'page_changed', ...(run.changed_sign ? { sign: run.changed_sign } : {}), executed: false });
-      }
-      s.ledger.append({ at: run.finished_at ?? now().toISOString(), tenant: s.tenant, type: 'lookup_finished', run_id: run.run_id, register: run.register, outcome: run.status, pages: run.steps.length, blocked: run.blocked.map((b) => b.host).slice(0, 20), executed: false });
-    }
-    seen[run.run_id] = mark;
-    const keys = Object.keys(seen);
-    for (const k of keys.slice(0, Math.max(0, keys.length - 200))) delete seen[k];
-    s.ledger.writeMeta('lookups', seen);
+    if (!canRoleApproveAgentProposal(actor.role)) { res.status(403).json({ error: 'Your role cannot see register checks.', code: 'ROLE_NOT_ALLOWED' }); return null; }
+    return { ...s, actor };
   };
 
-  router.get('/lookups', async (req, res) => {
-    const d = lookupDoor(req, res); if (!d) return;
-    try {
-      const r = await callService(d.svc, d.tenant, '/v1/lookups', undefined, 10_000);
-      const ids = pausedFrom(r.json);
-      if (ids) setKnownPaused(d.ledger, ids);
-      res.json({ ...r.json, can_resume: BUILD_ROLES.includes(d.actor.role), label: SYNTHETIC_LABEL });
-    } catch { res.status(502).json({ error: 'Could not reach your Assistant copy.', code: 'SERVICE_UNAVAILABLE' }); }
+  // The screenshot a person attached to a check card. This organisation's own cards only.
+  router.get('/proposals/:id/screenshot', (req, res) => {
+    const d = checkDoor(req, res); if (!d) return;
+    const p = d.ledger.proposals().find((x) => x.proposal_id === req.params.id);
+    const shot = p?.kind === 'verify' ? p.evidence?.shot : null;
+    const bytes = shot ? d.ledger.readShot(shot) : null;
+    if (!bytes) return res.status(404).end();
+    res.setHeader('Content-Type', shot!.endsWith('.png') ? 'image/png' : 'image/jpeg');
+    res.send(bytes);
   });
 
-  router.post('/lookups', async (req, res) => {
-    const d = lookupDoor(req, res); if (!d) return;
-    const register = String(req.body?.register ?? '');
-    if (!registerLink(register)) return res.status(400).json({ error: 'That site is not on the approved register list.', code: 'NOT_ON_LIST' });
-    const search = cleanSearch(req.body?.search);
-    if (!search.ok) return res.status(400).json({ error: search.error, code: 'BAD_SEARCH' });
-    // Started from a check card: it must be a waiting check card in this organisation for the same register.
-    const cardId = req.body?.proposal_id === undefined || req.body?.proposal_id === '' ? null : String(req.body.proposal_id).slice(0, 80);
-    const card = cardId ? d.ledger.proposals().find((x) => x.proposal_id === cardId) : null;
-    if (cardId && (!card || card.kind !== 'verify' || card.status !== 'awaiting_approval' || card.register !== register)) return res.status(400).json({ error: 'That check card is not waiting for this register.', code: 'BAD_CARD' });
-    try {
-      const r = await callService(d.svc, d.tenant, '/v1/lookups', { register, search: search.value, actor: { id: d.actor.userId, role: d.actor.role } }, 10_000);
-      if (!r.ok) return res.status(typeof r.json.code === 'string' && r.status >= 400 && r.status < 600 ? r.status : 502).json({ error: typeof r.json.code === 'string' ? String(r.json.error ?? 'Refused.') : 'The lookup could not start. Nothing was done.', code: typeof r.json.code === 'string' ? r.json.code : 'LOOKUP_FAILED' });
-      const runId = String(r.json.run_id ?? '');
-      if (card && LOOKUP_ID.test(runId)) {
-        const list = d.ledger.proposals();
-        const c = list.find((x) => x.proposal_id === card.proposal_id);
-        if (c) { c.lookup_run_id = runId; delete c.lookup_changed; d.ledger.saveProposals(list); }
-      }
-      d.ledger.append({ at: now().toISOString(), tenant: d.tenant, user: d.actor.userId, role: d.actor.role, type: 'lookup_started', run_id: runId, register, question: search.value ? `search: ${search.value}` : '', executed: false });
-      await deps.audit?.(req, { actor_role: d.actor.role, actor_id: d.actor.userId, action: 'ASSISTANT_LOOKUP_STARTED', object_type: 'register_lookup', object_id: runId, details: { register } });
-      res.status(202).json({ run_id: runId, register, status: 'queued', label: SYNTHETIC_LABEL });
-    } catch { res.status(502).json({ error: 'Could not reach your Assistant copy. Nothing was started.', code: 'SERVICE_UNAVAILABLE' }); }
-  });
-
-  router.get('/lookups/:id', async (req, res) => {
-    const d = lookupDoor(req, res); if (!d) return;
-    if (!LOOKUP_ID.test(req.params.id)) return res.status(404).json({ error: 'No such lookup.' });
-    try {
-      const r = await callService(d.svc, d.tenant, `/v1/lookups/${req.params.id}`, undefined, 10_000);
-      if (!r.ok) return res.status(404).json({ error: 'No such lookup in your organisation.' });
-      const run = r.json as unknown as RunView;
-      logLookup(d, run);
-      res.json({ ...run, label: SYNTHETIC_LABEL });
-    } catch { res.status(502).json({ error: 'Could not reach your Assistant copy.', code: 'SERVICE_UNAVAILABLE' }); }
-  });
-
-  router.get('/lookups/:id/shot/:file', async (req, res) => {
-    const d = lookupDoor(req, res); if (!d) return;
-    if (!LOOKUP_ID.test(req.params.id) || !SHOT.test(req.params.file)) return res.status(404).end();
-    try {
-      const r = await doFetch(`${d.svc.origin}/v1/lookups/${req.params.id}/shot/${req.params.file}`, { redirect: 'error', signal: AbortSignal.timeout(10_000), headers: { authorization: `Bearer ${d.svc.secret}`, 'x-ct-tenant': d.tenant } });
-      if (!r.ok || r.headers.get('content-type') !== 'image/png') return res.status(404).end();
-      res.setHeader('Content-Type', 'image/png');
-      res.send(Buffer.from(await r.arrayBuffer()));
-    } catch { res.status(502).end(); }
+  // Recent checks and paused registers.
+  router.get('/register-checks', (req, res) => {
+    const d = checkDoor(req, res); if (!d) return;
+    const pauses = pausesOf(d.ledger);
+    const checks = d.ledger.rows().filter((r) => r.type === 'register_check').slice(-50).reverse()
+      .map((r) => ({ at: r.at, user: r.user, register: r.register, outcome: r.outcome, url: r.url ?? null, proposal_id: r.proposal_id, case_id: r.case_id, has_screenshot: !!r.shot, shot_sha256: r.shot_sha256 ?? null }));
+    res.json({
+      registers: APPROVED_LOOKUP_SITES.map((x) => ({ id: x.id, label: x.label, url: x.start, paused: pauses[x.id] ?? null })),
+      checks,
+      can_resume: BUILD_ROLES.includes(d.actor.role),
+      label: SYNTHETIC_LABEL,
+    });
   });
 
   // Switch a paused register back on (Forensics or Compliance, after re-checking its page by hand).
-  router.post('/lookups/pauses/:register/resume', async (req, res) => {
-    const d = lookupDoor(req, res); if (!d) return;
+  router.post('/register-checks/pauses/:register/resume', async (req, res) => {
+    const d = checkDoor(req, res); if (!d) return;
+    if (isScheduleActor(d.actor.userId)) return res.status(403).json({ error: 'A schedule cannot do this.', code: 'SCHEDULE_CANNOT_DECIDE' });
     if (!BUILD_ROLES.includes(d.actor.role)) return res.status(403).json({ error: 'Only Forensics or Compliance can switch a register back on.', code: 'ROLE_NOT_ALLOWED' });
-    const register = String(req.params.register ?? '');
-    if (!registerLink(register)) return res.status(404).json({ error: 'That register is not paused.' });
-    try {
-      const r = await callService(d.svc, d.tenant, `/v1/lookups/pauses/${register}/resume`, { actor: { id: d.actor.userId, role: d.actor.role } }, 10_000);
-      if (!r.ok) return res.status(r.status === 403 || r.status === 404 ? r.status : 502).json({ error: String(r.json.error ?? 'Could not switch it back on.'), code: r.json.code });
-      setKnownPaused(d.ledger, [...knownPaused(d.ledger)].filter((x) => x !== register));
-      d.ledger.append({ at: now().toISOString(), tenant: d.tenant, user: d.actor.userId, role: d.actor.role, type: 'register_resumed', register, executed: false });
-      await deps.audit?.(req, { actor_role: d.actor.role, actor_id: d.actor.userId, action: 'ASSISTANT_REGISTER_RESUMED', object_type: 'register_lookup', object_id: register, details: { register } });
-      res.json({ ok: true, register });
-    } catch { res.status(502).json({ error: 'Could not reach your Assistant copy.', code: 'SERVICE_UNAVAILABLE' }); }
-  });
-
-  router.post('/lookups/:id/stop', async (req, res) => {
-    const d = lookupDoor(req, res); if (!d) return;
-    if (!LOOKUP_ID.test(req.params.id)) return res.status(404).json({ error: 'No such lookup.' });
-    try {
-      const r = await callService(d.svc, d.tenant, `/v1/lookups/${req.params.id}/stop`, {}, 10_000);
-      d.ledger.append({ at: now().toISOString(), tenant: d.tenant, user: d.actor.userId, role: d.actor.role, type: 'lookup_stop_pressed', run_id: req.params.id, executed: false });
-      res.status(r.ok ? 200 : 404).json(r.ok ? { ok: true } : { error: 'That lookup is not running.' });
-    } catch { res.status(502).json({ error: 'Could not reach your Assistant copy.', code: 'SERVICE_UNAVAILABLE' }); }
+    const register = registerLink(req.params.register)?.id;
+    const pauses = pausesOf(d.ledger);
+    if (!register || !pauses[register]) return res.status(404).json({ error: 'That register is not paused.' });
+    const was = pauses[register];
+    delete pauses[register];
+    d.ledger.writeMeta('paused-registers', pauses);
+    d.ledger.append({ at: now().toISOString(), tenant: d.tenant, user: d.actor.userId, role: d.actor.role, type: 'register_resumed', register, executed: false });
+    await deps.audit?.(req, { actor_role: d.actor.role, actor_id: d.actor.userId, action: 'ASSISTANT_REGISTER_RESUMED', object_type: 'register_check', object_id: register, details: { register } });
+    res.json({ ok: true, register, was });
   });
 
   // ---- Scheduled tasks (Phase E): drafts only --------------------------------------------

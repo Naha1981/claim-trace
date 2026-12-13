@@ -640,20 +640,6 @@
       "assessment": "Lexical source signal only; review identifies auth/claim drafts vs presentation preferences. Not proof a live persistence call runs."
     },
     {
-      "path": "src/components/agentOps/AssistantLookups.tsx",
-      "signals": [
-        "sessionStorage"
-      ],
-      "assessment": "Lexical source signal only; existing auth session header or presentation preference read. No claim data stored in browser. Not proof a live persistence call runs."
-    },
-    {
-      "path": "src/components/agentOps/AssistantPanel.tsx",
-      "signals": [
-        "sessionStorage"
-      ],
-      "assessment": "Lexical source signal only; existing auth session header or presentation preference read. No claim data stored in browser. Not proof a live persistence call runs."
-    },
-    {
       "path": "src/components/BeforePayoutView.tsx",
       "signals": [
         "localStorage"
@@ -1216,9 +1202,7 @@
     "server/verificationCosts.ts": "66373a05da15b003349fee8a2edf35e643fbcd0c645ce0790550bc473e611323",
     "src/lib/engine/verificationCosts.ts": "ba657e4409d2009946a838d68c82389a94d595c313d5de6955796ae40b758bb8",
     "src/components/BeforePayoutView.tsx": "791ab8398ff2dd278dad71790e33e30cce68c44b93a0c8dd7eace8e48fefe5aa",
-    "src/components/useIssuerCheckStatus.ts": "a0b9c0c43d4c66b0e000dacadd10c7d9fa02b85f8f99a174ad6362102cde56f2",
-    "src/components/agentOps/AssistantLookups.tsx": "c721baf6096d075fdf635330b8cf1ae70a4e1062f4b2b21d1ab0276a1ef00ac1",
-    "src/components/agentOps/AssistantPanel.tsx": "b132f0f1455d0a6611727994bceda1e74a0d0729eaa11afc261fbfc69204a258"
+    "src/components/useIssuerCheckStatus.ts": "a0b9c0c43d4c66b0e000dacadd10c7d9fa02b85f8f99a174ad6362102cde56f2"
   },
   "subsequent_source_reviews": [
     {

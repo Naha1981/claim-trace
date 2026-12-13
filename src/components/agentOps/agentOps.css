@@ -81,6 +81,10 @@
 .as-card-kind { font-size: .78rem; color: var(--ct-muted); }
 .as-card-text { font-size: 1rem; color: var(--ct-ink); }
 .as-card-actions { display: flex; flex-wrap: wrap; gap: var(--ct-space-2); margin-top: 4px; }
+.as-evidence { display: grid; gap: var(--ct-space-2); margin-top: var(--ct-space-2); padding: var(--ct-space-2) var(--ct-space-3); border: 1px solid var(--ct-rule-strong); border-radius: var(--ct-radius); }
+.as-field { display: grid; gap: 4px; font-size: var(--ct-text-sm); }
+.as-field input { font: inherit; }
+.lk-shot-thumb { display: block; max-width: 240px; max-height: 150px; border: 1px solid var(--ct-rule-strong); border-radius: var(--ct-radius); }
 .as-draft { white-space: pre-wrap; font: inherit; font-size: var(--ct-text-sm); background: var(--ct-hover-wash); border-radius: var(--ct-radius); padding: var(--ct-space-2) var(--ct-space-3); margin: 0; }
 .as-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border-radius: var(--ct-radius); border: 1px solid var(--ct-primary); background: var(--ct-primary); color: var(--ct-on-primary); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
 .as-btn:hover:not(:disabled) { background: var(--ct-primary-hover); }
@@ -135,12 +139,6 @@
 .ab-radio input, .ab-check input { margin: 0; }
 .ab-row { display: flex; flex-wrap: wrap; gap: var(--ct-space-3); align-items: end; }
 
-/* Phase E: register lookups live view */
-.lk-live { display: grid; gap: var(--ct-space-2); margin-top: var(--ct-space-3); padding: var(--ct-space-3); border: 1px solid var(--ct-rule-strong); border-radius: var(--ct-radius); background: var(--ct-surface); }
-.lk-head { display: flex; flex-wrap: wrap; gap: var(--ct-space-3); align-items: center; }
-.lk-shot { display: block; width: 100%; max-width: 960px; aspect-ratio: 1280 / 800; border: 1px solid var(--ct-rule-strong); border-radius: var(--ct-radius); background: var(--ct-hover-wash); object-fit: contain; }
-.lk-shot-wait { display: grid; place-items: center; color: var(--ct-muted); }
-.lk-steps { margin: 0; padding-left: 1.2em; font-size: var(--ct-text-sm); }
-.lk-time { font-variant-numeric: tabular-nums; color: var(--ct-muted); }
+/* Phase E: register checks (a person searches the register; the app records it) */
 .lk-url { overflow-wrap: anywhere; }
 .lk-changed { margin: 0; padding: var(--ct-space-2) var(--ct-space-3); border: 1px solid var(--ct-accent); border-left-width: 4px; border-radius: var(--ct-radius); background: var(--ct-hover-wash); color: var(--ct-ink); font-weight: 600; }
