@@ -16,6 +16,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { authUserOf } from '../auth';
 import { slidingLimiter } from '../slidingLimiter';
 import { canRoleApproveAgentProposal } from '../../src/lib/engine/claimsAgents';
@@ -96,6 +97,8 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
   const doFetch = deps.fetchImpl ?? fetch;
   const limiter = slidingLimiter({ max: 30, windowMs: 10 * 60_000, maxKeys: 10_000, now: () => now().getTime() });
   const router = express.Router();
+  // Every door is rate-limited before any sign-in, secret or storage check.
+  router.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
   router.use(express.json({ limit: '64kb' }));
   router.use((_req, res, next) => { res.setHeader('Cache-Control', 'private, no-store'); next(); });
 

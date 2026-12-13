@@ -12,6 +12,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { CLAIMTRACE_ASSISTANT_BOT, type AgentBackend, type CaseContext } from './backend';
 
 export interface ServiceOptions {
@@ -55,6 +56,8 @@ export function createAssistantService(opts: ServiceOptions): express.Express {
   const root = claimStorage(opts.dataDir, opts.tenant);
   const log = opts.log ?? ((l: string) => console.log(l));
   const app = express();
+  // Every door is rate-limited before any sign-in, secret or storage check.
+  app.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
   app.disable('x-powered-by');
 
   app.get('/v1/health', (_req, res) => res.json({ ok: true, service: 'claimtrace-assistant', tenant: opts.tenant, backend: opts.backend.id, stand_in: opts.backend.standIn }));
