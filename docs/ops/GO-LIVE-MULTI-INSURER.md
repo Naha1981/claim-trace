@@ -14,7 +14,9 @@ Render → service **claimtrace-test** → **Manual Deploy** → **Deploy latest
 
 Save, then redeploy. Check: open `/api/ai/status`. It must show `"configured": true` and your provider. It never shows the key.
 
-What the AI does: it writes plain-English drafts (agent chat, team chat, research summaries). Personal details such as ID numbers are removed before anything is sent. It never decides, pays or sends. If the key is wrong, the rules still answer and the screen says the AI draft is not available.
+What the AI does: it writes plain-English drafts (agent chat, team chat, research summaries). ID numbers, phone numbers, email addresses and bank account numbers are removed before anything is sent. Names are not removed. It never decides, pays or sends. If the key is wrong, the rules still answer and the screen says the AI draft is not available.
+
+**Synthetic data only.** AI drafts run only on this synthetic-data host. On a host holding a real insurer's data, the AI connection refuses by design. Do not promise AI drafts on an insurer's live claims.
 
 ## 3. Each insurer gets its own account
 On the sign-in page, in the **Organisation account** box, each insurer clicks **Sign up** and enters an organisation name, an admin email and a password (10+ characters). That creates a separate organisation:

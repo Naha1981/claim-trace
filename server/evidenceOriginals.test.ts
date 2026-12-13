@@ -10,7 +10,7 @@ process.env.NAHASHIELD_DATA_DIR = fs.mkdtempSync(
   path.join(os.tmpdir(), 'nahashield-originals-test-'),
 );
 
-const { EvidenceOriginals, evidenceOriginalsRoutes, ORIGINAL_REVIEW_ROLES } =
+const { EvidenceOriginals, evidenceOriginalsRoutes, ORIGINAL_REVIEW_ROLES, ORIGINAL_REVIEW_ACCOUNT_ROLES } =
   await import('./evidenceOriginals');
 const { NahaShieldStore } = await import('./store');
 
@@ -190,4 +190,38 @@ test('router: role gate, byte-exact download, audit, cross-tenant denial', async
     [...ORIGINAL_REVIEW_ROLES].sort(),
     ['compliance_dpo', 'head_of_forensics', 'legal_recoveries'],
   );
+});
+
+test('router: an insurer admin account downloads its own originals; other accounts on the finance desk do not; another organisation gets 404', async () => {
+  const storeA = new NahaShieldStore('ws_' + 'a7'.repeat(16));
+  await storeA.init();
+  const storeB = new NahaShieldStore('ws_' + 'b8'.repeat(16));
+  await storeB.init();
+  const item = await storeA.appendEvidence({ ...baseAppend, attachment_meta: sampleMeta(sampleBytes), original_bytes: sampleBytes });
+  // A signed-in admin works on the finance desk (no review desk of its own); the account role decides.
+  const actor = () => ({ role: 'finance_cfo' as never, userId: 'usr_admin' });
+  const account = (req: express.Request) => String(req.header('x-test-account-role') || '') || null;
+  const serve = async (store: InstanceType<typeof NahaShieldStore>) => {
+    const app = express(); app.use('/api/vault', evidenceOriginalsRoutes(() => store, actor, account));
+    const srv = app.listen(0); await new Promise((r) => srv.once('listening', r));
+    return { srv, base: `http://127.0.0.1:${(srv.address() as { port: number }).port}` };
+  };
+  const a = await serve(storeA);
+  try {
+    const ok = await fetch(`${a.base}/api/vault/evidence/${item.evidence_id}/original`, { headers: { 'x-test-account-role': 'insurer_admin' } });
+    assert.equal(ok.status, 200);
+    assert.deepEqual([...Buffer.from(await ok.arrayBuffer())], [...sampleBytes]);
+    const audit = storeA.getSnapshot().audit_log.find((x) => x.action === 'EVIDENCE_ORIGINAL_READ');
+    assert.equal(audit!.actor_role, 'insurer_admin');
+    for (const role of ['finance', 'executive', '']) {
+      const r = await fetch(`${a.base}/api/vault/evidence/${item.evidence_id}/original`, { headers: { 'x-test-account-role': role } });
+      assert.equal(r.status, 403, role || 'no account');
+    }
+  } finally { a.srv.close(); }
+  const b = await serve(storeB);
+  try {
+    const cross = await fetch(`${b.base}/api/vault/evidence/${item.evidence_id}/original`, { headers: { 'x-test-account-role': 'insurer_admin' } });
+    assert.equal(cross.status, 404);
+  } finally { b.srv.close(); }
+  assert.deepEqual([...ORIGINAL_REVIEW_ACCOUNT_ROLES], ['insurer_admin']);
 });

@@ -411,7 +411,7 @@ async function startServer() {
   // every response labelled; simulated is the default without a Google key).
   app.use('/api/v1', mapsApiRoutes());
   app.use('/api/enterprise', apiIdentity(isolation.current, workforce.principal), enterpriseOperationsRoutes({ database: dataPath('enterprise-operations.sqlite') }));
-  app.use('/api/vault', evidenceOriginalsRoutes(() => isolation.store, getActorContext));
+  app.use('/api/vault', evidenceOriginalsRoutes(() => isolation.store, getActorContext, tokenRoleOf));
   // Adjuster video summary: ~30s auto-made claim video (leads, never findings).
   app.use('/api/claims', videoSummaryRoutes(() => isolation.store, getActorContext));
   // P1-2: SIM / RICA checks (simulated adapter, CAMARA-ready).
