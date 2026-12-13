@@ -1,0 +1,32 @@
+# Reviewed trufflehog history results (13 Dec 2026). Format: file:line detector commit (first 8).
+# Run with --no-verification, so these are pattern matches; each was opened and checked. Anything not listed still fails.
+# Placeholder database addresses (example.invalid hosts, USER:PE...@HOST, u:p@):
+.env.example:22 Postgres commit 58e2e4a0
+docs/ops/MIRROR-STARTUP-DIAGNOSTICS.md:14 Postgres commit 58e2e4a0
+docs/ops/MIRROR-STARTUP-DIAGNOSTICS.md:20 Postgres commit 58e2e4a0
+server/durableStartupDiagnostics.test.ts:27 Postgres commit 58e2e4a0
+server/durableStartupDiagnostics.test.ts:31 Postgres commit 58e2e4a0
+server/durableStartupDiagnostics.test.ts:49 Postgres commit 58e2e4a0
+server/durableStartupDiagnostics.test.ts:62 Postgres commit 58e2e4a0
+# Tests that feed deliberately hostile addresses (user:pass@host, REPLACE placeholders) to check they are refused:
+server/deploymentConfig.test.ts:37 URI commit 2e6b8aab
+server/deploymentConfig.test.ts:37 URI commit b102fe8f
+server/deploymentConfig.test.ts:37 URI commit eea24445
+server/externalResearch.test.ts:195 URI commit 36578d34
+server/toolsConnect.test.ts:183 URI commit 48574f23
+server/toolsConnect.test.ts:225 URI commit b102fe8f
+# Fake Slack webhook (T00000000/B00000000/invalid...):
+tests/e2e/slack-post.spec.ts:78 SlackWebhook commit a7e345af
+# Word match in a bot description ("Privacy Assurance") and in an embedded sample PNG:
+server/assistant/backend.ts:109 Privacy commit 48369d33
+staging-synthetic/base-reviewer/embedded-synthetic-fixtures.mjs:4 Box commit 3ef99189
+# The public Firebase web key (same value everywhere; owner check in the report), in the config file and compiled bundles:
+firebase-applet-config.json:4 GoogleGeminiAPIKey commit 26076296
+assets/StakeholderApprovalWorkflow-CEIzqHjy.js:31 GoogleGeminiAPIKey commit e11377b9
+assets/index-Ba4lbYyR.js:1058 GoogleGeminiAPIKey commit a40a7054
+assets/index-D2P1kGNj.js:1054 GoogleGeminiAPIKey commit 9578fb77
+assets/index-DR6OE6uG.js:1058 GoogleGeminiAPIKey commit a44b77c9
+assets/index-DR79pY4V.js:1058 GoogleGeminiAPIKey commit 0e65d680
+dist/assets/index-BL22vDuQ.js:1058 GoogleGeminiAPIKey commit e202ada5
+dist/assets/index-Ba4lbYyR.js:1058 GoogleGeminiAPIKey commit a40a7054
+dist/assets/index-DR6OE6uG.js:1058 GoogleGeminiAPIKey commit a44b77c9

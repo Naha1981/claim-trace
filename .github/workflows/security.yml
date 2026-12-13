@@ -104,12 +104,14 @@ jobs:
           summary() { [ -s "$2" ] && printf "::error title=%s::%s\n" "$1" "$(sed -e ':a' -e 'N' -e '$!ba' -e 's/%/%25/g' -e 's/\n/%0A/g' "$2")"; true; }
           "$RUNNER_TEMP/bin/trufflehog" git "file://$PWD" --no-update --no-verification --json \
             --exclude-paths security/trufflehog-exclude-paths.txt > "$RUNNER_TEMP/trufflehog.jsonl"
-          n=$(grep -c '"DetectorName"' "$RUNNER_TEMP/trufflehog.jsonl" || true)
-          echo "trufflehog candidates: $n"
-          if [ "$n" != "0" ]; then
-            jq -r 'select(.DetectorName) | "\(.SourceMetadata.Data.Git.file):\(.SourceMetadata.Data.Git.line) \(.DetectorName) commit \(.SourceMetadata.Data.Git.commit[0:8])"' "$RUNNER_TEMP/trufflehog.jsonl" | sort -u > "$RUNNER_TEMP/th.txt"
-            summary "trufflehog: $n candidate(s) in history (values withheld)" "$RUNNER_TEMP/th.txt"
-            jq -r 'select(.DetectorName) | "::error file=\(.SourceMetadata.Data.Git.file),line=\(.SourceMetadata.Data.Git.line)::trufflehog \(.DetectorName) in commit \(.SourceMetadata.Data.Git.commit[0:8]) (value withheld)"' "$RUNNER_TEMP/trufflehog.jsonl"
+          jq -r 'select(.DetectorName) | "\(.SourceMetadata.Data.Git.file):\(.SourceMetadata.Data.Git.line) \(.DetectorName) commit \(.SourceMetadata.Data.Git.commit[0:8])"' "$RUNNER_TEMP/trufflehog.jsonl" | sort -u > "$RUNNER_TEMP/th-all.txt"
+          # Reviewed history results (security/trufflehog-baseline.txt) are reported, not failed; anything else fails.
+          grep -v '^#' security/trufflehog-baseline.txt | sed '/^$/d' | sort -u > "$RUNNER_TEMP/th-base.txt"
+          comm -23 "$RUNNER_TEMP/th-all.txt" "$RUNNER_TEMP/th-base.txt" > "$RUNNER_TEMP/th.txt"
+          echo "trufflehog candidates: $(wc -l < "$RUNNER_TEMP/th-all.txt"), of which reviewed in the baseline: $(comm -12 "$RUNNER_TEMP/th-all.txt" "$RUNNER_TEMP/th-base.txt" | wc -l)"
+          if [ -s "$RUNNER_TEMP/th.txt" ]; then
+            summary "trufflehog: $(wc -l < "$RUNNER_TEMP/th.txt") new candidate(s), not in the reviewed baseline (values withheld)" "$RUNNER_TEMP/th.txt"
+            sed -E 's/^([^:]+):([0-9]+) (.*)$/::error file=\1,line=\2::trufflehog \3 (value withheld)/' "$RUNNER_TEMP/th.txt" | head -9
             exit 1
           fi
 
@@ -177,16 +179,24 @@ jobs:
           "$RUNNER_TEMP/bin/trivy" fs --quiet --scanners vuln,misconfig,secret --severity HIGH,CRITICAL \
             --ignorefile "$RUNNER_TEMP/.trivyignore" --skip-dirs docs/delivery --skip-dirs security/vendor \
             --format json --output "$RUNNER_TEMP/trivy.json" .
-          jq -r '.Results[]? | .Target as $t | ((.Vulnerabilities // [])[] | "::error file=\($t)::trivy \(.VulnerabilityID) \(.PkgName) \(.InstalledVersion) (\(.Severity)), fixed in \(.FixedVersion // "no fix yet")"), ((.Misconfigurations // [])[] | "::error file=\($t),line=\(.CauseMetadata.StartLine // 1)::trivy \(.ID) \(.Title) (\(.Severity))"), ((.Secrets // [])[] | "::error file=\($t),line=\(.StartLine)::trivy secret \(.RuleID) (\(.Severity)), value withheld")' "$RUNNER_TEMP/trivy.json" | tee "$RUNNER_TEMP/trivy.txt"
-          [ ! -s "$RUNNER_TEMP/trivy.txt" ] || { sed -E 's/^::error file=([^,:]+)(,line=([0-9]+))?::/\1:\3 /' "$RUNNER_TEMP/trivy.txt" | sort -u > "$RUNNER_TEMP/trivy-sum.txt"; summary "trivy: $(wc -l < "$RUNNER_TEMP/trivy.txt") HIGH/CRITICAL result(s)" "$RUNNER_TEMP/trivy-sum.txt"; echo "::error::trivy: $(wc -l < "$RUNNER_TEMP/trivy.txt") HIGH/CRITICAL result(s)"; exit 1; }
+          jq -r '.Results[]? | .Target as $t | ((.Vulnerabilities // [])[] | "\($t): \(.VulnerabilityID) \(.PkgName) \(.InstalledVersion) (\(.Severity)), fixed in \(.FixedVersion // "no fix yet")"), ((.Misconfigurations // [])[] | "\($t):\(.CauseMetadata.StartLine // 1) \(.ID) \(.Title) (\(.Severity))"), ((.Secrets // [])[] | "\($t):\(.StartLine) secret \(.RuleID) (\(.Severity)), value withheld")' "$RUNNER_TEMP/trivy.json" | sort -u > "$RUNNER_TEMP/trivy.txt"
+          if [ -s "$RUNNER_TEMP/trivy.txt" ]; then
+            summary "trivy: $(wc -l < "$RUNNER_TEMP/trivy.txt") HIGH/CRITICAL result(s)" "$RUNNER_TEMP/trivy.txt"
+            head -9 "$RUNNER_TEMP/trivy.txt" | sed -E 's/^([^: ]+):?([0-9]*) (.*)$/::error file=\1::trivy \3/'
+            exit 1
+          fi
       - name: osv-scanner (lockfiles against osv.dev; CVSS 7.0 and above blocks, same bar as the npm audit gate)
         if: ${{ !cancelled() }}
         run: |
           summary() { [ -s "$2" ] && printf "::error title=%s::%s\n" "$1" "$(sed -e ':a' -e 'N' -e '$!ba' -e 's/%/%25/g' -e 's/\n/%0A/g' "$2")"; true; }
           "$RUNNER_TEMP/bin/osv-scanner" scan source --recursive --config "$RUNNER_TEMP/osv-scanner.toml" --format json --output-file "$RUNNER_TEMP/osv.json" . || true
-          jq -r '.results[]? | .source.path as $f | .packages[] | .package as $p | .groups[] | select((.max_severity // "0" | tonumber? // 0) >= 7) | "::error file=\($f | sub("^" + env.GITHUB_WORKSPACE + "/"; ""))::osv-scanner \(.ids | join(",")) \($p.name) \($p.version) (CVSS \(.max_severity))"' "$RUNNER_TEMP/osv.json" | tee "$RUNNER_TEMP/osv.txt"
+          jq -r '.results[]? | .source.path as $f | .packages[] | .package as $p | .groups[] | select((.max_severity // "0" | tonumber? // 0) >= 7) | "\($f | sub("^" + env.GITHUB_WORKSPACE + "/"; "")) \(.ids | join(",")) \($p.name) \($p.version) (CVSS \(.max_severity))"' "$RUNNER_TEMP/osv.json" | sort -u > "$RUNNER_TEMP/osv.txt"
           echo "osv-scanner, all severities: $(jq '[.results[]?.packages[]?.groups[]?] | length' "$RUNNER_TEMP/osv.json") group(s)"
-          [ ! -s "$RUNNER_TEMP/osv.txt" ] || { sed -E 's/^::error file=([^:]+)::/\1 /' "$RUNNER_TEMP/osv.txt" | sort -u > "$RUNNER_TEMP/osv-sum.txt"; summary "osv-scanner: $(wc -l < "$RUNNER_TEMP/osv.txt") result(s) at CVSS 7.0+" "$RUNNER_TEMP/osv-sum.txt"; echo "::error::osv-scanner: $(wc -l < "$RUNNER_TEMP/osv.txt") result(s) at CVSS 7.0 or above"; exit 1; }
+          if [ -s "$RUNNER_TEMP/osv.txt" ]; then
+            summary "osv-scanner: $(wc -l < "$RUNNER_TEMP/osv.txt") result(s) at CVSS 7.0+" "$RUNNER_TEMP/osv.txt"
+            head -9 "$RUNNER_TEMP/osv.txt" | sed -E 's/^([^ ]+) (.*)$/::error file=\1::osv-scanner \2/'
+            exit 1
+          fi
 
   findings-contract:
     name: Findings file points at real files and lines (cloudflare validator)

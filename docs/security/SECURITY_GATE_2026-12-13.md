@@ -24,7 +24,7 @@ the website code just before its fix, commit `510f297`). CI runs the validator o
 
 ## New finding from the gate
 
-**CT-SEC-01. Medium. Fixed in this commit.** A public sample-tenant token overrode a signed-in
+**CT-SEC-01. Medium. Fixed on this branch (commit `0443ac4c`).** A public sample-tenant token overrode a signed-in
 account's role.
 
 - **Where:** `server.ts` `getActorContext`. Before the fix it read the `x-sample-tenant-token`
@@ -83,16 +83,41 @@ account's role.
   - **24 GitHub Actions use version tags, not commit IDs.** This is a supply-chain hardening
     note, not a vulnerability. Proposed for Phase F.
 
-**Secrets in full history:**
-- A local pattern scan covered all 660 commits on 73 branches (cloud, GitHub, payment, Slack,
-  AI-provider and Notion token formats, private keys, database URLs). It found no live secret.
-- The hits were explained as follows:
-  - The Firebase web key, 15 times.
-  - Private-key headers in a third-party README (`node_modules/dotenv`, committed once on a static
-    preview branch and removed in `a7b14f68`), and the fake key in `server/postgresTransport.test.ts:71`.
-  - Database URLs, all `localhost` examples with no password.
-- gitleaks and trufflehog repeat this in CI. Their downloads are blocked from this workspace,
-  which is also why trivy and osv-scanner run in CI only.
+**Secrets in full history (CI run on GitHub, all 73 branches, every commit):**
+- **gitleaks 8.30.1** reported 37 candidates and **trufflehog 3.100.1** reported 25. Each was opened
+  and checked. **None is a live secret:**
+  - **The public Firebase web key**, in `firebase-applet-config.json` and in 14 compiled site bundles
+    on preview branches (`assets/`, `dist/assets/`). All 14 bundles were checked and hold only that
+    same value.
+  - **Checksum lists** (`docs/research/sa-insurance-research-verification.json`,
+    `docs/delivery/sdk-history/`, `osint-worker/spiderfoot-manifest.json`) and one line of prose
+    (`docs/delivery/CANONICAL_DATA_MODEL.md:75`).
+  - **Made-up values in tests and examples:** `Synthetic-pass-1` passwords; placeholder database
+    addresses on `example.invalid`, `USER:PE…@HOST` and `u:p@`; deliberately hostile
+    `user:pass@` addresses that tests check are refused; a fake Slack address
+    (`T00000000/B00000000/invalid…`); and a connected-account ID returned by a test stub.
+  - **Word matches:** the "Privacy Assurance" bot description (`server/assistant/backend.ts:109`)
+    and an embedded sample picture.
+- A local pattern scan over the same 660 commits agreed. It also found private-key headers only in
+  a third-party README (`node_modules/dotenv`, briefly committed on a preview branch) and in the
+  fake key at `server/postgresTransport.test.ts:71`.
+- Every reviewed history result is listed by exact location: `.gitleaksignore` (commit, file, rule,
+  line) and `security/trufflehog-baseline.txt`. Anything new still fails.
+
+**Dependencies (trivy 0.76.2 and osv-scanner 2.7.1, CI run):**
+- **`bun.lock` was stale.** It still carried the original template's name and older versions:
+  cross-spawn 7.0.6, websocket-driver 0.8.1 and @grpc/grpc-js 1.9.16, all with HIGH or CRITICAL
+  advisories. No current build uses it (Render runs `npm ci` from `package-lock.json`), but a Railway
+  deploy used it on 28 Nov. It is now regenerated from `package-lock.json` with Bun 1.4.5, so it
+  holds the same versions npm installs (cross-spawn 7.1.2, websocket-driver 0.8.3, grpc-js 1.14.7),
+  and `bun install --frozen-lockfile` accepts it.
+- **unzipper 0.10.14** (`CVE-2026-59972`) is the advisory already reviewed as `GHSA-2756-j7rr-9464`.
+  exceljs only uses it for streaming reads; we load workbooks in memory. The CVE ID is now recorded
+  as an alias, so all three scanners honour the one review.
+- **uuid 8.3.2** (`GHSA-w5hq-g745-h8pq`, `CVE-2026-41907`): GitHub rates it medium; osv-scanner
+  scores it 7.5. The flaw is in `v3()`, `v5()` and `v6()` when the caller supplies a buffer. exceljs
+  only calls `v4()` with no buffer (`cf-rule-ext-xform.js` lines 1, 43, 77), and our code never
+  imports uuid. Recorded as a reviewed exception until 11 Mar 2027.
 
 **Website semgrep (main `3840452`): 592 results.**
 - 544 are style rules.
@@ -104,8 +129,13 @@ account's role.
 ## Owner checks (not findings: the code gives no evidence either way)
 
 - **Firebase web key** (`firebase-applet-config.json:4`, project `flavourly-27292`). It is meant to
-  be public, but the Firestore rules and the key's API restrictions decide what it can do. Those
-  can only be checked in the Firebase console.
+  be public, but the Firestore rules and the key's API restrictions decide what it can do.
+  trufflehog classes the value as a Gemini-format Google key: if the project has the Gemini
+  (Generative Language) API switched on and the key is unrestricted, anyone could run AI calls
+  billed to that project. We did not test the key against Google, because that would send it out.
+  - **Owner action (5 minutes, Google Cloud console → APIs & Services → Credentials):** limit the key
+    to the Firebase APIs it needs and to the site's web addresses.
+  - **Also check:** that the Firestore rules refuse unsigned reads.
 
 ## The gate on every pull request from now on
 
@@ -113,10 +143,15 @@ account's role.
 
 | Job | What it runs | Blocks when |
 |---|---|---|
-| Secrets in full history | gitleaks 8.30.1 over every commit on every branch; trufflehog 3.100.1 with verification off | any candidate (three narrow, documented exclusions in `.gitleaks.toml`) |
+| Secrets in full history | gitleaks 8.30.1 over every commit on every branch; trufflehog 3.100.1 with verification off | any candidate not in the reviewed lists (`.gitleaks.toml`, `.gitleaksignore`, `security/trufflehog-baseline.txt`) |
 | Code scan | semgrep 1.187.0, rules at `a5ad1714`, metrics off, no login | a pull request adds a new ERROR or WARNING result |
 | Dependencies and config | trivy 0.76.2 (packages, config, secrets) and osv-scanner 2.7.1 | HIGH/CRITICAL or CVSS 7.0+, minus exceptions reviewed in `docs/delivery/dependency-audit.json` (the same list the npm audit gate uses) |
 | Findings contract | cloudflare validator on both findings files | a finding names a file or line that does not exist |
 
 Every downloaded tool is pinned to a release at least 14 days old and checked against its
-published sha256 before it runs.
+published sha256 before it runs. The new jobs' GitHub actions are pinned to commit IDs. The 24
+older workflow steps still use version tags; pinning them is proposed for Phase F.
+
+gitleaks, trufflehog, trivy and osv-scanner run on the GitHub runner, because their downloads are
+blocked from this workspace. semgrep, the history pattern scan, the validator and all the
+reproductions ran here as well.

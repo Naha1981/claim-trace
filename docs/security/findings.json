@@ -118,7 +118,7 @@
       "observed_result": "Local run on 13 Dec 2026, made-up data: step 2 returned 403; step 4 returned 200 and set the Forensics co-signature; the same Finance account then also gave the Finance co-signature (200)."
     },
     "remediation": {
-      "strategy": "Check the verified account token first in getActorContext; the sample-tenant actor applies only when no account token is present. Fixed in this commit; regression test server/sampleTenantRoleOverride.test.ts."
+      "strategy": "Check the verified account token first in getActorContext; the sample-tenant actor applies only when no account token is present. Fixed on this branch in 0443ac4c; regression test server/sampleTenantRoleOverride.test.ts."
     },
     "severity": {
       "likelihood": {

@@ -1,0 +1,20 @@
+# Reviewed gitleaks history results (13 Dec 2026). Format: commit:file:rule:line.
+# Each entry was opened and checked; see docs/security/SECURITY_GATE_2026-12-13.md. Anything not listed still fails.
+# assets/ and dist/assets/: compiled site bundles on preview branches; the only key in each is the public Firebase web key from firebase-applet-config.json.
+# CANONICAL_DATA_MODEL.md:75 is prose (a long list of column names). toolsConnect.test.ts:88 is a connected-account id returned by a test stub, not a credential.
+47109afd5d554323e4832125df67254eb25f4fa6:assets/StakeholderApprovalWorkflow-BtIEJnMC.js:gcp-api-key:31
+2e83abde29693335515b9ce487e393253e60dbc9:assets/StakeholderApprovalWorkflow-C181gXIK.js:gcp-api-key:31
+e11377b934a6cce76f7f0626f948d52e2d67c19f:assets/StakeholderApprovalWorkflow-CEIzqHjy.js:gcp-api-key:31
+e75fa0e4c1d5edafed1709c945f14e3499fa29ac:assets/StakeholderApprovalWorkflow-CHEHwXOB.js:gcp-api-key:31
+52d67e83e912554e04ab9f137fe10c15172b4fe5:assets/StakeholderApprovalWorkflow-CpiMQOmo.js:gcp-api-key:31
+2c46d0d045e3ec21d2df2e7705f27bb9b5967620:assets/StakeholderApprovalWorkflow-Dp1leGtt.js:gcp-api-key:31
+212b70341926c408d8a55a873bb14fb7d122668a:assets/index-BQGglb6l.js:gcp-api-key:1058
+a40a7054ea41658e8f0c02db4d43803d3baf0861:assets/index-Ba4lbYyR.js:gcp-api-key:1058
+9578fb774eca44beaf7c6a9b011c069ea5f56737:assets/index-D2P1kGNj.js:gcp-api-key:1054
+a44b77c96d373baeff0ef557465f17f9d05befd3:assets/index-DR6OE6uG.js:gcp-api-key:1058
+0e65d6805e4dc1abffebc726ce25cffe29c3c401:assets/index-DR79pY4V.js:gcp-api-key:1058
+e202ada5383d88f3ac87fc6562c37ac22b9a75f8:dist/assets/index-BL22vDuQ.js:gcp-api-key:1058
+a40a7054ea41658e8f0c02db4d43803d3baf0861:dist/assets/index-Ba4lbYyR.js:gcp-api-key:1058
+a44b77c96d373baeff0ef557465f17f9d05befd3:dist/assets/index-DR6OE6uG.js:gcp-api-key:1058
+18f0e0632a0b85ebc8115b771e5a3ce9d3d776f4:docs/delivery/CANONICAL_DATA_MODEL.md:generic-api-key:75
+9e75ea2fbd29c51d37dcd32e24b5c987de14b918:server/toolsConnect.test.ts:generic-api-key:88
