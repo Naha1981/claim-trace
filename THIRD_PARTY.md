@@ -186,12 +186,14 @@ to Core ML by FluidInference, used under the Creative Commons Attribution 4.0
 International License and credited to NVIDIA where Settings lists it.
 ```
 
-## claims-agents (Apache License 2.0), not yet wired in
+## claims-agents (Apache License 2.0), plug-in point wired, code not copied
 
 - **Source:** Naha1981/claims-agents (private), Apache 2.0 core with 11 playbooks, built 26–28 Nov 2026.
-- **Status:** not yet in this repository. This build's access to GitHub could not reach it. When
-  it is wired in as the Assistant's backend, its LICENSE and any NOTICE file are added here
-  unchanged.
+- **Status:** this build cannot reach the repository (access refused), so none of its code is in
+  this repository. Agent chat has a plug-in point for it instead (`server/claimsAgentsBackend.ts`):
+  when it runs as a service and `CLAIMTRACE_CLAIMS_AGENTS_URL` is set, it writes agent answers from
+  the built-in rules' findings; otherwise the built-in rules answer. If its code is ever copied in,
+  its LICENSE and any NOTICE file are added here unchanged.
 
 ## Security gate tools (13 Dec 2026)
 

@@ -238,3 +238,5 @@ Every row below is built and tested **on synthetic data only**. "Live, held" mea
 | Court records, public-record person search | Partial | Provider hub sources: off by default, synthetic, live held | same |
 | Photo and video check | Partial | Provider hub source: synthetic, live held | same |
 | Address to map point and distance | Broken (maps) | Provider hub source: synthetic, live held | same |
+| Six specialist agents: intake triage, policy servicing, payout operations, provider network liaison, ombud and complaints, retention and lapse watch | Planned | Built on rules (read and propose only; payout agent never pays; premium history synthetic until the feed is connected). 14 of 14 agents available | `src/lib/engine/specialistAgents.ts`, `server/agentsApi.ts`, `server/agentOps.ts` |
+| claims-agents backend | Planned | Plug-in point wired (service address by configuration; strict answer check; approval card re-imposed). Code not copied: the repository is not reachable from this build | `server/claimsAgentsBackend.ts` |
