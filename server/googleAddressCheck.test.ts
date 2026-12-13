@@ -244,3 +244,17 @@ test('monthly ceiling stops billable calls before Google\'s free allowance', () 
   assert.equal(second.body.error.code, 'MONTHLY_CEILING');
   assert.equal(calls.length, 2);
 }, { env: { GOOGLE_MAPS_API_KEY: KEY, CLAIMTRACE_GOOGLE_GEOCODE_MONTHLY_CAP: '1' } as NodeJS.ProcessEnv }));
+
+test('restart-safe: checks and this month\'s usage reload from the saved state; nothing else is merged in', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'adc-'));
+  const file = path.join(dir, 'address-checks.json');
+  const month = new Date().toISOString().slice(0, 7);
+  fs.writeFileSync(file, JSON.stringify({ version: 1, usage: { month, geocode: 1, image: 0, extra: 'ignored' }, checks: [{ check_id: 'adc_saved', tenant_id: 'ten_a', claim_ref: 'CLM-9', address_input: '1 Main Road, Soweto', precision: 'rooftop', point: { lat: -26.2, lng: 27.9 }, imagery: { status: 'none', pano_id: null, capture_date: null }, run_by: 'a@insurer.test', run_at: '2026-12-01T08:00:00.000Z', conclusion: null, formatted_address: 'should not survive' }] }));
+  await withServer({ geocode: ROOFTOP, meta: META_OK }, async () => {
+    const r = await call('GET', '/v1/address-checks/adc_saved');
+    assert.equal(r.status, 200);
+    assert.equal(r.body.formatted_address, undefined);
+    // The saved counter (1) plus a cap of 1 means the next billable call is refused.
+    assert.equal((await call('POST', '/v1/address-checks', { address: '8115 Vilakazi Street, Soweto' })).status, 429);
+  }, { file, env: { GOOGLE_MAPS_API_KEY: KEY, CLAIMTRACE_GOOGLE_GEOCODE_MONTHLY_CAP: '1' } as NodeJS.ProcessEnv });
+});

@@ -167,7 +167,12 @@ export function initAddressCheckPersistence(file: string) {
     if (s.version !== 1 || !Array.isArray(s.checks)) throw new Error('bad snapshot');
     checks.clear();
     for (const c of s.checks) checks.set(c.check_id, pickStored(c));
-    if (s.usage) Object.assign(usage, s.usage);
+    // Copy only the three known counters; never merge saved objects wholesale.
+    if (s.usage && typeof s.usage.month === 'string') {
+      usage.month = s.usage.month;
+      usage.geocode = Number.isFinite(s.usage.geocode) ? Number(s.usage.geocode) : 0;
+      usage.image = Number.isFinite(s.usage.image) ? Number(s.usage.image) : 0;
+    }
   } catch (e) {
     quarantineState(file);
     console.error(`[address-check] saved state at ${file} was unreadable and was quarantined: ${(e as Error).message}`);
