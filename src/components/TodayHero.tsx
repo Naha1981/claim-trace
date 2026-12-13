@@ -6,6 +6,8 @@ import type {
 import { evaluateClaimTimers } from '../lib/engine/timers';
 import { useCurrentTime } from '../lib/useCurrentTime';
 import { formatZar, formatZarCompact } from '../utils/format';
+import { RiskLight } from './RiskLight';
+import { claimLight } from '../lib/engine/claimLight';
 
 interface TodayHeroProps {
   exposure: number;
@@ -147,8 +149,9 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
           <p className="today-secsub">Ranked by deadline, then rands</p>
           <div className="today-list">
             {needsYou.map(({ claim, remaining }) => (
-              <div className="today-item" key={claim.claim_id}>
+              <div className="today-item" key={claim.claim_id} data-row-light={claimLight(claim).light}>
                 <div className="today-item-main">
+                  <RiskLight light={claimLight(claim).light} />
                   <div className="today-item-t">
                     Funeral claim · {claimReason(claim)}
                   </div>

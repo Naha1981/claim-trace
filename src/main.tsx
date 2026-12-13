@@ -16,6 +16,7 @@ import './polish.css';
 import './unify.css';
 import './shell.css';
 import './design.css';
+import './glance.css';
 import {installChunkReload} from './lib/chunkReload.ts';
 installChunkReload();
 

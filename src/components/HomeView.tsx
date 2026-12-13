@@ -10,6 +10,8 @@ import { useCurrentTime } from '../lib/useCurrentTime';
 import { useAgentsMenu } from '../lib/uiSettings';
 import { formatZar } from '../utils/format';
 import { MoneyTile } from './MoneyState';
+import { RiskLight, LightStrip } from './RiskLight';
+import { claimLight, countLights } from '../lib/engine/claimLight';
 import type { NavRoute } from '../routes';
 import { AgentIcon } from './agents/AgentIcon';
 import { agentById } from '../lib/agent/agentIdentity';
@@ -25,11 +27,9 @@ interface Props {
 }
 
 function reason(c: ClaimPreviewRecord): string {
-  if (c.avs_r_status === 'MISMATCH') return 'Bank details do not match';
-  if (c.living_person_signal) return 'Person may still be alive';
-  if (c.agent_churn_flag) return 'Agent pattern to check';
-  if (c.dha_office_outlier) return 'Unusual registration office';
-  return 'Review lead';
+  const r = claimLight(c).reasons;
+  if (r.length === 0) return 'Review lead';
+  return r.length > 1 ? `${r[0]} +${r.length - 1}` : r[0];
 }
 
 function daysLeft(c: ClaimPreviewRecord, nowIso: string): number {
@@ -50,6 +50,7 @@ export function HomeView({ claims, entries, recoveryCases, activeRole, onNavigat
     [claims, nowIso],
   );
   const top = queue.slice(0, 5);
+  const lights = React.useMemo(() => countLights(claims), [claims]);
   const claimsFirst = activeRole === 'head_of_forensics' || activeRole === 'legal_recoveries';
 
   const needs = (
@@ -62,10 +63,12 @@ export function HomeView({ claims, entries, recoveryCases, activeRole, onNavigat
         <ul className="ct-rows">
           {top.map((c) => {
             const d = daysLeft(c, nowIso);
+            const l = claimLight(c).light;
             return (
               <li key={c.claim_id}>
-                <button type="button" className="ct-row" onClick={() => onNavigate('/needs-ok')}>
+                <button type="button" className="ct-row" data-row-light={l} onClick={() => onNavigate('/needs-ok')}>
                   <span className="ct-row-main"><strong>{c.policy_ref}</strong><small>{reason(c)}</small></span>
+                  <RiskLight light={l} />
                   <span className={`ct-chip ${d <= 0 ? 'ct-chip-red' : d <= 2 ? 'ct-chip-amber' : ''}`}>{d <= 0 ? 'Overdue' : `${d} day${d === 1 ? '' : 's'} left`}</span>
                   <span className="ct-num ct-row-amount">{formatZar(c.claim_amount)}</span>
                 </button>
@@ -91,8 +94,8 @@ export function HomeView({ claims, entries, recoveryCases, activeRole, onNavigat
   const kpis = (
     <div className="ct-home-kpis" aria-label="Today">
       <div className="ct-card ct-kpi"><span>Waiting</span><strong>{queue.length}</strong></div>
-      <div className="ct-card ct-kpi"><span>Overdue</span><strong className="is-amber">{overdue}</strong></div>
-      <div className="ct-card ct-kpi"><span>Cleared</span><strong className="is-green">{summary.cleared_fp_count}</strong></div>
+      <div className={`ct-card ct-kpi${overdue > 0 ? ' gl-kpi-red' : ''}`}><span>Overdue</span><strong className={overdue > 0 ? 'is-red' : 'is-amber'}>{overdue}</strong></div>
+      <div className="ct-card ct-kpi gl-kpi-green"><span>Cleared</span><strong className="is-green">{summary.cleared_fp_count}</strong></div>
     </div>
   );
 
@@ -127,9 +130,11 @@ export function HomeView({ claims, entries, recoveryCases, activeRole, onNavigat
   );
 
   // One "Executive intelligence board" region holds the net value and the money tiles.
+  const glance = claims.length > 0 ? <LightStrip counts={lights} label="Open claims at a glance" onPick={() => onNavigate('/claims')} /> : null;
   const board = <section aria-label="Executive intelligence board" className="executive-board ct-home-board">{hero}{kpis}{money}</section>;
   return (
     <div className="ct-home">
+      {glance}
       {claimsFirst ? <>{needs}{board}</> : <>{board}{needs}</>}
       {agentsMenu === 'on' && team}
       <section className="ct-start" aria-label="Start something">

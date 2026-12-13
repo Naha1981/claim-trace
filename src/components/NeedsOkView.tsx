@@ -14,6 +14,8 @@ import { decisionRight, roleLabel, signedInRole } from '../lib/auth/roleAccess';
 import { Fold } from './Fold';
 import { useCurrentTime } from '../lib/useCurrentTime';
 import { safeErrorText } from '../lib/friendlyError';
+import { RiskLight, CheckChip } from './RiskLight';
+import { claimLight } from '../lib/engine/claimLight';
 
 const DECIDING_ROLES: RoleId[] = ['head_of_forensics', 'legal_recoveries'];
 
@@ -128,7 +130,6 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
   const canKeepOrEscalate = ready && (right === 'all' || right === 'limited');
   const whoLabel = accountRole ? roleLabel(accountRole) : `${ROLE_LABELS[activeRole] ?? activeRole} (sample view)`;
   const timer = evaluateClaimTimers(selected, nowIso);
-  const ageDays = Math.max(0, Math.round((Date.parse(nowIso) - Date.parse(selected.submitted_at)) / 86400000));
 
   const decide = async (action: string) => {
     setBusy(true);
@@ -167,10 +168,14 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
           {queue.map((c) => {
             const p = priorityOf(c, nowIso);
             const active = c.claim_id === selected.claim_id;
+            const l = claimLight(c).light;
+            const age = Math.max(0, Math.round((Date.parse(nowIso) - Date.parse(c.submitted_at)) / 86400000));
             return (
               <button
                 key={c.claim_id}
                 type="button"
+                data-row-light={l}
+                aria-pressed={active}
                 onClick={() => setSelectedId(c.claim_id)}
                 className={`w-full text-left rounded-lg border p-3 transition-colors ${
                   active ? 'border-emerald-600 border-2 bg-slate-800' : 'border-slate-700 bg-slate-900 hover:bg-slate-800/60'
@@ -180,10 +185,13 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
                   <span className="font-semibold text-slate-100 text-sm">{c.claim_id}</span>
                   <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${p.tone}`}>{p.label}</span>
                 </div>
+                <div className="flex items-center justify-between gap-2 mt-2">
+                  <RiskLight light={l} />
+                  <span className="text-sm font-semibold text-slate-100">{formatZar(c.claim_amount)}</span>
+                </div>
                 <p className="text-[13px] text-slate-400 mt-1">
-                  {reasonInfo(c).label} · {formatZar(c.claim_amount)} · {ageDays}d old
+                  {reasonInfo(c).label} · {age}d old
                 </p>
-                <p className="text-[13px] text-slate-400">Reviewer: sample · Awaiting human decision</p>
               </button>
             );
           })}
@@ -192,6 +200,12 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
         {/* Centre: evidence */}
         <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-4" aria-label="Evidence">
           <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Evidence</p>
+          {(() => { const v = claimLight(selected); return (
+            <div className={`gl-verdict gl-${v.light}`} data-testid="needs-ok-verdict">
+              <RiskLight light={v.light} size="lg" />
+              <span className="gl-verdict-why">{v.reasons.join(' · ') || 'No check found anything'}</span>
+            </div>
+          ); })()}
           <div>
             <p className="text-sm font-semibold text-slate-100">What happened</p>
             <p className="text-sm text-slate-300 mt-1">Funeral claim {selected.claim_id} ({selected.parlour_name}) was flagged: {info.label}.</p>
@@ -199,12 +213,13 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
           <div>
             <p className="text-sm font-semibold text-slate-100">Why flagged</p>
             <p className="text-sm text-slate-300 mt-1">{info.why}</p>
-            <ul className="mt-2 space-y-1 text-[13px] text-slate-400">
-              <li>Death reported by word of mouth: {selected.bi1663_box24_word_of_mouth ? 'yes' : 'no'}</li>
-              <li>Living-person signal: {selected.living_person_signal ? 'yes' : 'no'}</li>
-              <li>Bank check: {plainBankCheck(selected.avs_r_status)}</li>
-              <li>DHA office outlier: {selected.dha_office_outlier ? 'yes' : 'no'}</li>
-              <li>Agent churn flag: {selected.agent_churn_flag ? 'yes' : 'no'}</li>
+            <ul className="gl-checks mt-2" aria-label="Checks on this claim">
+              <li><CheckChip label="Person may be alive" hit={selected.living_person_signal} /></li>
+              <li><CheckChip label={`Bank check: ${plainBankCheck(selected.avs_r_status)}`} hit={selected.avs_r_status !== 'MATCHED'} /></li>
+              <li><CheckChip label="Death reported by word of mouth" hit={selected.bi1663_box24_word_of_mouth} /></li>
+              <li><CheckChip label="Unusual registration office" hit={selected.dha_office_outlier} /></li>
+              <li><CheckChip label="Agent pattern" hit={selected.agent_churn_flag} /></li>
+              <li><CheckChip label="Shared certifier" hit={!!selected.certifier_cluster_id} /></li>
             </ul>
           </div>
           <div>
@@ -263,9 +278,10 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
               placeholder="Why this decision, in your own words (min 10 characters)"
             />
           </label>
-          <p className="text-[13px] text-slate-400">
-            Who can decide: claims manager, investigators, legal and head of recoveries. An assessor can keep a claim open or escalate it. You are signed in as {whoLabel}. Consequential actions need two-person approval; the AI never repudiates, pays, freezes or litigates on its own.
-          </p>
+          <details className="text-[13px] text-slate-400">
+            <summary className="cursor-pointer font-semibold">Who can decide? (signed in as {whoLabel})</summary>
+            <p className="mt-1">Who can decide: claims manager, investigators, legal and head of recoveries. An assessor can keep a claim open or escalate it. You are signed in as {whoLabel}. Consequential actions need two-person approval; the AI never repudiates, pays, freezes or litigates on its own.</p>
+          </details>
           {viewOnly && (
             <p role="note" data-testid="needs-ok-view-only" className="rounded-md border border-slate-600 px-3 py-2 text-sm text-slate-200">
               View only. As {whoLabel} you can read this claim and its evidence, but a claims manager, investigator or legal reviewer records the decision.
