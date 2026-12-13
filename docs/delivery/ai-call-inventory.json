@@ -467,6 +467,7 @@
     "src/lib/agent/taskContract.ts": "0de6ea980e9ea4048acdb157f00ef1068d4d628af7d3b13494b484583f81a3fb",
     "src/lib/agent/taskIntent.ts": "0fcd1d1ce73fd9a6f3bd80adec88e8b018df40bdd889ca71d5bb37383e924c2e",
     "src/lib/agent/team.ts": "d8265ec7cc7a700e896cbcd1b1102717012209df31d5975102671ee708832120",
+    "src/lib/agent/teamChatApi.ts": "020aad03881e9168714ed15d9f22afeb4f309eb8b1ba821899a34206794c0ec2",
     "src/lib/agent/threadStore.ts": "5b0d06eea5c81bf039f5c2ec38446a68b85863450bf3af740dd1ac133b891a76",
     "src/lib/agent/webTask.ts": "35e249c005d3ed33454a7dd11aedc224a4da53617c124eeb258edfcd9a657092",
     "src/lib/auth/clientAuth.ts": "a91174688549713542cedf8c198f7d7d334c3b00122dc5bf3cb45f3eee5d5074",
