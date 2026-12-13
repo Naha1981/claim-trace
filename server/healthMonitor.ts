@@ -1,4 +1,5 @@
 import type { NahaShieldStore } from './store';
+import { cloudModelStatus, lastCloudOutcome } from './cloudIntelligence';
 import { buildAnomalyDensityMatrix } from '../src/lib/engine/anomaly';
 import {
   appendLatencySample,
@@ -172,6 +173,16 @@ export class InfrastructureHealthMonitor {
     latencyMs: number;
     detail: string;
   }> {
+    // Your own AI key (CLAIMTRACE_MODEL_MODE=cloud_api): reported from the last real draft, never a paid probe.
+    if (process.env.CLAIMTRACE_MODEL_MODE === 'cloud_api') {
+      const s = cloudModelStatus();
+      const last = lastCloudOutcome();
+      if (!s.configured) return { status: 'offline', syncHealth: 'stale', latencyMs: 0, detail: 'AI mode is on but the key, URL or model name is missing or invalid. See /api/ai/status.' };
+      if (!last) return { status: 'degraded', syncHealth: 'stale', latencyMs: 0, detail: `Your AI key is set (${s.provider_host}, ${s.model}). No draft has run since the last restart.` };
+      return last.ok
+        ? { status: 'connected', syncHealth: 'synced', latencyMs: 0, detail: `Your AI provider answered at ${last.at} (${s.provider_host}, ${s.model}).` }
+        : { status: 'degraded', syncHealth: 'stale', latencyMs: 0, detail: `Last AI draft failed at ${last.at} (${last.code}). Check the key and model name.` };
+    }
     // Compatibility health slot, not a readiness claim or cloud probe.
     return { status: 'offline', syncHealth: 'stale', latencyMs: 0, detail: 'Legacy cloud model probe disabled. Local SDK readiness requires a successful configured local completion.' };
   }

@@ -20,6 +20,9 @@ services:
         value: production
       - key: CLAIMTRACE_DATA_MODE
         value: synthetic
+      # AI with your own key: in the Render dashboard set CLAIMTRACE_MODEL_MODE=cloud_api and add
+      # CLAIMTRACE_AI_API_URL (any OpenAI-compatible .../chat/completions URL), CLAIMTRACE_AI_API_KEY
+      # and CLAIMTRACE_AI_MODEL. Never put the key in this file. Check it at /api/ai/status.
       - key: CLAIMTRACE_MODEL_MODE
         value: rules_only
       - key: NAHASHIELD_LOGIN
@@ -29,7 +32,7 @@ services:
       # One switch for the AI agents menu group (AI agents, Agent operations hub, Scheduled checks,
       # Agent connections). "off" hides it from the demo; set "on" to bring it back. Nothing is deleted.
       - key: CLAIMTRACE_AI_AGENTS_MENU
-        value: "off"
+        value: "on"
       - key: NAHASHIELD_REGION
         value: demo-render-synthetic-only
       - key: NAHASHIELD_ORG_ID

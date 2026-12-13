@@ -24,6 +24,8 @@ export interface IntelligenceScope {
 }
 const scopes = new AsyncLocalStorage<IntelligenceScope>();
 export const withIntelligenceScope = <T>(scope: IntelligenceScope, run: () => T): T => scopes.run(scope, run);
+/** The signed-in workspace scope of the current request, for the operator-key connection (server/cloudIntelligence.ts). */
+export const currentIntelligenceScope = (): IntelligenceScope | undefined => scopes.getStore();
 let inFlight = false; // one CPU completion per process; no queue/retry or distributed-lease claim
 
 export function localModelConfig(env: NodeJS.ProcessEnv) {

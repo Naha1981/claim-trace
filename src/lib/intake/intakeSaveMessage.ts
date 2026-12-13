@@ -9,6 +9,7 @@ export type StoreFileResult = {
   intake_database?: boolean | null;
   intake_database_not_ready?: boolean;
   intake_failed?: boolean;
+  real_shaped_ids?: number;
 };
 
 export type SaveMessage = { status: string; warning: string; snapshotLink: boolean };
@@ -28,5 +29,11 @@ export function intakeSaveMessage(r: StoreFileResult): SaveMessage {
   } else if (frozen || already) {
     status += ` Intake frozen for ${frozen} claim${frozen === 1 ? '' : 's'}${already ? ` (${already} already frozen)` : ''}.`;
   }
-  return { status, warning, snapshotLink: !warning && (frozen > 0 || already > 0) };
+  const snapshotLink = !warning && (frozen > 0 || already > 0);
+  const ids = r.real_shaped_ids ?? 0;
+  if (ids > 0) {
+    const note = `${ids} ID number${ids === 1 ? '' : 's'} in this file pass the South African ID check. Test data is fine. If the file holds real people's details, delete it: real claims need the pilot agreement and POPIA sign-off first.`;
+    warning = warning ? `${warning} ${note}` : note;
+  }
+  return { status, warning, snapshotLink };
 }

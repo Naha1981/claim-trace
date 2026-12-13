@@ -35,6 +35,7 @@ export function scanAiCalls(files) {
           if (arg?.includes('generativelanguage.googleapis.com') && arg.includes('chat/completions')) { kind = 'text_generation_transport'; target = 'Gemini OpenAI-compatible endpoint'; }
           else if (file === 'server/freeModelChain.ts' && node.arguments[0]?.getText(source) === 'option.url') { kind = 'text_generation_transport'; target = 'Groq / OpenRouter loop (two provider configurations, one transport site)'; }
           else if (file === 'server/modelPolicy.ts' && node.arguments[0]?.getText(source) === 'url.toString()') { kind = 'text_generation_transport'; target = 'Operator-approved OpenAI-compatible endpoint; can be remote'; }
+          else if (file === 'server/cloudIntelligence.ts' && node.arguments[0]?.getText(source) === 'config.url') { kind = 'operator_key_text_transport'; target = 'Operator API key, OpenAI-compatible chat completions (CLAIMTRACE_MODEL_MODE=cloud_api); remote; synthetic hosts only; personal details redacted first; drafts only'; }
           else if (arg?.includes('generativelanguage.googleapis.com')) { kind = 'provider_metadata_probe'; target = 'Gemini model metadata only, not generation'; }
         }
         else if (callee === 'session.run' && file === 'server/mediaCheck.ts') { kind = 'local_media_inference'; target = 'ONNX CPU model over decoded image/video frames'; }

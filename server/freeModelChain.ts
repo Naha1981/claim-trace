@@ -1,5 +1,6 @@
 import { modelMode } from './modelPolicy';
 import { localSdkReply } from './localIntelligence';
+import { cloudReply } from './cloudIntelligence';
 
 export interface FreeModelChainReply { text: string; provider: string; model: string; attempts: string[] }
 /** Compatibility name/shape retained. There is no longer a free-tier cloud
@@ -10,7 +11,9 @@ export async function runFreeModelChain(
   fetcher: typeof fetch = fetch,
   _legacyGemini?: (p: string) => Promise<string>,
 ): Promise<FreeModelChainReply> {
-  if (modelMode() !== 'local_sdk') throw Error('MODEL_DISABLED_RULES_ONLY');
+  const mode = modelMode();
+  if (mode === 'cloud_api') return cloudReply(prompt, fetcher);
+  if (mode !== 'local_sdk') throw Error('MODEL_DISABLED_RULES_ONLY');
   return localSdkReply(prompt, fetcher);
 }
 

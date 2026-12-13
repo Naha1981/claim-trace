@@ -67,6 +67,8 @@ import{workforceRoutes}from'./server/workforce';
 import{SynthChat,synthChatRoutes}from'./server/synthChat';
 import { fetchOfficialResearch, extractResearchText, safeResearchQuestion } from './server/researchFallback';
 import { runFreeModelChain, holdClaimAffectingModelReply } from './server/freeModelChain';
+import { cloudModelStatus } from './server/cloudIntelligence';
+import { modelMode } from './server/modelPolicy';
 import 'dotenv/config';
 import express from 'express';
 import path from 'node:path';
@@ -465,6 +467,13 @@ async function startServer() {
       residency_region: snap.residency_region,
       login_on: LOGIN_ON,
     });
+  });
+
+  // AI connection status for the operator: mode, provider host and model only. Never the key.
+  app.get('/api/ai/status', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    let mode: string; try { mode = modelMode(); } catch { mode = 'invalid'; }
+    res.json(mode === 'cloud_api' ? cloudModelStatus() : { mode, configured: mode === 'local_sdk', provider_host: null, model: null });
   });
 
   // Real-time Infrastructure Health & Integration Latency Probes
