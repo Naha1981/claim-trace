@@ -84,7 +84,7 @@
     "scripts/assess-nahalabs-sdk.mjs": "96657a866d78029f5b7c9e2b9e9cb95532a8078444df0d76a5f1338209689dd6",
     "scripts/canonical-approval-review.mjs": "fca0ae66f4a943283abbd08ad8bb407709e2d77ca34c707109dc8ca8ceb29262",
     "scripts/canonical-schema.mjs": "c4035ae055d1964c754b1e30f2dd849c6b36174aad33a6941aa5a96999d63b64",
-    "scripts/check-audit.mjs": "e3d8d4e7becdfc1409eb186037aea9e7107d06a6c97d36c541318601f59fa25f",
+    "scripts/check-audit.mjs": "d6f93dcaacedf268e94850fac456969031e6fb60ec9ea9792d796a27e0624d60",
     "scripts/check-licenses.cjs": "664ee8119fdec77defc8b8504c74d0354f824e33343ba46e383311585331efb8",
     "scripts/check-lock.mjs": "cf19e0798370a53dc384ff6ca3c6657961eb2152eff8373d6ee11a4e96d4cf43",
     "scripts/check-provenance.mjs": "245776354576c46e021a80ed4d615869662c65d4434d2c408bf70fb8dfa78d7c",
