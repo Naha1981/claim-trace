@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { ClaimPreviewRecord } from './types';
-import { claimLight, countLights, byLight, CLAIM_LIGHT_WORD, RED_AT_HITS, recoveryVerdict } from './claimLight';
+import { claimLight, countLights, byLight, CLAIM_LIGHT_WORD, RED_AT_HITS, recoveryVerdict, lightDeadlineMatrix, deadlineBucket } from './claimLight';
 
 // SYNTHETIC DATA, no real people.
 const base: ClaimPreviewRecord = {
@@ -55,4 +55,19 @@ test('recovery colour comes only from the existing triage figures: recoverable i
   assert.equal(recoveryVerdict(0, 'Early Write-Off — halt litigation spend').light, 'grey');
   assert.equal(recoveryVerdict(0, 'CPA s297 / Emoluments Attachment').light, 'amber');
   assert.equal(recoveryVerdict(1, 'Early Write-Off').light, 'green', 'money practically recoverable wins');
+});
+
+test('colour × deadline matrix: every claim lands in exactly one box, rands add up, buckets split at 0 and 2 working days', () => {
+  assert.deepEqual([-3, 0, 1, 2, 3, 99].map(deadlineBucket), ['overdue', 'overdue', 'soon', 'soon', 'later', 'later']);
+  const days: Record<string, number> = { R1: 0, R2: 5, A1: 2, G1: 9, G2: -1 };
+  const list = [c({ claim_id: 'R1', avs_r_status: 'MISMATCH', claim_amount: 100 }), c({ claim_id: 'R2', living_person_signal: true, claim_amount: 50 }), c({ claim_id: 'A1', agent_churn_flag: true, claim_amount: 30 }), c({ claim_id: 'G1', claim_amount: 7 }), c({ claim_id: 'G2', claim_amount: 3 })];
+  const m = lightDeadlineMatrix(list, (x) => days[x.claim_id]);
+  assert.deepEqual(m.red.overdue, { claims: 1, value: 100 });
+  assert.deepEqual(m.red.later, { claims: 1, value: 50 });
+  assert.deepEqual(m.amber.soon, { claims: 1, value: 30 });
+  assert.deepEqual(m.green.later, { claims: 1, value: 7 });
+  assert.deepEqual(m.green.overdue, { claims: 1, value: 3 });
+  let n = 0; let v = 0;
+  for (const l of ['red', 'amber', 'green'] as const) for (const b of ['overdue', 'soon', 'later'] as const) { n += m[l][b].claims; v += m[l][b].value; }
+  assert.equal(n, list.length); assert.equal(v, 190);
 });

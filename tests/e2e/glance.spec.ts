@@ -8,24 +8,40 @@ async function bg(page: Page, selector: string) {
   return page.locator(selector).first().evaluate((el) => getComputedStyle(el).backgroundColor);
 }
 
-test('Home: red, amber and green tiles add up to the claims waiting, and each Needs-you row carries its light', async ({ page }) => {
+test('Home: key figures and the colour × deadline matrix come first, then what needs you; rows carry their light', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  const strip = page.getByTestId('light-strip');
-  await expect(strip).toBeVisible({ timeout: 30_000 });
-  const n = async (l: string) => Number(await strip.getByTestId(`light-count-${l}`).innerText());
-  const total = (await n('red')) + (await n('amber')) + (await n('green'));
+  const board = page.getByRole('region', { name: 'Executive intelligence board' });
+  const matrix = page.getByTestId('home-matrix');
+  await expect(matrix).toBeVisible({ timeout: 30_000 });
+  // Key figures sit above "Needs you".
+  const boardBox = await board.boundingBox();
+  const needsBox = await page.locator('#home-needs').boundingBox();
+  expect(boardBox!.y).toBeLessThan(needsBox!.y);
+  for (const k of ['Net value to date', 'Protected', 'Saved', 'Recovered', 'At risk now']) await expect(board.getByLabel('Key figures').getByText(k, { exact: true })).toBeVisible();
+  // Every waiting claim is in exactly one box of the matrix.
+  let total = 0; let reds = 0;
+  for (const l of ['red', 'amber', 'green']) for (const b of ['overdue', 'soon', 'later']) {
+    const n = Number(await matrix.getByTestId(`matrix-${l}-${b}`).locator('b').innerText());
+    total += n; if (l === 'red') reds += n;
+  }
   const waiting = Number((await page.locator('#home-needs').locator('..').locator('.ct-muted').first().innerText()).match(/\d+/)![0]);
   expect(total).toBe(waiting);
-  expect(await n('red')).toBeGreaterThan(0);
-  // Three clearly different colours, not one.
-  const colours = new Set([await bg(page, '.gl-strip-tile.gl-red'), await bg(page, '.gl-strip-tile.gl-amber'), await bg(page, '.gl-strip-tile.gl-green')]);
-  expect(colours.size).toBe(3);
+  expect(reds).toBeGreaterThan(0);
+  // "At risk now" is the open red + amber rands shown in the matrix totals, not savings.
+  await expect(page.getByTestId('home-at-risk')).toContainText('R');
+  const rowColours = new Set(await matrix.locator('tbody th').evaluateAll((els) => els.map((e) => getComputedStyle(e).borderLeftColor)));
+  expect(rowColours.size).toBe(3);
   const rows = page.locator('.ct-rows [data-row-light]');
   expect(await rows.count()).toBeGreaterThan(0);
   for (const row of await rows.all()) {
     const light = await row.getAttribute('data-row-light');
     await expect(row.getByTestId('risk-light')).toHaveAttribute('data-light', light!);
   }
+  // Tapping a matrix row opens the claims queue showing only that colour.
+  await matrix.getByRole('button', { name: 'Open Check first claims' }).click();
+  await expect(page).toHaveURL(/\/claims$/);
+  await expect(page.getByTestId('light-filter-note')).toContainText(`Showing ${reds} red claim`);
+  for (const r of await page.locator('tbody tr[data-row-light]').all()) await expect(r).toHaveAttribute('data-row-light', 'red');
   await expect(page.getByText('SYNTHETIC DATA, no real people').first()).toBeVisible();
 });
 

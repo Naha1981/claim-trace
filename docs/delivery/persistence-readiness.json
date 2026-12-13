@@ -696,6 +696,13 @@
       "assessment": "Desk uses existing auth storage and encrypted AES-GCM scoped IndexedDB capture-only payloads. No plaintext notes/approval/payment queue. Not whole-browser XSS/device, production canonical persistence or insurer acceptance."
     },
     {
+      "path": "src/components/HomeView.tsx",
+      "signals": [
+        "sessionStorage"
+      ],
+      "assessment": "Lexical source signal only; existing auth session header or presentation preference read. No claim data stored in browser. Not proof a live persistence call runs."
+    },
+    {
       "path": "src/components/IntakeView.tsx",
       "signals": [
         "localStorage"
@@ -1115,7 +1122,7 @@
     "server/workspaceApi.ts": "54cbf08d84e851cc6e33d9996bf14a5981c305d5fac2c6c92ac5bf1c3c3f2947",
     "server/workspaceIsolation.ts": "ed2ad7a8ecf12c9777fd892a5ff4b3e3287d358a3939ed57c0e16aadd3888448",
     "src/App.tsx": "64ac71c7121775ed3169a03fc22fddb83b79196cfc2688881f86676bd8625ed3",
-    "src/components/ClaimsPreviewView.tsx": "d5d2e25865ea4fc73581a3eadd036677b50fc517264f6033d911ff88a8245e06",
+    "src/components/ClaimsPreviewView.tsx": "a1d0aada7b909366e24adeeb9803b247f6fc93f705a812caf3b9bac020f3d2ba",
     "src/components/EvidenceVaultView.tsx": "4674c1c6c166c442458f73dba400a2ae794c2f48593ef5ad4363675314bed99d",
     "src/components/FirstRunChecklist.tsx": "af1ed036643d39369d4cbdbb06f96781ec16d2a2f237398c49a7bd22f5760034",
     "src/components/IntakeView.tsx": "d3d6f7d6b1e4bc82535c83b3a83296f0d65470ca60135d4ff44b8e634d728a54",
@@ -1202,7 +1209,8 @@
     "server/verificationCosts.ts": "66373a05da15b003349fee8a2edf35e643fbcd0c645ce0790550bc473e611323",
     "src/lib/engine/verificationCosts.ts": "ba657e4409d2009946a838d68c82389a94d595c313d5de6955796ae40b758bb8",
     "src/components/BeforePayoutView.tsx": "791ab8398ff2dd278dad71790e33e30cce68c44b93a0c8dd7eace8e48fefe5aa",
-    "src/components/useIssuerCheckStatus.ts": "a0b9c0c43d4c66b0e000dacadd10c7d9fa02b85f8f99a174ad6362102cde56f2"
+    "src/components/useIssuerCheckStatus.ts": "a0b9c0c43d4c66b0e000dacadd10c7d9fa02b85f8f99a174ad6362102cde56f2",
+    "src/components/HomeView.tsx": "da07dd0dbbfd635a0cdecbfd385e7bd861c0ad9651b759c2c9d696b0f8c5be8c"
   },
   "subsequent_source_reviews": [
     {

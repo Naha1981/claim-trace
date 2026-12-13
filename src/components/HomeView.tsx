@@ -1,6 +1,6 @@
 import React from 'react';
 import { isOrgAccount } from '../lib/auth/roleAccess';
-import { ArrowRight, History, ListChecks, MessagesSquare } from 'lucide-react';
+import { AlertOctagon, ArrowRight, CircleCheck, HandCoins, History, ListChecks, MessagesSquare, PiggyBank, SearchCheck, ShieldCheck } from 'lucide-react';
 import type { ClaimPreviewRecord, LedgerEntryInput, RecoveryCaseInput, RoleId } from '../lib/engine/types';
 import { summarizeLedger } from '../lib/engine/ledger';
 import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
@@ -9,9 +9,9 @@ import { evaluateClaimTimers } from '../lib/engine/timers';
 import { useCurrentTime } from '../lib/useCurrentTime';
 import { useAgentsMenu } from '../lib/uiSettings';
 import { formatZar } from '../utils/format';
-import { MoneyTile } from './MoneyState';
-import { RiskLight, LightStrip } from './RiskLight';
-import { claimLight, countLights } from '../lib/engine/claimLight';
+import { RiskLight } from './RiskLight';
+import { claimLight, countLights, lightDeadlineMatrix, DEADLINE_WORD, CLAIM_LIGHT_WORD, type DeadlineBucket } from '../lib/engine/claimLight';
+import type { Light } from '../lib/engine/trafficLight';
 import type { NavRoute } from '../routes';
 import { AgentIcon } from './agents/AgentIcon';
 import { agentById } from '../lib/agent/agentIdentity';
@@ -38,7 +38,7 @@ function daysLeft(c: ClaimPreviewRecord, nowIso: string): number {
 }
 
 /** Home: what needs you, then the money. Same figures as the ledger; nothing is recalculated here. */
-export function HomeView({ claims, entries, recoveryCases, activeRole, onNavigate }: Props) {
+export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) {
   const nowIso = useCurrentTime();
   // The AI agents switch (CLAIMTRACE_AI_AGENTS_MENU) also hides the "Your agents" card.
   const agentsMenu = useAgentsMenu();
@@ -51,7 +51,6 @@ export function HomeView({ claims, entries, recoveryCases, activeRole, onNavigat
   );
   const top = queue.slice(0, 5);
   const lights = React.useMemo(() => countLights(claims), [claims]);
-  const claimsFirst = activeRole === 'head_of_forensics' || activeRole === 'legal_recoveries';
 
   const needs = (
     <section className="ct-card" aria-labelledby="home-needs">
@@ -81,22 +80,78 @@ export function HomeView({ claims, entries, recoveryCases, activeRole, onNavigat
     </section>
   );
 
-  const overdue = queue.filter((c) => daysLeft(c, nowIso) <= 0).length;
-  const hero = (
-    <section aria-label="Net value" className="ct-card is-hero ct-hero">
-      <p className="ct-eyebrow">Net value to date</p>
-      <strong className="ct-money ct-hero-figure" data-testid="executive-net">{formatZar(net)}</strong>
-      <p className="ct-hero-note">After review and legal costs.{isOrgAccount() ? '' : ' Sample figures.'}</p>
-      <button type="button" className="ct-btn ct-btn-light ct-btn-block" onClick={() => onNavigate('/needs-ok')}>Review what needs you <ArrowRight size={16} aria-hidden="true" /></button>
-    </section>
+  const matrix = React.useMemo(() => lightDeadlineMatrix(claims, (c) => daysLeft(c, nowIso)), [claims, nowIso]);
+  const atRisk = lights.value.red + lights.value.amber;
+  const atRiskClaims = lights.red + lights.amber;
+  const openColour = (l: Light) => {
+    try { sessionStorage.setItem('claimtrace-light-filter', l); } catch { /* storage may be unavailable */ }
+    onNavigate('/claims');
+  };
+
+  // Top KPIs: one row, each money meaning in its own colour, never added together.
+  const kpiRow = (
+    <div className="gl-kpis" aria-label="Key figures">
+      <article className="gl-kpi gl-kpi-net">
+        <span className="gl-kpi-k">Net value to date</span>
+        <strong className="ct-money" data-testid="executive-net">{formatZar(net)}</strong>
+        <small>After review and legal costs.{isOrgAccount() ? '' : ' Sample figures.'}</small>
+      </article>
+      <article className="gl-kpi is-protected">
+        <span className="gl-kpi-k"><ShieldCheck size={14} aria-hidden="true" />Protected</span>
+        <strong className="ct-money">{formatZar(summary.incremental_protected_live)}</strong>
+        <small>Stopped before payout</small>
+      </article>
+      <article className="gl-kpi is-saved">
+        <span className="gl-kpi-k"><PiggyBank size={14} aria-hidden="true" />Saved</span>
+        <strong className="ct-money">{formatZar(summary.futile_spend_avoided)}</strong>
+        <small>Legal spend avoided</small>
+      </article>
+      <article className="gl-kpi is-recovered">
+        <span className="gl-kpi-k"><HandCoins size={14} aria-hidden="true" />Recovered</span>
+        <strong className="ct-money" data-testid="executive-cash">{formatZar(summary.bank_reconciled_cash_received)}</strong>
+        <small>Not added to net attributable value</small>
+      </article>
+      <article className="gl-kpi is-risk">
+        <span className="gl-kpi-k"><AlertOctagon size={14} aria-hidden="true" />At risk now</span>
+        <strong className="ct-money" data-testid="home-at-risk">{formatZar(atRisk)}</strong>
+        <small>{atRiskClaims} open claim{atRiskClaims === 1 ? '' : 's'} marked red or amber</small>
+      </article>
+    </div>
   );
 
-  const kpis = (
-    <div className="ct-home-kpis" aria-label="Today">
-      <div className="ct-card ct-kpi"><span>Waiting</span><strong>{queue.length}</strong></div>
-      <div className={`ct-card ct-kpi${overdue > 0 ? ' gl-kpi-red' : ''}`}><span>Overdue</span><strong className={overdue > 0 ? 'is-red' : 'is-amber'}>{overdue}</strong></div>
-      <div className="ct-card ct-kpi gl-kpi-green"><span>Cleared</span><strong className="is-green">{summary.cleared_fp_count}</strong></div>
+  const BUCKETS: DeadlineBucket[] = ['overdue', 'soon', 'later'];
+  const LIGHTS: Light[] = ['red', 'amber', 'green'];
+  const matrixCard = claims.length === 0 ? null : (
+    <div className="gl-matrix-wrap">
+      <table className="gl-matrix" data-testid="home-matrix">
+        <caption>Open claims by colour and deadline <span>tap a row to open those claims</span></caption>
+        <thead><tr><th scope="col">Colour</th>{BUCKETS.map((b) => <th key={b} scope="col">{DEADLINE_WORD[b]}</th>)}<th scope="col">Total</th></tr></thead>
+        <tbody>
+          {LIGHTS.map((l) => (
+            <tr key={l} className={`gl-${l}`}>
+              <th scope="row"><button type="button" className="gl-matrix-row" onClick={() => openColour(l)} aria-label={`Open ${CLAIM_LIGHT_WORD[l]} claims`}><RiskLight light={l} /></button></th>
+              {BUCKETS.map((b) => {
+                const cell = matrix[l][b];
+                return (
+                  <td key={b} className={cell.claims === 0 ? 'is-zero' : b === 'overdue' && l !== 'green' ? 'is-hot' : undefined} data-testid={`matrix-${l}-${b}`}>
+                    <b>{cell.claims}</b>{cell.claims > 0 && <small>{formatZar(cell.value)}</small>}
+                  </td>
+                );
+              })}
+              <td className="gl-matrix-total"><b>{lights[l]}</b><small>{formatZar(lights.value[l])}</small></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
+  );
+
+  const extra = (
+    <p className="gl-board-foot">
+      <span><SearchCheck size={14} aria-hidden="true" /> Found in look-back <b>{formatZar(summary.would_have_protected_backtest)}</b> (not in net)</span>
+      <span><CircleCheck size={14} aria-hidden="true" /> Cleared as genuine <b>{summary.cleared_fp_count}</b></span>
+      <button type="button" className="ct-link" onClick={() => onNavigate('/value-evidence')}>How each figure is worked out <ArrowRight size={14} aria-hidden="true" /></button>
+    </p>
   );
 
   const team = (
@@ -110,32 +165,22 @@ export function HomeView({ claims, entries, recoveryCases, activeRole, onNavigat
     </section>
   );
 
-  const money = (
-    <section aria-label="Money to date" className="ct-card">
-      <header className="ct-card-head">
-        <div>
-          <h2>Money to date</h2>
-          <p className="ct-muted">Inspect the evidence before relying on a figure.</p>
-        </div>
-        <button type="button" className="ct-btn ct-btn-outline" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value</button>
+  // One "Executive intelligence board" region: the key figures, then the colour × deadline matrix.
+  const board = (
+    <section aria-label="Executive intelligence board" className="executive-board ct-home-board gl-board">
+      <header className="gl-board-head">
+        <h2>Your book today</h2>
+        {!isOrgAccount() && <span className="gl-pill is-amber">Sample figures</span>}
       </header>
-      <div className="ct-money-grid">
-        <MoneyTile state="protected" value={formatZar(summary.incremental_protected_live)} note="Stopped before payout" />
-        <MoneyTile state="saved" value={formatZar(summary.futile_spend_avoided)} note="Legal spend avoided" />
-        <MoneyTile state="found" value={formatZar(summary.would_have_protected_backtest)} note="Look-back, not in net" />
-        <MoneyTile state="recovered" value={formatZar(summary.bank_reconciled_cash_received)} note="Not added to net attributable value" testId="executive-cash" />
-        <MoneyTile state="cleared" value={String(summary.cleared_fp_count)} note="Claims cleared as genuine" />
-      </div>
+      {kpiRow}
+      {matrixCard}
+      {extra}
     </section>
   );
-
-  // One "Executive intelligence board" region holds the net value and the money tiles.
-  const glance = claims.length > 0 ? <LightStrip counts={lights} label="Open claims at a glance" onPick={() => onNavigate('/claims')} /> : null;
-  const board = <section aria-label="Executive intelligence board" className="executive-board ct-home-board">{hero}{kpis}{money}</section>;
   return (
     <div className="ct-home">
-      {glance}
-      {claimsFirst ? <>{needs}{board}</> : <>{board}{needs}</>}
+      {board}
+      {needs}
       {agentsMenu === 'on' && team}
       <section className="ct-start" aria-label="Start something">
         <button type="button" className="ct-start-card" onClick={() => onNavigate('/leakage')}><History size={20} aria-hidden="true" /><strong>Run a look-back</strong><small>Check claims you already paid.</small></button>

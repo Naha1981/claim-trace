@@ -26,7 +26,14 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
   activeRole,
   onRefresh,
 }) => {
-  const [lightFilter, setLightFilter] = React.useState<Light | null>(null);
+  const [lightFilter, setLightFilter] = React.useState<Light | null>(() => {
+    // Handoff from the Home matrix: open on one colour, once.
+    try {
+      const v = sessionStorage.getItem('claimtrace-light-filter');
+      sessionStorage.removeItem('claimtrace-light-filter');
+      return v === 'red' || v === 'amber' || v === 'green' ? v : null;
+    } catch { return null; }
+  });
   const lights = React.useMemo(() => countLights(claims), [claims]);
   const shownClaims = React.useMemo(() => (lightFilter ? claims.filter((c) => claimLight(c).light === lightFilter) : claims), [claims, lightFilter]);
   const claimQueue=useQueueView('claims',shownClaims,{pageSize:5});

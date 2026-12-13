@@ -70,3 +70,26 @@ export function recoveryVerdict(practicallyRecoverable: number, route: string): 
   if (/write-?off/i.test(route)) return { word: 'Stop spending', tone: 'is-grey', light: 'grey' };
   return { word: 'Check route', tone: 'is-amber', light: 'amber' };
 }
+
+export type DeadlineBucket = 'overdue' | 'soon' | 'later';
+export const DEADLINE_WORD: Record<DeadlineBucket, string> = { overdue: 'Overdue', soon: 'Due in 2 days', later: 'Later' };
+
+/** Working days left: 0 or less is overdue, 1–2 is soon, more is later. */
+export function deadlineBucket(daysLeft: number): DeadlineBucket {
+  return daysLeft <= 0 ? 'overdue' : daysLeft <= 2 ? 'soon' : 'later';
+}
+
+export type Cell = { claims: number; value: number };
+export type LightMatrix = Record<Light, Record<DeadlineBucket, Cell>>;
+
+/** Colour × deadline: how many open claims, and their rands, in each box. Counts only what is passed in. */
+export function lightDeadlineMatrix(claims: ClaimPreviewRecord[], daysLeft: (c: ClaimPreviewRecord) => number): LightMatrix {
+  const empty = (): Record<DeadlineBucket, Cell> => ({ overdue: { claims: 0, value: 0 }, soon: { claims: 0, value: 0 }, later: { claims: 0, value: 0 } });
+  const m: LightMatrix = { red: empty(), amber: empty(), green: empty() };
+  for (const c of claims) {
+    const cell = m[claimLight(c).light][deadlineBucket(daysLeft(c))];
+    cell.claims += 1;
+    cell.value += c.claim_amount;
+  }
+  return m;
+}
