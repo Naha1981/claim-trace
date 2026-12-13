@@ -8,7 +8,7 @@ const KEY = 'Synthetic-ai-key-0123456789abcdef';
 const ENV = { CLAIMTRACE_MODEL_MODE: 'cloud_api', CLAIMTRACE_AI_API_URL: 'https://ai.example.invalid/v1/chat/completions', CLAIMTRACE_AI_API_KEY: KEY, CLAIMTRACE_AI_MODEL: 'synthetic-model-1' };
 
 function scope(audits: unknown[]): IntelligenceScope {
-  return { workspace: 'ws_test', actor: { role: 'investigator' as never, userId: 'usr_1' }, assertCurrent() {}, async appendAudit(e) { audits.push(e); } };
+  return { workspace: 'ws_test', actor: { role: 'investigator' as never, userId: 'usr_1' }, signedIn: true, assertCurrent() {}, async appendAudit(e) { audits.push(e); } };
 }
 function reply(text: string, status = 200) {
   return new Response(JSON.stringify({ model: 'synthetic-model-1', choices: [{ message: { content: text } }] }), { status, headers: { 'content-type': 'application/json' } });
@@ -64,4 +64,14 @@ test('reply: a 400 (model refuses max_tokens/temperature) is retried once with m
   assert.equal(bodies.length, 2);
   assert.equal(bodies[1].max_completion_tokens, 900);
   assert.equal('temperature' in bodies[1], false);
+});
+
+test('reply: no model call without sign-in, even with a scope and a valid key', async () => {
+  let called = 0;
+  const fetcher = (async () => { called += 1; return reply('x'); }) as unknown as typeof fetch;
+  const signedOut = { ...scope([]), signedIn: false };
+  await assert.rejects(withIntelligenceScope(signedOut, () => cloudReply('Check SYN-1', fetcher, ENV)), /CLOUD_MODEL_SIGN_IN_REQUIRED/);
+  const unknown = { ...scope([]) }; delete (unknown as { signedIn?: boolean }).signedIn;
+  await assert.rejects(withIntelligenceScope(unknown, () => cloudReply('Check SYN-1', fetcher, ENV)), /CLOUD_MODEL_SIGN_IN_REQUIRED/);
+  assert.equal(called, 0, 'the provider is never called for a signed-out request');
 });

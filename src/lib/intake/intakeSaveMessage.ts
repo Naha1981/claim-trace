@@ -25,7 +25,7 @@ export function intakeSaveMessage(r: StoreFileResult): SaveMessage {
   } else if (r.intake_database === false) {
     warning = r.intake_database_not_ready
       ? 'No intake snapshot was taken: the workspace database did not finish setting up. Ask your administrator to check it, then save the file again.'
-      : 'No intake snapshot was taken: the workspace database is not connected here.';
+      : 'Your claims are saved. No frozen intake copy was made: the workspace database is not connected on this server.';
   } else if (frozen || already) {
     status += ` Intake frozen for ${frozen} claim${frozen === 1 ? '' : 's'}${already ? ` (${already} already frozen)` : ''}.`;
   }

@@ -490,7 +490,7 @@ export function ingestClaimRows(
   const rowsWord = (n: number) => `${n} row${n === 1 ? '' : 's'}`;
   const unknownStatuses = rows.filter(row => claimStatusKind(row.status) === 'unknown').length;
   if (unknownStatuses > 0) warnings.push(`${unknownStatuses} records have missing or unknown payment status; not assumed paid or pending. Original status values are retained.`);
-  if (rowsMissingRef > 0) warnings.push(`${rowsWord(rowsMissingRef)} had no claim number: kept as row-N`);
+  if (rowsMissingRef > 0) warnings.push(`${rowsWord(rowsMissingRef)} had no claim number. ${rowsMissingRef === 1 ? 'It is' : 'They are'} shown here as row-N but cannot be added to your queue.`);
   if (rowsMissingAmount > 0) warnings.push(`${rowsWord(rowsMissingAmount)} had no amount; counted as R0.`);
   if (rowsMissingDate > 0) warnings.push(`${rowsWord(rowsMissingDate)} had no readable claim date.`);
   if (amountsNotUnderstood > 0) warnings.push(`${amountsNotUnderstood} amount${amountsNotUnderstood === 1 ? '' : 's'} could not be read safely (for example "1.500"); left blank, not guessed. Check the original file.`);

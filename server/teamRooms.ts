@@ -12,6 +12,7 @@ import { rateLimit } from 'express-rate-limit';
 import { authUserOf } from './auth';
 import { can, type SpecRole } from './rbacMatrix';
 import { AGENTS, agentById } from '../src/lib/agent/agentIdentity';
+import { AI_DRAFT_LABEL, aiDraftReady, draftForSignedIn, type ModelReply } from './aiDraft';
 
 export type RoomMessage = {
   seq: number;
@@ -23,6 +24,9 @@ export type RoomMessage = {
   text: string;
   final?: boolean;
   chip?: string;
+  /** How the bot text was made: "AI draft for human review" (a model ran) or "Rules reply, no model run". */
+  label?: string;
+  model?: string;
 };
 
 export type RoomSummary = { id: string; title: string; topic: string; claim?: RoomClaim; bots: string[] };
@@ -78,7 +82,7 @@ const SEED: Record<string, Array<Omit<RoomMessage, 'seq' | 'at'> & { minutes: nu
 
 // Short rules-only replies. Leads, not verdicts. A person decides.
 const REPLY: Record<string, (q: string, room: RoomSummary) => string> = {
-  investigator: () => 'I will rebuild the timeline from the claim file and list what is missing. Sample reply, no model run.',
+  investigator: () => 'I will rebuild the timeline from the claim file and list what is missing.',
   policy: (_q, r) => r.claim ? `Cover started ${fmtDate(r.claim.policy_start)}. I will quote the waiting-period clause for a person to confirm.` : 'I will check the policy terms and waiting period and quote the clause.',
   identity: () => 'The ID number format is valid. Home Affairs confirmation is still pending, so I cannot confirm the link yet.',
   fraud: () => 'I can look for the same beneficiary, bank account or certifier on other claims. I do not label anyone. A person decides.',
@@ -114,14 +118,16 @@ export function mentionedBots(text: string, room: RoomSummary): string[] {
   return [...out].slice(0, 3);
 }
 
+export const RULES_LABEL = 'Rules reply, no model run';
+
 export function botReply(agentId: string, text: string, room: RoomSummary): Omit<RoomMessage, 'seq' | 'at'> {
   const a = agentById(agentId)!;
-  return { kind: 'bot', name: a.name, agent: a.id, text: (REPLY[agentId] ?? REPLY.investigator)(text, room), final: agentId === 'chief' };
+  return { kind: 'bot', name: a.name, agent: a.id, text: (REPLY[agentId] ?? REPLY.investigator)(text, room), final: agentId === 'chief', label: RULES_LABEL };
 }
 
 type Sub = { res: express.Response; name: string; key: string };
 
-export function teamRoomsRoutes(opts: { now?: () => number; botDelayMs?: number } = {}) {
+export function teamRoomsRoutes(opts: { now?: () => number; botDelayMs?: number; modelReply?: ModelReply; env?: NodeJS.ProcessEnv } = {}) {
   const now = opts.now ?? Date.now;
   const botDelay = opts.botDelayMs ?? 900;
   const r = express.Router();
@@ -184,7 +190,7 @@ export function teamRoomsRoutes(opts: { now?: () => number; botDelayMs?: number 
       rooms: ROOMS.map((room) => ({ ...room, people_online: presence(`${scope}|${room.id}`).length, last_seq: stateOf(scope, room).seq })),
       agents: AGENTS,
       scope: scope === 'public-sample' ? 'public-sample' : 'organisation',
-      note: 'Sample data. Bots give short rules-only replies. A person decides.',
+      note: scope !== 'public-sample' && aiDraftReady(opts.env).ready ? 'Bots answer with AI drafts for human review. A person decides.' : 'Sample data. Bots give short rules-only replies. A person decides.',
     });
   });
 
@@ -249,7 +255,22 @@ export function teamRoomsRoutes(opts: { now?: () => number; botDelayMs?: number 
     const scope = scopeOf(req);
     const msg = append(scope, room, { kind: 'person', name, role: roleOf(req, req.body?.role), text });
     const bots = mentionedBots(text, room);
-    bots.forEach((id, i) => setTimeout(() => append(scope, room, botReply(id, text, room)), botDelay * (i + 1)));
+    // Signed in with an AI connection: each @mentioned bot writes an AI draft for human review through the
+    // gated path (this organisation's room only). Otherwise, or when the draft fails, a labelled rules reply.
+    const ai = scope !== 'public-sample' && aiDraftReady(opts.env).ready;
+    bots.forEach((id, i) => {
+      if (!ai) { setTimeout(() => append(scope, room, botReply(id, text, room)), botDelay * (i + 1)); return; }
+      const a = agentById(id)!;
+      const recent = stateOf(scope, room).messages.slice(-8).map((m) => `${m.name}: ${m.text}`).join('\n').slice(0, 3000);
+      const prompt = [`You are ${a.name} in a South African funeral-claims team room. Synthetic data only.`,
+        'Reply in at most 3 short sentences, in your lane. Leads, not verdicts: do not decide the claim, accuse anyone, or claim a check ran when it did not.',
+        room.claim ? `Room claim: ${JSON.stringify(room.claim)}` : `Room topic: ${room.topic}`,
+        `Recent messages:\n${recent}`, `Message to answer: ${text}`].join('\n');
+      void draftForSignedIn(req, prompt, opts.modelReply, opts.env).then(
+        (d) => append(scope, room, { kind: 'bot', name: a.name, agent: a.id, text: d.text, final: id === 'chief', label: AI_DRAFT_LABEL, model: d.model }),
+        (e: Error) => append(scope, room, { ...botReply(id, text, room), text: `${botReply(id, text, room).text} (No AI draft: ${e.message})` }),
+      );
+    });
     res.status(201).json({ message: msg, bots_answering: bots });
   });
 

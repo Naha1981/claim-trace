@@ -1,0 +1,61 @@
+// One door for "AI draft for human review" across the Assistant, Ask the team and team rooms,
+// plus the admin "Test connection". Every draft goes through the existing gated path
+// (runFreeModelChain → cloudReply / localSdkReply): signed-in only, synthetic data only,
+// ID numbers, phone numbers, email addresses and bank account numbers removed first (names are not),
+// one audit entry without the prompt or the key. The key never leaves the server.
+import express from 'express';
+import { rateLimit } from 'express-rate-limit';
+import { authUserOf } from './auth';
+import { modelMode } from './modelPolicy';
+import { cloudConnectionTest, cloudModelConfig, plainModelError } from './cloudIntelligence';
+import { localModelConfig } from './localIntelligence';
+import { runFreeModelChain } from './freeModelChain';
+
+export const AI_DRAFT_LABEL = 'AI draft for human review';
+export type DraftReply = { text: string; provider: string; model: string };
+export type ModelReply = (prompt: string) => Promise<DraftReply>;
+
+/** Is an AI draft possible on this server right now? Never reveals the key. */
+export function aiDraftReady(env: NodeJS.ProcessEnv = process.env): { ready: boolean; reason: 'no_connection' | 'not_synthetic' | null } {
+  if ((env.CLAIMTRACE_DATA_MODE || 'synthetic') !== 'synthetic') return { ready: false, reason: 'not_synthetic' };
+  let mode: string;
+  try { mode = modelMode(env); } catch { return { ready: false, reason: 'no_connection' }; }
+  try {
+    if (mode === 'cloud_api') { cloudModelConfig(env); return { ready: true, reason: null }; }
+    if (mode === 'local_sdk') { localModelConfig(env); return { ready: true, reason: null }; }
+  } catch { /* incomplete settings */ }
+  return { ready: false, reason: 'no_connection' };
+}
+
+/** One draft for a signed-in person. Throws a plain sentence (never a code, key or provider text). */
+export async function draftForSignedIn(req: express.Request, prompt: string, model: ModelReply = runFreeModelChain, env: NodeJS.ProcessEnv = process.env): Promise<DraftReply> {
+  // A person's own sign-in token only: a shared access code is not a person and names no organisation.
+  if (authUserOf(req)?.via !== 'token') throw new Error(plainModelError('CLOUD_MODEL_SIGN_IN_REQUIRED'));
+  const ready = aiDraftReady(env);
+  if (!ready.ready) throw new Error(plainModelError(ready.reason === 'not_synthetic' ? 'LIVE_DATA_RELEASE_BLOCKED' : 'CLOUD_MODEL_CONFIG_REQUIRED'));
+  try { return await model(prompt); }
+  catch (e) { throw new Error(plainModelError(String((e as Error).message ?? ''))); }
+}
+
+const ADMIN_ROLES = new Set(['insurer_admin']);
+
+/** /api/ai/test: one real call from an administrator's signed-in tab. */
+export function aiConnectionRoutes(opts: { fetcher?: typeof fetch; env?: NodeJS.ProcessEnv } = {}): express.Router {
+  const r = express.Router();
+  // Limited on this door only: other /api/ai routes keep their own rules.
+  const limiter = rateLimit({ windowMs: 60_000, limit: 6, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Test connection was pressed many times. Wait a minute and try again.', code: 'RATE_LIMITED' } });
+  r.post('/test', limiter, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const signedIn = authUserOf(req);
+    const user = signedIn?.via === 'token' ? signedIn.user : null;
+    if (!user) return res.status(401).json({ error: 'Sign in as an administrator to test the AI connection.', code: 'SIGN_IN_REQUIRED' });
+    if (!ADMIN_ROLES.has(String(user.role))) return res.status(403).json({ error: 'Only an administrator can test the AI connection.', code: 'ROLE_NOT_ALLOWED' });
+    const env = opts.env ?? process.env;
+    let mode = 'rules_only';
+    try { mode = modelMode(env); } catch { mode = 'invalid'; }
+    if (mode !== 'cloud_api') return res.json({ ok: false, provider_host: null, model: null, model_check: 'unknown', provider_status: null, latency_ms: null, tested_at: new Date().toISOString(), message: mode === 'local_sdk' ? 'This server uses the local model. Test connection checks a cloud API key only.' : 'No AI connection is set up. On Render, add CLAIMTRACE_MODEL_MODE=cloud_api, CLAIMTRACE_AI_API_URL, CLAIMTRACE_AI_API_KEY and CLAIMTRACE_AI_MODEL, then redeploy.' });
+    try { res.json(await cloudConnectionTest(opts.fetcher ?? fetch, env)); }
+    catch (e) { res.status(409).json({ error: plainModelError(String((e as Error).message ?? '')), code: 'NOT_ALLOWED_HERE' }); }
+  });
+  return r;
+}

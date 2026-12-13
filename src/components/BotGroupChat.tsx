@@ -11,6 +11,7 @@ import { CasePicker, useClaimsList } from './CasePicker';
 import { recordTask, loadSkills, findSkill, saveSkill, markRun, deleteSkill, defaultSkillName, skillSteps, type SavedSkill } from '../lib/agent/savedSkills';
 import { planFormFill, runFormFill, type FormFillPlan, type FormFillResult } from '../lib/agent/formTask';
 import { safeErrorText } from '../lib/friendlyError';
+import { authHeader } from '../lib/auth/clientAuth';
 
 const CheckDot = () => <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 mt-1 mr-1 shrink-0" />;
 
@@ -27,16 +28,17 @@ async function fetchTeamIds(): Promise<Record<string, string>> {
 
 async function apiReply(agentId: string, text: string, caseRef: string, history: RoomMessage[]): Promise<{ text: string; provider?: string; model?: string }> {
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 12000);
+  // The server allows a model 25 seconds; wait a little longer so a slow draft is not thrown away.
+  const t = setTimeout(() => ctrl.abort(), 30000);
   try {
     const r = await fetch('/api/insurance-team/chat', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...authHeader() },
       body: JSON.stringify({ agent_id: agentId, text, synthetic_only: true, case_ref: caseRef, history: roomHistory(history), memory: memoryPayload(agentId) }),
       signal: ctrl.signal,
     });
-    const j = await r.json();
-    if (!r.ok || typeof j.text !== 'string') throw Error('NO_REPLY');
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || typeof j.text !== 'string') throw Error(r.status === 401 ? 'Sign in to get AI drafts from the team.' : typeof j.error === 'string' ? j.error : 'No AI draft arrived.');
     return { text: j.text, provider: j.provider, model: j.model };
   } finally {
     clearTimeout(t);
@@ -130,8 +132,10 @@ export function BotGroupChat() {
           const reply = await apiReply(id, turn.question, caseRef, transcript.filter((x) => x !== managerMsg));
           const kind = replyProvenance({ provider: reply.provider, model: reply.model }).kind;
           msg = { author: 'agent', agentName: turn.agentName, text: reply.text, at: new Date().toISOString(), source: kind === 'ai' ? 'api' : 'sample', provider: reply.provider, model: reply.model };
-        } catch {
-          msg = { author: 'agent', agentName: turn.agentName, text: localSampleReply(turn.agentName, turn.question), at: new Date().toISOString(), source: 'sample' };
+        } catch (err) {
+          // Never swap in a made-up reply when the AI call fails: say plainly that no draft was made, and why.
+          const why = err instanceof Error && err.name === 'AbortError' ? 'The AI took longer than 30 seconds.' : err instanceof Error ? err.message : 'No AI draft arrived.';
+          msg = { author: 'agent', agentName: turn.agentName, text: `No AI draft from me this time. ${why}`, at: new Date().toISOString(), source: 'error' };
         }
       } else {
         msg = { author: 'agent', agentName: turn.agentName, text: localSampleReply(turn.agentName, turn.question), at: new Date().toISOString(), source: 'sample' };
@@ -382,7 +386,8 @@ export function BotGroupChat() {
                 {m.author === 'manager' ? 'You, to the room' : m.agentName}
               </p>
               <p className="mt-2 text-sm whitespace-pre-wrap">{m.text}</p>
-              {m.source !== 'manager' && (() => { const pv = replyProvenance(m); return <p data-testid="reply-provenance" data-kind={pv.kind} className={`text-xs mt-2 ${pv.kind === 'ai' ? 'text-slate-400' : 'text-amber-200'}`}>{pv.label} · no tools used</p>; })()}
+              {m.source === 'error' && <p role="alert" data-testid="reply-error" className="text-xs mt-2 text-amber-200">No model answer. Nothing was decided.</p>}
+              {m.source !== 'manager' && m.source !== 'error' && (() => { const pv = replyProvenance(m); return <p data-testid="reply-provenance" data-kind={pv.kind} className={`text-xs mt-2 ${pv.kind === 'ai' ? 'text-slate-400' : 'text-amber-200'}`}>{pv.label} · no tools used</p>; })()}
             </article>
           ))}
         </div>

@@ -1,7 +1,6 @@
 import React from 'react';
 import { InfoNote } from './Note';
 import {authHeader} from '../lib/auth/clientAuth';
-const hasToken=()=>Boolean(authHeader().authorization);
 import {formatZar} from '../utils/format';
 import {FileCheckCard} from './RetrospectiveLeakageView';
 import type {IngestReport} from '../lib/engine/claimsFileIngest';
@@ -9,7 +8,7 @@ import type {NavRoute} from './LayoutShell';
 import type {RoleId} from '../lib/engine/types';
 import {bytesToBase64,countCsvRows,decodeCsvBytes,describeReadFailure,isCsvName,isExcelName,lookbackUploadParts,readChosenFileBytes} from '../lib/intake/readUpload';
 import { friendlyMessage } from '../lib/friendlyError';
-import { intakeSaveMessage, type StoreFileResult } from '../lib/intake/intakeSaveMessage';
+import { AddClaimForm, AddFileToQueue, MAX_ROWS_TEXT } from './intake/AddToQueue';
 
 // Insurer intake: one screen to bring claims in by file (CSV, Excel, PDF,
 // scan), by API pull, or by webhook push, driven by connector profiles. Every
@@ -48,10 +47,8 @@ async function getJson(url:string,role:RoleId){
 
 export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)=>void;activeRole:RoleId}){
  const[loginOn,setLoginOn]=React.useState<boolean|null>(null);
- const picked=React.useRef<{name:string;b64:string}|null>(null);
- const[saveMsg,setSaveMsg]=React.useState('');
- const[saveWarn,setSaveWarn]=React.useState('');
- const[saveLink,setSaveLink]=React.useState(false);
+ // The analysed file stays here (name and bytes) so it can be added to the queue after the file field resets.
+ const[picked,setPicked]=React.useState<{name:string;bytes:Uint8Array;key:number}|null>(null);
  const[profiles,setProfiles]=React.useState<ProfileCard[]>([]);
  const[events,setEvents]=React.useState<IntakeEvent[]>([]);
  const[result,setResult]=React.useState<AnalysisResult|null>(null);
@@ -88,7 +85,7 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
    try{bytes=await readChosenFileBytes(f);}
    catch(e){throw new Error('Could not read the file from this device. Pick the file again, or save a copy and retry. ('+describeReadFailure(e)+')');}
    // Step 2: send it for analysis. A failure here is a server or file-format problem, not a read problem.
-   picked.current={name:f.name,b64:bytesToBase64(bytes)};setSaveMsg('');setSaveWarn('');setSaveLink(false);
+   setPicked({name:f.name,bytes,key:Date.now()});setResult(null);
    let r:AnalysisResult;
    let rows=0;
    if(isCsvName(f.name)){
@@ -141,7 +138,7 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
  {loginOn===null?<p className="network-safety">Checking sign-in state...</p>:loginOn?<p className="network-safety">Sign-in is ON. Real insurer data may come in once the account owner agrees.</p>:<p className="network-safety"><mark>Sign-in is OFF</mark> (one server switch turns it on). Real insurer data should only go in once sign-in is ON and the account owner agrees.</p>}
  </header>
 
- <section className="network-box"><h3>Upload a file</h3><div className="network-controls"><label>CSV, Excel, PDF or scan<input aria-label="Upload claims file, PDF or scan" type="file" accept=".csv,.xlsx,.xlsm,.pdf,.png,.jpg,.jpeg,.webp,.tiff,.tif" onChange={onFile} disabled={busy==='file'}/></label></div><InfoNote title="About this"><p className="mt-1.5 leading-relaxed">PDFs are read from their text layer; scans and photos are read with open-source OCR on this server. Files are analysed in memory and discarded.</p></InfoNote></section>
+ <section className="network-box"><h3>Upload a file</h3><div className="network-controls"><label>CSV, Excel, PDF or scan<input aria-label="Upload claims file, PDF or scan" type="file" accept=".csv,.xlsx,.xlsm,.pdf,.png,.jpg,.jpeg,.webp,.tiff,.tif" onChange={onFile} disabled={busy==='file'}/></label></div>{busy==='file'&&<p role="status">Reading {picked?.name??'the file'}...</p>}{picked&&busy!=='file'&&<p className="network-muted" data-testid="picked-file">File: <b>{picked.name}</b></p>}<p className="network-muted">Step 1: pick the file and ClaimTrace reads it. Step 2: press "Add these claims to my queue" under the results. One upload can add up to {MAX_ROWS_TEXT} claims.</p><InfoNote title="About this"><p className="mt-1.5 leading-relaxed">PDFs are read from their text layer; scans and photos are read with open-source OCR on this server. Reading a file stores nothing. Claims are stored only when you press "Add these claims to my queue", and only in your own organisation's workspace.</p></InfoNote></section>
 
  <section className="network-box"><h3>Connectors</h3><InfoNote title="About this"><p className="mt-1.5 leading-relaxed">A new insurer is configuration, not code: endpoint, sign-in type, field names, paging. Each connector has a test button with a plain answer.</p></InfoNote>
  {profiles.map(p=><article key={p.id} className="network-box"><h4>{p.label} <span className="network-badge">{p.status==='mock-proven'?'Proven on mock feed':'Config only'}</span></h4>
@@ -177,16 +174,16 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
  <div className="network-stats"><span><b>{result.summary.claims_analysed}</b> claims</span><span><b>{formatZar(result.summary.total_paid_zar)}</b> source-labelled paid</span><span><b>{result.summary.findings_count}</b> findings</span><span><b>{formatZar(result.summary.flagged_paid_zar)}</b> flagged</span></div>
  {Boolean(result.summary.conflicting_payment_status_claims)&&<p role="status">{result.summary.conflicting_payment_status_claims} exact claim references have contradictory payment statuses. Source totals retain all rows; conflicts are excluded from inferred financial positions and recovery candidates pending reconciliation.</p>}
  {Boolean(result.summary.unknown_status_claims)&&<p role="status">{result.summary.unknown_status_claims} rows have unknown payment status ({formatZar(result.summary.unknown_status_value_zar??0)} source value). Not counted as paid or pending; verify original payment records.</p>}
- <p className="network-muted">{result.file_name}{result.synthetic?' (mock feed, sample)':''}{result.pages_read?` · ${result.pages_read} page(s) read`:''} · {saveMsg?'saved to this workspace':'analysed in memory, nothing stored'}</p>
- {loginOn&&hasToken()&&picked.current&&result.file_name===picked.current.name&&<p><button type="button" className="network-cta" disabled={busy==='save'} onClick={()=>run('save',async()=>{const r=await postJson('/api/intake/store-file',activeRole,{file_name:picked.current!.name,content_base64:picked.current!.b64}) as StoreFileResult;const m=intakeSaveMessage(r);setSaveMsg(m.status);setSaveWarn(m.warning);setSaveLink(m.snapshotLink);})}>{busy==='save'?'Saving...':'Save to my workspace'}</button> {saveMsg&&<span role="status">{saveMsg} They now show in Claims queue, Needs Your OK and the ledger, labelled sample. {saveLink&&<button type="button" className="ct-link-btn" onClick={()=>onNavigate?.('/intake-snapshot')}>See the intake snapshot</button>}</span>}</p>}
- {saveWarn&&<p role="alert" className="ct-note is-bad">{saveWarn}</p>}
+ <p className="network-muted">{result.file_name}{result.synthetic?' (mock feed, sample)':''}{result.pages_read?` · ${result.pages_read} page(s) read`:''} · read only, not yet in your queue</p>
  <p><button type="button" className="network-cta" onClick={openInLeakage}>Open findings in Leakage check</button></p>
  </section>
+ {picked&&result.file_name===picked.name&&<AddFileToQueue key={picked.key} fileName={picked.name} bytes={picked.bytes} claims={result.ingest_report?.rows_used??result.summary.claims_analysed} loginOn={loginOn} onNavigate={(r)=>onNavigate?.(r as NavRoute)}/>}
  {result.ingest_report&&<FileCheckCard report={result.ingest_report} sheetName={result.sheet_name}/>}
  </>}
+ <AddClaimForm onNavigate={(r)=>onNavigate?.(r as NavRoute)}/>
 
- <section className="network-box"><h3>Feed and connector log</h3><p className="network-muted">Deliveries from insurer feeds and connectors only. A file you upload above is analysed for this view and not saved, so it is not listed here. Counts and rands only: no names, claim numbers or account details are logged.</p>
- {events.length===0?<p className="network-muted">No feed or connector deliveries yet. File uploads are analysed on this page and not logged here.</p>:<ul className="network-links">{events.slice(0,20).map((e,i)=><li key={i}>{time(e.at)} · {e.source} · {e.status==='ok'?'OK':'Error'} · {e.message}</li>)}</ul>}
+ <section className="network-box"><h3>Feed and connector log</h3><p className="network-muted">Deliveries from insurer feeds and connectors only. Claims you add from a file or by hand show in your claims queue, not here. Counts and rands only: no names, claim numbers or account details are logged.</p>
+ {events.length===0?<p className="network-muted">No feed or connector deliveries yet. File uploads and typed-in claims are not listed here.</p>:<ul className="network-links">{events.slice(0,20).map((e,i)=><li key={i}>{time(e.at)} · {e.source} · {e.status==='ok'?'OK':'Error'} · {e.message}</li>)}</ul>}
  </section>
  </div>;
 }

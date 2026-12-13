@@ -13,7 +13,8 @@ export interface RoomMessage {
   agentName?: string;
   text: string;
   at: string;
-  source: 'manager' | 'api' | 'sample';
+  /** error: the AI call failed; the text says why, and it is never shown as a reply. */
+  source: 'manager' | 'api' | 'sample' | 'error';
   provider?: string;
   model?: string;
 }

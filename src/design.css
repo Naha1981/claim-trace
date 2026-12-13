@@ -147,6 +147,7 @@ html .ct-app .ct-chat-head h2 { margin: 0; font-size: var(--ct-text-lg); font-we
 .ct-chat-list { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: var(--ct-space-4) var(--ct-space-5); display: flex; flex-direction: column; gap: var(--ct-space-3); }
 .ct-msg { display: flex; gap: var(--ct-space-3); align-items: flex-start; }
 .ct-msg-body { flex: 1; min-width: 0; max-width: 640px; padding: 10px 14px; border-radius: var(--ct-radius-card); border: 1px solid var(--ct-rule); background: var(--ct-surface); }
+.ct-msg-label { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--ct-muted); }
 .ct-msg.is-final .ct-msg-body { background: var(--ct-navy-2); border-color: transparent; color: var(--ct-navy-ink); }
 .ct-msg.is-final .ct-msg-body time { color: var(--ct-navy-muted); }
 .ct-msg-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }

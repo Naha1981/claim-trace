@@ -5,7 +5,7 @@ import { roomHistory, type RoomMessage } from '../../src/lib/agent/groupRoom';
 
 test('replies are labelled AI only when a model produced them', () => {
   assert.equal(replyProvenance({ provider: 'OpenRouter', model: 'meta/llama-3.3-70b' }).kind, 'ai');
-  assert.match(replyProvenance({ provider: 'OpenRouter', model: 'meta/llama-3.3-70b' }).label, /^AI model · OpenRouter · meta\/llama-3.3-70b/);
+  assert.match(replyProvenance({ provider: 'OpenRouter', model: 'meta/llama-3.3-70b' }).label, /^AI draft for human review · OpenRouter · meta\/llama-3.3-70b/);
   assert.equal(replyProvenance({ provider: 'Sample stub (test run, no live model)', model: 'deterministic-sample' }).kind, 'sample');
   assert.equal(replyProvenance({ source: 'sample' }).kind, 'sample');
   assert.equal(replyProvenance({}).kind, 'sample', 'unknown origin is never shown as AI');

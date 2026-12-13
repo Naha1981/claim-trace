@@ -115,6 +115,11 @@ const STATE_FILE = path.join(DATA_DIR, 'nahashield-state.json');
 let sharedWorkspaceDb: WorkspaceRepo | null = null;
 export function attachWorkspaceDb(repo: WorkspaceRepo | null): void { sharedWorkspaceDb = repo; }
 
+/** A ledger row an older upload build created for an undecided claim. Never counts anywhere. */
+export function isUploadPlaceholder(e: { entry_id: string; human_confirmed: boolean; forensics_signoff: boolean; finance_signoff: boolean }): boolean {
+  return e.entry_id.startsWith('UPL-') && !e.human_confirmed && !e.forensics_signoff && !e.finance_signoff;
+}
+
 export class NahaShieldStore {
   private state: AppStateSnapshot;
   private pool: Pool | null = null;
@@ -798,6 +803,9 @@ export class NahaShieldStore {
     // Read models must not export aliases into mutable state or shared metadata.
     return structuredClone({
       ...this.state,
+      // Older builds wrote a placeholder ledger row for every uploaded claim. Nobody decided those
+      // claims, so the rows are hidden from every ledger and savings figure (stored bytes untouched).
+      ledger_entries: this.state.ledger_entries.filter((e) => !isUploadPlaceholder(e)),
       users: SYNTHETIC_USERS,
       guardrails: COMPLIANCE_GUARDRAILS,
       db_mode: this.dbMode,

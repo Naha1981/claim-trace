@@ -68,7 +68,8 @@ import{workforceRoutes}from'./server/workforce';
 import{SynthChat,synthChatRoutes}from'./server/synthChat';
 import { fetchOfficialResearch, extractResearchText, safeResearchQuestion } from './server/researchFallback';
 import { runFreeModelChain, holdClaimAffectingModelReply } from './server/freeModelChain';
-import { cloudModelStatus } from './server/cloudIntelligence';
+import { cloudModelStatus, lastCloudOutcome } from './server/cloudIntelligence';
+import { aiConnectionRoutes, aiDraftReady } from './server/aiDraft';
 import { modelMode } from './server/modelPolicy';
 import 'dotenv/config';
 import express from 'express';
@@ -480,8 +481,11 @@ async function startServer() {
   app.get('/api/ai/status', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     let mode: string; try { mode = modelMode(); } catch { mode = 'invalid'; }
-    res.json(mode === 'cloud_api' ? cloudModelStatus() : { mode, configured: mode === 'local_sdk', provider_host: null, model: null });
+    const last = lastCloudOutcome();
+    res.json({ ...(mode === 'cloud_api' ? cloudModelStatus() : { mode, configured: mode === 'local_sdk', provider_host: null, model: null }), drafts_ready: aiDraftReady().ready, synthetic_only: true, last_call: last ? { ok: last.ok, at: last.at } : null });
   });
+  // Admin "Test connection": one real call, the provider's status and whether the model name exists.
+  app.use('/api/ai', aiConnectionRoutes());
 
   // Real-time Infrastructure Health & Integration Latency Probes
   app.get('/api/infrastructure/health', async (req, res) => {

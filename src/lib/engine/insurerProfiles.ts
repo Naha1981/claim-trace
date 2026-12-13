@@ -256,7 +256,7 @@ export function connectorIngestReport(
     if (!row.claim_ref) row.claim_ref = `row-${i + 1}`;
   });
   const warnings: string[] = [];
-  if (missingRef > 0) warnings.push(`${missingRef} row${missingRef === 1 ? '' : 's'} had no claim number: kept as row-N`);
+  if (missingRef > 0) warnings.push(`${missingRef} row${missingRef === 1 ? '' : 's'} had no claim number. ${missingRef === 1 ? 'It is' : 'They are'} shown here as row-N but cannot be added to your queue.`);
   if (missingAmount > 0) warnings.push(`${missingAmount} row${missingAmount === 1 ? '' : 's'} had no amount; counted as R0.`);
   if (missingDate > 0) warnings.push(`${missingDate} row${missingDate === 1 ? '' : 's'} had no readable claim date.`);
   if (duplicates > 0) warnings.push(`${duplicates} duplicate export row${duplicates === 1 ? '' : 's'} removed.`);

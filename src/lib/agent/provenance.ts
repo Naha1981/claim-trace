@@ -17,5 +17,5 @@ export function replyProvenance(p: { provider?: string | null; model?: string | 
   if (p.source === 'rules' || /rules|deterministic/i.test(model) || /rules|deterministic/i.test(provider)) {
     return { kind: 'rules', label: `Rules engine${model ? ' · ' + model : ''} · no AI model` };
   }
-  return { kind: 'ai', label: `AI model · ${provider || 'unnamed provider'}${model && model !== provider ? ' · ' + model : ''} · draft for review` };
+  return { kind: 'ai', label: `AI draft for human review · ${provider || 'unnamed provider'}${model && model !== provider ? ' · ' + model : ''}` };
 }

@@ -86,6 +86,13 @@ export default function App() {
     if(route!=='/finding-reviews'&&route!=='/network'&&route!=='/leakage'&&route!=='/six-month-check'&&route!=='/manager'&&!(import.meta.env.VITE_STATIC_PREVIEW&&route==='/recovery'))loadState(activeRole);
   }, [activeRole, route, loadState]);
 
+  // Claims added on the intake screen: refresh the queue and the counts straight away.
+  React.useEffect(() => {
+    const reload = () => { void loadState(activeRole); };
+    window.addEventListener('claims-added', reload);
+    return () => window.removeEventListener('claims-added', reload);
+  }, [activeRole, loadState]);
+
   React.useEffect(() => {
     const onPopState = () => {
       setRoute(parseRouteFromLocation());
