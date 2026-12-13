@@ -138,7 +138,7 @@ test('the audit log keeps no ID, account, phone or name, and any edit breaks the
 });
 
 test('live connector: a provider speaking the contract is used; a bad answer is rejected, not repaired', async () => {
-  const env = { CLAIMTRACE_PROVIDER_BANK_VERIFICATION: 'live', CLAIMTRACE_PROVIDER_BANK_VERIFICATION_URL: 'http://127.0.0.1:0/', CLAIMTRACE_PROVIDER_BANK_VERIFICATION_KEY: 'secret-key-0123456789', CLAIMTRACE_PROVIDER_ALLOW_LOOPBACK_FOR_TESTS: '1' };
+  const env = { CLAIMTRACE_PROVIDER_BANK_VERIFICATION: 'live', CLAIMTRACE_PROVIDER_BANK_VERIFICATION_URL: 'http://127.0.0.1:0/', CLAIMTRACE_PROVIDER_BANK_VERIFICATION_KEY: 'Synthetic-key-0123456789', CLAIMTRACE_PROVIDER_ALLOW_LOOPBACK_FOR_TESTS: '1' };
   let seen: { auth?: string; body?: Record<string, unknown> } = {};
   let reply: unknown = { answer: { account_exists: true, account_open: true, id_matches: false, name_matches: false, older_than_3_months: true } };
   const server = http.createServer((req, res) => {
@@ -156,7 +156,7 @@ test('live connector: a provider speaking the contract is used; a bad answer is 
     assert.equal(r.synthetic, false);
     assert.equal(r.label, null);
     assert.match(r.indicators.map((i) => i.text).join(' '), /not held under/);
-    assert.equal(seen.auth, 'Bearer secret-key-0123456789');
+    assert.equal(seen.auth, 'Bearer Synthetic-key-0123456789');
     assert.equal(seen.body?.contract, 'ct-provider-1');
     assert.equal(seen.body?.reference, 'SYN-CLM-0001');
     reply = { answer: { account_exists: 'probably' } };
