@@ -146,7 +146,7 @@ export const PROVIDER_SPECS: Record<ProviderKind, ProviderSpec> = {
   person_search: {
     kind: 'person_search', label: 'Public-record person search',
     checks: 'Public profiles and listings under a name or phone number.',
-    used_by: 'Investigator research (four-eyes approval, 90-day retention)',
+    used_by: 'Investigator research (a second person approves each search in Claim Intelligence)',
     register: true, personal: true,
     request: [s('name', 'Full name', true), s('msisdn', 'Phone number, when known')],
     response: [n('profiles', 'Number of public profiles found'), { name: 'items', type: 'list', required: true, note: 'Each item: source and a short label' }],
