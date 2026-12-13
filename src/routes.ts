@@ -23,6 +23,7 @@ export type NavRoute =
   | '/savings-ledger'
   | '/rand-found'
   | '/verification-costs'
+  | '/data-sources'
   | '/recovery'
   | '/vault'
   | '/intake-snapshot'
@@ -96,6 +97,7 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/savings-ledger' },
   { route: '/rand-found' },
   { route: '/verification-costs' },
+  { route: '/data-sources' },
   { route: '/claims' },
   { route: '/investigator' },
   { route: '/network' },

@@ -7,6 +7,7 @@ import { agentOpsRoutes, AgentOpsStore } from './server/agentOps';
 import { forensicDeskRoutes } from './server/forensicDesk';
 import { ForensicStore } from './server/forensicStore';
 import { VerificationStore, verificationCostRoutes } from './server/verificationCosts';
+import { providerHubRoutes } from './server/providerHub';
 import { assertEvaluationRelease } from './server/releasePolicy';
 import { acquireDatabaseLock, acquireLease, databaseLockMode, SecondInstanceError } from './server/singleInstance';
 import {graphRoutes} from './server/syntheticGraph';
@@ -363,6 +364,8 @@ async function startServer() {
   app.use('/api/forensic-desk', forensicDeskRoutes({ db: new ForensicStore(dataPath('forensic-desk.sqlite')), store, workspace: isolation.current }));
   // Verification cost optimisation: router, append-only ledger, invoice reconciliation (simulated providers only).
   app.use('/api/verification-costs', verificationCostRoutes({ store: new VerificationStore(process.env.NAHASHIELD_VERIFICATION_DATA || dataPath('verification-costs.sqlite')), workspace: isolation.current, actor: getActorContext }));
+  // Provider hub: every outside data source behind one switchboard (off / synthetic / live-held).
+  app.use('/api/providers', providerHubRoutes({ actor: getActorContext, auditFile: dataPath('provider-checks.jsonl') }));
   app.use('/api/admin/owner',ownerAdminRoutes(isolation.claimsLoaded));
   // Live team rooms (people and agents in one channel, SSE). Visitors share one public sample space.
   app.use('/api/rooms',teamRoomsRoutes());

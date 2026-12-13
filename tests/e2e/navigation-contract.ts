@@ -50,6 +50,7 @@ export const EXPECTED_MENU = [
   { label: 'AI governance', path: '/ai-governance' },
   { label: 'Consent', path: '/consent' },
   { label: 'Settings', path: '/settings' },
+  { label: 'Data sources', path: '/data-sources' },
   { label: 'Connected accounts', path: '/tools' },
   { label: 'Sign in', path: '/login' },
   { label: 'Example', path: '/see-worked-case-example' },

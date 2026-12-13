@@ -46,6 +46,7 @@ const RoomsView = React.lazy(() => import('../rooms/RoomsView').then(m => ({ def
 const IntakeSnapshotView = lazyNamed(() => import('../recon/IntakeSnapshotView'), 'IntakeSnapshotView');
 const ReconcileView = lazyNamed(() => import('../recon/ReconcileView'), 'ReconcileView');
 const ProposedControlsView = lazyNamed(() => import('../recon/ProposedControlsView'), 'ProposedControlsView');
+const DataSourcesView = React.lazy(() => import('../DataSourcesView').then(m => ({ default: m.DataSourcesView })));
 const VerificationCostsView = React.lazy(() => import('../VerificationCostsView').then(m => ({ default: m.VerificationCostsView })));
 
 export interface StandaloneContext { route: NavRoute; activeRole: RoleId; navigate: (route: NavRoute) => void }
@@ -81,6 +82,7 @@ export const STANDALONE_ROUTES: StandaloneRoute[] = [
   { match: (r) => r==='/leakage', title: 'Sample leakage preview', render: ({ activeRole, navigate }) => <RetrospectiveLeakageView onNavigate={navigate} activeRole={activeRole}/> },
   { match: (r) => r==='/ops', title: 'Scheduled checks', render: ({ activeRole }) => <OpsView activeRole={activeRole}/> },
   { match: (r) => r==='/intake', title: 'Insurer intake', render: ({ activeRole, navigate }) => <IntakeView onNavigate={navigate} activeRole={activeRole}/> },
+  { match: (r) => r==='/data-sources', title: 'Data sources', render: ({ activeRole }) => <React.Suspense fallback={<div className="p-6 text-sm text-slate-500" role="status">Loading…</div>}><DataSourcesView activeRole={activeRole}/></React.Suspense> },
   { match: (r) => r==='/verification-costs', title: 'Verification costs', render: ({ activeRole }) => <React.Suspense fallback={<div className="p-6 text-sm text-slate-500" role="status">Loading…</div>}><VerificationCostsView activeRole={activeRole}/></React.Suspense> },
   { match: (r) => r==='/map-preview', title: 'Map check', render: () => <React.Suspense fallback={<div className="p-6 text-sm text-slate-500" role="status">Loading map…</div>}><PublicMapPreview/></React.Suspense> },
   { match: (r) => r==='/address-verification', title: 'Address verification', render: () => <React.Suspense fallback={<div className="p-6 text-sm text-slate-500" role="status">Loading map tools...</div>}><AddressVerificationView/></React.Suspense> },
