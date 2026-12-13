@@ -1,0 +1,192 @@
+[
+  {
+    "verdict": "rejected",
+    "fingerprint": "ct-claim-a-visitor-bypass-serves-insurer-claim-book",
+    "title": "Reported: signed-out visitor bypass serves an insurer-mode claim book to anonymous requests",
+    "description": "Claim checked independently. The first half is true: the visitorOpen list is not conditioned on CLAIMTRACE_DATA_MODE. The consequence does not happen.",
+    "claimed_root_cause": "visitorOpen in the /api sign-in gate is not tied to the data mode.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "server.ts",
+        "line": 333,
+        "scope": "/api sign-in gate",
+        "description": "visitorOpen lets five GET and three POST paths through without sign-in, with no data-mode condition."
+      },
+      {
+        "kind": "sink",
+        "file": "server.ts",
+        "line": 201,
+        "scope": "startServer",
+        "description": "assertEvaluationRelease runs before any /api route and throws for every data mode but synthetic."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "server/releasePolicy.ts",
+        "line": 7,
+        "description": "Throws LIVE_DATA_RELEASE_BLOCKED for any mode other than synthetic; booting with CLAIMTRACE_DATA_MODE=insurer exited 1 with that message."
+      },
+      {
+        "file": "server/workspaceIsolation.ts",
+        "line": 64,
+        "description": "A request without a signed-in user gets a new random visitor workspace; a forged workspace cookie is refused."
+      },
+      {
+        "file": "tests/ci-gates/security-finding-visitor-bypass.spec.ts",
+        "line": 38,
+        "description": "Tests both layers, including insurer mode with an insurer workspace present; a planted cookie weakness made it fail."
+      }
+    ],
+    "reason": "An insurer-mode host refuses to start, and even past that gate an anonymous request only ever reaches a fresh fictional visitor workspace, never an insurer's workspace or the shared store. Hardening advice only: tie visitorOpen to syntheticHost as visitorSample already is."
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "ct-sec-01-sample-tenant-token-overrides-signed-account-role",
+    "title": "A public sample-tenant token overrode a signed-in account's role (two-person ledger sign-off by one person)",
+    "description": "getActorContext checked the x-sample-tenant-token header before the signed-in account token. The Tenant Lab password and authenticator secret are published on purpose, so anyone can mint that token. A signed-in Finance account that added it was treated as Head of Forensics on every route that takes its role from getActorContext, and could give both the Forensics and the Finance co-signature on a recovery-ledger entry. The audit row then named the fictional sample user instead of the real account.",
+    "root_cause": "server.ts getActorContext returned the sample-tenant actor (then line 155) before reading the verified bearer account (then line 161); only sourceInvestigationHttp.ts had its own signed-account-first rule.",
+    "intended_behavior": "A verified account token decides the role. No header, sample-tenant token included, can widen it.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "server.ts",
+        "line": 669,
+        "scope": "POST /api/ledger/:entryId/signoff",
+        "description": "Signed-in Finance account sends signoff_type forensics with an extra x-sample-tenant-token header."
+      },
+      {
+        "kind": "propagation",
+        "file": "server.ts",
+        "line": 169,
+        "scope": "getActorContext",
+        "description": "Before the fix this sample-tenant branch ran first and mapped the Tenant Lab manager to head_of_forensics, ignoring the account token."
+      },
+      {
+        "kind": "propagation",
+        "file": "server.ts",
+        "line": 680,
+        "scope": "ledger signoff role check",
+        "description": "The Forensics-only check compared the borrowed role and let the request through."
+      },
+      {
+        "kind": "sink",
+        "file": "server/store.ts",
+        "line": 966,
+        "scope": "toggleLedgerSignoff",
+        "description": "The Forensics co-signature is written, attributed to the fictional sample user."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "server/sampleTenantRoleOverride.test.ts",
+        "line": 62,
+        "description": "Runs the actual server with sign-in on and repeats the attack; fails with 200 instead of 403 on the pre-fix server.ts, passes after the fix."
+      },
+      {
+        "file": "src/lib/engine/tenantAccess.ts",
+        "line": 13,
+        "description": "The Tenant Lab authenticator secret is published (shown on screen in TenantLab.tsx), so the token needs no stolen credential."
+      },
+      {
+        "file": "server/sourceInvestigationHttp.ts",
+        "line": 28,
+        "description": "The one handler that already let a signed account win, showing the intended rule."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authentication_level",
+        "description": "The attacker holds any valid account token for the tenant (here the published Finance sample account)."
+      },
+      {
+        "kind": "system_configuration",
+        "description": "Only a synthetic-data host can run today: server.ts line 201 stops any insurer-data boot, so no real claim was ever exposed."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A signed-in account holder with a low-power role (Finance) on the same tenant.",
+      "payloads": [
+        "x-sample-tenant-token minted from POST /api/sample-tenant/login with the published Tenant Lab password and authenticator code"
+      ],
+      "instructions": [
+        "Sign in as finance@sample.claimtrace.test.",
+        "Call POST /api/ledger/SYN-001/signoff with signoff_type forensics: refused, 403.",
+        "Sign in to the Tenant Lab as the sample manager and keep its token.",
+        "Repeat the same call with the account token plus x-sample-tenant-token."
+      ],
+      "observed_result": "Local run on 13 Dec 2026, made-up data: step 2 returned 403; step 4 returned 200 and set the Forensics co-signature; the same Finance account then also gave the Finance co-signature (200)."
+    },
+    "remediation": {
+      "strategy": "Check the verified account token first in getActorContext; the sample-tenant actor applies only when no account token is present. Fixed in this commit; regression test server/sampleTenantRoleOverride.test.ts."
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "Needs any account on the tenant plus published demo credentials; the header is easy to add."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "Breaks separation of duties on the recovery ledger and misattributes the audit row; limited to synthetic data today because insurer-data boot is blocked."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "Reproduced against the running server and pinned by a test that fails on the old code."
+    }
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "ct-semgrep-google-api-key-firebase-config",
+    "title": "Scanner candidate: Google API key in firebase-applet-config.json",
+    "description": "semgrep and the history scan flagged a Google API key, first committed in 9a0a75a.",
+    "claimed_root_cause": "An API key is committed to the repository.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "firebase-applet-config.json",
+        "line": 4,
+        "scope": "Firebase web config",
+        "description": "Firebase web-app apiKey."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "src/lib/firebase.ts",
+        "line": 22,
+        "description": "Imported into browser code, so it is delivered to every visitor by design; it identifies the project and grants nothing by itself."
+      }
+    ],
+    "reason": "A Firebase web key is a public client identifier, not a secret. What protects the data is the Firestore rules and the key's API restrictions, which this scan cannot see; listed as an owner check, not a finding."
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "ct-semgrep-hardcoded-mfa-secret-tenant-lab",
+    "title": "Scanner candidate: hard-coded authenticator secret",
+    "description": "semgrep generic-api-key flagged MFA_SECRET.",
+    "claimed_root_cause": "A fixed TOTP secret is committed.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "src/lib/engine/tenantAccess.ts",
+        "line": 13,
+        "scope": "Tenant Lab",
+        "description": "Published sample secret for six fictional Tenant Lab accounts."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "server/identity.ts",
+        "line": 485,
+        "description": "Real accounts get their own random 20-byte authenticator secret."
+      },
+      {
+        "file": "server/sampleTenant.ts",
+        "line": 62,
+        "description": "Only the fictional Tenant Lab sign-in checks the published secret."
+      }
+    ],
+    "reason": "Intended public demo credential for fictional accounts. Its one real-world effect, borrowing a role on other routes, is finding ct-sec-01 and is fixed."
+  }
+]

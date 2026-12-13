@@ -193,6 +193,23 @@ International License and credited to NVIDIA where Settings lists it.
   it is wired in as the Assistant's backend, its LICENSE and any NOTICE file are added here
   unchanged.
 
+## Security gate tools (13 Dec 2026)
+
+- **cloudflare/security-audit-skill (MIT License)**, commit `0af7d42`. `validate-findings.cjs` and
+  `report-schema.json` are copied unchanged into `security/vendor/cloudflare-security-audit/`,
+  with the licence beside them (`security/vendor/cloudflare-security-audit/LICENSE`,
+  Copyright (c) 2025-2026 Cloudflare, Inc.). Only the findings schema and validator are used; its
+  paid AI review is not.
+- **cdmx-in/security-review (MIT License)**, commit `a8a5380`, Copyright (c) 2026 Codemax IT
+  Solutions Pvt. Ltd. Its method is followed (local engine, findings traced to a real file and
+  line); no file is copied.
+- **semgrep 1.187.0 (LGPL-2.1)**, **gitleaks 8.30.1 (MIT)**, **trufflehog 3.100.1 (AGPL-3.0)**,
+  **trivy 0.76.2 (Apache-2.0)** and **osv-scanner 2.7.1 (Apache-2.0)** are downloaded by the CI
+  runner at those versions, checked against their published sha256, and run there. None is
+  shipped in the product.
+- **semgrep-rules** (Semgrep Rules License v1.0), commit `a5ad1714`: fetched by the CI runner at
+  that commit for internal scanning only, never copied into this repository or redistributed.
+
 ## Other notices
 
 Notices for the external research worker and its dependencies stay in `external-research/notices/`.
