@@ -7,6 +7,7 @@ import {
 import { buildCollisionSample, collisionSampleCsv, syntheticId } from './collisionRulesSample';
 import { ingestCsvText } from './claimsFileIngest';
 import { parseCsv } from './leakageEngine';
+import { buildSizedBook as sizedBookForJ } from './patternLab';
 
 const NOW = new Date('2026-12-12T08:00:00Z');
 const sample = buildCollisionSample();
@@ -225,4 +226,15 @@ test('scale: a 20,000-claim six-month book runs in a few seconds', () => {
   const allPlanted = new Set(Object.values(big.planted).flat());
   for (const rule of RULE_IDS) assert.ok(leadsFor(r, rule).some((l) => l.claim_refs.some((c) => allPlanted.has(c))), `rule ${rule} still finds its pattern at scale`);
   assert.equal(touches(r, Object.values(big.controls).flat()).filter((l) => l.hold).length, 0, 'no control held at scale');
+});
+
+test('rule j needs 4 late registrations: an honest doctor with 3 late out of 5 by chance is not a lead', () => {
+  // Synthetic book 600/51: Dr SYN Gauteng 2 at SYN Pretoria Central has 3 of 5 deaths registered late by
+  // chance. With hundreds of office-doctor pairs, 3 of 5 happens; it flagged two honest look-alikes.
+  const book = sizedBookForJ({ claims: 600, seed: 51 });
+  const r = collisionRulesForRows(book.rows);
+  assert.deepEqual(leadsFor(r, 'j').filter((l) => /Gauteng 2/.test(l.subject_label)).map((l) => l.pattern), []);
+  assert.equal(defaultConfig().j.params.minEvents, 4);
+  const planted = book.planted.find((p) => p.kind === 'late_registration');
+  if (planted) assert.ok(leadsFor(r, 'j').some((l) => l.claim_refs.some((c) => planted.refs.includes(c))), 'the planted late-registration pair is still found');
 });

@@ -153,7 +153,7 @@ export const RULES: Record<RuleId, RuleSpec> = {
     params: {
       lateDays: { value: 30, min: 3, max: 365, label: 'Late: registered this many days after death' },
       minClaims: { value: 4, min: 2, max: 500, label: 'Fewest claims before a pair is rated' },
-      minEvents: { value: 3, min: 1, max: 100, label: 'Fewest late registrations before a lead' },
+      minEvents: { value: 4, min: 1, max: 100, label: 'Fewest late registrations before a lead' },
       multiple: { value: 2, min: 1.2, max: 20, label: 'Lowest rate as a multiple of peers' },
     },
   },
