@@ -23,3 +23,5 @@ a44b77c96d373baeff0ef557465f17f9d05befd3:dist/assets/index-DR6OE6uG.js:gcp-api-k
 12ffaa31982e12345bd795d076717d9a319c113c:src/lib/engine/crossClaimMatching.test.ts:generic-api-key:208
 6c753a64c608a45dc2e46f0482d312aa22d5498e:src/lib/agent/savedSkills.ts:generic-api-key:11
 a7e345afdeb97bd896e0f04eb2ffa6c45a88cfd5:tests/e2e/slack-post.spec.ts:slack-webhook-url:78
+# Made-up provider key in a test (secret-key-0123456789), renamed to Synthetic-key-0123456789 in the next commit.
+9c5c6d34c9b895a86124021c0bf25bdfc496b21e:server/providerHub.test.ts:generic-api-key:140

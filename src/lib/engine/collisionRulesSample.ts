@@ -20,7 +20,7 @@ export type NetSample = {
 export const NET_SAMPLE_COLUMNS = [
   'claim_ref', 'policy_ref', 'insured_id', 'insured_name', 'policyholder_id', 'claimant_id', 'claimant_name', 'claimant_relationship', 'beneficiary_name',
   'bank_account', 'phone', 'address', 'household', 'funeral_parlour', 'informant', 'doctor', 'agent', 'province', 'dha_office',
-  'amount_zar', 'claim_date', 'policy_inception_date', 'death_registered_date', 'status',
+  'lawyer', 'death_province', 'amount_zar', 'claim_date', 'policy_inception_date', 'death_registered_date', 'status',
 ];
 
 function rng(seed: number) {
@@ -75,6 +75,7 @@ export function buildCollisionSample(opts: { seed?: number; claims?: number } = 
   const doctors = AREAS.map((a) => Array.from({ length: 6 }, (_, i) => `Dr SYN ${a.province.split(/[ -]/)[0]} ${i + 1}`));
   const parlours = AREAS.map((a) => Array.from({ length: 4 }, (_, i) => `SYN ${a.province.split(/[ -]/)[0]} Funerals ${i + 1}`));
   const agents = Array.from({ length: 12 }, (_, i) => `AG-SYN-${String(i + 1).padStart(2, '0')}`);
+  const lawyers = AREAS.map((a) => Array.from({ length: 3 }, (_, i) => `SYN ${a.province.split(/[ -]/)[0]} Attorneys ${i + 1}`));
 
   type Opts = { area?: number; deathAt?: number; inceptionDays?: number; regDays?: number; set?: Record<string, string> };
   const make = (o: Opts = {}): ClaimRow => {
@@ -117,6 +118,10 @@ export function buildCollisionSample(opts: { seed?: number; claims?: number } = 
     row.beneficiary_name = row.claimant_name;
     // A small share of honest families ask the parlour to report the death.
     if (r() < 0.1) row.informant = row.funeral_parlour;
+    // One claim in seven names a lawyer; one death in 25 happens in another province. Set by claim number, not the random
+    // stream, so the other columns stay as they were before these two columns were added.
+    row.lawyer = n % 7 === 0 ? lawyers[ai][Math.floor(n / 7) % 3] : '';
+    row.death_province = n % 25 === 0 ? AREAS[(ai + 1 + (n % 3)) % AREAS.length].province : area.province;
     Object.assign(row, o.set ?? {});
     rows.push(row);
     return row;
@@ -202,6 +207,26 @@ export function buildCollisionSample(opts: { seed?: number; claims?: number } = 
     const rural: ClaimRow[] = [];
     for (let d = 0; d < 5; d++) for (let i = 0; i < 6; i++) rural.push(make({ area: 3, regDays: i < 3 ? int(35, 80) : int(3, 20), set: { dha_office: 'SYN Rural Office', doctor: `Dr SYN Rural ${d + 1}` } }));
     controls.j = rural.map((x) => x.claim_ref);
+  }
+
+  // k. A lawyer whose claims mostly come with one parlour and doctor (planted), and a big law firm working with every
+  //    parlour and doctor in its province (control).
+  {
+    const ring = Array.from({ length: 6 }, () => make({ area: 0, set: { lawyer: 'SYN Ring Attorneys', funeral_parlour: parlours[0][1], doctor: doctors[0][2] } }));
+    make({ area: 0, set: { lawyer: 'SYN Ring Attorneys' } });
+    planted.k = ring.map((x) => x.claim_ref);
+    const firm = Array.from({ length: 40 }, () => make({ area: 2, set: { lawyer: 'SYN Big Law Firm' } }));
+    controls.k = firm.map((x) => x.claim_ref);
+  }
+
+  // l. A doctor certifying mostly deaths of people from other provinces (planted), and a province where every doctor
+  //    sees many deaths of migrant workers (control).
+  {
+    const ring = Array.from({ length: 9 }, (_, i) => make({ area: i < 7 ? [0, 2, 3][i % 3] : 1, set: { doctor: 'Dr SYN Far Certifier', death_province: AREAS[1].province, dha_office: AREAS[1].offices[i % 2] } }));
+    planted.l = ring.map((x) => x.claim_ref);
+    const migrant: ClaimRow[] = [];
+    for (const doctor of doctors[0]) for (let i = 0; i < 4; i++) migrant.push(make({ area: 1 + (i % 3), set: { doctor, death_province: AREAS[0].province, dha_office: AREAS[0].offices[i % 3] } }));
+    controls.l = migrant.map((x) => x.claim_ref);
   }
 
   return { rows, planted, controls, columns: NET_SAMPLE_COLUMNS };

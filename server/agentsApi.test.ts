@@ -26,7 +26,7 @@ async function call(method: string, p: string, body?: unknown, headers: Record<s
 test('P1-9: honest 14-agent registry, chat + group chat structure, browser task blocks/stops-before-submit, integration matrix', () => withServer(async () => {
   const reg = await call('GET', '/v1/agents');
   assert.equal(reg.body.total, 14);
-  assert.equal(reg.body.available, 8);
+  assert.equal(reg.body.available, 14);
   assert.ok(reg.body.items.every((a: { status: string }) => a.status === 'available' || a.status === 'planned'));
   // Chat with an available agent over a real claim.
   const mk = await call('POST', '/v1/claims', { policy_id: 'pol_ag', claim_type: 'funeral', deceased_person_id: 'psn_dag', claimant_person_id: 'psn_cag', date_of_death: '2026-11-20', amount_claimed_cents: 7500000, channel: 'branch', consent_id: 'cns_ag' });
@@ -40,10 +40,15 @@ test('P1-9: honest 14-agent registry, chat + group chat structure, browser task 
   assert.equal(chat.body.approval_card.send_disabled, true);
   assert.ok(chat.body.audit_refs.length >= 1);
   assert.ok(chat.body.next_human_step.startsWith('A person'));
-  // Planned agent says so honestly.
-  const planned = await call('POST', '/v1/agents/payout_operations/chat', { message: 'Pay this claim' });
-  assert.equal(planned.body.agent_status, 'planned');
-  assert.match(planned.body.findings[0].summary, /planned, not built/);
+  // Payout agent (built 13 Dec): never pays, lists blockers, only proposes a bank check.
+  const payout = await call('POST', '/v1/agents/payout_operations/chat', { case_ref: id, message: 'Pay this claim' });
+  assert.equal(payout.status, 200, JSON.stringify(payout.body));
+  assert.equal(payout.body.agent_status, 'available');
+  assert.match(payout.body.findings.map((f: { summary: string }) => f.summary).join(' '), /Not ready for payout approval/);
+  assert.match(payout.body.findings.map((f: { summary: string }) => f.summary).join(' '), /cannot pay, release or transfer/);
+  assert.equal(payout.body.proposed_checks[0].kind, 'bank_verification');
+  assert.equal(payout.body.proposed_checks[0].executed, false);
+  assert.equal(payout.body.approval_card.send_disabled, true);
   // Group chat with @mentions.
   const grp = await call('POST', '/v1/group-chat', { case_ref: id, message: '@sla_coordinator what is the clock doing? @document_evidence_analyst any findings?' });
   assert.equal(grp.status, 200, JSON.stringify(grp.body));

@@ -13,7 +13,7 @@ import type { CollisionResult, NetLead, RuleId } from './collisionRules';
 
 export const SYNTHETIC_LABEL = 'SYNTHETIC DATA, no real people';
 
-export const PATTERN_KINDS = ['same_policy_twice', 'many_policies', 'doctor_early', 'parlour_informant', 'shared_bank', 'shared_phone', 'shared_address', 'one_payer', 'no_link', 'agent_bunch', 'late_registration'] as const;
+export const PATTERN_KINDS = ['same_policy_twice', 'many_policies', 'doctor_early', 'parlour_informant', 'shared_bank', 'shared_phone', 'shared_address', 'one_payer', 'no_link', 'agent_bunch', 'late_registration', 'lawyer_trio', 'far_from_home'] as const;
 export type PatternKind = (typeof PATTERN_KINDS)[number];
 
 export const PATTERNS: Record<PatternKind, { label: string; rule: RuleId; plain: string }> = {
@@ -28,9 +28,11 @@ export const PATTERNS: Record<PatternKind, { label: string; rule: RuleId; plain:
   no_link: { label: 'Claimant with no link to the deceased', rule: 'g', plain: 'A claimant who is not the policyholder or beneficiary, with no shared surname and no family relationship.' },
   agent_bunch: { label: 'Agent with claims bunched just after the waiting period', rule: 'h', plain: 'One agent\'s claims bunch just after the 180-day waiting period ends.' },
   late_registration: { label: 'Home Affairs office and doctor with late registrations', rule: 'j', plain: 'One office and doctor pair registers most deaths more than a month late.' },
+  lawyer_trio: { label: 'Lawyer, parlour and doctor appearing together', rule: 'k', plain: 'Eight of one lawyer\'s nine claims come with the same parlour and doctor.' },
+  far_from_home: { label: 'Doctor certifying deaths of people from other provinces', rule: 'l', plain: 'One doctor certifies mostly deaths of people whose home is in another province.' },
 };
 
-export const LOOKALIKE_KINDS = ['busy_doctor', 'large_parlour', 'big_household', 'burial_society', 'busy_agent', 'rural_office'] as const;
+export const LOOKALIKE_KINDS = ['busy_doctor', 'large_parlour', 'big_household', 'burial_society', 'busy_agent', 'rural_office', 'big_law_firm', 'migrant_area'] as const;
 export type LookalikeKind = (typeof LOOKALIKE_KINDS)[number];
 export const LOOKALIKES: Record<LookalikeKind, { label: string; plain: string; rules: RuleId[] }> = {
   busy_doctor: { label: 'Busy hospital doctor', plain: 'Certifies four times as many deaths as other doctors, at the normal early-claim rate.', rules: ['b', 'j'] },
@@ -39,6 +41,8 @@ export const LOOKALIKES: Record<LookalikeKind, { label: string; plain: string; r
   burial_society: { label: 'Burial society', plain: 'A society pays cover for fifteen members; its policyholder number is an organisation registration number.', rules: ['f'] },
   busy_agent: { label: 'Busy agent', plain: 'Sells four times as many policies as other agents, with claims at the normal timing.', rules: ['h'] },
   rural_office: { label: 'Slow rural Home Affairs office', plain: 'Every doctor at this office has many late registrations, because the office is slow.', rules: ['j'] },
+  big_law_firm: { label: 'Big law firm', plain: 'One firm handles four in ten claims that name a lawyer in its province, with every parlour and doctor.', rules: ['k'] },
+  migrant_area: { label: 'Province with many migrant workers', plain: 'About one in ten deaths in this province, for every doctor, are of people whose home is elsewhere, because many people work there.', rules: ['l'] },
 };
 
 export type Planted = { id: string; kind: PatternKind; label: string; rule: RuleId; refs: string[]; subject: string };
@@ -48,7 +52,7 @@ export type LabBook = { seed: number; rows: ClaimRow[]; planted: Planted[]; look
 export const LAB_COLUMNS = [
   'claim_ref', 'policy_ref', 'insured_id', 'insured_name', 'policyholder_id', 'claimant_id', 'claimant_name', 'claimant_relationship', 'beneficiary_name',
   'bank_account', 'phone', 'address', 'household', 'funeral_parlour', 'informant', 'doctor', 'agent', 'province', 'dha_office',
-  'amount_zar', 'claim_date', 'policy_inception_date', 'death_registered_date', 'status', 'product',
+  'lawyer', 'death_province', 'amount_zar', 'claim_date', 'policy_inception_date', 'death_registered_date', 'status', 'product',
 ];
 
 function rng(seed: number) {
@@ -101,6 +105,8 @@ export class LabBuilder {
   readonly planted: Planted[] = [];
   readonly lookalikes: Lookalike[] = [];
   private readonly r: () => number;
+  /** A second stream for the lawyer and place-of-death columns, so adding them left every other column of older books unchanged. */
+  private readonly r2: () => number;
   private n = 0;
   private idn = 0;
   private fam = 0;
@@ -111,11 +117,14 @@ export class LabBuilder {
   readonly doctors: string[][];
   readonly parlours: string[][];
   readonly agents: string[];
+  readonly lawyers: string[][];
+  private extraLawyers = 0;
   private readonly start = Date.parse('2026-05-01');
   private readonly span = 183;
 
   constructor(readonly seed: number, readonly base: number) {
     this.r = rng(seed);
+    this.r2 = rng(seed ^ 0x5bd1e995);
     // Provider pools grow with the book so each doctor, parlour and agent sees a realistic number of claims.
     const perProvince = Math.max(1, base / AREAS.length);
     const nd = Math.min(200, Math.max(6, Math.round(perProvince / 250)));
@@ -124,6 +133,8 @@ export class LabBuilder {
     this.doctors = AREAS.map((a) => Array.from({ length: nd }, (_, i) => `Dr SYN ${a.short} ${i + 1}`));
     this.parlours = AREAS.map((a) => Array.from({ length: np }, (_, i) => `SYN ${a.short} Funerals ${i + 1}`));
     this.agents = Array.from({ length: na }, (_, i) => `AG-SYN-${pad(i + 1, 3)}`);
+    const nl = Math.min(60, Math.max(3, Math.round(perProvince / 500)));
+    this.lawyers = AREAS.map((a) => Array.from({ length: nl }, (_, i) => `SYN ${a.short} Attorneys ${i + 1}`));
     for (let i = 0; i < base; i++) this.make();
   }
 
@@ -138,6 +149,9 @@ export class LabBuilder {
   newParlour(ai: number) { return `SYN ${AREAS[ai].short} Funerals ${this.parlours[ai].length + ++this.extraParlours}`; }
   newAgent() { return `AG-SYN-${pad(this.agents.length + ++this.extraAgents, 3)}`; }
   newOffice(ai: number) { return `SYN ${AREAS[ai].towns[0]} North ${++this.extraOffices}`; }
+  newLawyer(ai: number) { return `SYN ${AREAS[ai].short} Attorneys ${this.lawyers[ai].length + ++this.extraLawyers}`; }
+  /** Another province than ai, picked from the second stream. */
+  otherArea(ai: number) { const k = 1 + Math.floor(this.r2() * (AREAS.length - 1)); return (ai + k) % AREAS.length; }
   newHousehold() { return `HH-SYN-${++this.fam}`; }
   newId(yy: number) { return labId(++this.idn, yy); }
   bankFor(n: number) { return `62${pad(scramble(n, 48_271), 8)}`; }
@@ -187,6 +201,26 @@ export class LabBuilder {
       product: 'Family funeral plan',
     };
     row.beneficiary_name = row.claimant_name;
+    // About 15% of claims name a lawyer or claims representative; about 4% of deaths happen in another province.
+    const l2 = this.r2(), d2 = this.r2();
+    row.lawyer = l2 < 0.15 ? this.lawyers[ai][Math.floor((l2 / 0.15) * this.lawyers[ai].length)] : '';
+    row.death_province = area.province;
+    const fx = o.set ?? {};
+    if (d2 < 0.04 && !('death_province' in fx) && !('province' in fx) && !('funeral_parlour' in fx && 'doctor' in fx)) {
+      const away = AREAS[this.otherArea(ai)];
+      const wi = AREAS.indexOf(away);
+      if ('doctor' in fx || 'dha_office' in fx) {
+        // The doctor or office is fixed: the person lived in another province and died here. The family's parlour is back home.
+        row.province = away.province;
+        row.address = this.addressFor(800_000 + n, away.towns[0]);
+        if (!('funeral_parlour' in fx)) row.funeral_parlour = this.parlours[wi][Math.floor(this.r2() * this.parlours[wi].length)];
+      } else {
+        // Died away from home: certified by a doctor and registered at an office where the death happened.
+        row.death_province = away.province;
+        row.doctor = this.doctors[wi][Math.floor(this.r2() * this.doctors[wi].length)];
+        row.dha_office = away.offices[Math.floor(this.r2() * away.offices.length)];
+      }
+    }
     // A small share of honest families ask the parlour to report the death.
     if (this.chance(0.1)) row.informant = row.funeral_parlour;
     Object.assign(row, o.set ?? {});
@@ -268,6 +302,25 @@ export class LabBuilder {
         for (let i = 0; i < size; i++) add(this.make({ area: ai, inceptionDays: i < bunched ? this.int(185, 260) : this.int(800, 3000), set: { agent: subject } }));
         break;
       }
+      case 'lawyer_trio': {
+        // An ordinary parlour and doctor pair, plus a lawyer who seldom works anywhere else.
+        const parlour = this.pick(this.parlours[ai]);
+        const doctor = this.pick(this.doctors[ai]);
+        const lawyer = this.newLawyer(ai);
+        for (let i = 0; i < 8; i++) add(this.make({ area: ai, set: { funeral_parlour: parlour, doctor, lawyer } }));
+        this.make({ area: ai, set: { lawyer } });
+        subject = `${lawyer} with ${parlour} and ${doctor}`;
+        break;
+      }
+      case 'far_from_home': {
+        subject = this.newDoctor(ai);
+        for (let i = 0; i < 12; i++) {
+          const home = i < 11 ? this.otherArea(ai) : ai;
+          // The death is registered where it happened, not at home.
+          add(this.make({ area: home, set: { doctor: subject, death_province: AREAS[ai].province, dha_office: AREAS[ai].offices[i % AREAS[ai].offices.length] } }));
+        }
+        break;
+      }
       case 'late_registration': {
         const doctor = this.newDoctor(ai);
         const office = this.pick(AREAS[ai].offices);
@@ -331,6 +384,30 @@ export class LabBuilder {
         }
         break;
       }
+      case 'big_law_firm': {
+        // Changes existing claims only (no new rows), so no other rule sees a different book.
+        // Four in ten of the province's claims that name a lawyer move to one firm, with every parlour and doctor.
+        subject = this.pick(this.lawyers[ai]);
+        for (const r of this.rows.slice(0, this.base)) if (r.province === AREAS[ai].province && r.lawyer && this.r2() < 0.4) { r.lawyer = subject; add(r); }
+        break;
+      }
+      case 'migrant_area': {
+        // Changes existing claims only. About one in ten deaths in this province become people whose home is elsewhere:
+        // the death is still certified and registered here, the family and the parlour are back home.
+        subject = AREAS[ai].province;
+        // Every claim so far, including other look-alikes, except those whose address or parlour is the point of the look-alike.
+        const keep = new Set(this.lookalikes.filter((x) => x.kind === 'big_household' || x.kind === 'large_parlour').flatMap((x) => x.refs));
+        for (const [i, r] of this.rows.entries()) {
+          if (keep.has(r.claim_ref)) continue;
+          if (r.death_province !== AREAS[ai].province || r.province !== AREAS[ai].province || this.r2() >= 0.1) continue;
+          const home = AREAS[this.otherArea(ai)];
+          const hi = AREAS.indexOf(home);
+          Object.assign(r, { province: home.province, address: this.addressFor(900_000 + i, home.towns[0]), funeral_parlour: this.parlours[hi][Math.floor(this.r2() * this.parlours[hi].length)] });
+          if (r.informant !== 'Family member' && /Funerals/.test(String(r.informant))) r.informant = r.funeral_parlour;
+          add(r);
+        }
+        break;
+      }
     }
     const l: Lookalike = { kind, label: LOOKALIKES[kind].label, plain: LOOKALIKES[kind].plain, refs, subject };
     this.lookalikes.push(l);
@@ -363,7 +440,8 @@ export class LabBuilder {
       seed: this.seed,
       rows,
       planted: this.planted.map((p) => ({ ...p, refs: remap(p.refs), subject: p.subject.replace(/TMP-\d+/, (m) => refMap.get(m) ?? m) })),
-      lookalikes: this.lookalikes.map((l) => ({ ...l, refs: remap(l.refs) })),
+      // A look-alike that changed ordinary claims may have had some of them trimmed away; keep only claims still in the book.
+      lookalikes: this.lookalikes.map((l) => ({ ...l, refs: remap(l.refs.filter((x) => refMap.has(x))) })),
       columns: LAB_COLUMNS,
     };
   }

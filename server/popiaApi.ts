@@ -8,6 +8,7 @@ import express from 'express';
 import { accessOf, canAccessObject, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
 import { workspaceStore } from './workspaceApi';
+import { readState, writeState, stateExists, quarantineState } from './stateDb';
 
 // Retention by record category (per category, purpose-bound; never a blanket
 // seven-year lock on everything).
@@ -26,10 +27,55 @@ interface DsrRequest {
   detail: string; status: 'received' | 'in_progress' | 'completed' | 'rejected_with_reason';
   resolution?: { outcome: string; by: string; at: string };
   created_by: string; created_at: string;
+  /** Respond by: 30 days (the PAIA s25 period POPIA s23 points to; the insurer's information officer confirms). */
+  due_at?: string;
 }
 interface BreachAlert {
   alert_id: string; tenant_id: string; summary: string; severity: 'review' | 'priority_review';
   status: 'draft'; send_disabled: true; created_by: string; created_at: string;
+  /** When the compromise was found. POPIA s22: notify as soon as reasonably possible; 72 hours is an illustrative internal target. */
+  discovered_at?: string;
+}
+
+export const DSR_DAYS = 30;
+export const BREACH_TARGET_HOURS = 72;
+const DAY = 86_400_000;
+/** Days left on a rights request (negative = overdue). Completed and rejected requests stop the clock. */
+export function dsrClock(d: { created_at: string; due_at?: string; status: string }, at: Date) {
+  const due = Date.parse(d.due_at ?? new Date(Date.parse(d.created_at) + DSR_DAYS * DAY).toISOString());
+  const open = d.status === 'received' || d.status === 'in_progress';
+  const left = Math.ceil((due - at.getTime()) / DAY);
+  return { due_at: new Date(due).toISOString(), days_left: open ? left : null, overdue: open && left < 0 };
+}
+export function breachClock(a: { discovered_at?: string; created_at: string }, at: Date) {
+  const hours = Math.floor((at.getTime() - Date.parse(a.discovered_at ?? a.created_at)) / 3_600_000);
+  return { hours_since_discovery: hours, target_hours: BREACH_TARGET_HOURS, past_target: hours > BREACH_TARGET_HOURS };
+}
+
+// ---- persistence (write-through, same pattern as the agents API) ----
+let persistFile: string | null = null;
+export function initPopiaPersistence(file: string) {
+  persistFile = file;
+  if (!stateExists(file)) return;
+  try {
+    const snap = JSON.parse(readState(file) ?? '') as { version: 1; seq: number; dsr: DsrRequest[]; breach: BreachAlert[] };
+    if (snap.version !== 1) throw new Error('bad snapshot');
+    resetPopiaStore();
+    for (const d of snap.dsr) dsrRequests.set(d.request_id, d);
+    for (const a of snap.breach) breachAlerts.set(a.alert_id, a);
+    seq = snap.seq;
+  } catch (e) {
+    quarantineState(file);
+    console.error(`[popia] saved state at ${file} was unreadable and was quarantined: ${(e as Error).message}`);
+  }
+}
+export function disablePopiaPersistence() { persistFile = null; }
+function persist() { if (persistFile) writeState(persistFile, JSON.stringify({ version: 1, seq, dsr: [...dsrRequests.values()], breach: [...breachAlerts.values()] })); }
+
+/** Records held about a subject in this organisation, for a person to review. Never exported or deleted automatically. */
+function recordsFor(tenantId: string, ref: string) {
+  const hits = [...workspaceStore.claims.values()].filter((c) => c.tenant_id === tenantId && [c.claim_id, c.policy_id, c.deceased_person_id, c.claimant_person_id].includes(ref));
+  return hits.map((c) => ({ claim_id: c.claim_id, status: c.status, documents: c.documents.length, notes: c.notes.length, evidence_links: c.evidence_links.length, closed: Boolean(c.decided_at) }));
 }
 
 const dsrRequests = new Map<string, DsrRequest>();
@@ -62,6 +108,7 @@ export function popiaRoutes(): express.Router {
   r.use((req, res, next) => {
     if (req.method === 'GET') return next();
     if (!String(req.headers['idempotency-key'] ?? '')) return err(res, 400, 'IDEMPOTENCY_KEY_REQUIRED', 'Mutating calls need an Idempotency-Key header.');
+    res.on('finish', () => { if (res.statusCode < 400) persist(); });
     next();
   });
   const err = (res: express.Response, status: number, code: string, message: string, details?: unknown) =>
@@ -112,14 +159,21 @@ export function popiaRoutes(): express.Router {
     if (!b.request_type || !['access', 'correction', 'deletion', 'objection'].includes(b.request_type)) {
       return err(res, 400, 'VALIDATION_ERROR', 'request_type must be access, correction, deletion or objection.');
     }
-    const d: DsrRequest = { request_id: nid('dsr'), tenant_id: s.tenant_id, subject_ref: b.subject_ref.trim(), request_type: b.request_type, detail: String(b.detail ?? ''), status: 'received', created_by: s.user_id, created_at: now() };
+    const created = now();
+    const d: DsrRequest = { request_id: nid('dsr'), tenant_id: s.tenant_id, subject_ref: b.subject_ref.trim(), request_type: b.request_type, detail: String(b.detail ?? ''), status: 'received', created_by: s.user_id, created_at: created, due_at: new Date(Date.parse(created) + DSR_DAYS * DAY).toISOString() };
     dsrRequests.set(d.request_id, d);
-    res.status(201).json({ ...d, next_human_step: 'A person verifies the requester and works the request within the POPIA window. Nothing is exported or deleted automatically.' });
+    const records = recordsFor(s.tenant_id, d.subject_ref);
+    // Deletion is limited by retention: an open claim, or one inside its retention period, is restricted, not deleted.
+    const deletion = d.request_type === 'deletion' ? { can_delete_now: records.length > 0 && records.every((x) => x.closed) ? 'only after the retention period for closed claims (5 years); restrict use until then' : records.length ? 'no: at least one claim is open; restrict use and note the request' : 'nothing held under this reference' } : undefined;
+    res.status(201).json({ ...d, ...dsrClock(d, new Date()), records_found: records, ...(deletion ? { deletion } : {}), next_human_step: 'A person verifies the requester and works the request within the POPIA window. Nothing is exported or deleted automatically.' });
   });
 
   r.get('/popia/requests', (req, res) => {
     const s = authorize(req, res, ['view_claim_indicators']); if (!s) return;
-    res.json({ items: [...dsrRequests.values()].filter((d) => d.tenant_id === s.tenant_id) });
+    const at = new Date();
+    const items = [...dsrRequests.values()].filter((d) => d.tenant_id === s.tenant_id).map((d) => ({ ...d, ...dsrClock(d, at) }));
+    const alerts = [...breachAlerts.values()].filter((a) => a.tenant_id === s.tenant_id).map((a) => ({ ...a, ...breachClock(a, at) }));
+    res.json({ items, overdue: items.filter((d) => d.overdue).length, breach_alerts: alerts });
   });
 
   r.post('/popia/requests/:requestId/resolution', (req, res) => {
@@ -138,11 +192,13 @@ export function popiaRoutes(): express.Router {
 
   r.post('/popia/breach-alerts', (req, res) => {
     const s = authorize(req, res, ['escalate_claim', 'manage_users']); if (!s) return;
-    const b = (req.body ?? {}) as { summary?: string; severity?: 'review' | 'priority_review' };
+    const b = (req.body ?? {}) as { summary?: string; severity?: 'review' | 'priority_review'; discovered_at?: string };
     if (!b.summary?.trim()) return err(res, 400, 'VALIDATION_ERROR', 'summary is required.');
-    const a: BreachAlert = { alert_id: nid('bra'), tenant_id: s.tenant_id, summary: b.summary.trim(), severity: b.severity ?? 'review', status: 'draft', send_disabled: true, created_by: s.user_id, created_at: now() };
+    const created = now();
+    const found = typeof b.discovered_at === 'string' && Number.isFinite(Date.parse(b.discovered_at)) && Date.parse(b.discovered_at) <= Date.parse(created) ? new Date(b.discovered_at).toISOString() : created;
+    const a: BreachAlert = { alert_id: nid('bra'), tenant_id: s.tenant_id, summary: b.summary.trim(), severity: b.severity ?? 'review', status: 'draft', send_disabled: true, created_by: s.user_id, created_at: created, discovered_at: found };
     breachAlerts.set(a.alert_id, a);
-    res.status(201).json({ ...a, next_human_step: 'A person assesses the alert. Notification to the Information Regulator or data subjects is a human decision; nothing is sent.' });
+    res.status(201).json({ ...a, ...breachClock(a, new Date()), next_human_step: 'A person assesses the alert. Notification to the Information Regulator or data subjects is a human decision; nothing is sent.' });
   });
 
   return r;

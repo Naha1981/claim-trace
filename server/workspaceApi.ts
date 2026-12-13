@@ -1648,7 +1648,7 @@ export function resetWorkspaceStore() {
   adverseActions.clear(); appeals.clear(); notifications.clear(); auditEvents.clear(); docRegistry.clear(); riskScores.clear(); idem.clear(); scopedIdem.clear(); seq = 0;
 }
 // Exported for the duplicate-checks tests that seed claims directly.
-export const workspaceStore = { claims, dupSignals, dupChecks };
+export const workspaceStore = { claims, dupSignals, dupChecks, adverseActions, appeals };
 
 // P1-9b: compact OpenAPI 3.0 description of the workspace v1 surface.
 export function openApiSpec() {

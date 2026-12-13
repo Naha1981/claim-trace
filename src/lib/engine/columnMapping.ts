@@ -30,6 +30,8 @@ export const MAPPABLE_FIELDS: MappableField[] = [
   { column: 'doctor', label: 'Certifying doctor', hint: '' },
   { column: 'agent', label: 'Agent or broker', hint: '' },
   { column: 'province', label: 'Province', hint: '' },
+  { column: 'death_province', label: 'Province where the death happened', hint: 'Compared with the home province (rule l).' },
+  { column: 'lawyer', label: 'Lawyer or claims representative', hint: 'Seen with the same parlour and doctor (rule k).' },
   { column: 'dha_office', label: 'Home Affairs office', hint: 'Where the death was registered.' },
   { column: 'claim_date', label: 'Date of death', hint: '' },
   { column: 'policy_inception_date', label: 'Policy start date', hint: '' },
@@ -196,6 +198,8 @@ export const RULE_NEEDS: Record<RuleId, NeedGroup[]> = {
   g: [{ cols: ['claimant_name', 'claimant_id'], label: 'claimant name or ID' }, { cols: ['insured_name', 'claimant_relationship', 'policyholder_id', 'beneficiary_name'], label: 'name of the deceased, relationship, policyholder or beneficiary' }],
   h: [one('agent'), one('claim_date'), one('policy_inception_date')],
   j: [one('dha_office'), one('doctor'), one('claim_date'), one('death_registered_date')],
+  k: [one('lawyer'), one('funeral_parlour'), one('doctor')],
+  l: [one('doctor'), one('province'), one('death_province')],
 };
 
 /** Short plain names for the rules, used in "Rule d (shared bank account) skipped: ..." lines. */
@@ -209,6 +213,8 @@ export const RULE_SHORT: Record<RuleId, string> = {
   g: 'claimant with no link to the deceased',
   h: 'agent with claims just after the waiting period',
   j: 'Home Affairs office and doctor with late registrations',
+  k: 'lawyer with the same parlour and doctor',
+  l: 'doctor with many deaths far from home',
 };
 
 export type RulePlanLine = { rule: RuleId; label: string; runs: boolean; missing: string[]; text: string };

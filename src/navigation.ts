@@ -95,6 +95,7 @@ export const NAV_SECTIONS: NavSection[] = [
   ] },
   { id: 'settings', label: 'Settings', home: '/settings', placement: 'footer', pages: [
     { route: '/settings', label: 'Settings', intro: 'Users, roles and sign-in security.', tab: true },
+    { route: '/data-sources', label: 'Data sources', intro: 'Home Affairs, bank, phone and register checks: off, synthetic or live.', tab: true },
     { route: '/tools', label: 'Connected accounts', intro: 'Your accounts and whether each one is connected.', tab: true },
     { route: '/login', label: 'Sign in', intro: 'Sign in to work under your own name.', tab: true },
     { route: '/owner', label: 'Platform owner', intro: 'Platform settings for the owner only.' },

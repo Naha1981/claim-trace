@@ -7,6 +7,7 @@ import { agentOpsRoutes, AgentOpsStore } from './server/agentOps';
 import { forensicDeskRoutes } from './server/forensicDesk';
 import { ForensicStore } from './server/forensicStore';
 import { VerificationStore, verificationCostRoutes } from './server/verificationCosts';
+import { providerHubRoutes } from './server/providerHub';
 import { assertEvaluationRelease } from './server/releasePolicy';
 import { acquireDatabaseLock, acquireLease, databaseLockMode, SecondInstanceError } from './server/singleInstance';
 import {graphRoutes} from './server/syntheticGraph';
@@ -23,7 +24,7 @@ import {recoveryRoutes} from './server/recoveryApi';
 import {workspaceApiRoutes, initWorkspacePersistence} from './server/workspaceApi';
 import {agentsApiRoutes, initAgentsPersistence} from './server/agentsApi';
 import {schedulerRoutes, startScheduler} from './server/scheduler';
-import {popiaRoutes} from './server/popiaApi';
+import {popiaRoutes, initPopiaPersistence} from './server/popiaApi';
 import {observabilityRoutes, initObservabilityPersistence, logServerError} from './server/observabilityApi';
 import {identityRoutes, initIdentityPersistence, initIdentityDb, identityOverview, enforceIdentitySession} from './server/identity';
 import { openCoreDb } from './server/coreDb';
@@ -250,6 +251,7 @@ async function startServer() {
     agents: process.env.NAHASHIELD_AGENTS_DATA || dataPath('agents-api.json'),
     maps: process.env.NAHASHIELD_MAPS_DATA || dataPath('maps-api.json'),
     telco: process.env.NAHASHIELD_TELCO_DATA || dataPath('telco-api.json'),
+    popia: process.env.NAHASHIELD_POPIA_DATA || dataPath('popia-api.json'),
   };
   // With a database, these subsystems keep their saved state in PostgreSQL (app_state,
   // migration 007), not in files that vanish on a host without a disk. Existing files
@@ -261,6 +263,7 @@ async function startServer() {
   initWorkspacePersistence(stateFiles.workspace);
   initObservabilityPersistence(stateFiles.observability);
   initAgentsPersistence(stateFiles.agents);
+  initPopiaPersistence(stateFiles.popia);
   // P0-7: authenticated tenants, users, roles and MFA persist too.
   const identityFile = process.env.NAHASHIELD_IDENTITY_DATA || dataPath('identity.json');
   if (coreDb) {
@@ -363,6 +366,8 @@ async function startServer() {
   app.use('/api/forensic-desk', forensicDeskRoutes({ db: new ForensicStore(dataPath('forensic-desk.sqlite')), store, workspace: isolation.current }));
   // Verification cost optimisation: router, append-only ledger, invoice reconciliation (simulated providers only).
   app.use('/api/verification-costs', verificationCostRoutes({ store: new VerificationStore(process.env.NAHASHIELD_VERIFICATION_DATA || dataPath('verification-costs.sqlite')), workspace: isolation.current, actor: getActorContext }));
+  // Provider hub: every outside data source behind one switchboard (off / synthetic / live-held).
+  app.use('/api/providers', providerHubRoutes({ actor: getActorContext, auditFile: dataPath('provider-checks.jsonl') }));
   app.use('/api/admin/owner',ownerAdminRoutes(isolation.claimsLoaded));
   // Live team rooms (people and agents in one channel, SSE). Visitors share one public sample space.
   app.use('/api/rooms',teamRoomsRoutes());

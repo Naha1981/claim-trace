@@ -65,6 +65,9 @@ export const CANONICAL_COLUMNS = [
   // Fraud network rules: the claimant's stated link to the deceased, and who reported the death.
   'claimant_relationship',
   'informant',
+  // Rule k (lawyer with the same parlour and doctor) and rule l (death far from home).
+  'lawyer',
+  'death_province',
 ] as const;
 
 /** Optional date columns, read with the same day-first rules as the claim date. */
@@ -181,6 +184,8 @@ const ALIASES: Record<CanonicalColumn, string[]> = {
   third_party_recovered_zar: ['thirdpartyrecoveredzar', 'thirdpartyrecovered', 'thirdpartyrecovery', 'thirdpartyrecoveryreceived'],
   province: ['province', 'region', 'provinceofresidence', 'insuredprovince'],
   claimant_relationship: ['relationship', 'claimantrelationship', 'relationshiptodeceased', 'relationtodeceased', 'relationshiptoinsured', 'relationshiptothedeceased', 'claimantrelationshiptodeceased', 'relationshiptolifeassured'],
+  lawyer: ['lawyer', 'lawyername', 'attorney', 'attorneyname', 'attorneys', 'lawfirm', 'legalrepresentative', 'legalrep', 'claimsrepresentative', 'claimsrep', 'claimantattorney'],
+  death_province: ['deathprovince', 'provinceofdeath', 'placeofdeathprovince', 'placeofdeath', 'deathplace', 'deathlocation', 'provincewheredied'],
   informant: ['informant', 'informantname', 'deathinformant', 'informantofdeath', 'nameofinformant'],
   dha_office: ['dhaoffice', 'homeaffairsoffice', 'registrationoffice', 'dharegistrationoffice', 'officeofregistration'],
   death_registered_date: ['deathregistereddate', 'deathregistrationdate', 'dateofdeathregistration', 'dharegistrationdate', 'dateofregistrationofdeath'],
@@ -206,6 +211,8 @@ const CONTAINS_RULES: Array<[RegExp, CanonicalColumn]> = [
   [/causeofdeath|deathcause|mannerofdeath|deathtype|typeofdeath|natureofdeath/, 'cause_of_death'],
   [/relationship|relationto/, 'claimant_relationship'],
   [/informant/, 'informant'],
+  [/attorney|lawyer|legalrep|lawfirm/, 'lawyer'],
+  [/placeofdeath|deathplace|provinceofdeath|deathprovince/, 'death_province'],
   [/inception|commencement|coverstart|policystart/, 'policy_inception_date'],
   [/report.*date|date.*report|notif.*date|date.*notif/, 'report_date'],
   [/lossdate|dateofloss|dateofdeath|incidentdate|claimdate|dateofclaim/, 'claim_date'],

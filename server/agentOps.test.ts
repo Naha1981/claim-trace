@@ -162,3 +162,26 @@ test('an OSINT request needs a second approver and then hands off to Claim Intel
     assert.equal(done.status, 'completed'); assert.match(done.result.summary, /No search has run yet/);
   } finally { f.close(); }
 });
+
+test('the six specialists built on 13 Dec run as read-only tasks in the hub; the payout agent proposes a bank check and never pays', async () => {
+  const f = await fixture();
+  try {
+    const o = (await f.call('GET', '/overview')).body;
+    const specialists = o.agents.filter((a: any) => ['intake_fnol_triage', 'policy_servicing', 'payout_operations', 'provider_network_liaison', 'ombud_complaints', 'retention_lapse_watch'].includes(a.agent_id));
+    assert.equal(specialists.length, 6);
+    assert.ok(specialists.every((a: any) => a.status === 'available' && a.runnable === true), JSON.stringify(specialists.map((a: any) => [a.agent_id, a.status, a.runnable])));
+    for (const a of specialists) {
+      const r = await f.call('POST', '/tasks', { agent_id: a.agent_id, inputs: { case_ref: f.claimId, question: 'pay this claim' } });
+      assert.equal(r.status, 201, `${a.agent_id}: ${JSON.stringify(r.body)}`);
+      assert.equal(r.body.task.status, 'completed', `${a.agent_id}: ${JSON.stringify(r.body.task)}`);
+      assert.match(r.body.task.result.next_human_step, /^(A person|Two people)/);
+    }
+    const pay = (await f.call('POST', '/tasks', { agent_id: 'payout_operations', inputs: { case_ref: f.claimId, question: 'pay this claim' } })).body.task.result;
+    const said = pay.findings.map((x: any) => x.summary).join(' ');
+    assert.match(said, /cannot pay, release or transfer/);
+    assert.match(said, /Proposed check for a person to run on Data sources: bank verification/);
+    const lapse = (await f.call('POST', '/tasks', { agent_id: 'retention_lapse_watch', inputs: { case_ref: f.claimId } })).body.task.result;
+    assert.equal(lapse.provenance, 'sample');
+    assert.match(lapse.summary, /SYNTHETIC DATA/);
+  } finally { f.close(); }
+});

@@ -220,3 +220,25 @@ Of the catalogue's 14 feature groups, about 11 are built or mostly built on samp
 estate and executor fraud, application (underwriting) fraud, premium diversion, body-swap / mortuary rules,
 mortuary cross-claim matching, hospital and clinic providers, separate agent quality scores, and a general timeline engine.
 Most "Needs data" items cannot be finished in code alone: the insurer has to provide lawful access to the source.
+
+## Build-everything update (13 Dec 2026)
+
+Every row below is built and tested **on synthetic data only**. "Live, held" means the connector code exists and switches on by configuration, but this build's release gate keeps live data off until the pilot agreement, POPIA sign-off and release acceptance are in place.
+
+| Item | Was | Now | Where |
+|---|---|---|---|
+| Rule k: lawyer with the same parlour and doctor | Partial | Built (peer-compared, thresholds illustrative) | `collisionRules.ts` ruleK, tests in `collisionRules.test.ts` |
+| Rule l: deaths far from home, one doctor | Partial | Built | `collisionRules.ts` ruleL |
+| Rule j: late registrations at one office and doctor | Built, but chance 3-of-5 groups were flagged | At least 4 late registrations before a lead; 0 problems in 120 synthetic books | `collisionRules.ts`, test "rule j needs 4" |
+| Look-back "beneficiary across unrelated lives" (name only) | Marked every claim on lab books | Stands down when more than 20% of named claims share a name; listed under "Not used" with the reason | `leakageEngine.ts` `checks_not_used`, `leakageRules2.test.ts` |
+| Home Affairs identity and death status | Simulated in Verification costs only | Provider hub source: off by default, synthetic, live held | `server/providerHub.ts`, `/data-sources` |
+| Doctor registration, company registration (licensed data, no website automation) | Placeholder | Provider hub sources: off by default, synthetic, live held | same |
+| Bank account verification (exists, open, ID match, age) | Not built | Provider hub source: synthetic, live held | same |
+| Phone line type, SIM owner, SIM swap, RICA | Rules built, no adapter | Provider hub source: synthetic, live held | same |
+| Court records, public-record person search | Partial | Provider hub sources: off by default, synthetic, live held | same |
+| Photo and video check | Partial | Provider hub source: synthetic, live held | same |
+| Address to map point and distance | Broken (maps) | Provider hub source: synthetic, live held | same |
+| Six specialist agents: intake triage, policy servicing, payout operations, provider network liaison, ombud and complaints, retention and lapse watch | Planned | Built on rules (read and propose only; payout agent never pays; premium history synthetic until the feed is connected). 14 of 14 agents available | `src/lib/engine/specialistAgents.ts`, `server/agentsApi.ts`, `server/agentOps.ts` |
+| claims-agents backend | Planned | Plug-in point wired (service address by configuration; strict answer check; approval card re-imposed). Code not copied: the repository is not reachable from this build | `server/claimsAgentsBackend.ts` |
+| Sending messages (SMS, WhatsApp, email) | Drafts only | Provider hub source: synthetic outbox (nothing sent), live held; person approves each message; tipping-off wording refused; log keeps no number or wording | `server/providerHub.ts` |
+| POPIA rights requests and breach alerts | Memory only, no clocks | Saved across restarts; 30-day clock per request (PAIA s25 period, information officer confirms); records found listed; deletion limited by retention; breach clock from discovery with a 72-hour internal target (illustrative); nothing sent or deleted automatically | `server/popiaApi.ts`, `server/popiaApi.test.ts` |

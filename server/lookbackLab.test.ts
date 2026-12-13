@@ -168,8 +168,8 @@ test('runLabJob inline: scan progress reaches every rule', async () => {
   const phases: string[] = [];
   const book = buildSizedBook({ claims: 500 });
   const out = await runLabJob({ kind: 'scan', fileName: 's.csv', text: labCsv(book), mapping: Object.fromEntries(book.columns.filter((c) => c !== 'product').map((c) => [c, c])) }, (p) => phases.push(p));
-  assert.ok(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'j'].every((r) => phases.includes(`Checking rule ${r}`)));
-  assert.equal((out.result as { summary: { rules_run: number } }).summary.rules_run, 9);
+  assert.ok(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'j', 'k', 'l'].every((r) => phases.includes(`Checking rule ${r}`)));
+  assert.equal((out.result as { summary: { rules_run: number } }).summary.rules_run, 11);
 });
 
 test('Fairness book: always has a payment hold to explain and release, even when the seed planted none', async () => {

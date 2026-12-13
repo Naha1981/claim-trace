@@ -9,6 +9,7 @@
 // a register is unreachable the task is 'blocked', never invented results.
 
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import fs from 'node:fs';
 import path from 'node:path';
 import { canAccessObject, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
@@ -17,13 +18,17 @@ import { workspaceStore } from './workspaceApi';
 import { corroborateDeath } from '../src/lib/engine/deathCorroboration';
 import { redactPii } from '../src/lib/voice/piiRedact';
 import { readState, writeState, stateExists, quarantineState } from './stateDb';
+import { isSpecialistAgent, runSpecialistAgent } from '../src/lib/engine/specialistAgents';
+import { agentProposal } from './providerHub';
+import { isProviderKind } from '../src/lib/providers/catalogue';
+import { askClaimsAgentsBackend, type BackendFetch } from './claimsAgentsBackend';
 
 export interface AgentDef {
   agent_id: string; name: string; role_title: string; status: 'available' | 'planned';
   backed_by: string; scope_summary: string;
 }
 
-// The 12 claims specialists + Death-Event Corroboration + Recovery and Asset.
+// The 12 claims specialists + Death-Event Corroboration + Recovery and Asset. All 14 run on deterministic rules.
 export const AGENTS: AgentDef[] = [
   { agent_id: 'investigator_lead', name: 'Investigator Lead', role_title: 'Coordinator', status: 'available', backed_by: 'workspace claims + audit store', scope_summary: 'Balances clock, evidence, indicators and next steps into one brief.' },
   { agent_id: 'claims_sla_coordinator', name: 'Claims SLA Coordinator', role_title: 'Specialist', status: 'available', backed_by: 'PPR clock engine', scope_summary: 'Tracks the 2+14 business-day clocks and escalations.' },
@@ -33,12 +38,12 @@ export const AGENTS: AgentDef[] = [
   { agent_id: 'tool_integration_auditor', name: 'Tool & Integration Auditor', role_title: 'Specialist', status: 'available', backed_by: 'integration audit matrix', scope_summary: 'Reports live vs simulated vs unavailable per integration.' },
   { agent_id: 'death_event_corroboration', name: 'Death-Event Corroboration', role_title: 'Specialist', status: 'available', backed_by: 'death corroboration engine', scope_summary: 'Corroborates a death event across independent evidence groups.' },
   { agent_id: 'recovery_and_asset', name: 'Recovery and Asset', role_title: 'Specialist', status: 'available', backed_by: 'recovery API + savings ledger', scope_summary: 'Recovery cases, savings ledger and value trail.' },
-  { agent_id: 'intake_fnol_triage', name: 'Intake & FNOL Triage', role_title: 'Specialist', status: 'planned', backed_by: 'not built yet', scope_summary: 'First-notice intake triage. Planned; a person does this today.' },
-  { agent_id: 'policy_servicing', name: 'Policy Servicing', role_title: 'Specialist', status: 'planned', backed_by: 'not built yet', scope_summary: 'Endorsements and servicing requests. Planned.' },
-  { agent_id: 'payout_operations', name: 'Payout Operations', role_title: 'Specialist', status: 'planned', backed_by: 'not built yet', scope_summary: 'Payment preparation. Planned; payments stay fully human.' },
-  { agent_id: 'provider_network_liaison', name: 'Provider Network Liaison', role_title: 'Specialist', status: 'planned', backed_by: 'not built yet', scope_summary: 'Parlour and doctor network coordination. Planned.' },
-  { agent_id: 'ombud_complaints', name: 'Ombud & Complaints', role_title: 'Specialist', status: 'planned', backed_by: 'not built yet', scope_summary: 'Complaint and ombud case tracking. Planned.' },
-  { agent_id: 'retention_lapse_watch', name: 'Retention & Lapse Watch', role_title: 'Specialist', status: 'planned', backed_by: 'not built yet', scope_summary: 'Lapse and retention monitoring. Planned.' },
+  { agent_id: 'intake_fnol_triage', name: 'Intake & FNOL Triage', role_title: 'Specialist', status: 'available', backed_by: 'specialist agent rules (src/lib/engine/specialistAgents.ts)', scope_summary: 'Checks documents, consent and open indicators on a new claim and suggests a lane (fast, standard or review) for a person to confirm.' },
+  { agent_id: 'policy_servicing', name: 'Policy Servicing', role_title: 'Specialist', status: 'available', backed_by: 'specialist agent rules (src/lib/engine/specialistAgents.ts)', scope_summary: 'Lists other claims on the policy and the payment instruction; any beneficiary or bank change needs the signed form and a call-back.' },
+  { agent_id: 'payout_operations', name: 'Payout Operations', role_title: 'Specialist', status: 'available', backed_by: 'specialist agent rules (src/lib/engine/specialistAgents.ts)', scope_summary: 'Payout readiness checklist and a proposed bank account check. Never pays: people approve and release payment.' },
+  { agent_id: 'provider_network_liaison', name: 'Provider Network Liaison', role_title: 'Specialist', status: 'available', backed_by: 'specialist agent rules (src/lib/engine/specialistAgents.ts)', scope_summary: 'Compares an intermediary with peers in the same organisation and proposes doctor and company register checks for a person to run.' },
+  { agent_id: 'ombud_complaints', name: 'Ombud & Complaints', role_title: 'Specialist', status: 'available', backed_by: 'specialist agent rules (src/lib/engine/specialistAgents.ts)', scope_summary: 'Tracks complaints and adverse decisions against an internal response target and reminds staff to give the free ombud route.' },
+  { agent_id: 'retention_lapse_watch', name: 'Retention & Lapse Watch', role_title: 'Specialist', status: 'available', backed_by: 'specialist agent rules (src/lib/engine/specialistAgents.ts)', scope_summary: 'Reads premium history (synthetic until the insurer feed is connected) for missed premiums and reinstatement shortly before death.' },
 ];
 
 interface ChatMessage {
@@ -51,6 +56,13 @@ interface AgentResponse {
   conflicts: string[]; innocent_explanations: string[]; next_human_step: string;
   audit_refs: string[]; approval_card: { card_id: string; action: string; status: 'awaiting_human_approval'; send_disabled: true };
   agent_status: 'available' | 'planned';
+  /** Outside checks the agent proposes; a person runs them on Data sources. Nothing here has run. */
+  proposed_checks?: ReturnType<typeof agentProposal>[];
+  lane?: 'fast' | 'standard' | 'review';
+  synthetic_inputs?: string[];
+  /** Who wrote the answer: the built-in rules, or the claims-agents service when one is configured. */
+  written_by?: 'built_in_rules' | 'claims_agents_service';
+  backend_note?: string;
 }
 interface BrowserTask {
   task_id: string; tenant_id: string; agent_id: string; register: 'CIPC' | 'HPCSA'; query: string;
@@ -119,6 +131,21 @@ function respond(agentId: string, tenantId: string, caseRef: string | undefined,
   const c = claimFacts(tenantId, caseRef);
   if (caseRef && !c) {
     return { ...base, checks_run: ['claim lookup'], findings: [{ summary: `Claim ${caseRef} is not on record for this organisation.`, evidence_class: 'Unknown' }], next_human_step: 'A person checks the reference.' };
+  }
+  if (isSpecialistAgent(agentId)) {
+    const scope = (x: { tenant_id: string }) => x.tenant_id === tenantId;
+    const o = runSpecialistAgent(agentId, c, {
+      tenantClaims: [...workspaceStore.claims.values()].filter(scope),
+      adverseActions: [...workspaceStore.adverseActions.values()].filter(scope),
+      appeals: [...workspaceStore.appeals.values()].filter(scope),
+      now: new Date(),
+    }, message);
+    return {
+      ...base, checks_run: o.checks_run, findings: o.findings, conflicts: o.conflicts, innocent_explanations: o.innocent_explanations,
+      next_human_step: o.next_human_step.startsWith('A person') || o.next_human_step.startsWith('Two people') ? o.next_human_step : `A person: ${o.next_human_step}`,
+      proposed_checks: o.proposed_checks.filter((p) => isProviderKind(p.kind)).map((p) => agentProposal(p.kind as Parameters<typeof agentProposal>[0], {}, p.why)),
+      ...(o.lane ? { lane: o.lane } : {}), synthetic_inputs: o.synthetic_inputs,
+    };
   }
   switch (agentId) {
     case 'claims_sla_coordinator': {
@@ -192,8 +219,11 @@ function respond(agentId: string, tenantId: string, caseRef: string | undefined,
   return base;
 }
 
-export function agentsApiRoutes(): express.Router {
+export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: BackendFetch } = {}): express.Router {
+  const env = opts.env ?? process.env;
   const r = express.Router();
+  // Only this router's own paths: it is mounted on /api/v1 next to other routers.
+  r.use(['/agents', '/group-chat'], rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
 
   r.use((req, res, next) => { res.setHeader('x-request-id', String(req.headers['x-request-id'] ?? `req_${Date.now()}`)); next(); });
   r.use((req, res, next) => {
@@ -250,13 +280,18 @@ export function agentsApiRoutes(): express.Router {
     res.json({ items: chats.filter((m) => m.tenant_id === s.tenant_id && m.agent_id === req.params.agentId) });
   });
 
-  r.post('/agents/:agentId/chat', (req, res) => {
+  r.post('/agents/:agentId/chat', async (req, res) => {
     const s = authorize(req, res, ['view_claim_indicators', 'raise_indicator']); if (!s) return;
     const a = AGENTS.find((x) => x.agent_id === req.params.agentId);
     if (!a) return err(res, 404, 'NOT_FOUND', 'No agent with that id.');
     const b = (req.body ?? {}) as { case_ref?: string; message?: string };
     if (!b.message?.trim()) return err(res, 400, 'VALIDATION_ERROR', 'message is required.');
-    const response = respond(a.agent_id, s.tenant_id, b.case_ref, b.message);
+    let response = respond(a.agent_id, s.tenant_id, b.case_ref, b.message);
+    // claims-agents service, when configured: it writes the answer from the rules' findings; the approval card stays.
+    const backend = await askClaimsAgentsBackend(env, { agent_id: a.agent_id, case_ref: b.case_ref ?? null, message: redactPii(b.message).redacted.slice(0, 2000), rules_findings: response.findings }, opts.backendFetch);
+    if (backend.used === 'claims_agents_service') {
+      response = { ...response, findings: backend.answer.findings, next_human_step: backend.answer.next_human_step, innocent_explanations: backend.answer.innocent_explanations.length ? backend.answer.innocent_explanations : response.innocent_explanations, written_by: 'claims_agents_service' };
+    } else response = { ...response, written_by: 'built_in_rules', backend_note: backend.reason };
     const e = audit(s, a.agent_id, 'agent.chat', { case_ref: b.case_ref ?? null, response_findings: response.findings.length });
     response.audit_refs.push(e.audit_id);
     chats.push({ message_id: nid('msg'), tenant_id: s.tenant_id, agent_id: a.agent_id, case_ref: b.case_ref, user_message: b.message, response, by: s.user_id, at: now() });

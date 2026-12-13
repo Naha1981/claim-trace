@@ -26,6 +26,7 @@ import { BOT_BUILDER_ROLES, BOT_ROLES, BOT_TEMPLATES, validateBotSpec, type BotS
 import { CLAIM_AGENT_REGISTRY, buildDeterministicClaimAnalysis } from '../src/lib/engine/claimsAgents';
 import type { ClaimAgentId, RoleId } from '../src/lib/engine/types';
 import { AGENTS as SPECIALISTS } from './agentsApi';
+import { isSpecialistAgent, runSpecialistAgent, specialistInputsFromPreview } from '../src/lib/engine/specialistAgents';
 import { JOBS } from './scheduler';
 import { recentTechnicalResearch } from './recentResearch';
 import type { NahaShieldStore } from './store';
@@ -142,8 +143,8 @@ export function buildRegistry(deps: AgentOpsDeps, ws: string, req?: express.Requ
   }));
   const claimIds = new Set<string>(CLAIM_AGENT_REGISTRY.map((a) => a.id));
   const specialists: AgentEntry[] = SPECIALISTS.filter((s) => !claimIds.has(s.agent_id)).map((s) => ({
-    agent_id: s.agent_id, agent_kind: 'specialist', agent_name: s.name, tools: [], approval_mode: 'ask_every_step', roles_allowed: ALL_ROLES,
-    status: s.status, summary: s.scope_summary, backed_by: s.backed_by, queue: 'interactive', runnable: false, area: 'workforce',
+    agent_id: s.agent_id, agent_kind: 'specialist', agent_name: s.name, tools: isSpecialistAgent(s.agent_id) ? ['claim_brief'] : [], approval_mode: isSpecialistAgent(s.agent_id) ? 'auto_read_only' : 'ask_every_step', roles_allowed: ALL_ROLES,
+    status: s.status, summary: s.scope_summary, backed_by: s.backed_by, queue: 'interactive', runnable: isSpecialistAgent(s.agent_id) && s.status === 'available', area: 'workforce',
   }));
   const osintConnected = !!(env.CLAIMTRACE_OSINT_URL && env.CLAIMTRACE_OSINT_TOKEN_FILE);
   const research: AgentEntry[] = [
@@ -178,6 +179,16 @@ async function runTool(tool: ToolId, task: AgentTask, entry: AgentEntry, deps: A
   switch (tool) {
     case 'claim_brief': {
       const ctx = context();
+      if (entry.agent_kind === 'specialist' && isSpecialistAgent(entry.agent_id)) {
+        const preview = store.getSnapshot().claims_preview;
+        const { claim, ctx: sctx } = specialistInputsFromPreview(ctx.claim, preview, deps.now?.() ?? new Date());
+        const o = runSpecialistAgent(entry.agent_id, claim, sctx, task.inputs.question ?? '');
+        const findings: Finding[] = [...o.findings, ...o.conflicts.map((c) => ({ summary: c, evidence_class: 'Inference' })), ...o.proposed_checks.map((p) => ({ summary: `Proposed check for a person to run on Data sources: ${p.kind.replace(/_/g, ' ')}. ${p.why}`, evidence_class: 'Request' }))].slice(0, 12);
+        return {
+          result: { summary: `${entry.agent_name}: ${o.findings.length} finding(s)${o.lane ? `, suggested lane ${o.lane}` : ''}.${o.synthetic_inputs.length ? ` Uses ${o.synthetic_inputs.join('; ')}.` : ''} Could be innocent: ${o.innocent_explanations[0] ?? ''}`, findings, provenance: o.synthetic_inputs.length ? 'sample' : 'rules', next_human_step: o.next_human_step },
+          refs: [{ kind: 'claim', ref: ctx.claim.claim_id }],
+        };
+      }
       const lens = (entry.agent_kind === 'claims_role' ? entry.agent_id : entry.bot?.lens ?? 'investigator_lead') as ClaimLens;
       const a = buildDeterministicClaimAnalysis({ claim: ctx.claim, agentId: lens as ClaimAgentId, userPrompt: task.inputs.question ?? '', relatedEvidence: ctx.related_evidence, relatedPolicies: ctx.related_policies, relatedRecoveryCases: ctx.related_recovery_cases, adapters: ctx.adapters, referenceNowIso: store.now().toISOString() });
       const findings: Finding[] = a.brief.findings.slice(0, 8).map((f) => ({ summary: f.summary, evidence_class: f.evidence_tag }));

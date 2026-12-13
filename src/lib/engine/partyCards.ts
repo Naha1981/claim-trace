@@ -18,7 +18,7 @@ import { normaliseProviderName, saIdLuhnOk } from './claimDataChecks';
 import type { ClaimRow } from './leakageEngine';
 
 /** What a party is. Plain strings so a new kind needs no schema change. */
-export const PARTY_KINDS = ['person', 'bank_account', 'phone', 'email', 'address', 'funeral_parlour', 'doctor', 'agent', 'household'] as const;
+export const PARTY_KINDS = ['person', 'bank_account', 'phone', 'email', 'address', 'funeral_parlour', 'doctor', 'agent', 'household', 'lawyer'] as const;
 export type PartyKind = (typeof PARTY_KINDS)[number];
 
 /** The part a party plays on one claim. Generic text in the database; these are the funeral and life roles. */
@@ -36,6 +36,7 @@ export const PARTY_ROLES = {
   certifying_doctor: 'Certifying doctor',
   agent: 'Agent or broker',
   household: 'Household',
+  lawyer: 'Lawyer or claims representative',
 } as const;
 export type PartyRole = keyof typeof PARTY_ROLES;
 export const roleLabel = (role: string): string => (PARTY_ROLES as Record<string, string>)[role] ?? role.replace(/_/g, ' ');
@@ -213,7 +214,7 @@ function plain(role: PartyRole, kind: PartyKind, raw: string, col: string, addre
     if (!a) return null;
     norm = a.normalised; label = a.postal_code ? `Address •••• ${a.postal_code}` : 'Address ••••';
     if (!a.postal_code) notes.push('No postal code at the end of the address.');
-  } else if (kind === 'funeral_parlour' || kind === 'doctor') {
+  } else if (kind === 'funeral_parlour' || kind === 'doctor' || kind === 'lawyer') {
     norm = normaliseProviderName(raw);
     if (!norm) return null;
     label = clip(raw.replace(/\s+/g, ' '), 120);
@@ -243,6 +244,7 @@ export function partiesFromRow(row: ClaimRow, address: AddressNormaliser = activ
     plain('certifying_doctor', 'doctor', cell(row, 'doctor'), 'doctor'),
     plain('agent', 'agent', cell(row, 'agent'), 'agent'),
     plain('household', 'household', cell(row, 'household'), 'household'),
+    plain('lawyer', 'lawyer', cell(row, 'lawyer'), 'lawyer'),
   ];
   return dedupe(out);
 }
@@ -277,7 +279,7 @@ function dedupe(list: (PartyDraft | null)[]): PartyDraft[] {
 // ---------------- Shared parties ----------------
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
-const PROVIDER_KINDS = new Set(['funeral_parlour', 'doctor', 'agent']);
+const PROVIDER_KINDS = new Set(['funeral_parlour', 'doctor', 'agent', 'lawyer']);
 const CONTACT_WORDS: Record<string, string> = { phone: 'a phone', email: 'an e-mail address', address: 'an address', bank_account: 'a bank account' };
 
 export type SharedNote = { other_claims: number; same_household: boolean; text: string | null };

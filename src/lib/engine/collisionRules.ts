@@ -34,6 +34,8 @@ export type NetClaim = {
   inception: string | null;
   registered: string | null;
   province: string;
+  /** Province where the death happened (place of death); '' or missing when the file has no such column. */
+  death_province?: string;
   office: string;
   /** Claimant link signals found at capture: policyholder, beneficiary, surname, family_relationship, household. Null when not checkable. */
   link: string[] | null;
@@ -42,7 +44,7 @@ export type NetClaim = {
   parties: NetParty[];
 };
 
-export const RULE_IDS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'j'] as const;
+export const RULE_IDS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'j', 'k', 'l'] as const;
 export type RuleId = (typeof RULE_IDS)[number];
 
 type ParamSpec = { value: number; min: number; max: number; label: string };
@@ -151,7 +153,30 @@ export const RULES: Record<RuleId, RuleSpec> = {
     params: {
       lateDays: { value: 30, min: 3, max: 365, label: 'Late: registered this many days after death' },
       minClaims: { value: 4, min: 2, max: 500, label: 'Fewest claims before a pair is rated' },
-      minEvents: { value: 3, min: 1, max: 100, label: 'Fewest late registrations before a lead' },
+      minEvents: { value: 4, min: 1, max: 100, label: 'Fewest late registrations before a lead' },
+      multiple: { value: 2, min: 1.2, max: 20, label: 'Lowest rate as a multiple of peers' },
+    },
+  },
+  k: {
+    id: 'k', label: 'Lawyer whose claims mostly come with the same funeral parlour and doctor, against peers',
+    needs: 'lawyer or claims representative, funeral parlour and doctor',
+    innocent: 'In a small town there may be only one parlour, one doctor and one lawyer, so the same three meet on many honest claims. A parlour may also refer families to a lawyer it trusts.',
+    next_check: 'Check the lawyer on the Legal Practice Council roll (a person searches it), and compare the mandates and fee agreements on these claims.',
+    params: {
+      minClaims: { value: 7, min: 3, max: 500, label: 'Fewest claims (with a parlour and doctor) before a lawyer is rated' },
+      minEvents: { value: 5, min: 2, max: 100, label: 'Fewest claims with the same parlour and doctor before a lead' },
+      multiple: { value: 2.5, min: 1.2, max: 20, label: 'Lowest share as a multiple of the pair\'s share of other lawyer claims' },
+      minShare: { value: 0.3, min: 0.01, max: 1, label: 'Lowest share of the lawyer\'s claims with one pair, however busy the pair is' },
+    },
+  },
+  l: {
+    id: 'l', label: 'Doctor certifying many deaths of people who lived in another province, against peers',
+    needs: 'doctor, home province and province where the death happened',
+    innocent: 'People often die away from home: migrant workers, patients sent to a city hospital, and people visiting family. A referral hospital doctor sees many such deaths.',
+    next_check: 'Ask for the hospital or clinic record of the death, check the doctor on the HPCSA register (a person searches it), and confirm where the person lived.',
+    params: {
+      minClaims: { value: 8, min: 3, max: 500, label: 'Fewest claims before a doctor is rated' },
+      minEvents: { value: 6, min: 1, max: 100, label: 'Fewest far-from-home deaths before a lead' },
       multiple: { value: 2, min: 1.2, max: 20, label: 'Lowest rate as a multiple of peers' },
     },
   },
@@ -304,6 +329,7 @@ const CONFIDENCE_BASIS: Record<string, string> = {
   doctor: 'same name after removing titles; spelling variants can be missed or joined',
   agent: 'same agent code or name',
   household: 'same household reference',
+  lawyer: 'same name after removing titles and trading words; spelling variants can be missed or joined',
 };
 
 type Ctx = { cfg: CollisionConfig; at: string; leads: NetLead[]; runs: RuleRun[]; explain?: Set<string>; peerChecks: PeerCheck[] };
@@ -649,6 +675,84 @@ function ruleJ(ctx: Ctx, claims: NetClaim[]) {
   done(ctx, 'j', r.considered, r.leads, r.baseline);
 }
 
+/** Rule k: a lawyer whose claims mostly come with one funeral parlour and doctor, far more than that pair's share of the province's lawyer claims explains. */
+function ruleK(ctx: Ctx, claims: NetClaim[]) {
+  const p = ctx.cfg.k.params;
+  const lawyered = claims.filter((c) => partyOf(c, 'lawyer'));
+  if (!lawyered.length) return skip(ctx, 'k');
+  const pairOf = (c: NetClaim) => { const par = partyOf(c, 'funeral_parlour'), doc = partyOf(c, 'doctor'); return par && doc ? { key: par.key + SEP + doc.key, label: `${par.label} with ${doc.label}` } : null; };
+  const byLawyer = new Map<string, NetClaim[]>();
+  const areaPair = new Map<string, number>();
+  const areaTotal = new Map<string, number>();
+  let paired = 0;
+  for (const c of lawyered) {
+    const lw = partyOf(c, 'lawyer')!;
+    byLawyer.set(lw.key, [...(byLawyer.get(lw.key) ?? []), c]);
+    const pr = pairOf(c);
+    if (!pr) continue;
+    paired++;
+    areaTotal.set(c.province, (areaTotal.get(c.province) ?? 0) + 1);
+    areaPair.set(c.province + SEP + pr.key, (areaPair.get(c.province + SEP + pr.key) ?? 0) + 1);
+  }
+  if (!paired) return skip(ctx, 'k', 'No claim names a lawyer together with a funeral parlour and a doctor.');
+  let considered = 0, made = 0;
+  for (const [lawyerKey, own] of byLawyer) {
+    const withPair = own.filter((c) => pairOf(c));
+    const n = withPair.length;
+    if (n < p.minClaims) continue;
+    considered++;
+    const groups = new Map<string, NetClaim[]>();
+    for (const c of withPair) { const k = pairOf(c)!.key; groups.set(k, [...(groups.get(k) ?? []), c]); }
+    const [pairKey, trio] = [...groups.entries()].sort((x, y) => y[1].length - x[1].length || x[0].localeCompare(y[0]))[0];
+    const k = trio.length;
+    if (k < p.minEvents) continue;
+    const area = modal(withPair.map((c) => c.province));
+    // The pair's share of the province's other lawyer claims, leaving out this lawyer, so the lawyer cannot raise its own baseline.
+    const ownInArea = withPair.filter((c) => c.province === area);
+    const otherN = (areaTotal.get(area) ?? 0) - ownInArea.length;
+    const otherK = (areaPair.get(area + SEP + pairKey) ?? 0) - ownInArea.filter((c) => pairOf(c)!.key === pairKey).length;
+    const share = otherN > 0 ? Math.max(0, otherK) / otherN : 0;
+    const floor = Math.max(share * p.multiple, p.minShare);
+    const lower = wilsonLower(k, n);
+    if (lower < floor) continue;
+    const lw = partyOf(trio[0], 'lawyer')!;
+    const pairLabel = pairOf(trio[0])!.label;
+    const where = area ? ` in ${area.replace(/\b\w/g, (x) => x.toUpperCase())}` : '';
+    lead(ctx, 'k', {
+      pattern: `${lw.label}: ${k} of ${n} claims come with ${pairLabel}`, variant: '',
+      subject_kind: 'lawyer', subject_label: lw.label, subject_key: lawyerKey,
+      claim_refs: trio.map((c) => c.ref).sort(),
+      matched: matchedFor(trio, 'lawyer').concat(matchedFor(trio, 'funeral_parlour'), matchedFor(trio, 'doctor')),
+      measure: {
+        basis: 'peer_rate', count: k, total: n, rate: k / n, peer_rate: share, multiple: share > 0 ? Math.round((k / n / share) * 10) / 10 : null,
+        observed: `${k} of the lawyer's ${n} claims (${pct(k / n)}) come with this parlour and doctor`,
+        baseline: `${pct(share)} of ${plural(Math.max(0, otherN), 'other lawyer claim')}${where} come with this pair`,
+      },
+      match_confidence: Math.min(minConfidence(trio, 'lawyer', lawyerKey), minConfidence(trio, 'funeral_parlour', pairKey.split(SEP)[0]), minConfidence(trio, 'doctor', pairKey.split(SEP)[1])),
+      match_basis: CONFIDENCE_BASIS.lawyer,
+      strength: lower >= floor * 1.5 && k >= p.minEvents * 2 ? 'strong' : 'moderate',
+    });
+    made++;
+  }
+  done(ctx, 'k', considered, made, `${plural(lawyered.length, 'claim')} name a lawyer`);
+}
+
+/** Rule l: a doctor certifying far more deaths of people from another province than other doctors where the deaths happen. */
+function ruleL(ctx: Ctx, claims: NetClaim[]) {
+  const subjects = groupBy(claims, 'doctor');
+  if (!subjects.length) return skip(ctx, 'l');
+  if (!claims.some((c) => c.death_province && c.province)) return skip(ctx, 'l', 'Needs both a home province and a place-of-death province column.');
+  const r = runRate(ctx, {
+    rule: 'l', subjects, what: 'deaths of people who lived in another province', matchedKinds: [],
+    event: (c) => (c.death_province && c.province ? c.death_province !== c.province : null),
+    // Peers are doctors where the deaths happen: a province with many migrant workers raises every doctor there.
+    areaOf: (c) => c.death_province ?? '',
+    pattern: (s, k, n) => `${s.label}: ${k} of ${n} deaths were of people who lived in another province`,
+  });
+  if (!r.considered) return skip(ctx, 'l', 'No claims with both a home province and a place-of-death province.');
+  done(ctx, 'l', r.considered, r.leads, r.baseline);
+}
+
 function skip(ctx: Ctx, rule: RuleId, reason?: string) {
   ctx.runs.push({ rule, label: RULES[rule].label, state: 'skipped', reason: reason ?? `This file has no ${RULES[rule].needs}.`, considered: 0, leads: 0, baseline: null });
 }
@@ -656,7 +760,7 @@ function done(ctx: Ctx, rule: RuleId, considered: number, leads: number, baselin
   ctx.runs.push({ rule, label: RULES[rule].label, state: 'ran', reason: null, considered, leads, baseline });
 }
 
-const RUNNERS: Record<RuleId, (ctx: Ctx, claims: NetClaim[]) => void> = { a: ruleA, b: ruleB, c: ruleC, d: ruleD, e: ruleE, f: ruleF, g: ruleG, h: ruleH, j: ruleJ };
+const RUNNERS: Record<RuleId, (ctx: Ctx, claims: NetClaim[]) => void> = { a: ruleA, b: ruleB, c: ruleC, d: ruleD, e: ruleE, f: ruleF, g: ruleG, h: ruleH, j: ruleJ, k: ruleK, l: ruleL };
 
 /** Runs every enabled rule over one insurer's book. */
 export type RunOptions = {
@@ -719,7 +823,7 @@ export function linkSignals(row: ClaimRow): string[] | null {
   return out;
 }
 
-const CONF: Record<string, number> = { bank_account: 1, email: 0.97, household: 0.9, agent: 0.95, address: 0.85, funeral_parlour: 0.8, doctor: 0.8 };
+const CONF: Record<string, number> = { bank_account: 1, email: 0.97, household: 0.9, agent: 0.95, address: 0.85, funeral_parlour: 0.8, doctor: 0.8, lawyer: 0.8 };
 /** Identity-match confidence for one party, from how it was read. The same in a look-back file and in the stored book. */
 export function partyConfidence(kind: string, notes: string, local: boolean): number {
   if (kind === 'phone') return notes.trim() ? 0.8 : 0.98;
@@ -745,6 +849,7 @@ export function netClaimFromRow(row: ClaimRow): NetClaim | null {
     policy: String(row.policy_ref ?? '').trim().toLowerCase(),
     death: iso(row.claim_date), inception: iso(row.policy_inception_date), registered: iso(row.death_registered_date),
     province: String(row.province ?? '').trim().toLowerCase(),
+    death_province: String(row.death_province ?? '').trim().toLowerCase(),
     office: String(row.dha_office ?? '').trim().toLowerCase().replace(/\s+/g, ' '),
     link: linkSignals(row),
     parlour_informant: pi,
