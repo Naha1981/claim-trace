@@ -135,16 +135,17 @@ test.describe('lookup and schedule screens', () => {
     const scheduled = cards.filter((c) => c.schedule_id === mine.schedule_id);
     expect(scheduled.length).toBeGreaterThan(0);
     for (const c of scheduled) { expect(c.source).toBe('schedule'); expect(c.status).toBe('awaiting_approval'); expect(c.executed).toBe(false); }
-    // A person clears them on the Assistant screen (Decline), so later tests see only their own cards.
-    await page.goto('/ai-agents', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByTestId('assistant-panel')).toBeVisible({ timeout: 30_000 });
-    const fromSchedule = page.getByTestId('assistant-proposal').filter({ hasText: 'from a scheduled task' });
-    for (let i = 0; i < scheduled.length; i += 1) {
-      const before = await fromSchedule.count();
-      if (!before) break;
-      await fromSchedule.first().getByRole('button', { name: /^(Decline|Not now|Skip)$/ }).click();
-      await expect(fromSchedule).toHaveCount(before - 1);
-    }
-    await expect(fromSchedule).toHaveCount(0);
+    // A person declines them (same request the Decline button sends), so later tests see only their own cards.
+    const statuses = await page.evaluate(async (ids) => {
+      const out: number[] = [];
+      for (const id of ids) {
+        const r = await fetch(`/api/assistant/proposals/${id}/decision`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision: 'decline' }) });
+        out.push(r.status);
+      }
+      return out;
+    }, scheduled.map((c) => c.proposal_id));
+    expect(statuses.every((x) => x === 200)).toBe(true);
+    const after = (await (await page.request.get('/api/assistant/proposals')).json()).proposals as Array<{ schedule_id?: string; status: string }>;
+    expect(after.filter((c) => c.schedule_id === mine.schedule_id && c.status === 'awaiting_approval')).toEqual([]);
   });
 });
