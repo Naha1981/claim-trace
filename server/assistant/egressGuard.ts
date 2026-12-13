@@ -17,8 +17,6 @@ export interface EgressPolicy {
   allowHosts?: string[];
   /** Allow 127.0.0.1 / ::1 / localhost. Off by default. */
   allowLoopback?: boolean;
-  /** Allow loopback on these exact ports only (tests: the local register stand-ins). */
-  allowLoopbackPorts?: number[];
 }
 
 export interface EgressAttempt { host: string; port: number; allowed: boolean; at: number }
@@ -34,7 +32,7 @@ const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost', '::ffff:127.0.0.1']);
 export function egressAllowed(host: string, port: number, policy: EgressPolicy): boolean {
   const h = String(host || '').toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
   if (!h) return false;
-  if (LOOPBACK.has(h)) return policy.allowLoopback === true || (policy.allowLoopbackPorts ?? []).includes(port);
+  if (LOOPBACK.has(h)) return policy.allowLoopback === true;
   if ((policy.allowHosts ?? []).map((x) => x.toLowerCase()).includes(h)) return true;
   return isApprovedLookupHost(h, port);
 }
@@ -60,7 +58,7 @@ function targetOf(args: unknown[]): { host?: string; port?: number; path?: strin
 
 /** Installs the guard (idempotent: the latest policy wins). Returns a handle with the attempt log. */
 export function installEgressGuard(policy: EgressPolicy = {}): EgressGuard {
-  currentPolicy = { ...policy, allowHosts: [...(policy.allowHosts ?? [])], allowLoopbackPorts: [...(policy.allowLoopbackPorts ?? [])] };
+  currentPolicy = { ...policy, allowHosts: [...(policy.allowHosts ?? [])] };
   const log: EgressAttempt[] = [];
   currentLog = log;
   if (!active) {

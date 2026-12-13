@@ -55,6 +55,10 @@ test('Verify a doctor: the register opens in a new tab for a person; the result 
   await expect(open).toHaveAttribute('rel', /noopener/);
   const [tab] = await Promise.all([context.waitForEvent('page'), open.click()]);
   await tab.close();
+  // The person searched the register themselves; they attach their own screenshot, then record.
+  await expect(card.getByRole('button', { name: 'Found', exact: true })).toBeDisabled();
+  await card.getByTestId('assistant-screenshot').setInputFiles({ name: 'register.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/58BAwAI/AL+p9ah2QAAAABJRU5ErkJggg==', 'base64') });
+  await expect(card.getByTestId('assistant-screenshot-name')).toContainText('register.png');
   await card.getByRole('button', { name: 'Found', exact: true }).click();
   await expect(page.getByTestId('assistant-note')).toHaveText('Your check result is recorded.');
 });

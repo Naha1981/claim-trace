@@ -12,6 +12,8 @@ import { WorkspaceFindingReviewDesk } from './WorkspaceFindingReviewDesk';
 // only, two weights, three text colours; tabs scroll horizontally on phone.
 import { InlineNavLink } from './InlineNavLink';
 import React from 'react';
+import { RiskLight } from './RiskLight';
+import { claimLight } from '../lib/engine/claimLight';
 import type {
   AuditLogRecord,
   ClaimPreviewRecord,
@@ -366,6 +368,12 @@ export const CaseWorkspaceView: React.FC<{
           <div className="min-w-0"><dt className="text-xs text-slate-400">Claim value</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5 break-words">{formatZar(claim.claim_amount)}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">Age</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5">{ageDays} days</dd></div>
         </dl>
+        {(() => { const v = claimLight(claim); return (
+          <div className={`gl-verdict gl-${v.light}`} data-testid="case-verdict">
+            <RiskLight light={v.light} size="lg" />
+            <span className="gl-verdict-why">{v.reasons.join(' · ') || 'No check found anything'}</span>
+          </div>
+        ); })()}
         <p className="text-xs text-slate-400 mt-3 break-words">Regulatory clock: {timer.clock_label}. Never a real person, payout or insurer.</p>
       </div>
 
@@ -401,7 +409,7 @@ export const CaseWorkspaceView: React.FC<{
               <div data-testid="rule-hits" className="mt-3 rounded-lg border border-slate-700 p-3">
                 <p className="text-[13px] font-semibold text-slate-100">Rule hits: {flags.length} of 6 sample rules</p>
                 <table className="w-full text-left text-[13px] mt-2"><thead><tr><th>Rule</th><th>Hit</th></tr></thead><tbody>
-                  {['Bank account check mismatch','Agent movement pattern','Living-person signal','DHA office outlier','Death reported by word of mouth','Deterministic review rule'].map((r) => <tr key={r}><td>{r}</td><td>{flags.includes(r) ? 'Yes' : 'No'}</td></tr>)}
+                  {['Bank account check mismatch','Agent movement pattern','Living-person signal','DHA office outlier','Death reported by word of mouth','Deterministic review rule'].map((r) => <tr key={r}><td>{r}</td><td><span className={`gl-pill ${!flags.includes(r) ? 'is-green' : r === 'Deterministic review rule' ? 'is-amber' : 'is-red'}`}>{flags.includes(r) ? 'Yes' : 'No'}</span></td></tr>)}
                 </tbody></table>
                 <p className="text-xs text-slate-400 mt-2">Scored by rule: this is a count of rules that fired, not a probability and not a calibrated fraud score. Duplicate and evidence checks are on the Documents and Relationships tabs. A person decides.</p>
               </div>

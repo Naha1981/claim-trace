@@ -3,15 +3,16 @@
 //   2. Start a task: six big buttons; one click runs the task on the chosen case.
 //   3. One chat box with a case picker, and a "Team" switch for the group room.
 // The Assistant only proposes. Approve records a person's decision; nothing is sent, paid,
-// held or changed automatically. Verify cards open an official register for a PERSON to check.
+// held or changed automatically. Verify cards open an official register in the person's own browser;
+// the person searches it themselves and records the result with the page and a screenshot.
+// Nothing automated ever opens or searches a register.
 // Bot picker (Phase D): each bot has its own chat; the Assistant is the default. Sample data only.
 // Technical settings, the bot builder and the stop switches live under Admin.
 import React from 'react';
 import { authHeader } from '../../lib/auth/clientAuth';
-import { LOOKUP_CARD_KEY, LOOKUP_REGISTER_KEY } from './AssistantLookups';
 
 type Kind = 'hold' | 'send' | 'pay' | 'contact' | 'change_claim' | 'verify';
-interface Proposal { proposal_id: string; kind: Kind; case_id: string; title: string; why: string; summary?: string; draft?: string; register?: string; link?: { url: string; label: string } | null; status: string; result?: string; bot_id?: string; source?: string; not_found_off?: string }
+interface Proposal { proposal_id: string; kind: Kind; case_id: string; title: string; why: string; summary?: string; draft?: string; register?: string; link?: { url: string; label: string } | null; status: string; result?: string; bot_id?: string; source?: string; not_found_off?: string; page_changed?: { at: string; by: string } }
 interface Answer { bot: { id: string; name: string }; reply: string; stand_in: boolean }
 interface Turn { who: 'you' | 'bots'; text?: string; answers?: Answer[]; room?: boolean }
 interface Status { available: boolean; reason: string | null; bot: { name: string }; tasks: Array<{ id: string; label: string }>; room: Array<{ id: string; name: string; preset: string }>; all_stopped?: { by: string; at: string } | null }
@@ -42,32 +43,66 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return j as T;
 }
 
-function Card({ p, busy, decide, opened, lookup }: { p: Proposal; busy: boolean; decide: (p: Proposal, d: string) => void; opened: (p: Proposal) => void; lookup: (p: Proposal) => void }) {
+/** Reads an image file the person picked as base64 (PNG or JPEG; the server checks it again). */
+function readImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result ?? ''));
+    r.onerror = () => reject(new Error('The screenshot could not be read.'));
+    r.readAsDataURL(file);
+  });
+}
+type Evidence = { page_url?: string; screenshot?: string };
+
+function Card({ p, busy, decide, opened }: { p: Proposal; busy: boolean; decide: (p: Proposal, d: string, e?: Evidence) => void; opened: (p: Proposal) => void }) {
   const [open, setOpen] = React.useState(false);
+  const [pageUrl, setPageUrl] = React.useState('');
+  const [shot, setShot] = React.useState<{ name: string; data: string } | null>(null);
+  const [shotError, setShotError] = React.useState('');
   const step = p.kind === 'verify' ? (open ? 'record' : 'start') : p.kind === 'send' || p.kind === 'contact' ? (open ? 'review' : 'start') : 'start';
+  const evidence = (): Evidence => ({ ...(pageUrl.trim() ? { page_url: pageUrl.trim() } : {}), ...(shot ? { screenshot: shot.data } : {}) });
+  const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    setShotError('');
+    const f = e.target.files?.[0];
+    if (!f) { setShot(null); return; }
+    if (!/^image\/(png|jpeg)$/.test(f.type) || f.size > 3 * 1024 * 1024) { setShot(null); setShotError('Choose a PNG or JPEG screenshot under 3 MB.'); return; }
+    try { setShot({ name: f.name, data: await readImage(f) }); } catch (err) { setShotError((err as Error).message); }
+  };
+  const id = p.proposal_id;
   return (
     <li className="as-card" data-testid="assistant-proposal" data-kind={p.kind}>
       <div className="as-card-kind">{p.case_id} · {kindLine(p)}{p.source === 'schedule' ? ' · from a scheduled task' : ''}</div>
       <div className="as-card-text">{p.summary ?? p.title}</div>
       {step === 'review' && p.draft && <pre className="as-draft" data-testid="assistant-draft">{p.draft}</pre>}
+      {step === 'record' && (
+        <div className="as-evidence" data-testid="assistant-evidence">
+          <p className="as-muted">Search the register yourself, then record what you saw. A screenshot is needed for Found and Not found.</p>
+          <label className="as-field">Page you searched (optional)
+            <input type="url" value={pageUrl} onChange={(e) => setPageUrl(e.target.value)} maxLength={500} placeholder={p.link?.url ?? 'https://'} data-testid="assistant-page-url" />
+          </label>
+          <label className="as-field">Screenshot of that page
+            <input type="file" accept="image/png,image/jpeg" onChange={(e) => void pick(e)} data-testid="assistant-screenshot" />
+          </label>
+          {shot && <span className="as-muted" data-testid="assistant-screenshot-name">Attached: {shot.name}</span>}
+          {shotError && <span role="alert" className="as-alert">{shotError}</span>}
+        </div>
+      )}
       <div className="as-card-actions">
         {step === 'start' && p.kind === 'verify' && p.link && (
           <a className="as-btn" href={p.link.url} target="_blank" rel="noopener noreferrer" onClick={() => { opened(p); setOpen(true); }}>{PRIMARY.verify}</a>
-        )}
-        {step === 'start' && p.kind === 'verify' && p.register && (
-          <button type="button" className="as-btn ghost" disabled={busy} onClick={() => lookup(p)} data-testid="assistant-lookup">Look it up for me</button>
         )}
         {step === 'start' && p.kind !== 'verify' && (
           <button type="button" className="as-btn" disabled={busy} onClick={() => (p.kind === 'send' || p.kind === 'contact' ? setOpen(true) : decide(p, 'approve'))}>{PRIMARY[p.kind]}</button>
         )}
         {step === 'review' && <button type="button" className="as-btn" disabled={busy} onClick={() => decide(p, 'approve')}>Approve</button>}
         {step === 'record' && (<>
-          <button type="button" className="as-btn" disabled={busy} onClick={() => decide(p, 'found')}>Found</button>
-          <button type="button" className="as-btn ghost" disabled={busy || !!p.not_found_off} title={p.not_found_off} aria-describedby={p.not_found_off ? `nf-${p.proposal_id}` : undefined} onClick={() => decide(p, 'not_found')} data-testid="assistant-not-found">Not found</button>
-          <button type="button" className="as-btn ghost" disabled={busy} onClick={() => decide(p, 'unclear')}>Can't tell</button>
+          <button type="button" className="as-btn" disabled={busy || !shot} onClick={() => decide(p, 'found', evidence())}>Found</button>
+          <button type="button" className="as-btn ghost" disabled={busy || !shot || !!p.not_found_off} title={p.not_found_off} aria-describedby={p.not_found_off ? `nf-${id}` : undefined} onClick={() => decide(p, 'not_found', evidence())} data-testid="assistant-not-found">Not found</button>
+          <button type="button" className="as-btn ghost" disabled={busy} onClick={() => decide(p, 'unclear', evidence())}>Can't tell</button>
+          <button type="button" className="as-btn ghost" disabled={busy || !!p.page_changed} onClick={() => decide(p, 'page_changed', evidence())} data-testid="assistant-page-changed">Page looks different</button>
           {p.link && <a className="as-btn ghost" href={p.link.url} target="_blank" rel="noopener noreferrer" onClick={() => opened(p)}>Open the register yourself</a>}
         </>)}
-        {p.kind === 'verify' && p.not_found_off && <p className="lk-changed" id={`nf-${p.proposal_id}`} data-testid="assistant-not-found-off">{p.not_found_off}</p>}
+        {p.kind === 'verify' && p.not_found_off && <p className="lk-changed" id={`nf-${id}`} data-testid="assistant-not-found-off">{p.not_found_off}</p>}
         {step !== 'record' && <button type="button" className="as-btn ghost" disabled={busy} onClick={() => decide(p, p.kind === 'verify' ? 'skip' : 'decline')}>{SECONDARY[p.kind]}</button>}
       </div>
     </li>
@@ -125,15 +160,14 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
     void run('ask', q, q);
   };
 
-  const decide = async (p: Proposal, decision: string) => {
+  const decide = async (p: Proposal, decision: string, evidence?: { page_url?: string; screenshot?: string }) => {
     setBusy(true); setError('');
     try {
-      const j = await api<{ note: string }>(`/proposals/${p.proposal_id}/decision`, { method: 'POST', body: JSON.stringify({ decision }) });
+      const j = await api<{ note: string }>(`/proposals/${p.proposal_id}/decision`, { method: 'POST', body: JSON.stringify({ decision, ...(evidence ?? {}) }) });
       setNote(j.note);
       refresh();
     } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   };
-  const lookup = (p: Proposal) => { try { sessionStorage.setItem(LOOKUP_REGISTER_KEY, p.register ?? ''); sessionStorage.setItem(LOOKUP_CARD_KEY, p.proposal_id); } catch { /* private mode */ } onNavigate('/ai-agents/lookups'); };
   const opened = (p: Proposal) => { void api(`/proposals/${p.proposal_id}/opened`, { method: 'POST', body: '{}' }).catch(() => {}); };
 
   const waiting = proposals.filter((p) => p.status === 'awaiting_approval');
@@ -157,7 +191,7 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
           <h2 className="as-h as-h-ok">Needs your OK ({waiting.length})</h2>
           {waiting.length === 0 && <p className="as-muted" data-testid="assistant-no-waiting">Nothing waiting.</p>}
           <ul className="as-cards" data-testid="assistant-proposals">
-            {waiting.slice(0, 6).map((p) => <Card key={p.proposal_id} p={p} busy={busy} decide={decide} opened={opened} lookup={lookup} />)}
+            {waiting.slice(0, 6).map((p) => <Card key={p.proposal_id} p={p} busy={busy} decide={decide} opened={opened} />)}
           </ul>
           {waiting.length > 6 && <p className="as-muted">{waiting.length - 6} more waiting.</p>}
         </div>

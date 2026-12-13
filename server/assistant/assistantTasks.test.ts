@@ -120,7 +120,10 @@ test('Verify makes check cards whose register link comes only from the six appro
     assert.equal((await r.call('POST', `/proposals/${doctor.proposal_id}/opened`, {})).status, 200);
     assert.equal((await r.call('POST', `/proposals/${doctor.proposal_id}/decision`, { decision: 'approve' })).status, 400, 'a check is recorded, not approved');
     assert.equal((await r.call('POST', `/proposals/${doctor.proposal_id}/decision`, { decision: 'found' }, FINANCE)).status, 403);
-    const ok = await r.call('POST', `/proposals/${doctor.proposal_id}/decision`, { decision: 'found' });
+    // Found needs the person's own screenshot of the register page they searched.
+    assert.equal((await r.call('POST', `/proposals/${doctor.proposal_id}/decision`, { decision: 'found' })).json.code, 'SCREENSHOT_REQUIRED');
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/58BAwAI/AL+p9ah2QAAAABJRU5ErkJggg==';
+    const ok = await r.call('POST', `/proposals/${doctor.proposal_id}/decision`, { decision: 'found', screenshot: png });
     assert.equal(ok.status, 200); assert.equal(ok.json.proposal.status, 'recorded'); assert.equal(ok.json.proposal.result, 'found'); assert.equal(ok.json.executed, false);
     const parlour = checks.find((p: { register: string }) => p.register === 'cipc');
     assert.equal((await r.call('POST', `/proposals/${parlour.proposal_id}/decision`, { decision: 'skip' })).json.proposal.status, 'declined');

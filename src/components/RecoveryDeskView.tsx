@@ -3,6 +3,7 @@ import { InfoNote } from './Note';
 import {AgentText} from './AgentText';
 import React from 'react';
 import { RecoveryFinancialPosition } from './RecoveryFinancialPosition';
+import { recoveryVerdict } from '../lib/engine/claimLight';
 import { AlertTriangle, Plus, Scale, Sparkles, X } from 'lucide-react';
 import {
   evaluateRecoveryCase,
@@ -284,7 +285,6 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
 
   return (
     <div className="space-y-6">
-      <RecoveryFinancialPosition role={activeRole} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
@@ -390,6 +390,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                   return (
                     <tr
                       key={item.case_id}
+                      data-row-light={recoveryVerdict(triage.practically_recoverable, triage.recommended_route).light}
                       onClick={() => {setSelectedCase(item);setTimeout(()=>document.getElementById('recovery-case-detail')?.scrollIntoView({behavior:'smooth',block:'start'}),50)}}
                       className={`cursor-pointer transition-colors ${
                         active
@@ -439,6 +440,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                         </div>
                       </td>
                       <td className="py-2.5 px-3 align-top">
+                        {(() => { const v = recoveryVerdict(triage.practically_recoverable, triage.recommended_route); return <span className={`gl-pill gl-route ${v.tone}`} data-testid="recovery-verdict">{v.word}</span>; })()}
                         <div className="text-slate-200 leading-snug">
                           {triage.recommended_route}
                         </div>
@@ -1086,6 +1088,8 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
           </form>
         </div>
       )}
+      {/* Separate recorded API position: kept, but below the desk so the colour-coded cases come first. */}
+      <RecoveryFinancialPosition role={activeRole} />
     </div>
   );
 };

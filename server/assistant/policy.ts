@@ -46,10 +46,12 @@ export interface Proposal extends ProposedStep {
   /** Who raised the card: a person's request, or a scheduled task (drafts only, always waits for a person). */
   source?: 'person' | 'schedule';
   schedule_id?: string;
-  /** Check cards: the last lookup a person started from this card, and whether its page looked different
-   *  (then "Not found" cannot be recorded on this card). */
-  lookup_run_id?: string;
-  lookup_changed?: boolean;
+  /** Check cards: a person reported that the register's page looks different. Then "Not found"
+   *  cannot be recorded on this card (a changed page never shows that someone is not registered). */
+  page_changed?: { at: string; by: string };
+  /** Check cards: what the person recorded after searching the register themselves: the page they
+   *  searched (on that register's own site), when, and their screenshot with its SHA-256 fingerprint. */
+  evidence?: { url: string | null; at: string; shot: string | null; shot_sha256: string | null };
 }
 
 export interface BackendResult {

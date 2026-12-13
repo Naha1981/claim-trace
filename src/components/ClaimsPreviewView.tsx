@@ -11,6 +11,9 @@ import { apiFetch, formatZar, formatDate } from '../utils/format';
 import { ClaimSourceInvestigation } from './ClaimSourceInvestigation';
 import { ClaimsAgentSidebar } from './ClaimsAgentSidebar';
 import { safeErrorText } from '../lib/friendlyError';
+import { RiskLight, LightStrip } from './RiskLight';
+import { claimLight, countLights } from '../lib/engine/claimLight';
+import type { Light } from '../lib/engine/trafficLight';
 
 interface ClaimsPreviewViewProps {
   claims: ClaimPreviewRecord[];
@@ -23,7 +26,17 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
   activeRole,
   onRefresh,
 }) => {
-  const claimQueue=useQueueView('claims',claims,{pageSize:5});
+  const [lightFilter, setLightFilter] = React.useState<Light | null>(() => {
+    // Handoff from the Home matrix: open on one colour, once.
+    try {
+      const v = sessionStorage.getItem('claimtrace-light-filter');
+      sessionStorage.removeItem('claimtrace-light-filter');
+      return v === 'red' || v === 'amber' || v === 'green' ? v : null;
+    } catch { return null; }
+  });
+  const lights = React.useMemo(() => countLights(claims), [claims]);
+  const shownClaims = React.useMemo(() => (lightFilter ? claims.filter((c) => claimLight(c).light === lightFilter) : claims), [claims, lightFilter]);
+  const claimQueue=useQueueView('claims',shownClaims,{pageSize:5});
   React.useEffect(() => {
     // Command-bar handoff from the Today screen: seed the queue search once.
     try {
@@ -97,6 +110,9 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
 
   return (
     <div className="ct-claims space-y-5">
+      <LightStrip counts={lights} label="Claims by colour" active={lightFilter} onPick={(l) => setLightFilter((cur) => (cur === l ? null : l))} />
+      {lightFilter && <p className="ct-sub" role="status" data-testid="light-filter-note">Showing {lights[lightFilter]} {lightFilter} claim{lights[lightFilter] === 1 ? '' : 's'}. <button type="button" className="ct-link-strong" onClick={() => setLightFilter(null)}>Show all</button></p>}
+
       <section aria-label="Claims portfolio metrics" className="ct-kpis">
         <article><span>In review</span><strong className="ct-money">{claims.length}</strong></article>
         <article><span>Selected claim</span><strong className="ct-money">{formatZar(selectedClaim?.claim_amount || 0)}</strong></article>
@@ -112,25 +128,28 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
           <div className="overflow-x-auto">
             <table className="ct-table">
               <thead>
-                <tr><th>Claim</th><th>Deadline</th><th>Signals</th><th>Bank check</th><th className="text-right">Amount</th><th>Status</th></tr>
+                <tr><th>Claim</th><th>Colour</th><th>Deadline</th><th>Signals</th><th>Bank check</th><th className="text-right">Amount</th><th>Status</th></tr>
               </thead>
               <tbody>
                 {claimQueue.rows.map((clm) => {
                   const timer = evaluateClaimTimers(clm, referenceNowIso);
                   const selected = selectedClaim?.claim_id === clm.claim_id;
                   const late = timer.initial_breached || timer.dispute_breached;
+                  const cl = claimLight(clm);
                   const signals = [
                     clm.living_person_signal && { t: 'Person may be alive', tone: 'is-risk' },
                     clm.bi1663_box24_word_of_mouth && { t: 'Death reported by word of mouth', tone: 'is-warn' },
+                    clm.dha_office_outlier && { t: 'Unusual registration office', tone: 'is-warn' },
                     clm.certifier_cluster_id && { t: 'Shared certifier', tone: 'is-info' },
                     clm.agent_churn_flag && { t: 'Agent pattern', tone: 'is-warn' },
                   ].filter(Boolean) as { t: string; tone: string }[];
                   return (
-                    <tr key={clm.claim_id} onClick={() => { setSelectedClaimId(clm.claim_id); }} className={selected ? 'is-selected' : undefined} aria-selected={selected}>
+                    <tr key={clm.claim_id} data-row-light={cl.light} onClick={() => { setSelectedClaimId(clm.claim_id); }} className={selected ? 'is-selected' : undefined} aria-selected={selected}>
                       <td>
                         <button type="button" className="ct-link-strong" onClick={() => setSelectedClaimId(clm.claim_id)}>{clm.claim_id}</button>
                         <div className="ct-sub">{clm.deceased_alias.replace(/\s*\([^)]*\)\s*$/, '')}</div>
                       </td>
+                      <td><RiskLight light={cl.light} title={cl.reasons.join(' · ') || 'No check found anything'} /></td>
                       <td>
                         <span className={`ct-clock${late ? ' is-late' : ''}`}><Clock size={12} aria-hidden="true" />{plainClock(timer.clock_label)}</span>
                         <div className="ct-sub">Due {formatDate(timer.dispute_deadline_iso || timer.initial_deadline_iso)}</div>
@@ -139,7 +158,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
                         {signals.length ? <div className="ct-tags">{signals.map((x) => <span key={x.t} className={`ct-tag ${x.tone}`}>{x.t}</span>)}</div> : <span className="ct-sub">None</span>}
                       </td>
                       <td>
-                        <span className={clm.avs_r_status === 'MISMATCH' ? 'ct-text-risk' : clm.avs_r_status === 'MATCHED' ? 'ct-text-ok' : 'ct-text-warn'}>{plainBankCheck(clm.avs_r_status)}</span>
+                        <span className={`gl-pill ${clm.avs_r_status === 'MISMATCH' ? 'is-red' : clm.avs_r_status === 'MATCHED' ? 'is-green' : 'is-amber'}`}>{plainBankCheck(clm.avs_r_status)}</span>
                       </td>
                       <td className="text-right ct-money">{formatZar(clm.claim_amount)}</td>
                       <td>{plainStatus(clm.status)}</td>
@@ -163,6 +182,12 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
               <select aria-label="Choose sample claim" value={selectedClaimId || selectedClaim.claim_id} onChange={(e) => setSelectedClaimId(e.target.value)}>{claims.map((c) => <option key={c.claim_id}>{c.claim_id}</option>)}</select>
             </label>
           </header>
+          {(() => { const v = claimLight(selectedClaim); return (
+            <div className={`gl-verdict gl-${v.light}`} data-testid="claim-verdict">
+              <RiskLight light={v.light} size="lg" />
+              <span className="gl-verdict-why">{v.reasons.join(' · ') || 'No check found anything'}</span>
+            </div>
+          ); })()}
           <div role="tablist" aria-label="Claim detail" className="ct-subtabs">
             {TABS.map((t) => <button key={t.id} type="button" role="tab" id={`claim-tab-${t.id}`} aria-controls={`claim-panel-${t.id}`} aria-selected={tab === t.id} className={tab === t.id ? 'is-on' : undefined} onClick={() => setTab(t.id)}>{t.label}</button>)}
           </div>
