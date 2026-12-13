@@ -9,6 +9,7 @@
 // a register is unreachable the task is 'blocked', never invented results.
 
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import fs from 'node:fs';
 import path from 'node:path';
 import { canAccessObject, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
@@ -221,6 +222,8 @@ function respond(agentId: string, tenantId: string, caseRef: string | undefined,
 export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: BackendFetch } = {}): express.Router {
   const env = opts.env ?? process.env;
   const r = express.Router();
+  // Only this router's own paths: it is mounted on /api/v1 next to other routers.
+  r.use(['/agents', '/group-chat'], rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
 
   r.use((req, res, next) => { res.setHeader('x-request-id', String(req.headers['x-request-id'] ?? `req_${Date.now()}`)); next(); });
   r.use((req, res, next) => {

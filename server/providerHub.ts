@@ -18,6 +18,7 @@
 //   the request. Never the ID number, account number, phone or name.
 // - A live answer that does not fit the contract is rejected, never repaired.
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import fs from 'node:fs';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { assertEvaluationRelease } from './releasePolicy';
@@ -247,6 +248,7 @@ export function providerHubRoutes(deps: HubRouteDeps) {
   const overrides = new Map<ProviderKind, ProviderMode>();
   const hub: HubDeps = { env, gate, fetch: deps.fetch ?? fetchDefault, audit, overrides };
   const r = express.Router();
+  r.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
   r.use((_q, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
   const fail = (res: express.Response, e: unknown) => {
     if (e instanceof ProviderError) return res.status(e.status).json({ error: e.message, code: e.code });

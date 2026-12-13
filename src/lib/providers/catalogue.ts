@@ -220,8 +220,10 @@ export function contractProblems(fields: readonly FieldSpec[], obj: unknown): st
 
 /** FNV-1a: a small stable hash so the same request always gets the same made-up answer, in the browser and on the server. */
 export function stableHash(text: string): number {
+  // String() and a cap: a request body could carry a non-string with a huge .length.
+  const s = String(text).slice(0, 4096);
   let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return h >>> 0;
 }
 const canonical = (o: Record<string, unknown>) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
