@@ -9,10 +9,11 @@ test('grouped navigation contract stays complete, distinct and local', () => {
   // The 41 destinations of the old menu, plus /executive (the former Value overview),
   // plus Investigation rooms and the Agent operations hub (8 Dec 2026),
   // plus Intake snapshot, Close & reconcile and Proposed internal controls (10 Dec 2026),
-  // plus Before payout, Claimant portal and AI governance (11 Dec 2026).
-  assert.equal(EXPECTED_MENU.length, 51);
-  assert.equal(new Set(EXPECTED_MENU.map(page => page.path)).size, 51);
-  assert.equal(new Set(EXPECTED_MENU.map(page => page.label)).size, 51);
+  // plus Before payout, Claimant portal and AI governance (11 Dec 2026),
+  // plus Data sources (13 Dec 2026).
+  assert.equal(EXPECTED_MENU.length, 52);
+  assert.equal(new Set(EXPECTED_MENU.map(page => page.path)).size, 52);
+  assert.equal(new Set(EXPECTED_MENU.map(page => page.label)).size, 52);
   for (const page of EXPECTED_MENU) {
     assert.match(page.path, /^\/(?!\/)/);
     assert.equal(new URL(page.path, 'https://synthetic.invalid').origin, 'https://synthetic.invalid');

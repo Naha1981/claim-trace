@@ -43,7 +43,7 @@ test('wired into agent chat: the service writes the answer, gets a redacted mess
   const srv = app.listen(0); await new Promise((r) => srv.once('listening', r));
   const base = `http://127.0.0.1:${(srv.address() as AddressInfo).port}`;
   try {
-    const r = await fetch(`${base}/v1/agents/intake_fnol_triage/chat`, { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': 'ca-1' }, body: JSON.stringify({ message: 'Check ID 8001015009087 please' }) });
+    const r = await fetch(`${base}/v1/agents/intake_fnol_triage/chat`, { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': 'ca-1' }, body: JSON.stringify({ message: 'Check ID 8001015009084 please' }) });
     const body = await r.json() as any;
     assert.equal(r.status, 200, JSON.stringify(body));
     assert.equal(body.written_by, 'claims_agents_service');
@@ -51,7 +51,7 @@ test('wired into agent chat: the service writes the answer, gets a redacted mess
     assert.equal(body.approval_card.send_disabled, true);
     assert.equal(body.approval_card.status, 'awaiting_human_approval');
     assert.equal(svc.seen[0].auth, 'Bearer k-123');
-    assert.equal(JSON.stringify(svc.seen[0].body).includes('8001015009087'), false, 'the ID number is redacted before it leaves');
+    assert.equal(JSON.stringify(svc.seen[0].body).includes('8001015009084'), false, 'the ID number is redacted before it leaves');
     assert.equal(svc.seen[0].body.agent_id, 'intake_fnol_triage');
   } finally { srv.close(); }
 });
