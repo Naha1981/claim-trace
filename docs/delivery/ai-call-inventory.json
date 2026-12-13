@@ -564,7 +564,7 @@
     "src/lib/maps/externalLinks.ts": "b306269adc11fd6240551616277fc63fac605dfa33c59e9a0dfecbeb0e08503c",
     "src/lib/observability.ts": "aa8399c81eaad62ef0cac3fc501dfd86426a2360680ad9d15125fb62f047fd33",
     "src/lib/plainLabels.ts": "08fa72c26bb73d02c902e549f32c3faf1b07962b19db22ade904b95ce2e3f05c",
-    "src/lib/providers/catalogue.ts": "d97dc84ffbfa3717037805dbe631a1dab2280f86d3dfb2a7384b63ab9025fd63",
+    "src/lib/providers/catalogue.ts": "bf6ea3be7d20aa6d576c56532fab3e7d764b4ae800f9f461909b80c13c166549",
     "src/lib/reconClient.ts": "967247d4b78ed2093322a3eab1eaceab6e2a50f8489c667a809b411a8cadd14b",
     "src/lib/reports/frontPage.ts": "19d7597196a9e454db6da83ca4d8a3e57e296ad381a88e36ace4a480a4007e91",
     "src/lib/tools/connectTools.ts": "4f931c91791a6228299abd5b85607da10c895fefd49fb739fce232249becaedf",
