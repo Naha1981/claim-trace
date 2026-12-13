@@ -13,6 +13,8 @@ export const DECIDES = ['claims_manager', 'investigator', 'senior_investigator',
 export const DECIDES_LIMITED = ['assessor'] as const;
 /** Roles that may run the address check (they upload documents or raise indicators). */
 export const ADDRESS_CHECK = ['beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator'] as const;
+/** Roles that may run the Google address check and record whether the property matches the schedule (raise_indicator). */
+export const GOOGLE_ADDRESS_CHECK = ['assessor', 'claims_manager', 'investigator', 'senior_investigator'] as const;
 /** Roles that may sign off savings on the Finance sign-off desk. */
 export const SIGNS_OFF = ['finance', 'claims_manager'] as const;
 
@@ -51,6 +53,13 @@ export function decisionRight(role: string | null = signedInRole()): DecisionRig
 export function addressCheckBlock(role: string | null = signedInRole()): string | null {
   if (!role || has(ADDRESS_CHECK, role)) return null;
   return `The address check is for claims and investigation roles. As ${roleLabel(role)} you can read results but not run a check.`;
+}
+
+/** null = may run the Google address check; otherwise a plain reason. Visitors are told to sign in. */
+export function googleAddressCheckBlock(role: string | null = signedInRole()): string | null {
+  if (!role) return null;
+  if (has(GOOGLE_ADDRESS_CHECK, role)) return null;
+  return `Running an address check and recording the result is for assessors, claims managers and investigators. As ${roleLabel(role)} you can read results. Add a claims user under Settings, Users and roles.`;
 }
 
 /** Bearer token for the Finance sign-off desk: the older sample sign-in or the role login. */

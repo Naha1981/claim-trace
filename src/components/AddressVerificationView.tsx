@@ -14,6 +14,7 @@ import { InfoNote } from './Note';
 import { ExternalMapLinks } from './ExternalMapLinks';
 import { evidenceLabel } from '../lib/maps/externalLinks';
 import { friendlyMessage, safeErrorText } from '../lib/friendlyError';
+import { GoogleAddressCheck } from './GoogleAddressCheck';
 
 maplibregl.setWorkerUrl('/maplibre-worker.mjs');
 
@@ -95,7 +96,31 @@ function EvidencePhoto({ evidenceId, alt }: { evidenceId?: string; alt: string }
   return <img src={src} alt={alt} className="w-full max-h-72 object-cover rounded-lg border border-slate-200" />;
 }
 
+/** With a Google key on the server, the Google check replaces the open-data screen entirely.
+ *  Without one (or for signed-out visitors), the open-data screen stays and says how to switch Google on. */
 export function AddressVerificationView(props: { claimId?: string }) {
+  const [google, setGoogle] = React.useState<'loading' | 'on' | 'off'>('loading');
+  React.useEffect(() => {
+    let live = true;
+    fetch('/api/v1/address-checks/status', { headers: authHeader() })
+      .then((r) => (r.ok ? r.json() : { configured: false }))
+      .then((j: { configured?: boolean; signed_in?: boolean }) => { if (live) setGoogle(j.configured && j.signed_in ? 'on' : 'off'); })
+      .catch(() => { if (live) setGoogle('off'); });
+    return () => { live = false; };
+  }, []);
+  if (google === 'loading') return <div className="p-6 text-sm text-slate-500" role="status">Loading address check...</div>;
+  if (google === 'on') return <div className="max-w-2xl mx-auto p-4"><GoogleAddressCheck claimId={props.claimId} /></div>;
+  return (
+    <>
+      <p role="note" data-testid="google-check-off" className="max-w-2xl mx-auto mt-4 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+        The Google address check (rooftop match, Street View imagery and a person's confirmation) switches on when GOOGLE_MAPS_API_KEY is set on the server and you are signed in. Until then this open-data lookup is used.
+      </p>
+      <OpenDataAddressCheck {...props} />
+    </>
+  );
+}
+
+function OpenDataAddressCheck(props: { claimId?: string }) {
   const [claimId, setClaimId] = React.useState(props.claimId ?? '');
   const [address, setAddress] = React.useState('');
   const [busy, setBusy] = React.useState(false);

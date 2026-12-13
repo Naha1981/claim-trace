@@ -24,7 +24,9 @@ type Mode = 'live' | 'simulated' | 'unavailable' | 'nominatim';
 const sha256Hex = (s: string | Buffer) => createHash('sha256').update(s).digest('hex');
 
 export function mapsAdapterMode(env: NodeJS.ProcessEnv = process.env): Mode {
-  if (env.GOOGLE_MAPS_API_KEY) return 'live';
+  // A Google key no longer switches this older adapter to 'live'. Google is used only by the address
+  // check in googleAddressCheck.ts, which streams Street View and never stores or seals Google imagery.
+  // This adapter stays on open data (or labelled fixtures), so it can never record Google content.
   // Free, keyless live geocoding via OpenStreetMap Nominatim. Enabled with
   // MAPS_ADAPTER=nominatim; NOMINATIM_URL can point at a self-hosted instance.
   if (env.MAPS_ADAPTER === 'nominatim' || env.NOMINATIM_URL) return 'nominatim';

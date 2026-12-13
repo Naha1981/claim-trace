@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mapsAdapterMode, nominatimGeocode } from './mapsApi.ts';
 
-test('mode selection: google key wins, then nominatim opt-in, else simulated', () => {
-  assert.equal(mapsAdapterMode({ GOOGLE_MAPS_API_KEY: 'k' } as NodeJS.ProcessEnv), 'live');
+test('mode selection: a Google key never makes this adapter record Google content; nominatim opt-in, else simulated', () => {
+  assert.equal(mapsAdapterMode({ GOOGLE_MAPS_API_KEY: 'k' } as NodeJS.ProcessEnv), 'simulated');
+  assert.equal(mapsAdapterMode({ GOOGLE_MAPS_API_KEY: 'k', MAPS_ADAPTER: 'nominatim' } as NodeJS.ProcessEnv), 'nominatim');
   assert.equal(mapsAdapterMode({ MAPS_ADAPTER: 'nominatim' } as NodeJS.ProcessEnv), 'nominatim');
   assert.equal(mapsAdapterMode({ NOMINATIM_URL: 'http://nom.local' } as NodeJS.ProcessEnv), 'nominatim');
   assert.equal(mapsAdapterMode({} as NodeJS.ProcessEnv), 'simulated');
@@ -47,7 +48,7 @@ import { explanationsFor, osmBuildingFootprint } from './mapsApi';
 test('production defaults to live open data, never simulated; explicit simulated still works', () => {
   assert.equal(mapsAdapterMode({ NODE_ENV: 'production' } as NodeJS.ProcessEnv), 'nominatim');
   assert.equal(mapsAdapterMode({ NODE_ENV: 'production', MAPS_ADAPTER: 'simulated' } as NodeJS.ProcessEnv), 'simulated');
-  assert.equal(mapsAdapterMode({ NODE_ENV: 'production', GOOGLE_MAPS_API_KEY: 'k' } as NodeJS.ProcessEnv), 'live');
+  assert.equal(mapsAdapterMode({ NODE_ENV: 'production', GOOGLE_MAPS_API_KEY: 'k' } as NodeJS.ProcessEnv), 'nominatim', 'Google goes through the address check that never stores imagery, not this adapter');
 });
 
 test('OSM footprint: found, not found, and data gap on failure', async () => {

@@ -35,9 +35,9 @@ async function call(method: string, p: string, body?: unknown, headers: Record<s
 const post = (p: string, b?: unknown, h?: Record<string, string>) => call('POST', p, b, h);
 const get = (p: string, h?: Record<string, string>) => call('GET', p, undefined, h);
 
-test('adapter mode: simulated without a key, live with one', () => {
+test('adapter mode: simulated by default; a Google key never turns this adapter live (no stored Google content)', () => {
   assert.equal(mapsAdapterMode({} as NodeJS.ProcessEnv), 'simulated');
-  assert.equal(mapsAdapterMode({ GOOGLE_MAPS_API_KEY: 'x' } as NodeJS.ProcessEnv), 'live');
+  assert.equal(mapsAdapterMode({ GOOGLE_MAPS_API_KEY: 'x' } as NodeJS.ProcessEnv), 'simulated');
 });
 
 test('search + geocode are labelled simulated, deterministic, idempotent', () => withServer(async () => {
