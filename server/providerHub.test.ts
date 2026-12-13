@@ -25,6 +25,7 @@ const sampleRequest: Record<string, Record<string, unknown>> = {
   person_search: { name: 'Synthetic Person' },
   media_check: { file_sha256: 'a'.repeat(63) + '1', media_type: 'image' },
   geocode: { address: '12 Sample Street, Soweto', compare_to: 'Polokwane' },
+  messaging: { channel: 'sms', to: '+27820000004', body: 'Please send a certified copy of the death certificate for your claim.' },
 };
 const hub = (over: Partial<HubDeps> = {}): HubDeps => ({ env: {}, gate: closed, fetch: noFetch, audit: new ProviderAudit('k'.repeat(32)), ...over });
 const goodInput = (kind: string, request = sampleRequest[kind]) => ({ kind, request, purpose: 'Claim review before payout', reference: 'SYN-CLM-0001', approve: true });
@@ -192,4 +193,18 @@ test('routes: the list shows modes; a screen can switch off or synthetic but nev
     assert.equal(audit.verification.ok, true);
     assert.deepEqual(audit.entries.map((x) => x.code), [null, 'MODE_CHANGED']);
   } finally { server.close(); }
+});
+
+test('messaging: synthetic writes an outbox entry, sends nothing, blocks tipping-off wording, and keeps no number or wording in the log', async () => {
+  const d = hub();
+  const ok = await runProviderCheck(goodInput('messaging'), person, d);
+  assert.equal(ok.synthetic, true);
+  assert.match(String(ok.answer.message_id), /^SYN-MSG-/);
+  assert.equal(ok.answer.delivery, 'queued');
+  const rejected = await runProviderCheck(goodInput('messaging', { channel: 'sms', to: '+27820000000', body: 'Your documents are received.' }), person, d);
+  assert.match(rejected.indicators.map((i) => i.text).join(' '), /not accepted/);
+  await assert.rejects(runProviderCheck(goodInput('messaging', { channel: 'sms', to: '+27820000004', body: 'We suspect fraud and reported you to the FIC.' }), person, d), (e: ProviderError) => e.code === 'TIPPING_OFF_WORDING');
+  const log = JSON.stringify(d.audit.entries);
+  assert.equal(log.includes('+27820000004'), false);
+  assert.equal(log.includes('death certificate'), false);
 });

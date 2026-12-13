@@ -25,6 +25,7 @@ import {
   CONTRACT_VERSION, PROVIDER_KINDS, PROVIDER_SPECS, PROVIDER_TO_BE_SELECTED, SYNTHETIC_PROVIDER_LABEL,
   contractProblems, indicatorsFor, isProviderKind, syntheticAnswer, type Indicator, type ProviderKind,
 } from '../src/lib/providers/catalogue';
+import { lintOutboundMessage } from '../src/lib/engine/lint';
 
 export type ProviderMode = 'off' | 'synthetic' | 'live';
 export type Effective = 'off' | 'synthetic' | 'live' | 'blocked';
@@ -204,6 +205,10 @@ export async function runProviderCheck(input: CheckInput, caller: Caller, deps: 
   if (!/^[A-Za-z0-9-]{3,40}$/.test(reference)) refuse(400, 'REFERENCE_REQUIRED', 'Give the claim reference this check is for.');
   const problems = contractProblems(spec.request, request);
   if (problems.length) refuse(400, 'REQUEST_INVALID', problems.slice(0, 3).join(' '));
+  if (kind === 'messaging') {
+    const lint = lintOutboundMessage(String(request.body ?? ''));
+    if (!lint.ok) refuse(400, 'TIPPING_OFF_WORDING', `The wording could tip someone off (${lint.violations.join(', ')}). Reword it before sending.`);
+  }
 
   let answer: Record<string, unknown>;
   try {

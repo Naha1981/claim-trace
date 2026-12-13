@@ -17,6 +17,7 @@ ClaimTrace has one switchboard for every outside check. It is the **Data sources
 | Public-record person search | Public profiles | off (register) |
 | Photo and video check | How likely the media is machine-made | synthetic |
 | Address to map point | Map point, how precise it is, distance to a second address | synthetic |
+| Send a message (SMS, WhatsApp, email) | Sends one approved message; synthetic writes an outbox and sends nothing; tipping-off wording is refused | synthetic |
 
 The provider for every live source is **provider to be selected**. This repo names none.
 
@@ -51,7 +52,7 @@ The provider for every live source is **provider to be selected**. This repo nam
    CLAIMTRACE_PROVIDER_<SOURCE>_NAME=<name shown on screen>
    ```
 
-   `<SOURCE>` is one of HOME_AFFAIRS, DOCTOR_REGISTER, COMPANY_REGISTER, BANK_VERIFICATION, TELECOM, COURT_RECORDS, PERSON_SEARCH, MEDIA_CHECK, GEOCODE.
+   `<SOURCE>` is one of HOME_AFFAIRS, DOCTOR_REGISTER, COMPANY_REGISTER, BANK_VERIFICATION, TELECOM, COURT_RECORDS, PERSON_SEARCH, MEDIA_CHECK, GEOCODE, MESSAGING.
 4. Run `server/providerHub.test.ts`, then check the Data sources screen: the source should show "Live, held" until the release gate opens.
 
 ## Synthetic test cases
@@ -66,6 +67,7 @@ The last digit of the main value picks the answer, so a demo can show each case 
 | Bank (account number) | not under the claimant's ID | closed | opened under 3 months ago | all fine |
 | Telecom (phone) | SIM swapped 12 hours ago | SIM registered to someone else | not RICA-registered | fine (4 = ported in the last 30 days) |
 | Court (ID number) | one civil record | none | none | none |
+| Message (phone number) | last digit 0 = not accepted; otherwise queued | | | |
 | Photo check (last hex digit of the SHA-256) | e or f = likely machine-made; c or d = unclear; otherwise likely real | | | |
 
 Every answer comes with "could be innocent" wording, and every indicator is a lead for a person to check, never a decision. The thresholds are illustrative, not calibrated.

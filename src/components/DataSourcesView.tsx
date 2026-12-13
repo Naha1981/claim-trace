@@ -28,6 +28,7 @@ const EXAMPLES: Record<ProviderKind, Record<string, string>> = {
   person_search: { name: 'Synthetic Person' },
   media_check: { file_sha256: 'f'.repeat(64), media_type: 'image' },
   geocode: { address: '12 Sample Street, Soweto', compare_to: 'Polokwane' },
+  messaging: { channel: 'sms', to: '+27820000004', body: 'Please send a certified copy of the death certificate for your claim.', template_id: 'doc_request_v1' },
 };
 
 export function DataSourcesView({ activeRole }: { activeRole: RoleId }) {

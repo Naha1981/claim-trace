@@ -23,7 +23,7 @@ export const SYNTHETIC_PROVIDER_LABEL = 'SYNTHETIC DATA, no real people';
 export const PROVIDER_TO_BE_SELECTED = 'provider to be selected';
 
 export const PROVIDER_KINDS = [
-  'home_affairs', 'doctor_register', 'company_register', 'bank_verification', 'telecom', 'court_records', 'person_search', 'media_check', 'geocode',
+  'home_affairs', 'doctor_register', 'company_register', 'bank_verification', 'telecom', 'court_records', 'person_search', 'media_check', 'geocode', 'messaging',
 ] as const;
 export type ProviderKind = (typeof PROVIDER_KINDS)[number];
 export const isProviderKind = (x: unknown): x is ProviderKind => typeof x === 'string' && (PROVIDER_KINDS as readonly string[]).includes(x);
@@ -178,6 +178,21 @@ export const PROVIDER_SPECS: Record<ProviderKind, ProviderSpec> = {
     cost_cents: 0, cost_note: 'Open map data. A commercial map key would be priced by contract and sends the address to that provider.',
     innocent: 'Rural and informal addresses often place only to the town, so distances are rough.',
   },
+  messaging: {
+    kind: 'messaging', label: 'Send a message (SMS, WhatsApp, email)',
+    checks: 'Sends one approved message to a claimant or beneficiary. Synthetic mode writes it to an outbox and sends nothing.',
+    used_by: 'Inquiries, consent requests, claimant portal updates, document requests',
+    register: false, personal: true,
+    request: [
+      e('channel', ['sms', 'whatsapp', 'email'], 'How to send'),
+      s('to', 'Phone number in +27 form, or email address', true),
+      s('body', 'The approved wording (checked for tipping-off words before it leaves)', true),
+      s('template_id', 'Template the wording came from'),
+    ],
+    response: [b('accepted', 'The provider accepted the message'), s('message_id', 'Provider reference', true), e('delivery', ['queued', 'sent', 'rejected'], 'Delivery state')],
+    cost_cents: null, cost_note: 'Price per message from the messaging provider contract (WhatsApp templates are priced per conversation).',
+    innocent: 'A message that is not delivered usually means a changed number or a phone that is off.',
+  },
 };
 
 // ---------------- contract checks ----------------
@@ -276,6 +291,10 @@ export function syntheticAnswer(kind: ProviderKind, req: Record<string, unknown>
       const score = last >= 14 ? 0.91 : last >= 12 ? 0.55 : 0.08;
       return { score, label: score >= 0.7 ? 'likely_machine_made' : score >= 0.4 ? 'unclear' : 'likely_real' };
     }
+    case 'messaging': {
+      const d = lastDigit(req.to, key);
+      return { accepted: d !== 0, message_id: `SYN-MSG-${(h % 1_000_000).toString().padStart(6, '0')}`, delivery: d === 0 ? 'rejected' : 'queued' };
+    }
     case 'geocode': {
       const place = (text: string) => { const x = stableHash(text.toLowerCase().trim()); return { lat: -34 + ((x % 1200) / 100), lng: 17 + (((x >>> 12) % 1400) / 100) }; };
       const a = place(String(req.address ?? ''));
@@ -344,6 +363,9 @@ export function indicatorsFor(kind: ProviderKind, a: Record<string, unknown>): I
     case 'media_check':
       if (a.label === 'likely_machine_made') check('The photo or video may be machine-made or edited.');
       if (a.label === 'unclear') note('The check could not tell whether the media is genuine.');
+      break;
+    case 'messaging':
+      if (a.accepted === false || a.delivery === 'rejected') check('The message was not accepted. Check the number or address.');
       break;
     case 'geocode':
       if (a.found === false || a.precision === 'none') check('The address could not be placed on the map.');
