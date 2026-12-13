@@ -1,54 +1,31 @@
 import React from 'react';
 import { Users, MessageSquare, Send, Loader2 } from 'lucide-react';
 import { WORKFORCE_TEAM } from '../lib/agent/team';
-import { buildRoomTurns, localSampleReply, roomHistory, type RoomMessage } from '../lib/agent/groupRoom';
+import { buildRoomTurns, roomHistory, type RoomMessage } from '../lib/agent/groupRoom';
+import { failedTurnText, fetchTeamIds, postTeamChat } from '../lib/agent/teamChatApi';
 import { replyProvenance } from '../lib/agent/provenance';
 import { detectBrowserTask, type BrowserTaskIntent } from '../lib/agent/taskIntent';
 import { runPortalFetch, type PortalFetchResult } from '../lib/agent/portalAgent';
 import { planWebTask, runWebTask, sampleWebTaskResult, type WebTaskPlan, type WebTaskResult } from '../lib/agent/webTask';
 import { memoryPayload } from '../lib/agent/botMemory';
-import { CasePicker, useClaimsList } from './CasePicker';
+import { CasePicker, effectiveCaseRef, useClaimsList } from './CasePicker';
 import { recordTask, loadSkills, findSkill, saveSkill, markRun, deleteSkill, defaultSkillName, skillSteps, type SavedSkill } from '../lib/agent/savedSkills';
 import { planFormFill, runFormFill, type FormFillPlan, type FormFillResult } from '../lib/agent/formTask';
 import { safeErrorText } from '../lib/friendlyError';
-import { authHeader } from '../lib/auth/clientAuth';
 
 const CheckDot = () => <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 mt-1 mr-1 shrink-0" />;
 
 const STARTER = 'SYNTHETIC / FICTIONAL TEST DATA. SYN-CASE-01 has an unsigned form and no issuer confirmation. What should a human reviewer check?';
 
-async function fetchTeamIds(): Promise<Record<string, string>> {
-  const r = await fetch('/api/insurance-team');
-  if (!r.ok) throw Error('TEAM_API_UNAVAILABLE');
-  const j = await r.json();
-  const map: Record<string, string> = {};
-  for (const a of j.agents || []) map[a.name] = a.id;
-  return map;
-}
-
-async function apiReply(agentId: string, text: string, caseRef: string, history: RoomMessage[]): Promise<{ text: string; provider?: string; model?: string }> {
-  const ctrl = new AbortController();
-  // The server allows a model 25 seconds; wait a little longer so a slow draft is not thrown away.
-  const t = setTimeout(() => ctrl.abort(), 30000);
-  try {
-    const r = await fetch('/api/insurance-team/chat', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', ...authHeader() },
-      body: JSON.stringify({ agent_id: agentId, text, synthetic_only: true, case_ref: caseRef, history: roomHistory(history), memory: memoryPayload(agentId) }),
-      signal: ctrl.signal,
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || typeof j.text !== 'string') throw Error(r.status === 401 ? 'Sign in to get AI drafts from the team.' : typeof j.error === 'string' ? j.error : 'No AI draft arrived.');
-    return { text: j.text, provider: j.provider, model: j.model };
-  } finally {
-    clearTimeout(t);
-  }
+async function apiReply(agentId: string, text: string, caseRef: string | undefined, history: RoomMessage[]): Promise<{ text: string; provider?: string; model?: string }> {
+  return postTeamChat({ agent_id: agentId, text, synthetic_only: true, case_ref: caseRef, history: roomHistory(history), memory: memoryPayload(agentId) });
 }
 
 /**
  * One room, several bots, one manager question: each picked specialist
- * answers in turn. Honestly labelled: live AI draft where the team API
- * answers, local sample reply where it does not (the static preview).
+ * answers in turn. Honestly labelled: an AI draft when the model ran, the server's
+ * "Sample reply, no model run" only for its deliberate test stub, and the real reason
+ * (signed out, provider error with its code, timeout) when no draft arrived. Never made-up text.
  */
 export function BotGroupChat() {
   const [picked, setPicked] = React.useState<string[]>([WORKFORCE_TEAM[0][0], WORKFORCE_TEAM[2][0], WORKFORCE_TEAM[3][0]]);
@@ -65,13 +42,16 @@ export function BotGroupChat() {
   const [ranFrom, setRanFrom] = React.useState('');
   const frameRef = React.useRef<HTMLIFrameElement>(null);
   const teamIds = React.useRef<Record<string, string> | null>(null);
+  const teamError = React.useRef<unknown>(null);
   const claims = useClaimsList();
   const [caseRef, setCaseRef] = React.useState('SYN-CLM-001');
+  // Follow this organisation's own claims list: never keep a case it does not have.
+  React.useEffect(() => { const ref = effectiveCaseRef(caseRef, claims); if (claims && ref && ref !== caseRef) setCaseRef(ref); }, [claims, caseRef]);
 
   React.useEffect(() => {
     fetchTeamIds()
-      .then((m) => { teamIds.current = m; })
-      .catch(() => { teamIds.current = null; });
+      .then((m) => { teamIds.current = m; teamError.current = null; })
+      .catch((e) => { teamIds.current = null; teamError.current = e; });
   }, []);
 
   const toggle = (name: string) =>
@@ -123,22 +103,27 @@ export function BotGroupChat() {
       setTask({ intent, status: 'proposed', steps: [] });
       setMessages((m) => [...m, { author: 'agent', agentName: 'ClaimTrace assistant', text: 'I can do that as a browser task: ' + intent.summary + '. I sign in with the sample sign-in shown on the practice portal, fetch the data and screenshot each page as evidence. Approve below and watch me work.', at: new Date().toISOString(), source: 'sample' }]);
     }
+    // The list may have failed at page load (for example before signing in): try once more before asking.
+    if (!teamIds.current && turns.length) {
+      try { teamIds.current = await fetchTeamIds(); teamError.current = null; } catch (e) { teamError.current = e; }
+    }
     for (const turn of turns) {
       await new Promise((r) => setTimeout(r, 550));
       let msg: RoomMessage;
       const id = teamIds.current?.[turn.agentName];
       if (id) {
         try {
-          const reply = await apiReply(id, turn.question, caseRef, transcript.filter((x) => x !== managerMsg));
+          const reply = await apiReply(id, turn.question, effectiveCaseRef(caseRef, claims), transcript.filter((x) => x !== managerMsg));
           const kind = replyProvenance({ provider: reply.provider, model: reply.model }).kind;
           msg = { author: 'agent', agentName: turn.agentName, text: reply.text, at: new Date().toISOString(), source: kind === 'ai' ? 'api' : 'sample', provider: reply.provider, model: reply.model };
         } catch (err) {
           // Never swap in a made-up reply when the AI call fails: say plainly that no draft was made, and why.
-          const why = err instanceof Error && err.name === 'AbortError' ? 'The AI took longer than 30 seconds.' : err instanceof Error ? err.message : 'No AI draft arrived.';
-          msg = { author: 'agent', agentName: turn.agentName, text: `No AI draft from me this time. ${why}`, at: new Date().toISOString(), source: 'error' };
+          msg = { author: 'agent', agentName: turn.agentName, text: failedTurnText(err), at: new Date().toISOString(), source: 'error' };
         }
       } else {
-        msg = { author: 'agent', agentName: turn.agentName, text: localSampleReply(turn.agentName, turn.question), at: new Date().toISOString(), source: 'sample' };
+        // The team list did not load (or this agent is not on it): say so, never sample text.
+        const why = teamError.current ?? new Error(teamIds.current ? `${turn.agentName} is not on the team list.` : 'The team list did not load.');
+        msg = { author: 'agent', agentName: turn.agentName, text: failedTurnText(why), at: new Date().toISOString(), source: 'error' };
       }
       transcript.push(msg);
       setMessages((m) => [...m, msg]);

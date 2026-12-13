@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { cloudModelConfig, cloudModelStatus, cloudReply } from './cloudIntelligence';
 import { withIntelligenceScope, type IntelligenceScope } from './localIntelligence';
@@ -74,4 +74,16 @@ test('reply: no model call without sign-in, even with a scope and a valid key', 
   const unknown = { ...scope([]) }; delete (unknown as { signedIn?: boolean }).signedIn;
   await assert.rejects(withIntelligenceScope(unknown, () => cloudReply('Check SYN-1', fetcher, ENV)), /CLOUD_MODEL_SIGN_IN_REQUIRED/);
   assert.equal(called, 0, 'the provider is never called for a signed-out request');
+});
+
+test('reply: our own 25-second deadline is named CLOUD_MODEL_TIMEOUT, so the page can say it took too long', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    let started!: () => void; const begun = new Promise<void>((r) => { started = r; });
+    const hang = ((_u: string, init?: RequestInit) => new Promise((_r, reject) => { started(); init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))); })) as unknown as typeof fetch;
+    const pending = withIntelligenceScope(scope([]), () => cloudReply('Check SYN-1', hang, ENV));
+    await begun;
+    mock.timers.tick(25_000);
+    await assert.rejects(pending, /^Error: CLOUD_MODEL_TIMEOUT$/);
+  } finally { mock.timers.reset(); }
 });

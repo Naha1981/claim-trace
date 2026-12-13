@@ -89,7 +89,9 @@ export async function cloudReply(prompt: string, fetcher: typeof fetch = fetch, 
     lastOutcome = { ok: true, at: new Date().toISOString() };
     return { text: text.trim(), provider: `Your AI provider (${config.host}) · draft`, model: typeof body.model === 'string' ? body.model.slice(0, 120) : config.model, attempts: [] };
   } catch (e) {
-    const code = /^CLOUD_MODEL_[A-Z0-9_]+$/.test((e as Error).message) ? (e as Error).message : 'CLOUD_MODEL_UNAVAILABLE';
+    // Our own 25-second deadline (not the person leaving the page) is named, so the page can say "took too long".
+    const timedOut = controller.signal.aborted && !scope.signal?.aborted && !/^CLOUD_MODEL_/.test((e as Error).message);
+    const code = timedOut ? 'CLOUD_MODEL_TIMEOUT' : /^CLOUD_MODEL_[A-Z0-9_]+$/.test((e as Error).message) ? (e as Error).message : 'CLOUD_MODEL_UNAVAILABLE';
     if (code !== 'CLOUD_MODEL_BUSY') lastOutcome = { ok: false, at: new Date().toISOString(), code };
     throw Error(code);
   } finally {
@@ -106,6 +108,7 @@ export function plainModelError(code: string): string {
   if (code === 'CLOUD_MODEL_HTTP_404') return 'The AI provider does not know this model name. An administrator checks the model name with Test connection.';
   if (code === 'CLOUD_MODEL_HTTP_429') return 'The AI provider says the free limit or quota is used up. Try again later.';
   if (code === 'CLOUD_MODEL_BUSY') return 'The AI connection is busy. Try again in a moment.';
+  if (code === 'CLOUD_MODEL_TIMEOUT') return 'The AI provider took longer than 25 seconds, so no draft was made. Try again.';
   if (/^CLOUD_MODEL_HTTP_5/.test(code)) return 'The AI provider had an error. Try again in a moment.';
   return 'The AI draft did not arrive. Nothing was decided. Try again, or ask an administrator to run Test connection.';
 }
