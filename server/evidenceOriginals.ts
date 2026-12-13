@@ -43,6 +43,11 @@ export const ORIGINAL_REVIEW_ROLES: ReadonlySet<RoleId> = new Set([
   'compliance_dpo',
 ]);
 
+/** Signed-in account roles allowed as well. An insurer's own admin works on no review desk of its own
+ * (it would fall to the finance desk), so it is named here. Tenant separation is unchanged: the store
+ * is the admin's own organisation's store, so another organisation's evidence answers 404. */
+export const ORIGINAL_REVIEW_ACCOUNT_ROLES: ReadonlySet<string> = new Set(['insurer_admin']);
+
 /**
  * Authenticated, audited download of a retained evidence original. Tenant
  * separation comes from the store the router is wired to: another
@@ -51,11 +56,16 @@ export const ORIGINAL_REVIEW_ROLES: ReadonlySet<RoleId> = new Set([
 export function evidenceOriginalsRoutes(
   getStore: () => NahaShieldStore,
   actor: (req: express.Request) => { role: RoleId; userId: string },
+  accountRole: (req: express.Request) => string | null = () => null,
 ): express.Router {
   const r = express.Router();
   r.get('/evidence/:evidenceId/original', async (req, res) => {
-    const a = actor(req);
-    if (!ORIGINAL_REVIEW_ROLES.has(a.role)) {
+    const desk = actor(req);
+    const account = accountRole(req);
+    const viaAccount = !ORIGINAL_REVIEW_ROLES.has(desk.role) && account !== null && ORIGINAL_REVIEW_ACCOUNT_ROLES.has(account);
+    // The audit row names the role that granted access.
+    const a = viaAccount ? { ...desk, role: account as RoleId } : desk;
+    if (!ORIGINAL_REVIEW_ROLES.has(desk.role) && !viaAccount) {
       res.status(403).json({ error: 'Original evidence access requires an authorized evidence-review role.' });
       return;
     }

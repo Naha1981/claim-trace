@@ -7,8 +7,9 @@
 //   CLAIMTRACE_AI_API_KEY=<key>            (never logged, never sent to the browser)
 //   CLAIMTRACE_AI_MODEL=<model name>
 //
-// Guards that stay on: the release gate (synthetic hosts only), personal details are redacted
-// before the prompt leaves, every reply is an unapproved draft (it never decides, pays or sends),
+// Guards that stay on: the release gate (synthetic hosts only: on an insurer-data host every call refuses),
+// ID numbers, phone numbers, email addresses and bank account numbers are redacted before the prompt
+// leaves (names are NOT removed), every reply is an unapproved draft (it never decides, pays or sends),
 // one audit entry per request without the prompt or the key, a 25 s deadline and a 128 KB reply cap.
 import { createHash, randomUUID } from 'node:crypto';
 import { assertEvaluationRelease } from './releasePolicy';
