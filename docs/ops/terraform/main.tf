@@ -9,6 +9,8 @@
 #   2. Hardcoded resource names -> parameterised via var.name_prefix.
 #   3. S3 backend bucket/table names are per-deployment; set them at init time with
 #      -backend-config, never commit real ones.
+#   4. Data at rest (security gate, 13 Dec 2026): EKS secrets, MSK and the evidence bucket now use
+#      one customer-managed KMS key with yearly rotation.
 
 terraform {
   required_version = ">= 1.7.0"
@@ -142,6 +144,14 @@ data "aws_availability_zones" "available" {
   state = "available"
 }
 
+# FIXED (security gate, 13 Dec 2026, trivy AWS-0039 / AWS-0179 / AWS-0132): one customer-managed
+# KMS key, rotated yearly, encrypts Kubernetes secrets, Kafka data at rest and the evidence bucket.
+resource "aws_kms_key" "nahashield" {
+  description             = "${var.name_prefix} data-at-rest key (EKS secrets, MSK, evidence vault)"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+}
+
 resource "aws_eks_cluster" "nahashield" {
   name     = var.eks_cluster_name
   role_arn = aws_iam_role.eks_cluster.arn
@@ -150,6 +160,13 @@ resource "aws_eks_cluster" "nahashield" {
     subnet_ids              = concat(aws_subnet.private[*].id, aws_subnet.public[*].id)
     endpoint_private_access = true
     endpoint_public_access  = false # FIXED: was true; the Kubernetes API must not be internet-facing
+  }
+
+  encryption_config {
+    resources = ["secrets"]
+    provider {
+      key_arn = aws_kms_key.nahashield.arn
+    }
   }
 
   tags = {
@@ -311,6 +328,7 @@ resource "aws_msk_cluster" "nahashield" {
   }
 
   encryption_info {
+    encryption_at_rest_kms_key_arn = aws_kms_key.nahashield.arn
     encryption_in_transit {
       client_broker = "TLS"
       in_cluster    = true
@@ -345,7 +363,8 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "evidence_vault" {
 
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm = "aws:kms"
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.nahashield.arn
     }
   }
 }

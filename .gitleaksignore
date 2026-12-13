@@ -18,3 +18,8 @@ a40a7054ea41658e8f0c02db4d43803d3baf0861:dist/assets/index-Ba4lbYyR.js:gcp-api-k
 a44b77c96d373baeff0ef557465f17f9d05befd3:dist/assets/index-DR6OE6uG.js:gcp-api-key:1058
 18f0e0632a0b85ebc8115b771e5a3ce9d3d776f4:docs/delivery/CANONICAL_DATA_MODEL.md:generic-api-key:75
 9e75ea2fbd29c51d37dcd32e24b5c987de14b918:server/toolsConnect.test.ts:generic-api-key:88
+# Fake bank-account token in a test (tok_family_024), a browser storage slot name (SKILLS_KEY), and the fake Slack address T00000000/B00000000/invalid...
+12ffaa31982e12345bd795d076717d9a319c113c:src/lib/engine/crossClaimMatching.test.ts:generic-api-key:207
+12ffaa31982e12345bd795d076717d9a319c113c:src/lib/engine/crossClaimMatching.test.ts:generic-api-key:208
+6c753a64c608a45dc2e46f0482d312aa22d5498e:src/lib/agent/savedSkills.ts:generic-api-key:11
+a7e345afdeb97bd896e0f04eb2ffa6c45a88cfd5:tests/e2e/slack-post.spec.ts:slack-webhook-url:78

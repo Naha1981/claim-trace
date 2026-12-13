@@ -84,7 +84,8 @@ account's role.
     note, not a vulnerability. Proposed for Phase F.
 
 **Secrets in full history (CI run on GitHub, all 73 branches, every commit):**
-- **gitleaks 8.30.1** reported 37 candidates and **trufflehog 3.100.1** reported 25. Each was opened
+- **gitleaks 8.30.1** reported 41 candidates (37 on the first run, 4 more on the next) and
+  **trufflehog 3.100.1** reported 25. Each was opened
   and checked. **None is a live secret:**
   - **The public Firebase web key**, in `firebase-applet-config.json` and in 14 compiled site bundles
     on preview branches (`assets/`, `dist/assets/`). All 14 bundles were checked and hold only that
@@ -92,7 +93,8 @@ account's role.
   - **Checksum lists** (`docs/research/sa-insurance-research-verification.json`,
     `docs/delivery/sdk-history/`, `osint-worker/spiderfoot-manifest.json`) and one line of prose
     (`docs/delivery/CANONICAL_DATA_MODEL.md:75`).
-  - **Made-up values in tests and examples:** `Synthetic-pass-1` passwords; placeholder database
+  - **Made-up values in tests and examples:** `Synthetic-pass-1` passwords; a fake bank-account
+    token (`tok_family_024`); a browser storage slot name (`SKILLS_KEY`); placeholder database
     addresses on `example.invalid`, `USER:PE…@HOST` and `u:p@`; deliberately hostile
     `user:pass@` addresses that tests check are refused; a fake Slack address
     (`T00000000/B00000000/invalid…`); and a connected-account ID returned by a test stub.
@@ -118,6 +120,12 @@ account's role.
   scores it 7.5. The flaw is in `v3()`, `v5()` and `v6()` when the caller supplies a buffer. exceljs
   only calls `v4()` with no buffer (`cf-rule-ext-xform.js` lines 1, 43, 77), and our code never
   imports uuid. Recorded as a reviewed exception until 11 Mar 2027.
+
+**Cloud blueprint (trivy, config check):**
+- `docs/ops/terraform/main.tf` is marked "REFERENCE ONLY. DO NOT APPLY." and nothing deploys it.
+  trivy still found three HIGH gaps in it: Kubernetes secrets, Kafka data at rest and the evidence
+  bucket had no customer-managed key (AWS-0039, AWS-0179, AWS-0132). The blueprint now defines one
+  rotated KMS key and uses it for all three, so nobody copies an insecure layout later.
 
 **Website semgrep (main `3840452`): 592 results.**
 - 544 are style rules.
