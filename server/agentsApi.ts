@@ -430,7 +430,7 @@ export function integrationAudit(env: NodeJS.ProcessEnv = process.env) {
   return {
     generated_at: now(),
     integrations: [
-      { name: 'google_maps', mode: env.GOOGLE_MAPS_API_KEY ? 'live' : 'simulated', key: mask(env.GOOGLE_MAPS_API_KEY), tool_permissions: ['geocode', 'street_view_metadata', 'static_map'], quotas: 'not tracked (simulated)', failures: 0 },
+      { name: 'google_maps', mode: env.GOOGLE_MAPS_API_KEY ? 'live' : 'simulated', key: mask(env.GOOGLE_MAPS_API_KEY), tool_permissions: ['geocode (v4)', 'street_view_metadata', 'street_view_image (streamed to the reviewer, never stored)'], quotas: 'monthly ceiling 9,000 geocodes and 9,000 Street View images, below the free 10,000 (CLAIMTRACE_GOOGLE_*_MONTHLY_CAP)', failures: 0 },
       { name: 'telco_sim_swap_rica', mode: 'simulated', key: 'not set', tool_permissions: ['sim_swap_check', 'rica_status'], quotas: 'n/a', failures: 0, note: 'CAMARA-ready; no live telco connector.' },
       { name: 'voice_transcription', mode: 'live-local', key: 'none needed', tool_permissions: ['on_device_transcription'], quotas: 'n/a', failures: 0, note: 'Vosk runs on the device; audio never leaves the tab.' },
       { name: 'evidence_vault', mode: 'live', key: 'none needed', tool_permissions: ['append', 'verify_chain'], quotas: 'n/a', failures: 0 },

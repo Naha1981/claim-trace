@@ -22,7 +22,9 @@ services:
         value: synthetic
       # AI with your own key: in the Render dashboard set CLAIMTRACE_MODEL_MODE=cloud_api and add
       # CLAIMTRACE_AI_API_URL (any OpenAI-compatible .../chat/completions URL), CLAIMTRACE_AI_API_KEY
-      # and CLAIMTRACE_AI_MODEL. Never put the key in this file. Check it at /api/ai/status.
+      # and CLAIMTRACE_AI_MODEL. Never put the key in this file. Check it at /api/ai/status (signed in).
+      # Google address check: add GOOGLE_MAPS_API_KEY in the dashboard (Geocoding API and Street View
+      # Static API enabled on the key). Street View images are streamed, never stored.
       - key: CLAIMTRACE_MODEL_MODE
         value: rules_only
       - key: NAHASHIELD_LOGIN

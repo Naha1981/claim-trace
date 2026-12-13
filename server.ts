@@ -33,6 +33,7 @@ import { startCollisionRules, collisionRoutes, captureUploadFacts, debouncedRunn
 import { assertCoreStorageAllowed } from './server/coreStorage';
 import { WorkspaceRepo } from './server/workspaceDb';
 import {mapsApiRoutes, initMapsPersistence} from './server/mapsApi';
+import {addressCheckRoutes, initAddressCheckPersistence} from './server/googleAddressCheck';
 import {teamRoomsRoutes} from './server/teamRooms';
 import {telcoApiRoutes, initTelcoPersistence} from './server/telcoApi';
 import {incidentControlRoutes} from './server/incidentControl';
@@ -252,6 +253,7 @@ async function startServer() {
     observability: process.env.NAHASHIELD_OBSERVABILITY_DATA || dataPath('observability.json'),
     agents: process.env.NAHASHIELD_AGENTS_DATA || dataPath('agents-api.json'),
     maps: process.env.NAHASHIELD_MAPS_DATA || dataPath('maps-api.json'),
+    addressChecks: process.env.NAHASHIELD_ADDRESS_CHECK_DATA || dataPath('address-checks.json'),
     telco: process.env.NAHASHIELD_TELCO_DATA || dataPath('telco-api.json'),
     popia: process.env.NAHASHIELD_POPIA_DATA || dataPath('popia-api.json'),
   };
@@ -274,6 +276,8 @@ async function startServer() {
   } else initIdentityPersistence(identityFile);
   // P1-1: address-verification records persist too.
   initMapsPersistence(stateFiles.maps);
+  // Google address checks: only pano_id, capture date, precision, point and the person's conclusion.
+  initAddressCheckPersistence(stateFiles.addressChecks);
   // P1-2: telco reports persist too.
   initTelcoPersistence(stateFiles.telco);
   // The tenant-to-workspace key lives in PostgreSQL when there is one (migration 005), so a
@@ -409,6 +413,9 @@ async function startServer() {
   app.use('/api/v1/auth', identityRoutes());
   // P1-1: address verification (adapter mode live|simulated|unavailable,
   // every response labelled; simulated is the default without a Google key).
+  // Google address check (server-side calls only; Street View images are streamed, never stored).
+  // Mounted before mapsApiRoutes so the older router's idempotency rule does not apply here.
+  app.use('/api/v1', addressCheckRoutes());
   app.use('/api/v1', mapsApiRoutes());
   app.use('/api/enterprise', apiIdentity(isolation.current, workforce.principal), enterpriseOperationsRoutes({ database: dataPath('enterprise-operations.sqlite') }));
   app.use('/api/vault', evidenceOriginalsRoutes(() => isolation.store, getActorContext, tokenRoleOf));
