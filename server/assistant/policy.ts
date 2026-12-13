@@ -43,6 +43,9 @@ export interface Proposal extends ProposedStep {
   bot_id: string;
   decided_by?: string;
   decided_at?: string;
+  /** Who raised the card: a person's request, or a scheduled task (drafts only, always waits for a person). */
+  source?: 'person' | 'schedule';
+  schedule_id?: string;
 }
 
 export interface BackendResult {

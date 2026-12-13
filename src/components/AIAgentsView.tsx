@@ -19,8 +19,9 @@ import { ApprovalsPanel } from './agentOps/ApprovalsPanel';
 import { AgentHubOverview } from './agentOps/AgentHubOverview';
 import { AssistantPanel, AssistantLog } from './agentOps/AssistantPanel';
 import { AssistantBots } from './agentOps/AssistantBots';
+import { AssistantLookups, AssistantSchedules } from './agentOps/AssistantLookups';
 
-type Area = 'assistant' | 'assistant_log' | 'assistant_bots' | 'hub' | 'workforce' | 'orchestrator' | 'agents' | 'bots' | 'approvals' | 'execution' | 'research';
+type Area = 'assistant' | 'assistant_log' | 'assistant_bots' | 'assistant_lookups' | 'assistant_schedules' | 'hub' | 'workforce' | 'orchestrator' | 'agents' | 'bots' | 'approvals' | 'execution' | 'research';
 type Group = 'new' | 'mine' | 'needs' | 'activity';
 
 /** Every area keeps its own URL; old aliases (team, chat, browser, ops) still resolve. */
@@ -28,13 +29,15 @@ export const HUB_TABS: Array<{ id: Area; group: Group; label: string; path: stri
   { id: 'workforce', group: 'new', label: 'Pick a task', path: '/ai-agents/team', aliases: ['team'] },
   { id: 'orchestrator', group: 'new', label: 'Run an agent', path: '/ai-agents/orchestrator', aliases: ['chat'] },
   { id: 'assistant_bots', group: 'mine', label: 'Assistant bots', path: '/ai-agents/assistant-bots', aliases: ['assistant-bots'] },
+  { id: 'assistant_schedules', group: 'mine', label: 'Scheduled tasks', path: '/ai-agents/schedules', aliases: ['schedules'] },
   { id: 'agents', group: 'mine', label: 'All agents', path: '/ai-agents/agents', aliases: ['roster'] },
   { id: 'bots', group: 'mine', label: 'Bot builder', path: '/ai-agents/bots', aliases: [] },
   { id: 'approvals', group: 'needs', label: 'Approvals & audit', path: '/ai-agents/approvals', aliases: ['ops'] },
   { id: 'execution', group: 'activity', label: 'Running now', path: '/ai-agents/execution', aliases: ['browser'] },
+  { id: 'assistant_lookups', group: 'activity', label: 'Register lookups', path: '/ai-agents/lookups', aliases: ['lookups'] },
   { id: 'research', group: 'activity', label: 'Research sources', path: '/ai-agents/research', aliases: [] },
   { id: 'hub', group: 'activity', label: 'Overview', path: '/ai-agents/hub', aliases: ['overview'] },
-  { id: 'assistant_log', group: 'activity', label: 'Assistant log', path: '/ai-agents/assistant-log', aliases: [] },
+  { id: 'assistant_log', group: 'activity', label: 'Assistant log', path: '/ai-agents/assistant-log', aliases: ['assistant-log'] },
 ];
 
 /** The four-item sub-menu: New task · My agents · Needs you · Activity. */
@@ -68,7 +71,7 @@ export function AIAgentsView({
   const [preselect, setPreselect] = React.useState('');
   const run = (agentId: string) => { setPreselect(agentId); onNavigate('/ai-agents/orchestrator'); };
   if (area === 'assistant') return <AssistantPanel claims={claims} onNavigate={onNavigate} />;
-  const needsData = area !== 'workforce' && area !== 'assistant_log' && area !== 'assistant_bots';
+  const needsData = area !== 'workforce' && area !== 'assistant_log' && area !== 'assistant_bots' && area !== 'assistant_lookups' && area !== 'assistant_schedules';
   const group = HUB_TABS.find((t) => t.id === area)!.group;
   const siblings = HUB_TABS.filter((t) => t.group === group);
   const waiting = ov?.summary.awaiting_approval ?? 0;
@@ -101,6 +104,8 @@ export function AIAgentsView({
       {area === 'workforce' && <WorkforcePanel activeRole={activeRole} onRecorded={onRecorded} />}
       {area === 'assistant_log' && <AssistantLog />}
       {area === 'assistant_bots' && <AssistantBots />}
+      {area === 'assistant_lookups' && <AssistantLookups />}
+      {area === 'assistant_schedules' && <AssistantSchedules claims={claims} />}
       {ov && area === 'hub' && <AgentHubOverview ov={ov} busy={busy} post={post} onNavigate={onNavigate} />}
       {ov && area === 'agents' && <AgentRoster ov={ov} onRun={run} />}
       {needsData && !ov && !error && <div role="status" className="ao-muted">Loading agent operations…</div>}

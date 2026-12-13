@@ -1268,6 +1268,8 @@ async function startServer() {
     audit: (_req, row) => store.logAudit(row),
     dataDir: dataPath('assistant-gateway'),
     loginOn: () => LOGIN_ON,
+    // Scheduled tasks (drafts only) are checked every 5 minutes; CLAIMTRACE_ASSISTANT_SCHEDULES=off stops the timer.
+    scheduleTimerMs: 5 * 60_000,
   }));
 
   // Claims-Agents Integration: Mandatory Human Approval / Rejection for Proposed Findings & Actions

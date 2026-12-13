@@ -16,6 +16,12 @@ import { rateLimit } from 'express-rate-limit';
 import { CLAIMTRACE_ASSISTANT_BOT, isTask, TASKS, type AgentBackend, type CaseContext, type TaskId } from './backend';
 import { ALL_ROLES, applyBotAction, BotRuleError, countUsage, emptyRegistry, emptyUsage, listViews, refusal, usageCheck, viewOf, BOT_TEMPLATES, type BotAction, type RegistryState, type UsageState } from './bots';
 import type { RoleId } from '../../src/lib/engine/types';
+import { APPROVED_LOOKUP_SITES, type LookupSite } from './allowlist';
+import { cleanSearch, LOOKUP_LIMITS, TERMINAL } from './lookupPolicy';
+import type { LookupRun } from './lookupRunner';
+
+/** Starts one sandboxed register lookup (lookupRunner.runLookup with this copy's browser). */
+export type LookupStarter = (args: { runId: string; site: LookupSite; search: string; dir: string; signal: AbortSignal }) => Promise<LookupRun>;
 
 export interface ServiceOptions {
   tenant: string;
@@ -25,10 +31,14 @@ export interface ServiceOptions {
   /** Content-free status lines only. Defaults to console.log. */
   log?: (line: string) => void;
   now?: () => Date;
+  /** Register lookups (Phase E). Absent = lookups are off on this copy. */
+  lookups?: LookupStarter;
 }
 
 const TENANT_RE = /^[a-z0-9_]{2,64}$/;
 const CONV_RE = /^[a-f0-9]{32}$/;
+const RUN_RE = /^lk_[a-f0-9]{16}$/;
+const SHOT_RE = /^\d{2}\.png$/;
 
 function sameSecret(given: string, expected: string): boolean {
   const a = crypto.createHash('sha256').update(given).digest();
@@ -166,6 +176,77 @@ export function createAssistantService(opts: ServiceOptions): express.Express {
       log(`[assistant-service] failed tenant=${opts.tenant} ms=${Date.now() - started}`);
       res.status(500).json({ error: 'The assistant could not answer. Nothing was done.' });
     }
+  });
+
+  // ---- Register lookups (Phase E) -------------------------------------------------------
+  // A PERSON starts a lookup; a schedule never can. One run at a time per insurer copy, capped
+  // per day. The browser only opens the six approved registers and stops at sign-in, captcha
+  // and payment pages (lookupRunner.ts). Pages and screenshots stay on this copy's own disk.
+  const lookupDir = path.join(root, 'lookups');
+  fs.mkdirSync(lookupDir, { recursive: true, mode: 0o700 });
+  const running = new Map<string, AbortController>();
+  type LookupIndex = { day: string; count: number; runs: Array<{ run_id: string; register: string; by: string; at: string }> };
+  const readRun = (id: string): (LookupRun & { started_by?: string }) | null => {
+    if (!RUN_RE.test(id)) return null;
+    try { return JSON.parse(fs.readFileSync(path.join(lookupDir, id, 'run.json'), 'utf8')); } catch { return null; }
+  };
+
+  app.get('/v1/lookups', (_req, res) => {
+    const idx = readJson<LookupIndex>('lookups.json', () => ({ day: '', count: 0, runs: [] }));
+    res.json({ enabled: !!opts.lookups, runs: idx.runs.slice(-20).reverse().map((r) => ({ ...r, status: readRun(r.run_id)?.status ?? 'failed' })), limits: LOOKUP_LIMITS });
+  });
+
+  app.post('/v1/lookups', (req, res) => {
+    if (!opts.lookups) return res.status(503).json({ error: 'Register lookups are switched off on this copy.', code: 'LOOKUPS_OFF' });
+    const actor = actorOf(req.body?.actor);
+    if (!actor) return res.status(400).json({ error: 'Who is acting is missing.', code: 'NO_ACTOR' });
+    // Schedules make drafts only: a scheduled task can never open a website.
+    if (actor.id.startsWith('schedule:') || req.body?.source === 'schedule') return res.status(403).json({ error: 'A schedule cannot start a lookup. A person starts lookups.', code: 'SCHEDULE_CANNOT_LOOK_UP' });
+    if (registry().all_stopped) return res.status(423).json({ error: 'All bots are stopped by an administrator.', code: 'ALL_BOTS_STOPPED' });
+    const site = APPROVED_LOOKUP_SITES.find((x) => x.id === req.body?.register);
+    if (!site) return res.status(400).json({ error: 'That site is not on the approved register list.', code: 'NOT_ON_LIST' });
+    const search = cleanSearch(req.body?.search);
+    if (!search.ok) return res.status(400).json({ error: search.error, code: 'BAD_SEARCH' });
+    if (running.size > 0) return res.status(409).json({ error: 'A lookup is already running. Wait for it to finish or stop it.', code: 'LOOKUP_BUSY' });
+    const day = nowOf().toISOString().slice(0, 10);
+    const idx = readJson<LookupIndex>('lookups.json', () => ({ day, count: 0, runs: [] }));
+    if (idx.day !== day) { idx.day = day; idx.count = 0; }
+    if (idx.count >= LOOKUP_LIMITS.perDay) return res.status(429).json({ error: `Daily limit of ${LOOKUP_LIMITS.perDay} lookups reached.`, code: 'LOOKUP_DAY_LIMIT' });
+    const runId = `lk_${crypto.randomBytes(8).toString('hex')}`;
+    idx.count += 1;
+    idx.runs = [...idx.runs, { run_id: runId, register: site.id, by: actor.id, at: nowOf().toISOString() }].slice(-200);
+    writeJson('lookups.json', idx);
+    const ctl = new AbortController();
+    running.set(runId, ctl);
+    void opts.lookups({ runId, site, search: search.value, dir: path.join(lookupDir, runId), signal: ctl.signal })
+      .then((r) => log(`[assistant-service] lookup tenant=${opts.tenant} register=${site.id} status=${r.status} pages=${r.steps.length} blocked=${r.blocked.length}`))
+      .catch(() => log(`[assistant-service] lookup tenant=${opts.tenant} register=${site.id} status=failed`))
+      .finally(() => running.delete(runId));
+    res.status(202).json({ run_id: runId, register: site.id, status: 'queued' });
+  });
+
+  app.get('/v1/lookups/:id', (req, res) => {
+    const run = readRun(req.params.id);
+    if (!run) return res.status(404).json({ error: 'No such lookup on this copy.' });
+    // A run that is not running here any more but never finished (for example after a restart) is reported as failed.
+    if (!TERMINAL.includes(run.status) && !running.has(run.run_id)) return res.json({ ...run, status: 'failed' });
+    res.json(run);
+  });
+
+  app.get('/v1/lookups/:id/shot/:file', (req, res) => {
+    if (!RUN_RE.test(req.params.id) || !SHOT_RE.test(req.params.file)) return res.status(404).end();
+    const f = path.join(lookupDir, req.params.id, req.params.file);
+    if (!fs.existsSync(f)) return res.status(404).end();
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.send(fs.readFileSync(f));
+  });
+
+  app.post('/v1/lookups/:id/stop', (req, res) => {
+    const ctl = RUN_RE.test(req.params.id) ? running.get(req.params.id) : undefined;
+    if (!ctl) return res.status(404).json({ error: 'That lookup is not running.' });
+    ctl.abort();
+    res.json({ ok: true });
   });
 
   return app;

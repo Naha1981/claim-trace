@@ -22,8 +22,16 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
+      // Local stand-ins for the six approved register sites (self-signed, made at start-up).
+      command: 'PORT=3443 node tests/e2e/fixtures/register-sites.mjs',
+      port: 3443,
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+    {
       // The sample organisation's private ClaimTrace Assistant copy (its own folder; outbound guard on).
-      command: 'ASSISTANT_TENANT=ten_demo ASSISTANT_SERVICE_SECRET=synthetic-e2e-assistant-shared-value ASSISTANT_DATA_DIR=$(mktemp -d) PORT=3312 npx tsx server/assistant/serviceMain.ts',
+      // Register lookups on, pointed at the local stand-ins (test mode; refused when NODE_ENV=production).
+      command: 'ASSISTANT_LOOKUPS=on ASSISTANT_LOOKUP_FIXTURE_PORT=3443 ASSISTANT_LOOKUP_CHROME=${CT_CHROME:-} ASSISTANT_TENANT=ten_demo ASSISTANT_SERVICE_SECRET=synthetic-e2e-assistant-shared-value ASSISTANT_DATA_DIR=$(mktemp -d) PORT=3312 npx tsx server/assistant/serviceMain.ts',
       url: 'http://127.0.0.1:3312/v1/health',
       reuseExistingServer: false,
       timeout: 60_000,

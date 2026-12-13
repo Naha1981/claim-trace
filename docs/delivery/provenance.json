@@ -14,8 +14,8 @@
     {
       "manifest": "package.json",
       "lockfile": "package-lock.json",
-      "manifest_sha256": "e33c4facfd5adfa311d67476214b3e18602fb995cdd38034c10d0676044a02bf",
-      "lockfile_sha256": "18ad938ef499d5a1ea12cf700b8e2c29e4d868efe473a03df0412e4da801a1fe",
+      "manifest_sha256": "9d5a8975cb2daacdd66c6dd0564673422cabc64801c09e341c579cb026f501ad",
+      "lockfile_sha256": "6cd46aab1ff10f34afc3731aade2a204fd1a8ee12049e7239b5e284b5e104153",
       "package_records": 964,
       "dependencies": [
         {
@@ -431,6 +431,15 @@
           "license": "MIT",
           "resolved": "https://registry.npmjs.org/pg/-/pg-8.23.1.tgz",
           "integrity": "sha512-aL96AHANtWjPLDOLqnhx+ngp9+UK7ETEU8VJrDCGvsSSi/mGLcWYsS6Herg7lmaBJe4uwrfqsa7gTEFaSizDoQ=="
+        },
+        {
+          "name": "playwright-core",
+          "section": "dependencies",
+          "requested": "1.65.1",
+          "version": "1.65.1",
+          "license": "Apache-2.0",
+          "resolved": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz",
+          "integrity": "sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw=="
         },
         {
           "name": "react-dom",

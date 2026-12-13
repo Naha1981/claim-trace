@@ -24,6 +24,8 @@ import type { RoleId } from '../../src/lib/engine/types';
 import { CLAIMTRACE_ASSISTANT_BOT, TASKS, isTask, type CaseContext, type PeerCase, type TaskId } from './backend';
 import { BUILD_ROLES, REVIEW_ROLES, STOP_ROLES, refusal, type BotView } from './bots';
 import { registerLink } from './allowlist';
+import { checkScheduleInput, checkStoredSchedule, isDue, isScheduleActor, nextRun, scheduleActorId, SCHEDULE_LIMITS, type Schedule } from './schedules';
+import { cleanSearch, TERMINAL, type LookupStatus } from './lookupPolicy';
 import { PolicyViolation, PRESETS, sanitizeBackendResult, type Proposal, type VerifyResult } from './policy';
 
 export const SYNTHETIC_LABEL = 'SYNTHETIC DATA, no real people';
@@ -42,6 +44,8 @@ export interface GatewayDeps {
   loginOn: () => boolean;
   fetchImpl?: typeof fetch;
   now?: () => Date;
+  /** How often due scheduled tasks are checked (ms). 0 or absent = no timer (tests use "Run now"). */
+  scheduleTimerMs?: number;
 }
 
 const TENANT_RE = /^[a-z0-9_]{2,64}$/;
@@ -89,6 +93,13 @@ export class AssistantLedger {
   }
   saveProposals(list: Proposal[]): void {
     fs.writeFileSync(path.join(this.dir, 'proposals.json'), JSON.stringify(list.slice(-500)), { mode: 0o600 });
+  }
+  /** Small named records next to the ledger (schedules, lookup logging progress). */
+  readMeta<T>(name: 'schedules' | 'lookups', empty: () => T): T {
+    try { return JSON.parse(fs.readFileSync(path.join(this.dir, `${name}.json`), 'utf8')) as T; } catch { return empty(); }
+  }
+  writeMeta(name: 'schedules' | 'lookups', v: unknown): void {
+    fs.writeFileSync(path.join(this.dir, `${name}.json`), JSON.stringify(v), { mode: 0o600 });
   }
 }
 
@@ -308,6 +319,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     const actor = deps.actor(req);
     const decision = String(req.body?.decision ?? '');
     if (!canRoleApproveAgentProposal(actor.role)) return res.status(403).json({ error: 'Your role cannot approve Assistant proposals.', code: 'ROLE_NOT_ALLOWED' });
+    if (isScheduleActor(actor.userId)) return res.status(403).json({ error: 'A schedule cannot decide. A person decides.', code: 'SCHEDULE_CANNOT_DECIDE' });
     const list = s.ledger.proposals();
     const p = list.find((x) => x.proposal_id === req.params.id);
     if (!p) return res.status(404).json({ error: 'No such proposal in your organisation.' });
@@ -338,6 +350,224 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     res.json({ ok: true, link });
   });
 
+  // ---- Register lookups (Phase E) ------------------------------------------------------
+  // A person starts a lookup in their insurer's own Assistant copy. Each page the browser
+  // visits is written to this insurer's audit log with its time and screenshot fingerprint.
+  const LOOKUP_ID = /^lk_[a-f0-9]{16}$/;
+  const SHOT = /^\d{2}\.png$/;
+  type RunView = { run_id: string; register: string; status: LookupStatus; message: string; steps: Array<{ n: number; url: string; at: string; http_status: number | null; shot: string; shot_sha256: string; stop?: string }>; blocked: Array<{ host: string; at: string; where: string }>; started_at: string; finished_at: string | null; search_used: boolean };
+  const lookupDoor = (req: express.Request, res: express.Response) => {
+    const s = scope(req, res); if (!s) return null;
+    const actor = deps.actor(req);
+    if (!canRoleApproveAgentProposal(actor.role)) { res.status(403).json({ error: 'Your role cannot run register lookups.', code: 'ROLE_NOT_ALLOWED' }); return null; }
+    if (isScheduleActor(actor.userId)) { res.status(403).json({ error: 'A schedule cannot start a lookup.', code: 'SCHEDULE_CANNOT_LOOK_UP' }); return null; }
+    if (!assistantSwitchOn(env)) { res.status(503).json({ error: 'The Assistant is switched off by an administrator.', code: 'ASSISTANT_OFF' }); return null; }
+    const svc = serviceFor(s.tenant, env);
+    if (!svc) { res.status(503).json({ error: 'The Assistant is not set up for your organisation yet.', code: 'NOT_SET_UP' }); return null; }
+    return { ...s, actor, svc };
+  };
+  /** Writes pages not yet in this insurer's audit log, and the result once the run has ended. */
+  const logLookup = (s: { tenant: string; ledger: AssistantLedger }, run: RunView) => {
+    const seen = s.ledger.readMeta<Record<string, { pages: number; done: boolean }>>('lookups', () => ({}));
+    const mark = seen[run.run_id] ?? { pages: 0, done: false };
+    for (const st of run.steps.slice(mark.pages)) {
+      s.ledger.append({ at: st.at, tenant: s.tenant, type: 'lookup_page', run_id: run.run_id, register: run.register, url: st.url, http_status: st.http_status, shot: st.shot, shot_sha256: st.shot_sha256, stop: st.stop ?? null, executed: false });
+    }
+    mark.pages = run.steps.length;
+    if (!mark.done && TERMINAL.includes(run.status)) {
+      mark.done = true;
+      s.ledger.append({ at: run.finished_at ?? now().toISOString(), tenant: s.tenant, type: 'lookup_finished', run_id: run.run_id, register: run.register, outcome: run.status, pages: run.steps.length, blocked: run.blocked.map((b) => b.host).slice(0, 20), executed: false });
+    }
+    seen[run.run_id] = mark;
+    const keys = Object.keys(seen);
+    for (const k of keys.slice(0, Math.max(0, keys.length - 200))) delete seen[k];
+    s.ledger.writeMeta('lookups', seen);
+  };
+
+  router.get('/lookups', async (req, res) => {
+    const d = lookupDoor(req, res); if (!d) return;
+    try {
+      const r = await callService(d.svc, d.tenant, '/v1/lookups', undefined, 10_000);
+      res.json({ ...r.json, label: SYNTHETIC_LABEL });
+    } catch { res.status(502).json({ error: 'Could not reach your Assistant copy.', code: 'SERVICE_UNAVAILABLE' }); }
+  });
+
+  router.post('/lookups', async (req, res) => {
+    const d = lookupDoor(req, res); if (!d) return;
+    const register = String(req.body?.register ?? '');
+    if (!registerLink(register)) return res.status(400).json({ error: 'That site is not on the approved register list.', code: 'NOT_ON_LIST' });
+    const search = cleanSearch(req.body?.search);
+    if (!search.ok) return res.status(400).json({ error: search.error, code: 'BAD_SEARCH' });
+    try {
+      const r = await callService(d.svc, d.tenant, '/v1/lookups', { register, search: search.value, actor: { id: d.actor.userId, role: d.actor.role } }, 10_000);
+      if (!r.ok) return res.status(typeof r.json.code === 'string' && r.status >= 400 && r.status < 600 ? r.status : 502).json({ error: typeof r.json.code === 'string' ? String(r.json.error ?? 'Refused.') : 'The lookup could not start. Nothing was done.', code: typeof r.json.code === 'string' ? r.json.code : 'LOOKUP_FAILED' });
+      const runId = String(r.json.run_id ?? '');
+      d.ledger.append({ at: now().toISOString(), tenant: d.tenant, user: d.actor.userId, role: d.actor.role, type: 'lookup_started', run_id: runId, register, question: search.value ? `search: ${search.value}` : '', executed: false });
+      await deps.audit?.(req, { actor_role: d.actor.role, actor_id: d.actor.userId, action: 'ASSISTANT_LOOKUP_STARTED', object_type: 'register_lookup', object_id: runId, details: { register } });
+      res.status(202).json({ run_id: runId, register, status: 'queued', label: SYNTHETIC_LABEL });
+    } catch { res.status(502).json({ error: 'Could not reach your Assistant copy. Nothing was started.', code: 'SERVICE_UNAVAILABLE' }); }
+  });
+
+  router.get('/lookups/:id', async (req, res) => {
+    const d = lookupDoor(req, res); if (!d) return;
+    if (!LOOKUP_ID.test(req.params.id)) return res.status(404).json({ error: 'No such lookup.' });
+    try {
+      const r = await callService(d.svc, d.tenant, `/v1/lookups/${req.params.id}`, undefined, 10_000);
+      if (!r.ok) return res.status(404).json({ error: 'No such lookup in your organisation.' });
+      const run = r.json as unknown as RunView;
+      logLookup(d, run);
+      res.json({ ...run, label: SYNTHETIC_LABEL });
+    } catch { res.status(502).json({ error: 'Could not reach your Assistant copy.', code: 'SERVICE_UNAVAILABLE' }); }
+  });
+
+  router.get('/lookups/:id/shot/:file', async (req, res) => {
+    const d = lookupDoor(req, res); if (!d) return;
+    if (!LOOKUP_ID.test(req.params.id) || !SHOT.test(req.params.file)) return res.status(404).end();
+    try {
+      const r = await doFetch(`${d.svc.origin}/v1/lookups/${req.params.id}/shot/${req.params.file}`, { redirect: 'error', signal: AbortSignal.timeout(10_000), headers: { authorization: `Bearer ${d.svc.secret}`, 'x-ct-tenant': d.tenant } });
+      if (!r.ok || r.headers.get('content-type') !== 'image/png') return res.status(404).end();
+      res.setHeader('Content-Type', 'image/png');
+      res.send(Buffer.from(await r.arrayBuffer()));
+    } catch { res.status(502).end(); }
+  });
+
+  router.post('/lookups/:id/stop', async (req, res) => {
+    const d = lookupDoor(req, res); if (!d) return;
+    if (!LOOKUP_ID.test(req.params.id)) return res.status(404).json({ error: 'No such lookup.' });
+    try {
+      const r = await callService(d.svc, d.tenant, `/v1/lookups/${req.params.id}/stop`, {}, 10_000);
+      d.ledger.append({ at: now().toISOString(), tenant: d.tenant, user: d.actor.userId, role: d.actor.role, type: 'lookup_stop_pressed', run_id: req.params.id, executed: false });
+      res.status(r.ok ? 200 : 404).json(r.ok ? { ok: true } : { error: 'That lookup is not running.' });
+    } catch { res.status(502).json({ error: 'Could not reach your Assistant copy.', code: 'SERVICE_UNAVAILABLE' }); }
+  });
+
+  // ---- Scheduled tasks (Phase E): drafts only --------------------------------------------
+  // A schedule repeats a task button on chosen sample cases. Its cards always wait for a
+  // person; it never approves, sends, pays, holds, contacts, changes a claim or opens a website.
+  const readSchedules = (ledger: AssistantLedger) => ledger.readMeta<unknown[]>('schedules', () => []);
+  const runSchedule = async (req: express.Request | null, tenant: string, ledger: AssistantLedger, raw: unknown): Promise<{ ok: boolean; code?: string; proposals: number }> => {
+    const at = now().toISOString();
+    const check = checkStoredSchedule(raw);
+    const sid = String((raw as { schedule_id?: unknown })?.schedule_id ?? '').slice(0, 40);
+    if (!check.ok) { ledger.append({ at, tenant, type: 'schedule_refused', schedule_id: sid, outcome: check.code, executed: false }); return { ok: false, code: check.code, proposals: 0 }; }
+    const sch = raw as Schedule;
+    const svc = serviceFor(tenant, env);
+    if (!svc || !assistantSwitchOn(env)) { ledger.append({ at, tenant, type: 'schedule_refused', schedule_id: sid, outcome: 'ASSISTANT_OFF', executed: false }); return { ok: false, code: 'ASSISTANT_OFF', proposals: 0 }; }
+    const fakeReq = (req ?? ({ headers: {} } as express.Request));
+    let made = 0;
+    try {
+      const list = await botList(svc, tenant);
+      if (list.all_stopped) throw new PolicyViolation('ALL_BOTS_STOPPED', 'All bots are stopped by an administrator.');
+      const bot = list.bots.find((b) => b.id === sch.bot_id) ?? null;
+      const no = refusal(bot, sch.created_role, sch.task);
+      if (no || !bot) throw new PolicyViolation(no?.code ?? 'UNKNOWN_BOT', no?.error ?? 'No such bot.');
+      const existing = ledger.proposals();
+      const fresh: Proposal[] = [];
+      for (const caseId of sch.case_ids) {
+        let ctx: CaseContext;
+        try { ctx = deps.caseContext(fakeReq, caseId); } catch { continue; }
+        if (ctx?.synthetic_only !== true) continue;
+        if (sch.task === 'find_connections' && deps.peers) ctx = { ...ctx, peers: deps.peers(fakeReq).slice(0, 500).map((p) => ({ claim_id: String(p.claim_id), parlour_name: p.parlour_name, certifier_cluster_id: p.certifier_cluster_id ?? null, avs_r_status: p.avs_r_status })) };
+        const r = await callService(svc, tenant, '/v1/ask', { bot_id: bot.id, actor: { id: scheduleActorId(sch.schedule_id), role: sch.created_role }, task: sch.task, question: TASKS[sch.task].question, case_context: ctx });
+        if (!r.ok) throw new PolicyViolation(typeof r.json.code === 'string' ? r.json.code : 'SERVICE_UNAVAILABLE', 'Refused.');
+        const a = (Array.isArray(r.json.answers) ? r.json.answers[0] : r.json) as Record<string, unknown>;
+        const safe = sanitizeBackendResult(a as never, { preset: bot.preset, botId: bot.id, caseId, now, newId: () => `prp_${crypto.randomBytes(8).toString('hex')}` });
+        for (const p of safe.proposals) {
+          // Drafts only: whatever came back, the card waits for a person and nothing is executed.
+          const card: Proposal = { ...p, status: 'awaiting_approval', executed: false, source: 'schedule', schedule_id: sch.schedule_id };
+          delete card.decided_by; delete card.decided_at; delete card.result;
+          const same = [...existing, ...fresh].find((q) => q.status === 'awaiting_approval' && q.case_id === card.case_id && q.kind === card.kind && q.title === card.title);
+          if (!same) fresh.push(card);
+        }
+      }
+      if (fresh.length) ledger.saveProposals([...existing, ...fresh]);
+      made = fresh.length;
+      ledger.append({ at, tenant, type: 'scheduled_run', schedule_id: sch.schedule_id, bot: bot.id, task: sch.task, cases: sch.case_ids, proposals: fresh.map((p) => ({ id: p.proposal_id, kind: p.kind, status: p.status })), executed: false });
+      return { ok: true, proposals: made };
+    } catch (e) {
+      const code = e instanceof PolicyViolation ? e.code : 'SERVICE_UNAVAILABLE';
+      ledger.append({ at, tenant, type: 'schedule_refused', schedule_id: sid, outcome: code, executed: false });
+      return { ok: false, code, proposals: 0 };
+    }
+  };
+  /** Runs every due, unpaused schedule of every insurer that has schedules. Returns how many ran. */
+  const runDueSchedules = async (): Promise<number> => {
+    let ran = 0;
+    let tenants: string[] = [];
+    try { tenants = fs.readdirSync(path.resolve(deps.dataDir)).filter((t) => TENANT_RE.test(t) && fs.existsSync(path.join(path.resolve(deps.dataDir), t, 'schedules.json'))); } catch { return 0; }
+    for (const tenant of tenants) {
+      const ledger = new AssistantLedger(deps.dataDir, tenant);
+      const list = readSchedules(ledger);
+      let changed = false;
+      for (const raw of list) {
+        const s = raw as Schedule;
+        if (!s || typeof s !== 'object' || !isDue(s, now())) continue;
+        await runSchedule(null, tenant, ledger, raw);
+        s.last_run_at = now().toISOString();
+        s.next_run_at = nextRun(now(), s.cadence === 'daily' ? 'daily' : 'weekly');
+        changed = true; ran += 1;
+      }
+      if (changed) ledger.writeMeta('schedules', list);
+    }
+    return ran;
+  };
+  if ((deps.scheduleTimerMs ?? 0) > 0 && String(env.CLAIMTRACE_ASSISTANT_SCHEDULES ?? 'on').toLowerCase() !== 'off') {
+    let busy = false;
+    setInterval(() => { if (busy) return; busy = true; void runDueSchedules().catch(() => 0).finally(() => { busy = false; }); }, deps.scheduleTimerMs).unref();
+  }
+
+  const scheduleDoor = (req: express.Request, res: express.Response) => {
+    const s = scope(req, res); if (!s) return null;
+    const actor = deps.actor(req);
+    if (!canRoleApproveAgentProposal(actor.role)) { res.status(403).json({ error: 'Your role cannot manage scheduled tasks.', code: 'ROLE_NOT_ALLOWED' }); return null; }
+    return { ...s, actor };
+  };
+  const scheduleView = (raw: unknown) => ({ ...(raw as Schedule), valid: checkStoredSchedule(raw).ok });
+
+  router.get('/schedules', (req, res) => {
+    const d = scheduleDoor(req, res); if (!d) return;
+    res.json({ schedules: readSchedules(d.ledger).map(scheduleView), output: 'drafts_only', label: SYNTHETIC_LABEL });
+  });
+
+  router.post('/schedules', (req, res) => {
+    const d = scheduleDoor(req, res); if (!d) return;
+    const check = checkScheduleInput(req.body);
+    if (!check.ok) return res.status(400).json({ error: check.error, code: check.code });
+    const list = readSchedules(d.ledger);
+    if (list.length >= SCHEDULE_LIMITS.perInsurer) return res.status(409).json({ error: `Up to ${SCHEDULE_LIMITS.perInsurer} scheduled tasks per organisation.`, code: 'SCHEDULE_LIMIT' });
+    const at = now();
+    const sch: Schedule = {
+      schedule_id: `sch_${crypto.randomBytes(6).toString('hex')}`, task: req.body.task, case_ids: [...new Set<string>(req.body.case_ids)], cadence: req.body.cadence,
+      bot_id: typeof req.body.bot_id === 'string' ? req.body.bot_id : CLAIMTRACE_ASSISTANT_BOT.id, created_by: d.actor.userId, created_role: d.actor.role,
+      created_at: at.toISOString(), paused: false, last_run_at: null, next_run_at: nextRun(at, req.body.cadence), output: 'drafts_only',
+    };
+    d.ledger.writeMeta('schedules', [...list, sch]);
+    d.ledger.append({ at: sch.created_at, tenant: d.tenant, user: d.actor.userId, role: d.actor.role, type: 'schedule_created', schedule_id: sch.schedule_id, task: sch.task, cases: sch.case_ids, cadence: sch.cadence, bot: sch.bot_id, executed: false });
+    res.status(201).json({ schedule: scheduleView(sch), label: SYNTHETIC_LABEL });
+  });
+
+  router.post('/schedules/:id/:action', async (req, res) => {
+    const d = scheduleDoor(req, res); if (!d) return;
+    const action = req.params.action;
+    if (!['pause', 'resume', 'delete', 'run'].includes(action)) return res.status(404).json({ error: 'Unknown action.' });
+    const list = readSchedules(d.ledger);
+    const i = list.findIndex((x) => (x as Schedule)?.schedule_id === req.params.id);
+    if (i < 0) return res.status(404).json({ error: 'No such scheduled task in your organisation.' });
+    const sch = list[i] as Schedule;
+    d.ledger.append({ at: now().toISOString(), tenant: d.tenant, user: d.actor.userId, role: d.actor.role, type: `schedule_${action}`, schedule_id: sch.schedule_id, executed: false });
+    if (action === 'run') {
+      const out = await runSchedule(req, d.tenant, d.ledger, sch);
+      sch.last_run_at = now().toISOString();
+      d.ledger.writeMeta('schedules', list);
+      if (!out.ok) return res.status(out.code === 'ALL_BOTS_STOPPED' ? 423 : 409).json({ error: 'The scheduled task did not run. Nothing was done.', code: out.code });
+      return res.json({ ok: true, proposals: out.proposals, executed: false, note: `${out.proposals} new card(s) in Needs your OK. Nothing was sent or changed.` });
+    }
+    if (action === 'delete') list.splice(i, 1);
+    else sch.paused = action === 'pause';
+    d.ledger.writeMeta('schedules', list);
+    res.json({ ok: true, schedules: list.map(scheduleView) });
+  });
+
   router.get('/audit', (req, res) => {
     const s = scope(req, res); if (!s) return;
     const actor = deps.actor(req);
@@ -348,7 +578,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       const lines = rows.map((r) => [
         r.at, r.type, r.user, r.role, r.bot, r.task ?? '', r.case_id, r.question ?? '',
         r.saw ? JSON.stringify(r.saw) : '',
-        r.type === 'ask' ? `${(Array.isArray(r.answers) ? (r.answers as Array<{ bot: string; reply: string }>).map((a) => `[${a.bot}] ${a.reply}`).join(' / ') : String(r.reply ?? '')).slice(0, 1500)} | proposals: ${JSON.stringify(r.proposals ?? [])}` : r.type === 'opened_register' ? `opened ${String(r.url ?? '')}` : r.type === 'bot_admin' ? `bot ${String(r.action ?? '')}: ${String(r.outcome ?? '')}` : String(r.outcome ?? ''),
+        r.type === 'ask' ? `${(Array.isArray(r.answers) ? (r.answers as Array<{ bot: string; reply: string }>).map((a) => `[${a.bot}] ${a.reply}`).join(' / ') : String(r.reply ?? '')).slice(0, 1500)} | proposals: ${JSON.stringify(r.proposals ?? [])}` : r.type === 'opened_register' ? `opened ${String(r.url ?? '')}` : r.type === 'bot_admin' ? `bot ${String(r.action ?? '')}: ${String(r.outcome ?? '')}` : r.type === 'lookup_page' ? `visited ${String(r.url ?? '')} (HTTP ${String(r.http_status ?? '-')}) screenshot ${String(r.shot ?? '')} sha256 ${String(r.shot_sha256 ?? '')}${r.stop ? ` stop: ${String(r.stop)}` : ''}` : r.type === 'lookup_finished' ? `lookup ${String(r.register ?? '')}: ${String(r.outcome ?? '')}, ${String(r.pages ?? 0)} page(s), blocked: ${JSON.stringify(r.blocked ?? [])}` : r.type === 'scheduled_run' ? `schedule ${String(r.schedule_id ?? '')} drafted ${JSON.stringify(r.proposals ?? [])}` : String(r.outcome ?? r.run_id ?? r.schedule_id ?? ''),
         r.proposal_id ?? '', r.decision ?? '', 'false',
       ].map(csvCell).join(','));
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');

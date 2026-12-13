@@ -210,6 +210,16 @@ International License and credited to NVIDIA where Settings lists it.
 - **semgrep-rules** (Semgrep Rules License v1.0), commit `a5ad1714`: fetched by the CI runner at
   that commit for internal scanning only, never copied into this repository or redistributed.
 
+## Register lookups (Phase E)
+
+- **playwright-core 1.65.1 (Apache License 2.0)**, Copyright (c) Microsoft Corporation. Used by
+  the ClaimTrace Assistant service to drive a headless browser for register lookups. It was
+  already in the lock file (through `@playwright/test`) and is now a named production dependency;
+  its licence is checked by `npm run check:licenses`.
+- **Chromium (BSD-3-Clause and others)**: the browser the lookups use. It is downloaded by
+  `npx playwright install chromium` on the machine that runs lookups and is not stored in this
+  repository. Its own notices ship inside the browser download (`chrome://credits`).
+
 ## Other notices
 
 Notices for the external research worker and its dependencies stay in `external-research/notices/`.

@@ -8,9 +8,10 @@
 // Technical settings, the bot builder and the stop switches live under Admin.
 import React from 'react';
 import { authHeader } from '../../lib/auth/clientAuth';
+import { LOOKUP_REGISTER_KEY } from './AssistantLookups';
 
 type Kind = 'hold' | 'send' | 'pay' | 'contact' | 'change_claim' | 'verify';
-interface Proposal { proposal_id: string; kind: Kind; case_id: string; title: string; why: string; summary?: string; draft?: string; register?: string; link?: { url: string; label: string } | null; status: string; result?: string; bot_id?: string }
+interface Proposal { proposal_id: string; kind: Kind; case_id: string; title: string; why: string; summary?: string; draft?: string; register?: string; link?: { url: string; label: string } | null; status: string; result?: string; bot_id?: string; source?: string }
 interface Answer { bot: { id: string; name: string }; reply: string; stand_in: boolean }
 interface Turn { who: 'you' | 'bots'; text?: string; answers?: Answer[]; room?: boolean }
 interface Status { available: boolean; reason: string | null; bot: { name: string }; tasks: Array<{ id: string; label: string }>; room: Array<{ id: string; name: string; preset: string }>; all_stopped?: { by: string; at: string } | null }
@@ -41,17 +42,20 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return j as T;
 }
 
-function Card({ p, busy, decide, opened }: { p: Proposal; busy: boolean; decide: (p: Proposal, d: string) => void; opened: (p: Proposal) => void }) {
+function Card({ p, busy, decide, opened, lookup }: { p: Proposal; busy: boolean; decide: (p: Proposal, d: string) => void; opened: (p: Proposal) => void; lookup: (p: Proposal) => void }) {
   const [open, setOpen] = React.useState(false);
   const step = p.kind === 'verify' ? (open ? 'record' : 'start') : p.kind === 'send' || p.kind === 'contact' ? (open ? 'review' : 'start') : 'start';
   return (
     <li className="as-card" data-testid="assistant-proposal" data-kind={p.kind}>
-      <div className="as-card-kind">{p.case_id} · {kindLine(p)}</div>
+      <div className="as-card-kind">{p.case_id} · {kindLine(p)}{p.source === 'schedule' ? ' · from a scheduled task' : ''}</div>
       <div className="as-card-text">{p.summary ?? p.title}</div>
       {step === 'review' && p.draft && <pre className="as-draft" data-testid="assistant-draft">{p.draft}</pre>}
       <div className="as-card-actions">
         {step === 'start' && p.kind === 'verify' && p.link && (
           <a className="as-btn" href={p.link.url} target="_blank" rel="noopener noreferrer" onClick={() => { opened(p); setOpen(true); }}>{PRIMARY.verify}</a>
+        )}
+        {step === 'start' && p.kind === 'verify' && p.register && (
+          <button type="button" className="as-btn ghost" disabled={busy} onClick={() => lookup(p)} data-testid="assistant-lookup">Look it up for me</button>
         )}
         {step === 'start' && p.kind !== 'verify' && (
           <button type="button" className="as-btn" disabled={busy} onClick={() => (p.kind === 'send' || p.kind === 'contact' ? setOpen(true) : decide(p, 'approve'))}>{PRIMARY[p.kind]}</button>
@@ -127,6 +131,7 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
       refresh();
     } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   };
+  const lookup = (p: Proposal) => { try { sessionStorage.setItem(LOOKUP_REGISTER_KEY, p.register ?? ''); } catch { /* private mode */ } onNavigate('/ai-agents/lookups'); };
   const opened = (p: Proposal) => { void api(`/proposals/${p.proposal_id}/opened`, { method: 'POST', body: '{}' }).catch(() => {}); };
 
   const waiting = proposals.filter((p) => p.status === 'awaiting_approval');
@@ -150,7 +155,7 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
           <h2 className="as-h as-h-ok">Needs your OK ({waiting.length})</h2>
           {waiting.length === 0 && <p className="as-muted" data-testid="assistant-no-waiting">Nothing waiting.</p>}
           <ul className="as-cards" data-testid="assistant-proposals">
-            {waiting.slice(0, 6).map((p) => <Card key={p.proposal_id} p={p} busy={busy} decide={decide} opened={opened} />)}
+            {waiting.slice(0, 6).map((p) => <Card key={p.proposal_id} p={p} busy={busy} decide={decide} opened={opened} lookup={lookup} />)}
           </ul>
           {waiting.length > 6 && <p className="as-muted">{waiting.length - 6} more waiting.</p>}
         </div>
