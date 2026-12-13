@@ -289,7 +289,7 @@
     "src/components/FrontPageLights.tsx": "c4cef151ada5f3ec51d102f17760b3eb82134f30fc69a30c7387b8944c81131c",
     "src/components/GovernanceReadiness.tsx": "d5569260a73092d9b1bdd88f3ab8dc7c72183abf1aeb9db98e154ab4da5fafe9",
     "src/components/HistoricalAuditUpload.tsx": "eabe89f4d53139a6cfc45d2a79de60d9acd4ce01fcd2531685833edc75c6ab31",
-    "src/components/HomeView.tsx": "da07dd0dbbfd635a0cdecbfd385e7bd861c0ad9651b759c2c9d696b0f8c5be8c",
+    "src/components/HomeView.tsx": "ed63cd25281753010a2cb9f165f9545a67bb09c5d9e99ba925db90ff176dfb41",
     "src/components/HostedExecutionPanel.tsx": "e49c51a5a9de0c5546ab356fcaa2ede95f525e5236aae4d4791f934124e72bd6",
     "src/components/InfrastructureHealthWidget.tsx": "fdf4dc5a1df0888c723ee42d96494de514ae8e9061d2790fdfcb98d3343816da",
     "src/components/InlineNavLink.tsx": "c8697aee821a518c85057b523429be2d59c2d3d4fda531232a4b8d11d573623e",

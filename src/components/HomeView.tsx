@@ -150,7 +150,7 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
     <p className="gl-board-foot">
       <span><SearchCheck size={14} aria-hidden="true" /> Found in look-back <b>{formatZar(summary.would_have_protected_backtest)}</b> (not in net)</span>
       <span><CircleCheck size={14} aria-hidden="true" /> Cleared as genuine <b>{summary.cleared_fp_count}</b></span>
-      <button type="button" className="ct-link" onClick={() => onNavigate('/value-evidence')}>How each figure is worked out <ArrowRight size={14} aria-hidden="true" /></button>
+      <button type="button" className="ct-link" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value <ArrowRight size={14} aria-hidden="true" /></button>
     </p>
   );
 
