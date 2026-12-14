@@ -9,16 +9,16 @@ from openpyxl.utils import get_column_letter
 
 LIVE = 'Live'
 OWN = 'Live with your own file'
-PRACTICE = 'Works on practice data'
+PRACTICE = 'Works on sample data; unlocked for yours'
 NOTCONN = 'Ready, not connected'
 NEW = 'Built, not deployed yet'
 
 STATUS_KEY = [
     (LIVE, 'Works in the app with your organisation\'s own claims.'),
     (OWN, 'Works when you upload your own file (CSV or Excel).'),
-    (PRACTICE, 'Works, but on built-in fictional data. Not yet fed by your own claims.'),
+    (PRACTICE, 'On the sample site it runs on built-in fictional data. On an insurer-mode service it is unlocked and reads only that insurer\'s own records; it starts empty until the insurer adds them. Not yet checked one by one on insurer data.'),
     (NOTCONN, 'Built and labelled honestly, but needs an outside provider, contract or approval first.'),
-    (NEW, 'Built and tested on PR #90. Reaches the live site when PR #90 is merged and deployed.'),
+    (NEW, 'Built and tested. Reaches a live service when its pull request is merged and deployed.'),
 ]
 
 # (area, feature, where in the app, problem it fixes, what it does that human teams are not doing today,
@@ -50,6 +50,16 @@ F = [
   'Separation is built into storage, so it does not depend on people being careful.',
   'Each organisation gets its own workspace store and its own copy of files. Database row-level security is ready for the database mode.',
   LIVE),
+ ('Getting in and keeping insurers apart', 'Insurer data mode (your own claims)', 'Whole app (insurer service)',
+  'Insurers need to load their own test or real claims, not only fictional samples.',
+  'Refuses to start unless the safeguards are in place, so a missing setting can never expose an insurer\'s data.',
+  'A separate insurer service (CLAIMTRACE_DATA_MODE=insurer) unlocks every feature on the insurer\'s own data. It starts only with PostgreSQL over verified TLS, row-level security on every table, sign-in, a strong sign-in secret and a production build. Sample accounts and signed-out views are off.',
+  NEW),
+ ('Getting in and keeping insurers apart', 'Activity analytics', 'Ops',
+  'Managers need to see whether the team is using the system and what it is doing.',
+  'Counts the work automatically from the audit trail, with no extra reporting by staff.',
+  'Claims added, decisions recorded, AI drafts, exports, refused actions and people active over 7, 30 or 90 days. Counts only: no claim references, names or user identities. Administrators, compliance, executives and claims managers.',
+  NEW),
  ('Getting in and keeping insurers apart', 'Platform owner page', 'Platform owner',
   'The platform operator needs to run the service without opening insurers\' claims.',
   'Gives the operator an overview while keeping claim data out of reach.',
