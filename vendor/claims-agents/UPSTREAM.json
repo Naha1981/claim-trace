@@ -1,0 +1,14 @@
+{
+  "repository": "https://github.com/Naha1981/claims-agents",
+  "commit": "caff40b8021cc73ce4dad5151c95785b6980ca12",
+  "archive": "runtime.tar.gz",
+  "archive_sha256": "b6af81c20716bc39a5bc9d4e3ebcacef5f920f89a0f61fe2a70b8c8af4501062",
+  "license": "Apache-2.0 (LICENSE, NOTICE and LICENSING.md kept byte-for-byte). The package itself declares its prompt content as \"Proprietary prompt content\" owned by the claims-agents owner.",
+  "source_sha256": {
+    "claims-package.json": "e16bc753aaa0783bc50e3b87b25c0c251e1181ae66322992484195d02bbba035",
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "NOTICE": "d29d4c002bdaa13b14d134655f0d34787441ddb07acc1ba481f966ab1001581a",
+    "LICENSING.md": "e2741dbfc0f289c53b7a6bdbbce4ddca82155c5263ebd478ae19156975cc77b2"
+  },
+  "selected_use": "The four files are copied unchanged from ./ inside runtime.tar.gz. ClaimTrace's claims-agents bridge (server/claimsAgentsBridge.ts) reads the 11 agents and skills from claims-package.json at start-up, refuses to run if the file's SHA-256 differs, and never edits it. The engine, web UI and generic skills in the archive are not copied."
+}
