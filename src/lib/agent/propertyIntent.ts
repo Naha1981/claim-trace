@@ -18,7 +18,9 @@ const LOOK = /\b(go to|go and|go on|open|look|check|confirm|see|tell me|find out
 const MAPWORDS = /\b(google earth|google maps?|earth|satellite|aerial|street ?view|openstreetmap|osm|maps?)\b/;
 const PROPERTY = /\b(property|building|house|home|structure|dwelling|shack|open space|open land|vacant|empty (plot|stand|land)|stand|erf|plot|land)\b/;
 const STREET = '(street|st|road|rd|avenue|ave|drive|dr|crescent|cres|lane|ln|close|cl|way|place|pl|boulevard|blvd|highway|hwy|straat|weg|rylaan|laan)';
-const CLAIM = /\b([A-Z]{2,6}(?:-[A-Z0-9]{1,12}){1,4})\b/;
+/** The street words above as one fixed pattern (no pattern built at run time). */
+const STREET_WORD = /\b(street|st|road|rd|avenue|ave|drive|dr|crescent|cres|lane|ln|close|cl|way|place|pl|boulevard|blvd|highway|hwy|straat|weg|rylaan|laan)\b/i;
+const CLAIM = /\b([A-Z]{2,6}(?:-[A-Z0-9]{1,12}){1,4})\b/g;
 
 /** Tidies the cut-out address: trims joining words and punctuation at both ends. */
 function tidy(a: string): string {
@@ -48,8 +50,8 @@ export function detectPropertyLook(text: string): PropertyLookIntent | null {
   if (!PROPERTY.test(t)) return null;
   if (!LOOK.test(t) && !MAPWORDS.test(t)) return null;
   const address = extractAddress(text);
-  if (address.length < 5 || address.length > 200 || !/\d/.test(address) && !new RegExp(`\\b${STREET}\\b`, 'i').test(address)) return null;
-  const claim = [...text.matchAll(new RegExp(CLAIM, 'g'))].find((x) => /\d/.test(x[1]));
+  if (address.length < 5 || address.length > 200 || !/\d/.test(address) && !STREET_WORD.test(address)) return null;
+  const claim = [...text.matchAll(CLAIM)].find((x) => /\d/.test(x[1]));
   return {
     address,
     claimRef: claim ? claim[1] : '',

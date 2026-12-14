@@ -138,25 +138,44 @@ export const metresPerPixel = (lat: number, zoom = ZOOM) => (156543.03392 * Math
 const COLOURS: Record<BuildingNearby['source'], string> = { osm: '#1d4ed8', open_buildings: '#ea580c', http: '#7e22ce' };
 const SOURCE_NAMES: Record<BuildingNearby['source'], string> = { osm: 'OpenStreetMap building', open_buildings: 'Footprints file building', http: 'Outside source building' };
 
+type Attr = string | number;
+/** Escapes text for HTML or SVG: every value written into the overlay or the aerial page goes through this. */
+export function escapeMarkup(v: Attr): string {
+  return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+/** One element with escaped attributes; children are elements made by this function or escaped text. */
+function el(tag: string, attrs: Record<string, Attr>, children: string[] = []): string {
+  const a = Object.entries(attrs).map(([k, v]) => ' ' + k + '="' + escapeMarkup(v) + '"').join('');
+  return children.length ? '<' + tag + a + '>' + children.join('') + '</' + tag + '>' : '<' + tag + a + '/>';
+}
+const text = (v: Attr) => escapeMarkup(v);
+const px = (n: number) => Number(n.toFixed(1));
+
 /** The overlay drawn on the map: ring, address point, building dots and a legend. Plain SVG, no scripts. */
 export function overlaySvg(input: Pick<AgentInput, 'point' | 'radiusM' | 'marks'>, width: number, height: number): string {
   const cx = width / 2; const cy = height / 2;
   const r = input.radiusM / metresPerPixel(input.point.lat);
   const dots = input.marks.slice(0, 200).map((mk) => {
     const o = pixelOffset(input.point, mk);
-    return `<circle cx="${(cx + o.dx).toFixed(1)}" cy="${(cy + o.dy).toFixed(1)}" r="6" fill="${COLOURS[mk.source]}" stroke="white" stroke-width="2"/>`;
-  }).join('');
+    return el('circle', { cx: px(cx + o.dx), cy: px(cy + o.dy), r: 6, fill: COLOURS[mk.source], stroke: 'white', 'stroke-width': 2 });
+  });
   const used = [...new Set(input.marks.map((mk) => mk.source))];
+  const font = { 'font-family': 'sans-serif', 'font-size': 12, fill: '#0f172a' };
   const legend = [
-    `<rect x="10" y="${height - 34 - used.length * 18}" width="330" height="${26 + used.length * 18}" rx="6" fill="white" fill-opacity="0.92" stroke="#94a3b8"/>`,
-    `<text x="20" y="${height - 16 - used.length * 18}" font-family="sans-serif" font-size="12" fill="#0f172a">ClaimTrace: red ring = ${Math.round(input.radiusM)} m around the address point</text>`,
-    ...used.map((s, i) => `<circle cx="26" cy="${height - 14 - (used.length - 1 - i) * 18 - 4}" r="5" fill="${COLOURS[s]}"/><text x="38" y="${height - 14 - (used.length - 1 - i) * 18}" font-family="sans-serif" font-size="12" fill="#0f172a">${SOURCE_NAMES[s]}</text>`),
-  ].join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" style="position:absolute;left:0;top:0;pointer-events:none;z-index:10000">`
-    + `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}" fill="#dc2626" fill-opacity="0.08" stroke="#dc2626" stroke-width="3"/>`
-    + dots
-    + `<path d="M${cx} ${cy} l-9 -22 a10 10 0 1 1 18 0 z" fill="#dc2626" stroke="white" stroke-width="2"/><circle cx="${cx}" cy="${cy - 26}" r="3.5" fill="white"/>`
-    + legend + '</svg>';
+    el('rect', { x: 10, y: height - 34 - used.length * 18, width: 330, height: 26 + used.length * 18, rx: 6, fill: 'white', 'fill-opacity': 0.92, stroke: '#94a3b8' }),
+    el('text', { x: 20, y: height - 16 - used.length * 18, ...font }, [text(`ClaimTrace: red ring = ${Math.round(input.radiusM)} m around the address point`)]),
+    ...used.flatMap((s, i) => {
+      const y = height - 14 - (used.length - 1 - i) * 18;
+      return [el('circle', { cx: 26, cy: y - 4, r: 5, fill: COLOURS[s] }), el('text', { x: 38, y, ...font }, [text(SOURCE_NAMES[s])])];
+    }),
+  ];
+  return el('svg', { xmlns: 'http://www.w3.org/2000/svg', width, height, style: 'position:absolute;left:0;top:0;pointer-events:none;z-index:10000' }, [
+    el('circle', { cx, cy, r: px(r), fill: '#dc2626', 'fill-opacity': 0.08, stroke: '#dc2626', 'stroke-width': 3 }),
+    ...dots,
+    el('path', { d: `M${cx} ${cy} l-9 -22 a10 10 0 1 1 18 0 z`, fill: '#dc2626', stroke: 'white', 'stroke-width': 2 }),
+    el('circle', { cx, cy: cy - 26, r: 3.5, fill: 'white' }),
+    ...legend,
+  ]);
 }
 
 /** A self-contained page of aerial tiles around the point (no scripts from anywhere). */
@@ -169,13 +188,14 @@ export function aerialPage(template: string, attribution: string, centre: Point,
   const tiles: string[] = [];
   for (let tx = Math.floor(left / 256); tx <= Math.floor((left + width) / 256); tx++) {
     for (let ty = Math.floor(top / 256); ty <= Math.floor((top + height) / 256); ty++) {
-      const src = template.replace(/\{z\}|\{zoom\}/g, String(ZOOM)).replace('{x}', String(tx)).replace('{y}', String(ty)).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-      tiles.push(`<img src="${src}" style="position:absolute;left:${Math.round(tx * 256 - left)}px;top:${Math.round(ty * 256 - top)}px;width:256px;height:256px" alt="">`);
+      const src = template.replace(/\{z\}|\{zoom\}/g, String(ZOOM)).replace('{x}', String(tx)).replace('{y}', String(ty));
+      tiles.push(el('img', { src, alt: '', style: `position:absolute;left:${Math.round(tx * 256 - left)}px;top:${Math.round(ty * 256 - top)}px;width:256px;height:256px` }));
     }
   }
-  const esc = attribution.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  return `<!doctype html><html><head><meta charset="utf-8"><title>Aerial photo</title></head><body style="margin:0;background:#334155"><div id="map" style="position:relative;width:${width}px;height:${height}px;overflow:hidden">${tiles.join('')}`
-    + `<div style="position:absolute;right:0;bottom:0;background:#fffc;font:11px sans-serif;padding:2px 6px">Aerial photo: ${esc}</div></div></body></html>`;
+  const credit = el('div', { style: 'position:absolute;right:0;bottom:0;background:#fffc;font:11px sans-serif;padding:2px 6px' }, [text('Aerial photo: ' + attribution)]);
+  const head = el('head', {}, [el('meta', { charset: 'utf-8' }), el('title', {}, [text('Aerial photo')])]);
+  const body = el('body', { style: 'margin:0;background:#334155' }, [el('div', { id: 'map', style: `position:relative;width:${width}px;height:${height}px;overflow:hidden` }, [...tiles, credit])]);
+  return '<!doctype html>' + el('html', {}, [head, body]);
 }
 
 // ---------------- running ----------------

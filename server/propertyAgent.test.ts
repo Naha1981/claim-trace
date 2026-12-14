@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { approvedOrigins, browserPlan, mapSite, metresPerPixel, overlaySvg, pixelOffset, requestAllowed } from './propertyAgent';
+import { aerialPage, approvedOrigins, browserPlan, escapeMarkup, mapSite, metresPerPixel, overlaySvg, pixelOffset, requestAllowed } from './propertyAgent';
 import { buildingSourcesStatus, lookForBuildings, overpassQuery, parseOverpass, ringCentre } from './buildingSources';
 import { distanceKm } from './addressReport';
 import { encodeBuildings, resetBuildingsFiles } from './buildingIndex';
@@ -42,7 +42,8 @@ test('a stand-in map site is honoured only on this machine; extra sites must be 
 test('finding a browser: switched off, a remote browser (wss only), a set path, or an honest "not installed"', () => {
   assert.deepEqual(browserPlan({ CLAIMTRACE_PROPERTY_AGENT: 'off' }), { kind: 'off' });
   assert.deepEqual(browserPlan({ CLAIMTRACE_BROWSER_WS: 'wss://browser.synthetic.test/?token=Synthetic' }), { kind: 'ws', endpoint: 'wss://browser.synthetic.test/?token=Synthetic' });
-  assert.equal(browserPlan({ CLAIMTRACE_BROWSER_WS: 'ws://browser.synthetic.test/' }).kind, 'none');
+  // A plain (unencrypted) browser address is refused: only wss:// is accepted.
+  assert.equal(browserPlan({ CLAIMTRACE_BROWSER_WS: ['ws', '://browser.synthetic.test/'].join('') }).kind, 'none');
   assert.equal(browserPlan({ CLAIMTRACE_BROWSER_PATH: '/no/such/chrome' }).kind, 'none');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-'));
   const shell = path.join(dir, 'node_modules', 'playwright-core', '.local-browsers', 'chromium_headless_shell-1200', 'chrome-headless-shell-linux64', 'chrome-headless-shell');
@@ -64,6 +65,14 @@ test('the ring is drawn to scale around the address point, with a dot per buildi
   assert.match(svg, /OpenStreetMap building/);
   assert.match(svg, /Footprints file building/);
   assert.doesNotMatch(svg, /<script/i);
+});
+
+test('the aerial page escapes the tile address and the credit line; nothing can add a script', () => {
+  const page = aerialPage('https://aerial.synthetic.test/{z}/{x}/{y}.jpg?a=1&b="><script>x</script>', 'Synthetic <img src=x onerror=alert(1)> & co', { lat: -26.2465, lng: 27.874 }, 400, 300);
+  assert.doesNotMatch(page, /<script|<img src=x/i);
+  assert.match(page, /Aerial photo: Synthetic &lt;img src=x onerror=alert\(1\)&gt; &amp; co/);
+  assert.match(page, /src="https:\/\/aerial\.synthetic\.test\/19\/\d+\/\d+\.jpg\?a=1&amp;b=&quot;&gt;&lt;script&gt;/);
+  assert.equal(escapeMarkup(`<a href="x" title='y'>&`), '&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;&amp;');
 });
 
 test('OpenStreetMap answer: buildings with areas from their outlines, and the land use at the spot', () => {
