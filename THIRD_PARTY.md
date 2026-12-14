@@ -220,10 +220,27 @@ International License and credited to NVIDIA where Settings lists it.
 
 ## Register checks (Phase E)
 
-- No browser-automation package ships for register checks. The person opens and searches each
+- No browser automation is used for register checks. The person opens and searches each
   register in their own browser; ClaimTrace only records the page, the time and their screenshot.
-  `playwright-core` is no longer a production dependency (it remains a test-only tool through
-  `@playwright/test`).
+
+## Property agent (14 Dec 2026)
+
+- **playwright-core 1.65.1** (Apache License 2.0, Microsoft): a production dependency again, used
+  only by the property agent (`server/propertyAgent.ts`) to drive a headless Chromium on the open map.
+  Chromium headless shell is downloaded at build time by `playwright-core` (BSD-style Chromium
+  licence and its bundled notices); it is not stored in this repository.
+- **OpenStreetMap** data and map tiles: © OpenStreetMap contributors, Open Database Licence (ODbL)
+  1.0. The agent opens openstreetmap.org under its Tile Usage Policy and Nominatim Usage Policy: one
+  look at a time, an identifying user agent (`ClaimTrace-property-agent/1.0`), no bulk use. Building
+  data is read through the Overpass API (ODbL). The map pages in the screenshots carry
+  OpenStreetMap's own attribution.
+- **Google Open Buildings v3**: © Google, CC BY 4.0 or ODbL 1.0 (the user's choice). Attribution
+  is kept in the buildings file header (`scripts/import-buildings.ts --attribution`), and the source
+  is named in each answer.
+- **Microsoft Global ML Building Footprints**: © Microsoft, ODbL 1.0 (older releases CDLA
+  Permissive 2.0).
+- Aerial photo tiles are not used unless `CLAIMTRACE_AERIAL_TILES_URL` is set by an insurer
+  licensed to use them.
 
 ## Other notices
 

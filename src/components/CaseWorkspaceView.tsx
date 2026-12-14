@@ -28,6 +28,7 @@ import { apiFetch, formatZar, ROLE_LABELS } from '../utils/format';
 import { authHeader } from '../lib/auth/clientAuth';
 import type { NavRoute } from '../routes';
 import { safeErrorText } from '../lib/friendlyError';
+import { CaseAddressReport } from './AddressReport';
 
 type TabId =
   | 'overview'
@@ -474,6 +475,7 @@ export const CaseWorkspaceView: React.FC<{
 
         {tab === 'geospatial' && (
           <ul className="space-y-2">
+            <li className="list-none"><CaseAddressReport claimRef={claim.claim_id} /></li>
             {geoRecords.map((r) => <Record key={r.id} record={r} />)}
             <li className="text-xs text-slate-400 pt-1">Physical address checking: <a className="font-medium text-emerald-400 underline decoration-emerald-500/40 underline-offset-2 rounded-sm transition-colors hover:text-emerald-300 hover:decoration-emerald-300" href="/map-preview">open the maps checker</a>.</li>
           </ul>

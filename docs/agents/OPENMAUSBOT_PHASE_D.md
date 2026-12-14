@@ -60,7 +60,9 @@ specialist is missing or doubled.
 
 The five "general rules" bots say so in every answer: *"I use ClaimTrace's general claim rules for my
 area; my own rule set is not built yet."* That is honest: ClaimTrace has no dedicated rule set for
-those five yet, and `claims-agents` (which may have them) is still not reachable.
+those five yet. **Update 14 Dec:** `claims-agents` is now reachable and wired in through the bridge
+(PR #90) with 11 playbooks; these five bots keep the general rules, and keep saying so, until a
+playbook is mapped to each of them.
 
 **Permission levels, now enforced per bot:**
 - **Read only:** answers questions, raises no cards.

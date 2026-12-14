@@ -28,7 +28,7 @@ async function withScreen(fn: (h: { el: HTMLElement; type: (label: string, v: st
   app.use((req, _res, next) => { (req as express.Request & { authUser?: unknown }).authUser = { via: 'token', user: { role: 'claims_manager', tenant_id: 'ten_a', user_id: 'usr_lerato', email: 'lerato@insurer.test' } }; next(); });
   let imageCalls = 0;
   const counted = (async (u: string | URL | Request, i?: RequestInit) => { if (String(u).includes('/maps/api/streetview?')) imageCalls += 1; return google(u, i); }) as typeof fetch;
-  app.use('/api/v1', addressCheckRoutes({ GOOGLE_MAPS_API_KEY: KEY } as NodeJS.ProcessEnv, counted));
+  app.use('/api/v1', addressCheckRoutes({ GOOGLE_MAPS_API_KEY: KEY, CLAIMTRACE_STREETVIEW_ENABLED: 'true' } as NodeJS.ProcessEnv, counted));
   const srv = app.listen(0); await new Promise((r) => srv.once('listening', r));
   const base = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
   const realFetch = globalThis.fetch;
@@ -67,7 +67,8 @@ test('imagery exists: rooftop, capture date, Street View shown from memory, a pe
   await h.type('Claim reference', 'CLM-2026-00421');
   await h.type('Policy address', '8115 Vilakazi Street, Orlando West, Soweto');
   await h.click('Check address');
-  assert.match(h.q('verdict-precision')!.textContent!, /Rooftop.*Address matched to the rooftop of a single property\./);
+  assert.match(h.q('report-address_match')!.textContent!, /Address match.*Clear.*Found as a single property \(rooftop match\)\./);
+  assert.equal(h.q('report-address_match')!.closest('[data-testid="address-report"]')!.querySelectorAll('tbody tr').length, 7, 'all seven report lines');
   assert.match(h.q('verdict-imagery')!.textContent!, /Street View imagery exists at that point, captured in March 2019\./);
   assert.match(h.q('verdict-person')!.textContent!, /Needs a person.*Not yet confirmed/);
   await h.waitFor('street-view-image');
@@ -86,7 +87,8 @@ test('imagery exists: rooftop, capture date, Street View shown from memory, a pe
 test('no imagery: suburb only, no image requested, no picture on screen', () => withScreen(async (h) => {
   await h.type('Policy address', 'Farm Kareekloof 112, Sutherland');
   await h.click('Check address');
-  assert.match(h.q('verdict-precision')!.textContent!, /Suburb only.*Address matched to the suburb or area only/);
+  assert.match(h.q('report-address_match')!.textContent!, /High.*Found only as a suburb or town/);
+  assert.match(h.q('address-report-overall')!.textContent!, /Overall: High/);
   assert.match(h.q('verdict-imagery')!.textContent!, /No imagery.*There is no Street View imagery within 50 m of that point\./);
   assert.equal(h.q('street-view-image'), null);
   assert.equal(h.imageCalls(), 0);
@@ -94,4 +96,26 @@ test('no imagery: suburb only, no image requested, no picture on screen', () => 
   assert.match(h.q('verdict-person')!.textContent!, /Cannot tell.*recorded that the imagery is not enough to tell/);
   assert.doesNotMatch(h.text(), /verified/i);
   assert.match(h.text(), /Earlier checks in your organisation/);
+}));
+
+test('address report on screen: seen on two other claims, a document with a different address, six lines with severities', () => withScreen(async (h) => {
+  for (const ref of ['CLM-2026-00101', 'CLM-2026-00102']) {
+    const r = await fetch('/api/v1/address-checks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ address: '8115 Vilakazi St, Orlando West, Soweto', claim_ref: ref }) });
+    assert.equal(r.status, 201);
+  }
+  await h.type('Claim reference', 'CLM-2026-00103');
+  await h.type('Policy address', '8115 Vilakazi Street, Orlando West, Soweto');
+  await h.click('Add a document address');
+  await h.type('Document', 'Death certificate');
+  await h.type('Address on the document', '22 Mampuru Street, Atteridgeville');
+  await h.click('Check address');
+  await h.waitFor('address-report');
+  assert.match(h.q('report-seen_on')!.textContent!, /High.*Also on 2 other claims in your organisation: CLM-2026-00101 and CLM-2026-00102\./);
+  assert.match(h.q('report-documents')!.textContent!, /High.*Death certificate shows a different address from the policy\./);
+  assert.match(h.q('report-parlour_distance')!.textContent!, /Check.*No funeral parlour is linked/);
+  assert.match(h.q('report-reviewed_by')!.textContent!, /Check.*Not reviewed yet/);
+  assert.match(h.q('document-matches')!.textContent!, /Different.*Death certificate/);
+  await h.click('Does not match');
+  assert.match(h.q('report-reviewed_by')!.textContent!, /High.*lerato@insurer\.test on .*does not match the policy schedule\./);
+  assert.doesNotMatch(h.text(), /verified/i);
 }));

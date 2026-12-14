@@ -96,8 +96,8 @@ function EvidencePhoto({ evidenceId, alt }: { evidenceId?: string; alt: string }
   return <img src={src} alt={alt} className="w-full max-h-72 object-cover rounded-lg border border-slate-200" />;
 }
 
-/** With a Google key on the server, the Google check replaces the open-data screen entirely.
- *  Without one (or for signed-out visitors), the open-data screen stays and says how to switch Google on. */
+/** With a map service on the server and a signed-in user, the full address check replaces the open-data screen.
+ *  Otherwise (or for signed-out visitors) the open-data screen stays and says how to switch the full check on. */
 export function AddressVerificationView(props: { claimId?: string }) {
   const [google, setGoogle] = React.useState<'loading' | 'on' | 'off'>('loading');
   React.useEffect(() => {
@@ -112,8 +112,8 @@ export function AddressVerificationView(props: { claimId?: string }) {
   if (google === 'on') return <div className="max-w-2xl mx-auto p-4"><GoogleAddressCheck claimId={props.claimId} /></div>;
   return (
     <>
-      <p role="note" data-testid="google-check-off" className="max-w-2xl mx-auto mt-4 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-        The Google address check (rooftop match, Street View imagery and a person's confirmation) switches on when GOOGLE_MAPS_API_KEY is set on the server and you are signed in. Until then this open-data lookup is used.
+      <p role="note" data-testid="google-check-off" className="max-w-2xl mx-auto mt-4 text-xs text-slate-600 bg-slate-50 border border-slate-200 ns-light-surface rounded-lg px-3 py-2">
+        The full address check (five checks and the address report, then a person's review) is used when you are signed in and the server has a map service: GOOGLE_MAPS_API_KEY, the free OpenStreetMap service (CLAIMTRACE_GEOCODER=osm, the default on a live server), or an outside geocoder. Until then this open-data lookup is used.
       </p>
       <OpenDataAddressCheck {...props} />
     </>

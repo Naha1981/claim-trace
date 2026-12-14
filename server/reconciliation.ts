@@ -287,7 +287,12 @@ const shown = (field: IntakeField, v: string, state: ValueState = 'shown') =>
   (isPersonalField(field) ? (STATE_TEXT[state] ?? maskPersonal(field, v)) : v) || '—';
 const shownReason = (field: IntakeField, reason: string) => (isPersonalField(field) ? 'Held with the personal values, not in this pack' : reason);
 
-export function evidencePackPdf(claim: ClaimState, tenantEvents: ReconEvent[], generatedAt: string, generatedBy: string): Buffer {
+/** One address report as the address check hands it over (see server/addressReport.ts). Same organisation only. */
+export interface PackAddressReport { check_id: string; address: string; run_by: string; run_at: string; report: { overall: 'clear' | 'check' | 'high'; seen_on: string[]; lines: Array<{ label: string; severity: 'clear' | 'check' | 'high'; sentence: string }> } }
+export type AddressReportsHook = (tenant: string, claimRef: string) => PackAddressReport[];
+const SEVERITY_WORD = { clear: 'Clear', check: 'Check', high: 'High' } as const;
+
+export function evidencePackPdf(claim: ClaimState, tenantEvents: ReconEvent[], generatedAt: string, generatedBy: string, addressReports: PackAddressReport[] = []): Buffer {
   const d = new jsPDF();
   const green: [number, number, number] = [11, 122, 74];
   let y = 18;
@@ -345,6 +350,18 @@ export function evidencePackPdf(claim: ClaimState, tenantEvents: ReconEvent[], g
     line('A claim is counted once: the claim total is the largest single field effect, never the sum. Leakage means a rand effect is shown; a mismatch with no rand effect is unexplained and is not counted as leakage.', 8.5, 4);
   }
 
+  // The address report: one page-section per claim, from the latest address check. Leads for a person, never a finding.
+  line('Address report', 12, 2, true);
+  const latest = addressReports[0];
+  if (!latest) {
+    line('No address check has been run for this claim yet, so there is no address report.', 9, 4);
+  } else {
+    line(`${latest.address}. Checked ${latest.run_at.replace('T', ' ').slice(0, 16)} UTC by ${latest.run_by}. Overall: ${SEVERITY_WORD[latest.report.overall]}.`, 9, 2);
+    table(['Check', 'Severity', 'What it found'], latest.report.lines.map((l) => [l.label, SEVERITY_WORD[l.severity], l.sentence]), { 0: 38, 1: 18, 2: 126 });
+    if (addressReports.length > 1) line(`${addressReports.length - 1} earlier address check${addressReports.length > 2 ? 's' : ''} for this claim ${addressReports.length > 2 ? 'are' : 'is'} kept in ClaimTrace; this pack shows the latest.`, 8.5, 1);
+    line('Clear means nothing needs attention, Check means a person should look, High means look before paying. Each line is a lead for a person, never a finding. Thresholds are illustrative, not calibrated. Reuse is counted within this organisation only.', 8, 4);
+  }
+
   line('Hash-chain check', 12, 2, true);
   line(`Chain for this workspace: ${chain.checked_count} records, ${chain.valid ? 'intact' : 'BROKEN: ' + chain.reason}. Merkle root ${chain.merkle_root ?? 'none'}.`, 8.5, 1);
   line('Each record hash is sha256 over the previous hash, the content hash and the record identity, the same rule as the Evidence Vault. Changing or removing any record breaks every hash after it.', 8.5, 3);
@@ -361,7 +378,7 @@ export const DB_NOT_READY = 'Intake snapshots are not available: the workspace d
 export type LodgeHook = (who: { tenant: string; actor: string }, claimRef: string, fields: Partial<Record<IntakeField, string>>) => Promise<unknown>;
 export type CloseHook = (who: { tenant: string; actor: string }, claimRef: string) => Promise<unknown>;
 
-export function reconciliationRoutes(deps: { getStore: () => ReconStore | null; loginOn: () => boolean; today?: () => string; unavailable?: () => string | null; onLodged?: LodgeHook; onClosed?: CloseHook }): express.Router {
+export function reconciliationRoutes(deps: { getStore: () => ReconStore | null; loginOn: () => boolean; today?: () => string; unavailable?: () => string | null; onLodged?: LodgeHook; onClosed?: CloseHook; addressReports?: AddressReportsHook }): express.Router {
   const r = express.Router();
   const today = deps.today ?? (() => new Date().toISOString().slice(0, 10));
   r.use((_q, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
@@ -500,7 +517,7 @@ export function reconciliationRoutes(deps: { getStore: () => ReconStore | null; 
     const all = await s.events(w.tenant);
     const claim = deriveClaims(all.filter((e) => e.case_ref === ref), await resolverFor(s, w, ref))[0];
     if (!claim) return err(res, 404, 'NOT_FOUND', 'No intake snapshot for that claim in your workspace.');
-    const pdf = evidencePackPdf(claim, all, new Date().toISOString(), w.email);
+    const pdf = evidencePackPdf(claim, all, new Date().toISOString(), w.email, deps.addressReports?.(w.tenant, ref) ?? []);
     const safeName = ref.replace(/[^A-Za-z0-9._-]/g, '_');
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="ClaimTrace_Evidence_Pack_${safeName}.pdf"`);

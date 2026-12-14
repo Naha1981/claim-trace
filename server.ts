@@ -33,7 +33,7 @@ import { startCollisionRules, collisionRoutes, captureUploadFacts, debouncedRunn
 import { assertCoreStorageAllowed } from './server/coreStorage';
 import { WorkspaceRepo } from './server/workspaceDb';
 import {mapsApiRoutes, initMapsPersistence} from './server/mapsApi';
-import {addressCheckRoutes, initAddressCheckPersistence} from './server/googleAddressCheck';
+import {addressCheckRoutes, addressReportsForClaim, initAddressCheckPersistence} from './server/googleAddressCheck';
 import {teamRoomsRoutes} from './server/teamRooms';
 import {telcoApiRoutes, initTelcoPersistence} from './server/telcoApi';
 import {incidentControlRoutes} from './server/incidentControl';
@@ -400,6 +400,7 @@ async function startServer() {
     return frozen;
   }));
   app.use('/api/reconciliation',reconciliationRoutes({getStore:()=>reconStore,loginOn:()=>LOGIN_ON,unavailable:()=>recon.unavailable,
+    addressReports:(tenant,ref)=>addressReportsForClaim(tenant,ref),
     onLodged:(who,ref,fields)=>captureLodgeParties(parties.store,who,ref,fields),
     onClosed:async(who,ref)=>{await parties.store?.extendRetention(who.tenant,ref);await network.store?.extendRetention(who.tenant,ref);}}));
   app.use('/api/parties',partyRoutes({getStore:()=>parties.store,loginOn:()=>LOGIN_ON,unavailable:()=>parties.unavailable}));

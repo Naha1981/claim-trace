@@ -50,8 +50,8 @@ Screenshots (sample data): `docs/agents/openmausbot-phase-c/`
 | Assistant log page with spreadsheet download | **BUILT AND TESTED** (download and audit columns); page itself **PARTIAL** (no own test yet) | CSV now includes the task and every bot's answer |
 | Find connections across the sample book | **BUILT AND TESTED** | Uses only 4 fields per other case (case number, parlour, doctor group, bank-check result) |
 | Bots with their own separate chats (one chat per bot) | **PLANNED** | Phase D, with the bot builder |
-| Real AI answers | **NOT BUILT**, waits for decision D1 | Answers come from ClaimTrace's own rules ("No AI model connected yet" is shown) |
-| `claims-agents` engine wired in | **NOT BUILT**, no access | See section 4 |
+| Real AI answers | **BUILT** (updated 14 Dec) | Runs on your own key set in Render (`CLAIMTRACE_AI_API_KEY`), labelled "AI draft for human review", synthetic data only. Without a key, ClaimTrace's own rules answer and the screen says so. |
+| `claims-agents` engine wired in | **BUILT** (updated 14 Dec) | Access was granted; wired in through the claims-agents bridge (PR #90). See section 4. |
 
 ## 3. Non-negotiables, re-checked after Phase C
 
@@ -64,6 +64,8 @@ Screenshots (sample data): `docs/agents/openmausbot-phase-c/`
 | 5 | Notices kept; no MausBot name | **GREEN.** Build check passes. |
 
 ## 4. Access to `Naha1981/claims-agents`
+
+**Update 14 Dec:** access was granted and the engine is wired in through the claims-agents bridge (PR #90, `docs/ops/CLAIMS-AGENTS-BRIDGE.md`). The text below is the record from the time of Phase C.
 
 Still "403, not accessible". The connection this session uses can see 122 repositories, all public,
 none private. ClaimTrace being public was never the problem; the private one is. Private
