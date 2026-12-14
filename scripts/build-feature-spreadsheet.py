@@ -10,7 +10,6 @@ from openpyxl.utils import get_column_letter
 LIVE = 'Live'
 OWN = 'Live with your own file'
 PRACTICE = 'Works on practice data'
-PARTLY = 'Partly built'
 NOTCONN = 'Ready, not connected'
 NEW = 'Built, not deployed yet'
 
@@ -18,9 +17,8 @@ STATUS_KEY = [
     (LIVE, 'Works in the app with your organisation\'s own claims.'),
     (OWN, 'Works when you upload your own file (CSV or Excel).'),
     (PRACTICE, 'Works, but on built-in fictional data. Not yet fed by your own claims.'),
-    (PARTLY, 'Half-built: one part works today and another part is not built yet.'),
     (NOTCONN, 'Built and labelled honestly, but needs an outside provider, contract or approval first.'),
-    (NEW, 'Built and tested (PR #90). Not on the live site until it is merged and deployed.'),
+    (NEW, 'Built and tested on PR #90. Reaches the live site when PR #90 is merged and deployed.'),
 ]
 
 # (area, feature, where in the app, problem it fixes, what it does that human teams are not doing today,
@@ -180,9 +178,9 @@ F = [
   PRACTICE),
  ('Checks and leads', 'Address check', 'Address check',
   'Fake, reused or vague addresses are accepted without checking.',
-  'Gives every address a consistent precision grade instead of a guess.',
-  'Free map lookup with a precision grade (never "verified"). Paid Street View is off by default with a hard cap. The full five-check report (reuse, address type, distance from parlour, document mismatch) is still to build.',
-  PARTLY),
+  'Checks every address the same five ways, and spots the same address on other claims, which a person handling one claim at a time cannot see.',
+  'Five checks on each policy address, each marked Clear, Check or High with one sentence: how precisely the map finds it (never "verified"), the same address on other claims in your organisation with their claim numbers, the address type (home, business, institution, post box), the straight-line distance from the funeral parlour, and the address on each document. A person records the review. The one-page address report shows in the case file and in the evidence pack PDF. Uses free OpenStreetMap by default; Google, another geocoder, an address-type source, a parlour registry and a document service plug in through server settings with no rebuild. Street View stays off unless switched on, with a hard monthly cap.',
+  NEW),
  ('Checks and leads', 'Map check', 'Map check',
   'Staff look at maps on their phones and nothing is recorded.',
   'Saves each map view with a fingerprint and the person\'s note.',
@@ -433,7 +431,7 @@ for i, r in enumerate(F, 1):
 
 thin = Side(style='thin', color='BFBFBF')
 fill_head = PatternFill('solid', fgColor='0B5D4B')
-status_fill = {LIVE: 'C6EFCE', OWN: 'D9F2E6', PRACTICE: 'FFF2CC', PARTLY: 'FCE4D6', NOTCONN: 'E7E6E6', NEW: 'DDEBF7'}
+status_fill = {LIVE: 'C6EFCE', OWN: 'D9F2E6', PRACTICE: 'FFF2CC', NOTCONN: 'E7E6E6', NEW: 'DDEBF7'}
 widths = [5, 24, 30, 24, 42, 46, 52, 22]
 for c, w in enumerate(widths, 1):
     ws.column_dimensions[get_column_letter(c)].width = w
@@ -464,8 +462,6 @@ counts = Counter(r[6] for r in F)
 for name, meaning in STATUS_KEY:
     names = [f'#{i} {r[1]}' for i, r in enumerate(F, 1) if r[6] == name]
     which = '; '.join(names) if len(names) <= 6 else f'{len(names)} features: filter the Status column on the Features sheet.'
-    if name == PARTLY:
-        which += '. Works today: the address is looked up on a free map and graded rooftop, street, suburb-only or not found. Not built yet: reuse on other claims, address type, distance from the parlour, document mismatch, and the one-page address report.'
     s.append([name, counts.get(name, 0), meaning, which])
     s.cell(s.max_row, 1).fill = PatternFill('solid', fgColor=status_fill[name])
 s.append(['Total', len(F)]); s.cell(s.max_row, 1).font = Font(bold=True); s.cell(s.max_row, 2).font = Font(bold=True)

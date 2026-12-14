@@ -1,18 +1,24 @@
-// Address check against Google Maps Platform, server-side only.
+// Address check, server-side only. Five checks on one policy address, then a person decides.
 //
-// Three calls, never browser automation, never the Google Earth or Maps UI:
-//   1. Geocoding API v4: address -> point, granularity (rooftop / street range / suburb).
-//   2. Street View metadata (free, unlimited): is there imagery near the point, and from when.
-//   3. Street View Static image, only when step 2 said OK, streamed straight to the reviewer.
+//   1. Address match   a geocoder (Google, free OpenStreetMap, or any outside geocoder; see
+//                      addressProviders.ts) grades the match: rooftop / street / suburb only / not found.
+//   2. Seen on         the same address on other claims, in this organisation only.
+//   3. Address type    house, business, institution, post box, stand, street or area only.
+//   4. Distance        straight-line distance from the funeral parlour on the claim.
+//   5. Documents       the address on each document against the policy address.
+//   Reviewed by        a named person compares the property with the policy schedule.
+// The six lines are built in addressReport.ts, each with a severity (clear / check / high).
 //
-// Storage rule (Google Maps Platform terms forbid storing or rehosting Maps content):
-//   the image is NEVER stored, cached or written into the case file. It is fetched per view and
-//   sent with Cache-Control: no-store. A check record keeps only what the insurer typed, the
-//   pano_id, the capture date, the precision class, the geocoded point and the human conclusion.
-//   The pano_id is what lets anyone re-open the same view later.
+// Street View is off unless CLAIMTRACE_STREETVIEW_ENABLED=true and a Google key is set. When on:
+// metadata (free) says whether imagery exists; the image is fetched per view, streamed with
+// Cache-Control: no-store, under a hard monthly ceiling. Google Maps Platform terms forbid storing
+// Maps content, so the image is NEVER stored, cached or written into the case file.
 //
-// The result never says "verified". It states how precisely the address matched, whether imagery
-// exists, and whether a named person has compared the property with the policy schedule.
+// Storage: a check keeps only the normalised address, the point, the precision class, the address
+// type, the parlour name and point, the normalised document addresses, the flags, the pano_id and
+// capture date, who ran it, and the person's decision. Never what the geocoder wrote back.
+//
+// The result never says "verified".
 
 import express from 'express';
 import { randomUUID } from 'node:crypto';
@@ -20,26 +26,40 @@ import { rateLimit } from 'express-rate-limit';
 import { authUserOf } from './auth';
 import { canAccessObject, type Capability, type SpecRole } from './rbacMatrix';
 import { readState, writeState, stateExists, quarantineState } from './stateDb';
+import {
+  buildAddressReport, classifyAddressType, compareAddresses, displayAddress, distanceKm, normaliseAddress, otherClaimsWithAddress, reportFlags, thresholds,
+  type AddressReport, type AddressType, type DocMatch, type Point, type TypeResult,
+} from './addressReport';
+import { geocoderFor, outsideAddressType, outsideDocumentAddresses, outsideParlour, sourcesStatus, type Geocoder } from './addressProviders';
 
 export type Precision = 'rooftop' | 'street_range' | 'suburb_only' | 'not_resolved';
-export type ImageryStatus = 'exists' | 'none' | 'address_not_resolved' | 'unavailable';
+export type ImageryStatus = 'exists' | 'none' | 'address_not_resolved' | 'unavailable' | 'off';
 export type Conclusion = 'matches_schedule' | 'does_not_match' | 'cannot_tell';
 
+export interface ParlourOnCheck { name: string; point: Point | null; precision: Precision | null; source: 'your_list' | 'typed_address' | 'outside_registry' | 'location_unknown' }
+export interface DocumentOnCheck { document: string; address_normalised: string; match: DocMatch }
 export interface AddressCheckRecord {
   check_id: string;
   tenant_id: string;
   claim_ref: string;
-  address_input: string;          // the insurer's own policy address, as typed
-  precision: Precision;           // from Google's granularity value
+  address_normalised: string;     // the policy address, normalised (lower case, abbreviations spelled out)
+  precision: Precision;           // from the geocoder
   point: { lat: number; lng: number } | null;
   imagery: { status: ImageryStatus; pano_id: string | null; capture_date: string | null };
+  address_type: { type: AddressType; basis: string };
+  parlour: ParlourOnCheck | null;
+  documents: DocumentOnCheck[];
+  flags: string[];                // e.g. "address_match:high"; no addresses or names
   run_by: string;
   run_at: string;
   conclusion: null | { decision: Conclusion; note: string; by: string; by_user_id: string; at: string };
 }
 
 // Exactly the fields a stored record may carry. A test holds the persisted file to this list.
-export const STORED_FIELDS = ['check_id', 'tenant_id', 'claim_ref', 'address_input', 'precision', 'point', 'imagery', 'run_by', 'run_at', 'conclusion'] as const;
+export const STORED_FIELDS = ['check_id', 'tenant_id', 'claim_ref', 'address_normalised', 'precision', 'point', 'imagery', 'address_type', 'parlour', 'documents', 'flags', 'run_by', 'run_at', 'conclusion'] as const;
+
+export interface ParlourRecord { parlour_id: string; tenant_id: string; name: string; address_normalised: string; point: Point | null; precision: Precision; added_by: string; added_at: string }
+export const PARLOUR_FIELDS = ['parlour_id', 'tenant_id', 'name', 'address_normalised', 'point', 'precision', 'added_by', 'added_at'] as const;
 
 const GEOCODE_BASE = 'https://geocode.googleapis.com';
 const MAPS_BASE = 'https://maps.googleapis.com';
@@ -66,7 +86,7 @@ export function precisionOf(granularity: string | undefined): Precision {
   return 'suburb_only';
 }
 
-export interface GeocodeOutcome { precision: Precision; granularity: string | null; point: { lat: number; lng: number } | null; place_id: string | null; formatted_address: string | null; error?: string }
+export interface GeocodeOutcome { precision: Precision; granularity: string | null; point: { lat: number; lng: number } | null; place_id: string | null; formatted_address: string | null; types?: string[]; error?: string }
 export interface MetadataOutcome { status: ImageryStatus; google_status: string; pano_id: string | null; capture_date: string | null }
 
 export async function geocodeAddress(address: string, env: NodeJS.ProcessEnv, fetchImpl: typeof fetch = fetch): Promise<GeocodeOutcome> {
@@ -77,11 +97,12 @@ export async function geocodeAddress(address: string, env: NodeJS.ProcessEnv, fe
     const r = await fetchImpl(url, { headers: { 'X-Goog-Api-Key': key, accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
     if (r.status === 404) return { precision: 'not_resolved', granularity: null, point: null, place_id: null, formatted_address: null };
     if (!r.ok) return { precision: 'not_resolved', granularity: null, point: null, place_id: null, formatted_address: null, error: `Google geocoding answered HTTP ${r.status}` };
-    const j = await r.json() as { results?: Array<{ placeId?: string; formattedAddress?: string; granularity?: string; location?: { latitude?: number; longitude?: number } }> };
+    const j = await r.json() as { results?: Array<{ placeId?: string; formattedAddress?: string; granularity?: string; types?: unknown; location?: { latitude?: number; longitude?: number } }> };
     const first = j.results?.[0];
     const lat = first?.location?.latitude; const lng = first?.location?.longitude;
     if (!first || typeof lat !== 'number' || typeof lng !== 'number') return { precision: 'not_resolved', granularity: null, point: null, place_id: null, formatted_address: null };
-    return { precision: precisionOf(first.granularity), granularity: first.granularity ?? null, point: { lat, lng }, place_id: first.placeId ?? null, formatted_address: first.formattedAddress ?? null };
+    const types = Array.isArray(first.types) ? first.types.filter((t): t is string => typeof t === 'string' && /^[a-z0-9_]{2,40}$/.test(t)).slice(0, 20) : [];
+    return { precision: precisionOf(first.granularity), granularity: first.granularity ?? null, point: { lat, lng }, place_id: first.placeId ?? null, formatted_address: first.formattedAddress ?? null, types };
   } catch {
     return { precision: 'not_resolved', granularity: null, point: null, place_id: null, formatted_address: null, error: 'Google geocoding could not be reached' };
   }
@@ -132,7 +153,9 @@ export function verdictLines(r: Pick<AddressCheckRecord, 'precision' | 'imagery'
       ? 'There is no Street View imagery within 50 m of that point.'
       : r.imagery.status === 'address_not_resolved'
         ? 'No imagery check was possible because the address did not resolve.'
-        : `The imagery check could not run${unavailableReason ? ` (${unavailableReason})` : ''}. This is a data gap, not a finding.`;
+        : r.imagery.status === 'off'
+          ? 'Street View is switched off on this server, so no imagery check was made.'
+          : `The imagery check could not run${unavailableReason ? ` (${unavailableReason})` : ''}. This is a data gap, not a finding.`;
   const c = r.conclusion;
   const when = c ? new Date(c.at).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : '';
   const person = !c
@@ -147,26 +170,61 @@ export function verdictLines(r: Pick<AddressCheckRecord, 'precision' | 'imagery'
 
 // ---- store (tenant-scoped, persisted through stateDb like the other subsystems) ----
 const checks = new Map<string, AddressCheckRecord>();
+const parlours = new Map<string, ParlourRecord>();
 const usage = { month: '', geocode: 0, image: 0 };
 let persistFile: string | null = null;
 
 function snapshot() {
-  return JSON.stringify({ version: 1, checks: [...checks.values()].map(pickStored), usage });
+  return JSON.stringify({ version: 1, checks: [...checks.values()].map(pickStored), parlours: [...parlours.values()].map(pickParlour), usage });
 }
-function pickStored(r: AddressCheckRecord): AddressCheckRecord {
+function pick<T>(r: T, fields: readonly string[]): T {
   const out = {} as Record<string, unknown>;
-  for (const k of STORED_FIELDS) out[k] = r[k];
-  return out as unknown as AddressCheckRecord;
+  for (const k of fields) out[k] = (r as Record<string, unknown>)[k];
+  return out as T;
+}
+function pickStored(r: AddressCheckRecord): AddressCheckRecord { return pick(r, STORED_FIELDS); }
+function pickParlour(r: ParlourRecord): ParlourRecord { return pick(r, PARLOUR_FIELDS); }
+const PRECISION_SET: Precision[] = ['rooftop', 'street_range', 'suburb_only', 'not_resolved'];
+const ADDRESS_TYPES: AddressType[] = ['residential', 'business', 'institution', 'postal', 'stand_or_farm', 'street_only', 'area_only', 'unknown'];
+const DOC_MATCHES: DocMatch[] = ['same', 'same_street', 'same_area', 'different'];
+const PARLOUR_SOURCES: ParlourOnCheck['source'][] = ['your_list', 'typed_address', 'outside_registry', 'location_unknown'];
+const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
+const pointOf = (v: unknown): Point | null => {
+  const p = v as { lat?: unknown; lng?: unknown } | null;
+  return p && typeof p.lat === 'number' && typeof p.lng === 'number' && Number.isFinite(p.lat) && Number.isFinite(p.lng) ? { lat: p.lat, lng: p.lng } : null;
+};
+/** Rebuilds a saved check field by field. Checks saved before this version kept the typed address;
+ * it is normalised on load, and the typed form is not written back. */
+function fromSaved(raw: Record<string, unknown>): AddressCheckRecord | null {
+  if (typeof raw.check_id !== 'string' || typeof raw.tenant_id !== 'string') return null;
+  const address_normalised = normaliseAddress(str(raw.address_normalised, 300) || str(raw.address_input, 300));
+  const precision = PRECISION_SET.includes(raw.precision as Precision) ? raw.precision as Precision : 'not_resolved';
+  const point = pointOf(raw.point);
+  const im = (raw.imagery ?? {}) as Record<string, unknown>;
+  const imagery = { status: (['exists', 'none', 'address_not_resolved', 'unavailable', 'off'].includes(im.status as string) ? im.status : 'unavailable') as ImageryStatus, pano_id: str(im.pano_id, 200) || null, capture_date: str(im.capture_date, 20) || null };
+  const at = (raw.address_type ?? {}) as Record<string, unknown>;
+  const address_type = ADDRESS_TYPES.includes(at.type as AddressType) ? { type: at.type as AddressType, basis: str(at.basis, 240) } : classifyAddressType(address_normalised);
+  const pr = raw.parlour as Record<string, unknown> | null | undefined;
+  const parlour: ParlourOnCheck | null = pr && typeof pr.name === 'string' ? { name: str(pr.name, 120), point: pointOf(pr.point), precision: PRECISION_SET.includes(pr.precision as Precision) ? pr.precision as Precision : null, source: PARLOUR_SOURCES.includes(pr.source as ParlourOnCheck['source']) ? pr.source as ParlourOnCheck['source'] : 'location_unknown' } : null;
+  const documents = Array.isArray(raw.documents) ? (raw.documents as Array<Record<string, unknown>>).slice(0, 10).map((d) => ({ document: str(d.document, 60), address_normalised: str(d.address_normalised, 300), match: (DOC_MATCHES.includes(d.match as DocMatch) ? d.match : 'different') as DocMatch })).filter((d) => d.document) : [];
+  const flags = Array.isArray(raw.flags) ? (raw.flags as unknown[]).filter((f): f is string => typeof f === 'string' && /^[a-z_]+:(check|high)$/.test(f)).slice(0, 10) : [];
+  const c = raw.conclusion as Record<string, unknown> | null | undefined;
+  const conclusion = c && ['matches_schedule', 'does_not_match', 'cannot_tell'].includes(c.decision as string) ? { decision: c.decision as Conclusion, note: str(c.note, 500), by: str(c.by, 200), by_user_id: str(c.by_user_id, 100), at: str(c.at, 40) } : null;
+  return { check_id: raw.check_id, tenant_id: raw.tenant_id, claim_ref: str(raw.claim_ref, 64), address_normalised, precision, point, imagery, address_type, parlour, documents, flags, run_by: str(raw.run_by, 200), run_at: str(raw.run_at, 40), conclusion };
 }
 function persist() { if (persistFile) writeState(persistFile, snapshot()); }
 export function initAddressCheckPersistence(file: string) {
   persistFile = file;
   if (!stateExists(file)) return;
   try {
-    const s = JSON.parse(readState(file) ?? '') as { version: number; checks: AddressCheckRecord[]; usage?: typeof usage };
+    const s = JSON.parse(readState(file) ?? '') as { version: number; checks: Array<Record<string, unknown>>; parlours?: Array<Record<string, unknown>>; usage?: typeof usage };
     if (s.version !== 1 || !Array.isArray(s.checks)) throw new Error('bad snapshot');
-    checks.clear();
-    for (const c of s.checks) checks.set(c.check_id, pickStored(c));
+    checks.clear(); parlours.clear();
+    for (const raw of s.checks) { const c = fromSaved(raw); if (c) checks.set(c.check_id, c); }
+    for (const p of Array.isArray(s.parlours) ? s.parlours : []) {
+      if (typeof p.parlour_id !== 'string' || typeof p.tenant_id !== 'string' || typeof p.name !== 'string') continue;
+      parlours.set(p.parlour_id, { parlour_id: p.parlour_id, tenant_id: p.tenant_id, name: str(p.name, 120), address_normalised: str(p.address_normalised, 300), point: pointOf(p.point), precision: PRECISION_SET.includes(p.precision as Precision) ? p.precision as Precision : 'not_resolved', added_by: str(p.added_by, 200), added_at: str(p.added_at, 40) });
+    }
     // Copy only the three known counters; never merge saved objects wholesale.
     if (s.usage && typeof s.usage.month === 'string') {
       usage.month = s.usage.month;
@@ -178,7 +236,7 @@ export function initAddressCheckPersistence(file: string) {
     console.error(`[address-check] saved state at ${file} was unreadable and was quarantined: ${(e as Error).message}`);
   }
 }
-export function resetAddressChecks() { checks.clear(); usage.month = ''; usage.geocode = 0; usage.image = 0; persistFile = null; }
+export function resetAddressChecks() { checks.clear(); parlours.clear(); usage.month = ''; usage.geocode = 0; usage.image = 0; persistFile = null; }
 
 function monthNow() { return new Date().toISOString().slice(0, 7); }
 function capOf(env: NodeJS.ProcessEnv, name: string, dflt: number) { const n = Number(env[name]); return Number.isFinite(n) && n >= 0 ? n : dflt; }
@@ -190,6 +248,33 @@ function spend(kind: 'geocode' | 'image', env: NodeJS.ProcessEnv): boolean {
   usage[kind] += 1;
   return true;
 }
+export const streetViewEnabled = (env: NodeJS.ProcessEnv) => env.CLAIMTRACE_STREETVIEW_ENABLED === 'true' && Boolean(googleKey(env));
+
+// ---- the report ----
+/** Other claims in the SAME organisation with this address. Never looks across organisations. */
+function seenOn(c: AddressCheckRecord, env: NodeJS.ProcessEnv): string[] {
+  const sameOrg = [...checks.values()].filter((x) => x.tenant_id === c.tenant_id);
+  return otherClaimsWithAddress(c, sameOrg, thresholds(env).reuseMetres);
+}
+export function reportFor(c: AddressCheckRecord, env: NodeJS.ProcessEnv = process.env): AddressReport & { seen_on: string[] } {
+  const seen_on = seenOn(c, env);
+  const report = buildAddressReport({
+    precision: c.precision, address_type: c.address_type, seen_on, point: c.point,
+    parlour: c.parlour ? { name: c.parlour.name, point: c.parlour.point, precision: c.parlour.precision } : null,
+    documents: c.documents.map((d) => ({ document: d.document, match: d.match })),
+    conclusion: c.conclusion, env,
+  });
+  return { ...report, seen_on };
+}
+function refreshFlags(c: AddressCheckRecord, env: NodeJS.ProcessEnv) { c.flags = reportFlags(reportFor(c, env)); }
+
+/** Every address report for one claim in one organisation, newest first. Used by the evidence pack. */
+export function addressReportsForClaim(tenantId: string, claimRef: string, env: NodeJS.ProcessEnv = process.env) {
+  return [...checks.values()]
+    .filter((c) => c.tenant_id === tenantId && c.claim_ref === claimRef)
+    .sort((a, b) => b.run_at.localeCompare(a.run_at))
+    .map((c) => ({ check_id: c.check_id, address: displayAddress(c.address_normalised), run_by: c.run_by, run_at: c.run_at, report: reportFor(c, env) }));
+}
 
 // ---- routes ----
 interface Subject { role: SpecRole; tenant_id: string; user_id: string; name: string }
@@ -197,13 +282,16 @@ const KNOWN_ROLES: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assess
 // Running a check and recording the conclusion are claims-staff work; reading is wider.
 const RUN: Capability[] = ['raise_indicator'];
 const READ: Capability[] = ['view_claim_indicators', 'view_evidence', 'view_audit_log'];
+// The parlour list is setup: claims staff or whoever manages the organisation's integrations.
+const PARLOUR_EDIT: Capability[] = ['raise_indicator', 'manage_integrations'];
 
-export function addressCheckRoutes(env: NodeJS.ProcessEnv = process.env, fetchImpl: typeof fetch = fetch): express.Router {
+export function addressCheckRoutes(env: NodeJS.ProcessEnv = process.env, fetchImpl: typeof fetch = fetch, opts: { sleep?: (ms: number) => Promise<void> } = {}): express.Router {
   const r = express.Router();
   r.use('/address-checks', rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: { code: 'RATE_LIMITED', message: 'Too many address checks. Wait a minute and try again.' } } }));
+  const geocoder: Geocoder = geocoderFor(env, fetchImpl, (a) => geocodeAddress(a, env, fetchImpl), opts.sleep);
 
   const err = (res: express.Response, status: number, code: string, message: string) => res.status(status).json({ error: { code, message } });
-  // Signed-in accounts only, whatever the host's login setting: a check spends the insurer's own Google
+  // Signed-in accounts only, whatever the host's login setting: a check spends the insurer's own
   // allowance, and the person's name goes on the record. Tenant and role come from the token, never headers.
   function authorize(req: express.Request, res: express.Response, caps: Capability[], what: string): Subject | null {
     const auth = authUserOf(req);
@@ -215,32 +303,131 @@ export function addressCheckRoutes(env: NodeJS.ProcessEnv = process.env, fetchIm
     return null;
   }
   const own = (s: Subject, id: string) => { const c = checks.get(id); return c && c.tenant_id === s.tenant_id ? c : null; };
-  const view = (c: AddressCheckRecord, extra: Record<string, unknown> = {}) => ({ ...c, verdict: verdictLines(c, extra.unavailable_reason as string | undefined), ...extra });
+  const view = (c: AddressCheckRecord, extra: Record<string, unknown> = {}) => ({ ...c, address: displayAddress(c.address_normalised), verdict: verdictLines(c, extra.unavailable_reason as string | undefined), report: reportFor(c, env), ...extra });
+  /** One billable geocode, counted against the monthly ceiling. Null when the ceiling is reached. */
+  async function geocode(address: string) {
+    if (geocoder.billable && !spend('geocode', env)) return null;
+    return geocoder.geocode(address);
+  }
+  function documentsFrom(input: unknown, policyNorm: string): DocumentOnCheck[] | string {
+    if (input === undefined || input === null) return [];
+    if (!Array.isArray(input) || input.length > 10) return 'Add up to 10 document addresses.';
+    const out: DocumentOnCheck[] = [];
+    for (const d of input as Array<Record<string, unknown>>) {
+      const document = typeof d?.document === 'string' ? d.document.replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 60) : '';
+      const address = typeof d?.address === 'string' ? d.address.trim() : '';
+      if (!document && !address) continue;
+      if (!document || address.length < 5 || address.length > 300) return 'Each document needs its name and the address it shows (5 to 300 characters).';
+      const address_normalised = normaliseAddress(address);
+      out.push({ document, address_normalised, match: compareAddresses(policyNorm, address_normalised) });
+    }
+    return out;
+  }
+  const tenantParlours = (tenant: string) => [...parlours.values()].filter((p) => p.tenant_id === tenant).sort((a, b) => a.name.localeCompare(b.name));
+  async function parlourFor(s: Subject, input: unknown): Promise<ParlourOnCheck | null | { error: string; status: number; code: string }> {
+    if (input === undefined || input === null || input === '') return null;
+    const p = input as { parlour_id?: unknown; name?: unknown; address?: unknown };
+    if (typeof p.parlour_id === 'string' && p.parlour_id) {
+      const hit = parlours.get(p.parlour_id);
+      if (!hit || hit.tenant_id !== s.tenant_id) return { status: 404, code: 'NOT_FOUND', error: 'That parlour is not on your organisation\'s list.' };
+      return { name: hit.name, point: hit.point, precision: hit.precision, source: 'your_list' };
+    }
+    const name = typeof p.name === 'string' ? p.name.replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 120) : '';
+    if (!name) return null;
+    const listed = tenantParlours(s.tenant_id).find((x) => normaliseAddress(x.name) === normaliseAddress(name));
+    if (listed) return { name: listed.name, point: listed.point, precision: listed.precision, source: 'your_list' };
+    const address = typeof p.address === 'string' ? p.address.trim() : '';
+    if (address.length >= 5 && address.length <= 300) {
+      const g = await geocode(address);
+      if (!g) return { status: 429, code: 'MONTHLY_CEILING', error: 'This month\'s address-check ceiling is reached. It resets on the 1st.' };
+      if (g.point) return { name, point: g.point, precision: g.precision, source: 'typed_address' };
+    }
+    const outside = await outsideParlour(env, fetchImpl, name);
+    if (outside) return { name: outside.name, point: outside.point, precision: 'rooftop', source: 'outside_registry' };
+    return { name, point: null, precision: null, source: 'location_unknown' };
+  }
 
   r.get('/address-checks/status', (req, res) => {
-    res.json({ configured: Boolean(googleKey(env)), signed_in: Boolean(authUserOf(req)), provider: 'Google Maps Platform (Geocoding v4, Street View metadata, Street View Static)', storage: 'Only the pano_id, capture date, precision class, geocoded point and the person\'s conclusion are stored. Images are never stored.' });
+    res.json({
+      configured: geocoder.configured, signed_in: Boolean(authUserOf(req)),
+      provider: geocoder.id === 'google' ? 'Google Maps Platform (Geocoding v4, Street View metadata, Street View Static)' : geocoder.label,
+      sources: sourcesStatus(env, geocoder),
+      thresholds: thresholds(env),
+      storage: 'Only the normalised address, the point, the precision class, the address type, the parlour name and point, the normalised document addresses, the flags, the Street View pano_id and capture date, and the person\'s conclusion are stored. Images are never stored.',
+    });
+  });
+
+  // ---- the organisation's parlour list ----
+  r.get('/address-checks/parlours', (req, res) => {
+    const s = authorize(req, res, [...READ, ...PARLOUR_EDIT], 'read the parlour list'); if (!s) return;
+    res.json({ items: tenantParlours(s.tenant_id).map((p) => ({ ...p, address: displayAddress(p.address_normalised) })) });
+  });
+  r.post('/address-checks/parlours', async (req, res) => {
+    const s = authorize(req, res, PARLOUR_EDIT, 'change the parlour list'); if (!s) return;
+    const name = typeof req.body?.name === 'string' ? req.body.name.replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 120) : '';
+    const address = typeof req.body?.address === 'string' ? req.body.address.trim() : '';
+    if (name.length < 2) return err(res, 400, 'VALIDATION_ERROR', 'Enter the parlour\'s name.');
+    if (tenantParlours(s.tenant_id).length >= 500) return err(res, 409, 'LIST_FULL', 'Your parlour list holds 500 entries. Remove one first.');
+    if (tenantParlours(s.tenant_id).some((p) => normaliseAddress(p.name) === normaliseAddress(name))) return err(res, 409, 'ALREADY_LISTED', 'A parlour with that name is already on your list.');
+    let point: Point | null = null; let precision: Precision = 'not_resolved';
+    const lat = Number(req.body?.lat); const lng = Number(req.body?.lng);
+    if (req.body?.lat !== undefined && req.body?.lng !== undefined && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) { point = { lat, lng }; precision = 'rooftop'; }
+    else {
+      if (address.length < 5 || address.length > 300) return err(res, 400, 'VALIDATION_ERROR', 'Enter the parlour\'s street address (5 to 300 characters), or its map point.');
+      if (!geocoder.configured) return err(res, 503, geocoder.id === 'google' ? 'GOOGLE_KEY_MISSING' : 'GEOCODER_MISSING', geocoder.missing);
+      const g = await geocode(address);
+      if (!g) return err(res, 429, 'MONTHLY_CEILING', 'This month\'s address-check ceiling is reached. It resets on the 1st.');
+      point = g.point; precision = g.precision;
+      if (!point) return err(res, 422, 'NOT_RESOLVED', 'That parlour address could not be found. Check the spelling, or enter its map point.');
+    }
+    const rec: ParlourRecord = { parlour_id: `plr_${randomUUID().replace(/-/g, '').slice(0, 16)}`, tenant_id: s.tenant_id, name, address_normalised: normaliseAddress(address), point, precision, added_by: s.name, added_at: new Date().toISOString() };
+    parlours.set(rec.parlour_id, rec);
+    persist();
+    res.status(201).json({ ...rec, address: displayAddress(rec.address_normalised) });
+  });
+  r.delete('/address-checks/parlours/:id', (req, res) => {
+    const s = authorize(req, res, PARLOUR_EDIT, 'change the parlour list'); if (!s) return;
+    const p = parlours.get(String(req.params.id));
+    if (!p || p.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'No such parlour on your organisation\'s list.');
+    parlours.delete(p.parlour_id);
+    persist();
+    res.json({ ok: true });
   });
 
   r.post('/address-checks', async (req, res) => {
     const s = authorize(req, res, RUN, 'run an address check'); if (!s) return;
-    if (!googleKey(env)) return err(res, 503, 'GOOGLE_KEY_MISSING', 'The Google address check is not switched on for this server. Add GOOGLE_MAPS_API_KEY in the server settings.');
+    if (!geocoder.configured) return err(res, 503, geocoder.id === 'google' ? 'GOOGLE_KEY_MISSING' : 'GEOCODER_MISSING', geocoder.missing);
     const address = typeof req.body?.address === 'string' ? req.body.address.trim() : '';
-    const claim_ref = typeof req.body?.claim_ref === 'string' ? req.body.claim_ref.trim().slice(0, 64) : '';
+    const claim_ref = typeof req.body?.claim_ref === 'string' ? req.body.claim_ref.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 64) : '';
     if (address.length < 5 || address.length > 300) return err(res, 400, 'VALIDATION_ERROR', 'Enter the policy address (5 to 300 characters).');
-    if (!spend('geocode', env)) return err(res, 429, 'MONTHLY_CEILING', 'This month\'s address-check ceiling is reached. It resets on the 1st.');
-    const g = await geocodeAddress(address, env, fetchImpl);
-    // Metadata is free and unlimited; it only runs when the address resolved to a point.
-    const m: MetadataOutcome = g.point ? await streetViewMetadata(g.point, env, fetchImpl) : { status: 'address_not_resolved', google_status: 'SKIPPED', pano_id: null, capture_date: null };
+    const address_normalised = normaliseAddress(address);
+    let documents = documentsFrom(req.body?.documents, address_normalised);
+    if (typeof documents === 'string') return err(res, 400, 'VALIDATION_ERROR', documents);
+    const g = await geocode(address);
+    if (!g) return err(res, 429, 'MONTHLY_CEILING', 'This month\'s address-check ceiling is reached. It resets on the 1st.');
+    const parlour = await parlourFor(s, req.body?.parlour);
+    if (parlour && 'error' in parlour) return err(res, parlour.status, parlour.code, parlour.error);
+    if (!documents.length && claim_ref) documents = documentsFrom(await outsideDocumentAddresses(env, fetchImpl, claim_ref), address_normalised) as DocumentOnCheck[];
+    // Street View only when switched on. Metadata is free; it only runs when the address resolved to a point.
+    const m: MetadataOutcome = !streetViewEnabled(env)
+      ? { status: 'off', google_status: 'OFF', pano_id: null, capture_date: null }
+      : g.point ? await streetViewMetadata(g.point, env, fetchImpl) : { status: 'address_not_resolved', google_status: 'SKIPPED', pano_id: null, capture_date: null };
+    // Address type: the outside source when one is plugged in, the built-in rules otherwise or when it fails.
+    const outside = await outsideAddressType(env, fetchImpl, { address_normalised, point: g.point });
+    const builtIn = classifyAddressType(address_normalised, g.types);
+    const address_type: TypeResult = outside && 'type' in outside ? outside : outside ? { ...builtIn, basis: `${builtIn.basis} (the outside address-type source ${outside.error}, so the built-in rules were used)` } : builtIn;
     const rec: AddressCheckRecord = {
-      check_id: `adc_${randomUUID().replace(/-/g, '').slice(0, 16)}`, tenant_id: s.tenant_id, claim_ref, address_input: address,
+      check_id: `adc_${randomUUID().replace(/-/g, '').slice(0, 16)}`, tenant_id: s.tenant_id, claim_ref, address_normalised,
       precision: g.precision, point: g.point, imagery: { status: m.status, pano_id: m.pano_id, capture_date: m.capture_date },
+      address_type, parlour, documents, flags: [],
       run_by: s.name, run_at: new Date().toISOString(), conclusion: null,
     };
     checks.set(rec.check_id, rec);
+    refreshFlags(rec, env);
     persist();
     const unavailable_reason = g.error ?? (m.status === 'unavailable' ? `Street View answered ${m.google_status}` : undefined);
-    // formatted_address and granularity are shown once, never stored.
-    res.status(201).json(view(rec, { formatted_address: g.formatted_address, granularity: g.granularity, unavailable_reason }));
+    // What was typed and what the geocoder wrote back are shown once, never stored.
+    res.status(201).json(view(rec, { address_input: address, formatted_address: g.formatted_address, unavailable_reason, distance_km: rec.parlour?.point && rec.point ? Math.round(distanceKm(rec.point, rec.parlour.point) * 10) / 10 : null }));
   });
 
   r.get('/address-checks', (req, res) => {
@@ -257,13 +444,26 @@ export function addressCheckRoutes(env: NodeJS.ProcessEnv = process.env, fetchIm
     res.json(view(c));
   });
 
+  // Documents can be added after the check, as they arrive. The list replaces the earlier one.
+  r.post('/address-checks/:id/documents', (req, res) => {
+    const s = authorize(req, res, RUN, 'add document addresses'); if (!s) return;
+    const c = own(s, String(req.params.id));
+    if (!c) return err(res, 404, 'NOT_FOUND', 'No such address check in your organisation.');
+    const documents = documentsFrom(req.body?.documents, c.address_normalised);
+    if (typeof documents === 'string') return err(res, 400, 'VALIDATION_ERROR', documents);
+    c.documents = documents;
+    refreshFlags(c, env);
+    persist();
+    res.json(view(c));
+  });
+
   // The image is fetched from Google for this one view and streamed through. Nothing is kept.
   r.get('/address-checks/:id/street-view', async (req, res) => {
     const s = authorize(req, res, READ, 'view Street View'); if (!s) return;
     const c = own(s, String(req.params.id));
     if (!c) return err(res, 404, 'NOT_FOUND', 'No such address check in your organisation.');
     if (c.imagery.status !== 'exists' || !c.imagery.pano_id) return err(res, 404, 'NO_IMAGERY', 'There is no Street View imagery for this check.');
-    if (!googleKey(env)) return err(res, 503, 'GOOGLE_KEY_MISSING', 'The Google address check is not switched on for this server.');
+    if (!streetViewEnabled(env)) return err(res, 503, 'STREETVIEW_OFF', 'Street View is switched off on this server.');
     if (!spend('image', env)) return err(res, 429, 'MONTHLY_CEILING', 'This month\'s Street View image ceiling is reached. It resets on the 1st.');
     try {
       const g = await fetchImpl(streetViewImageUrl(c.imagery.pano_id, env), { signal: AbortSignal.timeout(15_000) });
@@ -290,6 +490,7 @@ export function addressCheckRoutes(env: NodeJS.ProcessEnv = process.env, fetchIm
     const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 500) : '';
     if (decision === 'matches_schedule' && c.precision === 'not_resolved') return err(res, 409, 'NOT_RESOLVED', 'The address did not resolve, so there is nothing to compare with the schedule.');
     c.conclusion = { decision, note, by: s.name, by_user_id: s.user_id, at: new Date().toISOString() };
+    refreshFlags(c, env);
     persist();
     res.json(view(c));
   });

@@ -18,24 +18,30 @@ What the AI does: it writes plain-English drafts (agent chat, team chat, researc
 
 **Synthetic data only.** AI drafts run only on this synthetic-data host. On a host holding a real insurer's data, the AI connection refuses by design. Do not promise AI drafts on an insurer's live claims.
 
-## 2b. Turn on the Google address check
-In Google Cloud, enable **Geocoding API** and **Street View Static API** on one key and restrict the key to those two APIs. In Render → claimtrace-test → Environment add `GOOGLE_MAPS_API_KEY` = that key. Save and redeploy.
+## 2b. The address check and address report
+The address check works on a live server with no extra setting: with no Google key it uses the free OpenStreetMap service (one lookup a second). For rooftop-level matches, add a Google key: in Google Cloud enable **Geocoding API** (and **Street View Static API** if you want Street View) on one key, restricted to those APIs. In Render → Environment add `GOOGLE_MAPS_API_KEY`. Save and redeploy.
 
-What it does (server-side calls only, no browser automation, no Google Earth, no Aerial View):
-1. Geocodes the policy address and reads how precise the match is: **rooftop**, **street range**, or **suburb only**.
-2. Asks Street View if imagery exists within 50 m of that point, and from when.
-3. Only if imagery exists, shows the Street View image in the case.
-4. A claims user records whether the property matches the policy schedule. The app keeps their name and the time.
+Five checks run on each policy address, then a person decides:
+1. **Address match:** how precisely the address is found: a single property, the street only, the suburb only, or not found.
+2. **Seen on:** the same address on other claims in the same organisation, with the claim references. Never across organisations.
+3. **Address type:** a home, a business, an institution (hospital, parlour, police station), a post box, a stand or farm, or only a street or suburb.
+4. **Distance from parlour:** straight-line distance to the funeral parlour on the claim, from the insurer's own parlour list.
+5. **Documents:** the address on each document (death certificate, ID, proof of residence) against the policy address.
+6. **Reviewed by:** a claims user records whether the property matches the policy schedule. Their name and the time are kept.
 
-The screen never says "verified". It states the three facts above.
+Each line is **Clear**, **Check** or **High**, with one sentence. The report appears on the address check screen, in the case file (Geospatial tab) and in the evidence pack PDF. It never says "verified".
 
-**Storage:** the Street View image is never stored, cached or put in the case file (Google's terms forbid it). ClaimTrace keeps only the panorama ID, the capture date, the precision, the map point and the person's answer. The panorama ID re-opens the same view.
+**Outside data plugs in by setting, with no rebuild:** another geocoder, an address-type source, a parlour registry and a document service. See `docs/ops/ADDRESS-DATA-SOURCES.md`.
 
-**Who can run it:** assessors, claims managers and investigators. A new insurer's admin account can read results; the admin adds a claims user under Settings → Users and roles.
+**Street View is off** unless `CLAIMTRACE_STREETVIEW_ENABLED=true` is set as well as the Google key. When on, the image is never stored, cached or put in the case file (Google's terms forbid it); only the panorama ID and capture date are kept.
+
+**Storage:** ClaimTrace keeps the normalised address, the map point, the precision, the address type, the parlour name and point, the normalised document addresses, the flags and the person's answer. It does not keep what the map service wrote back.
+
+**Who can run it:** assessors, claims managers and investigators. An insurer admin can read results and keep the parlour list.
 
 **Free allowance:** Google gives 10,000 geocodes and 10,000 Street View images a month; the metadata check is free. ClaimTrace stops at 9,000 of each per month (`CLAIMTRACE_GOOGLE_GEOCODE_MONTHLY_CAP`, `CLAIMTRACE_GOOGLE_STREETVIEW_MONTHLY_CAP`).
 
-**Live test to run once the key is set:** sign in as a claims user, open **Address check**, check one South African address on a main street (imagery expected) and one rural farm address (no imagery expected). Both states must appear as described above.
+**Live test after deploy:** sign in as a claims user, open **Address check**, add one parlour to the list, then check (a) a full street address, (b) a suburb name only, and (c) the same street address again under two other claim references. Expect Clear, High on Address match, and High on Seen on, in that order.
 
 ## 3. Each insurer gets its own account
 On the sign-in page, in the **Organisation account** box, each insurer clicks **Sign up** and enters an organisation name, an admin email and a password (10+ characters). That creates a separate organisation:

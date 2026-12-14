@@ -42,7 +42,15 @@ before(async () => {
     () => true,
     (who, u) => { if (freezeThrows) throw Error('simulated database failure'); return freezeUploadIntake(storeOn ? store : null, who, u); },
   ));
-  app.use('/api/reconciliation', reconciliationRoutes({ getStore: () => (storeOn ? store : null), loginOn: () => true, today: () => '2026-11-29' }));
+  // The address check hands over reports for one claim in the caller's own organisation.
+  const addressReports = (tenant: string, ref: string) => (tenant === 'ten_a' && ref === 'FNB-1002' ? [{
+    check_id: 'adc_pack', address: '12 Mabaso Street Orlando West Soweto', run_by: 'lerato@ten_a.test', run_at: '2026-11-20T09:15:00.000Z',
+    report: { overall: 'high' as const, seen_on: ['FNB-0901', 'FNB-0902'], lines: [
+      { label: 'Address match', severity: 'clear' as const, sentence: 'Found as a single property (rooftop match).' },
+      { label: 'Seen on', severity: 'high' as const, sentence: 'Also on 2 other claims in your organisation: FNB-0901 and FNB-0902.' },
+    ] },
+  }] : []);
+  app.use('/api/reconciliation', reconciliationRoutes({ getStore: () => (storeOn ? store : null), loginOn: () => true, today: () => '2026-11-29', addressReports }));
   app.use('/api/recon-not-ready', reconciliationRoutes({ getStore: () => null, loginOn: () => true, unavailable: () => 'database_not_ready' }));
   server = app.listen(0);
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -156,7 +164,14 @@ test('check, assess, close: variance and rand effect, then the evidence pack', a
     assert.ok(text.includes('4085'), 'last four digits of the ID number are shown');
     assert.equal(/holds the full value/.test(text), false);
     assert.match(text, /Personal values are masked in this pack/);
+    assert.match(text, /Address report/, `${role}: the pack carries the address report`);
+    assert.match(text, /Also on 2 other claims in your organisation: FNB-0901 and FNB-0902\./);
+    assert.match(text, /Overall: High\./);
   }
+  // A claim with no address check says so plainly, and never borrows another claim's report.
+  const other = await call('GET', '/api/reconciliation/claims/FNB-1001/evidence-pack.pdf', tok('ten_a', 'compliance'));
+  assert.equal(other.status, 200);
+  assert.match(other.buf!.toString('latin1'), /No address check has been run for this claim yet/);
 });
 
 test('proof screen numbers come from the recorded checks', async () => {

@@ -49,7 +49,7 @@ async function withServer(scene: Scene, fn: (calls: Call[]) => Promise<void>, op
   const a = express();
   a.use(express.json());
   a.use(signedIn);
-  a.use('/v1', addressCheckRoutes(opts.env ?? ({ GOOGLE_MAPS_API_KEY: KEY } as NodeJS.ProcessEnv), g.impl));
+  a.use('/v1', addressCheckRoutes(opts.env ?? ({ GOOGLE_MAPS_API_KEY: KEY, CLAIMTRACE_STREETVIEW_ENABLED: 'true' } as NodeJS.ProcessEnv), g.impl));
   const srv = a.listen(0);
   await new Promise((r) => srv.once('listening', r));
   base = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
@@ -243,7 +243,7 @@ test('monthly ceiling stops billable calls before Google\'s free allowance', () 
   assert.equal(second.status, 429);
   assert.equal(second.body.error.code, 'MONTHLY_CEILING');
   assert.equal(calls.length, 2);
-}, { env: { GOOGLE_MAPS_API_KEY: KEY, CLAIMTRACE_GOOGLE_GEOCODE_MONTHLY_CAP: '1' } as NodeJS.ProcessEnv }));
+}, { env: { GOOGLE_MAPS_API_KEY: KEY, CLAIMTRACE_STREETVIEW_ENABLED: 'true', CLAIMTRACE_GOOGLE_GEOCODE_MONTHLY_CAP: '1' } as NodeJS.ProcessEnv }));
 
 test('restart-safe: checks and this month\'s usage reload from the saved state; nothing else is merged in', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'adc-'));
@@ -256,5 +256,5 @@ test('restart-safe: checks and this month\'s usage reload from the saved state; 
     assert.equal(r.body.formatted_address, undefined);
     // The saved counter (1) plus a cap of 1 means the next billable call is refused.
     assert.equal((await call('POST', '/v1/address-checks', { address: '8115 Vilakazi Street, Soweto' })).status, 429);
-  }, { file, env: { GOOGLE_MAPS_API_KEY: KEY, CLAIMTRACE_GOOGLE_GEOCODE_MONTHLY_CAP: '1' } as NodeJS.ProcessEnv });
+  }, { file, env: { GOOGLE_MAPS_API_KEY: KEY, CLAIMTRACE_STREETVIEW_ENABLED: 'true', CLAIMTRACE_GOOGLE_GEOCODE_MONTHLY_CAP: '1' } as NodeJS.ProcessEnv });
 });

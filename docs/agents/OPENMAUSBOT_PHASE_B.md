@@ -90,6 +90,6 @@ not free.
 | Private per-insurer service | **BUILT AND TESTED** | 11 tests in `server/assistant/assistant.test.ts` |
 | Build checks for outside calls, notices and name | **BUILT AND TESTED** | `tests/ci-gates/assistant-boundaries.spec.ts`, `tests/ci-gates/render-staging.spec.ts` |
 | Staging deployment | **PARTIAL** | Blueprint written and checked by a test; you deploy it. |
-| `claims-agents` engine wired in | **NOT BUILT** | This build cannot read the private repository. It plugs in as the Assistant's backend once a copy is available. |
-| AI model | **NOT BUILT** | Waiting for decision D1. |
+| `claims-agents` engine wired in | **BUILT** (updated 14 Dec) | Wired in through the claims-agents bridge: 11 playbooks, `server/claimsAgentsBridge.ts`, guide `docs/ops/CLAIMS-AGENTS-BRIDGE.md` (PR #90). It answers live once `CLAIMTRACE_CLAIMS_AGENTS_URL` and `CLAIMTRACE_CLAIMS_AGENTS_KEY` are set in Render; until then the rules answer. |
+| AI model | **BUILT** (updated 14 Dec) | Runs on your own key set in Render (`CLAIMTRACE_AI_API_KEY`). Answers are labelled "AI draft for human review" and run on synthetic data only. |
 | Six big task buttons, group room, bot builder, browser tasks, schedules | **PLANNED** | Phases C to E. |
