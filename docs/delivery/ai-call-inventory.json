@@ -97,7 +97,7 @@
     "public/sw.js": "168db7e5a0afe231d075837740fe3da731398edf74a93bafc44e4fab2771ff3d",
     "scripts/ai-call-inventory.mjs": "0b6fdc7e6daa3110b39e22622fcc799c32e48c171877c60bca87065a9eff964c",
     "scripts/assess-nahalabs-sdk.mjs": "96657a866d78029f5b7c9e2b9e9cb95532a8078444df0d76a5f1338209689dd6",
-    "scripts/build-feature-spreadsheet.py": "b518da3e1f7cf38ab7e007673aa4168acc4e144001b2a09fec5b2c4b5e6f7748",
+    "scripts/build-feature-spreadsheet.py": "77dde376b59d6d1124b03900795f9ac8682a829dba34865074b6002605ddbb03",
     "scripts/canonical-approval-review.mjs": "fca0ae66f4a943283abbd08ad8bb407709e2d77ca34c707109dc8ca8ceb29262",
     "scripts/canonical-schema.mjs": "c4035ae055d1964c754b1e30f2dd849c6b36174aad33a6941aa5a96999d63b64",
     "scripts/check-audit.mjs": "d6f93dcaacedf268e94850fac456969031e6fb60ec9ea9792d796a27e0624d60",
