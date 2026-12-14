@@ -18,7 +18,7 @@ STATUS_KEY = [
     (LIVE, 'Works in the app with your organisation\'s own claims.'),
     (OWN, 'Works when you upload your own file (CSV or Excel).'),
     (PRACTICE, 'Works, but on built-in fictional data. Not yet fed by your own claims.'),
-    (PARTLY, 'Some of it works; the rest is planned and listed in the row.'),
+    (PARTLY, 'Half-built: one part works today and another part is not built yet.'),
     (NOTCONN, 'Built and labelled honestly, but needs an outside provider, contract or approval first.'),
     (NEW, 'Built and tested (PR #90). Not on the live site until it is merged and deployed.'),
 ]
@@ -449,7 +449,7 @@ ws.freeze_panes = 'C2'
 ws.auto_filter.ref = f'A1:H{len(F) + 1}'
 
 s = wb.create_sheet('Summary', 0)
-s.column_dimensions['A'].width = 44; s.column_dimensions['B'].width = 14; s.column_dimensions['C'].width = 80
+s.column_dimensions['A'].width = 44; s.column_dimensions['B'].width = 14; s.column_dimensions['C'].width = 60; s.column_dimensions['D'].width = 70
 s.append(['ClaimTrace features']); s['A1'].font = Font(bold=True, size=14)
 s.append([f'ClaimTrace has {len(F)} features, numbered 1 to {len(F)} on the Features sheet.'])
 s.append(['Built from the app\'s own menu, each screen\'s text and the server code, 14 Dec 2026. The live site runs an older build until the latest changes are deployed.'])
@@ -458,11 +458,15 @@ s.append(['By area', 'Features']); s.cell(s.max_row, 1).font = Font(bold=True); 
 for area, n in Counter(r[0] for r in F).items():
     s.append([area, n])
 s.append([])
-s.append(['By status today', 'Features', 'What the status means'])
-for c in range(1, 4): s.cell(s.max_row, c).font = Font(bold=True)
+s.append(['By status today', 'Features', 'What the status means', 'Which features'])
+for c in range(1, 5): s.cell(s.max_row, c).font = Font(bold=True)
 counts = Counter(r[6] for r in F)
 for name, meaning in STATUS_KEY:
-    s.append([name, counts.get(name, 0), meaning])
+    names = [f'#{i} {r[1]}' for i, r in enumerate(F, 1) if r[6] == name]
+    which = '; '.join(names) if len(names) <= 6 else f'{len(names)} features: filter the Status column on the Features sheet.'
+    if name == PARTLY:
+        which += '. Works today: the address is looked up on a free map and graded rooftop, street, suburb-only or not found. Not built yet: reuse on other claims, address type, distance from the parlour, document mismatch, and the one-page address report.'
+    s.append([name, counts.get(name, 0), meaning, which])
     s.cell(s.max_row, 1).fill = PatternFill('solid', fgColor=status_fill[name])
 s.append(['Total', len(F)]); s.cell(s.max_row, 1).font = Font(bold=True); s.cell(s.max_row, 2).font = Font(bold=True)
 s.append([])
