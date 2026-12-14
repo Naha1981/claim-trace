@@ -21,8 +21,8 @@ import {startReconciliation, ReconStore, reconciliationRoutes, freezeUploadIntak
 import {authRoutes, requireAuth, attachSignedInScope, authUserOf} from './server/auth';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
-import {workspaceApiRoutes, initWorkspacePersistence} from './server/workspaceApi';
-import {agentsApiRoutes, initAgentsPersistence} from './server/agentsApi';
+import {workspaceApiRoutes, initWorkspacePersistence, workspaceStore} from './server/workspaceApi';
+import {agentsApiRoutes, initAgentsPersistence, roomBridgeReply} from './server/agentsApi';
 import {schedulerRoutes, startScheduler} from './server/scheduler';
 import {popiaRoutes, initPopiaPersistence} from './server/popiaApi';
 import {observabilityRoutes, initObservabilityPersistence, logServerError} from './server/observabilityApi';
@@ -55,6 +55,7 @@ import type { CaseContext } from './server/assistant/backend';
 import {ownerAdminRoutes} from './server/ownerAdmin';
 import {durableEnabled,restoreDurableFiles,startDurableMirror,flushDurableFiles,durableStatus} from './server/durableMirror';
 import {insuranceTeamRoutes} from './server/insuranceTeam';
+import {claimsAgentsBridgeRoutes} from './server/claimsAgentsBridge';
 import {sampleTenantRoutes, userOf as sampleTenantUserOf} from './server/sampleTenant';
 import {slackRelayRoutes} from './server/slackRelay';
 import React from'react';
@@ -327,6 +328,10 @@ async function startServer() {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).json({ error: 'Same-origin required' });
     next();
   }, sampleTenantRoutes());
+  // The claims-agents bridge (server/claimsAgentsBridge.ts). It does its own sign-in check: a signed
+  // ClaimTrace assertion, minted by this server for the signed-in person. It reads only that person's
+  // organisation's store. Off unless CLAIMTRACE_CLAIMS_AGENTS_URL and CLAIMTRACE_CLAIMS_AGENTS_KEY are set.
+  app.use('/api/claims-agents-bridge',claimsAgentsBridgeRoutes({runAsTenant:isolation.runAsTenant,findWorkspaceClaim:(tenantId,ref)=>{const c=workspaceStore.claims.get(ref);return c&&c.tenant_id===tenantId?c as unknown as Record<string,unknown>:null}}));
   app.use('/api',(req,res,next)=>{
     if(!LOGIN_ON)return next();
     // With sign-in on, the tenant only ever comes from a verified login token
@@ -376,7 +381,8 @@ async function startServer() {
   app.use('/api/admin/owner',ownerAdminRoutes(isolation.claimsLoaded));
   // Live team rooms (people and agents in one channel, SSE). Visitors share one public sample space.
   app.use('/api/rooms',teamRoomsRoutes());
-  app.use('/api/insurance-team',insuranceTeamRoutes(undefined,(ref:string)=>store.getSnapshot().claims_preview.find(c=>c.claim_id===ref)));
+  const queuedClaim=(ref:string)=>store.getSnapshot().claims_preview.find(c=>c.claim_id===ref);
+  app.use('/api/insurance-team',insuranceTeamRoutes(undefined,queuedClaim,undefined,(req,teamId,caseRef,text)=>roomBridgeReply({env:process.env,req,teamId,caseRef,text,lookupQueued:queuedClaim})));
   app.use('/api/slack-relay',slackRelayRoutes({allowLocalTestHost:process.env.SLACK_RELAY_ALLOW_LOCAL_TEST==='1'}));
   app.use('/api/synthetic-graph',graphRoutes());
   app.use('/api/leakage',leakageRoutes());
@@ -423,7 +429,7 @@ async function startServer() {
   // P1-2: SIM / RICA checks (simulated adapter, CAMARA-ready).
   app.use('/api/v1', telcoApiRoutes());
   // P1-9: agents registry, group chat, browser tasks, integration auditor.
-  app.use('/api/v1', agentsApiRoutes());
+  app.use('/api/v1', agentsApiRoutes({ lookupCase: queuedClaim }));
   app.use('/api/v1', workspaceApiRoutes());
   // P2: scheduled jobs (drafts only; external effects approval-gated).
   app.use('/api/v1', schedulerRoutes());

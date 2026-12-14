@@ -148,7 +148,7 @@ export function BotGroupChat() {
           (stub) => { mark(turn.agentName, 'writing'); show({ stub }); shown = true; },
           (soFar) => { if (!shown) { mark(turn.agentName, 'writing'); shown = true; } show({ text: soFar }); });
         const kind = replyProvenance({ provider: reply.provider, model: reply.model }).kind;
-        msg = { author: 'agent', agentName: turn.agentName, text: reply.text, at: new Date().toISOString(), source: kind === 'ai' ? 'api' : 'sample', provider: reply.provider, model: reply.model, turnKey };
+        msg = { author: 'agent', agentName: turn.agentName, text: reply.text, at: new Date().toISOString(), source: kind === 'ai' ? 'api' : kind === 'rules' ? 'rules' : 'sample', provider: reply.provider, model: reply.model, turnKey };
         mark(turn.agentName, 'done');
       } catch (err) {
         // Never swap in a made-up reply when the AI call fails: the partial text is dropped and the reason shown.

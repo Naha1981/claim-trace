@@ -21,7 +21,9 @@ import { readState, writeState, stateExists, quarantineState } from './stateDb';
 import { isSpecialistAgent, runSpecialistAgent } from '../src/lib/engine/specialistAgents';
 import { agentProposal } from './providerHub';
 import { isProviderKind } from '../src/lib/providers/catalogue';
-import { askClaimsAgentsBackend, type BackendFetch } from './claimsAgentsBackend';
+import { askClaimsAgentsBackend, claimsAgentsBackendConfig, lastBridgeOutcome, readBridgeStatus, type BackendFetch, type BackendSubject } from './claimsAgentsBackend';
+import { PLAYBOOK_MAP, playbookFor, playbookForTeamMember } from './claimsAgentsPlaybooks';
+import type { ClaimPreviewRecord } from '../src/lib/engine/types';
 import { runFreeModelChain } from './freeModelChain';
 import { modelMode } from './modelPolicy';
 
@@ -68,6 +70,11 @@ interface AgentResponse {
   synthetic_inputs?: string[];
   /** Who wrote the answer: the built-in rules, or the claims-agents service when one is configured. */
   written_by?: 'built_in_rules' | 'claims_agents_service';
+  /** Plain words: which one answered and, for the rules, why the bridge did not. */
+  answered_by?: string;
+  /** The claims-agents playbook that wrote the answer (only when written_by is claims_agents_service). */
+  playbook?: { key: string; name: string; package: string; release: string };
+  label?: string;
   ai_draft?: { text: string; provider: string; model: string; label: string };
   ai_note?: string;
   backend_note?: string;
@@ -128,7 +135,27 @@ function claimFacts(tenantId: string, caseRef: string | undefined) {
   return c && c.tenant_id === tenantId ? c : null;
 }
 
-function respond(agentId: string, tenantId: string, caseRef: string | undefined, message: string): AgentResponse {
+/** Rule findings straight from a claims-queue record: the fields it holds, nothing inferred. */
+function queueFindings(q: ClaimPreviewRecord): Pick<AgentResponse, 'checks_run' | 'findings' | 'innocent_explanations' | 'next_human_step'> {
+  const flags = [
+    q.living_person_signal && 'living-person signal', q.dha_office_outlier && 'Home Affairs office outlier', q.bi1663_box24_word_of_mouth && 'BI-1663 box 24 word-of-mouth',
+    q.certifier_cluster_id && `certifier cluster ${q.certifier_cluster_id}`, q.avs_r_status !== 'MATCHED' && `bank account check ${q.avs_r_status}`,
+    q.agent_churn_flag && 'selling-agent churn flag', q.has_dispute_notice && 'dispute notice open',
+  ].filter(Boolean) as string[];
+  return {
+    checks_run: ['claims queue record read'],
+    findings: [
+      { summary: `Claim ${q.claim_id} is in this organisation's claims queue: status ${q.status}, submitted ${q.submitted_at}, ${q.inception_to_death_days} days from policy start to death.`, evidence_class: 'Recorded Field' },
+      { summary: flags.length ? `Indicator fields set on the record: ${flags.join(', ')}.` : 'No indicator field is set on the record.', evidence_class: 'Recorded Field' },
+    ],
+    innocent_explanations: ['Every indicator is a lead with an innocent explanation; nothing here is a verdict.'],
+    next_human_step: flags.length ? 'A person works through the indicator fields on the case file before any decision.' : 'A person may continue the normal process.',
+  };
+}
+
+type QueueLookup = (ref: string) => ClaimPreviewRecord | undefined;
+
+function respond(agentId: string, tenantId: string, caseRef: string | undefined, message: string, lookupQueued?: QueueLookup): AgentResponse {
   const def = AGENTS.find((a) => a.agent_id === agentId);
   const approval = { card_id: nid('apc'), action: 'A person reviews this response and approves any follow-up.', status: 'awaiting_human_approval' as const, send_disabled: true as const };
   const base: AgentResponse = { case_ref: caseRef ?? null, checks_run: [], findings: [], conflicts: [], innocent_explanations: [], next_human_step: 'A person reviews and decides.', audit_refs: [], approval_card: approval, agent_status: def?.status ?? 'planned' };
@@ -138,6 +165,9 @@ function respond(agentId: string, tenantId: string, caseRef: string | undefined,
   }
   const c = claimFacts(tenantId, caseRef);
   if (caseRef && !c) {
+    // A claim that came in through the claims queue (CSV or feed) rather than the case workspace.
+    const queued = lookupQueued?.(caseRef);
+    if (queued) return { ...base, ...queueFindings(queued) };
     return { ...base, checks_run: ['claim lookup'], findings: [{ summary: `Claim ${caseRef} is not on record for this organisation.`, evidence_class: 'Unknown' }], next_human_step: 'A person checks the reference.' };
   }
   if (isSpecialistAgent(agentId)) {
@@ -227,7 +257,77 @@ function respond(agentId: string, tenantId: string, caseRef: string | undefined,
   return base;
 }
 
-export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: BackendFetch; modelReply?: AgentModelReply } = {}): express.Router {
+const bridgeSubject = (s: { tenant_id: string; user_id: string; role: string }): BackendSubject => ({ tenant_id: s.tenant_id, user_id: s.user_id, role: s.role });
+const APPROVAL_LINE = 'Approval card: waiting for a person. Sending, paying, filing and deciding stay switched off.';
+
+/**
+ * One answer from one agent: the built-in rules always run first; then, when a claims-agents playbook is
+ * mapped to the agent and the bridge is switched on, the bridge is asked and its answer replaces the rules'
+ * findings. On refusal or failure the rules' answer stands and says why. One audit row per bridge call:
+ * person, claim, playbook and outcome (no prompt text, no key).
+ */
+export async function answerWithBridge(a: {
+  env: NodeJS.ProcessEnv; subject: { tenant_id: string; user_id: string; role: string }; agentId: string; caseRef: string | undefined; message: string;
+  playbook: string | null; lookupQueued?: QueueLookup; backendFetch?: BackendFetch;
+  audit?: (s: { tenant_id: string; user_id: string; role: SpecRole }, agentId: string, action: string, details?: Record<string, unknown>) => unknown;
+}): Promise<AgentResponse> {
+  const rules = respond(a.agentId, a.subject.tenant_id, a.caseRef, a.message, a.lookupQueued);
+  const map = playbookFor(a.agentId, a.playbook);
+  // The rules' answer is always shown in full; with no claim to read it says that plainly rather than listing nothing.
+  const findings = rules.findings.length ? rules.findings : [{ summary: a.caseRef ? `The built-in rules found nothing to report on claim ${a.caseRef}.` : 'No claim was picked, so the built-in rules checked nothing.', evidence_class: 'Unknown' }];
+  const asRules = (reason: string): AgentResponse => ({ ...rules, findings, written_by: 'built_in_rules', answered_by: `ClaimTrace built-in rules answered, because ${reason}.`, backend_note: reason });
+  if (!map) return asRules('no claims-agents playbook covers this agent');
+  const backend = await askClaimsAgentsBackend(a.env, bridgeSubject(a.subject), { agent_id: a.agentId, case_ref: a.caseRef ?? null, message: redactPii(a.message).redacted.slice(0, 2000), rules_findings: rules.findings, playbook: a.playbook }, a.backendFetch);
+  if (backend.used === 'claims_agents_service' || backend.code !== 'NOT_CONFIGURED') {
+    a.audit?.({ tenant_id: a.subject.tenant_id, user_id: a.subject.user_id, role: a.subject.role as SpecRole }, a.agentId, 'agent.claims_agents_bridge', {
+      case_ref: a.caseRef ?? null, playbook: map.playbook, outcome: backend.used === 'claims_agents_service' ? 'ok' : 'failed',
+      code: backend.used === 'claims_agents_service' ? 'OK' : backend.code, http_status: backend.used === 'claims_agents_service' ? 200 : backend.status, ms: backend.ms,
+    });
+  }
+  if (backend.used !== 'claims_agents_service') return asRules(backend.reason);
+  return {
+    ...rules, findings: backend.answer.findings, next_human_step: backend.answer.next_human_step,
+    innocent_explanations: backend.answer.innocent_explanations.length ? backend.answer.innocent_explanations : rules.innocent_explanations,
+    written_by: 'claims_agents_service', playbook: backend.playbook, label: 'AI draft for human review',
+    answered_by: `The claims-agents playbook "${backend.playbook.name}" answered (claims_agents_service). AI draft for human review.`,
+    checks_run: [...rules.checks_run, `claims-agents playbook ${backend.playbook.key} (${backend.model ?? 'model not named'})`],
+  };
+}
+
+/** The response as chat-room text: who answered, findings, innocent explanations, next step, approval card. */
+export function responseAsRoomText(r: AgentResponse): string {
+  return [r.answered_by ?? '',
+    'Findings:', ...r.findings.map((f, i) => `${i + 1}. [${f.evidence_class}] ${f.summary}`),
+    ...(r.innocent_explanations.length ? ['Innocent explanations:', ...r.innocent_explanations.map((x) => `- ${x}`)] : []),
+    `Next human step: ${r.next_human_step}`, APPROVAL_LINE].filter(Boolean).join('\n');
+}
+
+/**
+ * For the existing chat room (server/insuranceTeam.ts): when the chosen specialist has a playbook and the bridge
+ * is switched on, the bridge answers (or the rules, saying why). Returns null to leave the room's own path
+ * unchanged: no playbook for this specialist, bridge switched off, or nobody signed in.
+ */
+export async function roomBridgeReply(a: { env: NodeJS.ProcessEnv; req: express.Request; teamId: string; caseRef: string | null; text: string; lookupQueued?: QueueLookup; backendFetch?: BackendFetch }): Promise<{ text: string; provider: string; model: string; label: string; written_by: 'claims_agents_service' | 'built_in_rules'; playbook: string | null; approval_card: AgentResponse['approval_card'] } | null> {
+  const map = playbookForTeamMember(a.teamId);
+  if (!map || !claimsAgentsBackendConfig(a.env).configured) return null;
+  const auth = authUserOf(a.req);
+  if (!auth) return null;
+  const subject = { tenant_id: auth.user.tenant_id, user_id: auth.user.user_id, role: String(auth.user.role) };
+  const r = await answerWithBridge({ env: a.env, subject, agentId: map.agent_id, caseRef: a.caseRef ?? undefined, message: a.text, playbook: map.playbook, lookupQueued: a.lookupQueued, backendFetch: a.backendFetch, audit: roomAudit });
+  if (r.written_by === 'claims_agents_service' && r.playbook) {
+    const used = r.checks_run.at(-1)?.match(/\((.*)\)$/)?.[1] ?? 'model not named';
+    return { text: responseAsRoomText(r), provider: `claims-agents playbook: ${r.playbook.name}`, model: used, label: `AI draft for human review · claims-agents playbook ${r.playbook.name}`, written_by: 'claims_agents_service', playbook: r.playbook.key, approval_card: r.approval_card };
+  }
+  return { text: responseAsRoomText(r), provider: 'ClaimTrace built-in rules', model: 'built-in rules', label: 'Built-in rules answer, no AI model', written_by: 'built_in_rules', playbook: null, approval_card: r.approval_card };
+}
+function recordAgentAudit(s: { tenant_id: string; user_id: string }, agentId: string, action: string, details?: Record<string, unknown>): AgentAudit {
+  const e: AgentAudit = { audit_id: nid('aud'), tenant_id: s.tenant_id, agent_id: agentId, actor_id: s.user_id, action, details, at: now() };
+  agentAudit.push(e);
+  return e;
+}
+const roomAudit = (s: { tenant_id: string; user_id: string }, agentId: string, action: string, details?: Record<string, unknown>) => { const e = recordAgentAudit(s, agentId, action, details); persist(); return e; };
+
+export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: BackendFetch; modelReply?: AgentModelReply; lookupCase?: QueueLookup } = {}): express.Router {
   const env = opts.env ?? process.env;
   const r = express.Router();
   // Only this router's own paths: it is mounted on /api/v1 next to other routers.
@@ -259,15 +359,29 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
     err(res, 403, 'FORBIDDEN', 'Your role cannot use the agents API.');
     return null;
   }
-  const audit = (s: Subject, agentId: string, action: string, details?: Record<string, unknown>): AgentAudit => {
-    const e: AgentAudit = { audit_id: nid('aud'), tenant_id: s.tenant_id, agent_id: agentId, actor_id: s.user_id, action, details, at: now() };
-    agentAudit.push(e);
-    return e;
-  };
+  const audit = (s: Subject, agentId: string, action: string, details?: Record<string, unknown>): AgentAudit => recordAgentAudit(s, agentId, action, details);
 
   r.get('/agents', (req, res) => {
     const s = authorize(req, res, ['view_claim_indicators', 'view_own_claim']); if (!s) return;
     res.json({ items: AGENTS, total: AGENTS.length, available: AGENTS.filter((a) => a.status === 'available').length, honest_registry: true, note: 'Only agents marked available have a real engine or store behind them in this build.' });
+  });
+  // Read-only state of the claims-agents bridge. Never a key, token, prompt or answer.
+  r.get('/agents/backend/status', async (req, res) => {
+    const s = authorize(req, res, ['view_claim_indicators', 'view_own_claim', 'manage_integrations']); if (!s) return;
+    const cfg = claimsAgentsBackendConfig(env);
+    const bridge = cfg.configured ? await readBridgeStatus(env, bridgeSubject(s), opts.backendFetch) : null;
+    const last = lastBridgeOutcome(s.tenant_id);
+    res.json({
+      configured: cfg.configured,
+      bridge_host: cfg.host,
+      not_configured_reason: cfg.reason,
+      playbook_count: bridge && 'playbook_count' in bridge ? bridge.playbook_count : null,
+      package: bridge && 'package' in bridge ? `${bridge.package} ${bridge.release}`.trim() : null,
+      bridge_check: bridge === null ? 'not_checked' : 'error' in bridge ? `failed (${bridge.error})` : 'ok',
+      last_call: last ? { outcome: last.outcome, code: last.code, http_status: last.http_status, at: last.at, playbook: last.playbook } : null,
+      mapping: PLAYBOOK_MAP.map((m) => ({ playbook: m.playbook, agent_id: m.agent_id, default_for_agent: m.default_for_agent })),
+      fallback: 'When the bridge is off, refuses or fails, the built-in rules answer and the reply says so.',
+    });
   });
   r.get('/agents/integrations/audit', (req, res) => {
     const s = authorize(req, res, ['manage_integrations', 'view_claim_indicators']); if (!s) return;
@@ -288,21 +402,20 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
     res.json({ items: chats.filter((m) => m.tenant_id === s.tenant_id && m.agent_id === req.params.agentId) });
   });
 
+  // The insurer administrator may ask agents too (manage_integrations): they switch the claims-agents
+  // bridge on and must be able to see it answer. Asking changes nothing; the approval card stays.
   r.post('/agents/:agentId/chat', async (req, res) => {
-    const s = authorize(req, res, ['view_claim_indicators', 'raise_indicator']); if (!s) return;
+    const s = authorize(req, res, ['view_claim_indicators', 'raise_indicator', 'manage_integrations']); if (!s) return;
     const a = AGENTS.find((x) => x.agent_id === req.params.agentId);
     if (!a) return err(res, 404, 'NOT_FOUND', 'No agent with that id.');
-    const b = (req.body ?? {}) as { case_ref?: string; message?: string };
+    const b = (req.body ?? {}) as { case_ref?: string; message?: string; playbook?: string };
     if (!b.message?.trim()) return err(res, 400, 'VALIDATION_ERROR', 'message is required.');
-    let response = respond(a.agent_id, s.tenant_id, b.case_ref, b.message);
-    // claims-agents service, when configured: it writes the answer from the rules' findings; the approval card stays.
-    const backend = await askClaimsAgentsBackend(env, { agent_id: a.agent_id, case_ref: b.case_ref ?? null, message: redactPii(b.message).redacted.slice(0, 2000), rules_findings: response.findings }, opts.backendFetch);
-    if (backend.used === 'claims_agents_service') {
-      response = { ...response, findings: backend.answer.findings, next_human_step: backend.answer.next_human_step, innocent_explanations: backend.answer.innocent_explanations.length ? backend.answer.innocent_explanations : response.innocent_explanations, written_by: 'claims_agents_service' };
-    } else response = { ...response, written_by: 'built_in_rules', backend_note: backend.reason };
-    // AI draft on top of the rules' findings: plain English for the reviewer. It never changes the findings,
-    // the next step or the approval card, and it is labelled as a draft a person checks.
-    if (aiOn(env)) {
+    if (b.playbook !== undefined && (typeof b.playbook !== 'string' || !playbookFor(a.agent_id, b.playbook))) return err(res, 400, 'VALIDATION_ERROR', 'That playbook is not mapped to this agent. GET /agents/backend/status lists the mapping.');
+    let response = await answerWithBridge({ env, subject: s, agentId: a.agent_id, caseRef: b.case_ref, message: b.message, playbook: b.playbook ?? null, lookupQueued: opts.lookupCase, backendFetch: opts.backendFetch, audit });
+    // AI draft on top of the rules' findings: plain English for the reviewer. Only when the rules wrote the
+    // answer (a playbook answer is already an AI draft). It never changes the findings, the next step or the
+    // approval card, and it is labelled as a draft a person checks.
+    if (aiOn(env) && response.written_by !== 'claims_agents_service') {
       const prompt = [`You are the ClaimTrace ${a.name}. Explain these rule findings to a claims reviewer in at most 6 short sentences.`,
         'Use only the findings below. Do not decide the claim, accuse anyone, or invent checks. End with the next human step as given.',
         `Reviewer asked: ${redactPii(b.message).redacted.slice(0, 1500)}`,
@@ -316,28 +429,29 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
         response = { ...response, ai_note: `AI draft not available (${String((e as Error).message).slice(0, 60)}); the rule findings above are complete.` };
       }
     }
-    const e = audit(s, a.agent_id, 'agent.chat', { case_ref: b.case_ref ?? null, response_findings: response.findings.length });
+    const e = audit(s, a.agent_id, 'agent.chat', { case_ref: b.case_ref ?? null, response_findings: response.findings.length, written_by: response.written_by });
     response.audit_refs.push(e.audit_id);
     chats.push({ message_id: nid('msg'), tenant_id: s.tenant_id, agent_id: a.agent_id, case_ref: b.case_ref, user_message: b.message, response, by: s.user_id, at: now() });
     res.json(response);
   });
 
-  r.post('/group-chat', (req, res) => {
-    const s = authorize(req, res, ['view_claim_indicators', 'raise_indicator']); if (!s) return;
+  r.post('/group-chat', async (req, res) => {
+    const s = authorize(req, res, ['view_claim_indicators', 'raise_indicator', 'manage_integrations']); if (!s) return;
     const b = (req.body ?? {}) as { case_ref?: string; message?: string };
     if (!b.message?.trim()) return err(res, 400, 'VALIDATION_ERROR', 'message is required.');
     // @mentions by id or name (substring-tolerant: @sla_coordinator finds
     // claims_sla_coordinator); default to the investigator lead.
     const tokens = [...b.message.matchAll(/@([a-z0-9_ ]+?)(?=\s@|\s|$)/gi)].map((m) => m[1].trim().toLowerCase().replaceAll(' ', '_')).filter(Boolean);
     const mentioned = AGENTS.filter((a) => tokens.some((t) => a.agent_id.includes(t) || a.name.toLowerCase().replaceAll(' ', '_').includes(t) || t.includes(a.agent_id)));
-    const targets = mentioned.length ? mentioned : AGENTS.filter((a) => a.agent_id === 'investigator_lead');
-    const responses = targets.map((a) => {
-      const response = respond(a.agent_id, s.tenant_id, b.case_ref, b.message!);
-      const e = audit(s, a.agent_id, 'agent.group_chat', { case_ref: b.case_ref ?? null, response_findings: response.findings.length });
+    const targets = (mentioned.length ? mentioned : AGENTS.filter((a) => a.agent_id === 'investigator_lead')).slice(0, 6);
+    // Each agent asks the bridge first (in parallel); each falls back to the rules on its own.
+    const responses = await Promise.all(targets.map(async (a) => {
+      const response = await answerWithBridge({ env, subject: s, agentId: a.agent_id, caseRef: b.case_ref, message: b.message!, playbook: null, lookupQueued: opts.lookupCase, backendFetch: opts.backendFetch, audit });
+      const e = audit(s, a.agent_id, 'agent.group_chat', { case_ref: b.case_ref ?? null, response_findings: response.findings.length, written_by: response.written_by });
       response.audit_refs.push(e.audit_id);
       chats.push({ message_id: nid('msg'), tenant_id: s.tenant_id, agent_id: a.agent_id, case_ref: b.case_ref, user_message: b.message!, response, by: s.user_id, at: now() });
       return { agent_id: a.agent_id, name: a.name, ...response };
-    });
+    }));
     res.json({ case_ref: b.case_ref ?? null, responses, approval_required: true, note: 'Nothing here has an external effect until a person approves the card.' });
   });
 

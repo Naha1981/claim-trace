@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { AiConnectionCard } from './AiConnectionCard';
+import { ClaimsAgentsBridgeCard } from './ClaimsAgentsBridgeCard';
 import { Settings, Users, ShieldCheck, Loader2, Plug, Archive } from 'lucide-react';
 import { EmptyState } from './EmptyState';
 import { storedAuth, type AuthSession } from '../lib/auth/clientAuth';
@@ -107,6 +108,7 @@ export function SettingsView(props: { onSignIn: () => void }) {
       {notice && <p role="status" className="text-sm text-emerald-700 px-1">{notice}</p>}
 
       <AiConnectionCard />
+      <ClaimsAgentsBridgeCard />
 
       <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-3">
         <h3 className="text-sm font-bold flex items-center gap-2"><ShieldCheck size={16} /> Two-factor authentication (TOTP)</h3>

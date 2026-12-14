@@ -186,14 +186,20 @@ to Core ML by FluidInference, used under the Creative Commons Attribution 4.0
 International License and credited to NVIDIA where Settings lists it.
 ```
 
-## claims-agents (Apache License 2.0), plug-in point wired, code not copied
+## claims-agents (Apache License 2.0), 11 playbooks wired through the bridge
 
-- **Source:** Naha1981/claims-agents (private), Apache 2.0 core with 11 playbooks, built 26–28 Nov 2026.
-- **Status:** this build cannot reach the repository (access refused), so none of its code is in
-  this repository. Agent chat has a plug-in point for it instead (`server/claimsAgentsBackend.ts`):
-  when it runs as a service and `CLAIMTRACE_CLAIMS_AGENTS_URL` is set, it writes agent answers from
-  the built-in rules' findings; otherwise the built-in rules answer. If its code is ever copied in,
-  its LICENSE and any NOTICE file are added here unchanged.
+- **Source:** Naha1981/claims-agents (private), commit `caff40b` (28 Nov 2026), built from the
+  OpenMausBot Apache 2.0 core. Package `naha-claims-integrity` 1.0.0 with 11 customer playbooks.
+- **Copied unchanged** from `runtime.tar.gz` into `vendor/claims-agents/`: `claims-package.json`
+  (the playbooks; the package marks its prompt content "Proprietary prompt content"), `LICENSE`
+  (Apache License 2.0), `NOTICE` (OpenMausBot, Copyright 2026 Milind Soni and OpenMausBot
+  contributors, and the third-party notices it lists) and `LICENSING.md`. Their SHA-256 hashes are in
+  `vendor/claims-agents/UPSTREAM.json` and a test fails if any byte changes. They are not edited,
+  removed or relicensed.
+- **Not copied:** the engine, its web UI (and the noVNC notice that belongs to it), the generic skills
+  and the enterprise directory. The engine is not run; ClaimTrace's bridge
+  (`server/claimsAgentsBridge.ts`) reads each playbook from the package file and uses ClaimTrace's
+  own AI connection. The OpenMausBot name and mascot are not shown (Apache 2.0 section 6).
 
 ## Security gate tools (13 Dec 2026)
 

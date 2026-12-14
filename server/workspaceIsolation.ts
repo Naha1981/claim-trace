@@ -103,6 +103,32 @@ export function workspaceIsolation(original: NahaShieldStore, opts: { workspaceD
     } catch { if (!res.headersSent) res.status(503).json({ error: 'Workspace unavailable. No shared fallback was used.' }); }
   };
   const wsIdFor = (tenantId: string) => 'ws_' + createHmac('sha256', key).update('tenant:' + tenantId).digest('hex').slice(0, 32);
+  /**
+   * Runs `run` inside one organisation's own workspace store, the same store its signed-in users get.
+   * For server-side callers that already verified who is asking (the claims-agents bridge checks a
+   * signed assertion first). An organisation that does not exist is refused; nothing is created for it.
+   */
+  const runAsTenant = async <T>(tenantId: string, run: (ctx: { store: NahaShieldStore; workspaceId: string }) => Promise<T>): Promise<T> => {
+    const orgName = typeof tenantId === 'string' && /^[A-Za-z0-9_.:@-]{1,120}$/.test(tenantId) ? identityTenantName(tenantId) : null;
+    if (!orgName) throw Error('TENANT_UNKNOWN');
+    const id = wsIdFor(tenantId);
+    if (!stores.has(id) && stores.size >= 200) {
+      const idle = [...stores.entries()].filter(([, entry]) => entry.active === 0).sort((a, b) => a[1].used - b[1].used)[0];
+      if (!idle) throw Error('WORKSPACE_CAPACITY');
+      stores.delete(idle[0]);
+    }
+    if (!stores.has(id)) {
+      const store = new NahaShieldStore(id, { empty: true, orgName, kind: 'tenant' });
+      stores.set(id, { store: store.init().then(() => store), active: 0, used: Date.now() });
+    }
+    const entry = stores.get(id)!; entry.active++; entry.used = Date.now();
+    try {
+      let selected: NahaShieldStore;
+      try { selected = await entry.store; } catch (error) { stores.delete(id); throw error; }
+      selected.assertAvailable();
+      return await context.run({ id, store: selected }, () => run({ store: selected, workspaceId: id }));
+    } finally { entry.active--; entry.used = Date.now(); }
+  };
   // Count only. Reads the claim count of a tenant workspace without returning any claim content.
   const claimsLoaded = async (tenantId: string): Promise<number> => {
     const id = wsIdFor(tenantId);
@@ -113,5 +139,5 @@ export function workspaceIsolation(original: NahaShieldStore, opts: { workspaceD
     if (!fs.existsSync(file)) return 0;
     try { const j = JSON.parse(fs.readFileSync(file, 'utf8')); return Array.isArray(j.claims_preview) ? j.claims_preview.length : 0; } catch { return 0; }
   };
-  return { middleware, store: proxy, current: () => context.getStore()?.id || 'original', claimsLoaded, workspaceIdFor: wsIdFor };
+  return { middleware, store: proxy, current: () => context.getStore()?.id || 'original', claimsLoaded, workspaceIdFor: wsIdFor, runAsTenant };
 }

@@ -1579,6 +1579,41 @@
       "revision": "git:c2c027d",
       "provenance_status": "declared",
       "review_status": "manual_review"
+    },
+    {
+      "id": "claims-agents-playbooks",
+      "purpose": "The 11 claims-agents playbooks (package naha-claims-integrity 1.0.0) run by ClaimTrace's claims-agents bridge",
+      "paths": [
+        "vendor/claims-agents/claims-package.json",
+        "vendor/claims-agents/UPSTREAM.json",
+        "server/claimsAgentsPlaybooks.ts",
+        "server/claimsAgentsBridge.ts"
+      ],
+      "source_urls": [
+        "https://github.com/Naha1981/claims-agents"
+      ],
+      "revision": "caff40b8021cc73ce4dad5151c95785b6980ca12",
+      "license": "Apache-2.0 (LICENSE, NOTICE, LICENSING.md from the archive). The package marks its prompt content \"Proprietary prompt content\" of the claims-agents owner.",
+      "required_notices": "Keep vendor/claims-agents/LICENSE, NOTICE and LICENSING.md byte-for-byte; do not edit, remove or relicense them. Do not show the OpenMausBot name or mascot.",
+      "notice_paths": [
+        "vendor/claims-agents/LICENSE",
+        "vendor/claims-agents/NOTICE",
+        "vendor/claims-agents/LICENSING.md",
+        "THIRD_PARTY.md"
+      ],
+      "modifications": "None. The four files are copied unchanged from ./ in runtime.tar.gz at caff40b; per-file SHA-256 in UPSTREAM.json and checked by server/claimsAgentsPlaybooks.test.ts. The engine, web UI and generic skills are not copied.",
+      "current_use": "Off unless CLAIMTRACE_CLAIMS_AGENTS_URL and CLAIMTRACE_CLAIMS_AGENTS_KEY are set. Then agent chat and the chat room ask the mapped playbook first through ClaimTrace's own AI connection (synthetic data only) and fall back to the built-in rules.",
+      "data_access": "The signed-in organisation's own claim record (claims queue or case workspace), read by the bridge after a signed assertion. Audit stores who, claim, playbook and outcome only.",
+      "security_risk": "Prompt content is long and customer-owned; a model may ignore the JSON instruction (answer then refused and rules shown). Shared signing key must stay outside git.",
+      "remediation": "Review the playbooks with the claims-agents owner before insurer use; rotate CLAIMTRACE_CLAIMS_AGENTS_KEY if exposed.",
+      "provenance_status": "verified",
+      "review_status": "manual_review",
+      "evidence": [
+        "vendor/claims-agents/UPSTREAM.json",
+        "server/claimsAgentsPlaybooks.test.ts",
+        "server/claimsAgentsBridge.test.ts",
+        "docs/ops/CLAIMS-AGENTS-BRIDGE.md"
+      ]
     }
   ],
   "artifacts": [
@@ -1841,6 +1876,31 @@
       "path": "external-research/notices/openmausbot-NOTICE",
       "component": "openmausbot-patterns",
       "sha256": "149a3f10c492b84993c71c1a95bc20581b63a055318726a98a5c1e4266b005cf"
+    },
+    {
+      "path": "vendor/claims-agents/LICENSE",
+      "component": "claims-agents-playbooks",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "vendor/claims-agents/LICENSING.md",
+      "component": "claims-agents-playbooks",
+      "sha256": "e2741dbfc0f289c53b7a6bdbbce4ddca82155c5263ebd478ae19156975cc77b2"
+    },
+    {
+      "path": "vendor/claims-agents/NOTICE",
+      "component": "claims-agents-playbooks",
+      "sha256": "d29d4c002bdaa13b14d134655f0d34787441ddb07acc1ba481f966ab1001581a"
+    },
+    {
+      "path": "vendor/claims-agents/UPSTREAM.json",
+      "component": "claims-agents-playbooks",
+      "sha256": "d53bcfc4a4a2aa60ec6c9efac54a194f81d651973c52575ad1df031b36c60819"
+    },
+    {
+      "path": "vendor/claims-agents/claims-package.json",
+      "component": "claims-agents-playbooks",
+      "sha256": "e16bc753aaa0783bc50e3b87b25c0c251e1181ae66322992484195d02bbba035"
     }
   ]
 }
