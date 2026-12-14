@@ -41,6 +41,7 @@ test('AI group chat: named specialists answer from the fictional case', async ({
   await page.goto('/ai-chat',{waitUntil:'domcontentloaded'});
   await expect(page.getByText('One question, several bots answer')).toBeVisible({timeout:30000});
   await page.getByRole('region',{name:'Group room'}).getByRole('checkbox').check();
+  await page.getByLabel('Your fictional question to the room').fill('What should a reviewer check on this fictional claim?');
   await page.getByRole('button',{name:/Send to the room/}).click();
   await expect(page.getByText('Claims SLA & Completeness Coordinator').nth(1)).toBeVisible({timeout:60000});
   await expect(page.getByText(/for human review/).first()).toBeVisible();

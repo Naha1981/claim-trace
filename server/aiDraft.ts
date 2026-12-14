@@ -7,7 +7,7 @@ import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { authUserOf } from './auth';
 import { modelMode } from './modelPolicy';
-import { cloudConnectionTest, cloudModelConfig, plainModelError } from './cloudIntelligence';
+import { cloudConnectionTest, cloudModelConfig, cloudModelStatus, lastCloudOutcome, plainModelError, sameModel } from './cloudIntelligence';
 import { localModelConfig } from './localIntelligence';
 import { runFreeModelChain } from './freeModelChain';
 
@@ -38,12 +38,39 @@ export async function draftForSignedIn(req: express.Request, prompt: string, mod
 }
 
 const ADMIN_ROLES = new Set(['insurer_admin']);
+/** Settings are read from the environment, which only changes when the server restarts (Render restarts on save). */
+const SERVER_STARTED_AT = new Date().toISOString();
+
+/** What admin settings shows: the model set on this server (read from the one place, cloudModelConfig),
+ * and the model the provider said answered last. Never the key or a prompt. */
+export function aiStatus(env: NodeJS.ProcessEnv = process.env) {
+  let mode: string; try { mode = modelMode(env); } catch { mode = 'invalid'; }
+  const base = mode === 'cloud_api' ? cloudModelStatus(env) : { mode, configured: mode === 'local_sdk', provider_host: null, model: null };
+  const last = lastCloudOutcome();
+  const current = !!last && !!base.model && last.requested_model === base.model;
+  return {
+    ...base,
+    setting_read_at: SERVER_STARTED_AT,
+    drafts_ready: aiDraftReady(env).ready,
+    synthetic_only: true,
+    last_call: last ? {
+      ok: last.ok, at: last.at, code: last.code ?? null,
+      requested_model: last.requested_model ?? null,
+      answered_model: last.answered_model ?? null,
+      model_matches: last.answered_model ? sameModel(last.requested_model, last.answered_model) : null,
+      // false when the setting changed since that call (the call used an older setting).
+      uses_current_setting: current,
+    } : null,
+  };
+}
 
 /** /api/ai/test: one real call from an administrator's signed-in tab. */
 export function aiConnectionRoutes(opts: { fetcher?: typeof fetch; env?: NodeJS.ProcessEnv } = {}): express.Router {
   const r = express.Router();
   // Limited on this door only: other /api/ai routes keep their own rules.
   const limiter = rateLimit({ windowMs: 60_000, limit: 6, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Test connection was pressed many times. Wait a minute and try again.', code: 'RATE_LIMITED' } });
+  // Behind the same /api sign-in gate as every other route; never the key.
+  r.get('/status', (_req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(aiStatus(opts.env ?? process.env)); });
   r.post('/test', limiter, async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const signedIn = authUserOf(req);

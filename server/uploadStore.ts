@@ -53,7 +53,8 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
     existing.add(ref);
     results.push({ row, claim_ref: ref, status: 'saved', reason: amount === 0 && rawAmt === '' ? 'Added. No amount in the file, so the amount shows as R0.' : 'Added to your queue.' });
     claims.push({
-      claim_id: ref, policy_ref: r.policy_ref || '', deceased_alias: 'Uploaded sample record',
+      // The name column from the insurer's own file; when the file has none, say so (never a placeholder name).
+      claim_id: ref, policy_ref: r.policy_ref || '', deceased_alias: (r.insured_name || '').trim().slice(0, 120) || 'No name in the file',
       submitted_at: nowIso, death_to_reg_days: 0, inception_to_death_days: 999,
       bi1663_box24_word_of_mouth: false, living_person_signal: false, dha_office_outlier: false,
       certifier_cluster_id: null, parlour_name: r.funeral_parlour || '', voluntary_parlour_elected: false,

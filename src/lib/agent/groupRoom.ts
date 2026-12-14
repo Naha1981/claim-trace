@@ -13,8 +13,13 @@ export interface RoomMessage {
   agentName?: string;
   text: string;
   at: string;
-  /** error: the AI call failed; the text says why, and it is never shown as a reply. */
-  source: 'manager' | 'api' | 'sample' | 'error';
+  /** error: the AI call failed; the text says why, and it is never shown as a reply.
+   *  writing: an AI draft still arriving (shown as it is written; left out of the history sent to other bots). */
+  source: 'manager' | 'api' | 'sample' | 'error' | 'writing';
+  /** Stable key for a turn while it is being written. */
+  turnKey?: string;
+  /** For a turn being written: the server's test stub (labelled sample) rather than a model. */
+  stub?: boolean;
   provider?: string;
   model?: string;
 }

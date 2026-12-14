@@ -436,3 +436,6 @@ html.dark .ct-app .ns-light-surface input:not([type=checkbox]):not([type=radio])
 html.dark .ct-app .ns-light-surface input::placeholder, html.dark .ct-app .ns-light-surface textarea::placeholder { color: var(--ct-muted) !important; }
 html.dark .ct-app .ns-light-surface .bg-slate-950, html.dark .ct-app .ns-light-surface .bg-slate-900, html.dark .ct-app .ns-light-surface .bg-white, html.dark .ct-app .ns-light-surface .bg-slate-50 { background-color: var(--ct-surface-muted) !important; }
 html.dark .ct-app .ns-light-surface .border-emerald-800 { border-color: var(--ct-rule-strong) !important; }
+
+/* Queue: one line on why a claim got its colour (claimLight rules). */
+.ct-table .ct-score-why { min-width: 14rem; max-width: 24rem; white-space: normal; margin-top: 0.25rem; line-height: 1.35; }

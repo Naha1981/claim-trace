@@ -11,6 +11,7 @@ import { WorkspaceFindingReviewDesk } from './WorkspaceFindingReviewDesk';
 // The Evidence Inspector opens contextually from any tab. Tokens: project scale
 // only, two weights, three text colours; tabs scroll horizontally on phone.
 import { InlineNavLink } from './InlineNavLink';
+import { EvidenceReadTrail } from './EvidenceReadTrail';
 import React from 'react';
 import { RiskLight } from './RiskLight';
 import { claimLight } from '../lib/engine/claimLight';
@@ -559,8 +560,9 @@ export const CaseWorkspaceView: React.FC<{
 
         {tab === 'audit' && (
           <div className="space-y-2">
+            <EvidenceReadTrail claimId={claim.claim_id} role={activeRole} />
             {caseAudit.length === 0 ? (
-              <p className="rounded-lg border border-slate-700 bg-slate-900 p-4 text-[13px] text-slate-300">No audit events are recorded against this case yet in this sample workspace. Opening the Identity &amp; death or SIM / RICA / bank tab writes a read-audit event.</p>
+              <p className="rounded-lg border border-slate-700 bg-slate-900 p-4 text-[13px] text-slate-300">No other audit events are recorded against this case yet. Opening the Identity &amp; death or SIM / RICA / bank tab writes a read-audit event.</p>
             ) : (
               caseAudit.slice(0, 20).map((a, i) => (
                 <div key={i} className="rounded-lg border border-slate-700 bg-slate-900 p-3">

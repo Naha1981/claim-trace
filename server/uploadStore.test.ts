@@ -4,7 +4,7 @@ import { rowsToRecords } from './uploadStore';
 import { summarizeLedger } from '../src/lib/engine/ledger';
 import { SYNTHETIC_LEDGER_ENTRIES } from '../db/seeds/syntheticData';
 
-test('uploaded rows become sample claims, write no ledger rows, and give a plain reason per skipped row', () => {
+test('uploaded rows become claims in the queue, write no ledger rows, and give a plain reason per skipped row', () => {
   const rows: Array<Record<string, string>> = [
     { claim_ref: 'SYN-UP-1', policy_ref: 'P1', amount_zar: 'R45,000', claim_date: '2026-09-10' },
     { claim_ref: 'SYN-UP-2', policy_ref: 'P2', amount_zar: '82000', claim_date: 'bad' },
@@ -17,6 +17,7 @@ test('uploaded rows become sample claims, write no ledger rows, and give a plain
   assert.equal(r.claims.length, 2);
   assert.equal(r.claims[0].claim_amount, 45000);
   assert.equal(r.claims[0].status, 'UPLOADED_SAMPLE');
+  assert.doesNotMatch(r.claims[0].deceased_alias, /sample/i, 'no sample or placeholder name on an uploaded claim');
   assert.equal(r.claims[0].submitted_at, '2026-12-04T08:00:00Z'); // clock starts when the claim enters the queue, not on the old claim date
   assert.deepEqual(r.skipped.map((s) => s.reason), ['No claim reference. Add a claim number in the claim reference column.', 'Already in your queue. Not added twice.', 'Amount "abc" is not a number.', 'No claim reference. Add a claim number in the claim reference column.']);
   assert.equal(r.ledger.length, 0, 'an uploaded claim is undecided: no ledger row');
@@ -24,4 +25,13 @@ test('uploaded rows become sample claims, write no ledger rows, and give a plain
   const before = summarizeLedger(SYNTHETIC_LEDGER_ENTRIES, 0);
   const after = summarizeLedger([...r.ledger, ...SYNTHETIC_LEDGER_ENTRIES], 0);
   assert.deepEqual(after, before, 'uploaded claims must not add protected, saved or recovered rands');
+});
+
+test('an uploaded claim keeps the name from the file, says when there is none, and its status reads in plain words', async () => {
+  const { plainStatus } = await import('../src/lib/plainLabels');
+  const r = rowsToRecords([{ claim_ref: 'SYN-UP-9', insured_name: 'Fictional Person A', amount_zar: '100' }, { claim_ref: 'SYN-UP-10', amount_zar: '100' }], new Set(), '2026-12-14T08:00:00Z');
+  assert.equal(r.claims[0].deceased_alias, 'Fictional Person A');
+  assert.equal(r.claims[1].deceased_alias, 'No name in the file');
+  assert.equal(plainStatus(r.claims[0].status), 'Added from your file');
+  assert.doesNotMatch(plainStatus(r.claims[0].status), /sample/i);
 });
