@@ -12,6 +12,9 @@ import { CasePicker, effectiveCaseRef, useClaimsList } from './CasePicker';
 import { recordTask, loadSkills, findSkill, saveSkill, markRun, deleteSkill, defaultSkillName, skillSteps, type SavedSkill } from '../lib/agent/savedSkills';
 import { planFormFill, runFormFill, type FormFillPlan, type FormFillResult } from '../lib/agent/formTask';
 import { safeErrorText } from '../lib/friendlyError';
+import { detectPropertyLook, GOOGLE_NOTE, PROPERTY_LOOK_STEPS, type PropertyLookIntent } from '../lib/agent/propertyIntent';
+import { PropertyResult, type PropertyData } from './PropertyLook';
+import { addressApi } from './AddressReport';
 
 const CheckDot = () => <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 mt-1 mr-1 shrink-0" />;
 
@@ -51,6 +54,7 @@ export function BotGroupChat() {
   const [task, setTask] = React.useState<null | { intent: BrowserTaskIntent; status: 'proposed' | 'running' | 'done' | 'failed'; result?: PortalFetchResult; error?: string; steps: string[] }>(null);
   const [webTask, setWebTask] = React.useState<null | { plan: WebTaskPlan; status: 'proposed' | 'running' | 'done' | 'failed'; result?: WebTaskResult; error?: string }>(null);
   const [formTask, setFormTask] = React.useState<null | { plan: FormFillPlan; status: 'proposed' | 'running' | 'filled' | 'submitting' | 'submitted' | 'failed'; result?: FormFillResult; error?: string; steps: string[] }>(null);
+  const [lookTask, setLookTask] = React.useState<null | { intent: PropertyLookIntent; status: 'proposed' | 'running' | 'done' | 'failed'; checkId?: string; property?: PropertyData | null; error?: string }>(null);
   const [skills, setSkills] = React.useState<SavedSkill[]>(() => loadSkills());
   const [suggest, setSuggest] = React.useState<null | { question: string; agents: string[]; name: string }>(null);
   const [ranFrom, setRanFrom] = React.useState('');
@@ -81,6 +85,16 @@ export function BotGroupChat() {
   const runRoom = async (pickedNames: string[], questionText: string, fromSkill: SavedSkill | null) => {
     setError('');
     setRanFrom(fromSkill ? fromSkill.name : '');
+    // "Go and look at this address": the property agent, proposed here and run only after Approve.
+    const look = detectPropertyLook(questionText);
+    if (look) {
+      const at = new Date().toISOString();
+      setMessages((m) => [...m, { author: 'manager', text: questionText, at, source: 'manager' },
+        { author: 'agent', agentName: 'ClaimTrace Assistant', text: `I can send the property agent to look at ${look.address}. The steps are listed below; nothing runs until you tap Approve.${look.mentionsGoogle ? ` ${GOOGLE_NOTE}` : ''}`, at, source: 'rules', provider: 'ClaimTrace rules', model: 'property agent proposal' }]);
+      setLookTask({ intent: look, status: 'proposed' });
+      if (!fromSkill) setText('');
+      return;
+    }
     let turns;
     try {
       turns = buildRoomTurns(pickedNames, questionText);
@@ -355,6 +369,36 @@ export function BotGroupChat() {
               <p className="text-xs whitespace-pre-wrap">{webTask.result.excerpt}</p>
               <p className="text-xs break-all font-mono text-slate-300">SHA-256 {webTask.result.sha256}</p>
               <p className="text-xs text-slate-400">Read-only run. Nothing sealed, no claim state changed, nothing sent anywhere.</p>
+            </div>
+          )}
+        </div>
+      )}
+      {lookTask && (
+        <div className="rounded-lg border border-emerald-700 bg-emerald-950 p-4 mt-5" aria-label="Property look proposal" data-testid="property-look-proposal">
+          <p className="font-semibold">Property agent: {lookTask.intent.summary}</p>
+          <ol className="text-xs space-y-1 mt-2 list-decimal pl-5">{PROPERTY_LOOK_STEPS().map((st, i) => <li key={i}>{st}</li>)}</ol>
+          <p className="text-xs text-slate-300 mt-2">Approved sites only (the open map). Read only: it never signs in, edits or submits anything. {lookTask.intent.claimRef ? `Saved on claim ${lookTask.intent.claimRef}.` : 'Saved as an address check with no claim reference.'}</p>
+          {lookTask.status === 'proposed' && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              <button className="bg-emerald-700 hover:bg-emerald-600 rounded px-5 py-2 font-bold" data-testid="property-look-approve" onClick={async () => {
+                const intent = lookTask.intent;
+                setLookTask((t) => t && { ...t, status: 'running' });
+                try {
+                  const c = await addressApi<{ check_id: string; property: PropertyData | null }>('/api/v1/address-checks', { method: 'POST', body: JSON.stringify({ address: intent.address, claim_ref: intent.claimRef, look: true }) });
+                  setLookTask((t) => t && { ...t, status: 'done', checkId: c.check_id, property: c.property });
+                } catch (err) {
+                  setLookTask((t) => t && { ...t, status: 'failed', error: safeErrorText(err) });
+                }
+              }}>Approve</button>
+              <button className="bg-slate-700 rounded px-4 py-2" onClick={() => setLookTask(null)}>Decline</button>
+            </div>
+          )}
+          {lookTask.status === 'running' && <p className="flex items-center gap-2 text-sm mt-3" role="status"><Loader2 size={14} className="animate-spin" />The agent is looking at the map. This can take up to a minute.</p>}
+          {lookTask.status === 'failed' && <p role="alert" className="text-amber-200 text-sm mt-3">The look did not run: {lookTask.error}</p>}
+          {lookTask.status === 'done' && (
+            <div className="mt-3 rounded-lg bg-white ns-light-surface p-3 space-y-2">
+              {lookTask.property ? <PropertyResult property={lookTask.property} compact /> : <p className="text-sm">The address check ran, but no look was recorded.</p>}
+              {lookTask.checkId && <a className="inline-block text-sm font-semibold text-blue-700 underline" href={`/address-verification?check=${encodeURIComponent(lookTask.checkId)}`}>Open the full result and record what you see</a>}
             </div>
           )}
         </div>

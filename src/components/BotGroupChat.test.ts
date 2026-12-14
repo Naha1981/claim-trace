@@ -6,6 +6,10 @@ import React, { act } from 'react';
 import { JSDOM } from 'jsdom';
 
 type Pending = { agent: string; push: (s: string) => void; end: () => void };
+const lookCalls: Array<Record<string, unknown>> = [];
+const LOOKED = { check_id: 'adc_synthetic01', property: { outcome: 'no_building', sentence: 'No building within 25 m of the address point in Google Open Buildings v3. Looks like open land: a person should look before paying.', radius_m: 25, nearest_m: null, landuse: ['grass'], run_by: 'syn@example.invalid', run_at: '2026-12-14T10:00:00.000Z', person: null,
+  sources: [{ id: 'open_buildings', label: 'Google Open Buildings v3', coverage: 'complete', ran: true, gap: null, found: 0 }],
+  agent: { browser: 'ran', browser_note: 'The agent finished 3 of 3 steps in a real browser.', osm_search: null, blocked_hosts: [], steps: [1, 2, 3].map((n) => ({ n, action: `Step ${n}`, result: `Result ${n}.`, site: 'www.openstreetmap.org', ok: true, at: '2026-12-14T10:00:00.000Z', shot: { file: `step-${n}.jpg`, sha256: 'a'.repeat(64), bytes: 4 }, screen_url: `/api/v1/address-checks/adc_synthetic01/screens/${n}` })) } } };
 
 async function mount() {
   const dom = new JSDOM('<div id="root"></div>', { url: 'https://claimtrace.example.test/ai-chat' });
@@ -24,6 +28,8 @@ async function mount() {
       streams.push({ agent, push: (s) => ctl.enqueue(enc.encode(s)), end: () => ctl.close() });
       return new Response(stream, { status: 200, headers: { 'content-type': 'text/event-stream' } });
     }
+    if (u === '/api/v1/address-checks' && init?.method === 'POST') { lookCalls.push(JSON.parse(String(init.body))); return new Response(JSON.stringify(LOOKED), { status: 201, headers: { 'content-type': 'application/json' } }); }
+    if (u.includes('/screens/')) return new Response(new Uint8Array([0xff, 0xd8, 0xff]), { status: 200, headers: { 'content-type': 'image/jpeg' } });
     return new Response('{}', { status: 404, headers: { 'content-type': 'application/json' } });
   };
   for (const [k, v] of Object.entries({ window: dom.window, document: dom.window.document, navigator: dom.window.navigator, localStorage: dom.window.localStorage, sessionStorage: dom.window.sessionStorage, HTMLElement: dom.window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true, fetch: fakeFetch })) {
@@ -88,5 +94,44 @@ test('the first answer shows while it is written, each bot shows waiting / writi
     assert.deepEqual(f.states()[1], 'Claims SLA & Completeness Coordinator: Failed|failed');
     assert.ok(f.text().includes('No AI draft from me this time. The AI took longer than 25 seconds.'));
     assert.ok(!f.text().includes('Sample reply'), 'no sample text');
+  } finally { await f.close(); }
+});
+
+test('"go to Google Earth and confirm address …" proposes the property agent; nothing runs until Approve; the answer comes back with pictures', async () => {
+  const f = await mount();
+  lookCalls.length = 0;
+  try {
+    await f.ask('Go to Google Earth and confirm address 3 Koma Road, Jabavu, Soweto for claim SYN-CLM-E31 and confirm there is an actual property or its an open space');
+    const card = f.container.querySelector('[data-testid="property-look-proposal"]');
+    assert.ok(card, 'the proposal card is shown');
+    assert.match(card!.textContent ?? '', /Look at 3 Koma Road, Jabavu, Soweto: is there a building, or open land\?/);
+    assert.match(card!.textContent ?? '', /SYN-CLM-E31/);
+    assert.equal(f.streams.length, 0, 'no AI bot is asked: this is the property agent\'s job');
+    assert.equal(lookCalls.length, 0, 'nothing runs before a person approves');
+    assert.match(f.text(), /not the Google Earth website/);
+    assert.ok(!f.text().includes('Sample reply'), 'the proposal is labelled as ClaimTrace rules, not sample text');
+    const approve = f.container.querySelector('[data-testid="property-look-approve"]') as HTMLButtonElement;
+    await act(async () => { approve.click(); });
+    await f.tick(); await f.tick(); await f.tick();
+    assert.deepEqual(lookCalls, [{ address: '3 Koma Road, Jabavu, Soweto', claim_ref: 'SYN-CLM-E31', look: true }]);
+    assert.equal(f.container.querySelector('[data-testid="property-outcome"]')?.textContent, 'No building found');
+    await f.tick(); await f.tick();
+    for (const n of [1, 2, 3]) assert.ok(f.container.querySelector(`[data-testid="property-shot-${n}"]`), `screenshot ${n} is shown in the chat`);
+    const link = [...f.container.querySelectorAll('a')].find((a) => a.textContent?.startsWith('Open the full result'));
+    assert.equal(link?.getAttribute('href'), '/address-verification?check=adc_synthetic01');
+  } finally { await f.close(); }
+});
+
+test('Decline drops the proposal and runs nothing', async () => {
+  const f = await mount();
+  lookCalls.length = 0;
+  try {
+    await f.ask('check if there is a house at 14 Mabaso St, Soweto');
+    const decline = [...f.container.querySelectorAll('[data-testid="property-look-proposal"] button')].find((b) => b.textContent?.trim() === 'Decline') as HTMLButtonElement;
+    assert.ok(decline);
+    await act(async () => { decline.click(); });
+    await f.tick();
+    assert.equal(f.container.querySelector('[data-testid="property-look-proposal"]'), null);
+    assert.equal(lookCalls.length, 0);
   } finally { await f.close(); }
 });

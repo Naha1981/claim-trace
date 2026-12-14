@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build",
+    "build": "vite build && node scripts/install-browser.mjs",
     "start": "tsx server.ts",
     "preview": "vite preview",
     "test": "tsx --test src/lib/demo/*.test.ts src/lib/document-intelligence/*.test.ts src/lib/intake/*.test.ts src/lib/maps/*.test.ts src/lib/agent/savedSkills.test.ts src/lib/agent/botMemory.test.ts src/lib/agent/marketplaceTemplates.test.ts src/lib/agent/meetingActions.test.ts src/lib/agent/slackPost.test.ts src/lib/engine/*.test.ts src/lib/tools/*.test.ts src/lib/auth/*.test.ts src/lib/voice/*.test.ts server/*.test.ts server/assistant/*.test.ts tests/worked-cases/*.spec.ts tests/fuzz/*.spec.ts tests/connectors/*.spec.ts tests/agent/*.spec.ts tests/ci-gates/*.spec.ts",
@@ -51,6 +51,7 @@
     "onnxruntime-node": "^1.31.1",
     "pdfjs-dist": "6.5.438",
     "pg": "^8.23.1",
+    "playwright-core": "1.65.1",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "react-is": "^19.2.6",

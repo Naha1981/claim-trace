@@ -64,13 +64,13 @@ async function call(method: string, p: string, body?: unknown, headers: Record<s
 }
 const line = (body: any, key: string) => body.report.lines.find((l: { key: string }) => l.key === key);
 
-// ---------------- the six lines ----------------
+// ---------------- the seven lines ----------------
 
-test('report has six lines in a fixed order, each with a severity and one sentence, never "verified"', () => {
+test('report has seven lines in a fixed order, each with a severity and one sentence, never "verified"', () => {
   const precisions: Precision[] = ['rooftop', 'street_range', 'suburb_only', 'not_resolved'];
   for (const p of precisions) for (const seen of [[], ['CLM-1'], ['CLM-1', 'CLM-2']]) for (const d of [[], [{ document: 'Death certificate', match: 'different' as const }]]) {
     const r = buildAddressReport({ precision: p, address_type: classifyAddressType('12 mabaso street orlando west'), seen_on: seen, point: { lat: -26.2, lng: 27.9 }, parlour: { name: 'Thandeka Funeral Home', point: { lat: -26.24, lng: 27.9 }, precision: 'rooftop' }, documents: d, conclusion: null });
-    assert.deepEqual(r.lines.map((l) => l.label), ['Address match', 'Seen on', 'Address type', 'Distance from parlour', 'Documents', 'Reviewed by']);
+    assert.deepEqual(r.lines.map((l) => l.label), ['Address match', 'Seen on', 'Address type', 'Building on the spot', 'Distance from parlour', 'Documents', 'Reviewed by']);
     for (const l of r.lines) {
       assert.ok(['clear', 'check', 'high'].includes(l.severity));
       assert.doesNotMatch(l.sentence, /verif|fraud|proof|proven/i, l.sentence);
@@ -233,7 +233,7 @@ test('a check saved before this version (typed address) is normalised on load an
     const r = await call('GET', '/v1/address-checks/adc_old');
     assert.equal(r.body.address_normalised, '12 mabaso street soweto');
     assert.equal(r.body.address_input, undefined);
-    assert.equal(r.body.report.lines.length, 6);
+    assert.equal(r.body.report.lines.length, 7);
     // Any write saves the new shape only.
     await call('POST', '/v1/address-checks/adc_old/conclusion', { decision: 'cannot_tell' });
     assert.ok(!fs.readFileSync(file, 'utf8').includes('address_input'));

@@ -1,8 +1,9 @@
-// The address report: five checks on one policy address, written as six plain lines.
+// The address report: six checks on one policy address, written as seven plain lines.
 //
 //   Address match          how precisely the address was found (never "verified")
 //   Seen on                the same address on other claims, in this organisation only
 //   Address type           house, business, institution, post box, stand/farm, street or area only
+//   Building on the spot   is there a building at the point, or open land (the property agent, propertyCheck.ts)
 //   Distance from parlour  straight-line distance to the funeral parlour on the claim
 //   Documents              the address on each document against the policy address
 //   Reviewed by            the person who compared the property with the policy schedule
@@ -16,10 +17,13 @@ export type Precision = 'rooftop' | 'street_range' | 'suburb_only' | 'not_resolv
 export type Severity = 'clear' | 'check' | 'high';
 export type AddressType = 'residential' | 'business' | 'institution' | 'postal' | 'stand_or_farm' | 'street_only' | 'area_only' | 'unknown';
 export type DocMatch = 'same' | 'same_street' | 'same_area' | 'different';
-export type ReportKey = 'address_match' | 'seen_on' | 'address_type' | 'parlour_distance' | 'documents' | 'reviewed_by';
+export type ReportKey = 'address_match' | 'seen_on' | 'address_type' | 'property' | 'parlour_distance' | 'documents' | 'reviewed_by';
 export interface Point { lat: number; lng: number }
 export interface ReportLine { key: ReportKey; label: string; severity: Severity; sentence: string }
 export interface AddressReport { overall: Severity; lines: ReportLine[] }
+
+
+import { propertyLine, type PropertySummary } from './propertyCheck';
 
 // ---------------- normalising ----------------
 
@@ -168,6 +172,8 @@ export interface ReportInput {
   point: Point | null;
   documents: Array<{ document: string; match: DocMatch }>;
   conclusion: null | { decision: 'matches_schedule' | 'does_not_match' | 'cannot_tell'; by: string; at: string; note?: string };
+  /** The property agent's answer and the person's look (propertyCheck.ts). Null until someone looks. */
+  property?: PropertySummary | null;
   env?: NodeJS.ProcessEnv;
 }
 
@@ -244,6 +250,7 @@ export function buildAddressReport(r: ReportInput): AddressReport {
     addressMatchLine(r.precision),
     seenOnLine(r.seen_on),
     addressTypeLine(r.address_type),
+    propertyLine(r.property),
     parlourDistanceLine(r.point, r.precision, r.parlour, r.env),
     documentsLine(r.documents),
     reviewedByLine(r.conclusion),

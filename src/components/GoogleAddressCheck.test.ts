@@ -68,7 +68,7 @@ test('imagery exists: rooftop, capture date, Street View shown from memory, a pe
   await h.type('Policy address', '8115 Vilakazi Street, Orlando West, Soweto');
   await h.click('Check address');
   assert.match(h.q('report-address_match')!.textContent!, /Address match.*Clear.*Found as a single property \(rooftop match\)\./);
-  assert.equal(h.q('report-address_match')!.closest('[data-testid="address-report"]')!.querySelectorAll('tbody tr').length, 6, 'all six report lines');
+  assert.equal(h.q('report-address_match')!.closest('[data-testid="address-report"]')!.querySelectorAll('tbody tr').length, 7, 'all seven report lines');
   assert.match(h.q('verdict-imagery')!.textContent!, /Street View imagery exists at that point, captured in March 2019\./);
   assert.match(h.q('verdict-person')!.textContent!, /Needs a person.*Not yet confirmed/);
   await h.waitFor('street-view-image');

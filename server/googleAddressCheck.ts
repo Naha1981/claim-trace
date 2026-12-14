@@ -21,7 +21,9 @@
 // The result never says "verified".
 
 import express from 'express';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { rateLimit } from 'express-rate-limit';
 import { authUserOf } from './auth';
 import { canAccessObject, type Capability, type SpecRole } from './rbacMatrix';
@@ -31,6 +33,11 @@ import {
   type AddressReport, type AddressType, type DocMatch, type Point, type TypeResult,
 } from './addressReport';
 import { geocoderFor, outsideAddressType, outsideDocumentAddresses, outsideParlour, sourcesStatus, type Geocoder } from './addressProviders';
+import { dataPath } from './dataPaths';
+import { decideProperty, propertySettings, type PersonDecision } from './propertyCheck';
+import { buildingSourcesStatus, lookForBuildings } from './buildingSources';
+import { approvedOrigins, browserPlan, propertyAgentFor, type PropertyAgent } from './propertyAgent';
+import { propertyFromSaved, summaryOf, type PropertyRecord } from './propertyRecord';
 
 export type Precision = 'rooftop' | 'street_range' | 'suburb_only' | 'not_resolved';
 export type ImageryStatus = 'exists' | 'none' | 'address_not_resolved' | 'unavailable' | 'off';
@@ -53,10 +60,12 @@ export interface AddressCheckRecord {
   run_by: string;
   run_at: string;
   conclusion: null | { decision: Conclusion; note: string; by: string; by_user_id: string; at: string };
+  /** The property agent's look: building or open land, its screenshots' SHA-256, and the person's look. */
+  property: PropertyRecord | null;
 }
 
 // Exactly the fields a stored record may carry. A test holds the persisted file to this list.
-export const STORED_FIELDS = ['check_id', 'tenant_id', 'claim_ref', 'address_normalised', 'precision', 'point', 'imagery', 'address_type', 'parlour', 'documents', 'flags', 'run_by', 'run_at', 'conclusion'] as const;
+export const STORED_FIELDS = ['check_id', 'tenant_id', 'claim_ref', 'address_normalised', 'precision', 'point', 'imagery', 'address_type', 'parlour', 'documents', 'flags', 'run_by', 'run_at', 'property', 'conclusion'] as const;
 
 export interface ParlourRecord { parlour_id: string; tenant_id: string; name: string; address_normalised: string; point: Point | null; precision: Precision; added_by: string; added_at: string }
 export const PARLOUR_FIELDS = ['parlour_id', 'tenant_id', 'name', 'address_normalised', 'point', 'precision', 'added_by', 'added_at'] as const;
@@ -210,7 +219,7 @@ function fromSaved(raw: Record<string, unknown>): AddressCheckRecord | null {
   const flags = Array.isArray(raw.flags) ? (raw.flags as unknown[]).filter((f): f is string => typeof f === 'string' && /^[a-z_]+:(check|high)$/.test(f)).slice(0, 10) : [];
   const c = raw.conclusion as Record<string, unknown> | null | undefined;
   const conclusion = c && ['matches_schedule', 'does_not_match', 'cannot_tell'].includes(c.decision as string) ? { decision: c.decision as Conclusion, note: str(c.note, 500), by: str(c.by, 200), by_user_id: str(c.by_user_id, 100), at: str(c.at, 40) } : null;
-  return { check_id: raw.check_id, tenant_id: raw.tenant_id, claim_ref: str(raw.claim_ref, 64), address_normalised, precision, point, imagery, address_type, parlour, documents, flags, run_by: str(raw.run_by, 200), run_at: str(raw.run_at, 40), conclusion };
+  return { check_id: raw.check_id, tenant_id: raw.tenant_id, claim_ref: str(raw.claim_ref, 64), address_normalised, precision, point, imagery, address_type, parlour, documents, flags, run_by: str(raw.run_by, 200), run_at: str(raw.run_at, 40), conclusion, property: propertyFromSaved(raw.property) };
 }
 function persist() { if (persistFile) writeState(persistFile, snapshot()); }
 export function initAddressCheckPersistence(file: string) {
@@ -262,7 +271,7 @@ export function reportFor(c: AddressCheckRecord, env: NodeJS.ProcessEnv = proces
     precision: c.precision, address_type: c.address_type, seen_on, point: c.point,
     parlour: c.parlour ? { name: c.parlour.name, point: c.parlour.point, precision: c.parlour.precision } : null,
     documents: c.documents.map((d) => ({ document: d.document, match: d.match })),
-    conclusion: c.conclusion, env,
+    conclusion: c.conclusion, property: summaryOf(c.property), env,
   });
   return { ...report, seen_on };
 }
@@ -285,10 +294,15 @@ const READ: Capability[] = ['view_claim_indicators', 'view_evidence', 'view_audi
 // The parlour list is setup: claims staff or whoever manages the organisation's integrations.
 const PARLOUR_EDIT: Capability[] = ['raise_indicator', 'manage_integrations'];
 
-export function addressCheckRoutes(env: NodeJS.ProcessEnv = process.env, fetchImpl: typeof fetch = fetch, opts: { sleep?: (ms: number) => Promise<void> } = {}): express.Router {
+export function addressCheckRoutes(env: NodeJS.ProcessEnv = process.env, fetchImpl: typeof fetch = fetch, opts: { sleep?: (ms: number) => Promise<void>; agent?: PropertyAgent; screensRoot?: string } = {}): express.Router {
   const r = express.Router();
   r.use('/address-checks', rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: { code: 'RATE_LIMITED', message: 'Too many address checks. Wait a minute and try again.' } } }));
   const geocoder: Geocoder = geocoderFor(env, fetchImpl, (a) => geocodeAddress(a, env, fetchImpl), opts.sleep);
+  const agent: PropertyAgent = opts.agent ?? propertyAgentFor(env);
+  // A property look drives a real browser: a few a minute per server is plenty.
+  r.use('/address-checks/:id/look', rateLimit({ windowMs: 60_000, limit: 6, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: { code: 'RATE_LIMITED', message: 'Too many property looks. Wait a minute and try again.' } } }));
+  /** Each organisation's screenshots sit in their own folder; ids are checked before they reach a path. */
+  const screensDir = (tenant: string, checkId: string) => path.join(opts.screensRoot ?? dataPath('property-checks'), tenant.replace(/[^A-Za-z0-9_-]/g, '_'), checkId.replace(/[^A-Za-z0-9_-]/g, '_'));
 
   const err = (res: express.Response, status: number, code: string, message: string) => res.status(status).json({ error: { code, message } });
   // Signed-in accounts only, whatever the host's login setting: a check spends the insurer's own
@@ -303,7 +317,30 @@ export function addressCheckRoutes(env: NodeJS.ProcessEnv = process.env, fetchIm
     return null;
   }
   const own = (s: Subject, id: string) => { const c = checks.get(id); return c && c.tenant_id === s.tenant_id ? c : null; };
-  const view = (c: AddressCheckRecord, extra: Record<string, unknown> = {}) => ({ ...c, address: displayAddress(c.address_normalised), verdict: verdictLines(c, extra.unavailable_reason as string | undefined), report: reportFor(c, env), ...extra });
+  const withScreens = (c: AddressCheckRecord) => (c.property ? { ...c.property, agent: { ...c.property.agent, steps: c.property.agent.steps.map((st) => ({ ...st, screen_url: st.shot ? `/api/v1/address-checks/${c.check_id}/screens/${st.n}` : null })) } } : null);
+  const view = (c: AddressCheckRecord, extra: Record<string, unknown> = {}) => ({ ...c, property: withScreens(c), address: displayAddress(c.address_normalised), verdict: verdictLines(c, extra.unavailable_reason as string | undefined), report: reportFor(c, env), ...extra });
+
+  /** The property look: building sources plus the browser agent, then the rules decide. The person confirms later. */
+  async function runLook(s: Subject, c: AddressCheckRecord, address: string): Promise<void> {
+    const { radiusM } = propertySettings(env);
+    const found = c.point ? await lookForBuildings(c.point, radiusM, env, fetchImpl) : { sources: [], landuse: [], kinds: [] };
+    const decision = decideProperty({ precision: c.precision, point: c.point, sources: found.sources, landuse: found.landuse, env });
+    // The ring shows every building the sources returned near the spot, not only those inside it.
+    const point = c.point;
+    const marks = point ? found.sources.filter((x) => x.ran).flatMap((x) => x.buildings.filter((b) => distanceKm(point, b) * 1000 <= radiusM + 80).map((b) => ({ lat: b.lat, lng: b.lng, source: x.id }))) : [];
+    const dir = screensDir(c.tenant_id, c.check_id);
+    fs.rmSync(dir, { recursive: true, force: true });
+    const run = c.point
+      ? await agent({ address, point: c.point, radiusM, marks, dir })
+      : { browser: 'off' as const, browser_note: 'The address has no exact spot, so the agent did not open the map.', steps: [], osm_search: null, blocked_hosts: [] };
+    c.property = {
+      outcome: decision.outcome, sentence: decision.sentence, radius_m: decision.radius_m, nearest_m: decision.nearest_m, nearby: decision.nearby,
+      sources: found.sources.map((x) => ({ id: x.id, label: x.label, coverage: x.coverage, ran: x.ran, gap: x.gap ?? null, found: x.ran && c.point ? decision.nearby.filter((b) => b.source === x.id).length : 0 })),
+      landuse: found.landuse.slice(0, 20), kinds: found.kinds.slice(0, 20), agent: run, run_by: s.name, run_at: new Date().toISOString(), person: null,
+    };
+    refreshFlags(c, env);
+    persist();
+  }
   /** One billable geocode, counted against the monthly ceiling. Null when the ceiling is reached. */
   async function geocode(address: string) {
     if (geocoder.billable && !spend('geocode', env)) return null;
@@ -353,6 +390,16 @@ export function addressCheckRoutes(env: NodeJS.ProcessEnv = process.env, fetchIm
       provider: geocoder.id === 'google' ? 'Google Maps Platform (Geocoding v4, Street View metadata, Street View Static)' : geocoder.label,
       sources: sourcesStatus(env, geocoder),
       thresholds: thresholds(env),
+      property: (() => {
+        const plan = browserPlan(env);
+        return {
+          browser: plan.kind === 'path' || plan.kind === 'ws' ? 'ready' : plan.kind === 'off' ? 'off' : 'not_installed',
+          browser_note: plan.kind === 'none' ? plan.reason : plan.kind === 'off' ? 'Switched off (CLAIMTRACE_PROPERTY_AGENT=off).' : plan.kind === 'ws' ? 'A remote browser (CLAIMTRACE_BROWSER_WS).' : 'A browser on this server.',
+          approved_sites: approvedOrigins(env).map((o) => new URL(o).host),
+          sources: buildingSourcesStatus(env),
+          radius_m: propertySettings(env).radiusM,
+        };
+      })(),
       storage: 'Only the normalised address, the point, the precision class, the address type, the parlour name and point, the normalised document addresses, the flags, the Street View pano_id and capture date, and the person\'s conclusion are stored. Images are never stored.',
     });
   });
@@ -420,11 +467,13 @@ export function addressCheckRoutes(env: NodeJS.ProcessEnv = process.env, fetchIm
       check_id: `adc_${randomUUID().replace(/-/g, '').slice(0, 16)}`, tenant_id: s.tenant_id, claim_ref, address_normalised,
       precision: g.precision, point: g.point, imagery: { status: m.status, pano_id: m.pano_id, capture_date: m.capture_date },
       address_type, parlour, documents, flags: [],
-      run_by: s.name, run_at: new Date().toISOString(), conclusion: null,
+      run_by: s.name, run_at: new Date().toISOString(), conclusion: null, property: null,
     };
     checks.set(rec.check_id, rec);
     refreshFlags(rec, env);
     persist();
+    // From the AI room: the person approved "go and look" before this request was sent.
+    if (req.body?.look === true) await runLook(s, rec, address);
     const unavailable_reason = g.error ?? (m.status === 'unavailable' ? `Street View answered ${m.google_status}` : undefined);
     // What was typed and what the geocoder wrote back are shown once, never stored.
     res.status(201).json(view(rec, { address_input: address, formatted_address: g.formatted_address, unavailable_reason, distance_km: rec.parlour?.point && rec.point ? Math.round(distanceKm(rec.point, rec.parlour.point) * 10) / 10 : null }));
@@ -479,6 +528,53 @@ export function addressCheckRoutes(env: NodeJS.ProcessEnv = process.env, fetchIm
     } catch {
       return err(res, 502, 'IMAGE_UNAVAILABLE', 'Google could not be reached for the image.');
     }
+  });
+
+  // Send the property agent to look: is there a building at the address, or open land?
+  r.post('/address-checks/:id/look', async (req, res) => {
+    const s = authorize(req, res, RUN, 'send the property agent'); if (!s) return;
+    const c = own(s, String(req.params.id));
+    if (!c) return err(res, 404, 'NOT_FOUND', 'No such address check in your organisation.');
+    // The agent searches the address as typed now; it is used for this run and not stored.
+    const typed = typeof req.body?.address === 'string' ? req.body.address.trim() : '';
+    const address = typed.length >= 5 && typed.length <= 300 ? typed : displayAddress(c.address_normalised);
+    await runLook(s, c, address);
+    res.json(view(c));
+  });
+
+  // A screenshot the agent took, for people in the same organisation only.
+  r.get('/address-checks/:id/screens/:n', (req, res) => {
+    const s = authorize(req, res, READ, 'view the agent\'s screenshots'); if (!s) return;
+    const c = own(s, String(req.params.id));
+    if (!c) return err(res, 404, 'NOT_FOUND', 'No such address check in your organisation.');
+    const n = Number(req.params.n);
+    const st = Number.isInteger(n) ? c.property?.agent.steps.find((x) => x.n === n) : undefined;
+    if (!st?.shot) return err(res, 404, 'NO_SCREENSHOT', 'There is no screenshot for that step.');
+    const file = path.join(screensDir(c.tenant_id, c.check_id), st.shot.file);
+    let bytes: Buffer;
+    try { bytes = fs.readFileSync(file); } catch { return err(res, 404, 'NO_SCREENSHOT', 'That screenshot is no longer on this server.'); }
+    // Served only when the bytes still match the SHA-256 recorded when the agent took it.
+    if (createHash('sha256').update(bytes).digest('hex') !== st.shot.sha256) return err(res, 409, 'SCREENSHOT_CHANGED', 'That screenshot no longer matches the fingerprint recorded when it was taken.');
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-ClaimTrace-SHA256', st.shot.sha256);
+    res.end(bytes);
+  });
+
+  // The person's look at the screenshots: building there, open land, or cannot tell.
+  r.post('/address-checks/:id/look/person', (req, res) => {
+    const s = authorize(req, res, RUN, 'record what you saw'); if (!s) return;
+    const c = own(s, String(req.params.id));
+    if (!c) return err(res, 404, 'NOT_FOUND', 'No such address check in your organisation.');
+    if (!c.property) return err(res, 409, 'NOT_LOOKED', 'Send the property agent first, then record what you saw.');
+    const decision = req.body?.decision as PersonDecision;
+    if (decision !== 'building_there' && decision !== 'open_land' && decision !== 'cannot_tell') return err(res, 400, 'VALIDATION_ERROR', 'Choose: building there, open land, or cannot tell.');
+    const note = typeof req.body?.note === 'string' ? req.body.note.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 500) : '';
+    c.property.person = { decision, note, by: s.name, by_user_id: s.user_id, at: new Date().toISOString() };
+    refreshFlags(c, env);
+    persist();
+    res.json(view(c));
   });
 
   r.post('/address-checks/:id/conclusion', (req, res) => {

@@ -1,7 +1,8 @@
-// Address check. The server runs five checks on the policy address (address match, reuse on other
-// claims in this organisation, address type, distance from the funeral parlour, documents) and a
-// named person records the review. The result is the address report: six lines, each Clear, Check
-// or High, with one sentence. Street View, when switched on, is shown from memory for this view and
+// Address check. The server runs six checks on the policy address (address match, reuse on other
+// claims in this organisation, address type, a building on the spot, distance from the funeral parlour,
+// documents) and a named person records the review. The result is the address report: seven lines,
+// each Clear, Check or High, with one sentence. The building check is the property agent (PropertyLook).
+// Street View, when switched on, is shown from memory for this view and
 // never stored, cached or added to the case file. Nothing here ever says the address is "verified".
 
 import React from 'react';
@@ -10,6 +11,7 @@ import { authHeader } from '../lib/auth/clientAuth';
 import { googleAddressCheckBlock } from '../lib/auth/roleAccess';
 import { safeErrorText } from '../lib/friendlyError';
 import { AddressReportBlock, addressApi as api, SEVERITY_TAG, SEVERITY_TONE, type AddressReportData } from './AddressReport';
+import { PropertyLook, type PropertyData } from './PropertyLook';
 
 type Precision = 'rooftop' | 'street_range' | 'suburb_only' | 'not_resolved';
 type Imagery = 'exists' | 'none' | 'address_not_resolved' | 'unavailable' | 'off';
@@ -25,13 +27,14 @@ export interface AddressCheck {
   flags: string[];
   run_by: string; run_at: string;
   conclusion: null | { decision: Decision; note: string; by: string; at: string };
+  property: PropertyData | null;
   verdict: string[];
   report: AddressReportData;
   address_input?: string;
   formatted_address?: string | null;
 }
 interface Parlour { parlour_id: string; name: string; address: string; point: { lat: number; lng: number } | null }
-interface Status { configured: boolean; provider: string; sources?: { geocoder: { label: string }; address_type: { label: string }; parlour_registry: { label: string }; document_addresses: { label: string }; street_view: { enabled: boolean } } }
+interface Status { configured: boolean; provider: string; sources?: { geocoder: { label: string }; address_type: { label: string }; parlour_registry: { label: string }; document_addresses: { label: string }; street_view: { enabled: boolean } }; property?: { browser: 'ready' | 'off' | 'not_installed'; browser_note: string; approved_sites: string[]; sources: Array<{ id: string; name: string; connected: boolean }>; radius_m: number } }
 
 const IMAGERY_TONE: Record<Imagery, string> = { exists: 'bg-emerald-700 text-white ct-on-strong', none: 'bg-amber-400 text-amber-950', address_not_resolved: 'bg-slate-600 text-white ct-on-strong', unavailable: 'bg-slate-600 text-white ct-on-strong', off: 'bg-slate-600 text-white ct-on-strong' };
 const IMAGERY_TAG: Record<Imagery, string> = { exists: 'Imagery', none: 'No imagery', address_not_resolved: 'No point', unavailable: 'Data gap', off: 'Street View off' };
@@ -140,6 +143,8 @@ export function AddressCheckResult({ check, onChange }: { check: AddressCheck; o
         )}
       </div>
 
+      <PropertyLook check={check} onChange={onChange} blocked={blocked} />
+
       <div className="rounded-xl bg-slate-50 border border-slate-200 ns-light-surface p-3 space-y-2">
         <p className="text-sm font-bold">Does the property match the policy schedule?</p>
         <p className="flex items-start gap-3" data-testid="verdict-person">
@@ -232,6 +237,9 @@ export function GoogleAddressCheck(props: { claimId?: string }) {
   React.useEffect(() => {
     loadEarlier(); loadParlours();
     api<Status>('/api/v1/address-checks/status').then(setStatus).catch(() => setStatus(null));
+    // Opened from the AI room: ?check=<id> shows that check, with the property agent's screenshots.
+    const openId = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('check') : null;
+    if (openId && /^adc_[a-z0-9]{6,32}$/.test(openId)) api<AddressCheck>(`/api/v1/address-checks/${encodeURIComponent(openId)}`).then(setCurrent).catch((e) => setError(safeErrorText(e)));
   }, [loadEarlier, loadParlours]);
 
   const run = async (ev: React.FormEvent) => {
@@ -249,8 +257,9 @@ export function GoogleAddressCheck(props: { claimId?: string }) {
     <div className="space-y-4" data-testid="google-address-check">
       <div className="rounded-2xl bg-emerald-800 text-white p-4 space-y-1">
         <h2 className="text-lg font-bold">Address check</h2>
-        <p className="text-sm">Five checks on the policy address: how precisely it is found on the map, whether it appears on other claims in your organisation, what kind of place it is, how far it is from the funeral parlour, and whether the documents show the same address. A person then compares the property with the policy schedule.</p>
+        <p className="text-sm">Six checks on the policy address: how precisely it is found on the map, whether it appears on other claims in your organisation, what kind of place it is, whether a building stands on the spot (the property agent looks on the open map), how far it is from the funeral parlour, and whether the documents show the same address. A person then compares the property with the policy schedule.</p>
         {status?.sources && <p className="text-xs opacity-90" data-testid="address-sources">Map: {status.sources.geocoder.label}. Address type: {status.sources.address_type.label}. Parlours: {status.sources.parlour_registry.label}. Documents: {status.sources.document_addresses.label}. Street View: {status.sources.street_view.enabled ? 'on, never stored' : 'off'}.</p>}
+        {status?.property && <p className="text-xs opacity-90" data-testid="property-sources-status">Property agent: browser {status.property.browser === 'ready' ? 'ready' : status.property.browser === 'off' ? 'switched off' : `not installed (${status.property.browser_note})`}; approved sites {status.property.approved_sites.join(', ')}; building data {status.property.sources.filter((x) => x.connected).map((x) => x.name).join(', ') || 'none connected'}.</p>}
       </div>
       {blocked && <p role="note" data-testid="google-address-role-note" className="text-sm text-slate-600 bg-slate-50 border border-slate-200 ns-light-surface rounded-lg px-3 py-2">{blocked}</p>}
       <form onSubmit={(e) => void run(e)} className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-3">
