@@ -1,7 +1,7 @@
 // One place that turns a failed API response into plain words for the screen.
 // Never shows a status code or an internal error code to the user.
 
-export const SIGN_IN_MESSAGE = 'Sign in to do this. You can still look around the sample.';
+export const SIGN_IN_MESSAGE = 'You are signed out, or your sign-in has expired. Sign in again to do this.';
 
 const CODE_LIKE = /^[A-Z0-9_]{3,}$/;
 

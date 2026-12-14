@@ -86,3 +86,18 @@ test('bridge switched off, or a specialist without a playbook: the room works ex
   } finally { on.close(); }
   assert.equal(parseBackendAnswer(answer) !== null, true);
 });
+
+test('another organisation\'s claim in the room: refused before anything is read, in plain words, and the bridge is never asked', async () => {
+  const app = express(); app.use(express.json());
+  let bridgeCalls = 0, modelCalls = 0;
+  const own = new Map([['SYN-CLM-B01', { claim_id: 'SYN-CLM-B01' }]]);
+  app.use('/team', insuranceTeamRoutes(async () => { modelCalls++; return { text: 'x', provider: 'p', model: 'm' }; }, ((ref: string) => own.get(ref)) as never, undefined, async () => { bridgeCalls++; return null; }));
+  const s = app.listen(0, '127.0.0.1'); await new Promise((r) => s.once('listening', r));
+  const base = `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
+  try {
+    const r = await fetch(base + '/team/chat', { method: 'POST', headers: { origin: base, 'content-type': 'application/json' }, body: JSON.stringify({ agent_id: DOC_TEAM_ID, text: 'SYN-CASE fictional question', synthetic_only: true, case_ref: 'SYN-CLM-A01' }) });
+    assert.equal(r.status, 400);
+    assert.deepEqual(await r.json(), { error: "ClaimTrace can't see claim SYN-CLM-A01 in your organisation, so nothing about it was read. Pick one of your organisation's claims in the case picker.", code: 'CASE_NOT_VISIBLE' });
+    assert.deepEqual({ bridgeCalls, modelCalls }, { bridgeCalls: 0, modelCalls: 0 });
+  } finally { s.close(); }
+});
