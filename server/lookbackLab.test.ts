@@ -24,6 +24,7 @@ const EXEC = tok('ten_la', 'executive');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-lookback-'));
 let base = '';
 let insurerBase = '';
+let unknownBase = '';
 let server: ReturnType<express.Express['listen']>;
 
 before(() => {
@@ -31,10 +32,12 @@ before(() => {
   app.use('/api', rateLimit({ windowMs: 60_000, limit: 10_000, standardHeaders: 'draft-8', legacyHeaders: false }), requireAuth(env));
   app.use('/api/lookback', lookbackLabRoutes({ loginOn: () => true, mappingFile: path.join(dir, 'maps.json'), env }));
   app.use('/api/insurer-host', lookbackLabRoutes({ loginOn: () => true, mappingFile: path.join(dir, 'maps2.json'), env: { ...env, CLAIMTRACE_DATA_MODE: 'insurer' } }));
+  app.use('/api/unknown-host', lookbackLabRoutes({ loginOn: () => true, mappingFile: path.join(dir, 'maps3.json'), env: { ...env, CLAIMTRACE_DATA_MODE: 'live' } }));
   server = app.listen(0);
   const port = (server.address() as AddressInfo).port;
   base = `http://127.0.0.1:${port}/api/lookback`;
   insurerBase = `http://127.0.0.1:${port}/api/insurer-host`;
+  unknownBase = `http://127.0.0.1:${port}/api/unknown-host`;
 });
 after(() => { server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 
@@ -51,13 +54,20 @@ async function waitDone(id: string, auth = INV) {
   throw new Error('job did not finish');
 }
 
-test('an insurer-data host refuses every look-back route, before sign-in is even checked', async () => {
+test('an unknown data mode refuses every look-back route, before sign-in is even checked', async () => {
   for (const [method, p] of [['POST', '/files'], ['POST', '/blind'], ['GET', '/mappings/liberty'], ['GET', '/sample-file?claims=5000']] as const) {
-    const r = await call(insurerBase + p, { method });
+    const r = await call(unknownBase + p, { method });
     assert.equal(r.status, 503, p);
     assert.equal(r.body.code, 'REAL_DATA_BLOCKED');
     assert.equal(r.body.error, REAL_DATA_BLOCKED);
   }
+});
+
+test('an insurer-data host runs the look-back on its own files, and still needs sign-in and a reading role', async () => {
+  assert.equal((await fetch(`${insurerBase}/blind`, { method: 'POST' })).status, 401);
+  assert.equal((await call(`${insurerBase}/blind`, { method: 'POST' }, EXEC)).status, 403);
+  const up = await call(`${insurerBase}/files`, { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-file-name': 'own-book.csv' }, body: labCsv(buildSizedBook({ claims: 3000 })) });
+  assert.equal(up.status, 202, JSON.stringify(up.body));
 });
 
 test('sign-in and a reading role are required', async () => {

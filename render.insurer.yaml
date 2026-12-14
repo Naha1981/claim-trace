@@ -1,0 +1,55 @@
+# ClaimTrace for insurers' own claims (test or real data, the insurer's choice), on Render.
+# A separate service from the sample site (render.yaml), so the sample keeps running.
+#
+# ClaimTrace refuses to start in insurer mode unless every control below is in place
+# (server/dataMode.ts): PostgreSQL with verified TLS and row-level security, sign-in on,
+# a strong sign-in secret, a production build and no shared sample accounts.
+#
+# Before the first deploy:
+# - DATABASE_URL: paste the database's EXTERNAL connection URL and add
+#   ?sslmode=verify-full at the end. ClaimTrace refuses unverified TLS, so the internal
+#   (plain) URL will not start. If the certificate is from a private CA, also set
+#   CLAIMTRACE_CORE_DB_CA_PEM to that CA certificate (the PEM text itself).
+# - NAHASHIELD_REGION: where the data is hosted (for example the Render region name).
+#   Shown to insurers as the data residency.
+# - Optional AI drafts: add CLAIMTRACE_MODEL_MODE=cloud_api, CLAIMTRACE_AI_API_URL,
+#   CLAIMTRACE_AI_API_KEY and CLAIMTRACE_AI_MODEL in Environment. ID numbers, phone
+#   numbers, emails and bank account numbers are removed before any prompt leaves.
+# - Exactly one instance (docs/adr/ADR-006).
+# Handover checklist: docs/SHIPPING_CHECKLIST.md.
+services:
+  - type: web
+    name: claimtrace-insurer
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: "24.13.0"
+      - key: NODE_ENV
+        value: production
+      - key: CLAIMTRACE_DATA_MODE
+        value: insurer
+      - key: CLAIMTRACE_MODEL_MODE
+        value: rules_only
+      - key: NAHASHIELD_LOGIN
+        value: "on"
+      - key: NAHASHIELD_SCHEDULER
+        value: "off"
+      - key: NAHASHIELD_REGION
+        sync: false
+      - key: NAHASHIELD_ORG_ID
+        value: org_sa_partner_01
+      - key: NAHASHIELD_AUTH_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+
+databases:
+  - name: claimtrace-insurer-db
+    plan: free
+    databaseName: claimtrace
+    user: claimtrace_app

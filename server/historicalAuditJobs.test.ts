@@ -93,12 +93,15 @@ test('100k rows upload over HTTP in 2MiB chunks, retaining exact copies and thin
   } finally { await http.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('upload bounds, real-data mode and mutation fail closed', async () => {
+test('upload bounds, an unknown data mode and mutation fail closed; insurer data uploads', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-bounds-')); const file = path.join(dir, 'jobs.sqlite'); const http = await appAt(file);
   try {
     const mode = process.env.CLAIMTRACE_DATA_MODE;
+    process.env.CLAIMTRACE_DATA_MODE = 'live';
+    try { assert.equal((await http.request('/jobs', { synthetic_only: true, format: 'csv', source_bytes: 100 })).status, 503); }
+    finally { if (mode === undefined) delete process.env.CLAIMTRACE_DATA_MODE; else process.env.CLAIMTRACE_DATA_MODE = mode; }
     process.env.CLAIMTRACE_DATA_MODE = 'insurer';
-    try { assert.equal((await http.request('/jobs', { synthetic_only: true, format: 'csv', source_bytes: 100 })).status, 503); } finally { if (mode === undefined) delete process.env.CLAIMTRACE_DATA_MODE; else process.env.CLAIMTRACE_DATA_MODE = mode; }
+    try { assert.equal((await http.request('/jobs', { format: 'csv', source_bytes: 100 }, undefined, undefined, undefined, 'insurer-retry-key')).status, 201, 'insurer data: the job is accepted without a sample flag'); } finally { if (mode === undefined) delete process.env.CLAIMTRACE_DATA_MODE; else process.env.CLAIMTRACE_DATA_MODE = mode; }
     for (const source_bytes of [0, -1, 1.5, AUDIT_MAX_BYTES + 1]) assert.equal((await http.request('/jobs', { synthetic_only: true, format: 'csv', source_bytes })).status, 400);
     const source = Buffer.from('claim_ref,amount\nSYN-1,100\n');
     const id = (await http.request('/jobs', { synthetic_only: true, format: 'csv', source_bytes: source.length })).body.id;

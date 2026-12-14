@@ -317,16 +317,26 @@ test('rule catalogue: only compliance changes rules; changes are versioned and a
   } finally { h.close(); }
 });
 
-test('synthetic only: any other data mode refuses every route, with no bypass', async () => {
-  for (const mode of ['insurer', 'live', 'production']) {
+test('an unknown data mode refuses every route, with no bypass', async () => {
+  for (const mode of ['live', 'production', 'insurrer']) {
     const h = await harness({ env: { CLAIMTRACE_DATA_MODE: mode, CLAIMTRACE_ALLOW_LIVE: '1' } });
     try {
       const r = await h.call('GET', '/overview', 'claims_manager');
       assert.equal(r.status, 503, mode);
-      assert.equal(r.body.error.code, 'SYNTHETIC_ONLY');
+      assert.equal(r.body.error.code, 'DATA_MODE_INVALID');
       assert.equal((await h.call('POST', '/assess', 'claims_manager', {})).status, 503);
     } finally { h.close(); }
   }
+});
+
+test('insurer data: routing runs on the organisation\'s own claims, with no sample scenario book mixed in', async () => {
+  const h = await harness({ env: { CLAIMTRACE_DATA_MODE: 'insurer' } });
+  try {
+    const r = await h.call('GET', '/overview', 'claims_manager');
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.synthetic, false);
+    assert.equal(JSON.stringify(r.body).includes('SYN-TL-'), false, 'no scenario-book claims on insurer data');
+  } finally { h.close(); }
 });
 
 test('the claim book and the PPR clock are never touched: routing reads claims, it never writes them', async () => {

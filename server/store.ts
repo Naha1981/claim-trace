@@ -1,3 +1,4 @@
+import { insurerData } from './dataMode';
 import fs from 'node:fs';
 import { dataPath } from './dataPaths';
 import path from 'node:path';
@@ -202,7 +203,7 @@ export class NahaShieldStore {
     return {
       org_id: DEFAULT_ORG_ID,
       org_name: 'UbuntuShield Life & Funeral (Sample Partner)',
-      residency_region: process.env.NAHASHIELD_REGION || 'demo-render-sample-only',
+      residency_region: process.env.NAHASHIELD_REGION || (insurerData() ? 'not-stated' : 'demo-render-sample-only'),
       psi_phase3_unlocked: false,
       recovery_cases: structuredClone(SYNTHETIC_RECOVERY_CASES),
       ledger_entries: ledgerEntries,
@@ -416,7 +417,7 @@ export class NahaShieldStore {
       [
         DEFAULT_ORG_ID,
         'UbuntuShield Life & Funeral (Sample Partner)',
-        process.env.NAHASHIELD_REGION || 'demo-render-sample-only',
+        process.env.NAHASHIELD_REGION || (insurerData() ? 'not-stated' : 'demo-render-sample-only'),
       ],
     );
 
@@ -1451,11 +1452,52 @@ export class NahaShieldStore {
   async addUploadedClaims(params: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; actor_role: string; actor_id: string; file_name: string }): Promise<void> {
     this.assertUsable();
     params = cloneCommandData(params);
-    if (this.pool) throw new Error('Upload storage is local-store only in this build.');
+    if (this.pool) {
+      // PostgreSQL store: write the rows first, in one transaction, so memory never shows a
+      // claim the database does not hold. Row-level security (006) binds every row to this org.
+      const client = await this.pool.connect();
+      try {
+        await client.query('BEGIN');
+        for (const clm of params.claims) {
+          await client.query(
+            `INSERT INTO claims_preview (
+              claim_id, org_id, policy_ref, deceased_alias, submitted_at,
+              death_to_reg_days, inception_to_death_days, bi1663_box24_word_of_mouth,
+              living_person_signal, dha_office_outlier, certifier_cluster_id,
+              parlour_name, voluntary_parlour_elected, avs_r_status, agent_churn_flag,
+              claim_amount, has_dispute_notice, dispute_opened_at, dispute_reason, status
+            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
+            [clm.claim_id, DEFAULT_ORG_ID, clm.policy_ref, clm.deceased_alias, clm.submitted_at,
+              clm.death_to_reg_days, clm.inception_to_death_days, clm.bi1663_box24_word_of_mouth,
+              clm.living_person_signal, clm.dha_office_outlier, clm.certifier_cluster_id,
+              clm.parlour_name, clm.voluntary_parlour_elected, clm.avs_r_status, clm.agent_churn_flag,
+              clm.claim_amount, clm.has_dispute_notice, clm.dispute_opened_at, clm.dispute_reason, clm.status],
+          );
+        }
+        for (const l of params.ledger) {
+          await client.query(
+            `INSERT INTO ledger_entries (
+              entry_id, org_id, case_ref, basis, event_type, description,
+              amount_at_stake, legal_costs, flagged_before_payout, existing_controls_flagged,
+              human_confirmed, bank_reconciled, forensics_signoff, forensics_signoff_by,
+              finance_signoff, finance_signoff_by, cleared_fp, review_hours, event_date
+            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+            [l.entry_id, DEFAULT_ORG_ID, l.case_ref, l.basis, l.event_type, l.description,
+              l.amount_at_stake, l.legal_costs, l.flagged_before_payout, l.existing_controls_flagged,
+              l.human_confirmed, l.bank_reconciled, l.forensics_signoff, l.forensics_signoff_by ?? null,
+              l.finance_signoff, l.finance_signoff_by ?? null, l.cleared_fp, l.review_hours, l.event_date],
+          );
+        }
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => undefined);
+        throw error;
+      } finally { client.release(); }
+    }
     this.state.claims_preview = [...params.claims, ...this.state.claims_preview];
     this.state.ledger_entries = [...params.ledger, ...this.state.ledger_entries];
     await this.persistLocal();
-    await this.logAudit({ actor_role: params.actor_role as RoleId, actor_id: params.actor_id, action: 'UPLOAD_STORED_SAMPLE', object_type: 'claim', object_id: params.file_name, details: { claims: params.claims.length } });
+    await this.logAudit({ actor_role: params.actor_role as RoleId, actor_id: params.actor_id, action: insurerData() ? 'UPLOAD_STORED' : 'UPLOAD_STORED_SAMPLE', object_type: 'claim', object_id: params.file_name, details: { claims: params.claims.length } });
   }
 
   readEvidenceOriginal(evidenceId: string): { bytes: Buffer; item: EvidenceItemRecord } {

@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {execSync} from 'child_process';
-import {aiAgentsMenuOn} from './server/uiSettings';
+import {aiAgentsMenuOn, uiSettings} from './server/uiSettings';
 
 // Short commit of the code in this build, shown in the page footer so a tester can name the exact version.
 function buildCommit(): string {
@@ -18,7 +18,7 @@ export default defineConfig(() => {
   return {
     // Starting value of the AI agents menu switch, by the same rule the server uses (server/uiSettings.ts),
     // so the menu never flickers while the live setting is read.
-    define: {__BUILD_COMMIT__: JSON.stringify(buildCommit()), __CT_AGENTS_MENU_DEFAULT__: JSON.stringify(aiAgentsMenuOn(process.env) ? 'on' : 'off')},
+    define: {__BUILD_COMMIT__: JSON.stringify(buildCommit()), __CT_AGENTS_MENU_DEFAULT__: JSON.stringify(aiAgentsMenuOn(process.env) ? 'on' : 'off'), __CT_DATA_MODE_DEFAULT__: JSON.stringify(uiSettings(process.env).data_mode)},
     plugins: [
       react(),
       tailwindcss(),

@@ -21,6 +21,7 @@ import { formatCents } from '../../lib/enterprise/format';
 import { storedAuth } from '../../lib/auth/clientAuth';
 import { downloadJson, useOperations } from './useOperations';
 import { safeErrorText } from '../../lib/friendlyError';
+import { useDataMode } from '../../lib/uiSettings';
 
 export interface DraftSource {
   id: string;
@@ -36,11 +37,11 @@ const labels: Record<DraftKind, string> = {
 };
 const statusLabel = (status: string) => status.replaceAll('_', ' ');
 
-async function exportPdf(draft: OperationsDraft) {
+async function exportPdf(draft: OperationsDraft, own = false) {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF();
   const totals = draft.invoice_totals;
-  const text = `SAMPLE DRAFT - NOT FOR ISSUE\n${draft.title}\nReference: ${draft.case_ref}\nState: ${statusLabel(draft.status)} | Revision ${draft.version}\n\n${draft.body}\n${draft.invoice ? '\nLINE ITEMS\n' + draft.invoice.lines.map((line) => `${line.description} | ${line.quantity} x ${formatCents(line.unit_cents)}`).join('\n') : ''}${totals ? `\nSubtotal: ${formatCents(totals.subtotal_cents)}\nTax assumption: ${formatCents(totals.tax_cents)}\nDraft total: ${formatCents(totals.total_cents)}` : ''}\n\nContent SHA-256: ${draft.content_sha256}\n${draft.source_document ? `Bound source: ${draft.source_document.id} | v${draft.source_document.version}\nSource content hash: ${draft.source_document.content_sha256}\n` : ''}${draft.review ? `Content reviewer: ${draft.review.actor}\nReview reason: ${draft.review.reason}\n` : 'No content approval recorded.\n'}Integrity hash is not a certified signature. This is not legal advice, a tax invoice, a payment instruction, delivery confirmation or a claim decision.`;
+  const text = `${own ? 'DRAFT' : 'SAMPLE DRAFT'} - NOT FOR ISSUE\n${draft.title}\nReference: ${draft.case_ref}\nState: ${statusLabel(draft.status)} | Revision ${draft.version}\n\n${draft.body}\n${draft.invoice ? '\nLINE ITEMS\n' + draft.invoice.lines.map((line) => `${line.description} | ${line.quantity} x ${formatCents(line.unit_cents)}`).join('\n') : ''}${totals ? `\nSubtotal: ${formatCents(totals.subtotal_cents)}\nTax assumption: ${formatCents(totals.tax_cents)}\nDraft total: ${formatCents(totals.total_cents)}` : ''}\n\nContent SHA-256: ${draft.content_sha256}\n${draft.source_document ? `Bound source: ${draft.source_document.id} | v${draft.source_document.version}\nSource content hash: ${draft.source_document.content_sha256}\n` : ''}${draft.review ? `Content reviewer: ${draft.review.actor}\nReview reason: ${draft.review.reason}\n` : 'No content approval recorded.\n'}Integrity hash is not a certified signature. This is not legal advice, a tax invoice, a payment instruction, delivery confirmation or a claim decision.`;
   const lines: string[] = doc.splitTextToSize(text, 175);
   let y = 18;
   doc.setFont('helvetica', 'normal');
@@ -53,7 +54,7 @@ async function exportPdf(draft: OperationsDraft) {
     doc.text(line, 16, y);
     y += 5;
   }
-  doc.save(`sample-draft-${draft.id}.pdf`);
+  doc.save(`${own ? 'draft' : 'sample-draft'}-${draft.id}.pdf`);
 }
 
 export function DraftDesk({
@@ -66,6 +67,7 @@ export function DraftDesk({
   intro: string;
 }) {
   const operations = useOperations();
+  const ownData = useDataMode() === 'insurer';
   const { state, busy, error, mutate, setError } = operations;
   const [selected, setSelected] = React.useState<OperationsDraft | null>(null);
   const [sourceId, setSourceId] = React.useState(
@@ -76,7 +78,7 @@ export function DraftDesk({
   );
   const [body, setBody] = React.useState(
     sources[0]?.body ||
-      'SAMPLE DRAFT. Record the purpose, source references and next human review step here. No external action has been approved.',
+      `${ownData ? 'DRAFT' : 'SAMPLE DRAFT'}. Record the purpose, source references and next human review step here. No external action has been approved.`,
   );
   const [channel, setChannel] = React.useState<DraftInput['channel']>(
     kind === 'inquiry'
@@ -155,7 +157,7 @@ export function DraftDesk({
     setSourceId(sources[0]?.id || 'SYN-GENERAL');
     setBody(
       sources[0]?.body ||
-        'SAMPLE DRAFT. Record the source references, purpose and next human review step here.',
+        `${ownData ? 'DRAFT' : 'SAMPLE DRAFT'}. Record the source references, purpose and next human review step here.`,
     );
     setLines([
       {
@@ -523,8 +525,8 @@ export function DraftDesk({
                     type="button"
                     disabled={dirty}
                     onClick={() => {
-                      void exportPdf(current)
-                        .then(() => setNotice(`Draft PDF created: sample-draft-${current.id}.pdf was sent to your browser's downloads (${new Date().toLocaleTimeString()}). It is marked SAMPLE DRAFT, not for issue.`))
+                      void exportPdf(current, ownData)
+                        .then(() => setNotice(`Draft PDF created: ${ownData ? 'draft' : 'sample-draft'}-${current.id}.pdf was sent to your browser's downloads (${new Date().toLocaleTimeString()}). It is marked ${ownData ? 'DRAFT' : 'SAMPLE DRAFT'}, not for issue.`))
                         .catch(() =>
                           setError('PDF export failed. No document was issued.'),
                         );

@@ -373,3 +373,27 @@ test('conventions: mutation without Idempotency-Key is 400; X-Request-ID on ever
   const g = await get('/v1/claims');
   assert.ok(g.requestId);
 }));
+
+test('2.1 insurer staff register claims: a signed-in insurer admin may create one; finance, legal and executives may not', async () => {
+  resetWorkspaceStore();
+  const a = express();
+  a.use(express.json());
+  // A signed-in token, as on the live server (the role comes from the token, never a header).
+  a.use((req, _res, next) => {
+    const role = String(req.headers['x-test-role'] ?? '');
+    if (role) (req as express.Request & { authUser?: unknown }).authUser = { via: 'token', user: { role, tenant_id: 'ten_synthetic_e', user_id: `usr_${role}`, email: `${role}@synthetic-insurer-e.test` } };
+    next();
+  });
+  a.use('/v1', workspaceApiRoutes());
+  const srv = a.listen(0);
+  await new Promise((r) => srv.once('listening', r));
+  const url = `http://127.0.0.1:${(srv.address() as { port: number }).port}/v1/claims`;
+  const create = async (role: string) => (await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': `reg-${role}-${++k}`, 'x-test-role': role }, body: JSON.stringify({ policy_id: 'pol_syn_e1', claim_type: 'funeral', amount_claimed_cents: 1500000 }) })).status;
+  try {
+    for (const role of ['insurer_admin', 'claims_manager', 'assessor', 'investigator', 'senior_investigator', 'head_of_recoveries']) assert.equal(await create(role), 201, role);
+    for (const role of ['finance', 'legal', 'executive', 'compliance']) assert.equal(await create(role), 403, role);
+    const created = [...workspaceStore.claims.values()].filter((c) => c.policy_id === 'pol_syn_e1');
+    assert.equal(created.length, 6);
+    assert.ok(created.every((c) => c.tenant_id === 'ten_synthetic_e'), 'the claim belongs to the signed-in insurer');
+  } finally { srv.close(); }
+});

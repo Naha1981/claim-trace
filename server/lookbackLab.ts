@@ -18,8 +18,9 @@ import { safeErrorText } from '../src/lib/friendlyError';
 import { cleanMapping, isInsurerProfile, mappingProblems, type ColumnMapping } from '../src/lib/engine/columnMapping';
 import { PATTERN_KINDS, type PatternKind } from '../src/lib/engine/patternLab';
 import type { LabJob } from './lookbackLabJob';
+import { insurerData, syntheticData } from './dataMode';
 
-export const REAL_DATA_BLOCKED = 'Real insurer data is blocked on this server. Pilot on real claims starts after the data-sharing agreement and POPIA sign-off.';
+export const REAL_DATA_BLOCKED = 'This server has an unknown data mode. Ask your administrator to set CLAIMTRACE_DATA_MODE to synthetic or insurer.';
 const ROLES = new Set(['assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'insurer_admin']);
 const TTL_MS = 30 * 60_000;
 const MAX_JOBS_PER_OWNER = 8;
@@ -62,9 +63,9 @@ export function lookbackLabRoutes(deps: { loginOn: () => boolean; mappingFile: s
 
   r.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
   r.use((_q, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
-  // The real-data gate comes first: nothing below runs on an insurer-data host.
+  // Sample data or the insurer's own data (insurer mode). Only a mode nobody chose is refused.
   r.use((_q, res, next) => {
-    if ((env.CLAIMTRACE_DATA_MODE || 'synthetic') !== 'synthetic') return res.status(503).json({ error: REAL_DATA_BLOCKED, code: 'REAL_DATA_BLOCKED' });
+    if (!syntheticData(env) && !insurerData(env)) return res.status(503).json({ error: REAL_DATA_BLOCKED, code: 'REAL_DATA_BLOCKED' });
     next();
   });
   r.use((req, res, next) => {

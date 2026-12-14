@@ -62,7 +62,8 @@ test('unknown and personal text use the same local-only route, not regex-based c
 test('invalid or oversized prompts and live data fail before audit/inference', async () => {
   let calls = 0; const f = fixture(); const fetcher: typeof fetch = async () => { calls++; return answer(); };
   for (const prompt of ['', ' ', 'x'.repeat(64001), '\uD800']) await assert.rejects(f.run(fetcher, prompt), /INPUT_INVALID/);
-  await assert.rejects(withIntelligenceScope(f.scope, () => localSdkReply('fictional', fetcher, { ...env, CLAIMTRACE_DATA_MODE: 'insurer' })), /LIVE_DATA_RELEASE_BLOCKED/);
+  await assert.rejects(withIntelligenceScope(f.scope, () => localSdkReply('fictional', fetcher, { ...env, CLAIMTRACE_DATA_MODE: 'insurer' })), /INSURER_MODE_NOT_SAFE/, 'insurer data without its security settings');
+  await assert.rejects(withIntelligenceScope(f.scope, () => localSdkReply('fictional', fetcher, { ...env, CLAIMTRACE_DATA_MODE: 'live' })), /LIVE_DATA_RELEASE_BLOCKED/, 'an unknown data mode');
   assert.equal(calls, 0); assert.equal(f.entries.length, 0);
 });
 for (const [name, response] of Object.entries<() => Response>({

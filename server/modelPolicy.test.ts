@@ -20,5 +20,8 @@ test('legacy exported helpers cannot emit network even with former approvals and
 });
 test('release gate cannot be bypassed by setting an approval string', () => {
   assert.doesNotThrow(() => assertEvaluationRelease({}));
-  for (const mode of ['insurer', 'live', 'unknown']) assert.throws(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: mode, CLAIMTRACE_MODEL_APPROVAL_REF: 'not-a-certificate' }), /LIVE_DATA_RELEASE_BLOCKED/);
+  for (const mode of ['live', 'unknown']) assert.throws(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: mode, CLAIMTRACE_MODEL_APPROVAL_REF: 'not-a-certificate' }), /LIVE_DATA_RELEASE_BLOCKED/);
+  // Insurer data: an approval string opens nothing; only the server's own security settings do.
+  assert.throws(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: 'insurer', CLAIMTRACE_MODEL_APPROVAL_REF: 'not-a-certificate' }), /INSURER_MODE_NOT_SAFE/);
+  assert.doesNotThrow(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: 'insurer', DATABASE_URL: 'postgres://ct:pw@db.example.invalid:5432/ct?sslmode=verify-full', NAHASHIELD_LOGIN: 'on', NAHASHIELD_AUTH_SECRET: 'Zq8xR2mL5vT9kP3wN7hJ4bF6cY1dG0sA', NODE_ENV: 'production' }));
 });

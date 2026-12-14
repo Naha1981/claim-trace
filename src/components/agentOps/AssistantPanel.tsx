@@ -11,6 +11,7 @@
 import React from 'react';
 import { AiConnectionCard } from '../AiConnectionCard';
 import { authHeader } from '../../lib/auth/clientAuth';
+import { useDataMode } from '../../lib/uiSettings';
 
 type Kind = 'hold' | 'send' | 'pay' | 'contact' | 'change_claim' | 'verify';
 interface Proposal { proposal_id: string; kind: Kind; case_id: string; title: string; why: string; summary?: string; draft?: string; register?: string; link?: { url: string; label: string } | null; status: string; result?: string; bot_id?: string; source?: string; not_found_off?: string; page_changed?: { at: string; by: string } }
@@ -111,6 +112,7 @@ function Card({ p, busy, decide, opened }: { p: Proposal; busy: boolean; decide:
 }
 
 export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_id: string }>; onNavigate: (path: string) => void }) {
+  const ownData = useDataMode() === 'insurer';
   // Every claim in this organisation's own workspace (sample and uploaded). The server refuses outside synthetic mode.
   const cases = React.useMemo(() => claims.map((c) => c.claim_id).filter((id) => /^[A-Za-z0-9_-]{1,64}$/.test(id)).slice(0, 200), [claims]);
   const [caseId, setCaseId] = React.useState('');
@@ -177,7 +179,7 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
   return (
     <section aria-label="ClaimTrace Assistant" className="as" data-testid="assistant-panel">
       <div className="as-top">
-        <span className="as-label" data-testid="assistant-label">SYNTHETIC DATA, no real people</span>
+        <span className="as-label" data-testid="assistant-label">{ownData ? "Your organisation's own claims" : 'SYNTHETIC DATA, no real people'}</span>
         <button type="button" className="as-link" onClick={() => onNavigate('/ai-agents/team')} data-testid="assistant-admin">Admin</button>
       </div>
       {off && (
@@ -251,6 +253,7 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
 
 /** Admin → Assistant log: status, the group room's bots and their limits, and the audit download. */
 export function AssistantLog() {
+  const ownData = useDataMode() === 'insurer';
   const [status, setStatus] = React.useState<Status | null>(null);
   const [rows, setRows] = React.useState<Array<Record<string, unknown>>>([]);
   const [error, setError] = React.useState('');
@@ -269,7 +272,7 @@ export function AssistantLog() {
   };
   return (
     <section aria-label="Assistant log" className="ao-card" data-testid="assistant-log">
-      <p className="ao-muted"><strong>SYNTHETIC DATA, no real people.</strong> Who asked, which bot, what it saw, what it suggested, who decided. Nothing is ever executed by a bot.</p>
+      <p className="ao-muted"><strong>{ownData ? "Your organisation's own claims." : 'SYNTHETIC DATA, no real people.'}</strong> Who asked, which bot, what it saw, what it suggested, who decided. Nothing is ever executed by a bot.</p>
       {error && <p role="alert" className="ao-alert">{error}</p>}
       <AiConnectionCard />
       {status && <p>Assistant: <strong>{status.available ? 'on' : status.reason === 'switched_off' ? 'switched off' : 'not set up for this organisation'}</strong>. {status.engine === 'ai_model' ? 'Answers are AI drafts for human review, from your AI connection.' : status.engine === 'assistant_service' ? 'Answers come from your organisation\'s own Assistant copy.' : 'No AI connection yet: an administrator tests it in Admin, AI connection.'}</p>}

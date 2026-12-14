@@ -359,7 +359,7 @@ export function workspaceApiRoutes(): express.Router {
 
   // 2.1 Create claim
   r.post('/claims', (req, res) => {
-    const s = authorize(req, res, ['submit_claim', 'escalate_claim']); if (!s) return;
+    const s = authorize(req, res, ['submit_claim', 'escalate_claim', 'register_claim']); if (!s) return;
     const b = req.body ?? {};
     if (!b.policy_id || !positiveCents(b.amount_claimed_cents)) {
       return err(res, 400, 'VALIDATION_ERROR', 'One or more fields are invalid.', [{ field: 'amount_claimed_cents', issue: 'must_be_positive_integer' }]);
@@ -1657,7 +1657,7 @@ export function openApiSpec() {
     openapi: '3.0.3',
     info: { title: 'ClaimTrace workspace API', version: 'pilot-ready', description: 'Sample data only. Humans decide; adverse actions need approval; notifications are drafts only; sending is disabled. Money is integer cents.' },
     paths: {
-      '/claims': { post: p('Create a claim', ['submit_claim']), get: p('List claims', ['view_own_claim']) },
+      '/claims': { post: p('Create a claim', ['submit_claim', 'escalate_claim', 'register_claim']), get: p('List claims', ['view_own_claim']) },
       '/claims/{claimId}': { get: p('Get a claim', ['view_own_claim']), patch: p('Patch owner_id/agent_id/channel only', ['escalate_claim']) },
       '/claims/{claimId}/audit': { get: p('Claim audit trail', ['view_audit_log']) },
       '/claims/{claimId}/assignment': { post: p('Assign a claim', ['escalate_claim']) },

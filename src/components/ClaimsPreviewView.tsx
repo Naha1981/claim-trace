@@ -18,6 +18,7 @@ import type { RouteLight } from '../lib/engine/routing/types';
 import { ROUTE_DISPLAY } from '../lib/engine/routing/display';
 import { useClaimRouting } from '../lib/routing/useClaimRouting';
 import { RouteDetail, ClaimRoutingPanel, RoutingReviewList } from './routing/ClaimRouting';
+import { useDataMode } from '../lib/uiSettings';
 
 interface ClaimsPreviewViewProps {
   claims: ClaimPreviewRecord[];
@@ -40,6 +41,8 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
   });
   // Every light on this screen is the server's route (deterministic rules, never an AI).
   const routing = useClaimRouting();
+  // The insurer's own claims (insurer mode): sample-data labels are hidden.
+  const own = useDataMode() === 'insurer';
   const lightOf = React.useCallback((c: ClaimPreviewRecord) => routing.byClaim.get(c.claim_id)?.light ?? null, [routing.byClaim]);
   const lights = React.useMemo(() => countLights(claims, lightOf), [claims, lightOf]);
   const claimKey = claims.map((c) => c.claim_id).join('|');
@@ -185,14 +188,14 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
       </section>
 
       {selectedClaim && (
-        <section className="ct-card ct-claim-detail" aria-label="Selected sample claim summary">
+        <section className="ct-card ct-claim-detail" aria-label={own ? "Selected claim summary" : "Selected sample claim summary"}>
           <header className="ct-claim-detail-head">
             <div>
               <h2>{selectedClaim.claim_id}</h2>
               <p className="ct-sub">{selectedClaim.policy_ref} · {plainStatus(selectedClaim.status)} · {formatZar(selectedClaim.claim_amount)}</p>
             </div>
-            <label className="ct-inline-select"><span className="sr-only">Choose sample claim</span>
-              <select aria-label="Choose sample claim" value={selectedClaimId || selectedClaim.claim_id} onChange={(e) => setSelectedClaimId(e.target.value)}>{claims.map((c) => <option key={c.claim_id}>{c.claim_id}</option>)}</select>
+            <label className="ct-inline-select"><span className="sr-only">{own ? "Choose claim" : "Choose sample claim"}</span>
+              <select aria-label={own ? "Choose claim" : "Choose sample claim"} value={selectedClaimId || selectedClaim.claim_id} onChange={(e) => setSelectedClaimId(e.target.value)}>{claims.map((c) => <option key={c.claim_id}>{c.claim_id}</option>)}</select>
             </label>
           </header>
           {(() => { const route = routing.byClaim.get(selectedClaim.claim_id); return (
@@ -213,7 +216,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
               <div><dt>As of</dt><dd>{formatDate(referenceNowIso)}</dd></div>
               <div><dt>Who decides</dt><dd>A named person. No payment link.</dd></div>
             </dl>
-            <div className="ct-inline-note ct-sub">Sample indicators only.<InfoNote title="About these indicators"><p>All identity, bank and risk indicators here are sample. They do not prove fraud or establish payout eligibility.</p><p>The bank check compares the payout account holder with the policy record. A mismatch is a reason to check, not a finding.</p></InfoNote></div>
+            <div className="ct-inline-note ct-sub">{own ? "Indicators are leads, not findings." : "Sample indicators only."}<InfoNote title="About these indicators"><p>{own ? "Identity, bank and risk indicators come from your own records and from checks that ran. A check that did not run says so. They do not prove fraud or establish payout eligibility." : "All identity, bank and risk indicators here are sample. They do not prove fraud or establish payout eligibility."}</p><p>The bank check compares the payout account holder with the policy record. A mismatch is a reason to check, not a finding.</p></InfoNote></div>
           </div>
 
           <div role="tabpanel" id="claim-panel-sources" aria-labelledby="claim-tab-sources" hidden={tab !== 'sources'}>

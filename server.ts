@@ -9,6 +9,7 @@ import { ForensicStore } from './server/forensicStore';
 import { VerificationStore, verificationCostRoutes } from './server/verificationCosts';
 import { providerHubRoutes } from './server/providerHub';
 import { assertEvaluationRelease } from './server/releasePolicy';
+import { syntheticData } from './server/dataMode';
 import { acquireDatabaseLock, acquireLease, databaseLockMode, SecondInstanceError } from './server/singleInstance';
 import {graphRoutes} from './server/syntheticGraph';
 import { historicalAuditJobs } from './server/historicalAuditJobs';
@@ -27,6 +28,7 @@ import {agentsApiRoutes, initAgentsPersistence, roomBridgeReply} from './server/
 import {schedulerRoutes, startScheduler} from './server/scheduler';
 import {popiaRoutes, initPopiaPersistence} from './server/popiaApi';
 import {observabilityRoutes, initObservabilityPersistence, logServerError} from './server/observabilityApi';
+import {activityAnalyticsRoutes} from './server/activityAnalytics';
 import {identityRoutes, initIdentityPersistence, initIdentityDb, identityOverview, enforceIdentitySession} from './server/identity';
 import { openCoreDb } from './server/coreDb';
 import { startPartyCards, partyRoutes, captureUploadParties, captureLodgeParties } from './server/partyCards';
@@ -352,14 +354,15 @@ async function startServer() {
     // Signed-out visitors may open the sample landing and run the built-in fictional checks.
     // Only these exact calls; they run in an isolated synthetic workspace (never a tenant's).
     // A request that carries credentials still goes through normal sign-in checks.
-    const visitorOpen=!req.headers.authorization&&!req.headers['x-nahashield-access-code']&&(
+    // On an insurer-data server there is no sample landing: everything needs sign-in.
+    const syntheticHost=syntheticData();
+    const visitorOpen=syntheticHost&&!req.headers.authorization&&!req.headers['x-nahashield-access-code']&&(
       (req.method==='GET'&&['/workspace','/state','/leakage/six-month-demo','/intake/profiles','/tools/status'].includes(req.path))||
       (req.method==='GET'&&/^\/claims\/[A-Za-z0-9_-]+\/agent-context$/.test(req.path))||
       (req.method==='POST'&&['/workforce/register','/workforce/communications','/audit/view'].includes(req.path)));
     if(visitorOpen)return next();
     // Read-only sample views and the fictional address walkthrough, for signed-out
     // visitors on a synthetic-data host only. Never opened when real insurer data is allowed.
-    const syntheticHost=(process.env.CLAIMTRACE_DATA_MODE||'synthetic')!=='insurer';
     const visitorSample=syntheticHost&&!req.headers.authorization&&!req.headers['x-nahashield-access-code']&&(
       (req.method==='GET'&&VISITOR_SAMPLE_READS.includes(req.path))||
       (req.method==='GET'&&/^\/rooms(\/[a-z0-9-]{1,40}\/(messages|stream))?$/.test(req.path))||
@@ -448,6 +451,8 @@ async function startServer() {
   app.use('/api/v1', schedulerRoutes());
   app.use('/api/v1', popiaRoutes());
   app.use('/api/v1', observabilityRoutes());
+  // Work analytics from the signed-in organisation's own audit trail (counts only; admin roles).
+  app.use('/api/v1/analytics', activityAnalyticsRoutes({ snapshot: () => store.getSnapshot() as never }));
   if (process.env.NAHASHIELD_SCHEDULER !== 'off') startScheduler(process.env.NAHASHIELD_SCHEDULER_TENANT ?? 'ten_demo');
   app.use('/api/ops', incidentControlRoutes());
   // Synthetic test inbox: in-memory, no external sends. Auth = the shared private reviewer session; no header-based roles.

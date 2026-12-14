@@ -44,10 +44,13 @@ test('delivery evidence never counts skipped, unexecuted or diagnostic-only chec
   assert.equal(record.clean_install_verified, false);
 });
 
-test('baseline documentation cannot authorise insurer data mode or bypass the existing release guard', () => {
-  assert.equal(baseline().release_guard.changed, false);
+test('baseline documentation cannot authorise insurer data mode; only the server\'s own security settings can', () => {
+  assert.equal(baseline().release_guard.changed, false, 'the baseline record itself changed nothing');
   assert.doesNotThrow(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: 'synthetic' }));
-  for (const mode of ['insurer', 'live', 'production']) {
+  for (const mode of ['live', 'production']) {
     assert.throws(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: mode, CLAIMTRACE_MODEL_APPROVAL_REF: 'SYN-NOT-A-RELEASE' }), /LIVE_DATA_RELEASE_BLOCKED/);
   }
+  // An approval string opens nothing; insurer data starts only with the controls in server/dataMode.ts.
+  assert.throws(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: 'insurer', CLAIMTRACE_MODEL_APPROVAL_REF: 'SYN-NOT-A-RELEASE' }), /INSURER_MODE_NOT_SAFE/);
+  assert.doesNotThrow(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: 'insurer', DATABASE_URL: 'postgres://ct:pw@db.example.invalid:5432/ct?sslmode=verify-full', NAHASHIELD_LOGIN: 'on', NAHASHIELD_AUTH_SECRET: 'Zq8xR2mL5vT9kP3wN7hJ4bF6cY1dG0sA', NODE_ENV: 'production' }));
 });

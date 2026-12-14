@@ -1151,6 +1151,13 @@ test('legal pack: sample drafts carry case data and the sample banner', () => {
     assert.ok(doc.body.includes('NOT LEGAL ADVICE'), `${doc.kind} disclaims legal advice`);
   }
 
+  // On an insurer's own data the banner says draft for legal review, never sample or synthetic.
+  for (const doc of buildLegalPack(home, true)) {
+    assert.ok(doc.body.includes('DRAFT FOR LEGAL REVIEW'), `${doc.kind} is labelled a draft for legal review`);
+    assert.ok(doc.body.includes('NOT LEGAL ADVICE'), `${doc.kind} still disclaims legal advice`);
+    assert.equal(/SAMPLE|SYNTHETIC/.test(doc.body), false, `${doc.kind} does not call insurer data a sample`);
+  }
+
   const packNoHome = buildLegalPack(other);
   assert.ok(!packNoHome.some((d) => d.kind === 'rule46a_notice'), 'no Rule 46A draft without a primary residence');
   assert.ok(packNoHome.some((d) => d.kind === 'letter_of_demand'));

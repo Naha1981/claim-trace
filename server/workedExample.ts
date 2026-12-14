@@ -125,8 +125,9 @@ export function workedExampleRoutes(env: NodeJS.ProcessEnv = process.env): expre
     res.setHeader('x-request-id', String(req.headers['x-request-id'] ?? `req_${randomUUID()}`));
     res.setHeader('cache-control', 'private, no-store');
     const fail = (status: number, code: string, message: string) => res.status(status).json({ error: { code, message, request_id: res.getHeader('x-request-id') } });
-    try { assertEvaluationRelease(env); }
-    catch { return fail(403, 'LIVE_DATA_RELEASE_BLOCKED', 'Worked-example seeding is synthetic only.'); }
+    // Sample seeding stays on sample-data servers: it would put made-up claims in an insurer's own queue.
+    try { assertEvaluationRelease(env); if (!syntheticData(env)) throw Error('insurer data'); }
+    catch { return fail(403, 'LIVE_DATA_RELEASE_BLOCKED', 'Worked-example seeding is for sample-data servers only. Your queue holds your own claims.'); }
     const auth = authUserOf(req);
     if (auth && accessOf(auth.user.role, 'escalate_claim') !== 'yes') return fail(403, 'FORBIDDEN', 'Your role cannot load example claims into this workspace.');
     const tenant = auth?.user.tenant_id ?? sampleTenant(req) ?? String(req.headers['x-tenant-id'] ?? 'ten_demo');
@@ -192,6 +193,7 @@ export function workedExampleRoutes(env: NodeJS.ProcessEnv = process.env): expre
 // Spec 7 API payloads: GET /worked-cases and /worked-cases/:caseId.
 // Cents in the API, fictional sample data, insurer name a placeholder variable.
 import { listPayload, detailPayload } from '../src/lib/demo/workedCases';
+import { syntheticData } from './dataMode';
 
 export function workedCasesRoutes(): express.Router {
   const r = express.Router();
