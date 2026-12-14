@@ -97,7 +97,7 @@ test('another organisation\'s claim in the room: refused before anything is read
   try {
     const r = await fetch(base + '/team/chat', { method: 'POST', headers: { origin: base, 'content-type': 'application/json' }, body: JSON.stringify({ agent_id: DOC_TEAM_ID, text: 'SYN-CASE fictional question', synthetic_only: true, case_ref: 'SYN-CLM-A01' }) });
     assert.equal(r.status, 400);
-    assert.deepEqual(await r.json(), { error: "ClaimTrace can't see claim SYN-CLM-A01 in your organisation, so nothing about it was read. Pick one of your organisation's claims in the case picker.", code: 'CASE_NOT_VISIBLE' });
+    assert.deepEqual(await r.json(), { error: "ClaimTrace can't see that claim in your organisation, so nothing about it was read. Pick one of your organisation's claims in the case picker.", code: 'CASE_NOT_VISIBLE' });
     assert.deepEqual({ bridgeCalls, modelCalls }, { bridgeCalls: 0, modelCalls: 0 });
   } finally { s.close(); }
 });
