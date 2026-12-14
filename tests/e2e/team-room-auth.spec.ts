@@ -32,11 +32,12 @@ test('group room: every request carries the sign-in, and a 401 shows "signed out
   });
   const room = await openRoom(page);
   await room.getByRole('checkbox').check();
+  await room.getByLabel('Your fictional question to the room').fill('What should a reviewer check on this fictional claim?');
   await room.getByRole('button', { name: /Send to the room/ }).click();
   await expect(room.getByTestId('reply-error').first()).toBeVisible({ timeout: 30_000 });
   await expect(room).toContainText('You are signed out, so no AI draft was made');
   await expect(room).not.toContainText('Sample reply, no model run');
-  const posts = seen.filter((s) => /\/chat$/.test(s.url));
+  const posts = seen.filter((s) => /\/chat(\/stream)?$/.test(s.url));
   expect(posts.length).toBeGreaterThan(0);
   for (const s of seen) expect(s.auth, s.url).toBe(`Bearer ${token}`);
 });
@@ -62,6 +63,7 @@ test('no mocks: a signed-in room on a server with no AI connection shows the rea
   await signedIn(page, request);
   const room = await openRoom(page);
   await room.getByRole('checkbox').check();
+  await room.getByLabel('Your fictional question to the room').fill('What should a reviewer check on this fictional claim?');
   await room.getByRole('button', { name: /Send to the room/ }).click();
   await expect(room.getByTestId('reply-error').first()).toBeVisible({ timeout: 45_000 });
   await expect(room).toContainText('No AI connection is set up');

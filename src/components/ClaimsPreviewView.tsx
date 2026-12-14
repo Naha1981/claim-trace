@@ -10,9 +10,10 @@ import type { ClaimPreviewRecord, RoleId } from '../lib/engine/types';
 import { apiFetch, formatZar, formatDate } from '../utils/format';
 import { ClaimSourceInvestigation } from './ClaimSourceInvestigation';
 import { ClaimsAgentSidebar } from './ClaimsAgentSidebar';
+import { EvidenceReadTrail } from './EvidenceReadTrail';
 import { safeErrorText } from '../lib/friendlyError';
 import { RiskLight, LightStrip } from './RiskLight';
-import { claimLight, countLights } from '../lib/engine/claimLight';
+import { claimLight, countLights, scoreWhy } from '../lib/engine/claimLight';
 import type { Light } from '../lib/engine/trafficLight';
 
 interface ClaimsPreviewViewProps {
@@ -60,7 +61,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
   const [dispatchError, setDispatchError] = React.useState<string | null>(null);
   const [dispatchOk, setDispatchOk] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
-  const [tab, setTab] = React.useState<'summary' | 'sources' | 'agent' | 'notice'>('summary');
+  const [tab, setTab] = React.useState<'summary' | 'sources' | 'agent' | 'audit' | 'notice'>('summary');
 
   const lintResult = React.useMemo(
     () => lintOutboundMessage(noticeText),
@@ -105,6 +106,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
     { id: 'summary', label: 'Summary' },
     { id: 'sources', label: 'Sources' },
     { id: 'agent', label: 'Agent' },
+    { id: 'audit', label: 'Audit trail' },
     { id: 'notice', label: 'Delay notice' },
   ] as const;
 
@@ -128,7 +130,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
           <div className="overflow-x-auto">
             <table className="ct-table">
               <thead>
-                <tr><th>Claim</th><th>Colour</th><th>Deadline</th><th>Signals</th><th>Bank check</th><th className="text-right">Amount</th><th>Status</th></tr>
+                <tr><th>Claim</th><th>Colour and why</th><th>Deadline</th><th>Signals</th><th>Bank check</th><th className="text-right">Amount</th><th>Status</th></tr>
               </thead>
               <tbody>
                 {claimQueue.rows.map((clm) => {
@@ -149,7 +151,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
                         <button type="button" className="ct-link-strong" onClick={() => setSelectedClaimId(clm.claim_id)}>{clm.claim_id}</button>
                         <div className="ct-sub">{clm.deceased_alias.replace(/\s*\([^)]*\)\s*$/, '')}</div>
                       </td>
-                      <td><RiskLight light={cl.light} title={cl.reasons.join(' · ') || 'No check found anything'} /></td>
+                      <td><RiskLight light={cl.light} title={cl.reasons.join(' · ') || 'No check found anything'} /><div className="ct-sub ct-score-why" data-testid="score-why">{scoreWhy(clm)}</div></td>
                       <td>
                         <span className={`ct-clock${late ? ' is-late' : ''}`}><Clock size={12} aria-hidden="true" />{plainClock(timer.clock_label)}</span>
                         <div className="ct-sub">Due {formatDate(timer.dispute_deadline_iso || timer.initial_deadline_iso)}</div>
@@ -208,6 +210,10 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
 
           <div role="tabpanel" id="claim-panel-agent" aria-labelledby="claim-tab-agent" hidden={tab !== 'agent'}>
             <ClaimsAgentSidebar claim={selectedClaim} activeRole={activeRole} onCommittedChange={onRefresh} />
+          </div>
+
+          <div role="tabpanel" id="claim-panel-audit" aria-labelledby="claim-tab-audit" hidden={tab !== 'audit'}>
+            {tab === 'audit' && <EvidenceReadTrail claimId={selectedClaim.claim_id} role={activeRole} />}
           </div>
 
           <div role="tabpanel" id="claim-panel-notice" aria-labelledby="claim-tab-notice" hidden={tab !== 'notice'}>

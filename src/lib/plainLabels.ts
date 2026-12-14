@@ -7,6 +7,8 @@ const STATUS: Record<string, string> = {
   'Assessor Queue (SLA Alert)': 'Assessor, late',
   'Agent Churn Review': 'Agent review',
   '14-Day Dispute Open': 'In dispute',
+  // Stored code for a claim added from the insurer's own claims file; shown as what it is.
+  UPLOADED_SAMPLE: 'Added from your file',
 };
 
 /** "Pre-EFT Gate Hold" -> "Held before payment". Unknown values pass through unchanged. */

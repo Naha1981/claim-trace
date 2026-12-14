@@ -41,7 +41,7 @@ export function CasePicker({ value, onChange, claims }: { value: string; onChang
   if (!claims || claims.length === 0) return null;
   return (
     <label className="block mt-4" data-testid="case-picker">
-      Sample case the agents work on
+      Case the agents work on
       <select
         aria-label="Choose the sample case"
         className="block w-full bg-slate-800 rounded p-3 mt-2"

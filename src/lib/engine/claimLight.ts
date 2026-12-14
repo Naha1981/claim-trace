@@ -44,6 +44,21 @@ export function claimLight(c: ClaimPreviewRecord): ClaimLight {
   return { light, reasons, hits };
 }
 
+/** How many checks claimLight runs on every claim. */
+export const CLAIM_CHECK_COUNT = 7;
+
+/** One plain line for the queue: why this claim got its colour, from the same rules as claimLight. */
+export function scoreWhy(c: ClaimPreviewRecord): string {
+  const { light, reasons, hits } = claimLight(c);
+  const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+  const strongCount = [c.living_person_signal, c.avs_r_status === 'MISMATCH'].filter(Boolean).length;
+  if (light === 'green') return `${CLAIM_LIGHT_WORD.green}: none of the ${CLAIM_CHECK_COUNT} checks fired.`;
+  const list = reasons.map(lower).join('; ');
+  if (light === 'red' && strongCount > 0) return `${CLAIM_LIGHT_WORD.red}: ${list}. The file contradicts itself, which makes a claim red.`;
+  if (light === 'red') return `${CLAIM_LIGHT_WORD.red}: ${hits} of ${CLAIM_CHECK_COUNT} checks fired (${list}). ${RED_AT_HITS} or more make a claim red.`;
+  return `${CLAIM_LIGHT_WORD.amber}: ${list}. ${hits} of ${CLAIM_CHECK_COUNT} checks fired; ${RED_AT_HITS} would make it red.`;
+}
+
 export interface LightCounts { red: number; amber: number; green: number; value: Record<Light, number> }
 
 export function countLights(claims: ClaimPreviewRecord[]): LightCounts {

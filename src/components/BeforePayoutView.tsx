@@ -3,6 +3,7 @@ import type { PayoutScreen } from '../lib/engine/prePayout';
 import type { ProductThresholds } from '../lib/engine/riskTiering';
 import { bytesToBase64, decodeCsvBytes, isExcelName, readChosenFileBytes } from '../lib/intake/readUpload';
 import { PayoutQueue } from './PayoutQueue';
+import { authHeader } from '../lib/auth/clientAuth';
 import { useIssuerCheckStatus } from './useIssuerCheckStatus';
 
 // Before payout: check today's open claims against the whole book, inside the
@@ -25,13 +26,19 @@ export function BeforePayoutView() {
   const run = React.useCallback(async (src: Source, th: ProductThresholds) => {
     setBusy(true); setError('');
     try {
-      const r = await fetch('/api/leakage/screen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...src, thresholds: th }) });
-      const body = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error((body as { error?: string }).error || 'The check could not run. Try again in a moment.');
+      let r: Response;
+      try {
+        r = await fetch('/api/leakage/screen', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeader() }, body: JSON.stringify({ ...src, thresholds: th }) });
+      } catch {
+        throw new Error('The ClaimTrace server could not be reached, so the check did not run. Check your connection and try again.');
+      }
+      const body = await r.json().catch(() => ({})) as { error?: unknown };
+      // The server's own sentence is shown as it is; a plain fallback only when it gave none.
+      if (!r.ok) throw new Error(typeof body.error === 'string' && body.error.trim() ? body.error : r.status === 401 ? 'You are signed out, so the check did not run. Sign in and try again.' : `The check did not run: the server answered with status ${r.status} and no reason.`);
       source.current = src;
-      setResult(body as Result);
+      setResult(body as unknown as Result);
     } catch (e) {
-      setError((e as Error).message.startsWith('The ') || (e as Error).message.startsWith('This ') || (e as Error).message.startsWith('Choose') ? (e as Error).message : 'The check could not run. Refresh the page and try again.');
+      setError((e as Error).message);
     } finally { setBusy(false); }
   }, []);
 

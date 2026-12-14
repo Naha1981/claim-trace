@@ -96,6 +96,16 @@ export interface AppStateSnapshot {
 
 // Structural validation only, not financial/evidence/approval authenticity.
 // Incomplete historical snapshots require explicit reviewed recovery, not seeds.
+export const EVIDENCE_ORIGINAL_READ = 'EVIDENCE_ORIGINAL_READ';
+export type EvidenceReadRow = { audit_id: string; at: string; reader_id: string; reader_role: string; reader_name: string | null; evidence_id: string; evidence_title: string | null; filename: string | null; binary_sha256: string | null };
+/** The audit list keeps the latest 150 rows. Original-file downloads are kept apart (latest 500), so a busy
+ * day of page views cannot push "who downloaded this original" out of the claim's audit trail. */
+export function keepAuditRows(rows: AuditLogRecord[]): AuditLogRecord[] {
+  const reads = new Set(rows.filter((a) => a.action === EVIDENCE_ORIGINAL_READ).slice(0, 500));
+  const others = new Set(rows.filter((a) => a.action !== EVIDENCE_ORIGINAL_READ).slice(0, 150));
+  return rows.filter((a) => reads.has(a) || others.has(a));
+}
+
 function assertLocalCoreShape(value: unknown, orgId: string): asserts value is AppStateSnapshot {
   const object = (v: unknown): v is Record<string, unknown> => Boolean(v && typeof v === 'object' && !Array.isArray(v));
   const records = (v: unknown) => Array.isArray(v) && v.every(object);
@@ -792,6 +802,28 @@ export class NahaShieldStore {
     }
   }
 
+  /** Read back who downloaded the original files of one claim's evidence: reader, time and SHA-256 of the
+   * bytes served. Matches rows by the claim reference recorded on the row, or (older rows) by evidence id. */
+  evidenceReadsFor(claimId: string): EvidenceReadRow[] {
+    this.assertUsable();
+    const evidence = this.state.evidence_items.filter((e) => e.case_ref === claimId);
+    const byId = new Map(evidence.map((e) => [e.evidence_id, e]));
+    return this.state.audit_log
+      .filter((a) => a.action === EVIDENCE_ORIGINAL_READ && (a.details?.case_ref === claimId || (a.object_type === 'evidence_item' && byId.has(a.object_id))))
+      .map((a) => {
+        const ev = byId.get(a.object_id);
+        const d = a.details ?? {};
+        const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
+        return {
+          audit_id: a.audit_id, at: a.created_at, reader_id: a.actor_id, reader_role: a.actor_role,
+          reader_name: str(d.reader), evidence_id: a.object_id, evidence_title: ev?.title ?? null,
+          filename: str(d.filename) ?? ev?.attachment_meta?.filename ?? null,
+          binary_sha256: str(d.binary_sha256),
+        };
+      })
+      .sort((x, y) => (x.at < y.at ? 1 : -1));
+  }
+
   getSnapshot(): AppStateSnapshot & {
     users: typeof SYNTHETIC_USERS;
     guardrails: typeof COMPLIANCE_GUARDRAILS;
@@ -828,7 +860,7 @@ export class NahaShieldStore {
     entry = cloneCommandData(entry);
     const record: AuditLogRecord = {
       audit_id: `AUD-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
-      org_id: DEFAULT_ORG_ID,
+      org_id: this.state.org_id,
       actor_role: entry.actor_role,
       actor_id: entry.actor_id,
       action: entry.action,
@@ -856,7 +888,7 @@ export class NahaShieldStore {
       );
     }
 
-    this.state.audit_log = [record, ...this.state.audit_log].slice(0, 150);
+    this.state.audit_log = keepAuditRows([record, ...this.state.audit_log]);
     await this.persistLocal();
     return cloneCommandData(record);
   }
@@ -1358,7 +1390,7 @@ export class NahaShieldStore {
 
     const record: HumanDecisionRecord = {
       decision_id: `DEC-${randomUUID()}`,
-      org_id: DEFAULT_ORG_ID,
+      org_id: this.state.org_id,
       target_type: params.target_type,
       target_ref: params.target_ref,
       selected_action: params.selected_action,
@@ -1491,7 +1523,7 @@ export class NahaShieldStore {
         prev_chain_hash,
         sha256_content,
         evidence_id,
-        org_id: DEFAULT_ORG_ID,
+        org_id: this.state.org_id,
         case_ref: params.case_ref,
         evidence_tag: params.evidence_tag,
         uploader_id: params.uploader_id,
@@ -1505,7 +1537,7 @@ export class NahaShieldStore {
 
       const item: EvidenceItemRecord = {
         evidence_id,
-        org_id: DEFAULT_ORG_ID,
+        org_id: this.state.org_id,
         case_ref: params.case_ref,
         title: params.title,
         content_summary: params.content_summary,
@@ -1930,7 +1962,7 @@ export class NahaShieldStore {
     const now = new Date().toISOString();
     const note: KpiAuditNoteRecord = {
       note_id: `NOTE-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
-      org_id: DEFAULT_ORG_ID,
+      org_id: this.state.org_id,
       content: cleanContent,
       created_at: now,
       author_id: params.actor_id,
@@ -2135,7 +2167,7 @@ export class NahaShieldStore {
 
     const run: ClaimAgentRunRecord = {
       run_id: runId,
-      org_id: DEFAULT_ORG_ID,
+      org_id: this.state.org_id,
       claim_id: params.claim_id,
       agent_id: agent.id,
       agent_name: agent.name,
@@ -2154,7 +2186,7 @@ export class NahaShieldStore {
       (draft, idx) => ({
         proposal_id: `AGPROP-${Date.now()}-${idx + 1}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
         run_id: runId,
-        org_id: DEFAULT_ORG_ID,
+        org_id: this.state.org_id,
         claim_id: params.claim_id,
         agent_id: agent.id,
         proposal_type: draft.proposal_type,

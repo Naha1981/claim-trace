@@ -70,3 +70,78 @@ export function failedTurnText(err: unknown): string {
   const why = err instanceof TeamChatError ? err.message : err instanceof Error && err.message ? err.message : 'No AI draft arrived.';
   return `No AI draft from me this time. ${why}`;
 }
+
+/** Read server-sent events from a fetch body: calls onEvent(name, data) for each complete event. */
+async function readEvents(body: ReadableStream<Uint8Array>, onEvent: (name: string, data: unknown) => void): Promise<void> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffered = '';
+  const flush = (block: string) => {
+    let name = 'message'; const data: string[] = [];
+    for (const line of block.split('\n')) {
+      if (line.startsWith('event:')) name = line.slice(6).trim();
+      else if (line.startsWith('data:')) data.push(line.slice(5).trimStart());
+    }
+    if (!data.length) return;
+    let parsed: unknown; try { parsed = JSON.parse(data.join('\n')); } catch { return; }
+    onEvent(name, parsed);
+  };
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffered += decoder.decode(value, { stream: true }).replace(/\r/g, '');
+      let end: number;
+      while ((end = buffered.indexOf('\n\n')) >= 0) { flush(buffered.slice(0, end)); buffered = buffered.slice(end + 2); }
+    }
+    if (buffered.trim()) flush(buffered);
+  } finally { reader.releaseLock?.(); }
+}
+
+export type StreamHandlers = { onStart?: (info: { stub: boolean }) => void; onDelta?: (textSoFar: string) => void };
+
+/**
+ * One draft from one agent, shown as it is written. Same sign-in, same checks and same label as postTeamChat.
+ * onDelta gets the text so far. The returned reply is the server's final, whole draft; if the stream fails,
+ * this throws TeamChatError with the real reason, and the partial text must not be shown as a draft.
+ */
+export async function streamTeamChat(body: TeamChatBody, handlers: StreamHandlers = {}, deps: Deps = {}): Promise<TeamChatReply> {
+  const ctrl = new AbortController();
+  const ms = deps.timeoutMs ?? CLIENT_TIMEOUT_MS;
+  const t = setTimeout(() => ctrl.abort(), ms);
+  const timedOut = () => new TeamChatError(`The AI took longer than ${Math.round(ms / 1000)} seconds, so no draft was made. Try again.`, null, 'CLIENT_TIMEOUT');
+  try {
+    let r: Response;
+    try {
+      r = await (deps.fetcher ?? fetch)('/api/insurance-team/chat/stream', { method: 'POST', headers: { ...headers(deps.auth ?? authHeader, true), accept: 'text/event-stream' }, body: JSON.stringify(body), signal: ctrl.signal });
+    } catch {
+      if (ctrl.signal.aborted) throw timedOut();
+      throw new TeamChatError('The ClaimTrace server could not be reached, so no AI draft was made. Check your connection and try again.', null, 'NETWORK');
+    }
+    // Refusals before the model runs (sign-in, checks, busy) come back as ordinary JSON with the server's sentence.
+    if (!r.ok || !(r.headers.get('content-type') ?? '').includes('text/event-stream') || !r.body) {
+      const j = await r.json().catch(() => ({})) as Record<string, unknown>;
+      throw failureMessage(r.ok ? 502 : r.status, r.ok ? { error: 'The server did not stream an answer, so nothing is shown.', code: 'NOT_STREAMED' } : j);
+    }
+    let soFar = '';
+    let final: TeamChatReply | null = null;
+    let failed: TeamChatError | null = null;
+    try {
+      await readEvents(r.body, (name, data) => {
+        const d = (data ?? {}) as Record<string, unknown>;
+        if (name === 'start') handlers.onStart?.({ stub: d.stub === true });
+        else if (name === 'delta' && typeof d.text === 'string') { soFar += d.text; handlers.onDelta?.(soFar); }
+        else if (name === 'done' && typeof d.text === 'string' && d.text.trim()) final = { text: d.text, provider: typeof d.provider === 'string' ? d.provider : undefined, model: typeof d.model === 'string' ? d.model : undefined, label: typeof d.label === 'string' ? d.label : undefined };
+        else if (name === 'error') failed = failureMessage(typeof d.status === 'number' ? d.status : 503, d);
+      });
+    } catch {
+      if (ctrl.signal.aborted) throw timedOut();
+      throw new TeamChatError('The answer stopped arriving before it was finished, so no draft is shown. Try again.', null, 'STREAM_BROKEN');
+    }
+    if (failed) throw failed;
+    if (!final) throw new TeamChatError('The answer stopped arriving before it was finished, so no draft is shown. Try again.', null, 'STREAM_INCOMPLETE');
+    return final;
+  } finally {
+    clearTimeout(t);
+  }
+}

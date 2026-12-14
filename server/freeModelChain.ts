@@ -17,6 +17,17 @@ export async function runFreeModelChain(
   return localSdkReply(prompt, fetcher);
 }
 
+/** Same gates as runFreeModelChain; the answer is passed to onDelta as it is written.
+ * The local model has no stream, so its whole answer is passed on once. */
+export async function runFreeModelChainStreaming(prompt: string, onDelta: (text: string) => void, fetcher: typeof fetch = fetch): Promise<FreeModelChainReply> {
+  const mode = modelMode();
+  if (mode === 'cloud_api') return cloudReply(prompt, fetcher, process.env, onDelta);
+  if (mode !== 'local_sdk') throw Error('MODEL_DISABLED_RULES_ONLY');
+  const reply = await localSdkReply(prompt, fetcher);
+  onDelta(reply.text);
+  return reply;
+}
+
 /** Claim-run narratives become persisted case facts. Until exact-result SDK
  * human review is wired, this route must retain its deterministic brief. */
 export async function holdClaimAffectingModelReply(_prompt: string): Promise<FreeModelChainReply> {

@@ -1,4 +1,5 @@
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -48,6 +49,9 @@ export const ORIGINAL_REVIEW_ROLES: ReadonlySet<RoleId> = new Set([
  * is the admin's own organisation's store, so another organisation's evidence answers 404. */
 export const ORIGINAL_REVIEW_ACCOUNT_ROLES: ReadonlySet<string> = new Set(['insurer_admin']);
 
+/** Account roles that never see the claim book (same list as the server's NO_CLAIM_BOOK). */
+const NO_CLAIM_BOOK_ACCOUNTS = new Set(['policyholder', 'beneficiary', 'agent', 'nahalabs_support']);
+
 /**
  * Authenticated, audited download of a retained evidence original. Tenant
  * separation comes from the store the router is wired to: another
@@ -55,7 +59,7 @@ export const ORIGINAL_REVIEW_ACCOUNT_ROLES: ReadonlySet<string> = new Set(['insu
  */
 export function evidenceOriginalsRoutes(
   getStore: () => NahaShieldStore,
-  actor: (req: express.Request) => { role: RoleId; userId: string },
+  actor: (req: express.Request) => { role: RoleId; userId: string; displayName?: string },
   accountRole: (req: express.Request) => string | null = () => null,
 ): express.Router {
   const r = express.Router();
@@ -78,7 +82,8 @@ export function evidenceOriginalsRoutes(
         action: 'EVIDENCE_ORIGINAL_READ',
         object_type: 'evidence_item',
         object_id: item.evidence_id,
-        details: { binary_sha256: item.attachment_meta!.binary_sha256 },
+        // Read back on the claim's audit trail: which claim, which file, who (name as signed in) and the hash served.
+        details: { binary_sha256: item.attachment_meta!.binary_sha256, case_ref: item.case_ref, filename: item.attachment_meta?.filename ?? null, reader: a.displayName ?? null },
       });
       const filename = String(item.attachment_meta?.filename || 'evidence-original')
         .replace(/[^A-Za-z0-9._-]/g, '_')
@@ -88,6 +93,23 @@ export function evidenceOriginalsRoutes(
       res.send(Buffer.from(bytes));
     } catch {
       res.status(404).json({ error: 'Original unavailable or integrity verification failed. No replacement was generated.' });
+    }
+  });
+  // The claim's audit trail: who downloaded which original, when, and the SHA-256 of the bytes served.
+  // Read from the stored audit rows of this organisation's own workspace (another organisation's claim is not here).
+  const readsLimiter = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'The audit trail was asked for many times. Wait a minute and try again.', code: 'RATE_LIMITED' } });
+  r.get('/claims/:claimId/evidence-reads', readsLimiter, (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    const account = accountRole(req);
+    if (account !== null && NO_CLAIM_BOOK_ACCOUNTS.has(account)) { res.status(403).json({ error: 'Your role cannot read claim audit trails. Claims and investigation roles can.', code: 'ROLE_NOT_ALLOWED' }); return; }
+    const claimId = String(req.params.claimId);
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(claimId)) { res.status(400).json({ error: 'That claim reference is not valid.', code: 'BAD_CLAIM_REF' }); return; }
+    try {
+      const store = getStore();
+      if (!store.getSnapshot().claims_preview.some((c) => c.claim_id === claimId)) { res.status(404).json({ error: `Claim ${claimId} is not in your organisation's queue.`, code: 'CLAIM_NOT_FOUND' }); return; }
+      res.json({ claim_id: claimId, reads: store.evidenceReadsFor(claimId) });
+    } catch {
+      res.status(503).json({ error: 'The audit trail could not be read from storage just now. Nothing was changed.', code: 'AUDIT_UNAVAILABLE' });
     }
   });
   return r;

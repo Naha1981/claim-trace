@@ -68,9 +68,7 @@ import{workforceRoutes}from'./server/workforce';
 import{SynthChat,synthChatRoutes}from'./server/synthChat';
 import { fetchOfficialResearch, extractResearchText, safeResearchQuestion } from './server/researchFallback';
 import { runFreeModelChain, holdClaimAffectingModelReply } from './server/freeModelChain';
-import { cloudModelStatus, lastCloudOutcome } from './server/cloudIntelligence';
-import { aiConnectionRoutes, aiDraftReady } from './server/aiDraft';
-import { modelMode } from './server/modelPolicy';
+import { aiConnectionRoutes } from './server/aiDraft';
 import 'dotenv/config';
 import express from 'express';
 import path from 'node:path';
@@ -478,13 +476,7 @@ async function startServer() {
   });
 
   // AI connection status for the operator: mode, provider host and model only. Never the key.
-  app.get('/api/ai/status', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    let mode: string; try { mode = modelMode(); } catch { mode = 'invalid'; }
-    const last = lastCloudOutcome();
-    res.json({ ...(mode === 'cloud_api' ? cloudModelStatus() : { mode, configured: mode === 'local_sdk', provider_host: null, model: null }), drafts_ready: aiDraftReady().ready, synthetic_only: true, last_call: last ? { ok: last.ok, at: last.at } : null });
-  });
-  // Admin "Test connection": one real call, the provider's status and whether the model name exists.
+  // AI status (model set, model that answered) and admin "Test connection": one real call, the provider's status and whether the model name exists.
   app.use('/api/ai', aiConnectionRoutes());
 
   // Real-time Infrastructure Health & Integration Latency Probes

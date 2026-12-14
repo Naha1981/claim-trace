@@ -135,6 +135,8 @@ test('/workforce room: asking the same task twice offers Save as skill; saved sk
   await page.goto('/workforce', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Ask the team/ }).click({ timeout: 20_000 });
   await page.getByRole('region', { name: 'Group room' }).getByRole('checkbox').check();
+  // The room starts with two bots (14 Dec, speed); this test also needs the Document Evidence Analyst, so it adds it.
+  await page.getByRole('group', { name: 'Pick the specialists' }).getByRole('button', { name: 'Document Evidence Analyst', exact: true }).click();
   const q = page.getByLabel('Your fictional question to the room');
   await q.fill('SYN-CASE-01 has an unsigned form. What should a reviewer check?');
   const send = page.getByRole('button', { name: /Send to the room/ });

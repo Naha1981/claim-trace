@@ -41,7 +41,9 @@ test('both room components use the shared calls and no bare fetch to the team AP
   for (const f of ['src/components/BotGroupChat.tsx', 'src/components/InsuranceTeamChat.tsx']) {
     const src = fs.readFileSync(f, 'utf8');
     assert.doesNotMatch(src, /fetch\(\s*['"`]\/api\/insurance-team/, `${f} must not call the team API without the shared, signed-in helper`);
-    assert.match(src, /postTeamChat\(/, `${f} uses postTeamChat`);
+    // The room streams through the shared helper (streamTeamChat); the 1:1 chat uses postTeamChat. Both send the sign-in.
+    if (f.endsWith('BotGroupChat.tsx')) assert.match(src, /streamTeamChat\(/, `${f} uses streamTeamChat`);
+    else assert.match(src, /postTeamChat\(/, `${f} uses postTeamChat`);
     assert.doesNotMatch(src, /localSampleReply/, `${f} must never substitute sample text for a failed draft`);
   }
 });
