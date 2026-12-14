@@ -1,6 +1,7 @@
 import { saIdChecksumValid } from '../src/lib/engine/docForensics';
 import { parseZarAmount } from '../src/lib/engine/zarAmount';
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { authUserOf } from './auth';
 import { documentToRows } from './documentClaimsParse';
 import { ingestClaimRows, ingestCsvText } from '../src/lib/engine/claimsFileIngest';
@@ -16,8 +17,13 @@ export type FreezeIntake = (who: { tenant: string; actor: string; role: string }
 // workspace (see workspaceIsolation) holds the stored claims, so a tenant never
 // sees another tenant's upload. Stored rows stay labelled sample.
 const UPLOAD_ROLES = new Set(['investigator', 'senior_investigator', 'claims_manager', 'head_of_recoveries', 'insurer_admin']);
-export const MAX_STORED_ROWS = 500;
+/** One upload can add up to this many claims. Bigger files are split; the screen says so before upload. */
+export const MAX_STORED_ROWS = 2000;
 const MAX_B64 = 14_000_000;
+const MAX_RAW = 10 * 1024 * 1024;
+
+/** One line per row of the file, for the results table on the Intake screen. */
+export type RowResult = { row: number | null; claim_ref: string; status: 'saved' | 'skipped'; reason: string };
 
 export interface StoreLike {
   getSnapshot(): { claims_preview: ClaimPreviewRecord[]; ledger_entries: LedgerEntryInput[] };
@@ -26,19 +32,26 @@ export interface StoreLike {
 
 export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set<string>, nowIso: string) {
   const claims: ClaimPreviewRecord[] = [];
+  // Uploads write no ledger rows: an uploaded claim is undecided, so it can never count in a savings
+  // or value-protected figure. A ledger row appears only when a person records an outcome.
   const ledger: LedgerEntryInput[] = [];
-  const skipped: Array<{ claim_ref: string; reason: string }> = [];
+  const skipped: Array<{ claim_ref: string; reason: string; row: number | null }> = [];
+  const results: RowResult[] = [];
   for (const r of rows) {
+    const row = /^\d+$/.test(String(r.source_row ?? '')) ? Number(r.source_row) : null;
     const ref = (r.claim_ref || '').trim();
-    if (!ref) { skipped.push({ claim_ref: '', reason: 'No claim reference' }); continue; }
-    if (existing.has(ref)) { skipped.push({ claim_ref: ref, reason: 'Already stored' }); continue; }
+    const skip = (reason: string) => { skipped.push({ claim_ref: ref, reason, row }); results.push({ row, claim_ref: ref, status: 'skipped', reason }); };
+    // The file reader names a row with no claim number "row-N" for analysis. Storage never keeps that as a claim.
+    if (!ref || /^row-\d+$/.test(ref)) { skipped.push({ claim_ref: '', reason: 'No claim reference. Add a claim number in the claim reference column.', row }); results.push({ row, claim_ref: '', status: 'skipped', reason: 'No claim reference. Add a claim number in the claim reference column.' }); continue; }
+    if (ref.length > 64) { skip('Claim reference is longer than 64 characters.'); continue; }
+    if (existing.has(ref)) { skip('Already in your queue. Not added twice.'); continue; }
     // The reader blanks an amount that could mean two values and keeps the original here.
     const rawAmt = String(r.amount_unclear_raw || r.amount_zar || '').trim();
     const amount = rawAmt === '' ? 0 : parseZarAmount(rawAmt);
-    if (amount === null) { skipped.push({ claim_ref: ref, reason: /\d/.test(rawAmt) ? 'Amount is unclear. Use 1500,50 or 1500.50' : 'Amount is not a number' }); continue; }
-    if (amount < 0) { skipped.push({ claim_ref: ref, reason: 'Amount is below zero' }); continue; }
+    if (amount === null) { skip(/\d/.test(rawAmt) ? `Amount "${rawAmt.slice(0, 20)}" is unclear. Write it as 1500,50 or 1500.50.` : `Amount "${rawAmt.slice(0, 20)}" is not a number.`); continue; }
+    if (amount < 0) { skip('Amount is below zero.'); continue; }
     existing.add(ref);
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(r.claim_date || '') ? r.claim_date : nowIso.slice(0, 10);
+    results.push({ row, claim_ref: ref, status: 'saved', reason: amount === 0 && rawAmt === '' ? 'Added. No amount in the file, so the amount shows as R0.' : 'Added to your queue.' });
     claims.push({
       claim_id: ref, policy_ref: r.policy_ref || '', deceased_alias: 'Uploaded sample record',
       submitted_at: nowIso, death_to_reg_days: 0, inception_to_death_days: 999,
@@ -47,15 +60,8 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
       avs_r_status: 'UNVERIFIED', agent_churn_flag: false, claim_amount: amount,
       has_dispute_notice: false, dispute_opened_at: null, dispute_reason: null, status: 'UPLOADED_SAMPLE',
     });
-    ledger.push({
-      entry_id: 'UPL-' + ref, case_ref: ref, basis: 'Live', event_type: 'Claim repudiated',
-      description: 'Uploaded sample claim. Awaiting human decision, no credit counted.',
-      amount_at_stake: amount, legal_costs: 0, flagged_before_payout: true, existing_controls_flagged: false,
-      human_confirmed: false, bank_reconciled: false, forensics_signoff: false, finance_signoff: false,
-      cleared_fp: false, review_hours: 0, event_date: date,
-    });
   }
-  return { claims, ledger, skipped };
+  return { claims, ledger, skipped, results };
 }
 
 /** Cells shaped like real South African ID numbers (13 digits, a real date of birth, a valid check digit).
@@ -71,20 +77,59 @@ export function realShapedIdCount(rows: Iterable<Record<string, string>>): numbe
   return n;
 }
 
+const ALREADY = 'Already in your queue. Not added twice.';
+
+/** Who may add claims, or a plain refusal. Tenant and role come from the signed-in token only. */
+function uploader(req: express.Request, res: express.Response, loginOn: () => boolean) {
+  if (!loginOn()) { res.status(403).json({ error: 'Adding claims needs sign-in, and sign-in is off on this server. Ask your administrator to switch it on.', code: 'LOGIN_OFF' }); return null; }
+  const user = authUserOf(req)?.user;
+  if (!user) { res.status(401).json({ error: 'Sign in to add claims to your queue.', code: 'SIGN_IN_REQUIRED' }); return null; }
+  if (!UPLOAD_ROLES.has(user.role)) { res.status(403).json({ error: 'Your role cannot add claims. Ask your administrator or a claims manager.', code: 'ROLE_NOT_ALLOWED' }); return null; }
+  return user;
+}
+
+const rawBody = express.raw({ type: (req) => !String(req.headers['content-type'] ?? '').toLowerCase().includes('application/json'), limit: MAX_RAW });
+
 export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => boolean, freezeIntake?: FreezeIntake): express.Router {
   const r = express.Router();
-  r.post('/store-file', async (req, res) => {
-    if (!loginOn()) return res.status(403).json({ error: 'Storing uploads needs sign-in. Sign-in is off here.' });
-    const user = authUserOf(req)?.user;
-    if (!user) return res.status(401).json({ error: 'Sign in to store an upload.' });
-    if (!UPLOAD_ROLES.has(user.role)) return res.status(403).json({ error: 'Your role cannot store uploads.' });
-    const fileName = String(req.body?.file_name ?? '').slice(0, 200);
-    const b64 = String(req.body?.content_base64 ?? '');
-    if (!fileName) return res.status(400).json({ error: 'File name is required.' });
-    if (!b64) return res.status(400).json({ error: 'File content is required.' });
-    if (b64.length > MAX_B64) return res.status(413).json({ error: 'File too large (10 MB).' });
+  // Only these two doors are limited: the rest of /api/intake (connectors, webhooks) has its own rules.
+  const limiter = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many uploads in a minute. Wait a minute and try again.', code: 'RATE_LIMITED' } });
+  const save = async (user: NonNullable<ReturnType<typeof uploader>>, fileName: string, headers: string[], rawBySourceRow: Map<string, Record<string, string>>, rows: Array<Record<string, string>>) => {
+    const store = getStore();
+    const existing = new Set(store.getSnapshot().claims_preview.map((c) => c.claim_id));
+    const { claims, ledger, skipped, results } = rowsToRecords(rows, existing, new Date().toISOString());
+    if (claims.length) await store.addUploadedClaims({ claims, ledger, actor_role: user.role, actor_id: user.user_id, file_name: fileName });
+    // Freeze the intake snapshot for every claim this file lodged, including ones stored earlier
+    // that have no snapshot yet. The first snapshot of a claim is never replaced.
+    let intake: FreezeResult | null = null;
+    if (freezeIntake) {
+      const refs = new Set([...claims.map((c) => c.claim_id), ...skipped.filter((x) => x.reason === ALREADY).map((x) => x.claim_ref)]);
+      try { intake = await freezeIntake({ tenant: user.tenant_id, actor: user.email, role: user.role }, { file_name: fileName, headers, raw_by_source_row: rawBySourceRow, rows, refs }); }
+      catch { intake = null; console.warn('[ClaimTrace] intake snapshot failed during upload; claims saved without a snapshot'); }
+    }
+    return { claims, skipped, results, intake };
+  };
+
+  r.post('/store-file', limiter, rawBody, async (req, res) => {
+    const user = uploader(req, res, loginOn); if (!user) return;
+    const isRaw = Buffer.isBuffer(req.body);
+    let fileName = '';
+    let buffer: Buffer;
+    if (isRaw) {
+      try { fileName = decodeURIComponent(String(req.headers['x-file-name'] ?? '')).replace(/[\u0000-\u001f]/g, '_').slice(0, 200); } catch { fileName = ''; }
+      const body: unknown = req.body;
+      buffer = body instanceof Buffer ? body : Buffer.alloc(0);
+    } else {
+      fileName = String(req.body?.file_name ?? '').slice(0, 200);
+      const b64 = String(req.body?.content_base64 ?? '');
+      if (b64.length > MAX_B64) return res.status(413).json({ error: 'The file is too large. The limit is 10 MB. Split it into smaller files.', code: 'FILE_TOO_LARGE' });
+      buffer = Buffer.from(b64, 'base64');
+    }
+    if (!fileName) return res.status(400).json({ error: 'The file has no name. Pick the file again.', code: 'FILE_NAME_REQUIRED' });
+    if (buffer.byteLength > MAX_RAW) return res.status(413).json({ error: 'The file is too large. The limit is 10 MB. Split it into smaller files.', code: 'FILE_TOO_LARGE' });
+    if (!buffer.byteLength) return res.status(400).json({ error: `${fileName} is empty. Nothing was added.`, code: 'FILE_EMPTY' });
+    if (!/\.(csv|xlsx|xlsm|pdf|png|jpe?g|webp|tiff?)$/i.test(fileName)) return res.status(415).json({ error: `${fileName} is not a file type ClaimTrace reads. Use CSV, Excel (.xlsx), PDF or a scan (PNG, JPG, TIFF).`, code: 'FILE_TYPE' });
     try {
-      const buffer = Buffer.from(b64, 'base64');
       let ingested;
       // Raw records by source row, for the intake-only columns (location, documents, channel).
       let headers: string[] = [];
@@ -92,6 +137,7 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
       const keepRaw = (h: string[], raws: Array<Record<string, string>>, sourceRows?: number[]) => { headers = h; raws.forEach((raw, i) => rawBySourceRow.set(String(sourceRows?.[i] ?? i + 2), raw)); };
       if (/\.csv$/i.test(fileName)) {
         const text = buffer.toString('utf8').replace(/^\uFEFF/, '');
+        if (typeof text !== 'string' || text.length > MAX_RAW) return res.status(413).json({ error: 'The file is too large. The limit is 10 MB. Split it into smaller files.', code: 'FILE_TOO_LARGE' });
         ingested = ingestCsvText(text, fileName, parseCsv);
         const table = parseCsv(text);
         const h = (table[0] ?? []).map((x) => x.trim());
@@ -100,23 +146,42 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
       else if (/\.xls[xm]$/i.test(fileName)) { const sheet = await rowsFromXlsx(buffer); ingested = ingestClaimRows(sheet.headers, sheet.rows, fileName, sheet.source_rows); keepRaw(sheet.headers, sheet.rows, sheet.source_rows); }
       else { const parsed = await documentToRows(buffer, fileName); ingested = ingestClaimRows(parsed.headers, parsed.rows, fileName); keepRaw(parsed.headers, parsed.rows); }
       const { rows, report } = ingested;
-      if (rows.length > MAX_STORED_ROWS) return res.status(413).json({ error: `Too many rows to store (limit ${MAX_STORED_ROWS}).` });
-      const store = getStore();
-      const existing = new Set(store.getSnapshot().claims_preview.map((c) => c.claim_id));
-      const { claims, ledger, skipped } = rowsToRecords(rows, existing, new Date().toISOString());
-      if (claims.length) await store.addUploadedClaims({ claims, ledger, actor_role: user.role, actor_id: user.user_id, file_name: fileName });
-      // Freeze the intake snapshot for every claim this file lodged, including ones stored earlier
-      // that have no snapshot yet. The first snapshot of a claim is never replaced.
-      let intake: FreezeResult | null = null;
-      if (freezeIntake) {
-        const refs = new Set([...claims.map((c) => c.claim_id), ...skipped.filter((s) => s.reason === 'Already stored').map((s) => s.claim_ref)]);
-        try { intake = await freezeIntake({ tenant: user.tenant_id, actor: user.email, role: user.role }, { file_name: fileName, headers, raw_by_source_row: rawBySourceRow, rows, refs }); }
-        catch { intake = null; console.warn('[ClaimTrace] intake snapshot failed during upload; claims saved without a snapshot'); }
-      }
-      res.json({ ok: true, synthetic: true, label: 'sample', real_shaped_ids: realShapedIdCount(rawBySourceRow.values()), stored: claims.length, skipped, rows_read: report.rows_used, intake_frozen: intake?.frozen ?? 0, intake_already_frozen: intake?.already_frozen ?? 0, intake_database: intake ? intake.database : null, intake_database_not_ready: !!intake?.database_not_ready, intake_failed: !!freezeIntake && !intake });
+      const mapping = { columns_mapped: report.columns_mapped, columns_ignored: report.columns_ignored };
+      if (rows.length > MAX_STORED_ROWS) return res.status(413).json({ error: `${fileName} has ${rows.length.toLocaleString('en-ZA')} claim rows. One upload can add up to ${MAX_STORED_ROWS.toLocaleString('en-ZA')}. Split the file into smaller files and upload each one. Nothing was added.`, code: 'TOO_MANY_ROWS', rows_found: rows.length, max_rows: MAX_STORED_ROWS, ...mapping });
+      if (!report.columns_mapped.some((c) => c.to === 'claim_ref')) return res.status(422).json({ error: `No claim reference column was found in ${fileName}, so no claim can be added. Name a column "claim_ref" or "Claim number". Nothing was added.`, code: 'NO_CLAIM_REF_COLUMN', ...mapping });
+      if (!rows.length && !(report.rejected_rows ?? []).length) return res.status(422).json({ error: `${fileName} has a header line but no claim rows under it. Nothing was added.`, code: 'NO_ROWS', ...mapping });
+      const { claims, skipped, results, intake } = await save(user, fileName, headers, rawBySourceRow, rows);
+      // Rows the reader could not use at all are listed too, so every row of the file has a line.
+      const unreadable: RowResult[] = (report.rejected_rows ?? []).map((x) => ({ row: x.source_row, claim_ref: '', status: 'skipped', reason: 'No readable claim details in this row.' }));
+      const allRows = [...results, ...unreadable].sort((a, b) => (a.row ?? 0) - (b.row ?? 0));
+      res.json({ ok: true, synthetic: true, label: 'sample', file_name: fileName, real_shaped_ids: realShapedIdCount(rawBySourceRow.values()), stored: claims.length, skipped: [...skipped, ...unreadable.map((u) => ({ claim_ref: '', reason: u.reason, row: u.row }))], rows: allRows, rows_read: report.rows_read, max_rows: MAX_STORED_ROWS, ...mapping, intake_frozen: intake?.frozen ?? 0, intake_already_frozen: intake?.already_frozen ?? 0, intake_database: intake ? intake.database : null, intake_database_not_ready: !!intake?.database_not_ready, intake_failed: !!freezeIntake && !intake });
     } catch (e) {
-      res.status(400).json({ error: (e as Error).message });
+      const msg = String((e as Error).message ?? '');
+      if (/needs a header row and at least one claim row/.test(msg)) return res.status(422).json({ error: `${fileName} has a header line but no claim rows under it. Nothing was added.`, code: 'NO_ROWS' });
+      if (/^No claim reference column found/.test(msg)) return res.status(422).json({ error: `${msg.slice(0, 380)} Nothing was added.`, code: 'NO_CLAIM_REF_COLUMN' });
+      res.status(400).json({ error: `${fileName} could not be read: ${msg}`.slice(0, 400) + ' Nothing was added.', code: 'FILE_UNREADABLE' });
     }
+  });
+
+  // One claim typed in by hand. Same checks and the same storage path as a file row.
+  r.post('/add-claim', limiter, async (req, res) => {
+    const user = uploader(req, res, loginOn); if (!user) return;
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const field = (k: string, max: number) => (typeof b[k] === 'string' ? (b[k] as string).trim().slice(0, max) : '');
+    const raw: Record<string, string> = {
+      claim_ref: field('claim_ref', 80), policy_ref: field('policy_ref', 80), amount_zar: field('amount_zar', 30),
+      claim_date: field('claim_date', 10), funeral_parlour: field('funeral_parlour', 120),
+    };
+    if (!raw.claim_ref) return res.status(400).json({ error: 'Type the claim number.', code: 'CLAIM_REF_REQUIRED' });
+    if (!/^[A-Za-z0-9][A-Za-z0-9 _./-]{0,63}$/.test(raw.claim_ref)) return res.status(400).json({ error: 'The claim number can use letters, digits, spaces and - _ . / only, up to 64 characters.', code: 'CLAIM_REF_INVALID' });
+    if (!raw.amount_zar) return res.status(400).json({ error: 'Type the claim amount in rand, for example 45000.', code: 'AMOUNT_REQUIRED' });
+    if (raw.claim_date && !/^\d{4}-\d{2}-\d{2}$/.test(raw.claim_date)) return res.status(400).json({ error: 'Write the claim date as YYYY-MM-DD.', code: 'DATE_INVALID' });
+    const headers = Object.keys(raw);
+    const ingested = ingestClaimRows(headers, [raw], 'typed-in claim', [1]);
+    const { claims, results } = await save(user, 'typed-in claim', headers, new Map([['1', raw]]), ingested.rows);
+    const line = results[0] ?? { row: 1, claim_ref: raw.claim_ref, status: 'skipped' as const, reason: 'No readable claim details.' };
+    if (!claims.length) return res.status(line.reason === ALREADY ? 409 : 400).json({ error: `${raw.claim_ref}: ${line.reason}`, code: line.reason === ALREADY ? 'ALREADY_IN_QUEUE' : 'CLAIM_REJECTED', rows: [line] });
+    res.status(201).json({ ok: true, stored: 1, rows: [line], claim_ref: claims[0].claim_id, amount_zar: claims[0].claim_amount });
   });
   return r;
 }

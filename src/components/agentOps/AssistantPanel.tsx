@@ -9,13 +9,14 @@
 // Bot picker (Phase D): each bot has its own chat; the Assistant is the default. Sample data only.
 // Technical settings, the bot builder and the stop switches live under Admin.
 import React from 'react';
+import { AiConnectionCard } from '../AiConnectionCard';
 import { authHeader } from '../../lib/auth/clientAuth';
 
 type Kind = 'hold' | 'send' | 'pay' | 'contact' | 'change_claim' | 'verify';
 interface Proposal { proposal_id: string; kind: Kind; case_id: string; title: string; why: string; summary?: string; draft?: string; register?: string; link?: { url: string; label: string } | null; status: string; result?: string; bot_id?: string; source?: string; not_found_off?: string; page_changed?: { at: string; by: string } }
-interface Answer { bot: { id: string; name: string }; reply: string; stand_in: boolean }
+interface Answer { bot: { id: string; name: string }; reply: string; stand_in: boolean; ai?: boolean; label?: string; provider?: string; model?: string }
 interface Turn { who: 'you' | 'bots'; text?: string; answers?: Answer[]; room?: boolean }
-interface Status { available: boolean; reason: string | null; bot: { name: string }; tasks: Array<{ id: string; label: string }>; room: Array<{ id: string; name: string; preset: string }>; all_stopped?: { by: string; at: string } | null }
+interface Status { available: boolean; reason: string | null; engine?: 'assistant_service' | 'ai_model' | null; setup_hint?: string | null; bot: { name: string }; tasks: Array<{ id: string; label: string }>; room: Array<{ id: string; name: string; preset: string }>; all_stopped?: { by: string; at: string } | null }
 interface ChatBot { id: string; name: string; tasks: string[]; preset_label: string }
 const LEAD: ChatBot = { id: 'claimtrace-assistant', name: 'ClaimTrace Assistant', tasks: ['check_claim', 'find_connections', 'verify_professional', 'review_document', 'draft_letter', 'explain_lead'], preset_label: 'Needs approval' };
 
@@ -110,7 +111,8 @@ function Card({ p, busy, decide, opened }: { p: Proposal; busy: boolean; decide:
 }
 
 export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_id: string }>; onNavigate: (path: string) => void }) {
-  const cases = React.useMemo(() => claims.map((c) => c.claim_id).filter((id) => /^SYN-/.test(id)).slice(0, 200), [claims]);
+  // Every claim in this organisation's own workspace (sample and uploaded). The server refuses outside synthetic mode.
+  const cases = React.useMemo(() => claims.map((c) => c.claim_id).filter((id) => /^[A-Za-z0-9_-]{1,64}$/.test(id)).slice(0, 200), [claims]);
   const [caseId, setCaseId] = React.useState('');
   const [question, setQuestion] = React.useState('');
   const [team, setTeam] = React.useState(false);
@@ -181,6 +183,7 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
       {off && (
         <p role="status" className="as-alert" data-testid="assistant-unavailable">
           {status?.all_stopped ? 'All bots are stopped by an administrator.' : status?.reason === 'switched_off' ? 'The Assistant is switched off.' : 'The Assistant is not set up for your organisation yet.'}
+          {status?.setup_hint && <> {status.setup_hint}</>}
         </p>
       )}
       {error && <p role="alert" className="as-alert" data-testid="assistant-error">{error}</p>}
@@ -215,6 +218,7 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
                   <div key={a.bot.id} className="as-bot" data-testid="assistant-answer">
                     {t.room && <div className="as-bot-name">{a.bot.name}</div>}
                     <div className="as-bot-text">{a.reply}</div>
+                    {a.ai && <div className="as-muted as-small" data-testid="assistant-ai-label">{a.label ?? 'AI draft for human review'}{a.model ? ` · ${a.model}` : ''} · a person checks it; it decides nothing</div>}
                   </div>
                 ))}
                 {t.text && <div className="as-muted as-small" data-testid="assistant-skipped">{t.text}</div>}
@@ -267,7 +271,8 @@ export function AssistantLog() {
     <section aria-label="Assistant log" className="ao-card" data-testid="assistant-log">
       <p className="ao-muted"><strong>SYNTHETIC DATA, no real people.</strong> Who asked, which bot, what it saw, what it suggested, who decided. Nothing is ever executed by a bot.</p>
       {error && <p role="alert" className="ao-alert">{error}</p>}
-      {status && <p>Assistant: <strong>{status.available ? 'on' : status.reason === 'switched_off' ? 'switched off' : 'not set up for this organisation'}</strong>. Answers come from ClaimTrace rules; no AI model is connected.</p>}
+      <AiConnectionCard />
+      {status && <p>Assistant: <strong>{status.available ? 'on' : status.reason === 'switched_off' ? 'switched off' : 'not set up for this organisation'}</strong>. {status.engine === 'ai_model' ? 'Answers are AI drafts for human review, from your AI connection.' : status.engine === 'assistant_service' ? 'Answers come from your organisation\'s own Assistant copy.' : 'No AI connection yet: an administrator tests it in Admin, AI connection.'}</p>}
       {status && (
         <table className="ao-table"><caption>Group room bots</caption><thead><tr><th>Bot</th><th>Limit</th></tr></thead>
           <tbody>{status.room.map((b) => <tr key={b.id}><td>{b.name}</td><td>{b.preset}</td></tr>)}</tbody></table>

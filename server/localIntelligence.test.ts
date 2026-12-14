@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import fs from 'node:fs';
 import path from 'node:path';
 import { localModelConfig, localSdkReply, withIntelligenceScope, intelligenceScopeMiddleware, type IntelligenceScope } from './localIntelligence';
@@ -110,7 +111,7 @@ test('application middleware persists full SDK chain in selected workspace, relo
   fs.mkdirSync('.cache', { recursive: true }); const dir = fs.mkdtempSync(path.resolve('.cache/local-sdk-store-'));
   try {
     const store = new NahaShieldStore('ws_' + 'e7'.repeat(16)); (store as any).stateFile = path.join(dir, 'state.json'); await store.init();
-    const app = express(); app.use(intelligenceScopeMiddleware({ store, workspace: () => 'SYN-WORKSPACE', actor: () => ({ role: 'head_of_forensics', userId: 'SYN-REVIEWER' }) }));
+    const app = express(); app.use(rateLimit({ windowMs: 60_000, limit: 1000 })); app.use(intelligenceScopeMiddleware({ store, workspace: () => 'SYN-WORKSPACE', actor: () => ({ role: 'head_of_forensics', userId: 'SYN-REVIEWER' }) }));
     app.post('/draft', async (_req, res) => { try { res.json(await localSdkReply('Fictional medical narrative: SYN-ONLY', async () => answer(), env)); } catch { res.status(503).json({ error: 'held' }); } });
     const server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
     try {
@@ -144,6 +145,7 @@ for (const change of ['workspace', 'actor']) test(`middleware ${change} revalida
   const app = express(); let workspace = 'SYN-ONE', userId = 'SYN-REVIEWER', writes = 0;
   // No-op fixture store only here: durability is exercised separately above.
   const store = { assertAvailable() {}, async logAudit() { writes++; } } as unknown as NahaShieldStore;
+  app.use(rateLimit({ windowMs: 60_000, limit: 1000 }));
   app.use(intelligenceScopeMiddleware({ store, workspace: () => workspace, actor: () => ({ role: 'head_of_forensics', userId }) }));
   app.post('/draft', async (_req, res) => { try { res.json(await localSdkReply('fictional', async () => { if (change === 'workspace') workspace = 'SYN-TWO'; else userId = 'SYN-OTHER'; return answer(); }, env)); } catch { res.status(503).json({ error: 'held' }); } });
   const server = app.listen(0, '127.0.0.1'); await once(server, 'listening');

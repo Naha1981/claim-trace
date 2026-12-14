@@ -8,7 +8,7 @@ import { friendlyMessage, safeErrorText } from '../../lib/friendlyError';
 import { AgentIcon, PersonAvatar, personColor } from '../agents/AgentIcon';
 import { agentById } from '../../lib/agent/agentIdentity';
 
-type Msg = { seq: number; at: string; kind: 'person' | 'bot' | 'system'; name: string; role?: string; agent?: string; text: string; final?: boolean; chip?: string };
+type Msg = { seq: number; at: string; kind: 'person' | 'bot' | 'system'; name: string; role?: string; agent?: string; text: string; final?: boolean; chip?: string; label?: string; model?: string };
 type Claim = { claim_id: string; deceased: string; policy_start: string; claim_date: string; claim_type: string; amount_zar: number; risk_pct: number; checklist: Array<{ label: string; done: boolean }> };
 type Room = { id: string; title: string; topic: string; bots: string[]; claim?: Claim; people_online?: number };
 
@@ -229,6 +229,7 @@ function ChatMessage({ m }: { m: Msg }) {
         </div>
         <p>{m.text}</p>
         {m.chip && <span className="ct-chip">{m.chip}</span>}
+        {bot && m.label && <small className="ct-msg-label" data-testid="room-reply-label">{m.label}{m.model ? ` · ${m.model}` : ''}</small>}
       </div>
     </li>
   );

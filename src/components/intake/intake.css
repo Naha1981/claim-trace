@@ -1,0 +1,12 @@
+/* Intake: add-to-queue results. Tokens only. */
+.iq-note { margin: var(--ct-space-2) 0; padding: 10px 12px; border-radius: var(--ct-radius-md); font-size: var(--ct-text-ui); }
+.iq-note.is-good { background: var(--ct-green-bg); color: var(--ct-green); }
+.iq-note.is-warn { background: var(--ct-amber-bg); color: var(--ct-amber); }
+.iq-note.is-bad { background: var(--ct-red-bg); color: var(--ct-red); font-weight: 600; }
+.iq-table { width: 100%; border-collapse: collapse; font-size: var(--ct-text-ui); }
+.iq-table caption { text-align: left; font-weight: 650; padding: var(--ct-space-2) 0; }
+.iq-table th { text-align: left; font-size: var(--ct-text-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--ct-muted); padding: var(--ct-space-2); border-bottom: 1px solid var(--ct-rule); }
+.iq-table td { padding: var(--ct-space-2); border-bottom: 1px solid var(--ct-rule); vertical-align: top; }
+.iq-pill { display: inline-block; font-size: var(--ct-text-xs); font-weight: 650; border-radius: var(--ct-radius-pill); padding: 2px 10px; }
+.iq-pill.is-good { background: var(--ct-green-bg); color: var(--ct-green); }
+.iq-pill.is-bad { background: var(--ct-red-bg); color: var(--ct-red); }

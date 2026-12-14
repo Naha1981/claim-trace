@@ -44,5 +44,5 @@ test('intake still refuses a claim whose amount is unclear, instead of storing R
   const { rows } = ingestCsvText('Claim No,Amount\nA,"1.500"\nB,"1 500,50"\n', 'z.csv', parseCsv);
   const out = rowsToRecords(rows, new Set(), '2026-12-11T00:00:00.000Z');
   assert.deepEqual(out.claims.map((c) => [c.claim_id, c.claim_amount]), [['B', 1500.5]]);
-  assert.deepEqual(out.skipped, [{ claim_ref: 'A', reason: 'Amount is unclear. Use 1500,50 or 1500.50' }]);
+  assert.deepEqual(out.skipped, [{ claim_ref: 'A', reason: 'Amount "1.500" is unclear. Write it as 1500,50 or 1500.50.', row: 2 }]);
 });

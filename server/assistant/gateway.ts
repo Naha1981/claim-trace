@@ -27,6 +27,7 @@ import { APPROVED_LOOKUP_SITES, registerLink } from './allowlist';
 import { checkScheduleInput, checkStoredSchedule, isDue, isScheduleActor, nextRun, scheduleActorId, SCHEDULE_LIMITS, type Schedule } from './schedules';
 import { checkRegisterPage, readScreenshot } from './registerCheck';
 import { PolicyViolation, PRESETS, sanitizeBackendResult, type Proposal, type VerifyResult } from './policy';
+import { AI_DRAFT_LABEL, aiDraftReady, draftForSignedIn, type ModelReply } from '../aiDraft';
 
 export const SYNTHETIC_LABEL = 'SYNTHETIC DATA, no real people';
 
@@ -46,6 +47,8 @@ export interface GatewayDeps {
   now?: () => Date;
   /** How often due scheduled tasks are checked (ms). 0 or absent = no timer (tests use "Run now"). */
   scheduleTimerMs?: number;
+  /** The gated model path (runFreeModelChain by default). Used when this insurer has no Assistant copy of its own. */
+  modelReply?: ModelReply;
 }
 
 const TENANT_RE = /^[a-z0-9_]{2,64}$/;
@@ -200,9 +203,13 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     const svc = serviceFor(s.tenant, env);
     let list: BotList | null = null;
     if (on && svc) { try { list = await botList(svc, s.tenant, 3_000); } catch { list = null; } }
+    const ai = !svc && aiDraftReady(env).ready && authUserOf(req)?.via === 'token';
     res.json({
-      available: on && !!svc,
-      reason: !on ? 'switched_off' : !svc ? 'not_set_up_for_your_organisation' : null,
+      available: on && (!!svc || ai),
+      reason: !on ? 'switched_off' : !svc && !ai ? 'not_set_up_for_your_organisation' : null,
+      // assistant_service: this insurer's own Assistant copy. ai_model: the AI connection writes a draft for human review.
+      engine: !on ? null : svc ? 'assistant_service' : ai ? 'ai_model' : null,
+      setup_hint: on && !svc && !ai ? 'An administrator sets up the AI connection (Admin, AI connection) or this organisation\'s own Assistant copy. See docs/ops/GO-LIVE-MULTI-INSURER.md.' : null,
       bot: { id: CLAIMTRACE_ASSISTANT_BOT.id, name: CLAIMTRACE_ASSISTANT_BOT.name, preset: PRESETS[CLAIMTRACE_ASSISTANT_BOT.preset].label },
       awaiting_approval: s.ledger.proposals().filter((p) => p.status === 'awaiting_approval').length,
       tasks: (Object.keys(TASKS) as Array<keyof typeof TASKS>).filter((t) => t !== 'ask').map((id) => ({ id, label: TASKS[id].label })),
@@ -264,7 +271,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     const actor = deps.actor(req);
     if (!assistantSwitchOn(env)) return res.status(503).json({ error: 'The Assistant is switched off by an administrator.', code: 'ASSISTANT_OFF' });
     const svc = serviceFor(s.tenant, env);
-    if (!svc) return res.status(503).json({ error: 'The Assistant is not set up for your organisation yet.', code: 'NOT_SET_UP' });
+    if (!svc && !aiDraftReady(env).ready) return res.status(503).json({ error: 'The Assistant is not set up for your organisation yet. An administrator sets up the AI connection in Admin, AI connection.', code: 'NOT_SET_UP' });
     if (!limiter.allow(`${s.tenant}:${actor.userId}`)) return res.status(429).json({ error: 'Too many questions. Wait a few minutes.', code: 'RATE_LIMIT' });
     const caseId = String(req.body?.case_id ?? '');
     const task: TaskId = isTask(req.body?.task) ? req.body.task : 'ask';
@@ -288,6 +295,31 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       context_sha256: sha256(JSON.stringify(ctx)),
     };
     const base = { at: now().toISOString(), tenant: s.tenant, user: actor.userId, role: actor.role, bot: room ? 'group-room' : chosen, case_id: caseId, task, room };
+    if (!svc) {
+      // No Assistant copy for this insurer: the AI connection writes one draft for a person to review.
+      // Signed-in only, and the organisation is the one on the sign-in token. It proposes nothing and executes nothing.
+      const signedIn = authUserOf(req);
+      const signed = signedIn?.via === 'token' ? signedIn.user : null;
+      if (!signed) return res.status(401).json({ error: 'Sign in to get an AI draft.', code: 'SIGN_IN_REQUIRED' });
+      if (signed.tenant_id !== s.tenant) return res.status(403).json({ error: 'No organisation on this sign-in.', code: 'TENANT_MISMATCH' });
+      const who = room ? 'the ClaimTrace team (an investigator, a claims manager and a compliance officer, one short paragraph each)' : 'the ClaimTrace Assistant';
+      const prompt = [`You are ${who}, helping a claims reviewer at a South African funeral insurer. Synthetic data only.`,
+        'Write a short draft for a person to review: indicators to look at, innocent explanations, and the next human check. Do not decide the claim, accuse anyone or invent checks that were not run.',
+        `Task: ${TASKS[task].label}. Question: ${question}`,
+        `Case ${caseId}: ${JSON.stringify(ctx).slice(0, 8000)}`].join('\n');
+      try {
+        const draft = await draftForSignedIn(req, prompt, deps.modelReply, env);
+        s.ledger.append({ ...base, type: 'ai_draft', question, saw, provider: draft.provider, model: draft.model, reply_sha256: sha256(draft.text), outcome: 'drafted', executed: false });
+        await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: 'ASSISTANT_AI_DRAFT', object_type: 'claim', object_id: caseId, details: { task, room, model: draft.model, executed: false } });
+        return res.json({
+          answers: [{ bot: { id: room ? 'claimtrace-team' : CLAIMTRACE_ASSISTANT_BOT.id, name: room ? 'ClaimTrace team' : CLAIMTRACE_ASSISTANT_BOT.name }, reply: draft.text, indicators: [], sources: [], stand_in: false, ai: true, label: AI_DRAFT_LABEL, provider: draft.provider, model: draft.model }],
+          room, engine: 'ai_model', proposals: [], label: SYNTHETIC_LABEL,
+        });
+      } catch (e) {
+        s.ledger.append({ ...base, type: 'ai_draft_failed', question, saw, outcome: 'no_draft', executed: false });
+        return res.status(502).json({ error: (e as Error).message, code: 'AI_DRAFT_UNAVAILABLE' });
+      }
+    }
     try {
       // Which bots may answer: from this insurer's own copy (published, running, allowed for this person and task).
       const list = await botList(svc, s.tenant);

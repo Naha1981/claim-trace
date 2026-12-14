@@ -19,6 +19,8 @@ const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const token = (s: unknown): s is string => typeof s === 'string' && /^[A-Za-z0-9_.:-]{1,160}$/.test(s);
 export interface IntelligenceScope {
   workspace: string; actor: { role: RoleId; userId: string }; signal?: AbortSignal;
+  /** True only when a verified sign-in token is on the request. The operator-key connection refuses otherwise. */
+  signedIn?: boolean;
   assertCurrent(): void;
   appendAudit(entry: AuditEntry, requestId: string): Promise<void>;
 }
@@ -117,7 +119,7 @@ export function intelligenceScopeMiddleware(deps: { store: NahaShieldStore; work
       enforceIdentitySession()(req, { status: () => ({ json: () => {} }) } as never, () => { current = true; });
       if (!current) throw Error('MODEL_SESSION_CHANGED');
     };
-    scopes.run({ workspace, actor, signal: abort.signal, assertCurrent,
+    scopes.run({ workspace, actor, signal: abort.signal, assertCurrent, signedIn: authUserOf(req)?.via === 'token',
       async appendAudit(entry, requestId) { assertCurrent(); await deps.store.logAudit({ actor_role: actor.role, actor_id: actor.userId, action: 'LOCAL_SDK_DRAFT_AUDIT', object_type: 'ai_draft', object_id: requestId, details: { sdk_commit: SDK_COMMIT, sdk_entry: entry, locality: 'local', decision_approved: false } }); assertCurrent(); },
     }, next);
   };

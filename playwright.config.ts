@@ -34,5 +34,13 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 90_000,
     },
+    {
+      // The same app with sign-in ON, for flows that need a real signed-in organisation (adding claims to a queue).
+      // Its own empty data folder; no hot reload, so it does not share the dev server's reload port.
+      command: 'D=$(mktemp -d) && PORT=3101 NAHASHIELD_LOGIN=on NAHASHIELD_SCHEDULER=off DISABLE_HMR=true NAHASHIELD_DATA_DIR=$D NAHASHIELD_AUTH_SECRET=synthetic-e2e-signin-secret-only-0123456789 npx tsx server.ts',
+      url: 'http://127.0.0.1:3101',
+      reuseExistingServer: false,
+      timeout: 90_000,
+    },
   ],
 });
