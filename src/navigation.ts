@@ -51,7 +51,7 @@ export const NAV_SECTIONS: NavSection[] = [
     { route: '/risk-radar', label: 'Risk Radar', intro: 'Signals across providers and parlours, each linked to its source.', tab: true },
     { route: '/network', label: 'Relationship map', intro: 'Shared people, accounts and addresses across claims.', tab: true },
     { route: '/document-forensics', label: 'Document forensics', intro: 'Check documents for date, ID and signature problems.', tab: true },
-    { route: '/address-verification', label: 'Address check', intro: 'Confirm an address on an open map and record the evidence.', tab: true },
+    { route: '/address-verification', label: 'Address check', intro: 'Check an address five ways, then a person records the review.', tab: true },
     { route: '/sim-rica', label: 'SIM swap & RICA check', intro: 'Phone-number signals for a claim, for a person to weigh.', tab: true },
     { route: '/checks', label: 'Risk scores & forensics', intro: 'Scores for claims, agents and providers, with the reasons.', tab: true },
     { route: '/rule-checks', label: 'SIM, RICA, mule rules', intro: 'The rules behind phone, account and identity checks.', tab: true },

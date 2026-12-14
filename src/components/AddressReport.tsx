@@ -19,9 +19,9 @@ export async function addressApi<T>(path: string, init?: RequestInit): Promise<T
 }
 
 export const SEVERITY_TONE: Record<Severity, string> = {
-  clear: 'bg-emerald-700 text-white',
-  check: 'bg-amber-500 text-slate-900',
-  high: 'bg-red-700 text-white',
+  clear: 'bg-emerald-700 text-white ct-on-strong',
+  check: 'bg-amber-400 text-amber-950',
+  high: 'bg-red-700 text-white ct-on-strong',
 };
 export const SEVERITY_TAG: Record<Severity, string> = { clear: 'Clear', check: 'Check', high: 'High' };
 const OVERALL_TEXT: Record<Severity, string> = {
@@ -32,7 +32,7 @@ const OVERALL_TEXT: Record<Severity, string> = {
 
 export function AddressReportBlock({ report, address, meta, compact = false }: { report: AddressReportData; address: string; meta?: string; compact?: boolean }) {
   return (
-    <section className="rounded-2xl border-2 border-slate-200 bg-white ns-light-surface p-4 space-y-3 text-slate-900" data-testid="address-report" aria-label="Address report">
+    <section className="rounded-2xl border-2 border-slate-200 bg-white ns-light-surface p-4 space-y-3" data-testid="address-report" aria-label="Address report">
       <header className="flex flex-wrap items-start gap-2">
         <div className="flex-1 min-w-0">
           <p className="text-xs uppercase tracking-wide text-slate-500">Address report{meta ? ` · ${meta}` : ''}</p>
@@ -40,7 +40,7 @@ export function AddressReportBlock({ report, address, meta, compact = false }: {
         </div>
         <span className={`rounded-full px-3 py-1 text-xs font-bold ${SEVERITY_TONE[report.overall]}`} data-testid="address-report-overall">Overall: {SEVERITY_TAG[report.overall]}</span>
       </header>
-      <p className="text-sm text-slate-700">{OVERALL_TEXT[report.overall]}</p>
+      <p className="text-sm font-semibold" data-testid="address-report-summary">{OVERALL_TEXT[report.overall]}</p>
       <table className="w-full text-sm">
         <thead className="sr-only"><tr><th>Check</th><th>Severity</th><th>What it found</th></tr></thead>
         <tbody className="divide-y divide-slate-100">
@@ -71,7 +71,7 @@ export function CaseAddressReport({ claimRef }: { claimRef: string }) {
       .catch((e) => { if (live) setState({ loading: false, items: [], error: safeErrorText(e) }); });
     return () => { live = false; };
   }, [claimRef]);
-  const open = `/map-preview?claim=${encodeURIComponent(claimRef)}`;
+  const open = `/address-verification?claim=${encodeURIComponent(claimRef)}`;
   if (state.loading) return <p className="text-sm text-slate-400" data-testid="case-address-report-loading">Loading the address report…</p>;
   if (state.error) return <p role="alert" className="text-sm text-red-300" data-testid="case-address-report-error">The address report could not be loaded: {state.error}</p>;
   const latest = state.items[0];

@@ -112,7 +112,7 @@ export function AddressVerificationView(props: { claimId?: string }) {
   if (google === 'on') return <div className="max-w-2xl mx-auto p-4"><GoogleAddressCheck claimId={props.claimId} /></div>;
   return (
     <>
-      <p role="note" data-testid="google-check-off" className="max-w-2xl mx-auto mt-4 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+      <p role="note" data-testid="google-check-off" className="max-w-2xl mx-auto mt-4 text-xs text-slate-600 bg-slate-50 border border-slate-200 ns-light-surface rounded-lg px-3 py-2">
         The full address check (five checks and the address report, then a person's review) is used when you are signed in and the server has a map service: GOOGLE_MAPS_API_KEY, the free OpenStreetMap service (CLAIMTRACE_GEOCODER=osm, the default on a live server), or an outside geocoder. Until then this open-data lookup is used.
       </p>
       <OpenDataAddressCheck {...props} />

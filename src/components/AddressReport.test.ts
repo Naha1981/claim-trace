@@ -45,7 +45,7 @@ test('case file shows the latest address report for the claim, six lines, and li
   assert.match(r.text, /Also on 2 other claims in your organisation: CLM-7 and CLM-8\./);
   assert.match(r.text, /1 earlier check for this claim\./);
   assert.match(r.text, /The same report is in the evidence pack\./);
-  assert.ok(r.links.includes('/map-preview?claim=CLM-9'));
+  assert.ok(r.links.includes('/address-verification?claim=CLM-9'));
   assert.doesNotMatch(r.text, /verified/i);
 });
 
@@ -53,5 +53,5 @@ test('case file with no address check says so plainly and offers to run one', as
   const r = await render('CLM-10', []);
   assert.equal(r.rows, 0);
   assert.match(r.text, /No address check has been run for CLM-10 yet\./);
-  assert.ok(r.links.includes('/map-preview?claim=CLM-10'));
+  assert.ok(r.links.includes('/address-verification?claim=CLM-10'));
 });

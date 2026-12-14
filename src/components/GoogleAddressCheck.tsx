@@ -33,7 +33,7 @@ export interface AddressCheck {
 interface Parlour { parlour_id: string; name: string; address: string; point: { lat: number; lng: number } | null }
 interface Status { configured: boolean; provider: string; sources?: { geocoder: { label: string }; address_type: { label: string }; parlour_registry: { label: string }; document_addresses: { label: string }; street_view: { enabled: boolean } } }
 
-const IMAGERY_TONE: Record<Imagery, string> = { exists: 'bg-emerald-700 text-white', none: 'bg-amber-500 text-slate-900', address_not_resolved: 'bg-slate-600 text-white', unavailable: 'bg-slate-600 text-white', off: 'bg-slate-600 text-white' };
+const IMAGERY_TONE: Record<Imagery, string> = { exists: 'bg-emerald-700 text-white ct-on-strong', none: 'bg-amber-400 text-amber-950', address_not_resolved: 'bg-slate-600 text-white ct-on-strong', unavailable: 'bg-slate-600 text-white ct-on-strong', off: 'bg-slate-600 text-white ct-on-strong' };
 const IMAGERY_TAG: Record<Imagery, string> = { exists: 'Imagery', none: 'No imagery', address_not_resolved: 'No point', unavailable: 'Data gap', off: 'Street View off' };
 const DECISION_TAG: Record<Decision, string> = { matches_schedule: 'Matches schedule', does_not_match: 'Does not match', cannot_tell: 'Cannot tell' };
 const MATCH_TAG: Record<DocMatch, string> = { same: 'Same', same_street: 'Same street', same_area: 'Same area', different: 'Different' };
@@ -97,7 +97,7 @@ export function AddressCheckResult({ check, onChange }: { check: AddressCheck; o
     try { onChange(await api<AddressCheck>(`/api/v1/address-checks/${encodeURIComponent(check.check_id)}/documents`, { method: 'POST', body: JSON.stringify({ documents: docs.filter((d) => d.document || d.address) }) })); setDocs(null); }
     catch (e) { setError(safeErrorText(e)); } finally { setBusy(false); }
   };
-  const personTone = check.conclusion ? (check.conclusion.decision === 'matches_schedule' ? 'bg-emerald-700 text-white' : check.conclusion.decision === 'does_not_match' ? 'bg-red-700 text-white' : 'bg-amber-500 text-slate-900') : 'bg-blue-700 text-white';
+  const personTone = check.conclusion ? (check.conclusion.decision === 'matches_schedule' ? 'bg-emerald-700 text-white ct-on-strong' : check.conclusion.decision === 'does_not_match' ? 'bg-red-700 text-white ct-on-strong' : 'bg-amber-400 text-amber-950') : 'bg-blue-700 text-white ct-on-strong';
   return (
     <section className="space-y-3" data-testid="address-check-result" aria-label="Address check result">
       <AddressReportBlock report={check.report} address={check.address} meta={`${check.claim_ref || 'No claim reference'} · checked by ${check.run_by} · ${check.run_at.replace('T', ' ').slice(0, 16)} UTC`} />
@@ -140,13 +140,13 @@ export function AddressCheckResult({ check, onChange }: { check: AddressCheck; o
         )}
       </div>
 
-      <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2 text-slate-900">
+      <div className="rounded-xl bg-slate-50 border border-slate-200 ns-light-surface p-3 space-y-2">
         <p className="text-sm font-bold">Does the property match the policy schedule?</p>
         <p className="flex items-start gap-3" data-testid="verdict-person">
           <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap ${personTone}`}><UserCheck size={16} />{check.conclusion ? DECISION_TAG[check.conclusion.decision] : 'Needs a person'}</span>
           <span className="text-sm pt-0.5">{check.verdict[2]}</span>
         </p>
-        {check.conclusion?.note && <p className="text-xs text-slate-700">Note from {check.conclusion.by}: {check.conclusion.note}</p>}
+        {check.conclusion?.note && <p className="text-xs text-slate-600">Note from {check.conclusion.by}: {check.conclusion.note}</p>}
         {blocked ? <p className="text-xs text-slate-600" role="note">{blocked}</p> : (
           <>
             <label className="block text-xs font-semibold">Note (optional)
@@ -155,7 +155,7 @@ export function AddressCheckResult({ check, onChange }: { check: AddressCheck; o
             <div className="flex flex-wrap gap-2">
               <button disabled={busy || check.precision === 'not_resolved'} onClick={() => void conclude('matches_schedule')} className="rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1.5 text-sm font-bold disabled:opacity-40">Matches the schedule</button>
               <button disabled={busy} onClick={() => void conclude('does_not_match')} className="rounded-lg bg-red-700 hover:bg-red-600 text-white px-3 py-1.5 text-sm font-bold disabled:opacity-40">Does not match</button>
-              <button disabled={busy} onClick={() => void conclude('cannot_tell')} className="rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-900 px-3 py-1.5 text-sm font-bold disabled:opacity-40">Cannot tell</button>
+              <button disabled={busy} onClick={() => void conclude('cannot_tell')} className="rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 px-3 py-1.5 text-sm font-bold disabled:opacity-40">Cannot tell</button>
             </div>
             <p className="text-xs text-slate-500">Your name and the time are recorded with your answer.</p>
           </>
@@ -183,7 +183,7 @@ function ParlourList({ items, reload }: { items: Parlour[]; reload: () => void }
     try { await api(`/api/v1/address-checks/parlours/${encodeURIComponent(id)}`, { method: 'DELETE' }); reload(); } catch (e) { setError(safeErrorText(e)); }
   };
   return (
-    <details className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 text-slate-900" data-testid="parlour-list">
+    <details className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4" data-testid="parlour-list">
       <summary className="font-bold text-sm cursor-pointer">Your funeral parlour list ({items.length})</summary>
       <p className="text-xs text-slate-600 mt-2">Parlours on this list are placed on the map once, then used for the distance check on every claim. Only your organisation sees it.</p>
       {items.length > 0 && (
@@ -252,8 +252,8 @@ export function GoogleAddressCheck(props: { claimId?: string }) {
         <p className="text-sm">Five checks on the policy address: how precisely it is found on the map, whether it appears on other claims in your organisation, what kind of place it is, how far it is from the funeral parlour, and whether the documents show the same address. A person then compares the property with the policy schedule.</p>
         {status?.sources && <p className="text-xs opacity-90" data-testid="address-sources">Map: {status.sources.geocoder.label}. Address type: {status.sources.address_type.label}. Parlours: {status.sources.parlour_registry.label}. Documents: {status.sources.document_addresses.label}. Street View: {status.sources.street_view.enabled ? 'on, never stored' : 'off'}.</p>}
       </div>
-      {blocked && <p role="note" data-testid="google-address-role-note" className="text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">{blocked}</p>}
-      <form onSubmit={(e) => void run(e)} className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-3 text-slate-900">
+      {blocked && <p role="note" data-testid="google-address-role-note" className="text-sm text-slate-600 bg-slate-50 border border-slate-200 ns-light-surface rounded-lg px-3 py-2">{blocked}</p>}
+      <form onSubmit={(e) => void run(e)} className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-3">
         <label className="block text-sm font-semibold">Claim reference
           <input className={input} value={claimRef} onChange={(e) => setClaimRef(e.target.value)} placeholder="e.g. CLM-2026-00421" maxLength={64} />
         </label>
@@ -285,7 +285,7 @@ export function GoogleAddressCheck(props: { claimId?: string }) {
       {current && <AddressCheckResult key={current.check_id} check={current} onChange={update} />}
       <ParlourList items={parlours} reload={loadParlours} />
       {earlier.length > 0 && (
-        <section className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 text-slate-900">
+        <section className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4">
           <h3 className="font-bold text-sm mb-2">Earlier checks in your organisation</h3>
           <ul className="divide-y divide-slate-100">
             {earlier.map((c) => (

@@ -85,7 +85,7 @@ export const STANDALONE_ROUTES: StandaloneRoute[] = [
   { match: (r) => r==='/data-sources', title: 'Data sources', render: ({ activeRole }) => <React.Suspense fallback={<div className="p-6 text-sm text-slate-500" role="status">Loading…</div>}><DataSourcesView activeRole={activeRole}/></React.Suspense> },
   { match: (r) => r==='/verification-costs', title: 'Verification costs', render: ({ activeRole }) => <React.Suspense fallback={<div className="p-6 text-sm text-slate-500" role="status">Loading…</div>}><VerificationCostsView activeRole={activeRole}/></React.Suspense> },
   { match: (r) => r==='/map-preview', title: 'Map check', render: () => <React.Suspense fallback={<div className="p-6 text-sm text-slate-500" role="status">Loading map…</div>}><PublicMapPreview/></React.Suspense> },
-  { match: (r) => r==='/address-verification', title: 'Address verification', render: () => <React.Suspense fallback={<div className="p-6 text-sm text-slate-500" role="status">Loading map tools...</div>}><AddressVerificationView/></React.Suspense> },
+  { match: (r) => r==='/address-verification', title: 'Address check', render: () => <React.Suspense fallback={<div className="p-6 text-sm text-slate-500" role="status">Loading map tools...</div>}><AddressVerificationView/></React.Suspense> },
   { match: (r) => r==='/settings', title: 'Settings', render: ({ navigate }) => <SettingsView onSignIn={()=>navigate('/login')}/> },
   { match: (r) => r==='/login', title: 'Sign in', render: ({ navigate }) => <LoginView onSignedIn={(s)=>{saveAuth(s); navigate('/');}} onContinueAsVisitor={()=>navigate('/')}/> },
   { match: (r) => r==='/owner', title: 'Platform owner', render: () => <OwnerPage/> },
