@@ -62,7 +62,13 @@ export type Capability =
   | 'manage_integrations'
   | 'manage_model_thresholds'
   | 'approve_model_change'
-  | 'kill_switch';
+  | 'kill_switch'
+  // Traffic-light routing (server/claimRouting.ts). ClaimTrace recommends; these
+  // record a person's review. None of them declines, holds or pays a claim.
+  | 'red_review_clear'
+  | 'red_review_act'
+  | 'amber_review_act'
+  | 'record_payment_status';
 
 type Row = Partial<Record<SpecRole, Access>>;
 
@@ -117,6 +123,14 @@ export const RBAC_MATRIX: Record<Capability, Row> = {
   manage_model_thresholds: { compliance: 'yes' },
   approve_model_change: { compliance: 'yes' },
   kill_switch: { compliance: 'yes', insurer_admin: 'yes' },
+  // Clearing a red claim for normal processing is a claims decision-maker's call.
+  red_review_clear: { claims_manager: 'yes', senior_investigator: 'yes' },
+  // Asking for verification, referring or escalating a red claim.
+  red_review_act: { assessor: 'yes', claims_manager: 'yes', investigator: 'yes', senior_investigator: 'yes' },
+  // Working an amber post-payment review.
+  amber_review_act: { assessor: 'yes', claims_manager: 'yes', investigator: 'yes', senior_investigator: 'yes', head_of_recoveries: 'yes' },
+  // Recording the insurer's own payment event (synthetic). ClaimTrace never pays.
+  record_payment_status: { claims_manager: 'yes', finance: 'yes' },
 };
 
 export function can(role: SpecRole, capability: Capability): boolean {

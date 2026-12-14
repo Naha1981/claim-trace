@@ -1,4 +1,5 @@
 import {BootSplash} from './components/BootSplash';
+import { setRoutingDeskRole } from './lib/routing/useClaimRouting';
 import {FirstRunChecklist} from './components/FirstRunChecklist';
 import {LandingIntro} from './components/LandingIntro';
 import { HomeView } from './components/HomeView';
@@ -152,6 +153,7 @@ export default function App() {
 
   function handleChangeRole(nextRole: RoleId) {
     setActiveRole(nextRole);
+    setRoutingDeskRole(nextRole);
     apiFetch('/api/demo-view-audit', nextRole, {
       method: 'POST',
       body: JSON.stringify({ role: nextRole }),

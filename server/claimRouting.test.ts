@@ -1,0 +1,396 @@
+// SYNTHETIC DATA, no real people. Claim routing over HTTP: green gets no task,
+// amber never blocks and gets one post-payment item, red needs an authorised
+// person, refusals are audited, workspaces never mix, and nothing pays,
+// declines, holds or touches the PPR clock.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import express from 'express';
+import type { AddressInfo } from 'node:net';
+import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, claimRoutingState, addBusinessHours, type ReviewItem } from './claimRouting';
+import { SYNTHETIC_CLAIMS_PREVIEW } from '../db/seeds/syntheticData';
+import type { ClaimPreviewRecord } from '../src/lib/engine/types';
+
+type Opts = { claims?: ClaimPreviewRecord[]; env?: NodeJS.ProcessEnv };
+async function harness(opts: Opts = {}) {
+  resetClaimRouting(); disableClaimRoutingPersistence();
+  const claims = structuredClone(opts.claims ?? SYNTHETIC_CLAIMS_PREVIEW);
+  let clock = Date.parse('2026-12-14T08:00:00.000Z');
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    const role = req.headers['x-test-role'];
+    if (typeof role === 'string') (req as express.Request & { authUser?: unknown }).authUser = { via: 'token', user: { role, tenant_id: String(req.headers['x-test-tenant'] ?? 'ten_a'), user_id: `usr_${role}`, email: `${role}@synthetic-insurer.test` } };
+    next();
+  });
+  let ws = 'ws_a';
+  app.use((req, _res, next) => { ws = String(req.headers['x-test-tenant'] ?? 'ten_a') === 'ten_b' ? 'ws_b' : 'ws_a'; next(); });
+  app.use('/r', claimRoutingRoutes({ workspace: () => ws, claims: () => claims, now: () => new Date(clock).toISOString(), env: opts.env ?? {} }));
+  const srv = app.listen(0); await new Promise((r) => srv.once('listening', r));
+  const base = `http://127.0.0.1:${(srv.address() as AddressInfo).port}/r`;
+  let k = 0;
+  const call = async (method: string, path: string, role: string | null, body?: unknown, tenant = 'ten_a', key?: string, extra: Record<string, string> = {}) => {
+    const headers: Record<string, string> = { 'content-type': 'application/json', 'x-test-tenant': tenant, ...extra };
+    if (role) headers['x-test-role'] = role;
+    if (method !== 'GET') headers['idempotency-key'] = key ?? `k${++k}`;
+    const res = await fetch(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    return { status: res.status, body: await res.json() as any };
+  };
+  return { call, claims, advance: (ms: number) => { clock += ms; }, close: () => srv.close() };
+}
+
+const reviewFor = (overview: any, ref: string, kind: ReviewItem['kind']) => overview.reviews.find((r: any) => r.claim_ref === ref && r.kind === kind);
+
+test('sign-in required when sign-in is on; roles without claim indicators are refused', async () => {
+  const h = await harness({ env: { NAHASHIELD_LOGIN: 'on' } });
+  try {
+    assert.equal((await h.call('GET', '/overview', null)).status, 401);
+    assert.equal((await h.call('GET', '/claims/SYN-TL-04', null)).status, 401);
+    assert.equal((await h.call('GET', '/catalogue', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'compliance_dpo' })).status, 401);
+    assert.equal((await h.call('GET', '/overview', 'policyholder')).status, 403);
+    assert.equal((await h.call('GET', '/overview', 'claims_manager')).status, 200);
+  } finally { h.close(); }
+});
+
+test('sign-in switched off (synthetic only): a signed-out sample visitor can read routing but can never act', async () => {
+  const h = await harness({ env: { NAHASHIELD_LOGIN: 'off' } });
+  try {
+    const o = await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'head_of_forensics' });
+    assert.equal(o.status, 200);
+    assert.equal(o.body.signed_in, false);
+    assert.deepEqual(o.body.permissions, { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false });
+    assert.ok(o.body.claims.length > 0);
+    const red = reviewFor(o.body, 'SYN-TL-04', 'red_pre_payout');
+    const d = await h.call('GET', '/claims/SYN-TL-04', null);
+    assert.equal(d.status, 200);
+    assert.deepEqual(d.body.openui.root.children.filter((n: any) => n.type === 'button').map((n: any) => n.props.action), ['open_investigation'], 'no action buttons for a visitor');
+    // Every change still needs a signed-in person; nothing changes and the review stays open.
+    assert.equal((await h.call('POST', `/reviews/${red.review_id}/disposition`, null, { action: 'clear_for_normal_processing', reason: 'A visitor tries to clear this claim' })).status, 401);
+    assert.equal((await h.call('POST', '/claims/SYN-TL-03/payment-recorded', null, { payment_ref: 'X', paid_at: '2026-12-14T10:00:00Z', amount_paid_cents: 100 })).status, 401);
+    assert.equal((await h.call('POST', '/catalogue/rules/S-02', null, { enabled: false, reason: 'A visitor tries to switch a rule off' }, 'ten_a', undefined, { 'x-nahashield-role': 'compliance_dpo' })).status, 401);
+    const after = (await h.call('GET', '/overview', 'claims_manager')).body;
+    assert.equal(reviewFor(after, 'SYN-TL-04', 'red_pre_payout').status, 'awaiting_review');
+    assert.equal(after.claims.find((c: any) => c.claim_ref === 'SYN-TL-03').payment_status, 'not_recorded');
+    assert.equal((await h.call('GET', '/catalogue', 'compliance')).body.catalogue.version, 1);
+    // A desk with no claim-indicator access is refused even as a visitor.
+    assert.equal((await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'underwriter' })).status, 403);
+  } finally { h.close(); }
+});
+
+test('green gets no review task, no queue and no data request; amber and red follow their routes', async () => {
+  const h = await harness();
+  try {
+    const o = (await h.call('GET', '/overview', 'claims_manager')).body;
+    assert.equal(o.synthetic, true);
+    assert.equal(o.decides, false);
+    const row = (ref: string) => o.claims.find((c: any) => c.claim_ref === ref);
+    assert.equal(row('SYN-TL-01').light, 'green');
+    assert.equal(row('SYN-TL-01').human_review_status, 'none');
+    assert.equal(o.reviews.filter((r: any) => r.claim_ref === 'SYN-TL-01').length, 0, 'green: no task');
+    // Red: exactly one pre-payout review each, with reason, rule, evidence, related policies, verification and deadline.
+    for (const ref of ['SYN-TL-04', 'SYN-TL-05', 'SYN-TL-06', 'SYN-TL-09', 'SYN-TL-10', 'SYN-TL-11', 'SYN-CLM-002']) {
+      const reds = o.reviews.filter((r: any) => r.claim_ref === ref && r.kind === 'red_pre_payout');
+      assert.equal(reds.length, 1, ref);
+      const r = reds[0];
+      assert.ok(r.reasons.length && r.rules.length && r.evidence.length && r.required_verification.length && r.deadline_at && r.owner, ref);
+      assert.equal(r.amount_cents > 0, true);
+    }
+    assert.deepEqual(reviewFor(o, 'SYN-TL-04', 'red_pre_payout').related_policies, ['POL-BOOK-201']);
+    // Amber paid (2 and 7): one post-payment item each, carrying the insurer's payment date unchanged.
+    for (const ref of ['SYN-TL-02', 'SYN-TL-07']) {
+      const a = reviewFor(o, ref, 'amber_post_payment');
+      assert.ok(a, ref);
+      assert.equal(a.payment.status, 'paid');
+      assert.equal(row(ref).payment_status, 'paid');
+    }
+    assert.equal(reviewFor(o, 'SYN-TL-02', 'amber_post_payment').payment.paid_at, '2026-12-01T10:00:00.000Z');
+    // Amber not yet paid (3): no item, no block, no pre-payout anything.
+    assert.equal(o.reviews.filter((r: any) => r.claim_ref === 'SYN-TL-03').length, 0);
+    assert.equal(row('SYN-TL-03').recommended_route, 'post_payment_review');
+    // Not fully assessed: no task, route says check data.
+    assert.equal(row('SYN-TL-12').light, 'not_assessed');
+    assert.equal(row('SYN-TL-12').recommended_route, 'check_data');
+    assert.equal(o.reviews.filter((r: any) => ['SYN-TL-08', 'SYN-TL-12'].includes(r.claim_ref)).length, 0);
+  } finally { h.close(); }
+});
+
+test('amber never blocks: recording the insurer\'s payment creates one item and never changes the payment date', async () => {
+  const h = await harness();
+  try {
+    await h.call('GET', '/overview', 'claims_manager');
+    const paidAt = '2026-12-14T07:30:00.000Z';
+    const p = await h.call('POST', '/claims/SYN-TL-03/payment-recorded', 'finance', { paid_at: paidAt, amount_paid_cents: 2_800_000, payment_ref: 'SYN-PAY-03' });
+    assert.equal(p.status, 201);
+    assert.equal(p.body.executed_by_claimtrace, false);
+    assert.equal(p.body.review.payment.paid_at, paidAt);
+    assert.equal(p.body.review.kind, 'amber_post_payment');
+    // Second record for the same claim: refused, nothing overwritten, still one item.
+    assert.equal((await h.call('POST', '/claims/SYN-TL-03/payment-recorded', 'finance', { paid_at: '2026-12-20T00:00:00Z', amount_paid_cents: 1, payment_ref: 'X' })).status, 409);
+    const o = (await h.call('GET', '/overview', 'claims_manager')).body;
+    assert.equal(o.reviews.filter((r: any) => r.claim_ref === 'SYN-TL-03').length, 1);
+    assert.equal(reviewFor(o, 'SYN-TL-03', 'amber_post_payment').payment.paid_at, paidAt);
+    // A payment on a green claim creates no task.
+    await h.call('POST', '/claims/SYN-TL-01/payment-recorded', 'finance', { paid_at: paidAt, amount_paid_cents: 2_600_000, payment_ref: 'SYN-PAY-01b' });
+    assert.equal((await h.call('GET', '/overview', 'claims_manager')).body.reviews.filter((r: any) => r.claim_ref === 'SYN-TL-01').length, 0);
+    // An assessor cannot record payments.
+    assert.equal((await h.call('POST', '/claims/SYN-TL-04/payment-recorded', 'assessor', { paid_at: paidAt, amount_paid_cents: 1, payment_ref: 'Y' })).status, 403);
+  } finally { h.close(); }
+});
+
+test('scenario 7: the reviewer records an innocent explanation after payment; outcome and audit kept', async () => {
+  const h = await harness();
+  try {
+    const o = (await h.call('GET', '/overview', 'assessor')).body;
+    const item = reviewFor(o, 'SYN-TL-07', 'amber_post_payment');
+    const r = await h.call('POST', `/reviews/${item.review_id}/action`, 'assessor', { action: 'innocent_explanation', reason: 'Account belongs to the deceased\'s daughter; family link confirmed by phone with the policyholder.', evidence_refs: ['routing-scenario:SYN-TL-07#relationship-declaration'] });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.review.status, 'closed');
+    assert.equal(r.body.review.outcome, 'innocent_explanation');
+    const d = (await h.call('GET', '/claims/SYN-TL-07', 'assessor')).body;
+    assert.ok(d.audit.some((a: any) => a.action === 'routing.amber_action' && a.actor_id === 'usr_assessor' && a.details.payment_executed === false));
+    // A closed review cannot be reopened by another action.
+    assert.equal((await h.call('POST', `/reviews/${item.review_id}/action`, 'assessor', { action: 'close_with_reason', reason: 'Trying to change a closed review' })).status, 409);
+  } finally { h.close(); }
+});
+
+test('every amber action is available to the review team; mark reviewed and request investigation keep it open', async () => {
+  const h = await harness();
+  try {
+    const o = (await h.call('GET', '/overview', 'investigator')).body;
+    const item = reviewFor(o, 'SYN-TL-02', 'amber_post_payment');
+    assert.equal((await h.call('POST', `/reviews/${item.review_id}/action`, 'investigator', { action: 'mark_reviewed', reason: 'Read both documents and the evidence.' })).body.review.status, 'in_progress');
+    assert.equal((await h.call('POST', `/reviews/${item.review_id}/action`, 'investigator', { action: 'request_investigation', reason: 'Date difference needs the original form.' })).body.review.status, 'in_progress');
+    const done = await h.call('POST', `/reviews/${item.review_id}/action`, 'head_of_recoveries', { action: 'refer_for_recovery_assessment', reason: 'Original form shows a different date; assess recovery.', confirmed_irregularity: true });
+    assert.equal(done.body.review.status, 'closed');
+    const m = (await h.call('GET', '/overview', 'claims_manager')).body.metrics;
+    assert.equal(m.confirmed_irregularities, 1);
+    assert.equal(m.amber_completed, 1);
+  } finally { h.close(); }
+});
+
+test('scenario 9: an authorised reviewer clears a red claim; who, why, when and evidence are audited; nothing is paid', async () => {
+  const h = await harness();
+  try {
+    const o = (await h.call('GET', '/overview', 'claims_manager')).body;
+    const item = reviewFor(o, 'SYN-TL-09', 'red_pre_payout');
+    h.advance(95 * 60_000);
+    const r = await h.call('POST', `/reviews/${item.review_id}/disposition`, 'claims_manager', { action: 'clear_for_normal_processing', reason: 'Account belongs to a registered burial society paying both funerals; society letter on file.', evidence_refs: ['routing-scenario:SYN-TL-09#bank-details'] });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.review.status, 'disposed');
+    assert.equal(r.body.review.outcome, 'clear_for_normal_processing');
+    assert.equal(r.body.review.elapsed_minutes, 95);
+    assert.match(r.body.next, /did not pay/);
+    const d = (await h.call('GET', '/claims/SYN-TL-09', 'claims_manager')).body;
+    const a = d.audit.find((x: any) => x.action === 'routing.red_disposition');
+    assert.equal(a.actor_id, 'usr_claims_manager');
+    assert.equal(a.actor_role, 'claims_manager');
+    assert.match(a.details.reason, /burial society/);
+    assert.deepEqual(a.details.evidence_refs, ['routing-scenario:SYN-TL-09#bank-details']);
+    assert.equal(a.details.payment_executed, false);
+    assert.equal(a.details.claim_status_changed, false);
+    assert.equal(a.details.ppr_clock_changed, false);
+    assert.ok(a.at);
+    assert.equal(d.payment, null, 'clearing records no payment');
+    const m = (await h.call('GET', '/overview', 'claims_manager')).body.metrics;
+    assert.equal(m.red_cleared, 1);
+    assert.equal(m.red_median_review_minutes, 95);
+  } finally { h.close(); }
+});
+
+test('scenario 10: an unauthorised role cannot clear a red claim; nothing changes and the attempt is in the security audit', async () => {
+  const h = await harness();
+  try {
+    const o = (await h.call('GET', '/overview', 'assessor')).body;
+    const item = reviewFor(o, 'SYN-TL-10', 'red_pre_payout');
+    const before = JSON.stringify(claimRoutingState('ws_a').reviews.find((r) => r.review_id === item.review_id));
+    const r = await h.call('POST', `/reviews/${item.review_id}/disposition`, 'assessor', { action: 'clear_for_normal_processing', reason: 'I would like to clear this one please.' });
+    assert.equal(r.status, 403);
+    assert.match(r.body.error.message, /Nothing was changed/);
+    const after = claimRoutingState('ws_a');
+    assert.equal(JSON.stringify(after.reviews.find((x) => x.review_id === item.review_id)), before);
+    const sec = after.audit.find((x) => x.action === 'security.routing_action_denied');
+    assert.ok(sec);
+    assert.equal(sec!.actor_id, 'usr_assessor');
+    assert.equal(sec!.details.changed, false);
+    // The same assessor may still request verification (their permitted action).
+    assert.equal((await h.call('POST', `/reviews/${item.review_id}/disposition`, 'assessor', { action: 'request_verification', reason: 'Asked the bank who holds the beneficiary account.' })).body.review.status, 'in_progress');
+    // Finance, executives and policyholders cannot act on red reviews at all.
+    for (const role of ['finance', 'executive', 'policyholder']) assert.equal((await h.call('POST', `/reviews/${item.review_id}/disposition`, role, { action: 'refer_for_investigation', reason: 'Not my permission to do this.' })).status, 403, role);
+  } finally { h.close(); }
+});
+
+test('a red disposition needs a reason; escalation points to the existing decision and appeal route and is not a decline', async () => {
+  const h = await harness();
+  try {
+    const o = (await h.call('GET', '/overview', 'senior_investigator')).body;
+    const item = reviewFor(o, 'SYN-TL-06', 'red_pre_payout');
+    assert.equal((await h.call('POST', `/reviews/${item.review_id}/disposition`, 'senior_investigator', { action: 'escalate_for_authorised_decision', reason: 'short' })).status, 400);
+    assert.equal((await h.call('POST', `/reviews/${item.review_id}/disposition`, 'senior_investigator', { action: 'decline', reason: 'ClaimTrace must never decline anything.' })).status, 400, 'decline is not an action here');
+    const r = await h.call('POST', `/reviews/${item.review_id}/disposition`, 'senior_investigator', { action: 'escalate_for_authorised_decision', reason: 'Natural death in month two; schedule confirms terms. Needs an authorised decision.' });
+    assert.equal(r.status, 200);
+    assert.match(r.body.next, /two-person decision and appeal route; this is not a decline/);
+  } finally { h.close(); }
+});
+
+test('cross-tenant isolation: another insurer\'s review is invisible and cannot be acted on', async () => {
+  const h = await harness();
+  try {
+    const a = (await h.call('GET', '/overview', 'claims_manager', undefined, 'ten_a')).body;
+    const item = reviewFor(a, 'SYN-TL-04', 'red_pre_payout');
+    const r = await h.call('POST', `/reviews/${item.review_id}/disposition`, 'claims_manager', { action: 'clear_for_normal_processing', reason: 'Clearing another insurer\'s claim should fail.' }, 'ten_b');
+    assert.equal(r.status, 404);
+    assert.equal(claimRoutingState('ws_a').reviews.find((x) => x.review_id === item.review_id)!.status, 'awaiting_review');
+    const b = (await h.call('GET', '/overview', 'claims_manager', undefined, 'ten_b')).body;
+    assert.ok(!b.reviews.some((x: any) => x.review_id === item.review_id));
+  } finally { h.close(); }
+});
+
+test('idempotent reassessment and duplicate-task prevention', async () => {
+  const h = await harness();
+  try {
+    await h.call('GET', '/overview', 'claims_manager');
+    const s1 = claimRoutingState('ws_a');
+    const again = await h.call('POST', '/assess', 'claims_manager', {});
+    assert.equal(again.body.added, 0);
+    assert.equal(again.body.idempotent, true);
+    for (let i = 0; i < 3; i++) await h.call('GET', '/overview', 'claims_manager');
+    const s2 = claimRoutingState('ws_a');
+    assert.equal(s2.assessments.length, s1.assessments.length);
+    assert.equal(s2.reviews.length, s1.reviews.length);
+    const perClaim = new Map<string, number>();
+    for (const r of s2.reviews) perClaim.set(`${r.claim_ref}|${r.kind}`, (perClaim.get(`${r.claim_ref}|${r.kind}`) ?? 0) + 1);
+    assert.ok([...perClaim.values()].every((n) => n === 1), 'one review per claim and kind');
+    // Same Idempotency-Key and body replays; a different body is refused.
+    const o = (await h.call('GET', '/overview', 'claims_manager')).body;
+    const item = reviewFor(o, 'SYN-TL-05', 'red_pre_payout');
+    const body = { action: 'request_verification', reason: 'Asked the network for the phone owner.' };
+    const r1 = await h.call('POST', `/reviews/${item.review_id}/disposition`, 'claims_manager', body, 'ten_a', 'same-key');
+    const r2 = await h.call('POST', `/reviews/${item.review_id}/disposition`, 'claims_manager', body, 'ten_a', 'same-key');
+    assert.deepEqual(r2.body, r1.body);
+    assert.equal(claimRoutingState('ws_a').reviews.find((x) => x.review_id === item.review_id)!.actions.length, 1);
+    assert.equal((await h.call('POST', `/reviews/${item.review_id}/disposition`, 'claims_manager', { ...body, reason: 'A different reason entirely.' }, 'ten_a', 'same-key')).status, 409);
+  } finally { h.close(); }
+});
+
+test('a new claim in the book is assessed once; a changed claim gets a new assessment version, the review is not duplicated', async () => {
+  const h = await harness();
+  try {
+    await h.call('GET', '/overview', 'claims_manager');
+    h.claims.push({ ...SYNTHETIC_CLAIMS_PREVIEW[4], claim_id: 'SYN-UPLOAD-77', policy_ref: 'POL-UP-77' });
+    await h.call('GET', '/overview', 'claims_manager');
+    await h.call('GET', '/overview', 'claims_manager');
+    const s = claimRoutingState('ws_a');
+    assert.equal(s.assessments.filter((a) => a.claim_ref === 'SYN-UPLOAD-77').length, 1);
+    assert.equal(s.assessments.find((a) => a.claim_ref === 'SYN-UPLOAD-77')!.light, 'not_assessed', 'an upload without routing data is never green');
+    // SYN-CLM-002 is red; change its book record and reassess: new version, same single red review.
+    h.claims.find((c) => c.claim_id === 'SYN-CLM-002')!.agent_churn_flag = false;
+    await h.call('GET', '/overview', 'claims_manager');
+    const s2 = claimRoutingState('ws_a');
+    assert.equal(s2.assessments.filter((a) => a.claim_ref === 'SYN-CLM-002').length, 2);
+    assert.equal(s2.reviews.filter((r) => r.claim_ref === 'SYN-CLM-002').length, 1);
+  } finally { h.close(); }
+});
+
+test('rule catalogue: only compliance changes rules; changes are versioned and audited; agents are refused', async () => {
+  const h = await harness();
+  try {
+    assert.equal((await h.call('POST', '/catalogue/rules/S-06', 'claims_manager', { enabled: false, reason: 'Trying without permission' })).status, 403);
+    assert.ok(claimRoutingState('ws_a').audit.some((a) => a.action === 'security.routing_action_denied' && a.details.attempted === 'rule-change:S-06'));
+    const c = await h.call('POST', '/catalogue/rules/S-06', 'compliance', { enabled: false, reason: 'Agent data under review this quarter' });
+    assert.equal(c.status, 200);
+    assert.equal(c.body.catalogue.version, 2);
+    assert.ok(claimRoutingState('ws_a').audit.some((a) => a.action === 'routing.rule_changed' && a.details.to_version === 2));
+    // Reassessment uses the new version: SYN-TL-03 now has one counted soft indicator.
+    const o = (await h.call('GET', '/overview', 'claims_manager')).body;
+    const row = o.claims.find((x: any) => x.claim_ref === 'SYN-TL-03');
+    assert.deepEqual(row.counted_soft, ['S-02']);
+    assert.equal(row.catalogue_version, 2);
+    // An agent or AI caller is refused even with a compliance token, and nothing changes.
+    for (const h2 of [{ 'x-claimtrace-agent': 'claims-agents' }, { 'x-ai-agent': '1' }] as Record<string, string>[]) {
+      const a = await h.call('POST', '/catalogue/rules/S-02', 'compliance', { enabled: false, reason: 'An agent tries to switch a rule off' }, 'ten_a', undefined, h2);
+      assert.equal(a.status, 403);
+    }
+    assert.equal(claimRoutingState('ws_a').catalogue.version, 2, 'agent attempts changed nothing');
+    assert.equal(claimRoutingState('ws_a').catalogue.rules.find((r) => r.rule_id === 'S-02')!.enabled, true);
+    // Approving a rule needs approve_model_change as well (compliance has both; claims_manager neither).
+    assert.equal((await h.call('POST', '/catalogue/rules/C-01', 'claims_manager', { approval: 'approve', reason: 'Not allowed to approve rules' })).status, 403);
+  } finally { h.close(); }
+});
+
+test('synthetic only: any other data mode refuses every route, with no bypass', async () => {
+  for (const mode of ['insurer', 'live', 'production']) {
+    const h = await harness({ env: { CLAIMTRACE_DATA_MODE: mode, CLAIMTRACE_ALLOW_LIVE: '1' } });
+    try {
+      const r = await h.call('GET', '/overview', 'claims_manager');
+      assert.equal(r.status, 503, mode);
+      assert.equal(r.body.error.code, 'SYNTHETIC_ONLY');
+      assert.equal((await h.call('POST', '/assess', 'claims_manager', {})).status, 503);
+    } finally { h.close(); }
+  }
+});
+
+test('the claim book and the PPR clock are never touched: routing reads claims, it never writes them', async () => {
+  const h = await harness();
+  try {
+    const before = JSON.stringify(h.claims);
+    const o = (await h.call('GET', '/overview', 'claims_manager')).body;
+    const item = reviewFor(o, 'SYN-TL-04', 'red_pre_payout');
+    await h.call('POST', `/reviews/${item.review_id}/disposition`, 'claims_manager', { action: 'clear_for_normal_processing', reason: 'Shared account is the funeral parlour, confirmed.' });
+    assert.equal(JSON.stringify(h.claims), before);
+    const src = fs.readFileSync(new URL('./claimRouting.ts', import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /clock_status\s*=|clock_paused_at\s*=|pauses\.push|status\s*=\s*['"](declined|on_hold|approved)/, 'routing never changes a claim clock or status');
+    assert.doesNotMatch(src, /payment-instruction|adverse-actions|\/decision['"]/, 'routing never calls the payment, adverse-action or decision routes');
+  } finally { h.close(); }
+});
+
+test('red review deadline comes from the catalogue in SA business hours; the red review never pauses anything', async () => {
+  assert.equal(addBusinessHours('2026-12-14T08:00:00.000Z', 8), '2026-12-15T07:00:00.000Z', 'Mon 10:00 SAST + 8 business hours = Tue 09:00 SAST');
+  assert.equal(addBusinessHours('2026-12-18T14:00:00.000Z', 2), '2026-12-21T07:00:00.000Z', 'Fri 16:00 SAST + 2h rolls over the weekend');
+  const h = await harness();
+  try {
+    const o = (await h.call('GET', '/overview', 'claims_manager')).body;
+    const item = reviewFor(o, 'SYN-TL-04', 'red_pre_payout');
+    assert.equal(item.deadline_at, '2026-12-15T07:00:00.000Z');
+    assert.ok(claimRoutingState('ws_a').audit.some((a) => a.action === 'routing.red_review_created' && a.details.ppr_clock_paused === false));
+  } finally { h.close(); }
+});
+
+test('dashboard metrics come from real records only (no assumed green rate); money kinds stay separate', async () => {
+  const h = await harness();
+  try {
+    const m = (await h.call('GET', '/overview', 'claims_manager')).body.metrics;
+    const total = SYNTHETIC_CLAIMS_PREVIEW.length + 12;
+    assert.equal(m.total, total);
+    assert.equal(m.counts.green + m.counts.amber + m.counts.red + m.counts.not_assessed, total);
+    assert.equal(m.percent.green, Math.round((m.counts.green / total) * 1000) / 10);
+    assert.equal(m.red_awaiting_review, m.counts.red);
+    assert.equal(m.red_median_review_minutes, null, 'no disposed reviews yet, so no median is invented');
+    assert.equal(m.red_cleared_rate, null);
+    assert.equal(m.confirmed_savings_cents, null);
+    assert.equal(m.recovered_cents, null);
+    assert.match(m.money_note, /not a saving/);
+    const src = fs.readFileSync(new URL('./claimRouting.ts', import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /0\.9\b|90\s*%|ninety/i, 'no assumed green rate');
+  } finally { h.close(); }
+});
+
+test('executives see the counts but not claim-level evidence; detail needs full access', async () => {
+  const h = await harness();
+  try {
+    const o = (await h.call('GET', '/overview', 'executive')).body;
+    assert.equal(o.metrics.total > 0, true);
+    assert.deepEqual([o.claims, o.reviews], [[], []]);
+    assert.equal((await h.call('GET', '/claims/SYN-TL-04', 'executive')).status, 403);
+  } finally { h.close(); }
+});
+
+test('claim detail carries the OpenUI structure with only the actions this viewer may use', async () => {
+  const h = await harness();
+  try {
+    const mgr = (await h.call('GET', '/claims/SYN-TL-04', 'claims_manager')).body;
+    assert.equal(mgr.openui.decides, false);
+    assert.deepEqual(mgr.openui.root.children.filter((n: any) => n.type === 'button').map((n: any) => n.props.action), ['open_investigation', 'red_disposition']);
+    const legal = (await h.call('GET', '/claims/SYN-TL-04', 'legal')).body;
+    assert.deepEqual(legal.openui.root.children.filter((n: any) => n.type === 'button').map((n: any) => n.props.action), ['open_investigation'], 'legal may view but not dispose');
+  } finally { h.close(); }
+});

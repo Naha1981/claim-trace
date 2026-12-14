@@ -22,6 +22,7 @@ import {authRoutes, requireAuth, attachSignedInScope, authUserOf} from './server
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
 import {workspaceApiRoutes, initWorkspacePersistence, workspaceStore} from './server/workspaceApi';
+import { claimRoutingRoutes, initClaimRoutingPersistence, initClaimRoutingStore } from './server/claimRouting';
 import {agentsApiRoutes, initAgentsPersistence, roomBridgeReply} from './server/agentsApi';
 import {schedulerRoutes, startScheduler} from './server/scheduler';
 import {popiaRoutes, initPopiaPersistence} from './server/popiaApi';
@@ -257,6 +258,10 @@ async function startServer() {
     telco: process.env.NAHASHIELD_TELCO_DATA || dataPath('telco-api.json'),
     popia: process.env.NAHASHIELD_POPIA_DATA || dataPath('popia-api.json'),
   };
+  // Traffic-light routing is per insurer: with a database, each workspace's routing is its
+  // own row behind forced row-level security (migration 011), not part of the shared
+  // app_state rows below. Earlier routing (file or app_state row) is split per workspace once.
+  const claimRoutingFile = process.env.NAHASHIELD_CLAIM_ROUTING_DATA || dataPath('claim-routing.json');
   // With a database, these subsystems keep their saved state in PostgreSQL (app_state,
   // migration 007), not in files that vanish on a host without a disk. Existing files
   // are imported once and renamed.
@@ -268,6 +273,10 @@ async function startServer() {
   initObservabilityPersistence(stateFiles.observability);
   initAgentsPersistence(stateFiles.agents);
   initPopiaPersistence(stateFiles.popia);
+  if (coreDb) {
+    const { imported } = await initClaimRoutingStore(coreDb, claimRoutingFile);
+    if (imported) console.log(`[ClaimTrace] claim routing: ${imported} workspace(s) moved into their own PostgreSQL rows`);
+  } else initClaimRoutingPersistence(claimRoutingFile);
   // P0-7: authenticated tenants, users, roles and MFA persist too.
   const identityFile = process.env.NAHASHIELD_IDENTITY_DATA || dataPath('identity.json');
   if (coreDb) {
@@ -431,6 +440,9 @@ async function startServer() {
   app.use('/api/v1', telcoApiRoutes());
   // P1-9: agents registry, group chat, browser tasks, integration auditor.
   app.use('/api/v1', agentsApiRoutes({ lookupCase: queuedClaim }));
+  // Insurer traffic-light routing (green / amber / red / not fully assessed). Mounted before the
+  // workspace router so its own Idempotency-Key handling applies. Recommends only; never pays or declines.
+  app.use('/api/v1/claim-routing', claimRoutingRoutes({ workspace: isolation.current, claims: () => store.getSnapshot().claims_preview }));
   app.use('/api/v1', workspaceApiRoutes());
   // P2: scheduled jobs (drafts only; external effects approval-gated).
   app.use('/api/v1', schedulerRoutes());

@@ -16,7 +16,7 @@ export async function healthProblem(opts: {
 }): Promise<string | null> {
   if (opts.ping) {
     let timer: NodeJS.Timeout | undefined;
-    const timeout = new Promise<never>((_r, reject) => { timer = setTimeout(() => reject(Error('timeout')), opts.timeoutMs ?? 3000); timer.unref(); });
+    const timeout = new Promise<never>((_r, reject) => { timer = setTimeout(() => reject(Error('timeout')), opts.timeoutMs ?? 3000); });
     try { await Promise.race([opts.ping(), timeout]); }
     catch { return 'The database is not answering. No data is served until it is back.'; }
     finally { clearTimeout(timer); }

@@ -6,6 +6,7 @@ import { saveAuth } from '../../lib/auth/clientAuth';
 import { SYNTHETIC_RECOVERY_CASES } from '../../../db/seeds/syntheticData';
 import type { NavRoute } from '../LayoutShell';
 import type { RoleId } from '../../lib/engine/types';
+import { RuleCatalogueCard } from '../routing/ClaimRouting';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const lazyNamed = <M extends Record<K, React.ComponentType<any>>, K extends keyof M>(load: () => Promise<M>, name: K) =>
@@ -68,7 +69,7 @@ export const STANDALONE_ROUTES: StandaloneRoute[] = [
   { match: (r) => r==='/value-board', title: 'Value board', render: () => <ValueBoard/> },
   { match: (r) => r==='/intake-snapshot', title: 'Intake snapshot', render: ({ navigate }) => <IntakeSnapshotView onNavigate={(to) => navigate(to as NavRoute)}/> },
   { match: (r) => r==='/reconcile', title: 'Close and reconcile', render: ({ navigate }) => <ReconcileView onNavigate={(to) => navigate(to as NavRoute)}/> },
-  { match: (r) => r==='/proposed-internal-controls', title: 'Proposed internal controls', render: ({ navigate }) => <ProposedControlsView onNavigate={(to) => navigate(to as NavRoute)}/> },
+  { match: (r) => r==='/proposed-internal-controls', title: 'Proposed internal controls', render: ({ navigate }) => <><ProposedControlsView onNavigate={(to) => navigate(to as NavRoute)}/><div className="mt-5"><RuleCatalogueCard/></div></> },
   { match: (r) => r==='/retro-audit', title: 'Retrospective audit', render: () => <RetroAudit/> },
   { match: (r) => r==='/document-forensics', title: 'Document forensics', render: () => <DocForensicsLab/> },
   { match: (r) => r==='/acceptance', title: 'Acceptance map', render: () => <AcceptanceMap/> },
