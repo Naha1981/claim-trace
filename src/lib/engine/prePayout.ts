@@ -101,7 +101,7 @@ export function screenBeforePayout(
     const advice = light === 'red'
       ? 'A person checks this before any payment. Send the checks below today.'
       : light === 'amber'
-        ? 'Pay once the checks below are answered, or a person decides they are not needed.'
+        ? 'Pay normally. A person reviews the checks below after payment; they never delay or block it.'
         : saps.needed
           ? 'Nothing else found. Confirm the SAPS case with the station, then pay.'
           : 'No check found anything. Pay within the normal process.';

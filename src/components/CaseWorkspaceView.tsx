@@ -13,8 +13,7 @@ import { WorkspaceFindingReviewDesk } from './WorkspaceFindingReviewDesk';
 import { InlineNavLink } from './InlineNavLink';
 import { EvidenceReadTrail } from './EvidenceReadTrail';
 import React from 'react';
-import { RiskLight } from './RiskLight';
-import { claimLight } from '../lib/engine/claimLight';
+import { ClaimRouteVerdict } from './routing/ClaimRouting';
 import type {
   AuditLogRecord,
   ClaimPreviewRecord,
@@ -370,12 +369,7 @@ export const CaseWorkspaceView: React.FC<{
           <div className="min-w-0"><dt className="text-xs text-slate-400">Claim value</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5 break-words">{formatZar(claim.claim_amount)}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">Age</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5">{ageDays} days</dd></div>
         </dl>
-        {(() => { const v = claimLight(claim); return (
-          <div className={`gl-verdict gl-${v.light}`} data-testid="case-verdict">
-            <RiskLight light={v.light} size="lg" />
-            <span className="gl-verdict-why">{v.reasons.join(' · ') || 'No check found anything'}</span>
-          </div>
-        ); })()}
+        <ClaimRouteVerdict claimRef={claim.claim_id} testId="case-verdict" />
         <p className="text-xs text-slate-400 mt-3 break-words">Regulatory clock: {timer.clock_label}. Never a real person, payout or insurer.</p>
       </div>
 

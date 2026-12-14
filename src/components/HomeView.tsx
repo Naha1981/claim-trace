@@ -10,8 +10,11 @@ import { useCurrentTime } from '../lib/useCurrentTime';
 import { useAgentsMenu } from '../lib/uiSettings';
 import { formatZar } from '../utils/format';
 import { RiskLight } from './RiskLight';
-import { claimLight, countLights, lightDeadlineMatrix, DEADLINE_WORD, CLAIM_LIGHT_WORD, type DeadlineBucket } from '../lib/engine/claimLight';
-import type { Light } from '../lib/engine/trafficLight';
+import { claimLight, countLights, lightDeadlineMatrix, DEADLINE_WORD, type DeadlineBucket } from '../lib/engine/claimLight';
+import type { RouteLight } from '../lib/engine/routing/types';
+import { ROUTE_DISPLAY } from '../lib/engine/routing/display';
+import { useClaimRouting } from '../lib/routing/useClaimRouting';
+import { ClaimRouteLight, RoutingMetricsCard, rowLightAttr } from './routing/ClaimRouting';
 import type { NavRoute } from '../routes';
 import { AgentIcon } from './agents/AgentIcon';
 import { agentById } from '../lib/agent/agentIdentity';
@@ -28,7 +31,7 @@ interface Props {
 
 function reason(c: ClaimPreviewRecord): string {
   const r = claimLight(c).reasons;
-  if (r.length === 0) return 'Review lead';
+  if (r.length === 0) return 'No indicator on its own fields';
   return r.length > 1 ? `${r[0]} +${r.length - 1}` : r[0];
 }
 
@@ -50,7 +53,9 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
     [claims, nowIso],
   );
   const top = queue.slice(0, 5);
-  const lights = React.useMemo(() => countLights(claims), [claims]);
+  const routing = useClaimRouting();
+  const lightOf = React.useCallback((c: ClaimPreviewRecord) => routing.byClaim.get(c.claim_id)?.light ?? null, [routing.byClaim]);
+  const lights = React.useMemo(() => countLights(claims, lightOf), [claims, lightOf]);
 
   const needs = (
     <section className="ct-card" aria-labelledby="home-needs">
@@ -62,12 +67,11 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
         <ul className="ct-rows">
           {top.map((c) => {
             const d = daysLeft(c, nowIso);
-            const l = claimLight(c).light;
             return (
               <li key={c.claim_id}>
-                <button type="button" className="ct-row" data-row-light={l} onClick={() => onNavigate('/needs-ok')}>
+                <button type="button" className="ct-row" data-row-light={rowLightAttr(routing.byClaim.get(c.claim_id))} onClick={() => onNavigate('/needs-ok')}>
                   <span className="ct-row-main"><strong>{c.policy_ref}</strong><small>{reason(c)}</small></span>
-                  <RiskLight light={l} />
+                  <ClaimRouteLight claimRef={c.claim_id} />
                   <span className={`ct-chip ${d <= 0 ? 'ct-chip-red' : d <= 2 ? 'ct-chip-amber' : ''}`}>{d <= 0 ? 'Overdue' : `${d} day${d === 1 ? '' : 's'} left`}</span>
                   <span className="ct-num ct-row-amount">{formatZar(c.claim_amount)}</span>
                 </button>
@@ -80,10 +84,10 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
     </section>
   );
 
-  const matrix = React.useMemo(() => lightDeadlineMatrix(claims, (c) => daysLeft(c, nowIso)), [claims, nowIso]);
+  const matrix = React.useMemo(() => lightDeadlineMatrix(claims, (c) => daysLeft(c, nowIso), lightOf), [claims, nowIso, lightOf]);
   const atRisk = lights.value.red + lights.value.amber;
   const atRiskClaims = lights.red + lights.amber;
-  const openColour = (l: Light) => {
+  const openColour = (l: RouteLight) => {
     try { sessionStorage.setItem('claimtrace-light-filter', l); } catch { /* storage may be unavailable */ }
     onNavigate('/claims');
   };
@@ -114,14 +118,16 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
       <article className="gl-kpi is-risk">
         <span className="gl-kpi-k"><AlertOctagon size={14} aria-hidden="true" />At risk now</span>
         <strong className="ct-money" data-testid="home-at-risk">{formatZar(atRisk)}</strong>
-        <small>{atRiskClaims} open claim{atRiskClaims === 1 ? '' : 's'} marked red or amber</small>
+        <small>{atRiskClaims} open claim{atRiskClaims === 1 ? '' : 's'}: red (review before payout) or amber (paid, reviewed after)</small>
       </article>
     </div>
   );
 
   const BUCKETS: DeadlineBucket[] = ['overdue', 'soon', 'later'];
-  const LIGHTS: Light[] = ['red', 'amber', 'green'];
-  const matrixCard = claims.length === 0 ? null : (
+  const LIGHTS: RouteLight[] = ['red', 'amber', 'green', 'not_assessed'];
+  const matrixCard = claims.length === 0 ? null : !routing.data ? (
+    <p className={routing.error ? 'pq-bad' : 'ct-sub'} role={routing.error ? 'alert' : 'status'}>{routing.error || 'Loading claim routes…'}</p>
+  ) : (
     <div className="gl-matrix-wrap">
       <table className="gl-matrix" data-testid="home-matrix">
         <caption>Open claims by colour and deadline <span>tap a row to open those claims</span></caption>
@@ -129,11 +135,11 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
         <tbody>
           {LIGHTS.map((l) => (
             <tr key={l} className={`gl-${l}`}>
-              <th scope="row"><button type="button" className="gl-matrix-row" onClick={() => openColour(l)} aria-label={`Open ${CLAIM_LIGHT_WORD[l]} claims`}><RiskLight light={l} /></button></th>
+              <th scope="row"><button type="button" className="gl-matrix-row" onClick={() => openColour(l)} aria-label={`Open ${ROUTE_DISPLAY[l].label} claims`}><RiskLight light={l} /></button></th>
               {BUCKETS.map((b) => {
                 const cell = matrix[l][b];
                 return (
-                  <td key={b} className={cell.claims === 0 ? 'is-zero' : b === 'overdue' && l !== 'green' ? 'is-hot' : undefined} data-testid={`matrix-${l}-${b}`}>
+                  <td key={b} className={cell.claims === 0 ? 'is-zero' : b === 'overdue' && l === 'red' ? 'is-hot' : undefined} data-testid={`matrix-${l}-${b}`}>
                     <b>{cell.claims}</b>{cell.claims > 0 && <small>{formatZar(cell.value)}</small>}
                   </td>
                 );
@@ -180,6 +186,7 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
   return (
     <div className="ct-home">
       {board}
+      <RoutingMetricsCard />
       {needs}
       {agentsMenu === 'on' && team}
       <section className="ct-start" aria-label="Start something">

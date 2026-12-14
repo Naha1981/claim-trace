@@ -113,3 +113,13 @@ test('monitoring: deadline KPIs, fairness and drift from the file only', () => {
   assert.equal(none.kpis.paid_within_48h, null);
   assert.equal(none.drift, null);
 });
+
+test('before payout: amber advice says pay normally and never implies a hold or a wait (insurer traffic-light model, 14 Dec)', () => {
+  const { screen } = queueFor();
+  const amber = screen.queue.filter((q) => q.light === 'amber');
+  assert.ok(amber.length > 0);
+  for (const q of amber) {
+    assert.match(q.advice, /^Pay normally\./);
+    assert.doesNotMatch(q.advice, /pay once|before (any )?payment|hold|block until|wait for/i);
+  }
+});

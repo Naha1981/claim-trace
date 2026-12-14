@@ -14,8 +14,9 @@ import { decisionRight, roleLabel, signedInRole } from '../lib/auth/roleAccess';
 import { Fold } from './Fold';
 import { useCurrentTime } from '../lib/useCurrentTime';
 import { safeErrorText } from '../lib/friendlyError';
-import { RiskLight, CheckChip } from './RiskLight';
-import { claimLight } from '../lib/engine/claimLight';
+import { CheckChip } from './RiskLight';
+import { useClaimRouting } from '../lib/routing/useClaimRouting';
+import { ClaimRouteLight, ClaimRouteVerdict, RouteDetail, RoutingReviewList, rowLightAttr } from './routing/ClaimRouting';
 
 const DECIDING_ROLES: RoleId[] = ['head_of_forensics', 'legal_recoveries'];
 
@@ -82,6 +83,7 @@ function priorityOf(claim: ClaimPreviewRecord, nowIso: string): { label: string;
 export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: RoleId; onChanged?: () => void; decisions?: HumanDecisionRecord[] }> = ({ claims, activeRole, onChanged, decisions = [] }) => {
   // SLA clocks run on the real time (refreshed every 30 s), never a fixed sample date.
   const nowIso = useCurrentTime();
+  const routing = useClaimRouting();
   const queue = React.useMemo(
     () =>
       [...claims].sort((a, b) => {
@@ -115,6 +117,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
         <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Needs Your OK</p>
         <h1 className="text-2xl font-semibold text-slate-100 mt-2">Nothing waiting</h1>
         <p className="text-sm text-slate-300 mt-2">No sample claims are waiting for a human decision in this workspace.</p>
+        <div className="mt-4"><RoutingReviewList kind="red_pre_payout" /></div>
       </section>
     );
   }
@@ -168,13 +171,12 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
           {queue.map((c) => {
             const p = priorityOf(c, nowIso);
             const active = c.claim_id === selected.claim_id;
-            const l = claimLight(c).light;
             const age = Math.max(0, Math.round((Date.parse(nowIso) - Date.parse(c.submitted_at)) / 86400000));
             return (
               <button
                 key={c.claim_id}
                 type="button"
-                data-row-light={l}
+                data-row-light={rowLightAttr(routing.byClaim.get(c.claim_id))}
                 aria-pressed={active}
                 onClick={() => setSelectedId(c.claim_id)}
                 className={`w-full text-left rounded-lg border p-3 transition-colors ${
@@ -186,7 +188,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
                   <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${p.tone}`}>{p.label}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2 mt-2">
-                  <RiskLight light={l} />
+                  <ClaimRouteLight claimRef={c.claim_id} />
                   <span className="text-sm font-semibold text-slate-100">{formatZar(c.claim_amount)}</span>
                 </div>
                 <p className="text-[13px] text-slate-400 mt-1">
@@ -200,12 +202,8 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
         {/* Centre: evidence */}
         <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-4" aria-label="Evidence">
           <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Evidence</p>
-          {(() => { const v = claimLight(selected); return (
-            <div className={`gl-verdict gl-${v.light}`} data-testid="needs-ok-verdict">
-              <RiskLight light={v.light} size="lg" />
-              <span className="gl-verdict-why">{v.reasons.join(' · ') || 'No check found anything'}</span>
-            </div>
-          ); })()}
+          <ClaimRouteVerdict claimRef={selected.claim_id} testId="needs-ok-verdict" />
+          {routing.byClaim.has(selected.claim_id) && <RouteDetail key={selected.claim_id} claimRef={selected.claim_id} />}
           <div>
             <p className="text-sm font-semibold text-slate-100">What happened</p>
             <p className="text-sm text-slate-300 mt-1">Funeral claim {selected.claim_id} ({selected.parlour_name}) was flagged: {info.label}.</p>
@@ -322,6 +320,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
           {receipt && <p role="status" className="text-sm text-emerald-300">{receipt}</p>}
         </div>
       </div>
+      <RoutingReviewList kind="red_pre_payout" />
       <Fold title="Decision history" hint={`${decisions.filter((d) => d.target_type.startsWith('claim')).length} recorded`}>
         {(() => {
           const rows = decisions.filter((d) => d.target_type.startsWith('claim')).sort((a, b) => b.decided_at.localeCompare(a.decided_at));

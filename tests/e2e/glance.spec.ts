@@ -1,8 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 
 // At-a-glance colour on the daily screens. SYNTHETIC DATA, no real people.
-// Red / amber / green come from src/lib/engine/claimLight.ts (deterministic, illustrative, not calibrated).
-// Colour sets the order a person works in; it never decides a claim.
+// GREEN / AMBER / RED / NOT FULLY ASSESSED come from the server's routing engine
+// (src/lib/engine/routing, /api/v1/claim-routing): deterministic, illustrative rules, not calibrated.
+// ClaimTrace recommends a route; the insurer decides. Colour never decides a claim.
 
 async function bg(page: Page, selector: string) {
   return page.locator(selector).first().evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -20,7 +21,7 @@ test('Home: key figures and the colour × deadline matrix come first, then what 
   for (const k of ['Net value to date', 'Protected', 'Saved', 'Recovered', 'At risk now']) await expect(board.getByLabel('Key figures').getByText(k, { exact: true })).toBeVisible();
   // Every waiting claim is in exactly one box of the matrix.
   let total = 0; let reds = 0;
-  for (const l of ['red', 'amber', 'green']) for (const b of ['overdue', 'soon', 'later']) {
+  for (const l of ['red', 'amber', 'green', 'not_assessed']) for (const b of ['overdue', 'soon', 'later']) {
     const n = Number(await matrix.getByTestId(`matrix-${l}-${b}`).locator('b').innerText());
     total += n; if (l === 'red') reds += n;
   }
@@ -30,15 +31,15 @@ test('Home: key figures and the colour × deadline matrix come first, then what 
   // "At risk now" is the open red + amber rands shown in the matrix totals, not savings.
   await expect(page.getByTestId('home-at-risk')).toContainText('R');
   const rowColours = new Set(await matrix.locator('tbody th').evaluateAll((els) => els.map((e) => getComputedStyle(e).borderLeftColor)));
-  expect(rowColours.size).toBe(3);
+  expect(rowColours.size).toBe(4);
   const rows = page.locator('.ct-rows [data-row-light]');
   expect(await rows.count()).toBeGreaterThan(0);
   for (const row of await rows.all()) {
     const light = await row.getAttribute('data-row-light');
-    await expect(row.getByTestId('risk-light')).toHaveAttribute('data-light', light!);
+    await expect(row.getByTestId('risk-light')).toHaveAttribute('data-light', light === 'grey' ? 'not_assessed' : light!);
   }
   // Tapping a matrix row opens the claims queue showing only that colour.
-  await matrix.getByRole('button', { name: 'Open Check first claims' }).click();
+  await matrix.getByRole('button', { name: 'Open RED claims' }).click();
   await expect(page).toHaveURL(/\/claims$/);
   await expect(page.getByTestId('light-filter-note')).toContainText(`Showing ${reds} red claim`);
   for (const r of await page.locator('tbody tr[data-row-light]').all()) await expect(r).toHaveAttribute('data-row-light', 'red');
@@ -50,7 +51,7 @@ test('Claims queue: pressing a colour shows only those claims; the claim banner 
   const strip = page.getByTestId('light-strip');
   await expect(strip).toBeVisible({ timeout: 30_000 });
   const reds = Number(await strip.getByTestId('light-count-red').innerText());
-  await strip.getByRole('button', { name: /^Check first:/ }).click();
+  await strip.getByRole('button', { name: /^RED, Human review required:/ }).click();
   await expect(page.getByTestId('light-filter-note')).toContainText(`Showing ${reds} red claim`);
   const rows = page.locator('tbody tr[data-row-light]');
   await expect(rows.first()).toBeVisible();
@@ -59,7 +60,7 @@ test('Claims queue: pressing a colour shows only those claims; the claim banner 
   await expect(page.getByTestId('light-filter-note')).toHaveCount(0);
   const verdict = page.getByTestId('claim-verdict');
   await expect(verdict.getByTestId('risk-light')).toBeVisible();
-  await expect(verdict).not.toContainText(/fraud|proof/i);
+  await expect(verdict).not.toContainText(/fraud|proof|\bsafe\b/i);
   // Bank check is a coloured pill, not plain text.
   await expect(page.locator('tbody .gl-pill').first()).toBeVisible();
 });
@@ -98,4 +99,25 @@ test('Executive board: the Today panel is styled (coloured money tiles), not a w
   const colours = new Set(await tiles.evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor)));
   expect(colours.size).toBe(3);
   await expect(hero.locator('[data-row-light]').first().getByTestId('risk-light')).toBeVisible();
+});
+
+test('Claim routing: each light shows its message, the detail discloses reasons then evidence, and green never says safe', async ({ page }) => {
+  await page.goto('/claims', { waitUntil: 'domcontentloaded' });
+  const panel = page.getByTestId('claim-routing');
+  await expect(panel).toBeVisible({ timeout: 30_000 });
+  for (const [l, msg] of [['green', 'No flags detected'], ['amber', 'Review after payment'], ['red', 'Human review required'], ['not_assessed', 'Information incomplete']] as const) {
+    await expect(panel.getByTestId('route-strip').getByText(msg).first()).toBeVisible();
+    expect(Number(await panel.getByTestId(`route-count-${l}`).innerText())).toBeGreaterThan(0);
+  }
+  await panel.getByRole('button', { name: 'SYN-TL-04' }).click();
+  const detail = panel.getByTestId('route-detail');
+  await expect(detail.getByTestId('route-verdict')).toContainText('not a decline');
+  await expect(detail.getByTestId('route-why')).not.toHaveAttribute('open', '');
+  await detail.getByText('Why: reasons and evidence').click();
+  await expect(detail.getByTestId('route-why')).toContainText('H-01');
+  await expect(detail.getByTestId('red-review')).toContainText('Required verification');
+  await expect(detail).not.toContainText(/fraud-free|\bsafe\b|declined/i);
+  await panel.getByRole('button', { name: 'SYN-TL-01' }).click();
+  await expect(panel.getByTestId('route-detail').getByTestId('route-verdict')).toContainText('No flags detected. Normal claims process continues.');
+  await expect(panel.getByTestId('route-detail').getByTestId('red-review')).toHaveCount(0);
 });

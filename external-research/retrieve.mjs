@@ -72,12 +72,17 @@ export async function publicGet(
     signal?.addEventListener("abort", cancel, { once: true });
   });
   let addresses;
+  // AbortSignal.timeout() does not keep Node running. Hold the process open while
+  // the lookup is outstanding, so a resolver that never answers (one that holds no
+  // handle of its own) still ends in SOURCE_TIMEOUT instead of a silent exit.
+  const keepAlive = setInterval(() => {}, 60_000);
   try {
     addresses = await Promise.race([
       lookup(url.hostname, { all: true, family: 4 }),
       aborted,
     ]);
   } finally {
+    clearInterval(keepAlive);
     signal?.removeEventListener("abort", cancel);
   }
   if (!addresses.length || addresses.some((a) => !publicIPv4(a.address)))

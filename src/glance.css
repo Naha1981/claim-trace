@@ -200,3 +200,43 @@ html .ct-app .gl-matrix thead th{padding:0 var(--ct-space-3) 2px}
 /* index.css forces .ns-main th to 16px top/bottom with !important; the matrix needs its own compact rows. */
 .ns-main .gl-matrix tbody th{padding-top:5px!important;padding-bottom:5px!important}
 .ns-main .gl-matrix thead th{padding-top:0!important;padding-bottom:2px!important}
+
+/* ---------- Insurer traffic light (claim routing) ---------- */
+.gl-light.gl-not_assessed{background:var(--ct-info-bg);color:var(--ct-info);border-color:var(--ct-info)}
+.rt-strip{grid-template-columns:repeat(4,minmax(0,1fr))}
+.gl-strip-tile.gl-not_assessed{background:var(--ct-info-bg);border-color:var(--ct-info)}
+.gl-strip-tile.gl-not_assessed .gl-strip-k,.gl-strip-tile.gl-not_assessed .gl-strip-n{color:var(--ct-info)}
+[data-row-light="grey"]{border-left-color:var(--ct-info)!important}
+tr[data-row-light="grey"]>td:first-child{box-shadow:inset 6px 0 0 var(--ct-info)}
+.rt-panel{display:flex;flex-direction:column;gap:var(--ct-space-3)}
+.rt-head h3{margin:0}
+.rt-verdict{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ct-space-2)}
+.rt-sentence{font-weight:700}
+.rt-also{margin-left:var(--ct-space-1)}
+.rt-why summary{cursor:pointer;font-weight:700}
+.rt-h{margin:var(--ct-space-3) 0 var(--ct-space-1)}
+.rt-reasons{margin:var(--ct-space-2) 0;padding-left:var(--ct-space-4)}
+.rt-reasons li{margin-bottom:var(--ct-space-2)}
+.rt-evidence{padding-left:var(--ct-space-4);font-size:var(--ct-text-sm)}
+.rt-review{border:1px solid var(--ct-rule);border-left-width:6px;border-radius:var(--ct-radius-lg);padding:var(--ct-space-3) var(--ct-space-4);background:var(--ct-surface)}
+.rt-review-red{border-left-color:var(--ct-red)}
+.rt-review-amber{border-left-color:var(--ct-amber)}
+.rt-review header{display:flex;flex-wrap:wrap;gap:var(--ct-space-2);align-items:center}
+.rt-verify ul,.rt-trail{padding-left:var(--ct-space-4)}
+.rt-actions{display:flex;flex-direction:column;gap:var(--ct-space-2);margin-top:var(--ct-space-3)}
+.rt-actions fieldset{border:0;padding:0;margin:0}
+.rt-actions legend{font-weight:700;margin-bottom:var(--ct-space-1)}
+.rt-action-row{display:flex;flex-wrap:wrap;gap:var(--ct-space-2)}
+.rt-choice{display:inline-flex;align-items:center;gap:var(--ct-space-1);border:1px solid var(--ct-rule-strong);border-radius:var(--ct-radius-pill);padding:4px 12px;cursor:pointer}
+.rt-choice.is-on{border-color:var(--ct-info);box-shadow:0 0 0 2px var(--ct-info)}
+.rt-refs label{display:block;font-size:var(--ct-text-sm)}
+.rt-figures{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+@media(max-width:720px){.rt-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gl-light.gl-pending{background:var(--ct-surface);color:var(--ct-muted);border-color:var(--ct-rule-strong)}
+.gl-light-msg{font-weight:700;text-transform:none;letter-spacing:0}
+.gl-matrix tr.gl-not_assessed th{border-left-color:var(--ct-info)}
+tr[data-route-row]>td:first-child{box-shadow:inset 6px 0 0 var(--ct-info);padding-left:var(--ct-space-4)}
+tr[data-route-row="red"]>td:first-child{box-shadow:inset 6px 0 0 var(--ct-red)}
+tr[data-route-row="amber"]>td:first-child{box-shadow:inset 6px 0 0 var(--ct-amber)}
+tr[data-route-row="green"]>td:first-child{box-shadow:inset 6px 0 0 var(--ct-green)}
+tr[data-route-row]{cursor:pointer}

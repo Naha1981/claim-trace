@@ -1,0 +1,217 @@
+// SYNTHETIC DATA, no real people. The twelve mandatory traffic-light scenarios,
+// plus the routing facts for the existing fictional sample claims. Every value
+// here is invented: account numbers, phones and beneficiaries are labelled SYN.
+
+import type { ClaimPreviewRecord } from '../types';
+import type { BookPolicy, DeathType, Fact, PolicyBook, RoutingFacts } from './types';
+
+const rec = <T,>(value: T | null, ref: string): Fact<T> => ({ value, source: 'insurer_record', evidence_ref: ref });
+
+export type PaymentPlan = { paid_at: string; amount_paid_cents: number; payment_ref: string } | null;
+
+export interface Scenario {
+  no: number;
+  title: string;
+  expect: 'green' | 'amber' | 'red' | 'not_assessed';
+  facts: RoutingFacts;
+  /** A scenario can use its own book (for example an unavailable one). */
+  book?: PolicyBook;
+  /** The insurer's own payment record for the claim, when it has been paid. */
+  payment: PaymentPlan;
+  note: string;
+}
+
+function baseFacts(n: number, over: Partial<RoutingFacts> = {}): RoutingFacts {
+  const id = `SYN-TL-${String(n).padStart(2, '0')}`;
+  const pol = `POL-TL-${String(n).padStart(2, '0')}`;
+  const ref = `routing-scenario:${id}`;
+  return {
+    claim_ref: id, policy_ref: pol, product_code: 'SYN-FUN-STD', benefit_code: 'FUNERAL-CASH',
+    amount_cents: 2_500_000 + n * 100_000,
+    commencement_date: rec('2023-03-01', `${ref}#policy-schedule`),
+    cover_effective_date: rec('2023-03-01', `${ref}#policy-schedule`),
+    death_date: rec('2026-11-20', `${ref}#death-notification`),
+    death_type: rec<DeathType>('natural', `${ref}#death-notification`),
+    reinstatement_date: rec<string>(null, `${ref}#premium-history`),
+    waiting_period_exception: rec(false, `${ref}#policy-schedule`),
+    bank_account: rec(`SYN-ACC-${7000 + n}`, `${ref}#bank-details`),
+    phone: rec(`SYN-PHONE-0${710000 + n}`, `${ref}#claimant-contact`),
+    beneficiary_id: rec(`SYN-BEN-${8000 + n}`, `${ref}#beneficiary`),
+    declared_links: [],
+    document_inconsistencies: rec([], `${ref}#documents`),
+    word_of_mouth_report: rec(false, `${ref}#death-notification`),
+    registration_office_outlier: rec(false, `${ref}#registration`),
+    certifier_cluster: rec<string>(null, `${ref}#medical-certificate`),
+    agent_pattern: rec(false, `${ref}#agent-book`),
+    living_person_signal: rec(false, `${ref}#activity`),
+    late_registration_days: rec(3, `${ref}#registration`),
+    ...over,
+  };
+}
+
+/** Other policies in the fictional insurer's book. */
+export const SCENARIO_BOOK_EXTRA: BookPolicy[] = [
+  { policy_ref: 'POL-BOOK-201', bank_account: 'SYN-ACC-9201', phone: 'SYN-PHONE-0820201', beneficiary_id: 'SYN-BEN-9201', household: 'HH-201', evidence_ref: 'policy-book:POL-BOOK-201' },
+  { policy_ref: 'POL-BOOK-305', bank_account: 'SYN-ACC-9305', phone: 'SYN-PHONE-0820305', beneficiary_id: 'SYN-BEN-9305', household: 'HH-305', evidence_ref: 'policy-book:POL-BOOK-305' },
+  { policy_ref: 'POL-BOOK-410', bank_account: 'SYN-ACC-9410', phone: 'SYN-PHONE-0820410', beneficiary_id: 'SYN-BEN-9410', household: 'HH-410', evidence_ref: 'policy-book:POL-BOOK-410' },
+  { policy_ref: 'POL-BOOK-520', bank_account: 'SYN-ACC-9520', phone: 'SYN-PHONE-0820520', beneficiary_id: 'SYN-BEN-9520', household: 'HH-520', evidence_ref: 'policy-book:POL-BOOK-520' },
+  { policy_ref: 'POL-BOOK-630', bank_account: 'SYN-ACC-9630', phone: 'SYN-PHONE-0820630', beneficiary_id: 'SYN-BEN-9630', household: 'HH-630', evidence_ref: 'policy-book:POL-BOOK-630' },
+  { policy_ref: 'POL-BOOK-740', bank_account: 'SYN-ACC-9740', phone: 'SYN-PHONE-0820740', beneficiary_id: 'SYN-BEN-9740', household: 'HH-740', evidence_ref: 'policy-book:POL-BOOK-740' },
+  { policy_ref: 'POL-BOOK-741', bank_account: 'SYN-ACC-9741', phone: 'SYN-PHONE-0820741', beneficiary_id: 'SYN-BEN-9741', household: 'HH-741', evidence_ref: 'policy-book:POL-BOOK-741' },
+];
+
+const sref = (n: number, part: string) => `routing-scenario:SYN-TL-${String(n).padStart(2, '0')}#${part}`;
+const paid = (n: number, day: string): PaymentPlan => ({ paid_at: `${day}T10:00:00.000Z`, amount_paid_cents: 2_500_000 + n * 100_000, payment_ref: `SYN-PAY-${String(n).padStart(2, '0')}` });
+
+export const SCENARIOS: Scenario[] = [
+  { no: 1, title: 'Green: nothing flagged, all required data present', expect: 'green', facts: baseFacts(1), payment: paid(1, '2026-12-01'), note: 'No review task, no queue, no delay.' },
+  {
+    no: 2, title: 'Amber: one document inconsistency', expect: 'amber',
+    facts: baseFacts(2, { document_inconsistencies: rec([{ id: 'DOC-INC-1', summary: 'Date of death on the claim form differs by one day from the death notification', evidence_ref: sref(2, 'documents/claim-form-vs-notification') }], sref(2, 'documents')) }),
+    payment: paid(2, '2026-12-01'), note: 'Paid normally; post-payment review item created once payment is recorded.',
+  },
+  {
+    no: 3, title: 'Amber: two soft signals', expect: 'amber',
+    facts: baseFacts(3, { word_of_mouth_report: rec(true, sref(3, 'death-notification')), agent_pattern: rec(true, sref(3, 'agent-book')) }),
+    payment: null, note: 'Payment not recorded yet, so no review item exists yet. Nothing blocks payment.',
+  },
+  {
+    no: 4, title: 'Red: shared bank account across policies', expect: 'red',
+    facts: baseFacts(4, { bank_account: rec('SYN-ACC-9201', sref(4, 'bank-details')) }),
+    payment: null, note: 'Pre-payout review record created; a person disposes it.',
+  },
+  {
+    no: 5, title: 'Red: shared phone and beneficiary across policies', expect: 'red',
+    facts: baseFacts(5, { phone: rec('SYN-PHONE-0820305', sref(5, 'claimant-contact')), beneficiary_id: rec('SYN-BEN-9305', sref(5, 'beneficiary')) }),
+    payment: null, note: 'Two identifiers, one rule: counted once.',
+  },
+  {
+    no: 6, title: 'Red: natural death in month two, verified product terms', expect: 'red',
+    facts: baseFacts(6, { commencement_date: rec('2026-10-01', sref(6, 'policy-schedule')), cover_effective_date: rec('2026-10-01', sref(6, 'policy-schedule')), death_date: rec('2026-11-18', sref(6, 'death-notification')) }),
+    payment: null, note: 'Uses SYN-FUN-STD verified 6-month terms, not the month number alone.',
+  },
+  {
+    no: 7, title: 'Family shares an account: declared link, cleared with an innocent explanation', expect: 'amber',
+    facts: baseFacts(7, { bank_account: rec('SYN-ACC-9410', sref(7, 'bank-details')), declared_links: [{ policy_ref: 'POL-BOOK-410', kind: 'family', verified: false, evidence_ref: sref(7, 'relationship-declaration') }] }),
+    payment: paid(7, '2026-12-02'), note: 'A declared but unverified family link is a soft indicator, not red. The reviewer records the innocent explanation after payment.',
+  },
+  {
+    no: 8, title: 'Unavailable and simulated verification: not fully assessed, never green', expect: 'not_assessed',
+    facts: baseFacts(8, { death_type: { value: 'natural', source: 'simulated', evidence_ref: sref(8, 'simulated-dha-lookup') }, bank_verification: { value: 'matched', source: 'simulated', evidence_ref: sref(8, 'simulated-avs-r') } }),
+    book: { source: 'unavailable', policies: [] },
+    payment: null, note: 'Simulated death type and an unavailable policy book: required checks cannot run.',
+  },
+  {
+    no: 9, title: 'Red cleared by an authorised reviewer (audited; ClaimTrace pays nothing)', expect: 'red',
+    facts: baseFacts(9, { bank_account: rec('SYN-ACC-9520', sref(9, 'bank-details')) }),
+    payment: null, note: 'Reviewer clears for normal processing with a reason and evidence.',
+  },
+  {
+    no: 10, title: 'Red: an unauthorised role tries to clear it', expect: 'red',
+    facts: baseFacts(10, { beneficiary_id: rec('SYN-BEN-9630', sref(10, 'beneficiary')) }),
+    payment: null, note: 'The API refuses, nothing changes, and the attempt is written to the security audit.',
+  },
+  {
+    no: 11, title: 'Mixed signals: hard rule wins; related findings counted once', expect: 'red',
+    facts: baseFacts(11, {
+      bank_account: rec('SYN-ACC-9741', sref(11, 'bank-details')),
+      phone: rec('SYN-PHONE-0820740', sref(11, 'claimant-contact')),
+      declared_links: [{ policy_ref: 'POL-BOOK-740', kind: 'family', verified: false, evidence_ref: sref(11, 'relationship-declaration') }],
+      word_of_mouth_report: rec(true, sref(11, 'death-notification')),
+      late_registration_days: rec(45, sref(11, 'registration')),
+      document_inconsistencies: rec([{ id: 'DOC-INC-11', summary: 'Beneficiary surname spelt differently on the ID copy', evidence_ref: sref(11, 'documents/id-copy') }], sref(11, 'documents')),
+    }),
+    payment: null, note: 'H-01 counts; S-08 is related to H-01; S-03 shares a source with S-02; neither is counted twice.',
+  },
+  {
+    no: 12, title: 'Incomplete waiting-period data: no red, shown as incomplete', expect: 'not_assessed',
+    facts: baseFacts(12, {
+      commencement_date: rec('2026-10-01', sref(12, 'policy-schedule')),
+      cover_effective_date: rec<string>(null, sref(12, 'policy-schedule')),
+      reinstatement_date: { value: null, source: 'unavailable' },
+      death_date: rec('2026-11-10', sref(12, 'death-notification')),
+    }),
+    payment: null, note: 'Month two, but no cover effective date and no lapse history: never red on the month alone.',
+  },
+];
+
+export function scenarioBook(): PolicyBook {
+  return {
+    source: 'insurer_record',
+    policies: [
+      ...SCENARIO_BOOK_EXTRA,
+      ...SCENARIOS.filter((s) => !s.book).map<BookPolicy>((s) => ({
+        policy_ref: s.facts.policy_ref, claim_ref: s.facts.claim_ref,
+        bank_account: s.facts.bank_account.value ?? undefined, phone: s.facts.phone.value ?? undefined, beneficiary_id: s.facts.beneficiary_id.value ?? undefined,
+        evidence_ref: `policy-book:${s.facts.policy_ref}`,
+      })),
+    ],
+  };
+}
+
+// ---- The existing fictional sample claims ----------------------------------
+// The sample claim records predate this model and carry no product, dates or
+// contact details. The fixture below adds invented ones for SYN-CLM-001..010 so
+// the sample can be assessed. Claims without a fixture (for example an
+// insurer's own synthetic upload) are assessed on what their record holds, and
+// whatever is missing shows as missing.
+
+const SAMPLE_FIXTURE: Record<string, { product: string; death_type: DeathType }> = {
+  'SYN-CLM-001': { product: 'SYN-FUN-STD', death_type: 'natural' },
+  'SYN-CLM-002': { product: 'SYN-FUN-STD', death_type: 'natural' },
+  'SYN-CLM-003': { product: 'SYN-FUN-STD', death_type: 'natural' },
+  'SYN-CLM-004': { product: 'SYN-FUN-STD', death_type: 'natural' },
+  'SYN-CLM-005': { product: 'SYN-FUN-STD', death_type: 'natural' },
+  'SYN-CLM-006': { product: 'SYN-FUN-STD', death_type: 'unnatural' },
+  'SYN-CLM-007': { product: 'SYN-FUN-STD', death_type: 'natural' },
+  'SYN-CLM-008': { product: 'SYN-FUN-STD', death_type: 'natural' },
+  'SYN-CLM-009': { product: 'SYN-FUN-PLUS', death_type: 'natural' },
+  'SYN-CLM-010': { product: 'SYN-FUN-STD', death_type: 'natural' },
+};
+
+const isoDay = (iso: string) => (Number.isFinite(Date.parse(iso)) ? new Date(Date.parse(iso)).toISOString().slice(0, 10) : null);
+const minusDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+
+export function factsFromPreview(c: ClaimPreviewRecord): RoutingFacts {
+  const ref = `claims_preview:${c.claim_id}`;
+  const fx = SAMPLE_FIXTURE[c.claim_id];
+  const none = <T,>(): Fact<T> => ({ value: null, source: 'insurer_record' });
+  const submitted = isoDay(c.submitted_at);
+  const death = fx && submitted ? minusDays(submitted, 2) : null;
+  const commencement = death && Number.isFinite(c.inception_to_death_days) ? minusDays(death, c.inception_to_death_days) : null;
+  const n = c.claim_id.replace(/\D/g, '');
+  return {
+    claim_ref: c.claim_id, policy_ref: c.policy_ref,
+    product_code: fx?.product ?? null, benefit_code: fx ? 'FUNERAL-CASH' : null,
+    amount_cents: Math.round(Number(c.claim_amount || 0) * 100),
+    commencement_date: commencement ? rec(commencement, `${ref}#policy-schedule`) : none(),
+    cover_effective_date: commencement ? rec(commencement, `${ref}#policy-schedule`) : none(),
+    death_date: death ? rec(death, `${ref}#death-notification`) : none(),
+    death_type: fx ? rec<DeathType>(fx.death_type, `${ref}#death-notification`) : none(),
+    reinstatement_date: fx ? rec<string>(null, `${ref}#premium-history`) : { value: null, source: 'unavailable' },
+    waiting_period_exception: fx ? rec(false, `${ref}#policy-schedule`) : none(),
+    bank_account: fx ? rec(`SYN-ACC-S${n}`, `${ref}#bank-details`) : none(),
+    phone: fx ? rec(`SYN-PHONE-S${n}`, `${ref}#claimant-contact`) : none(),
+    beneficiary_id: fx ? rec(`SYN-BEN-S${n}`, `${ref}#beneficiary`) : none(),
+    declared_links: [],
+    word_of_mouth_report: rec(c.bi1663_box24_word_of_mouth, `${ref}#death-notification`),
+    registration_office_outlier: rec(c.dha_office_outlier, `${ref}#registration`),
+    certifier_cluster: rec(c.certifier_cluster_id, `${ref}#medical-certificate`),
+    agent_pattern: rec(c.agent_churn_flag, `${ref}#agent-book`),
+    living_person_signal: rec(c.living_person_signal, `${ref}#activity`),
+    late_registration_days: Number.isFinite(c.death_to_reg_days) ? rec(c.death_to_reg_days, `${ref}#registration`) : undefined,
+    // AVS-R is simulated in ClaimTrace (docs/LIMITATIONS.md). Never verified, never counted.
+    bank_verification: c.avs_r_status ? { value: c.avs_r_status === 'MISMATCH' ? 'mismatch' : c.avs_r_status === 'MATCHED' ? 'matched' : 'unverified', source: 'simulated', evidence_ref: `${ref}#avs-r-simulated` } : undefined,
+  };
+}
+
+export function bookFromFacts(all: RoutingFacts[]): PolicyBook {
+  return {
+    source: 'insurer_record',
+    policies: all.map((f) => ({
+      policy_ref: f.policy_ref, claim_ref: f.claim_ref,
+      bank_account: f.bank_account.value ?? undefined, phone: f.phone.value ?? undefined, beneficiary_id: f.beneficiary_id.value ?? undefined,
+      evidence_ref: `policy-book:${f.policy_ref}`,
+    })),
+  };
+}

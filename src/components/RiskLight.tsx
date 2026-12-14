@@ -1,44 +1,56 @@
 import React from 'react';
-import { AlertOctagon, AlertTriangle, CheckCircle2 } from 'lucide-react';
-import type { Light } from '../lib/engine/trafficLight';
-import { CLAIM_LIGHT_WORD, type LightCounts } from '../lib/engine/claimLight';
+import { AlertOctagon, AlertTriangle, CheckCircle2, HelpCircle } from 'lucide-react';
+import type { RouteLight } from '../lib/engine/routing/types';
+import { ROUTE_DISPLAY } from '../lib/engine/routing/display';
+import type { LightCounts } from '../lib/engine/claimLight';
 import { formatZar } from '../utils/format';
 
-// Red / amber / green at a glance. Colour is never the only signal: each light
-// also has its own icon and word, so it reads in greyscale and for colour-blind users.
+// The insurer traffic light at a glance: GREEN, AMBER, RED, NOT FULLY ASSESSED.
+// Colour is never the only signal: each light also has its own icon and words,
+// so it reads in greyscale and for colour-blind users. The light comes from the
+// server's routing engine; it never decides a claim.
 
-const ICON: Record<Light, React.ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>> = {
+export const LIGHT_ICON: Record<RouteLight, React.ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>> = {
   red: AlertOctagon,
   amber: AlertTriangle,
   green: CheckCircle2,
+  not_assessed: HelpCircle,
 };
 
-export function RiskLight({ light, size = 'sm', title }: { light: Light; size?: 'sm' | 'lg'; title?: string }) {
-  const Icon = ICON[light];
+export function RiskLight({ light, size = 'sm', title, withMessage = true }: { light: RouteLight; size?: 'sm' | 'lg'; title?: string; withMessage?: boolean }) {
+  const Icon = LIGHT_ICON[light];
+  const d = ROUTE_DISPLAY[light];
   return (
-    <span className={`gl-light gl-${light} gl-${size}`} data-light={light} data-testid="risk-light" title={title}>
+    <span className={`gl-light gl-${light} gl-${size}`} data-light={light} data-testid="risk-light" title={title ?? d.sentence}>
       <Icon size={size === 'lg' ? 18 : 13} aria-hidden="true" />
-      {CLAIM_LIGHT_WORD[light]}
+      {d.label}{withMessage && light !== 'not_assessed' ? <span className="gl-light-msg"> · {d.message}</span> : null}
     </span>
   );
 }
 
-/** Three big coloured tiles: how many claims are red, amber and green, and their rands. */
-export function LightStrip({ counts, label = 'Open claims at a glance', onPick, active }: { counts: LightCounts; label?: string; onPick?: (l: Light) => void; active?: Light | null }) {
-  const lights: Light[] = ['red', 'amber', 'green'];
+/** Light shown while the server's routing answer is still loading or did not load. */
+export function PendingLight({ error }: { error?: string }) {
+  return <span className="gl-light gl-pending gl-sm" data-testid="risk-light-pending" title={error || 'Loading the route from the server'}>{error ? 'Route did not load' : 'Loading route'}</span>;
+}
+
+const STRIP: RouteLight[] = ['red', 'amber', 'green', 'not_assessed'];
+
+/** Four coloured tiles: how many claims are on each route, and their rands. Real counts only. */
+export function LightStrip({ counts, label = 'Open claims at a glance', onPick, active }: { counts: LightCounts; label?: string; onPick?: (l: RouteLight) => void; active?: RouteLight | null }) {
   return (
-    <section className="gl-strip" aria-label={label} data-testid="light-strip">
-      {lights.map((l) => {
-        const Icon = ICON[l];
+    <section className="gl-strip rt-strip" aria-label={label} data-testid="light-strip">
+      {STRIP.map((l) => {
+        const Icon = LIGHT_ICON[l];
+        const d = ROUTE_DISPLAY[l];
         const body = (
           <>
-            <span className="gl-strip-k"><Icon size={16} aria-hidden="true" />{CLAIM_LIGHT_WORD[l]}</span>
+            <span className="gl-strip-k"><Icon size={16} aria-hidden="true" />{d.label}</span>
             <strong className="gl-strip-n" data-testid={`light-count-${l}`}>{counts[l]}</strong>
-            <small>{formatZar(counts.value[l])}</small>
+            <small>{d.message} · {formatZar(counts.value[l])}</small>
           </>
         );
         return onPick ? (
-          <button key={l} type="button" className={`gl-strip-tile gl-${l}${active === l ? ' is-on' : ''}`} aria-pressed={active === l} onClick={() => onPick(l)} aria-label={`${CLAIM_LIGHT_WORD[l]}: ${counts[l]} claims, ${formatZar(counts.value[l])}`}>{body}</button>
+          <button key={l} type="button" className={`gl-strip-tile gl-${l}${active === l ? ' is-on' : ''}`} aria-pressed={active === l} onClick={() => onPick(l)} aria-label={`${d.label}, ${d.message}: ${counts[l]} claims, ${formatZar(counts.value[l])}`}>{body}</button>
         ) : (
           <div key={l} className={`gl-strip-tile gl-${l}`}>{body}</div>
         );

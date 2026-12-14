@@ -1,0 +1,737 @@
+// Insurer traffic-light routing: assessments, review records and the audit
+// trail, per workspace (the same isolation key as the claim book).
+//
+//   GREEN  no task, no queue, no delay. One audit line, nothing else.
+//   AMBER  pay normally. When the insurer's payment is recorded, ONE
+//          post-payment review item is created for the review team.
+//   RED    ONE pre-payout review record with a deadline from the catalogue.
+//          A person disposes it; the disposition is audited.
+//   NOT FULLY ASSESSED  shown as such; never green, never automatically red.
+//
+// ClaimTrace recommends; the insurer decides. Nothing here declines, holds or
+// pays a claim, changes the claim status or touches the PPR clock. The future
+// integration that would pass a recommendation to an insurer's claims system is
+// documented in docs/TRAFFIC_LIGHT_MODEL.md and is NOT active.
+//
+// Synthetic data only: every route refuses to run unless CLAIMTRACE_DATA_MODE
+// is synthetic (the default), and there is no flag that bypasses this.
+
+import express from 'express';
+import { createHash } from 'node:crypto';
+import { rateLimit } from 'express-rate-limit';
+import { authUserOf } from './auth';
+import { accessOf, isSpecRole, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
+import { loginRequired } from './loginPolicy';
+import fs from 'node:fs';
+import path from 'node:path';
+import { readState, writeState, stateExists, quarantineState, stateNameOf } from './stateDb';
+import { scoped } from './coreDb';
+import type { ReconDb } from './reconciliation';
+import { addSaBusinessDays, isSaBusinessDay } from '../src/lib/engine/timers';
+import { businessHoursBetween } from './pprClock';
+import type { ClaimPreviewRecord } from '../src/lib/engine/types';
+import { assessClaim, countedEvidence } from '../src/lib/engine/routing/assess';
+import { changeRule, defaultCatalogue, RuleChangeRefused, type RuleCatalogue } from '../src/lib/engine/routing/catalogue';
+import { ROUTE_DISPLAY, oneLine, toOpenUiSpec, type OpenUiActionId } from '../src/lib/engine/routing/display';
+import { SCENARIOS, scenarioBook, factsFromPreview, bookFromFacts } from '../src/lib/engine/routing/scenarios';
+import type { Assessment, EvidenceRef, HumanReviewStatus, PolicyBook, RoutingFacts } from '../src/lib/engine/routing/types';
+
+// ---- records -----------------------------------------------------------------
+
+export interface AssessmentRecord extends Assessment {
+  assessment_id: string;
+  workspace_id: string;
+  source: 'claim_book' | 'scenario_book';
+  assessed_at: string;
+}
+
+export type RedDisposition = 'clear_for_normal_processing' | 'request_verification' | 'refer_for_investigation' | 'escalate_for_authorised_decision';
+export type AmberAction = 'mark_reviewed' | 'innocent_explanation' | 'request_investigation' | 'refer_for_recovery_assessment' | 'close_with_reason';
+
+export interface ReviewAction {
+  action: RedDisposition | AmberAction;
+  by: string;
+  by_role: string;
+  reason: string;
+  evidence_refs: string[];
+  confirmed_irregularity: boolean | null;
+  at: string;
+}
+
+export interface ReviewItem {
+  review_id: string;
+  workspace_id: string;
+  claim_ref: string;
+  policy_ref: string;
+  kind: 'red_pre_payout' | 'amber_post_payment';
+  status: HumanReviewStatus;
+  owner: string;
+  created_at: string;
+  deadline_at: string;
+  assessment_id: string;
+  inputs_sha256: string;
+  catalogue_version: number;
+  amount_cents: number;
+  reasons: { rule_id: string; rule_name: string; detail: string }[];
+  rules: string[];
+  evidence: EvidenceRef[];
+  related_policies: string[];
+  required_verification: string[];
+  payment: { status: 'paid'; paid_at: string; amount_paid_cents: number; payment_ref: string } | null;
+  actions: ReviewAction[];
+  outcome: string | null;
+  disposed_at: string | null;
+  elapsed_minutes: number | null;
+  elapsed_business_hours: number | null;
+  /** Set when a later assessment of the claim is no longer red/amber; the person still closes the review. */
+  assessment_changed: string | null;
+}
+
+export interface PaymentRecord {
+  workspace_id: string;
+  claim_ref: string;
+  status: 'paid';
+  paid_at: string;
+  amount_paid_cents: number;
+  payment_ref: string;
+  recorded_by: string;
+  recorded_at: string;
+  source: 'insurer_record' | 'scenario_book';
+}
+
+export interface RoutingAudit {
+  audit_id: string;
+  workspace_id: string;
+  claim_ref: string | null;
+  actor_id: string;
+  actor_role: string;
+  action: string;
+  details: Record<string, unknown>;
+  at: string;
+}
+
+interface WorkspaceRouting {
+  catalogue: RuleCatalogue;
+  assessments: AssessmentRecord[];
+  reviews: ReviewItem[];
+  payments: PaymentRecord[];
+  audit: RoutingAudit[];
+  replays: Record<string, { payload_sha256: string; status: number; body: unknown }>;
+}
+
+// Storage. With a database (production), each insurer workspace's routing is
+// ONE row in claim_routing_state (migration 011) behind forced row-level
+// security: every read and write runs in a transaction scoped to that one
+// workspace, so a bug here still cannot read or write another insurer's
+// routing. Writes carry a version check, so two servers never silently
+// overwrite each other. Without a database (tests and a local preview), the
+// file below is used instead. Every change is saved BEFORE the response is
+// sent; if the save fails, nothing from that request is kept in memory.
+
+const spaces = new Map<string, WorkspaceRouting>();
+let seq = 0;
+let persistFile: string | null = null;
+let routingDb: ReconDb | null = null;
+/** Row version per cached workspace (database mode). 0 = no row yet. */
+const versions = new Map<string, number>();
+const dirty = new Set<string>();
+const MIGRATION = () => path.resolve(process.cwd(), 'db/migrations/011_claim_routing.sql');
+
+const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
+const sha = (v: unknown) => createHash('sha256').update(JSON.stringify(v ?? null)).digest('hex');
+
+function space(ws: string): WorkspaceRouting {
+  let s = spaces.get(ws);
+  if (!s) { s = { catalogue: defaultCatalogue(), assessments: [], reviews: [], payments: [], audit: [], replays: {} }; spaces.set(ws, s); }
+  return s;
+}
+
+/** Mark a workspace changed; it is saved before the response goes out. */
+function persist(ws: string) { dirty.add(ws); }
+
+/** Another server wrote this workspace's routing since we read it. */
+export class RoutingConflict extends Error { constructor() { super('ROUTING_VERSION_CONFLICT'); } }
+
+interface RowSnapshot { version: 1; seq: number; space: WorkspaceRouting }
+
+/** Load (or refresh) one workspace from its own row. Cheap when nothing changed. */
+async function hydrate(ws: string): Promise<void> {
+  if (!routingDb) return;
+  const known = spaces.has(ws) ? versions.get(ws) ?? -1 : -1;
+  const row = await scoped(routingDb, { workspace: ws }, async (q) => (await q.query<{ version: string; state: string | null }>(
+    'SELECT version, CASE WHEN version = $2 THEN NULL ELSE state END AS state FROM claim_routing_state WHERE workspace_id = $1', [ws, known])).rows[0]);
+  if (!row) { if (known !== 0) { spaces.delete(ws); versions.set(ws, 0); } return; }
+  if (row.state === null) return;
+  const snap = JSON.parse(row.state) as RowSnapshot;
+  if (snap.version !== 1 || !snap.space || !Array.isArray(snap.space.assessments)) throw Error('ROUTING_ROW_UNREADABLE');
+  spaces.set(ws, snap.space);
+  seq = Math.max(seq, Number(snap.seq) || 0);
+  versions.set(ws, Number(row.version));
+}
+
+/** Save one workspace if it changed. Throws RoutingConflict or the database error. */
+async function commit(ws: string): Promise<void> {
+  if (!dirty.has(ws)) return;
+  dirty.delete(ws);
+  if (!routingDb) {
+    if (persistFile) writeState(persistFile, JSON.stringify({ version: 1, seq, spaces: [...spaces.entries()] }));
+    return;
+  }
+  const text = JSON.stringify({ version: 1, seq, space: space(ws) } satisfies RowSnapshot);
+  const at = versions.get(ws) ?? 0;
+  const next = await scoped(routingDb, { workspace: ws }, async (q) => {
+    const r = at === 0
+      ? await q.query<{ version: string }>('INSERT INTO claim_routing_state (workspace_id, state, version) VALUES ($1, $2, 1) ON CONFLICT (workspace_id) DO NOTHING RETURNING version', [ws, text])
+      : await q.query<{ version: string }>('UPDATE claim_routing_state SET state = $2, version = version + 1, updated_at = now() WHERE workspace_id = $1 AND version = $3 RETURNING version', [ws, text, at]);
+    return r.rows[0] ? Number(r.rows[0].version) : null;
+  });
+  if (next === null) throw new RoutingConflict();
+  versions.set(ws, next);
+}
+
+/** Drop the cached copy so the next request reloads it from the database. */
+function forget(ws: string) { spaces.delete(ws); versions.delete(ws); dirty.delete(ws); }
+
+/** One request at a time per workspace inside this server, so the version check sees ordered writes. */
+const locks = new Map<string, Promise<void>>();
+function locked(ws: string, fn: () => Promise<void>): Promise<void> {
+  const run = (locks.get(ws) ?? Promise.resolve()).then(fn);
+  const tail = run.catch(() => undefined);
+  locks.set(ws, tail);
+  void tail.then(() => { if (locks.get(ws) === tail) locks.delete(ws); });
+  return run;
+}
+
+/** File mode (no database): tests and a local preview. */
+export function initClaimRoutingPersistence(file: string) {
+  persistFile = file;
+  routingDb = null;
+  if (!stateExists(file)) return;
+  try {
+    const snap = JSON.parse(readState(file) ?? '') as { version: number; seq: number; spaces: [string, WorkspaceRouting][] };
+    if (snap.version !== 1 || !Array.isArray(snap.spaces)) throw new Error('bad snapshot');
+    spaces.clear();
+    for (const [k, v] of snap.spaces) spaces.set(k, v);
+    seq = Number(snap.seq) || 0;
+  } catch (e) {
+    quarantineState(file);
+    console.error(`[claim-routing] saved state at ${file} was unreadable and was quarantined: ${(e as Error).message}`);
+  }
+}
+
+/**
+ * Database mode: create the per-workspace table (migration 011) and use it for
+ * every read and write. Routing saved earlier in one shared blob (the file, or
+ * the service-scope app_state row a previous version wrote) is split into one
+ * row per workspace, once; the old copy is renamed and never read again.
+ */
+export async function initClaimRoutingStore(db: ReconDb, legacyFile: string): Promise<{ imported: number }> {
+  await db.exec(fs.readFileSync(MIGRATION(), 'utf8'));
+  routingDb = db; persistFile = null;
+  spaces.clear(); versions.clear(); dirty.clear();
+  const name = stateNameOf(legacyFile);
+  let text: string | null = null; let from: 'file' | 'app_state' | null = null;
+  if (fs.existsSync(legacyFile)) { text = fs.readFileSync(legacyFile, 'utf8'); from = 'file'; }
+  else {
+    const r = await scoped(db, { service: true }, (q) => q.query<{ state: string }>('SELECT state FROM app_state WHERE name = $1', [name]));
+    if (r.rows[0]) { text = r.rows[0].state; from = 'app_state'; }
+  }
+  if (!text || !from) return { imported: 0 };
+  let snap: { version: number; seq: number; spaces: [string, WorkspaceRouting][] };
+  try {
+    snap = JSON.parse(text);
+    if (snap.version !== 1 || !Array.isArray(snap.spaces)) throw new Error('bad snapshot');
+  } catch (e) {
+    if (from === 'file') quarantineState(legacyFile);
+    console.error(`[claim-routing] earlier routing (${from}) was unreadable and was not imported: ${(e as Error).message}`);
+    return { imported: 0 };
+  }
+  let imported = 0;
+  for (const [ws, v] of snap.spaces) {
+    if (typeof ws !== 'string' || !ws || ws.length > 200) continue;
+    const row = JSON.stringify({ version: 1, seq: Number(snap.seq) || 0, space: v } satisfies RowSnapshot);
+    const r = await scoped(db, { workspace: ws }, (q) => q.query('INSERT INTO claim_routing_state (workspace_id, state, version) VALUES ($1, $2, 1) ON CONFLICT (workspace_id) DO NOTHING RETURNING version', [ws, row]));
+    imported += r.rows.length;
+  }
+  seq = Math.max(seq, Number(snap.seq) || 0);
+  if (from === 'file') fs.renameSync(legacyFile, `${legacyFile}.imported`);
+  else await scoped(db, { service: true }, (q) => q.query("UPDATE app_state SET name = left(name, 55) || '-imported' WHERE name = $1", [name]));
+  return { imported };
+}
+
+export function resetClaimRouting() { spaces.clear(); versions.clear(); dirty.clear(); seq = 0; }
+export function disableClaimRoutingPersistence() { persistFile = null; routingDb = null; }
+/** Read-only view for tests. */
+export const claimRoutingState = (ws: string) => structuredClone(space(ws));
+
+// ---- time ------------------------------------------------------------------
+
+/** Add SA business hours (08:00-17:00 SAST on SA business days) to an instant. */
+export function addBusinessHours(startIso: string, hours: number): string {
+  let t = Date.parse(startIso);
+  let left = hours * 3_600_000;
+  for (let guard = 0; left > 0 && guard < 400; guard++) {
+    const d = new Date(t);
+    const dayStart = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    const open = dayStart + 6 * 3_600_000; const close = dayStart + 15 * 3_600_000;
+    if (!isSaBusinessDay(new Date(dayStart)) || t >= close) { t = dayStart + 86_400_000 + 6 * 3_600_000; continue; }
+    if (t < open) t = open;
+    const step = Math.min(left, close - t);
+    t += step; left -= step;
+  }
+  return new Date(t).toISOString();
+}
+
+const median = (xs: number[]) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : Math.round(((s[m - 1] + s[m]) / 2) * 10) / 10; };
+
+// ---- core (exported for tests) ----------------------------------------------
+
+export interface RoutingDeps {
+  /** The workspace id of the current request (same isolation key as the claim book). */
+  workspace: () => string;
+  /** The current workspace's claim book. */
+  claims: () => ClaimPreviewRecord[];
+  now?: () => string;
+  env?: NodeJS.ProcessEnv;
+}
+
+type Universe = { facts: RoutingFacts; book: PolicyBook; source: AssessmentRecord['source'] }[];
+
+function universe(claims: ClaimPreviewRecord[]): Universe {
+  const facts = claims.map(factsFromPreview);
+  const book = bookFromFacts(facts);
+  const sbook = scenarioBook();
+  return [
+    ...facts.map((f) => ({ facts: f, book, source: 'claim_book' as const })),
+    ...SCENARIOS.map((s) => ({ facts: s.facts, book: s.book ?? sbook, source: 'scenario_book' as const })),
+  ];
+}
+
+const latestFor = (s: WorkspaceRouting, ref: string) => {
+  for (let i = s.assessments.length - 1; i >= 0; i--) if (s.assessments[i].claim_ref === ref) return s.assessments[i];
+  return undefined;
+};
+const openReview = (s: WorkspaceRouting, ref: string, kind: ReviewItem['kind']) => s.reviews.find((r) => r.claim_ref === ref && r.kind === kind && r.status !== 'disposed' && r.status !== 'closed');
+const anyReview = (s: WorkspaceRouting, ref: string, kind: ReviewItem['kind']) => s.reviews.find((r) => r.claim_ref === ref && r.kind === kind);
+
+function audit(s: WorkspaceRouting, ws: string, claim: string | null, actor: string, role: string, action: string, details: Record<string, unknown>, at: string) {
+  s.audit.push({ audit_id: nid('raud'), workspace_id: ws, claim_ref: claim, actor_id: actor, actor_role: role, action, details, at });
+}
+
+function reviewFrom(ws: string, a: AssessmentRecord, kind: ReviewItem['kind'], at: string, deadline: string, payment: ReviewItem['payment']): ReviewItem {
+  const counted = a.checks.filter((c) => c.counted);
+  return {
+    review_id: nid(kind === 'red_pre_payout' ? 'rrev' : 'arev'), workspace_id: ws, claim_ref: a.claim_ref, policy_ref: a.policy_ref, kind,
+    status: 'awaiting_review', owner: kind === 'red_pre_payout' ? 'Claims review team (pre-payout)' : 'Claims review team (after payment)',
+    created_at: at, deadline_at: deadline, assessment_id: a.assessment_id, inputs_sha256: a.inputs_sha256, catalogue_version: a.catalogue_version,
+    amount_cents: a.amount_cents,
+    reasons: counted.map((c) => ({ rule_id: c.rule_id, rule_name: c.rule_name, detail: c.detail })),
+    rules: counted.map((c) => c.rule_id),
+    evidence: countedEvidence(a),
+    related_policies: [...new Set(counted.flatMap((c) => c.related_policies))],
+    required_verification: counted.map((c) => c.required_verification).filter((x): x is string => !!x),
+    payment, actions: [], outcome: null, disposed_at: null, elapsed_minutes: null, elapsed_business_hours: null, assessment_changed: null,
+  };
+}
+
+function maybeAmberItem(s: WorkspaceRouting, ws: string, ref: string, at: string, actor: string, role: string) {
+  const a = latestFor(s, ref);
+  const pay = s.payments.find((p) => p.claim_ref === ref);
+  if (!a || a.light !== 'amber' || !pay || anyReview(s, ref, 'amber_post_payment')) return;
+  const due = addSaBusinessDays(pay.paid_at, s.catalogue.review.amber_review_business_days).toISOString();
+  const item = reviewFrom(ws, a, 'amber_post_payment', at, due, { status: 'paid', paid_at: pay.paid_at, amount_paid_cents: pay.amount_paid_cents, payment_ref: pay.payment_ref });
+  s.reviews.push(item);
+  audit(s, ws, ref, actor, role, 'routing.amber_review_created', { review_id: item.review_id, rules: item.rules, payment_ref: pay.payment_ref, payment_date_unchanged: pay.paid_at }, at);
+}
+
+/** Assess every claim in the workspace. Idempotent: unchanged inputs add nothing. */
+export function ensureAssessed(ws: string, claims: ClaimPreviewRecord[], at: string): { added: number } {
+  const s = space(ws);
+  let added = 0;
+  for (const u of universe(claims)) {
+    const a = assessClaim(u.facts, u.book, s.catalogue);
+    const prev = latestFor(s, a.claim_ref);
+    if (prev && prev.inputs_sha256 === a.inputs_sha256) continue;
+    const rec: AssessmentRecord = { ...a, assessment_id: nid('asmt'), workspace_id: ws, source: u.source, assessed_at: at };
+    s.assessments.push(rec); added++;
+    audit(s, ws, a.claim_ref, 'system', 'claimtrace_rules', 'routing.assessed', {
+      assessment_id: rec.assessment_id, light: a.light, completeness: a.completeness, route: a.recommended_route,
+      catalogue_version: a.catalogue_version, inputs_sha256: a.inputs_sha256, previous_light: prev?.light ?? null, engine: a.engine,
+    }, at);
+    const red = openReview(s, a.claim_ref, 'red_pre_payout');
+    if (a.light === 'red') {
+      if (red) { red.assessment_id = rec.assessment_id; red.inputs_sha256 = a.inputs_sha256; red.catalogue_version = a.catalogue_version; red.assessment_changed = null; }
+      else if (!anyReview(s, a.claim_ref, 'red_pre_payout') || prev?.light !== 'red') {
+        const item = reviewFrom(ws, rec, 'red_pre_payout', at, addBusinessHours(at, s.catalogue.review.red_review_business_hours), null);
+        s.reviews.push(item);
+        audit(s, ws, a.claim_ref, 'system', 'claimtrace_rules', 'routing.red_review_created', { review_id: item.review_id, rules: item.rules, deadline_at: item.deadline_at, ppr_clock_paused: false }, at);
+      }
+    } else if (red) {
+      red.assessment_changed = `Reassessed ${at.slice(0, 10)} as ${ROUTE_DISPLAY[a.light].label}. A person still closes this review.`;
+    }
+    const amber = openReview(s, a.claim_ref, 'amber_post_payment');
+    if (amber && a.light !== 'amber') amber.assessment_changed = `Reassessed ${at.slice(0, 10)} as ${ROUTE_DISPLAY[a.light].label}. A person still closes this review.`;
+  }
+  // The fictional scenario book carries its own payment records (the insurer's system paid them).
+  for (const sc of SCENARIOS) {
+    if (!sc.payment || s.payments.some((p) => p.claim_ref === sc.facts.claim_ref)) continue;
+    s.payments.push({ workspace_id: ws, claim_ref: sc.facts.claim_ref, status: 'paid', ...sc.payment, recorded_by: 'synthetic-scenario-book', recorded_at: at, source: 'scenario_book' });
+    audit(s, ws, sc.facts.claim_ref, 'synthetic-scenario-book', 'insurer_system', 'routing.payment_recorded', { payment_ref: sc.payment.payment_ref, paid_at: sc.payment.paid_at, executed_by_claimtrace: false }, at);
+  }
+  for (const p of s.payments) maybeAmberItem(s, ws, p.claim_ref, at, 'system', 'claimtrace_rules');
+  if (added) persist(ws);
+  return { added };
+}
+
+export interface Metrics {
+  total: number;
+  counts: Record<'green' | 'amber' | 'red' | 'not_assessed', number>;
+  percent: Record<'green' | 'amber' | 'red' | 'not_assessed', number | null>;
+  red_awaiting_review: number;
+  red_median_review_minutes: number | null;
+  amber_outstanding: number;
+  amber_completed: number;
+  reviewer_outcomes: Record<string, number>;
+  red_cleared: number;
+  red_disposed: number;
+  red_cleared_rate: number | null;
+  confirmed_irregularities: number;
+  paid_without_intervention: number;
+  suspected_exposure_cents: number;
+  confirmed_savings_cents: null;
+  recovered_cents: null;
+  money_note: string;
+}
+
+export function metricsFor(ws: string): Metrics {
+  const s = space(ws);
+  const latest = new Map<string, AssessmentRecord>();
+  for (const a of s.assessments) latest.set(a.claim_ref, a);
+  const counts = { green: 0, amber: 0, red: 0, not_assessed: 0 };
+  for (const a of latest.values()) counts[a.light]++;
+  const total = latest.size;
+  const pct = (n: number) => (total ? Math.round((n / total) * 1000) / 10 : null);
+  const reds = s.reviews.filter((r) => r.kind === 'red_pre_payout');
+  const ambers = s.reviews.filter((r) => r.kind === 'amber_post_payment');
+  const disposed = reds.filter((r) => r.status === 'disposed');
+  const cleared = disposed.filter((r) => r.outcome === 'clear_for_normal_processing');
+  const outcomes: Record<string, number> = {};
+  for (const r of s.reviews) if (r.outcome) outcomes[r.outcome] = (outcomes[r.outcome] ?? 0) + 1;
+  const redClaims = new Set(reds.map((r) => r.claim_ref));
+  return {
+    total, counts,
+    percent: { green: pct(counts.green), amber: pct(counts.amber), red: pct(counts.red), not_assessed: pct(counts.not_assessed) },
+    red_awaiting_review: reds.filter((r) => r.status === 'awaiting_review' || r.status === 'in_progress').length,
+    red_median_review_minutes: median(disposed.map((r) => r.elapsed_minutes ?? 0)),
+    amber_outstanding: ambers.filter((r) => r.status !== 'closed').length,
+    amber_completed: ambers.filter((r) => r.status === 'closed').length,
+    reviewer_outcomes: outcomes,
+    red_cleared: cleared.length, red_disposed: disposed.length,
+    red_cleared_rate: disposed.length ? Math.round((cleared.length / disposed.length) * 1000) / 10 : null,
+    confirmed_irregularities: s.reviews.filter((r) => r.actions.some((x) => x.confirmed_irregularity === true)).length,
+    paid_without_intervention: s.payments.filter((p) => !redClaims.has(p.claim_ref)).length,
+    suspected_exposure_cents: reds.filter((r) => r.status !== 'disposed' || r.outcome === 'refer_for_investigation' || r.outcome === 'escalate_for_authorised_decision').reduce((t, r) => t + r.amount_cents, 0),
+    confirmed_savings_cents: null, recovered_cents: null,
+    money_note: 'Suspected exposure is the claim value on red reviews not cleared. It is not a saving. Confirmed savings live in the savings ledger and recovered money in recovery cases; neither is counted here.',
+  };
+}
+
+// ---- HTTP -------------------------------------------------------------------
+
+const RED_ACTIONS: Record<RedDisposition, { cap: Capability; status: HumanReviewStatus; final: boolean }> = {
+  clear_for_normal_processing: { cap: 'red_review_clear', status: 'disposed', final: true },
+  request_verification: { cap: 'red_review_act', status: 'in_progress', final: false },
+  refer_for_investigation: { cap: 'red_review_act', status: 'disposed', final: true },
+  escalate_for_authorised_decision: { cap: 'red_review_act', status: 'disposed', final: true },
+};
+const AMBER_ACTIONS: Record<AmberAction, { status: HumanReviewStatus; final: boolean }> = {
+  mark_reviewed: { status: 'in_progress', final: false },
+  innocent_explanation: { status: 'closed', final: true },
+  request_investigation: { status: 'in_progress', final: false },
+  refer_for_recovery_assessment: { status: 'closed', final: true },
+  close_with_reason: { status: 'closed', final: true },
+};
+
+const boundedText = (v: unknown, min: number, max: number): v is string => typeof v === 'string' && v.trim().length >= min && v.length <= max && !/[\u0000-\u0008\u000b-\u001f\u007f]/.test(v);
+const refList = (v: unknown): string[] | null => (v === undefined ? [] : Array.isArray(v) && v.length <= 50 && v.every((x) => boundedText(x, 1, 256)) ? [...new Set(v as string[])] : null);
+
+interface Who { user_id: string; role: SpecRole; tenant_id: string }
+
+export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
+  const r = express.Router();
+  const now = () => (deps.now ? deps.now() : new Date().toISOString());
+  const env = deps.env ?? process.env;
+  r.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: { code: 'RATE_LIMITED', message: 'Too many routing requests. Wait a minute and try again.' } } }));
+  const err = (res: express.Response, status: number, code: string, message: string) => res.status(status).json({ error: { code, message } });
+
+  /**
+   * Run one request against its workspace: load the workspace's own row, run the
+   * handler, save any change, and only then send the response. A failed save
+   * sends 503 (or 409 when another server wrote first) and keeps nothing.
+   */
+  const serve = (handler: (req: express.Request, res: express.Response) => unknown): express.RequestHandler => (req, res, next) => {
+    const ws = deps.workspace();
+    locked(ws, async () => {
+      try { await hydrate(ws); } catch (e) {
+        forget(ws);
+        console.error(`[claim-routing] routing could not be loaded: ${(e as { code?: string }).code ?? (e as Error).message}`);
+        err(res, 503, 'ROUTING_STORE_UNAVAILABLE', 'Claim routing could not be loaded from the database. Nothing was changed. Try again shortly.');
+        return;
+      }
+      const send = res.json.bind(res);
+      let body: unknown; let held = false;
+      res.json = ((b: unknown) => { body = b; held = true; return res; }) as typeof res.json;
+      try { handler(req, res); } catch (e) { forget(ws); throw e; } finally { res.json = send; }
+      try { await commit(ws); } catch (e) {
+        forget(ws);
+        if (e instanceof RoutingConflict) { err(res, 409, 'ROUTING_CHANGED_ELSEWHERE', 'Another server changed claim routing for this workspace at the same moment. Nothing from this request was saved. Try again.'); return; }
+        console.error(`[claim-routing] routing could not be saved: ${(e as { code?: string }).code ?? (e as Error).message}`);
+        err(res, 503, 'ROUTING_STORE_UNAVAILABLE', 'Claim routing could not be saved to the database. Nothing from this request was kept. Try again shortly.');
+        return;
+      }
+      if (held) send(body);
+    }).catch(next);
+  };
+
+  // Synthetic only. No flag, header or variable turns this off.
+  r.use((_req, res, next) => {
+    if ((env.CLAIMTRACE_DATA_MODE || 'synthetic') !== 'synthetic') return err(res, 503, 'SYNTHETIC_ONLY', 'Claim routing runs on synthetic data only. It is not approved for live claims.');
+    res.setHeader('Cache-Control', 'private, no-store');
+    next();
+  });
+
+  /**
+   * Signed-out sample visitor: only when sign-in is switched off (allowed only on synthetic data)
+   * and only for reading. The desk switcher's role maps to its account role. Every change still
+   * needs a signed-in person, so no disposition, action, payment record or rule change is ever
+   * made by a visitor.
+   */
+  function visitor(req: express.Request): Who | null {
+    if (authUserOf(req) || loginRequired(env) || (env.CLAIMTRACE_DATA_MODE || 'synthetic') !== 'synthetic') return null;
+    const role = DEMO_ROLE_MAP[String(req.header('x-nahashield-role') || 'head_of_forensics')] ?? 'investigator';
+    return { user_id: 'signed-out-sample-visitor', role, tenant_id: 'sample' };
+  }
+  function reader(req: express.Request, res: express.Response): (Who & { visitor?: true }) | null {
+    const v = visitor(req);
+    return v ? { ...v, visitor: true } : who(req, res);
+  }
+  function who(req: express.Request, res: express.Response): Who | null {
+    const auth = authUserOf(req);
+    if (!auth || auth.via !== 'token') { err(res, 401, 'SIGN_IN_REQUIRED', 'Sign in to see claim routing.'); return null; }
+    if (!isSpecRole(auth.user.role)) { err(res, 403, 'FORBIDDEN', 'Your role cannot use claim routing.'); return null; }
+    return { user_id: auth.user.user_id, role: auth.user.role, tenant_id: auth.user.tenant_id };
+  }
+  const can = (w: Who, caps: Capability[]) => caps.some((c) => accessOf(w.role, c) !== 'no');
+  const full = (w: Who, caps: Capability[]) => caps.some((c) => accessOf(w.role, c) === 'yes');
+  /** A refused change is written to the security audit; nothing else changes. */
+  function deny(res: express.Response, w: Who, ws: string, claim: string | null, attempted: string, needed: string) {
+    const s = space(ws);
+    audit(s, ws, claim, w.user_id, w.role, 'security.routing_action_denied', { attempted, needed, changed: false }, now());
+    persist(ws);
+    return err(res, 403, 'FORBIDDEN', `Your role (${w.role}) cannot ${needed}. Nothing was changed, and the attempt was recorded.`);
+  }
+  function replay(req: express.Request, res: express.Response, w: Who, ws: string): { done: true } | { done: false; save: (status: number, body: unknown) => void } {
+    const key = String(req.headers['idempotency-key'] ?? '');
+    if (!key || key.length > 200) { err(res, 400, 'IDEMPOTENCY_KEY_REQUIRED', 'A bounded Idempotency-Key header is required.'); return { done: true }; }
+    const scope = sha([ws, w.user_id, req.method, req.path, key]);
+    const payload = sha(req.body);
+    const seen = space(ws).replays[scope];
+    if (seen) {
+      if (seen.payload_sha256 !== payload) { err(res, 409, 'IDEMPOTENCY_CONFLICT', 'This key was already used with a different request.'); return { done: true }; }
+      res.status(seen.status).json(structuredClone(seen.body)); return { done: true };
+    }
+    return { done: false, save: (status, body) => { space(ws).replays[scope] = { payload_sha256: payload, status, body: structuredClone(body) }; persist(ws); } };
+  }
+
+  const VIEW: Capability[] = ['view_claim_indicators', 'record_payment_status'];
+
+  const rowOf = (a: AssessmentRecord, s: WorkspaceRouting) => {
+    const review = s.reviews.filter((x) => x.claim_ref === a.claim_ref).at(-1) ?? null;
+    const pay = s.payments.find((p) => p.claim_ref === a.claim_ref) ?? null;
+    return {
+      claim_ref: a.claim_ref, policy_ref: a.policy_ref, amount_cents: a.amount_cents, source: a.source,
+      light: a.light, display: ROUTE_DISPLAY[a.light], line: oneLine(a), completeness: a.completeness,
+      recommended_route: a.recommended_route, also_check_data: a.also_check_data,
+      counted_hard: a.counted_hard, counted_soft: a.counted_soft, catalogue_version: a.catalogue_version, assessed_at: a.assessed_at,
+      human_review_status: review ? review.status : 'none' as HumanReviewStatus,
+      review_id: review?.review_id ?? null, review_kind: review?.kind ?? null,
+      payment_status: pay ? 'paid' : 'not_recorded', paid_at: pay?.paid_at ?? null,
+    };
+  };
+
+  r.get('/overview', serve((req, res) => {
+    const w = reader(req, res); if (!w) return;
+    if (!can(w, VIEW)) return err(res, 403, 'FORBIDDEN', 'Your role cannot see claim routing.');
+    const ws = deps.workspace();
+    ensureAssessed(ws, deps.claims(), now());
+    const s = space(ws);
+    const latest = new Map<string, AssessmentRecord>();
+    for (const a of s.assessments) latest.set(a.claim_ref, a);
+    const summaryOnly = !full(w, VIEW);
+    const order = { red: 0, amber: 1, not_assessed: 2, green: 3 };
+    const rows = [...latest.values()].sort((a, b) => order[a.light] - order[b.light] || a.claim_ref.localeCompare(b.claim_ref)).map((a) => rowOf(a, s));
+    res.json({
+      synthetic: true, label: 'SYNTHETIC DATA, no real people',
+      catalogue: { catalogue_id: s.catalogue.catalogue_id, version: s.catalogue.version, effective_date: s.catalogue.effective_date },
+      metrics: metricsFor(ws),
+      claims: summaryOnly ? [] : rows,
+      reviews: summaryOnly ? [] : s.reviews.map((x) => ({ ...x, display: ROUTE_DISPLAY[x.kind === 'red_pre_payout' ? 'red' : 'amber'] })),
+      // A signed-out sample visitor can read but never act.
+      permissions: w.visitor
+        ? { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false }
+        : {
+          red_clear: full(w, ['red_review_clear']), red_act: full(w, ['red_review_act']), amber_act: full(w, ['amber_review_act']),
+          record_payment: full(w, ['record_payment_status']), change_rules: full(w, ['manage_model_thresholds']),
+        },
+      signed_in: !w.visitor,
+      decides: false,
+      note: 'ClaimTrace recommends a route. The insurer decides. Nothing here declines, holds or pays a claim, or changes the PPR clock.',
+    });
+  }));
+
+  r.get('/claims/:ref', serve((req, res) => {
+    const w = reader(req, res); if (!w) return;
+    if (!full(w, VIEW)) return err(res, 403, 'FORBIDDEN', 'Your role cannot see claim routing detail.');
+    const ws = deps.workspace();
+    ensureAssessed(ws, deps.claims(), now());
+    const s = space(ws);
+    const ref = String(req.params.ref);
+    const a = latestFor(s, ref);
+    if (!a) return err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.');
+    const reviews = s.reviews.filter((x) => x.claim_ref === ref);
+    const open = reviews.find((x) => x.status !== 'disposed' && x.status !== 'closed');
+    const allowed: OpenUiActionId[] = ['open_investigation'];
+    if (!w.visitor && open?.kind === 'red_pre_payout' && full(w, ['red_review_act', 'red_review_clear'])) allowed.push('red_disposition');
+    if (!w.visitor && open?.kind === 'amber_post_payment' && full(w, ['amber_review_act'])) allowed.push('amber_action');
+    res.json({
+      synthetic: true, claim: rowOf(a, s), assessment: a,
+      history: s.assessments.filter((x) => x.claim_ref === ref).map((x) => ({ assessment_id: x.assessment_id, assessed_at: x.assessed_at, light: x.light, completeness: x.completeness, catalogue_version: x.catalogue_version, inputs_sha256: x.inputs_sha256 })),
+      reviews, payment: s.payments.find((p) => p.claim_ref === ref) ?? null,
+      audit: s.audit.filter((x) => x.claim_ref === ref),
+      openui: toOpenUiSpec(a, allowed, open?.review_id),
+      decides: false,
+    });
+  }));
+
+  r.post('/assess', serve((req, res) => {
+    const w = who(req, res); if (!w) return;
+    const ws = deps.workspace();
+    if (!full(w, ['view_claim_indicators'])) return deny(res, w, ws, null, 'reassess', 'run an assessment');
+    const out = ensureAssessed(ws, deps.claims(), now());
+    res.json({ synthetic: true, added: out.added, idempotent: out.added === 0, metrics: metricsFor(ws) });
+  }));
+
+  // The insurer's own payment record (synthetic). ClaimTrace never pays; this only records what the insurer's system did.
+  r.post('/claims/:ref/payment-recorded', serve((req, res) => {
+    const w = who(req, res); if (!w) return;
+    const ws = deps.workspace();
+    const ref = String(req.params.ref);
+    if (!full(w, ['record_payment_status'])) return deny(res, w, ws, ref, 'payment-recorded', 'record a payment status');
+    const rp = replay(req, res, w, ws); if (rp.done) return;
+    ensureAssessed(ws, deps.claims(), now());
+    const s = space(ws);
+    if (!latestFor(s, ref)) return err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.');
+    const b = req.body ?? {};
+    if (!boundedText(b.payment_ref, 1, 64) || !Number.isSafeInteger(b.amount_paid_cents) || b.amount_paid_cents <= 0 || typeof b.paid_at !== 'string' || !Number.isFinite(Date.parse(b.paid_at))) {
+      return err(res, 400, 'VALIDATION_ERROR', 'payment_ref, a positive whole amount_paid_cents and an ISO paid_at are required.');
+    }
+    if (s.payments.some((p) => p.claim_ref === ref)) return err(res, 409, 'PAYMENT_ALREADY_RECORDED', 'A payment is already recorded for this claim. It was not overwritten.');
+    const at = now();
+    s.payments.push({ workspace_id: ws, claim_ref: ref, status: 'paid', paid_at: new Date(Date.parse(b.paid_at)).toISOString(), amount_paid_cents: b.amount_paid_cents, payment_ref: b.payment_ref.trim(), recorded_by: w.user_id, recorded_at: at, source: 'insurer_record' });
+    audit(s, ws, ref, w.user_id, w.role, 'routing.payment_recorded', { payment_ref: b.payment_ref.trim(), paid_at: b.paid_at, executed_by_claimtrace: false }, at);
+    maybeAmberItem(s, ws, ref, at, w.user_id, w.role);
+    persist(ws);
+    const body = { synthetic: true, recorded: true, executed_by_claimtrace: false, review: s.reviews.find((x) => x.claim_ref === ref && x.kind === 'amber_post_payment') ?? null };
+    rp.save(201, body);
+    res.status(201).json(body);
+  }));
+
+  function actOnReview(req: express.Request, res: express.Response, kind: ReviewItem['kind']) {
+    const w = who(req, res); if (!w) return;
+    const ws = deps.workspace();
+    const s = space(ws);
+    const item = s.reviews.find((x) => x.review_id === String(req.params.id));
+    // Another workspace's review looks exactly like a missing one: nothing leaks across insurers.
+    if (!item || item.workspace_id !== ws || item.kind !== kind) return err(res, 404, 'NOT_FOUND', 'Review not found.');
+    const action = String(req.body?.action ?? '');
+    const spec = kind === 'red_pre_payout' ? RED_ACTIONS[action as RedDisposition] : AMBER_ACTIONS[action as AmberAction];
+    if (!spec) return err(res, 400, 'VALIDATION_ERROR', `action must be one of: ${Object.keys(kind === 'red_pre_payout' ? RED_ACTIONS : AMBER_ACTIONS).join(', ')}.`);
+    const cap: Capability = kind === 'red_pre_payout' ? (spec as typeof RED_ACTIONS[RedDisposition]).cap : 'amber_review_act';
+    if (!full(w, [cap])) return deny(res, w, ws, item.claim_ref, `${kind}:${action}`, cap === 'red_review_clear' ? 'clear a red claim for normal processing' : cap === 'red_review_act' ? 'act on a red review' : 'act on an amber review');
+    const rp = replay(req, res, w, ws); if (rp.done) return;
+    if (item.status === 'disposed' || item.status === 'closed') return err(res, 409, 'REVIEW_ALREADY_CLOSED', 'This review is already closed. Nothing was changed.');
+    const reason = req.body?.reason;
+    if (!boundedText(reason, 10, 2000)) return err(res, 400, 'REASON_REQUIRED', 'Write a reason of at least 10 characters. It goes on the audit record.');
+    const refs = refList(req.body?.evidence_refs);
+    if (!refs) return err(res, 400, 'INVALID_EVIDENCE_REFERENCES', 'evidence_refs must be a short list of record references.');
+    const ci = req.body?.confirmed_irregularity;
+    if (ci !== undefined && typeof ci !== 'boolean') return err(res, 400, 'VALIDATION_ERROR', 'confirmed_irregularity must be true or false when given.');
+    const at = now();
+    const entry: ReviewAction = { action: action as ReviewAction['action'], by: w.user_id, by_role: w.role, reason: reason.trim(), evidence_refs: refs, confirmed_irregularity: ci ?? null, at };
+    item.actions.push(entry);
+    item.status = spec.status;
+    if (spec.final) {
+      item.outcome = action; item.disposed_at = at;
+      item.elapsed_minutes = Math.round((Date.parse(at) - Date.parse(item.created_at)) / 60_000);
+      item.elapsed_business_hours = businessHoursBetween(item.created_at, at);
+    } else if (action === 'request_investigation' || action === 'request_verification') item.outcome = action;
+    audit(s, ws, item.claim_ref, w.user_id, w.role, kind === 'red_pre_payout' ? 'routing.red_disposition' : 'routing.amber_action', {
+      review_id: item.review_id, action, reason: entry.reason, evidence_refs: refs, confirmed_irregularity: entry.confirmed_irregularity,
+      status: item.status, elapsed_minutes: item.elapsed_minutes, payment_executed: false, claim_status_changed: false, ppr_clock_changed: false,
+    }, at);
+    persist(ws);
+    const body = {
+      synthetic: true, review: item, decides: false,
+      next: action === 'escalate_for_authorised_decision'
+        ? 'Escalated. Any decline or reduction still goes through the existing two-person decision and appeal route; this is not a decline.'
+        : action === 'clear_for_normal_processing' ? 'Cleared for the insurer\'s normal process. ClaimTrace did not pay anything.' : null,
+    };
+    rp.save(200, body);
+    res.json(body);
+  }
+  r.post('/reviews/:id/disposition', serve((req, res) => actOnReview(req, res, 'red_pre_payout')));
+  r.post('/reviews/:id/action', serve((req, res) => actOnReview(req, res, 'amber_post_payment')));
+
+  r.get('/catalogue', serve((req, res) => {
+    const w = reader(req, res); if (!w) return;
+    if (!can(w, [...VIEW, 'manage_model_thresholds'])) return err(res, 403, 'FORBIDDEN', 'Your role cannot see the rule catalogue.');
+    res.json({ synthetic: true, catalogue: space(deps.workspace()).catalogue, can_change: !w.visitor && full(w, ['manage_model_thresholds']) });
+  }));
+
+  // Rule changes: a signed-in person with the rules permission only. Approval also needs approve_model_change.
+  r.post('/catalogue/rules/:ruleId', serve((req, res) => {
+    const w = who(req, res); if (!w) return;
+    const ws = deps.workspace();
+    const s = space(ws);
+    const b = req.body ?? {};
+    const wantsApproval = b.approval === 'approve' || b.approval === 'revoke';
+    if (!full(w, ['manage_model_thresholds']) || (wantsApproval && !full(w, ['approve_model_change']))) return deny(res, w, ws, null, `rule-change:${req.params.ruleId}`, 'change the rule catalogue');
+    // An agent or AI caller is never a person, whatever its token says.
+    if (req.headers['x-claimtrace-agent'] !== undefined || req.headers['x-ai-agent'] !== undefined) return deny(res, w, ws, null, `rule-change:${req.params.ruleId}`, 'change rules as an agent or AI');
+    const rp = replay(req, res, w, ws); if (rp.done) return;
+    if (b.enabled !== undefined && typeof b.enabled !== 'boolean') return err(res, 400, 'VALIDATION_ERROR', 'enabled must be true or false.');
+    if (b.approval !== undefined && !wantsApproval) return err(res, 400, 'VALIDATION_ERROR', 'approval must be approve or revoke.');
+    if (!boundedText(b.reason, 10, 1000)) return err(res, 400, 'REASON_REQUIRED', 'Write a reason of at least 10 characters.');
+    const at = now();
+    try {
+      const before = s.catalogue.version;
+      s.catalogue = changeRule(s.catalogue, String(req.params.ruleId), { enabled: b.enabled, approval: b.approval }, { user_id: w.user_id, role: w.role, kind: 'person' }, b.reason, at);
+      audit(s, ws, null, w.user_id, w.role, 'routing.rule_changed', { rule_id: req.params.ruleId, from_version: before, to_version: s.catalogue.version, change: s.catalogue.history.at(-1)?.change, reason: b.reason.trim() }, at);
+    } catch (e) {
+      if (e instanceof RuleChangeRefused) return err(res, 422, 'RULE_CHANGE_REFUSED', e.message);
+      throw e;
+    }
+    persist(ws);
+    const body = { synthetic: true, catalogue: s.catalogue, reassess_note: 'Claims are reassessed against the new version the next time routing is opened. Earlier assessments keep their version.' };
+    rp.save(200, body);
+    res.json(body);
+  }));
+
+  r.get('/audit', serve((req, res) => {
+    const w = who(req, res); if (!w) return;
+    if (!can(w, ['view_audit_log'])) return err(res, 403, 'FORBIDDEN', 'Your role cannot read the routing audit.');
+    res.json({ synthetic: true, audit: space(deps.workspace()).audit.slice(-500) });
+  }));
+
+  return r;
+}

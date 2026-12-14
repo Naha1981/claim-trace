@@ -31,6 +31,8 @@ let conflict = false;
 
 const key = (file: string) => path.resolve(file);
 const nameOf = (file: string) => path.basename(file).replace(/\.json$/i, '').replace(/[^a-z0-9_-]/gi, '_').slice(0, 64) || 'state';
+/** The app_state row name a state file is kept under. */
+export const stateNameOf = nameOf;
 
 /**
  * Attach the database and load every registered row. A file that exists while its
