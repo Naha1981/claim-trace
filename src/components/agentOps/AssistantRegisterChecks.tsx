@@ -8,6 +8,7 @@
 //    for a person in "Needs your OK". A schedule never sends, pays, approves or opens websites.
 import React from 'react';
 import { authHeader } from '../../lib/auth/clientAuth';
+import { useDataMode } from '../../lib/uiSettings';
 
 interface RegisterState { id: string; label: string; url: string; paused: { at: string; by: string; proposal_id: string } | null }
 interface CheckRow { at: string; user: string; register: string; outcome: string; url: string | null; proposal_id: string; case_id: string; has_screenshot: boolean; shot_sha256: string | null }
@@ -35,6 +36,7 @@ function Shot({ proposalId, alt }: { proposalId: string; alt: string }) {
 }
 
 export function AssistantRegisterChecks() {
+  const ownData = useDataMode() === 'insurer';
   const [registers, setRegisters] = React.useState<RegisterState[]>([]);
   const [checks, setChecks] = React.useState<CheckRow[]>([]);
   const [canResume, setCanResume] = React.useState(false);
@@ -55,7 +57,7 @@ export function AssistantRegisterChecks() {
 
   return (
     <section aria-label="Register checks" className="ao-card lk" data-testid="register-checks">
-      <p className="ao-muted"><strong>SYNTHETIC DATA, no real people.</strong> You search the register yourself. ClaimTrace never opens or searches a register for you: it records the page you searched, the time and your screenshot. Start a check from a check card in "Needs your OK".</p>
+      <p className="ao-muted"><strong>{ownData ? "Your organisation's own claims." : 'SYNTHETIC DATA, no real people.'}</strong> You search the register yourself. ClaimTrace never opens or searches a register for you: it records the page you searched, the time and your screenshot. Start a check from a check card in "Needs your OK".</p>
       {error && <p role="alert" className="ao-alert" data-testid="check-error">{error}</p>}
       {registers.filter((r) => r.paused).map((r) => (
         <p key={r.id} role="alert" className="lk-changed" data-testid="register-paused" data-register={r.id}>
@@ -89,6 +91,7 @@ const TASKS: Array<{ id: string; label: string }> = [
 interface Schedule { schedule_id: string; task: string; case_ids: string[]; cadence: string; paused: boolean; last_run_at: string | null; next_run_at: string; valid: boolean; created_by: string }
 
 export function AssistantSchedules({ claims }: { claims: Array<{ claim_id: string }> }) {
+  const ownData = useDataMode() === 'insurer';
   const [list, setList] = React.useState<Schedule[]>([]);
   const [task, setTask] = React.useState('check_claim');
   const [caseId, setCaseId] = React.useState('');
@@ -116,7 +119,7 @@ export function AssistantSchedules({ claims }: { claims: Array<{ claim_id: strin
   const taskLabel = (id: string) => TASKS.find((t) => t.id === id)?.label ?? id;
   return (
     <section aria-label="Scheduled tasks" className="ao-card" data-testid="schedules">
-      <p className="ao-muted"><strong>SYNTHETIC DATA, no real people.</strong> A scheduled task repeats a task button on a sample case. <strong>Drafts only:</strong> its cards wait in Needs your OK. It never sends, pays, holds, approves or opens a website.</p>
+      <p className="ao-muted"><strong>{ownData ? "Your organisation's own claims." : 'SYNTHETIC DATA, no real people.'}</strong> A scheduled task repeats a task button on a case. <strong>Drafts only:</strong> its cards wait in Needs your OK. It never sends, pays, holds, approves or opens a website.</p>
       {error && <p role="alert" className="ao-alert" data-testid="schedule-error">{error}</p>}
       {note && <p role="status" className="as-note" data-testid="schedule-note">{note}</p>}
       <form className="ab-row" onSubmit={add} aria-label="New scheduled task">

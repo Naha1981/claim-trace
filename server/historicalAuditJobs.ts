@@ -7,6 +7,7 @@ import path from 'node:path';
 import { authUserOf } from './auth';
 import { jsPDF } from 'jspdf';
 import ExcelJS from 'exceljs';
+import { insurerData, syntheticData } from './dataMode';
 
 const digest = (bytes: string | Buffer) => createHash('sha256').update(bytes).digest('hex');
 export const AUDIT_MAX_BYTES = 250 * 1024 * 1024;
@@ -59,9 +60,9 @@ export function historicalAuditJobs(database: string, workspace: () => string) {
   const publicJob = (job: Job) => ({ id: job.id, file_name: job.file_name, format: job.format, state: job.state, expected_bytes: job.expected_bytes, received_bytes: job.received_bytes, next_chunk: job.chunks, synthetic_only: Boolean(job.synthetic_only), created_at: job.created_at, result_sha256: job.result_sha256, error: job.error });
   router.post('/jobs', (req, res) => {
     const b = req.body || {}; const key = String(req.headers['idempotency-key'] || '');
-    if (!/^[a-zA-Z0-9_-]{8,100}$/.test(key) || b.synthetic_only !== true || !['csv','xlsx','json'].includes(b.format) || !Number.isSafeInteger(b.source_bytes) || b.source_bytes < 1 || b.source_bytes > AUDIT_MAX_BYTES) return res.status(400).json({ error: 'Supply a retry key, synthetic-only acknowledgement, csv/xlsx/json format, and source_bytes between 1 and 250 MiB.' });
-    // Until privacy/storage acceptance is complete this route cannot accept live data.
-    if (process.env.CLAIMTRACE_DATA_MODE === 'insurer') return res.status(503).json({ error: 'Real-data release is not approved. This audit workflow currently supports synthetic evaluation only.' });
+    if (!/^[a-zA-Z0-9_-]{8,100}$/.test(key) || (b.synthetic_only !== true && !insurerData()) || !['csv','xlsx','json'].includes(b.format) || !Number.isSafeInteger(b.source_bytes) || b.source_bytes < 1 || b.source_bytes > AUDIT_MAX_BYTES) return res.status(400).json({ error: 'Supply a retry key, synthetic-only acknowledgement, csv/xlsx/json format, and source_bytes between 1 and 250 MiB.' });
+    // Sample data or the insurer's own data (insurer mode). Any other mode is refused.
+    if (!syntheticData() && !insurerData()) return res.status(503).json({ error: 'This server has an unknown data mode. Ask your administrator to set CLAIMTRACE_DATA_MODE to synthetic or insurer.' });
     const fileName = path.basename(String(b.file_name || `claims.${b.format}`)).slice(0, 160).replace(/[\r\n\x00-\x1f]/g, '_');
     const inputDigest = digest(JSON.stringify({ fileName, format: b.format, size: b.source_bytes }));
     const prior = db.prepare('SELECT * FROM audit_upload_jobs WHERE tenant=? AND key=?').get(who(req).tenant, key) as Job | undefined;

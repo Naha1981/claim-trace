@@ -8,6 +8,7 @@ import { authUserOf, verifyToken, authSecret } from './auth';
 import { dataPath } from './dataPaths';
 import { identityTenantName } from './identity';
 import type { WorkspaceRepo } from './workspaceDb';
+import { insurerData } from './dataMode';
 
 /** The key in .data/workspace-signing-key, if a valid one exists (used once, to carry it into the database). */
 export function localWorkspaceKey(dir = dataPath()): Buffer | null {
@@ -90,7 +91,7 @@ export function workspaceIsolation(original: NahaShieldStore, opts: { workspaceD
         throw error;
       }
       context.run({ id, store: selected }, () => {
-        if (requestPath === '/api/workspace' && req.method === 'GET') return res.json({ id, mode: user ? 'authenticated_tenant_workspace' : 'isolated_synthetic_session', private_reviewer: id === 'original', real_data_allowed: false, account_identity: Boolean(user) });
+        if (requestPath === '/api/workspace' && req.method === 'GET') return res.json({ id, mode: user ? 'authenticated_tenant_workspace' : 'isolated_synthetic_session', private_reviewer: id === 'original', real_data_allowed: insurerData(), data_mode: insurerData() ? 'insurer' : 'synthetic', account_identity: Boolean(user) });
         if (requestPath === '/api/workforce/login' && req.method === 'POST') {
           const json = res.json.bind(res);
           res.json = ((body: any) => { if (body?.ok && !user) set(req, res, 'original'); return json(body); }) as typeof res.json;

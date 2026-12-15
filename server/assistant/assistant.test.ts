@@ -215,13 +215,18 @@ test('a new bot cannot take an external action without a person approving it', a
   } finally { await r2.close(); }
 });
 
-// ---- Rule: synthetic only, switch, sign-in ---------------------------------------------------------------
+// ---- Rule: known data mode, switch, sign-in ---------------------------------------------------------------
 
-test('gateway: sign-in required, synthetic data only, administrator switch works', async () => {
+test('gateway: sign-in required, insurer data needs a signed-in person, an unknown data mode is refused, administrator switch works', async () => {
   const r = await rig();
   try { assert.equal((await r.call('POST', '/ask', null, { case_id: 'SYN-CLM-001', question: 'hi' })).status, 401); } finally { await r.close(); }
   const real = await rig({ env: { CLAIMTRACE_DATA_MODE: 'insurer' } });
-  try { const x = await real.call('POST', '/ask', MANAGER_A, { case_id: 'SYN-CLM-001', question: 'hi' }); assert.equal(x.status, 403); assert.equal(x.json.code, 'SYNTHETIC_ONLY'); } finally { await real.close(); }
+  try {
+    assert.equal((await real.call('POST', '/ask', null, { case_id: 'SYN-CLM-001', question: 'hi' })).status, 401, 'insurer data: signed out is refused');
+    const x = await real.call('POST', '/ask', MANAGER_A, { case_id: 'SYN-CLM-001', question: 'hi' }); assert.equal(x.status, 200, x.text);
+  } finally { await real.close(); }
+  const unknown = await rig({ env: { CLAIMTRACE_DATA_MODE: 'live' } });
+  try { const x = await unknown.call('POST', '/ask', MANAGER_A, { case_id: 'SYN-CLM-001', question: 'hi' }); assert.equal(x.status, 403); assert.equal(x.json.code, 'DATA_MODE_INVALID'); assert.equal(unknown.calls.ten_demo, 0); } finally { await unknown.close(); }
   const off = await rig({ env: { CLAIMTRACE_ASSISTANT: 'off' } });
   try { const x = await off.call('POST', '/ask', MANAGER_A, { case_id: 'SYN-CLM-001', question: 'hi' }); assert.equal(x.status, 503); assert.equal(x.json.code, 'ASSISTANT_OFF'); assert.equal(off.calls.ten_demo, 0); } finally { await off.close(); }
 

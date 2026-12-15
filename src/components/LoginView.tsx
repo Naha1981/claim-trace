@@ -15,8 +15,12 @@ import {
 } from '../lib/auth/clientAuth';
 import { OrgAccountAuth } from './OrgAccountAuth';
 import { safeErrorText } from '../lib/friendlyError';
+import { useDataMode } from '../lib/uiSettings';
 
 export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onContinueAsVisitor: () => void }) {
+  // Insurer service: accounts live in each insurer's organisation (/api/v1/auth). The older named-user
+  // form, sample roles and visitor entry do not apply there, so only the organisation sign-in shows.
+  const insurer = useDataMode() === 'insurer';
   const googleRef = React.useRef<HTMLDivElement>(null);
   const [googleReady, setGoogleReady] = React.useState(false);
   const [email, setEmail] = React.useState('');
@@ -26,9 +30,10 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
   const [sample, setSample] = React.useState<{ password: string | null; roles: Array<{ email: string; role: string; label: string }> }>({ password: null, roles: [] });
   React.useEffect(() => {
     let live = true;
+    if (insurer) return () => { live = false; };
     fetch('/api/auth/sample-roles').then((r) => (r.ok ? r.json() : null)).then((j) => { if (live && j && Array.isArray(j.roles)) setSample(j); }).catch(() => { /* optional list */ });
     return () => { live = false; };
-  }, []);
+  }, [insurer]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -67,7 +72,7 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
         <p>Revenue protection and recovery</p>
       </div>
 
-      <div className="ct-login-card">
+      {!insurer && <div className="ct-login-card">
         <form onSubmit={(e) => void submitPassword(e)} className="ct-login-form">
           <label>
             <span>Email</span>
@@ -90,9 +95,9 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
             {googleReady && <p className="sr-only">Google sign-in ready</p>}
           </>
         )}
-      </div>
+      </div>}
 
-      {sample.roles.length > 0 && sample.password && (
+      {!insurer && sample.roles.length > 0 && sample.password && (
         <details className="ct-login-card ct-login-roles" data-testid="sample-roles">
           <summary>Sign in as a sample role ({sample.roles.length})</summary>
           <p>Fictional accounts on sample data. Tap a role, then press Sign in. Password: <code>{sample.password}</code></p>
@@ -108,15 +113,15 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
         </details>
       )}
 
-      <OrgAccountAuth onSignedIn={props.onSignedIn} />
+      <OrgAccountAuth onSignedIn={props.onSignedIn} insurer={insurer} />
 
-      <p className="ct-login-note">
+      {!insurer && <><p className="ct-login-note">
         <ShieldCheck size={16} aria-hidden="true" />
         Sample workspace. No real accounts. {hasGoogle ? 'ClaimTrace never sees your Google password.' : 'Ask your admin for a sign-in.'}
       </p>
       <button type="button" className="ct-login-visitor" onClick={props.onContinueAsVisitor}>
         Continue as visitor
-      </button>
+      </button></>}
     </div>
   );
 }

@@ -102,6 +102,8 @@ export function toolsConnectRoutes(authorize: (q: express.Request) => { id: stri
 
   // Status: which toolkits have an ACTIVE connected account for this user.
   r.get('/status', wrap(async (q) => {
+    // The optional connector service is not set up on this host: every tool is simply not connected.
+    if (!process.env.COMPOSIO_API_KEY) return { tools: Object.keys(AUTH_CONFIGS).map((toolkit) => ({ toolkit, connected: false })), live_search: false, searchable: [], configured: false };
     const userId = (q as any).principal.id;
     const items: any[] = await listOwnActive(userId);
     const tools = Object.keys(AUTH_CONFIGS).map((toolkit) => {

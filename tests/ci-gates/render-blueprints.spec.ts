@@ -29,3 +29,20 @@ for (const file of BLUEPRINTS) {
     assert.ok(!/fromDatabase:/.test(s), 'DATABASE_URL must be the verified-TLS external URL, set by the operator');
   });
 }
+
+// render.insurer.yaml: the insurers' own-data service. Same clean-host rules, insurer mode,
+// and nothing that server/dataMode.ts would refuse at start-up.
+test('render.insurer.yaml starts in insurer mode with every insurer-data control in place', () => {
+  const s = fs.readFileSync('render.insurer.yaml', 'utf8');
+  assert.equal(value(s, 'NODE_VERSION'), fs.readFileSync('.nvmrc', 'utf8').trim());
+  assert.equal(value(s, 'NODE_ENV'), 'production');
+  assert.equal(value(s, 'CLAIMTRACE_DATA_MODE'), 'insurer');
+  assert.equal(value(s, 'NAHASHIELD_LOGIN'), 'on');
+  assert.match(s, /^    buildCommand: npm ci --include=dev && npm run build$/m, 'locked install');
+  assert.match(s, /^    autoDeploy: false$/m);
+  assert.match(s, /^      - key: NAHASHIELD_AUTH_SECRET\r?\n        generateValue: true$/m, 'generated sign-in secret');
+  assert.match(s, /^      - key: DATABASE_URL\r?\n        sync: false$/m, 'the operator sets the verified-TLS database URL');
+  assert.ok(!/fromDatabase:/.test(s), 'DATABASE_URL must be the verified-TLS external URL, set by the operator');
+  assert.ok(!/NAHASHIELD_SAMPLE_ROLES|CLAIMTRACE_DEV_PGLITE_DIR|NAHASHIELD_USERS_JSON/.test(s), 'no sample accounts or local dev database');
+  assert.ok(!s.includes('GEMINI_API_KEY'), 'no prompt for a key the app never reads');
+});

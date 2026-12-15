@@ -51,7 +51,9 @@ test('reply: sends the key as Bearer, redacts ID numbers first, audits without p
 test('reply: no scope, the release gate, a provider error and an empty answer all refuse', async () => {
   const ok = (async () => reply('fine')) as unknown as typeof fetch;
   await assert.rejects(cloudReply('x', ok, ENV), /CLOUD_MODEL_SCOPE_REQUIRED/);
-  await assert.rejects(withIntelligenceScope(scope([]), () => cloudReply('x', ok, { ...ENV, CLAIMTRACE_DATA_MODE: 'insurer' })), /LIVE_DATA_RELEASE_BLOCKED/);
+  await assert.rejects(withIntelligenceScope(scope([]), () => cloudReply('x', ok, { ...ENV, CLAIMTRACE_DATA_MODE: 'insurer' })), /INSURER_MODE_NOT_SAFE/, 'insurer data without its security settings');
+  await assert.rejects(withIntelligenceScope(scope([]), () => cloudReply('x', ok, { ...ENV, CLAIMTRACE_DATA_MODE: 'live' })), /LIVE_DATA_RELEASE_BLOCKED/, 'an unknown data mode');
+  assert.equal((await withIntelligenceScope(scope([]), () => cloudReply('x', ok, { ...ENV, CLAIMTRACE_DATA_MODE: 'insurer', DATABASE_URL: 'postgres://ct:pw@db.example.invalid:5432/ct?sslmode=verify-full', NAHASHIELD_LOGIN: 'on', NAHASHIELD_AUTH_SECRET: 'Synthetic-Zq8xR2mL5vT9kP3wN7hJ4bF6cY1dG0sA', NODE_ENV: 'production' }))).text, 'fine', 'a secured insurer server gets its draft');
   await assert.rejects(withIntelligenceScope(scope([]), () => cloudReply('x', (async () => reply('no', 401)) as unknown as typeof fetch, ENV)), /CLOUD_MODEL_HTTP_401/);
   await assert.rejects(withIntelligenceScope(scope([]), () => cloudReply('x', (async () => reply('  ')) as unknown as typeof fetch, ENV)), /CLOUD_MODEL_INVALID_OUTPUT/);
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { authHeader } from '../auth/clientAuth';
+import { authHeader, storedAuth } from '../auth/clientAuth';
 import type { RouteLight, HumanReviewStatus, EvidenceRef, Assessment } from '../engine/routing/types';
 import type { LightDisplay } from '../engine/routing/display';
 
@@ -67,8 +67,14 @@ export function setRoutingDeskRole(role: string): void {
   if (!authHeader().authorization && (cache.data || cache.error)) void reloadClaimRouting();
 }
 
-type State = { data: RoutingOverview | null; error: string; loading: boolean };
-let cache: State = { data: null, error: '', loading: false };
+/** Signed-in roles the server lets read claim routing (server/claimRouting.ts VIEW). A test keeps this
+ *  list equal to the server's permission table, so the two can never drift apart. */
+export const ROUTING_VIEW_ROLES: readonly string[] = ['assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive'];
+export const ROUTING_NOT_FOR_ROLE = 'Claim routes are shown to claims, investigation, finance, compliance, legal and executive roles. Administrators set up users and settings; to see routes, add yourself a second login with one of those roles in Settings.';
+const roleCannotSeeRouting = () => { const a = storedAuth(); return !!a && !ROUTING_VIEW_ROLES.includes(a.role); };
+
+type State = { data: RoutingOverview | null; error: string; loading: boolean; notForRole: string };
+let cache: State = { data: null, error: '', loading: false, notForRole: '' };
 let cacheToken = '';
 const tokenNow = () => authHeader().authorization ?? '';
 const subs = new Set<(s: State) => void>();
@@ -85,15 +91,18 @@ async function errorText(r: Response): Promise<string> {
 
 export function reloadClaimRouting(): Promise<void> {
   if (inflight) return inflight;
-  set({ ...cache, loading: true });
   cacheToken = tokenNow();
+  // Asked only when this sign-in may see it: an administrator gets a calm note, not a refused request.
+  if (roleCannotSeeRouting()) { set({ data: null, error: '', loading: false, notForRole: ROUTING_NOT_FOR_ROLE }); return Promise.resolve(); }
+  set({ ...cache, loading: true });
   inflight = (async () => {
     try {
       const r = await fetch('/api/v1/claim-routing/overview', { headers: readHeaders() });
-      if (!r.ok) { set({ data: null, error: await errorText(r), loading: false }); return; }
-      set({ data: await r.json() as RoutingOverview, error: '', loading: false });
+      if (r.status === 403) { set({ data: null, error: '', loading: false, notForRole: ROUTING_NOT_FOR_ROLE }); return; }
+      if (!r.ok) { set({ data: null, error: await errorText(r), loading: false, notForRole: '' }); return; }
+      set({ data: await r.json() as RoutingOverview, error: '', loading: false, notForRole: '' });
     } catch {
-      set({ data: null, error: 'The ClaimTrace server could not be reached, so claim routing did not load.', loading: false });
+      set({ data: null, error: 'The ClaimTrace server could not be reached, so claim routing did not load.', loading: false, notForRole: '' });
     } finally { inflight = null; }
   })();
   return inflight;
@@ -104,8 +113,8 @@ export function useClaimRouting() {
   React.useEffect(() => {
     subs.add(setS);
     // A different sign-in never sees the previous user's routing.
-    if (cacheToken !== tokenNow()) set({ data: null, error: '', loading: false });
-    if (!cache.data && !cache.loading) void reloadClaimRouting();
+    if (cacheToken !== tokenNow()) set({ data: null, error: '', loading: false, notForRole: '' });
+    if (!cache.data && !cache.loading && !cache.notForRole) void reloadClaimRouting();
     return () => { subs.delete(setS); };
   }, []);
   const byClaim = React.useMemo(() => new Map((s.data?.claims ?? []).map((c) => [c.claim_ref, c])), [s.data]);

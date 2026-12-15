@@ -2,12 +2,15 @@
 //   "server.ts around 326-340: the signed-out visitor bypass is not conditioned on
 //    CLAIMTRACE_DATA_MODE, so a host in insurer mode would serve the full claim book to
 //    anonymous requests."
-// Verdict: the first half is TRUE (the visitorOpen list does not check the data mode); the
-// consequence is REFUTED on two independent grounds, each checked here by a test that fails if it
-// stops being true:
-//   A. An insurer-mode host refuses to start: server.ts calls assertEvaluationRelease() before any
-//      /api route exists, and that call throws for any data mode but "synthetic".
-//   B. Even past that gate, an anonymous request never reaches an insurer's workspace or the
+// Status (14 Dec 2026): FIXED. Insurer mode is now a supported, unlocked mode, so the finding is
+// closed in the code itself rather than by the old start-up refusal. Each point is checked here
+// by a test that fails if it stops being true:
+//   Fix. Both visitor lists (visitorOpen and visitorSample) are limited to sample-data hosts, so on
+//      an insurer-data host every signed-out /api call needs sign-in.
+//   A. An insurer-mode host starts only with its security controls in place: server.ts calls
+//      assertEvaluationRelease() before any /api route exists, and that call throws for an unknown
+//      mode, or for insurer mode without PostgreSQL, sign-in, a strong secret and a production build.
+//   B. Even past those gates, an anonymous request never reaches an insurer's workspace or the
 //      shared original store: workspaceIsolation gives every request without a signed-in user a
 //      brand-new random visitor workspace, and a forged workspace cookie is refused.
 // Fictional data only. Nothing leaves the machine.
@@ -22,21 +25,25 @@ import { rateLimit } from 'express-rate-limit';
 const server = fs.readFileSync('server.ts', 'utf8');
 const lineOf = (needle: string) => server.split('\n').findIndex((l) => l.includes(needle)) + 1;
 
-test('fact: the visitorOpen list does not check the data mode, while visitorSample does', () => {
+test('fix: both signed-out visitor lists are limited to sample-data hosts', () => {
   const open = lineOf('const visitorOpen=');
   const sample = lineOf('const visitorSample=');
   assert.ok(open > 0 && sample > open, 'both visitor lists are where the report says');
-  const openBlock = server.split('\n').slice(open - 1, open + 3).join('\n');
-  assert.doesNotMatch(openBlock, /CLAIMTRACE_DATA_MODE|syntheticHost/, 'visitorOpen has no data-mode condition (the reported fact)');
+  assert.match(server.split('\n')[open - 1], /syntheticHost&&/, 'visitorOpen is limited to synthetic hosts');
   assert.match(server.split('\n')[sample - 1], /syntheticHost&&/, 'visitorSample is limited to synthetic hosts');
+  const def = lineOf('const syntheticHost=');
+  assert.ok(def > 0 && def < open, 'syntheticHost is decided before either list');
+  assert.match(server.split('\n')[def - 1], /syntheticData\(\)/, 'from the one data-mode helper (an unknown mode is never sample data)');
 });
 
-test('A. an insurer-mode host stops before any /api route is registered', async () => {
+test('A. an insurer-mode host starts only with its security controls, checked before any /api route', async () => {
   const gate = lineOf('assertEvaluationRelease();');
   const firstApi = lineOf("app.use('/api'");
   assert.ok(gate > 0 && firstApi > 0 && gate < firstApi, `the release gate (line ${gate}) runs before the first /api route (line ${firstApi})`);
   const { assertEvaluationRelease } = await import('../../server/releasePolicy');
-  for (const mode of ['insurer', 'live']) assert.throws(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: mode }), /LIVE_DATA_RELEASE_BLOCKED/);
+  assert.throws(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: 'live' }), /LIVE_DATA_RELEASE_BLOCKED/);
+  assert.throws(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: 'insurer' }), /INSURER_MODE_NOT_SAFE/);
+  assert.doesNotThrow(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: 'insurer', DATABASE_URL: 'postgres://ct:pw@db.example.invalid:5432/ct?sslmode=verify-full', NAHASHIELD_LOGIN: 'on', NAHASHIELD_AUTH_SECRET: 'Synthetic-Zq8xR2mL5vT9kP3wN7hJ4bF6cY1dG0sA', NODE_ENV: 'production' }));
 });
 
 test('B. in insurer mode an anonymous request gets a fresh visitor workspace, never an insurer workspace or the shared store', async () => {

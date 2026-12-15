@@ -25,3 +25,11 @@ a44b77c96d373baeff0ef557465f17f9d05befd3:dist/assets/index-DR6OE6uG.js:gcp-api-k
 a7e345afdeb97bd896e0f04eb2ffa6c45a88cfd5:tests/e2e/slack-post.spec.ts:slack-webhook-url:78
 # Made-up provider key in a test (secret-key-0123456789), renamed to Synthetic-key-0123456789 in the next commit.
 9c5c6d34c9b895a86124021c0bf25bdfc496b21e:server/providerHub.test.ts:generic-api-key:140
+# 14 Dec 2026, commit e67abed: made-up NAHASHIELD_AUTH_SECRET test values (no real secret; never used outside tests). Renamed to the allowed Synthetic- form in the next commit; listed here by exact fingerprint.
+e67abed15b8103fcba1a78c48361ca78d22ca7c6:server/aiDraft.test.ts:generic-api-key:20
+e67abed15b8103fcba1a78c48361ca78d22ca7c6:server/cloudIntelligence.test.ts:generic-api-key:56
+e67abed15b8103fcba1a78c48361ca78d22ca7c6:server/dataMode.test.ts:generic-api-key:38
+e67abed15b8103fcba1a78c48361ca78d22ca7c6:server/dataMode.test.ts:generic-api-key:8
+e67abed15b8103fcba1a78c48361ca78d22ca7c6:server/modelPolicy.test.ts:generic-api-key:26
+e67abed15b8103fcba1a78c48361ca78d22ca7c6:tests/ci-gates/delivery-baseline.spec.ts:generic-api-key:55
+e67abed15b8103fcba1a78c48361ca78d22ca7c6:tests/ci-gates/security-finding-visitor-bypass.spec.ts:generic-api-key:46

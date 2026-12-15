@@ -117,6 +117,8 @@ const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
 const now = () => new Date().toISOString();
 const positiveCents = (n: unknown): n is number => isCents(n) && n > 0;
 const boundedReference = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= 256 && !/[\u0000-\u001f\u007f]/.test(v);
+const MAX_NOTE_CHARS = 10_000;
+const NOTE_VISIBILITY = new Set(['internal']);
 // Bounded metadata registration, not an upload/original-content attestation.
 const MAX_CLAIM_DOCUMENTS = 256;
 type DocumentMetadata = { document_type: string; storage_reference?: string; sha256_hash?: string };
@@ -359,12 +361,16 @@ export function workspaceApiRoutes(): express.Router {
 
   // 2.1 Create claim
   r.post('/claims', (req, res) => {
-    const s = authorize(req, res, ['submit_claim', 'escalate_claim']); if (!s) return;
+    const s = authorize(req, res, ['submit_claim', 'escalate_claim', 'register_claim']); if (!s) return;
     const b = req.body ?? {};
     if (!b.policy_id || !positiveCents(b.amount_claimed_cents)) {
       return err(res, 400, 'VALIDATION_ERROR', 'One or more fields are invalid.', [{ field: 'amount_claimed_cents', issue: 'must_be_positive_integer' }]);
     }
     if (!boundedReference(b.claim_type)) return err(res, 400, 'INVALID_CLAIM_TYPE', 'claim_type must be a bounded nonblank string without control characters.');
+    // Optional reference fields must be short text when given (an object here used to be stored as-is).
+    for (const field of ['deceased_person_id', 'claimant_person_id', 'date_of_death', 'channel', 'agent_id'] as const) {
+      if (b[field] !== undefined && b[field] !== null && !boundedReference(b[field])) return err(res, 400, 'VALIDATION_ERROR', 'One or more fields are invalid.', [{ field, issue: 'must_be_short_text' }]);
+    }
     const documentInputs: unknown = b.documents === undefined ? [] : b.documents;
     if (!Array.isArray(documentInputs) || documentInputs.length > MAX_CLAIM_DOCUMENTS || !documentInputs.every(validDocumentMetadata)) return err(res, 400, 'INVALID_DOCUMENT_METADATA', 'documents must be an array of at most 256 valid registrations: bounded document_type, optional bounded storage_reference and full SHA-256 metadata; document_id is server-issued.');
     const additions: unknown = b.required_documents;
@@ -817,6 +823,9 @@ export function workspaceApiRoutes(): express.Router {
     const b = (req.body ?? {}) as Record<string, unknown>;
     const blocked = ['status', 'amount_approved_cents', 'amount_paid_cents', 'fraud_risk_score', 'duplicate_risk_score', 'clock_status'].filter((f) => f in b);
     if (blocked.length) return err(res, 400, 'FIELD_NOT_PATCHABLE', `These fields change only through their own endpoints: ${blocked.join(', ')}.`);
+    for (const field of ['owner_id', 'agent_id', 'channel'] as const) {
+      if (b[field] !== undefined && !boundedReference(b[field])) return err(res, 400, 'VALIDATION_ERROR', 'One or more fields are invalid.', [{ field, issue: 'must_be_short_text' }]);
+    }
     const changed: string[] = [];
     if (typeof b.owner_id === 'string') { c.owner_id = b.owner_id; changed.push('owner_id'); }
     if (typeof b.agent_id === 'string') { c.agent_id = b.agent_id; changed.push('agent_id'); }
@@ -843,7 +852,11 @@ export function workspaceApiRoutes(): express.Router {
     const { c, s } = got;
     const b = req.body ?? {};
     if (!b.note_type || !b.content) return err(res, 400, 'VALIDATION_ERROR', 'note_type and content are required.');
-    const n = { note_id: nid('nte'), note_type: String(b.note_type), content: String(b.content), visibility: String(b.visibility ?? 'internal'), author_id: s.user_id, created_at: now() };
+    // Bounded (torture test 14 Dec 2026: a 200 KB note and any visibility word were stored as given).
+    if (!boundedReference(b.note_type)) return err(res, 400, 'VALIDATION_ERROR', 'One or more fields are invalid.', [{ field: 'note_type', issue: 'must_be_short_text' }]);
+    if (typeof b.content !== 'string' || b.content.length > MAX_NOTE_CHARS) return err(res, 400, 'VALIDATION_ERROR', `A note can be up to ${MAX_NOTE_CHARS.toLocaleString('en-ZA')} characters.`, [{ field: 'content', issue: 'too_long' }]);
+    if (b.visibility !== undefined && !NOTE_VISIBILITY.has(String(b.visibility))) return err(res, 400, 'VALIDATION_ERROR', 'Notes are internal to your organisation.', [{ field: 'visibility', issue: 'must_be_internal' }]);
+    const n = { note_id: nid('nte'), note_type: b.note_type, content: b.content, visibility: 'internal', author_id: s.user_id, created_at: now() };
     c.notes.push(n);
     res.status(201).json(n);
   });
@@ -1657,7 +1670,7 @@ export function openApiSpec() {
     openapi: '3.0.3',
     info: { title: 'ClaimTrace workspace API', version: 'pilot-ready', description: 'Sample data only. Humans decide; adverse actions need approval; notifications are drafts only; sending is disabled. Money is integer cents.' },
     paths: {
-      '/claims': { post: p('Create a claim', ['submit_claim']), get: p('List claims', ['view_own_claim']) },
+      '/claims': { post: p('Create a claim', ['submit_claim', 'escalate_claim', 'register_claim']), get: p('List claims', ['view_own_claim']) },
       '/claims/{claimId}': { get: p('Get a claim', ['view_own_claim']), patch: p('Patch owner_id/agent_id/channel only', ['escalate_claim']) },
       '/claims/{claimId}/audit': { get: p('Claim audit trail', ['view_audit_log']) },
       '/claims/{claimId}/assignment': { post: p('Assign a claim', ['escalate_claim']) },

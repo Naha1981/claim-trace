@@ -18,8 +18,9 @@
 // - The bridge answers within 25 seconds or says it ran out of time (504).
 // - One audit row per call in the organisation's store: who, which claim, which
 //   playbook, outcome. No prompt text, no answer text, no key.
-// - AI drafts run only on synthetic data: the model reader refuses on a real
-//   insurer's data host, and the bridge then refuses too (ClaimTrace's rules answer).
+// - AI drafts run on sample data, or on the insurer's own data when the server's
+//   security settings are in place (server/dataMode.ts). Otherwise the model reader
+//   refuses and the bridge refuses too (ClaimTrace's rules answer).
 
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -32,6 +33,8 @@ import { loadClaimsPackage, PLAYBOOK_MAP, playbookFor, type LoadedPackage, type 
 import { withIntelligenceScope } from './localIntelligence';
 import { runFreeModelChain } from './freeModelChain';
 import { redactPii } from '../src/lib/voice/piiRedact';
+import { syntheticData } from './dataMode';
+import { plainModelError } from './cloudIntelligence';
 
 export type BridgeModel = (prompt: string) => Promise<{ text: string; provider: string; model: string }>;
 export type RunAsTenant = <T>(tenantId: string, run: (ctx: { store: NahaShieldStore; workspaceId: string }) => Promise<T>) => Promise<T>;
@@ -56,10 +59,11 @@ const ROLE_FOR = (role: string): RoleId => role as RoleId;
 const REF = /^[A-Za-z0-9_-]{3,64}$/;
 const yes = (v: unknown) => (v ? 'yes' : 'no');
 
-/** The claim as the prompt sees it: the record's own fields, labelled as fictional data, never more. */
+/** The claim as the prompt sees it: the record's own fields, labelled with which data it is, never more. */
 function caseFacts(c: Record<string, unknown>, source: 'claims_queue' | 'case_workspace'): string {
+  const which = syntheticData() ? 'SYNTHETIC DATA, no real people' : 'the organisation\'s own claim data';
   if (source === 'claims_queue') {
-    return [`Claim ${c.claim_id} (from this organisation's claims queue; SYNTHETIC DATA, no real people).`,
+    return [`Claim ${c.claim_id} (from this organisation's claims queue; ${which}).`,
       `Policy ${c.policy_ref}; deceased alias ${c.deceased_alias}; submitted ${c.submitted_at}; status ${c.status}.`,
       `Days from death to registration: ${c.death_to_reg_days}. Days from policy start to death: ${c.inception_to_death_days}.`,
       `BI-1663 box 24 word-of-mouth: ${yes(c.bi1663_box24_word_of_mouth)}. Living-person signal: ${yes(c.living_person_signal)}. Home Affairs office outlier: ${yes(c.dha_office_outlier)}.`,
@@ -70,7 +74,7 @@ function caseFacts(c: Record<string, unknown>, source: 'claims_queue' | 'case_wo
   const docs = Array.isArray(c.documents) ? c.documents.length : 0;
   const findings = Array.isArray(c.document_findings) ? c.document_findings.length : 0;
   const open = Array.isArray(c.indicators) ? (c.indicators as { status?: string }[]).filter((i) => i.status === 'open').length : 0;
-  return [`Claim ${c.claim_id} (from this organisation's case workspace; SYNTHETIC DATA, no real people).`,
+  return [`Claim ${c.claim_id} (from this organisation's case workspace; ${which}).`,
     `Status ${c.status}; regulated clock ${c.clock_status}, due ${c.clock_due_at ?? 'not started'}; date of death ${c.date_of_death ?? 'not given'}.`,
     `${docs} document(s) on file, ${findings} document finding(s), ${open} open indicator(s).`].join('\n');
 }
@@ -188,11 +192,11 @@ export function claimsAgentsBridgeRoutes(deps: BridgeDeps): express.Router {
           await audit('ok', 'OK');
           return { status: 200, body: { ...answer, playbook: named, model: `${reply.provider} · ${reply.model}`.slice(0, 120), case_ref: caseRef, label: 'AI draft for human review' } };
         } catch (e) {
-          const raw = String((e as Error)?.message ?? '');
+          const raw = String((e as Error)?.message ?? '').split(':')[0];
           const code = /^[A-Z][A-Z0-9_]{2,60}$/.test(raw) ? raw : 'MODEL_UNAVAILABLE';
           await audit('failed', code).catch(() => {});
-          const status = code === 'BRIDGE_DEADLINE' ? 504 : /^LIVE_DATA_RELEASE_BLOCKED/.test(code) ? 403 : 503;
-          return { status, body: { error: status === 504 ? 'The playbook did not finish within 25 seconds.' : status === 403 ? 'AI drafts run only on synthetic data; on a real insurer\'s data the AI connection refuses by design.' : 'The AI model did not write an answer.', code, playbook: named } };
+          const status = code === 'BRIDGE_DEADLINE' ? 504 : /^(LIVE_DATA_RELEASE_BLOCKED|INSURER_MODE_NOT_SAFE)/.test(code) ? 403 : 503;
+          return { status, body: { error: status === 504 ? 'The playbook did not finish within 25 seconds.' : status === 403 ? plainModelError(code) : 'The AI model did not write an answer.', code, playbook: named } };
         } finally { clearTimeout(timer); }
       });
     } catch (e) {

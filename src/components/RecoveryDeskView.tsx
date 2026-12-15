@@ -19,6 +19,7 @@ import type {
 import { apiFetch, formatZar } from '../utils/format';
 import { TRACING_SOURCES } from '../lib/engine/tracingSources';
 import { buildLegalPack } from '../lib/engine/legalPack';
+import { useDataMode } from '../lib/uiSettings';
 import { safeErrorText } from '../lib/friendlyError';
 
 interface RecoveryDeskViewProps {
@@ -40,6 +41,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
   onCaseAdded,
   onDecisionRecorded,
 }) => {
+  const ownData = useDataMode() === 'insurer';
   const [detailTab,setDetailTab]=React.useState(()=>typeof window!=='undefined'&&window.location.hash==='#tracing'?'tracing':'overview');
   const detailTabs=[['overview','Overview'],['assets','Assets & legal'],['scenario','Recovery scenarios'],['handover','Draft handover'],['decision','Human decisions'],['tracing','Tracing & ranking']];
   const [filter, setFilter] = React.useState<TriageFilter>('all');
@@ -683,9 +685,9 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
 
             {/* Legal pack · sample drafts generated from case data */}
             <div className="space-y-2">
-              <h3 className="font-semibold">Legal pack · sample drafts</h3>
-              <p className="text-xs text-slate-400">Generated from this case's synthetic data. Sample drafts only, not legal advice; the insurer's legal panel must review before any use.</p>
-              {buildLegalPack(selectedCase).map((doc) => (
+              <h3 className="font-semibold">{ownData ? 'Legal pack · drafts' : 'Legal pack · sample drafts'}</h3>
+              <p className="text-xs text-slate-400">{ownData ? 'Generated from this case\'s data. Drafts only, not legal advice; your legal panel must review and sign before any use.' : 'Generated from this case\'s synthetic data. Sample drafts only, not legal advice; the insurer\'s legal panel must review before any use.'}</p>
+              {buildLegalPack(selectedCase, ownData).map((doc) => (
                 <details key={doc.kind} className="rounded border border-slate-800 px-3 py-2">
                   <summary className="cursor-pointer text-sm">{doc.title}</summary>
                   <pre className="mt-2 whitespace-pre-wrap text-xs text-slate-300 max-h-72 overflow-y-auto">{doc.body}</pre>

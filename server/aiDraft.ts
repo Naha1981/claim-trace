@@ -1,6 +1,6 @@
 // One door for "AI draft for human review" across the Assistant, Ask the team and team rooms,
 // plus the admin "Test connection". Every draft goes through the existing gated path
-// (runFreeModelChain → cloudReply / localSdkReply): signed-in only, synthetic data only,
+// (runFreeModelChain → cloudReply / localSdkReply): signed-in only, on sample data or the insurer's own data,
 // ID numbers, phone numbers, email addresses and bank account numbers removed first (names are not),
 // one audit entry without the prompt or the key. The key never leaves the server.
 import express from 'express';
@@ -10,6 +10,8 @@ import { modelMode } from './modelPolicy';
 import { cloudConnectionTest, cloudModelConfig, cloudModelStatus, lastCloudOutcome, plainModelError, sameModel } from './cloudIntelligence';
 import { localModelConfig } from './localIntelligence';
 import { runFreeModelChain } from './freeModelChain';
+import { insurerData, syntheticData } from './dataMode';
+import { assertEvaluationRelease } from './releasePolicy';
 
 export const AI_DRAFT_LABEL = 'AI draft for human review';
 export type DraftReply = { text: string; provider: string; model: string };
@@ -17,7 +19,9 @@ export type ModelReply = (prompt: string) => Promise<DraftReply>;
 
 /** Is an AI draft possible on this server right now? Never reveals the key. */
 export function aiDraftReady(env: NodeJS.ProcessEnv = process.env): { ready: boolean; reason: 'no_connection' | 'not_synthetic' | null } {
-  if ((env.CLAIMTRACE_DATA_MODE || 'synthetic') !== 'synthetic') return { ready: false, reason: 'not_synthetic' };
+  // Sample data, or the insurer's own data on a server with its security settings in place.
+  // Redaction always runs first (cloudIntelligence).
+  try { assertEvaluationRelease(env); } catch { return { ready: false, reason: 'not_synthetic' }; }
   let mode: string;
   try { mode = modelMode(env); } catch { return { ready: false, reason: 'no_connection' }; }
   try {
@@ -32,7 +36,7 @@ export async function draftForSignedIn(req: express.Request, prompt: string, mod
   // A person's own sign-in token only: a shared access code is not a person and names no organisation.
   if (authUserOf(req)?.via !== 'token') throw new Error(plainModelError('CLOUD_MODEL_SIGN_IN_REQUIRED'));
   const ready = aiDraftReady(env);
-  if (!ready.ready) throw new Error(plainModelError(ready.reason === 'not_synthetic' ? 'LIVE_DATA_RELEASE_BLOCKED' : 'CLOUD_MODEL_CONFIG_REQUIRED'));
+  if (!ready.ready) throw new Error(plainModelError(ready.reason === 'not_synthetic' ? (insurerData(env) ? 'INSURER_MODE_NOT_SAFE' : 'LIVE_DATA_RELEASE_BLOCKED') : 'CLOUD_MODEL_CONFIG_REQUIRED'));
   try { return await model(prompt); }
   catch (e) { throw new Error(plainModelError(String((e as Error).message ?? ''))); }
 }
@@ -52,7 +56,9 @@ export function aiStatus(env: NodeJS.ProcessEnv = process.env) {
     ...base,
     setting_read_at: SERVER_STARTED_AT,
     drafts_ready: aiDraftReady(env).ready,
-    synthetic_only: true,
+    synthetic_only: syntheticData(env),
+    data_mode: insurerData(env) ? 'insurer' : 'synthetic',
+    redaction: 'ID numbers, phone numbers, email addresses and bank account numbers are removed before any prompt leaves the server',
     last_call: last ? {
       ok: last.ok, at: last.at, code: last.code ?? null,
       requested_model: last.requested_model ?? null,

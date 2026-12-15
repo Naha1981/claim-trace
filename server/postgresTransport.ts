@@ -18,7 +18,11 @@ export function verifiedPostgresConfig(connectionString: string | undefined, caP
     const port = url.port ? Number(url.port) : 5432;
     if (!host || /[%/\\\s\0]/.test(host) || !user || !password || !database || url.pathname.slice(1).includes('/') || [user, password, database].some(v => v.includes('\0')) || !Number.isInteger(port) || port < 1 || port > 65535) throw Error();
     const params = [...url.searchParams];
-    if (params.length > 1 || params.some(([key, value]) => key !== 'sslmode' || value !== 'verify-full')) throw Error();
+    // verify-full checks the certificate chain and the host name. verify-ca (only with an explicit
+    // CA certificate, never the system store) checks the chain against that CA but not the host name.
+    if (params.length > 1 || params.some(([key, value]) => key !== 'sslmode' || (value !== 'verify-full' && value !== 'verify-ca'))) throw Error();
+    const verifyCaOnly = params.some(([, value]) => value === 'verify-ca');
+    if (verifyCaOnly && caPem === undefined) throw Error();
     // CA material is supplied explicitly per connection role, never as a URL
     // path. Validate every PEM block; the system trust store is used if absent.
     if (caPem !== undefined) {
@@ -28,7 +32,7 @@ export function verifiedPostgresConfig(connectionString: string | undefined, caP
     }
     return {
       host, port, user, password, database,
-      ssl: { rejectUnauthorized: true, checkServerIdentity, minVersion: 'TLSv1.2', ...(caPem === undefined ? {} : { ca: caPem }) },
+      ssl: { rejectUnauthorized: true, checkServerIdentity: verifyCaOnly ? () => undefined : checkServerIdentity, minVersion: 'TLSv1.2', ...(caPem === undefined ? {} : { ca: caPem }) },
       sslnegotiation: 'postgres', connectionTimeoutMillis: 10000, query_timeout: 15000, max: 3,
     };
   } catch {

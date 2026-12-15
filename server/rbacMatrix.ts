@@ -68,6 +68,10 @@ export type Capability =
   | 'red_review_clear'
   | 'red_review_act'
   | 'amber_review_act'
+  // Insurer staff registering a claim from their own claims system or file
+  // (POST /api/v1/claims). Separate from submit_claim, which is a beneficiary's
+  // or agent's own lodgement and also gates appeals.
+  | 'register_claim'
   | 'record_payment_status';
 
 type Row = Partial<Record<SpecRole, Access>>;
@@ -131,6 +135,8 @@ export const RBAC_MATRIX: Record<Capability, Row> = {
   amber_review_act: { assessor: 'yes', claims_manager: 'yes', investigator: 'yes', senior_investigator: 'yes', head_of_recoveries: 'yes' },
   // Recording the insurer's own payment event (synthetic). ClaimTrace never pays.
   record_payment_status: { claims_manager: 'yes', finance: 'yes' },
+  // The same staff who may upload a claims file may register one claim through the API.
+  register_claim: { insurer_admin: 'yes', claims_manager: 'yes', assessor: 'yes', investigator: 'yes', senior_investigator: 'yes', head_of_recoveries: 'yes' },
 };
 
 export function can(role: SpecRole, capability: Capability): boolean {

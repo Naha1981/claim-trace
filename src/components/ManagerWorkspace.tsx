@@ -12,6 +12,7 @@ import {DecisionForm} from './SixMonthReviewPanel';
 import {applyDecisions,OUTCOME_LABELS,type Decision,type Decisions,type SixMonthReview,type SuspiciousClaim} from '../lib/engine/sixMonthReview';
 import {insurerKpis,ledgerByMonth,applyLedger,replayLedger,sampleLedgerEvents,EVENT_LABELS,type LedgerEvent,type LedgerEventType} from '../lib/engine/claimLedger';
 import type {NavRoute} from '../routes';
+import { authHeader } from '../lib/auth/clientAuth';
 
 // Manager view: five areas, one idea per screen, little text.
 // Data is the labelled synthetic six-month book. Decisions and money events share
@@ -60,7 +61,7 @@ export function ManagerWorkspace({onNavigate,savedZar,recoveredZar}:{onNavigate:
  const[open,setOpen]=React.useState('');
  const[all,setAll]=React.useState(false);
  const[navOpen,setNavOpen]=React.useState(false);
- React.useEffect(()=>{fetch('/api/leakage/six-month-demo').then(async r=>{const b=await r.json().catch(()=>({}));if(!r.ok)throw Error((b as {error?:string}).error||'api unavailable');setBase((b as {review:SixMonthReview}).review);}).catch(e=>setError('Could not load the sample book: '+(e as Error).message));},[]);
+ React.useEffect(()=>{fetch('/api/leakage/six-month-demo',{headers:authHeader()}).then(async r=>{const b=await r.json().catch(()=>({}));if(!r.ok)throw Error((b as {error?:string}).error||'api unavailable');setBase((b as {review:SixMonthReview}).review);}).catch(e=>setError('Could not load the sample book: '+(e as Error).message));},[]);
  const setD=(next:Decisions)=>canChange()&&decisionStore.saveDecisions(next);
  const decided=React.useMemo(()=>base?applyDecisions(base,decisions):null,[base,decisions]);
  const ledger=React.useMemo(()=>decided?replayLedger(decided,decisions,events):null,[decided,decisions,events]);

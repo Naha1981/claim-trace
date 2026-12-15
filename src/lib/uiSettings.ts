@@ -14,6 +14,11 @@ declare const __CT_AGENTS_MENU_DEFAULT__: string | undefined;
 const BUILD_DEFAULT: AgentsMenu = typeof __CT_AGENTS_MENU_DEFAULT__ === 'string' && __CT_AGENTS_MENU_DEFAULT__ === 'off' ? 'off' : 'on';
 
 let state: AgentsMenu = BUILD_DEFAULT;
+
+/** Which data the screens show: sample data, or the insurer's own claims (server/dataMode.ts). */
+export type DataMode = 'synthetic' | 'insurer';
+declare const __CT_DATA_MODE_DEFAULT__: string | undefined;
+let dataModeState: DataMode = typeof __CT_DATA_MODE_DEFAULT__ === 'string' && __CT_DATA_MODE_DEFAULT__ === 'insurer' ? 'insurer' : 'synthetic';
 let started = false;
 const listeners = new Set<() => void>();
 const set = (s: AgentsMenu) => { state = s; listeners.forEach((l) => l()); };
@@ -24,7 +29,10 @@ function load() {
   if (typeof fetch !== 'function') return;
   fetch('/api/ui-settings', { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-    .then((j: { ai_agents_menu?: string }) => { if (j.ai_agents_menu === 'on' || j.ai_agents_menu === 'off') set(j.ai_agents_menu); })
+    .then((j: { ai_agents_menu?: string; data_mode?: string }) => {
+      if (j.data_mode === 'insurer' || j.data_mode === 'synthetic') dataModeState = j.data_mode;
+      if (j.ai_agents_menu === 'on' || j.ai_agents_menu === 'off') set(j.ai_agents_menu); else set(state);
+    })
     .catch(() => { /* keep the starting value */ });
 }
 
@@ -36,6 +44,19 @@ export function useAgentsMenu(): AgentsMenu {
     () => state,
   );
 }
+
+/** 'insurer' when the screens show the insurer's own claims: sample-data labels are then hidden. */
+export function useDataMode(): DataMode {
+  React.useEffect(load, []);
+  return React.useSyncExternalStore(
+    (l) => { listeners.add(l); return () => { listeners.delete(l); }; },
+    () => dataModeState,
+    () => dataModeState,
+  );
+}
+
+/** For tests only. */
+export function __setDataModeForTest(m: DataMode) { started = true; dataModeState = m; set(state); }
 
 /** For tests only. */
 export function __setAgentsMenuForTest(s: AgentsMenu) { started = true; set(s); }

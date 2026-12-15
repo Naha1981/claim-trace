@@ -9,6 +9,10 @@ import { ForensicStore } from './server/forensicStore';
 import { VerificationStore, verificationCostRoutes } from './server/verificationCosts';
 import { providerHubRoutes } from './server/providerHub';
 import { assertEvaluationRelease } from './server/releasePolicy';
+import { syntheticData, insurerData } from './server/dataMode';
+import { assertRowLevelSecurity } from './server/rlsStartupCheck';
+import { verifiedPostgresConfig } from './server/postgresTransport';
+import { bodyErrorResponse, apiNotFound, hsts, frameGuard, stopExitCode } from './server/httpHardening';
 import { acquireDatabaseLock, acquireLease, databaseLockMode, SecondInstanceError } from './server/singleInstance';
 import {graphRoutes} from './server/syntheticGraph';
 import { historicalAuditJobs } from './server/historicalAuditJobs';
@@ -27,6 +31,7 @@ import {agentsApiRoutes, initAgentsPersistence, roomBridgeReply} from './server/
 import {schedulerRoutes, startScheduler} from './server/scheduler';
 import {popiaRoutes, initPopiaPersistence} from './server/popiaApi';
 import {observabilityRoutes, initObservabilityPersistence, logServerError} from './server/observabilityApi';
+import {activityAnalyticsRoutes} from './server/activityAnalytics';
 import {identityRoutes, initIdentityPersistence, initIdentityDb, identityOverview, enforceIdentitySession} from './server/identity';
 import { openCoreDb } from './server/coreDb';
 import { startPartyCards, partyRoutes, captureUploadParties, captureLodgeParties } from './server/partyCards';
@@ -312,6 +317,8 @@ async function startServer() {
   app.disable('x-powered-by');
   app.set('trust proxy',1);
   app.use((_req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin'); next(); });
+  app.use(hsts());
+  app.use(frameGuard());
   app.use(storeFaultResponses());
   app.use(express.json({ limit: '8mb' }));
 
@@ -352,14 +359,15 @@ async function startServer() {
     // Signed-out visitors may open the sample landing and run the built-in fictional checks.
     // Only these exact calls; they run in an isolated synthetic workspace (never a tenant's).
     // A request that carries credentials still goes through normal sign-in checks.
-    const visitorOpen=!req.headers.authorization&&!req.headers['x-nahashield-access-code']&&(
+    // On an insurer-data server there is no sample landing: everything needs sign-in.
+    const syntheticHost=syntheticData();
+    const visitorOpen=syntheticHost&&!req.headers.authorization&&!req.headers['x-nahashield-access-code']&&(
       (req.method==='GET'&&['/workspace','/state','/leakage/six-month-demo','/intake/profiles','/tools/status'].includes(req.path))||
       (req.method==='GET'&&/^\/claims\/[A-Za-z0-9_-]+\/agent-context$/.test(req.path))||
       (req.method==='POST'&&['/workforce/register','/workforce/communications','/audit/view'].includes(req.path)));
     if(visitorOpen)return next();
     // Read-only sample views and the fictional address walkthrough, for signed-out
     // visitors on a synthetic-data host only. Never opened when real insurer data is allowed.
-    const syntheticHost=(process.env.CLAIMTRACE_DATA_MODE||'synthetic')!=='insurer';
     const visitorSample=syntheticHost&&!req.headers.authorization&&!req.headers['x-nahashield-access-code']&&(
       (req.method==='GET'&&VISITOR_SAMPLE_READS.includes(req.path))||
       (req.method==='GET'&&/^\/rooms(\/[a-z0-9-]{1,40}\/(messages|stream))?$/.test(req.path))||
@@ -448,6 +456,8 @@ async function startServer() {
   app.use('/api/v1', schedulerRoutes());
   app.use('/api/v1', popiaRoutes());
   app.use('/api/v1', observabilityRoutes());
+  // Work analytics from the signed-in organisation's own audit trail (counts only; admin roles).
+  app.use('/api/v1/analytics', activityAnalyticsRoutes({ snapshot: () => store.getSnapshot() as never }));
   if (process.env.NAHASHIELD_SCHEDULER !== 'off') startScheduler(process.env.NAHASHIELD_SCHEDULER_TENANT ?? 'ten_demo');
   app.use('/api/ops', incidentControlRoutes());
   // Synthetic test inbox: in-memory, no external sends. Auth = the shared private reviewer session; no header-based roles.
@@ -1535,6 +1545,9 @@ async function startServer() {
   });
 
   // Vite middleware in dev, static dist/ in production
+  // Any /api address no route answered gets a JSON 404, never the web page.
+  app.use('/api', apiNotFound);
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -1555,6 +1568,7 @@ async function startServer() {
     });
     const readable:Record<string,string>={'/review':'workforce'};
     app.get(['/review','/review/:module'],(req,res)=>{
+      if(!syntheticData())return res.redirect(302,'/login'); // insurer service: no fictional public sample
       const module=req.params.module||readable[req.path]||'workforce';
       const snapshot=renderToString(React.createElement(PublicReview,{module}));
       const html=readFileSync(path.join(distDir,'index.html'),'utf8').replace('<html lang="en">','<html lang="en" data-theme="light">').replace(ROOT_SLOT,'<div id="root">'+snapshot+'</div>');
@@ -1570,12 +1584,25 @@ async function startServer() {
   // hashed, never stored) and the caller gets a neutral 500. The claim can
   // still be worked manually.
   app.use((err: Error, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    // Request-body problems are the caller's, not ours: say what was wrong (413/400), log nothing.
+    const bodyErr = res.headersSent ? null : bodyErrorResponse(err, req.path);
+    if (bodyErr) return res.status(bodyErr.status).json(bodyErr.body);
     const tenant = String(req.headers['x-tenant-id'] ?? 'ten_demo');
     logServerError(tenant, err?.message ?? 'unknown error', req.path, err?.stack);
     if (res.headersSent) return;
     if (isStoreFault(err)) return res.status(503).json({ error: STORE_FAULT_MESSAGE, code: 'STORAGE_PAUSED' });
     res.status(500).json({ error: { code: 'INTERNAL', message: 'Something went wrong on our side. It has been logged for a person to review.', request_id: res.getHeader('x-request-id') ?? null } });
   });
+
+  // Insurer data: confirm per-insurer separation is forced on every tenant table before serving anything.
+  if (insurerData()) {
+    const { Pool } = await import('pg');
+    const rlsPool = new Pool(verifiedPostgresConfig(process.env.DATABASE_URL, process.env.CLAIMTRACE_CORE_DB_CA_PEM));
+    try {
+      const checked = await assertRowLevelSecurity((sql) => rlsPool.query(sql) as never);
+      console.log(`[ClaimTrace] row-level security forced on all ${checked} tenant tables`);
+    } finally { await rlsPool.end(); }
+  }
 
   // ADR-006: the database lock is taken last, just before serving. On a zero-downtime deploy the new
   // server takes over and the old one stops cleanly (CLAIMTRACE_DB_LOCK=refuse makes it refuse instead).
@@ -1587,15 +1614,18 @@ async function startServer() {
   });
   let stopping = false;
   // Clean stop: stop taking requests, flush, close stores, exit 0. Exit 1 only when that fails or takes over 30 s.
+  let lockLost = false;
   const stop = () => {
     if (stopping) return; stopping = true;
     const deadline = setTimeout(() => process.exit(1), 30000); deadline.unref();
     httpServer.close(() => {
-      void (async () => { await flushBeforeExit?.(); await flushState(); await auditJobs.closeStore(); await dbLock?.release(); lease.release(); })().then(() => process.exit(0), () => process.exit(1));
+      void (async () => { await flushBeforeExit?.(); await flushState(); await auditJobs.closeStore(); await dbLock?.release(); lease.release(); })()
+        .then(() => process.exit(stopExitCode({ lockLost, flushed: true })), () => process.exit(stopExitCode({ lockLost, flushed: false })));
     });
   };
   process.once('SIGTERM', stop); process.once('SIGINT', stop);
-  onLockLost = stop;
+  // A lost database lock is a failure (exit 1), so the host restarts the service instead of leaving it down.
+  onLockLost = () => { lockLost = true; stop(); };
 }
 
 startServer().catch((err) => {

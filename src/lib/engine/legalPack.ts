@@ -1,6 +1,7 @@
 /**
- * Legal pack: sample draft documents generated from case data.
- * Every document is a SAMPLE DRAFT on synthetic data. Not legal advice.
+ * Legal pack: draft documents generated from case data. Not legal advice.
+ * On a sample-data server every document is labelled SAMPLE DRAFT - SYNTHETIC DATA;
+ * on an insurer's own data it is labelled DRAFT FOR LEGAL REVIEW.
  */
 import type { RecoveryCaseInput } from './types';
 
@@ -15,14 +16,17 @@ export interface LegalDoc {
   body: string;
 }
 
-const SAMPLE_BANNER =
+export const SAMPLE_BANNER =
   'SAMPLE DRAFT - SYNTHETIC DATA - NOT LEGAL ADVICE - requires review and signature by the insurer\'s legal panel before any use.';
+export const INSURER_BANNER =
+  'DRAFT FOR LEGAL REVIEW - NOT LEGAL ADVICE - requires review and signature by the insurer\'s legal panel before any use.';
 
 const rand = (n: number): string =>
   `R ${n.toLocaleString('en-ZA', { maximumFractionDigits: 0 })}`;
 
-export function generateLetterOfDemand(c: RecoveryCaseInput): LegalDoc {
-  const body = `${SAMPLE_BANNER}
+export function generateLetterOfDemand(c: RecoveryCaseInput, own = false): LegalDoc {
+  const banner = own ? INSURER_BANNER : SAMPLE_BANNER;
+  const body = `${banner}
 
 LETTER OF DEMAND
 
@@ -45,12 +49,13 @@ This letter is written without prejudice to any of the Insurer's rights, all of 
 Yours faithfully,
 [Attorney of record - to be inserted]
 
-${SAMPLE_BANNER}`;
+${banner}`;
   return { kind: 'letter_of_demand', title: 'Letter of demand', body };
 }
 
-export function generateRule46ANotice(c: RecoveryCaseInput): LegalDoc {
-  const body = `${SAMPLE_BANNER}
+export function generateRule46ANotice(c: RecoveryCaseInput, own = false): LegalDoc {
+  const banner = own ? INSURER_BANNER : SAMPLE_BANNER;
+  const body = `${banner}
 
 UNIFORM RULE 46A - RESERVE PRICE SUBMISSION (DRAFT)
 
@@ -71,12 +76,13 @@ Defendant: ${c.defendant_alias}
 Dated at [place] on [date].
 [Attorney of record - to be inserted]
 
-${SAMPLE_BANNER}`;
+${banner}`;
   return { kind: 'rule46a_notice', title: 'Rule 46A reserve-price draft', body };
 }
 
-export function generateS300ReferralMemo(c: RecoveryCaseInput): LegalDoc {
-  const body = `${SAMPLE_BANNER}
+export function generateS300ReferralMemo(c: RecoveryCaseInput, own = false): LegalDoc {
+  const banner = own ? INSURER_BANNER : SAMPLE_BANNER;
+  const body = `${banner}
 
 SECTION 300 PRESERVATION REFERRAL - INTERNAL MEMORANDUM (DRAFT)
 
@@ -94,14 +100,15 @@ s300 deadline on record: ${c.s300_deadline ?? '[to confirm]'}
 Prepared by: [forensic analyst - to be inserted]
 Reviewed by: [legal panel - to be inserted]
 
-${SAMPLE_BANNER}`;
+${banner}`;
   return { kind: 's300_referral_memo', title: 's300 preservation memo', body };
 }
 
 /** All sample drafts applicable to this case. Rule 46A only applies to primary residences. */
-export function buildLegalPack(c: RecoveryCaseInput): LegalDoc[] {
-  const docs: LegalDoc[] = [generateLetterOfDemand(c)];
-  if (c.primary_residence) docs.push(generateRule46ANotice(c));
-  docs.push(generateS300ReferralMemo(c));
+/** own: the insurer's own data (insurer data mode), which changes only the banner. */
+export function buildLegalPack(c: RecoveryCaseInput, own = false): LegalDoc[] {
+  const docs: LegalDoc[] = [generateLetterOfDemand(c, own)];
+  if (c.primary_residence) docs.push(generateRule46ANotice(c, own));
+  docs.push(generateS300ReferralMemo(c, own));
   return docs;
 }

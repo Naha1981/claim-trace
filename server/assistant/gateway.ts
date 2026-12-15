@@ -28,8 +28,10 @@ import { checkScheduleInput, checkStoredSchedule, isDue, isScheduleActor, nextRu
 import { checkRegisterPage, readScreenshot } from './registerCheck';
 import { PolicyViolation, PRESETS, sanitizeBackendResult, type Proposal, type VerifyResult } from './policy';
 import { AI_DRAFT_LABEL, aiDraftReady, draftForSignedIn, type ModelReply } from '../aiDraft';
+import { insurerData, syntheticData } from '../dataMode';
 
 export const SYNTHETIC_LABEL = 'SYNTHETIC DATA, no real people';
+export const INSURER_LABEL = 'Your organisation\'s own claims';
 
 export interface GatewayDeps {
   env?: NodeJS.ProcessEnv;
@@ -147,6 +149,7 @@ const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""').replace(
 
 export function assistantGateway(deps: GatewayDeps): express.Router {
   const env = deps.env ?? process.env;
+  const dataLabel = () => (insurerData(env) ? INSURER_LABEL : SYNTHETIC_LABEL);
   const now = deps.now ?? (() => new Date());
   const doFetch = deps.fetchImpl ?? fetch;
   const limiter = slidingLimiter({ max: 30, windowMs: 10 * 60_000, maxKeys: 10_000, now: () => now().getTime() });
@@ -158,12 +161,14 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
   router.use(express.json({ limit: '64kb' }));
   router.use((_req, res, next) => { res.setHeader('Cache-Control', 'private, no-store'); next(); });
 
-  // Resolve the signed-in insurer; refuse anything that is not a signed-in, synthetic-data request.
+  // Resolve the signed-in insurer; refuse anything that is not signed in, or a mode nobody chose.
   const scope = (req: express.Request, res: express.Response): { tenant: string; ledger: AssistantLedger } | null => {
     if (deps.loginOn() && !authUserOf(req)) { res.status(401).json({ error: 'Sign in to use the Assistant.' }); return null; }
-    if ((env.CLAIMTRACE_DATA_MODE || 'synthetic') !== 'synthetic') {
-      res.status(403).json({ error: 'The Assistant runs on sample data only until the release gate opens.', code: 'SYNTHETIC_ONLY' }); return null;
+    if (!syntheticData(env) && !insurerData(env)) {
+      res.status(403).json({ error: 'This server has an unknown data mode. Ask your administrator to set CLAIMTRACE_DATA_MODE to synthetic or insurer.', code: 'DATA_MODE_INVALID' }); return null;
     }
+    // The insurer's own data always needs a person's sign-in.
+    if (insurerData(env) && !authUserOf(req)) { res.status(401).json({ error: 'Sign in to use the Assistant.' }); return null; }
     const tenant = String(req.headers['x-tenant-id'] ?? (deps.loginOn() ? '' : 'ten_demo'));
     if (!TENANT_RE.test(tenant)) { res.status(403).json({ error: 'No organisation on this sign-in.' }); return null; }
     return { tenant, ledger: new AssistantLedger(deps.dataDir, tenant) };
@@ -216,7 +221,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       room: (list?.bots ?? []).filter((b) => b.settings.in_room && b.usable).map((b) => ({ id: b.id, name: b.name, preset: b.preset_label })),
       all_stopped: list?.all_stopped ?? null,
       service_reachable: list !== null,
-      label: SYNTHETIC_LABEL,
+      label: dataLabel(),
     });
   });
 
@@ -236,7 +241,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
         tasks: (Object.keys(TASKS) as Array<keyof typeof TASKS>).filter((t) => t !== 'ask').map((id) => ({ id, label: TASKS[id].label })),
         presets: (Object.keys(PRESETS) as Array<keyof typeof PRESETS>).map((id) => ({ id, label: PRESETS[id].label, plain: PRESETS[id].plain })),
         model: 'none: answers come from ClaimTrace\'s rules (decision D1 pending)',
-        label: SYNTHETIC_LABEL,
+        label: dataLabel(),
       });
     } catch { res.status(502).json({ error: 'Could not reach your Assistant copy. Nothing was changed.', code: 'SERVICE_UNAVAILABLE' }); }
   });
@@ -282,7 +287,9 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     const chosen = typeof req.body?.bot_id === 'string' ? req.body.bot_id.slice(0, 64) : CLAIMTRACE_ASSISTANT_BOT.id;
     let ctx: CaseContext;
     try { ctx = deps.caseContext(req, caseId); } catch { return res.status(404).json({ error: 'That case is not in your workspace.' }); }
-    if (ctx?.synthetic_only !== true) return res.status(403).json({ error: 'Sample cases only.', code: 'SYNTHETIC_ONLY' });
+    // synthetic_only here is the store's own case-context marker (getClaimAgentContext always sets it);
+    // a context not built by ClaimTrace's store is refused. The data-mode gate is in scope() above.
+    if (ctx?.synthetic_only !== true) return res.status(403).json({ error: 'Case context must come from ClaimTrace.', code: 'CONTEXT_NOT_FROM_STORE' });
     if (task === 'find_connections' && deps.peers) {
       // Only the four fields the connections check needs, from this insurer's own sample book.
       ctx = { ...ctx, peers: deps.peers(req).slice(0, 500).map((p) => ({ claim_id: String(p.claim_id), parlour_name: p.parlour_name, certifier_cluster_id: p.certifier_cluster_id ?? null, avs_r_status: p.avs_r_status })) };
@@ -313,7 +320,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
         await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: 'ASSISTANT_AI_DRAFT', object_type: 'claim', object_id: caseId, details: { task, room, model: draft.model, executed: false } });
         return res.json({
           answers: [{ bot: { id: room ? 'claimtrace-team' : CLAIMTRACE_ASSISTANT_BOT.id, name: room ? 'ClaimTrace team' : CLAIMTRACE_ASSISTANT_BOT.name }, reply: draft.text, indicators: [], sources: [], stand_in: false, ai: true, label: AI_DRAFT_LABEL, provider: draft.provider, model: draft.model }],
-          room, engine: 'ai_model', proposals: [], label: SYNTHETIC_LABEL,
+          room, engine: 'ai_model', proposals: [], label: dataLabel(),
         });
       } catch (e) {
         s.ledger.append({ ...base, type: 'ai_draft_failed', question, saw, outcome: 'no_draft', executed: false });
@@ -368,7 +375,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       if (fresh.length) s.ledger.saveProposals([...existing, ...fresh]);
       s.ledger.append({ ...base, type: 'ask', question, saw, reply: lead.reply, answers: answers.map((a) => ({ bot: a.bot.id, reply: a.reply })), indicators: lead.indicators, proposals: proposals.map((p) => ({ id: p.proposal_id, kind: p.kind })), backend: String(raw.backend ?? ''), stand_in: lead.stand_in, outcome: 'answered', executed: false });
       await deps.audit?.(req, { actor_role: actor.role, actor_id: actor.userId, action: 'ASSISTANT_ASKED', object_type: 'claim', object_id: caseId, details: { bot: base.bot, task, bots: answers.length, proposals: proposals.length, stand_in: lead.stand_in, executed: false } });
-      res.json({ reply: lead.reply, indicators: lead.indicators, sources: lead.sources, stand_in: lead.stand_in, answers, skipped: Array.isArray(raw.skipped) ? raw.skipped : [], proposals: proposals.map((p) => present(p, pausedSet(s.ledger))), task, room, conversation_id: typeof raw.conversation_id === 'string' ? raw.conversation_id : undefined, bot: lead.bot, label: SYNTHETIC_LABEL });
+      res.json({ reply: lead.reply, indicators: lead.indicators, sources: lead.sources, stand_in: lead.stand_in, answers, skipped: Array.isArray(raw.skipped) ? raw.skipped : [], proposals: proposals.map((p) => present(p, pausedSet(s.ledger))), task, room, conversation_id: typeof raw.conversation_id === 'string' ? raw.conversation_id : undefined, bot: lead.bot, label: dataLabel() });
     } catch (e) {
       const code = e instanceof PolicyViolation ? e.code : 'SERVICE_UNAVAILABLE';
       s.ledger.append({ ...base, type: 'refused', question, saw, outcome: code, executed: false });
@@ -386,7 +393,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     const urgency: Record<string, number> = { hold: 0, pay: 1, send: 2, contact: 3, verify: 4, change_claim: 5 };
     const list = s.ledger.proposals().sort((a, b) => Number(b.status === 'awaiting_approval') - Number(a.status === 'awaiting_approval')
       || (urgency[a.kind] ?? 9) - (urgency[b.kind] ?? 9) || b.created_at.localeCompare(a.created_at));
-    res.json({ proposals: list.slice(0, 100).map((p) => present(p, paused)), label: SYNTHETIC_LABEL });
+    res.json({ proposals: list.slice(0, 100).map((p) => present(p, paused)), label: dataLabel() });
   });
 
   router.post('/proposals/:id/decision', async (req, res) => {
@@ -496,7 +503,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       registers: APPROVED_LOOKUP_SITES.map((x) => ({ id: x.id, label: x.label, url: x.start, paused: pauses[x.id] ?? null })),
       checks,
       can_resume: BUILD_ROLES.includes(d.actor.role),
-      label: SYNTHETIC_LABEL,
+      label: dataLabel(),
     });
   });
 
@@ -601,7 +608,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
 
   router.get('/schedules', (req, res) => {
     const d = scheduleDoor(req, res); if (!d) return;
-    res.json({ schedules: readSchedules(d.ledger).map(scheduleView), output: 'drafts_only', label: SYNTHETIC_LABEL });
+    res.json({ schedules: readSchedules(d.ledger).map(scheduleView), output: 'drafts_only', label: dataLabel() });
   });
 
   router.post('/schedules', (req, res) => {
@@ -618,7 +625,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     };
     d.ledger.writeMeta('schedules', [...list, sch]);
     d.ledger.append({ at: sch.created_at, tenant: d.tenant, user: d.actor.userId, role: d.actor.role, type: 'schedule_created', schedule_id: sch.schedule_id, task: sch.task, cases: sch.case_ids, cadence: sch.cadence, bot: sch.bot_id, executed: false });
-    res.status(201).json({ schedule: scheduleView(sch), label: SYNTHETIC_LABEL });
+    res.status(201).json({ schedule: scheduleView(sch), label: dataLabel() });
   });
 
   router.post('/schedules/:id/:action', async (req, res) => {
@@ -658,9 +665,9 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
       ].map(csvCell).join(','));
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="claimtrace-assistant-audit-${s.tenant}.csv"`);
-      return res.send([`# ${SYNTHETIC_LABEL}`, head.join(','), ...lines].join('\n'));
+      return res.send([`# ${dataLabel()}`, head.join(','), ...lines].join('\n'));
     }
-    res.json({ rows, label: SYNTHETIC_LABEL });
+    res.json({ rows, label: dataLabel() });
   });
 
   return router;

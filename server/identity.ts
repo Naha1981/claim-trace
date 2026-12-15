@@ -18,6 +18,7 @@ import { hashPassword, verifyPassword, signToken, verifyToken, authSecret, type 
 import { SPEC_ROLES, type SpecRole } from './rbacMatrix';
 import type { ReconDb } from './reconciliation';
 import { IdentityRepo, IdentityDiff, type IdSnapshot } from './identityDb';
+import { slidingLimiter } from './slidingLimiter';
 
 const ASSIGNABLE_ROLES: readonly SpecRole[] = SPEC_ROLES;
 
@@ -269,7 +270,44 @@ function verifyResetToken(token: string): IdentityUser | null {
 }
 
 // ---- routes ---------------------------------------------------------------
+
+// Sign-in attempt limits (torture test, 14 Dec 2026: 25 wrong passwords in a row were all answered,
+// and the 6-digit authenticator step had no limit). Two layers, held in memory per server:
+//  - per network address: failed sign-ins only (a busy office behind one line signs in freely), plus a
+//    plain cap on sign-ups and password resets;
+//  - per account: wrong passwords, and wrong authenticator codes. A blocked account is refused even
+//    with the right password until the window passes, so guessing cannot continue slowly.
+export const AUTH_WINDOW_MS = 15 * 60_000;
+export const AUTH_IP_FAILURES_MAX = 50;
+export const AUTH_IP_RARE_MAX = 30; // sign-ups and resets per address per window
+export const AUTH_PASSWORD_FAILURES_MAX = 8;
+export const AUTH_MFA_FAILURES_MAX = 5;
+function failureCounter(max: number, windowMs: number, maxKeys = 50_000) {
+  const hits = new Map<string, number[]>();
+  const recent = (k: string, t: number) => (hits.get(k) ?? []).filter((x) => t - x < windowMs);
+  return {
+    blocked(k: string): boolean { const t = Date.now(); const r = recent(k, t); if (r.length) hits.set(k, r); else hits.delete(k); return r.length >= max; },
+    fail(k: string): void {
+      const t = Date.now();
+      if (!hits.has(k) && hits.size >= maxKeys) for (const [kk, v] of hits) if (!v.some((x) => t - x < windowMs)) hits.delete(kk);
+      if (!hits.has(k) && hits.size >= maxKeys) return; // the per-address limit still applies
+      hits.set(k, [...recent(k, t), t]);
+    },
+    clear(k: string): void { hits.delete(k); },
+  };
+}
+const TOO_MANY = 'Too many sign-in attempts. Wait 15 minutes and try again, or ask your administrator for a reset link.';
+
 export function identityRoutes(): express.Router {
+  const rareLimit = slidingLimiter({ max: AUTH_IP_RARE_MAX, windowMs: AUTH_WINDOW_MS, maxKeys: 50_000 });
+  const addressFailures = failureCounter(AUTH_IP_FAILURES_MAX, AUTH_WINDOW_MS);
+  const passwordFailures = failureCounter(AUTH_PASSWORD_FAILURES_MAX, AUTH_WINDOW_MS);
+  const mfaFailures = failureCounter(AUTH_MFA_FAILURES_MAX, AUTH_WINDOW_MS);
+  const tooMany = (res: express.Response) => { res.setHeader('Retry-After', String(AUTH_WINDOW_MS / 1000)); return err(res, 429, 'TOO_MANY_ATTEMPTS', TOO_MANY); };
+  const addressOf = (req: express.Request) => String(req.ip ?? 'unknown');
+  // Refused while this address has too many recent failures; each 401 below counts one.
+  const limitByAddress: express.RequestHandler = (req, res, next) => (addressFailures.blocked(addressOf(req)) ? tooMany(res) : next());
+  const limitRare: express.RequestHandler = (req, res, next) => (rareLimit.allow(addressOf(req)) ? next() : tooMany(res));
   const r = express.Router();
 
   r.use((req, res, next) => {
@@ -316,7 +354,7 @@ export function identityRoutes(): express.Router {
   }
 
   // Sign up: creates a tenant and its first insurer_admin user.
-  r.post('/signup', (req, res) => {
+  r.post('/signup', limitRare, (req, res) => {
     const { email, password, tenant_name, display_name } = req.body ?? {};
     if (!EMAIL_RE.test(String(email ?? ''))) return err(res, 400, 'INVALID_EMAIL', 'A valid email address is required.');
     if (!validPassword(password)) return err(res, 400, 'WEAK_PASSWORD', 'Password must be at least 10 characters.');
@@ -336,13 +374,17 @@ export function identityRoutes(): express.Router {
   });
 
   // Login: step 1. With MFA enabled, returns a short-lived mfa_token.
-  r.post('/login', (req, res) => {
+  r.post('/login', limitByAddress, (req, res) => {
     const { email, password } = req.body ?? {};
+    const accountKey = String(email ?? '').trim().toLowerCase().slice(0, 320);
+    if (passwordFailures.blocked(accountKey)) return tooMany(res);
     const user = [...users.values()].find((u) => u.email === String(email ?? '').toLowerCase());
     if (!user || user.status !== 'active' || !verifyPassword(String(password ?? ''), user.password_hash)) {
+      passwordFailures.fail(accountKey); addressFailures.fail(addressOf(req));
       if (user) audit(user.tenant_id, user.user_id, 'identity.login_failed', {});
       return err(res, 401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
     }
+    passwordFailures.clear(accountKey);
     if (user.mfa.enabled) {
       audit(user.tenant_id, user.user_id, 'identity.login_mfa_challenge', {});
       persistIdentity();
@@ -354,14 +396,17 @@ export function identityRoutes(): express.Router {
   });
 
   // Login: step 2, TOTP code.
-  r.post('/login/mfa', (req, res) => {
+  r.post('/login/mfa', limitByAddress, (req, res) => {
     const { mfa_token, code } = req.body ?? {};
     const user = verifyMfaToken(String(mfa_token ?? ''));
     if (!user) return err(res, 401, 'MFA_TOKEN_INVALID', 'The sign-in challenge expired. Log in again.');
+    if (mfaFailures.blocked(user.user_id)) return tooMany(res);
     if (!totpMatches(user.mfa.secret_base32 ?? '', String(code ?? ''))) {
+      mfaFailures.fail(user.user_id); addressFailures.fail(addressOf(req));
       audit(user.tenant_id, user.user_id, 'identity.login_mfa_failed', {});
       return err(res, 401, 'MFA_CODE_INVALID', 'That authenticator code did not match.');
     }
+    mfaFailures.clear(user.user_id);
     audit(user.tenant_id, user.user_id, 'identity.login', { mfa: true });
     persistIdentity();
     res.json(issueTokens(user));
@@ -383,11 +428,11 @@ export function identityRoutes(): express.Router {
     res.json({ logged_out: true });
   });
 
-  r.post('/refresh', (req, res) => {
+  r.post('/refresh', limitByAddress, (req, res) => {
     const { refresh_token } = req.body ?? {};
     const hash = sha256(String(refresh_token ?? ''));
     const session = [...sessions.values()].find((s) => s.token_hash === hash);
-    if (!session || session.expires_at < now()) return err(res, 401, 'REFRESH_INVALID', 'Refresh token is unknown or expired. Log in again.');
+    if (!session || session.expires_at < now()) { addressFailures.fail(addressOf(req)); return err(res, 401, 'REFRESH_INVALID', 'Refresh token is unknown or expired. Log in again.'); }
     const user = users.get(session.user_id);
     if (!user || user.status !== 'active') return err(res, 401, 'REFRESH_INVALID', 'Refresh token is unknown or expired. Log in again.');
     sessions.delete(session.session_id); // rotate: one use only
@@ -466,7 +511,7 @@ export function identityRoutes(): express.Router {
   });
 
   // Anyone holding a valid link sets a new password. One use only.
-  r.post('/reset', (req, res) => {
+  r.post('/reset', limitRare, (req, res) => {
     const { token, password } = req.body ?? {};
     if (!validPassword(password)) return err(res, 400, 'WEAK_PASSWORD', 'Password must be at least 10 characters.');
     const u = verifyResetToken(String(token ?? ''));

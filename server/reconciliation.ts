@@ -81,6 +81,12 @@ export async function openReconciliationDb(env: NodeJS.ProcessEnv = process.env)
 }
 
 const MIGRATION = path.resolve(process.cwd(), 'db/migrations/003_reconciliation.sql');
+const RLS_MIGRATION = path.resolve(process.cwd(), 'db/migrations/012_recon_rls.sql');
+
+/** One transaction scoped to one insurer: row-level security shows only that insurer's rows. */
+function inTenant<T>(db: ReconDb, tenant: string, fn: (q: Q) => Promise<T>): Promise<T> {
+  return db.tx(async (q) => { await q.query("SELECT set_config('app.tenant_id', $1, true)", [tenant]); return fn(q); });
+}
 
 type Row = {
   tenant_id: string; seq: number; event_id: string; claim_ref: string; kind: EventKind; label: Label;
@@ -117,29 +123,34 @@ export class ReconStore {
 
   /** Personal values of a tenant (or one claim). Only routes that check the role call this. */
   async personalValues(tenant: string, claimRef?: string): Promise<Map<string, PersonalRow>> {
-    const r = claimRef
-      ? await this.db.query<PersonalRow>('SELECT value_ref, field, part, value, salt, erased_at FROM recon_personal_values WHERE tenant_id = $1 AND claim_ref = $2', [tenant, claimRef])
-      : await this.db.query<PersonalRow>('SELECT value_ref, field, part, value, salt, erased_at FROM recon_personal_values WHERE tenant_id = $1', [tenant]);
+    const r = await inTenant(this.db, tenant, (q) => claimRef
+      ? q.query<PersonalRow>('SELECT value_ref, field, part, value, salt, erased_at FROM recon_personal_values WHERE tenant_id = $1 AND claim_ref = $2', [tenant, claimRef])
+      : q.query<PersonalRow>('SELECT value_ref, field, part, value, salt, erased_at FROM recon_personal_values WHERE tenant_id = $1', [tenant]));
     return new Map(r.rows.map((x) => [x.value_ref, x]));
   }
 
   /** Erases every personal value past its retention date. The chain is not touched. */
   async purgeExpired(): Promise<number> {
     const at = this.now().toISOString();
-    const r = await this.db.query<{ value_ref: string }>(
-      `UPDATE recon_personal_values SET value = NULL, salt = NULL, erased_at = $1, erase_reason = 'retention period ended'
-       WHERE erased_at IS NULL AND retain_until < $1 RETURNING value_ref`, [at]);
+    // The sweep covers every insurer, so it runs in the service scope (012_recon_rls.sql).
+    const r = await this.db.tx(async (q) => {
+      await q.query("SELECT set_config('app.identity_scope', 'service', true)");
+      return q.query<{ value_ref: string }>(
+        `UPDATE recon_personal_values SET value = NULL, salt = NULL, erased_at = $1, erase_reason = 'retention period ended'
+         WHERE erased_at IS NULL AND retain_until < $1 RETURNING value_ref`, [at]);
+    });
     return r.rows.length;
   }
 
   async init(): Promise<void> {
     await this.db.exec(fs.readFileSync(MIGRATION, 'utf8'));
+    await this.db.exec(fs.readFileSync(RLS_MIGRATION, 'utf8'));
   }
 
   async events(tenant: string, claimRef?: string): Promise<ReconEvent[]> {
-    const r = claimRef
-      ? await this.db.query<Row>('SELECT * FROM recon_events WHERE tenant_id = $1 AND claim_ref = $2 ORDER BY seq', [tenant, claimRef])
-      : await this.db.query<Row>('SELECT * FROM recon_events WHERE tenant_id = $1 ORDER BY seq', [tenant]);
+    const r = await inTenant(this.db, tenant, (q) => claimRef
+      ? q.query<Row>('SELECT * FROM recon_events WHERE tenant_id = $1 AND claim_ref = $2 ORDER BY seq', [tenant, claimRef])
+      : q.query<Row>('SELECT * FROM recon_events WHERE tenant_id = $1 ORDER BY seq', [tenant]));
     return r.rows.map(toEvent);
   }
 
@@ -148,7 +159,7 @@ export class ReconStore {
    * claim that already has one is skipped (the first snapshot stays frozen).
    */
   async append(tenant: string, label: Label, drafts: EventDraft[]): Promise<{ added: ReconEvent[]; skipped: string[] }> {
-    return this.db.tx(async (q) => {
+    return inTenant(this.db, tenant, async (q) => {
       await q.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['recon:' + tenant]);
       const head = await q.query<{ seq: number; chain_hash: string }>('SELECT seq, chain_hash FROM recon_events WHERE tenant_id = $1 ORDER BY seq DESC LIMIT 1', [tenant]);
       let seq = head.rows[0] ? Number(head.rows[0].seq) : 0;

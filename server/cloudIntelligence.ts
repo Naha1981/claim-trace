@@ -149,7 +149,8 @@ export async function cloudReply(prompt: string, fetcher: typeof fetch = fetch, 
 export function plainModelError(code: string): string {
   if (code === 'CLOUD_MODEL_SIGN_IN_REQUIRED') return 'Sign in to get an AI draft.';
   if (code === 'CLOUD_MODEL_CONFIG_REQUIRED' || code === 'MODEL_DISABLED_RULES_ONLY') return 'No AI connection is set up. An administrator adds it in Admin, AI connection.';
-  if (/^LIVE_DATA_RELEASE_BLOCKED/.test(code)) return 'AI drafts run only on synthetic data; on a real insurer\'s data the AI connection refuses by design.';
+  if (/^INSURER_MODE_NOT_SAFE/.test(code)) return 'AI drafts are paused: this insurer-data server is missing a required security setting (database, sign-in or sign-in secret). Your administrator sees the full list at start-up.';
+  if (/^LIVE_DATA_RELEASE_BLOCKED/.test(code)) return 'AI drafts are off: this server has an unknown data mode. Ask your administrator to set CLAIMTRACE_DATA_MODE to synthetic or insurer.';
   if (code === 'CLOUD_MODEL_HTTP_401' || code === 'CLOUD_MODEL_HTTP_403') return 'The AI provider refused the key. An administrator checks the key in Admin, AI connection, Test connection.';
   if (code === 'CLOUD_MODEL_HTTP_404') return 'The AI provider does not know this model name. An administrator checks the model name with Test connection.';
   if (code === 'CLOUD_MODEL_HTTP_429') return 'The AI provider says the free limit or quota is used up. Try again later.';

@@ -9,13 +9,15 @@ import { parseCsv } from '../src/lib/engine/leakageEngine';
 import { rowsFromXlsx } from './claimsFileParse';
 import type { ClaimPreviewRecord, LedgerEntryInput } from '../src/lib/engine/types';
 import type { FreezeResult, UploadIntake } from './reconciliation';
+import { syntheticData } from './dataMode';
 
 /** Freezes the intake snapshot for accepted claims (PostgreSQL). Optional so older wiring keeps working. */
 export type FreezeIntake = (who: { tenant: string; actor: string; role: string }, u: UploadIntake) => Promise<FreezeResult>;
 
 // Per-account upload storage. Only mounted behind sign-in: the signed-in tenant
 // workspace (see workspaceIsolation) holds the stored claims, so a tenant never
-// sees another tenant's upload. Stored rows stay labelled sample.
+// sees another tenant's upload. On a sample-data server rows are labelled sample;
+// in insurer mode they are the insurer's own claims.
 const UPLOAD_ROLES = new Set(['investigator', 'senior_investigator', 'claims_manager', 'head_of_recoveries', 'insurer_admin']);
 /** One upload can add up to this many claims. Bigger files are split; the screen says so before upload. */
 export const MAX_STORED_ROWS = 2000;
@@ -118,10 +120,12 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
     let buffer: Buffer;
     if (isRaw) {
       try { fileName = decodeURIComponent(String(req.headers['x-file-name'] ?? '')).replace(/[\u0000-\u001f]/g, '_').slice(0, 200); } catch { fileName = ''; }
+      fileName = fileName.split(/[\\/]/).pop() ?? ''; // keep the name only: '../../x.csv' is stored and shown as 'x.csv'
       const body: unknown = req.body;
       buffer = body instanceof Buffer ? body : Buffer.alloc(0);
     } else {
       fileName = String(req.body?.file_name ?? '').slice(0, 200);
+      fileName = fileName.split(/[\\/]/).pop() ?? '';
       const b64 = String(req.body?.content_base64 ?? '');
       if (b64.length > MAX_B64) return res.status(413).json({ error: 'The file is too large. The limit is 10 MB. Split it into smaller files.', code: 'FILE_TOO_LARGE' });
       buffer = Buffer.from(b64, 'base64');
@@ -155,7 +159,7 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
       // Rows the reader could not use at all are listed too, so every row of the file has a line.
       const unreadable: RowResult[] = (report.rejected_rows ?? []).map((x) => ({ row: x.source_row, claim_ref: '', status: 'skipped', reason: 'No readable claim details in this row.' }));
       const allRows = [...results, ...unreadable].sort((a, b) => (a.row ?? 0) - (b.row ?? 0));
-      res.json({ ok: true, synthetic: true, label: 'sample', file_name: fileName, real_shaped_ids: realShapedIdCount(rawBySourceRow.values()), stored: claims.length, skipped: [...skipped, ...unreadable.map((u) => ({ claim_ref: '', reason: u.reason, row: u.row }))], rows: allRows, rows_read: report.rows_read, max_rows: MAX_STORED_ROWS, ...mapping, intake_frozen: intake?.frozen ?? 0, intake_already_frozen: intake?.already_frozen ?? 0, intake_database: intake ? intake.database : null, intake_database_not_ready: !!intake?.database_not_ready, intake_failed: !!freezeIntake && !intake });
+      res.json({ ok: true, synthetic: syntheticData(), label: syntheticData() ? 'sample' : 'insurer', file_name: fileName, real_shaped_ids: realShapedIdCount(rawBySourceRow.values()), stored: claims.length, skipped: [...skipped, ...unreadable.map((u) => ({ claim_ref: '', reason: u.reason, row: u.row }))], rows: allRows, rows_read: report.rows_read, max_rows: MAX_STORED_ROWS, ...mapping, intake_frozen: intake?.frozen ?? 0, intake_already_frozen: intake?.already_frozen ?? 0, intake_database: intake ? intake.database : null, intake_database_not_ready: !!intake?.database_not_ready, intake_failed: !!freezeIntake && !intake });
     } catch (e) {
       const msg = String((e as Error).message ?? '');
       if (/needs a header row and at least one claim row/.test(msg)) return res.status(422).json({ error: `${fileName} has a header line but no claim rows under it. Nothing was added.`, code: 'NO_ROWS' });

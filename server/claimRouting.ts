@@ -13,8 +13,10 @@
 // integration that would pass a recommendation to an insurer's claims system is
 // documented in docs/TRAFFIC_LIGHT_MODEL.md and is NOT active.
 //
-// Synthetic data only: every route refuses to run unless CLAIMTRACE_DATA_MODE
-// is synthetic (the default), and there is no flag that bypasses this.
+// Data: sample data (CLAIMTRACE_DATA_MODE=synthetic, the default) or the
+// insurer's own claims (insurer). On insurer data the twelve made-up scenario
+// claims are never added and the signed-out visitor view is off: only a
+// signed-in person sees or acts on routing.
 
 import express from 'express';
 import { createHash } from 'node:crypto';
@@ -22,6 +24,7 @@ import { rateLimit } from 'express-rate-limit';
 import { authUserOf } from './auth';
 import { accessOf, isSpecRole, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
 import { loginRequired } from './loginPolicy';
+import { insurerData, syntheticData } from './dataMode';
 import fs from 'node:fs';
 import path from 'node:path';
 import { readState, writeState, stateExists, quarantineState, stateNameOf } from './stateDb';
@@ -297,13 +300,14 @@ export interface RoutingDeps {
 
 type Universe = { facts: RoutingFacts; book: PolicyBook; source: AssessmentRecord['source'] }[];
 
-function universe(claims: ClaimPreviewRecord[]): Universe {
+function universe(claims: ClaimPreviewRecord[], withScenarios: boolean): Universe {
   const facts = claims.map(factsFromPreview);
   const book = bookFromFacts(facts);
   const sbook = scenarioBook();
   return [
     ...facts.map((f) => ({ facts: f, book, source: 'claim_book' as const })),
-    ...SCENARIOS.map((s) => ({ facts: s.facts, book: s.book ?? sbook, source: 'scenario_book' as const })),
+    // The made-up scenario book only on a sample-data server, never next to an insurer's own claims.
+    ...(withScenarios ? SCENARIOS.map((s) => ({ facts: s.facts, book: s.book ?? sbook, source: 'scenario_book' as const })) : []),
   ];
 }
 
@@ -345,10 +349,10 @@ function maybeAmberItem(s: WorkspaceRouting, ws: string, ref: string, at: string
 }
 
 /** Assess every claim in the workspace. Idempotent: unchanged inputs add nothing. */
-export function ensureAssessed(ws: string, claims: ClaimPreviewRecord[], at: string): { added: number } {
+export function ensureAssessed(ws: string, claims: ClaimPreviewRecord[], at: string, withScenarios = true): { added: number } {
   const s = space(ws);
   let added = 0;
-  for (const u of universe(claims)) {
+  for (const u of universe(claims, withScenarios)) {
     const a = assessClaim(u.facts, u.book, s.catalogue);
     const prev = latestFor(s, a.claim_ref);
     if (prev && prev.inputs_sha256 === a.inputs_sha256) continue;
@@ -373,7 +377,7 @@ export function ensureAssessed(ws: string, claims: ClaimPreviewRecord[], at: str
     if (amber && a.light !== 'amber') amber.assessment_changed = `Reassessed ${at.slice(0, 10)} as ${ROUTE_DISPLAY[a.light].label}. A person still closes this review.`;
   }
   // The fictional scenario book carries its own payment records (the insurer's system paid them).
-  for (const sc of SCENARIOS) {
+  for (const sc of withScenarios ? SCENARIOS : []) {
     if (!sc.payment || s.payments.some((p) => p.claim_ref === sc.facts.claim_ref)) continue;
     s.payments.push({ workspace_id: ws, claim_ref: sc.facts.claim_ref, status: 'paid', ...sc.payment, recorded_by: 'synthetic-scenario-book', recorded_at: at, source: 'scenario_book' });
     audit(s, ws, sc.facts.claim_ref, 'synthetic-scenario-book', 'insurer_system', 'routing.payment_recorded', { payment_ref: sc.payment.payment_ref, paid_at: sc.payment.paid_at, executed_by_claimtrace: false }, at);
@@ -461,6 +465,8 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
   const r = express.Router();
   const now = () => (deps.now ? deps.now() : new Date().toISOString());
   const env = deps.env ?? process.env;
+  /** Sample-data server? On the insurer's own data, no scenario book and no visitor view. */
+  const syn = () => syntheticData(env);
   r.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: { code: 'RATE_LIMITED', message: 'Too many routing requests. Wait a minute and try again.' } } }));
   const err = (res: express.Response, status: number, code: string, message: string) => res.status(status).json({ error: { code, message } });
 
@@ -495,7 +501,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
 
   // Synthetic only. No flag, header or variable turns this off.
   r.use((_req, res, next) => {
-    if ((env.CLAIMTRACE_DATA_MODE || 'synthetic') !== 'synthetic') return err(res, 503, 'SYNTHETIC_ONLY', 'Claim routing runs on synthetic data only. It is not approved for live claims.');
+    if (!syntheticData(env) && !insurerData(env)) return err(res, 503, 'DATA_MODE_INVALID', 'This server has an unknown data mode. Ask your administrator to set CLAIMTRACE_DATA_MODE to synthetic or insurer.');
     res.setHeader('Cache-Control', 'private, no-store');
     next();
   });
@@ -561,9 +567,9 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
 
   r.get('/overview', serve((req, res) => {
     const w = reader(req, res); if (!w) return;
-    if (!can(w, VIEW)) return err(res, 403, 'FORBIDDEN', 'Your role cannot see claim routing.');
+    if (!can(w, VIEW)) return err(res, 403, 'FORBIDDEN', 'Your role cannot see claim routing. Claims managers, assessors and investigators can. An administrator can add one in Settings, including a second login for themselves.');
     const ws = deps.workspace();
-    ensureAssessed(ws, deps.claims(), now());
+    ensureAssessed(ws, deps.claims(), now(), syn());
     const s = space(ws);
     const latest = new Map<string, AssessmentRecord>();
     for (const a of s.assessments) latest.set(a.claim_ref, a);
@@ -571,7 +577,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     const order = { red: 0, amber: 1, not_assessed: 2, green: 3 };
     const rows = [...latest.values()].sort((a, b) => order[a.light] - order[b.light] || a.claim_ref.localeCompare(b.claim_ref)).map((a) => rowOf(a, s));
     res.json({
-      synthetic: true, label: 'SYNTHETIC DATA, no real people',
+      synthetic: syn(), label: syn() ? 'SYNTHETIC DATA, no real people' : 'Your organisation\'s claims',
       catalogue: { catalogue_id: s.catalogue.catalogue_id, version: s.catalogue.version, effective_date: s.catalogue.effective_date },
       metrics: metricsFor(ws),
       claims: summaryOnly ? [] : rows,
@@ -593,7 +599,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     const w = reader(req, res); if (!w) return;
     if (!full(w, VIEW)) return err(res, 403, 'FORBIDDEN', 'Your role cannot see claim routing detail.');
     const ws = deps.workspace();
-    ensureAssessed(ws, deps.claims(), now());
+    ensureAssessed(ws, deps.claims(), now(), syn());
     const s = space(ws);
     const ref = String(req.params.ref);
     const a = latestFor(s, ref);
@@ -604,7 +610,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     if (!w.visitor && open?.kind === 'red_pre_payout' && full(w, ['red_review_act', 'red_review_clear'])) allowed.push('red_disposition');
     if (!w.visitor && open?.kind === 'amber_post_payment' && full(w, ['amber_review_act'])) allowed.push('amber_action');
     res.json({
-      synthetic: true, claim: rowOf(a, s), assessment: a,
+      synthetic: syn(), claim: rowOf(a, s), assessment: a,
       history: s.assessments.filter((x) => x.claim_ref === ref).map((x) => ({ assessment_id: x.assessment_id, assessed_at: x.assessed_at, light: x.light, completeness: x.completeness, catalogue_version: x.catalogue_version, inputs_sha256: x.inputs_sha256 })),
       reviews, payment: s.payments.find((p) => p.claim_ref === ref) ?? null,
       audit: s.audit.filter((x) => x.claim_ref === ref),
@@ -617,8 +623,8 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     const w = who(req, res); if (!w) return;
     const ws = deps.workspace();
     if (!full(w, ['view_claim_indicators'])) return deny(res, w, ws, null, 'reassess', 'run an assessment');
-    const out = ensureAssessed(ws, deps.claims(), now());
-    res.json({ synthetic: true, added: out.added, idempotent: out.added === 0, metrics: metricsFor(ws) });
+    const out = ensureAssessed(ws, deps.claims(), now(), syn());
+    res.json({ synthetic: syn(), added: out.added, idempotent: out.added === 0, metrics: metricsFor(ws) });
   }));
 
   // The insurer's own payment record (synthetic). ClaimTrace never pays; this only records what the insurer's system did.
@@ -628,7 +634,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     const ref = String(req.params.ref);
     if (!full(w, ['record_payment_status'])) return deny(res, w, ws, ref, 'payment-recorded', 'record a payment status');
     const rp = replay(req, res, w, ws); if (rp.done) return;
-    ensureAssessed(ws, deps.claims(), now());
+    ensureAssessed(ws, deps.claims(), now(), syn());
     const s = space(ws);
     if (!latestFor(s, ref)) return err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.');
     const b = req.body ?? {};
@@ -641,7 +647,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     audit(s, ws, ref, w.user_id, w.role, 'routing.payment_recorded', { payment_ref: b.payment_ref.trim(), paid_at: b.paid_at, executed_by_claimtrace: false }, at);
     maybeAmberItem(s, ws, ref, at, w.user_id, w.role);
     persist(ws);
-    const body = { synthetic: true, recorded: true, executed_by_claimtrace: false, review: s.reviews.find((x) => x.claim_ref === ref && x.kind === 'amber_post_payment') ?? null };
+    const body = { synthetic: syn(), recorded: true, executed_by_claimtrace: false, review: s.reviews.find((x) => x.claim_ref === ref && x.kind === 'amber_post_payment') ?? null };
     rp.save(201, body);
     res.status(201).json(body);
   }));
@@ -681,7 +687,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     }, at);
     persist(ws);
     const body = {
-      synthetic: true, review: item, decides: false,
+      synthetic: syn(), review: item, decides: false,
       next: action === 'escalate_for_authorised_decision'
         ? 'Escalated. Any decline or reduction still goes through the existing two-person decision and appeal route; this is not a decline.'
         : action === 'clear_for_normal_processing' ? 'Cleared for the insurer\'s normal process. ClaimTrace did not pay anything.' : null,
@@ -695,7 +701,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
   r.get('/catalogue', serve((req, res) => {
     const w = reader(req, res); if (!w) return;
     if (!can(w, [...VIEW, 'manage_model_thresholds'])) return err(res, 403, 'FORBIDDEN', 'Your role cannot see the rule catalogue.');
-    res.json({ synthetic: true, catalogue: space(deps.workspace()).catalogue, can_change: !w.visitor && full(w, ['manage_model_thresholds']) });
+    res.json({ synthetic: syn(), catalogue: space(deps.workspace()).catalogue, can_change: !w.visitor && full(w, ['manage_model_thresholds']) });
   }));
 
   // Rule changes: a signed-in person with the rules permission only. Approval also needs approve_model_change.
@@ -722,7 +728,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
       throw e;
     }
     persist(ws);
-    const body = { synthetic: true, catalogue: s.catalogue, reassess_note: 'Claims are reassessed against the new version the next time routing is opened. Earlier assessments keep their version.' };
+    const body = { synthetic: syn(), catalogue: s.catalogue, reassess_note: 'Claims are reassessed against the new version the next time routing is opened. Earlier assessments keep their version.' };
     rp.save(200, body);
     res.json(body);
   }));
@@ -730,7 +736,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
   r.get('/audit', serve((req, res) => {
     const w = who(req, res); if (!w) return;
     if (!can(w, ['view_audit_log'])) return err(res, 403, 'FORBIDDEN', 'Your role cannot read the routing audit.');
-    res.json({ synthetic: true, audit: space(deps.workspace()).audit.slice(-500) });
+    res.json({ synthetic: syn(), audit: space(deps.workspace()).audit.slice(-500) });
   }));
 
   return r;

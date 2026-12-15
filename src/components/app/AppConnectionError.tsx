@@ -2,6 +2,8 @@
 import React from 'react';
 import { LoginView } from '../LoginView';
 import { saveAuth } from '../../lib/auth/clientAuth';
+import { isSignInError } from '../../lib/auth/signInError';
+import { useDataMode } from '../../lib/uiSettings';
 
 const WorkforceView = React.lazy(() => import('../WorkforceView').then(m => ({ default: m.WorkforceView })));
 
@@ -11,7 +13,9 @@ export function AppConnectionError({ error, onRetry, onAccessCode }: {
   onAccessCode: (code: string) => void;
 }) {
   const loginRequired = Boolean(error && error.includes('access code'));
-  const signInRequired = Boolean(error && error.includes('Sign-in is required'));
+  const signInRequired = isSignInError(error);
+  // On an insurer service there is no sample to fall back to: never show fictional screens here.
+  const insurer = useDataMode() === 'insurer';
   if (signInRequired) {
     // Sign-in is on and this person has no session: show the sign-in page, not an error.
     return <div className="min-h-screen" style={{ background: '#f5f4f0', color: '#1e293b' }}><div className="max-w-xl mx-auto p-6 space-y-4"><h1 className="text-2xl font-bold" style={{ color: '#355241' }}>ClaimTrace</h1><LoginView onSignedIn={(s)=>{saveAuth(s); window.location.assign('/');}} onContinueAsVisitor={()=>window.location.assign('/review')}/></div></div>;
@@ -53,7 +57,7 @@ export function AppConnectionError({ error, onRetry, onAccessCode }: {
         className="px-4 py-2 text-xs font-semibold rounded bg-emerald-600 text-white"
       >
         Retry Connection
-      </button><a href="/review" className="underline">Open the public sample review</a><div className="w-full max-w-2xl"><React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading…</div>}><WorkforceView onRecorded={onRetry}/></React.Suspense></div>
+      </button>{!insurer && <><a href="/review" className="underline">Open the public sample review</a><div className="w-full max-w-2xl"><React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading…</div>}><WorkforceView onRecorded={onRetry}/></React.Suspense></div></>}
     </div>
   );
 }

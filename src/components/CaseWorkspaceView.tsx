@@ -28,6 +28,7 @@ import { authHeader } from '../lib/auth/clientAuth';
 import type { NavRoute } from '../routes';
 import { safeErrorText } from '../lib/friendlyError';
 import { CaseAddressReport } from './AddressReport';
+import { useDataMode } from '../lib/uiSettings';
 
 type TabId =
   | 'overview'
@@ -161,6 +162,7 @@ export const CaseWorkspaceView: React.FC<{
   activeRole: RoleId;
   onNavigate: (route: NavRoute) => void;
 }> = ({ claims, decisions, auditLog, evidenceItems, activeRole, onNavigate }) => {
+  const insurerData = useDataMode() === 'insurer';
   const referenceNowIso = useCurrentTime();
   const [selectedId, setSelectedId] = React.useState<string | null>(() => { const requested = new URLSearchParams(window.location.search).get('claim'); return claims.find(item => item.claim_id === requested)?.claim_id ?? claims[0]?.claim_id ?? null; });
   const claim = claims.find((c) => c.claim_id === selectedId) ?? claims[0];
@@ -346,7 +348,7 @@ export const CaseWorkspaceView: React.FC<{
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Case workspace · Human decision required</p>
-            <h1 className="text-2xl font-semibold text-slate-100 mt-2 break-words">{claim.claim_id} · Synthetic example</h1>
+            <h1 className="text-2xl font-semibold text-slate-100 mt-2 break-words">{claim.claim_id}{insurerData ? '' : ' · Synthetic example'}</h1>
             <p className="text-sm text-slate-300 mt-1">Claim investigation · Forensic review</p>
           </div>
           <label className="text-xs text-slate-400">

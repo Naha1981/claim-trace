@@ -68,7 +68,7 @@ export function sourceInvestigationHandler(deps: {
       res.setHeader('Cache-Control', 'private, no-store');
       res.setHeader('X-Content-Type-Options', 'nosniff');
       const fail = (status: number, error: string) => res.status(status).json({ error });
-      if ((deps.dataMode?.() ?? process.env.CLAIMTRACE_DATA_MODE) === 'insurer') return fail(403, 'Insurer-data investigation integration is not approved for this sample workspace.');
+      if (!['synthetic', 'insurer'].includes(String(deps.dataMode?.() ?? process.env.CLAIMTRACE_DATA_MODE ?? 'synthetic').trim().toLowerCase() || 'synthetic')) return fail(403, 'This server has an unknown data mode. Ask your administrator to set CLAIMTRACE_DATA_MODE to synthetic or insurer.');
       const actor = scopedActor(req), workspace = deps.workspace();
       if (!allowedRoles.has(actor.role)) return fail(403, actor.account
         ? `The sources were not loaded: this view is for ${ROLE_WORDS}, and your account role is ${actor.account.replace(/_/g, ' ')}.`
@@ -104,7 +104,7 @@ export function sourceInvestigationHandler(deps: {
       let sessionCurrent = false;
       enforceIdentitySession()(req, res, () => { sessionCurrent = true; });
       if (!sessionCurrent) return; // revocation/expiry during model wait
-      if ((deps.dataMode?.() ?? process.env.CLAIMTRACE_DATA_MODE) === 'insurer') return fail(403, 'Insurer-data investigation integration is not approved for this sample workspace.');
+      if (!['synthetic', 'insurer'].includes(String(deps.dataMode?.() ?? process.env.CLAIMTRACE_DATA_MODE ?? 'synthetic').trim().toLowerCase() || 'synthetic')) return fail(403, 'This server has an unknown data mode. Ask your administrator to set CLAIMTRACE_DATA_MODE to synthetic or insurer.');
       deps.store.assertAvailable();
       const nowActor = scopedActor(req);
       if (hash([deps.workspace(), nowActor.userId, nowActor.role]) !== scopeHash || !allowedRoles.has(nowActor.role)) return fail(409, 'Investigation scope changed. Reload the selected claim.');

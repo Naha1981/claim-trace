@@ -34,6 +34,7 @@ async function runJob(jobId: string): Promise<void> {
 // Insurer-handoff admin views: error log, analytics summary, bug reports.
 type ErrorItem = { error_id: string; message: string; route: string; source: string; status: string; created_at: string };
 type BugItem = { report_id: string; summary: string; severity: string; status: string; reported_by: string; created_at: string };
+type ActivitySummary = { window_days: number; claims_in_queue: number; claims_added_in_window: number; people_active: number; total_actions: number; activity: { id: string; label: string; count: number }[]; privacy: string };
 type AnalyticsSummary = { days: { day: string; events: Record<string, number>; unique_sessions: number }[]; totals: { events: number }; privacy: string };
 
 async function getJson<T>(path: string): Promise<T> {
@@ -47,11 +48,13 @@ export function ObservabilityAdmin() {
   const [errors, setErrors] = React.useState<ErrorItem[] | null>(null);
   const [bugs, setBugs] = React.useState<BugItem[] | null>(null);
   const [analytics, setAnalytics] = React.useState<AnalyticsSummary | null>(null);
+  const [activity, setActivity] = React.useState<ActivitySummary | null>(null);
   const [problem, setProblem] = React.useState<string | null>(null);
   React.useEffect(() => {
     getJson<{ items: ErrorItem[] }>('/api/v1/errors').then((d) => setErrors(d.items)).catch((e) => setProblem(`Error log: ${e.message}`));
     getJson<{ items: BugItem[] }>('/api/v1/bug-reports').then((d) => setBugs(d.items)).catch((e) => setProblem(`Bug reports: ${e.message}`));
     getJson<AnalyticsSummary>('/api/v1/analytics/summary').then(setAnalytics).catch((e) => setProblem(`Analytics: ${e.message}`));
+    getJson<ActivitySummary>('/api/v1/analytics/activity?days=30').then(setActivity).catch(() => setActivity(null));
   }, []);
   return (
     <section aria-label="Errors, analytics and bug reports" style={{ marginTop: 28 }}>
@@ -76,6 +79,16 @@ export function ObservabilityAdmin() {
           </li>
         ))}
       </ul>
+      <h3 style={{ fontSize: 13, fontWeight: 600, marginTop: 12 }}>Your organisation's activity, last 30 days</h3>
+      {activity && (
+        <div data-testid="ops-activity">
+          <p style={{ fontSize: 13 }}><strong>{activity.claims_added_in_window}</strong> claims added · <strong>{activity.claims_in_queue}</strong> in the queue · <strong>{activity.people_active}</strong> people active · <strong>{activity.total_actions}</strong> recorded actions</p>
+          <ul style={{ fontSize: 13 }}>
+            {activity.activity.map((a) => <li key={a.id}>{a.label}: {a.count}</li>)}
+          </ul>
+          <p style={{ fontSize: 12, color: '#555' }}>{activity.privacy}</p>
+        </div>
+      )}
       <h3 style={{ fontSize: 13, fontWeight: 600, marginTop: 12 }}>Usage analytics</h3>
       {analytics && (
         <>

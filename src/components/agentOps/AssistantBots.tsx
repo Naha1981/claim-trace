@@ -7,6 +7,7 @@
 // Bots only suggest. Nothing is sent, paid or changed by a bot. Sample data only.
 import React from 'react';
 import { authHeader } from '../../lib/auth/clientAuth';
+import { useDataMode } from '../../lib/uiSettings';
 
 type Preset = 'read_only' | 'draft_only' | 'needs_approval';
 interface Settings { stopped: { by: string; at: string } | null; per_hour: number; per_day: number; in_room: boolean; roles: string[] }
@@ -78,6 +79,7 @@ function Builder({ data, busy, onSave, onCancel }: { data: BotsPayload; busy: bo
 }
 
 export function AssistantBots() {
+  const ownData = useDataMode() === 'insurer';
   const [data, setData] = React.useState<BotsPayload | null>(null);
   const [error, setError] = React.useState('');
   const [note, setNote] = React.useState('');
@@ -99,7 +101,7 @@ export function AssistantBots() {
   const taskLabel = (id: string) => data.tasks.find((t) => t.id === id)?.label ?? id;
   return (
     <section aria-label="Assistant bots" className="ab" data-testid="assistant-bots">
-      <p className="ao-muted"><strong>SYNTHETIC DATA, no real people.</strong> Bots only suggest. A person approves every step.</p>
+      <p className="ao-muted"><strong>{ownData ? "Your organisation's own claims." : 'SYNTHETIC DATA, no real people.'}</strong> Bots only suggest. A person approves every step.</p>
       {error && <p role="alert" className="ao-alert" data-testid="ab-error">{error}</p>}
       {note && <p role="status" className="as-note" data-testid="ab-note">{note}</p>}
 

@@ -125,7 +125,9 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
 
   const BUCKETS: DeadlineBucket[] = ['overdue', 'soon', 'later'];
   const LIGHTS: RouteLight[] = ['red', 'amber', 'green', 'not_assessed'];
-  const matrixCard = claims.length === 0 ? null : !routing.data ? (
+  const matrixCard = claims.length === 0 ? null : !routing.data && routing.notForRole ? (
+    <p className="ct-sub" role="status" data-testid="routing-not-for-role">{routing.notForRole}</p>
+  ) : !routing.data ? (
     <p className={routing.error ? 'pq-bad' : 'ct-sub'} role={routing.error ? 'alert' : 'status'}>{routing.error || 'Loading claim routes…'}</p>
   ) : (
     <div className="gl-matrix-wrap">

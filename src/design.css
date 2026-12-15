@@ -22,7 +22,7 @@ html .ct-app .ct-search .enterprise-search > svg { color: var(--ct-navy-muted); 
 html .ct-app .ct-search .enterprise-search input[type="search"] { background: var(--ct-navy-field); border: 1px solid var(--ct-navy-line); color: var(--ct-navy-ink); padding-right: 52px; }
 html .ct-app .ct-search .enterprise-search input[type="search"]::placeholder { color: var(--ct-navy-muted); }
 html .ct-app .ct-search .enterprise-search input[type="search"]:focus { background: var(--ct-surface); color: var(--ct-ink); border-color: var(--ct-accent); }
-html .ct-app .ct-search .enterprise-search kbd { right: 12px; background: transparent; color: var(--ct-navy-muted); border-color: var(--ct-navy-line); }
+html .ct-app .ct-search .enterprise-search kbd { right: 12px; background: transparent; color: var(--ct-muted); border-color: var(--ct-navy-line); } /* WCAG AA: navy-muted on the white search box was 1.6:1 */
 html .ct-app .ct-top .ct-pop { color: var(--ct-ink); }
 
 /* index.css forces every light-theme <header> and rail button white with !important: win back here. */
@@ -277,7 +277,9 @@ html .ct-app .ct-recon-list-main { display: grid; min-width: 0; }
 html .ct-app .ct-recon-list-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html .ct-app .ct-recon-list-main span { font-size: var(--ct-text-sm); }
 html .ct-app .ct-recon-detail { min-width: 0; }
-html .ct-app .ct-table-wrap { width: 100%; overflow-x: auto; }
+/* position: relative keeps absolutely placed screen-reader labels inside the scroll box (they pushed
+   /intake-snapshot 23px wider than a 375px phone; torture test 14 Dec 2026). */
+html .ct-app .ct-table-wrap { width: 100%; overflow-x: auto; position: relative; }
 html .ct-app .ct-recon-table th[scope="row"] { font-weight: 600; white-space: nowrap; }
 html .ct-app .ct-recon-table td, html .ct-app .ct-recon-table th { vertical-align: top; }
 html .ct-app .ct-recon-table tr.is-flagged > * { background: var(--ct-amber-bg); }
@@ -423,3 +425,10 @@ html .ct-app .ct-lab-headrow, .ct-lab-headrow { display: flex; flex-direction: r
 .ct-lab-badge { display: inline-block; padding: var(--ct-space-1) var(--ct-space-3); border-radius: var(--ct-radius-pill); background: var(--ct-amber-bg); color: var(--ct-ink); border: 1px solid var(--ct-amber); font-weight: 600; }
 .ct-lab-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--ct-space-3); margin: var(--ct-space-3) 0; }
 .ct-lab-form label { display: flex; flex-direction: column; gap: var(--ct-space-1); font-size: var(--ct-text-sm); }
+
+/* Torture test 14 Dec 2026 (WCAG 2.2 AA contrast). The light theme darkens every .text-white and lifts the
+   slate scale, which left dark text on strong green panels (2:1) and near-white text on white cards (1.2:1). */
+html[data-theme="light"] :is([class*="bg-emerald-7"], [class*="bg-emerald-8"]).text-white,
+html[data-theme="light"] :is([class*="bg-emerald-7"], [class*="bg-emerald-8"]).text-white :is(h1, h2, h3, h4, p, span, label, small, strong) { color: var(--ct-on-primary) !important; }
+html[data-theme="light"] .bg-white:is(.text-slate-700, .text-slate-800, .text-slate-900),
+html[data-theme="light"] button.border-slate-300.text-slate-700 { color: var(--ct-ink) !important; }

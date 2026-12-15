@@ -373,3 +373,52 @@ test('conventions: mutation without Idempotency-Key is 400; X-Request-ID on ever
   const g = await get('/v1/claims');
   assert.ok(g.requestId);
 }));
+
+test('2.1 insurer staff register claims: a signed-in insurer admin may create one; finance, legal and executives may not', async () => {
+  resetWorkspaceStore();
+  const a = express();
+  a.use(express.json());
+  // A signed-in token, as on the live server (the role comes from the token, never a header).
+  a.use((req, _res, next) => {
+    const role = String(req.headers['x-test-role'] ?? '');
+    if (role) (req as express.Request & { authUser?: unknown }).authUser = { via: 'token', user: { role, tenant_id: 'ten_synthetic_e', user_id: `usr_${role}`, email: `${role}@synthetic-insurer-e.test` } };
+    next();
+  });
+  a.use('/v1', workspaceApiRoutes());
+  const srv = a.listen(0);
+  await new Promise((r) => srv.once('listening', r));
+  const url = `http://127.0.0.1:${(srv.address() as { port: number }).port}/v1/claims`;
+  const create = async (role: string) => (await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': `reg-${role}-${++k}`, 'x-test-role': role }, body: JSON.stringify({ policy_id: 'pol_syn_e1', claim_type: 'funeral', amount_claimed_cents: 1500000 }) })).status;
+  try {
+    for (const role of ['insurer_admin', 'claims_manager', 'assessor', 'investigator', 'senior_investigator', 'head_of_recoveries']) assert.equal(await create(role), 201, role);
+    for (const role of ['finance', 'legal', 'executive', 'compliance']) assert.equal(await create(role), 403, role);
+    const created = [...workspaceStore.claims.values()].filter((c) => c.policy_id === 'pol_syn_e1');
+    assert.equal(created.length, 6);
+    assert.ok(created.every((c) => c.tenant_id === 'ten_synthetic_e'), 'the claim belongs to the signed-in insurer');
+  } finally { srv.close(); }
+});
+
+// Pre-ship torture test (14 Dec 2026): an object sent as deceased_person_id was stored as-is (201).
+test('2.1 validation: optional reference fields must be short text, not objects or arrays', () => withServer(async () => {
+  for (const [field, value] of [['deceased_person_id', { $gt: '' }], ['claimant_person_id', ['a']], ['date_of_death', 20261120], ['channel', 'x'.repeat(300)], ['agent_id', '']] as const) {
+    const r = await post('/v1/claims', { policy_id: 'pol_V', claim_type: 'funeral', amount_claimed_cents: 100, [field]: value });
+    assert.equal(r.status, 400, `${field} ${JSON.stringify(value).slice(0, 30)}`);
+    assert.equal(r.body.error.details[0].field, field);
+  }
+  assert.equal((await post('/v1/claims', { policy_id: 'pol_V', claim_type: 'funeral', amount_claimed_cents: 100, deceased_person_id: 'psn_1', date_of_death: null })).status, 201);
+}));
+
+// Torture test, 14 Dec 2026: a 200 KB note, an unknown visibility word and an overlong agent id were all stored.
+test('notes and claim edits are bounded: long notes, unknown visibility and long ids are refused', () => withServer(async () => {
+  const id = await makeClaim();
+  const note = (body: unknown) => post(`/v1/claims/${id}/notes`, body);
+  assert.equal((await note({ note_type: 'review', content: 'fine', visibility: 'internal' })).status, 201);
+  assert.equal((await note({ note_type: 'review', content: 'no visibility given' })).status, 201);
+  assert.equal((await note({ note_type: 'review', content: 'x'.repeat(10_001) })).status, 400);
+  assert.equal((await note({ note_type: 'review', content: 'v', visibility: 'public-everyone' })).status, 400);
+  assert.equal((await note({ note_type: { a: 1 }, content: 'v' })).status, 400);
+  const patch = (body: unknown) => call('PATCH', `/v1/claims/${id}`, body);
+  assert.equal((await patch({ agent_id: 'AGENT-7' })).status, 200);
+  assert.equal((await patch({ agent_id: 'A'.repeat(300) })).status, 400);
+  assert.equal((await patch({ channel: '' })).status, 400);
+}));

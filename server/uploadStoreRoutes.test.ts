@@ -161,3 +161,17 @@ test('signed out, or sign-in switched off, is refused with a plain reason', asyn
     assert.match((await r.json()).error, /sign-in is off/);
   } finally { off.close(); }
 });
+
+// Pre-ship torture test (14 Dec 2026): a file named '../../../etc/passwd.csv' was stored and echoed
+// with its folder parts. The name is only ever text, but it now keeps the file name alone.
+test('a path-like file name is stored as the bare file name', async () => {
+  const t = await app();
+  try {
+    for (const name of ['../../../etc/claims.csv', '..\\..\\windows\\claims.csv']) {
+      const r = await fetch(`${t.base}/store-file`, csv(name, `claim_ref,amount_zar\nPATH-${name.length}-1,1000\n`));
+      const j = await r.json();
+      assert.equal(r.status, 200, JSON.stringify(j));
+      assert.equal(j.file_name, 'claims.csv');
+    }
+  } finally { t.close(); }
+});
