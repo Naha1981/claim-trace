@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { assertDataModeStartable, dataMode, insurerData, insurerModeProblems, syntheticData } from './dataMode';
 import { assertEvaluationRelease } from './releasePolicy';
 
-const SECRET = 'Zq8xR2mL5vT9kP3wN7hJ4bF6cY1dG0sA';
+const SECRET = 'Synthetic-Zq8xR2mL5vT9kP3wN7hJ4bF6cY1dG0sA';
 const SAFE = { CLAIMTRACE_DATA_MODE: 'insurer', DATABASE_URL: 'postgres://ct:pw@db.example.invalid:5432/ct?sslmode=verify-full', NAHASHIELD_LOGIN: 'on', NAHASHIELD_AUTH_SECRET: SECRET, NODE_ENV: 'production' };
 
 test('sample data is the default; insurer is chosen explicitly; anything else stops the server', () => {
@@ -35,7 +35,7 @@ test('insurer data refuses to start for each missing security setting, naming it
     ['local dev database', { CLAIMTRACE_DEV_PGLITE_DIR: '/tmp/pg' }, /CLAIMTRACE_DEV_PGLITE_DIR/],
     ['sign-in off', { NAHASHIELD_LOGIN: 'off' }, /Sign-in is off/],
     ['no secret', { NAHASHIELD_AUTH_SECRET: undefined }, /NAHASHIELD_AUTH_SECRET is missing or weak/],
-    ['short secret', { NAHASHIELD_AUTH_SECRET: 'Zq8xR2mL5vT9kP3w' }, /NAHASHIELD_AUTH_SECRET/],
+    ['short secret', { NAHASHIELD_AUTH_SECRET: 'Synthetic-short' }, /NAHASHIELD_AUTH_SECRET/],
     ['weak prefix', { NAHASHIELD_AUTH_SECRET: 'changeme' + SECRET }, /NAHASHIELD_AUTH_SECRET/],
     ['repeated characters', { NAHASHIELD_AUTH_SECRET: 'ab'.repeat(20) }, /NAHASHIELD_AUTH_SECRET/],
     ['development build', { NODE_ENV: 'development' }, /NODE_ENV is not production/],
