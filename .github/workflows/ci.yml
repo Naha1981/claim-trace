@@ -60,6 +60,9 @@ jobs:
       - name: Build
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: npx vite build
+      - name: Production server memory (npm start as on Render, 300 MB budget)
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: node scripts/build-server.mjs && node scripts/check-production-memory.mjs
       - name: Retain synthetic unit diagnostics
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         uses: actions/upload-artifact@v7

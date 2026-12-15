@@ -8,7 +8,7 @@
 import express from "express";
 import fs from "node:fs";
 import { createHash, createHmac, randomUUID } from "node:crypto";
-import AdmZip from "adm-zip";
+import { lazyAdmZip } from './lazyModules';
 import { authUserOf, authSecret, verifyToken } from "./auth";
 import { enforceIdentitySession } from "./identity";
 import { assertEvaluationRelease } from "./releasePolicy";
@@ -825,7 +825,7 @@ export function claimIntelligenceRoutes(deps: {
           a.limitation,
         ],
       };
-      const zip = new AdmZip();
+      const zip = new (lazyAdmZip())();
       zip.addFile("dossier.json", Buffer.from(JSON.stringify(dossier, null, 2)));
       for (const it of k.items.filter((i: any) => i.capture_base64))
         zip.addFile(`captures/${it.id}.${{ "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "text/html": "html", "text/plain": "txt" }[it.capture_type as string]}`, Buffer.from(it.capture_base64, "base64"));

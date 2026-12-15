@@ -9,9 +9,10 @@
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
 import { randomUUID, randomInt } from 'node:crypto';
 import { Worker } from 'node:worker_threads';
+import { workerFile } from './workerFile';
+import { workerHeapMb } from './memoryBudget';
 import { rateLimit } from 'express-rate-limit';
 import { authUserOf } from './auth';
 import { safeErrorText } from '../src/lib/friendlyError';
@@ -46,10 +47,9 @@ type Job = {
   waiters: Array<() => void>;
 };
 
+/** Memory cap for the file reader, in MB: LOOKBACK_WORKER_MB, or sized from the real memory limit (server/memoryBudget.ts). */
 export function workerMb(env: NodeJS.ProcessEnv = process.env): number {
-  const set = Number(env.LOOKBACK_WORKER_MB);
-  if (Number.isFinite(set) && set >= 128) return Math.round(set);
-  return Math.max(512, Math.min(4096, Math.round((os.totalmem() / 1048576) * 0.6)));
+  return workerHeapMb(env);
 }
 
 export function lookbackLabRoutes(deps: { loginOn: () => boolean; mappingFile: string; env?: NodeJS.ProcessEnv; inline?: boolean }): express.Router {
@@ -119,7 +119,7 @@ export function lookbackLabRoutes(deps: { loginOn: () => boolean; mappingFile: s
     const transfer = payload.kind === 'inspect' ? [payload.bytes.buffer as ArrayBuffer] : [];
     let worker: Worker;
     try {
-      worker = new Worker(new URL('./lookbackLabWorker.ts', import.meta.url), { workerData: payload, transferList: transfer, resourceLimits: { maxOldGenerationSizeMb: workerMb(env) } });
+      worker = new Worker(workerFile('lookbackLabWorker', import.meta.url), { workerData: payload, transferList: transfer, resourceLimits: { maxOldGenerationSizeMb: workerMb(env) } });
     } catch {
       return finish(job, { ok: false, message: 'The file reader could not start. Nothing was saved. Try again.', code: 'WORKER_FAILED' });
     }

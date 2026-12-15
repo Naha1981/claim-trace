@@ -1,5 +1,6 @@
-import os from 'node:os';
 import { Worker } from 'node:worker_threads';
+import { workerFile } from './workerFile';
+import { memoryBudget, workerHeapMb } from './memoryBudget';
 import { analyseRows, parseCsv } from '../src/lib/engine/leakageEngine';
 import { ingestCsvText, ingestClaimRows } from '../src/lib/engine/claimsFileIngest';
 import { buildSixMonthReview } from '../src/lib/engine/sixMonthReview';
@@ -58,14 +59,13 @@ export async function runLeakageJob(job: LeakageJob): Promise<Record<string, unk
   return { ...extra, ingest_report: report, ...analysis, review: buildSixMonthReview(rows, { analysis, ingest: report }), network: collisionRulesForRows(rows, job.now ? { now: new Date(job.now) } : {}) };
 }
 
-/** Memory cap per file, in MB. LOOKBACK_WORKER_MB overrides; default is 60% of host memory, 512 to 4,096. */
+/** Memory cap per file, in MB. LOOKBACK_WORKER_MB overrides; otherwise sized from the service's real memory limit (server/memoryBudget.ts). */
 export function workerMemoryMb(env: NodeJS.ProcessEnv = process.env): number {
-  const set = Number(env.LOOKBACK_WORKER_MB);
-  if (Number.isFinite(set) && set >= 128) return Math.round(set);
-  return Math.max(512, Math.min(4096, Math.round((os.totalmem() / 1048576) * 0.6)));
+  return workerHeapMb(env);
 }
 
-const MAX_RUNNING = Math.max(1, Number(process.env.LOOKBACK_WORKERS) || 2);
+// Two files at once where there is room; one at a time on a plan under 1 GB, so two workers cannot outgrow it.
+const MAX_RUNNING = Math.max(1, Number(process.env.LOOKBACK_WORKERS) || (memoryBudget().limitMb < 1024 ? 1 : 2));
 const MAX_WAITING = 20;
 let running = 0;
 const waiting: Array<() => void> = [];
@@ -86,7 +86,7 @@ export function analyseInWorker(job: LeakageJob, opts: { timeoutMs?: number; mem
   return slot(() => new Promise((resolve, reject) => {
     // Copy into a standalone buffer so it can be moved to the worker without copying again.
     const payload = job.bytes ? { ...job, bytes: new Uint8Array(job.bytes) } : job;
-    const worker = new Worker(new URL('./leakageWorker.ts', import.meta.url), {
+    const worker = new Worker(workerFile('leakageWorker', import.meta.url), {
       workerData: payload,
       transferList: job.bytes ? [payload.bytes!.buffer as ArrayBuffer] : [],
       resourceLimits: { maxOldGenerationSizeMb: memoryMb },

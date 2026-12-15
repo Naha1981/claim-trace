@@ -3,7 +3,7 @@ import { rateLimit } from 'express-rate-limit';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import * as T from '../src/lib/engine/tenantAccess';
 import { SAMPLE, signOff, totals, fee, billable, type Entry } from '../src/lib/engine/valueBoard';
-import { jsPDF } from 'jspdf';
+import { lazyJsPdf } from './lazyModules';
 import { authSecret, verifyToken } from './auth';
 
 // Sample tenant sessions and a shared per-tenant sign-off ledger. Fictional data only, held in memory.
@@ -135,7 +135,7 @@ export function sampleTenantRoutes() {
   r.get('/board.pdf', (q, res) => {
     const u = deskUserOf(q);
     if (!u) return deskRefused(q, res);
-    const d = new jsPDF(); let y = 18;
+    const d = new (lazyJsPdf())(); let y = 18;
     for (const l of boardLines(u)) { d.setFontSize(l.s); d.text(d.splitTextToSize(l.t, 180), 14, y); y += (l.s + 2) * Math.max(1, d.splitTextToSize(l.t, 180).length); if (l.s >= 12) y += 3; }
     const buf = Buffer.from(d.output('arraybuffer')); log(u, u.email, 'board PDF generated', 'ok');
     res.setHeader('Content-Type', 'application/pdf'); res.setHeader('Content-Disposition', 'attachment; filename="claimtrace-board-report.pdf"'); res.send(buf);

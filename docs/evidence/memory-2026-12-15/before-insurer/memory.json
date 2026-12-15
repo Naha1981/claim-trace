@@ -1,0 +1,86 @@
+{
+ "label": "BEFORE",
+ "rows": [
+  {
+   "step": "after startup (no page loaded)",
+   "rssMB": 313.7,
+   "pssMB": 207.4,
+   "procs": [
+    "60MB npm start",
+    "1.7MB sh -c tsx server.ts",
+    "47.9MB node /home/user/claim-trace/node_modules/.bin/tsx server.ts",
+    "204.2MB /usr/local/bin/node --require /home/user/claim-trace/node_modules/tsx/dist/preflight.cjs -"
+   ]
+  },
+  {
+   "step": "signed out: landing",
+   "rssMB": 315.8,
+   "pssMB": 209.4,
+   "url": "/",
+   "h1": "ClaimTrace",
+   "note": ""
+  },
+  {
+   "step": "signed out: sign-in page",
+   "rssMB": 316,
+   "pssMB": 209.7,
+   "url": "/login",
+   "h1": "Sign in",
+   "note": ""
+  },
+  {
+   "step": "dashboard",
+   "rssMB": 318.6,
+   "pssMB": 212.2,
+   "url": "/",
+   "h1": "Home",
+   "note": ""
+  },
+  {
+   "step": "claims list",
+   "rssMB": 319.4,
+   "pssMB": 213.1,
+   "url": "/claims",
+   "h1": "Claims queue",
+   "note": ""
+  },
+  {
+   "step": "one case open",
+   "rssMB": 319.4,
+   "pssMB": 213.1,
+   "url": "/claims",
+   "h1": "Claims queue",
+   "note": "HAND-claims_manager-1797299149513"
+  },
+  {
+   "step": "AI agents",
+   "rssMB": 320.4,
+   "pssMB": 214,
+   "url": "/ai-agents",
+   "h1": "Assistant",
+   "note": ""
+  },
+  {
+   "step": "AI agents: team",
+   "rssMB": 320.5,
+   "pssMB": 214.2,
+   "url": "/ai-agents/team",
+   "h1": "AI agents",
+   "note": ""
+  },
+  {
+   "step": "search \"AI agents\"",
+   "rssMB": 320.6,
+   "pssMB": 214.2,
+   "url": "/claims",
+   "h1": "Claims queue",
+   "note": "5 results"
+  },
+  {
+   "step": "steady state, 30 s after the browser closed",
+   "rssMB": 320.6,
+   "pssMB": 214.4
+  }
+ ],
+ "pageErrors": []
+}

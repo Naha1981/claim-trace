@@ -21,3 +21,8 @@ models/
 # Python bytecode from the OSINT worker runners
 __pycache__/
 *.pyc
+
+# Production server build (scripts/build-server.mjs, run by npm run build)
+/server/*.built.mjs
+/server/*.built.mjs.map
+/server/built-chunks/

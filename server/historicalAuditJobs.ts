@@ -5,8 +5,8 @@ import { Worker } from 'node:worker_threads';
 import fs from 'node:fs';
 import path from 'node:path';
 import { authUserOf } from './auth';
-import { jsPDF } from 'jspdf';
-import ExcelJS from 'exceljs';
+import { lazyJsPdf, lazyExcelJs } from './lazyModules';
+import { workerHeapMb } from './memoryBudget';
 import { insurerData, syntheticData } from './dataMode';
 
 const digest = (bytes: string | Buffer) => createHash('sha256').update(bytes).digest('hex');
@@ -105,7 +105,7 @@ export function historicalAuditJobs(database: string, workspace: () => string) {
     if (workers.size >= 1) return res.status(429).json({ error: 'An audit worker is busy. Source is saved; retry this job shortly.' });
     atomic(() => { db.prepare("UPDATE audit_upload_jobs SET state='running',error=NULL WHERE id=?").run(job.id); event(req, job.id, 'AUDIT_ANALYSIS_STARTED', { model_called: false }); });
     let worker: Worker;
-    try { worker = new Worker(new URL('./historicalAuditWorker.mjs', import.meta.url), { workerData: { ...job, database }, resourceLimits: { maxOldGenerationSizeMb: 768 } }); }
+    try { worker = new Worker(new URL('./historicalAuditWorker.mjs', import.meta.url), { workerData: { ...job, database }, resourceLimits: { maxOldGenerationSizeMb: Math.min(768, workerHeapMb()) } }); }
     catch { db.prepare("UPDATE audit_upload_jobs SET state='failed',error='Worker could not start; retry saved job.' WHERE id=?").run(job.id); return res.status(503).json({ error: 'Worker unavailable. Source remains saved.' }); }
     workers.set(job.id, worker);
     const timer = setTimeout(() => { void worker.terminate(); }, 120000); timer.unref();
@@ -160,13 +160,13 @@ export function historicalAuditJobs(database: string, workspace: () => string) {
         const review = result.review;
         let bytes: Buffer;
         if (format === 'pdf') {
-          const pdf = new jsPDF(); pdf.setCreationDate(new Date(job.created_at));
+          const pdf = new (lazyJsPdf())(); pdf.setCreationDate(new Date(job.created_at));
           pdf.setFileId(job.result_sha256!.slice(0,32));
           const lines = [ 'CLAIMTRACE - SYNTHETIC AUDIT REVIEW PACK', 'Not Finance signed. Not a confirmed loss, recovery or legal finding.', `Job: ${job.id}`, `Source SHA-256: ${result.source_sha256}`, `Result SHA-256: ${job.result_sha256}`, `Rows received: ${result.ingest_report.rows_read}; analysed: ${result.ingest_report.rows_used}; rejected: ${result.ingest_report.rows_rejected}`, `Period: ${review.overview.period_start} to ${review.overview.period_end}`, `Supplied paid total: R ${review.overview.paid.value_zar.toFixed(2)}`, review.overview.unknown ? `Unknown payment status: ${review.overview.unknown.count} records; source value R ${review.overview.unknown.value_zar.toFixed(2)}. Not counted as paid or pending.` : 'Unknown payment status: not recorded in this retained review. Regeneration and source reconciliation require review; legacy paid totals are not requalified.', review.overview.payment_status_conflicts === undefined ? 'Payment status conflicts: not recorded in this retained review; reconcile original history.' : `Payment status conflicts: ${review.overview.payment_status_conflicts} exact claim references. Excluded from inferred financial positions until reconciled.`, `Flagged exposure (unverified): R ${review.financial.potential_exposure_zar.toFixed(2)}`, 'Protected / saved / found / recovered / fees: R 0.00', 'Finance approval: outstanding. Bank reconciliation: outstanding.', 'Insurer reviewer: __________________  Finance reviewer: __________________', 'This signature block is blank, not a recorded approval.', ...review.limits, ...review.suspicious.flatMap((claim: any) => [`Claim ${claim.claim_ref}: ${claim.risk_tier} review priority; R ${claim.amount_zar.toFixed(2)}`, `Payment status: ${claim.status}; conflict: ${claim.payment_status_conflict === undefined ? 'not recorded' : claim.payment_status_conflict}; source kinds: ${claim.source_status_kinds?.join(', ') ?? 'not recorded'}`, claim.tier_basis, `Innocent explanation: ${claim.limitation}`, `Next check: ${claim.recommended_next_step}`, `Source finding IDs: ${claim.finding_ids.join(', ')}`]) ];
           let y = 16; for (const text of lines) { for (const line of pdf.splitTextToSize(text, 180)) { if (y > 280) { pdf.addPage(); y = 16; } pdf.text(line, 15, y); y += 5; } y += 3; }
           bytes = Buffer.from(pdf.output('arraybuffer'));
         } else {
-          const book = new ExcelJS.Workbook(); book.created = new Date(job.created_at); book.modified = new Date(job.created_at);
+          const book = new (lazyExcelJs().Workbook)(); book.created = new Date(job.created_at); book.modified = new Date(job.created_at);
           const metadata = book.addWorksheet('Audit provenance');
           for (const row of [['Synthetic only', true],['Job',job.id],['Source SHA-256',result.source_sha256],['Result SHA-256',job.result_sha256],['Rows received',result.ingest_report.rows_read],['Rows analysed',result.ingest_report.rows_used],['Rows rejected',result.ingest_report.rows_rejected],['Finance sign-off',false],['Bank reconciliation',false],['Protected',0],['Saved',0],['Found',0],['Recovered',0],['Fees',0],['Warning','Unverified candidates only; no financial outcome or decision.']]) metadata.addRow(row);
           metadata.addRow(['Unknown payment status records', review.overview.unknown?.count ?? 'Not recorded in retained review']);

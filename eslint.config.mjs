@@ -9,6 +9,8 @@ export default [
   {
     ignores: [
       'dist/**',
+      'server/*.built.mjs',
+      'server/built-chunks/**',
       'node_modules/**',
       'db/**',
       'public/**',
