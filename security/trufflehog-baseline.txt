@@ -30,3 +30,18 @@ assets/index-DR79pY4V.js:1058 GoogleGeminiAPIKey commit 0e65d680
 dist/assets/index-BL22vDuQ.js:1058 GoogleGeminiAPIKey commit e202ada5
 dist/assets/index-Ba4lbYyR.js:1058 GoogleGeminiAPIKey commit a40a7054
 dist/assets/index-DR6OE6uG.js:1058 GoogleGeminiAPIKey commit a44b77c9
+
+# Reviewed 15 Dec 2026 (PR #93): test fixtures with the reserved, never-resolving host db.example.invalid
+# (RFC 2606) and made-up passwords; no real database. Each line was opened at its commit and checked.
+server/aiDraft.test.ts:20 Postgres commit bae6b30a
+server/aiDraft.test.ts:20 Postgres commit e67abed1
+server/cloudIntelligence.test.ts:56 Postgres commit bae6b30a
+server/cloudIntelligence.test.ts:56 Postgres commit e67abed1
+server/dataMode.test.ts:73 Postgres commit 661942be
+server/dataMode.test.ts:9 Postgres commit e67abed1
+server/modelPolicy.test.ts:26 Postgres commit bae6b30a
+server/modelPolicy.test.ts:26 Postgres commit e67abed1
+tests/ci-gates/delivery-baseline.spec.ts:55 Postgres commit bae6b30a
+tests/ci-gates/delivery-baseline.spec.ts:55 Postgres commit e67abed1
+tests/ci-gates/security-finding-visitor-bypass.spec.ts:46 Postgres commit bae6b30a
+tests/ci-gates/security-finding-visitor-bypass.spec.ts:46 Postgres commit e67abed1
