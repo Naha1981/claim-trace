@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { InfoNote } from '../components/Note';
+import { authHeader } from '../lib/auth/clientAuth';
 import { WorkedCaseSelector } from '../components/worked-cases/WorkedCaseSelector';
 import { ExecutiveValueBoard } from '../components/worked-cases/ExecutiveValueBoard';
 import type { WorkedCaseSummary } from '../lib/demo/workedCases';
@@ -15,7 +16,7 @@ export function WorkedCaseLanding({ onOpenCase, onSeed }: { onOpenCase: (caseId:
   const [seedNote, setSeedNote] = useState('');
 
   useEffect(() => {
-    fetch('/api/v1/worked-cases')
+    fetch('/api/v1/worked-cases', { headers: authHeader() })
       .then((r) => r.json())
       .then((p) => setCases(p.data ?? []))
       .catch(() => setCases([]))

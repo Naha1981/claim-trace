@@ -41,6 +41,17 @@ export function hsts(env: NodeJS.ProcessEnv = process.env): express.RequestHandl
 }
 
 /** Exit code after a stop. A lost database lock or a failed flush is a failure, so supervisors restart. */
+/** Stops other websites from showing ClaimTrace inside a hidden frame (click-jacking). Only the
+ *  framing, plugin and base-address rules are set, so no script or style the app needs is blocked. */
+export const FRAME_GUARD_CSP = "frame-ancestors 'self'; object-src 'none'; base-uri 'self'";
+export function frameGuard(): express.RequestHandler {
+  return (_req, res, next) => {
+    res.setHeader('Content-Security-Policy', FRAME_GUARD_CSP);
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    next();
+  };
+}
+
 export function stopExitCode(p: { lockLost: boolean; flushed: boolean }): 0 | 1 {
   return p.lockLost || !p.flushed ? 1 : 0;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { authHeader } from '../lib/auth/clientAuth';
 import { CaseHeader } from '../components/worked-cases/CaseHeader';
 import { CaseTimeline } from '../components/worked-cases/CaseTimeline';
 import { IndicatorPanel } from '../components/worked-cases/IndicatorPanel';
@@ -16,7 +17,7 @@ export function WorkedCaseDetailPage({ caseId, onBack }: { caseId: string; onBac
 
   useEffect(() => {
     setWorkedCase(null); setError('');
-    fetch(`/api/v1/worked-cases/${encodeURIComponent(caseId)}`)
+    fetch(`/api/v1/worked-cases/${encodeURIComponent(caseId)}`, { headers: authHeader() })
       .then(async (r) => {
         if (!r.ok) throw new Error('not found');
         const p = await r.json();

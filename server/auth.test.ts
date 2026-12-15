@@ -117,3 +117,32 @@ test('synthetic hosts offer 14 sample role logins; insurer hosts and opt-out nev
     });
   }
 });
+
+// Torture test, 14 Dec 2026: the older named-user sign-in (/api/auth/login) had no wrong-password limit.
+test('older sign-in: 8 wrong passwords lock that email, other emails and correct sign-ins are unaffected', async () => {
+  const env = {
+    NAHASHIELD_USERS_JSON: JSON.stringify([
+      { user_id: 'u1', email: 'one@example.com', password: 'right-pass-1', role: 'claims_manager', tenant_id: 'ten_a' },
+      { user_id: 'u2', email: 'two@example.com', password: 'right-pass-2', role: 'claims_manager', tenant_id: 'ten_a' },
+    ]),
+    NAHASHIELD_AUTH_SECRET: secret, NAHASHIELD_SAMPLE_ROLES: 'off',
+  } as unknown as NodeJS.ProcessEnv;
+  await withApp(env, async (base) => {
+    const login = (email: string, password: string) => fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) });
+    for (let i = 0; i < 3; i++) assert.equal((await login('one@example.com', 'right-pass-1')).status, 200, 'successes never count');
+    for (let i = 0; i < 8; i++) assert.equal((await login('one@example.com', 'guess-' + i)).status, 401);
+    const locked = await login('one@example.com', 'right-pass-1');
+    assert.equal(locked.status, 429, 'even the right password waits once the email is locked');
+    assert.equal(locked.headers.get('retry-after'), '900');
+    assert.equal((await login('two@example.com', 'right-pass-2')).status, 200, 'another person is not locked out');
+  });
+});
+
+test('older sign-in: 50 failures from one address, across any emails, are refused with 429', async () => {
+  const env = { NAHASHIELD_USERS_JSON: '[]', NAHASHIELD_AUTH_SECRET: secret, NAHASHIELD_SAMPLE_ROLES: 'off' } as unknown as NodeJS.ProcessEnv;
+  await withApp(env, async (base) => {
+    const login = (email: string) => fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password: 'x' }) });
+    for (let i = 0; i < 50; i++) assert.equal((await login(`spray${i}@example.com`)).status, 401);
+    assert.equal((await login('fresh@example.com')).status, 429);
+  });
+});

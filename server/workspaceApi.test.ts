@@ -407,3 +407,18 @@ test('2.1 validation: optional reference fields must be short text, not objects 
   }
   assert.equal((await post('/v1/claims', { policy_id: 'pol_V', claim_type: 'funeral', amount_claimed_cents: 100, deceased_person_id: 'psn_1', date_of_death: null })).status, 201);
 }));
+
+// Torture test, 14 Dec 2026: a 200 KB note, an unknown visibility word and an overlong agent id were all stored.
+test('notes and claim edits are bounded: long notes, unknown visibility and long ids are refused', () => withServer(async () => {
+  const id = await makeClaim();
+  const note = (body: unknown) => post(`/v1/claims/${id}/notes`, body);
+  assert.equal((await note({ note_type: 'review', content: 'fine', visibility: 'internal' })).status, 201);
+  assert.equal((await note({ note_type: 'review', content: 'no visibility given' })).status, 201);
+  assert.equal((await note({ note_type: 'review', content: 'x'.repeat(10_001) })).status, 400);
+  assert.equal((await note({ note_type: 'review', content: 'v', visibility: 'public-everyone' })).status, 400);
+  assert.equal((await note({ note_type: { a: 1 }, content: 'v' })).status, 400);
+  const patch = (body: unknown) => call('PATCH', `/v1/claims/${id}`, body);
+  assert.equal((await patch({ agent_id: 'AGENT-7' })).status, 200);
+  assert.equal((await patch({ agent_id: 'A'.repeat(300) })).status, 400);
+  assert.equal((await patch({ channel: '' })).status, 400);
+}));

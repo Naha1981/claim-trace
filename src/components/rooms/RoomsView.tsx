@@ -183,7 +183,7 @@ function RoomChat({ room, name, role, onNavigate }: { room: Room; name: string; 
         </div>
         <span className={`ct-pill ${status === 'live' ? 'is-ok' : 'is-warn'}`} data-testid="room-status"><span className="ct-dot" aria-hidden />{status === 'live' ? 'Live' : status === 'retrying' ? 'Reconnecting' : 'Connecting'}</span>
       </div>
-      <ol className="ct-chat-list" ref={listRef} aria-live="polite" aria-label="Messages">
+      <ol className="ct-chat-list" ref={listRef} aria-live="polite" aria-label="Messages" tabIndex={0}>
         {messages.map((m) => <ChatMessage key={m.seq} m={m} />)}
       </ol>
       {sendError && <p className="ct-note is-bad" role="alert">{sendError}</p>}

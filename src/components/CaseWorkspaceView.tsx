@@ -29,6 +29,7 @@ import type { NavRoute } from '../routes';
 import { safeErrorText } from '../lib/friendlyError';
 import { CaseAddressReport } from './AddressReport';
 import { useDataMode } from '../lib/uiSettings';
+import { ShownIf } from '../lib/practiceScreens';
 
 type TabId =
   | 'overview'
@@ -465,7 +466,7 @@ export const CaseWorkspaceView: React.FC<{
         {tab === 'relationships' && (
           <ul className="space-y-2">
             {relationshipRecords.map((r) => <Record key={r.id} record={r} />)}
-            <li className="text-xs text-slate-400 pt-1">Full fictional entity graph: <InlineNavLink onClick={() => onNavigate('/network')}>open Relationships</InlineNavLink>.</li>
+            <ShownIf route="/network"><li className="text-xs text-slate-400 pt-1">Full fictional entity graph: <InlineNavLink onClick={() => onNavigate('/network')}>open Relationships</InlineNavLink>.</li></ShownIf>
           </ul>
         )}
 
@@ -536,7 +537,7 @@ export const CaseWorkspaceView: React.FC<{
         {tab === 'ai' && (
           <ul className="space-y-2">
             {aiFindings.map((r) => <Record key={r.id} record={r} />)}
-            <li className="text-xs text-slate-400 pt-1">Run detail, inputs, tools and limitations: <InlineNavLink onClick={() => onNavigate('/workforce')}>open the AI workforce console</InlineNavLink>.</li>
+            <ShownIf route="/workforce"><li className="text-xs text-slate-400 pt-1">Run detail, inputs, tools and limitations: <InlineNavLink onClick={() => onNavigate('/workforce')}>open the AI workforce console</InlineNavLink>.</li></ShownIf>
           </ul>
         )}
 

@@ -31,5 +31,10 @@ test('owner page: 401 signed out, 403 normal user, 200 owner with counts only', 
     assert.equal(ok.body.totals.organisations, 2);
     assert.equal(ok.body.totals.claims_loaded, 14);
     assert.ok(!JSON.stringify(ok.body).includes('password'));
+    // Torture test, 14 Dec 2026: Settings asked for the overview just to learn "am I the owner?", so every
+    // insurer's console showed a refused (403) request. The quiet check answers 200 with yes or no.
+    assert.equal((await j('GET', '/api/admin/owner/me')).status, 401);
+    assert.deepEqual(await j('GET', '/api/admin/owner/me', undefined, u.body.access_token), { status: 200, body: { owner: false } });
+    assert.deepEqual(await j('GET', '/api/admin/owner/me', undefined, o.body.access_token), { status: 200, body: { owner: true } });
   } finally { srv.close(); disableIdentityPersistence(); resetIdentityStore(); }
 });

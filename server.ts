@@ -9,8 +9,10 @@ import { ForensicStore } from './server/forensicStore';
 import { VerificationStore, verificationCostRoutes } from './server/verificationCosts';
 import { providerHubRoutes } from './server/providerHub';
 import { assertEvaluationRelease } from './server/releasePolicy';
-import { syntheticData } from './server/dataMode';
-import { bodyErrorResponse, apiNotFound, hsts, stopExitCode } from './server/httpHardening';
+import { syntheticData, insurerData } from './server/dataMode';
+import { assertRowLevelSecurity } from './server/rlsStartupCheck';
+import { verifiedPostgresConfig } from './server/postgresTransport';
+import { bodyErrorResponse, apiNotFound, hsts, frameGuard, stopExitCode } from './server/httpHardening';
 import { acquireDatabaseLock, acquireLease, databaseLockMode, SecondInstanceError } from './server/singleInstance';
 import {graphRoutes} from './server/syntheticGraph';
 import { historicalAuditJobs } from './server/historicalAuditJobs';
@@ -316,6 +318,7 @@ async function startServer() {
   app.set('trust proxy',1);
   app.use((_req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin'); next(); });
   app.use(hsts());
+  app.use(frameGuard());
   app.use(storeFaultResponses());
   app.use(express.json({ limit: '8mb' }));
 
@@ -1590,6 +1593,16 @@ async function startServer() {
     if (isStoreFault(err)) return res.status(503).json({ error: STORE_FAULT_MESSAGE, code: 'STORAGE_PAUSED' });
     res.status(500).json({ error: { code: 'INTERNAL', message: 'Something went wrong on our side. It has been logged for a person to review.', request_id: res.getHeader('x-request-id') ?? null } });
   });
+
+  // Insurer data: confirm per-insurer separation is forced on every tenant table before serving anything.
+  if (insurerData()) {
+    const { Pool } = await import('pg');
+    const rlsPool = new Pool(verifiedPostgresConfig(process.env.DATABASE_URL, process.env.CLAIMTRACE_CORE_DB_CA_PEM));
+    try {
+      const checked = await assertRowLevelSecurity((sql) => rlsPool.query(sql) as never);
+      console.log(`[ClaimTrace] row-level security forced on all ${checked} tenant tables`);
+    } finally { await rlsPool.end(); }
+  }
 
   // ADR-006: the database lock is taken last, just before serving. On a zero-downtime deploy the new
   // server takes over and the old one stops cleanly (CLAIMTRACE_DB_LOCK=refuse makes it refuse instead).

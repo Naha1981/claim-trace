@@ -321,3 +321,18 @@ test('status reports live_search and the searchable toolkits', async () => {
     assert.deepEqual(j.searchable, ['gmail', 'outlook', 'googlecalendar', 'googledrive', 'slack', 'notion']);
   } finally { s.close(); delete process.env.COMPOSIO_LIVE_SEARCH; }
 });
+
+// Torture test, 14 Dec 2026: with the optional connector service not set up, /status answered 400, so
+// the Tools and Connected agents screens logged a failed request for every insurer.
+test('status without the connector key: 200, every tool not connected, no outside call', async () => {
+  const { base, calls, close } = await withServer(() => ({ json: {} }));
+  try {
+    const r = await fetch(base + '/api/tools/status');
+    assert.equal(r.status, 200);
+    const j = await r.json();
+    assert.equal(j.configured, false);
+    assert.ok(j.tools.length > 0);
+    assert.ok(j.tools.every((t: { connected: boolean }) => t.connected === false));
+    assert.equal(calls.length, 0);
+  } finally { close(); }
+});

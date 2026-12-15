@@ -35,7 +35,7 @@ export function SettingsView(props: { onSignIn: () => void }) {
   const [isOwner, setIsOwner] = React.useState(false);
   // Sample role logins never have an organisation account: skip the calls that would only return 401.
   const sampleLogin = Boolean(session?.userId?.startsWith('usr_sample_'));
-  React.useEffect(() => { if (session && !sampleLogin) fetch('/api/admin/owner/overview', { headers: { authorization: `Bearer ${session.token}` } }).then((r) => setIsOwner(r.status === 200)).catch(() => {}); }, [session, sampleLogin]);
+  React.useEffect(() => { if (session && !sampleLogin) fetch('/api/admin/owner/me', { headers: { authorization: `Bearer ${session.token}` } }).then(async (r) => setIsOwner(r.ok && (await r.json() as { owner?: boolean }).owner === true)).catch(() => {}); }, [session, sampleLogin]);
 
   // MFA
   const [mfaSecret, setMfaSecret] = React.useState('');

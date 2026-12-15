@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { bodyErrorResponse, apiNotFound, hsts, stopExitCode, UPLOAD_TOO_LARGE_MESSAGE } from './httpHardening';
+import { bodyErrorResponse, apiNotFound, hsts, frameGuard, stopExitCode, UPLOAD_TOO_LARGE_MESSAGE } from './httpHardening';
 
 // Wired in the same order as server.ts: parsers, routes, /api 404, web page, error handler.
 async function withApp(fn: (base: string) => Promise<void>) {
   const a = express();
   a.set('trust proxy', 1);
   a.use(hsts({ NODE_ENV: 'production' }));
+  a.use(frameGuard());
   a.use(express.json({ limit: '1kb' }));
   a.post('/api/v1/claims', (req, res) => res.status(201).json({ ok: true }));
   a.post('/api/intake/store-file', express.raw({ type: 'text/csv', limit: '1kb' }), (_req, res) => res.json({ ok: true }));
@@ -64,3 +65,13 @@ test('a lost database lock or failed flush exits 1 so the host restarts; a clean
   assert.equal(stopExitCode({ lockLost: false, flushed: false }), 1);
   assert.equal(stopExitCode({ lockLost: false, flushed: true }), 0);
 });
+
+// Torture test, 14 Dec 2026: no response told the browser it must not be shown inside another site's frame.
+test('pages and API answers refuse to be framed by other websites', () => withApp(async (b) => {
+  for (const path of ['/', '/claims', '/api/v1/nothing-here']) {
+    const r = await fetch(b + path);
+    assert.equal(r.headers.get('x-frame-options'), 'SAMEORIGIN', path);
+    assert.match(r.headers.get('content-security-policy') ?? '', /frame-ancestors 'self'/, path);
+    assert.doesNotMatch(r.headers.get('content-security-policy') ?? '', /script-src|default-src/, 'scripts the app needs are not blocked');
+  }
+}));

@@ -126,6 +126,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
     <div className="ct-claims space-y-5">
       {routing.data && <LightStrip counts={lights} label="Claims by route" active={lightFilter} onPick={(l) => setLightFilter((cur) => (cur === l ? null : l))} />}
       {routing.error && <p className="pq-bad" role="alert" data-testid="routing-error">{routing.error}</p>}
+      {routing.notForRole && <p className="ct-sub" role="status" data-testid="routing-not-for-role">{routing.notForRole}</p>}
       {lightFilter && <p className="ct-sub" role="status" data-testid="light-filter-note">Showing {lights[lightFilter]} {lightFilter === 'not_assessed' ? 'not fully assessed' : lightFilter} claim{lights[lightFilter] === 1 ? '' : 's'} ({ROUTE_DISPLAY[lightFilter].message.toLowerCase()}). <button type="button" className="ct-link-strong" onClick={() => setLightFilter(null)}>Show all</button></p>}
 
       <section aria-label="Claims portfolio metrics" className="ct-kpis">
@@ -164,7 +165,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
                         <button type="button" className="ct-link-strong" onClick={() => setSelectedClaimId(clm.claim_id)}>{clm.claim_id}</button>
                         <div className="ct-sub">{clm.deceased_alias.replace(/\s*\([^)]*\)\s*$/, '')}</div>
                       </td>
-                      <td>{route ? <RiskLight light={route.light} title={route.line} /> : <PendingLight error={routing.error} />}{route?.also_check_data && <span className="gl-light gl-not_assessed gl-sm rt-also" data-testid="row-incomplete">NOT FULLY ASSESSED</span>}{route && <div className="ct-sub" data-testid="route-line">{route.line}</div>}<div className="ct-sub ct-score-why" data-testid="score-why">{scoreWhy(clm)}</div></td>
+                      <td>{route ? <RiskLight light={route.light} title={route.line} /> : <PendingLight error={routing.error} notForRole={routing.notForRole} />}{route?.also_check_data && <span className="gl-light gl-not_assessed gl-sm rt-also" data-testid="row-incomplete">NOT FULLY ASSESSED</span>}{route && <div className="ct-sub" data-testid="route-line">{route.line}</div>}<div className="ct-sub ct-score-why" data-testid="score-why">{scoreWhy(clm)}</div></td>
                       <td>
                         <span className={`ct-clock${late ? ' is-late' : ''}`}><Clock size={12} aria-hidden="true" />{plainClock(timer.clock_label)}</span>
                         <div className="ct-sub">Due {formatDate(timer.dispute_deadline_iso || timer.initial_deadline_iso)}</div>
@@ -200,8 +201,8 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
           </header>
           {(() => { const route = routing.byClaim.get(selectedClaim.claim_id); return (
             <div className={`gl-verdict gl-${route?.light ?? 'pending'}`} data-testid="claim-verdict" data-route-light={route?.light ?? 'pending'}>
-              {route ? <RiskLight light={route.light} size="lg" /> : <PendingLight error={routing.error} />}
-              <span className="gl-verdict-why">{route ? ROUTE_DISPLAY[route.light].sentence : routing.error || 'Loading the route from the server.'}</span>
+              {route ? <RiskLight light={route.light} size="lg" /> : <PendingLight error={routing.error} notForRole={routing.notForRole} />}
+              <span className="gl-verdict-why">{route ? ROUTE_DISPLAY[route.light].sentence : routing.error || routing.notForRole || 'Loading the route from the server.'}</span>
             </div>
           ); })()}
           {routing.byClaim.has(selectedClaim.claim_id) && <RouteDetail key={selectedClaim.claim_id} claimRef={selectedClaim.claim_id} />}

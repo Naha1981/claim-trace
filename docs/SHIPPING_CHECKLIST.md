@@ -17,7 +17,9 @@ payout clock is never touched.
 1. In Render, create a new Blueprint from `render.insurer.yaml`. This is a separate service, so the
    sample site at claimtrace.nahalabs.co.za keeps running unchanged.
 2. When Render asks, paste `DATABASE_URL`: the database's **external** URL with `?sslmode=verify-full`
-   at the end. If Render's certificate needs it, also set `CLAIMTRACE_CORE_DB_CA_PEM`.
+   at the end. Insurer mode refuses to start unless `DATABASE_URL` ends with `sslmode=verify-full`, or
+   ends with `sslmode=verify-ca` and `CLAIMTRACE_CORE_DB_CA_PEM` holds the database's CA certificate;
+   no sslmode, `require`, `prefer` and `disable` are all refused, with a message naming the fix.
 3. When Render asks, set `NAHASHIELD_REGION` to where the data is hosted (for example `frankfurt`).
 4. Optional AI drafts: add `CLAIMTRACE_MODEL_MODE=cloud_api`, `CLAIMTRACE_AI_API_URL`,
    `CLAIMTRACE_AI_API_KEY` and `CLAIMTRACE_AI_MODEL`.
@@ -77,9 +79,11 @@ That is deliberate: a typo can never leave an insurer's data open.
 |---|---|---|
 | Sign-in required for all insurer data | Done | Live: 4 routes return 401 signed out |
 | Each insurer sees only its own data | Done | Live: insurer two saw none of insurer one's claims or reconciliation records |
-| Row-level security forced on every table | Done | Live database query: 29 of 29 tables |
+| Row-level security forced on every table | Done | Checked at every insurer-mode start-up (`server/rlsStartupCheck.ts`, `rlsStartupCheck.test.ts`); live: 30 of 30 tenant tables |
 | Roles enforced on the server | Done | Live: finance refused when adding a claim (403) |
-| Strong sign-in secret, database TLS, production build enforced | Done | `dataMode.test.ts`; live start-up refusal |
+| Strong sign-in secret, verified database TLS (verify-full, or verify-ca with a CA certificate), production build enforced | Done | `dataMode.test.ts`, `postgresTls.test.ts`; live start-up refusal with no sslmode and with sslmode=require (added 15 Dec after review: before that, a URL with no sslmode passed the start-up check) |
+| Practice screens left out of an insurer's workspace | Done | On insurer data, 15 practice screens and their old addresses show "Not for your role" (no menu entry, tab, tile or search result); the sample site keeps them. One flag: the existing data mode. `src/lib/practiceScreens.ts`, `tests/ci-gates/practice-screens.spec.ts`; live check on both modes, 15 Dec |
+| Database backup restores every committed row | Done (test rig) | Online base backup taken while about 10,000 rows were being written: all 6,702 rows committed before the backup closed were restored, every app table identical, row-level security still forced on 30 of 30 tables (15 Dec). An earlier hand-copied backup missed one row; the by-the-book procedure did not. Render's own backup restore is still to be tried on the paid database |
 | No secret echoed in errors or logs | Done | `dataMode.test.ts`; `aiDraft.test.ts` |
 | ID numbers, phone numbers, emails and bank account numbers removed before any AI prompt | Done | Unchanged redaction; reported by `/api/ai/status` in insurer mode |
 | Static code scan of changed code (Semgrep JavaScript and TypeScript rules) | Done | 0 security findings on added lines (6 style notes: translation and template-string rules) |

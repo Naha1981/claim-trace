@@ -3,6 +3,7 @@ import React from 'react';
 import { authHeader } from '../lib/auth/clientAuth';
 import type { SixMonthReview } from '../lib/engine/sixMonthReview';
 import { friendlyMessage, safeErrorText } from '../lib/friendlyError';
+import { useDataMode } from '../lib/uiSettings';
 
 type Job = { id: string; state: string; expected_bytes: number; received_bytes: number; next_chunk: number; error?: string; result_sha256?: string };
 async function api(path: string, init: RequestInit = {}) {
@@ -11,6 +12,8 @@ async function api(path: string, init: RequestInit = {}) {
   return response;
 }
 export function HistoricalAuditUpload({ onResult }: { onResult(result: any): void }) {
+  // Insurer data: the server takes the organisation's own file (server/historicalAuditJobs.ts), so the sample-only wording does not apply.
+  const own = useDataMode() === 'insurer';
   const [file, setFile] = React.useState<File | null>(null);
   const [job, setJob] = React.useState<Job | null>(null);
   const [id, setId] = React.useState('');
@@ -71,9 +74,9 @@ export function HistoricalAuditUpload({ onResult }: { onResult(result: any): voi
   }
   return <section className="network-box" aria-label="Resumable historical audit">
     <h3>Large files <InfoNote title="About large-file audits"><p>CSV, XLSX or flat JSON, up to 250 MiB or 150,000 rows. The file uploads in 2 MiB pieces and can resume. A background worker checks the whole file, including matches across pieces. No AI model reads it.</p><p>The original file and results are kept on the server. Nothing here is a verified finding, a claims decision, a Finance sign-off or recovered cash.</p></InfoNote></h3>
-    <p className="network-muted">For 6–12 months of claims. Fictional data only; it can pause and resume.</p>
-    <label>Synthetic historical source<input aria-label="Synthetic historical source" type="file" accept=".csv,.xlsx,.json" disabled={busy || job?.state === 'running'} onChange={event => { setFile(event.target.files?.[0] || null); setError(''); }}/></label>
-    <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/> I confirm this is fictional test data and understand that saved candidates are not proven outcomes.</label>
+    <p className="network-muted">{own ? 'For 6–12 months of your own claims; it can pause and resume.' : 'For 6–12 months of claims. Fictional data only; it can pause and resume.'}</p>
+    <label>{own ? 'Historical claims file' : 'Synthetic historical source'}<input aria-label={own ? 'Historical claims file' : 'Synthetic historical source'} type="file" accept=".csv,.xlsx,.json" disabled={busy || job?.state === 'running'} onChange={event => { setFile(event.target.files?.[0] || null); setError(''); }}/></label>
+    <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/> {own ? 'I confirm this file holds my organisation’s claims and understand that saved candidates are not proven outcomes.' : 'I confirm this is fictional test data and understand that saved candidates are not proven outcomes.'}</label>
     <div className="network-controls"><button type="button" disabled={busy || !file || !consent || job?.state === 'running'} onClick={() => void upload()}>Upload or resume audit</button>
       <button type="button" disabled={busy || job?.state === 'running'} onClick={() => { key.current = crypto.randomUUID(); setId(''); setJob(null); setMessage('New audit selected. Earlier saved jobs remain unchanged.'); }}>Start another audit</button></div>
     <label>Saved historical audit ID<input aria-label="Saved historical audit ID" value={id} disabled={busy || job?.state === 'running'} onChange={event => setId(event.target.value)}/></label>

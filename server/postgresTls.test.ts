@@ -83,6 +83,29 @@ for (const [kind, trust, pattern] of [
   }));
 }
 
+/** A second, unrelated CA: verify-ca must not accept a server certificate it did not sign. */
+function unrelatedCa(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-other-ca-'));
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256', '-nodes', '-keyout', path.join(dir, 'k.pem'), '-out', path.join(dir, 'ca.pem'), '-days', '2', '-subj', '/CN=Unrelated synthetic CA', '-addext', 'basicConstraints=critical,CA:TRUE'], { stdio: 'pipe' });
+  return fs.readFileSync(path.join(dir, 'ca.pem'), 'utf8');
+}
+// verify-ca (PR #93 review, 15 Dec 2026): accepted only with an explicit CA. The chain must lead to that
+// CA and the certificate must be in date; the host name is not compared.
+test('verify-ca with the trusted CA connects even when the host name differs', () => endpoint('wrong-host', async (url, starts) => {
+  const client = new Client(verifiedPostgresConfig(url + '?sslmode=verify-ca', certs['wrong-host'].ca.toString()));
+  try { await client.connect(); assert.equal(starts(), 1); } finally { await client.end(); }
+}));
+for (const [kind, trust, pattern] of [['valid', false, /self.signed|unable to verify/i], ['expired', true, /expired/i]] as const) {
+  test(`verify-ca still rejects ${kind}/${trust ? 'trusted CA' : 'another CA'} before startup payload`, () => endpoint(kind, async (url, starts) => {
+    const otherCa = kind === 'valid' ? unrelatedCa() : certs[kind].ca.toString();
+    const client = new Client(verifiedPostgresConfig(url + '?sslmode=verify-ca', trust ? certs[kind].ca.toString() : otherCa));
+    try { await assert.rejects(client.connect(), pattern); assert.equal(starts(), 0); } finally { await client.end(); }
+  }));
+}
+test('verify-ca without a CA certificate is refused before any connection', () => {
+  assert.throws(() => verifiedPostgresConfig('postgresql://u:NOT_A_REAL_PASSWORD@127.0.0.1:5432/db?sslmode=verify-ca'), /POSTGRES_CONFIG_INVALID/);
+});
+
 test('actual pg client refuses plaintext-only endpoint without downgrade', () => endpoint('valid', async (url, starts) => {
   const client = new Client(verifiedPostgresConfig(url, certs.valid.ca.toString()));
   try { await assert.rejects(client.connect(), /does not support SSL/); assert.equal(starts(), 0); } finally { await client.end(); }

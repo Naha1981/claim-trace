@@ -82,3 +82,23 @@ test('error reports, bug reports and usage analytics carry the sign-in when ther
     ]);
   } finally { Object.assign(g, saved); }
 });
+
+// Torture test, 14 Dec 2026: these screens called the server without the person's sign-in, so on an
+// insurer service each answered 401 and the screen fell back or showed an error.
+test('screens found calling the server without the sign-in now send it', async () => {
+  const fs = await import('node:fs');
+  const calls: Array<[string, string]> = [
+    ['src/components/RelationshipGraph.tsx', '/api/synthetic-graph'],
+    ['src/pages/WorkedCaseLanding.tsx', '/api/v1/worked-cases'],
+    ['src/pages/WorkedCaseDetailPage.tsx', '/api/v1/worked-cases/'],
+    ['src/components/ManagerWorkspace.tsx', '/api/leakage/six-month-demo'],
+    ['src/components/RetrospectiveLeakageView.tsx', '/api/leakage/six-month-demo'],
+  ];
+  for (const [file, url] of calls) {
+    const src = fs.readFileSync(file, 'utf8');
+    const at = src.indexOf(url);
+    assert.ok(at > 0, `${file} still calls ${url}`);
+    const call = src.slice(at, src.indexOf('\n', at));
+    assert.match(call, /authHeader\(\)/, `${file}: ${url} must send the sign-in`);
+  }
+});

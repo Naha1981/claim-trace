@@ -19,6 +19,7 @@ import type { RoleId } from '../lib/engine/types';
 import { ROLE_LABELS } from '../utils/format';
 import type { NavRoute } from '../routes';
 import { useAgentsMenu, useDataMode, AGENTS_SWITCH_SECTIONS } from '../lib/uiSettings';
+import { practiceHidden, routeShown } from '../lib/practiceScreens';
 import { NAV_SECTIONS, PRIMARY_SECTIONS, ALL_PAGES, MENU_PAGES, sectionFor, pageFor, canonicalRoute, type NavSection, type SectionId } from '../navigation';
 export type { NavRoute };
 
@@ -114,14 +115,17 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   const agentsMenu = useAgentsMenu();
   const shownSection = (id: SectionId) => agentsMenu === 'on' || !AGENTS_SWITCH_SECTIONS.includes(id);
   const switchedOff = !shownSection(section.id);
+  // Practice screens (built-in made-up data) are left out of an insurer's own workspace: menu, tabs, search, voice.
+  const dataMode = useDataMode();
+  const shownPage = (route: string) => routeShown(dataMode, route);
   // The AI agents landing page is the ClaimTrace Assistant (owner's sketch); the menu label stays "AI agents".
   const assistantHome = !switchedOff && typeof window !== 'undefined' && /\/ai-agents\/?$/.test(window.location.pathname);
   const title = switchedOff ? (agentsMenu === 'off' ? 'Not on this site' : 'ClaimTrace') : assistantHome ? 'Assistant' : page?.label ?? 'ClaimTrace';
-  const intro = switchedOff ? '' : assistantHome ? 'Sample data, fictional. Leads, not findings. A person decides.' : page?.intro ?? '';
-  const tabs = switchedOff ? [] : section.pages.filter((p) => p.tab);
-  const searchPages = React.useMemo(() => SEARCH_PAGES.filter((p) => shownSection(sectionFor(p.route).id)), [agentsMenu]); // eslint-disable-line react-hooks/exhaustive-deps
-  const voicePages = React.useMemo(() => VOICE_PAGES.filter((p) => shownSection(sectionFor(p.route).id)), [agentsMenu]); // eslint-disable-line react-hooks/exhaustive-deps
-  const mobileTabs = MOBILE_TABS.filter((t) => shownSection(sectionFor(t.route).id));
+  const intro = switchedOff ? '' : assistantHome ? (practiceHidden(dataMode) ? 'Leads, not findings. A person decides.' : 'Sample data, fictional. Leads, not findings. A person decides.') : page?.intro ?? '';
+  const tabs = switchedOff ? [] : section.pages.filter((p) => p.tab && shownPage(p.route));
+  const searchPages = React.useMemo(() => SEARCH_PAGES.filter((p) => shownSection(sectionFor(p.route).id) && shownPage(p.route)), [agentsMenu, dataMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  const voicePages = React.useMemo(() => VOICE_PAGES.filter((p) => shownSection(sectionFor(p.route).id) && shownPage(p.route)), [agentsMenu, dataMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mobileTabs = MOBILE_TABS.filter((t) => shownSection(sectionFor(t.route).id) && shownPage(t.route));
 
   // One H1 per screen: when the page brings its own, the shell steps back.
   const bodyRef = React.useRef<HTMLDivElement | null>(null);
@@ -167,7 +171,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           <ChevronRight size={14} aria-hidden="true" className="ct-nav-chevron" />
         </summary>
         <div className="ct-nav-items">
-          {s.pages.filter((p) => p.tab).map((p) => (
+          {s.pages.filter((p) => p.tab && shownPage(p.route)).map((p) => (
             <button key={p.route} type="button" aria-label={p.label} aria-current={current === p.route ? 'page' : undefined}
               className="ct-nav-item" onClick={() => go(p.route)}>
               <span>{p.label}</span>
@@ -258,7 +262,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
         <aside className={`ns-sidebar ct-rail${mobileOpen ? ' is-open' : ''}`} data-collapsed={collapsed}>
           <nav aria-label="Primary modules" className="ct-nav">
             <div className="ct-nav-group">{PRIMARY_SECTIONS.filter((s) => shownSection(s.id)).map(renderSection)}</div>
-            <div className="ct-nav-group ct-nav-foot">{NAV_SECTIONS.filter((s) => s.placement !== 'primary').map(renderSection)}</div>
+            <div className="ct-nav-group ct-nav-foot">{NAV_SECTIONS.filter((s) => s.placement !== 'primary' && s.pages.some((p) => p.tab && shownPage(p.route))).map(renderSection)}</div>
           </nav>
           <button type="button" className="ct-collapse" onClick={() => setCollapsed((v) => !v)} aria-expanded={!collapsed}
             aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} title={collapsed ? 'Expand navigation' : 'Collapse navigation'}>

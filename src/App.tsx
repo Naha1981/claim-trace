@@ -10,6 +10,8 @@ import React from 'react';
 import { LayoutShell, type NavRoute } from './components/LayoutShell';
 import { installErrorReporting, trackEvent } from './lib/observability';
 import { parseRouteFromLocation, legacyWorkforceRedirectHref } from './routes';
+import { useDataMode } from './lib/uiSettings';
+import { routeShown, PracticeNotForRole } from './lib/practiceScreens';
 import './components/value-evidence.css';
 const ComplianceAuditView = React.lazy(() => import('./components/ComplianceAuditView').then(m => ({ default: m.ComplianceAuditView })));
 import type { KpiAuditNoteRecord, RoleId } from './lib/engine/types';
@@ -46,6 +48,7 @@ const EnterpriseWorkspace = lazyNamed(() => import('./components/enterprise/Ente
 export default function App() {
   React.useEffect(()=>{fetch('/api/health',{cache:'no-store'}).then(r=>r.json()).then(j=>{const mine=document.querySelector('script[src*="/assets/index-"]')?.getAttribute('src')?.match(/index-([A-Za-z0-9_-]+)\.js/)?.[1];if(mine&&j.build_id&&j.build_id!==mine&&!sessionStorage.getItem('ct-reloaded')){sessionStorage.setItem('ct-reloaded','1');const u=new URL(location.href);u.searchParams.set('v',j.build_id);location.replace(u.toString())}}).catch(()=>{})},[]);
   React.useEffect(() => { installErrorReporting(); }, []);
+  const dataMode = useDataMode();
   const [route, setRoute] = React.useState<NavRoute>(() =>
     parseRouteFromLocation(),
   );
@@ -281,6 +284,9 @@ export default function App() {
     }, 60);
   }
 
+  // On an insurer's own data, practice screens (built-in made-up data) are not part of the workspace.
+  // A direct address gets the calm "not for your role" page, before any redirect or data load.
+  if (!routeShown(dataMode, route)) return <LayoutShell activeRoute={'/'} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="ClaimTrace" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><PracticeNotForRole onHome={() => navigate('/')}/></LayoutShell>;
   const standalone = findStandaloneRoute(route);
   if (standalone) return <LayoutShell activeRoute={standalone.shell ?? route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName={standalone.title} vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}>{standalone.render({ route, activeRole, navigate })}</LayoutShell>;
   if(route==='/ai-chat'){ window.setTimeout(()=>navigate('/ai-agents/chat' as NavRoute),0); }

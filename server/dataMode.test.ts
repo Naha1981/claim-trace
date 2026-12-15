@@ -65,3 +65,23 @@ test('sample-data servers need none of the insurer settings (the hosted sample k
   assert.equal(assertDataModeStartable({}), 'synthetic');
   assert.doesNotThrow(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: 'synthetic' }));
 });
+
+// PR #93 review, 15 Dec 2026: render.insurer.yaml and the shipping checklist said insurer mode refuses an
+// unverified database link, but no start-up check looked at sslmode. A DATABASE_URL with none passed.
+test('insurer data refuses any database link that does not verify the certificate, naming the fix', () => {
+  const CA = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----';
+  const url = (q: string) => `postgres://ct:pw-NOT-ECHOED@db.example.invalid:5432/ct${q}`;
+  for (const [q, said] of [['', 'has no sslmode setting'], ['?sslmode=require', 'uses sslmode=require'], ['?sslmode=prefer', 'uses sslmode=prefer'], ['?sslmode=disable', 'uses sslmode=disable'], ['?sslmode=allow', 'uses sslmode=allow'], ['?sslmode=no-verify', 'uses sslmode=no-verify']] as const) {
+    const problems = insurerModeProblems({ ...SAFE, DATABASE_URL: url(q) });
+    assert.equal(problems.length, 1, q || 'no sslmode');
+    assert.equal(problems[0], `DATABASE_URL ${said}, so the database's certificate is not checked: change DATABASE_URL to end with ?sslmode=verify-full, or paste your database CA certificate into CLAIMTRACE_CORE_DB_CA_PEM and use ?sslmode=verify-ca.`);
+    assert.doesNotMatch(problems[0], /pw-NOT-ECHOED|db\.example/);
+    assert.throws(() => assertDataModeStartable({ ...SAFE, DATABASE_URL: url(q) }), /INSURER_MODE_NOT_SAFE: DATABASE_URL/);
+  }
+  assert.deepEqual(insurerModeProblems({ ...SAFE, DATABASE_URL: url('?sslmode=verify-full') }), []);
+  assert.deepEqual(insurerModeProblems({ ...SAFE, DATABASE_URL: url('?sslmode=verify-ca'), CLAIMTRACE_CORE_DB_CA_PEM: CA }), []);
+  assert.match(insurerModeProblems({ ...SAFE, DATABASE_URL: url('?sslmode=verify-ca') })[0], /verify-ca but CLAIMTRACE_CORE_DB_CA_PEM is empty/);
+  assert.match(insurerModeProblems({ ...SAFE, DATABASE_URL: 'not a url' })[0], /not a valid PostgreSQL address/);
+  // Sample-data servers are unaffected.
+  assert.doesNotThrow(() => assertDataModeStartable({ DATABASE_URL: url('') }));
+});

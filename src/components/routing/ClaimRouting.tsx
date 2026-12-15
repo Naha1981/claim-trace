@@ -4,10 +4,11 @@ import { formatDateTime, formatZar } from '../../utils/format';
 import { ROUTE_DISPLAY, CHECK_STATUS_WORD, ROUTE_WORD } from '../../lib/engine/routing/display';
 import type { RouteLight, RecommendedRoute } from '../../lib/engine/routing/types';
 import type { RuleCatalogue } from '../../lib/engine/routing/catalogue';
-import { authHeader } from '../../lib/auth/clientAuth';
+import { authHeader, storedAuth } from '../../lib/auth/clientAuth';
 import {
   fetchRoutingDetail, postRouting, useClaimRouting,
   type RoutingDetail, type RoutingMetrics, type RoutingReview, type RoutingRow,
+  ROUTING_NOT_FOR_ROLE, ROUTING_VIEW_ROLES,
 } from '../../lib/routing/useClaimRouting';
 
 // The insurer traffic light on screen. One light and one sentence first; reasons
@@ -251,12 +252,18 @@ export function RoutingTable({ rows, selected, onPick }: { rows: RoutingRow[]; s
   );
 }
 
+/** Shown instead of routing to a signed-in role the server does not let read it (an administrator). */
+export function RoutingNotForRole({ title }: { title: string }) {
+  return <section className="ct-card" aria-label={title}><h3>{title}</h3><p className="ct-sub" role="status" data-testid="routing-not-for-role">{ROUTING_NOT_FOR_ROLE}</p></section>;
+}
+
 /** The 12 synthetic routing scenarios (or any source) with their real counts and the same detail view. */
 export function ClaimRoutingPanel({ source }: { source?: RoutingRow['source'] }) {
-  const { data, error, loading } = useClaimRouting();
+  const { data, error, loading, notForRole } = useClaimRouting();
   const [filter, setFilter] = React.useState<RouteLight | null>(null);
   const [selected, setSelected] = React.useState<string | null>(null);
   const title = source === 'scenario_book' ? 'Routing scenarios' : 'Claim routing';
+  if (notForRole) return <RoutingNotForRole title={title} />;
   if (error) return <section className="ct-card" aria-label={title}><h3>{title}</h3><p className="pq-bad" role="alert" data-testid="routing-error">{error}</p></section>;
   if (!data) return <section className="ct-card" aria-label={title}><p className="ct-sub">{loading ? 'Loading claim routing…' : ''}</p></section>;
   const all = source ? data.claims.filter((c) => c.source === source) : data.claims;
@@ -283,10 +290,11 @@ export function ClaimRoutingPanel({ source }: { source?: RoutingRow['source'] })
 
 /** Review lists inside existing screens: amber after payment (Claims queue), red before payout (Needs your OK). */
 export function RoutingReviewList({ kind }: { kind: 'red_pre_payout' | 'amber_post_payment' }) {
-  const { data, error } = useClaimRouting();
+  const { data, error, notForRole } = useClaimRouting();
   const [open, setOpen] = React.useState<string | null>(null);
   const red = kind === 'red_pre_payout';
   const title = red ? 'Red: human review before payout' : 'Amber: reviews after payment';
+  if (notForRole) return <RoutingNotForRole title={title} />;
   if (error) return <section className="ct-card" aria-label={title}><h3>{title}</h3><p className="pq-bad" role="alert">{error}</p></section>;
   if (!data) return null;
   const items = data.reviews.filter((r) => r.kind === kind);
@@ -358,19 +366,19 @@ export function RoutingMetricsCard() {
 
 /** The server's route light for one claim, for rows on any screen. */
 export function ClaimRouteLight({ claimRef, size = 'sm' }: { claimRef: string; size?: 'sm' | 'lg' }) {
-  const { byClaim, error } = useClaimRouting();
+  const { byClaim, error, notForRole } = useClaimRouting();
   const row = byClaim.get(claimRef);
-  return row ? <RiskLight light={row.light} size={size} title={row.line} /> : <PendingLight error={error} />;
+  return row ? <RiskLight light={row.light} size={size} title={row.line} /> : <PendingLight error={error} notForRole={notForRole} />;
 }
 
 /** The light-and-sentence banner for one claim (level 1 of the disclosure). */
 export function ClaimRouteVerdict({ claimRef, testId }: { claimRef: string; testId: string }) {
-  const { byClaim, error } = useClaimRouting();
+  const { byClaim, error, notForRole } = useClaimRouting();
   const row = byClaim.get(claimRef);
   return (
     <div className={`gl-verdict gl-${row?.light ?? 'pending'}`} data-testid={testId} data-route-light={row?.light ?? 'pending'}>
-      {row ? <RiskLight light={row.light} size="lg" /> : <PendingLight error={error} />}
-      <span className="gl-verdict-why">{row ? `${ROUTE_DISPLAY[row.light].sentence} ${row.line}` : error || 'Loading the route from the server.'}</span>
+      {row ? <RiskLight light={row.light} size="lg" /> : <PendingLight error={error} notForRole={notForRole} />}
+      <span className="gl-verdict-why">{row ? `${ROUTE_DISPLAY[row.light].sentence} ${row.line}` : error || notForRole || 'Loading the route from the server.'}</span>
       {row?.also_check_data && <span className="gl-light gl-not_assessed gl-sm">NOT FULLY ASSESSED</span>}
     </div>
   );
@@ -388,14 +396,19 @@ export function RuleCatalogueCard() {
   const [edit, setEdit] = React.useState<{ rule_id: string; enabled?: boolean; approval?: 'approve' | 'revoke' } | null>(null);
   const [reason, setReason] = React.useState('');
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
+  const signedInRole = storedAuth()?.role;
+  const notForRole = !!signedInRole && !ROUTING_VIEW_ROLES.includes(signedInRole);
   const load = React.useCallback(() => {
+    if (notForRole) return;
     fetch('/api/v1/claim-routing/catalogue', { headers: { ...authHeader() } }).then(async (r) => {
       const body = await r.json().catch(() => ({}));
+      if (r.status === 403) { setError(''); setCat(null); return; }
       if (!r.ok) { setError(body?.error?.message || `The rule catalogue did not load (status ${r.status}).`); return; }
       setCat(body); setError('');
     }, () => setError('The ClaimTrace server could not be reached, so the rule catalogue did not load.'));
-  }, []);
+  }, [notForRole]);
   React.useEffect(load, [load]);
+  if (notForRole) return <RoutingNotForRole title="Claim routing rules" />;
   if (error) return <section className="ct-card" aria-label="Claim routing rules"><h3>Claim routing rules</h3><p className="pq-bad" role="alert">{error}</p></section>;
   if (!cat) return null;
   const c = cat.catalogue;

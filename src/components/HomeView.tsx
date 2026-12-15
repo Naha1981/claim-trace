@@ -18,6 +18,7 @@ import { ClaimRouteLight, RoutingMetricsCard, rowLightAttr } from './routing/Cla
 import type { NavRoute } from '../routes';
 import { AgentIcon } from './agents/AgentIcon';
 import { agentById } from '../lib/agent/agentIdentity';
+import { ShownIf } from '../lib/practiceScreens';
 
 const HOME_AGENTS = ['investigator', 'identity', 'fraud', 'evidence', 'chief'] as const;
 
@@ -125,7 +126,9 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
 
   const BUCKETS: DeadlineBucket[] = ['overdue', 'soon', 'later'];
   const LIGHTS: RouteLight[] = ['red', 'amber', 'green', 'not_assessed'];
-  const matrixCard = claims.length === 0 ? null : !routing.data ? (
+  const matrixCard = claims.length === 0 ? null : !routing.data && routing.notForRole ? (
+    <p className="ct-sub" role="status" data-testid="routing-not-for-role">{routing.notForRole}</p>
+  ) : !routing.data ? (
     <p className={routing.error ? 'pq-bad' : 'ct-sub'} role={routing.error ? 'alert' : 'status'}>{routing.error || 'Loading claim routes…'}</p>
   ) : (
     <div className="gl-matrix-wrap">
@@ -156,7 +159,7 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
     <p className="gl-board-foot">
       <span><SearchCheck size={14} aria-hidden="true" /> Found in look-back <b>{formatZar(summary.would_have_protected_backtest)}</b> (not in net)</span>
       <span><CircleCheck size={14} aria-hidden="true" /> Cleared as genuine <b>{summary.cleared_fp_count}</b></span>
-      <button type="button" className="ct-link" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value <ArrowRight size={14} aria-hidden="true" /></button>
+      <ShownIf route="/value-evidence"><button type="button" className="ct-link" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value <ArrowRight size={14} aria-hidden="true" /></button></ShownIf>
     </p>
   );
 

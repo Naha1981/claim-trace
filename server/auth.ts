@@ -115,8 +115,30 @@ export function authSecret(env: NodeJS.ProcessEnv = process.env): string {
   return env.NAHASHIELD_AUTH_SECRET || process.env.__NAHASHIELD_BOOT_SECRET || (process.env.__NAHASHIELD_BOOT_SECRET = crypto.randomBytes(32).toString('hex'));
 }
 
+// Wrong-password limits for this older named-user sign-in, matching the main sign-in: 8 failures per
+// email or 50 per network address in 15 minutes, then 429. Successful sign-ins never count.
+export const LEGACY_LOGIN_WINDOW_MS = 15 * 60_000;
+export const LEGACY_LOGIN_EMAIL_MAX = 8;
+export const LEGACY_LOGIN_ADDRESS_MAX = 50;
+function failureLog(max: number, maxKeys = 50_000) {
+  const hits = new Map<string, number[]>();
+  const recent = (k: string, t: number) => (hits.get(k) ?? []).filter((x) => t - x < LEGACY_LOGIN_WINDOW_MS);
+  return {
+    blocked(k: string): boolean { const r = recent(k, Date.now()); if (r.length) hits.set(k, r); else hits.delete(k); return r.length >= max; },
+    fail(k: string): void {
+      const t = Date.now();
+      if (!hits.has(k) && hits.size >= maxKeys) for (const [kk, v] of hits) if (!v.some((x) => t - x < LEGACY_LOGIN_WINDOW_MS)) hits.delete(kk);
+      if (!hits.has(k) && hits.size >= maxKeys) return;
+      hits.set(k, [...recent(k, t), t]);
+    },
+    clear(k: string): void { hits.delete(k); },
+  };
+}
+
 export function authRoutes(env: NodeJS.ProcessEnv = process.env) {
   const r = express.Router();
+  const emailFailures = failureLog(LEGACY_LOGIN_EMAIL_MAX);
+  const addressFailures = failureLog(LEGACY_LOGIN_ADDRESS_MAX);
   const seeded = loadSeedUsers(env);
   const samples = sampleRoleUsers(env).filter((u) => !seeded.some((x) => x.email.toLowerCase() === u.email));
   const users: SeedUser[] = [...seeded, ...samples];
@@ -126,11 +148,19 @@ export function authRoutes(env: NodeJS.ProcessEnv = process.env) {
   r.post('/login', (req, res) => {
     const email = String(req.body?.email ?? '').toLowerCase().trim();
     const password = String(req.body?.password ?? '');
+    const address = String(req.ip ?? 'unknown');
+    if (emailFailures.blocked(email) || addressFailures.blocked(address)) {
+      res.setHeader('Retry-After', String(LEGACY_LOGIN_WINDOW_MS / 1000));
+      return res.status(429).json({ error: 'Too many sign-in attempts. Wait 15 minutes and try again.' });
+    }
     const found = users.find((u) => u.email.toLowerCase() === email);
     const stored = found?.password_hash ?? (found?.password ? hashPasswordPreview(found.password) : '');
     if (!found || !verifyPassword(password, stored)) {
+      emailFailures.fail(email);
+      addressFailures.fail(address);
       return res.status(401).json({ error: 'Email or password is wrong.' });
     }
+    emailFailures.clear(email);
     const user: AuthUser = { user_id: found.user_id, email: found.email, role: found.role, tenant_id: found.tenant_id };
     res.json({ access_token: signToken(user, authSecret(env)), token_type: 'Bearer', expires_in: 8 * 3600, user });
   });

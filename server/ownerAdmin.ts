@@ -8,6 +8,14 @@ import { identityOverview, identityUserFromBearer } from './identity';
  */
 export function ownerAdminRoutes(claimsLoaded: (tenantId: string) => Promise<number>, env: NodeJS.ProcessEnv = process.env) {
   const r = express.Router();
+  // Lets Settings and the owner page ask "am I the owner?" without a refused request in every browser console.
+  r.get('/me', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const owner = String(env.CLAIMTRACE_OWNER_EMAIL || '').trim().toLowerCase();
+    const user = identityUserFromBearer(req.headers.authorization);
+    if (!user) return res.status(401).json({ error: 'Sign in first.' });
+    res.json({ owner: Boolean(owner) && user.email.toLowerCase() === owner });
+  });
   r.use((req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     const owner = String(env.CLAIMTRACE_OWNER_EMAIL || '').trim().toLowerCase();

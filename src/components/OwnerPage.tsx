@@ -20,7 +20,11 @@ export function OwnerPage() {
   const [state, setState] = React.useState<'loading' | 'signin' | 'denied' | 'error' | 'ok'>('loading');
   React.useEffect(() => {
     if (!storedAuth()) { setState('signin'); return; }
-    fetch('/api/admin/owner/overview', { headers: authHeader(), cache: 'no-store' }).then(async (r) => {
+    fetch('/api/admin/owner/me', { headers: authHeader(), cache: 'no-store' }).then(async (me) => {
+      if (me.status === 401) return setState('signin');
+      if (!me.ok) return setState('error');
+      if ((await me.json() as { owner?: boolean }).owner !== true) return setState('denied');
+      const r = await fetch('/api/admin/owner/overview', { headers: authHeader(), cache: 'no-store' });
       if (r.status === 401) return setState('signin');
       if (r.status === 403) return setState('denied');
       if (!r.ok) return setState('error');

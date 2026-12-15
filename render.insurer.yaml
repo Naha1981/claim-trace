@@ -7,9 +7,12 @@
 #
 # Before the first deploy:
 # - DATABASE_URL: paste the database's EXTERNAL connection URL and add
-#   ?sslmode=verify-full at the end. ClaimTrace refuses unverified TLS, so the internal
-#   (plain) URL will not start. If the certificate is from a private CA, also set
-#   CLAIMTRACE_CORE_DB_CA_PEM to that CA certificate (the PEM text itself).
+#   ?sslmode=verify-full at the end. In insurer mode the server refuses to start unless
+#   DATABASE_URL ends with sslmode=verify-full, or ends with sslmode=verify-ca and
+#   CLAIMTRACE_CORE_DB_CA_PEM holds the database's CA certificate (the PEM text itself); no
+#   sslmode, require, prefer and disable are all refused, so the internal (plain) URL will not
+#   start. Once connected, it also refuses to start if any tenant table lacks forced
+#   row-level security.
 # - NAHASHIELD_REGION: where the data is hosted (for example the Render region name).
 #   Shown to insurers as the data residency.
 # - Optional AI drafts: add CLAIMTRACE_MODEL_MODE=cloud_api, CLAIMTRACE_AI_API_URL,
