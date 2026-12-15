@@ -1,5 +1,5 @@
-import ExcelJS from 'exceljs';
-import AdmZip from 'adm-zip';
+import type ExcelJS from 'exceljs';
+import { lazyAdmZip, lazyExcelJs } from './lazyModules';
 
 // Reads insurer Excel exports (.xlsx / .xlsm) into plain header + row records
 // for claimsFileIngest. In-memory only; the workbook is discarded after use.
@@ -27,9 +27,9 @@ export type ParsedSheet = {
 
 export async function rowsFromXlsx(buffer: Buffer, sheetName?: string): Promise<ParsedSheet> {
   // Bound central-directory sizes before ExcelJS decompresses XML.
-  const entries = new AdmZip(buffer).getEntries();
+  const entries = new (lazyAdmZip())(buffer).getEntries();
   if (entries.length > 2048 || entries.reduce((n, entry) => n + entry.header.size, 0) > 512 * 1024 * 1024 || entries.some(entry => entry.header.size > 256 * 1024 * 1024 || (entry.header.size > 1024 * 1024 && entry.header.size / Math.max(1, entry.header.compressedSize) > 1000))) throw Error('Workbook archive exceeds safe expanded-size or entry limits.');
-  const workbook = new ExcelJS.Workbook();
+  const workbook = new (lazyExcelJs().Workbook)();
   await workbook.xlsx.load(buffer as unknown as ExcelJS.Buffer);
   const sheet = sheetName
     ? workbook.getWorksheet(sheetName)

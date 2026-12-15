@@ -8,7 +8,8 @@ import type {NavRoute} from './LayoutShell';
 import type {RoleId} from '../lib/engine/types';
 import {bytesToBase64,countCsvRows,decodeCsvBytes,describeReadFailure,isCsvName,isExcelName,lookbackUploadParts,readChosenFileBytes} from '../lib/intake/readUpload';
 import { friendlyMessage } from '../lib/friendlyError';
-import { AddClaimForm, AddFileToQueue, MAX_ROWS_TEXT } from './intake/AddToQueue';
+import { AddClaimForm, AddFileToQueue, AddPullToQueue, MAX_ROWS_TEXT } from './intake/AddToQueue';
+import { useDataMode } from '../lib/uiSettings';
 
 // Insurer intake: one screen to bring claims in by file (CSV, Excel, PDF,
 // scan), by API pull, or by webhook push, driven by connector profiles. Every
@@ -49,6 +50,9 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
  const[loginOn,setLoginOn]=React.useState<boolean|null>(null);
  // The analysed file stays here (name and bytes) so it can be added to the queue after the file field resets.
  const[picked,setPicked]=React.useState<{name:string;bytes:Uint8Array;key:number}|null>(null);
+ // The connector last pulled, so its claims can be added to the queue (the server reads it again).
+ const[pulled,setPulled]=React.useState<{profileId:string;baseUrl:string;source:string;key:number}|null>(null);
+ const insurerData=useDataMode()==='insurer';
  const[profiles,setProfiles]=React.useState<ProfileCard[]>([]);
  const[events,setEvents]=React.useState<IntakeEvent[]>([]);
  const[result,setResult]=React.useState<AnalysisResult|null>(null);
@@ -85,7 +89,7 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
    try{bytes=await readChosenFileBytes(f);}
    catch(e){throw new Error('Could not read the file from this device. Pick the file again, or save a copy and retry. ('+describeReadFailure(e)+')');}
    // Step 2: send it for analysis. A failure here is a server or file-format problem, not a read problem.
-   setPicked({name:f.name,bytes,key:Date.now()});setResult(null);
+   setPicked({name:f.name,bytes,key:Date.now()});setPulled(null);setResult(null);
    let r:AnalysisResult;
    let rows=0;
    if(isCsvName(f.name)){
@@ -108,11 +112,15 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
   setTestResults(prev=>({...prev,[p.id]:(r.ok?'✓ ':'✗ ')+r.message}));
  });
  const pull=(p:ProfileCard)=>void run('pull-'+p.id,async()=>{
-  showResult(await postJson('/api/intake/fetch',activeRole,{profile_id:p.id,base_url:baseUrls[p.id]||''}) as AnalysisResult);
+  const baseUrl=baseUrls[p.id]||'';
+  const r=await postJson('/api/intake/fetch',activeRole,{profile_id:p.id,base_url:baseUrl}) as AnalysisResult;
+  setPicked(null);setPulled({profileId:p.id,baseUrl,source:r.file_name,key:Date.now()});
+  showResult(r);
  });
  const testPush=(p:ProfileCard)=>void run('push-'+p.id,async()=>{
   const feed=await getJson(baseUrls[p.id]+(p.id==='summit-life'?'/claims?limit=3':'/claims?pageSize=3'),activeRole) as Record<string,unknown>;
   const list=(Array.isArray(feed)?feed:(feed.claims??feed.data??[])) as unknown[];
+  setPulled(null);
   showResult(await postJson(`/api/intake/webhook/${p.id}`,activeRole,list) as AnalysisResult);
  });
 
@@ -178,6 +186,7 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
  <p><button type="button" className="network-cta" onClick={openInLeakage}>Open findings in Leakage check</button></p>
  </section>
  {picked&&result.file_name===picked.name&&<AddFileToQueue key={picked.key} fileName={picked.name} bytes={picked.bytes} claims={result.ingest_report?.rows_used??result.summary.claims_analysed} loginOn={loginOn} onNavigate={(r)=>onNavigate?.(r as NavRoute)}/>}
+ {pulled&&!picked&&result.file_name===pulled.source&&<AddPullToQueue key={pulled.key} profileId={pulled.profileId} baseUrl={pulled.baseUrl} sourceName={pulled.source} claims={result.ingest_report?.rows_used??result.summary.claims_analysed} sample={Boolean(result.synthetic)} insurerData={insurerData} loginOn={loginOn} onNavigate={(r)=>onNavigate?.(r as NavRoute)}/>}
  {result.ingest_report&&<FileCheckCard report={result.ingest_report} sheetName={result.sheet_name}/>}
  </>}
  <AddClaimForm onNavigate={(r)=>onNavigate?.(r as NavRoute)}/>

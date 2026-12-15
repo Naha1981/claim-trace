@@ -1,7 +1,7 @@
 import express from "express";
 import fs from "node:fs";
 import { createHmac } from "node:crypto";
-import AdmZip from "adm-zip";
+import { lazyAdmZip } from './lazyModules';
 import { SOURCES, TOPICS, approvedUrl } from "../external-research/sources.mjs";
 import { authUserOf, authSecret, verifyToken } from "./auth";
 import { enforceIdentitySession } from "./identity";
@@ -565,7 +565,7 @@ export function externalResearchRoutes(deps: {
       const j = c.get(req.params.id),
         record = c.tx("research.pack.exported", (v: any) => v.records[j.id]);
       if (!record) throw new DeskError(404, "No retrieved document available.");
-      const zip = new AdmZip();
+      const zip = new (lazyAdmZip())();
       zip.addFile(
         "manifest.json",
         Buffer.from(

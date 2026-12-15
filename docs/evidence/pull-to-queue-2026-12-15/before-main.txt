@@ -1,0 +1,46 @@
+# main 067d40f, Render sample settings, fresh PostgreSQL (verify-full TLS)
+[HTTP] GET /api/health -> 200 db_mode=postgres build=CjduGdoB
+
+[DB] workspace_state BEFORE sign-up: 0 row(s)
+
+[HTTP] POST /api/v1/auth/signup -> 201 tenant=ten_00000001 email=throwaway+1797321817916@persist-test.example
+[HTTP] GET /api/workspace -> 200 id=ws_ded04de66d1fa6787536cd9d3ae71788 mode=authenticated_tenant_workspace
+[HTTP] GET /api/state (as this tenant) -> 200 db_mode=postgres org_name="Throwaway Persist Org 08:03:37" claims=0
+
+[DB] workspace_state AFTER sign-up and first use: 2 row(s)
+  ws_20d63191904ef9b248554c34f9cac1c4 kind=visitor version=1 claims=10 org="Private sample workspace" updated=2026-12-15T08:03:37.946Z
+  ws_ded04de66d1fa6787536cd9d3ae71788 kind=tenant version=1 claims=0 org="Throwaway Persist Org 08:03:37" updated=2026-12-15T08:03:38.031Z
+
+[HTTP] POST /api/intake/store-file (16 synthetic claims) -> 200 stored=16 error=-
+[HTTP] POST /api/intake/add-claim (hand-added claim) -> 201 stored=1 claim=PERSIST-HAND-1
+[HTTP] GET /api/state after saving -> db_mode=postgres claims=17
+
+[DB] workspace_state AFTER 16-claim upload plus 1 hand-added claim: 2 row(s)
+  ws_20d63191904ef9b248554c34f9cac1c4 kind=visitor version=1 claims=10 org="Private sample workspace" updated=2026-12-15T08:03:37.946Z
+  ws_ded04de66d1fa6787536cd9d3ae71788 kind=tenant version=5 claims=17 org="Throwaway Persist Org 08:03:37" updated=2026-12-15T08:03:38.087Z
+[DB] claims inside this tenant's row: PERSIST-HAND-1 (R42000), PERSIST-001 (R15000), PERSIST-016 (R30000)
+[HTTP] GET /api/health -> 200 db_mode=postgres build=CjduGdoB
+
+[HTTP] POST /api/v1/auth/login -> 200 (throwaway+1797321817916@persist-test.example)
+[HTTP] GET /api/workspace -> 200 id=ws_ded04de66d1fa6787536cd9d3ae71788 mode=authenticated_tenant_workspace
+[HTTP] GET /api/state (as this tenant) -> 200 db_mode=postgres org_name="Throwaway Persist Org 08:03:37" claims=17
+
+[DB] workspace_state now: 3 row(s)
+  ws_20d63191904ef9b248554c34f9cac1c4 kind=visitor version=1 claims=10 org="Private sample workspace" updated=2026-12-15T08:03:37.946Z
+  ws_ebc645bab3295a8537638548fca06037 kind=visitor version=1 claims=10 org="Private sample workspace" updated=2026-12-15T08:03:55.601Z
+  ws_ded04de66d1fa6787536cd9d3ae71788 kind=tenant version=6 claims=17 org="Throwaway Persist Org 08:03:37" updated=2026-12-15T08:03:55.673Z
+[HTTP] claims this tenant sees: 17 -> includes PERSIST-001=true PERSIST-016=true PERSIST-HAND-1=true
+connector profiles: harbour-mutual, summit-life, generic
+BEFORE pull: /api/state claims=17 db_mode=postgres; DB row version=6 claims=17
+POST /api/intake/fetch (harbour-mutual) -> 200: claims_analysed=16 error=-
+AFTER pull:  /api/state claims=17 db_mode=postgres; DB row version=6 claims=17
+intake log: Pulled 16 claims in 1 page(s) from Harbour Mutual.
+
+[BEFORE-main-067d40f] signed up throwaway-pull+1797323615561@persist-test.example -> tenant ten_00000009, workspace ws_c75430209ccc0829d70b9d1106e45059
+[BEFORE-main-067d40f] after "Pull claims": screen shows "What came in"; /api/state claims=0 db_mode=postgres; workspace_state version=1 claims=0
+[BEFORE-main-067d40f] "Add these claims to my queue" under the pull: NOT PRESENT
+[BEFORE-main-067d40f] now: /api/state claims=0 db_mode=postgres; workspace_state version=1 claims=0
+[BEFORE-main-067d40f] claims inside the row (first 3): (none)
+[BEFORE-main] /api/health db_mode=postgres login_on=true | GET / -> 200 (app shell)
+[BEFORE-main] original workspace: 10 claims in its PostgreSQL claims_preview table
+[BEFORE-main] signed-out demo: /api/state -> 200, new visitor cookie, mode=isolated_synthetic_session, org="Private sample workspace", 10 sample claims, db_mode=postgres

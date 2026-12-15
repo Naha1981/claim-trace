@@ -80,21 +80,52 @@ export function ColumnMapping({ mapped, ignored }: { mapped: Array<{ from: strin
   );
 }
 
+export async function sendPullToQueue(profileId: string, baseUrl: string): Promise<QueueResult> {
+  // Only which connector and its address go to the server; it reads the connector again and saves what it returns.
+  const res = await fetch('/api/intake/store-pull', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeader() },
+    body: JSON.stringify({ profile_id: profileId, base_url: baseUrl }),
+  });
+  if (!res.ok) throw await failure(res);
+  return res.json();
+}
+
 /** The button under an analysed file. Shown for every visitor, with the reason when they cannot use it. */
 export function AddFileToQueue({ fileName, bytes, claims, loginOn, onAdded, onNavigate }: { fileName: string; bytes: Uint8Array; claims: number; loginOn: boolean | null; onAdded?: () => void; onNavigate?: (route: string) => void }) {
+  return <QueueSection testId="add-to-queue" sourceName={fileName} claims={claims} loginOn={loginOn} noun="upload" send={() => sendFileToQueue(fileName, bytes)} onAdded={onAdded} onNavigate={onNavigate} />;
+}
+
+/**
+ * The same button under a connector pull. On an organisation working on its own data, claims from a
+ * built-in test feed are made up, so they are never offered for the queue (the server refuses them too).
+ */
+export function AddPullToQueue({ profileId, baseUrl, sourceName, claims, sample, insurerData, loginOn, onAdded, onNavigate }: { profileId: string; baseUrl: string; sourceName: string; claims: number; sample: boolean; insurerData: boolean; loginOn: boolean | null; onAdded?: () => void; onNavigate?: (route: string) => void }) {
+  if (sample && insurerData) {
+    return (
+      <section className="network-box" data-testid="add-pull-to-queue">
+        <h3>Add to my claims queue</h3>
+        <p role="status" className="iq-note is-warn" data-testid="pull-test-feed-note">These are made-up claims from the built-in test feed, so they are not added to your organisation's queue. Point the connector at your own system to add real claims.</p>
+      </section>
+    );
+  }
+  return <QueueSection testId="add-pull-to-queue" sourceName={sourceName} claims={claims} loginOn={loginOn} noun="pull" send={() => sendPullToQueue(profileId, baseUrl)} onAdded={onAdded} onNavigate={onNavigate} />;
+}
+
+function QueueSection({ testId, sourceName, claims, loginOn, noun, send, onAdded, onNavigate }: { testId: string; sourceName: string; claims: number; loginOn: boolean | null; noun: 'upload' | 'pull'; send: () => Promise<QueueResult>; onAdded?: () => void; onNavigate?: (route: string) => void }) {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
   const [result, setResult] = React.useState<QueueResult | null>(null);
   const role = signedInRole();
   const add = async () => {
     setBusy(true); setError('');
-    try { const r = await sendFileToQueue(fileName, bytes); setResult({ ...r, file_name: r.file_name ?? fileName }); if (r.stored > 0) window.dispatchEvent(new Event('claims-added')); onAdded?.(); }
+    try { const r = await send(); setResult({ ...r, file_name: r.file_name ?? sourceName }); if (r.stored > 0) window.dispatchEvent(new Event('claims-added')); onAdded?.(); }
     catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   };
   const msg = result ? intakeSaveMessage(result) : null;
   return (
-    <section className="network-box" data-testid="add-to-queue">
+    <section className="network-box" data-testid={testId}>
       <h3>Add to my claims queue</h3>
       {!role
         ? <p role="alert" className="iq-note is-warn">Sign in to add these claims to your queue. {onNavigate && <button type="button" className="ct-link-btn" onClick={() => onNavigate('/login')}>Sign in</button>}</p>
@@ -103,7 +134,7 @@ export function AddFileToQueue({ fileName, bytes, claims, loginOn, onAdded, onNa
           : loginOn === false
             ? <p role="alert" className="iq-note is-warn">Sign-in is switched off on this server, so claims cannot be stored here.</p>
             : !result && <p><button type="button" className="network-cta" disabled={busy} onClick={() => void add()} data-testid="add-to-queue-btn">{busy ? 'Adding...' : `Add these ${claims} claim${claims === 1 ? '' : 's'} to my queue`}</button></p>}
-      <p className="network-muted">One upload can add up to {MAX_ROWS_TEXT} claims. A claim already in your queue is not added twice. Uploaded claims never count in savings figures until a person records an outcome.</p>
+      <p className="network-muted">One {noun} can add up to {MAX_ROWS_TEXT} claims. A claim already in your queue is not added twice. {noun === 'pull' ? 'ClaimTrace reads the connector again when you press the button, so it adds what the connector holds at that moment. ' : ''}{noun === 'pull' ? 'Pulled' : 'Uploaded'} claims never count in savings figures until a person records an outcome.</p>
       {error && <p role="alert" className="iq-note is-bad" data-testid="add-to-queue-error">{error}</p>}
       {result && <RowResults result={result} />}
       {msg?.warning && <p role="alert" className={`iq-note ${result?.intake_failed ? 'is-bad' : 'is-warn'}`} data-testid="queue-warning">{msg.warning}</p>}

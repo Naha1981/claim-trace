@@ -60,6 +60,9 @@ jobs:
       - name: Build
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: npx vite build
+      - name: Production server memory (npm start as on Render, 300 MB budget)
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: node scripts/build-server.mjs && node scripts/check-production-memory.mjs
       - name: Retain synthetic unit diagnostics
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         uses: actions/upload-artifact@v7
@@ -113,6 +116,10 @@ jobs:
         env:
           CT_TEST_PG_URL: postgres://postgres:ci-synthetic-only@localhost:5432/postgres
         run: npx tsx --test server/coreDb.test.ts server/coreTablesRls.test.ts server/partyCards.test.ts server/collisionRules.test.ts
+      - name: Connector claims survive a server restart with an empty data folder on PostgreSQL ${{ matrix.postgres }}
+        env:
+          CT_TEST_PG_URL: postgres://postgres:ci-synthetic-only@localhost:5432/postgres
+        run: npx tsx --test server/connectorRestart.test.ts
 
   mock-data-generator:
     runs-on: ubuntu-latest

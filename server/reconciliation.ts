@@ -3,8 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { lazyJsPdf, lazyAutoTable } from './lazyModules';
 import { authUserOf } from './auth';
 import { verifiedPostgresConfig } from './postgresTransport';
 import {
@@ -304,7 +303,8 @@ export type AddressReportsHook = (tenant: string, claimRef: string) => PackAddre
 const SEVERITY_WORD = { clear: 'Clear', check: 'Check', high: 'High' } as const;
 
 export function evidencePackPdf(claim: ClaimState, tenantEvents: ReconEvent[], generatedAt: string, generatedBy: string, addressReports: PackAddressReport[] = []): Buffer {
-  const d = new jsPDF();
+  const d = new (lazyJsPdf())();
+  const autoTable = lazyAutoTable();
   const green: [number, number, number] = [11, 122, 74];
   let y = 18;
   const line = (t: string, size = 10, gap = 2, bold = false) => {

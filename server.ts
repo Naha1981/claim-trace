@@ -66,7 +66,6 @@ import {sampleTenantRoutes, userOf as sampleTenantUserOf} from './server/sampleT
 import {slackRelayRoutes} from './server/slackRelay';
 import React from'react';
 import{renderToString}from'react-dom/server';
-import{PublicReview}from'./src/components/PublicReview';
 import{BootSplash}from'./src/components/BootSplash';
 import{readFileSync}from'node:fs';
 import{telecomRoutes}from'./server/telecomRisk';
@@ -81,7 +80,6 @@ import express from 'express';
 import path from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { createServer as createViteServer } from 'vite';
 import { NahaShieldStore, attachWorkspaceDb } from './server/store';
 import { proposalReviewHandler } from './server/proposalReviewHttp';
 import { claimAgentAnalysisHandler } from './server/claimAgentAnalysisHttp';
@@ -119,9 +117,12 @@ import {
   type ApprovalSignerRole,
 } from './src/lib/engine/approvalWorkflow';
 import { SYNTHETIC_USERS } from './db/seeds/syntheticData';
+import { memoryBudget, describeBudget, startMemoryGuard, workerHeapMb } from './server/memoryBudget';
 
 const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// The repository root. The source (server.ts) sits in it; the production build (server/app.built.mjs, made by
+// scripts/build-server.mjs) sits in server/ so that every server/*.ts file finds its neighbours as before.
+const __dirname = path.basename(path.dirname(__filename)) === 'server' ? path.dirname(path.dirname(__filename)) : path.dirname(__filename);
 
 const VALID_ROLES = new Set<RoleId>([
   'head_of_forensics',
@@ -415,7 +416,7 @@ async function startServer() {
     // Network leads are extra too: facts are saved now, the rules run a few seconds after the last upload.
     await captureUploadFacts(network.store,who,u).then(()=>runNetworkSoon(who.tenant),()=>console.warn('[ClaimTrace] collision rules: capture failed during upload'));
     return frozen;
-  }));
+  },intake.pullForQueue));
   app.use('/api/reconciliation',reconciliationRoutes({getStore:()=>reconStore,loginOn:()=>LOGIN_ON,unavailable:()=>recon.unavailable,
     addressReports:(tenant,ref)=>addressReportsForClaim(tenant,ref),
     onLodged:(who,ref,fields)=>captureLodgeParties(parties.store,who,ref,fields),
@@ -1549,6 +1550,8 @@ async function startServer() {
   app.use('/api', apiNotFound);
 
   if (process.env.NODE_ENV !== 'production') {
+    // Dev only: Vite (and its bundler) is loaded here, never in production, where it would hold memory for nothing.
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -1567,9 +1570,11 @@ async function startServer() {
       res.setHeader('Cache-Control','no-store');res.type('html').send(html);
     });
     const readable:Record<string,string>={'/review':'workforce'};
-    app.get(['/review','/review/:module'],(req,res)=>{
+    app.get(['/review','/review/:module'],async(req,res)=>{
       if(!syntheticData())return res.redirect(302,'/login'); // insurer service: no fictional public sample
       const module=req.params.module||readable[req.path]||'workforce';
+      // Loaded on the first visit, not at start-up: the readable review pulls in the icon set (about 28 MB).
+      const {PublicReview}=await import('./src/components/PublicReview');
       const snapshot=renderToString(React.createElement(PublicReview,{module}));
       const html=readFileSync(path.join(distDir,'index.html'),'utf8').replace('<html lang="en">','<html lang="en" data-theme="light">').replace(ROOT_SLOT,'<div id="root">'+snapshot+'</div>');
       res.setHeader('Cache-Control','no-store');res.type('html').send(html);
@@ -1615,17 +1620,23 @@ async function startServer() {
   let stopping = false;
   // Clean stop: stop taking requests, flush, close stores, exit 0. Exit 1 only when that fails or takes over 30 s.
   let lockLost = false;
+  let memoryExit = 0;
   const stop = () => {
     if (stopping) return; stopping = true;
     const deadline = setTimeout(() => process.exit(1), 30000); deadline.unref();
     httpServer.close(() => {
       void (async () => { await flushBeforeExit?.(); await flushState(); await auditJobs.closeStore(); await dbLock?.release(); lease.release(); })()
-        .then(() => process.exit(stopExitCode({ lockLost, flushed: true })), () => process.exit(stopExitCode({ lockLost, flushed: false })));
+        .then(() => process.exit(memoryExit || stopExitCode({ lockLost, flushed: true })), () => process.exit(memoryExit || stopExitCode({ lockLost, flushed: false })));
     });
   };
   process.once('SIGTERM', stop); process.once('SIGINT', stop);
   // A lost database lock is a failure (exit 1), so the host restarts the service instead of leaving it down.
   onLockLost = () => { lockLost = true; stop(); };
+  // Memory: say what the limit is, and at 95% of it stop cleanly with a plain message (exit 70) rather than
+  // being killed by the host without one. docs/MEMORY.md.
+  const budget = memoryBudget();
+  for (const line of describeBudget(budget, workerHeapMb(process.env, budget))) console.log(line);
+  startMemoryGuard((code) => { memoryExit = code; stop(); }, budget);
 }
 
 startServer().catch((err) => {

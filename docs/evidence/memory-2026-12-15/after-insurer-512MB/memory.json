@@ -1,0 +1,95 @@
+{
+ "label": "AFTER-insurer-512MB",
+ "rows": [
+  {
+   "step": "after startup (no page loaded)",
+   "rssMB": 161.9,
+   "pssMB": 87,
+   "cgroupMB": 62.9,
+   "procs": [
+    "59.6MB npm start",
+    "1.6MB sh -c node --max-old-space-size=320 server/app.built.mjs",
+    "100.6MB node --max-old-space-size=320 server/app.built.mjs"
+   ]
+  },
+  {
+   "step": "signed out: landing",
+   "rssMB": 164.2,
+   "pssMB": 89.3,
+   "cgroupMB": 65.2,
+   "url": "/",
+   "h1": "ClaimTrace",
+   "note": ""
+  },
+  {
+   "step": "signed out: sign-in page",
+   "rssMB": 164.5,
+   "pssMB": 89.6,
+   "cgroupMB": 65.6,
+   "url": "/login",
+   "h1": "Sign in",
+   "note": ""
+  },
+  {
+   "step": "dashboard",
+   "rssMB": 169.6,
+   "pssMB": 94.7,
+   "cgroupMB": 70.8,
+   "url": "/",
+   "h1": "Home",
+   "note": ""
+  },
+  {
+   "step": "claims list",
+   "rssMB": 169.7,
+   "pssMB": 94.8,
+   "cgroupMB": 70.8,
+   "url": "/claims",
+   "h1": "Claims queue",
+   "note": ""
+  },
+  {
+   "step": "one case open",
+   "rssMB": 169.7,
+   "pssMB": 94.8,
+   "cgroupMB": 70.8,
+   "url": "/claims",
+   "h1": "Claims queue",
+   "note": "HAND-claims_manager-1797299149513 (case panel shown)"
+  },
+  {
+   "step": "AI agents",
+   "rssMB": 170.1,
+   "pssMB": 95.2,
+   "cgroupMB": 71.2,
+   "url": "/ai-agents",
+   "h1": "Assistant",
+   "note": ""
+  },
+  {
+   "step": "AI agents: team",
+   "rssMB": 170.8,
+   "pssMB": 95.8,
+   "cgroupMB": 71.8,
+   "url": "/ai-agents/team",
+   "h1": "AI agents",
+   "note": ""
+  },
+  {
+   "step": "search \"AI agents\"",
+   "rssMB": 171.2,
+   "pssMB": 96.3,
+   "cgroupMB": 72.3,
+   "url": "/claims",
+   "h1": "Claims queue",
+   "note": "5 results"
+  },
+  {
+   "step": "steady state, 30 s after the browser closed",
+   "rssMB": 171.3,
+   "pssMB": 96.5,
+   "cgroupMB": 72.3
+  }
+ ],
+ "pageErrors": []
+}

@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
-import { jsPDF } from 'jspdf';
+import { lazyJsPdf } from './lazyModules';
 import type { RoleId } from '../src/lib/engine/types';
 import { saIdChecksumValid } from '../src/lib/engine/docForensics';
 import {
@@ -346,7 +346,7 @@ export class VerificationService {
 
   report(tenant: string): Buffer {
     const o = this.overview(tenant);
-    const d = new jsPDF(); let y = 18;
+    const d = new (lazyJsPdf())(); let y = 18;
     const line = (t: string, size = 10, gap = 2) => { d.setFontSize(size); const parts = d.splitTextToSize(t, 180); if (y + parts.length * (size / 2 + 1) > 285) { d.addPage(); y = 18; } d.text(parts, 14, y); y += parts.length * (size / 2 + 1.5) + gap; };
     line('ClaimTrace: verification savings statement', 16, 3);
     line(`Period ${o.period}. SAMPLE, FICTIONAL DATA. Simulated providers; not an audited statement.`, 9, 5);

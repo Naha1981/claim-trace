@@ -1,0 +1,95 @@
+{
+ "label": "AFTER-sample-512MB",
+ "rows": [
+  {
+   "step": "after startup (no page loaded)",
+   "rssMB": 152.6,
+   "pssMB": 71.3,
+   "cgroupMB": 54,
+   "procs": [
+    "59.7MB npm start",
+    "1.6MB sh -c node --max-old-space-size=320 server/app.built.mjs",
+    "91.3MB node --max-old-space-size=320 server/app.built.mjs"
+   ]
+  },
+  {
+   "step": "signed out: landing",
+   "rssMB": 155.6,
+   "pssMB": 74.3,
+   "cgroupMB": 57.1,
+   "url": "/",
+   "h1": "Home",
+   "note": ""
+  },
+  {
+   "step": "signed out: sign-in page",
+   "rssMB": 155.8,
+   "pssMB": 74.5,
+   "cgroupMB": 57.4,
+   "url": "/login",
+   "h1": "Sign in",
+   "note": ""
+  },
+  {
+   "step": "dashboard",
+   "rssMB": 156.3,
+   "pssMB": 75,
+   "cgroupMB": 57.9,
+   "url": "/",
+   "h1": "Home",
+   "note": ""
+  },
+  {
+   "step": "claims list",
+   "rssMB": 157,
+   "pssMB": 75.7,
+   "cgroupMB": 58.6,
+   "url": "/claims",
+   "h1": "Claims queue",
+   "note": ""
+  },
+  {
+   "step": "one case open",
+   "rssMB": 157,
+   "pssMB": 75.7,
+   "cgroupMB": 58.6,
+   "url": "/claims",
+   "h1": "Claims queue",
+   "note": "SYN-CLM-001"
+  },
+  {
+   "step": "AI agents",
+   "rssMB": 157.9,
+   "pssMB": 76.5,
+   "cgroupMB": 59.4,
+   "url": "/ai-agents",
+   "h1": "Assistant",
+   "note": ""
+  },
+  {
+   "step": "AI agents: team",
+   "rssMB": 158.7,
+   "pssMB": 77.4,
+   "cgroupMB": 60.3,
+   "url": "/ai-agents/team",
+   "h1": "AI agents",
+   "note": ""
+  },
+  {
+   "step": "search \"AI agents\"",
+   "rssMB": 159.3,
+   "pssMB": 78,
+   "cgroupMB": 60.9,
+   "url": "/claims",
+   "h1": "Claims queue",
+   "note": "5 results"
+  },
+  {
+   "step": "steady state, 30 s after the browser closed",
+   "rssMB": 159.3,
+   "pssMB": 78.1,
+   "cgroupMB": 60.9
+  }
+ ],
+ "pageErrors": []
+}

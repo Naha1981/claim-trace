@@ -1,0 +1,86 @@
+{
+ "label": "BEFORE-sample",
+ "rows": [
+  {
+   "step": "after startup (no page loaded)",
+   "rssMB": 309.9,
+   "pssMB": 186.6,
+   "procs": [
+    "60MB npm start",
+    "1.7MB sh -c tsx server.ts",
+    "48MB node /home/user/claim-trace/node_modules/.bin/tsx server.ts",
+    "200.3MB /usr/local/bin/node --require /home/user/claim-trace/node_modules/tsx/dist/preflight.cjs -"
+   ]
+  },
+  {
+   "step": "signed out: landing",
+   "rssMB": 312.8,
+   "pssMB": 189.5,
+   "url": "/",
+   "h1": "Home",
+   "note": ""
+  },
+  {
+   "step": "signed out: sign-in page",
+   "rssMB": 313.1,
+   "pssMB": 189.8,
+   "url": "/login",
+   "h1": "Sign in",
+   "note": ""
+  },
+  {
+   "step": "dashboard",
+   "rssMB": 314,
+   "pssMB": 190.5,
+   "url": "/",
+   "h1": "Home",
+   "note": ""
+  },
+  {
+   "step": "claims list",
+   "rssMB": 314.7,
+   "pssMB": 191.2,
+   "url": "/claims",
+   "h1": "Claims queue",
+   "note": ""
+  },
+  {
+   "step": "one case open",
+   "rssMB": 314.7,
+   "pssMB": 191.2,
+   "url": "/claims",
+   "h1": "Claims queue",
+   "note": "SYN-CLM-001"
+  },
+  {
+   "step": "AI agents",
+   "rssMB": 315.2,
+   "pssMB": 191.7,
+   "url": "/ai-agents",
+   "h1": "Assistant",
+   "note": ""
+  },
+  {
+   "step": "AI agents: team",
+   "rssMB": 316.1,
+   "pssMB": 192.6,
+   "url": "/ai-agents/team",
+   "h1": "AI agents",
+   "note": ""
+  },
+  {
+   "step": "search \"AI agents\"",
+   "rssMB": 316.7,
+   "pssMB": 193.2,
+   "url": "/claims",
+   "h1": "Claims queue",
+   "note": "5 results"
+  },
+  {
+   "step": "steady state, 30 s after the browser closed",
+   "rssMB": 316.7,
+   "pssMB": 193.2
+  }
+ ],
+ "pageErrors": []
+}

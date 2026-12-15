@@ -12,6 +12,7 @@ import { localSdkReply } from './localIntelligence';
 import { fork, type ChildProcess } from 'node:child_process';
 import { scanPdfForEdits } from '../src/lib/engine/docForensics';
 import { assertEvaluationRelease } from './releasePolicy';
+import { workerHeapMb } from './memoryBudget';
 
 const roles = new Set(['investigator', 'senior_investigator', 'claims_manager', 'legal', 'compliance', 'insurer_admin']);
 const reviewers = new Set(['senior_investigator', 'claims_manager', 'legal', 'compliance', 'insurer_admin']);
@@ -185,7 +186,7 @@ async function extractDeskPdf(bytes: Buffer, signal: AbortSignal): Promise<strin
   let child: ChildProcess | undefined, timer: ReturnType<typeof setTimeout> | undefined, stop: (() => void) | undefined;
   try {
     // Separate process: a parser heap/native crash cannot terminate Express.
-    child = fork(new URL('./forensicDocumentWorker.mjs', import.meta.url), [], { execArgv: ['--max-old-space-size=384'], serialization: 'advanced', stdio: ['ignore', 'ignore', 'ignore', 'ipc'], env: { PATH: process.env.PATH ?? '/usr/bin:/bin' } });
+    child = fork(new URL('./forensicDocumentWorker.mjs', import.meta.url), [], { execArgv: [`--max-old-space-size=${Math.min(384, workerHeapMb())}`], serialization: 'advanced', stdio: ['ignore', 'ignore', 'ignore', 'ipc'], env: { PATH: process.env.PATH ?? '/usr/bin:/bin' } });
     return await new Promise<string>((resolve, reject) => {
       stop = () => { reject(new DeskError(503, 'Document processing cancelled or timed out. No extraction claimed.')); child?.kill('SIGKILL'); };
       signal.addEventListener('abort', stop, { once: true }); timer = setTimeout(stop, 15000);
