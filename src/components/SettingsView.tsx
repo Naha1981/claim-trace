@@ -10,12 +10,14 @@ import { Settings, Users, ShieldCheck, Loader2, Plug, Archive } from 'lucide-rea
 import { EmptyState } from './EmptyState';
 import { storedAuth, type AuthSession } from '../lib/auth/clientAuth';
 import { SIGN_IN_MESSAGE, safeErrorText } from '../lib/friendlyError';
+import { useDataMode } from '../lib/uiSettings';
 import {
   tenantMe, tenantUsers, tenantCreateUser, tenantAssignRole, tenantResetLink,
   mfaSetup, mfaEnable, mfaDisable, ASSIGNABLE_ROLES, type TenantUser, type TenantInfo,
 } from '../lib/auth/tenantAuth';
 
 export function SettingsView(props: { onSignIn: () => void }) {
+  const insurerData = useDataMode() === 'insurer';
   const [session] = React.useState<AuthSession | null>(() => storedAuth());
   const [me, setMe] = React.useState<TenantUser | null>(null);
   const [tenant, setTenant] = React.useState<TenantInfo | null>(null);
@@ -217,9 +219,9 @@ export function SettingsView(props: { onSignIn: () => void }) {
       <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-2">
         <h3 className="text-sm font-bold flex items-center gap-2"><Archive size={16} /> Data retention</h3>
         <p className="text-xs text-slate-600">
-          Tenant accounts, claims and evidence persist in the server's local store and survive restarts.
-          Scheduled retention and POPIA deletion jobs are not built yet; that gap is recorded in
-          docs/LIMITATIONS.md. Synthetic sample data only on this deployment.
+          {insurerData
+            ? 'Your accounts, claims and evidence are kept in your organisation\'s database and survive restarts. Only your organisation can read them. Scheduled jobs erase personal values in reconciliation records, party cards and claim-matching facts once their retention period ends; deletion jobs for the other record types are not built yet (see docs/LIMITATIONS.md).'
+            : 'Tenant accounts, claims and evidence persist in the server\'s local store and survive restarts. Scheduled retention and POPIA deletion jobs are not built yet; that gap is recorded in docs/LIMITATIONS.md. Synthetic sample data only on this deployment.'}
         </p>
       </div>
     </div>

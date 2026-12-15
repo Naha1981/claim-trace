@@ -9,14 +9,14 @@ from openpyxl.utils import get_column_letter
 
 LIVE = 'Live'
 OWN = 'Live with your own file'
-PRACTICE = 'Works on sample data; unlocked for yours'
+PRACTICE = 'Practice screen (built-in made-up data)'
 NOTCONN = 'Ready, not connected'
 NEW = 'Built, not deployed yet'
 
 STATUS_KEY = [
     (LIVE, 'Works in the app with your organisation\'s own claims.'),
     (OWN, 'Works when you upload your own file (CSV or Excel).'),
-    (PRACTICE, 'On the sample site it runs on built-in fictional data. On an insurer-mode service it is unlocked and reads only that insurer\'s own records; it starts empty until the insurer adds them. Not yet checked one by one on insurer data.'),
+    (PRACTICE, 'Runs on built-in made-up data so a team can practise the workflow. The 14 Dec torture test opened every screen as a signed-in insurer: several of these still show only the built-in made-up records (for example the network graph, case desk, forensic desk, AI team, verification costs and value evidence) and say so on screen. Using them on an insurer\'s own claims is a later step; check each one before relying on it.'),
     (NOTCONN, 'Built and labelled honestly, but needs an outside provider, contract or approval first.'),
     (NEW, 'Built and tested. Reaches a live service when its pull request is merged and deployed.'),
 ]

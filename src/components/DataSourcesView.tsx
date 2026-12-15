@@ -3,6 +3,7 @@ import '../manager.css';
 import type { RoleId } from '../lib/engine/types';
 import { apiFetch, apiHeaders } from '../utils/format';
 import { PROVIDER_SPECS, SYNTHETIC_PROVIDER_LABEL, type ProviderKind } from '../lib/providers/catalogue';
+import { useDataMode } from '../lib/uiSettings';
 
 // Data sources: one switchboard for every outside check (Home Affairs, registers,
 // bank, phone line and SIM, court records, person search, photo check, maps).
@@ -32,6 +33,7 @@ const EXAMPLES: Record<ProviderKind, Record<string, string>> = {
 };
 
 export function DataSourcesView({ activeRole }: { activeRole: RoleId }) {
+  const insurerData = useDataMode() === 'insurer';
   const [hub, setHub] = React.useState<Hub | null>(null);
   const [error, setError] = React.useState('');
   const [pick, setPick] = React.useState<ProviderKind>('telecom');
@@ -71,7 +73,9 @@ export function DataSourcesView({ activeRole }: { activeRole: RoleId }) {
   const spec = PROVIDER_SPECS[pick];
   return (
     <div className="mw-page">
-      <p className="mw-strip" role="note"><strong>{SYNTHETIC_PROVIDER_LABEL}.</strong> Every source here gives made-up answers or is off. A real provider is plugged in through the server settings, and stays held until the pilot agreement and POPIA sign-off.</p>
+      {insurerData
+        ? <p className="mw-strip" role="note"><strong>Not connected yet.</strong> Until your administrator connects a real provider in the server settings, each source here gives simulated answers or is off, and says so on every result.</p>
+        : <p className="mw-strip" role="note"><strong>{SYNTHETIC_PROVIDER_LABEL}.</strong> Every source here gives made-up answers or is off. A real provider is plugged in through the server settings, and stays held until the pilot agreement and POPIA sign-off.</p>}
       {error && <p className="mw-bad" role="alert">{error}</p>}
       {hub && !hub.live_gate.open && <p className="mw-grey" role="status">Live checks are held: {hub.live_gate.reason}</p>}
 

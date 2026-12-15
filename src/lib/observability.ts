@@ -2,6 +2,9 @@
 // analytics. Everything posts to this server only; no external service.
 // Analytics events are allowlisted server-side and never carry claim refs,
 // names or free text.
+import { authHeader } from './auth/clientAuth';
+// Both calls carry the person's sign-in when there is one: on an insurer service the server refuses
+// unsigned calls, so without it every insurer error report and usage step was silently dropped.
 
 let sessionId: string | null = null;
 export function analyticsSessionId(): string {
@@ -25,7 +28,7 @@ export type TrackEvent =
 export function trackEvent(event: TrackEvent, props: Record<string, string> = {}): void {
   fetch('/api/v1/analytics/events', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'idempotency-key': key() },
+    headers: { 'content-type': 'application/json', 'idempotency-key': key(), ...authHeader() },
     body: JSON.stringify({ event, props, session_id: analyticsSessionId() }),
   }).catch(() => { /* analytics never breaks the app */ });
 }
@@ -33,7 +36,7 @@ export function trackEvent(event: TrackEvent, props: Record<string, string> = {}
 export function reportClientError(message: string, route: string, stack?: string): void {
   fetch('/api/v1/errors', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'idempotency-key': key() },
+    headers: { 'content-type': 'application/json', 'idempotency-key': key(), ...authHeader() },
     body: JSON.stringify({ message: String(message).slice(0, 500), route, stack: stack ? String(stack).slice(0, 2000) : undefined, app_version: 'web-sample' }),
   }).catch(() => { /* logging never breaks the app */ });
 }
@@ -64,7 +67,7 @@ export async function submitBugReport(input: {
   }
   const res = await fetch('/api/v1/bug-reports', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'idempotency-key': key() },
+    headers: { 'content-type': 'application/json', 'idempotency-key': key(), ...authHeader() },
     body: JSON.stringify({
       summary: input.summary, steps: input.steps, severity: input.severity,
       route: window.location.pathname, app_version: 'web-sample', screenshot_base64,

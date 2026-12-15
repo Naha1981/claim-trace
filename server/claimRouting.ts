@@ -567,7 +567,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
 
   r.get('/overview', serve((req, res) => {
     const w = reader(req, res); if (!w) return;
-    if (!can(w, VIEW)) return err(res, 403, 'FORBIDDEN', 'Your role cannot see claim routing.');
+    if (!can(w, VIEW)) return err(res, 403, 'FORBIDDEN', 'Your role cannot see claim routing. Claims managers, assessors and investigators can. An administrator can add one in Settings, including a second login for themselves.');
     const ws = deps.workspace();
     ensureAssessed(ws, deps.claims(), now(), syn());
     const s = space(ws);

@@ -397,3 +397,13 @@ test('2.1 insurer staff register claims: a signed-in insurer admin may create on
     assert.ok(created.every((c) => c.tenant_id === 'ten_synthetic_e'), 'the claim belongs to the signed-in insurer');
   } finally { srv.close(); }
 });
+
+// Pre-ship torture test (14 Dec 2026): an object sent as deceased_person_id was stored as-is (201).
+test('2.1 validation: optional reference fields must be short text, not objects or arrays', () => withServer(async () => {
+  for (const [field, value] of [['deceased_person_id', { $gt: '' }], ['claimant_person_id', ['a']], ['date_of_death', 20261120], ['channel', 'x'.repeat(300)], ['agent_id', '']] as const) {
+    const r = await post('/v1/claims', { policy_id: 'pol_V', claim_type: 'funeral', amount_claimed_cents: 100, [field]: value });
+    assert.equal(r.status, 400, `${field} ${JSON.stringify(value).slice(0, 30)}`);
+    assert.equal(r.body.error.details[0].field, field);
+  }
+  assert.equal((await post('/v1/claims', { policy_id: 'pol_V', claim_type: 'funeral', amount_claimed_cents: 100, deceased_person_id: 'psn_1', date_of_death: null })).status, 201);
+}));

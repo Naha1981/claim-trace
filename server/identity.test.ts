@@ -216,3 +216,44 @@ test('password reset: admin link works once, expires with use, stays inside the 
   assert.equal((await post('/api/v1/auth/login', { email: 'member@tenant-a.example', password: 'old password 11' })).status, 401);
   assert.equal((await post('/api/v1/auth/login', { email: 'member@tenant-a.example', password: 'new password 22' })).status, 200);
 }));
+
+// Pre-ship torture test (14 Dec 2026): 25 wrong passwords in a row were all answered 401, and the
+// 6-digit authenticator step had no limit at all.
+test('sign-in limits: 8 wrong passwords block that account (even with the right password); others are unaffected', () => withServer(async () => {
+  await signup();
+  await signup('other@pridelife.example');
+  for (let i = 0; i < 8; i++) assert.equal((await post('/api/v1/auth/login', { email: ADMIN.email, password: `wrong-${i}` })).status, 401);
+  const blocked = await post('/api/v1/auth/login', { email: ADMIN.email, password: ADMIN.password });
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.body.error.code, 'TOO_MANY_ATTEMPTS');
+  assert.doesNotMatch(JSON.stringify(blocked.body), /correct horse/);
+  const other = await post('/api/v1/auth/login', { email: 'other@pridelife.example', password: ADMIN.password });
+  assert.equal(other.status, 200, 'a different account still signs in');
+}));
+
+test('sign-in limits: a right password clears earlier mistakes', () => withServer(async () => {
+  await signup();
+  for (let i = 0; i < 7; i++) await post('/api/v1/auth/login', { email: ADMIN.email, password: `wrong-${i}` });
+  assert.equal((await post('/api/v1/auth/login', { email: ADMIN.email, password: ADMIN.password })).status, 200);
+  for (let i = 0; i < 7; i++) assert.equal((await post('/api/v1/auth/login', { email: ADMIN.email, password: `again-${i}` })).status, 401);
+}));
+
+test('sign-in limits: 5 wrong authenticator codes block the code step, even for the right code', () => withServer(async () => {
+  const s = await signup();
+  const secret = (await post('/api/v1/auth/mfa/setup', {}, s.access_token)).body.secret_base32 as string;
+  assert.equal((await post('/api/v1/auth/mfa/enable', { code: totp(secret) }, s.access_token)).status, 200);
+  const step1 = await post('/api/v1/auth/login', { email: ADMIN.email, password: ADMIN.password });
+  const wrong = String((Number(totp(secret)) + 500_000) % 1_000_000).padStart(6, '0');
+  for (let i = 0; i < 5; i++) assert.equal((await post('/api/v1/auth/login/mfa', { mfa_token: step1.body.mfa_token, code: wrong })).status, 401);
+  assert.equal((await post('/api/v1/auth/login/mfa', { mfa_token: step1.body.mfa_token, code: totp(secret) })).status, 429);
+}));
+
+test('sign-in limits: one network address is capped on failures across accounts, but a busy office signs in freely', () => withServer(async () => {
+  await signup();
+  for (let i = 0; i < 70; i++) assert.equal((await post('/api/v1/auth/login', { email: ADMIN.email, password: ADMIN.password })).status, 200, `success ${i}`);
+  const codes: number[] = [];
+  for (let i = 0; i < 52; i++) codes.push((await post('/api/v1/auth/login', { email: `nobody${i}@x.example`, password: 'x' })).status);
+  assert.deepEqual(codes.slice(0, 50).filter((c) => c !== 401), []);
+  assert.ok(codes.slice(50).every((c) => c === 429), codes.slice(48).join(','));
+  assert.equal((await post('/api/v1/auth/login', { email: ADMIN.email, password: ADMIN.password })).status, 429, 'the address is paused for everyone until the window passes');
+}));

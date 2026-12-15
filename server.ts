@@ -10,6 +10,7 @@ import { VerificationStore, verificationCostRoutes } from './server/verification
 import { providerHubRoutes } from './server/providerHub';
 import { assertEvaluationRelease } from './server/releasePolicy';
 import { syntheticData } from './server/dataMode';
+import { bodyErrorResponse, apiNotFound, hsts, stopExitCode } from './server/httpHardening';
 import { acquireDatabaseLock, acquireLease, databaseLockMode, SecondInstanceError } from './server/singleInstance';
 import {graphRoutes} from './server/syntheticGraph';
 import { historicalAuditJobs } from './server/historicalAuditJobs';
@@ -314,6 +315,7 @@ async function startServer() {
   app.disable('x-powered-by');
   app.set('trust proxy',1);
   app.use((_req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin'); next(); });
+  app.use(hsts());
   app.use(storeFaultResponses());
   app.use(express.json({ limit: '8mb' }));
 
@@ -1540,6 +1542,9 @@ async function startServer() {
   });
 
   // Vite middleware in dev, static dist/ in production
+  // Any /api address no route answered gets a JSON 404, never the web page.
+  app.use('/api', apiNotFound);
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -1560,6 +1565,7 @@ async function startServer() {
     });
     const readable:Record<string,string>={'/review':'workforce'};
     app.get(['/review','/review/:module'],(req,res)=>{
+      if(!syntheticData())return res.redirect(302,'/login'); // insurer service: no fictional public sample
       const module=req.params.module||readable[req.path]||'workforce';
       const snapshot=renderToString(React.createElement(PublicReview,{module}));
       const html=readFileSync(path.join(distDir,'index.html'),'utf8').replace('<html lang="en">','<html lang="en" data-theme="light">').replace(ROOT_SLOT,'<div id="root">'+snapshot+'</div>');
@@ -1575,6 +1581,9 @@ async function startServer() {
   // hashed, never stored) and the caller gets a neutral 500. The claim can
   // still be worked manually.
   app.use((err: Error, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    // Request-body problems are the caller's, not ours: say what was wrong (413/400), log nothing.
+    const bodyErr = res.headersSent ? null : bodyErrorResponse(err, req.path);
+    if (bodyErr) return res.status(bodyErr.status).json(bodyErr.body);
     const tenant = String(req.headers['x-tenant-id'] ?? 'ten_demo');
     logServerError(tenant, err?.message ?? 'unknown error', req.path, err?.stack);
     if (res.headersSent) return;
@@ -1592,15 +1601,18 @@ async function startServer() {
   });
   let stopping = false;
   // Clean stop: stop taking requests, flush, close stores, exit 0. Exit 1 only when that fails or takes over 30 s.
+  let lockLost = false;
   const stop = () => {
     if (stopping) return; stopping = true;
     const deadline = setTimeout(() => process.exit(1), 30000); deadline.unref();
     httpServer.close(() => {
-      void (async () => { await flushBeforeExit?.(); await flushState(); await auditJobs.closeStore(); await dbLock?.release(); lease.release(); })().then(() => process.exit(0), () => process.exit(1));
+      void (async () => { await flushBeforeExit?.(); await flushState(); await auditJobs.closeStore(); await dbLock?.release(); lease.release(); })()
+        .then(() => process.exit(stopExitCode({ lockLost, flushed: true })), () => process.exit(stopExitCode({ lockLost, flushed: false })));
     });
   };
   process.once('SIGTERM', stop); process.once('SIGINT', stop);
-  onLockLost = stop;
+  // A lost database lock is a failure (exit 1), so the host restarts the service instead of leaving it down.
+  onLockLost = () => { lockLost = true; stop(); };
 }
 
 startServer().catch((err) => {

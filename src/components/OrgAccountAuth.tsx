@@ -8,7 +8,7 @@ import { tenantSignup, tenantLogin, tenantLoginMfa, tenantResetPassword } from '
 import type { AuthSession } from '../lib/auth/clientAuth';
 import { safeErrorText } from '../lib/friendlyError';
 
-export function OrgAccountAuth(props: { onSignedIn: (s: AuthSession) => void }) {
+export function OrgAccountAuth(props: { onSignedIn: (s: AuthSession) => void; insurer?: boolean }) {
   const [mode, setMode] = React.useState<'login' | 'signup'>('login');
   const [mfaToken, setMfaToken] = React.useState('');
   const [code, setCode] = React.useState('');
@@ -76,10 +76,11 @@ export function OrgAccountAuth(props: { onSignedIn: (s: AuthSession) => void }) 
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-3">
-      <h3 className="text-sm font-bold flex items-center gap-2"><Building2 size={16} /> Organisation account</h3>
+      <h3 className="text-sm font-bold flex items-center gap-2"><Building2 size={16} /> {props.insurer ? 'Sign in to your organisation' : 'Organisation account'}</h3>
       <p className="text-xs text-slate-600">
-        For insurer teams on the pilot: create your organisation or sign in to it. This is separate from
-        visitor sample mode, which needs no account and only shows synthetic data.
+        {props.insurer
+          ? 'Sign in to your organisation, or create it if you are the first person from your company. Only your own team can see your organisation\'s claims.'
+          : 'For insurer teams on the pilot: create your organisation or sign in to it. This is separate from visitor sample mode, which needs no account and only shows synthetic data.'}
       </p>
 
       {!mfaToken && (

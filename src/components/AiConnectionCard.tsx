@@ -2,6 +2,7 @@ import React from 'react';
 import './intake/intake.css';
 import { authHeader, storedAuth } from '../lib/auth/clientAuth';
 import { friendlyMessage } from '../lib/friendlyError';
+import { useDataMode } from '../lib/uiSettings';
 
 // Admin → AI connection: what is set up (provider and model, never the key), and a
 // "Test connection" button that makes one real call and shows the provider's answer.
@@ -35,6 +36,7 @@ function ModelLines({ status }: { status: AiStatus }) {
 }
 
 export function AiConnectionCard() {
+  const insurerData = useDataMode() === 'insurer';
   const [status, setStatus] = React.useState<AiStatus | null>(null);
   const [test, setTest] = React.useState<TestResult | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -63,7 +65,7 @@ export function AiConnectionCard() {
       {status && (status.configured
         ? <ModelLines status={status} />
         : <p className="text-sm" data-testid="ai-setup-steps">No AI connection is set up yet. {SETUP_STEPS}</p>)}
-      <p className="text-xs text-slate-600">AI drafts run only on synthetic data; on a real insurer's data the AI connection refuses by design. ID numbers, phone numbers, email addresses and bank account numbers are removed before anything is sent. Names are not removed.</p>
+      <p className="text-xs text-slate-600">{insurerData ? 'AI drafts run on your organisation\'s claims once your administrator connects an AI service, and a person reviews every draft.' : 'AI drafts run only on synthetic data; on a real insurer\'s data the AI connection refuses by design.'} ID numbers, phone numbers, email addresses and bank account numbers are removed before anything is sent. Names are not removed.</p>
       {admin
         ? <button type="button" className="bg-emerald-800 text-white rounded px-3 py-2 text-sm disabled:opacity-40" disabled={busy} onClick={() => void run()} data-testid="ai-test-btn">{busy ? 'Testing (up to 30 seconds)...' : 'Test connection'}</button>
         : <p className="text-xs text-slate-600">An insurer administrator can press Test connection.</p>}

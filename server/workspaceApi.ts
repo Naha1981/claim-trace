@@ -365,6 +365,10 @@ export function workspaceApiRoutes(): express.Router {
       return err(res, 400, 'VALIDATION_ERROR', 'One or more fields are invalid.', [{ field: 'amount_claimed_cents', issue: 'must_be_positive_integer' }]);
     }
     if (!boundedReference(b.claim_type)) return err(res, 400, 'INVALID_CLAIM_TYPE', 'claim_type must be a bounded nonblank string without control characters.');
+    // Optional reference fields must be short text when given (an object here used to be stored as-is).
+    for (const field of ['deceased_person_id', 'claimant_person_id', 'date_of_death', 'channel', 'agent_id'] as const) {
+      if (b[field] !== undefined && b[field] !== null && !boundedReference(b[field])) return err(res, 400, 'VALIDATION_ERROR', 'One or more fields are invalid.', [{ field, issue: 'must_be_short_text' }]);
+    }
     const documentInputs: unknown = b.documents === undefined ? [] : b.documents;
     if (!Array.isArray(documentInputs) || documentInputs.length > MAX_CLAIM_DOCUMENTS || !documentInputs.every(validDocumentMetadata)) return err(res, 400, 'INVALID_DOCUMENT_METADATA', 'documents must be an array of at most 256 valid registrations: bounded document_type, optional bounded storage_reference and full SHA-256 metadata; document_id is server-issued.');
     const additions: unknown = b.required_documents;

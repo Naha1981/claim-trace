@@ -120,10 +120,12 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
     let buffer: Buffer;
     if (isRaw) {
       try { fileName = decodeURIComponent(String(req.headers['x-file-name'] ?? '')).replace(/[\u0000-\u001f]/g, '_').slice(0, 200); } catch { fileName = ''; }
+      fileName = fileName.split(/[\\/]/).pop() ?? ''; // keep the name only: '../../x.csv' is stored and shown as 'x.csv'
       const body: unknown = req.body;
       buffer = body instanceof Buffer ? body : Buffer.alloc(0);
     } else {
       fileName = String(req.body?.file_name ?? '').slice(0, 200);
+      fileName = fileName.split(/[\\/]/).pop() ?? '';
       const b64 = String(req.body?.content_base64 ?? '');
       if (b64.length > MAX_B64) return res.status(413).json({ error: 'The file is too large. The limit is 10 MB. Split it into smaller files.', code: 'FILE_TOO_LARGE' });
       buffer = Buffer.from(b64, 'base64');

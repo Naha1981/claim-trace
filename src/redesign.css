@@ -28,9 +28,9 @@ html[data-theme] body { background:var(--ct-ground)!important; color:var(--ct-in
 .ct-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--ns-rule);background:var(--ns-surface)}
 .ct-kpi{display:grid;gap:4px;padding:14px 16px;color:var(--ns-ink);border-right:1px solid var(--ns-rule);margin:0;background:transparent;border-radius:0;box-shadow:none}
 .ct-kpi:last-child{border-right:0}
-.ct-kpi span{font-size:13px;opacity:.75}
+.ct-kpi span{font-size:13px}
 .ct-kpi strong{font-size:22px;font-weight:600;font-family:var(--ct-font-sans);font-variant-numeric:tabular-nums}
-.ct-kpi small{font-size:12px;opacity:.7}
+.ct-kpi small{font-size:12px;color:var(--ct-muted)}
 .ct-kpi-main strong{color:var(--ns-accent)}
 .ct-table{width:100%;border-collapse:collapse;border:1px solid var(--ns-rule);background:var(--ns-surface);font-size:14px}
 .ct-table caption{text-align:left;font-weight:600;padding:0 0 6px}

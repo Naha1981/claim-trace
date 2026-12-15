@@ -18,7 +18,7 @@ import type { AnomalyAlertRecord } from '../lib/engine/anomaly';
 import type { RoleId } from '../lib/engine/types';
 import { ROLE_LABELS } from '../utils/format';
 import type { NavRoute } from '../routes';
-import { useAgentsMenu, AGENTS_SWITCH_SECTIONS } from '../lib/uiSettings';
+import { useAgentsMenu, useDataMode, AGENTS_SWITCH_SECTIONS } from '../lib/uiSettings';
 import { NAV_SECTIONS, PRIMARY_SECTIONS, ALL_PAGES, MENU_PAGES, sectionFor, pageFor, canonicalRoute, type NavSection, type SectionId } from '../navigation';
 export type { NavRoute };
 
@@ -75,6 +75,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   }, [theme]);
 
   const [collapsed, setCollapsed] = React.useState(false);
+  const insurerData = useDataMode() === 'insurer';
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [moreOpen, setMoreOpen] = React.useState(false);
   const [accountOpen, setAccountOpen] = React.useState(false);
@@ -188,7 +189,9 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           <a href="/" className="ct-brand" onClick={(e) => { e.preventDefault(); onNavigate('/'); }}>
             <img className="ct-logo-tile" src="/claimtrace-icon-180.png" alt="" width={32} height={32} /><span className="ct-brand-text">ClaimTrace</span>
           </a>
-          {orgAccount
+          {insurerData
+            ? <span className="demo-pill" data-testid="org-pill" title="Your organisation's private workspace. Only your team sees it. No action is taken without a person.">Private<span className="ct-hide-sm">{'\u00a0· your organisation'}</span></span>
+            : orgAccount
             ? <span className="demo-pill" data-testid="org-pill" title="Your organisation's private workspace. No action is taken without a person.">Pilot<span className="ct-hide-sm">{'\u00a0· private'}</span></span>
             : <span className="demo-pill" data-testid="synthetic-pill" title="Sample workspace: SYNTHETIC DATA, no real people, no live actions or payments">SYNTHETIC DATA<span className="ct-hide-sm">{'\u00a0· no real people'}</span></span>}
         </div>
@@ -283,7 +286,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             <div ref={bodyRef} className="ct-page-body"><React.Suspense fallback={<div className="ct-loading" role="status"><span className="ct-skel" /><span className="ct-skel" /><span className="ct-skel is-short" /><span className="sr-only">Loading…</span></div>}><React.Fragment key={activeRoute}>{!switchedOff ? children : agentsMenu === 'off'
               ? <section className="ct-card" data-testid="agents-switched-off"><p>This area is switched off on this site.</p><button type="button" className="ct-btn ct-btn-primary" onClick={() => onNavigate('/')}>Go to Home</button></section>
               : <div className="ct-loading" role="status"><span className="ct-skel" /><span className="sr-only">Loading…</span></div>}</React.Fragment></React.Suspense></div>
-            <footer className="ct-footline">{orgAccount ? 'Leads, not findings · A person decides.' : 'SYNTHETIC DATA, no real people · Leads, not findings · A person decides.'}</footer>
+            <footer className="ct-footline">{orgAccount || insurerData ? 'Leads, not findings · A person decides.' : 'SYNTHETIC DATA, no real people · Leads, not findings · A person decides.'}</footer>
           </div>
         </main>
       </div>
