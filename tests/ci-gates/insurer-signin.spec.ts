@@ -73,7 +73,7 @@ test('error reports, bug reports and usage analytics carry the sign-in when ther
     mem.set('nahashield-auth-session', JSON.stringify({ token: 'tok-123', userId: 'u1', expiresAt: Date.now() + 60_000 }));
     trackEvent('screen_view');
     reportClientError('boom', '/claims');
-    await submitBugReport({ summary: 'Button does nothing', steps: 'Click it', severity: 'low' } as Parameters<typeof submitBugReport>[0]);
+    await submitBugReport({ summary: 'Button does nothing', steps: 'Click it', severity: 'annoying' });
     await new Promise((r) => setTimeout(r, 0));
     assert.deepEqual(sent.map((x) => [x.url, x.auth]), [
       ['/api/v1/analytics/events', 'Bearer tok-123'],
