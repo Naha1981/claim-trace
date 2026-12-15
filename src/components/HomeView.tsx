@@ -18,7 +18,6 @@ import { ClaimRouteLight, RoutingMetricsCard, rowLightAttr } from './routing/Cla
 import type { NavRoute } from '../routes';
 import { AgentIcon } from './agents/AgentIcon';
 import { agentById } from '../lib/agent/agentIdentity';
-import { ShownIf } from '../lib/practiceScreens';
 
 const HOME_AGENTS = ['investigator', 'identity', 'fraud', 'evidence', 'chief'] as const;
 
@@ -159,7 +158,7 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
     <p className="gl-board-foot">
       <span><SearchCheck size={14} aria-hidden="true" /> Found in look-back <b>{formatZar(summary.would_have_protected_backtest)}</b> (not in net)</span>
       <span><CircleCheck size={14} aria-hidden="true" /> Cleared as genuine <b>{summary.cleared_fp_count}</b></span>
-      <ShownIf route="/value-evidence"><button type="button" className="ct-link" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value <ArrowRight size={14} aria-hidden="true" /></button></ShownIf>
+      <button type="button" className="ct-link" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value <ArrowRight size={14} aria-hidden="true" /></button>
     </p>
   );
 

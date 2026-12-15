@@ -36,8 +36,6 @@ import {
 } from '../lib/engine/approvalWorkflow';
 import type { NavRoute } from './LayoutShell';
 import { safeErrorText } from '../lib/friendlyError';
-import { routeShown, PRACTICE_VALUE_VIEW, practiceHidden } from '../lib/practiceScreens';
-import { useDataMode } from '../lib/uiSettings';
 
 interface OverviewLedgerViewProps {
   orgId: string;
@@ -116,10 +114,7 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
   // Long financial detail stays one click away so the overview reads at a glance.
   const [detailOpen, setDetailOpen] = React.useState(() => typeof location !== 'undefined' && location.hash === '#savings-detail');
   React.useEffect(() => { const f = () => { if (location.hash === '#savings-detail') setDetailOpen(true); }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
-  const dataMode = useDataMode();
-  const [chosenView, setRoleView] = React.useState<RoleView>(() => { try { const v = sessionStorage.getItem('ct-valueview'); return v === 'claims' || v === 'investigator' ? v : 'executive'; } catch { return 'executive'; } });
-  // The "claims" view is the sample six-month book: not part of an insurer's own workspace.
-  const roleView: RoleView = practiceHidden(dataMode) && chosenView === PRACTICE_VALUE_VIEW ? 'executive' : chosenView;
+  const [roleView, setRoleView] = React.useState<RoleView>(() => { try { const v = sessionStorage.getItem('ct-valueview'); return v === 'claims' || v === 'investigator' ? v : 'executive'; } catch { return 'executive'; } });
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [rbacError, setRbacError] = React.useState<string | null>(null);
   const [draftAuditNote, setDraftAuditNote] = React.useState<string>('');
@@ -261,8 +256,8 @@ export const OverviewLedgerView: React.FC<OverviewLedgerViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {onNavigate && routeShown(dataMode, '/value-evidence') && <section className="ve-entrypoint" aria-label="Value evidence review"><div><strong>Can you trace the financial result?</strong><p>Inspect the recorded outcome, related evidence and what is still missing. Prepare a draft dossier for Finance, investigation or IT review.</p></div><button type="button" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value</button></section>}
-      <RoleViewTabs value={roleView} onChange={setRoleView} hidden={practiceHidden(dataMode) ? [PRACTICE_VALUE_VIEW] : []} />
+      {onNavigate && <section className="ve-entrypoint" aria-label="Value evidence review"><div><strong>Can you trace the financial result?</strong><p>Inspect the recorded outcome, related evidence and what is still missing. Prepare a draft dossier for Finance, investigation or IT review.</p></div><button type="button" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value</button></section>}
+      <RoleViewTabs value={roleView} onChange={setRoleView} />
       {/* Executive intelligence board: 28 Nov alignment review, screen 1 (audit-rc) */}
       <div hidden={roleView === 'claims'}><ExecutiveBoard summary={summary} /></div>
       {/* Today hero: approved Screen Designs borrow (owner Go+Sure 28 Nov) */}

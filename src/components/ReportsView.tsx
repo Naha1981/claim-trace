@@ -19,7 +19,6 @@ import { summarizeLedger } from '../lib/engine/ledger';
 import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
 import { apiFetch, formatZar } from '../utils/format';
 import { safeErrorText } from '../lib/friendlyError';
-import { ShownIf } from '../lib/practiceScreens';
 
 type Format = 'briefing' | 'forensic' | 'finance';
 
@@ -72,7 +71,7 @@ export const ReportsView: React.FC<{
 
   return (
     <section aria-label="Reports">
-      <ShownIf route="/value-evidence"><aside className="ve-entrypoint"><div><strong>Before presenting a financial result</strong><p>Check the outcome’s source trail and what remains unproven. A generated report is not independent assurance.</p></div><button type="button" onClick={() => onNavigate('/value-evidence')}>Inspect value evidence</button></aside></ShownIf>
+      <aside className="ve-entrypoint"><div><strong>Before presenting a financial result</strong><p>Check the outcome’s source trail and what remains unproven. A generated report is not independent assurance.</p></div><button type="button" onClick={() => onNavigate('/value-evidence')}>Inspect value evidence</button></aside>
 
       <div className="mt-4 grid gap-3">
         {FORMATS.map((f) => (

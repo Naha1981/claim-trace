@@ -20,10 +20,10 @@ export const ROLE_VIEWS: { id: RoleView; label: string }[] = [
   { id: 'investigator', label: 'Investigator' },
 ];
 
-export function RoleViewTabs({ value, onChange, hidden = [] }: { value: RoleView; onChange: (v: RoleView) => void; hidden?: readonly string[] }) {
+export function RoleViewTabs({ value, onChange }: { value: RoleView; onChange: (v: RoleView) => void }) {
   return (
     <div className="ct-seg" role="tablist" aria-label="View for">
-      {ROLE_VIEWS.filter((r) => !hidden.includes(r.id)).map((r) => (
+      {ROLE_VIEWS.map((r) => (
         <button key={r.id} type="button" role="tab" aria-selected={value === r.id} className={value === r.id ? 'on' : ''} onClick={() => onChange(r.id)}>{r.label}</button>
       ))}
     </div>

@@ -4,7 +4,6 @@
 import React from 'react';
 import { Chip, when, type Overview } from './useAgentOps';
 import { TaskDetail } from './TaskDetail';
-import { ShownIf } from '../../lib/practiceScreens';
 
 export function ResearchEvidencePanel({ ov, busy, onNavigate, onRun }: { ov: Overview; busy: boolean; onNavigate: (p: string) => void; onRun: (agentId: string) => void }) {
   const sources = ov.agents.filter((a) => a.area === 'research');
@@ -22,7 +21,7 @@ export function ResearchEvidencePanel({ ov, busy, onNavigate, onRun }: { ov: Ove
             <p className="ao-sub" style={{ marginTop: 6 }}>{s.summary}</p>
             <div className="ao-actions">
               {s.runnable && s.roles_allowed.includes(ov.actor_role) && <button className="ao-btn ghost" onClick={() => onRun(s.agent_id)}>New request</button>}
-              {link[s.agent_id] && <ShownIf route={link[s.agent_id][0]}><button className="ao-btn ghost" onClick={() => onNavigate(link[s.agent_id][0])}>{link[s.agent_id][1]}</button></ShownIf>}
+              {link[s.agent_id] && <button className="ao-btn ghost" onClick={() => onNavigate(link[s.agent_id][0])}>{link[s.agent_id][1]}</button>}
             </div>
           </section>
         ))}

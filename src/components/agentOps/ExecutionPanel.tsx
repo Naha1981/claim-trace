@@ -4,10 +4,8 @@ import React from 'react';
 import { QUEUES } from '../../lib/agent/taskContract';
 import { Chip, QUEUE_LABEL, when, type Overview } from './useAgentOps';
 import { BrowserAgentLab } from '../BrowserAgentLab';
-import { usePracticeHidden } from '../../lib/practiceScreens';
 
 export function ExecutionPanel({ ov, onRun }: { ov: Overview; onRun: (agentId: string) => void }) {
-  const practice = usePracticeHidden(); // insurer data: no sample-page browser lab
   const jobs = ov.agents.filter((a) => a.agent_kind === 'scheduler');
   const browserRuns = ov.tasks.filter((t) => t.tools.includes('browser_fill'));
   return (
@@ -36,7 +34,7 @@ export function ExecutionPanel({ ov, onRun }: { ov: Overview; onRun: (agentId: s
         </section>
       </div>
       <p className="ao-muted" style={{ margin: 0 }}>Last task update: {when(ov.tasks[0]?.updated_at ?? '')}</p>
-      {!practice && <BrowserAgentLab />}
+      <BrowserAgentLab />
     </div>
   );
 }

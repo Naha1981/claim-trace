@@ -8,7 +8,6 @@ import type { RoleId } from '../lib/engine/types';
 import { ROLE_LABELS } from '../utils/format';
 import { AiOperationsView } from './AiOperationsView';
 import { BrowserAgentLab } from './BrowserAgentLab';
-import { usePracticeHidden, PracticeNotForRole, PRACTICE_HUB_AREAS } from '../lib/practiceScreens';
 import { useAgentOps } from './agentOps/useAgentOps';
 import { WorkforcePanel } from './agentOps/WorkforcePanel';
 import { AgentRoster } from './agentOps/AgentRoster';
@@ -66,19 +65,15 @@ export function AIAgentsView({
   onRecorded: () => void;
 }) {
   const area = hubArea(section);
-  // Insurer data: the practice tab (built-in fictional files) is not part of the workspace.
-  const practice = usePracticeHidden();
-  const tabs = practice ? HUB_TABS.filter((t) => !PRACTICE_HUB_AREAS.includes(t.id)) : HUB_TABS;
   const [viewAs, setViewAs] = React.useState<RoleId>(activeRole);
   React.useEffect(() => setViewAs(activeRole), [activeRole]);
   const { ov, error, busy, post } = useAgentOps(viewAs);
   const [preselect, setPreselect] = React.useState('');
   const run = (agentId: string) => { setPreselect(agentId); onNavigate('/ai-agents/orchestrator'); };
   if (area === 'assistant') return <AssistantPanel claims={claims} onNavigate={onNavigate} />;
-  if (practice && PRACTICE_HUB_AREAS.includes(area)) return <PracticeNotForRole onHome={() => onNavigate('/')} />;
   const needsData = area !== 'workforce' && area !== 'assistant_log' && area !== 'assistant_bots' && area !== 'assistant_checks' && area !== 'assistant_schedules';
   const group = HUB_TABS.find((t) => t.id === area)!.group;
-  const siblings = tabs.filter((t) => t.group === group);
+  const siblings = HUB_TABS.filter((t) => t.group === group);
   const waiting = ov?.summary.awaiting_approval ?? 0;
   return (
     <section aria-label="AI agents" className="ao">
@@ -86,7 +81,7 @@ export function AIAgentsView({
         <button type="button" className="ao-btn ghost" onClick={() => onNavigate('/ai-agents')} data-testid="ao-back-assistant">← Assistant</button>
         <div role="tablist" aria-label="AI agents sections" className="ct-seg">
           {HUB_GROUPS.map((g) => (
-            <button key={g.id} type="button" role="tab" aria-selected={group === g.id} onClick={() => onNavigate(tabs.find((t) => t.group === g.id)!.path)}>
+            <button key={g.id} type="button" role="tab" aria-selected={group === g.id} onClick={() => onNavigate(HUB_TABS.find((t) => t.group === g.id)!.path)}>
               {g.label}{g.id === 'needs' && waiting > 0 ? <span className="ao-count" aria-label={`${waiting} waiting`}>{waiting}</span> : null}
             </button>
           ))}
@@ -121,7 +116,7 @@ export function AIAgentsView({
       )}
       {ov && area === 'research' && <ResearchEvidencePanel ov={ov} busy={busy} onNavigate={onNavigate} onRun={run} />}
       {ov && area === 'execution' && <ExecutionPanel ov={ov} onRun={run} />}
-      {area === 'execution' && !ov && error && !practice && <BrowserAgentLab />}
+      {area === 'execution' && !ov && error && <BrowserAgentLab />}
       {ov && area === 'approvals' && (
         <ApprovalsPanel ov={ov} busy={busy} post={post} ops={{ agentRuns, agentProposals, claims, activeRole, onNavigate }} />
       )}

@@ -3,11 +3,9 @@ import type { RoleId } from '../lib/engine/types';
 import { WorkspaceFindingReviewDesk } from './WorkspaceFindingReviewDesk';
 import { NotificationDraftReview } from './NotificationDraftReview';
 import { SyntheticExtractPreflight } from './SyntheticExtractPreflight';
-import { usePracticeHidden } from '../lib/practiceScreens';
 
 /** Direct entry to the existing signed workspace APIs; never a sample-case join. */
 export function FindingReviewsWorkspace({ role, onSignIn }: { role: RoleId; onSignIn: () => void }) {
-  const practiceHidden = usePracticeHidden();
   return <section aria-label="Finding review workspace" className="finding-review-surface mx-auto max-w-5xl space-y-4 p-4">
     <header className="rounded-xl border border-slate-200 bg-white p-4 text-slate-900">
       <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Human lead review · DRAFT outputs only</p>
@@ -26,6 +24,6 @@ export function FindingReviewsWorkspace({ role, onSignIn }: { role: RoleId; onSi
     </section>
     <WorkspaceFindingReviewDesk role={role} sampleCaseShown={false} />
     <NotificationDraftReview role={role} />
-    {!practiceHidden && <SyntheticExtractPreflight />}
+    <SyntheticExtractPreflight />
   </section>;
 }

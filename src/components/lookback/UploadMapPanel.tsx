@@ -3,7 +3,6 @@ import { MAPPABLE_FIELDS, INSURER_PROFILES, applySavedMapping, mappingOf, mappin
 import { THRESHOLD_NOTE, type LabScanResult } from '../../lib/lookbackReport';
 import { LabError, downloadSample, labJson, postJob, uploadFile, waitForJob, type JobView } from './labApi';
 import { ProgressBar } from './ProgressBar';
-import { usePracticeHidden } from '../../lib/practiceScreens';
 
 // Step 1 and 2 of the six-month check: send the file (CSV or Excel), then
 // confirm which column holds what. Rules that need a missing column are
@@ -26,7 +25,6 @@ export function tooBigText(bytes: number): string {
 }
 
 export function UploadMapPanel({ onResult }: { onResult: (r: LabScanResult) => void }) {
-  const practiceHidden = usePracticeHidden();
   const [insurer, setInsurer] = React.useState<InsurerProfileId>('liberty');
   const [stage, setStage] = React.useState<'idle' | 'sending' | 'reading' | 'mapping' | 'scanning'>('idle');
   const [pct, setPct] = React.useState(0);
@@ -135,14 +133,14 @@ export function UploadMapPanel({ onResult }: { onResult: (r: LabScanResult) => v
           <input type="file" accept=".csv,.txt,.xlsx,.xlsm" onChange={onFile} disabled={busy} data-testid="lab-file" aria-label="Choose a claims file" />
         </label>
       </div>
-      {!practiceHidden && <details className="ct-lab-details">
+      <details className="ct-lab-details">
         <summary>No file to hand? Download a synthetic six-month file</summary>
         <p className="ct-muted">Made-up claims with hidden patterns and innocent look-alikes. SYNTHETIC DATA, no real people.</p>
         <div className="ct-lab-row">
           {[5000, 20000, 50000, 100000].map((n) => <button key={n} type="button" className="ct-lab-btn is-quiet" disabled={!!sampleBusy} onClick={() => void sample(n, 'csv')}>{sampleBusy === `${n}-csv` ? 'Making…' : `${n.toLocaleString('en-ZA')} claims (CSV)`}</button>)}
           <button type="button" className="ct-lab-btn is-quiet" disabled={!!sampleBusy} onClick={() => void sample(20000, 'xlsx')}>{sampleBusy === '20000-xlsx' ? 'Making…' : '20,000 claims (Excel)'}</button>
         </div>
-      </details>}
+      </details>
       {busy && <ProgressBar pct={pct} label={stage === 'sending' ? `Sending the file (${Math.round(pct / 0.4)}%)` : phase} />}
       {error && <p className="ct-lab-error" role="alert">{error}</p>}
       {note && <p className="ct-lab-note" role="status">{note}</p>}

@@ -18,7 +18,6 @@ import type {
 } from '../lib/engine/types';
 import { CLAIM_AGENT_REGISTRY } from '../lib/engine/claimsAgents';
 import { formatZar } from '../utils/format';
-import { ShownIf } from '../lib/practiceScreens';
 
 /** Plain-language name and job per registered agent. Registry detail stays in Details. */
 const PLAIN_AGENTS: Record<string, { name: string; job: string; icon: React.ElementType }> = {
@@ -186,13 +185,13 @@ export const AiOperationsView: React.FC<{
                   <span className="rounded-full border border-slate-600 px-2 py-0.5 text-[11px] font-semibold text-slate-300 shrink-0">Ready · sample</span>
                 </div>
                 <p className="text-[13px] text-slate-300 mt-1.5 break-words">{plain.job}</p>
-                <ShownIf route="/workforce"><button
+                <button
                   type="button"
                   onClick={() => onNavigate('/workforce')}
                   className="mt-2 min-h-[44px] w-full rounded-md border border-slate-600 px-3 py-2 text-sm font-medium text-emerald-300 hover:bg-slate-800 transition-colors"
                 >
                   Open the AI team
-                </button></ShownIf>
+                </button>
               </li>
             );
           })}

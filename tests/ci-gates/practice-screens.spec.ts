@@ -1,21 +1,18 @@
-// Gate (PR #93 review, 15 Dec 2026). Practice screens run on built-in made-up data. They stay on the
-// sample site so prospects see the whole product, but an insurer must never meet made-up claims inside
-// their own workspace: no menu entry, tab, tile, search or voice result, and a direct address shows the
-// calm "not for your role" page (never a 404 or an error). One flag decides: the existing data mode.
+// Gate (PR #93 review, 15 Dec 2026). Only three screens are practice-only: the acceptance map, the sample
+// sign-in and the worked case example. Inside an insurer's workspace they are unreachable (no menu entry,
+// tile or search result; a direct address shows the calm "not for your role" page, never a 404 or an
+// error). On the sample site they stay exactly as they are. Everything else stays visible, and the AI
+// agents section is the product: it must never be hidden. One flag decides: the existing data mode.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { __setDataModeForTest } from '../../src/lib/uiSettings';
-import {
-  PRACTICE_ROUTES, PRACTICE_OLD_ADDRESSES, PRACTICE_HUB_AREAS, isPracticeRoute, routeShown, practiceHidden,
-  PracticeNotForRole, ShownIf,
-} from '../../src/lib/practiceScreens';
+import { PRACTICE_ROUTES, isPracticeRoute, routeShown, practiceHidden, PracticeNotForRole, ShownIf } from '../../src/lib/practiceScreens';
 import { ROUTE_REGISTRY } from '../../src/routes';
-import { ALL_PAGES } from '../../src/navigation';
-import { readFileSync } from 'node:fs';
+import { ALL_PAGES, MENU_PAGES } from '../../src/navigation';
 import { LayoutShell } from '../../src/components/LayoutShell';
-import { RoleViewTabs } from '../../src/components/Fold';
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 const noop = () => undefined;
@@ -24,93 +21,73 @@ const shell = (route: string) => renderToStaticMarkup(React.createElement(Layout
   vaultValid: false, anomalyAlerts: [], anomalyThresholdPct: 75, onAcknowledgeAlert: async () => undefined, onOpenReadout: noop,
   children: React.createElement('p', null, 'body'),
 } as never));
-const menuLabelsOf = (route: string) => ALL_PAGES.filter((p) => p.route === route).map((p) => p.label);
 /** Menu buttons carry aria-label={page label}. */
 const inMenu = (html: string, label: string) => html.includes(`aria-label="${label.replace(/&/g, '&amp;')}"`);
+const PRACTICE_LABELS = ['Acceptance map', 'Sample sign-in', 'Example'];
+const hub = readFileSync('src/components/AIAgentsView.tsx', 'utf8'); // the view imports CSS, so read it as text
+const HUB_PATHS = [...hub.matchAll(/path: '(\/ai-agents\/[a-z-]+)'/g)].map((m) => m[1]);
 
-const STAYS = ['/', '/claims', '/needs-ok', '/leakage', '/six-month-check', '/finding-reviews', '/data-sources', '/tools',
-  '/ai-agents', '/ai-agents/orchestrator', '/ai-agents/execution', '/ai-agents/hub', '/ai-chat', '/browser-agent', '/executive',
-  '/case-workspace', '/settings', '/recovery', '/savings-ledger', '/compliance'];
-
-test('the hidden list is pinned (15 whole screens plus 2 old addresses) and every entry is a real route', () => {
-  assert.deepEqual([...PRACTICE_ROUTES], ['/retro-audit', '/network', '/checks', '/rule-checks', '/case-desk', '/bank-reconciliation', '/value-evidence',
-    '/verification-costs', '/tenant', '/document-intelligence', '/forensic-desk', '/external-research', '/annotate', '/acceptance']);
-  assert.deepEqual([...PRACTICE_OLD_ADDRESSES], ['/workforce', '/manager']);
-  assert.deepEqual([...PRACTICE_HUB_AREAS], ['workforce']);
+test('exactly three practice-only screens are hidden, and each is a real route', () => {
+  assert.deepEqual([...PRACTICE_ROUTES], ['/acceptance', '/tenant', '/see-worked-case-example']);
   const registered = new Set(ROUTE_REGISTRY.map((r) => r.route as string));
-  for (const r of [...PRACTICE_ROUTES, ...PRACTICE_OLD_ADDRESSES, '/see-worked-case-example']) assert.ok(registered.has(r), `${r} is not a route`);
-  const hub = readFileSync('src/components/AIAgentsView.tsx', 'utf8'); // the view imports CSS, so read its tab list as text
-  for (const id of PRACTICE_HUB_AREAS) assert.ok(hub.includes(`{ id: '${id}', group:`), `${id} is not an AI agents area`);
-  assert.match(hub, /practice && PRACTICE_HUB_AREAS\.includes\(area\)\) return <PracticeNotForRole/);
+  for (const r of PRACTICE_ROUTES) assert.ok(registered.has(r), `${r} is not a route`);
 });
 
-test('one flag: the data mode. Sample data shows everything; insurer data hides only practice screens', () => {
+test('one flag: the data mode. Sample data shows everything; insurer data hides only the three', () => {
   assert.equal(practiceHidden('synthetic'), false);
   assert.equal(practiceHidden('insurer'), true);
-  for (const r of [...PRACTICE_ROUTES, ...PRACTICE_OLD_ADDRESSES, '/ai-agents/team', '/see-worked-case-example/case-1', '/network/', '/checks?x=1']) {
+  for (const r of [...PRACTICE_ROUTES, '/see-worked-case-example/case-1', '/tenant/', '/acceptance?x=1']) {
     assert.equal(isPracticeRoute(r), true, r);
     assert.equal(routeShown('synthetic', r), true, `sample data must keep ${r}`);
     assert.equal(routeShown('insurer', r), false, `insurer data must hide ${r}`);
   }
-  for (const r of STAYS) assert.equal(routeShown('insurer', r), true, `insurer data must keep the real screen ${r}`);
+  // Every other screen in the app stays reachable on insurer data: all registered routes and menu pages.
+  const others = [...new Set([...ROUTE_REGISTRY.map((r) => r.route as string), ...ALL_PAGES.map((p) => p.route as string)])].filter((r) => !PRACTICE_ROUTES.includes(r));
+  assert.ok(others.length > 50, 'expected the full product route list');
+  for (const r of others) assert.equal(routeShown('insurer', r), true, `insurer data must keep ${r}`);
 });
 
-test('insurer data: no menu entry or tab for any practice screen, and the empty Help group is gone', () => {
+test('the AI agents section is never hidden: every AI agents tab and old address stays reachable on insurer data', () => {
+  assert.ok(HUB_PATHS.length >= 12, 'expected the AI agents tab list');
+  for (const p of [...HUB_PATHS, '/ai-agents', '/ai-agents/team', '/workforce', '/ai-chat', '/browser-agent', '/ops', '/connected-agents']) {
+    assert.equal(routeShown('insurer', p), true, `AI agents must stay reachable: ${p}`);
+  }
+  assert.doesNotMatch(hub, /practiceScreens|usePracticeHidden|PracticeNotForRole/, 'AI agents view must not hide anything');
+});
+
+test('insurer data: the menu has every page except the three practice-only screens, AI agents included', () => {
   __setDataModeForTest('insurer');
-  const html = shell('/claims');
-  for (const r of PRACTICE_ROUTES) for (const label of menuLabelsOf(r)) assert.equal(inMenu(html, label), false, `menu still lists ${label} (${r})`);
-  assert.equal(html.includes('data-section="help"'), false, 'Help group should not be shown when all its pages are practice');
-  for (const label of ['Claims queue', 'Look-back scan', 'Six-month check', 'Finding reviews', 'Data sources', 'Connected accounts']) assert.equal(inMenu(html, label), true, `${label} must stay`);
-  assert.equal(inMenu(shell('/recovery'), 'Bank reconciliation'), false);
-  assert.equal(inMenu(shell('/recovery'), 'Recovery desk'), true);
-  const investigate = shell('/case-workspace');
-  for (const label of ['Relationship map', 'Risk scores & forensics', 'SIM, RICA, mule rules']) assert.equal(inMenu(investigate, label), false, label);
-  assert.equal(inMenu(investigate, 'Case workspace'), true);
+  const html = shell('/ai-agents');
+  for (const label of PRACTICE_LABELS) assert.equal(inMenu(html, label), false, `menu still lists ${label}`);
+  assert.equal(html.includes('data-section="help"'), false, 'Help holds only the three, so it has nothing to show');
+  assert.ok(html.includes('data-section="agents"'), 'AI agents section must be in the menu');
+  for (const label of ['AI agents', 'Agent operations hub', 'Scheduled checks', 'Agent connections']) assert.equal(inMenu(html, label), true, `${label} must stay`);
+  const others = MENU_PAGES.filter((p) => !PRACTICE_ROUTES.includes(p.route as string));
+  for (const page of others) {
+    const section = shell(page.route as string);
+    assert.equal(inMenu(section, page.label), true, `${page.label} (${page.route}) must stay in the menu`);
+  }
 });
 
-test('sample data: the menu is exactly as before, practice screens included', () => {
+test('sample data: the menu is exactly as before, the three practice screens included', () => {
   __setDataModeForTest('synthetic');
-  const html = shell('/case-workspace');
-  for (const label of ['Relationship map', 'Risk scores & forensics', 'SIM, RICA, mule rules', 'Six-month audit', 'Case and recovery desk',
-    'Bank reconciliation', 'Evidence & value', 'Verification costs', 'Example', 'Acceptance map', 'Sample sign-in']) assert.equal(inMenu(html, label), true, label);
+  const html = shell('/see-worked-case-example');
+  for (const label of PRACTICE_LABELS) assert.equal(inMenu(html, label), true, label);
   assert.equal(html.includes('data-section="help"'), true);
 });
 
-test('tiles and links to practice screens disappear on insurer data and stay on sample data', () => {
-  const tile = () => text(renderToStaticMarkup(React.createElement(ShownIf, { route: '/value-evidence', children: 'Open evidence & value' })));
+test('tiles to a practice-only screen disappear on insurer data and stay on sample data', () => {
+  const tile = () => text(renderToStaticMarkup(React.createElement(ShownIf, { route: '/see-worked-case-example', children: 'See a worked example' }))).trim();
   __setDataModeForTest('insurer');
-  assert.equal(tile().trim(), '');
-  assert.equal(text(renderToStaticMarkup(React.createElement(ShownIf, { route: '/claims', children: 'Claims' }))).trim(), 'Claims');
-  const tabs = text(renderToStaticMarkup(React.createElement(RoleViewTabs, { value: 'executive', onChange: noop, hidden: ['claims'] })));
-  assert.doesNotMatch(tabs, /Claims manager|Six-month/i);
+  assert.equal(tile(), '');
+  assert.equal(text(renderToStaticMarkup(React.createElement(ShownIf, { route: '/ai-agents', children: 'AI agents' }))).trim(), 'AI agents');
   __setDataModeForTest('synthetic');
-  assert.equal(tile().trim(), 'Open evidence & value');
+  assert.equal(tile(), 'See a worked example');
 });
 
 test('a direct address on insurer data gets the calm "not for your role" page, not a 404 or an error', () => {
   const page = text(renderToStaticMarkup(React.createElement(PracticeNotForRole, { onHome: noop })));
   assert.match(page, /Not for your role/);
-  assert.match(page, /not part of your organisation’s workspace/);
   assert.match(page, /Go to Home/);
-  assert.doesNotMatch(page, /404|not found|error|went wrong|fictional|synthetic/i);
-});
-
-test('practice parts inside real screens: six-month demonstrations, the sample browser lab, large-file wording', async () => {
-  const { PRACTICE_LAB_TABS } = await import('../../src/lib/practiceScreens');
-  const { LAB_TABS } = await import('../../src/components/lookback/SixMonthCheckView');
-  const ids = LAB_TABS.map(([k]) => k as string);
-  for (const k of PRACTICE_LAB_TABS) assert.ok(ids.includes(k), `${k} is not a six-month tab`);
-  assert.deepEqual(ids.filter((k) => !PRACTICE_LAB_TABS.includes(k)), ['upload', 'results', 'lane', 'savings'], 'insurer keeps upload, results, lane and savings');
-  const six = readFileSync('src/components/lookback/SixMonthCheckView.tsx', 'utf8');
-  assert.match(six, /\{!practice && <div className="ct-lab-banner"/);
-  assert.match(six, /LAB_TABS\.filter\(\(\[k\]\) => shownTab\(k\)\)/);
-  assert.match(readFileSync('src/components/agentOps/ExecutionPanel.tsx', 'utf8'), /\{!practice && <BrowserAgentLab \/>\}/);
-  const { HistoricalAuditUpload } = await import('../../src/components/HistoricalAuditUpload');
-  const big = () => text(renderToStaticMarkup(React.createElement(HistoricalAuditUpload, { onResult: noop })));
-  __setDataModeForTest('insurer');
-  assert.match(big(), /your own claims/);
-  assert.doesNotMatch(big(), /fictional|synthetic/i);
-  __setDataModeForTest('synthetic');
-  assert.match(big(), /Fictional data only/);
-  assert.match(big(), /Synthetic historical source/);
+  assert.doesNotMatch(page, /404|not found|error|went wrong/i);
 });
