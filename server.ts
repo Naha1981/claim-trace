@@ -416,7 +416,7 @@ async function startServer() {
     // Network leads are extra too: facts are saved now, the rules run a few seconds after the last upload.
     await captureUploadFacts(network.store,who,u).then(()=>runNetworkSoon(who.tenant),()=>console.warn('[ClaimTrace] collision rules: capture failed during upload'));
     return frozen;
-  }));
+  },intake.pullForQueue));
   app.use('/api/reconciliation',reconciliationRoutes({getStore:()=>reconStore,loginOn:()=>LOGIN_ON,unavailable:()=>recon.unavailable,
     addressReports:(tenant,ref)=>addressReportsForClaim(tenant,ref),
     onLodged:(who,ref,fields)=>captureLodgeParties(parties.store,who,ref,fields),

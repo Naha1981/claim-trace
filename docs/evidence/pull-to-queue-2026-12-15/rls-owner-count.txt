@@ -1,0 +1,2 @@
+as ct_owner (superuser=true, bypassrls=true; table owner=ct_app, RLS forced=true): SELECT count(*) FROM workspace_state -> 146
+as ct_app (superuser=false, bypassrls=false; table owner=ct_app, RLS forced=true): SELECT count(*) FROM workspace_state -> 0

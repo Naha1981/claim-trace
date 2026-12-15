@@ -14,6 +14,7 @@ import {
   testConnection,
   type ConnectorPullResult,
 } from './insurerConnector';
+import type { PullForQueue } from './uploadStore';
 import { ingestClaimRows } from '../src/lib/engine/claimsFileIngest';
 import { analyseRows } from '../src/lib/engine/leakageEngine';
 import { documentToRows } from './documentClaimsParse';
@@ -356,5 +357,27 @@ export function intakeRoutes() {
     res.json(batch.key ? body : batch.rows);
   });
 
-  return { router: r, mockRouter };
+  /**
+   * Reads one connector again so its claims can go into the signed-in organisation's queue (the
+   * "Add these claims to my queue" button under a pull). Same profile lookup, real-data gate and
+   * readers as "Pull claims". The browser never sends claim rows: what is saved is what the
+   * connector returns now. Saving is done by the caller (uploadStore), on the same path as files.
+   */
+  const pullForQueue: PullForQueue = async (body) => {
+    const profile = getProfile(String(body?.profile_id ?? ''), customProfiles);
+    if (!profile) throw new ConnectorError('Unknown connector profile.');
+    const baseUrl = String(body?.base_url ?? '');
+    const gate = realDataGate(baseUrl);
+    if (!gate.ok) throw new ConnectorError(gate.message);
+    const result = profile.protocol === 'file_url'
+      ? await pullClaimsFile(profile, baseUrl)
+      : await pullClaims(profile, baseUrl);
+    logIntakeEvent({
+      kind: 'api-pull', source: profile.label, status: 'ok', claims: result.report.rows_used, findings: 0, flagged_zar: 0,
+      message: `Pulled ${result.report.rows_used} claims in ${result.pages_read} page(s) from ${profile.label} to add to a queue.`,
+    });
+    return { source: `${profile.label} API`, sample: /\/mock-insurer\//.test(baseUrl), rows: result.rows, report: result.report };
+  };
+
+  return { router: r, mockRouter, pullForQueue };
 }

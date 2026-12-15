@@ -4,12 +4,18 @@ import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { authUserOf } from './auth';
 import { documentToRows } from './documentClaimsParse';
-import { ingestClaimRows, ingestCsvText } from '../src/lib/engine/claimsFileIngest';
+import { ingestClaimRows, ingestCsvText, type IngestReport } from '../src/lib/engine/claimsFileIngest';
 import { parseCsv } from '../src/lib/engine/leakageEngine';
 import { rowsFromXlsx } from './claimsFileParse';
 import type { ClaimPreviewRecord, LedgerEntryInput } from '../src/lib/engine/types';
 import type { FreezeResult, UploadIntake } from './reconciliation';
-import { syntheticData } from './dataMode';
+import { insurerData, syntheticData } from './dataMode';
+
+/**
+ * Reads a connector again for the queue (server/insurerIntake.ts). Returns the connector's own rows,
+ * already mapped, and whether they came from a built-in test feed (made-up claims).
+ */
+export type PullForQueue = (body: { profile_id?: string; base_url?: string }) => Promise<{ source: string; sample: boolean; rows: Array<Record<string, string>>; report: IngestReport }>;
 
 /** Freezes the intake snapshot for accepted claims (PostgreSQL). Optional so older wiring keeps working. */
 export type FreezeIntake = (who: { tenant: string; actor: string; role: string }, u: UploadIntake) => Promise<FreezeResult>;
@@ -93,7 +99,7 @@ function uploader(req: express.Request, res: express.Response, loginOn: () => bo
 
 const rawBody = express.raw({ type: (req) => !String(req.headers['content-type'] ?? '').toLowerCase().includes('application/json'), limit: MAX_RAW });
 
-export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => boolean, freezeIntake?: FreezeIntake): express.Router {
+export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => boolean, freezeIntake?: FreezeIntake, pullForQueue?: PullForQueue): express.Router {
   const r = express.Router();
   // Only these two doors are limited: the rest of /api/intake (connectors, webhooks) has its own rules.
   const limiter = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many uploads in a minute. Wait a minute and try again.', code: 'RATE_LIMITED' } });
@@ -111,6 +117,16 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
       catch { intake = null; console.warn('[ClaimTrace] intake snapshot failed during upload; claims saved without a snapshot'); }
     }
     return { claims, skipped, results, intake };
+  };
+  // The answer after a save, the same for a file and a connector pull: one line per row with its reason.
+  type Saved = Awaited<ReturnType<typeof save>>;
+  const savedPayload = (fileName: string, rawBySourceRow: Map<string, Record<string, string>>, report: IngestReport, saved: Saved) => {
+    const { claims, skipped, results, intake } = saved;
+    const mapping = { columns_mapped: report.columns_mapped, columns_ignored: report.columns_ignored };
+    // Rows the reader could not use at all are listed too, so every row of the file has a line.
+    const unreadable: RowResult[] = (report.rejected_rows ?? []).map((x) => ({ row: x.source_row, claim_ref: '', status: 'skipped', reason: 'No readable claim details in this row.' }));
+    const allRows = [...results, ...unreadable].sort((a, b) => (a.row ?? 0) - (b.row ?? 0));
+    return { ok: true, synthetic: syntheticData(), label: syntheticData() ? 'sample' : 'insurer', file_name: fileName, real_shaped_ids: realShapedIdCount(rawBySourceRow.values()), stored: claims.length, skipped: [...skipped, ...unreadable.map((u) => ({ claim_ref: '', reason: u.reason, row: u.row }))], rows: allRows, rows_read: report.rows_read, max_rows: MAX_STORED_ROWS, ...mapping, intake_frozen: intake?.frozen ?? 0, intake_already_frozen: intake?.already_frozen ?? 0, intake_database: intake ? intake.database : null, intake_database_not_ready: !!intake?.database_not_ready, intake_failed: !!freezeIntake && !intake };
   };
 
   r.post('/store-file', limiter, rawBody, async (req, res) => {
@@ -155,17 +171,43 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
       if (rows.length > MAX_STORED_ROWS) return res.status(413).json({ error: `${fileName} has ${rows.length.toLocaleString('en-ZA')} claim rows. One upload can add up to ${MAX_STORED_ROWS.toLocaleString('en-ZA')}. Split the file into smaller files and upload each one. Nothing was added.`, code: 'TOO_MANY_ROWS', rows_found: rows.length, max_rows: MAX_STORED_ROWS, ...mapping });
       if (!report.columns_mapped.some((c) => c.to === 'claim_ref')) return res.status(422).json({ error: `No claim reference column was found in ${fileName}, so no claim can be added. Name a column "claim_ref" or "Claim number". Nothing was added.`, code: 'NO_CLAIM_REF_COLUMN', ...mapping });
       if (!rows.length && !(report.rejected_rows ?? []).length) return res.status(422).json({ error: `${fileName} has a header line but no claim rows under it. Nothing was added.`, code: 'NO_ROWS', ...mapping });
-      const { claims, skipped, results, intake } = await save(user, fileName, headers, rawBySourceRow, rows);
-      // Rows the reader could not use at all are listed too, so every row of the file has a line.
-      const unreadable: RowResult[] = (report.rejected_rows ?? []).map((x) => ({ row: x.source_row, claim_ref: '', status: 'skipped', reason: 'No readable claim details in this row.' }));
-      const allRows = [...results, ...unreadable].sort((a, b) => (a.row ?? 0) - (b.row ?? 0));
-      res.json({ ok: true, synthetic: syntheticData(), label: syntheticData() ? 'sample' : 'insurer', file_name: fileName, real_shaped_ids: realShapedIdCount(rawBySourceRow.values()), stored: claims.length, skipped: [...skipped, ...unreadable.map((u) => ({ claim_ref: '', reason: u.reason, row: u.row }))], rows: allRows, rows_read: report.rows_read, max_rows: MAX_STORED_ROWS, ...mapping, intake_frozen: intake?.frozen ?? 0, intake_already_frozen: intake?.already_frozen ?? 0, intake_database: intake ? intake.database : null, intake_database_not_ready: !!intake?.database_not_ready, intake_failed: !!freezeIntake && !intake });
+      res.json(savedPayload(fileName, rawBySourceRow, report, await save(user, fileName, headers, rawBySourceRow, rows)));
     } catch (e) {
       const msg = String((e as Error).message ?? '');
       if (/needs a header row and at least one claim row/.test(msg)) return res.status(422).json({ error: `${fileName} has a header line but no claim rows under it. Nothing was added.`, code: 'NO_ROWS' });
       if (/^No claim reference column found/.test(msg)) return res.status(422).json({ error: `${msg.slice(0, 380)} Nothing was added.`, code: 'NO_CLAIM_REF_COLUMN' });
       res.status(400).json({ error: `${fileName} could not be read: ${msg}`.slice(0, 400) + ' Nothing was added.', code: 'FILE_UNREADABLE' });
     }
+  });
+
+  // Claims from a connector pull, added to the signed-in organisation's queue. The server reads the
+  // connector again (the browser sends only which connector and its address, never claim rows), then
+  // saves on the same path, with the same checks, as a file. Made-up claims from a built-in test feed
+  // are never added to an organisation working on its own data.
+  r.post('/store-pull', limiter, async (req, res) => {
+    const user = uploader(req, res, loginOn); if (!user) return;
+    if (!pullForQueue) return res.status(503).json({ error: 'Connector pulls cannot be added to the queue on this server. Nothing was added.', code: 'PULL_SAVE_UNAVAILABLE' });
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const profileId = typeof b.profile_id === 'string' ? b.profile_id.trim().slice(0, 80) : '';
+    const baseUrl = typeof b.base_url === 'string' ? b.base_url.trim().slice(0, 2000) : '';
+    if (!profileId) return res.status(400).json({ error: 'Choose the connector to add claims from. Nothing was added.', code: 'PROFILE_REQUIRED' });
+    let pulled: Awaited<ReturnType<PullForQueue>>;
+    try { pulled = await pullForQueue({ profile_id: profileId, base_url: baseUrl }); }
+    catch (e) {
+      const plain = String((e as { plain?: unknown }).plain ?? (e as Error).message ?? '').slice(0, 300);
+      return res.status(400).json({ error: `${plain || 'The connector could not be read.'} Nothing was added.`, code: 'PULL_FAILED' });
+    }
+    if (pulled.sample && insurerData()) return res.status(403).json({ error: 'These are made-up claims from the built-in test feed. They are never added to an organisation working on its own data. Nothing was added.', code: 'TEST_FEED_ON_INSURER_DATA' });
+    const { report } = pulled;
+    // Number the claims by their place in the pull, so the results table has a row for each line.
+    const rows = pulled.rows.map((x, i) => (/^\d+$/.test(String(x.source_row ?? '')) ? x : { ...x, source_row: String(i + 1) }));
+    const fileName = pulled.source.replace(/[\u0000-\u001f]/g, '_').slice(0, 200);
+    if (rows.length > MAX_STORED_ROWS) return res.status(413).json({ error: `${fileName} returned ${rows.length.toLocaleString('en-ZA')} claims. One pull can add up to ${MAX_STORED_ROWS.toLocaleString('en-ZA')}. Nothing was added.`, code: 'TOO_MANY_ROWS' });
+    if (!rows.length) return res.status(422).json({ error: `${fileName} returned no claims. Nothing was added.`, code: 'NO_ROWS' });
+    // The connector's mapped rows are the raw record here: a pull has no file columns of its own.
+    const headers = [...new Set(rows.flatMap((x) => Object.keys(x)))];
+    const rawBySourceRow = new Map(rows.map((x) => [x.source_row, x]));
+    res.json(savedPayload(fileName, rawBySourceRow, report, await save(user, fileName, headers, rawBySourceRow, rows)));
   });
 
   // One claim typed in by hand. Same checks and the same storage path as a file row.

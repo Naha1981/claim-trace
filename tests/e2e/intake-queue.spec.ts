@@ -54,3 +54,26 @@ test('a file with no claim reference column is a visible error, and nothing is a
   await expect(page.getByRole('alert').filter({ hasText: /claim reference|claim number/i }).first()).toBeVisible();
   expect((await queueCount(request, token)).length).toBe(before.length);
 });
+
+// 15 Dec: "Pull claims" only showed an analysis, so pulled claims were never saved. The same
+// "Add these claims to my queue" button now follows a pull; the server reads the connector again.
+test('insurer admin pulls a connector and adds its claims to the queue: the queue count goes up', async ({ page, request }) => {
+  const { token, session } = await signUp(request);
+  const before = await queueCount(request, token);
+  await page.addInitScript((s) => { localStorage.setItem('nahashield-auth-session', JSON.stringify(s)); }, session);
+  await page.goto('/intake', { waitUntil: 'domcontentloaded' });
+  const harbour = page.locator('article').filter({ hasText: 'Harbour Mutual' }).first();
+  await harbour.getByRole('button', { name: 'Pull claims' }).click();
+  const section = page.getByTestId('add-pull-to-queue');
+  await expect(section).toBeVisible({ timeout: 20_000 });
+  const add = section.getByTestId('add-to-queue-btn');
+  await expect(add).toHaveText(/Add these 16 claims to my queue/);
+  await add.click();
+  // The feed holds LIB-SYN-013 twice (a planted duplicate payment): 15 are added, the repeat is listed.
+  await expect(section.getByTestId('queue-summary')).toContainText('15 claims added to your queue');
+  await expect(section.getByTestId('queue-row-skipped')).toContainText(/LIB-SYN-013.*Already in your queue/);
+  const after = await queueCount(request, token);
+  expect(after.length).toBe(before.length + 15);
+  expect(after.some((c) => c.claim_id === 'LIB-SYN-001')).toBeTruthy();
+  if (process.env.CT_SHOT_DIR) await page.screenshot({ path: `${process.env.CT_SHOT_DIR}/pull-queue-result.png`, fullPage: true });
+});

@@ -1,0 +1,20 @@
+# this branch (built server, npm start), Render sample settings, fresh PostgreSQL
+[AFTER-branch] signed up throwaway-pull+1797323637259@persist-test.example -> tenant ten_00000001, workspace ws_47622410ffdbba1b3bd6800e3e3b05d8
+[AFTER-branch] after "Pull claims": screen shows "What came in"; /api/state claims=0 db_mode=postgres; workspace_state version=1 claims=0
+[AFTER-branch] "Add these claims to my queue" under the pull: present ("Add these 16 claims to my queue")
+[AFTER-branch] screen: "15 claims added to your queue, 1 row not added (reasons below)."
+[AFTER-branch] now: /api/state claims=15 db_mode=postgres; workspace_state version=3 claims=15
+[AFTER-branch] claims inside the row (first 3): LIB-SYN-001, LIB-SYN-002, LIB-SYN-003
+[AFTER-branch-before-redeploy] /api/health db_mode=postgres login_on=true | GET / -> 200 (app shell)
+[AFTER-branch-before-redeploy] original workspace: 10 claims in its PostgreSQL claims_preview table
+[AFTER-branch-before-redeploy] signed-out demo: /api/state -> 200, new visitor cookie, mode=isolated_synthetic_session, org="Private sample workspace", 10 sample claims, db_mode=postgres
+[AFTER-branch-before-redeploy] tenant throwaway-pull+1797323637259@persist-test.example: same workspace=true, db_mode=postgres, claims=15 (LIB-SYN-001 present); workspace_state version=3 claims=15
+# --- redeploy: server stopped, disk folder wiped, started again ---
+[AFTER-branch-after-redeploy] /api/health db_mode=postgres login_on=true | GET / -> 200 (app shell)
+[AFTER-branch-after-redeploy] original workspace: 10 claims in its PostgreSQL claims_preview table
+[AFTER-branch-after-redeploy] signed-out demo: /api/state -> 200, new visitor cookie, mode=isolated_synthetic_session, org="Private sample workspace", 10 sample claims, db_mode=postgres
+[AFTER-branch-after-redeploy] tenant throwaway-pull+1797323637259@persist-test.example: same workspace=true, db_mode=postgres, claims=15 (LIB-SYN-001 present); workspace_state version=4 claims=15
+
+# insurer data (CLAIMTRACE_DATA_MODE=insurer build)
+[insurer data] POST /api/intake/store-pull (built-in test feed) -> 403 TEST_FEED_ON_INSURER_DATA: "These are made-up claims from the built-in test feed. They are never added to an organisation working on its own data. Nothing was added."; claims before=6 after=6
+[insurer data] screen after pulling the test feed: "These are made-up claims from the built-in test feed, so they are not added to your organisation's queue. Point the connector at your own system to add real claims."; add button present: false
