@@ -116,6 +116,10 @@ jobs:
         env:
           CT_TEST_PG_URL: postgres://postgres:ci-synthetic-only@localhost:5432/postgres
         run: npx tsx --test server/coreDb.test.ts server/coreTablesRls.test.ts server/partyCards.test.ts server/collisionRules.test.ts
+      - name: Connector claims survive a server restart with an empty data folder on PostgreSQL ${{ matrix.postgres }}
+        env:
+          CT_TEST_PG_URL: postgres://postgres:ci-synthetic-only@localhost:5432/postgres
+        run: npx tsx --test server/connectorRestart.test.ts
 
   mock-data-generator:
     runs-on: ubuntu-latest

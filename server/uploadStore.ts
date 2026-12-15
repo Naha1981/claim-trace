@@ -38,7 +38,11 @@ export interface StoreLike {
   addUploadedClaims(p: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; actor_role: string; actor_id: string; file_name: string }): Promise<void>;
 }
 
-export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set<string>, nowIso: string) {
+/** Stored status of a claim added from the insurer's own file, and of one saved from a connector pull. */
+export const FILE_STATUS = 'UPLOADED_SAMPLE';
+export const CONNECTOR_STATUS = 'ADDED_FROM_CONNECTOR';
+
+export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set<string>, nowIso: string, status: string = FILE_STATUS) {
   const claims: ClaimPreviewRecord[] = [];
   // Uploads write no ledger rows: an uploaded claim is undecided, so it can never count in a savings
   // or value-protected figure. A ledger row appears only when a person records an outcome.
@@ -67,7 +71,7 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
       bi1663_box24_word_of_mouth: false, living_person_signal: false, dha_office_outlier: false,
       certifier_cluster_id: null, parlour_name: r.funeral_parlour || '', voluntary_parlour_elected: false,
       avs_r_status: 'UNVERIFIED', agent_churn_flag: false, claim_amount: amount,
-      has_dispute_notice: false, dispute_opened_at: null, dispute_reason: null, status: 'UPLOADED_SAMPLE',
+      has_dispute_notice: false, dispute_opened_at: null, dispute_reason: null, status,
     });
   }
   return { claims, ledger, skipped, results };
@@ -103,10 +107,10 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
   const r = express.Router();
   // Only these two doors are limited: the rest of /api/intake (connectors, webhooks) has its own rules.
   const limiter = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many uploads in a minute. Wait a minute and try again.', code: 'RATE_LIMITED' } });
-  const save = async (user: NonNullable<ReturnType<typeof uploader>>, fileName: string, headers: string[], rawBySourceRow: Map<string, Record<string, string>>, rows: Array<Record<string, string>>) => {
+  const save = async (user: NonNullable<ReturnType<typeof uploader>>, fileName: string, headers: string[], rawBySourceRow: Map<string, Record<string, string>>, rows: Array<Record<string, string>>, status: string = FILE_STATUS) => {
     const store = getStore();
     const existing = new Set(store.getSnapshot().claims_preview.map((c) => c.claim_id));
-    const { claims, ledger, skipped, results } = rowsToRecords(rows, existing, new Date().toISOString());
+    const { claims, ledger, skipped, results } = rowsToRecords(rows, existing, new Date().toISOString(), status);
     if (claims.length) await store.addUploadedClaims({ claims, ledger, actor_role: user.role, actor_id: user.user_id, file_name: fileName });
     // Freeze the intake snapshot for every claim this file lodged, including ones stored earlier
     // that have no snapshot yet. The first snapshot of a claim is never replaced.
@@ -207,7 +211,7 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
     // The connector's mapped rows are the raw record here: a pull has no file columns of its own.
     const headers = [...new Set(rows.flatMap((x) => Object.keys(x)))];
     const rawBySourceRow = new Map(rows.map((x) => [x.source_row, x]));
-    res.json(savedPayload(fileName, rawBySourceRow, report, await save(user, fileName, headers, rawBySourceRow, rows)));
+    res.json(savedPayload(fileName, rawBySourceRow, report, await save(user, fileName, headers, rawBySourceRow, rows, CONNECTOR_STATUS)));
   });
 
   // One claim typed in by hand. Same checks and the same storage path as a file row.

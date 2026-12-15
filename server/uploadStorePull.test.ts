@@ -159,3 +159,23 @@ test('a server without the connector reader wired says so instead of pretending'
     assert.equal((await r.json()).code, 'PULL_SAVE_UNAVAILABLE');
   } finally { t.close(); }
 });
+
+test('claims from a connector read "Added from connector"; claims from a file still read "Added from your file"', async () => {
+  const { plainStatus } = await import('../src/lib/plainLabels');
+  const t = await app();
+  try {
+    const csv = 'Claim No,Amount,Deceased Name\nFILE-CLM-001,45000,Fictional Person One\n';
+    const file = await post(`${t.base}/store-file`, { file_name: 'claims.csv', content_base64: Buffer.from(csv).toString('base64') });
+    assert.equal(file.status, 200, JSON.stringify(await file.clone().json()));
+    const pull = await post(`${t.base}/store-pull`, { profile_id: 'harbour-mutual', base_url: t.feed('harbour-mutual') });
+    assert.equal(pull.status, 200);
+    const claims = t.s.of('ten_a').claims;
+    const fromFile = claims.filter((c) => c.claim_id === 'FILE-CLM-001');
+    const fromPull = claims.filter((c) => c.claim_id !== 'FILE-CLM-001');
+    assert.equal(fromFile.length, 1);
+    assert.equal(fromPull.length, 15);
+    assert.deepEqual([...new Set(fromFile.map((c) => plainStatus(c.status)))], ['Added from your file']);
+    assert.deepEqual([...new Set(fromPull.map((c) => plainStatus(c.status)))], ['Added from connector']);
+    assert.deepEqual([...new Set(fromPull.map((c) => c.status))], ['ADDED_FROM_CONNECTOR'], 'stored code for a connector claim');
+  } finally { t.close(); }
+});

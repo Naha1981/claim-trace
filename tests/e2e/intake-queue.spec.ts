@@ -39,6 +39,10 @@ test('insurer admin uploads a CSV: the queue count goes up and the bad row shows
   expect(after.length).toBe(before.length + 1);
   expect(after.some((c) => c.claim_id === 'QA-CLM-001')).toBeTruthy();
   if (process.env.CT_SHOT_DIR) await page.screenshot({ path: `${process.env.CT_SHOT_DIR}/a1-queue-result.png`, fullPage: true });
+  // The claims queue says where the claim came from.
+  await page.goto('/claims', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByTestId('claim-stages')).toContainText('1 Added from your file', { timeout: 20_000 });
+  await expect(page.getByTestId('claim-stages')).not.toContainText('Added from connector');
 });
 
 test('a file with no claim reference column is a visible error, and nothing is added', async ({ page, request }) => {
@@ -76,4 +80,10 @@ test('insurer admin pulls a connector and adds its claims to the queue: the queu
   expect(after.length).toBe(before.length + 15);
   expect(after.some((c) => c.claim_id === 'LIB-SYN-001')).toBeTruthy();
   if (process.env.CT_SHOT_DIR) await page.screenshot({ path: `${process.env.CT_SHOT_DIR}/pull-queue-result.png`, fullPage: true });
+  // 15 Dec: the claims queue labels them as coming from a connector, not from a file.
+  await page.goto('/claims', { waitUntil: 'domcontentloaded' });
+  const stages = page.getByTestId('claim-stages');
+  await expect(stages).toContainText('15 Added from connector', { timeout: 20_000 });
+  await expect(stages).not.toContainText('Added from your file');
+  if (process.env.CT_SHOT_DIR) await page.screenshot({ path: `${process.env.CT_SHOT_DIR}/pull-queue-label.png`, fullPage: true });
 });
