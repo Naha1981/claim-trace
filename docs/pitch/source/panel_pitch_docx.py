@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Build ClaimTrace_Panel_Pitch.docx from ClaimTrace_Panel_Pitch.md.
 
-Usage: python3 docs/pitch/source/panel_pitch_docx.py <in.md> <out.docx>
+Usage: python3 docs/pitch/source/panel_pitch_docx.py <in.md> <out.docx> [title] [footer] [page-break headings, separated by |]
 Handles the small Markdown subset the script uses: #, ##, ###, paragraphs,
 "- " bullets, pipe tables, **bold**, _italic_ and [stage directions].
 """
@@ -18,6 +18,9 @@ INK = RGBColor(0x17, 0x20, 0x3A)
 MUTED = RGBColor(0x5B, 0x64, 0x5F)
 FONT = "Noto Sans"
 SRC, OUT = sys.argv[1], sys.argv[2]
+TITLE = sys.argv[3] if len(sys.argv) > 3 else 'ClaimTrace: the panel pitch'
+FOOTER = sys.argv[4] if len(sys.argv) > 4 else 'ClaimTrace · Panel pitch · Sample data in the app is fictional'
+BREAKS = tuple(sys.argv[5].split('|')) if len(sys.argv) > 5 else ('Questions the panel will ask, and how to answer', 'The numbers, on one page')
 
 doc = Document()
 sec = doc.sections[0]
@@ -124,7 +127,7 @@ while i < len(lines):
     if line.startswith('# '):
         doc.add_paragraph(line[2:], style='Title')
     elif line.startswith('## '):
-        if line[3:] in ('Questions the panel will ask, and how to answer', 'The numbers, on one page'):
+        if line[3:] in BREAKS:
             doc.add_page_break()
         doc.add_paragraph(line[3:], style='Heading 1')
     elif line.startswith('### '):
@@ -143,11 +146,11 @@ while i < len(lines):
     i += 1
 
 footer = sec.footer.paragraphs[0]
-footer.text = 'ClaimTrace · Panel pitch · Sample data in the app is fictional'
+footer.text = FOOTER
 for r in footer.runs:
     r.font.size = Pt(8)
     r.font.color.rgb = MUTED
-doc.core_properties.title = 'ClaimTrace: the panel pitch'
+doc.core_properties.title = TITLE
 doc.core_properties.author = 'NahaLabs'
 doc.save(OUT)
 print('wrote', OUT)
