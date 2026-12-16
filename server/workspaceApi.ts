@@ -735,9 +735,9 @@ export function workspaceApiRoutes(): express.Router {
     const s = authorize(req, res, ['confirm_saving']); if (!s) return;
     try {
       const e = savings.confirmEntry(s.tenant_id, req.params.entryId, s.user_id);
-      audit(s.tenant_id, e.claim_id ?? 'portfolio', s.user_id, 'savings.entry_confirmed', { entry_id: e.entry_id, receipt_id: e.receipt?.receipt_id, receipt_sha256: e.receipt?.sha256, finance_approver: s.user_id });
+      audit(s.tenant_id, e.claim_id ?? 'portfolio', s.user_id, 'savings.entry_confirmed', { entry_id: e.entry_id, receipt_id: e.receipt?.receipt_id, receipt_sha256: e.receipt?.sha256, finance_approver: s.user_id, proposed_by: e.proposed_by });
       res.json(e);
-    } catch (e2) { const er = e2 as Error & { code?: string }; err(res, er.code === 'NOT_FOUND' ? 404 : 400, er.code ?? 'VALIDATION_ERROR', er.message); }
+    } catch (e2) { const er = e2 as Error & { code?: string }; err(res, er.code === 'NOT_FOUND' ? 404 : er.code === 'SECOND_PERSON_REQUIRED' ? 409 : 400, er.code ?? 'VALIDATION_ERROR', er.message); }
   });
   r.post('/savings-ledger/:entryId/reverse', (req, res) => {
     const s = authorize(req, res, ['confirm_saving']); if (!s) return;

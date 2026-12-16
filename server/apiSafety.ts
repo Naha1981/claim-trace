@@ -55,3 +55,33 @@ export function sampleTenant(req: express.Request): string | undefined {
 }
 export const EVIDENCE_CLASSES = new Set(['verified_fact', 'documented_allegation', 'inference', 'hypothesis', 'unknown']);
 export const validSha256 = (value: unknown): boolean => typeof value === 'string' && /^(?:sha256:)?[a-f0-9]{64}$/i.test(value);
+
+/**
+ * Idempotency for an older router mounted on a shared prefix (maps and telco sit on /api/v1).
+ * It only handles the router's own write paths, so it never answers for another router's routes,
+ * and it replays only to the same organisation, user and role with the same body (Phase 2 F-05:
+ * before this, one insurer's claim-create reply was replayed to another insurer).
+ */
+export function routerReplay(
+  cache: Map<string, { status: number; body: unknown; digest?: string }>,
+  ownPath: RegExp,
+  subject: (req: express.Request) => { tenant_id: string; user_id: string; role: string },
+  stored: (status: number) => void,
+): express.RequestHandler {
+  return (req, res, next) => {
+    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) || !ownPath.test(req.path)) return next();
+    const key = String(req.headers['idempotency-key'] ?? '');
+    if (!key || key.length > 1024) return res.status(400).json({ error: { code: 'IDEMPOTENCY_KEY_REQUIRED', message: 'Mutating calls need an Idempotency-Key header so a retry never repeats an action.', request_id: res.getHeader('x-request-id') } });
+    const s = subject(req);
+    const scope = JSON.stringify([s.tenant_id, s.user_id, s.role, req.method, req.path, key]);
+    const digest = createHash('sha256').update(JSON.stringify(req.body ?? null)).digest('hex');
+    const seen = cache.get(scope);
+    if (seen) {
+      if (seen.digest !== digest) return res.status(409).json({ error: { code: 'IDEMPOTENCY_CONFLICT', message: 'This key was already used with a different request.', request_id: res.getHeader('x-request-id') } });
+      return res.status(seen.status).json(structuredClone(seen.body));
+    }
+    const json = res.json.bind(res);
+    res.json = ((body: unknown) => { cache.set(scope, { status: res.statusCode, body: structuredClone(body), digest }); stored(res.statusCode); return json(body); }) as typeof res.json;
+    next();
+  };
+}

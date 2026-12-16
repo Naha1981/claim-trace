@@ -13,7 +13,7 @@ Severity scale: **P0** stop-ship, **P1** must fix before any pilot, **P2** fix b
 |---|---|---|
 | P0 | 0 | none |
 | P1 | 7 | F-01, F-02, F-03, F-04, F-05, F-06, F-07 |
-| P2 | 13 | F-08 to F-20 |
+| P2 | 14 | F-08 to F-20, F-34 (added after the fixes) |
 | P3 | 10 | F-21 to F-27, F-29 to F-31 |
 | P4 | 3 | F-28, F-32, F-33 |
 
@@ -148,6 +148,7 @@ The full table with every required field is in `defect_register.csv`. The detail
 | F-18 TC-029 / BL-08 | Duplicate provider invoice is not surfaced on claims | collision rules (`src/lib/engine/collisionRules.ts`) | Alpha investigator | CLM-A001 and CLM-A009 share invoice `SYN_INVOICE_ALPHA_DUPLICATE_01`; no lead was raised. Duplicate-invoice logic exists only for historical payment ledgers (`historicalSynthetic.ts`). | `evidence/collision.json` |
 | F-19 PRIV-FB-01 | Browser contacts Google Firestore on every page load; approval sync sends claim ref, amount and signer names to Firestore | `src/lib/firebase.ts:56-120`, `:171-235` | any signed-in user | 10 "Please check your Firebase configuration" console errors in the UI run (the sandbox had no internet). Code: `testConnection()` on load in every mode; `syncApprovalRecordToFirestore` writes `caseRef`, `amountAtStake` and signer names after a Google sign-in. An unapproved processor on insurer data unless agreed in writing. | `evidence/ui.json` consoleErrors; code |
 | F-20 BL-SAV-01 | Savings ledger screen shows R0 "human-confirmed" while the API ledger holds confirmed savings | `/savings-ledger` screen vs `GET /api/v1/savings` | Alpha read_only | Screen shows R0 in all 6 states; API ledger has `sle_00000001/2` confirmed (R37,000 gross). There are two ledgers and the screen reads the other one. | `evidence/shots/1440x900_read_only_savings-ledger.jpg`; `bizlogic.json` |
+| F-34 REL-DB-01 | A database connection drop stops the whole server (found in the release-gate run, after the fixes) | `server/singleInstance.ts:147` | n/a | The app's Postgres sessions were cut. The server exited ("single-server lock was lost … stopping") and stayed down until restarted. After the restart, sessions were valid and no data was lost. | `qa/phase2/evidence/db-connection-drop.json`, `db-drop-restart.json` |
 
 ## P3 / P4
 
@@ -166,6 +167,24 @@ The full table with every required field is in `defect_register.csv`. The detail
 | F-31 UX-02 | P3 | AI agents screen on insurer data says "Your fictional question" and shows a "View as Head of Forensics" switcher to a signed-in investigator. | `ux_audit.md` |
 | F-32 HDR-01 | P4 | No HSTS header. The test ran on local http, so **NOT TESTED** on a TLS deployment. | `inputs.json` |
 | F-33 UX-03 | P4 | "Not for your role" page highlights "Home" in the side menu. | `ux_audit.md` |
+
+## Retest after fixes (16 Dec 2026)
+
+The fixes were made only after the findings above were written. Each fix has a regression test. Each test was run against the **old** code (swapped in with `git show HEAD:`), where it failed, and then against the fixed code, where it passed. The live retest used a rebuilt server and a **fresh** database (`ct_phase2r`, reseeded: 64 steps ok, 0 not ok). It replays the original repro steps (`qa/phase2/retest.mjs`, evidence `qa/phase2/evidence/retest.json`).
+
+| ID | Fix | Regression test (fails on old code) | Live retest on fixed build |
+|---|---|---|---|
+| F-01 | Kill-switch list is filtered to the caller's insurer (`server/incidentControl.ts`) | `incidentControl.test.ts` | **PASS.** Beta disabled a rule. Alpha's list: 200, Beta switch not visible. |
+| F-02 | Enable/disable is keyed by insurer; another insurer's switch is "not found" | `incidentControl.test.ts` | **PASS.** Alpha enable: 404 NOT_FOUND. Beta's switch is still disabled. |
+| F-03 | Incident and kill-switch audit is stored and read per insurer | `incidentControl.test.ts` | **PASS.** Alpha audit: 200, 0 Beta entries. |
+| F-04 | The collision engine checks the kill switch before every run (`collision-rules` = all; `collision-a`…`l` = one rule), in that insurer only (`server/collisionRules.ts`). Switch ids that no engine checks answer `enforced: false`, so the screen no longer over-promises. | `incidentControl.test.ts`, `collisionRules.test.ts` | **PASS.** Alpha switched rule d off. Alpha run: rule d `off`, reason "Switched off by the kill switch". Beta run: rule d not switched off (`skipped`, no phone data in the fresh database). |
+| F-05 | `/api/v1` maps and telco replays are keyed by insurer + user + role + method + path + key. The same key with a different body gets 409 (`server/apiSafety.ts` `routerReplay`). | `idempotencyScope.test.ts` (3 tests) | **PASS.** Same key in Alpha then Beta: two different claims, each in its own insurer. Same key with a different body: 409 IDEMPOTENCY_CONFLICT. |
+| F-06 | Two people: whoever proposed a saving cannot confirm it. Refusal: 409 `SECOND_PERSON_REQUIRED`. The audit now records both proposer and approver (`server/savingsLedger.ts`, `server/workspaceApi.ts`). | `savingsLedger.test.ts` | **PASS.** Self-confirm: 409 SECOND_PERSON_REQUIRED. A second Alpha finance user confirmed: 200. |
+| F-07 | A saving on a claim is a duplicate if the insurer, claim, kind, class and amount match, whatever the description says. The description still separates portfolio entries that have no claim. | `savingsLedger.test.ts` (reworded duplicate) | **PASS.** Reworded resubmission: 409 DUPLICATE_SAVING. One entry on the claim. |
+
+One correction to the retest script, recorded rather than hidden: the first F-04 run read a field called `enabled`, but the run reply calls it `state`. The product behaved correctly. Only the check's field name changed, and it gained one condition: Beta's reason must not mention the kill switch.
+
+**Still open:** F-08 to F-33 (P2–P4). They are unchanged by this work and none has been accepted in writing.
 
 ## What held (PASS, with evidence)
 

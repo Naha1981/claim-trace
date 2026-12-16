@@ -18,6 +18,7 @@ async function withServer(fn: () => Promise<void>) {
 }
 let k = 0;
 const FIN = { 'x-nahashield-demo-role': 'finance' };
+const FIN2 = { 'x-nahashield-demo-role': 'finance', 'x-nahashield-demo-user': 'usr_second_finance' };
 async function call(method: string, p: string, body?: unknown, headers: Record<string, string> = FIN) {
   const res = await fetch(`${base}${p}`, { method, headers: { 'content-type': 'application/json', 'idempotency-key': `sl-${++k}`, ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
   return { status: res.status, body: await res.json() };
@@ -47,8 +48,12 @@ test('P1-7: class rules, finance confirm + receipt, reversal, double-count guard
   const dup = await call('POST', '/v1/savings-ledger', { kind: 'saving', savings_class: 'A', gross_cents: 7_500_000, description: 'Case CLM-2026-00887 funeral claim amount saved' });
   assert.equal(dup.status, 409);
   assert.equal(dup.body.error.code, 'DUPLICATE_SAVING');
-  // Confirm requires finance; receipt carries a sha256.
-  const conf = await call('POST', `/v1/savings-ledger/${a.body.entry_id}/confirm`);
+  // Phase 2 F-06: the proposer cannot confirm their own saving.
+  const self = await call('POST', `/v1/savings-ledger/${a.body.entry_id}/confirm`);
+  assert.equal(self.status, 409);
+  assert.equal(self.body.error.code, 'SECOND_PERSON_REQUIRED');
+  // Confirm requires finance (a second finance person); receipt carries a sha256.
+  const conf = await call('POST', `/v1/savings-ledger/${a.body.entry_id}/confirm`, undefined, FIN2);
   assert.equal(conf.status, 200, JSON.stringify(conf.body));
   assert.equal(conf.body.status, 'confirmed');
   assert.match(conf.body.receipt.sha256, /^[0-9a-f]{64}$/);
@@ -69,4 +74,17 @@ test('P1-7: class rules, finance confirm + receipt, reversal, double-count guard
   const other = { 'x-tenant-id': 'ten_other', 'x-nahashield-demo-role': 'finance' };
   assert.equal((await call('GET', '/v1/savings-ledger', undefined, other)).body.items.length, 0);
   assert.equal((await call('POST', `/v1/savings-ledger/${a.body.entry_id}/confirm`, {}, other)).status, 404);
+}));
+
+// Phase 2 F-07: rewording a saving does not make it a new one.
+test('the same saving on the same claim cannot be booked twice by changing its description', () => withServer(async () => {
+  const first = await call('POST', '/v1/savings-ledger', { claim_id: 'clm_syn_1', kind: 'saving', savings_class: 'A', gross_cents: 1_850_000, description: 'Waiting-period decline upheld' });
+  assert.equal(first.status, 201, JSON.stringify(first.body));
+  const reworded = await call('POST', '/v1/savings-ledger', { claim_id: 'clm_syn_1', kind: 'saving', savings_class: 'A', gross_cents: 1_850_000, description: 'Same claim, different words' });
+  assert.equal(reworded.status, 409);
+  assert.equal(reworded.body.error.code, 'DUPLICATE_SAVING');
+  const ledger = await call('GET', '/v1/savings-ledger');
+  assert.equal(ledger.body.items.length, 1, 'one saving, one entry');
+  const otherClaim = await call('POST', '/v1/savings-ledger', { claim_id: 'clm_syn_2', kind: 'saving', savings_class: 'A', gross_cents: 1_850_000, description: 'Waiting-period decline upheld' });
+  assert.equal(otherClaim.status, 201, 'a different claim is a different saving');
 }));

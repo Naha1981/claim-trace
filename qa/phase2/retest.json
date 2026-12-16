@@ -1,0 +1,30 @@
+{
+ "F-01": {
+  "status": "FIXED",
+  "retest": "PASS on fixed build 2026-12-16, fresh DB; live: qa/phase2/evidence/retest.json; regression: server/incidentControl.test.ts (tenant-scoped list) (fails on the old code)"
+ },
+ "F-02": {
+  "status": "FIXED",
+  "retest": "PASS on fixed build 2026-12-16, fresh DB; live: qa/phase2/evidence/retest.json; regression: server/incidentControl.test.ts (cross-tenant enable refused) (fails on the old code)"
+ },
+ "F-03": {
+  "status": "FIXED",
+  "retest": "PASS on fixed build 2026-12-16, fresh DB; live: qa/phase2/evidence/retest.json; regression: server/incidentControl.test.ts (tenant-scoped audit) (fails on the old code)"
+ },
+ "F-04": {
+  "status": "FIXED",
+  "retest": "PASS on fixed build 2026-12-16, fresh DB; live: qa/phase2/evidence/retest.json; regression: server/incidentControl.test.ts + collisionRules.test.ts (switched-off rule does not run) (fails on the old code)"
+ },
+ "F-05": {
+  "status": "FIXED",
+  "retest": "PASS on fixed build 2026-12-16, fresh DB; live: qa/phase2/evidence/retest.json; regression: server/idempotencyScope.test.ts (fails on the old code)"
+ },
+ "F-06": {
+  "status": "FIXED",
+  "retest": "PASS on fixed build 2026-12-16, fresh DB; live: qa/phase2/evidence/retest.json; regression: server/savingsLedger.test.ts (SECOND_PERSON_REQUIRED) (fails on the old code)"
+ },
+ "F-07": {
+  "status": "FIXED",
+  "retest": "PASS on fixed build 2026-12-16, fresh DB; live: qa/phase2/evidence/retest.json; regression: server/savingsLedger.test.ts (reworded duplicate) (fails on the old code)"
+ }
+}

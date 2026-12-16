@@ -15,6 +15,7 @@ import { CollisionStore, collisionRoutes, captureUploadFacts, startCollisionRule
 import { buildCollisionSample, collisionSampleCsv } from '../src/lib/engine/collisionRulesSample';
 import { ingestCsvText } from '../src/lib/engine/claimsFileIngest';
 import { parseCsv } from '../src/lib/engine/leakageEngine';
+import { incidentControlRoutes, resetIncidentStore } from './incidentControl';
 
 // Collision rules end to end: stored book -> rules -> lead_flag -> API, run as
 // an ordinary app role so forced row-level security applies. PGlite by
@@ -281,4 +282,41 @@ test('startup without the database or party cards leaves the routes on 503, neve
   const noParties = await startCollisionRules(db, null, env, { log: () => undefined });
   assert.equal(noParties.store, null);
   assert.equal(noParties.unavailable, 'party_cards_unavailable');
+});
+
+// Phase 2 F-04: the emergency stop must actually stop a collision rule, and only for the insurer
+// that pulled it. Before the fix no engine consulted the kill switch.
+test('a collision rule switched off with the kill switch does not run, and only for that insurer', async () => {
+  resetIncidentStore();
+  const ops = express();
+  ops.use(express.json());
+  ops.use('/ops', incidentControlRoutes());
+  const srv = ops.listen(0);
+  const opsBase = `http://127.0.0.1:${(srv.address() as AddressInfo).port}`;
+  const opsCall = (p: string, tenant: string, body?: unknown) => fetch(opsBase + p, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-nahashield-demo-role': 'compliance', 'x-tenant-id': tenant }, body: body ? JSON.stringify(body) : undefined }).then(async (r) => ({ status: r.status, json: await r.json() }));
+  try {
+    await loadBook('ten_ks_a');
+    await loadBook('ten_ks_b');
+    const off = await opsCall('/ops/kill-switch/rule/collision-d/disable', 'ten_ks_a', { reason: 'Rule d misfiring on our book.' });
+    assert.equal(off.status, 200);
+    assert.equal(off.json.enforced, true, 'the reply says the switch is enforced for this id');
+    const a = await network.run('ten_ks_a');
+    const ruleD = a.rules.find((r) => r.rule === 'd');
+    assert.equal(ruleD?.state, 'off', 'rule d did not run for the insurer that switched it off');
+    assert.match(String(ruleD?.reason), /kill switch/);
+    assert.equal(ruleD?.leads, 0);
+    const b = await network.run('ten_ks_b');
+    assert.equal(b.rules.find((r) => r.rule === 'd')?.state, 'ran', 'another insurer is not affected');
+    assert.ok((b.rules.find((r) => r.rule === 'd')?.leads ?? 0) > 0);
+    const all = await opsCall('/ops/kill-switch/rule/collision-rules/disable', 'ten_ks_b', { reason: 'Stop everything.' });
+    assert.equal(all.status, 200);
+    const b2 = await network.run('ten_ks_b');
+    assert.ok(b2.rules.every((r) => r.state === 'off'), 'collision-rules stops every rule');
+    const unknown = await opsCall('/ops/kill-switch/rule/DUP-01/disable', 'ten_ks_b', { reason: 'x' });
+    assert.equal(unknown.json.enforced, false);
+    assert.match(unknown.json.message, /no ClaimTrace engine checks this id/, 'never promises a stop that does not happen');
+  } finally {
+    srv.close();
+    resetIncidentStore();
+  }
 });

@@ -6,6 +6,7 @@
 // tenant isolation, audit, write-through persistence.
 
 import express from 'express';
+import { routerReplay } from './apiSafety';
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +20,7 @@ interface TelcoReport { report_id: string; tenant_id: string; claim_id: string; 
 
 const reports = new Map<string, TelcoReport>();
 const auditLog: AuditEntry[] = [];
-const idem = new Map<string, { status: number; body: unknown }>();
+const idem = new Map<string, { status: number; body: unknown; digest?: string }>();
 let seq = 0;
 const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
 const now = () => new Date().toISOString();
@@ -80,17 +81,8 @@ export function telcoApiRoutes(): express.Router {
     res.setHeader('x-request-id', String(req.headers['x-request-id'] ?? `req_${randomUUID()}`));
     next();
   });
-  r.use((req, res, next) => {
-    if (req.method === 'GET') return next();
-    const key = String(req.headers['idempotency-key'] ?? '');
-    if (!key) return res.status(400).json({ error: { code: 'IDEMPOTENCY_KEY_REQUIRED', message: 'Mutating calls need an Idempotency-Key header so a retry never repeats an action.', request_id: res.getHeader('x-request-id') } });
-    const scoped = `${req.method} ${req.path} ${key}`;
-    const seen = idem.get(scoped);
-    if (seen) return res.status(seen.status).json(seen.body);
-    const json = res.json.bind(res);
-    res.json = ((body: unknown) => { idem.set(scoped, { status: res.statusCode, body }); if (persistFile && res.statusCode < 500) persistTelco(); return json(body); }) as typeof res.json;
-    next();
-  });
+  // Own write paths only, scoped to organisation, user, role and body (Phase 2 F-05).
+  r.use(routerReplay(idem, /^\/telco\/[a-z-]+$/, (req) => subjectOf(req), (status) => { if (persistFile && status < 500) persistTelco(); }));
 
   const err = (res: express.Response, status: number, code: string, message: string, details?: unknown) =>
     res.status(status).json({ error: { code, message, details, request_id: res.getHeader('x-request-id') } });

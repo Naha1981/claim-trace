@@ -95,7 +95,7 @@ test('savings ledger entries and a confirmation survive a restart', () => withSe
   const file = currentFile();
   const made = await call('POST', '/v1/savings-ledger', { kind: 'saving', savings_class: 'A', gross_cents: 3_000_000, description: 'Restart check saving (sample)' }, { ...FIN, 'idempotency-key': 'sav-restart-1' });
   assert.equal(made.status, 201, JSON.stringify(made.body));
-  const conf = await call('POST', `/v1/savings-ledger/${made.body.entry_id}/confirm`, undefined, { ...FIN, 'idempotency-key': 'sav-confirm-1' });
+  const conf = await call('POST', `/v1/savings-ledger/${made.body.entry_id}/confirm`, undefined, { ...FIN, 'x-nahashield-demo-user': 'usr_second_finance', 'idempotency-key': 'sav-confirm-1' });
   assert.equal(conf.status, 200, JSON.stringify(conf.body));
 
   resetWorkspaceStore();

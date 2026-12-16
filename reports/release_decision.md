@@ -1,5 +1,14 @@
 # Release decision
 
+## Update after fixes (16 Dec 2026): still **NO-GO**, now for different reasons
+
+- **F-01 to F-07 (all P1) are fixed.** Each has a regression test that fails on the old code, and each passed a live retest on a rebuilt server with a fresh database (`security_findings.md`, "Retest after fixes"; `qa/phase2/evidence/retest.json`).
+- **CONDITIONAL GO is not reached yet.** The P2 findings F-08 to F-20, plus the new F-34, are neither fixed nor accepted in writing. F-08 is an exposure across insurers, which this rubric treats as a NO-GO condition on its own.
+- The final release gate under the NahaLabs protocol says **DO NOT SHIP, 56/100** (`docs/release/RELEASE_GATE_2026-12-16.md`).
+
+The original pre-fix decision follows, unchanged.
+
+
 ## Decision: **NO-GO**
 
 The brief's rubric says NO-GO if there is any P0, a critical cross-tenant leak, an integrity failure, or an unverified critical control. This build meets three of those conditions.

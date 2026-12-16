@@ -5,7 +5,7 @@ technical audit, security audit, user acceptance test and final release gate, ea
 A beautiful application is not necessarily reliable. A working application is not necessarily secure.
 A secure product is not necessarily commercially successful. All three need separate evidence.
 
-The first run of this protocol on ClaimTrace is in `docs/release/RELEASE_GATE_2026-12-14.md`.
+The latest run of this protocol on ClaimTrace is in `docs/release/RELEASE_GATE_2026-12-16.md` (16 Dec 2026). The 14 Dec run was never saved to this repository.
 
 ## Five rules
 
