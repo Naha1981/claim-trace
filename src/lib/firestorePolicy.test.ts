@@ -11,12 +11,12 @@ const src = fs.readFileSync(new URL('./firebase.ts', import.meta.url), 'utf8');
 
 /** Body of a top-level function declaration, by brace matching. */
 function fnBody(name: string): string {
-  const m = new RegExp(`(?:export\\s+)?(?:async\\s+)?function\\s+${name}\\s*\\(`).exec(src);
+  const m = [...src.matchAll(/(?:export\s+)?(?:async\s+)?function\s+(\w+)\s*\(/g)].find((x) => x[1] === name);
   assert.ok(m, `function ${name} exists`);
   // The body brace ends the signature line (") {", "}> {", "| null {"); a parameter
   // or return type opening "(x: {" or "Promise<{" is not the body.
   const sig = /[^:<(\s]\s*\{[ \t]*\n/g;
-  sig.lastIndex = m.index;
+  sig.lastIndex = m.index!;
   const open = src.indexOf('{', sig.exec(src)!.index);
   let depth = 0;
   for (let i = open; i < src.length; i++) {

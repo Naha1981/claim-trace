@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { bodyErrorResponse, apiNotFound, hsts, frameGuard, stopExitCode, UPLOAD_TOO_LARGE_MESSAGE } from './httpHardening';
+import { bodyErrorResponse, apiNotFound, hsts, frameGuard, stopExitCode, UPLOAD_TOO_LARGE_MESSAGE, appContentSecurityPolicy, inlineScriptHashes, FRAME_GUARD_CSP } from './httpHardening';
 
 // Wired in the same order as server.ts: parsers, routes, /api 404, web page, error handler.
 async function withApp(fn: (base: string) => Promise<void>) {
@@ -77,7 +77,6 @@ test('pages and API answers refuse to be framed by other websites', () => withAp
 }));
 
 // Phase 2 F-16: the app shell had only a framing rule, so any injected inline script would run.
-import { appContentSecurityPolicy, inlineScriptHashes, FRAME_GUARD_CSP } from './httpHardening';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 

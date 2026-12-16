@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { acquireLease, acquireDatabaseLock, databaseLockMode, LEASE_FILE, LEASE_STALE_MS, SecondInstanceError } from './singleInstance';
+import { acquireLease, acquireDatabaseLock, databaseLockMode, LEASE_FILE, LEASE_STALE_MS, SecondInstanceError, retakeLockWithin, type RelockAttempt } from './singleInstance';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ct-lease-'));
 
@@ -57,7 +57,6 @@ test('lock mode setting', () => {
 });
 
 // ---------- Phase 2 F-34: a database blip is not an outage ----------
-import { retakeLockWithin, type RelockAttempt } from './singleInstance';
 
 function fakeClock() {
   let t = 0;

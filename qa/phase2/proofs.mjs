@@ -72,7 +72,7 @@ if (section('auth')) {
   rec('AUTH-JWT-02', 'Payload tenant changed, old signature', '401', String(t2), t2 === 401);
   const t3 = await probe('role', `${h}.${b64({ ...body, role: 'insurer_admin' })}.${s}`);
   rec('AUTH-JWT-03', 'Payload role changed, old signature', '401', String(t3), t3 === 401);
-  const wrong = crypto.createHmac('sha256', 'not-the-secret').update(`${h}.${p}`).digest('base64url');
+  const wrong = crypto.createHmac('sha256', crypto.randomBytes(32)).update(`${h}.${p}`).digest('base64url');
   const t4 = await probe('wrongkey', `${h}.${p}.${wrong}`);
   rec('AUTH-JWT-04', 'Signed with a different key', '401', String(t4), t4 === 401);
   const hs512 = b64({ alg: 'HS512', typ: 'JWT' });
