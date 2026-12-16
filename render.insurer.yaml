@@ -52,7 +52,12 @@ services:
         sync: false
 
 databases:
+  # Never the free plan for an insurer's data: Render's free databases have no backups of any kind,
+  # expire after 30 days and are deleted 14 days later (render.com/docs/free, checked Dec 2026).
+  # basic-1gb (1 GB RAM) includes automated backups and point-in-time recovery. Storage is billed
+  # separately; 10 GB is ample for a pilot book and can be raised later, never lowered.
   - name: claimtrace-insurer-db
-    plan: free
+    plan: basic-1gb
+    diskSizeGB: 10
     databaseName: claimtrace
     user: claimtrace_app

@@ -19,6 +19,7 @@ import { SPEC_ROLES, type SpecRole } from './rbacMatrix';
 import type { ReconDb } from './reconciliation';
 import { IdentityRepo, IdentityDiff, type IdSnapshot } from './identityDb';
 import { slidingLimiter } from './slidingLimiter';
+import { LOG_CAPS, pushBounded } from './boundedLog';
 
 // F-17: an insurer's administrator assigns insurer roles only. NahaLabs support is
 // vendor staff: an insurer admin minting it let their own staff appear in the audit
@@ -76,7 +77,7 @@ export async function initIdentityDb(db: ReconDb, legacyFile?: string): Promise<
   for (const t of snap.tenants) tenants.set(t.tenant_id, t);
   for (const u of snap.users) users.set(u.user_id, u as IdentityUser);
   for (const x of snap.sessions) sessions.set(x.session_id, x);
-  identityAudit.push(...snap.audit);
+  pushBounded(identityAudit, LOG_CAPS.identityAudit, ...snap.audit);
   seq = snap.seq;
   diff.baseline(snap);
   repo = next;
@@ -130,7 +131,7 @@ export function rehydrateIdentity(file: string) {
   for (const t of snap.tenants) tenants.set(t.tenant_id, t);
   for (const u of snap.users) users.set(u.user_id, u);
   for (const s of snap.sessions) sessions.set(s.session_id, s);
-  identityAudit.push(...snap.audit);
+  pushBounded(identityAudit, LOG_CAPS.identityAudit, ...snap.audit);
   seq = snap.seq;
 }
 
@@ -162,7 +163,7 @@ export function resetIdentityStore() {
 }
 
 function audit(tenant_id: string, actor_id: string, action: string, details?: Record<string, unknown>) {
-  identityAudit.push({ audit_id: nid('aud'), tenant_id, actor_id, action, details, at: now() });
+  pushBounded(identityAudit, LOG_CAPS.identityAudit, { audit_id: nid('aud'), tenant_id, actor_id, action, details, at: now() });
 }
 
 // ---- TOTP (RFC 6238, HMAC-SHA1, 30s step, 6 digits) ----------------------

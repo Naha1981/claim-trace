@@ -26,6 +26,7 @@ import { PLAYBOOK_MAP, playbookFor, playbookForTeamMember } from './claimsAgents
 import type { ClaimPreviewRecord } from '../src/lib/engine/types';
 import { runFreeModelChain } from './freeModelChain';
 import { modelMode } from './modelPolicy';
+import { LOG_CAPS, pushBounded } from './boundedLog';
 
 export type AgentModelReply = (prompt: string) => Promise<{ text: string; provider: string; model: string }>;
 /** AI is on when the operator set CLAIMTRACE_MODEL_MODE to cloud_api (own key) or local_sdk. */
@@ -109,10 +110,10 @@ export function initAgentsPersistence(file?: string) {
       const snap = JSON.parse(readState(persistFile) ?? '') as { version: 1; seq: number; chats: ChatMessage[]; browserTasks: BrowserTask[]; agentTasks: AgentTask[]; agentAudit: AgentAudit[] };
       if (snap.version !== 1) throw new Error('bad snapshot');
       resetAgentsStore();
-      chats.push(...snap.chats);
+      pushBounded(chats, LOG_CAPS.agentChats, ...snap.chats);
       for (const t of snap.browserTasks) browserTasks.set(t.task_id, t);
       for (const t of snap.agentTasks) agentTasks.set(t.task_id, t);
-      agentAudit.push(...snap.agentAudit);
+      pushBounded(agentAudit, LOG_CAPS.agentAudit, ...snap.agentAudit);
       seq = snap.seq;
     } catch (e) {
       quarantineState(persistFile);
@@ -322,7 +323,7 @@ export async function roomBridgeReply(a: { env: NodeJS.ProcessEnv; req: express.
 }
 function recordAgentAudit(s: { tenant_id: string; user_id: string }, agentId: string, action: string, details?: Record<string, unknown>): AgentAudit {
   const e: AgentAudit = { audit_id: nid('aud'), tenant_id: s.tenant_id, agent_id: agentId, actor_id: s.user_id, action, details, at: now() };
-  agentAudit.push(e);
+  pushBounded(agentAudit, LOG_CAPS.agentAudit, e);
   return e;
 }
 const roomAudit = (s: { tenant_id: string; user_id: string }, agentId: string, action: string, details?: Record<string, unknown>) => { const e = recordAgentAudit(s, agentId, action, details); persist(); return e; };
@@ -431,7 +432,7 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
     }
     const e = audit(s, a.agent_id, 'agent.chat', { case_ref: b.case_ref ?? null, response_findings: response.findings.length, written_by: response.written_by });
     response.audit_refs.push(e.audit_id);
-    chats.push({ message_id: nid('msg'), tenant_id: s.tenant_id, agent_id: a.agent_id, case_ref: b.case_ref, user_message: b.message, response, by: s.user_id, at: now() });
+    pushBounded(chats, LOG_CAPS.agentChats, { message_id: nid('msg'), tenant_id: s.tenant_id, agent_id: a.agent_id, case_ref: b.case_ref, user_message: b.message, response, by: s.user_id, at: now() });
     res.json(response);
   });
 
@@ -449,7 +450,7 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
       const response = await answerWithBridge({ env, subject: s, agentId: a.agent_id, caseRef: b.case_ref, message: b.message!, playbook: null, lookupQueued: opts.lookupCase, backendFetch: opts.backendFetch, audit });
       const e = audit(s, a.agent_id, 'agent.group_chat', { case_ref: b.case_ref ?? null, response_findings: response.findings.length, written_by: response.written_by });
       response.audit_refs.push(e.audit_id);
-      chats.push({ message_id: nid('msg'), tenant_id: s.tenant_id, agent_id: a.agent_id, case_ref: b.case_ref, user_message: b.message!, response, by: s.user_id, at: now() });
+      pushBounded(chats, LOG_CAPS.agentChats, { message_id: nid('msg'), tenant_id: s.tenant_id, agent_id: a.agent_id, case_ref: b.case_ref, user_message: b.message!, response, by: s.user_id, at: now() });
       return { agent_id: a.agent_id, name: a.name, ...response };
     }));
     res.json({ case_ref: b.case_ref ?? null, responses, approval_required: true, note: 'Nothing here has an external effect until a person approves the card.' });

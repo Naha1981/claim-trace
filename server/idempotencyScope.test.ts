@@ -57,9 +57,24 @@ test('the same key with a different body is refused, not replayed', () => withAp
 }));
 
 test('maps and telco replays stay inside one insurer and one user', () => withApi(async (call) => {
-  const body = { msisdn_ref: 'SYN-MSISDN-1', claim_id: 'SYN-CLAIM-1' };
-  const a = await call('POST', '/telco/sim-swap-check', body, who('SYN-T-ALPHA', 'SYN-a1'), 'SYN-telco-key');
-  const b = await call('POST', '/telco/sim-swap-check', body, who('SYN-T-BETA', 'SYN-b1'), 'SYN-telco-key');
-  assert.ok(!JSON.stringify(b.body).includes('SYN-T-ALPHA'), "Beta's reply carries nothing of Alpha's");
-  if (a.status < 300 && b.status < 300) assert.notDeepEqual(b.body, a.body);
+  // Each route: Alpha, then Beta with the SAME key and body, then Alpha's true retry.
+  // The retry must get Alpha's first answer back (so the replay store really is on), and Beta
+  // must get its own new record, never Alpha's.
+  const routes = [
+    { path: '/telco/sim-swap-check', body: { msisdn_ref: 'SYN-MSISDN-1', claim_id: 'SYN-CLAIM-1' }, id: 'report_id', ok: 200 },
+    { path: '/claims/SYN-CLAIM-1/address-verification', body: { address: '1 Synthetic Road, Testville' }, id: 'verification_id', ok: 201 },
+  ];
+  for (const r of routes) {
+    const key = 'SYN-shared-' + r.id;
+    const a = await call('POST', r.path, r.body, who('SYN-T-ALPHA', 'SYN-a1'), key);
+    const b = await call('POST', r.path, r.body, who('SYN-T-BETA', 'SYN-b1'), key);
+    const again = await call('POST', r.path, r.body, who('SYN-T-ALPHA', 'SYN-a1'), key);
+    const other = await call('POST', r.path, r.body, who('SYN-T-ALPHA', 'SYN-a2'), key);
+    for (const [name, x] of [['alpha', a], ['beta', b], ['alpha retry', again], ['alpha other user', other]] as const) assert.equal(x.status, r.ok, `${r.path} ${name}`);
+    assert.ok(a.body[r.id], `${r.path} returns an id`);
+    assert.equal(again.body[r.id], a.body[r.id], `${r.path}: a true retry replays the first answer`);
+    assert.notEqual(b.body[r.id], a.body[r.id], `${r.path}: Beta gets its own record, not Alpha's replay`);
+    assert.notEqual(other.body[r.id], a.body[r.id], `${r.path}: another person in Alpha is not given the first person's replay`);
+    assert.ok(!JSON.stringify(b.body).includes('SYN-T-ALPHA'), `${r.path}: Beta's reply carries nothing of Alpha's`);
+  }
 }));

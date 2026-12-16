@@ -46,3 +46,14 @@ test('render.insurer.yaml starts in insurer mode with every insurer-data control
   assert.ok(!/NAHASHIELD_SAMPLE_ROLES|CLAIMTRACE_DEV_PGLITE_DIR|NAHASHIELD_USERS_JSON/.test(s), 'no sample accounts or local dev database');
   assert.ok(!s.includes('GEMINI_API_KEY'), 'no prompt for a key the app never reads');
 });
+
+// An insurer's database must have backups: Render's free database plan has none, expires after
+// 30 days and is then deleted (found in the 16 Dec 2026 staging rehearsal review).
+test('render.insurer.yaml puts the insurer database on a paid plan with backups, never free', () => {
+  const s = fs.readFileSync('render.insurer.yaml', 'utf8');
+  const db = s.slice(s.indexOf('\ndatabases:'));
+  assert.ok(db.length > 20, 'the blueprint declares its database');
+  assert.doesNotMatch(db, /^    plan: free$/m, 'no free database for insurer data');
+  assert.match(db, /^    plan: (basic|pro|accelerated)-[0-9]+(mb|gb)$/m, 'a paid Postgres plan (automated backups, point-in-time recovery)');
+  assert.match(db, /^    diskSizeGB: [1-9][0-9]*$/m, 'storage set explicitly');
+});
