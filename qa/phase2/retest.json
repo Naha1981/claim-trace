@@ -26,5 +26,9 @@
  "F-07": {
   "status": "FIXED",
   "retest": "PASS on fixed build 2026-12-16, fresh DB; live: qa/phase2/evidence/retest.json; regression: server/savingsLedger.test.ts (reworded duplicate) (fails on the old code)"
+ },
+ "F-35": {
+  "status": "FIXED",
+  "retest": "PASS on rebuilt server 2026-12-16: sample site signed out 10/10 rows lit, strip shown, actions/audit 401, 0 routing rows after 42 anonymous reads; insurer site signed out all 401. Evidence qa/phase2/evidence/route-lights-signed-out.json"
  }
 }

@@ -23,7 +23,6 @@ import { createHash } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
 import { authUserOf } from './auth';
 import { accessOf, isSpecRole, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
-import { loginRequired } from './loginPolicy';
 import { insurerData, syntheticData } from './dataMode';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -266,6 +265,8 @@ export function resetClaimRouting() { spaces.clear(); versions.clear(); dirty.cl
 export function disableClaimRoutingPersistence() { persistFile = null; routingDb = null; }
 /** Read-only view for tests. */
 export const claimRoutingState = (ws: string) => structuredClone(space(ws));
+/** For tests: which workspaces have routing held in memory (never a throwaway visitor read). */
+export const claimRoutingCachedWorkspaces = () => [...spaces.keys()];
 
 // ---- time ------------------------------------------------------------------
 
@@ -484,10 +485,15 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
         err(res, 503, 'ROUTING_STORE_UNAVAILABLE', 'Claim routing could not be loaded from the database. Nothing was changed. Try again shortly.');
         return;
       }
+      // A signed-out sample visitor on a workspace with no routing yet: work the lights out for this
+      // answer only and keep nothing (no database row, no cached copy), so anonymous reads can never
+      // grow the store. A workspace that already has routing is read exactly as before.
+      const throwaway = visitor(req) !== null && !spaces.has(ws);
       const send = res.json.bind(res);
       let body: unknown; let held = false;
       res.json = ((b: unknown) => { body = b; held = true; return res; }) as typeof res.json;
       try { handler(req, res); } catch (e) { forget(ws); throw e; } finally { res.json = send; }
+      if (throwaway) { forget(ws); if (held) send(body); return; }
       try { await commit(ws); } catch (e) {
         forget(ws);
         if (e instanceof RoutingConflict) { err(res, 409, 'ROUTING_CHANGED_ELSEWHERE', 'Another server changed claim routing for this workspace at the same moment. Nothing from this request was saved. Try again.'); return; }
@@ -507,13 +513,16 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
   });
 
   /**
-   * Signed-out sample visitor: only when sign-in is switched off (allowed only on synthetic data)
-   * and only for reading. The desk switcher's role maps to its account role. Every change still
-   * needs a signed-in person, so no disposition, action, payment record or rule change is ever
-   * made by a visitor.
+   * Signed-out sample visitor: on a sample-data (synthetic) server only, and only for reading. With
+   * sign-in on, server.ts lets a signed-out visitor reach just the three routing reads (overview,
+   * one claim, catalogue), inside their own private sample workspace, the same made-up claims the
+   * signed-out queue already shows. On an insurer-data server there is no visitor: every routing
+   * call needs sign-in. The desk switcher's role maps to its account role. Every change still needs
+   * a signed-in person, so no disposition, action, payment record or rule change is ever made by a
+   * visitor.
    */
   function visitor(req: express.Request): Who | null {
-    if (authUserOf(req) || loginRequired(env) || (env.CLAIMTRACE_DATA_MODE || 'synthetic') !== 'synthetic') return null;
+    if (authUserOf(req) || (env.CLAIMTRACE_DATA_MODE || 'synthetic') !== 'synthetic') return null;
     const role = DEMO_ROLE_MAP[String(req.header('x-nahashield-role') || 'head_of_forensics')] ?? 'investigator';
     return { user_id: 'signed-out-sample-visitor', role, tenant_id: 'sample' };
   }

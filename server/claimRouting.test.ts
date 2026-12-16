@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
-import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, claimRoutingState, addBusinessHours, type ReviewItem } from './claimRouting';
+import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, claimRoutingState, claimRoutingCachedWorkspaces, addBusinessHours, type ReviewItem } from './claimRouting';
 import { SYNTHETIC_CLAIMS_PREVIEW } from '../db/seeds/syntheticData';
 import type { ClaimPreviewRecord } from '../src/lib/engine/types';
 
@@ -41,8 +41,8 @@ async function harness(opts: Opts = {}) {
 
 const reviewFor = (overview: any, ref: string, kind: ReviewItem['kind']) => overview.reviews.find((r: any) => r.claim_ref === ref && r.kind === kind);
 
-test('sign-in required when sign-in is on; roles without claim indicators are refused', async () => {
-  const h = await harness({ env: { NAHASHIELD_LOGIN: 'on' } });
+test('insurer data: every routing call needs sign-in; roles without claim indicators are refused', async () => {
+  const h = await harness({ env: { NAHASHIELD_LOGIN: 'on', CLAIMTRACE_DATA_MODE: 'insurer' } });
   try {
     assert.equal((await h.call('GET', '/overview', null)).status, 401);
     assert.equal((await h.call('GET', '/claims/SYN-TL-04', null)).status, 401);
@@ -75,6 +75,43 @@ test('sign-in switched off (synthetic only): a signed-out sample visitor can rea
     // A desk with no claim-indicator access is refused even as a visitor.
     assert.equal((await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'underwriter' })).status, 403);
   } finally { h.close(); }
+});
+
+test('sample data with sign-in on: a signed-out visitor sees the route lights read-only, and nothing is kept', async () => {
+  const h = await harness({ env: { NAHASHIELD_LOGIN: 'on', CLAIMTRACE_DATA_MODE: 'synthetic' } });
+  try {
+    const o = await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'head_of_forensics' });
+    assert.equal(o.status, 200, JSON.stringify(o.body));
+    assert.equal(o.body.synthetic, true);
+    assert.equal(o.body.signed_in, false);
+    assert.deepEqual(o.body.permissions, { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false });
+    assert.ok(o.body.claims.length > 0, 'every queue row gets its light');
+    const counts = o.body.metrics.counts;
+    assert.ok(counts.red + counts.amber + counts.green + counts.not_assessed > 0, 'the four-light strip has real counts');
+    const d = await h.call('GET', '/claims/SYN-TL-04', null);
+    assert.equal(d.status, 200);
+    assert.deepEqual(d.body.openui.root.children.filter((n: any) => n.type === 'button').map((n: any) => n.props.action), ['open_investigation'], 'no action buttons for a visitor');
+    assert.equal((await h.call('GET', '/catalogue', null)).status, 200);
+    // Anonymous reads leave nothing behind: no cached workspace, so nothing to save.
+    assert.deepEqual(claimRoutingCachedWorkspaces(), [], 'a visitor read keeps no routing');
+    // Reading is all a visitor can do: the audit and every change still need a signed-in person.
+    const red = reviewFor(o.body, 'SYN-TL-04', 'red_pre_payout');
+    assert.equal((await h.call('GET', '/audit', null)).status, 401);
+    assert.equal((await h.call('POST', `/reviews/${red.review_id}/disposition`, null, { action: 'clear_for_normal_processing', reason: 'A visitor tries to clear this claim' })).status, 401);
+    assert.equal((await h.call('POST', '/claims/SYN-TL-03/payment-recorded', null, { payment_ref: 'X', paid_at: '2026-12-14T10:00:00Z', amount_paid_cents: 100 })).status, 401);
+    assert.equal((await h.call('POST', '/assess', null, {})).status, 401);
+    assert.equal((await h.call('POST', '/catalogue/rules/S-02', null, { enabled: false, reason: 'A visitor tries to switch a rule off' })).status, 401);
+    // A signed-in person still gets the saved, actionable routing in the same workspace.
+    const signedIn = await h.call('GET', '/overview', 'claims_manager');
+    assert.equal(signedIn.body.signed_in, true);
+    assert.deepEqual(claimRoutingCachedWorkspaces(), ['ws_a']);
+    assert.equal(reviewFor(signedIn.body, 'SYN-TL-04', 'red_pre_payout').status, 'awaiting_review');
+  } finally { h.close(); }
+});
+
+test('an unknown data mode never gets a visitor', async () => {
+  const h = await harness({ env: { NAHASHIELD_LOGIN: 'on', CLAIMTRACE_DATA_MODE: 'live' } });
+  try { assert.notEqual((await h.call('GET', '/overview', null)).status, 200); } finally { h.close(); }
 });
 
 test('green gets no review task, no queue and no data request; amber and red follow their routes', async () => {

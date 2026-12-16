@@ -178,6 +178,37 @@ This is not a positive recommendation because the app looks finished. The eviden
 
 That would support **SHIP WITH CONDITIONS** as a controlled pilot with one insurer.
 
+## Addendum, 16 Dec 2026: route lights for signed-out visitors (F-35)
+
+**Found by the owner.** Signed out, the claims queue loaded, but every Route cell read "Route did not load" and the four-light strip never appeared. The queue (`/api/state`) was on the signed-out sample list. Routing was not, and its own visitor mode was switched on only when sign-in was off altogether.
+
+**Decision (agent, as asked).** The lights are shown to signed-out visitors, read-only, **on sample-data servers only**. On an insurer-data server, every routing call still needs sign-in. The reasons:
+- The visitor already sees the same made-up claims in the queue, and the lights are worked out from those claims. Nothing new is shown.
+- The real boundary is unchanged.
+
+**Change:**
+- `server.ts`: the signed-out sample list gains exactly three GET calls: routing overview, one claim, and the rule catalogue.
+- `server/claimRouting.ts`: the read-only visitor now works with sign-in on. Sample data only; no actions.
+- A visitor read on a workspace with no routing yet is worked out for that answer and **never saved** (no database row, no cached copy). Anonymous traffic therefore cannot grow the store.
+
+**Tests (each fails on the old code):**
+- `server/claimRouting.test.ts`: the sample visitor reads with sign-in on; every action, the assessment run and the audit return 401; nothing is cached.
+- An unknown data mode gets no visitor.
+- The insurer-data 401 test is kept. It now names the insurer data mode explicitly; the test previously ran on the default mode, which is sample data.
+- `server/visitorOpen.test.ts`: exactly the three GET calls, sample hosts only.
+
+**Live, on the rebuilt server with Postgres** (`qa/phase2/evidence/route-lights-signed-out.json` and `route-lights-signed-out-*.png`):
+- Sample site signed out: overview 200, 10 of 10 queue rows have a light, and the strip shows. "Route did not load" appears 0 times.
+- The audit, the assessment run, decisions and rule changes all return 401.
+- The database holds 0 routing rows after 42 anonymous reads.
+- Insurer-data site signed out: overview, claim, catalogue and state all return 401; the browser shows only the sign-in page.
+
+**Checks:** type check clean. Full suite: 2,707 tests, 2,701 passed, 0 failed, 6 skipped. All 466 CI gate tests were rerun after the final edit and pass. The source-fingerprint gates for `server.ts` and `claimRouting.ts` were re-reviewed before re-signing: the regenerated AI-call inventory is identical apart from the fingerprints, and there is no persistence anchor in these files.
+
+**Correction to the earlier entry.** After the F-01..F-07 fixes, I re-signed `persistence-readiness.json` but reran only the two gates that had failed. That missed a third gate, the shipment-readiness snapshot, which fingerprints that file. It is now re-signed. Its verdict is unchanged ("not ready"), and the whole gate folder passes.
+
+This closes the owner's blocker. It does not change the release recommendation above.
+
 ## Sign-off
 
 | Role | Name | Decision | Date |

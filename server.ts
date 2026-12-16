@@ -374,6 +374,8 @@ async function startServer() {
       (req.method==='GET'&&/^\/rooms(\/[a-z0-9-]{1,40}\/(messages|stream))?$/.test(req.path))||
       (req.method==='POST'&&/^\/rooms\/[a-z0-9-]{1,40}\/messages$/.test(req.path))||
       (req.method==='GET'&&/^\/v1\/maps\/evidence\/[A-Za-z0-9_-]+(\/image)?$/.test(req.path))||
+      // Read-only route lights for the sample queue: the same made-up claims /state already shows.
+      (req.method==='GET'&&(['/v1/claim-routing/overview','/v1/claim-routing/catalogue'].includes(req.path)||/^\/v1\/claim-routing\/claims\/[A-Za-z0-9_-]{1,64}$/.test(req.path)))||
       (req.method==='POST'&&/^\/v1\/claims\/[A-Za-z0-9_-]{1,64}\/address-verification$/.test(req.path)));
     if(visitorSample){
       // Visitors always act as the shared fictional demo tenant: tenant and role headers are ignored.
