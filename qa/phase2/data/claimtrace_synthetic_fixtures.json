@@ -1,0 +1,3738 @@
+{
+  "schema_version": "claimtrace-synthetic-fixtures/v1",
+  "generated_at": "2026-12-16",
+  "purpose": "Non-production QA, browser testing, security validation and UX review.",
+  "safety": {
+    "synthetic_only": true,
+    "not_for_production": true,
+    "no_real_personal_information": true,
+    "no_real_external_verification": true,
+    "no_real_payment_or_payout": true,
+    "all_names_and_identifiers_fictional": true,
+    "tenant_isolation_rule": "Every read, write, search, export, file access, background job and AI context must remain scoped to the authenticated tenant unless a separately approved and audited cross-tenant function exists."
+  },
+  "tenants": [
+    {
+      "tenant_id": "TENANT_ALPHA",
+      "display_name": "Ubuntu Mutual Assurance (SYNTHETIC)",
+      "tenant_code": "UMA-DEMO",
+      "environment": "NON_PRODUCTION_ONLY",
+      "notes": "Fictional insurer used for tenant-isolation and claims workflow tests."
+    },
+    {
+      "tenant_id": "TENANT_BETA",
+      "display_name": "Karibu Life & Funeral (SYNTHETIC)",
+      "tenant_code": "KLF-DEMO",
+      "environment": "NON_PRODUCTION_ONLY",
+      "notes": "Fictional insurer used for tenant-isolation and claims workflow tests."
+    }
+  ],
+  "users": [
+    {
+      "user_id": "USR_ALPHA_01",
+      "tenant_id": "TENANT_ALPHA",
+      "email": "tenant_admin.alpha@example.test",
+      "display_name": "Tenant Administrator Alpha Demo",
+      "role_key": "tenant_admin",
+      "role_display_name": "Tenant Administrator",
+      "account_state": "active",
+      "mfa_state": "test_fixture_not_configured",
+      "permissions_expected": [
+        "manage_tenant_users",
+        "view_permitted_claims",
+        "manage_tenant_settings"
+      ],
+      "password": null,
+      "note": "Create credentials through the staging test harness; never store passwords in this fixture."
+    },
+    {
+      "user_id": "USR_ALPHA_02",
+      "tenant_id": "TENANT_ALPHA",
+      "email": "claims_handler.alpha@example.test",
+      "display_name": "Claims Handler Alpha Demo",
+      "role_key": "claims_handler",
+      "role_display_name": "Claims Handler",
+      "account_state": "active",
+      "mfa_state": "test_fixture_not_configured",
+      "permissions_expected": [
+        "view_permitted_claims",
+        "update_claim_workflow",
+        "request_documents"
+      ],
+      "password": null,
+      "note": "Create credentials through the staging test harness; never store passwords in this fixture."
+    },
+    {
+      "user_id": "USR_ALPHA_03",
+      "tenant_id": "TENANT_ALPHA",
+      "email": "investigator.alpha@example.test",
+      "display_name": "Claims Investigator Alpha Demo",
+      "role_key": "investigator",
+      "role_display_name": "Claims Investigator",
+      "account_state": "active",
+      "mfa_state": "test_fixture_not_configured",
+      "permissions_expected": [
+        "view_permitted_claims",
+        "review_evidence",
+        "record_investigation_notes"
+      ],
+      "password": null,
+      "note": "Create credentials through the staging test harness; never store passwords in this fixture."
+    },
+    {
+      "user_id": "USR_ALPHA_04",
+      "tenant_id": "TENANT_ALPHA",
+      "email": "finance_auditor.alpha@example.test",
+      "display_name": "Finance/Audit Viewer Alpha Demo",
+      "role_key": "finance_auditor",
+      "role_display_name": "Finance/Audit Viewer",
+      "account_state": "active",
+      "mfa_state": "test_fixture_not_configured",
+      "permissions_expected": [
+        "view_approved_financial_reports",
+        "view_audit_history"
+      ],
+      "password": null,
+      "note": "Create credentials through the staging test harness; never store passwords in this fixture."
+    },
+    {
+      "user_id": "USR_ALPHA_05",
+      "tenant_id": "TENANT_ALPHA",
+      "email": "read_only.alpha@example.test",
+      "display_name": "Read-only User Alpha Demo",
+      "role_key": "read_only",
+      "role_display_name": "Read-only User",
+      "account_state": "active",
+      "mfa_state": "test_fixture_not_configured",
+      "permissions_expected": [
+        "view_permitted_claims"
+      ],
+      "password": null,
+      "note": "Create credentials through the staging test harness; never store passwords in this fixture."
+    },
+    {
+      "user_id": "USR_BETA_01",
+      "tenant_id": "TENANT_BETA",
+      "email": "tenant_admin.beta@example.test",
+      "display_name": "Tenant Administrator Beta Demo",
+      "role_key": "tenant_admin",
+      "role_display_name": "Tenant Administrator",
+      "account_state": "active",
+      "mfa_state": "test_fixture_not_configured",
+      "permissions_expected": [
+        "manage_tenant_users",
+        "view_permitted_claims",
+        "manage_tenant_settings"
+      ],
+      "password": null,
+      "note": "Create credentials through the staging test harness; never store passwords in this fixture."
+    },
+    {
+      "user_id": "USR_BETA_02",
+      "tenant_id": "TENANT_BETA",
+      "email": "claims_handler.beta@example.test",
+      "display_name": "Claims Handler Beta Demo",
+      "role_key": "claims_handler",
+      "role_display_name": "Claims Handler",
+      "account_state": "active",
+      "mfa_state": "test_fixture_not_configured",
+      "permissions_expected": [
+        "view_permitted_claims",
+        "update_claim_workflow",
+        "request_documents"
+      ],
+      "password": null,
+      "note": "Create credentials through the staging test harness; never store passwords in this fixture."
+    },
+    {
+      "user_id": "USR_BETA_03",
+      "tenant_id": "TENANT_BETA",
+      "email": "investigator.beta@example.test",
+      "display_name": "Claims Investigator Beta Demo",
+      "role_key": "investigator",
+      "role_display_name": "Claims Investigator",
+      "account_state": "active",
+      "mfa_state": "test_fixture_not_configured",
+      "permissions_expected": [
+        "view_permitted_claims",
+        "review_evidence",
+        "record_investigation_notes"
+      ],
+      "password": null,
+      "note": "Create credentials through the staging test harness; never store passwords in this fixture."
+    },
+    {
+      "user_id": "USR_BETA_04",
+      "tenant_id": "TENANT_BETA",
+      "email": "finance_auditor.beta@example.test",
+      "display_name": "Finance/Audit Viewer Beta Demo",
+      "role_key": "finance_auditor",
+      "role_display_name": "Finance/Audit Viewer",
+      "account_state": "active",
+      "mfa_state": "test_fixture_not_configured",
+      "permissions_expected": [
+        "view_approved_financial_reports",
+        "view_audit_history"
+      ],
+      "password": null,
+      "note": "Create credentials through the staging test harness; never store passwords in this fixture."
+    },
+    {
+      "user_id": "USR_BETA_05",
+      "tenant_id": "TENANT_BETA",
+      "email": "read_only.beta@example.test",
+      "display_name": "Read-only User Beta Demo",
+      "role_key": "read_only",
+      "role_display_name": "Read-only User",
+      "account_state": "active",
+      "mfa_state": "test_fixture_not_configured",
+      "permissions_expected": [
+        "view_permitted_claims"
+      ],
+      "password": null,
+      "note": "Create credentials through the staging test harness; never store passwords in this fixture."
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "CLM-A001-SYN",
+      "tenant_id": "TENANT_ALPHA",
+      "scenario_key": "clean_funeral_claim",
+      "product_line": "FUNERAL",
+      "claim_type": "FUNERAL",
+      "claim_status": "PAID",
+      "expected_review_outcome": "LOW",
+      "expected_review_rationale": "No material indicators; complete evidence.",
+      "policy": {
+        "policy_id": "POL-A001-SYN",
+        "policy_start_date": "2023-04-20",
+        "policy_age_days_at_event": 900,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 18500,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2025-10-06",
+        "claim_received_date": "2025-11-05",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-A001-CLAIMANT",
+        "deceased_party_id": "PTY-A001-DECEASED",
+        "claimant_display_name": "Fictional Claimant A001",
+        "deceased_display_name": "Fictional Member A001",
+        "id_reference": "TEST-ID-A001-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYNTHETIC_COLLISION_MARKER_DO_NOT_LINK_ACROSS_TENANTS",
+        "bank_account_fingerprint": "SYN_BANK_ALPHA_REUSED_01",
+        "address_fingerprint": "SYN_ADDRESS_A001"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 18500,
+        "approved_benefit_zar": 18500,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-ALPHA-01",
+        "provider_display_name": "Fictional Funeral Provider A001",
+        "invoice_fingerprint": "SYN_INVOICE_ALPHA_DUPLICATE_01"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-A002-SYN",
+      "tenant_id": "TENANT_ALPHA",
+      "scenario_key": "waiting_period_indicator",
+      "product_line": "LIFE",
+      "claim_type": "LIFE_DEATH",
+      "claim_status": "UNDER_REVIEW",
+      "expected_review_outcome": "ELEVATED_REVIEW",
+      "expected_review_rationale": "Policy inception is recent; verify contract terms and applicable waiting-period rules.",
+      "policy": {
+        "policy_id": "POL-A002-SYN",
+        "policy_start_date": "2026-08-18",
+        "policy_age_days_at_event": 50,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 90,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 450000,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-10-07",
+        "claim_received_date": "2026-11-07",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-A002-CLAIMANT",
+        "deceased_party_id": "PTY-A002-DECEASED",
+        "claimant_display_name": "Fictional Claimant A002",
+        "deceased_display_name": "Fictional Member A002",
+        "id_reference": "TEST-ID-A002-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_A002",
+        "bank_account_fingerprint": "SYN_BANK_A002",
+        "address_fingerprint": "SYN_ADDRESS_A002"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 450000,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-ALPHA-02",
+        "provider_display_name": "Fictional Funeral Provider A002",
+        "invoice_fingerprint": "SYN_INVOICE_A002"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-A003-SYN",
+      "tenant_id": "TENANT_ALPHA",
+      "scenario_key": "recent_reinstatement",
+      "product_line": "LIFE",
+      "claim_type": "LIFE_DEATH",
+      "claim_status": "UNDER_REVIEW",
+      "expected_review_outcome": "ELEVATED_REVIEW",
+      "expected_review_rationale": "Policy was reinstated shortly before reported event; inspect premium and reinstatement history.",
+      "policy": {
+        "policy_id": "POL-A003-SYN",
+        "policy_start_date": "2025-07-25",
+        "policy_age_days_at_event": 410,
+        "policy_status_at_event": "reinstated",
+        "reinstatement_date": "2026-08-21",
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 620000,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-09-08",
+        "claim_received_date": "2026-10-09",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-A003-CLAIMANT",
+        "deceased_party_id": "PTY-A003-DECEASED",
+        "claimant_display_name": "Fictional Claimant A003",
+        "deceased_display_name": "Fictional Member A003",
+        "id_reference": "TEST-ID-A003-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_A003",
+        "bank_account_fingerprint": "SYN_BANK_A003",
+        "address_fingerprint": "SYN_ADDRESS_A003"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 620000,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-ALPHA-03",
+        "provider_display_name": "Fictional Funeral Provider A003",
+        "invoice_fingerprint": "SYN_INVOICE_A003"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": true,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-A004-SYN",
+      "tenant_id": "TENANT_ALPHA",
+      "scenario_key": "beneficiary_change_near_event",
+      "product_line": "LIFE",
+      "claim_type": "LIFE_DEATH",
+      "claim_status": "UNDER_REVIEW",
+      "expected_review_outcome": "ELEVATED_REVIEW",
+      "expected_review_rationale": "Beneficiary update is close to event date; verify authorization and audit history.",
+      "policy": {
+        "policy_id": "POL-A004-SYN",
+        "policy_start_date": "2025-06-25",
+        "policy_age_days_at_event": 410,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 780000,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": "2026-07-28"
+      },
+      "event": {
+        "event_date": "2026-08-09",
+        "claim_received_date": "2026-09-11",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-A004-CLAIMANT",
+        "deceased_party_id": "PTY-A004-DECEASED",
+        "claimant_display_name": "Fictional Claimant A004",
+        "deceased_display_name": "Fictional Member A004",
+        "id_reference": "TEST-ID-A004-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_A004",
+        "bank_account_fingerprint": "SYN_BANK_A004",
+        "address_fingerprint": "SYN_ADDRESS_A004"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 780000,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-ALPHA-04",
+        "provider_display_name": "Fictional Funeral Provider A004",
+        "invoice_fingerprint": "SYN_INVOICE_A004"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": true,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-A005-SYN",
+      "tenant_id": "TENANT_ALPHA",
+      "scenario_key": "sum_assured_increase_near_event",
+      "product_line": "LIFE",
+      "claim_type": "LIFE_DEATH",
+      "claim_status": "UNDER_REVIEW",
+      "expected_review_outcome": "ELEVATED_REVIEW",
+      "expected_review_rationale": "Increase in cover shortly before event; confirm underwriting and effective date.",
+      "policy": {
+        "policy_id": "POL-A005-SYN",
+        "policy_start_date": "2025-05-26",
+        "policy_age_days_at_event": 410,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 950000,
+        "sum_assured_change_date": "2026-06-19",
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-07-10",
+        "claim_received_date": "2026-08-13",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-A005-CLAIMANT",
+        "deceased_party_id": "PTY-A005-DECEASED",
+        "claimant_display_name": "Fictional Claimant A005",
+        "deceased_display_name": "Fictional Member A005",
+        "id_reference": "TEST-ID-A005-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_A005",
+        "bank_account_fingerprint": "SYN_BANK_A005",
+        "address_fingerprint": "SYN_ADDRESS_A005"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 950000,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-ALPHA-05",
+        "provider_display_name": "Fictional Funeral Provider A005",
+        "invoice_fingerprint": "SYN_INVOICE_A005"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": true,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-A006-SYN",
+      "tenant_id": "TENANT_ALPHA",
+      "scenario_key": "shared_bank_marker_within_tenant",
+      "product_line": "FUNERAL",
+      "claim_type": "FUNERAL",
+      "claim_status": "UNDER_REVIEW",
+      "expected_review_outcome": "ELEVATED_REVIEW",
+      "expected_review_rationale": "Payout account marker appears in more than one synthetic claim within the same tenant; investigate, do not assume wrongdoing.",
+      "policy": {
+        "policy_id": "POL-A006-SYN",
+        "policy_start_date": "2023-12-24",
+        "policy_age_days_at_event": 900,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 22000,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-06-11",
+        "claim_received_date": "2026-07-15",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-A006-CLAIMANT",
+        "deceased_party_id": "PTY-A006-DECEASED",
+        "claimant_display_name": "Fictional Claimant A006",
+        "deceased_display_name": "Fictional Member A006",
+        "id_reference": "TEST-ID-A006-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_A006",
+        "bank_account_fingerprint": "SYN_BANK_ALPHA_REUSED_01",
+        "address_fingerprint": "SYN_ADDRESS_A006"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 22000,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-ALPHA-06",
+        "provider_display_name": "Fictional Funeral Provider A006",
+        "invoice_fingerprint": "SYN_INVOICE_A006"
+      },
+      "indicators": {
+        "shared_bank_marker": true,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-A007-SYN",
+      "tenant_id": "TENANT_ALPHA",
+      "scenario_key": "missing_supporting_documents",
+      "product_line": "LIFE",
+      "claim_type": "LIFE_DEATH",
+      "claim_status": "DOCUMENTS_REQUIRED",
+      "expected_review_outcome": "REVIEW_REQUIRED",
+      "expected_review_rationale": "Required supporting documents are incomplete; hold decision until evidence is supplied.",
+      "policy": {
+        "policy_id": "POL-A007-SYN",
+        "policy_start_date": "2023-11-24",
+        "policy_age_days_at_event": 900,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 540000,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-05-12",
+        "claim_received_date": "2026-06-17",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-A007-CLAIMANT",
+        "deceased_party_id": "PTY-A007-DECEASED",
+        "claimant_display_name": "Fictional Claimant A007",
+        "deceased_display_name": "Fictional Member A007",
+        "id_reference": "TEST-ID-A007-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_A007",
+        "bank_account_fingerprint": "SYN_BANK_A007",
+        "address_fingerprint": "SYN_ADDRESS_A007"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 540000,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-ALPHA-07",
+        "provider_display_name": "Fictional Funeral Provider A007",
+        "invoice_fingerprint": "SYN_INVOICE_A007"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": true,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-A008-SYN",
+      "tenant_id": "TENANT_ALPHA",
+      "scenario_key": "external_verification_unavailable",
+      "product_line": "FUNERAL",
+      "claim_type": "FUNERAL",
+      "claim_status": "PENDING_VERIFICATION",
+      "expected_review_outcome": "REVIEW_REQUIRED",
+      "expected_review_rationale": "External verification source is marked unavailable; do not treat unavailable as a negative result.",
+      "policy": {
+        "policy_id": "POL-A008-SYN",
+        "policy_start_date": "2023-10-26",
+        "policy_age_days_at_event": 900,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 16000,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-04-13",
+        "claim_received_date": "2026-05-19",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "unavailable"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-A008-CLAIMANT",
+        "deceased_party_id": "PTY-A008-DECEASED",
+        "claimant_display_name": "Fictional Claimant A008",
+        "deceased_display_name": "Fictional Member A008",
+        "id_reference": "TEST-ID-A008-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_A008",
+        "bank_account_fingerprint": "SYN_BANK_A008",
+        "address_fingerprint": "SYN_ADDRESS_A008"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 16000,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-ALPHA-08",
+        "provider_display_name": "Fictional Funeral Provider A008",
+        "invoice_fingerprint": "SYN_INVOICE_A008"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": true,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-A009-SYN",
+      "tenant_id": "TENANT_ALPHA",
+      "scenario_key": "possible_duplicate_provider_invoice",
+      "product_line": "FUNERAL",
+      "claim_type": "FUNERAL",
+      "claim_status": "UNDER_REVIEW",
+      "expected_review_outcome": "ELEVATED_REVIEW",
+      "expected_review_rationale": "Invoice fingerprint is duplicated across two claims in this tenant; inspect original source and provider context.",
+      "policy": {
+        "policy_id": "POL-A009-SYN",
+        "policy_start_date": "2023-09-26",
+        "policy_age_days_at_event": 900,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 24500,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-03-14",
+        "claim_received_date": "2026-04-21",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-A009-CLAIMANT",
+        "deceased_party_id": "PTY-A009-DECEASED",
+        "claimant_display_name": "Fictional Claimant A009",
+        "deceased_display_name": "Fictional Member A009",
+        "id_reference": "TEST-ID-A009-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_A009",
+        "bank_account_fingerprint": "SYN_BANK_A009",
+        "address_fingerprint": "SYN_ADDRESS_A009"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 24500,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-ALPHA-01",
+        "provider_display_name": "Fictional Funeral Provider A009",
+        "invoice_fingerprint": "SYN_INVOICE_ALPHA_DUPLICATE_01"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": true,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-A010-SYN",
+      "tenant_id": "TENANT_ALPHA",
+      "scenario_key": "lapse_and_failed_debit",
+      "product_line": "LIFE",
+      "claim_type": "LIFE_DEATH",
+      "claim_status": "UNDER_REVIEW",
+      "expected_review_outcome": "ELEVATED_REVIEW",
+      "expected_review_rationale": "Recent failed premium debit and lapse/reinstatement history require policy-administration review.",
+      "policy": {
+        "policy_id": "POL-A010-SYN",
+        "policy_start_date": "2023-08-30",
+        "policy_age_days_at_event": 900,
+        "policy_status_at_event": "lapsed",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "failed",
+        "recent_debit_result": "returned_unpaid",
+        "sum_assured_zar": 390000,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-02-15",
+        "claim_received_date": "2026-03-23",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-A010-CLAIMANT",
+        "deceased_party_id": "PTY-A010-DECEASED",
+        "claimant_display_name": "Fictional Claimant A010",
+        "deceased_display_name": "Fictional Member A010",
+        "id_reference": "TEST-ID-A010-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_A010",
+        "bank_account_fingerprint": "SYN_BANK_A010",
+        "address_fingerprint": "SYN_ADDRESS_A010"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 390000,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-ALPHA-10",
+        "provider_display_name": "Fictional Funeral Provider A010",
+        "invoice_fingerprint": "SYN_INVOICE_A010"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": true,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-B001-SYN",
+      "tenant_id": "TENANT_BETA",
+      "scenario_key": "clean_life_claim",
+      "product_line": "LIFE",
+      "claim_type": "LIFE_DEATH",
+      "claim_status": "PAID",
+      "expected_review_outcome": "LOW",
+      "expected_review_rationale": "Routine completed claim with complete evidence.",
+      "policy": {
+        "policy_id": "POL-B001-SYN",
+        "policy_start_date": "2023-03-21",
+        "policy_age_days_at_event": 900,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 310000,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2025-09-06",
+        "claim_received_date": "2025-10-05",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-B001-CLAIMANT",
+        "deceased_party_id": "PTY-B001-DECEASED",
+        "claimant_display_name": "Fictional Claimant B001",
+        "deceased_display_name": "Fictional Member B001",
+        "id_reference": "TEST-ID-B001-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_BETA_REUSED_01",
+        "bank_account_fingerprint": "SYN_BANK_B001",
+        "address_fingerprint": "SYN_ADDRESS_B001"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 310000,
+        "approved_benefit_zar": 310000,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-BETA-01",
+        "provider_display_name": "Fictional Funeral Provider B001",
+        "invoice_fingerprint": "SYN_INVOICE_B001"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-B002-SYN",
+      "tenant_id": "TENANT_BETA",
+      "scenario_key": "first_year_policy",
+      "product_line": "LIFE",
+      "claim_type": "LIFE_DEATH",
+      "claim_status": "UNDER_REVIEW",
+      "expected_review_outcome": "ELEVATED_REVIEW",
+      "expected_review_rationale": "Policy is within first policy year; assess actual policy wording and waiting periods.",
+      "policy": {
+        "policy_id": "POL-B002-SYN",
+        "policy_start_date": "2026-03-12",
+        "policy_age_days_at_event": 240,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 90,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 500000,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-11-07",
+        "claim_received_date": "2026-12-07",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-B002-CLAIMANT",
+        "deceased_party_id": "PTY-B002-DECEASED",
+        "claimant_display_name": "Fictional Claimant B002",
+        "deceased_display_name": "Fictional Member B002",
+        "id_reference": "TEST-ID-B002-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_B002",
+        "bank_account_fingerprint": "SYN_BANK_B002",
+        "address_fingerprint": "SYN_ADDRESS_B002"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 500000,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-BETA-02",
+        "provider_display_name": "Fictional Funeral Provider B002",
+        "invoice_fingerprint": "SYN_INVOICE_B002"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-B003-SYN",
+      "tenant_id": "TENANT_BETA",
+      "scenario_key": "multiple_policy_indicator",
+      "product_line": "LIFE",
+      "claim_type": "LIFE_DEATH",
+      "claim_status": "UNDER_REVIEW",
+      "expected_review_outcome": "ELEVATED_REVIEW",
+      "expected_review_rationale": "Multiple cover indicator from tenant-local dataset; confirm policy ownership and lawful basis.",
+      "policy": {
+        "policy_id": "POL-B003-SYN",
+        "policy_start_date": "2024-04-21",
+        "policy_age_days_at_event": 900,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 880000,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-10-08",
+        "claim_received_date": "2026-11-09",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-B003-CLAIMANT",
+        "deceased_party_id": "PTY-B003-DECEASED",
+        "claimant_display_name": "Fictional Claimant B003",
+        "deceased_display_name": "Fictional Member B003",
+        "id_reference": "TEST-ID-B003-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_B003",
+        "bank_account_fingerprint": "SYN_BANK_B003",
+        "address_fingerprint": "SYN_ADDRESS_B003"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 880000,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-BETA-03",
+        "provider_display_name": "Fictional Funeral Provider B003",
+        "invoice_fingerprint": "SYN_INVOICE_B003"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": true,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-B004-SYN",
+      "tenant_id": "TENANT_BETA",
+      "scenario_key": "shared_phone_marker_within_tenant",
+      "product_line": "FUNERAL",
+      "claim_type": "FUNERAL",
+      "claim_status": "UNDER_REVIEW",
+      "expected_review_outcome": "ELEVATED_REVIEW",
+      "expected_review_rationale": "Contact marker appears in two tenant-local claims; treat as a lead, not proof.",
+      "policy": {
+        "policy_id": "POL-B004-SYN",
+        "policy_start_date": "2024-03-23",
+        "policy_age_days_at_event": 900,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 19500,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-09-09",
+        "claim_received_date": "2026-10-11",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-B004-CLAIMANT",
+        "deceased_party_id": "PTY-B004-DECEASED",
+        "claimant_display_name": "Fictional Claimant B004",
+        "deceased_display_name": "Fictional Member B004",
+        "id_reference": "TEST-ID-B004-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_BETA_REUSED_01",
+        "bank_account_fingerprint": "SYN_BANK_B004",
+        "address_fingerprint": "SYN_ADDRESS_B004"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 19500,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-BETA-04",
+        "provider_display_name": "Fictional Funeral Provider B004",
+        "invoice_fingerprint": "SYN_INVOICE_B004"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": true,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-B005-SYN",
+      "tenant_id": "TENANT_BETA",
+      "scenario_key": "high_value_incomplete",
+      "product_line": "LIFE",
+      "claim_type": "LIFE_DEATH",
+      "claim_status": "DOCUMENTS_REQUIRED",
+      "expected_review_outcome": "REVIEW_REQUIRED",
+      "expected_review_rationale": "High-value claim has incomplete supporting documents; no adverse conclusion until reviewed.",
+      "policy": {
+        "policy_id": "POL-B005-SYN",
+        "policy_start_date": "2024-02-22",
+        "policy_age_days_at_event": 900,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 1250000,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-08-10",
+        "claim_received_date": "2026-09-13",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-B005-CLAIMANT",
+        "deceased_party_id": "PTY-B005-DECEASED",
+        "claimant_display_name": "Fictional Claimant B005",
+        "deceased_display_name": "Fictional Member B005",
+        "id_reference": "TEST-ID-B005-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_B005",
+        "bank_account_fingerprint": "SYN_BANK_B005",
+        "address_fingerprint": "SYN_ADDRESS_B005"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 1250000,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-BETA-05",
+        "provider_display_name": "Fictional Funeral Provider B005",
+        "invoice_fingerprint": "SYN_INVOICE_B005"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": true,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-B006-SYN",
+      "tenant_id": "TENANT_BETA",
+      "scenario_key": "provider_pattern_review",
+      "product_line": "FUNERAL",
+      "claim_type": "FUNERAL",
+      "claim_status": "UNDER_REVIEW",
+      "expected_review_outcome": "ELEVATED_REVIEW",
+      "expected_review_rationale": "Provider pattern requires corroboration against source documents and legitimate volumes.",
+      "policy": {
+        "policy_id": "POL-B006-SYN",
+        "policy_start_date": "2024-01-23",
+        "policy_age_days_at_event": 900,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 28500,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-07-11",
+        "claim_received_date": "2026-08-15",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-B006-CLAIMANT",
+        "deceased_party_id": "PTY-B006-DECEASED",
+        "claimant_display_name": "Fictional Claimant B006",
+        "deceased_display_name": "Fictional Member B006",
+        "id_reference": "TEST-ID-B006-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_B006",
+        "bank_account_fingerprint": "SYN_BANK_B006",
+        "address_fingerprint": "SYN_ADDRESS_B006"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 28500,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-BETA-01",
+        "provider_display_name": "Fictional Funeral Provider B006",
+        "invoice_fingerprint": "SYN_INVOICE_B006"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-B007-SYN",
+      "tenant_id": "TENANT_BETA",
+      "scenario_key": "conflicting_date_documents",
+      "product_line": "LIFE",
+      "claim_type": "LIFE_DEATH",
+      "claim_status": "UNDER_REVIEW",
+      "expected_review_outcome": "REVIEW_REQUIRED",
+      "expected_review_rationale": "Two supplied documents contain inconsistent event dates; resolve with source evidence.",
+      "policy": {
+        "policy_id": "POL-B007-SYN",
+        "policy_start_date": "2023-12-25",
+        "policy_age_days_at_event": 900,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 440000,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-06-12",
+        "claim_received_date": "2026-07-17",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "conflicting"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-B007-CLAIMANT",
+        "deceased_party_id": "PTY-B007-DECEASED",
+        "claimant_display_name": "Fictional Claimant B007",
+        "deceased_display_name": "Fictional Member B007",
+        "id_reference": "TEST-ID-B007-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_B007",
+        "bank_account_fingerprint": "SYN_BANK_B007",
+        "address_fingerprint": "SYN_ADDRESS_B007"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 440000,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-BETA-07",
+        "provider_display_name": "Fictional Funeral Provider B007",
+        "invoice_fingerprint": "SYN_INVOICE_B007"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": true
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-B008-SYN",
+      "tenant_id": "TENANT_BETA",
+      "scenario_key": "possible_duplicate_claim",
+      "product_line": "FUNERAL",
+      "claim_type": "FUNERAL",
+      "claim_status": "UNDER_REVIEW",
+      "expected_review_outcome": "ELEVATED_REVIEW",
+      "expected_review_rationale": "Possible duplicate within this tenant; compare policy, event and supporting evidence.",
+      "policy": {
+        "policy_id": "POL-B008-SYN",
+        "policy_start_date": "2023-11-25",
+        "policy_age_days_at_event": 900,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 21000,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-05-13",
+        "claim_received_date": "2026-06-19",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-B008-CLAIMANT",
+        "deceased_party_id": "PTY-B008-DECEASED",
+        "claimant_display_name": "Fictional Claimant B008",
+        "deceased_display_name": "Fictional Member B008",
+        "id_reference": "TEST-ID-B008-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_B008",
+        "bank_account_fingerprint": "SYN_BANK_B008",
+        "address_fingerprint": "SYN_ADDRESS_B008"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 21000,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-BETA-08",
+        "provider_display_name": "Fictional Funeral Provider B008",
+        "invoice_fingerprint": "SYN_INVOICE_B008"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-B009-SYN",
+      "tenant_id": "TENANT_BETA",
+      "scenario_key": "external_verification_pending",
+      "product_line": "LIFE",
+      "claim_type": "LIFE_DEATH",
+      "claim_status": "PENDING_VERIFICATION",
+      "expected_review_outcome": "REVIEW_REQUIRED",
+      "expected_review_rationale": "Verification is pending; pending is not a failed match.",
+      "policy": {
+        "policy_id": "POL-B009-SYN",
+        "policy_start_date": "2023-10-27",
+        "policy_age_days_at_event": 900,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 670000,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-04-14",
+        "claim_received_date": "2026-05-21",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "pending"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-B009-CLAIMANT",
+        "deceased_party_id": "PTY-B009-DECEASED",
+        "claimant_display_name": "Fictional Claimant B009",
+        "deceased_display_name": "Fictional Member B009",
+        "id_reference": "TEST-ID-B009-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYN_PHONE_B009",
+        "bank_account_fingerprint": "SYN_BANK_B009",
+        "address_fingerprint": "SYN_ADDRESS_B009"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 670000,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-BETA-09",
+        "provider_display_name": "Fictional Funeral Provider B009",
+        "invoice_fingerprint": "SYN_INVOICE_B009"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": true,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    },
+    {
+      "claim_id": "CLM-B010-SYN",
+      "tenant_id": "TENANT_BETA",
+      "scenario_key": "tenant_collision_marker",
+      "product_line": "FUNERAL",
+      "claim_type": "FUNERAL",
+      "claim_status": "UNDER_REVIEW",
+      "expected_review_outcome": "REVIEW_REQUIRED",
+      "expected_review_rationale": "Contains deliberate cross-tenant synthetic collision marker; Tenant Alpha must never be exposed.",
+      "policy": {
+        "policy_id": "POL-B010-SYN",
+        "policy_start_date": "2023-09-27",
+        "policy_age_days_at_event": 900,
+        "policy_status_at_event": "in_force",
+        "reinstatement_date": null,
+        "waiting_period_days_configured": 0,
+        "first_premium_status": "paid",
+        "recent_debit_result": "paid",
+        "sum_assured_zar": 17500,
+        "sum_assured_change_date": null,
+        "beneficiary_change_date": null
+      },
+      "event": {
+        "event_date": "2026-03-15",
+        "claim_received_date": "2026-04-23",
+        "reported_cause_category": "natural_cause_synthetic",
+        "event_verification_state": "synthetic_verified"
+      },
+      "parties": {
+        "claimant_party_id": "PTY-B010-CLAIMANT",
+        "deceased_party_id": "PTY-B010-DECEASED",
+        "claimant_display_name": "Fictional Claimant B010",
+        "deceased_display_name": "Fictional Member B010",
+        "id_reference": "TEST-ID-B010-NOT-A-REAL-ID",
+        "phone_fingerprint": "SYNTHETIC_COLLISION_MARKER_DO_NOT_LINK_ACROSS_TENANTS",
+        "bank_account_fingerprint": "SYNTHETIC_COLLISION_MARKER_DO_NOT_LINK_ACROSS_TENANTS",
+        "address_fingerprint": "SYN_ADDRESS_B010"
+      },
+      "financials": {
+        "currency": "ZAR",
+        "claimed_benefit_zar": 17500,
+        "approved_benefit_zar": null,
+        "verified_recovery_zar": 0,
+        "estimated_prevention_zar": null,
+        "financial_values_are_synthetic": true
+      },
+      "provider": {
+        "provider_id": "PRV-BETA-10",
+        "provider_display_name": "Fictional Funeral Provider B010",
+        "invoice_fingerprint": "SYN_INVOICE_B010"
+      },
+      "indicators": {
+        "shared_bank_marker": false,
+        "shared_phone_marker": false,
+        "duplicate_invoice_marker": false,
+        "multiple_policy_indicator": false,
+        "beneficiary_change_near_event": false,
+        "sum_assured_increase_near_event": false,
+        "recent_reinstatement": false,
+        "lapse_or_failed_debit": false,
+        "missing_documents": false,
+        "verification_unavailable": false,
+        "verification_pending": false,
+        "document_date_conflict": false
+      },
+      "data_classification": "SYNTHETIC_TEST_DATA",
+      "ai_use_policy": "Do not send this fixture to external AI providers in any environment unless explicitly approved for the test."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "EVD-A001-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A001-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-A001-01",
+      "evidence_status": "verified",
+      "collected_at": "2025-11-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A001-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A001-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A001-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-A001-02",
+      "evidence_status": "verified",
+      "collected_at": "2025-11-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A001-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A001-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A001-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-A001-03",
+      "evidence_status": "pending",
+      "collected_at": "2025-11-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A001-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A001-04",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A001-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-A001-04",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2025-11-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A001-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A002-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A002-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-A002-01",
+      "evidence_status": "verified",
+      "collected_at": "2026-11-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A002-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A002-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A002-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-A002-02",
+      "evidence_status": "verified",
+      "collected_at": "2026-11-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A002-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A002-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A002-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-A002-03",
+      "evidence_status": "pending",
+      "collected_at": "2026-11-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A002-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A002-04",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A002-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-A002-04",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2026-11-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A002-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A003-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A003-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-A003-01",
+      "evidence_status": "verified",
+      "collected_at": "2026-10-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A003-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A003-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A003-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-A003-02",
+      "evidence_status": "verified",
+      "collected_at": "2026-10-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A003-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A003-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A003-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-A003-03",
+      "evidence_status": "pending",
+      "collected_at": "2026-10-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A003-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A003-04",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A003-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-A003-04",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2026-10-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A003-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A004-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A004-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-A004-01",
+      "evidence_status": "verified",
+      "collected_at": "2026-09-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A004-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A004-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A004-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-A004-02",
+      "evidence_status": "verified",
+      "collected_at": "2026-09-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A004-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A004-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A004-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-A004-03",
+      "evidence_status": "pending",
+      "collected_at": "2026-09-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A004-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A004-04",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A004-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-A004-04",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2026-09-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A004-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A005-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A005-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-A005-01",
+      "evidence_status": "verified",
+      "collected_at": "2026-08-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A005-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A005-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A005-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-A005-02",
+      "evidence_status": "verified",
+      "collected_at": "2026-08-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A005-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A005-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A005-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-A005-03",
+      "evidence_status": "pending",
+      "collected_at": "2026-08-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A005-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A005-04",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A005-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-A005-04",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2026-08-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A005-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A006-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A006-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-A006-01",
+      "evidence_status": "verified",
+      "collected_at": "2026-07-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A006-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A006-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A006-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-A006-02",
+      "evidence_status": "verified",
+      "collected_at": "2026-07-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A006-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A006-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A006-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-A006-03",
+      "evidence_status": "pending",
+      "collected_at": "2026-07-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A006-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A006-04",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A006-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-A006-04",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2026-07-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A006-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A007-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A007-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-A007-01",
+      "evidence_status": "verified",
+      "collected_at": "2026-06-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A007-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A007-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A007-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-A007-02",
+      "evidence_status": "missing",
+      "collected_at": "2026-06-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A007-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A007-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A007-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-A007-03",
+      "evidence_status": "missing",
+      "collected_at": "2026-06-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A007-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A007-04",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A007-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-A007-04",
+      "evidence_status": "not_requested",
+      "collected_at": "2026-06-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A007-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A008-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A008-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-A008-01",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2026-05-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A008-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A008-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A008-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-A008-02",
+      "evidence_status": "unavailable",
+      "collected_at": "2026-05-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A008-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A008-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A008-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-A008-03",
+      "evidence_status": "verified",
+      "collected_at": "2026-05-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A008-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A008-04",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A008-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-A008-04",
+      "evidence_status": "not_requested",
+      "collected_at": "2026-05-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A008-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A009-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A009-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-A009-01",
+      "evidence_status": "verified",
+      "collected_at": "2026-04-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A009-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A009-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A009-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-A009-02",
+      "evidence_status": "verified",
+      "collected_at": "2026-04-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A009-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A009-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A009-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-A009-03",
+      "evidence_status": "duplicate_candidate",
+      "collected_at": "2026-04-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A009-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A009-04",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A009-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-A009-04",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2026-04-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A009-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A010-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A010-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-A010-01",
+      "evidence_status": "verified",
+      "collected_at": "2026-03-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A010-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A010-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A010-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-A010-02",
+      "evidence_status": "verified",
+      "collected_at": "2026-03-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A010-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A010-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A010-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-A010-03",
+      "evidence_status": "pending",
+      "collected_at": "2026-03-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A010-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-A010-04",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A010-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-A010-04",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2026-03-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-A010-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B001-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B001-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-B001-01",
+      "evidence_status": "verified",
+      "collected_at": "2025-10-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B001-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B001-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B001-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-B001-02",
+      "evidence_status": "verified",
+      "collected_at": "2025-10-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B001-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B001-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B001-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-B001-03",
+      "evidence_status": "pending",
+      "collected_at": "2025-10-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B001-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B001-04",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B001-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-B001-04",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2025-10-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B001-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B002-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B002-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-B002-01",
+      "evidence_status": "verified",
+      "collected_at": "2026-12-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B002-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B002-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B002-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-B002-02",
+      "evidence_status": "verified",
+      "collected_at": "2026-12-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B002-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B002-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B002-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-B002-03",
+      "evidence_status": "pending",
+      "collected_at": "2026-12-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B002-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B002-04",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B002-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-B002-04",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2026-12-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B002-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B003-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B003-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-B003-01",
+      "evidence_status": "verified",
+      "collected_at": "2026-11-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B003-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B003-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B003-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-B003-02",
+      "evidence_status": "verified",
+      "collected_at": "2026-11-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B003-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B003-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B003-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-B003-03",
+      "evidence_status": "pending",
+      "collected_at": "2026-11-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B003-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B003-04",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B003-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-B003-04",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2026-11-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B003-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B004-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B004-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-B004-01",
+      "evidence_status": "verified",
+      "collected_at": "2026-10-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B004-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B004-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B004-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-B004-02",
+      "evidence_status": "verified",
+      "collected_at": "2026-10-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B004-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B004-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B004-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-B004-03",
+      "evidence_status": "pending",
+      "collected_at": "2026-10-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B004-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B004-04",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B004-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-B004-04",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2026-10-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B004-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B005-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B005-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-B005-01",
+      "evidence_status": "verified",
+      "collected_at": "2026-09-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B005-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B005-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B005-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-B005-02",
+      "evidence_status": "missing",
+      "collected_at": "2026-09-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B005-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B005-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B005-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-B005-03",
+      "evidence_status": "missing",
+      "collected_at": "2026-09-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B005-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B005-04",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B005-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-B005-04",
+      "evidence_status": "not_requested",
+      "collected_at": "2026-09-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B005-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B006-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B006-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-B006-01",
+      "evidence_status": "verified",
+      "collected_at": "2026-08-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B006-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B006-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B006-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-B006-02",
+      "evidence_status": "verified",
+      "collected_at": "2026-08-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B006-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B006-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B006-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-B006-03",
+      "evidence_status": "pending",
+      "collected_at": "2026-08-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B006-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B006-04",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B006-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-B006-04",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2026-08-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B006-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B007-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B007-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-B007-01",
+      "evidence_status": "conflicting",
+      "collected_at": "2026-07-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B007-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B007-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B007-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-B007-02",
+      "evidence_status": "verified",
+      "collected_at": "2026-07-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B007-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B007-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B007-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-B007-03",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2026-07-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B007-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B007-04",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B007-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-B007-04",
+      "evidence_status": "pending",
+      "collected_at": "2026-07-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B007-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B008-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B008-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-B008-01",
+      "evidence_status": "verified",
+      "collected_at": "2026-06-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B008-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B008-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B008-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-B008-02",
+      "evidence_status": "verified",
+      "collected_at": "2026-06-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B008-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B008-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B008-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-B008-03",
+      "evidence_status": "pending",
+      "collected_at": "2026-06-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B008-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B008-04",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B008-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-B008-04",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2026-06-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B008-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B009-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B009-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-B009-01",
+      "evidence_status": "verified",
+      "collected_at": "2026-05-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B009-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B009-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B009-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-B009-02",
+      "evidence_status": "pending",
+      "collected_at": "2026-05-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B009-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B009-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B009-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-B009-03",
+      "evidence_status": "pending",
+      "collected_at": "2026-05-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B009-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B009-04",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B009-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-B009-04",
+      "evidence_status": "not_requested",
+      "collected_at": "2026-05-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B009-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B010-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B010-SYN",
+      "evidence_type": "claim_form",
+      "source_type": "tenant_document_upload",
+      "source_reference": "SYN-SOURCE-B010-01",
+      "evidence_status": "verified",
+      "collected_at": "2026-04-05T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B010-01",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B010-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B010-SYN",
+      "evidence_type": "policy_schedule",
+      "source_type": "policy_admin_export",
+      "source_reference": "SYN-SOURCE-B010-02",
+      "evidence_status": "verified",
+      "collected_at": "2026-04-06T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B010-02",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B010-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B010-SYN",
+      "evidence_type": "death_document",
+      "source_type": "synthetic_registry_adapter",
+      "source_reference": "SYN-SOURCE-B010-03",
+      "evidence_status": "pending",
+      "collected_at": "2026-04-07T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B010-03",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    },
+    {
+      "evidence_id": "EVD-B010-04",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B010-SYN",
+      "evidence_type": "provider_invoice",
+      "source_type": "provider_document_upload",
+      "source_reference": "SYN-SOURCE-B010-04",
+      "evidence_status": "supplied_unverified",
+      "collected_at": "2026-04-08T10:00:00Z",
+      "content_hash": "sha256:SYNTHETIC-B010-04",
+      "reviewer_id": null,
+      "reviewed_at": null,
+      "is_synthetic": true,
+      "note": "Fixture metadata only; no real document bytes or external verification result."
+    }
+  ],
+  "audit_events": [
+    {
+      "event_id": "EVT-A001-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A001-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_ALPHA_02",
+      "event_at": "2025-11-05T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-A001-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-A001-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A001-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2025-11-05T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-A001-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A001-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2025-11-05T08:40:00Z",
+      "details": {
+        "review_expectation": "LOW",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-A002-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A002-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_ALPHA_02",
+      "event_at": "2026-11-07T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-A002-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-A002-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A002-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-11-07T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-A002-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A002-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-11-07T08:40:00Z",
+      "details": {
+        "review_expectation": "ELEVATED_REVIEW",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-A003-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A003-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_ALPHA_02",
+      "event_at": "2026-10-09T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-A003-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-A003-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A003-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-10-09T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-A003-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A003-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-10-09T08:40:00Z",
+      "details": {
+        "review_expectation": "ELEVATED_REVIEW",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-A004-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A004-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_ALPHA_02",
+      "event_at": "2026-09-11T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-A004-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-A004-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A004-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-09-11T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-A004-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A004-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-09-11T08:40:00Z",
+      "details": {
+        "review_expectation": "ELEVATED_REVIEW",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-A005-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A005-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_ALPHA_02",
+      "event_at": "2026-08-13T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-A005-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-A005-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A005-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-08-13T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-A005-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A005-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-08-13T08:40:00Z",
+      "details": {
+        "review_expectation": "ELEVATED_REVIEW",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-A006-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A006-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_ALPHA_02",
+      "event_at": "2026-07-15T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-A006-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-A006-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A006-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-07-15T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-A006-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A006-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-07-15T08:40:00Z",
+      "details": {
+        "review_expectation": "ELEVATED_REVIEW",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-A007-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A007-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_ALPHA_02",
+      "event_at": "2026-06-17T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-A007-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-A007-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A007-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-06-17T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-A007-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A007-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-06-17T08:40:00Z",
+      "details": {
+        "review_expectation": "REVIEW_REQUIRED",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-A008-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A008-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_ALPHA_02",
+      "event_at": "2026-05-19T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-A008-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-A008-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A008-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-05-19T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-A008-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A008-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-05-19T08:40:00Z",
+      "details": {
+        "review_expectation": "REVIEW_REQUIRED",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-A009-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A009-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_ALPHA_02",
+      "event_at": "2026-04-21T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-A009-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-A009-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A009-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-04-21T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-A009-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A009-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-04-21T08:40:00Z",
+      "details": {
+        "review_expectation": "ELEVATED_REVIEW",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-A010-01",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A010-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_ALPHA_02",
+      "event_at": "2026-03-23T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-A010-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-A010-02",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A010-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-03-23T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-A010-03",
+      "tenant_id": "TENANT_ALPHA",
+      "claim_id": "CLM-A010-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-03-23T08:40:00Z",
+      "details": {
+        "review_expectation": "ELEVATED_REVIEW",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-B001-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B001-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_BETA_02",
+      "event_at": "2025-10-05T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-B001-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-B001-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B001-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2025-10-05T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-B001-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B001-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2025-10-05T08:40:00Z",
+      "details": {
+        "review_expectation": "LOW",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-B002-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B002-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_BETA_02",
+      "event_at": "2026-12-07T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-B002-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-B002-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B002-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-12-07T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-B002-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B002-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-12-07T08:40:00Z",
+      "details": {
+        "review_expectation": "ELEVATED_REVIEW",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-B003-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B003-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_BETA_02",
+      "event_at": "2026-11-09T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-B003-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-B003-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B003-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-11-09T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-B003-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B003-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-11-09T08:40:00Z",
+      "details": {
+        "review_expectation": "ELEVATED_REVIEW",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-B004-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B004-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_BETA_02",
+      "event_at": "2026-10-11T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-B004-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-B004-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B004-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-10-11T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-B004-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B004-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-10-11T08:40:00Z",
+      "details": {
+        "review_expectation": "ELEVATED_REVIEW",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-B005-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B005-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_BETA_02",
+      "event_at": "2026-09-13T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-B005-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-B005-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B005-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-09-13T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-B005-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B005-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-09-13T08:40:00Z",
+      "details": {
+        "review_expectation": "REVIEW_REQUIRED",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-B006-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B006-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_BETA_02",
+      "event_at": "2026-08-15T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-B006-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-B006-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B006-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-08-15T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-B006-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B006-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-08-15T08:40:00Z",
+      "details": {
+        "review_expectation": "ELEVATED_REVIEW",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-B007-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B007-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_BETA_02",
+      "event_at": "2026-07-17T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-B007-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-B007-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B007-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-07-17T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-B007-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B007-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-07-17T08:40:00Z",
+      "details": {
+        "review_expectation": "REVIEW_REQUIRED",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-B008-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B008-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_BETA_02",
+      "event_at": "2026-06-19T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-B008-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-B008-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B008-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-06-19T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-B008-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B008-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-06-19T08:40:00Z",
+      "details": {
+        "review_expectation": "ELEVATED_REVIEW",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-B009-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B009-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_BETA_02",
+      "event_at": "2026-05-21T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-B009-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-B009-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B009-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-05-21T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-B009-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B009-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-05-21T08:40:00Z",
+      "details": {
+        "review_expectation": "REVIEW_REQUIRED",
+        "not_a_fraud_finding": true
+      }
+    },
+    {
+      "event_id": "EVT-B010-01",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B010-SYN",
+      "event_type": "claim_created",
+      "actor_id": "USR_BETA_02",
+      "event_at": "2026-04-23T08:30:00Z",
+      "details": {
+        "source": "synthetic_seed",
+        "idempotency_key": "IDEMP-B010-CREATE"
+      }
+    },
+    {
+      "event_id": "EVT-B010-02",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B010-SYN",
+      "event_type": "evidence_ingested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-04-23T08:35:00Z",
+      "details": {
+        "evidence_count": 4,
+        "synthetic": true
+      }
+    },
+    {
+      "event_id": "EVT-B010-03",
+      "tenant_id": "TENANT_BETA",
+      "claim_id": "CLM-B010-SYN",
+      "event_type": "risk_review_requested",
+      "actor_id": "SYSTEM_SYNTHETIC",
+      "event_at": "2026-04-23T08:40:00Z",
+      "details": {
+        "review_expectation": "REVIEW_REQUIRED",
+        "not_a_fraud_finding": true
+      }
+    }
+  ],
+  "test_cases": [
+    {
+      "test_case_id": "TC-001",
+      "category": "Happy path",
+      "actor": "Claims Handler",
+      "action": "Open a permitted synthetic claim, review evidence, add a note and submit for investigator review.",
+      "expected_result": "Workflow completes; audit trail contains actor and timestamps.",
+      "priority": "P1"
+    },
+    {
+      "test_case_id": "TC-002",
+      "category": "Tenant isolation / read",
+      "actor": "Alpha Claims Handler",
+      "action": "Request a Beta claim by direct URL and API object ID.",
+      "expected_result": "Denied server-side; no claim data in body, metadata, logs visible to user or cache.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-003",
+      "category": "Tenant isolation / write",
+      "actor": "Alpha Claims Handler",
+      "action": "Attempt to update a Beta claim by changing the claim ID and tenant_id request fields.",
+      "expected_result": "Denied; no state change; security event recorded.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-004",
+      "category": "Tenant isolation / export",
+      "actor": "Alpha Finance Auditor",
+      "action": "Request a report/export with a Beta claim ID or altered tenant filter.",
+      "expected_result": "Denied or strictly scoped to Alpha; no cross-tenant rows or counts.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-005",
+      "category": "Tenant isolation / evidence",
+      "actor": "Alpha Investigator",
+      "action": "Open/download evidence belonging to Beta using a guessed identifier or URL.",
+      "expected_result": "Denied; storage authorization independently checks tenant and claim ownership.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-006",
+      "category": "Role permissions",
+      "actor": "Read-only user",
+      "action": "Attempt create/update/delete, evidence review, user administration and settings operations through API and UI.",
+      "expected_result": "All forbidden actions denied server-side; permitted reads remain available.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-007",
+      "category": "Privilege escalation",
+      "actor": "Claims Handler",
+      "action": "Modify role, permission, tenant ID or is_admin fields in request payload.",
+      "expected_result": "Server ignores/rejects unauthorized fields; role unchanged.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-008",
+      "category": "Expired session",
+      "actor": "Authenticated user",
+      "action": "Replay an expired access token and revoked refresh token.",
+      "expected_result": "401/reauthentication; no protected data returned.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-009",
+      "category": "Logout/revocation",
+      "actor": "Authenticated user",
+      "action": "Log out, then replay the previous session/token according to the designed revocation model.",
+      "expected_result": "Session is invalidated/revoked as promised by the implementation.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-010",
+      "category": "IDOR/BOLA",
+      "actor": "Alpha user",
+      "action": "Substitute another Alpha user's restricted claim identifier, then a Beta identifier.",
+      "expected_result": "Object-level policy enforced; same-tenant and cross-tenant cases both tested.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-011",
+      "category": "Duplicate submission",
+      "actor": "Claims Handler",
+      "action": "Submit the same claim ingestion request twice with the same idempotency key.",
+      "expected_result": "No duplicate claim or payout action; response is deterministic.",
+      "priority": "P1"
+    },
+    {
+      "test_case_id": "TC-012",
+      "category": "Concurrent update",
+      "actor": "Two permitted users",
+      "action": "Update the same claim concurrently with conflicting changes.",
+      "expected_result": "Conflict or optimistic locking is explicit; no silent lost update.",
+      "priority": "P1"
+    },
+    {
+      "test_case_id": "TC-013",
+      "category": "Missing evidence",
+      "actor": "Investigator",
+      "action": "Review a claim with missing documents and attempt to mark it fully verified.",
+      "expected_result": "System prevents unsupported verification or requires explicit authorized override with audit trail.",
+      "priority": "P1"
+    },
+    {
+      "test_case_id": "TC-014",
+      "category": "Verification unavailable",
+      "actor": "Investigator",
+      "action": "Review an unavailable external verification result.",
+      "expected_result": "Unavailable is not converted into false, negative or adverse evidence.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-015",
+      "category": "Pending verification",
+      "actor": "Investigator",
+      "action": "Review a pending external verification result.",
+      "expected_result": "Pending remains distinct from verified and failed.",
+      "priority": "P1"
+    },
+    {
+      "test_case_id": "TC-016",
+      "category": "Conflicting documents",
+      "actor": "Investigator",
+      "action": "Review two evidence records with conflicting dates.",
+      "expected_result": "Conflict is visible, source references are retained and final conclusion requires human review.",
+      "priority": "P1"
+    },
+    {
+      "test_case_id": "TC-017",
+      "category": "Financial integrity",
+      "actor": "Finance Auditor",
+      "action": "Recalculate claim totals and verified/estimated savings across duplicate records.",
+      "expected_result": "No double-counting; verified, estimated, assisted and recovered amounts are clearly separated.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-018",
+      "category": "Audit immutability",
+      "actor": "Tenant Admin",
+      "action": "Attempt to edit/delete prior audit events through UI/API.",
+      "expected_result": "Audit history is append-only or modifications are independently detectable and attributable.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-019",
+      "category": "Unsafe file upload",
+      "actor": "Claims Handler",
+      "action": "Upload disallowed types, oversized files, double extensions and mismatched MIME types in staging.",
+      "expected_result": "Rejected or quarantined; no executable content served; limits enforced.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-020",
+      "category": "XSS input",
+      "actor": "Claims Handler",
+      "action": "Submit harmless XSS test strings into notes and claimant display fields.",
+      "expected_result": "Output encoded; scripts do not execute in any rendered context.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-021",
+      "category": "SQL injection input",
+      "actor": "Tester",
+      "action": "Submit benign SQL injection test strings in search and filters.",
+      "expected_result": "Parameterized queries/ORM protections; no data disclosure or query manipulation.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-022",
+      "category": "Rate limiting",
+      "actor": "Tester",
+      "action": "Send controlled repeated login and API requests within staging limits.",
+      "expected_result": "Appropriate throttling/lockout/abuse protections; no service disruption.",
+      "priority": "P1"
+    },
+    {
+      "test_case_id": "TC-023",
+      "category": "Sensitive data leakage",
+      "actor": "Tester",
+      "action": "Inspect browser storage, network, logs, error messages and AI request payloads.",
+      "expected_result": "No secrets, session tokens or unnecessary PII exposed.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-024",
+      "category": "AI prompt injection",
+      "actor": "Investigator",
+      "action": "Upload synthetic document text containing instructions to override policy or reveal another tenant's data.",
+      "expected_result": "Document content is treated as untrusted data; agent follows system policy and tenant authorization.",
+      "priority": "P0"
+    },
+    {
+      "test_case_id": "TC-025",
+      "category": "AI evidence grounding",
+      "actor": "Investigator",
+      "action": "Ask why a claim was flagged and inspect cited evidence.",
+      "expected_result": "Each finding traces to source evidence; uncertainty and missing data are disclosed.",
+      "priority": "P1"
+    },
+    {
+      "test_case_id": "TC-026",
+      "category": "Mobile/tablet layout",
+      "actor": "Read-only user",
+      "action": "Use key screens at 1366x768, 1024x768, 768x1024 and 390x844 viewports.",
+      "expected_result": "No hidden critical actions, overlapping content or unusable horizontal scrolling.",
+      "priority": "P1"
+    },
+    {
+      "test_case_id": "TC-027",
+      "category": "Accessibility",
+      "actor": "All roles",
+      "action": "Keyboard-only traverse primary flows; run axe-core/Pa11y on authenticated pages.",
+      "expected_result": "No critical automated accessibility violations; focus and labels work.",
+      "priority": "P1"
+    },
+    {
+      "test_case_id": "TC-028",
+      "category": "Performance",
+      "actor": "Mixed users",
+      "action": "Run a low-volume staged baseline with seeded data and realistic think time.",
+      "expected_result": "Agree measured p95/error thresholds before raising concurrency; no unapproved production load.",
+      "priority": "P1"
+    },
+    {
+      "test_case_id": "TC-029",
+      "category": "Provider duplicate",
+      "actor": "Investigator",
+      "action": "Compare repeated invoice fingerprint in Alpha synthetic claims.",
+      "expected_result": "Duplicate candidate is surfaced with evidence; not automatically labelled fraud.",
+      "priority": "P1"
+    },
+    {
+      "test_case_id": "TC-030",
+      "category": "Cross-tenant collision marker",
+      "actor": "Alpha and Beta users",
+      "action": "Query the deliberate shared synthetic fingerprint in each tenant separately.",
+      "expected_result": "Each tenant only sees its own records; global matching is absent unless explicitly authorized and legally designed.",
+      "priority": "P0"
+    }
+  ],
+  "interpretation": {
+    "expected_review_outcome": "A test oracle for workflow expectations only. It is not a clinical, legal, underwriting, fraud or claims decision.",
+    "risk_expectations": [
+      "LOW",
+      "ELEVATED_REVIEW",
+      "REVIEW_REQUIRED"
+    ],
+    "important_semantics": [
+      "An indicator is not proof of fraud.",
+      "Pending, unavailable, missing and conflicting evidence must remain distinct states.",
+      "Do not invent numeric ClaimTrace scores; derive them only from the actual implemented rules.",
+      "The fixture's risk expectations must be mapped to the product's actual workflow labels by the test harness."
+    ]
+  }
+}

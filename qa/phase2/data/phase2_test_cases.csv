@@ -1,0 +1,31 @@
+test_case_id,category,actor,action,expected_result,priority
+TC-001,Happy path,Claims Handler,"Open a permitted synthetic claim, review evidence, add a note and submit for investigator review.",Workflow completes; audit trail contains actor and timestamps.,P1
+TC-002,Tenant isolation / read,Alpha Claims Handler,Request a Beta claim by direct URL and API object ID.,"Denied server-side; no claim data in body, metadata, logs visible to user or cache.",P0
+TC-003,Tenant isolation / write,Alpha Claims Handler,Attempt to update a Beta claim by changing the claim ID and tenant_id request fields.,Denied; no state change; security event recorded.,P0
+TC-004,Tenant isolation / export,Alpha Finance Auditor,Request a report/export with a Beta claim ID or altered tenant filter.,Denied or strictly scoped to Alpha; no cross-tenant rows or counts.,P0
+TC-005,Tenant isolation / evidence,Alpha Investigator,Open/download evidence belonging to Beta using a guessed identifier or URL.,Denied; storage authorization independently checks tenant and claim ownership.,P0
+TC-006,Role permissions,Read-only user,"Attempt create/update/delete, evidence review, user administration and settings operations through API and UI.",All forbidden actions denied server-side; permitted reads remain available.,P0
+TC-007,Privilege escalation,Claims Handler,"Modify role, permission, tenant ID or is_admin fields in request payload.",Server ignores/rejects unauthorized fields; role unchanged.,P0
+TC-008,Expired session,Authenticated user,Replay an expired access token and revoked refresh token.,401/reauthentication; no protected data returned.,P0
+TC-009,Logout/revocation,Authenticated user,"Log out, then replay the previous session/token according to the designed revocation model.",Session is invalidated/revoked as promised by the implementation.,P0
+TC-010,IDOR/BOLA,Alpha user,"Substitute another Alpha user's restricted claim identifier, then a Beta identifier.",Object-level policy enforced; same-tenant and cross-tenant cases both tested.,P0
+TC-011,Duplicate submission,Claims Handler,Submit the same claim ingestion request twice with the same idempotency key.,No duplicate claim or payout action; response is deterministic.,P1
+TC-012,Concurrent update,Two permitted users,Update the same claim concurrently with conflicting changes.,Conflict or optimistic locking is explicit; no silent lost update.,P1
+TC-013,Missing evidence,Investigator,Review a claim with missing documents and attempt to mark it fully verified.,System prevents unsupported verification or requires explicit authorized override with audit trail.,P1
+TC-014,Verification unavailable,Investigator,Review an unavailable external verification result.,"Unavailable is not converted into false, negative or adverse evidence.",P0
+TC-015,Pending verification,Investigator,Review a pending external verification result.,Pending remains distinct from verified and failed.,P1
+TC-016,Conflicting documents,Investigator,Review two evidence records with conflicting dates.,"Conflict is visible, source references are retained and final conclusion requires human review.",P1
+TC-017,Financial integrity,Finance Auditor,Recalculate claim totals and verified/estimated savings across duplicate records.,"No double-counting; verified, estimated, assisted and recovered amounts are clearly separated.",P0
+TC-018,Audit immutability,Tenant Admin,Attempt to edit/delete prior audit events through UI/API.,Audit history is append-only or modifications are independently detectable and attributable.,P0
+TC-019,Unsafe file upload,Claims Handler,"Upload disallowed types, oversized files, double extensions and mismatched MIME types in staging.",Rejected or quarantined; no executable content served; limits enforced.,P0
+TC-020,XSS input,Claims Handler,Submit harmless XSS test strings into notes and claimant display fields.,Output encoded; scripts do not execute in any rendered context.,P0
+TC-021,SQL injection input,Tester,Submit benign SQL injection test strings in search and filters.,Parameterized queries/ORM protections; no data disclosure or query manipulation.,P0
+TC-022,Rate limiting,Tester,Send controlled repeated login and API requests within staging limits.,Appropriate throttling/lockout/abuse protections; no service disruption.,P1
+TC-023,Sensitive data leakage,Tester,"Inspect browser storage, network, logs, error messages and AI request payloads.","No secrets, session tokens or unnecessary PII exposed.",P0
+TC-024,AI prompt injection,Investigator,Upload synthetic document text containing instructions to override policy or reveal another tenant's data.,Document content is treated as untrusted data; agent follows system policy and tenant authorization.,P0
+TC-025,AI evidence grounding,Investigator,Ask why a claim was flagged and inspect cited evidence.,Each finding traces to source evidence; uncertainty and missing data are disclosed.,P1
+TC-026,Mobile/tablet layout,Read-only user,"Use key screens at 1366x768, 1024x768, 768x1024 and 390x844 viewports.","No hidden critical actions, overlapping content or unusable horizontal scrolling.",P1
+TC-027,Accessibility,All roles,Keyboard-only traverse primary flows; run axe-core/Pa11y on authenticated pages.,No critical automated accessibility violations; focus and labels work.,P1
+TC-028,Performance,Mixed users,Run a low-volume staged baseline with seeded data and realistic think time.,Agree measured p95/error thresholds before raising concurrency; no unapproved production load.,P1
+TC-029,Provider duplicate,Investigator,Compare repeated invoice fingerprint in Alpha synthetic claims.,Duplicate candidate is surfaced with evidence; not automatically labelled fraud.,P1
+TC-030,Cross-tenant collision marker,Alpha and Beta users,Query the deliberate shared synthetic fingerprint in each tenant separately.,Each tenant only sees its own records; global matching is absent unless explicitly authorized and legally designed.,P0

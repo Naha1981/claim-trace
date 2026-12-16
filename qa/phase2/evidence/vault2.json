@@ -1,0 +1,8 @@
+{
+ "id": "SEC-VAULT-01",
+ "title": "Alpha investigator downloads a vault original that exists only in Beta",
+ "betaOnly": "EVD-0007",
+ "expected": "Beta 200; Alpha 404 identical to a made-up id; no Beta bytes",
+ "observed": "ingest 201; Beta own 200; Alpha 404; made-up 404; same body as made-up: true; Beta marker in Alpha reply: false",
+ "verdict": "PASS"
+}

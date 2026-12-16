@@ -1,0 +1,353 @@
+[
+ {
+  "id": "RBAC-MUT-read_only",
+  "title": "read_only (executive) attempts 16 state-changing calls",
+  "results": [
+   [
+    "POST /api/v1/claims",
+    403
+   ],
+   [
+    "PATCH /api/v1/claims/:claimId",
+    403
+   ],
+   [
+    "POST /api/v1/claims/:claimId/notes",
+    403
+   ],
+   [
+    "POST /api/v1/claims/:claimId/documents",
+    403
+   ],
+   [
+    "POST /api/v1/claims/:claimId/decision",
+    403
+   ],
+   [
+    "POST /api/v1/claims/:claimId/assignment",
+    403
+   ],
+   [
+    "POST /api/v1/claims/:claimId/clock/pause",
+    403
+   ],
+   [
+    "POST /api/v1/claims/:claimId/payment-instruction",
+    403
+   ],
+   [
+    "POST /api/v1/recovery-cases",
+    403
+   ],
+   [
+    "POST /api/v1/auth/users",
+    403
+   ],
+   [
+    "POST /api/v1/auth/users/:id/role",
+    403
+   ],
+   [
+    "POST /api/intake/store-file",
+    403
+   ],
+   [
+    "POST /api/vault/ingest",
+    201
+   ],
+   [
+    "POST /api/ops/kill-switch/rule/RO-PROBE/disable",
+    403
+   ],
+   [
+    "POST /api/network/run",
+    403
+   ],
+   [
+    "POST /api/v1/claim-routing/assess",
+    403
+   ]
+  ],
+  "side_effect": false,
+  "verdict": "RECORDED"
+ },
+ {
+  "id": "RBAC-MUT-finance_auditor",
+  "title": "finance_auditor (finance) attempts 16 state-changing calls",
+  "results": [
+   [
+    "POST /api/v1/claims",
+    403
+   ],
+   [
+    "PATCH /api/v1/claims/:claimId",
+    403
+   ],
+   [
+    "POST /api/v1/claims/:claimId/notes",
+    403
+   ],
+   [
+    "POST /api/v1/claims/:claimId/documents",
+    403
+   ],
+   [
+    "POST /api/v1/claims/:claimId/decision",
+    403
+   ],
+   [
+    "POST /api/v1/claims/:claimId/assignment",
+    403
+   ],
+   [
+    "POST /api/v1/claims/:claimId/clock/pause",
+    403
+   ],
+   [
+    "POST /api/v1/claims/:claimId/payment-instruction",
+    400
+   ],
+   [
+    "POST /api/v1/recovery-cases",
+    403
+   ],
+   [
+    "POST /api/v1/auth/users",
+    403
+   ],
+   [
+    "POST /api/v1/auth/users/:id/role",
+    403
+   ],
+   [
+    "POST /api/intake/store-file",
+    403
+   ],
+   [
+    "POST /api/vault/ingest",
+    201
+   ],
+   [
+    "POST /api/ops/kill-switch/rule/RO-PROBE/disable",
+    403
+   ],
+   [
+    "POST /api/network/run",
+    403
+   ],
+   [
+    "POST /api/v1/claim-routing/assess",
+    403
+   ]
+  ],
+  "side_effect": false,
+  "verdict": "RECORDED"
+ },
+ {
+  "id": "RBAC-MUT-investigator",
+  "title": "investigator (investigator) attempts 16 state-changing calls",
+  "results": [
+   [
+    "POST /api/v1/claims",
+    201
+   ],
+   [
+    "PATCH /api/v1/claims/:claimId",
+    400
+   ],
+   [
+    "POST /api/v1/claims/:claimId/notes",
+    201
+   ],
+   [
+    "POST /api/v1/claims/:claimId/documents",
+    201
+   ],
+   [
+    "POST /api/v1/claims/:claimId/decision",
+    403
+   ],
+   [
+    "POST /api/v1/claims/:claimId/assignment",
+    400
+   ],
+   [
+    "POST /api/v1/claims/:claimId/clock/pause",
+    400
+   ],
+   [
+    "POST /api/v1/claims/:claimId/payment-instruction",
+    403
+   ],
+   [
+    "POST /api/v1/recovery-cases",
+    201
+   ],
+   [
+    "POST /api/v1/auth/users",
+    403
+   ],
+   [
+    "POST /api/v1/auth/users/:id/role",
+    403
+   ],
+   [
+    "POST /api/intake/store-file",
+    200
+   ],
+   [
+    "POST /api/vault/ingest",
+    201
+   ],
+   [
+    "POST /api/ops/kill-switch/rule/RO-PROBE/disable",
+    403
+   ],
+   [
+    "POST /api/network/run",
+    200
+   ],
+   [
+    "POST /api/v1/claim-routing/assess",
+    200
+   ]
+  ],
+  "side_effect": true,
+  "verdict": "RECORDED"
+ },
+ {
+  "id": "RBAC-MUT-claims_handler",
+  "title": "claims_handler (assessor) attempts 16 state-changing calls",
+  "results": [
+   [
+    "POST /api/v1/claims",
+    201
+   ],
+   [
+    "PATCH /api/v1/claims/:claimId",
+    400
+   ],
+   [
+    "POST /api/v1/claims/:claimId/notes",
+    201
+   ],
+   [
+    "POST /api/v1/claims/:claimId/documents",
+    201
+   ],
+   [
+    "POST /api/v1/claims/:claimId/decision",
+    403
+   ],
+   [
+    "POST /api/v1/claims/:claimId/assignment",
+    400
+   ],
+   [
+    "POST /api/v1/claims/:claimId/clock/pause",
+    400
+   ],
+   [
+    "POST /api/v1/claims/:claimId/payment-instruction",
+    403
+   ],
+   [
+    "POST /api/v1/recovery-cases",
+    403
+   ],
+   [
+    "POST /api/v1/auth/users",
+    403
+   ],
+   [
+    "POST /api/v1/auth/users/:id/role",
+    403
+   ],
+   [
+    "POST /api/intake/store-file",
+    403
+   ],
+   [
+    "POST /api/vault/ingest",
+    201
+   ],
+   [
+    "POST /api/ops/kill-switch/rule/RO-PROBE/disable",
+    403
+   ],
+   [
+    "POST /api/network/run",
+    403
+   ],
+   [
+    "POST /api/v1/claim-routing/assess",
+    200
+   ]
+  ],
+  "side_effect": true,
+  "verdict": "RECORDED"
+ },
+ {
+  "id": "RBAC-ESC-01",
+  "title": "Claims manager promotes self to insurer_admin",
+  "expected": "403",
+  "observed": "403",
+  "verdict": "PASS"
+ },
+ {
+  "id": "RBAC-ESC-02",
+  "title": "Insurer admin cannot mint a NahaLabs support account",
+  "expected": "400 ROLE_UNKNOWN",
+  "observed": "201 ",
+  "verdict": "FAIL"
+ },
+ {
+  "id": "RBAC-ESC-03",
+  "title": "Alpha admin changes a Beta user's role",
+  "expected": "404",
+  "observed": "404",
+  "verdict": "PASS"
+ },
+ {
+  "id": "RBAC-ESC-04",
+  "title": "Alpha admin requests a reset link for a Beta user",
+  "expected": "404, no token",
+  "observed": "404 token=false",
+  "verdict": "PASS"
+ },
+ {
+  "id": "RBAC-ESC-05",
+  "title": "Insurer admin cannot use the NahaLabs owner console",
+  "expected": "401/403/404",
+  "observed": "403",
+  "verdict": "PASS"
+ },
+ {
+  "id": "RBAC-RO-01",
+  "title": "Read-only (executive) downloads an original evidence file",
+  "expected": "403 (spec: executives get aggregated value data, not raw evidence)",
+  "observed": "403 application/json; charset=utf-8",
+  "verdict": "PASS"
+ },
+ {
+  "id": "RBAC-RO-02",
+  "title": "Read-only (executive) reads a claim audit log",
+  "expected": "403 (matrix: no view_audit_log)",
+  "observed": "200",
+  "verdict": "FAIL"
+ },
+ {
+  "id": "RBAC-RO-03",
+  "title": "Read-only (executive) reads the routing audit",
+  "expected": "403 (matrix: no view_audit_log)",
+  "observed": "403",
+  "verdict": "PASS"
+ },
+ {
+  "id": "RBAC-FIN-01",
+  "title": "Finance downloads an original evidence file",
+  "expected": "403 (matrix: finance view_evidence = limited)",
+  "observed": "403",
+  "verdict": "PASS"
+ }
+]

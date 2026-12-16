@@ -1,0 +1,29 @@
+{
+ "role": "ct_app (application role, non-superuser, no BYPASSRLS)",
+ "scope": "app.org_id = Alpha",
+ "results": {
+  "cross_org_insert": "refused by RLS policy audit_log_org_scope"
+ },
+ "note": "All statements inside a transaction that was rolled back.",
+ "privileges": [
+  {
+   "t": "audit_log",
+   "upd": true,
+   "del": true,
+   "owner": "ct_app"
+  },
+  {
+   "t": "identity_audit",
+   "upd": true,
+   "del": true,
+   "owner": "ct_app"
+  },
+  {
+   "t": "workspace_state",
+   "upd": true,
+   "del": true,
+   "owner": "ct_app"
+  }
+ ],
+ "triggers_on_audit_tables": "none (information_schema.triggers empty)"
+}

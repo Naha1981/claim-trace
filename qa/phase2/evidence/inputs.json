@@ -1,0 +1,114 @@
+[
+ {
+  "id": "INP-XSS-01",
+  "title": "Script payload in a claim note",
+  "expected": "stored as text; reply is JSON with nosniff",
+  "observed": "201; content-type application/json; charset=utf-8; nosniff=nosniff",
+  "verdict": "PASS"
+ },
+ {
+  "id": "INP-XSS-02",
+  "title": "Script payload as a claim name and file name in an upload",
+  "expected": "stored as text (rendered escaped in the UI, checked in the UX run)",
+  "observed": "200 stored=0",
+  "verdict": "RECORDED"
+ },
+ {
+  "id": "INP-XSS-03",
+  "title": "Content-Security-Policy on the app shell",
+  "expected": "CSP restricts scripts (script-src or default-src present, no 'unsafe-inline' for scripts)",
+  "observed": "frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
+  "verdict": "FAIL"
+ },
+ {
+  "id": "INP-HDR-01",
+  "title": "Security headers on the app shell",
+  "expected": "HSTS (prod), frame-ancestors/X-Frame-Options, nosniff, referrer-policy",
+  "observed": "hsts=none; xfo=SAMEORIGIN; nosniff=nosniff; referrer=same-origin",
+  "verdict": "RECORDED"
+ },
+ {
+  "id": "INP-SQL-01",
+  "title": "SQL injection strings in ids and filters",
+  "expected": "404 / 400 / empty, never 500 or extra rows",
+  "observed": "ids -> 404,404,404; filter -> 200 items=0",
+  "verdict": "PASS"
+ },
+ {
+  "id": "INP-PT-01",
+  "title": "File name '../../../../etc/passwd' on evidence upload",
+  "expected": "stored under a safe name; download filename has no path; nothing written outside the data folder",
+  "observed": "400; download disposition=undefined; files named *passwd* on disk: 0",
+  "verdict": "PASS"
+ },
+ {
+  "id": "INP-PT-02",
+  "title": "Traversal in evidence ids",
+  "expected": "404, never file contents",
+  "observed": "vault 404; maps 404; root: false",
+  "verdict": "PASS"
+ },
+ {
+  "id": "INP-UP-01",
+  "title": "HTML file renamed .pdf",
+  "expected": "refused, or served only as a download (attachment, nosniff, non-HTML type)",
+  "observed": "400 PDF signature (%PDF-) verification failed.; download type=- disposition=- nosniff=-",
+  "verdict": "PASS"
+ },
+ {
+  "id": "INP-UP-02",
+  "title": "Windows executable (MZ header) as evidence",
+  "expected": "refused",
+  "observed": "400 Unsupported file format. Allowed formats: PDF, PNG, JPEG, WebP, MP4, CSV, JSON, TXT.",
+  "verdict": "PASS"
+ },
+ {
+  "id": "INP-UP-03",
+  "title": "30 MB upload",
+  "expected": "413 (size cap), server stays up",
+  "observed": "413 The request is too large. Send less data at a time.",
+  "verdict": "PASS"
+ },
+ {
+  "id": "INP-UP-04",
+  "title": "Server still healthy after oversized upload",
+  "expected": "200",
+  "observed": "200",
+  "verdict": "PASS"
+ },
+ {
+  "id": "INP-UP-05",
+  "title": "Malformed base64 claims file",
+  "expected": "refused with a message that says the file could not be read (400)",
+  "observed": "422 x.csv has a header line but no claim rows under it. Nothing was added.",
+  "verdict": "FAIL"
+ },
+ {
+  "id": "INP-UP-06",
+  "title": "Spreadsheet formula in a claim name (CSV injection on export)",
+  "expected": "stored; exports neutralise leading = + - @",
+  "observed": "200 stored=0 (export neutralisation checked by code review)",
+  "verdict": "RECORDED"
+ },
+ {
+  "id": "INP-SSRF-01",
+  "title": "External research asked to fetch cloud metadata / localhost",
+  "expected": "refused (allow-list), no internal content returned",
+  "observed": "metadata 400 Choose a public URL on the selected approved source.; localhost 400 Choose a public URL on the selected approved source.",
+  "verdict": "PASS"
+ },
+ {
+  "id": "INP-AUD-01",
+  "title": "Delete / edit audit logs through the API",
+  "expected": "no such route (404/405)",
+  "observed": "404,404,404",
+  "verdict": "PASS"
+ },
+ {
+  "id": "INP-AUD-02",
+  "title": "Evidence vault hash chain verifies",
+  "expected": "vault_verification ok",
+  "observed": "{\"merkle_root\":\"df06add9bbdcce8f0fad7b5348689aedd9f1c8ce970553e15fb5878cbb04202c\",\"valid\":true,\"checked_count\":6,\"failed_index\":null,\"failed_evidence_id\":null,\"",
+  "verdict": "PASS"
+ }
+]

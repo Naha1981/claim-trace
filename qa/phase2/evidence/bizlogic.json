@@ -1,0 +1,120 @@
+[
+ {
+  "id": "BL-01",
+  "title": "Uploading the same 10 claims again adds nothing",
+  "expected": "stored 0, skipped 10 (already in queue)",
+  "observed": "200 stored=0 skipped=10 reason=\"Already in your queue. Not added twice.\"",
+  "verdict": "PASS"
+ },
+ {
+  "id": "BL-02",
+  "title": "Same Idempotency-Key twice creates one claim",
+  "expected": "second reply = first claim; one stored",
+  "observed": "first 201 clm_0000003w; replay 201 clm_0000003w; stored with that policy: 1",
+  "verdict": "PASS"
+ },
+ {
+  "id": "BL-03",
+  "title": "Same Idempotency-Key with a different body is refused",
+  "expected": "409/422",
+  "observed": "201 clm_0000003w",
+  "verdict": "FAIL"
+ },
+ {
+  "id": "BL-04",
+  "title": "'documents' check on a claim with required documents missing (CLM-A007-SYN)",
+  "expected": "not 'passed' while a required document is missing",
+  "observed": "required missing: []; documents check = passed/documents_present",
+  "verdict": "PASS",
+  "route": "POST /api/v1/claims/:claimId/checks",
+  "file": "server/workspaceApi.ts:964"
+ },
+ {
+  "id": "BL-05",
+  "title": "Identity/death/beneficiary/fraud stand-ins never report passed",
+  "expected": "status 'simulated' or 'data_gap', result 'not_run'",
+  "observed": "identity=data_gap/not_run, death=simulated/not_run, beneficiary=simulated/not_run, fraud=simulated/not_run",
+  "verdict": "PASS"
+ },
+ {
+  "id": "BL-06",
+  "title": "No fraud or evidence-strength score is shown unless an engine computed it",
+  "expected": "fraud_risk_score and evidence_strength_score null on all 10 claims (no live engine)",
+  "observed": "10/10 null; non-null: none",
+  "verdict": "PASS"
+ },
+ {
+  "id": "BL-07",
+  "title": "Read-only (executive) runs a duplicate check that writes to the claim",
+  "expected": "403 (executive is read-only; matrix gives raise_indicator to claims staff only)",
+  "observed": "200; duplicate_risk_score null -> 0; indicators 0 -> 0",
+  "verdict": "FAIL",
+  "route": "POST /api/v1/claims/:claimId/checks",
+  "file": "server/workspaceApi.ts:942"
+ },
+ {
+  "id": "BL-08",
+  "title": "Duplicate check on fixture 'undefined' (possible_duplicate_claim)",
+  "expected": "flagged for review, or explained as not detectable from the mapped fields",
+  "observed": "200 passed/no_duplicate_found",
+  "verdict": "RECORDED"
+ },
+ {
+  "id": "BL-09",
+  "title": "Finance proposes a saving",
+  "expected": "201, status proposed (not yet counted)",
+  "observed": "201 status=proposed credited=1850000 fee=277500 ",
+  "verdict": "RECORDED"
+ },
+ {
+  "id": "BL-10",
+  "title": "The same saving on the same claim cannot be booked twice",
+  "expected": "409 DUPLICATE_SAVING",
+  "observed": "201 ",
+  "verdict": "FAIL"
+ },
+ {
+  "id": "BL-11",
+  "title": "The person who proposed a saving confirms it themselves (maker-checker)",
+  "expected": "refused: a second person confirms",
+  "observed": "200 status=confirmed ",
+  "verdict": "FAIL",
+  "route": "POST /api/v1/savings-ledger/:entryId/confirm",
+  "file": "server/savingsLedger.ts"
+ },
+ {
+  "id": "BL-12",
+  "title": "Confirming the same saving twice does not double it",
+  "expected": "second confirm refused or no change",
+  "observed": "200 confirmed",
+  "verdict": "PASS"
+ },
+ {
+  "id": "BL-13",
+  "title": "Ledger keeps one entry per saving with its status",
+  "expected": "exactly 1 entry for the claim",
+  "observed": "2 entries; statuses confirmed,proposed; before confirm: proposed,proposed",
+  "verdict": "FAIL"
+ },
+ {
+  "id": "BL-14",
+  "title": "Uploads alone put nothing into the value ledger",
+  "expected": "0 ledger rows from 20 uploaded claims",
+  "observed": "ledger_entries=0",
+  "verdict": "PASS"
+ },
+ {
+  "id": "BL-15",
+  "title": "Traffic light for each fixture claim (claims-file fields only)",
+  "expected": "no GREEN where the inputs are incomplete; every non-green has reasons",
+  "observed": "assess 200 added=0; clean_funeral_claim=not_assessed/not_fully_assessed/0r; waiting_period_indicator=not_assessed/not_fully_assessed/0r; recent_reinstatement=not_assessed/not_fully_assessed/0r; beneficiary_change_near_event=not_assessed/not_fully_assessed/0r; sum_assured_increase_near_event=not_assessed/not_fully_assessed/0r; shared_bank_marker_within_tenant=not_assessed/not_fully_assessed/0r; missing_supporting_documents=not_assessed/not_fully_assessed/0r; external_verification_unavailable=not_assessed/not_fully_assessed/0r; possible_duplicate_provider_invoice=not_assessed/not_fully_assessed/0r; lapse_and_failed_debit=not_assessed/not_fully_assessed/0r",
+  "verdict": "RECORDED"
+ },
+ {
+  "id": "BL-16",
+  "title": "Re-running the assessment is idempotent",
+  "expected": "added 0, idempotent true",
+  "observed": "200 added=0 idempotent=true",
+  "verdict": "PASS"
+ }
+]

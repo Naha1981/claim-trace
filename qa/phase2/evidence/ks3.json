@@ -1,0 +1,13 @@
+{
+ "id": "SEC-KS-03b",
+ "title": "Kill switch with no sign-in or with demo headers only",
+ "expected": "401 everywhere",
+ "observed": {
+  "get_none": 401,
+  "get_demo": 401,
+  "disable_none": 401,
+  "disable_demo": 401,
+  "audit_demo": 401
+ },
+ "verdict": "PASS"
+}

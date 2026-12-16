@@ -1,0 +1,1 @@
+d,"=HYPERLINK(""http://example.invalid"",""x"")",Moderate pattern,=1+1. 2 claims involved.,i,n,no,100% sure the records are the same party (b),=2+2 CLM-1,"illustrative, not calibrated",uploaded file
