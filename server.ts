@@ -1592,8 +1592,13 @@ async function startServer() {
       const html=readFileSync(path.join(distDir,'index.html'),'utf8').replace('<html lang="en">','<html lang="en" data-theme="light">').replace(ROOT_SLOT,'<div id="root">'+snapshot+'</div>');
       res.setHeader('Cache-Control','no-store');res.type('html').send(html);
     });
-    app.use(express.static(distDir,{index:false,setHeaders:(res,fp)=>{if(/[\\/](voice-models|vendor)[\\/]/.test(fp))res.setHeader('Cache-Control','public, max-age=604800');}}));
+    // Compiled files in /assets carry a content hash in their name, so a new build never reuses a name:
+    // browsers may keep them for a year without asking again (was max-age=0, so every page load
+    // re-checked about 150 files). The app shell is never cached, so a deploy is picked up at once.
+    const HASHED_ASSET=/[\\/]assets[\\/][^\\/]+-[A-Za-z0-9_-]{8}\.(?:js|mjs|css|wasm|woff2?|png|jpe?g|svg|webp|json|map)$/;
+    app.use(express.static(distDir,{index:false,setHeaders:(res,fp)=>{if(HASHED_ASSET.test(fp))res.setHeader('Cache-Control','public, max-age=31536000, immutable');else if(/[\\/](voice-models|vendor)[\\/]/.test(fp))res.setHeader('Cache-Control','public, max-age=604800');}}));
     app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control','no-store');
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

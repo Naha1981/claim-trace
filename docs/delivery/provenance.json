@@ -1181,7 +1181,7 @@
       "purpose": "Logos, pasted design references and static images",
       "paths": [
         "public/claimtrace-logo.png",
-        "public/assets/aistudio/plan__2__2d949a9a.md"
+        "docs/build-inputs/aistudio/plan__2__2d949a9a.md"
       ],
       "source_urls": [
         "https://github.com/Naha1981/claim-trace"
