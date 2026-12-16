@@ -23,6 +23,7 @@ import {intakeRoutes} from './server/insurerIntake';
 import {uploadStoreRoutes} from './server/uploadStore';
 import {startReconciliation, ReconStore, reconciliationRoutes, freezeUploadIntake} from './server/reconciliation';
 import {authRoutes, requireAuth, attachSignedInScope, authUserOf} from './server/auth';
+import {userRateLimit} from './server/userRateLimit';
 import { refuseEvidenceWrite } from './server/evidenceWriteGate';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
@@ -333,7 +334,7 @@ async function startServer() {
   // mock feeds stay open). ON by default in production; only a synthetic-data
   // host may switch it off, with NAHASHIELD_LOGIN=off (server/loginPolicy.ts).
   // Sign-in is a bearer token from /api/auth/login; the bootstrap access code
-  // (NAHASHIELD_ACCESS_CODE) still works as a fallback.
+  // (NAHASHIELD_ACCESS_CODE) still works as a fallback on a sample-data host only (never on insurer data, F-26).
   const LOGIN_ON = loginRequired();
   // Sample address checks call public OpenStreetMap services: keep signed-out use gentle.
   const visitorAddressLimiter=slidingLimiter({max:10,windowMs:10*60_000,maxKeys:5000});
@@ -390,6 +391,8 @@ async function startServer() {
     return requireAuth()(req,res,next);
   });
   app.use('/api',attachSignedInScope());
+  // F-25: per-person limit on the busiest read routes (after sign-in is attached, so it counts per person).
+  app.use(['/api/state','/api/v1','/api/claims'],userRateLimit());
   app.use('/api',enforceIdentitySession());
 
   app.use('/api',isolation.middleware);
@@ -446,7 +449,9 @@ async function startServer() {
   // Google address check (server-side calls only; Street View images are streamed, never stored).
   // Mounted before mapsApiRoutes so the older router's idempotency rule does not apply here.
   app.use('/api/v1', addressCheckRoutes());
-  app.use('/api/v1', mapsApiRoutes());
+  // F-21: proof-of-residence drafts only for claims in the signed-in organisation's own book.
+  // On an insurer-data server only: the sample walkthrough has no claims book to check against.
+  app.use('/api/v1', mapsApiRoutes(process.env, insurerData() ? { claimExists: (tenantId, claimId) => Boolean(queuedClaim(claimId)) || workspaceStore.claims.get(claimId)?.tenant_id === tenantId } : {}));
   app.use('/api/enterprise', apiIdentity(isolation.current, workforce.principal), enterpriseOperationsRoutes({ database: dataPath('enterprise-operations.sqlite') }));
   app.use('/api/vault', evidenceOriginalsRoutes(() => isolation.store, getActorContext, tokenRoleOf));
   // Adjuster video summary: ~30s auto-made claim video (leads, never findings).

@@ -1,0 +1,211 @@
+{
+ "recorded": "2026-12-16",
+ "server": "insurer data mode, Postgres over TLS, built bundle, Alpha (ten_00000001) and Beta (ten_00000015) synthetic tenants",
+ "tool": "Playwright Chromium + axe-core (rules link-name, color-contrast); API checks with fetch",
+ "note": "F-31 text search ignores the QA fixture claimant names (\"Fictional Member A001\"), which are test data, not app wording.",
+ "ui_before": {
+  "F27": {
+   "/": [
+    {
+     "id": "link-name",
+     "nodes": [
+      {
+       "t": ".ct-brand",
+       "html": "<a href=\"/\" class=\"ct-brand\"><img class=\"ct-logo-tile\" alt=\"\" width=\"32\" height=\"32\" src=\"/claimtrace-icon-180.png\"><span class=\"ct-brand-text\">ClaimTrace</span></a>",
+       "why": "Fix all of the following:\n  Element is in tab order and does not have accessible text\n\nFix any of the following:\n  Element does not have text that is visible to screen readers\n  aria-label attribute does not exist or is "
+      }
+     ]
+    }
+   ],
+   "/claims": [
+    {
+     "id": "link-name",
+     "nodes": [
+      {
+       "t": ".ct-brand",
+       "html": "<a href=\"/\" class=\"ct-brand\"><img class=\"ct-logo-tile\" alt=\"\" width=\"32\" height=\"32\" src=\"/claimtrace-icon-180.png\"><span class=\"ct-brand-text\">ClaimTrace</span></a>",
+       "why": "Fix all of the following:\n  Element is in tab order and does not have accessible text\n\nFix any of the following:\n  Element does not have text that is visible to screen readers\n  aria-label attribute does not exist or is "
+      }
+     ]
+    }
+   ],
+   "/before-payout": [
+    {
+     "id": "link-name",
+     "nodes": [
+      {
+       "t": ".ct-brand",
+       "html": "<a href=\"/\" class=\"ct-brand\"><img class=\"ct-logo-tile\" alt=\"\" width=\"32\" height=\"32\" src=\"/claimtrace-icon-180.png\"><span class=\"ct-brand-text\">ClaimTrace</span></a>",
+       "why": "Fix all of the following:\n  Element is in tab order and does not have accessible text\n\nFix any of the following:\n  Element does not have text that is visible to screen readers\n  aria-label attribute does not exist or is "
+      }
+     ]
+    }
+   ]
+  },
+  "F29": {
+   "light /address-verification": [],
+   "light /map-check": [],
+   "dark /address-verification": [
+    {
+     "id": "color-contrast",
+     "nodes": [
+      {
+       "t": ".inline-flex.gap-1.text-blue-700",
+       "html": "<button type=\"button\" class=\"inline-flex items-center gap-1 text-xs font-semibold text-blue-700 underline\">",
+       "why": "Fix any of the following:\n  Element has insufficient color contrast of 2.57 (foreground color: #1447e6, background color: #151a17, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+      },
+      {
+       "t": "li > .underline.text-blue-700.text-xs",
+       "html": "<button class=\"text-xs underline text-blue-700\">Open</button>",
+       "why": "Fix any of the following:\n  Element has insufficient color contrast of 2.57 (foreground color: #1447e6, background color: #151a17, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+      }
+     ]
+    }
+   ],
+   "dark /map-check": [
+    {
+     "id": "color-contrast",
+     "nodes": [
+      {
+       "t": ".inline-flex.gap-1.text-blue-700",
+       "html": "<button type=\"button\" class=\"inline-flex items-center gap-1 text-xs font-semibold text-blue-700 underline\">",
+       "why": "Fix any of the following:\n  Element has insufficient color contrast of 2.57 (foreground color: #1447e6, background color: #151a17, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+      },
+      {
+       "t": "li > .underline.text-blue-700.text-xs",
+       "html": "<button class=\"text-xs underline text-blue-700\">Open</button>",
+       "why": "Fix any of the following:\n  Element has insufficient color contrast of 2.57 (foreground color: #1447e6, background color: #151a17, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+      }
+     ]
+    }
+   ]
+  },
+  "F30": {
+   "empty": true,
+   "load_line": "Load your claims. Upload a CSV or Excel file. Findings show at once; save them to keep them.",
+   "claims_count_text": ""
+  },
+  "F31": {
+   "fictional": [
+    "CLM-A001-SYN-N · Fictional Member A001 · Added from your file",
+    "CLM-A002-SYN-N · Fictional Member A002 · Added from your file",
+    "CLM-A003-SYN-N · Fictional Member A003 · Added from your file",
+    "CLM-A004-SYN-N · Fictional Member A004 · Added from your file",
+    "CLM-A005-SYN-N · Fictional Member A005 · Added from your file"
+   ],
+   "view_as": [
+    "View as"
+   ],
+   "role_select": [
+    "",
+    "Choose the sample case",
+    "Choose an AI agent",
+    "Choose the sample case"
+   ]
+  },
+  "F33": {
+   "h1": "Not for your role",
+   "current": [
+    "Home",
+    "Home",
+    "Home",
+    "Home"
+   ]
+  }
+ },
+ "ui_after": {
+  "F27": {
+   "/": [],
+   "/claims": [],
+   "/before-payout": []
+  },
+  "F29": {
+   "light /address-verification": [],
+   "light /map-check": [],
+   "dark /address-verification": [],
+   "dark /map-check": []
+  },
+  "F30": {
+   "empty": false,
+   "load_line": "",
+   "claims_count_text": "20 claims"
+  },
+  "F31": {
+   "fictional": [],
+   "view_as": [],
+   "role_select": [
+    "Choose the case",
+    "Choose an AI agent",
+    "Choose the case"
+   ]
+  },
+  "F33": {
+   "h1": "Not for your role",
+   "current": []
+  }
+ },
+ "api_after": {
+  "alpha_claims": 20,
+  "beta_claims": 20,
+  "F21": {
+   "own": {
+    "status": 201
+   },
+   "made_up": {
+    "status": 404,
+    "code": "NOT_FOUND"
+   },
+   "beta_claim": {
+    "status": 404,
+    "code": "NOT_FOUND"
+   }
+  },
+  "F22": {
+   "unknown": {
+    "status": 200,
+    "lane": "not_assessed",
+    "keys": [
+     "claim_ref",
+     "lane",
+     "hold_reasons",
+     "leads",
+     "thresholds",
+     "can_review"
+    ]
+   },
+   "own": {
+    "status": 200,
+    "lane": "in_lane",
+    "keys": [
+     "claim_ref",
+     "lane",
+     "hold_reasons",
+     "leads",
+     "thresholds",
+     "can_review"
+    ]
+   }
+  },
+  "F28": {
+   "status": 400,
+   "body": {
+    "error": "The file could not be read: it arrived damaged or was not sent as a file. Nothing was added. Pick the file again.",
+    "code": "FILE_NOT_DECODED"
+   }
+  },
+  "F26": {
+   "status": 401
+  },
+  "F32": "max-age=31536000; includeSubDomains",
+  "F25": {
+   "sent": 1200,
+   "first429": {
+    "at": 1198,
+    "body": null,
+    "retry": "59"
+   },
+   "other_user_status": 200,
+   "secs": 1.768
+  }
+ }
+}

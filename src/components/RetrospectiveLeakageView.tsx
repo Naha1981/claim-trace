@@ -16,6 +16,7 @@ import {safeExternalHref} from '../lib/tools/safeLink';
 import {authHeader} from '../lib/auth/clientAuth';
 import {newPseudonymKey,pseudonymiseRows,rowsToCsv,TEST_RUN_NOTICE,type PseudonymReport} from '../lib/engine/pseudonymise';
 import {decodeCsvBytes,describeReadFailure,lookbackUploadParts,readChosenFileBytes,readChosenInput} from '../lib/intake/readUpload';
+import { csvRow } from '../lib/csvCell';
 
 type Row=Record<string,string>;
 type Candidate={subject:string;claims:string[];paid_zar:number;rules:string[];suggested_next_step:string};
@@ -26,7 +27,8 @@ type Analysis={checks_not_used?:{rule:string;reason:string}[];file_name:string;s
 const TEMPLATE='claim_ref,policy_ref,insured_id,insured_name,policyholder_id,claimant_name,beneficiary_name,bank_account,phone,document_hash,funeral_parlour,doctor,agent,amount_zar,claim_date,policy_inception_date,status,household\nEX-001,POL-001,ID-001,Example Person,HDR-001,Example Claimant,Example Beneficiary,ACC-001,PH-001,DOC-001,Example Parlour,Example Doctor,Example Agent,150000,2026-10-01,2024-01-15,paid,HH-001\n';
 
 function download(name:string,text:string){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;a.click();URL.revokeObjectURL(a.href);}
-function evidenceCsv(f:Finding){const cols=[...new Set(f.evidence_rows.flatMap(r=>Object.keys(r)))];const esc=(v:string)=>/[",\n]/.test(v)?'"'+v.replaceAll('"','""')+'"':v;return ['finding_id,rule,status,'+cols.join(','),...f.evidence_rows.map(r=>[f.id,f.rule,f.status,...cols.map(c=>esc(r[c]??''))].join(','))].join('\n')+'\n';}
+// Uploaded cells go through csvCell (F-23): a cell such as =HYPERLINK(...) is exported as text, never as a formula.
+export function evidenceCsv(f:Pick<Finding,'id'|'rule'|'status'|'evidence_rows'>){const cols=[...new Set(f.evidence_rows.flatMap(r=>Object.keys(r)))];return [csvRow(['finding_id','rule','status',...cols]),...f.evidence_rows.map(r=>csvRow([f.id,f.rule,f.status,...cols.map(c=>r[c]??'')]))].join('\n')+'\n';}
 const costClass=(c:string)=>c==='Free'?'network-cost network-cost-free':'network-cost network-cost-fee';
 
 const RECOVERY_PREFILL_KEY='nahashield-recovery-prefill';

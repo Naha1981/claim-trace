@@ -1,6 +1,7 @@
 import React from 'react';
 import { plainStatus } from '../lib/plainLabels';
 import { authHeader } from '../lib/auth/clientAuth';
+import { useDataMode } from '../lib/uiSettings';
 
 export interface ClaimOption {
   claim_id: string;
@@ -38,12 +39,13 @@ export function effectiveCaseRef(chosen: string, claims: ClaimOption[] | null): 
 
 /** Shared sample-case picker for the chat surfaces. Hidden where the claims list cannot load. */
 export function CasePicker({ value, onChange, claims }: { value: string; onChange: (v: string) => void; claims: ClaimOption[] | null }) {
+  const insurer = useDataMode() === 'insurer';
   if (!claims || claims.length === 0) return null;
   return (
     <label className="block mt-4" data-testid="case-picker">
       Case the agents work on
       <select
-        aria-label="Choose the sample case"
+        aria-label={insurer ? 'Choose the case' : 'Choose the sample case'}
         className="block w-full bg-slate-800 rounded p-3 mt-2"
         value={value}
         onChange={(e) => onChange(e.target.value)}

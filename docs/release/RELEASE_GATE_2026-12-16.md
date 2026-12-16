@@ -306,10 +306,49 @@ Full suite: 2,736 tests, 0 failures, 7 skipped. Release checks (`tests/ci-gates`
 
 **Recommendation is unchanged: DO NOT SHIP to paying clients until item 8 has run on a staging copy of the real host.** Then SHIP WITH CONDITIONS as a one-insurer pilot. Item 8 needs access to the hosting account, which this review does not have.
 
+## Addendum 5: the 13 small findings fixed, and one serious restart bug found and fixed (16 Dec 2026)
+
+**Fixed: all P3/P4 findings F-21 to F-33.** F-35 is out of scope by the owner's decision. Each fix has a regression test that fails on the old code. Screen and API fixes were also checked live on the insurer-data server, before and after (`qa/phase2/evidence/small_fixes_ui.json`). Details per finding are in `reports/defect_register.csv`.
+
+| ID | What changed | Live check |
+|---|---|---|
+| F-21 | A proof-of-residence draft is only made for a claim in your own book. A made-up id and another insurer's id get the same 404. | own claim 201; made-up 404; Beta claim 404 |
+| F-22 | An unknown claim number reads "not checked yet", never "in the 4-hour lane". | `not_assessed` |
+| F-23 | One rule for every export that can hold uploaded or pasted text: spreadsheet formulas are exported as plain text. | unit tests (not opened in Excel) |
+| F-24 | The intake webhook secret is compared in constant time. Each push needs `X-Webhook-Id` and `X-Webhook-Timestamp`, and a replayed push is refused. **The pilot insurer's IT team must send these two headers.** | unit tests |
+| F-25 | Per-person limit of 1,200 requests a minute on the claim and state routes. Above that the reply is 429 with a wait time. Other people are not affected. | 429 at request 1,198; another user 200 |
+| F-26 | The shared access code no longer signs anyone in on insurer data. | 401 |
+| F-27 | The logo link has a name on phones. | axe: 0 (was 1 per page) |
+| F-28 | Damaged uploaded files get "The file could not be read" (400), not a misleading "no claim rows". | 400 |
+| F-29 | The dark theme link colour passes contrast on the address screens. | axe: 0 (was 2 per page) |
+| F-30 | The Home card counts the claims actually loaded. | "20 claims" (was "It is empty") |
+| F-31 | No "View as" role switcher for signed-in people. No "fictional" wording on insurer data. The research panel still asks for a tick that the question holds no personal details, because it goes to a public website. | none found |
+| F-32 | Already fixed in `3d3a621`: HSTS behind HTTPS. | header present |
+| F-33 | The not-for-your-role page highlights no menu item. | none highlighted (was Home) |
+
+**New finding F-37 (P1), fixed.** Restarting the test server during this retest showed: *"collision rules unavailable (check constraint lead_flag_rule_check ... is violated)"*. Every start re-runs migration 010, which put back an older, narrower list of rule letters. Once any rule m lead (repeated funeral invoice, added for F-18) was stored, that step failed. All fraud network rules (a to m) then answered 503 for every insurer until someone repaired the database by hand. In production this would have happened on the first redeploy after the first rule m lead. Migrations 010 and 014 now only ever widen the list. A regression test restarts with rule m leads stored; it fails on the old migrations with the same error and passes now. Live: the server starts clean. No other migration re-adds a constraint.
+
+**Suites after this change:** 2,752 tests, 0 failures, 7 skipped. Release checks 466 of 466. ESLint 0 errors. TypeScript clean.
+
+**Re-score: 78 / 100**
+
+| Area | Addendum 4 | Now | Why |
+|---|---|---|---|
+| Functional | 13 | 14 | F-21, F-22, F-30; network rules now survive a restart (F-37) |
+| Data integrity | 13 | 14 | F-23 formulas, F-28 damaged files, F-24 replay guard |
+| Usability and accessibility | 7 | 8 | F-27, F-29, F-31, F-33 (keyboard pass still not done) |
+| Performance and reliability | 5 | 5 | F-25 and F-37 help, but capacity on the real host is still NOT TESTED |
+| Authentication | 14 | 14 | F-26 closes a side door; no change to the main sign-in |
+| Isolation | 16 | 16 | Unchanged: two routes still answer 403 instead of 404 for another insurer's record (`gateway.ts:311`, `service.ts:71`) |
+| Deployment, recovery and monitoring | 3 | 3 | Not run on the real host |
+| Documentation | 4 | 4 | |
+
+**Recommendation is unchanged: DO NOT SHIP to paying clients until item 8 has run on a staging copy of the real host. After that, SHIP WITH CONDITIONS as a one-insurer pilot.** F-37 shows why the staging run matters: this kind of fault only shows up when the server restarts with real data in it.
+
 ## Sign-off
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
-| Release review (this report) | Arena agent | DO NOT SHIP (Addendum 4: 75/100; code blockers cleared, staging run outstanding) | 16 Dec 2026 |
+| Release review (this report) | Arena agent | DO NOT SHIP (Addendum 5: 78/100; all P1-P4 code findings fixed, staging run outstanding) | 16 Dec 2026 |
 | Product owner (NahaLabs) | — | — | — |
 | Insurer risk owner | — | — | — |

@@ -293,7 +293,11 @@ async function liveGeocode(address: string, key: string): Promise<GeoResult | nu
   } catch { return null; }
 }
 
-export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Router {
+/** Options. claimExists: is this claim in the signed-in organisation's own book? When given, a
+ *  proof-of-residence draft for a claim that is not there answers 404 (Phase 2 F-21). */
+export type MapsApiOptions = { claimExists?: (tenantId: string, claimId: string) => boolean };
+
+export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env, opts: MapsApiOptions = {}): express.Router {
   const r = express.Router();
   const mode = () => mapsAdapterMode(env);
 
@@ -577,6 +581,9 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
   r.post('/claims/:claimId/request-proof-of-residence', (req, res) => {
     const s = authorize(req, res, ['request_documents', 'raise_indicator']); if (!s) return;
     const claim_id = String(req.params.claimId);
+    // F-21: a draft is only made for a claim in this organisation's own book. Another insurer's
+    // claim and a made-up number get the same answer (no existence oracle).
+    if (opts.claimExists && !opts.claimExists(s.tenant_id, claim_id)) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
     const d: DraftCard = {
       draft_id: nid('dft'), tenant_id: s.tenant_id, claim_id, kind: 'proof_of_residence_request',
       body: 'Draft only: ask the claimant for proof of residence (for example a municipal account or bank statement). A person approves the wording and sends it from the insurer\'s own systems; ClaimTrace never sends it.',

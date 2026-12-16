@@ -5,6 +5,7 @@ import * as V from '../lib/engine/valueBoard';
 import { formatZar } from '../utils/format';
 import { getSession, can, getToken } from '../lib/engine/tenantAccess';
 import { deskToken, roleMaySignOff, roleLabel, signedInRole } from '../lib/auth/roleAccess';
+import { csvRow } from '../lib/csvCell';
 
 const COST = 10000;
 const TABS = [
@@ -44,7 +45,7 @@ export function ValueBoard() {
   const t = V.totals(es);
   const ppr = V.pprStatus(lastDoc, today);
   const missing = es.filter(e => (e.kind === 'saved' || e.kind === 'found' || e.kind === 'recovered') && !V.billable(e));
-  const csv = () => { const rows = ['id,claim,kind,class,amount,evidence,sha256_prefix,human_approved,finance_signed,bank_matched,fee', ...es.map(e => [e.id, e.claim, e.kind, e.cls, e.amount, `"${e.evidence}"`, e.sha, e.humanApproved, e.financeSigned, e.bankMatched, V.fee(e)].join(','))]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' })); a.download = 'claimtrace-value-ledger.csv'; a.click(); };
+  const csv = () => { const rows = ['id,claim,kind,class,amount,evidence,sha256_prefix,human_approved,finance_signed,bank_matched,fee', ...es.map(e => csvRow([e.id, e.claim, e.kind, e.cls, e.amount, e.evidence, e.sha, e.humanApproved, e.financeSigned, e.bankMatched, V.fee(e)]))]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' })); a.download = 'claimtrace-value-ledger.csv'; a.click(); };
   const M = ({ id, label, v, note }: { id: string; label: string; v: number; note: string }) => <div className="mw-panel" data-testid={`m-${id}`}><b>{label}</b><p className="mw-num">{formatZar(v)}</p><small className="mw-grey">{note}</small></div>;
   return <div className="mw-page" data-testid="value-board">
     <h1>Finance sign-off</h1>

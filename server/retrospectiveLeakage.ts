@@ -9,6 +9,7 @@ import { syntheticSixMonthCsv } from '../src/lib/engine/syntheticSixMonth';
 import { analyseInWorker, LeakageJobError } from './leakageJob';
 import { collisionRulesForRows } from '../src/lib/engine/collisionRules';
 import { collisionSampleCsv } from '../src/lib/engine/collisionRulesSample';
+import { strictBase64, BAD_BASE64 } from './strictBase64';
 
 // Retrospective claims-file leakage review routes.
 // Read-only and in-memory: an uploaded file is analysed and discarded. Nothing
@@ -97,7 +98,9 @@ export function leakageRoutes() {
       if (b64) {
         if (b64.length > MAX_FILE_BASE64_CHARS) return res.status(413).json({ error: 'This file is larger than 10 MB. Split it by month and screen each part.' });
         if (!/\.(xlsx|xlsm)$/i.test(fileName)) return res.status(400).json({ error: 'Choose an Excel (.xlsx) or CSV file.' });
-        const out = await analyseInWorker({ mode: 'screen', fileName, bytes: Buffer.from(b64, 'base64'), thresholds: req.body?.thresholds });
+        const bytes = strictBase64(b64);
+        if (!bytes) return res.status(400).json(BAD_BASE64);
+        const out = await analyseInWorker({ mode: 'screen', fileName, bytes, thresholds: req.body?.thresholds });
         return res.json({ file_name: fileName, synthetic: false, ...out });
       }
       const csv = String(req.body?.csv ?? '');
@@ -130,8 +133,10 @@ export function leakageRoutes() {
     if (!/\.(xlsx|xlsm)$/i.test(fileName)) {
       return res.status(400).json({ error: 'Only Excel .xlsx workbooks are accepted on this route; save other formats as CSV and use the CSV upload.' });
     }
+    const bytes = strictBase64(b64);
+    if (!bytes) return res.status(400).json(BAD_BASE64);
     try {
-      res.json({ file_name: fileName, synthetic: false, ...(await analyseInWorker({ mode: 'analyse', fileName, bytes: Buffer.from(b64, 'base64'), sheet: req.body?.sheet ? String(req.body.sheet) : undefined })) });
+      res.json({ file_name: fileName, synthetic: false, ...(await analyseInWorker({ mode: 'analyse', fileName, bytes, sheet: req.body?.sheet ? String(req.body.sheet) : undefined })) });
     } catch (e) {
       sendJobError(res, e, 'This workbook could not be read. Check that it is an Excel export with a header row.');
     }

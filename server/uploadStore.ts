@@ -10,6 +10,7 @@ import { rowsFromXlsx } from './claimsFileParse';
 import type { ClaimPreviewRecord, LedgerEntryInput } from '../src/lib/engine/types';
 import type { FreezeResult, UploadIntake } from './reconciliation';
 import { insurerData, syntheticData } from './dataMode';
+import { strictBase64, BAD_BASE64 } from './strictBase64';
 
 /**
  * Reads a connector again for the queue (server/insurerIntake.ts). Returns the connector's own rows,
@@ -148,7 +149,9 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
       fileName = fileName.split(/[\\/]/).pop() ?? '';
       const b64 = String(req.body?.content_base64 ?? '');
       if (b64.length > MAX_B64) return res.status(413).json({ error: 'The file is too large. The limit is 10 MB. Split it into smaller files.', code: 'FILE_TOO_LARGE' });
-      buffer = Buffer.from(b64, 'base64');
+      const decoded = strictBase64(b64);
+      if (!decoded) return res.status(400).json(BAD_BASE64);
+      buffer = decoded;
     }
     if (!fileName) return res.status(400).json({ error: 'The file has no name. Pick the file again.', code: 'FILE_NAME_REQUIRED' });
     if (buffer.byteLength > MAX_RAW) return res.status(413).json({ error: 'The file is too large. The limit is 10 MB. Split it into smaller files.', code: 'FILE_TOO_LARGE' });

@@ -15,6 +15,7 @@ import { ExternalMapLinks } from './ExternalMapLinks';
 import { evidenceLabel } from '../lib/maps/externalLinks';
 import { friendlyMessage, safeErrorText } from '../lib/friendlyError';
 import { GoogleAddressCheck } from './GoogleAddressCheck';
+import { useDataMode } from '../lib/uiSettings';
 
 maplibregl.setWorkerUrl('/maplibre-worker.mjs');
 
@@ -122,6 +123,7 @@ export function AddressVerificationView(props: { claimId?: string }) {
 
 function OpenDataAddressCheck(props: { claimId?: string }) {
   const [claimId, setClaimId] = React.useState(props.claimId ?? '');
+  const insurer = useDataMode() === 'insurer';
   const [address, setAddress] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   // Say up front when the signed-in role may not run a check, instead of refusing after the click.
@@ -153,9 +155,11 @@ function OpenDataAddressCheck(props: { claimId?: string }) {
 
   const requestProof = async () => {
     if (!result) return;
+    // F-21: on an insurer's own data the draft belongs to a real claim in the book.
+    if (insurer && !claimId.trim()) { setError('Type the claim number first. The draft is filed against that claim.'); return; }
     setBusy(true); setError('');
     try {
-      await post(`/api/v1/claims/${encodeURIComponent(claimId || 'clm_walkthrough')}/request-proof-of-residence`, {});
+      await post(`/api/v1/claims/${encodeURIComponent(claimId.trim() || 'clm_walkthrough')}/request-proof-of-residence`, {});
       setDraftNote('Approval card created. It is a draft: a person approves the wording and sends it from the insurer\'s own systems. ClaimTrace never sends it.');
     } catch (e) { setError(safeErrorText(e)); }
     finally { setBusy(false); }

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import express from 'express';
 import type { SpecRole } from './rbacMatrix';
+import { insurerData } from './dataMode';
 
 // Self-contained bearer-token authentication, free and open-source (Node
 // crypto only): scrypt password hashing, HMAC-SHA256 signed tokens. This
@@ -196,7 +197,9 @@ export function requireAuth(env: NodeJS.ProcessEnv = process.env): express.Reque
       return res.status(401).json({ error: 'Invalid or expired session. No access-code fallback.' });
     }
     if (header) return res.status(401).json({ error: 'Unsupported authorization scheme.' });
-    const accessCode = env.NAHASHIELD_ACCESS_CODE;
+    // F-26: the shared bootstrap access code is never accepted on an insurer-data server. There,
+    // every person signs in with their own account, so every action has a named person behind it.
+    const accessCode = insurerData(env) ? undefined : env.NAHASHIELD_ACCESS_CODE;
     if (accessCode && sameSecret(String(req.headers['x-nahashield-access-code'] ?? ''), accessCode)) {
       (req as express.Request & { authUser?: AuthContext }).authUser = {
         user: { user_id: 'usr_access_code', email: '', role: 'insurer_admin', tenant_id: 'ten_bootstrap' },

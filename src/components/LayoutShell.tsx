@@ -28,6 +28,8 @@ interface LayoutShellProps {
   onNavigate: (route: NavRoute) => void;
   activeRole: RoleId;
   onChangeRole: (role: RoleId) => void;
+  /** false on pages that are not in the menu (for example "not for your role"): nothing is highlighted. */
+  highlight?: boolean;
   orgName: string;
   vaultValid: boolean;
   anomalyAlerts: AnomalyAlertRecord[];
@@ -62,7 +64,7 @@ function initials(name: string) {
 }
 
 export const LayoutShell: React.FC<LayoutShellProps> = ({
-  activeRoute, onNavigate, activeRole, orgName, vaultValid, anomalyAlerts, anomalyThresholdPct,
+  activeRoute, onNavigate, activeRole, highlight = true, orgName, vaultValid, anomalyAlerts, anomalyThresholdPct,
   onAcknowledgeAlert, onInspectHeatmap, onOpenReadout, children,
 }) => {
   const [theme, setTheme] = React.useState<'dark' | 'light'>(() => {
@@ -108,9 +110,10 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
     return () => { document.removeEventListener('mousedown', down); document.removeEventListener('keydown', key); };
   }, [moreOpen, accountOpen]);
 
-  const current = canonicalRoute(activeRoute);
+  // F-33: on a page that is not in the menu, no menu item claims to be the current page.
+  const current = highlight ? canonicalRoute(activeRoute) : ('' as ReturnType<typeof canonicalRoute>);
   const section = sectionFor(activeRoute);
-  const page = pageFor(activeRoute);
+  const page = highlight ? pageFor(activeRoute) : undefined;
   // One switch (CLAIMTRACE_AI_AGENTS_MENU) hides the AI agents group; nothing is deleted.
   const agentsMenu = useAgentsMenu();
   const shownSection = (id: SectionId) => agentsMenu === 'on' || !AGENTS_SWITCH_SECTIONS.includes(id);
@@ -160,7 +163,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
 
   const renderSection = (s: NavSection) => {
     const Icon = ICONS[s.id];
-    const active = s.id === section.id;
+    const active = highlight && s.id === section.id;
     return (
       <details key={s.id} className="ct-nav-section" data-section={s.id} data-nav-primary={s.placement === 'primary' ? '' : undefined} open={isOpen(s) || undefined}
         onToggle={(e) => { const o = (e.currentTarget as HTMLDetailsElement).open; setOpenSections((m) => (m[s.id] === o ? m : { ...m, [s.id]: o })); }}>
@@ -190,7 +193,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           <button type="button" className="ct-icon-btn ct-only-mobile" aria-label="Toggle navigation menu" aria-expanded={mobileOpen} onClick={() => setMobileOpen((v) => !v)}>
             {mobileOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
           </button>
-          <a href="/" className="ct-brand" onClick={(e) => { e.preventDefault(); onNavigate('/'); }}>
+          <a href="/" className="ct-brand" aria-label="ClaimTrace home" onClick={(e) => { e.preventDefault(); onNavigate('/'); }}>
             <img className="ct-logo-tile" src="/claimtrace-icon-180.png" alt="" width={32} height={32} /><span className="ct-brand-text">ClaimTrace</span>
           </a>
           {insurerData

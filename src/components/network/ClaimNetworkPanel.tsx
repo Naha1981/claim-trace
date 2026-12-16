@@ -52,7 +52,7 @@ export function ClaimNetworkPanel({ claimRef, onOpenClaim }: { claimRef: string;
           <h3>Where this claim meets others</h3>
           <p className="ct-muted">Patterns across claims, compared with peers. Thresholds are illustrative, not yet calibrated on your past claims.</p>
         </div>
-        {view && <div className="ct-net-lane-badge" data-testid="claim-lane">{view.lane === 'hold' ? <HoldBadge hold /> : <span className="ct-pill is-ok">4-hour lane</span>}</div>}
+        {view && <div className="ct-net-lane-badge" data-testid="claim-lane">{view.lane === 'hold' ? <HoldBadge hold /> : view.lane === 'not_assessed' ? <span className="ct-pill" title="This claim is not in the stored claims book, so the network rules have not looked at it.">Not checked yet</span> : <span className="ct-pill is-ok">4-hour lane</span>}</div>}
       </header>
       {error && <p className="ct-muted">{error}</p>}
       {view && view.lane === 'hold' && <p className="ct-net-hold" role="note"><strong>Payment waits until a person looks:</strong> {view.hold_reasons.join(' ')}</p>}
