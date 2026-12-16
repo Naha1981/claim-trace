@@ -65,8 +65,8 @@ function keep(b: TokenBundle): AuthSession {
 
 export type LoginResult = { kind: 'session'; session: AuthSession } | { kind: 'mfa'; mfaToken: string };
 
-export async function tenantSignup(email: string, password: string, tenantName: string): Promise<AuthSession> {
-  const b = await api<TokenBundle>('POST', '/api/v1/auth/signup', { email, password, tenant_name: tenantName });
+export async function tenantSignup(email: string, password: string, tenantName: string, setupCode?: string): Promise<AuthSession> {
+  const b = await api<TokenBundle>('POST', '/api/v1/auth/signup', { email, password, tenant_name: tenantName, ...(setupCode ? { setup_code: setupCode } : {}) });
   return keep(b);
 }
 

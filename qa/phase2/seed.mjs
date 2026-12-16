@@ -17,7 +17,7 @@ for (const t of FIX.tenants) {
   const email = (role) => `${role}.${key}.${tag}@example.test`;
 
   // 1. Tenant + admin through sign-up.
-  const su = await call('POST', '/api/v1/auth/signup', { body: { email: email('tenant_admin'), password: PASSWORD(key, 'insurer_admin'), tenant_name: t.display_name, display_name: adminFx.display_name } });
+  const su = await call('POST', '/api/v1/auth/signup', { body: { email: email('tenant_admin'), password: PASSWORD(key, 'insurer_admin'), tenant_name: t.display_name, display_name: adminFx.display_name, ...(process.env.P2_SETUP_CODE ? { setup_code: process.env.P2_SETUP_CODE } : {}) } });
   note(su.status === 201, `${key}: sign-up tenant + admin`, `${su.status} role=${su.json?.user?.role}`);
   T.tenant_id = su.json?.user?.tenant_id;
   T.users.tenant_admin = { role: 'insurer_admin', email: email('tenant_admin'), user_id: su.json?.user?.user_id, token: su.json?.access_token, refresh: su.json?.refresh_token };

@@ -48,6 +48,10 @@ services:
         value: org_sa_partner_01
       - key: NAHASHIELD_AUTH_SECRET
         generateValue: true
+      # Setup code for creating an organisation (sign-up is closed without it). Copy it from the
+      # Render dashboard and give it only to the insurer's first admin. Delete it to close sign-up.
+      - key: CLAIMTRACE_SIGNUP_CODE
+        generateValue: true
       - key: DATABASE_URL
         sync: false
 

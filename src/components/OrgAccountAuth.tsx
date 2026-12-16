@@ -15,6 +15,7 @@ export function OrgAccountAuth(props: { onSignedIn: (s: AuthSession) => void; in
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [tenantName, setTenantName] = React.useState('');
+  const [setupCode, setSetupCode] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
   const resetToken = React.useMemo(() => { try { return new URLSearchParams(location.search).get('reset') || ''; } catch { return ''; } }, []);
@@ -34,7 +35,7 @@ export function OrgAccountAuth(props: { onSignedIn: (s: AuthSession) => void; in
       return;
     }
     if (mode === 'signup') {
-      await run(() => tenantSignup(email, password, tenantName));
+      await run(() => tenantSignup(email, password, tenantName, props.insurer ? setupCode : undefined));
       return;
     }
     setBusy(true);
@@ -79,7 +80,7 @@ export function OrgAccountAuth(props: { onSignedIn: (s: AuthSession) => void; in
       <h3 className="text-sm font-bold flex items-center gap-2"><Building2 size={16} /> {props.insurer ? 'Sign in to your organisation' : 'Organisation account'}</h3>
       <p className="text-xs text-slate-600">
         {props.insurer
-          ? 'Sign in to your organisation, or create it if you are the first person from your company. Only your own team can see your organisation\'s claims.'
+          ? 'Sign in to your organisation. The first person from your company creates it with the setup code from NahaLabs. Only your own team can see your organisation\'s claims.'
           : 'For insurer teams on the pilot: create your organisation or sign in to it. This is separate from visitor sample mode, which needs no account and only shows synthetic data.'}
       </p>
 
@@ -109,6 +110,13 @@ export function OrgAccountAuth(props: { onSignedIn: (s: AuthSession) => void; in
                 Organisation name
                 <input required className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   value={tenantName} onChange={(e) => setTenantName(e.target.value)} placeholder="e.g. Pride Life (pilot)" />
+              </label>
+            )}
+            {mode === 'signup' && props.insurer && (
+              <label className="block text-sm font-semibold">
+                Setup code from NahaLabs
+                <input required autoComplete="off" spellCheck={false} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono"
+                  value={setupCode} onChange={(e) => setSetupCode(e.target.value)} />
               </label>
             )}
             <label className="block text-sm font-semibold">
