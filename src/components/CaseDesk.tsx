@@ -4,6 +4,7 @@ import { redactPii } from '../lib/voice/piiRedact';
 import * as C from '../lib/engine/caseRules';
 import { getToken } from '../lib/engine/tenantAccess';
 import { formatZar } from '../utils/format';
+import { csvRow } from '../lib/csvCell';
 
 function Rules({ rows, id }: { rows: C.Rule[]; id: string }) {
   return <table className="mw-table" data-testid={id}><thead><tr><th>Rule</th><th>Result</th><th>Detail</th><th>Innocent explanation</th></tr></thead><tbody>{rows.map(r => <tr key={r.id}><td>{r.rule}</td><td>{r.fired ? 'Lead for review' : 'Not triggered'}</td><td>{r.detail}</td><td>{r.innocent}</td></tr>)}</tbody></table>;
@@ -56,7 +57,7 @@ export function CaseDesk() {
       <table className="mw-table" data-testid="cases"><thead><tr><th>Case</th><th>Claim</th><th>Agent</th><th>Provider</th><th>Status</th><th>Assignee</th><th>Notes</th><th>Actions</th></tr></thead><tbody>{shown.map(c => <tr key={c.id}><td>{c.id}</td><td>{c.claim}</td><td>{c.agent}</td><td>{c.provider}</td><td>{c.status}</td><td>{c.assignee || 'unassigned'}</td><td>{c.notes.join('; ')}</td><td>
         <button className="mw-btn" onClick={() => upd(c.id, x => ({ ...x, assignee: 'Maria (handler)' }), `${c.id} assigned to Maria`)}>Assign {c.id}</button> <button className="mw-btn" onClick={() => { const v = (noteRef.current?.value || note).trim(); if (v) { upd(c.id, x => ({ ...x, notes: [...x.notes, v] }), `Note added to ${c.id}`); setNote(''); } else setMsg('Write a note first.'); }}>Add note {c.id}</button> <button className="mw-btn" onClick={() => upd(c.id, x => ({ ...x, notes: [...x.notes, 'Sample note: asked claimant for bank letter'] }), `Sample note added to ${c.id}`)}>Add sample note {c.id}</button> <button className="mw-btn" onClick={() => upd(c.id, x => ({ ...x, status: 'hold' }), `${c.id} on hold. No payout decision made.`)}>Hold {c.id}</button> <button className="mw-btn" onClick={() => upd(c.id, x => ({ ...x, status: 'escalated' }), `${c.id} escalated to a senior human reviewer`)}>Escalate {c.id}</button></td></tr>)}</tbody></table>
       <p role="status" data-testid="case-msg">{msg}</p>
-      <button className="mw-btn" onClick={() => save('claimtrace-cases.csv', ['case,claim,agent,provider,status,assignee,notes', ...shown.map(c => [c.id, c.claim, c.agent, c.provider, c.status, c.assignee, c.notes.join(' | ')].join(','))].join('\n'), 'text/csv')}>Export cases CSV</button></section>
+      <button className="mw-btn" onClick={() => save('claimtrace-cases.csv', ['case,claim,agent,provider,status,assignee,notes', ...shown.map(c => csvRow([c.id, c.claim, c.agent, c.provider, c.status, c.assignee, c.notes.join(' | ')]))].join('\n'), 'text/csv')}>Export cases CSV</button></section>
     <section className="mw-panel ct-tabs-panel" hidden={tab !== 'cases'}><h2>Recovery desk</h2>
       <p data-testid="rec-state">{rec.claim}: owed {formatZar(rec.owed)}, recovered {formatZar(rec.paid)}, state {rec.state}.</p>
       <label>Amount (R) <input aria-label="Payment amount" value={amt} onChange={e => setAmt(e.target.value)} /></label> <label>Bank reference <input aria-label="Bank reference" value={ref} onChange={e => setRef(e.target.value)} /></label> <label>Write-off reason <input aria-label="Write-off reason" value={why} onChange={e => setWhy(e.target.value)} /></label>

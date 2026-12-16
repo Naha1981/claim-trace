@@ -20,6 +20,7 @@ import { AgentHubOverview } from './agentOps/AgentHubOverview';
 import { AssistantPanel, AssistantLog } from './agentOps/AssistantPanel';
 import { AssistantBots } from './agentOps/AssistantBots';
 import { AssistantRegisterChecks, AssistantSchedules } from './agentOps/AssistantRegisterChecks';
+import { storedAuth } from '../lib/auth/clientAuth';
 
 type Area = 'assistant' | 'assistant_log' | 'assistant_bots' | 'assistant_checks' | 'assistant_schedules' | 'hub' | 'workforce' | 'orchestrator' | 'agents' | 'bots' | 'approvals' | 'execution' | 'research';
 type Group = 'new' | 'mine' | 'needs' | 'activity';
@@ -65,6 +66,7 @@ export function AIAgentsView({
   onRecorded: () => void;
 }) {
   const area = hubArea(section);
+  const signedIn = Boolean(storedAuth());
   const [viewAs, setViewAs] = React.useState<RoleId>(activeRole);
   React.useEffect(() => setViewAs(activeRole), [activeRole]);
   const { ov, error, busy, post } = useAgentOps(viewAs);
@@ -86,7 +88,8 @@ export function AIAgentsView({
             </button>
           ))}
         </div>
-        {needsData && (
+        {/* F-31: a signed-in person's own role decides what they see; the role preview is for the sample only. */}
+        {needsData && !signedIn && (
           <label className="ao-viewas">View as
             <select value={viewAs} onChange={(e) => setViewAs(e.target.value as RoleId)} data-testid="ao-view-as">
               {(Object.keys(ROLE_LABELS) as RoleId[]).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
@@ -99,7 +102,7 @@ export function AIAgentsView({
           {siblings.map((t) => <button key={t.id} type="button" role="tab" aria-selected={area === t.id} className={area === t.id ? 'is-on' : undefined} onClick={() => onNavigate(t.path)}>{t.label}</button>)}
         </div>
       )}
-      {needsData && ov && ov.actor_role !== viewAs && <p className="ao-muted" style={{ margin: 0 }} data-testid="ao-signed-role">Signed in as {ROLE_LABELS[ov.actor_role]}. Your sign-in sets what you can do.</p>}
+      {needsData && !signedIn && ov && ov.actor_role !== viewAs && <p className="ao-muted" style={{ margin: 0 }} data-testid="ao-signed-role">Signed in as {ROLE_LABELS[ov.actor_role]}. Your sign-in sets what you can do.</p>}
       {error && <p role="alert" className="ao-alert" data-testid="ao-error">{error}</p>}
       {area === 'workforce' && <WorkforcePanel activeRole={activeRole} onRecorded={onRecorded} />}
       {area === 'assistant_log' && <AssistantLog />}

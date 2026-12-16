@@ -79,6 +79,58 @@
   "status": "FIXED",
   "retest": "PASS live 2026-12-16 (working tree after 1df7253, not merged): the Savings ledger shows a separate \"Confirmed through the claims system\" panel read from /api/v1/savings-ledger (Alpha executive: R 37 000.00 confirmed, 2 entries), not added to the six totals; regression: src/lib/savings/apiSavingsSummary.test.ts."
  },
+ "F-21": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 6a0951b, not merged): a proof-of-residence draft is made only for a claim in the signed-in organisation's book; a made-up id and a Beta claim id both answer the same 404 NOT_FOUND, own claim 201 (live on the insurer-data server (built bundle, Postgres over TLS): qa/phase2/evidence/small_fixes_ui.json); regression: server/phase2SmallFixes.test.ts F-21 (fails on old code)."
+ },
+ "F-22": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 6a0951b, not merged): a claim number not in the book answers lane not_assessed (\"not checked yet\"), never in_lane; the claim panel says so (live on the insurer-data server (built bundle, Postgres over TLS): qa/phase2/evidence/small_fixes_ui.json); regression: server/collisionRules.test.ts F-22 (fails on old code)."
+ },
+ "F-23": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 6a0951b, not merged): one csvCell rule for every export that can hold uploaded or pasted text (six-month leads, retrospective evidence, retro audit, value board, case desk, meeting actions): text starting with = + - @ (also full-width, or after spaces/control characters), or a tab or line break, gets a leading apostrophe; real numbers stay numbers. Board-pack and assistant exports already had the rule. regression: server/phase2SmallFixes.test.ts F-23, src/lib/agent/meetingActions.test.ts (fail on old code). Not opened in Excel."
+ },
+ "F-24": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 6a0951b, not merged): the intake webhook secret is compared in constant time; a signed push carries a timestamp (5 minutes) and a one-time id, so a captured push is refused (409) when replayed; the intake screen shows the headers to send. regression: server/phase2SmallFixes.test.ts F-24 (fails on old code); old webhook tests still pass. Not tested against a real insurer system."
+ },
+ "F-25": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 6a0951b, not merged): per-person limit on /api/state, /api/v1 and /api/claims (1,200 requests a minute by default, CLAIMTRACE_USER_RATE_PER_MIN 60 to 100,000), keyed by organisation and user; 429 RATE_LIMITED with Retry-After. Live: request 1,198 of a burst got 429 (2 earlier requests by the same user counted), another user still 200 (live on the insurer-data server (built bundle, Postgres over TLS): qa/phase2/evidence/small_fixes_ui.json). regression: server/phase2SmallFixes.test.ts F-25."
+ },
+ "F-26": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 6a0951b, not merged): NAHASHIELD_ACCESS_CODE no longer signs anyone in when the server runs on insurer data (401); sample servers unchanged. Live 401. regression: server/phase2SmallFixes.test.ts F-26 (fails on old code)."
+ },
+ "F-27": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 6a0951b, not merged): the logo link is named \"ClaimTrace home\"; axe link-name 0 violations at 390x844 on /, /claims, /before-payout (was 1 each) (live on the insurer-data server (built bundle, Postgres over TLS): qa/phase2/evidence/small_fixes_ui.json); regression: src/components/phase2ScreenFixes.test.ts F-27."
+ },
+ "F-28": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 6a0951b, not merged): uploaded base64 is checked before decoding (store-file, intake file, retrospective leakage); damaged content answers 400 FILE_NOT_DECODED \"The file could not be read ... Nothing was added.\" (was a misleading 422). Live 400 (live on the insurer-data server (built bundle, Postgres over TLS): qa/phase2/evidence/small_fixes_ui.json). regression: server/phase2SmallFixes.test.ts F-28 (fails on old code)."
+ },
+ "F-29": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 6a0951b, not merged): in the dark theme, blue link text uses the theme link colour; axe color-contrast 0 violations on /address-verification and /map-check in light and dark (dark was 2 each) (live on the insurer-data server (built bundle, Postgres over TLS): qa/phase2/evidence/small_fixes_ui.json); regression: src/components/phase2ScreenFixes.test.ts F-29."
+ },
+ "F-30": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 6a0951b, not merged): the Home welcome card ticks \"Load your claims\" from the claims actually loaded (\"20 claims\"), no longer \"It is empty\" (live on the insurer-data server (built bundle, Postgres over TLS): qa/phase2/evidence/small_fixes_ui.json); regression: src/components/FirstRunChecklist.summary.test.ts (fails on old code)."
+ },
+ "F-31": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 6a0951b, not merged): signed-in people get no \"View as\" role switcher in the AI agents room; on insurer data the agents room, case picker and research panel drop the \"fictional\" wording (the research panel keeps a tick that the question holds no names, ID numbers or claim details, because it goes to a public website). Live: no \"View as\", no app \"fictional\" text (live on the insurer-data server (built bundle, Postgres over TLS): qa/phase2/evidence/small_fixes_ui.json); regression: src/components/phase2ScreenFixes.test.ts F-31."
+ },
+ "F-32": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (already fixed in 3d3a621): Strict-Transport-Security max-age=31536000; includeSubDomains when the request arrived over HTTPS (X-Forwarded-Proto https); live on the insurer-data server. NOT TESTED on the real host's TLS."
+ },
+ "F-33": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 6a0951b, not merged): the not-for-your-role page highlights no menu item (was Home) (live on the insurer-data server (built bundle, Postgres over TLS): qa/phase2/evidence/small_fixes_ui.json); regression: src/components/phase2ScreenFixes.test.ts F-33."
+ },
  "F-34": {
   "status": "FIXED",
   "retest": "PASS 2026-12-16 (working tree after 1df7253, not merged): after the lock connection drops the server retries for 30 s and carries on if it gets the lock back, and stops at once if another server holds it; takeover now only ends lock holders in the same database (live check: a holder in another database survived); regression: server/singleInstance.test.ts, 8/8 with real PostgreSQL (old code fails the 4 F-34 tests). NOT TESTED: the real host restarting the service."
@@ -86,5 +138,9 @@
  "F-36": {
   "status": "FIXED",
   "retest": "PASS 2026-12-16 (working tree after 1df7253, not merged): custom intake connectors are kept per insurer: no listing, fetch or test across insurers; signed-out POST 401; regression: server/intakeProfilesTenant.test.ts (fails 2/2 on old code). Not rerun live."
+ },
+ "F-37": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 6a0951b, not merged): migrations 010 and 014 only widen the allowed rule letters, so restarts with rule m leads stored keep the network rules on. Live: the insurer-data server reproduced the failure on restart (\"collision rules unavailable\"), and starts clean with the fix. regression: server/collisionRules.test.ts restart test (fails on the old migrations with the same constraint error)."
  }
 }

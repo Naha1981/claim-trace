@@ -439,3 +439,7 @@ html.dark .ct-app .ns-light-surface .border-emerald-800 { border-color: var(--ct
 
 /* Queue: one line on why a claim got its colour (claimLight rules). */
 .ct-table .ct-score-why { min-width: 14rem; max-width: 24rem; white-space: normal; margin-top: 0.25rem; line-height: 1.35; }
+
+/* Phase 2 F-29: blue link text (Tailwind blue-600/700/800) was 2.6:1 on the dark surface. In the
+   dark theme it uses the theme link colour, which meets 4.5:1. */
+html.dark .ct-app :is(.text-blue-600, .text-blue-700, .text-blue-800) { color: var(--ct-link) !important; }

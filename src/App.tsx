@@ -286,7 +286,7 @@ export default function App() {
 
   // On an insurer's own data, practice screens (built-in made-up data) are not part of the workspace.
   // A direct address gets the calm "not for your role" page, before any redirect or data load.
-  if (!routeShown(dataMode, route)) return <LayoutShell activeRoute={'/'} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="ClaimTrace" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><PracticeNotForRole onHome={() => navigate('/')}/></LayoutShell>;
+  if (!routeShown(dataMode, route)) return <LayoutShell activeRoute={'/'} highlight={false} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="ClaimTrace" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><PracticeNotForRole onHome={() => navigate('/')}/></LayoutShell>;
   const standalone = findStandaloneRoute(route);
   if (standalone) return <LayoutShell activeRoute={standalone.shell ?? route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName={standalone.title} vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}>{standalone.render({ route, activeRole, navigate })}</LayoutShell>;
   if(route==='/ai-chat'){ window.setTimeout(()=>navigate('/ai-agents/chat' as NavRoute),0); }
@@ -333,7 +333,7 @@ export default function App() {
       {route === '/savings-ledger' && <SavingsLedgerView entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} activeRole={activeRole} onNavigate={navigate}/>}
       {route === '/rand-found' && <RandFoundView entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} vaultValid={Boolean(data.vault_verification?.valid)} activeRole={activeRole}/>}
       {route === '/case-workspace' && <CaseWorkspaceView claims={data.claims_preview ?? []} decisions={data.decisions ?? []} auditLog={data.audit_log ?? []} evidenceItems={data.evidence_items ?? []} activeRole={activeRole} onNavigate={navigate}/>}
-      {route === '/' && storedAuth() && <FirstRunChecklist onNavigate={navigate}/>}
+      {route === '/' && storedAuth() && <FirstRunChecklist onNavigate={navigate} claimsLoaded={data.claims_preview?.length ?? 0}/>}
       {route === '/' && !storedAuth() && <LandingIntro onOpenWorkedCase={()=>navigate('/see-worked-case-example')}/>}
       {route === '/' && <HomeView claims={data.claims_preview ?? []} entries={data.ledger_entries} recoveryCases={data.recovery_cases} activeRole={activeRole} onNavigate={navigate}/>}
       {route === '/executive' && (

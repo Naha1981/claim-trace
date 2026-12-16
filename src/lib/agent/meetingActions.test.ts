@@ -77,3 +77,11 @@ test('a polite request to a named person is an action even as a question; "Decis
   assert.equal(r.decisions.length, 1); assert.match(r.decisions[0].text, /escalate to the investigator lead/);
   assert.equal(r.questions.length, 1); assert.match(r.questions[0].text, /Should we also escalate/);
 });
+
+test('Phase 2 F-23: pasted lines that a spreadsheet would run as a formula are exported as text', () => {
+  const r = { lines: 1, speakers: [], decisions: [], questions: [], actions: [
+    { owner: '\t=cmd', task: '  =HYPERLINK("http://x")', due: '＋1', line: 1, quote: '\r@SUM(A1)' },
+  ] } as unknown as Parameters<typeof actionsToCsv>[0];
+  const row = actionsToCsv(r).split('\n')[1];
+  assert.equal(row, '"action","\'\t=cmd","\'  =HYPERLINK(""http://x"")","\'＋1","1","\'\r@SUM(A1)"');
+});

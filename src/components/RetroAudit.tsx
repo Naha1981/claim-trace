@@ -2,6 +2,7 @@ import React from 'react';
 import '../manager.css';
 import { runRetro, CHUNK, type RetroResult, type ChunkStat } from '../lib/engine/retroAudit';
 import { formatZar } from '../utils/format';
+import { csvRow } from '../lib/csvCell';
 
 export function RetroAudit() {
   const [res, setRes] = React.useState<RetroResult | null>(null);
@@ -11,7 +12,7 @@ export function RetroAudit() {
     setBusy(true); setProg([]); setRes(null);
     setTimeout(() => { const seen: ChunkStat[] = []; const r = runRetro(12000, c => { seen.push(c); }); setProg(seen); setRes(r); setBusy(false); }, 30);
   }
-  const csv = () => { if (!res) return; const rows = ['claim_ref,class,amount_zar,tier,why', ...res.candidates.map(c => `${c.claim_ref},${c.cls},${c.amount_zar},${c.tier},"${c.why}"`)]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' })); a.download = 'claimtrace-retro-candidates.csv'; a.click(); };
+  const csv = () => { if (!res) return; const rows = ['claim_ref,class,amount_zar,tier,why', ...res.candidates.map(c => csvRow([c.claim_ref, c.cls, c.amount_zar, c.tier, c.why]))]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' })); a.download = 'claimtrace-retro-candidates.csv'; a.click(); };
   return <div className="mw-page" data-testid="retro">
     <h1>Six-month retrospective audit</h1>
     <p className="mw-grey">Scans a fictional paid-claims file in chunks of {CHUNK.toLocaleString()} rows, then checks across chunk edges. It lists candidates only. Values stay at zero until a person verifies and Finance signs twice.</p>

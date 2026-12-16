@@ -2,6 +2,7 @@ import React from 'react';
 import { Search, Download, Loader2, BookOpen } from 'lucide-react';
 import { runResearch, type ResearchBrief } from '../lib/agent/researchBrief';
 import { safeErrorText } from '../lib/friendlyError';
+import { useDataMode } from '../lib/uiSettings';
 
 const STARTER = 'What is a funeral insurance waiting period in South Africa?';
 
@@ -11,6 +12,8 @@ const STARTER = 'What is a funeral insurance waiting period in South Africa?';
  * APIs; a draft for human review, never verification.
  */
 export function ResearchPanel() {
+  // Phase 2 F-31: on insurer data the question is not "fictional"; the tick still keeps claim details out of a public search.
+  const insurer = useDataMode() === 'insurer';
   const [text, setText] = React.useState(STARTER);
   const [confirmed, setConfirmed] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
@@ -34,7 +37,7 @@ export function ResearchPanel() {
   return (
     <section className="rounded-xl border border-emerald-800 bg-slate-900 p-5 text-slate-100 space-y-4" aria-label="Research a question">
       <header>
-        <p className="text-sm text-emerald-300 font-semibold">RESEARCH · SAMPLE</p>
+        <p className="text-sm text-emerald-300 font-semibold">{insurer ? 'RESEARCH · PUBLIC SOURCES' : 'RESEARCH · SAMPLE'}</p>
         <h2 className="text-2xl font-bold mt-1 flex items-center gap-2"><BookOpen size={22} /> Research a question, get a cited brief</h2>
         <p className="text-slate-300 mt-1">The research analyst checks open public sources and drafts a brief. Every finding carries its source and access time.</p>
         <p className="text-xs text-amber-200 mt-2">Public open sources only (Wikipedia today). Not verification of any person, address or claim. A person reviews before anything is used.</p>
@@ -42,11 +45,11 @@ export function ResearchPanel() {
 
       <form onSubmit={run}>
         <label className="block">
-          Your fictional research question
-          <textarea aria-label="Your fictional research question" className="block w-full rounded bg-slate-800 p-3 mt-2" rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} />
+          {insurer ? 'Your research question' : 'Your fictional research question'}
+          <textarea aria-label={insurer ? 'Your research question' : 'Your fictional research question'} className="block w-full rounded bg-slate-800 p-3 mt-2" rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} />
         </label>
         <label className="block mt-3 text-sm">
-          <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> I am using fictional data only.
+          <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> {insurer ? 'My question has no names, ID numbers or claim details (it goes to a public website).' : 'I am using fictional data only.'}
         </label>
         <button className="bg-emerald-700 hover:bg-emerald-600 rounded px-6 py-3 mt-3 font-bold flex items-center gap-2 disabled:opacity-40" disabled={busy || !confirmed || text.trim().length < 8}>
           {busy ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />}

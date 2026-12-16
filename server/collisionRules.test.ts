@@ -154,6 +154,29 @@ test('a held claim shows the hold and its reason; every other claim stays in the
   assert.ok(rate.leads.some((l) => l.rule === 'b'));
 });
 
+test('a restart after rule m leads exist keeps the network rules on (start-up migrations only widen the rule letters)', async () => {
+  const m = await scoped(db, { tenant: 'ten_na' }, (q) => q.query<{ n: string }>("SELECT count(*) AS n FROM lead_flag WHERE rule = 'm'"));
+  assert.ok(Number(m.rows[0].n) > 0, 'fixture holds a rule m lead');
+  // What every server start runs (CollisionStore.init), as the schema owner like the production app
+  // user; then back to the ordinary app role. One string, so it runs on one connection.
+  const startup = () => db.exec(`RESET ROLE;\n${SQL('009_collision_rules.sql')}\n${SQL('010_network_rules_k_l.sql')}\n${SQL('014_network_rule_m.sql')}\nSET ROLE ct_app;`);
+  await startup();
+  await startup(); // and a second restart
+  const def = await db.query<{ d: string }>("SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint WHERE conname = 'lead_flag_rule_check'");
+  assert.match(def.rows[0].d, /a-hj-m/, 'rule m still allowed');
+  assert.ok((await lane(sample.planted.m[0], INV_A)).leads.some((l) => l.rule === 'm'));
+});
+
+test('Phase 2 F-22: a claim number that is not in the book is "not checked yet", never "in the 4-hour lane"', async () => {
+  const unknown = await lane('CLM-NOT-IN-BOOK-0001', INV_A);
+  assert.equal(unknown.lane, 'not_assessed');
+  assert.deepEqual(unknown.leads, []);
+  // A stored claim with no leads is still reported as in the lane: the rules did look at it.
+  const stored = await scoped(db, { tenant: 'ten_na' }, (q) => q.query<{ claim_ref: string }>('SELECT claim_ref FROM claim_fact WHERE tenant_id = $1 AND NOT (claim_ref = ANY(SELECT unnest(claim_refs) FROM lead_flag WHERE tenant_id = $1)) LIMIT 1', ['ten_na']));
+  assert.ok(stored.rows.length, 'fixture has a stored claim with no lead');
+  assert.equal((await lane(stored.rows[0].claim_ref, INV_A)).lane, 'in_lane');
+});
+
 test('false positive: innocent controls are not held and raise no lead for their rule', async () => {
   for (const [rule, refs] of Object.entries(sample.controls)) {
     for (const ref of refs.slice(0, 3)) {
@@ -233,7 +256,7 @@ test('tenants never see each other\'s leads, claims or settings', async () => {
   assert.equal((await leads(ADMIN_B)).leads.length, 0);
   const other = await lane(sample.planted.a[0], ADMIN_B);
   assert.equal(other.leads.length, 0);
-  assert.equal(other.lane, 'in_lane');
+  assert.equal(other.lane, 'not_assessed', 'Phase 2 F-22: another insurer\'s claim is not in this book, so it was never checked');
   const s = (await call('POST', '/api/network/run', ADMIN_B)).json as RunSummary;
   assert.equal(s.claims, 0);
   assert.equal(((await call('GET', '/api/network/config', ADMIN_B)).json as { version: number }).version, 0);

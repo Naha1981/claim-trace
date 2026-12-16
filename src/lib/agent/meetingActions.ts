@@ -5,6 +5,7 @@
  * the transcript is not sent anywhere. English only. A person must check it.
  */
 import { REAL_ID_PATTERN } from './botMemory';
+import { csvCell } from '../csvCell';
 
 export const MAX_TRANSCRIPT = 12000;
 
@@ -77,7 +78,9 @@ export function actionsToCsv(r: MeetingResult): string {
   for (const a of r.actions) rows.push(['action', a.owner, a.task, a.due ?? 'not stated', String(a.line), a.quote]);
   for (const d of r.decisions) rows.push(['decision', '', d.text, '', String(d.line), d.quote]);
   for (const x of r.questions) rows.push(['open question', '', x.text, '', String(x.line), x.text]);
-  return rows.map((r2) => r2.map((c) => (/^[=+\-@]/.test(c) ? q("'" + c) : q(c))).join(',')).join('\n');
+  // Pasted transcript text goes through csvCell (Phase 2 F-23): also a leading tab, line break,
+  // spaces before a formula sign, or a full-width sign. Every cell stays quoted, as before.
+  return rows.map((r2) => r2.map((c) => { const cell = csvCell(c); return cell.startsWith('"') ? cell : q(cell); }).join(',')).join('\n');
 }
 
 export function actionsToText(r: MeetingResult): string {

@@ -15,6 +15,7 @@ import { safeErrorText } from '../lib/friendlyError';
 import { detectPropertyLook, GOOGLE_NOTE, PROPERTY_LOOK_STEPS, type PropertyLookIntent } from '../lib/agent/propertyIntent';
 import { PropertyResult, type PropertyData } from './PropertyLook';
 import { addressApi } from './AddressReport';
+import { useDataMode } from '../lib/uiSettings';
 
 const CheckDot = () => <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 mt-1 mr-1 shrink-0" />;
 
@@ -44,6 +45,10 @@ async function inPool<T>(items: T[], limit: number, job: (item: T) => Promise<vo
  * (signed out, provider error with its code, timeout) when no draft arrived. Never made-up text.
  */
 export function BotGroupChat() {
+  // F-31: on an insurer's own data the room works on real claims, so the copy says so; the check
+  // box keeps its purpose (nothing personal typed into the question) in honest words.
+  const insurer = useDataMode() === 'insurer';
+  const confirmLine = insurer ? 'I have not typed names, ID numbers or bank details into the question.' : 'I am using fictional data only.';
   const [picked, setPicked] = React.useState<string[]>(DEFAULT_ROOM_BOTS);
   const [text, setText] = React.useState('');
   const [progress, setProgress] = React.useState<Array<{ name: string; state: BotProgress }>>([]);
@@ -205,11 +210,11 @@ export function BotGroupChat() {
 
       <form onSubmit={send} className="mt-4">
         <label className="block">
-          Your fictional question to the room
-          <textarea aria-label="Your fictional question to the room" className="block w-full rounded bg-slate-800 p-3 mt-2" rows={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
+          {insurer ? 'Your question to the room' : 'Your fictional question to the room'}
+          <textarea aria-label={insurer ? 'Your question to the room' : 'Your fictional question to the room'} className="block w-full rounded bg-slate-800 p-3 mt-2" rows={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
         </label>
         <label className="block mt-3 text-sm">
-          <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> I am using fictional data only.
+          <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> {confirmLine}
         </label>
         <button className="bg-emerald-700 hover:bg-emerald-600 rounded px-6 py-3 mt-3 font-bold flex items-center gap-2 disabled:opacity-40" disabled={busy || !confirmed || !picked.length || text.trim().length < 3}>
           {busy ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
@@ -257,7 +262,7 @@ export function BotGroupChat() {
             </div>
           </div>
         ))}
-        {skills.length > 0 && !confirmed && <p className="text-xs text-amber-200 mt-2">Tick "I am using fictional data only" above to run a skill.</p>}
+        {skills.length > 0 && !confirmed && <p className="text-xs text-amber-200 mt-2">Tick "{confirmLine}" above to run a skill.</p>}
         {ranFrom && <p role="status" className="text-sm text-emerald-300 mt-2">Ran from saved skill: {ranFrom}. Same steps, replies below.</p>}
       </div>
 

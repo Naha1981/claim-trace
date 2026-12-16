@@ -51,7 +51,9 @@ export type StoredLead = Omit<NetLead, 'subject_key' | 'id'> & {
   /** True while the hold applies: marked hold, still seen, and not explained. */
   holding: boolean;
 };
-export type ClaimLane = { claim_ref: string; lane: 'in_lane' | 'hold'; hold_reasons: string[]; leads: StoredLead[]; thresholds: 'illustrative' };
+/** lane: 'not_assessed' when the claim is not in this organisation's stored book, so the rules have
+ *  never looked at it (Phase 2 F-22: before, an unknown number was reported as safely in the lane). */
+export type ClaimLane = { claim_ref: string; lane: 'in_lane' | 'hold' | 'not_assessed'; hold_reasons: string[]; leads: StoredLead[]; thresholds: 'illustrative' };
 export type RunSummary = { checked_at: string; claims: number; leads: number; new_leads: number; no_longer_seen: number; held_claims: number; rules: RuleRun[]; config_version: number };
 
 type LeadRow = {
@@ -230,6 +232,11 @@ export class CollisionStore {
       const r = await q.query<LeadRow>('SELECT * FROM lead_flag WHERE tenant_id = $1 AND claim_refs @> ARRAY[$2]::text[] ORDER BY hold DESC, last_seen_at DESC', [tenant, claimRef]);
       const leads = r.rows.map(toStored);
       const holds = leads.filter((l) => l.holding);
+      if (!leads.length) {
+        // F-22: no leads is only "in the lane" if the rules actually saw this claim.
+        const seen = await q.query('SELECT 1 FROM claim_fact WHERE tenant_id = $1 AND claim_ref = $2 LIMIT 1', [tenant, claimRef]);
+        if (!seen.rows.length) return { claim_ref: claimRef, lane: 'not_assessed', hold_reasons: [], leads, thresholds: 'illustrative' };
+      }
       return { claim_ref: claimRef, lane: holds.length ? 'hold' : 'in_lane', hold_reasons: holds.map((l) => l.hold_reason ?? l.pattern), leads, thresholds: 'illustrative' };
     });
   }

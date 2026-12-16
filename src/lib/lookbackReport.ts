@@ -3,6 +3,7 @@
 // indicator, pattern. Thresholds are always "illustrative, not calibrated".
 import type { CollisionResult, NetLead, RuleId } from './engine/collisionRules';
 import { RULE_SHORT } from './engine/columnMapping';
+import { csvCell } from './csvCell';
 
 export const THRESHOLD_NOTE = 'Thresholds are illustrative, not calibrated.';
 export const PILOT_BANNER = 'Pilot on real claims starts after the data-sharing agreement and POPIA sign-off.';
@@ -66,7 +67,6 @@ export function notChecked(result: Pick<LabScanResult, 'network' | 'skipped' | '
   return out;
 }
 
-const csvCell = (v: string) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
 /** Leads as CSV, one row per lead, with the plain-English columns a board pack needs. */
 export function leadsCsv(result: Pick<LabScanResult, 'network' | 'synthetic'>): string {

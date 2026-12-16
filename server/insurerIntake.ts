@@ -20,7 +20,8 @@ import { analyseRows } from '../src/lib/engine/leakageEngine';
 import { documentToRows } from './documentClaimsParse';
 import { loginRequired } from './loginPolicy';
 import { rateLimit } from 'express-rate-limit';
-import { authUserOf } from './auth';
+import { authUserOf, sameSecret } from './auth';
+import { strictBase64, BAD_BASE64 } from './strictBase64';
 
 // Insurer intake: file drops (CSV, Excel, PDF, scans), REST pulls, webhook
 // pushes and connection tests, all driven by connector profiles. Every event
@@ -43,6 +44,27 @@ export type IntakeEvent = {
 
 const intakeLog: IntakeEvent[] = [];
 const MAX_LOG = 100;
+
+/** Webhook replay guard (Phase 2 F-24). With a secret configured, every push must carry
+ *  X-Webhook-Id (8-128 letters, digits, - or _; new for every push) and X-Webhook-Timestamp (Unix
+ *  seconds, within 5 minutes of the server clock). An id seen in the last 10 minutes is refused. */
+export const WEBHOOK_SKEW_MS = 5 * 60_000;
+const WEBHOOK_ID_TTL_MS = 10 * 60_000;
+const seenWebhookIds = new Map<string, number>();
+export function checkWebhookFreshness(profileId: string, idHeader: unknown, tsHeader: unknown, now = Date.now()): { status: number; code: string; message: string } | null {
+  const id = typeof idHeader === 'string' ? idHeader.trim() : '';
+  const ts = typeof tsHeader === 'string' && /^\d{9,11}$/.test(tsHeader.trim()) ? Number(tsHeader.trim()) * 1000 : NaN;
+  if (!/^[A-Za-z0-9_-]{8,128}$/.test(id) || !Number.isFinite(ts)) return { status: 400, code: 'WEBHOOK_REPLAY_HEADERS', message: 'Each push needs X-Webhook-Id (a new id for every push) and X-Webhook-Timestamp (Unix seconds).' };
+  if (Math.abs(now - ts) > WEBHOOK_SKEW_MS) return { status: 401, code: 'WEBHOOK_STALE', message: 'This push is too old or its clock is wrong (more than 5 minutes out). Send a fresh push.' };
+  for (const [k, at] of seenWebhookIds) { if (now - at > WEBHOOK_ID_TTL_MS) seenWebhookIds.delete(k); else break; }
+  const key = profileId + '|' + id;
+  if (seenWebhookIds.has(key)) return { status: 409, code: 'WEBHOOK_REPLAYED', message: 'This push was already received. A push is never processed twice.' };
+  if (seenWebhookIds.size >= 50_000) seenWebhookIds.delete(seenWebhookIds.keys().next().value!);
+  seenWebhookIds.set(key, now);
+  return null;
+}
+/** Test hook. */
+export function resetWebhookReplayGuard(): void { seenWebhookIds.clear(); }
 
 export function logIntakeEvent(tenantId: string | null, e: Omit<IntakeEvent, 'at' | 'tenant_id'>): void {
   intakeLog.unshift({ at: new Date().toISOString(), tenant_id: tenantId, ...e });
@@ -316,9 +338,16 @@ export function intakeRoutes() {
     }
     if (expectedSecret) {
       const got = String(req.headers['x-webhook-secret'] ?? '');
-      if (got !== expectedSecret) {
+      // F-24: constant-time compare, so timing does not reveal how much of the secret matched.
+      if (!sameSecret(got, expectedSecret)) {
         logIntakeEvent(null, { kind: 'webhook', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message: 'Webhook rejected: wrong or missing secret.' });
         return res.status(401).json({ error: 'Webhook secret missing or wrong.' });
+      }
+      // F-24: a captured push cannot be replayed. Each push carries a fresh id and the time it was sent.
+      const replay = checkWebhookFreshness(profile.id, req.headers['x-webhook-id'], req.headers['x-webhook-timestamp']);
+      if (replay) {
+        logIntakeEvent(null, { kind: 'webhook', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message: `Webhook rejected: ${replay.message}` });
+        return res.status(replay.status).json({ error: replay.message, code: replay.code });
       }
     }
     try {
@@ -346,8 +375,9 @@ export function intakeRoutes() {
     const ext = (fileName.match(/\.([a-z0-9]+)$/i)?.[1] ?? 'file').toLowerCase();
     if (!b64) return res.status(400).json({ error: 'File content is required' });
     if (b64.length > MAX_FILE_BASE64_CHARS) return res.status(413).json({ error: 'File too large (10 MB)' });
+    const buffer = strictBase64(b64);
+    if (!buffer) return res.status(400).json(BAD_BASE64);
     try {
-      const buffer = Buffer.from(b64, 'base64');
       const parsed = await documentToRows(buffer, fileName);
       const { rows, report } = ingestClaimRows(parsed.headers, parsed.rows, fileName);
       const analysis = analyseRows(rows);
