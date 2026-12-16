@@ -108,6 +108,15 @@ export function reloadClaimRouting(): Promise<void> {
   return inflight;
 }
 
+export const ROUTING_TOTALS_ONLY = { label: 'Totals only for your role', title: 'Your role sees routing totals (on Home and in the light strip), not the route for each claim.' };
+export const ROUTING_NO_ROW = { label: 'No route yet', title: 'The routing answer loaded, but this claim is not in it yet.' };
+/** What a row shows when the overview loaded but has no entry for that claim. Null while loading or failed. */
+export function absentNote(data: RoutingOverview | null): { label: string; title: string } | null {
+  if (!data) return null;
+  if ((data.claims?.length ?? 0) === 0 && (data.metrics?.total ?? 0) > 0) return ROUTING_TOTALS_ONLY;
+  return ROUTING_NO_ROW;
+}
+
 export function useClaimRouting() {
   const [s, setS] = React.useState<State>(cache);
   React.useEffect(() => {
@@ -118,7 +127,7 @@ export function useClaimRouting() {
     return () => { subs.delete(setS); };
   }, []);
   const byClaim = React.useMemo(() => new Map((s.data?.claims ?? []).map((c) => [c.claim_ref, c])), [s.data]);
-  return { ...s, byClaim, reload: reloadClaimRouting };
+  return { ...s, byClaim, absent: absentNote(s.data), reload: reloadClaimRouting };
 }
 
 export async function fetchRoutingDetail(ref: string): Promise<RoutingDetail> {

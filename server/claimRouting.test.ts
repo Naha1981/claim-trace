@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
-import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, claimRoutingState, addBusinessHours, type ReviewItem } from './claimRouting';
+import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, claimRoutingState, claimRoutingCachedWorkspaces, addBusinessHours, type ReviewItem } from './claimRouting';
 import { SYNTHETIC_CLAIMS_PREVIEW } from '../db/seeds/syntheticData';
 import type { ClaimPreviewRecord } from '../src/lib/engine/types';
 
@@ -75,6 +75,41 @@ test('sign-in switched off (synthetic only): a signed-out sample visitor can rea
     // A desk with no claim-indicator access is refused even as a visitor.
     assert.equal((await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'underwriter' })).status, 403);
   } finally { h.close(); }
+});
+
+test('sign-in on, on sample data and on insurer data: a signed-out request gets no routing at all', async () => {
+  for (const mode of ['synthetic', 'insurer']) {
+    const h = await harness({ env: { NAHASHIELD_LOGIN: 'on', CLAIMTRACE_DATA_MODE: mode } });
+    try {
+      for (const p of ['/overview', '/claims/SYN-TL-04', '/catalogue', '/audit']) {
+        const r = await h.call('GET', p, null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'head_of_forensics' });
+        assert.equal(r.status, 401, `${mode} ${p}`);
+        assert.equal(r.body.claims, undefined, `${mode} ${p}: no routing in the refusal`);
+      }
+      assert.deepEqual(claimRoutingCachedWorkspaces(), [], `${mode}: nothing loaded for a refused request`);
+      // A signed-in person in the same workspace gets the lights.
+      const signedIn = await h.call('GET', '/overview', 'claims_manager');
+      assert.equal(signedIn.status, 200);
+      assert.equal(signedIn.body.signed_in, true);
+      assert.ok(signedIn.body.claims.length > 0);
+    } finally { h.close(); }
+  }
+});
+
+test('sign-in switched off: a visitor read on a new workspace is never kept', async () => {
+  const h = await harness({ env: { NAHASHIELD_LOGIN: 'off' } });
+  try {
+    assert.equal((await h.call('GET', '/overview', null)).status, 200);
+    assert.equal((await h.call('GET', '/claims/SYN-TL-04', null)).status, 200);
+    assert.deepEqual(claimRoutingCachedWorkspaces(), [], 'a visitor read keeps no routing');
+    await h.call('GET', '/overview', 'claims_manager');
+    assert.deepEqual(claimRoutingCachedWorkspaces(), ['ws_a'], 'a signed-in read is kept as before');
+  } finally { h.close(); }
+});
+
+test('an unknown data mode never gets a visitor', async () => {
+  const h = await harness({ env: { NAHASHIELD_LOGIN: 'on', CLAIMTRACE_DATA_MODE: 'live' } });
+  try { assert.notEqual((await h.call('GET', '/overview', null)).status, 200); } finally { h.close(); }
 });
 
 test('green gets no review task, no queue and no data request; amber and red follow their routes', async () => {

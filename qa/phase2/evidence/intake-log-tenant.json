@@ -1,0 +1,37 @@
+{
+ "deliveries": {
+  "alpha_fetch": 200,
+  "beta_test_connection": 200,
+  "beta_file": 400
+ },
+ "signed_out": {
+  "status": 401,
+  "has_events": false
+ },
+ "alpha_log": {
+  "status": 200,
+  "events": [
+   "api-pull:ok:ten_00000001"
+  ],
+  "any_beta": false
+ },
+ "beta_log": {
+  "status": 200,
+  "events": [
+   "file:error:ten_00000015",
+   "test-connection:ok:ten_00000015"
+  ],
+  "any_alpha": false
+ },
+ "fields": [
+  "at",
+  "claims",
+  "findings",
+  "flagged_zar",
+  "kind",
+  "message",
+  "source",
+  "status",
+  "tenant_id"
+ ]
+}

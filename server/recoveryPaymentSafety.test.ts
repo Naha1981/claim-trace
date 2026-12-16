@@ -86,7 +86,8 @@ test('receipt identity cannot be reused across same-tenant cases; other tenant g
   const other = user('head_of_recoveries', 'SYN-REC-B');
   const c = (await call('POST', '/', caseBody('SYN-A'), other)).body.recovery_case_id;
   assert.equal((await call('POST', `/${c}/payments`, payment(), other)).status, 201);
-  assert.equal((await call('POST', `/${a}/payments`, payment('SYN-BANK:other'), other)).status, 403);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await call('POST', `/${a}/payments`, payment('SYN-BANK:other'), other)).status, 404);
 }));
 
 test('synchronous concurrent retries and receipt caps never append duplicated or excess principal', () => withApi(async call => {
@@ -175,8 +176,10 @@ test('unsigned walkthrough headers cannot select an account case or its replay r
   const headers = { authorization: '', 'x-tenant-id': maker.tenant_id, 'x-nahashield-demo-role': 'head_of_recoveries', 'x-nahashield-demo-user': maker.user_id };
   const sample = await call('POST', '/', caseBody(), maker, 'SYN-realm-key', headers);
   assert.equal(sample.status, 201); assert.notEqual(sample.body.recovery_case_id, a.body.recovery_case_id);
-  assert.equal((await call('GET', `/${a.body.recovery_case_id}`, undefined, maker, undefined, headers)).status, 403);
-  assert.equal((await call('POST', `/${a.body.recovery_case_id}/payments`, payment(), maker, undefined, headers)).status, 403);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await call('GET', `/${a.body.recovery_case_id}`, undefined, maker, undefined, headers)).status, 404);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await call('POST', `/${a.body.recovery_case_id}/payments`, payment(), maker, undefined, headers)).status, 404);
   const listed = await call('GET', '/', undefined, maker, undefined, headers);
   assert.equal(listed.body.items.length, 1); assert.equal(listed.body.items[0].recovery_case_id, sample.body.recovery_case_id);
   assert.equal(sample.body.scope_key, undefined, 'Internal realm key is not public claim metadata');

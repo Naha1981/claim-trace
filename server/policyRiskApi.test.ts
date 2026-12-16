@@ -34,5 +34,6 @@ test('P1-4 endpoint: derived + supplied facts raise indicators, audited, no auto
   assert.ok(claim.indicators.some((i: { rule_id: string }) => i.rule_id === 'PI-01'));
   const audit = await call('GET', `/v1/claims/${id}/audit`);
   assert.ok(audit.body.items.some((e: { action: string }) => e.action === 'claim.policy_indicators_run'));
-  assert.equal((await post(`/v1/claims/${id}/policy-risk-indicators`, {}, { 'x-tenant-id': 'ten_other' })).status, 403);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await post(`/v1/claims/${id}/policy-risk-indicators`, {}, { 'x-tenant-id': 'ten_other' })).status, 404);
 }));

@@ -1,0 +1,56 @@
+{
+ "check": "Silent session renewal (no hourly sign-out)",
+ "when": "2026-12-16T13:00:32.023474Z",
+ "where": "local disposable insurer-mode server :3320, production build, real browser, synthetic Phase 2 user (alpha claims_handler)",
+ "steps": {
+  "a": "sign in through the form",
+  "b": "access token set to expired 1 h ago, page reloaded: still signed in, new token, API 200",
+  "c": "4 minutes left, person returns to tab: renewed in background, page not reloaded",
+  "d": "refresh token invalid and access expired: clean sign-in page"
+ },
+ "result": {
+  "a_signed_in": {
+   "ok": true,
+   "where": "local",
+   "userId": "usr_00000005",
+   "mins": 60
+  },
+  "b_after_expired_reload": {
+   "ok": true,
+   "where": "local",
+   "userId": "usr_00000005",
+   "mins": 60,
+   "heading": "Home"
+  },
+  "b_api_with_new_token": 200,
+  "c_background_renewal": {
+   "ok": true,
+   "url": "http://127.0.0.1:3320/claims",
+   "tokenChanged": true,
+   "where": "local",
+   "userId": "usr_00000005",
+   "mins": 60
+  },
+  "d_invalid_refresh": {
+   "shows_sign_in": true,
+   "where": "local",
+   "userId": "usr_00000005",
+   "mins": -1
+  },
+  "refresh_statuses": [
+   200,
+   200,
+   401
+  ],
+  "console_errors": [
+   "a /api/workspace",
+   "a /api/state",
+   "a /api/workspace",
+   "a /api/state",
+   "d /api/v1/auth/refresh",
+   "d /api/workspace",
+   "d /api/state"
+  ]
+ },
+ "pass": true
+}

@@ -1,7 +1,8 @@
 // End to end through the real server and the real upload path (blockers A1 and A3, 13 Dec).
 // Two fresh organisations sign up. Organisation A's admin uploads a claims file, the claim lands in
-// A's queue (not B's), a bad row shows its reason, then A attaches an original document to its own
-// uploaded claim and downloads it. The read is audited as EVIDENCE_ORIGINAL_READ, and organisation
+// A's queue (not B's), a bad row shows its reason, then A's claims manager attaches an original document
+// to A's own uploaded claim and A downloads it. Phase 2 F-11: adding evidence follows the access matrix
+// (upload_claim_document), so the admin account itself is refused that one step. The read is audited as EVIDENCE_ORIGINAL_READ, and organisation
 // B gets 404 for the same evidence id. Fictional organisations and data only; nothing leaves the machine.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,7 +19,7 @@ const freePort = () => new Promise<number>((resolve, reject) => {
   s.listen(0, '127.0.0.1', () => { const p = (s.address() as net.AddressInfo).port; s.close(() => resolve(p)); });
 });
 
-test('an insurer admin uploads a claim, attaches and downloads its original; another organisation gets 404', async () => {
+test('an insurer admin uploads a claim; a claims manager attaches its original and the admin downloads it; another organisation gets 404', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-e2e-upload-'));
   fs.mkdirSync(path.join(root, 'data'));
   const port = await freePort();
@@ -71,7 +72,15 @@ test('an insurer admin uploads a claim, attaches and downloads its original; ano
 
     // A3: attach an original document to A's own uploaded claim, through the real ingest route.
     const doc = Buffer.from('%PDF-1.4\n% Synthetic death notice for QA-CLM-001. No real person.\n%%EOF\n');
-    const ing = await call('POST', '/api/vault/ingest', { filename: 'qa-death-notice.pdf', content_base64: doc.toString('base64'), case_ref: 'QA-CLM-001', title: 'Death notice (synthetic)', evidence_tag: 'Inference' }, A);
+    const ingestBody = { filename: 'qa-death-notice.pdf', content_base64: doc.toString('base64'), case_ref: 'QA-CLM-001', title: 'Death notice (synthetic)', evidence_tag: 'Inference' };
+    const byAdmin = await call('POST', '/api/vault/ingest', ingestBody, A);
+    assert.equal(byAdmin.status, 403, 'the access matrix gives the insurer admin no upload_claim_document');
+    const made = await call('POST', '/api/v1/auth/users', { email: 'claims@qa-org-a.test', password: 'SampleQa#2026y', role: 'claims_manager' }, A);
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+    const cmLogin = await call('POST', '/api/v1/auth/login', { email: 'claims@qa-org-a.test', password: 'SampleQa#2026y' });
+    assert.equal(cmLogin.status, 200, JSON.stringify(cmLogin.body));
+    const CM = { authorization: `Bearer ${cmLogin.body.access_token}` };
+    const ing = await call('POST', '/api/vault/ingest', ingestBody, CM);
     assert.equal(ing.status, 201, JSON.stringify(ing.body));
     const evidenceId = String(ing.body.item.evidence_id);
     assert.equal(ing.body.item.case_ref, 'QA-CLM-001');

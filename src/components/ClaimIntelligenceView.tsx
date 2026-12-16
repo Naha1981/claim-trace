@@ -1,7 +1,7 @@
 import React from "react";
 import { formatDate } from '../utils/format';
 import { safeErrorText } from '../lib/friendlyError';
-import { authHeader, storedAuth } from "../lib/auth/clientAuth";
+import { authHeader, sessionIdentity } from "../lib/auth/clientAuth";
 import { ScanSearch } from "lucide-react";
 import { EmptyState } from "./EmptyState";
 import "./forensic-desk.css";
@@ -16,7 +16,7 @@ const headers = () => {
   return { ...authHeader(), ...(code ? { "x-nahashield-access-code": code } : {}) };
 };
 async function api(path: string, method = "GET", body?: unknown) {
-  const token = storedAuth()?.token;
+  const token = sessionIdentity();
   const r = await fetch("/api/claim-intelligence" + path, {
     method,
     headers: { ...headers(), "content-type": "application/json" },
@@ -25,7 +25,7 @@ async function api(path: string, method = "GET", body?: unknown) {
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   const data = await r.json();
-  if (token !== storedAuth()?.token) throw Error("Session changed; reopen ClaimTrace Intelligence.");
+  if (token !== sessionIdentity()) throw Error("Session changed; reopen ClaimTrace Intelligence.");
   if (!r.ok) throw Error(data.error || "ClaimTrace Intelligence unavailable.");
   return data;
 }
@@ -103,7 +103,7 @@ export function ClaimIntelligenceView({ onSignIn }: { onSignIn: () => void }) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(u), 1000);
   };
-  if (!storedAuth()?.token)
+  if (!sessionIdentity())
     return (
       <EmptyState
         icon={ScanSearch}

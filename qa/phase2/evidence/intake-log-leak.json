@@ -1,0 +1,18 @@
+{
+ "id": "SEC-IL-01",
+ "title": "Alpha read-only reads the intake log after Beta sends a file",
+ "actor": "Alpha executive (read_only)",
+ "expected": "Alpha sees only Alpha intake events",
+ "observed": "Beta upload 400; Alpha log 200, 3 events, Beta marker events seen: 1",
+ "sample": {
+  "at": "2026-12-16T07:30:32.454Z",
+  "kind": "file",
+  "source": "PBETAMXPT9H0I",
+  "status": "error",
+  "claims": 0,
+  "findings": 0,
+  "flagged_zar": 0,
+  "message": "Supported documents: PDF, PNG, JPG, WEBP, TIFF."
+ },
+ "verdict": "FAIL"
+}

@@ -238,3 +238,42 @@ test('rule j needs 4 late registrations: an honest doctor with 3 late out of 5 b
   const planted = book.planted.find((p) => p.kind === 'late_registration');
   if (planted) assert.ok(leadsFor(r, 'j').some((l) => l.claim_refs.some((c) => planted.refs.includes(c))), 'the planted late-registration pair is still found');
 });
+
+// Phase 2 F-18 (TC-029): a repeated parlour invoice was dropped on upload and no rule looked at it.
+test('F-18 rule m: one parlour invoice on two claims is a lead for review, never a hold or a finding', () => {
+  plantedLead('m');
+  const [a, b, c, d] = sample.planted.m;
+  const m = leadsFor(result, 'm');
+  const same = m.find((x) => x.variant === 'same_parlour');
+  assert.ok(same, 'same-parlour repeat raised');
+  assert.deepEqual(same!.claim_refs, [a, b].sort(), 'spaces and dashes in the invoice number do not hide the repeat');
+  assert.equal(same!.strength, 'strong', 'two different people on one funeral invoice');
+  assert.match(same!.pattern, /One parlour invoice on claims for 2 different people/);
+  const across = m.find((x) => x.variant === 'across_parlours');
+  assert.ok(across, 'a distinctive invoice number under two parlour names is raised');
+  assert.deepEqual(across!.claim_refs, [c, d].sort());
+  assert.equal(across!.strength, 'moderate');
+  assert.match(across!.innocent, /typed two ways/);
+  for (const l of m) {
+    assert.equal(l.hold, false, 'ClaimTrace recommends; the insurer decides');
+    assert.match(l.next_check, /paid once/);
+    assert.doesNotMatch(JSON.stringify(l), /\b(fraud\w*|proof|suspicious)\b/i);
+  }
+  const ctl = touches(result, sample.controls.m).filter((x) => x.rule === 'm');
+  assert.equal(ctl.length, 0, 'two parlours that both issue invoice 1001, and a claim with no parlour, are not joined');
+  assert.equal(result.rules.find((r) => r.rule === 'm')?.state, 'ran');
+});
+
+test('F-18: an "Invoice Number" column is recognised on upload, and a file without one skips rule m with the reason', () => {
+  const csv = 'Claim No,Funeral Parlour,Invoice Number,Amount\nINV-T1,SYN Test Funerals,A-77,100\nINV-T2,SYN Test Funerals,a77,100\nINV-T3,SYN Other Funerals,A-77,100\nINV-T4,SYN Test Funerals,SYN-INV-ALPHA-01,100\nINV-T5,SYN Fourth Funerals,SYN_INV_ALPHA_01,100\n';
+  const { rows, report } = ingestCsvText(csv, 'inv.csv', parseCsv);
+  assert.ok(report.columns_mapped.some((c) => c.to === 'parlour_invoice_ref'), 'Invoice Number is mapped, not dropped');
+  const r = collisionRulesForRows(rows, { now: NOW });
+  const m = leadsFor(r, 'm');
+  assert.equal(m.length, 2);
+  assert.deepEqual(m.find((x) => x.variant === 'same_parlour')?.claim_refs, ['INV-T1', 'INV-T2'], 'a short number joins within one parlour only');
+  assert.deepEqual(m.find((x) => x.variant === 'across_parlours')?.claim_refs, ['INV-T4', 'INV-T5'], 'a distinctive number joins across parlour names');
+  const none = collisionRulesForRows(ingestCsvText('Claim No,Amount\nX1,100\n', 'n.csv', parseCsv).rows, { now: NOW });
+  assert.equal(none.rules.find((x) => x.rule === 'm')?.state, 'skipped');
+  assert.match(none.rules.find((x) => x.rule === 'm')?.reason ?? '', /funeral parlour and invoice number/);
+});

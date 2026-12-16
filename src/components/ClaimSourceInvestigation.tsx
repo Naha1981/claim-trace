@@ -1,13 +1,13 @@
 import React from 'react';
 import { apiFetch, apiHeaders, formatZar } from '../utils/format';
-import { storedAuth } from '../lib/auth/clientAuth';
+import { sessionIdentity } from '../lib/auth/clientAuth';
 import { getToken } from '../lib/engine/tenantAccess';
 import type { RoleId } from '../lib/engine/types';
 import { compareEvidenceSummaries, selectInvestigationSources, type SourceInvestigationReply } from '../lib/engine/sourceInvestigation';
 import { readInvestigationSurface, type InvestigationPanel } from '../lib/engine/investigationSurface';
 
 const titles: Record<InvestigationPanel, string> = { overview: 'Loaded claim sources', explanation: 'Explain recorded signals', comparison: 'Compare stored evidence summaries', relationships: 'Recorded source relationships', recovery: 'Linked recovery records' };
-const session = () => { try { return JSON.stringify([storedAuth()?.token ?? '', getToken()]); } catch { return null; } };
+const session = () => { try { return JSON.stringify([sessionIdentity(), getToken()]); } catch { return null; } };
 const digest = (s: unknown) => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s);
 /** Signed-in request that keeps the server's own sentence (the shared helper replaces some with a generic line). */
 async function readSources<T>(url: string, role: RoleId, options?: RequestInit): Promise<T> {

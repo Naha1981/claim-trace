@@ -13,3 +13,15 @@ test('visitor allowlist stays narrow when sign-in is on', () => {
   const paths = [...body.matchAll(/'(\/[a-z/-]+)'/g)].map((x) => x[1]).sort();
   assert.deepEqual(paths, ['/audit/view', '/intake/profiles', '/leakage/six-month-demo', '/state', '/tools/status', '/workforce/communications', '/workforce/register', '/workspace']);
 });
+
+// Routing and the intake log need sign-in: neither signed-out list may contain them.
+test('signed-out visitors reach no claim-routing call and not the intake log', () => {
+  const src = fs.readFileSync(path.resolve('server.ts'), 'utf8');
+  const open = /const visitorOpen=([\s\S]*?)if\(visitorOpen\)/.exec(src)![1];
+  const sample = /const visitorSample=([\s\S]*?)if\(visitorSample\)/.exec(src)![1];
+  const reads = /const VISITOR_SAMPLE_READS=\[([^\]]*)\]/.exec(src)![1];
+  for (const [name, body] of [['visitorOpen', open], ['visitorSample', sample], ['VISITOR_SAMPLE_READS', reads]]) {
+    assert.ok(!/claim-routing/.test(body), `${name} must not open claim routing`);
+    assert.ok(!/intake\/log/.test(body), `${name} must not open the intake log`);
+  }
+});

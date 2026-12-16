@@ -85,7 +85,8 @@ test('approved snapshot corruption or missing legacy approval metadata cannot be
 
 test('notification approval enforces tenant/role boundaries and current linked claim integrity', () => withApi(async (call, reload, file) => {
   const { n } = await draft(call);
-  assert.equal((await call('POST', `/notifications/${n.notification_id}/approval`, approval(n), actor('SYN-other', 'claims_manager', 'SYN-notify-B'))).status, 403);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await call('POST', `/notifications/${n.notification_id}/approval`, approval(n), actor('SYN-other', 'claims_manager', 'SYN-notify-B'))).status, 404);
   assert.equal((await call('POST', `/notifications/${n.notification_id}/approval`, approval(n), actor('SYN-low', 'beneficiary'))).status, 403);
   reload(); const snapshot = JSON.parse(fs.readFileSync(file, 'utf8')); snapshot.claims = []; fs.writeFileSync(file, JSON.stringify(snapshot)); resetWorkspaceStore(); rehydrateWorkspaceState(file);
   assert.equal((await call('POST', `/notifications/${n.notification_id}/approval`, approval(n))).status, 409);
@@ -101,7 +102,8 @@ test('concurrent different reviewers cannot overwrite one another and no send en
 test('full notification text is not exposed to summary roles and reading never approves', () => withApi(async call => {
   const { n, id } = await draft(call); const before = await trail(call, id);
   assert.equal((await call('GET', `/notifications/${n.notification_id}`, undefined, actor('SYN-exec', 'executive'))).status, 403);
-  assert.equal((await call('GET', `/notifications/${n.notification_id}`, undefined, actor('SYN-other', 'claims_manager', 'SYN-notify-B'))).status, 403);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await call('GET', `/notifications/${n.notification_id}`, undefined, actor('SYN-other', 'claims_manager', 'SYN-notify-B'))).status, 404);
   const read = await call('GET', `/notifications/${n.notification_id}`); assert.equal(read.body.approval_integrity, 'not_recorded'); assert.equal(read.body.approved_by, undefined);
   assert.deepEqual(await trail(call, id), before);
 }));

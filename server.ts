@@ -12,7 +12,7 @@ import { assertEvaluationRelease } from './server/releasePolicy';
 import { syntheticData, insurerData } from './server/dataMode';
 import { assertRowLevelSecurity } from './server/rlsStartupCheck';
 import { verifiedPostgresConfig } from './server/postgresTransport';
-import { bodyErrorResponse, apiNotFound, hsts, frameGuard, stopExitCode } from './server/httpHardening';
+import { bodyErrorResponse, apiNotFound, hsts, frameGuard, stopExitCode, appContentSecurityPolicy, builtPages, FRAME_GUARD_CSP } from './server/httpHardening';
 import { acquireDatabaseLock, acquireLease, databaseLockMode, SecondInstanceError } from './server/singleInstance';
 import {graphRoutes} from './server/syntheticGraph';
 import { historicalAuditJobs } from './server/historicalAuditJobs';
@@ -23,6 +23,7 @@ import {intakeRoutes} from './server/insurerIntake';
 import {uploadStoreRoutes} from './server/uploadStore';
 import {startReconciliation, ReconStore, reconciliationRoutes, freezeUploadIntake} from './server/reconciliation';
 import {authRoutes, requireAuth, attachSignedInScope, authUserOf} from './server/auth';
+import { refuseEvidenceWrite } from './server/evidenceWriteGate';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes} from './server/recoveryApi';
 import {workspaceApiRoutes, initWorkspacePersistence, workspaceStore} from './server/workspaceApi';
@@ -319,7 +320,12 @@ async function startServer() {
   app.set('trust proxy',1);
   app.use((_req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin'); next(); });
   app.use(hsts());
-  app.use(frameGuard());
+  // Phase 2 F-16: the built app gets the full script policy (inline blocks allowed by fingerprint
+  // only). The development server keeps the framing-only rule because Vite injects inline code.
+  const appCsp = process.env.NODE_ENV === 'production'
+    ? appContentSecurityPolicy(builtPages(path.resolve(__dirname, 'dist')), { firebaseAuthDomain: (() => { try { return String(JSON.parse(readFileSync(path.resolve(__dirname, 'firebase-applet-config.json'), 'utf8')).authDomain ?? ''); } catch { return ''; } })() })
+    : FRAME_GUARD_CSP;
+  app.use(frameGuard(appCsp));
   app.use(storeFaultResponses());
   app.use(express.json({ limit: '8mb' }));
 
@@ -333,7 +339,7 @@ async function startServer() {
   const visitorAddressLimiter=slidingLimiter({max:10,windowMs:10*60_000,maxKeys:5000});
   const visitorAddressLimit=(ip:string)=>visitorAddressLimiter.allow(ip);
   // Sample screens a signed-out visitor can read on a synthetic-data host (fictional data only).
-  const VISITOR_SAMPLE_READS=['/enterprise/state','/intake/log','/synthetic-graph','/insurance-team','/v1/agent-ops/overview','/v1/worked-cases','/verification-costs/overview','/verification-costs/config','/ai/regulatory-feed','/infrastructure/health'];
+  const VISITOR_SAMPLE_READS=['/enterprise/state','/synthetic-graph','/insurance-team','/v1/agent-ops/overview','/v1/worked-cases','/verification-costs/overview','/verification-costs/config','/ai/regulatory-feed','/infrastructure/health'];
   // Public, read-only menu settings (which groups to show); mounted before sign-in checks.
   mountUiSettings(app);
   app.use('/api/auth',authRoutes(),googleAuthRoutes());
@@ -1022,6 +1028,7 @@ async function startServer() {
   app.post('/api/vault/evidence', async (req, res) => {
     if (refuseOutsideClaimBook(req, res)) return;
     const actor = getActorContext(req);
+    if (refuseEvidenceWrite(req, res)) return; // Phase 2 F-11: evidence writes follow the access matrix
     try {
       const item = await store.appendEvidence({
         case_ref: String(req.body?.case_ref || ''),
@@ -1050,6 +1057,7 @@ async function startServer() {
   app.post('/api/vault/ingest', async (req, res) => {
     if (refuseOutsideClaimBook(req, res)) return;
     const actor = getActorContext(req);
+    if (refuseEvidenceWrite(req, res)) return; // Phase 2 F-11: evidence writes follow the access matrix
     try {
       const contentBase64 = String(req.body?.content_base64 || '').trim();
       if (!contentBase64) {

@@ -13,6 +13,7 @@ import path from 'node:path';
 import { createHash, createHmac } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
 import { authUserOf } from './auth';
+import { isDisabled } from './incidentControl';
 import { scoped } from './coreDb';
 import { retentionDaysFrom, type ReconDb, type UploadIntake } from './reconciliation';
 import type { PartyStore } from './partyCards';
@@ -23,6 +24,7 @@ import {
 
 const MIGRATION = () => path.resolve(process.cwd(), 'db/migrations/009_collision_rules.sql');
 const MIGRATION_K_L = () => path.resolve(process.cwd(), 'db/migrations/010_network_rules_k_l.sql');
+const MIGRATION_M = () => path.resolve(process.cwd(), 'db/migrations/014_network_rule_m.sql');
 const CHUNK = 500;
 
 export const LEAD_STATUSES = ['open', 'looking', 'explained', 'referred'] as const;
@@ -82,6 +84,7 @@ export class CollisionStore {
   async init(): Promise<void> {
     await this.db.exec(fs.readFileSync(MIGRATION(), 'utf8'));
     await this.db.exec(fs.readFileSync(MIGRATION_K_L(), 'utf8'));
+    await this.db.exec(fs.readFileSync(MIGRATION_M(), 'utf8'));
   }
 
   /** Saves the claim-level fields the rules need. Written once per claim; a second capture adds nothing. */
@@ -173,7 +176,14 @@ export class CollisionStore {
   async run(tenant: string): Promise<RunSummary> {
     const [book, cfg] = await Promise.all([this.book(tenant), this.config(tenant)]);
     const at = this.now();
-    const result = runCollisionRules(book, { config: cfg.config, now: at });
+    // Emergency stop (server/incidentControl.ts): a rule switched off by this insurer's compliance
+    // officer or administrator does not run, whatever the saved settings say.
+    const stopped = new Set<string>(RULE_IDS.filter((id) => isDisabled('rule', 'collision-rules', tenant) || isDisabled('rule', `collision-${id}`, tenant)));
+    const config = stopped.size
+      ? { ...cfg.config, ...Object.fromEntries([...stopped].map((id) => [id, { ...cfg.config[id as keyof CollisionConfig], enabled: false }])) } as CollisionConfig
+      : cfg.config;
+    const result = runCollisionRules(book, { config, now: at });
+    for (const r of result.rules) if (stopped.has(r.rule)) r.reason = `Switched off by the kill switch (rule collision-${r.rule}). A compliance officer or administrator re-enables it.`;
     const atIso = at.toISOString();
     const fp = (l: NetLead) => createHash('sha256').update(`${l.rule}\u001f${l.variant}\u001f${l.subject_key ?? l.subject_label}`).digest('hex');
     let created = 0;

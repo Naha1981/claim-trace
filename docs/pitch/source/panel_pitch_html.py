@@ -1,13 +1,15 @@
 # -*- coding: utf-8 -*-
 """Render ClaimTrace_Panel_Pitch.md as print-ready HTML (for the PDF copy).
 
-Usage: python3 docs/pitch/source/panel_pitch_html.py <in.md> <out.html>
+Usage: python3 docs/pitch/source/panel_pitch_html.py <in.md> <out.html> [title] [page-break headings, separated by |]
 """
 import html
 import re
 import sys
 
 SRC, OUT = sys.argv[1], sys.argv[2]
+TITLE = sys.argv[3] if len(sys.argv) > 3 else 'ClaimTrace: the panel pitch'
+BREAKS = tuple(sys.argv[4].split('|')) if len(sys.argv) > 4 else ('Questions the panel will ask, and how to answer', 'The numbers, on one page')
 TOKEN = re.compile(r'(\*\*[^*]+\*\*|\[[^\]]+\]|(?<![\w])_[^_]+_(?![\w]))')
 
 
@@ -50,7 +52,7 @@ while i < len(lines):
     if line.startswith('# '):
         body.append('<h1>%s</h1>' % inline(line[2:]))
     elif line.startswith('## '):
-        cls = ' class="break"' if line[3:] in ('Questions the panel will ask, and how to answer', 'The numbers, on one page') else ''
+        cls = ' class="break"' if line[3:] in BREAKS else ''
         body.append('<h2%s>%s</h2>' % (cls, inline(line[3:])))
     elif line.startswith('### '):
         body.append('<h3>%s</h3>' % inline(line[4:]))
@@ -89,5 +91,5 @@ tr { page-break-inside: avoid; }
 ul { margin: 0 0 8pt 16pt; padding: 0; }
 li { margin-bottom: 3pt; }
 """
-open(OUT, 'w', encoding='utf-8').write('<!doctype html><html><head><meta charset="utf-8"><title>ClaimTrace: the panel pitch</title><style>%s</style></head><body>%s</body></html>' % (CSS, '\n'.join(body)))
+open(OUT, 'w', encoding='utf-8').write('<!doctype html><html><head><meta charset="utf-8"><title>%s</title><style>%s</style></head><body>%s</body></html>' % (html.escape(TITLE), CSS, '\n'.join(body)))
 print('wrote', OUT)

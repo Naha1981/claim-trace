@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { bodyErrorResponse, apiNotFound, hsts, frameGuard, stopExitCode, UPLOAD_TOO_LARGE_MESSAGE } from './httpHardening';
+import { bodyErrorResponse, apiNotFound, hsts, frameGuard, stopExitCode, UPLOAD_TOO_LARGE_MESSAGE, appContentSecurityPolicy, inlineScriptHashes, FRAME_GUARD_CSP } from './httpHardening';
 
 // Wired in the same order as server.ts: parsers, routes, /api 404, web page, error handler.
 async function withApp(fn: (base: string) => Promise<void>) {
@@ -75,3 +75,42 @@ test('pages and API answers refuse to be framed by other websites', () => withAp
     assert.doesNotMatch(r.headers.get('content-security-policy') ?? '', /script-src|default-src/, 'scripts the app needs are not blocked');
   }
 }));
+
+// Phase 2 F-16: the app shell had only a framing rule, so any injected inline script would run.
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+
+const directive = (csp: string, name: string) => csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(name + ' ')) ?? '';
+const sha = (body: string) => `'sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}'`;
+
+test('F-16: built-app policy restricts scripts; no unsafe-inline or unsafe-eval for scripts', () => {
+  const shell = fs.readFileSync('index.html', 'utf8');
+  const csp = appContentSecurityPolicy([shell], { firebaseAuthDomain: 'example-app.firebaseapp.com' });
+  const script = directive(csp, 'script-src');
+  assert.ok(script, 'script-src is present');
+  assert.doesNotMatch(script, /'unsafe-inline'|'unsafe-eval'|\*|\bhttps:(?!\/\/)/, 'no blanket script permission');
+  assert.equal(directive(csp, 'default-src'), "default-src 'self'");
+  assert.equal(directive(csp, 'object-src'), "object-src 'none'");
+  assert.equal(directive(csp, 'frame-ancestors'), "frame-ancestors 'self'");
+  assert.equal(directive(csp, 'form-action'), "form-action 'self'");
+  assert.match(directive(csp, 'frame-src'), /https:\/\/example-app\.firebaseapp\.com/);
+});
+
+test('F-16: every inline block the shell ships is allowed by fingerprint; an injected one is not', () => {
+  const shell = fs.readFileSync('index.html', 'utf8');
+  const bodies = [...shell.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
+  assert.ok(bodies.length >= 3, 'the shell has its theme, wake-watchdog and service-worker blocks');
+  const csp = appContentSecurityPolicy([shell]);
+  for (const b of bodies) assert.ok(directive(csp, 'script-src').includes(sha(b)), 'shipped block allowed');
+  assert.ok(!directive(csp, 'script-src').includes(sha('alert(document.cookie)')), 'injected block refused');
+  assert.deepEqual(inlineScriptHashes(['<script src="/a.js"></script><script type="module" src="/b.js"></script>']), [], 'external scripts are not hashed');
+  assert.ok(!/http/.test(directive(csp, 'frame-src').replace('https://accounts.google.com', '')), 'no auth domain unless configured');
+  assert.equal(appContentSecurityPolicy([], { firebaseAuthDomain: "x.com; script-src *" }).includes('script-src *'), false, 'a bad auth domain cannot inject a directive');
+});
+
+test('F-16: the production server sends the built-app policy (the framing-only rule is development only)', () => {
+  const src = fs.readFileSync('server.ts', 'utf8');
+  assert.match(src, /NODE_ENV === 'production'\s*\?\s*appContentSecurityPolicy\(builtPages\(/);
+  assert.match(src, /app\.use\(frameGuard\(appCsp\)\)/);
+  assert.equal(directive(FRAME_GUARD_CSP, 'script-src'), '', 'the old rule never restricted scripts');
+});

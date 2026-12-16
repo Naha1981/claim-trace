@@ -366,19 +366,19 @@ export function RoutingMetricsCard() {
 
 /** The server's route light for one claim, for rows on any screen. */
 export function ClaimRouteLight({ claimRef, size = 'sm' }: { claimRef: string; size?: 'sm' | 'lg' }) {
-  const { byClaim, error, notForRole } = useClaimRouting();
+  const { byClaim, error, notForRole, absent } = useClaimRouting();
   const row = byClaim.get(claimRef);
-  return row ? <RiskLight light={row.light} size={size} title={row.line} /> : <PendingLight error={error} notForRole={notForRole} />;
+  return row ? <RiskLight light={row.light} size={size} title={row.line} /> : <PendingLight error={error} notForRole={notForRole} absent={absent} />;
 }
 
 /** The light-and-sentence banner for one claim (level 1 of the disclosure). */
 export function ClaimRouteVerdict({ claimRef, testId }: { claimRef: string; testId: string }) {
-  const { byClaim, error, notForRole } = useClaimRouting();
+  const { byClaim, error, notForRole, absent } = useClaimRouting();
   const row = byClaim.get(claimRef);
   return (
     <div className={`gl-verdict gl-${row?.light ?? 'pending'}`} data-testid={testId} data-route-light={row?.light ?? 'pending'}>
-      {row ? <RiskLight light={row.light} size="lg" /> : <PendingLight error={error} notForRole={notForRole} />}
-      <span className="gl-verdict-why">{row ? `${ROUTE_DISPLAY[row.light].sentence} ${row.line}` : error || notForRole || 'Loading the route from the server.'}</span>
+      {row ? <RiskLight light={row.light} size="lg" /> : <PendingLight error={error} notForRole={notForRole} absent={absent} />}
+      <span className="gl-verdict-why">{row ? `${ROUTE_DISPLAY[row.light].sentence} ${row.line}` : error || notForRole || absent?.title || 'Loading the route from the server.'}</span>
       {row?.also_check_data && <span className="gl-light gl-not_assessed gl-sm">NOT FULLY ASSESSED</span>}
     </div>
   );

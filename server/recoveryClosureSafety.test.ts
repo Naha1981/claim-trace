@@ -89,7 +89,8 @@ test('financial position is signed, scoped, read-only, value-minimal and never i
   assert.deepEqual(r.body.amounts, { paid_principal_cents: 10000, pending_receipts_cents: 2000, recorded_cleared_receipts_cents: 3000, written_off_cents: 1000, unallocated_principal_cents: 4000 });
   assert.equal(r.body.bank_cash_verified, false); assert.equal(r.body.production_ready, false); assert.equal(r.body.currency, 'unspecified'); assert.equal(r.body.evidence, undefined); assert.equal(r.body.payments, undefined);
   assert.equal((await call('GET', `/${id}/financial-position`, undefined, null)).status, 401);
-  assert.equal((await call('GET', `/${id}/financial-position`, undefined, actor('head_of_recoveries', 'SYN-other', 'SYN-close-B'))).status, 403);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await call('GET', `/${id}/financial-position`, undefined, actor('head_of_recoveries', 'SYN-other', 'SYN-close-B'))).status, 404);
   assert.equal((await call('GET', `/${id}/financial-position`, undefined, actor('beneficiary'))).status, 403);
   assert.deepEqual((await call('GET', `/${id}/financial-position`, undefined, actor('executive'))).body.amounts, r.body.amounts);
   assert.deepEqual((await call('GET', `/${id}`)).body, before);
@@ -100,7 +101,8 @@ test('financial position and closure stay exact at maximum safe integer and pres
   const result = await call('POST', `/${id}/close`, { closure_reason: 'written_off' }); assert.equal(result.status, 200);
   const p = await call('GET', `/${id}/financial-position`); assert.equal(p.body.amounts.written_off_cents, Number.MAX_SAFE_INTEGER); assert.equal(p.body.amounts.unallocated_principal_cents, 0);
   const sample = await call('POST', '/', { claim_id: 'SYN-sample', reason: 'SYN sample realm', amount_paid_cents: 100 }, null);
-  assert.equal((await call('GET', `/${sample.body.recovery_case_id}/financial-position`)).status, 403);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await call('GET', `/${sample.body.recovery_case_id}/financial-position`)).status, 404);
   assert.equal((await call('POST', `/${id}/close`, { closure_reason: 'written_off' }, actor('finance'))).status, 403);
 }));
 

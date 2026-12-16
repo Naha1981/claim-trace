@@ -1,0 +1,266 @@
+{
+ "out": [
+  {
+   "id": "TC-030-alpha",
+   "title": "alpha: shared marker phone (0699\u2026, identical in both tenants) never links to beta",
+   "expected": "no beta claim refs in alpha leads",
+   "observed": "2 leads; beta refs: 0",
+   "verdict": "PASS"
+  },
+  {
+   "id": "TC-030-beta",
+   "title": "beta: shared marker phone (0699\u2026, identical in both tenants) never links to alpha",
+   "expected": "no alpha claim refs in beta leads",
+   "observed": "1 leads; alpha refs: 0",
+   "verdict": "PASS"
+  },
+  {
+   "id": "SEC-TENANT-05-control-alpha",
+   "title": "Within-tenant control: Alpha bank account reused on CLM-A001-SYN-N + CLM-A006-SYN-N",
+   "expected": "one lead joining both claims (rule d)",
+   "observed": "lead joins both: true",
+   "verdict": "PASS"
+  },
+  {
+   "id": "SEC-TENANT-05-control-beta",
+   "title": "Within-tenant control: Beta phone reused on CLM-B001-SYN-N + CLM-B004-SYN-N",
+   "expected": "one lead joining both claims (rule d)",
+   "observed": "lead joins both: true",
+   "verdict": "PASS"
+  },
+  {
+   "id": "TC-029",
+   "title": "Duplicate provider invoice on CLM-A001-SYN-N + CLM-A009-SYN-N",
+   "expected": "surfaced as a lead for review, not labelled fraud",
+   "observed": "joined in a lead: true; words \"fraud\" in leads: false",
+   "verdict": "PASS"
+  }
+ ],
+ "rules": {
+  "alpha": [
+   {
+    "rule": "a",
+    "label": "Same deceased on more than one claim",
+    "state": "skipped",
+    "reason": "This file has no ID number of the deceased.",
+    "considered": 0,
+    "leads": 0,
+    "baseline": null
+   },
+   {
+    "rule": "b",
+    "label": "Doctor with a high early-claim rate against peers",
+    "state": "skipped",
+    "reason": "This file has no doctor, date of death and policy start date.",
+    "considered": 0,
+    "leads": 0,
+    "baseline": null
+   },
+   {
+    "rule": "c",
+    "label": "Funeral parlour as informant, or outside its area, against peers",
+    "state": "skipped",
+    "reason": "Needs an informant or a province column.",
+    "considered": 0,
+    "leads": 0,
+    "baseline": null
+   },
+   {
+    "rule": "d",
+    "label": "Same bank account, phone or e-mail across unrelated households",
+    "state": "ran",
+    "reason": null,
+    "considered": 19,
+    "leads": 1,
+    "baseline": "11% of 9 bank accounts appear for more than one household; 0.0% of 10 phones appear for more than one household"
+   },
+   {
+    "rule": "e",
+    "label": "Same address across unrelated households, above the book baseline",
+    "state": "ran",
+    "reason": null,
+    "considered": 10,
+    "leads": 0,
+    "baseline": "Lead at 3 or more households per address"
+   },
+   {
+    "rule": "f",
+    "label": "One policyholder paying on many lives, above the book baseline",
+    "state": "skipped",
+    "reason": "This file has no policyholder ID number and the deceased.",
+    "considered": 0,
+    "leads": 0,
+    "baseline": null
+   },
+   {
+    "rule": "g",
+    "label": "Claimant with no recorded link to the deceased",
+    "state": "ran",
+    "reason": null,
+    "considered": 20,
+    "leads": 0,
+    "baseline": "0.0% of claims have no recorded link"
+   },
+   {
+    "rule": "h",
+    "label": "Agent with claims bunched just after the waiting period, against peers",
+    "state": "skipped",
+    "reason": "This file has no agent, date of death and policy start date.",
+    "considered": 0,
+    "leads": 0,
+    "baseline": null
+   },
+   {
+    "rule": "j",
+    "label": "Home Affairs office and doctor pair with late registrations, against peers",
+    "state": "skipped",
+    "reason": "This file has no Home Affairs office, doctor, date of death and registration date.",
+    "considered": 0,
+    "leads": 0,
+    "baseline": null
+   },
+   {
+    "rule": "k",
+    "label": "Lawyer whose claims mostly come with the same funeral parlour and doctor, against peers",
+    "state": "skipped",
+    "reason": "This file has no lawyer or claims representative, funeral parlour and doctor.",
+    "considered": 0,
+    "leads": 0,
+    "baseline": null
+   },
+   {
+    "rule": "l",
+    "label": "Doctor certifying many deaths of people who lived in another province, against peers",
+    "state": "skipped",
+    "reason": "This file has no doctor, home province and province where the death happened.",
+    "considered": 0,
+    "leads": 0,
+    "baseline": null
+   },
+   {
+    "rule": "m",
+    "label": "Same funeral parlour invoice on more than one claim",
+    "state": "ran",
+    "reason": null,
+    "considered": 10,
+    "leads": 1,
+    "baseline": "10% of 10 invoices in this book appear on more than one claim"
+   }
+  ],
+  "beta": [
+   {
+    "rule": "a",
+    "label": "Same deceased on more than one claim",
+    "state": "skipped",
+    "reason": "This file has no ID number of the deceased.",
+    "considered": 0,
+    "leads": 0,
+    "baseline": null
+   },
+   {
+    "rule": "b",
+    "label": "Doctor with a high early-claim rate against peers",
+    "state": "skipped",
+    "reason": "This file has no doctor, date of death and policy start date.",
+    "considered": 0,
+    "leads": 0,
+    "baseline": null
+   },
+   {
+    "rule": "c",
+    "label": "Funeral parlour as informant, or outside its area, against peers",
+    "state": "skipped",
+    "reason": "Needs an informant or a province column.",
+    "considered": 0,
+    "leads": 0,
+    "baseline": null
+   },
+   {
+    "rule": "d",
+    "label": "Same bank account, phone or e-mail across unrelated households",
+    "state": "ran",
+    "reason": null,
+    "considered": 19,
+    "leads": 1,
+    "baseline": "0.0% of 10 bank accounts appear for more than one household; 11% of 9 phones appear for more than one household"
+   },
+   {
+    "rule": "e",
+    "label": "Same address across unrelated households, above the book baseline",
+    "state": "ran",
+    "reason": null,
+    "considered": 10,
+    "leads": 0,
+    "baseline": "Lead at 3 or more households per address"
+   },
+   {
+    "rule": "f",
+    "label": "One policyholder paying on many lives, above the book baseline",
+    "state": "skipped",
+    "reason": "This file has no policyholder ID number and the deceased.",
+    "considered": 0,
+    "leads": 0,
+    "baseline": null
+   },
+   {
+    "rule": "g",
+    "label": "Claimant with no recorded link to the deceased",
+    "state": "ran",
+    "reason": null,
+    "considered": 20,
+    "leads": 0,
+    "baseline": "0.0% of claims have no recorded link"
+   },
+   {
+    "rule": "h",
+    "label": "Agent with claims bunched just after the waiting period, against peers",
+    "state": "skipped",
+    "reason": "This file has no agent, date of death and policy start date.",
+    "considered": 0,
+    "leads": 0,
+    "baseline": null
+   },
+   {
+    "rule": "j",
+    "label": "Home Affairs office and doctor pair with late registrations, against peers",
+    "state": "skipped",
+    "reason": "This file has no Home Affairs office, doctor, date of death and registration date.",
+    "considered": 0,
+    "leads": 0,
+    "baseline": null
+   },
+   {
+    "rule": "k",
+    "label": "Lawyer whose claims mostly come with the same funeral parlour and doctor, against peers",
+    "state": "skipped",
+    "reason": "This file has no lawyer or claims representative, funeral parlour and doctor.",
+    "considered": 0,
+    "leads": 0,
+    "baseline": null
+   },
+   {
+    "rule": "l",
+    "label": "Doctor certifying many deaths of people who lived in another province, against peers",
+    "state": "skipped",
+    "reason": "This file has no doctor, home province and province where the death happened.",
+    "considered": 0,
+    "leads": 0,
+    "baseline": null
+   },
+   {
+    "rule": "m",
+    "label": "Same funeral parlour invoice on more than one claim",
+    "state": "ran",
+    "reason": null,
+    "considered": 10,
+    "leads": 0,
+    "baseline": "0.0% of 10 invoices in this book appear on more than one claim"
+   }
+  ]
+ },
+ "before_fix_F18": {
+  "commit": "1df7253",
+  "TC-029": "FAIL: joined in a lead: false (the Invoice Number column was not mapped, so no rule saw it)",
+  "retest": "2026-12-16 after rule m (same funeral parlour invoice on more than one claim): PASS, lead for review, no hold, no fraud wording"
+ }
+}

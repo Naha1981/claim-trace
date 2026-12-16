@@ -1,0 +1,121 @@
+[
+ {
+  "id": "AUTH-JWT-00",
+  "title": "Valid token accepted (control)",
+  "expected": "200",
+  "observed": "200",
+  "verdict": "PASS"
+ },
+ {
+  "id": "AUTH-JWT-01",
+  "title": "alg=none token rejected",
+  "expected": "401",
+  "observed": "401",
+  "verdict": "PASS"
+ },
+ {
+  "id": "AUTH-JWT-02",
+  "title": "Payload tenant changed, old signature",
+  "expected": "401",
+  "observed": "401",
+  "verdict": "PASS"
+ },
+ {
+  "id": "AUTH-JWT-03",
+  "title": "Payload role changed, old signature",
+  "expected": "401",
+  "observed": "401",
+  "verdict": "PASS"
+ },
+ {
+  "id": "AUTH-JWT-04",
+  "title": "Signed with a different key",
+  "expected": "401",
+  "observed": "401",
+  "verdict": "PASS"
+ },
+ {
+  "id": "AUTH-JWT-05",
+  "title": "Header alg switched to HS512",
+  "expected": "401",
+  "observed": "401",
+  "verdict": "PASS"
+ },
+ {
+  "id": "AUTH-JWT-06",
+  "title": "Malformed token",
+  "expected": "401",
+  "observed": "401",
+  "verdict": "PASS"
+ },
+ {
+  "id": "AUTH-JWT-07",
+  "title": "Token lifetime",
+  "expected": "exp - iat <= 3600 s (identity access token)",
+  "observed": "exp - iat = 3600 s; claims present: sub,email,role,tenant,iat,exp,sid",
+  "verdict": "PASS"
+ },
+ {
+  "id": "AUTH-01",
+  "title": "No token on a protected route",
+  "expected": "401",
+  "observed": "401",
+  "verdict": "PASS"
+ },
+ {
+  "id": "AUTH-02",
+  "title": "Unsupported auth scheme",
+  "expected": "401",
+  "observed": "401",
+  "verdict": "PASS"
+ },
+ {
+  "id": "AUTH-03",
+  "title": "Sample accounts cannot sign in on insurer data",
+  "expected": "401/403/404 on both login routes",
+  "observed": "v1 401; legacy 401",
+  "verdict": "PASS"
+ },
+ {
+  "id": "AUTH-REV-01",
+  "title": "Disabled user: old token, refresh and new login all denied",
+  "expected": "before 200; after 401/401/401-or-403",
+  "observed": "before 200; disable 200; old token 401; refresh 401; new login 401",
+  "verdict": "PASS"
+ },
+ {
+  "id": "AUTH-REV-02",
+  "title": "Role change invalidates the existing token",
+  "expected": "old token 401",
+  "observed": "role change 200; old token 401",
+  "verdict": "PASS"
+ },
+ {
+  "id": "AUTH-REV-03",
+  "title": "Logout: access token and refresh token stop working",
+  "expected": "401 / 401",
+  "observed": "logout 200; access 401; refresh 401",
+  "verdict": "PASS"
+ },
+ {
+  "id": "AUTH-REV-04",
+  "title": "Refresh token rotates; reuse is refused",
+  "expected": "first 200, reuse 401",
+  "observed": "first 200; reuse 401",
+  "verdict": "PASS"
+ },
+ {
+  "id": "AUTH-CSRF-01",
+  "title": "Cross-site Origin on a state-changing call",
+  "expected": "403",
+  "observed": "403",
+  "verdict": "PASS"
+ },
+ {
+  "id": "AUTH-CSRF-02",
+  "title": "Sign-in uses bearer tokens, not ambient cookies",
+  "expected": "no auth cookie set",
+  "observed": "set-cookie: nahashield_workspace=…",
+  "verdict": "PASS"
+ }
+]

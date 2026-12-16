@@ -20,6 +20,7 @@ import { analyseRows } from '../src/lib/engine/leakageEngine';
 import { documentToRows } from './documentClaimsParse';
 import { loginRequired } from './loginPolicy';
 import { rateLimit } from 'express-rate-limit';
+import { authUserOf } from './auth';
 
 // Insurer intake: file drops (CSV, Excel, PDF, scans), REST pulls, webhook
 // pushes and connection tests, all driven by connector profiles. Every event
@@ -28,6 +29,9 @@ import { rateLimit } from 'express-rate-limit';
 
 export type IntakeEvent = {
   at: string;
+  /** The delivering user's organisation, from their sign-in. null when no one signed in delivered it
+   *  (a webhook push authenticates with a shared secret, not a user): such events are shown to no one. */
+  tenant_id: string | null;
   kind: 'file' | 'api-pull' | 'webhook' | 'test-connection';
   source: string; // profile label or file extension, never a file name
   status: 'ok' | 'error';
@@ -40,27 +44,46 @@ export type IntakeEvent = {
 const intakeLog: IntakeEvent[] = [];
 const MAX_LOG = 100;
 
-export function logIntakeEvent(e: Omit<IntakeEvent, 'at'>): void {
-  intakeLog.unshift({ at: new Date().toISOString(), ...e });
+export function logIntakeEvent(tenantId: string | null, e: Omit<IntakeEvent, 'at' | 'tenant_id'>): void {
+  intakeLog.unshift({ at: new Date().toISOString(), tenant_id: tenantId, ...e });
   if (intakeLog.length > MAX_LOG) intakeLog.length = MAX_LOG;
 }
 
-export function getIntakeLog(): IntakeEvent[] {
-  return [...intakeLog];
+/** One organisation's events only. An event with no organisation is never returned. */
+export function getIntakeLog(tenantId: string): IntakeEvent[] {
+  return intakeLog.filter((e) => e.tenant_id !== null && e.tenant_id === tenantId);
 }
+
+/** For tests only. */
+export function resetIntakeLog(): void { intakeLog.length = 0; }
+
+/** The delivering user's organisation, from the sign-in only (never a header or the request body). */
+const tenantOf = (req: express.Request): string | null => authUserOf(req)?.user.tenant_id ?? null;
 
 // Custom profiles added at runtime (in-memory; a restart returns to the
 // built-ins). A profile is configuration, not code.
-const customProfiles: InsurerProfile[] = [];
+// F-36: kept per organisation. One insurer's connector (name, notes, address) is
+// never listed to, or usable by, another; the organisation comes from the sign-in.
+const customProfilesByTenant = new Map<string, InsurerProfile[]>();
+const customProfilesOf = (tenant: string | null): InsurerProfile[] => (tenant ? customProfilesByTenant.get(tenant) ?? [] : []);
+/** Test hook: forget every organisation's custom connectors. */
+export function resetCustomProfiles(): void { customProfilesByTenant.clear(); }
+/** A webhook has no signed-in user: built-ins, or a custom id that exactly one organisation uses. */
+function webhookProfile(id: string): InsurerProfile | null {
+  const builtIn = getProfile(id, []);
+  if (builtIn) return builtIn;
+  const owners = [...customProfilesByTenant.values()].map((list) => list.find((p) => p.id === id)).filter((p): p is InsurerProfile => Boolean(p));
+  return owners.length === 1 ? owners[0] : null;
+}
 
-function resolveProfile(body: { profile_id?: string; profile?: unknown }): InsurerProfile | null {
+function resolveProfile(body: { profile_id?: string; profile?: unknown }, tenant: string | null): InsurerProfile | null {
   if (body?.profile && typeof body.profile === 'object') {
     const problems = validateProfile(body.profile);
     if (problems.length) throw new ConnectorError('Connector settings need fixing: ' + problems.join(' '));
     return normaliseProfile(body.profile as InsurerProfile);
   }
   const id = String(body?.profile_id ?? 'generic');
-  return getProfile(id, customProfiles);
+  return getProfile(id, customProfilesOf(tenant));
 }
 
 function resultPayload(result: ConnectorPullResult, sourceLabel: string, synthetic: boolean, format: string) {
@@ -194,9 +217,9 @@ function realDataGate(baseUrl: string): { ok: true } | { ok: false; message: str
 export function intakeRoutes() {
   const r = express.Router();
 
-  r.get('/profiles', (_req, res) => {
+  r.get('/profiles', (req, res) => {
     res.json({
-      profiles: [...BUILT_IN_PROFILES, ...customProfiles].map((p) => ({
+      profiles: [...BUILT_IN_PROFILES, ...customProfilesOf(tenantOf(req))].map((p) => ({
         id: p.id,
         label: p.label,
         insurer: p.insurer,
@@ -216,33 +239,38 @@ export function intakeRoutes() {
   r.post('/profiles', (req, res) => {
     const problems = validateProfile(req.body?.profile);
     if (problems.length) return res.status(400).json({ error: problems.join(' ') });
+    const tenant = tenantOf(req);
+    if (!tenant) return res.status(401).json({ error: 'Sign in to add a connector for your organisation.' });
     const profile = normaliseProfile(req.body.profile as InsurerProfile);
-    if (getProfile(profile.id, customProfiles)) {
+    if (getProfile(profile.id, customProfilesOf(tenant))) {
       return res.status(409).json({ error: `A connector with id "${profile.id}" already exists.` });
     }
-    customProfiles.push(profile);
-    logIntakeEvent({ kind: 'api-pull', source: profile.label, status: 'ok', claims: 0, findings: 0, flagged_zar: 0, message: `Connector "${profile.label}" added by configuration.` });
+    customProfilesByTenant.set(tenant, [...customProfilesOf(tenant), profile]);
+    logIntakeEvent(tenantOf(req), { kind: 'api-pull', source: profile.label, status: 'ok', claims: 0, findings: 0, flagged_zar: 0, message: `Connector "${profile.label}" added by configuration.` });
     res.status(201).json({ ok: true, profile_id: profile.id });
   });
 
-  r.get('/log', (_req, res) => {
-    res.json({ events: getIntakeLog(), note: 'Counts and rands only: no names, claim numbers or account details are logged.' });
+  // Sign-in required, and only the caller's own organisation's events (Phase 2 F-08).
+  r.get('/log', (req, res) => {
+    const tenant = tenantOf(req);
+    if (!tenant) return res.status(401).json({ error: 'Sign in to see your organisation\'s intake log.' });
+    res.json({ events: getIntakeLog(tenant), note: 'Counts and rands only: no names, claim numbers or account details are logged.' });
   });
 
   r.post('/test-connection', async (req, res) => {
     let profile: InsurerProfile | null = null;
     try {
-      profile = resolveProfile(req.body ?? {});
+      profile = resolveProfile(req.body ?? {}, tenantOf(req));
       if (!profile) return res.status(404).json({ error: 'Unknown connector profile.' });
       const baseUrl = String(req.body?.base_url ?? '');
       const gate = realDataGate(baseUrl);
       if (!gate.ok) return res.status(403).json({ error: gate.message });
       const result = await testConnection(profile, baseUrl);
-      logIntakeEvent({ kind: 'test-connection', source: profile.label, status: result.ok ? 'ok' : 'error', claims: 0, findings: 0, flagged_zar: 0, message: result.message });
+      logIntakeEvent(tenantOf(req), { kind: 'test-connection', source: profile.label, status: result.ok ? 'ok' : 'error', claims: 0, findings: 0, flagged_zar: 0, message: result.message });
       res.json(result);
     } catch (e) {
       const message = e instanceof ConnectorError ? e.plain : (e as Error).message;
-      if (profile) logIntakeEvent({ kind: 'test-connection', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message });
+      if (profile) logIntakeEvent(tenantOf(req), { kind: 'test-connection', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message });
       res.status(400).json({ error: message });
     }
   });
@@ -250,7 +278,7 @@ export function intakeRoutes() {
   r.post('/fetch', async (req, res) => {
     let profile: InsurerProfile | null = null;
     try {
-      profile = resolveProfile(req.body ?? {});
+      profile = resolveProfile(req.body ?? {}, tenantOf(req));
       if (!profile) return res.status(404).json({ error: 'Unknown connector profile.' });
       const baseUrl = String(req.body?.base_url ?? '');
       const gate = realDataGate(baseUrl);
@@ -259,7 +287,7 @@ export function intakeRoutes() {
         ? await pullClaimsFile(profile, baseUrl)
         : await pullClaims(profile, baseUrl);
       const sample = /mock-insurer/.test(baseUrl);
-      logIntakeEvent({
+      logIntakeEvent(tenantOf(req), {
         kind: 'api-pull',
         source: profile.label,
         status: 'ok',
@@ -271,7 +299,7 @@ export function intakeRoutes() {
       res.json(resultPayload(result, `${profile.label} API`, sample, profile.protocol));
     } catch (e) {
       const message = e instanceof ConnectorError ? e.plain : (e as Error).message;
-      if (profile) logIntakeEvent({ kind: 'api-pull', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message });
+      if (profile) logIntakeEvent(tenantOf(req), { kind: 'api-pull', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message });
       res.status(400).json({ error: message });
     }
   });
@@ -280,7 +308,7 @@ export function intakeRoutes() {
   // check), so it is rate limited per caller like the other open routes.
   const webhookLimit = rateLimit({ windowMs: 60_000, limit: 1200, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many pushes. Wait a minute and try again.' } });
   r.post('/webhook/:profileId', webhookLimit, (req, res) => {
-    const profile = getProfile(String(req.params.profileId), customProfiles);
+    const profile = webhookProfile(String(req.params.profileId));
     if (!profile) return res.status(404).json({ error: 'Unknown connector profile.' });
     const expectedSecret = process.env[profile.webhook_secret_env];
     if (loginRequired() && !expectedSecret) {
@@ -289,13 +317,13 @@ export function intakeRoutes() {
     if (expectedSecret) {
       const got = String(req.headers['x-webhook-secret'] ?? '');
       if (got !== expectedSecret) {
-        logIntakeEvent({ kind: 'webhook', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message: 'Webhook rejected: wrong or missing secret.' });
+        logIntakeEvent(null, { kind: 'webhook', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message: 'Webhook rejected: wrong or missing secret.' });
         return res.status(401).json({ error: 'Webhook secret missing or wrong.' });
       }
     }
     try {
       const result = handleWebhookPayload(profile, req.body);
-      logIntakeEvent({
+      logIntakeEvent(null, {
         kind: 'webhook',
         source: profile.label,
         status: 'ok',
@@ -307,7 +335,7 @@ export function intakeRoutes() {
       res.json(resultPayload(result, `${profile.label} webhook`, false, 'webhook'));
     } catch (e) {
       const message = (e as Error).message;
-      logIntakeEvent({ kind: 'webhook', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message });
+      logIntakeEvent(null, { kind: 'webhook', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message });
       res.status(400).json({ error: message });
     }
   });
@@ -323,7 +351,7 @@ export function intakeRoutes() {
       const parsed = await documentToRows(buffer, fileName);
       const { rows, report } = ingestClaimRows(parsed.headers, parsed.rows, fileName);
       const analysis = analyseRows(rows);
-      logIntakeEvent({
+      logIntakeEvent(tenantOf(req), {
         kind: 'file',
         source: `${ext.toUpperCase()} (${parsed.pages_or_engine})`,
         status: 'ok',
@@ -335,7 +363,7 @@ export function intakeRoutes() {
       res.json({ file_name: fileName, synthetic: false, format: parsed.kind, ingest_report: report, ...analysis });
     } catch (e) {
       const message = (e as Error).message;
-      logIntakeEvent({ kind: 'file', source: ext.toUpperCase(), status: 'error', claims: 0, findings: 0, flagged_zar: 0, message });
+      logIntakeEvent(tenantOf(req), { kind: 'file', source: ext.toUpperCase(), status: 'error', claims: 0, findings: 0, flagged_zar: 0, message });
       res.status(400).json({ error: message });
     }
   });
@@ -363,8 +391,8 @@ export function intakeRoutes() {
    * readers as "Pull claims". The browser never sends claim rows: what is saved is what the
    * connector returns now. Saving is done by the caller (uploadStore), on the same path as files.
    */
-  const pullForQueue: PullForQueue = async (body) => {
-    const profile = getProfile(String(body?.profile_id ?? ''), customProfiles);
+  const pullForQueue: PullForQueue = async (body, tenantId) => {
+    const profile = getProfile(String(body?.profile_id ?? ''), customProfilesOf(tenantId));
     if (!profile) throw new ConnectorError('Unknown connector profile.');
     const baseUrl = String(body?.base_url ?? '');
     const gate = realDataGate(baseUrl);
@@ -372,7 +400,7 @@ export function intakeRoutes() {
     const result = profile.protocol === 'file_url'
       ? await pullClaimsFile(profile, baseUrl)
       : await pullClaims(profile, baseUrl);
-    logIntakeEvent({
+    logIntakeEvent(tenantId, {
       kind: 'api-pull', source: profile.label, status: 'ok', claims: result.report.rows_used, findings: 0, flagged_zar: 0,
       message: `Pulled ${result.report.rows_used} claims in ${result.pages_read} page(s) from ${profile.label} to add to a queue.`,
     });

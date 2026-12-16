@@ -277,6 +277,8 @@ export class NahaShieldStore {
         );
         await this.pool.query(fs.readFileSync(originalsMigration, 'utf8'));
         await this.pool.query(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/006_core_tables_rls.sql'), 'utf8'));
+        // F-15: audit_log append-only (after 006, which would otherwise re-create a FOR ALL policy).
+        await this.pool.query(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/013_audit_append_only.sql'), 'utf8'));
         await this.seedPostgresIfEmpty();
         await this.loadFromPostgres();
         this.ensureAnomalyStateInitialized();

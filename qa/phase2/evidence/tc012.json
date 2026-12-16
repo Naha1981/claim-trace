@@ -1,0 +1,7 @@
+{
+ "id": "TC-012",
+ "title": "Concurrent conflicting owner change on one claim (PATCH owner_id)",
+ "expected": "explicit conflict or optimistic locking; no silent lost update",
+ "observed": "PATCH manager 200, PATCH investigator 200; final owner usr_owner_from_investigator; version/ETag on claim: false; audit events 2, old/new values recorded: false",
+ "verdict": "FAIL"
+}

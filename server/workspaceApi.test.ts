@@ -363,7 +363,8 @@ test('P0-1 a breached clock is audited once, and the audit trail is tenant-scope
   const audit = (await get(`/v1/claims/${id}/audit`)).body;
   assert.equal(audit.items.filter((e: { action: string }) => e.action === 'claim.clock_escalation.breached').length, 1);
   const other = await get(`/v1/claims/${id}/audit`, { 'x-tenant-id': 'ten_other' });
-  assert.equal(other.status, 403, 'cross-tenant denial on the audit endpoint');
+  // F-09: another insurer gets the same answer as for a claim that does not exist.
+  assert.equal(other.status, 404, 'cross-tenant denial on the audit endpoint, indistinguishable from missing');
 }));
 
 test('conventions: mutation without Idempotency-Key is 400; X-Request-ID on every response', () => withServer(async () => {

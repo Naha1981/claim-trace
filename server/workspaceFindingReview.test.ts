@@ -83,8 +83,10 @@ test('read-only and summary roles cannot record a review; summary roles cannot r
 
 test('foreign tenant cannot read or record reviews on the target claim', () => withApi(async call => {
   const id = await claim(call); const fid = await finding(call, id);
-  assert.equal((await call('POST', review(id, fid), input, 'SYN-foreign', 'SYN-other-tenant')).status, 403);
-  assert.equal((await call('GET', reviews(id), undefined, 'SYN-foreign', 'SYN-other-tenant')).status, 403);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await call('POST', review(id, fid), input, 'SYN-foreign', 'SYN-other-tenant')).status, 404);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await call('GET', reviews(id), undefined, 'SYN-foreign', 'SYN-other-tenant')).status, 404);
 }));
 
 test('legacy absent review collection reads as unreviewed without mutating history', () => withApi(async call => {
@@ -187,7 +189,8 @@ test('missing, foreign or damaged citations stay referenced but disclose no repl
 test('worksheet rejects unsigned, foreign-tenant and summary-only access; full read-only role can prepare', () => withApi(async call => {
   const id = await claim(call); await finding(call, id);
   assert.equal((await call('GET', worksheet(id), undefined, 'SYN-unsigned')).status, 401);
-  assert.equal((await call('GET', worksheet(id), undefined, 'SYN-foreign', 'SYN-other')).status, 403);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await call('GET', worksheet(id), undefined, 'SYN-foreign', 'SYN-other')).status, 404);
   assert.equal((await call('GET', worksheet(id), undefined, 'SYN-exec', 'SYN-finding-review-A', 'executive')).status, 403);
   const legal = await call('GET', worksheet(id), undefined, 'SYN-legal', 'SYN-finding-review-A', 'legal'); assert.equal(legal.status, 200); assert.equal(legal.body.prepared_by, 'SYN-legal');
 }));
@@ -341,7 +344,8 @@ test('independent second review binds signed actor and original receipt without 
 test('original reviewer cannot self-check and unsigned, foreign, summary or read-only subjects cannot write second review', () => withApi(async call => {
   const { id, fid } = await citedFinding(call);
   for (const args of [['SYN-maker', 'SYN-finding-review-A', 'claims_manager'], ['SYN-unsigned', 'SYN-finding-review-A', 'claims_manager'], ['SYN-checker', 'SYN-foreign', 'claims_manager'], ['SYN-checker', 'SYN-finding-review-A', 'executive'], ['SYN-checker', 'SYN-finding-review-A', 'legal']] as const) {
-    const r = await call('POST', secondReview(id, fid), secondInput, ...args); assert([401, 403].includes(r.status));
+    // Phase 2 F-09: the foreign subject gets 404 (no existence signal); same-tenant refusals stay 401/403.
+    const r = await call('POST', secondReview(id, fid), secondInput, ...args); assert(args[1] === 'SYN-foreign' ? r.status === 404 : [401, 403].includes(r.status), `${args.join('/')}: ${r.status}`);
   }
 }));
 
@@ -455,7 +459,7 @@ test('citation picker returns only this claim IDs and changes no clock, audit or
 }));
 test('citation picker requires signed full evidence access and same tenant claim', () => withApi(async call => {
   const id = await claim(call); await citationRecord(call, id);
-  for (const [user, tenant, role, status] of [['SYN-unsigned', 'SYN-finding-review-A', 'claims_manager', 401], ['SYN-exec', 'SYN-finding-review-A', 'executive', 403], ['SYN-other', 'SYN-other', 'claims_manager', 403], ['SYN-legal', 'SYN-finding-review-A', 'legal', 200]] as const) {
+  for (const [user, tenant, role, status] of [['SYN-unsigned', 'SYN-finding-review-A', 'claims_manager', 401], ['SYN-exec', 'SYN-finding-review-A', 'executive', 403], ['SYN-other', 'SYN-other', 'claims_manager', 404 /* Phase 2 F-09 */], ['SYN-legal', 'SYN-finding-review-A', 'legal', 200]] as const) {
     const r = await call('GET', citationPicker(id), undefined, user, tenant, role); assert.equal(r.status, status); assert.equal(r.cacheControl, 'no-store');
   }
   assert.equal((await call('GET', citationPicker('SYN-missing'))).status, 404);

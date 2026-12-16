@@ -1,0 +1,174 @@
+{
+ "at": "2026-12-16T07:42:04.433Z",
+ "base": "local disposable server",
+ "health": [
+  {
+   "status": 200,
+   "ms": 44
+  },
+  {
+   "status": 200,
+   "ms": 4
+  },
+  {
+   "status": 200,
+   "ms": 4
+  },
+  {
+   "status": 200,
+   "ms": 2
+  },
+  {
+   "status": 200,
+   "ms": 2
+  }
+ ],
+ "stages": [
+  {
+   "vus": 1,
+   "seconds": 60,
+   "think_ms": 1000,
+   "requests": 472,
+   "rps": 7.9,
+   "rows": [
+    {
+     "endpoint": "GET /api/state",
+     "n": 59,
+     "p50": 4,
+     "p95": 5,
+     "max": 8,
+     "errors": {}
+    },
+    {
+     "endpoint": "GET /api/v1/claims",
+     "n": 59,
+     "p50": 2,
+     "p95": 3,
+     "max": 7,
+     "errors": {}
+    },
+    {
+     "endpoint": "GET /api/v1/claims/:id",
+     "n": 59,
+     "p50": 1,
+     "p95": 2,
+     "max": 4,
+     "errors": {}
+    },
+    {
+     "endpoint": "GET /api/v1/claims/:id/audit",
+     "n": 59,
+     "p50": 1,
+     "p95": 2,
+     "max": 3,
+     "errors": {}
+    },
+    {
+     "endpoint": "GET /api/v1/claim-routing/overview",
+     "n": 59,
+     "p50": 6,
+     "p95": 7,
+     "max": 8,
+     "errors": {}
+    },
+    {
+     "endpoint": "GET /api/network/leads",
+     "n": 59,
+     "p50": 3,
+     "p95": 5,
+     "max": 6,
+     "errors": {}
+    },
+    {
+     "endpoint": "GET /api/parties/claims/:ref",
+     "n": 59,
+     "p50": 6,
+     "p95": 7,
+     "max": 8,
+     "errors": {}
+    },
+    {
+     "endpoint": "GET /api/claims/:ref/agent-context",
+     "n": 59,
+     "p50": 2,
+     "p95": 3,
+     "max": 3,
+     "errors": {}
+    }
+   ]
+  },
+  {
+   "vus": 2,
+   "seconds": 60,
+   "think_ms": 1000,
+   "requests": 944,
+   "rps": 15.7,
+   "rows": [
+    {
+     "endpoint": "GET /api/state",
+     "n": 118,
+     "p50": 3,
+     "p95": 5,
+     "max": 14,
+     "errors": {}
+    },
+    {
+     "endpoint": "GET /api/v1/claims",
+     "n": 118,
+     "p50": 2,
+     "p95": 5,
+     "max": 11,
+     "errors": {}
+    },
+    {
+     "endpoint": "GET /api/v1/claims/:id",
+     "n": 118,
+     "p50": 1,
+     "p95": 4,
+     "max": 23,
+     "errors": {}
+    },
+    {
+     "endpoint": "GET /api/v1/claims/:id/audit",
+     "n": 118,
+     "p50": 1,
+     "p95": 5,
+     "max": 23,
+     "errors": {}
+    },
+    {
+     "endpoint": "GET /api/v1/claim-routing/overview",
+     "n": 118,
+     "p50": 6,
+     "p95": 10,
+     "max": 28,
+     "errors": {}
+    },
+    {
+     "endpoint": "GET /api/network/leads",
+     "n": 118,
+     "p50": 4,
+     "p95": 12,
+     "max": 27,
+     "errors": {}
+    },
+    {
+     "endpoint": "GET /api/parties/claims/:ref",
+     "n": 118,
+     "p50": 6,
+     "p95": 11,
+     "max": 15,
+     "errors": {}
+    },
+    {
+     "endpoint": "GET /api/claims/:ref/agent-context",
+     "n": 118,
+     "p50": 2,
+     "p95": 5,
+     "max": 13,
+     "errors": {}
+    }
+   ]
+  }
+ ]
+}

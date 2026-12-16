@@ -46,6 +46,9 @@ async function getJson(url:string,role:RoleId){
  return data;
 }
 
+/** Same sign-in headers as getJson (token, or the access code when that is how this browser signed in). */
+function logHeaders():Record<string,string>{let code='';try{code=localStorage.getItem('nahashield-access-code')??'';}catch{/* unavailable */}return{...authHeader(),...(code?{'x-nahashield-access-code':code}:{})};}
+
 export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)=>void;activeRole:RoleId}){
  const[loginOn,setLoginOn]=React.useState<boolean|null>(null);
  // The analysed file stays here (name and bytes) so it can be added to the queue after the file field resets.
@@ -67,7 +70,8 @@ export function IntakeView({onNavigate,activeRole}:{onNavigate?:(route:NavRoute)
   try{
    const[p,l,h]=await Promise.all([
     getJson('/api/intake/profiles',activeRole) as Promise<{profiles:ProfileCard[]}>,
-    getJson('/api/intake/log',activeRole) as Promise<{events:IntakeEvent[]}>,
+    // Signed out, the log is not shown (it is per organisation and needs sign-in); the rest of the screen still loads.
+    fetch('/api/intake/log',{headers:logHeaders()}).then(async(res)=>{if(res.status===401)return{events:[] as IntakeEvent[]};const d=await res.json().catch(()=>({}));if(!res.ok)throw new Error(friendlyMessage(res.status,d));return d as {events:IntakeEvent[]};}),
     getJson('/api/health',activeRole) as Promise<{login_on?:boolean}>,
    ]);
    setProfiles(p.profiles);setEvents(l.events);setLoginOn(Boolean(h.login_on));

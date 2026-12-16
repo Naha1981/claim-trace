@@ -8,10 +8,11 @@ import express from 'express';
 import { createHash, randomUUID } from 'node:crypto';
 import { accessOf, DEMO_ROLE_MAP, type Access, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
+import { RULE_IDS } from '../src/lib/engine/collisionRules';
 
 type Severity = 'S1' | 'S2' | 'S3' | 'S4';
 type KillTargetType = 'rule' | 'model' | 'agent' | 'integration';
-interface KillSwitch { target_type: KillTargetType; target_id: string; disabled: boolean; disabled_by?: string; reason?: string; incident_id?: string; disabled_at?: string; history: { at: string; by: string; action: 'disabled' | 're_enabled'; reason?: string }[] }
+interface KillSwitch { tenant_id: string; target_type: KillTargetType; target_id: string; disabled: boolean; disabled_by?: string; reason?: string; incident_id?: string; disabled_at?: string; history: { at: string; by: string; action: 'disabled' | 're_enabled'; reason?: string }[] }
 interface Incident {
   incident_id: string; tenant_id: string; severity: Severity; trigger: string; status: 'open' | 'mitigating' | 'resolved' | 'closed';
   affected_claim_ids: string[]; affected_target?: { type: KillTargetType; id: string };
@@ -19,9 +20,12 @@ interface Incident {
   notifications: { to_role: string; at: string; dispatched: false }[];
   root_cause?: string; correction?: string; created_at: string; closed_at?: string;
 }
-interface AuditEntry { seq: number; at: string; actor: string; action: string; details: Record<string, unknown>; prev_hash: string; hash: string }
+interface AuditEntry { seq: number; at: string; tenant_id: string; actor: string; action: string; details: Record<string, unknown>; prev_hash: string; hash: string }
 
-const switches = new Map<string, KillSwitch>(); // key `${target_type}:${target_id}`
+// Keyed per organisation: `${tenant_id}:${target_type}:${target_id}`. One insurer's switch never
+// affects, or is visible to, another insurer (Phase 2 F-01/F-02).
+const switches = new Map<string, KillSwitch>();
+const switchKey = (tenant: string, type: string, id: string) => `${tenant}:${type}:${id}`;
 const incidents = new Map<string, Incident>();
 const auditLog: AuditEntry[] = [];
 let seq = 0;
@@ -31,11 +35,14 @@ const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 export const SEVERITY_RESPONSE_HOURS: Record<Severity, number> = { S1: 1, S2: 4, S3: 24, S4: 72 };
 export const WORKFLOW_STEPS = ['detect', 'classify_severity', 'freeze_automated_action', 'preserve_evidence', 'assess_claimant_impact', 'correct_claim_status', 'notify_claimant_if_affected', 'root_cause_analysis', 'correct_rule_model_or_data', 'test_fix', 'resume_workflow', 'report_and_close'];
 
-function audit(actor: string, action: string, details: Record<string, unknown>) {
+// One hash chain for the whole process (so a removed entry is detectable), but every entry names its
+// organisation and each organisation only ever reads its own entries (Phase 2 F-03).
+const entryHash = (e: AuditEntry) => sha(JSON.stringify([e.prev_hash, e.seq, e.at, e.tenant_id, e.actor, e.action, e.details]));
+function audit(tenant_id: string, actor: string, action: string, details: Record<string, unknown>) {
   const prev = auditLog[auditLog.length - 1];
   const prev_hash = prev ? prev.hash : 'GENESIS';
-  const e: AuditEntry = { seq: auditLog.length + 1, at: now(), actor, action, details, prev_hash, hash: '' };
-  e.hash = sha(JSON.stringify([prev_hash, e.seq, e.at, e.actor, e.action, e.details]));
+  const e: AuditEntry = { seq: auditLog.length + 1, at: now(), tenant_id, actor, action, details, prev_hash, hash: '' };
+  e.hash = entryHash(e);
   auditLog.push(e);
 }
 
@@ -49,9 +56,17 @@ function subjectOf(req: express.Request): { role: SpecRole; tenant_id: string; u
 }
 
 // The engine and APIs consult this before acting on a rule/model/integration.
-export function isDisabled(target_type: KillTargetType, target_id: string): boolean {
-  return switches.get(`${target_type}:${target_id}`)?.disabled === true;
+export function isDisabled(target_type: KillTargetType, target_id: string, tenant_id: string): boolean {
+  return switches.get(switchKey(tenant_id, target_type, target_id))?.disabled === true;
 }
+
+// Where the switch is actually enforced today. The reply names this so nobody is told a target is
+// stopped when no engine checks it (Phase 2 F-04).
+export const ENFORCED_TARGETS = `Collision rules: rule ids ${RULE_IDS.map((r) => `collision-${r}`).join(', ')}, or collision-rules for all of them.`;
+const enforced = (type: string, id: string) => type === 'rule' && (id === 'collision-rules' || RULE_IDS.some((r) => id === `collision-${r}`));
+const switchMessage = (type: string, id: string) => enforced(type, id)
+  ? `${type} ${id} is disabled. The collision rules skip it until a human re-enables it.`
+  : `${type} ${id} is recorded as disabled, but no ClaimTrace engine checks this id yet, so nothing has been stopped automatically. Stop it by hand. Enforced today: ${ENFORCED_TARGETS}`;
 
 export function incidentControlRoutes(): express.Router {
   const r = express.Router();
@@ -68,24 +83,28 @@ export function incidentControlRoutes(): express.Router {
     const s = needKillSwitchRight(req, res); if (!s) return;
     const type = String(req.params.type) as KillTargetType;
     if (!['rule', 'model', 'agent', 'integration'].includes(type)) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'type must be rule, model, agent or integration.' } });
-    const key = `${type}:${req.params.id}`;
-    const ks = switches.get(key) ?? { target_type: type, target_id: String(req.params.id), disabled: false, history: [] };
+    const incidentId = req.body?.incident_id === undefined ? undefined : String(req.body.incident_id);
+    if (incidentId !== undefined) {
+      const inc = incidents.get(incidentId);
+      if (!inc || inc.tenant_id !== s.tenant_id) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Incident not found.' } });
+    }
+    const key = switchKey(s.tenant_id, type, String(req.params.id));
+    const ks = switches.get(key) ?? { tenant_id: s.tenant_id, target_type: type, target_id: String(req.params.id), disabled: false, history: [] };
     ks.disabled = true;
     ks.disabled_by = s.user_id;
     ks.reason = req.body?.reason;
-    ks.incident_id = req.body?.incident_id;
+    ks.incident_id = incidentId;
     ks.disabled_at = now();
     ks.history.push({ at: ks.disabled_at, by: s.user_id, action: 'disabled', reason: ks.reason });
     switches.set(key, ks);
-    audit(s.user_id, 'kill_switch.disabled', { target_type: type, target_id: ks.target_id, reason: ks.reason ?? null, incident_id: ks.incident_id ?? null });
-    res.json({ ...ks, message: `${type} ${ks.target_id} is disabled. No automated action from it will run until a human re-enables it.` });
+    audit(s.tenant_id, s.user_id, 'kill_switch.disabled', { target_type: type, target_id: ks.target_id, reason: ks.reason ?? null, incident_id: ks.incident_id ?? null });
+    res.json({ ...ks, enforced: enforced(type, ks.target_id), message: switchMessage(type, ks.target_id) });
   });
 
   // Re-enable only after the incident workflow records test_fix + resume_workflow.
   r.post('/kill-switch/:type/:id/enable', (req, res) => {
     const s = needKillSwitchRight(req, res); if (!s) return;
-    const key = `${req.params.type}:${req.params.id}`;
-    const ks = switches.get(key);
+    const ks = switches.get(switchKey(s.tenant_id, String(req.params.type), String(req.params.id)));
     if (!ks || !ks.disabled) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No disabled target found under that id.' } });
     if (ks.incident_id) {
       const inc = incidents.get(ks.incident_id);
@@ -96,13 +115,13 @@ export function incidentControlRoutes(): express.Router {
     }
     ks.disabled = false;
     ks.history.push({ at: now(), by: s.user_id, action: 're_enabled', reason: req.body?.reason });
-    audit(s.user_id, 'kill_switch.re_enabled', { target_type: ks.target_type, target_id: ks.target_id });
+    audit(s.tenant_id, s.user_id, 'kill_switch.re_enabled', { target_type: ks.target_type, target_id: ks.target_id });
     res.json(ks);
   });
 
   r.get('/kill-switch', (req, res) => {
     const s = needKillSwitchRight(req, res); if (!s) return;
-    res.json({ items: [...switches.values()] });
+    res.json({ items: [...switches.values()].filter((k) => k.tenant_id === s.tenant_id), enforced_targets: ENFORCED_TARGETS });
   });
 
   // Open an incident: classify severity, freeze the affected automation, start the workflow.
@@ -111,6 +130,7 @@ export function incidentControlRoutes(): express.Router {
     const b = req.body ?? {};
     if (!b.severity || !['S1', 'S2', 'S3', 'S4'].includes(b.severity)) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'severity must be S1, S2, S3 or S4.' } });
     if (!b.trigger) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'trigger is required.' } });
+    if (b.affected_target !== undefined && (!['rule', 'model', 'agent', 'integration'].includes(b.affected_target?.type) || !b.affected_target?.id)) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'affected_target needs type (rule, model, agent or integration) and id.' } });
     const inc: Incident = {
       incident_id: `inc_${(++seq).toString(36).padStart(8, '0')}`, tenant_id: s.tenant_id, severity: b.severity, trigger: String(b.trigger), status: 'open',
       affected_claim_ids: b.affected_claim_ids ?? [], affected_target: b.affected_target,
@@ -125,11 +145,11 @@ export function incidentControlRoutes(): express.Router {
       created_at: now(),
     };
     incidents.set(inc.incident_id, inc);
-    audit(s.user_id, 'incident.opened', { incident_id: inc.incident_id, severity: inc.severity, trigger: inc.trigger });
+    audit(s.tenant_id, s.user_id, 'incident.opened', { incident_id: inc.incident_id, severity: inc.severity, trigger: inc.trigger });
     // Freeze the affected automated action (response workflow step 3).
     if (b.affected_target?.type && b.affected_target?.id) {
-      const key = `${b.affected_target.type}:${b.affected_target.id}`;
-      const ks = switches.get(key) ?? { target_type: b.affected_target.type as KillTargetType, target_id: String(b.affected_target.id), disabled: false, history: [] };
+      const key = switchKey(s.tenant_id, String(b.affected_target.type), String(b.affected_target.id));
+      const ks = switches.get(key) ?? { tenant_id: s.tenant_id, target_type: b.affected_target.type as KillTargetType, target_id: String(b.affected_target.id), disabled: false, history: [] };
       ks.disabled = true;
       ks.disabled_by = s.user_id;
       ks.incident_id = inc.incident_id;
@@ -137,7 +157,7 @@ export function incidentControlRoutes(): express.Router {
       ks.history.push({ at: ks.disabled_at, by: s.user_id, action: 'disabled', reason: `incident ${inc.incident_id}` });
       switches.set(key, ks);
       inc.steps.push({ step: 'freeze_automated_action', at: now(), by: s.user_id, notes: `${b.affected_target.type} ${b.affected_target.id} disabled` });
-      audit(s.user_id, 'kill_switch.disabled', { target_type: b.affected_target.type, target_id: b.affected_target.id, incident_id: inc.incident_id });
+      audit(s.tenant_id, s.user_id, 'kill_switch.disabled', { target_type: b.affected_target.type, target_id: b.affected_target.id, incident_id: inc.incident_id });
     }
     res.status(201).json({ ...inc, response_due_within_hours: SEVERITY_RESPONSE_HOURS[inc.severity], note: 'Notifications are recorded for the on-call process; ClaimTrace never sends messages itself.' });
   });
@@ -146,8 +166,8 @@ export function incidentControlRoutes(): express.Router {
   r.post('/incidents/:id/steps', (req, res) => {
     const s = needKillSwitchRight(req, res); if (!s) return;
     const inc = incidents.get(String(req.params.id));
-    if (!inc) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Incident not found.' } });
-    if (inc.tenant_id !== s.tenant_id) return res.status(403).json({ error: { code: 'TENANT_ACCESS_DENIED', message: 'This record belongs to another organisation.' } });
+    // F-09: another insurer's incident answers exactly like a missing one.
+    if (!inc || inc.tenant_id !== s.tenant_id) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Incident not found.' } });
     const b = req.body ?? {};
     if (!b.step || !WORKFLOW_STEPS.includes(b.step)) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: `step must be one of: ${WORKFLOW_STEPS.join(', ')}` } });
     inc.steps.push({ step: String(b.step), at: now(), by: s.user_id, notes: b.notes });
@@ -155,7 +175,7 @@ export function incidentControlRoutes(): express.Router {
     if (b.step === 'correct_rule_model_or_data') inc.correction = b.notes;
     if (b.step === 'report_and_close') { inc.status = 'closed'; inc.closed_at = now(); }
     else if (inc.status === 'open') inc.status = 'mitigating';
-    audit(s.user_id, 'incident.step', { incident_id: inc.incident_id, step: b.step });
+    audit(s.tenant_id, s.user_id, 'incident.step', { incident_id: inc.incident_id, step: b.step });
     res.json(inc);
   });
 
@@ -177,10 +197,11 @@ export function incidentControlRoutes(): express.Router {
     let prev = 'GENESIS';
     let valid = true;
     for (const e of auditLog) {
-      if (e.prev_hash !== prev || e.hash !== sha(JSON.stringify([e.prev_hash, e.seq, e.at, e.actor, e.action, e.details]))) { valid = false; break; }
+      if (e.prev_hash !== prev || e.hash !== entryHash(e)) { valid = false; break; }
       prev = e.hash;
     }
-    res.json({ chain_valid: valid, entries: auditLog });
+    // The chain is checked across every organisation's entries; only this organisation's are returned.
+    res.json({ chain_valid: valid, entries: auditLog.filter((e) => e.tenant_id === s.tenant_id) });
   });
 
   return r;

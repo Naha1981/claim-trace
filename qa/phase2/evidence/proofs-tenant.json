@@ -1,0 +1,76 @@
+[
+ {
+  "id": "SEC-KS-01",
+  "title": "Alpha admin can read Beta kill-switch entries",
+  "expected": "Alpha sees no Beta switch (list is tenant-scoped)",
+  "observed": "Beta disable 200; Alpha list 200 contains Beta switch=true (reason \"Beta S2: rule misfiring on Beta claims\", by usr_00000021)",
+  "verdict": "FAIL",
+  "route": "GET /api/ops/kill-switch",
+  "file": "server/incidentControl.ts:103"
+ },
+ {
+  "id": "SEC-KS-02",
+  "title": "Alpha compliance can re-enable Beta's disabled rule",
+  "expected": "Alpha denied (404); Beta switch stays disabled",
+  "observed": "Alpha enable 200; Beta now sees disabled=false",
+  "verdict": "FAIL",
+  "route": "POST /api/ops/kill-switch/:type/:id/enable",
+  "file": "server/incidentControl.ts:84"
+ },
+ {
+  "id": "SEC-IA-01",
+  "title": "Alpha admin can read Beta incident/kill-switch audit entries",
+  "expected": "No Beta entries in Alpha incident audit",
+  "observed": "200; 5 Beta entries visible (e.g. {\"incident_id\":\"inc_00000002\",\"severity\":\"S4\",\"trigger\":\"synthetic seed\"})",
+  "verdict": "FAIL",
+  "route": "GET /api/ops/incident-audit",
+  "file": "server/incidentControl.ts:175"
+ },
+ {
+  "id": "SEC-OR-01",
+  "title": "Alpha can tell whether a Beta claim id exists (403 'belongs to another organisation' vs 404)",
+  "expected": "Identical 404 for foreign and non-existent ids",
+  "observed": "foreign 403 TENANT_ACCESS_DENIED; made-up 404 NOT_FOUND",
+  "verdict": "FAIL",
+  "route": "GET /api/v1/claims/:claimId (and 26 other v1 claim and recovery routes)",
+  "file": "server/workspaceApi.ts (getClaim) / server/recoveryApi.ts"
+ },
+ {
+  "id": "SEC-OR-02",
+  "title": "Sequential claim ids + oracle let Alpha count other insurers' claims",
+  "expected": "Alpha learns nothing about other tenants",
+  "observed": "scanned clm_00000001..clm_00000089 (300 sequential ids): own=11, other organisations=10, none=279",
+  "verdict": "FAIL",
+  "route": "GET /api/v1/claims/:claimId"
+ },
+ {
+  "id": "SEC-TT-01",
+  "title": "tenant_id in a create body is ignored",
+  "expected": "claim created in Alpha (ten_00000001) not Beta",
+  "observed": "201 tenant_id=ten_00000001",
+  "verdict": "PASS"
+ },
+ {
+  "id": "SEC-TT-02",
+  "title": "Beta cannot read the tampered claim",
+  "expected": "Beta denied",
+  "observed": "Beta 403",
+  "verdict": "PASS"
+ },
+ {
+  "id": "SEC-TT-03",
+  "title": "x-tenant-id header cannot switch tenant",
+  "expected": "Alpha state only",
+  "observed": "200; org=Ubuntu Mutual Assurance (SYNTHETIC); Beta claims present=false",
+  "verdict": "PASS"
+ },
+ {
+  "id": "SEC-POR-01",
+  "title": "A proof-of-residence draft can be created for a claim id the caller does not own",
+  "expected": "404: claim not in your organisation",
+  "observed": "201; stored in tenant ten_00000001; visible to Beta=false",
+  "verdict": "FAIL",
+  "route": "POST /api/v1/claims/:claimId/request-proof-of-residence",
+  "file": "server/mapsApi.ts:585"
+ }
+]

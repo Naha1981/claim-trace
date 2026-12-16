@@ -68,14 +68,19 @@ export function computeAmounts(kind: SavingsKind, savingsClass: SavingsClass | u
   }
 }
 
+// Phase 2 F-07: the same saving on the same claim is one saving, however it is worded. The
+// description only separates portfolio-level entries that have no claim to anchor them.
+const sameSaving = (a: { tenant_id: string; claim_id?: string; kind: SavingsKind; savings_class?: SavingsClass; gross_cents: number; description: string }, b: typeof a) =>
+  a.tenant_id === b.tenant_id && (a.claim_id ?? '') === (b.claim_id ?? '') && a.kind === b.kind && (a.savings_class ?? '') === (b.savings_class ?? '') && a.gross_cents === b.gross_cents
+  && (a.claim_id ? true : a.description.trim().toLowerCase() === b.description.trim().toLowerCase());
 const dedupeKey = (tenantId: string, claimId: string | undefined, kind: SavingsKind, savingsClass: SavingsClass | undefined, grossCents: number, description: string) =>
-  createHash('sha256').update(JSON.stringify([tenantId, claimId ?? '', kind, savingsClass ?? '', grossCents, description.trim().toLowerCase()])).digest('hex');
+  createHash('sha256').update(JSON.stringify([tenantId, claimId ?? '', kind, savingsClass ?? '', grossCents, claimId ? '' : description.trim().toLowerCase()])).digest('hex');
 
 export function proposeEntry(input: { tenant_id: string; claim_id?: string; kind: SavingsKind; savings_class?: SavingsClass; gross_cents: number; description: string; proposed_by: string }): SavingsEntry {
   const { credited_cents, fee_cents } = computeAmounts(input.kind, input.savings_class, input.gross_cents);
   const key = dedupeKey(input.tenant_id, input.claim_id, input.kind, input.savings_class, input.gross_cents, input.description ?? '');
   for (const e of entries.values()) {
-    if (e.dedupe_key === key && e.status !== 'reversed') {
+    if (e.status !== 'reversed' && (e.dedupe_key === key || sameSaving(e, { ...input, description: input.description ?? '' }))) {
       throw Object.assign(new Error(`This saving is already on the ledger as ${e.entry_id} (${e.status}). Reversals are the only way to re-book it.`), { code: 'DUPLICATE_SAVING', existing_entry_id: e.entry_id });
     }
   }
@@ -104,6 +109,9 @@ export function confirmEntry(tenantId: string, entryId: string, financeApproverI
   if (!e) throw Object.assign(new Error('Savings entry not found.'), { code: 'NOT_FOUND' });
   if (e.status === 'confirmed') return e; // idempotent
   if (e.status === 'reversed') throw Object.assign(new Error('A reversed entry cannot be confirmed; book a new entry.'), { code: 'INVALID_STATE' });
+  // Phase 2 F-06: two people. Whoever proposed a saving cannot also confirm it, because a confirmed
+  // saving raises the fee invoice.
+  if (financeApproverId === e.proposed_by) throw Object.assign(new Error('A second person must confirm this saving. The person who proposed it cannot confirm it.'), { code: 'SECOND_PERSON_REQUIRED' });
   e.status = 'confirmed';
   e.confirmed_by = financeApproverId;
   e.confirmed_at = now();

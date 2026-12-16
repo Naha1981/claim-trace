@@ -69,8 +69,13 @@ test('RBAC: finance cannot create a case; executive can read; tenant isolation h
   const execRead = await get(`/v1/recovery-cases/${id}`, { 'x-nahashield-demo-role': 'executive' });
   assert.equal(execRead.status, 200);
   const crossTenant = await get(`/v1/recovery-cases/${id}`, { 'x-tenant-id': 'ten_other', 'x-nahashield-demo-role': 'head_of_recoveries' });
-  assert.equal(crossTenant.status, 403);
-  assert.equal(crossTenant.body.error.code, 'TENANT_ACCESS_DENIED');
+  // F-09: another insurer's case must answer exactly like a case that does not exist.
+  const missing = await get('/v1/recovery-cases/rcv_does_not_exist', { 'x-tenant-id': 'ten_other', 'x-nahashield-demo-role': 'head_of_recoveries' });
+  assert.equal(crossTenant.status, 404);
+  assert.equal(crossTenant.body.error.code, 'NOT_FOUND');
+  const strip = (e: Record<string, unknown>) => { const { request_id: _r, ...rest } = e ?? {}; return rest; };
+  assert.deepEqual({ status: crossTenant.status, error: strip(crossTenant.body.error) }, { status: missing.status, error: strip(missing.body.error) });
+  assert.ok(!JSON.stringify(crossTenant.body).includes(id), 'no case id echoed back');
 }));
 
 test('1.2 list filters by status/route/amount/owner with pagination', () => withServer(async () => {

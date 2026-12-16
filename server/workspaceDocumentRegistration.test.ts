@@ -135,7 +135,8 @@ test('valid metadata registers unique IDs and survives reload without resetting 
 
 test('omitted document metadata remains allowed and foreign-tenant registration is denied', () => withApi(async call => {
   const r = await call('POST', '/claims', claimBody); assert.equal(r.status, 201); assert.deepEqual(r.body.documents, []);
-  assert.equal((await call('POST', `/claims/${r.body.claim_id}/documents`, { document_type: 'claim_form' }, 'SYN-foreign', 'SYN-other-tenant')).status, 403);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await call('POST', `/claims/${r.body.claim_id}/documents`, { document_type: 'claim_form' }, 'SYN-foreign', 'SYN-other-tenant')).status, 404);
   assert.equal(workspaceStore.claims.get(r.body.claim_id)!.documents.length, 0);
   assert.equal((await call('POST', `/claims/${r.body.claim_id}/documents`, { document_type: 'claim_form' })).status, 201);
 }));

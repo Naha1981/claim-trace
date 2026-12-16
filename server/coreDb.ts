@@ -24,6 +24,8 @@ export async function migrateCoreDb(db: ReconDb): Promise<void> {
   await db.exec(fs.readFileSync(MIGRATION(), 'utf8'));
   await db.exec(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/005_workspace_key.sql'), 'utf8'));
   await db.exec(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/007_app_state.sql'), 'utf8'));
+  // F-15: identity_audit (and audit_log when it shares this database) are append-only.
+  await db.exec(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/013_audit_append_only.sql'), 'utf8'));
 }
 
 /**

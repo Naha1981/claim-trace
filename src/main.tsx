@@ -4,6 +4,7 @@ const PublicReview = React.lazy(() => import('./components/PublicReview').then(m
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import {authHeader} from './lib/auth/clientAuth.ts';
+import {resumeSession, startSessionKeeper} from './lib/auth/sessionKeeper.ts';
 import {ErrorBoundary} from './components/ErrorBoundary.tsx';
 import '@fontsource-variable/noto-sans/wght.css';
 import '@fontsource/ibm-plex-mono/latin-400.css';
@@ -22,6 +23,9 @@ installChunkReload();
 
 try { const theme=localStorage.getItem('nahashield-theme')==='dark'?'dark':'light';document.documentElement.dataset.theme=theme;document.documentElement.classList.toggle('dark',theme==='dark'); } catch {document.documentElement.dataset.theme='light';}
 async function mount(){
+// Renew an expired organisation sign-in before the first load, then keep it alive (no hourly sign-out).
+await resumeSession();
+startSessionKeeper();
 try { await fetch('/api/workspace',{headers:authHeader()}); } catch { /* Prepared field shell must still mount offline; API data is never cached. */ }
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>

@@ -1,0 +1,7 @@
+{
+ "test": "REL-DB-01: the app's database connections are cut while the server is running (pg_terminate_backend on ct_app sessions, disposable DB ct_phase2r)",
+ "script": "/tmp/dbdrop.mjs (driver, outside the repo; uses the throwaway superuser on the local test Postgres)",
+ "observed": "The first request after the cut got ECONNRESET. The server process exited with code 1 and logged: '[ClaimTrace] the database single-server lock was lost (terminating connection due to administrator command); stopping so two servers never write the same data.' (server/singleInstance.ts:147). No in-process reconnect.",
+ "after_manual_restart": "see db-drop-restart.json: old sign-in token 200, 12 claims, 2 savings entries (both confirmed), no data lost",
+ "verdict": "FAIL (P2, availability): any database blip is a full outage until the host restarts the process. Data and sessions survive. Render restarts crashed services, but that was NOT TESTED on the real host."
+}

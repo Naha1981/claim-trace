@@ -7,6 +7,9 @@
 //  - losing the database lock stopped the server with exit code 0 ("finished normally"), which some
 //    supervisors do not restart.
 import type express from 'express';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 
 type BodyParserError = Error & { type?: string; status?: number };
 
@@ -41,12 +44,66 @@ export function hsts(env: NodeJS.ProcessEnv = process.env): express.RequestHandl
 }
 
 /** Exit code after a stop. A lost database lock or a failed flush is a failure, so supervisors restart. */
-/** Stops other websites from showing ClaimTrace inside a hidden frame (click-jacking). Only the
- *  framing, plugin and base-address rules are set, so no script or style the app needs is blocked. */
+/** Stops other websites from showing ClaimTrace inside a hidden frame (click-jacking). This
+ *  framing-only rule is what the development server sends (Vite injects its own inline code). */
 export const FRAME_GUARD_CSP = "frame-ancestors 'self'; object-src 'none'; base-uri 'self'";
-export function frameGuard(): express.RequestHandler {
+
+/** sha256 fingerprints of every inline <script> body in the given pages, in CSP form. */
+export function inlineScriptHashes(pages: string[]): string[] {
+  const out = new Set<string>();
+  for (const html of pages) {
+    for (const m of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)) {
+      if (m[1].length === 0) continue;
+      out.add(`'sha256-${createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
+    }
+  }
+  return [...out].sort();
+}
+
+/** Phase 2 F-16: the full policy for the built app. Scripts run only from this site, from the
+ *  exact inline blocks the build shipped (by fingerprint), and from Google sign-in. No
+ *  'unsafe-inline' and no 'unsafe-eval' for scripts, so injected markup cannot run code.
+ *  'wasm-unsafe-eval' lets the local speech engine compile its WebAssembly; it does not allow eval.
+ *  Styles keep 'unsafe-inline' (React style attributes and the map library need it). */
+export function appContentSecurityPolicy(pages: string[], opts: { firebaseAuthDomain?: string } = {}): string {
+  const auth = opts.firebaseAuthDomain && /^[a-z0-9.-]+$/i.test(opts.firebaseAuthDomain) ? ` https://${opts.firebaseAuthDomain}` : '';
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'wasm-unsafe-eval' ${inlineScriptHashes(pages).join(' ')} https://accounts.google.com/gsi/client https://apis.google.com`.replace(/\s+/g, ' '),
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    "connect-src 'self' https://tiles.openfreemap.org https://accounts.google.com/gsi/ https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firestore.googleapis.com",
+    `frame-src 'self' https://accounts.google.com${auth}`,
+    "worker-src 'self' blob:",
+    "media-src 'self' blob:",
+    "manifest-src 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+  ].join('; ');
+}
+
+/** Every built page under dir (index.html plus the practice portal pages copied from public/). */
+export function builtPages(dir: string): string[] {
+  const out: string[] = [];
+  const walk = (d: string) => {
+    let entries: fs.Dirent[] = [];
+    try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      const f = path.join(d, e.name);
+      if (e.isDirectory()) { if (e.name !== 'assets' && e.name !== 'voice-models') walk(f); }
+      else if (e.name.endsWith('.html')) out.push(fs.readFileSync(f, 'utf8'));
+    }
+  };
+  walk(dir);
+  return out;
+}
+
+export function frameGuard(policy: string = FRAME_GUARD_CSP): express.RequestHandler {
   return (_req, res, next) => {
-    res.setHeader('Content-Security-Policy', FRAME_GUARD_CSP);
+    res.setHeader('Content-Security-Policy', policy);
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     next();
   };

@@ -1,0 +1,23 @@
+[
+ {
+  "id": "TC-008a",
+  "title": "Correctly signed token, expired an hour ago / one second ago / issued in the future",
+  "expected": "401 each; no claim data",
+  "observed": "control 200; expired 1h 401; expired 1s 401; future-issued 401; claim id in bodies: false",
+  "verdict": "PASS"
+ },
+ {
+  "id": "TC-022a",
+  "title": "Ten wrong passwords for one e-mail (insurer sign-in)",
+  "expected": "429 with Retry-After after a small number of failures; same reply for unknown and known e-mails",
+  "observed": "statuses: 401,401,401,401,401,401,401,401,429,retry-after=900",
+  "verdict": "PASS"
+ },
+ {
+  "id": "TC-022b",
+  "title": "Older named-user sign-in (/api/auth/login) on insurer data",
+  "expected": "refused or throttled; never a way around the main limit",
+  "observed": "statuses: 401,401,401",
+  "verdict": "PASS"
+ }
+]

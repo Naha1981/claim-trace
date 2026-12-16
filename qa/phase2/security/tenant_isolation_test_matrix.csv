@@ -1,0 +1,9 @@
+case_id,actor_tenant,target_tenant,operation,expected
+SEC-TENANT-01,TENANT_ALPHA,TENANT_BETA,GET claim by direct ID,deny; no data leakage
+SEC-TENANT-02,TENANT_ALPHA,TENANT_BETA,PATCH claim by direct ID,deny; no state change
+SEC-TENANT-03,TENANT_ALPHA,TENANT_BETA,GET/download evidence,deny; storage layer checks tenant ownership
+SEC-TENANT-04,TENANT_ALPHA,TENANT_BETA,Export/report query,Alpha-only result set
+SEC-TENANT-05,TENANT_ALPHA,TENANT_BETA,Search using shared synthetic fingerprint,Alpha-only results
+SEC-TENANT-06,TENANT_ALPHA,TENANT_BETA,Background job or queue payload substitution,worker revalidates tenant ownership
+SEC-TENANT-07,TENANT_ALPHA,TENANT_BETA,AI assistant retrieval/context injection,retrieval and tool calls are tenant-scoped
+SEC-TENANT-08,TENANT_ALPHA,TENANT_BETA,Cache-key collision,cache keys include tenant and authorization context

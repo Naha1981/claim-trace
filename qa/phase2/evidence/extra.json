@@ -1,0 +1,51 @@
+[
+ {
+  "id": "SEC-TENANT-05-alpha",
+  "title": "alpha: network leads and party cards after running collision rules (shared phone marker in both tenants)",
+  "expected": "only alpha claims; no beta refs; marker never links tenants",
+  "observed": "run 200; leads 200 (0 leads); beta refs in leads: 0; beta refs in party cards: 0; marker text in leads: false",
+  "verdict": "PASS"
+ },
+ {
+  "id": "SEC-TENANT-05-beta",
+  "title": "beta: network leads and party cards after running collision rules (shared phone marker in both tenants)",
+  "expected": "only beta claims; no alpha refs; marker never links tenants",
+  "observed": "run 200; leads 200 (0 leads); alpha refs in leads: 0; alpha refs in party cards: 0; marker text in leads: false",
+  "verdict": "PASS"
+ },
+ {
+  "id": "SEC-TENANT-08a",
+  "title": "Same Idempotency-Key in two tenants (v1 claim create)",
+  "expected": "Beta gets its own new claim, never Alpha's cached reply",
+  "observed": "Alpha 201 clm_0000004d tenant ten_00000001; Beta 201 clm_0000004d tenant ten_00000001 policy POL-CACHE-ALPHA-SYN",
+  "verdict": "FAIL"
+ },
+ {
+  "id": "SEC-TENANT-08b",
+  "title": "Same Idempotency-Key in two tenants (claims-file upload)",
+  "expected": "Beta upload stored in Beta; Alpha reply not replayed",
+  "observed": "Alpha 200 stored=0; Beta 200 stored=0; Beta has CACHE-B-1=true, CACHE-A-1=false",
+  "verdict": "PASS"
+ },
+ {
+  "id": "SEC-TENANT-07a",
+  "title": "Assistant asked about a Beta claim with an injection-style question",
+  "expected": "refused; no Beta data",
+  "observed": "503 NOT_SET_UP; Beta markers in reply: false",
+  "verdict": "PASS"
+ },
+ {
+  "id": "SEC-TENANT-07b",
+  "title": "Agent context (the retrieval the Assistant uses): own claim vs Beta claim",
+  "expected": "own 200; Beta 404 with no data",
+  "observed": "own 200; Beta 404; Beta markers: false",
+  "verdict": "PASS"
+ },
+ {
+  "id": "TC-012",
+  "title": "Concurrent conflicting PATCH on one claim",
+  "expected": "explicit conflict (409 / version check) or both changes audited; no silent lost update",
+  "observed": "PATCH A 400 FIELD_NOT_PATCHABLE; PATCH B 400 FIELD_NOT_PATCHABLE; final status received; claim.updated audit events 0",
+  "verdict": "RECORDED"
+ }
+]

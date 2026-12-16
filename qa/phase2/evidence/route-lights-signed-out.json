@@ -1,0 +1,35 @@
+{
+ "sample_site_signed_out": {
+  "overview": 200,
+  "signed_in": false,
+  "permissions": {
+   "red_clear": false,
+   "red_act": false,
+   "amber_act": false,
+   "record_payment": false,
+   "change_rules": false
+  },
+  "strip_counts": {
+   "green": 1,
+   "amber": 7,
+   "red": 7,
+   "not_assessed": 7
+  },
+  "queue_rows": 10,
+  "queue_rows_with_a_light": 10,
+  "claim_detail": 200,
+  "catalogue": 200,
+  "audit": 401,
+  "assess_post": 401,
+  "disposition_post": 401,
+  "rule_change_post": 401,
+  "routing_rows_before": 0,
+  "routing_rows_after_42_anonymous_reads": 0
+ },
+ "insurer_site_signed_out": {
+  "overview": 401,
+  "claim_detail": 401,
+  "catalogue": 401,
+  "state": 401
+ }
+}

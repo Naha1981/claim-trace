@@ -32,6 +32,7 @@ export const MAPPABLE_FIELDS: MappableField[] = [
   { column: 'province', label: 'Province', hint: '' },
   { column: 'death_province', label: 'Province where the death happened', hint: 'Compared with the home province (rule l).' },
   { column: 'lawyer', label: 'Lawyer or claims representative', hint: 'Seen with the same parlour and doctor (rule k).' },
+  { column: 'parlour_invoice_ref', label: 'Funeral parlour invoice number', hint: 'The same invoice on two claims (rule m).' },
   { column: 'dha_office', label: 'Home Affairs office', hint: 'Where the death was registered.' },
   { column: 'claim_date', label: 'Date of death', hint: '' },
   { column: 'policy_inception_date', label: 'Policy start date', hint: '' },
@@ -200,6 +201,7 @@ export const RULE_NEEDS: Record<RuleId, NeedGroup[]> = {
   j: [one('dha_office'), one('doctor'), one('claim_date'), one('death_registered_date')],
   k: [one('lawyer'), one('funeral_parlour'), one('doctor')],
   l: [one('doctor'), one('province'), one('death_province')],
+  m: [one('funeral_parlour'), one('parlour_invoice_ref')],
 };
 
 /** Short plain names for the rules, used in "Rule d (shared bank account) skipped: ..." lines. */
@@ -215,6 +217,7 @@ export const RULE_SHORT: Record<RuleId, string> = {
   j: 'Home Affairs office and doctor with late registrations',
   k: 'lawyer with the same parlour and doctor',
   l: 'doctor with many deaths far from home',
+  m: 'same parlour invoice on more than one claim',
 };
 
 export type RulePlanLine = { rule: RuleId; label: string; runs: boolean; missing: string[]; text: string };

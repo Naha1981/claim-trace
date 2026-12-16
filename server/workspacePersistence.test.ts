@@ -60,7 +60,8 @@ test('P0-5: restart retains a created claim, tenant-scoped', () => withServer(tm
   assert.equal(after.body.amount_claimed_cents, 7500000);
 
   const otherTenant = await call('GET', `/v1/claims/${id}`, undefined, { 'x-tenant-id': 'ten_other' });
-  assert.equal(otherTenant.status, 403, 'tenant isolation survives the restart');
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal(otherTenant.status, 404, 'tenant isolation survives the restart');
 }));
 
 test('P0-5: idempotency keys survive a restart (no duplicate action on retry)', () => withServer(tmpFile(), async () => {
@@ -95,7 +96,7 @@ test('savings ledger entries and a confirmation survive a restart', () => withSe
   const file = currentFile();
   const made = await call('POST', '/v1/savings-ledger', { kind: 'saving', savings_class: 'A', gross_cents: 3_000_000, description: 'Restart check saving (sample)' }, { ...FIN, 'idempotency-key': 'sav-restart-1' });
   assert.equal(made.status, 201, JSON.stringify(made.body));
-  const conf = await call('POST', `/v1/savings-ledger/${made.body.entry_id}/confirm`, undefined, { ...FIN, 'idempotency-key': 'sav-confirm-1' });
+  const conf = await call('POST', `/v1/savings-ledger/${made.body.entry_id}/confirm`, undefined, { ...FIN, 'x-nahashield-demo-user': 'usr_second_finance', 'idempotency-key': 'sav-confirm-1' });
   assert.equal(conf.status, 200, JSON.stringify(conf.body));
 
   resetWorkspaceStore();
