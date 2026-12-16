@@ -44,6 +44,22 @@ export function storedAuth(s?: StorageLike): AuthSession | null {
   }
 }
 
+/** The stored session as written, even when its access token has expired (the session keeper
+ *  uses it to renew). Never use this to authorise anything. */
+export function storedAuthEvenIfExpired(s?: StorageLike): AuthSession | null {
+  const raw = store(s)?.getItem(SESSION_KEY);
+  if (!raw) return null;
+  try { const p = JSON.parse(raw) as AuthSession; return p.token && p.userId ? p : null; } catch { return null; }
+}
+
+/** Who is signed in, for "did the person change?" checks. Stays the same when the access token is
+ *  renewed in the background, so screens are not wiped by a silent renewal; changes on sign-out or
+ *  when someone else signs in. */
+export function sessionIdentity(s?: StorageLike): string {
+  const a = storedAuth(s);
+  return a ? `u:${a.userId}` : '';
+}
+
 export function clearAuth(s?: StorageLike): void {
   store(s)?.removeItem(SESSION_KEY);
 }

@@ -6,11 +6,11 @@ import { partitionLedgerSnapshots } from '../lib/engine/ledger';
 import { buildValueEvidenceReview, fingerprintValueReview, valuePath, type ValuePath } from '../lib/engine/valueEvidence';
 import { formatZar } from '../utils/format';
 import { InvestigationSurface } from './InvestigationSurface';
-import { storedAuth } from '../lib/auth/clientAuth';
+import { sessionIdentity } from '../lib/auth/clientAuth';
 import { getToken } from '../lib/engine/tenantAccess';
 
 // Browser-session marker only; never logged, persisted or included in a dossier.
-export function browserScope() { try { return JSON.stringify([storedAuth()?.token ?? '', getToken()]); } catch { return null; } }
+export function browserScope() { try { return JSON.stringify([sessionIdentity(), getToken()]); } catch { return null; } }
 
 type Focus = 'finance' | 'investigation' | 'assurance';
 const PATH_LABELS: Record<ValuePath, string> = { recovery: 'Recovery', prevention: 'Prevention', avoided_cost: 'Avoided cost', not_an_outcome: 'Not a live outcome' };

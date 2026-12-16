@@ -1,7 +1,7 @@
 import React from "react";
 import { formatDateTime } from '../utils/format';
 import { safeErrorText } from '../lib/friendlyError';
-import { authHeader, storedAuth } from "../lib/auth/clientAuth";
+import { authHeader, sessionIdentity } from "../lib/auth/clientAuth";
 import "./forensic-desk.css";
 const headers = () => {
   let code = "";
@@ -16,7 +16,7 @@ const headers = () => {
   };
 };
 async function api(path: string, method = "GET", body?: unknown) {
-  const token = storedAuth()?.token;
+  const token = sessionIdentity();
   const r = await fetch("/api/external-research" + path, {
     method,
     headers: { ...headers(), "content-type": "application/json" },
@@ -25,7 +25,7 @@ async function api(path: string, method = "GET", body?: unknown) {
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   const data = await r.json();
-  if (token !== storedAuth()?.token)
+  if (token !== sessionIdentity())
     throw Error("Session changed; reopen research.");
   if (!r.ok) throw Error(data.error || "Research unavailable.");
   return data;
@@ -65,10 +65,10 @@ export function ExternalResearchView({ onSignIn }: { onSignIn: () => void }) {
   const epoch = React.useRef(0);
   const pending = React.useRef<any>(undefined);
   React.useEffect(() => {
-    let session = storedAuth()?.token;
+    let session = sessionIdentity();
     const check = () => {
-      if (session !== storedAuth()?.token) {
-        session = storedAuth()?.token;
+      if (session !== sessionIdentity()) {
+        session = sessionIdentity();
         epoch.current++;
         setContext(undefined);
         setSelected(undefined);
@@ -114,7 +114,7 @@ export function ExternalResearchView({ onSignIn }: { onSignIn: () => void }) {
     await load();
   };
   const download = async (id: string, suffix: string) => {
-    const token = storedAuth()?.token;
+    const token = sessionIdentity();
     const r = await fetch("/api/external-research/jobs/" + id + "/" + suffix, {
       headers: headers(),
       cache: "no-store",
@@ -123,7 +123,7 @@ export function ExternalResearchView({ onSignIn }: { onSignIn: () => void }) {
     if (!r.ok)
       throw Error("Evidence download unavailable or integrity failed.");
     const b = await r.blob();
-    if (token !== storedAuth()?.token)
+    if (token !== sessionIdentity())
       throw Error("Session changed; download blocked.");
     const u = URL.createObjectURL(b),
       a = document.createElement("a");

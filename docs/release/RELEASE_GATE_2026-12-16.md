@@ -281,10 +281,35 @@ Full suite: 2,736 tests, 0 failures, 7 skipped. Release checks (`tests/ci-gates`
 
 **Recommendation: still DO NOT SHIP to paying clients today.** The code blockers are cleared. What is missing is proof that the app deploys, restores and holds up on the real host. Running item 8 on staging is the step that would support **SHIP WITH CONDITIONS** (a controlled pilot with one insurer).
 
+## Addendum 4: no more hourly sign-out, and two corrections (16 Dec 2026)
+
+**Built: staying signed in.** Before this, people were sent to the sign-in page every 60 minutes, because nothing used the refresh token the server already issues. Now the browser renews the session 5 minutes before it runs out, when the person comes back to the tab, and at start-up if the laptop slept past the hour (`src/lib/auth/sessionKeeper.ts`).
+- Only one renewal runs at a time, because a refresh token can be used once.
+- A renewal is only kept for the same person. It never switches anyone into another account.
+- An expired or used refresh token leads to a clean sign-in page.
+- Screens that clear themselves when the person changes now compare *who* is signed in, not the token text. A renewal no longer wipes an open investigation.
+- Sample accounts have no refresh token, so they are unchanged (8-hour session).
+- Proof: 7 tests (`src/lib/auth/sessionKeeper.test.ts`), one against the real sign-in server. A used refresh token is refused on replay. Live in a real browser on the production build (`qa/phase2/evidence/session_keeper_live.json`):
+  - token expired an hour ago, then reload: still signed in, and the API answers 200;
+  - 4 minutes left, then the person returns to the tab: renewed with no reload;
+  - refresh token invalid: sign-in page.
+
+**Correction 1: database role.** Addendum 3 said the app should run as a role that does not own the audit tables. That advice is wrong for this app as built. On every start, the server applies its own schema and security policies (migrations 001, 002, 006, 013), and PostgreSQL only lets the table owner do that. A non-owner role would stop the server from starting. Migration 013 adds no new start-up risk, because 006 already needs ownership. A managed database such as Render's gives one user who owns everything, which is the supported set-up.
+- What still holds: the app can no longer change or delete audit records (trigger plus policy, proven live).
+- The remaining limit: someone holding the database password could deliberately drop the triggers. Separating a migration role from the runtime role is a future change, not a ship blocker.
+
+**Correction 2: one release check was passing for the wrong reason.** The AI-call inventory check builds its file list from Git. When I ran it before commit `c17872a`, four new files were not yet committed, so it passed locally. On a clean checkout of `c17872a` it would have failed. The inventory is now regenerated with every file committed.
+
+**Suites after this change:** 2,743 tests, 0 failures, 7 skipped. Release checks 466 of 466, with every file committed.
+
+**Re-score: 75 / 100.** Authentication goes from 13 to 14, because the 60-minute sign-out is gone. Isolation stays at 16: the role note is corrected, not closed. Everything else is unchanged from Addendum 3.
+
+**Recommendation is unchanged: DO NOT SHIP to paying clients until item 8 has run on a staging copy of the real host.** Then SHIP WITH CONDITIONS as a one-insurer pilot. Item 8 needs access to the hosting account, which this review does not have.
+
 ## Sign-off
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
-| Release review (this report) | Arena agent | DO NOT SHIP (Addendum 3: 74/100; code blockers cleared, staging run outstanding) | 16 Dec 2026 |
+| Release review (this report) | Arena agent | DO NOT SHIP (Addendum 4: 75/100; code blockers cleared, staging run outstanding) | 16 Dec 2026 |
 | Product owner (NahaLabs) | — | — | — |
 | Insurer risk owner | — | — | — |
