@@ -37,7 +37,7 @@ const OWN = `GRANT USAGE ON SCHEMA public TO ct_app;
   ${TABLES.map((t) => `ALTER TABLE ${t} OWNER TO ct_app;`).join('\n')}
   GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ct_app;
   GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ct_app;`;
-const MIGRATIONS = ['003_reconciliation.sql', '008_party_cards.sql', '009_collision_rules.sql', '010_network_rules_k_l.sql'];
+const MIGRATIONS = ['003_reconciliation.sql', '008_party_cards.sql', '009_collision_rules.sql', '010_network_rules_k_l.sql', '014_network_rule_m.sql'];
 
 async function appDb(): Promise<ReconDb> {
   const realUrl = process.env.CT_TEST_PG_URL;
@@ -134,7 +134,7 @@ test('a run over the stored book finds every planted pattern and holds only rule
   const list = (await leads()).leads;
   const allPlanted = new Set(Object.values(sample.planted).flat());
   for (const l of list) assert.ok(l.claim_refs.every((c) => allPlanted.has(c)), `unexpected lead ${l.pattern}`);
-  for (const rule of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'j', 'k', 'l']) assert.ok(list.some((l) => l.rule === rule), `rule ${rule} raised its planted lead from the stored book`);
+  for (const rule of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'j', 'k', 'l', 'm']) assert.ok(list.some((l) => l.rule === rule), `rule ${rule} raised its planted lead from the stored book`);
   assert.deepEqual(list.filter((l) => l.hold).map((l) => l.rule).sort(), ['a', 'd']);
   assert.equal(s.held_claims, sample.planted.a.length + sample.planted.d.length);
   for (const l of list) {

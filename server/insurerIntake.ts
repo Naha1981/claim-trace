@@ -62,16 +62,28 @@ const tenantOf = (req: express.Request): string | null => authUserOf(req)?.user.
 
 // Custom profiles added at runtime (in-memory; a restart returns to the
 // built-ins). A profile is configuration, not code.
-const customProfiles: InsurerProfile[] = [];
+// F-36: kept per organisation. One insurer's connector (name, notes, address) is
+// never listed to, or usable by, another; the organisation comes from the sign-in.
+const customProfilesByTenant = new Map<string, InsurerProfile[]>();
+const customProfilesOf = (tenant: string | null): InsurerProfile[] => (tenant ? customProfilesByTenant.get(tenant) ?? [] : []);
+/** Test hook: forget every organisation's custom connectors. */
+export function resetCustomProfiles(): void { customProfilesByTenant.clear(); }
+/** A webhook has no signed-in user: built-ins, or a custom id that exactly one organisation uses. */
+function webhookProfile(id: string): InsurerProfile | null {
+  const builtIn = getProfile(id, []);
+  if (builtIn) return builtIn;
+  const owners = [...customProfilesByTenant.values()].map((list) => list.find((p) => p.id === id)).filter((p): p is InsurerProfile => Boolean(p));
+  return owners.length === 1 ? owners[0] : null;
+}
 
-function resolveProfile(body: { profile_id?: string; profile?: unknown }): InsurerProfile | null {
+function resolveProfile(body: { profile_id?: string; profile?: unknown }, tenant: string | null): InsurerProfile | null {
   if (body?.profile && typeof body.profile === 'object') {
     const problems = validateProfile(body.profile);
     if (problems.length) throw new ConnectorError('Connector settings need fixing: ' + problems.join(' '));
     return normaliseProfile(body.profile as InsurerProfile);
   }
   const id = String(body?.profile_id ?? 'generic');
-  return getProfile(id, customProfiles);
+  return getProfile(id, customProfilesOf(tenant));
 }
 
 function resultPayload(result: ConnectorPullResult, sourceLabel: string, synthetic: boolean, format: string) {
@@ -205,9 +217,9 @@ function realDataGate(baseUrl: string): { ok: true } | { ok: false; message: str
 export function intakeRoutes() {
   const r = express.Router();
 
-  r.get('/profiles', (_req, res) => {
+  r.get('/profiles', (req, res) => {
     res.json({
-      profiles: [...BUILT_IN_PROFILES, ...customProfiles].map((p) => ({
+      profiles: [...BUILT_IN_PROFILES, ...customProfilesOf(tenantOf(req))].map((p) => ({
         id: p.id,
         label: p.label,
         insurer: p.insurer,
@@ -227,11 +239,13 @@ export function intakeRoutes() {
   r.post('/profiles', (req, res) => {
     const problems = validateProfile(req.body?.profile);
     if (problems.length) return res.status(400).json({ error: problems.join(' ') });
+    const tenant = tenantOf(req);
+    if (!tenant) return res.status(401).json({ error: 'Sign in to add a connector for your organisation.' });
     const profile = normaliseProfile(req.body.profile as InsurerProfile);
-    if (getProfile(profile.id, customProfiles)) {
+    if (getProfile(profile.id, customProfilesOf(tenant))) {
       return res.status(409).json({ error: `A connector with id "${profile.id}" already exists.` });
     }
-    customProfiles.push(profile);
+    customProfilesByTenant.set(tenant, [...customProfilesOf(tenant), profile]);
     logIntakeEvent(tenantOf(req), { kind: 'api-pull', source: profile.label, status: 'ok', claims: 0, findings: 0, flagged_zar: 0, message: `Connector "${profile.label}" added by configuration.` });
     res.status(201).json({ ok: true, profile_id: profile.id });
   });
@@ -246,7 +260,7 @@ export function intakeRoutes() {
   r.post('/test-connection', async (req, res) => {
     let profile: InsurerProfile | null = null;
     try {
-      profile = resolveProfile(req.body ?? {});
+      profile = resolveProfile(req.body ?? {}, tenantOf(req));
       if (!profile) return res.status(404).json({ error: 'Unknown connector profile.' });
       const baseUrl = String(req.body?.base_url ?? '');
       const gate = realDataGate(baseUrl);
@@ -264,7 +278,7 @@ export function intakeRoutes() {
   r.post('/fetch', async (req, res) => {
     let profile: InsurerProfile | null = null;
     try {
-      profile = resolveProfile(req.body ?? {});
+      profile = resolveProfile(req.body ?? {}, tenantOf(req));
       if (!profile) return res.status(404).json({ error: 'Unknown connector profile.' });
       const baseUrl = String(req.body?.base_url ?? '');
       const gate = realDataGate(baseUrl);
@@ -294,7 +308,7 @@ export function intakeRoutes() {
   // check), so it is rate limited per caller like the other open routes.
   const webhookLimit = rateLimit({ windowMs: 60_000, limit: 1200, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many pushes. Wait a minute and try again.' } });
   r.post('/webhook/:profileId', webhookLimit, (req, res) => {
-    const profile = getProfile(String(req.params.profileId), customProfiles);
+    const profile = webhookProfile(String(req.params.profileId));
     if (!profile) return res.status(404).json({ error: 'Unknown connector profile.' });
     const expectedSecret = process.env[profile.webhook_secret_env];
     if (loginRequired() && !expectedSecret) {
@@ -378,7 +392,7 @@ export function intakeRoutes() {
    * connector returns now. Saving is done by the caller (uploadStore), on the same path as files.
    */
   const pullForQueue: PullForQueue = async (body, tenantId) => {
-    const profile = getProfile(String(body?.profile_id ?? ''), customProfiles);
+    const profile = getProfile(String(body?.profile_id ?? ''), customProfilesOf(tenantId));
     if (!profile) throw new ConnectorError('Unknown connector profile.');
     const baseUrl = String(body?.base_url ?? '');
     const gate = realDataGate(baseUrl);

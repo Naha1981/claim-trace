@@ -46,12 +46,21 @@ async function makeClaim(): Promise<string> {
 test('GATE cross-tenant: another organisation cannot read, decide or audit a claim', () => withServer(async () => {
   const id = await makeClaim();
   const other = { 'x-tenant-id': 'ten_other' };
-  assert.equal((await get(`/v1/claims/${id}`, other)).status, 403);
-  assert.equal((await get(`/v1/claims/${id}/audit`, other)).status, 403);
-  assert.equal((await post(`/v1/claims/${id}/decision`, { decision: 'approve', reason: 'x' }, other)).status, 403);
+  // Phase 2 F-09: refused AND indistinguishable from a record that does not exist (no existence oracle).
+  const same = async (realPath: string, fakePath: string, method: 'GET' | 'POST' = 'GET', body?: unknown) => {
+    const real = method === 'GET' ? await get(realPath, other) : await post(realPath, body, other);
+    const fake = method === 'GET' ? await get(fakePath, other) : await post(fakePath, body, other);
+    assert.equal(real.status, 404, realPath);
+    assert.equal(real.status, fake.status, `${realPath}: same status as a missing record`);
+    assert.equal(real.body.error?.code, fake.body.error?.code, `${realPath}: same code`);
+    assert.equal(real.body.error?.message, fake.body.error?.message, `${realPath}: same message`);
+  };
+  await same(`/v1/claims/${id}`, '/v1/claims/clm_missing_gate');
+  await same(`/v1/claims/${id}/audit`, '/v1/claims/clm_missing_gate/audit');
+  await same(`/v1/claims/${id}/decision`, '/v1/claims/clm_missing_gate/decision', 'POST', { decision: 'approve', reason: 'x' });
   const e = await post('/v1/evidence', { claim_id: id, evidence_type: 'bank_statement', source: 'insurer_finance', evidence_class: 'verified_fact', hash: 'sha256:' + 'a'.repeat(64) });
   assert.equal(e.status, 201);
-  assert.equal((await get(`/v1/evidence/${e.body.evidence_id}`, other)).status, 403);
+  await same(`/v1/evidence/${e.body.evidence_id}`, '/v1/evidence/evd_missing_gate');
 }));
 
 test('GATE no automatic adverse action: decline is a proposal until a second human approves', () => withServer(async () => {

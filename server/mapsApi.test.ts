@@ -145,7 +145,8 @@ test('street-level photo is served back by ClaimTrace, same tenant only, with it
     assert.equal(img.headers.get('x-evidence-sha256'), body.sha256);
     assert.deepEqual(Buffer.from(await img.arrayBuffer()), jpeg);
     const other = await realFetch(`${b}/v1/maps/evidence/${body.evidence_id}/image`, { headers: { 'x-tenant-id': 'ten_other' } });
-    assert.equal(other.status, 403);
+    // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+    assert.equal(other.status, 404);
     const missing = await realFetch(`${b}/v1/maps/evidence/evd_nope/image`);
     assert.equal(missing.status, 404);
   } finally { srv.close(); globalThis.fetch = realFetch; resetMapsStore(); }

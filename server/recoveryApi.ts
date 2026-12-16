@@ -99,7 +99,7 @@ export function recoveryRoutes(): express.Router {
       return null;
     }
     if (kase && (kase.scope_key !== subject.scope_key || !canAccessObject(subject.role, capability, kase, subject))) {
-      res.status(403).json({ error: { code: 'TENANT_ACCESS_DENIED', message: 'This record belongs to another organisation.' } });
+      res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Recovery case not found.' } });
       return null;
     }
     return { ...subject, access: accessOf(subject.role, capability) };
@@ -169,7 +169,9 @@ export function recoveryRoutes(): express.Router {
 
   const getCase = (req: express.Request, res: express.Response, capability: Capability, allowClosed = false): { k: RecoveryCase; s: NonNullable<ReturnType<typeof authorize>> } | null => {
     const k = cases.get(String(req.params.id ?? req.params.recovery_case_id));
-    if (!k) { res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Recovery case not found.' } }); return null; }
+    // F-09: another insurer's case answers exactly like a missing one, before any role check.
+    const who = subjectOf(req);
+    if (!k || k.scope_key !== who.scope_key || k.tenant_id !== who.tenant_id) { res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Recovery case not found.' } }); return null; }
     const s = authorize(req, res, capability, k);
     if (!s) return null;
     if (!allowClosed && !['GET', 'HEAD'].includes(req.method) && ['closed_recovered', 'closed_written_off'].includes(k.status)) {

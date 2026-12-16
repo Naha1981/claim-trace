@@ -29,8 +29,10 @@ export function RiskLight({ light, size = 'sm', title, withMessage = true }: { l
 }
 
 /** Light shown while the server's routing answer is still loading or did not load. */
-export function PendingLight({ error, notForRole }: { error?: string; notForRole?: string }) {
+export function PendingLight({ error, notForRole, absent }: { error?: string; notForRole?: string; absent?: { label: string; title: string } | null }) {
   if (notForRole) return <span className="gl-light gl-pending gl-sm" data-testid="risk-light-hidden" title={notForRole}>Not shown for your role</span>;
+  // The routing answer arrived but has no row for this claim: say so, never "Loading" forever.
+  if (absent) return <span className="gl-light gl-pending gl-sm" data-testid="risk-light-absent" title={absent.title}>{absent.label}</span>;
   return <span className="gl-light gl-pending gl-sm" data-testid="risk-light-pending" title={error || 'Loading the route from the server'}>{error ? 'Route did not load' : 'Loading route'}</span>;
 }
 

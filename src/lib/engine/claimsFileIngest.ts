@@ -68,6 +68,8 @@ export const CANONICAL_COLUMNS = [
   // Rule k (lawyer with the same parlour and doctor) and rule l (death far from home).
   'lawyer',
   'death_province',
+  // Rule m (same parlour invoice on more than one claim). Phase 2 F-18.
+  'parlour_invoice_ref',
 ] as const;
 
 /** Optional date columns, read with the same day-first rules as the claim date. */
@@ -184,6 +186,7 @@ const ALIASES: Record<CanonicalColumn, string[]> = {
   third_party_recovered_zar: ['thirdpartyrecoveredzar', 'thirdpartyrecovered', 'thirdpartyrecovery', 'thirdpartyrecoveryreceived'],
   province: ['province', 'region', 'provinceofresidence', 'insuredprovince'],
   claimant_relationship: ['relationship', 'claimantrelationship', 'relationshiptodeceased', 'relationtodeceased', 'relationshiptoinsured', 'relationshiptothedeceased', 'claimantrelationshiptodeceased', 'relationshiptolifeassured'],
+  parlour_invoice_ref: ['invoicenumber', 'invoiceno', 'invoicenr', 'invoiceref', 'invoicereference', 'invoiceid', 'parlourinvoicenumber', 'parlourinvoiceno', 'parlourinvoiceref', 'funeralinvoicenumber', 'funeralinvoiceno', 'providerinvoicenumber', 'providerinvoiceno'],
   lawyer: ['lawyer', 'lawyername', 'attorney', 'attorneyname', 'attorneys', 'lawfirm', 'legalrepresentative', 'legalrep', 'claimsrepresentative', 'claimsrep', 'claimantattorney'],
   death_province: ['deathprovince', 'provinceofdeath', 'placeofdeathprovince', 'placeofdeath', 'deathplace', 'deathlocation', 'provincewheredied'],
   informant: ['informant', 'informantname', 'deathinformant', 'informantofdeath', 'nameofinformant'],
@@ -212,6 +215,7 @@ const CONTAINS_RULES: Array<[RegExp, CanonicalColumn]> = [
   [/relationship|relationto/, 'claimant_relationship'],
   [/informant/, 'informant'],
   [/attorney|lawyer|legalrep|lawfirm/, 'lawyer'],
+  [/invoice(no|nr|num|ref|id)/, 'parlour_invoice_ref'],
   [/placeofdeath|deathplace|provinceofdeath|deathprovince/, 'death_province'],
   [/inception|commencement|coverstart|policystart/, 'policy_inception_date'],
   [/report.*date|date.*report|notif.*date|date.*notif/, 'report_date'],

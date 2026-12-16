@@ -22,6 +22,7 @@ import {
 import firebaseConfig from '../../firebase-applet-config.json';
 import type { LedgerApprovalWorkflowRecord } from './engine/approvalWorkflow';
 import type { RoleId } from './engine/types';
+import { firestoreSyncEnabled } from './firestorePolicy';
 
 export enum OperationType {
   CREATE = 'create',
@@ -53,14 +54,39 @@ let app: FirebaseApp | null = null;
 let dbInstance: Firestore | null = null;
 let authInstance: Auth | null = null;
 
-if (typeof window !== 'undefined' && firebaseConfig?.projectId) {
+// F-19: nothing connects to Firebase when a page loads. The app starts only when
+// an approver presses "Sign in with Google", and Firestore (which would receive
+// claim data) only when the owner has switched shared sync on after POPIA
+// sign-off. See ./firestorePolicy.ts.
+function ensureApp(): FirebaseApp | null {
+  if (app) return app;
+  if (typeof window === 'undefined' || !firebaseConfig?.projectId) return null;
   app = initializeApp(firebaseConfig);
-  dbInstance = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-  authInstance = getAuth(app);
+  return app;
 }
 
-export const db = dbInstance;
-export const auth = authInstance;
+function ensureAuth(): Auth | null {
+  if (authInstance) return authInstance;
+  const a = ensureApp();
+  authInstance = a ? getAuth(a) : null;
+  return authInstance;
+}
+
+/** Firestore, only when shared sync is switched on. Otherwise null: no claim data leaves ClaimTrace. */
+function firestore(): Firestore | null {
+  if (!firestoreSyncEnabled()) return null;
+  if (dbInstance) return dbInstance;
+  const a = ensureApp();
+  dbInstance = a ? getFirestore(a, firebaseConfig.firestoreDatabaseId) : null;
+  return dbInstance;
+}
+
+/** The approver already signed in with Google on this page, if any. Never starts Firebase. */
+export function currentStakeholder(): User | null {
+  return authInstance?.currentUser ?? null;
+}
+
+export { firestoreSyncEnabled };
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
@@ -72,7 +98,7 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null,
 ): never {
-  const currentUser = auth?.currentUser;
+  const currentUser = authInstance?.currentUser;
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -98,6 +124,7 @@ export async function testConnection(): Promise<{
   reachable: boolean;
   offline: boolean;
 }> {
+  const db = firestore();
   if (!db) return { reachable: false, offline: true };
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
@@ -115,28 +142,27 @@ export async function testConnection(): Promise<{
   }
 }
 
-if (typeof window !== 'undefined') {
-  void testConnection();
-}
 
 export function subscribeAuthState(
   cb: (user: User | null) => void,
 ): Unsubscribe {
-  if (!auth) return () => {};
-  return onAuthStateChanged(auth, cb);
+  // Only watches a Firebase session that this page already started; never starts one.
+  if (!authInstance) return () => {};
+  return onAuthStateChanged(authInstance, cb);
 }
 
 export async function signInStakeholderWithGoogle(): Promise<User> {
-  if (!auth) {
+  const a = ensureAuth();
+  if (!a) {
     throw new Error('Firebase Auth is not initialized in this environment.');
   }
-  const result = await signInWithPopup(auth, googleProvider);
+  const result = await signInWithPopup(a, googleProvider);
   return result.user;
 }
 
 export async function signOutStakeholder(): Promise<void> {
-  if (!auth) return;
-  await signOut(auth);
+  if (!authInstance) return;
+  await signOut(authInstance);
 }
 
 export async function syncStakeholderProfileToFirestore(params: {
@@ -144,6 +170,7 @@ export async function syncStakeholderProfileToFirestore(params: {
   orgId: string;
   assignedRole: RoleId;
 }): Promise<void> {
+  const db = firestore();
   if (!db || !params.user.emailVerified) return;
   const profilePath = `orgs/${params.orgId}/stakeholder_profiles/${params.user.uid}`;
   try {
@@ -177,9 +204,11 @@ export async function syncApprovalRecordToFirestore(params: {
   action: 'SIGNATURE_APPLIED' | 'SIGNATURE_REVOKED' | 'WORKFLOW_VERIFIED';
   signatureDigest: string;
 }): Promise<void> {
-  if (!db || !auth?.currentUser || !auth.currentUser.emailVerified) return;
+  const db = firestore();
+  const signedIn = authInstance?.currentUser;
+  if (!db || !signedIn || !signedIn.emailVerified) return;
 
-  const uid = auth.currentUser.uid;
+  const uid = signedIn.uid;
   const approvalPath = `orgs/${params.orgId}/ledger_approvals/${params.record.entry_id}`;
   const auditId = `AUD-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -250,6 +279,7 @@ export function subscribeFirestoreApprovalCount(
   onCount: (count: number) => void,
   onError: (err: Error) => void,
 ): Unsubscribe {
+  const db = firestore();
   if (!db || !user || !user.emailVerified) {
     return () => {};
   }

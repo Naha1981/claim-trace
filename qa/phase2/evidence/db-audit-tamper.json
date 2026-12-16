@@ -25,5 +25,41 @@
    "owner": "ct_app"
   }
  ],
- "triggers_on_audit_tables": "none (information_schema.triggers empty)"
+ "triggers_on_audit_tables": "none (information_schema.triggers empty)",
+ "retest_after_fix_F15": {
+  "date": "2026-12-16",
+  "build": "working tree after 1df7253 (migration 013_audit_append_only.sql applied at start-up)",
+  "database": "ct_phase2r on the disposable TLS PostgreSQL rig (synthetic data only)",
+  "role": {
+   "u": "ct_app",
+   "rolsuper": false,
+   "rolbypassrls": false
+  },
+  "row_triggers": [
+   {
+    "t": "audit_log",
+    "n": "audit_log_append_only_rows",
+    "ev": "DELETE,UPDATE"
+   },
+   {
+    "t": "identity_audit",
+    "n": "identity_audit_append_only_rows",
+    "ev": "DELETE,UPDATE"
+   }
+  ],
+  "identity_audit_rows_in_scope_before": 52,
+  "identity_audit_rows_in_scope_after": 52,
+  "results": {
+   "identity_audit UPDATE (all Alpha rows)": "no error, 0 rows changed; rows now reading TAMPERED: 0",
+   "identity_audit DELETE (all Alpha rows)": "no error, 0 rows removed; rows still there: 52 of 52",
+   "identity_audit TRUNCATE": "refused: AUDIT_APPEND_ONLY: TRUNCATE on identity_audit is refused; audit records cannot be changed or removed",
+   "audit_log INSERT (own org)": "accepted (1 row)",
+   "audit_log UPDATE (own org row)": "no error, 0 rows changed; row now reads: SYN-action",
+   "audit_log DELETE (own org row)": "no error, 0 rows removed; row still there: true",
+   "audit_log TRUNCATE": "refused: AUDIT_APPEND_ONLY: TRUNCATE on audit_log is refused; audit records cannot be changed or removed",
+   "audit_log INSERT for another org": "refused: new row violates row-level security policy for table \"audit_log\""
+  },
+  "note": "Every statement ran inside a transaction that was rolled back. UPDATE and DELETE change nothing (RLS gives the app role no UPDATE/DELETE policy, and the row trigger refuses any that get through); TRUNCATE raises AUDIT_APPEND_ONLY. Limit: the table owner can still drop the triggers; running the app as a non-owner role is the full fix (deployment step).",
+  "verdict": "PASS"
+ }
 }

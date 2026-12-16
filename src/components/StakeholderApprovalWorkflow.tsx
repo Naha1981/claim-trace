@@ -24,7 +24,8 @@ import {
 } from '../lib/engine/approvalWorkflow';
 import type { LedgerEntryInput, RoleId } from '../lib/engine/types';
 import {
-  auth,
+  currentStakeholder,
+  firestoreSyncEnabled,
   signInStakeholderWithGoogle,
   signOutStakeholder,
   subscribeAuthState,
@@ -116,7 +117,7 @@ export const StakeholderApprovalWorkflow: React.FC<
 
   // Firebase Auth + Firestore Realtime Sync State
   const [firebaseUser, setFirebaseUser] = React.useState<User | null>(
-    () => auth?.currentUser ?? null,
+    () => currentStakeholder(),
   );
   const [authBusy, setAuthBusy] = React.useState<boolean>(false);
   const [firestoreDocCount, setFirestoreDocCount] = React.useState<
@@ -420,7 +421,7 @@ export const StakeholderApprovalWorkflow: React.FC<
         <div className="flex flex-wrap items-center gap-3 text-xs shrink-0">
           <div className="flex items-center gap-1.5 text-slate-300">
             <Database className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Shared sign-off sync</span>
+            <span>{firestoreSyncEnabled() ? 'Shared sign-off sync' : 'Shared Google copy: off (kept in ClaimTrace)'}</span>
             {firestoreDocCount !== null && (
               <span className="text-emerald-300 tabular-nums">
                 · {firestoreDocCount} synced

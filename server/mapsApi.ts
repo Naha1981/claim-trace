@@ -596,16 +596,16 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env): express.Rou
   r.get('/maps/evidence/:id', (req, res) => {
     const s = authorize(req, res, ['view_evidence']); if (!s) return;
     const e = evidenceRecords.get(String(req.params.id));
-    if (!e) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
-    if (e.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    // F-09: another insurer's record answers exactly like a missing one (no existence oracle).
+    if (!e || e.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
     res.json(e);
   });
   // GET /maps/evidence/:id/image - the sealed photo bytes, same tenant only, hash in a header.
   r.get('/maps/evidence/:id/image', (req, res) => {
     const s = authorize(req, res, ['view_evidence']); if (!s) return;
     const e = evidenceRecords.get(String(req.params.id));
-    if (!e) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
-    if (e.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    // F-09: another insurer's record answers exactly like a missing one (no existence oracle).
+    if (!e || e.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
     const bytes = evidenceImages.get(e.evidence_id);
     const type = bytes ? imageContentType(bytes) : null;
     if (!bytes || !type) return err(res, 404, 'NOT_FOUND', 'No stored photo for this evidence record. The hash in the record is still the evidence.');

@@ -44,7 +44,7 @@ export type NetClaim = {
   parties: NetParty[];
 };
 
-export const RULE_IDS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'j', 'k', 'l'] as const;
+export const RULE_IDS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'j', 'k', 'l', 'm'] as const;
 export type RuleId = (typeof RULE_IDS)[number];
 
 type ParamSpec = { value: number; min: number; max: number; label: string };
@@ -178,6 +178,15 @@ export const RULES: Record<RuleId, RuleSpec> = {
       minClaims: { value: 8, min: 3, max: 500, label: 'Fewest claims before a doctor is rated' },
       minEvents: { value: 6, min: 1, max: 100, label: 'Fewest far-from-home deaths before a lead' },
       multiple: { value: 2, min: 1.2, max: 20, label: 'Lowest rate as a multiple of peers' },
+    },
+  },
+  m: {
+    id: 'm', label: 'Same funeral parlour invoice on more than one claim',
+    needs: 'funeral parlour and invoice number',
+    innocent: 'One funeral is often paid from several policies on the same person, each paying part of the parlour invoice; a claim captured twice by mistake also carries the same invoice.',
+    next_check: 'Add up what was paid against this invoice on every claim, compare it with the invoice total, and confirm with the parlour that it was paid once.',
+    params: {
+      minClaims: { value: 2, min: 2, max: 20, label: 'Lead when one parlour invoice appears on this many claims' },
     },
   },
 };
@@ -330,6 +339,8 @@ const CONFIDENCE_BASIS: Record<string, string> = {
   agent: 'same agent code or name',
   household: 'same household reference',
   lawyer: 'same name after removing titles and trading words; spelling variants can be missed or joined',
+  invoice: 'same invoice number from the same parlour, after removing spaces and dashes',
+  invoice_number: 'same invoice number of 10 or more letters and digits, after removing spaces and dashes; the parlour names differ',
 };
 
 type Ctx = { cfg: CollisionConfig; at: string; leads: NetLead[]; runs: RuleRun[]; explain?: Set<string>; peerChecks: PeerCheck[] };
@@ -753,6 +764,51 @@ function ruleL(ctx: Ctx, claims: NetClaim[]) {
   done(ctx, 'l', r.considered, r.leads, r.baseline);
 }
 
+/** Rule m (Phase 2 F-18): one parlour invoice on several claims. Never a finding: the usual reason is
+ *  one funeral paid from several policies; the check is that the invoice was paid once. */
+function ruleM(ctx: Ctx, claims: NetClaim[]) {
+  const p = ctx.cfg.m.params;
+  const invoices = groupBy(claims, 'invoice');
+  const numbers = groupBy(claims, 'invoice_number');
+  if (!invoices.length && !numbers.length) return skip(ctx, 'm');
+  const parlourOf = (c: NetClaim) => partyOf(c, 'funeral_parlour')?.key ?? `?${c.ref}`;
+  // Same parlour, same invoice: any invoice number. Different parlours: only a distinctive number, and
+  // only when the claims are not already all on one parlour (that is the first kind).
+  const groups: { s: RateSubject; across: boolean }[] = [
+    ...invoices.filter((s) => s.claims.length > 1).map((s) => ({ s, across: false })),
+    ...numbers.filter((s) => s.claims.length > 1 && new Set(s.claims.map(parlourOf)).size > 1).map((s) => ({ s, across: true })),
+  ];
+  // Distinct invoices looked at: per parlour where the parlour is known, otherwise by distinctive number.
+  const considered = Math.max(invoices.length, numbers.length);
+  let made = 0;
+  for (const { s, across } of groups) {
+    if (s.claims.length < p.minClaims) continue;
+    const deceased = new Set(s.claims.map((c) => partyOf(c, 'person', 'deceased')?.key ?? `?${c.ref}`));
+    const known = s.claims.every((c) => partyOf(c, 'person', 'deceased'));
+    const different = known && deceased.size > 1;
+    const parlours = new Set(s.claims.map(parlourOf)).size;
+    lead(ctx, 'm', {
+      pattern: across
+        ? `One invoice number under ${plural(parlours, 'parlour name')} on ${plural(s.claims.length, 'claim')}`
+        : different ? `One parlour invoice on claims for ${deceased.size} different people` : `One parlour invoice on ${plural(s.claims.length, 'claim')}`,
+      subject_kind: across ? 'invoice_number' : 'invoice', subject_label: s.label, subject_key: s.key, variant: across ? 'across_parlours' : 'same_parlour',
+      claim_refs: s.claims.map((c) => c.ref).sort(),
+      matched: matchedFor(s.claims, across ? 'invoice_number' : 'invoice').concat(matchedFor(s.claims, 'funeral_parlour')),
+      measure: { basis: 'own_book', count: s.claims.length, total: s.claims.length, rate: null, peer_rate: null, multiple: null, observed: `${plural(s.claims.length, 'claim')} carry this invoice${across ? ` under ${plural(parlours, 'parlour name')}` : ''}${known ? ` (${plural(deceased.size, 'deceased person', 'deceased people')})` : ''}`, baseline: '' },
+      match_confidence: minConfidence(s.claims, across ? 'invoice_number' : 'invoice', s.key), match_basis: CONFIDENCE_BASIS[across ? 'invoice_number' : 'invoice'],
+      strength: !across && different ? 'strong' : 'moderate',
+      innocent: across
+        ? 'The parlour name was typed two ways, a parlour trades under a second name, or two billing systems happened to issue the same number.'
+        : different ? 'An invoice number typed onto the wrong claim, or a parlour that reuses invoice numbers.' : RULES.m.innocent,
+    });
+    made++;
+  }
+  const repeated = groups.length;
+  const baseline = `${pct(considered ? repeated / considered : 0)} of ${plural(considered, 'invoice')} in this book appear on more than one claim`;
+  for (const l of ctx.leads) if (l.rule === 'm' && !l.measure.baseline) l.measure.baseline = baseline;
+  done(ctx, 'm', considered, made, baseline);
+}
+
 function skip(ctx: Ctx, rule: RuleId, reason?: string) {
   ctx.runs.push({ rule, label: RULES[rule].label, state: 'skipped', reason: reason ?? `This file has no ${RULES[rule].needs}.`, considered: 0, leads: 0, baseline: null });
 }
@@ -760,7 +816,7 @@ function done(ctx: Ctx, rule: RuleId, considered: number, leads: number, baselin
   ctx.runs.push({ rule, label: RULES[rule].label, state: 'ran', reason: null, considered, leads, baseline });
 }
 
-const RUNNERS: Record<RuleId, (ctx: Ctx, claims: NetClaim[]) => void> = { a: ruleA, b: ruleB, c: ruleC, d: ruleD, e: ruleE, f: ruleF, g: ruleG, h: ruleH, j: ruleJ, k: ruleK, l: ruleL };
+const RUNNERS: Record<RuleId, (ctx: Ctx, claims: NetClaim[]) => void> = { a: ruleA, b: ruleB, c: ruleC, d: ruleD, e: ruleE, f: ruleF, g: ruleG, h: ruleH, j: ruleJ, k: ruleK, l: ruleL, m: ruleM };
 
 /** Runs every enabled rule over one insurer's book. */
 export type RunOptions = {
@@ -823,7 +879,7 @@ export function linkSignals(row: ClaimRow): string[] | null {
   return out;
 }
 
-const CONF: Record<string, number> = { bank_account: 1, email: 0.97, household: 0.9, agent: 0.95, address: 0.85, funeral_parlour: 0.8, doctor: 0.8, lawyer: 0.8 };
+const CONF: Record<string, number> = { invoice: 0.95, invoice_number: 0.85, bank_account: 1, email: 0.97, household: 0.9, agent: 0.95, address: 0.85, funeral_parlour: 0.8, doctor: 0.8, lawyer: 0.8 };
 /** Identity-match confidence for one party, from how it was read. The same in a look-back file and in the stored book. */
 export function partyConfidence(kind: string, notes: string, local: boolean): number {
   if (kind === 'phone') return notes.trim() ? 0.8 : 0.98;

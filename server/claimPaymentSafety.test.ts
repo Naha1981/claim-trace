@@ -133,7 +133,8 @@ test('simultaneous fresh-key instruction requests create one record in this sync
 
 test('foreign tenant/role cannot record an instruction and failed validation permits corrected same-key retry', () => withApi(async call => {
   const id = await approved(call); const route = `/claims/${id}/payment-instruction`;
-  assert.equal((await call('POST', route, instruction, principal('finance', 'SYN-other', 'SYN-pay-B'))).status, 403);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await call('POST', route, instruction, principal('finance', 'SYN-other', 'SYN-pay-B'))).status, 404);
   assert.equal((await call('POST', route, instruction, principal('beneficiary'))).status, 403);
   assert.equal((await call('POST', route, { ...instruction, amount_cents: -1 }, finance, 'SYN-corrected')).status, 400);
   assert.equal((await call('POST', route, instruction, finance, 'SYN-corrected')).status, 201);

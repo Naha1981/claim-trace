@@ -2,14 +2,14 @@
  "out": [
   {
    "id": "TC-030-alpha",
-   "title": "alpha: shared marker phone (0699…, identical in both tenants) never links to beta",
+   "title": "alpha: shared marker phone (0699\u2026, identical in both tenants) never links to beta",
    "expected": "no beta claim refs in alpha leads",
-   "observed": "1 leads; beta refs: 0",
+   "observed": "2 leads; beta refs: 0",
    "verdict": "PASS"
   },
   {
    "id": "TC-030-beta",
-   "title": "beta: shared marker phone (0699…, identical in both tenants) never links to alpha",
+   "title": "beta: shared marker phone (0699\u2026, identical in both tenants) never links to alpha",
    "expected": "no alpha claim refs in beta leads",
    "observed": "1 leads; alpha refs: 0",
    "verdict": "PASS"
@@ -32,8 +32,8 @@
    "id": "TC-029",
    "title": "Duplicate provider invoice on CLM-A001-SYN-N + CLM-A009-SYN-N",
    "expected": "surfaced as a lead for review, not labelled fraud",
-   "observed": "joined in a lead: false; words \"fraud\" in leads: false",
-   "verdict": "FAIL"
+   "observed": "joined in a lead: true; words \"fraud\" in leads: false",
+   "verdict": "PASS"
   }
  ],
  "rules": {
@@ -136,6 +136,15 @@
     "considered": 0,
     "leads": 0,
     "baseline": null
+   },
+   {
+    "rule": "m",
+    "label": "Same funeral parlour invoice on more than one claim",
+    "state": "ran",
+    "reason": null,
+    "considered": 10,
+    "leads": 1,
+    "baseline": "10% of 10 invoices in this book appear on more than one claim"
    }
   ],
   "beta": [
@@ -237,7 +246,21 @@
     "considered": 0,
     "leads": 0,
     "baseline": null
+   },
+   {
+    "rule": "m",
+    "label": "Same funeral parlour invoice on more than one claim",
+    "state": "ran",
+    "reason": null,
+    "considered": 10,
+    "leads": 0,
+    "baseline": "0.0% of 10 invoices in this book appear on more than one claim"
    }
   ]
+ },
+ "before_fix_F18": {
+  "commit": "1df7253",
+  "TC-029": "FAIL: joined in a lead: false (the Invoice Number column was not mapped, so no rule saw it)",
+  "retest": "2026-12-16 after rule m (same funeral parlour invoice on more than one claim): PASS, lead for review, no hold, no fraud wording"
  }
 }

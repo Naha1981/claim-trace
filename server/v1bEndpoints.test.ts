@@ -51,7 +51,8 @@ test('P1-9b: PATCH claims, duplicate-check list+audit, appeals list+get, openapi
   // Tenant isolation.
   const other = { 'x-tenant-id': 'ten_other' };
   assert.equal((await call('GET', `/v1/appeals/${ap.body.appeal_id}`, undefined, other)).status, 404);
-  assert.equal((await call('PATCH', `/v1/claims/${id}`, { owner_id: 'x' }, other)).status, 403);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await call('PATCH', `/v1/claims/${id}`, { owner_id: 'x' }, other)).status, 404);
   // OpenAPI.
   const spec = await call('GET', '/v1/openapi.json');
   assert.equal(spec.body.openapi, '3.0.3');

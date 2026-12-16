@@ -78,5 +78,6 @@ test('P1-5 endpoint: pdf scan, generated dHash cross-claim match, neutral findin
   const claim = (await call('GET', `/v1/claims/${c2}`)).body;
   assert.ok(claim.document_findings.length >= 6);
   // Cross-tenant denied.
-  assert.equal((await post(`/v1/claims/${c2}/document-findings`, {}, { 'x-tenant-id': 'ten_other' })).status, 403);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await post(`/v1/claims/${c2}/document-findings`, {}, { 'x-tenant-id': 'ten_other' })).status, 404);
 }));

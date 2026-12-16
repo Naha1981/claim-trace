@@ -60,7 +60,8 @@ test('P0-5: restart retains a created claim, tenant-scoped', () => withServer(tm
   assert.equal(after.body.amount_claimed_cents, 7500000);
 
   const otherTenant = await call('GET', `/v1/claims/${id}`, undefined, { 'x-tenant-id': 'ten_other' });
-  assert.equal(otherTenant.status, 403, 'tenant isolation survives the restart');
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal(otherTenant.status, 404, 'tenant isolation survives the restart');
 }));
 
 test('P0-5: idempotency keys survive a restart (no duplicate action on retry)', () => withServer(tmpFile(), async () => {

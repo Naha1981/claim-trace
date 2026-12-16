@@ -27,12 +27,64 @@
   "status": "FIXED",
   "retest": "PASS on fixed build 2026-12-16, fresh DB; live: qa/phase2/evidence/retest.json; regression: server/savingsLedger.test.ts (reworded duplicate) (fails on the old code)"
  },
- "F-35": {
-  "status": "OPEN",
-  "retest": "Owner decision 16 Dec: route lights stay behind sign-in; the signed-out opening (322ce10) was reverted. Signed out: every routing call 401 on sample and insurer servers. Signed-in rendering diagnosed: works for 8 roles; insurer_admin shows Not shown for your role, executive rows stay on Loading route. Live-site cause of Route did not load when signed in not yet identified."
- },
  "F-08": {
   "status": "FIXED",
-  "retest": "PASS 2026-12-16 on rebuilt insurer-data server: signed out 401 (no events); Alpha log only Alpha events, Beta log only Beta events; fields unchanged plus tenant_id. Sample site signed out 401. Regression: server/intakeLogTenant.test.ts (4 tests, all fail on the old code). Evidence qa/phase2/evidence/intake-log-tenant.json"
+  "retest": "PASS live 2026-12-16: signed out 401; Alpha sees only Alpha events, Beta only Beta (qa/phase2/evidence/intake-log-tenant.json); regression: server/intakeLogTenant.test.ts (fails 4/4 on old code); committed 1df7253"
+ },
+ "F-09": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 1df7253, not merged): another insurer's claim, evidence, incident or recovery case answers 404 NOT_FOUND with the same body as a made-up id; regression: server/phase2AccessFixes.test.ts, workspaceApi.test.ts, recoveryApi.test.ts, tests/ci-gates/compliance.spec.ts (status, code and message identical); live: kill-switch retest shows 404 NOT_FOUND. A full live id sweep was not rerun."
+ },
+ "F-10": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 1df7253, not merged): executive 403 on the claim audit trail, compliance 200 (matrix view_audit_log); regression: server/phase2AccessFixes.test.ts (fails on old code). Not rerun live."
+ },
+ "F-11": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 1df7253, not merged): signed-in executive and finance get 403 on vault evidence/ingest; assessor, claims manager and investigators can add (matrix upload_claim_document); regression: server/phase2AccessFixes.test.ts and server/uploadEvidenceE2E.test.ts (real server; insurer_admin now 403, claims manager 201). Not rerun live."
+ },
+ "F-12": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 1df7253, not merged): executive 403 on running checks (matrix raise_indicator); a step that did not run is data_gap/not_run and the score stays null, never 0 or passed; regression: server/phase2AccessFixes.test.ts. Not rerun live."
+ },
+ "F-13": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 1df7253, not merged): the documents check fails until every required document is present and lists missing_documents; regression: server/workspaceApi.test.ts. Not rerun live."
+ },
+ "F-14": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 1df7253, not merged): claims carry a version; a stale If-Match or expected_version gets 409 VERSION_CONFLICT; the audit records from/to values; regression: server/phase2AccessFixes.test.ts. Not rerun live."
+ },
+ "F-15": {
+  "status": "FIXED (limit noted)",
+  "retest": "PASS live 2026-12-16 (working tree after 1df7253, not merged) on ct_phase2r as ct_app: UPDATE/DELETE change 0 rows (52 of 52 identity_audit rows kept), TRUNCATE refused AUDIT_APPEND_ONLY, cross-org insert refused (qa/phase2/evidence/db-audit-tamper.json); regression: server/auditAppendOnly.test.ts (fails 3/3 without migration 013). Limit: the table owner can drop the triggers; run the app as a non-owner role in production (deployment step)."
+ },
+ "F-16": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 1df7253, not merged): the built app sends default-src self and a script-src with fingerprints of the shipped inline blocks only (no unsafe-inline/unsafe-eval for scripts); live browser on the rebuilt server: 0 policy errors from the app on sign-in, claims, savings ledger, address check, settings and the practice portal; an injected inline script was blocked; regression: server/httpHardening.test.ts (fails on the old policy). NOT TESTED: Google sign-in, the speech engine and map tiles (no internet in the rig)."
+ },
+ "F-17": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 1df7253, not merged): creating or promoting a user to nahalabs_support answers 400 ROLE_UNKNOWN; regression: server/phase2AccessFixes.test.ts. Not rerun live."
+ },
+ "F-18": {
+  "status": "FIXED",
+  "retest": "PASS live 2026-12-16 (working tree after 1df7253, not merged): rule m raises CLM-A001-SYN-N + CLM-A009-SYN-N as one lead for review, no hold, no fraud wording; Beta unchanged (qa/phase2/evidence/collision.json); regression: src/lib/engine/collisionRules.test.ts (2 tests fail on old code) and server/collisionRules.test.ts. Adds migration 014 (widens the allowed rule letters; additive)."
+ },
+ "F-19": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 1df7253, not merged): no Firebase or Firestore request on page load (live browser: 0 external requests on every page checked); Firestore sync is off unless VITE_CLAIMTRACE_FIRESTORE_SYNC=on; Firebase Auth starts only on the Google button; regression: src/lib/firestorePolicy.test.ts (fails 3/4 on old code). Turning sync on needs a POPIA sign-off."
+ },
+ "F-20": {
+  "status": "FIXED",
+  "retest": "PASS live 2026-12-16 (working tree after 1df7253, not merged): the Savings ledger shows a separate \"Confirmed through the claims system\" panel read from /api/v1/savings-ledger (Alpha executive: R 37 000.00 confirmed, 2 entries), not added to the six totals; regression: src/lib/savings/apiSavingsSummary.test.ts."
+ },
+ "F-34": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 1df7253, not merged): after the lock connection drops the server retries for 30 s and carries on if it gets the lock back, and stops at once if another server holds it; takeover now only ends lock holders in the same database (live check: a holder in another database survived); regression: server/singleInstance.test.ts, 8/8 with real PostgreSQL (old code fails the 4 F-34 tests). NOT TESTED: the real host restarting the service."
+ },
+ "F-36": {
+  "status": "FIXED",
+  "retest": "PASS 2026-12-16 (working tree after 1df7253, not merged): custom intake connectors are kept per insurer: no listing, fetch or test across insurers; signed-out POST 401; regression: server/intakeProfilesTenant.test.ts (fails 2/2 on old code). Not rerun live."
  }
 }

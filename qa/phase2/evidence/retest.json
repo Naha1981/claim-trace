@@ -5,7 +5,7 @@
   "expected": "Beta disable 200/201; Alpha list has no Beta switch",
   "observed": "Beta disable 200; Alpha list 200, Beta switch visible=false",
   "verdict": "PASS",
-  "at": "2026-12-16T09:57:49.590Z"
+  "at": "2026-12-16T12:38:56.574Z"
  },
  {
   "finding": "F-02",
@@ -13,15 +13,15 @@
   "expected": "Alpha refused; Beta switch stays disabled",
   "observed": "Alpha enable 404 NOT_FOUND; Beta still disabled=true",
   "verdict": "PASS",
-  "at": "2026-12-16T09:57:49.597Z"
+  "at": "2026-12-16T12:38:56.579Z"
  },
  {
   "finding": "F-03",
   "title": "Alpha's incident audit holds no Beta entries",
   "expected": "0 Beta entries",
-  "observed": "200; 0 Beta entries of 3",
+  "observed": "200; 0 Beta entries of 0",
   "verdict": "PASS",
-  "at": "2026-12-16T09:57:49.600Z"
+  "at": "2026-12-16T12:38:56.581Z"
  },
  {
   "finding": "F-04",
@@ -29,15 +29,15 @@
   "expected": "Alpha rule d off with kill-switch reason; Beta rule d still on",
   "observed": "switch 200; Alpha run 200 rule d state=off reason=\"Switched off by the kill switch (rule collision-d). A compli\"; Beta run 200 rule d state=skipped reason=\"This file has no bank account, phone or e-mail.\"",
   "verdict": "PASS",
-  "at": "2026-12-16T09:57:49.621Z"
+  "at": "2026-12-16T12:38:56.622Z"
  },
  {
   "finding": "F-05",
   "title": "Same Idempotency-Key in two insurers",
   "expected": "Beta gets its own new claim in Beta, never Alpha's",
-  "observed": "Alpha 201 clm_0000003o (ten_00000001); Beta 201 clm_0000003q (ten_00000015)",
+  "observed": "Alpha 201 clm_0000003u (ten_00000001); Beta 201 clm_0000003w (ten_00000015)",
   "verdict": "PASS",
-  "at": "2026-12-16T09:57:49.636Z"
+  "at": "2026-12-16T12:38:56.633Z"
  },
  {
   "finding": "F-05b",
@@ -45,7 +45,7 @@
   "expected": "refused (409/422), not replayed",
   "observed": "409 IDEMPOTENCY_CONFLICT",
   "verdict": "PASS",
-  "at": "2026-12-16T09:57:49.642Z"
+  "at": "2026-12-16T12:38:56.638Z"
  },
  {
   "finding": "F-06",
@@ -53,7 +53,7 @@
   "expected": "proposer refused (409 SECOND_PERSON_REQUIRED); second finance user confirms (200)",
   "observed": "propose 201; self-confirm 409 SECOND_PERSON_REQUIRED; second person 200 confirmed (by second user)",
   "verdict": "PASS",
-  "at": "2026-12-16T09:57:49.709Z"
+  "at": "2026-12-16T12:38:56.716Z"
  },
  {
   "finding": "F-07",
@@ -61,6 +61,6 @@
   "expected": "409 DUPLICATE_SAVING; one entry on the claim",
   "observed": "409 DUPLICATE_SAVING; entries on claim=1, fee booked R2775",
   "verdict": "PASS",
-  "at": "2026-12-16T09:57:49.713Z"
+  "at": "2026-12-16T12:38:56.722Z"
  }
 ]

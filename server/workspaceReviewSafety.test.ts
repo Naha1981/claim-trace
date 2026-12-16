@@ -137,7 +137,8 @@ test('overturning one hold does not release a different active hold on the same 
 
 test('foreign tenant cannot decide another tenant appeal and original approver cannot review it', () => withApi(async call => {
   const f = await fixture(call); const ap = await appeal(call, f.c, f.a);
-  assert.equal((await call('POST', `/appeals/${ap}/decision`, outcomeBody, 'SYN-other', 'SYN-review-B')).status, 403);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await call('POST', `/appeals/${ap}/decision`, outcomeBody, 'SYN-other', 'SYN-review-B')).status, 404);
   assert.equal((await call('POST', `/appeals/${ap}/decision`, outcomeBody, 'SYN-checker')).status, 422);
   assert.equal((await call('GET', `/appeals/${ap}`)).body.status, 'received');
 }));

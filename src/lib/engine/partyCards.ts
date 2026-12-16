@@ -18,7 +18,7 @@ import { normaliseProviderName, saIdLuhnOk } from './claimDataChecks';
 import type { ClaimRow } from './leakageEngine';
 
 /** What a party is. Plain strings so a new kind needs no schema change. */
-export const PARTY_KINDS = ['person', 'bank_account', 'phone', 'email', 'address', 'funeral_parlour', 'doctor', 'agent', 'household', 'lawyer'] as const;
+export const PARTY_KINDS = ['person', 'bank_account', 'phone', 'email', 'address', 'funeral_parlour', 'doctor', 'agent', 'household', 'lawyer', 'invoice', 'invoice_number'] as const;
 export type PartyKind = (typeof PARTY_KINDS)[number];
 
 /** The part a party plays on one claim. Generic text in the database; these are the funeral and life roles. */
@@ -37,6 +37,7 @@ export const PARTY_ROLES = {
   agent: 'Agent or broker',
   household: 'Household',
   lawyer: 'Lawyer or claims representative',
+  parlour_invoice: 'Funeral parlour invoice',
 } as const;
 export type PartyRole = keyof typeof PARTY_ROLES;
 export const roleLabel = (role: string): string => (PARTY_ROLES as Record<string, string>)[role] ?? role.replace(/_/g, ' ');
@@ -195,6 +196,33 @@ function bank(raw: string, holderName: string, col: string): PartyDraft | null {
   };
 }
 
+/** Invoice numbers this long are distinctive enough to compare across parlours (a short number such as
+ *  1001 is issued by every parlour and is compared within one parlour only). */
+export const DISTINCTIVE_INVOICE_CHARS = 10;
+
+/** The parlour's invoice number. Joined only within the same parlour (two parlours can both issue
+ *  invoice 1001); with no parlour on the claim it stays on its own claim and is never joined.
+ *  A distinctive number (see DISTINCTIVE_INVOICE_CHARS) is also kept on its own, so the same invoice
+ *  under two parlour names can be seen; see invoiceNumber below. */
+function invoice(raw: string, parlourRaw: string, ref: string): PartyDraft | null {
+  const inv = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!inv) return null;
+  const parlour = normaliseProviderName(parlourRaw);
+  const label = clip(`Invoice ${raw.replace(/\s+/g, ' ').trim()}${parlourRaw.trim() ? ` (${parlourRaw.replace(/\s+/g, ' ').trim()})` : ''}`, 120);
+  if (!parlour) {
+    return { role: 'parlour_invoice', kind: 'invoice', match_key: `local:${ref}:invoice:${inv}`, claim_local: true, label, raw_value: clip(raw), normalised: inv, name_raw: null, name_normalised: null, source_field: 'column parlour_invoice_ref', notes: ['No funeral parlour on the claim: shown on this claim only, never joined.'] };
+  }
+  return { role: 'parlour_invoice', kind: 'invoice', match_key: `invoice:${parlour}\u001f${inv}`, claim_local: false, label, raw_value: clip(raw), normalised: `${parlour}|${inv}`, name_raw: null, name_normalised: null, source_field: 'columns parlour_invoice_ref, funeral_parlour', notes: [] };
+}
+
+/** A distinctive invoice number on its own, whatever parlour it came with. */
+function invoiceNumber(raw: string, parlourRaw: string): PartyDraft | null {
+  const inv = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (inv.length < DISTINCTIVE_INVOICE_CHARS) return null;
+  const label = clip(`Invoice ${raw.replace(/\s+/g, ' ').trim()}`, 120);
+  return { role: 'parlour_invoice', kind: 'invoice_number', match_key: `invoice_number:${inv}`, claim_local: false, label, raw_value: clip(raw), normalised: inv, name_raw: null, name_normalised: null, source_field: 'column parlour_invoice_ref', notes: parlourRaw.trim() ? [] : ['No funeral parlour on the claim.'] };
+}
+
 function plain(role: PartyRole, kind: PartyKind, raw: string, col: string, address = activeAddressNormaliser()): PartyDraft | null {
   if (!raw) return null;
   let norm: string | null = null;
@@ -245,6 +273,8 @@ export function partiesFromRow(row: ClaimRow, address: AddressNormaliser = activ
     plain('agent', 'agent', cell(row, 'agent'), 'agent'),
     plain('household', 'household', cell(row, 'household'), 'household'),
     plain('lawyer', 'lawyer', cell(row, 'lawyer'), 'lawyer'),
+    invoice(cell(row, 'parlour_invoice_ref'), cell(row, 'funeral_parlour'), ref),
+    invoiceNumber(cell(row, 'parlour_invoice_ref'), cell(row, 'funeral_parlour')),
   ];
   return dedupe(out);
 }

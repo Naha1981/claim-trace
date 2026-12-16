@@ -230,10 +230,61 @@ This closes the owner's blocker. It does not change the release recommendation a
 
 **New finding F-36 (P2, open):** connector profiles added at runtime are kept in one shared list, so one insurer's custom connector is visible to, and usable by, every other insurer.
 
+## Addendum 3, 16 Dec 2026: every P1/P2 blocker fixed in code and retested; deployment still unproven
+
+All work is on branch `arena/d4ca1e25-claim-trace`, **not merged and not deployed**. Each fix has a test that fails on the old code, and the status of each finding is in `reports/defect_register.csv`.
+
+| ID | Now | How it was checked |
+|---|---|---|
+| F-08 | Fixed | Live (intake log per insurer) |
+| F-19 | Fixed | Live browser: no Firebase or Firestore request on any page; sync is off unless switched on |
+| F-15 | Fixed, with a limit | Live on the rig database as `ct_app`: edits and deletes change nothing, wiping is refused |
+| F-10, F-11, F-12, F-17 | Fixed | Tests (role rules follow the access matrix; a check that did not run is never "passed" or 0) |
+| F-09 | Fixed | Tests: another insurer's id answers exactly like a made-up id (404) |
+| F-14 | Fixed | Tests: a stale edit gets 409 instead of overwriting |
+| F-13 | Fixed | Tests: the documents check needs every required document |
+| F-20 | Fixed | Live browser: Savings ledger shows the confirmed R 37 000.00 as a separate panel |
+| F-18 | Fixed | Live: the repeated invoice is raised as a lead for review (new rule m), not held, no fraud wording |
+| F-34 | Fixed | Real PostgreSQL test: a dropped lock connection is retaken; another server holding it still stops this one |
+| F-16 | Fixed | Live browser: 0 policy errors from the app; an injected script was blocked |
+| F-36 | Fixed | Tests |
+
+Full suite: 2,736 tests, 0 failures, 7 skipped. Release checks (`tests/ci-gates`): 466 of 466. Phase 2 live retest: 8 of 8.
+
+**Things that changed behaviour, so people should know:**
+- Another insurer's record now answers "not found" (404), not "forbidden" (403). Older checks in 15 test files that expected 403 for another insurer were updated to 404, each marked with a "Phase 2 F-09" comment. Same-insurer role refusals still expect 403.
+- An insurer admin can no longer attach claim documents. The access matrix gives that to assessors, claims managers and investigators. The upload test now has a claims manager attach the file.
+- An "Invoice Number" column on an upload is now read. Migration `014_network_rule_m.sql` only widens the allowed rule letters, and changes no data.
+- Firestore sync is off by default. Turning it on needs a POPIA sign-off first.
+
+**Still not done (why this is not yet a ship):**
+- Item 8 has not been run on a staging copy of the real host: deployment and rollback, backup and restore, load at 10 and 100 users, keyboard accessibility, Nuclei, a first-time user session.
+- The host restarting the service after a stop is NOT TESTED.
+- The app should run as a database role that does not own the audit tables, so nobody can drop the append-only triggers (deployment step).
+- Under the new security policy, Google sign-in, the speech engine and the map tiles are NOT TESTED, because the rig has no internet.
+- There is no silent token refresh, so users are sent to sign-in after 60 minutes.
+- F-21..F-33 (P3/P4) are open, and F-35 is the owner's decision.
+
+**Re-score: 74 / 100.**
+
+| Area | Weight | Was | Now | Why |
+|---|---|---|---|---|
+| Functional completeness | 15 | 10 | 13 | Documents check, savings screen and invoice rule fixed; Lawrence's items not built |
+| Authentication and authorisation | 15 | 9 | 13 | Role rules fixed; 60-minute sign-out; F-26 open |
+| Tenant isolation and data protection | 20 | 9 | 16 | F-08, F-09, F-19 and F-36 fixed; non-owner DB role and operator agreements pending |
+| Data and financial integrity | 15 | 10 | 13 | Append-only audit; edit conflicts caught; F-22/F-23 open |
+| Performance and reliability | 10 | 4 | 5 | F-34 fixed; capacity NOT TESTED |
+| Usability and accessibility | 10 | 7 | 7 | Keyboard NOT TESTED |
+| Deployment, recovery and monitoring | 10 | 3 | 3 | Not run on the real host |
+| Documentation and handover | 5 | 4 | 4 | |
+| **Total** | **100** | **56** | **74** | |
+
+**Recommendation: still DO NOT SHIP to paying clients today.** The code blockers are cleared. What is missing is proof that the app deploys, restores and holds up on the real host. Running item 8 on staging is the step that would support **SHIP WITH CONDITIONS** (a controlled pilot with one insurer).
+
 ## Sign-off
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
-| Release review (this report) | Arena agent | DO NOT SHIP | 16 Dec 2026 |
+| Release review (this report) | Arena agent | DO NOT SHIP (Addendum 3: 74/100; code blockers cleared, staging run outstanding) | 16 Dec 2026 |
 | Product owner (NahaLabs) | — | — | — |
 | Insurer risk owner | — | — | — |

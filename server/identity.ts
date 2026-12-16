@@ -20,7 +20,11 @@ import type { ReconDb } from './reconciliation';
 import { IdentityRepo, IdentityDiff, type IdSnapshot } from './identityDb';
 import { slidingLimiter } from './slidingLimiter';
 
-const ASSIGNABLE_ROLES: readonly SpecRole[] = SPEC_ROLES;
+// F-17: an insurer's administrator assigns insurer roles only. NahaLabs support is
+// vendor staff: an insurer admin minting it let their own staff appear in the audit
+// trail as the vendor. Support access is granted by NahaLabs, never self-service.
+export const VENDOR_ONLY_ROLES: readonly SpecRole[] = ['nahalabs_support'];
+export const ASSIGNABLE_ROLES: readonly SpecRole[] = SPEC_ROLES.filter((r) => !VENDOR_ONLY_ROLES.includes(r));
 
 interface Tenant { tenant_id: string; name: string; created_at: string }
 interface MfaState { enabled: boolean; secret_base32?: string }

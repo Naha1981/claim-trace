@@ -21,6 +21,7 @@ export const NET_SAMPLE_COLUMNS = [
   'claim_ref', 'policy_ref', 'insured_id', 'insured_name', 'policyholder_id', 'claimant_id', 'claimant_name', 'claimant_relationship', 'beneficiary_name',
   'bank_account', 'phone', 'address', 'household', 'funeral_parlour', 'informant', 'doctor', 'agent', 'province', 'dha_office',
   'lawyer', 'death_province', 'amount_zar', 'claim_date', 'policy_inception_date', 'death_registered_date', 'status',
+  'parlour_invoice_ref',
 ];
 
 function rng(seed: number) {
@@ -122,6 +123,8 @@ export function buildCollisionSample(opts: { seed?: number; claims?: number } = 
     // stream, so the other columns stay as they were before these two columns were added.
     row.lawyer = n % 7 === 0 ? lawyers[ai][Math.floor(n / 7) % 3] : '';
     row.death_province = n % 25 === 0 ? AREAS[(ai + 1 + (n % 3)) % AREAS.length].province : area.province;
+    // Every claim has its own parlour invoice number (set by claim number, so the other columns stay as they were).
+    row.parlour_invoice_ref = `SYN-INV-${String(n).padStart(5, '0')}`;
     Object.assign(row, o.set ?? {});
     rows.push(row);
     return row;
@@ -227,6 +230,21 @@ export function buildCollisionSample(opts: { seed?: number; claims?: number } = 
     const migrant: ClaimRow[] = [];
     for (const doctor of doctors[0]) for (let i = 0; i < 4; i++) migrant.push(make({ area: 1 + (i % 3), set: { doctor, death_province: AREAS[0].province, dha_office: AREAS[0].offices[i % 3] } }));
     controls.l = migrant.map((x) => x.claim_ref);
+  }
+
+  // m. One parlour invoice on claims for two different people (planted), and one distinctive invoice number
+  //    under two parlour names (planted). Controls: two parlours that both issue the short invoice 1001, and the
+  //    same short number on a claim with no parlour named; neither is joined.
+  {
+    const first = make({ area: 3, set: { funeral_parlour: parlours[3][0], parlour_invoice_ref: 'SYN-7001' } });
+    const again = make({ area: 3, set: { funeral_parlour: parlours[3][0], parlour_invoice_ref: 'SYN 7001' } });
+    const xa = make({ area: 2, set: { funeral_parlour: parlours[2][1], parlour_invoice_ref: 'SYN-XINV-2026-0042' } });
+    const xb = make({ area: 2, set: { funeral_parlour: parlours[2][2], parlour_invoice_ref: 'SYN XINV 2026 0042' } });
+    planted.m = [first.claim_ref, again.claim_ref, xa.claim_ref, xb.claim_ref];
+    const p1 = make({ area: 0, set: { funeral_parlour: parlours[0][0], parlour_invoice_ref: '1001' } });
+    const p2 = make({ area: 1, set: { funeral_parlour: parlours[1][0], parlour_invoice_ref: '1001' } });
+    const none = make({ area: 3, set: { funeral_parlour: '', parlour_invoice_ref: 'SYN-7001' } });
+    controls.m = [p1.claim_ref, p2.claim_ref, none.claim_ref];
   }
 
   return { rows, planted, controls, columns: NET_SAMPLE_COLUMNS };

@@ -41,6 +41,8 @@ interface Claim {
   fraud_risk_score: number | null; duplicate_risk_score: number | null; evidence_strength_score: number | null;
   clock_status: string; clock_started_at: string | null; clock_due_at: string | null; clock_paused_at: string | null;
   required_documents: string[]; escalations_sent: string[];
+  /** F-14: bumps on every edit; PATCH with If-Match / expected_version refuses a stale write. Missing = 1. */
+  version?: number;
   pauses: { paused_at: string; business_days: number; reason: string; by: string }[];
   documents: { document_id: string; document_type: string; storage_reference?: string; sha256_hash?: string; uploaded_by?: string }[];
   notes: { note_id: string; note_type: string; content: string; visibility: string; author_id: string; created_at: string }[];
@@ -312,7 +314,7 @@ export function workspaceApiRoutes(): express.Router {
       return order.indexOf(cur) > order.indexOf(a) ? cur : a;
     }, 'no');
     if (best === 'no') { err(res, 403, 'FORBIDDEN', 'Your role does not have permission for this action.'); return null; }
-    if (object && !canAccessObject(s.role, capabilities[0], object, s)) { err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.'); return null; }
+    if (object && !canAccessObject(s.role, capabilities[0], object, s)) { err(res, 404, 'NOT_FOUND', 'Not found.'); return null; }
     return { ...s, access: best };
   };
 
@@ -330,6 +332,7 @@ export function workspaceApiRoutes(): express.Router {
     claim_id: c.claim_id, policy_id: c.policy_id, tenant_id: c.tenant_id, claim_type: c.claim_type, status: c.status,
     amount_claimed_cents: c.amount_claimed_cents, amount_approved_cents: c.amount_approved_cents, amount_paid_cents: c.amount_paid_cents,
     fraud_risk_score: c.fraud_risk_score, duplicate_risk_score: c.duplicate_risk_score, evidence_strength_score: c.evidence_strength_score,
+    version: c.version ?? 1,
     clock_status: c.clock_status, clock_started_at: c.clock_started_at, clock_due_at: c.clock_due_at, required_documents: c.required_documents, owner_id: c.owner_id ?? null, agent_id: c.agent_id ?? null,
     indicators: c.indicators, documents: c.documents.map((d) => ({ ...d, storage_reference: undefined })), notes_count: c.notes.length,
     document_findings: c.document_findings,
@@ -432,7 +435,8 @@ export function workspaceApiRoutes(): express.Router {
 
   const getClaim = (req: express.Request, res: express.Response, caps: Capability[], updateClock = true): { c: Claim; s: Subject & { access: Access } } | null => {
     const c = claims.get(String(req.params.claimId ?? req.params.id));
-    if (!c) { err(res, 404, 'NOT_FOUND', 'Claim not found.'); return null; }
+    // F-09: another insurer's claim answers exactly like a missing one, before any role check.
+    if (!c || c.tenant_id !== subjectOf(req).tenant_id) { err(res, 404, 'NOT_FOUND', 'Claim not found.'); return null; }
     const s = authorize(req, res, caps, c);
     if (s && updateClock) refreshClock(c);
     return s ? { c, s } : null;
@@ -812,6 +816,7 @@ export function workspaceApiRoutes(): express.Router {
   // 2.2 Get claim
   r.get('/claims/:claimId', (req, res) => {
     const got = getClaim(req, res, ['view_own_claim']); if (!got) return;
+    res.setHeader('ETag', `"v${got.c.version ?? 1}"`);
     res.json(publicClaim(got.c));
   });
 
@@ -826,12 +831,32 @@ export function workspaceApiRoutes(): express.Router {
     for (const field of ['owner_id', 'agent_id', 'channel'] as const) {
       if (b[field] !== undefined && !boundedReference(b[field])) return err(res, 400, 'VALIDATION_ERROR', 'One or more fields are invalid.', [{ field, issue: 'must_be_short_text' }]);
     }
-    const changed: string[] = [];
-    if (typeof b.owner_id === 'string') { c.owner_id = b.owner_id; changed.push('owner_id'); }
-    if (typeof b.agent_id === 'string') { c.agent_id = b.agent_id; changed.push('agent_id'); }
-    if (typeof b.channel === 'string') { c.channel = b.channel; changed.push('channel'); }
+    // F-14: optimistic concurrency. A caller that read version N sends If-Match: "vN" (or
+    // expected_version: N); if someone else saved in between, nothing changes and the
+    // caller gets 409 with the current version, instead of silently overwriting.
+    const current = c.version ?? 1;
+    const ifMatch = String(req.header('if-match') ?? '').replace(/^W\//, '').replace(/"/g, '').replace(/^v/, '').trim();
+    const expectedRaw = ifMatch !== '' ? ifMatch : b.expected_version;
+    if (expectedRaw !== undefined && expectedRaw !== null && expectedRaw !== '') {
+      const expected = Number(expectedRaw);
+      if (!Number.isInteger(expected) || expected < 1) return err(res, 400, 'VALIDATION_ERROR', 'If-Match / expected_version must be a claim version number.');
+      if (expected !== current) {
+        res.setHeader('ETag', `"v${current}"`);
+        return res.status(409).json({ error: { code: 'VERSION_CONFLICT', message: 'Someone else changed this claim after you opened it. Nothing was saved. Reload and try again.', current_version: current } });
+      }
+    }
+    const changes: Record<string, { from: string | null; to: string }> = {};
+    for (const field of ['owner_id', 'agent_id', 'channel'] as const) {
+      const next = b[field];
+      if (typeof next !== 'string') continue;
+      changes[field] = { from: (c[field] as string | undefined) ?? null, to: next };
+      c[field] = next;
+    }
+    const changed = Object.keys(changes);
     if (!changed.length) return err(res, 400, 'VALIDATION_ERROR', 'Nothing patchable supplied. Editable fields: owner_id, agent_id, channel.');
-    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.updated', { fields: changed });
+    c.version = current + 1;
+    audit(c.tenant_id, c.claim_id, s.user_id, 'claim.updated', { fields: changed, changes, version: c.version });
+    res.setHeader('ETag', `"v${c.version}"`);
     res.json(publicClaim(c));
   });
 
@@ -921,7 +946,8 @@ export function workspaceApiRoutes(): express.Router {
 
   // 2.6d Claim audit trail (every action on the claim, tenant-scoped)
   r.get('/claims/:claimId/audit', (req, res) => {
-    const got = getClaim(req, res, ['view_claim_indicators']); if (!got) return;
+    // F-10: the audit trail needs view_audit_log (the matrix gives Executive none).
+    const got = getClaim(req, res, ['view_audit_log']); if (!got) return;
     const items = [...auditEvents.values()]
       .filter((e) => e.tenant_id === got.c.tenant_id && e.claim_id === got.c.claim_id)
       .sort((a, b) => a.at.localeCompare(b.at));
@@ -940,13 +966,16 @@ export function workspaceApiRoutes(): express.Router {
 
   // 2.7 Run claim checks (sample checks; duplicate uses the real engine)
   r.post('/claims/:claimId/checks', (req, res) => {
-    const got = getClaim(req, res, ['view_claim_indicators']); if (!got) return;
+    // F-12: running checks writes scores and indicators, so it needs raise_indicator (not a view right).
+    const got = getClaim(req, res, ['raise_indicator']); if (!got) return;
     const { c } = got;
     const wanted: string[] = (req.body?.checks ?? ['identity', 'death', 'beneficiary', 'duplicate', 'fraud', 'documents', 'clock']) as string[];
     const results = wanted.map((check) => {
       if (check === 'duplicate') {
         const others = [...claims.values()].filter((o) => o.tenant_id === c.tenant_id && o.claim_id !== c.claim_id).map(factsOf);
         const result = runDuplicateCheck(factsOf(c), others, { require_consent: false });
+        // F-12: a check that did not run leaves the score empty (null), never a made-up 0.
+        if (result.check_status !== 'completed') return { check_type: check, status: 'data_gap', result: 'not_run', reason: result.error?.code ?? result.check_status };
         c.duplicate_risk_score = result.duplicate_risk_score;
         if (result.duplicate_risk_score >= 70) {
           const sig: DupSignal = { duplicate_signal_id: nid('dup'), tenant_id: c.tenant_id, claim_id: c.claim_id, duplicate_check_id: result.check_id, match_type: result.matches[0]?.match_type ?? 'unknown', match_confidence: result.matches[0]?.match_confidence ?? 0, recommended_action: result.recommended_action, status: 'open' };
@@ -956,7 +985,15 @@ export function workspaceApiRoutes(): express.Router {
         }
         return { check_type: check, status: 'passed', result: 'no_duplicate_found' };
       }
-      if (check === 'documents') return { check_type: check, status: c.documents.length > 0 ? 'passed' : 'failed', result: c.documents.length > 0 ? 'documents_present' : 'documents_missing' };
+      // F-13: compare against the claim's required set, not "any file uploaded".
+      if (check === 'documents') {
+        const have = new Set(c.documents.map((d) => d.document_type));
+        const missing = (c.required_documents ?? []).filter((t) => !have.has(t));
+        const complete = c.documents.length > 0 && missing.length === 0 && documentSetComplete(c.required_documents, c.documents.map((d) => d.document_type));
+        return complete
+          ? { check_type: check, status: 'passed', result: 'documents_present' }
+          : { check_type: check, status: 'failed', result: 'documents_missing', missing_documents: missing };
+      }
       if (check === 'clock') return { check_type: check, status: c.clock_status === 'overdue' ? 'failed' : 'passed', result: c.clock_status };
       // P0-4 / hard rule 3: identity, death, beneficiary and fraud are
       // stand-ins until real integrations exist. They NEVER report 'passed':
@@ -1089,8 +1126,8 @@ export function workspaceApiRoutes(): express.Router {
     const b = req.body ?? {};
     if (!b.claim_id) return err(res, 400, 'VALIDATION_ERROR', 'claim_id is required.');
     const c = claims.get(String(b.claim_id));
-    if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
-    if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    // F-09: another insurer's record answers exactly like a missing one (no existence oracle).
+    if (!c || c.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
     const scope: string[] = b.check_scope ?? ['same_deceased', 'same_claimant', 'same_beneficiary', 'same_bank_account', 'same_phone', 'same_device', 'same_address', 'same_agent', 'same_provider', 'same_document'];
     // TC-DUP-031: a repeat submission returns the existing check (202), one job only.
     const existing = [...dupChecks.values()].find((d) => d.tenant_id === s.tenant_id && d.claim_id === c.claim_id && JSON.stringify(d.check_scope) === JSON.stringify(scope));
@@ -1149,8 +1186,8 @@ export function workspaceApiRoutes(): express.Router {
   r.get('/duplicate-checks/:id', (req, res) => {
     const s = authorize(req, res, ['view_claim_indicators']); if (!s) return;
     const d = dupChecks.get(String(req.params.id));
-    if (!d) return err(res, 404, 'NOT_FOUND', 'Duplicate check not found.');
-    if (d.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    // F-09: another insurer's record answers exactly like a missing one (no existence oracle).
+    if (!d || d.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Duplicate check not found.');
     res.json({ duplicate_check_id: d.duplicate_check_id, claim_id: d.claim_id, check_scope: d.check_scope, status: d.status, created_at: d.created_at, result: d.result ?? null, signals: [...dupSignals.values()].filter((x) => x.duplicate_check_id === d.duplicate_check_id) });
   });
 
@@ -1158,8 +1195,8 @@ export function workspaceApiRoutes(): express.Router {
   r.post('/duplicate-signals/:id/resolution', (req, res) => {
     const s = authorize(req, res, ['raise_indicator', 'view_claim_indicators']); if (!s) return;
     const sig = dupSignals.get(String(req.params.id));
-    if (!sig) return err(res, 404, 'NOT_FOUND', 'Duplicate signal not found.');
-    if (sig.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    // F-09: another insurer's record answers exactly like a missing one (no existence oracle).
+    if (!sig || sig.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Duplicate signal not found.');
     const b = req.body ?? {};
     if (!b.resolution || !b.reason) return err(res, 400, 'VALIDATION_ERROR', 'resolution and reason are required. The reviewer is taken from the signed-in session; reviewer_id in the body is ignored.');
     if (!['false_positive', 'confirmed_duplicate', 'legitimate_link'].includes(b.resolution)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'resolution must be false_positive, confirmed_duplicate or legitimate_link.');
@@ -1182,8 +1219,8 @@ export function workspaceApiRoutes(): express.Router {
     if (!EVIDENCE_CLASSES.has(classKey)) return err(res, 400, 'EVIDENCE_CLASS_REQUIRED', `evidence_class must be one of: ${[...EVIDENCE_CLASSES].join(', ')}.`);
     if (!validEvidenceHash(b.hash)) return err(res, 400, 'EVIDENCE_HASH_REQUIRED', 'hash must have SHA-256 format sha256:<64 hex characters>. Format alone does not verify content or provenance.');
     const c = claims.get(String(b.claim_id));
-    if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
-    if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    // F-09: another insurer's record answers exactly like a missing one (no existence oracle).
+    if (!c || c.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
     if (b.document_id !== undefined && !boundedReference(b.document_id)) return err(res, 400, 'INVALID_DOCUMENT_REFERENCE', 'document_id must be a bounded nonblank record ID when supplied.');
     if (!validDocumentBinding(b, c)) return err(res, 422, 'EVIDENCE_DOCUMENT_REVIEW_REQUIRED', 'The supplied document reference must resolve uniquely on this claim with matching full claimed SHA-256 metadata. This does not verify content or source.');
     const e: EvidenceItem = { evidence_id: nid('evd'), tenant_id: s.tenant_id, claim_id: c.claim_id, evidence_type: String(b.evidence_type), source: String(b.source), document_id: b.document_id, description: b.description, evidence_class: classKey, hash: String(b.hash), created_at: now() };
@@ -1196,8 +1233,8 @@ export function workspaceApiRoutes(): express.Router {
   r.get('/evidence/:id', (req, res) => {
     const s = authorize(req, res, ['view_evidence']); if (!s) return;
     const e = evidence.get(String(req.params.id));
-    if (!e) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
-    if (e.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    // F-09: another insurer's record answers exactly like a missing one (no existence oracle).
+    if (!e || e.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
     if (s.access === 'summary') return res.json({ evidence_id: e.evidence_id, claim_id: e.claim_id, evidence_type: e.evidence_type, evidence_class: e.evidence_class ?? null, created_at: e.created_at, summary_only: true });
     res.json(e);
   });
@@ -1226,8 +1263,8 @@ export function workspaceApiRoutes(): express.Router {
     const s = authorize(req, res, ['view_evidence']); if (!s) return;
     if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full evidence access is required to record an assessment.');
     const e = evidence.get(String(req.params.id));
-    if (!e) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
-    if (e.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    // F-09: another insurer's record answers exactly like a missing one (no existence oracle).
+    if (!e || e.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Evidence not found.');
     const linkedClaim = claims.get(e.claim_id);
     if (!linkedClaim || !usableEvidence(e, linkedClaim) || !boundedReference(e.source) || !Array.isArray(linkedClaim.evidence_links) || !Array.isArray(linkedClaim.documents)
       || !Number.isFinite(Date.parse(e.created_at))) return err(res, 409, 'EVIDENCE_REVIEW_REQUIRED', 'Existing evidence metadata needs review before a new assessment.');
@@ -1261,8 +1298,8 @@ export function workspaceApiRoutes(): express.Router {
     const b = req.body ?? {};
     if (!b.claim_id || !b.action_type || !b.reason_code || !b.reason_text) return err(res, 400, 'VALIDATION_ERROR', 'claim_id, action_type, reason_code and reason_text are required. The proposer is taken from the signed-in session; proposed_by in the body is ignored.');
     const c = claims.get(String(b.claim_id));
-    if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
-    if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    // F-09: another insurer's record answers exactly like a missing one (no existence oracle).
+    if (!c || c.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
     const citations = citedEvidence(b.evidence_ids === undefined ? [] : b.evidence_ids, c, res); if (!citations) return;
     const a: AdverseAction = { adverse_action_id: nid('adv'), tenant_id: s.tenant_id, claim_id: c.claim_id, action_type: String(b.action_type), reason_code: String(b.reason_code), reason_text: String(b.reason_text), evidence_ids: citations, amount_cents: typeof b.amount_cents === 'number' ? b.amount_cents : undefined, proposed_by: s.user_id, status: 'proposed', expires_at: b.expires_at, automatic: false, appeal_available: true, created_at: now() };
     adverseActions.set(a.adverse_action_id, a);
@@ -1274,8 +1311,8 @@ export function workspaceApiRoutes(): express.Router {
   r.post('/adverse-actions/:id/approval', (req, res) => {
     const s = authorize(req, res, ['approve_hold', 'decline_claim']); if (!s) return;
     const a = adverseActions.get(String(req.params.id));
-    if (!a) return err(res, 404, 'NOT_FOUND', 'Adverse action not found.');
-    if (a.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    // F-09: another insurer's record answers exactly like a missing one (no existence oracle).
+    if (!a || a.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Adverse action not found.');
     const b = req.body ?? {};
     if (!b.decision) return err(res, 400, 'VALIDATION_ERROR', 'decision is required. The approver is taken from the signed-in session; approver_id in the body is ignored.');
     if (!['approve', 'reject'].includes(b.decision)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'decision must be approve or reject.');
@@ -1326,11 +1363,11 @@ export function workspaceApiRoutes(): express.Router {
     const b = req.body ?? {};
     if (!b.claim_id || !b.adverse_action_id || !b.claimant_id || !b.appeal_reason) return err(res, 400, 'VALIDATION_ERROR', 'claim_id, adverse_action_id, claimant_id and appeal_reason are required.');
     const a = adverseActions.get(String(b.adverse_action_id));
-    if (!a) return err(res, 404, 'NOT_FOUND', 'Adverse action not found.');
-    if (a.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    // F-09: another insurer's record answers exactly like a missing one (no existence oracle).
+    if (!a || a.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Adverse action not found.');
     const c = claims.get(String(b.claim_id));
-    if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
-    if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    // F-09: another insurer's record answers exactly like a missing one (no existence oracle).
+    if (!c || c.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
     if (a.claim_id !== c.claim_id) return err(res, 422, 'APPEAL_CLAIM_MISMATCH', 'The appeal must refer to the claim belonging to this adverse action.');
     const ap: Appeal = { appeal_id: nid('apl'), tenant_id: s.tenant_id, claim_id: String(b.claim_id), adverse_action_id: a.adverse_action_id, claimant_id: String(b.claimant_id), appeal_reason: String(b.appeal_reason), status: 'received', created_at: now() };
     appeals.set(ap.appeal_id, ap);
@@ -1341,8 +1378,8 @@ export function workspaceApiRoutes(): express.Router {
   r.post('/appeals/:id/decision', (req, res) => {
     const s = authorize(req, res, ['decline_claim', 'approve_hold']); if (!s) return;
     const ap = appeals.get(String(req.params.id));
-    if (!ap) return err(res, 404, 'NOT_FOUND', 'Appeal not found.');
-    if (ap.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    // F-09: another insurer's record answers exactly like a missing one (no existence oracle).
+    if (!ap || ap.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Appeal not found.');
     const b = req.body ?? {};
     if (!b.outcome) return err(res, 400, 'VALIDATION_ERROR', 'outcome is required. The reviewer is taken from the signed-in session; reviewer_id in the body is ignored.');
     if (!['overturned', 'upheld'].includes(b.outcome)) return err(res, 422, 'BUSINESS_RULE_VIOLATION', 'outcome must be overturned or upheld.');
@@ -1405,8 +1442,8 @@ export function workspaceApiRoutes(): express.Router {
     if (![b.claim_id, b.recipient_id, b.template_id].every(boundedReference) || b.channel !== 'sms' || (b.language !== undefined && b.language !== 'en')) return err(res, 400, 'VALIDATION_ERROR', 'Bounded claim/recipient/template IDs, sms channel and English draft language are supported by the current templates only.');
     if (!MESSAGE_TEMPLATES.some((t) => t.id === b.template_id)) return err(res, 400, 'VALIDATION_ERROR', 'Unknown template_id.');
     const c = claims.get(String(b.claim_id));
-    if (!c) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
-    if (c.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    // F-09: another insurer's record answers exactly like a missing one (no existence oracle).
+    if (!c || c.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Claim not found.');
     const variableFields = ['insurer_name', 'claim_reference', 'document_type', 'due_date', 'phone_number', 'office_hours'];
     if (!recordValue(b.variables) || !boundedReference(b.variables.insurer_name) || Object.keys(b.variables).some(k => !variableFields.includes(k))
       || Object.values(b.variables).some(v => typeof v !== 'string' || !v.trim() || v.length > 1024 || /[\u0000-\u001f\u007f]/.test(v))) return err(res, 400, 'VALIDATION_ERROR', 'Supply the insurer name and supported plain-text template variables only; no blank, object or control-character values.');
@@ -1431,8 +1468,8 @@ export function workspaceApiRoutes(): express.Router {
     const s = authorize(req, res, ['request_documents', 'raise_indicator']); if (!s) return;
     if (s.access !== 'yes' || !boundedReference(s.user_id)) return err(res, 403, 'FORBIDDEN', 'Full wording-review permission and a bounded signed actor are required.');
     const n = notifications.get(String(req.params.id));
-    if (!n) return err(res, 404, 'NOT_FOUND', 'Notification not found.');
-    if (n.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    // F-09: another insurer's record answers exactly like a missing one (no existence oracle).
+    if (!n || n.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Notification not found.');
     const c = claims.get(n.claim_id);
     if (n.notification_id !== String(req.params.id) || !c || c.claim_id !== n.claim_id || c.tenant_id !== n.tenant_id) return err(res, 409, 'LINKED_RECORD_REVIEW_REQUIRED', 'The linked claim needs review before wording approval.');
     const digest = notificationDigest(n);
@@ -1460,8 +1497,8 @@ export function workspaceApiRoutes(): express.Router {
     const s = authorize(req, res, ['request_documents', 'raise_indicator', 'view_claim_indicators']); if (!s) return;
     if (s.access !== 'yes') return err(res, 403, 'FORBIDDEN', 'Full notification access is required to read claimant-message text; summary access does not expose drafts.');
     const n = notifications.get(String(req.params.id));
-    if (!n) return err(res, 404, 'NOT_FOUND', 'Notification not found.');
-    if (n.tenant_id !== s.tenant_id) return err(res, 403, 'TENANT_ACCESS_DENIED', 'This record belongs to another organisation.');
+    // F-09: another insurer's record answers exactly like a missing one (no existence oracle).
+    if (!n || n.tenant_id !== s.tenant_id) return err(res, 404, 'NOT_FOUND', 'Notification not found.');
     res.setHeader('Cache-Control', 'no-store');
     res.json(publicNotification(n));
   });

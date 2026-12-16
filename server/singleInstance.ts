@@ -117,22 +117,63 @@ export function databaseLockMode(env: NodeJS.ProcessEnv = process.env): Database
  * connection, the old server sees the lock is gone and stops cleanly, and only
  * one server ever holds the lock. "refuse" throws SecondInstanceError instead.
  */
-export async function acquireDatabaseLock(databaseUrl: string, caPem: string | undefined, onLost: () => void, mode: 'takeover' | 'refuse' = 'refuse', waitMs = 15_000): Promise<{ release: () => Promise<void> }> {
-  const client = new Client(verifiedPostgresConfig(databaseUrl, caPem));
+export type RelockAttempt = 'regained' | 'other_holder' | 'unreachable';
+
+/**
+ * F-34: after the lock connection drops, try to take the lock back for a short window
+ * instead of stopping at once. Never takes over: if another server now holds the lock
+ * (a deliberate takeover), the answer is 'other_holder' and this server stops. If the
+ * database stays unreachable for the whole window, 'gave_up' and the host restarts us.
+ */
+export async function retakeLockWithin(
+  attempt: () => Promise<RelockAttempt>,
+  windowMs = 30_000,
+  intervalMs = 2_000,
+  now: () => number = Date.now,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+  firstDelayMs = 1_000,
+): Promise<'regained' | 'other_holder' | 'gave_up'> {
+  const deadline = now() + windowMs;
+  // Wait a moment first: when a newer server is taking over, it grabs the lock within
+  // a few hundred milliseconds, and this server must then see 'other_holder' and stop.
+  await sleep(firstDelayMs);
+  for (;;) {
+    const r = await attempt().catch((): RelockAttempt => 'unreachable');
+    if (r === 'regained' || r === 'other_holder') return r;
+    if (now() + intervalMs > deadline) return 'gave_up';
+    await sleep(intervalMs);
+  }
+}
+
+/**
+ * Take the PostgreSQL advisory lock on a dedicated connection.
+ *
+ * "takeover" is for hosts that start the new server before stopping the old one
+ * (zero-downtime deploys): the newest server ends the old holder's lock
+ * connection, the old server sees the lock is gone and stops cleanly, and only
+ * one server ever holds the lock. "refuse" throws SecondInstanceError instead.
+ *
+ * F-34: a dropped lock connection (database restart, network blip) is no longer an
+ * immediate exit. The server tries to take the lock back (never by takeover) for
+ * relockWindowMs; it stops only if another server holds it or the database stays away.
+ */
+export async function acquireDatabaseLock(databaseUrl: string, caPem: string | undefined, onLost: () => void, mode: 'takeover' | 'refuse' = 'refuse', waitMs = 15_000, relockWindowMs = 30_000): Promise<{ release: () => Promise<void> }> {
+  let client = new Client(verifiedPostgresConfig(databaseUrl, caPem));
   await client.connect();
-  const tryLock = async () => (await client.query<{ ok: boolean }>('SELECT pg_try_advisory_lock($1) AS ok', [PG_LOCK_KEY])).rows[0]?.ok === true;
-  let ok = await tryLock();
+  const tryLockOn = async (c: Client) => (await c.query<{ ok: boolean }>('SELECT pg_try_advisory_lock($1) AS ok', [PG_LOCK_KEY])).rows[0]?.ok === true;
+  let ok = await tryLockOn(client);
   if (!ok && mode === 'takeover') {
     console.warn('[ClaimTrace] another server holds the database lock; taking over (the older server will stop).');
     const deadline = Date.now() + waitMs;
     while (!ok && Date.now() < deadline) {
       await client.query(
         `SELECT pg_terminate_backend(pid) FROM pg_locks
-          WHERE locktype = 'advisory' AND classid = 0 AND objid = $1 AND objsubid = 1 AND granted AND pid <> pg_backend_pid()`,
+          WHERE locktype = 'advisory' AND classid = 0 AND objid = $1 AND objsubid = 1 AND granted AND pid <> pg_backend_pid()
+            AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`, // only this database's holder
         [PG_LOCK_KEY],
       ).catch(() => undefined);
       await new Promise((r) => setTimeout(r, 250));
-      ok = await tryLock();
+      ok = await tryLockOn(client);
     }
   }
   if (!ok) {
@@ -140,15 +181,46 @@ export async function acquireDatabaseLock(databaseUrl: string, caPem: string | u
     throw new SecondInstanceError('Another ClaimTrace server already holds this database. Only one server may run per data store. Stop the other one first.');
   }
   let releasing = false;
-  let reported = false;
-  const lost = (why: string) => {
-    if (releasing || reported) return;
-    reported = true;
+  let recovering = false;
+  let stopped = false;
+  const stop = (why: string) => {
+    if (releasing || stopped) return;
+    stopped = true;
     console.error(`[ClaimTrace] the database single-server lock was lost (${why}); stopping so two servers never write the same data.`);
     onLost();
   };
-  client.on('error', (e) => lost(e.message));
-  client.on('end', () => lost('connection closed'));
+  const watch = (c: Client) => {
+    c.on('error', (e) => void lost(c, e.message));
+    c.on('end', () => void lost(c, 'connection closed'));
+  };
+  const lost = async (from: Client, why: string) => {
+    if (releasing || stopped || recovering || from !== client) return;
+    recovering = true;
+    console.warn(`[ClaimTrace] the database lock connection dropped (${why}); trying to take the lock back for up to ${Math.round(relockWindowMs / 1000)} s.`);
+    from.end().catch(() => undefined);
+    let fresh: Client | null = null;
+    const outcome = await retakeLockWithin(async () => {
+      if (releasing) return 'other_holder';
+      const c = new Client(verifiedPostgresConfig(databaseUrl, caPem));
+      c.on('error', () => undefined); // a failed attempt must not crash the process
+      try { await c.connect(); } catch { await c.end().catch(() => undefined); return 'unreachable'; }
+      try {
+        if (await tryLockOn(c)) { fresh = c; return 'regained'; }
+        await c.end().catch(() => undefined);
+        return 'other_holder';
+      } catch { await c.end().catch(() => undefined); return 'unreachable'; }
+    }, relockWindowMs);
+    recovering = false;
+    if (outcome === 'regained' && fresh) {
+      client = fresh;
+      (client as Client).removeAllListeners('error');
+      watch(client);
+      console.warn('[ClaimTrace] the database lock was taken back; carrying on.');
+      return;
+    }
+    stop(outcome === 'other_holder' ? 'another server now holds it' : `${why}; the database stayed unreachable`);
+  };
+  watch(client);
   return {
     release: async () => {
       releasing = true;

@@ -24,6 +24,7 @@ import {
 
 const MIGRATION = () => path.resolve(process.cwd(), 'db/migrations/009_collision_rules.sql');
 const MIGRATION_K_L = () => path.resolve(process.cwd(), 'db/migrations/010_network_rules_k_l.sql');
+const MIGRATION_M = () => path.resolve(process.cwd(), 'db/migrations/014_network_rule_m.sql');
 const CHUNK = 500;
 
 export const LEAD_STATUSES = ['open', 'looking', 'explained', 'referred'] as const;
@@ -83,6 +84,7 @@ export class CollisionStore {
   async init(): Promise<void> {
     await this.db.exec(fs.readFileSync(MIGRATION(), 'utf8'));
     await this.db.exec(fs.readFileSync(MIGRATION_K_L(), 'utf8'));
+    await this.db.exec(fs.readFileSync(MIGRATION_M(), 'utf8'));
   }
 
   /** Saves the claim-level fields the rules need. Written once per claim; a second capture adds nothing. */

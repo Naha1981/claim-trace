@@ -124,5 +124,6 @@ test('same-hash signatures on another tenant cannot become comparisons or be wri
   const id = await claim(call); const other = await claim(call, 'SYN-foreign-tenant');
   assert.equal((await call('POST', route(other), signatures(other, 'SYN-foreign-doctor'), 'SYN-foreign', 'SYN-foreign-tenant')).status, 200);
   const r = await call('POST', route(id), signatures(id)); assert.equal(r.status, 200); assert.equal(r.body.findings.length, 0);
-  assert.equal((await call('POST', route(id), serial, 'SYN-foreign', 'SYN-foreign-tenant')).status, 403);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal((await call('POST', route(id), serial, 'SYN-foreign', 'SYN-foreign-tenant')).status, 404);
 }));

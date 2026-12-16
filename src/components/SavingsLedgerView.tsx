@@ -16,6 +16,7 @@ import { lifecycleStages, randFoundParts } from '../lib/engine/ledgerStages';
 import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
 import { apiFetch, formatZar, ROLE_LABELS } from '../utils/format';
 import { safeErrorText } from '../lib/friendlyError';
+import { ApiSavingsPanel } from './ApiSavingsPanel';
 
 
 const LEDGER_TABS = [
@@ -95,6 +96,7 @@ export const SavingsLedgerView: React.FC<{
           </li>
         ))}
       </ol>
+      <ApiSavingsPanel />
 
       </div>
 

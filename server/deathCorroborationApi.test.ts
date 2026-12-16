@@ -58,5 +58,6 @@ test('P1-3: two groups corroborate; one is partial; same deceased on another cla
   assert.ok(audit.body.items.some((e: { action: string }) => e.action === 'claim.death_corroboration_run'));
 
   const other = await post(`/v1/claims/${dup}/death-corroboration`, {}, { 'x-tenant-id': 'ten_other' });
-  assert.equal(other.status, 403);
+  // Phase 2 F-09: another organisation's record answers 404, the same as a record that does not exist.
+  assert.equal(other.status, 404);
 }));

@@ -166,8 +166,8 @@ export function incidentControlRoutes(): express.Router {
   r.post('/incidents/:id/steps', (req, res) => {
     const s = needKillSwitchRight(req, res); if (!s) return;
     const inc = incidents.get(String(req.params.id));
-    if (!inc) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Incident not found.' } });
-    if (inc.tenant_id !== s.tenant_id) return res.status(403).json({ error: { code: 'TENANT_ACCESS_DENIED', message: 'This record belongs to another organisation.' } });
+    // F-09: another insurer's incident answers exactly like a missing one.
+    if (!inc || inc.tenant_id !== s.tenant_id) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Incident not found.' } });
     const b = req.body ?? {};
     if (!b.step || !WORKFLOW_STEPS.includes(b.step)) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: `step must be one of: ${WORKFLOW_STEPS.join(', ')}` } });
     inc.steps.push({ step: String(b.step), at: now(), by: s.user_id, notes: b.notes });
