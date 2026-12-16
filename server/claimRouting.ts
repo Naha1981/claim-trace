@@ -23,6 +23,7 @@ import { createHash } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
 import { authUserOf } from './auth';
 import { accessOf, isSpecRole, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
+import { loginRequired } from './loginPolicy';
 import { insurerData, syntheticData } from './dataMode';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -513,16 +514,14 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
   });
 
   /**
-   * Signed-out sample visitor: on a sample-data (synthetic) server only, and only for reading. With
-   * sign-in on, server.ts lets a signed-out visitor reach just the three routing reads (overview,
-   * one claim, catalogue), inside their own private sample workspace, the same made-up claims the
-   * signed-out queue already shows. On an insurer-data server there is no visitor: every routing
-   * call needs sign-in. The desk switcher's role maps to its account role. Every change still needs
-   * a signed-in person, so no disposition, action, payment record or rule change is ever made by a
-   * visitor.
+   * Signed-out sample visitor: only when sign-in is switched off (allowed only on synthetic data)
+   * and only for reading. With sign-in on there is no visitor: every routing call needs a signed-in
+   * person, and server.ts does not let signed-out requests reach routing at all. The desk switcher's
+   * role maps to its account role. Every change still needs a signed-in person, so no disposition,
+   * action, payment record or rule change is ever made by a visitor.
    */
   function visitor(req: express.Request): Who | null {
-    if (authUserOf(req) || (env.CLAIMTRACE_DATA_MODE || 'synthetic') !== 'synthetic') return null;
+    if (authUserOf(req) || loginRequired(env) || (env.CLAIMTRACE_DATA_MODE || 'synthetic') !== 'synthetic') return null;
     const role = DEMO_ROLE_MAP[String(req.header('x-nahashield-role') || 'head_of_forensics')] ?? 'investigator';
     return { user_id: 'signed-out-sample-visitor', role, tenant_id: 'sample' };
   }

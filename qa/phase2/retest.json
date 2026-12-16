@@ -28,7 +28,11 @@
   "retest": "PASS on fixed build 2026-12-16, fresh DB; live: qa/phase2/evidence/retest.json; regression: server/savingsLedger.test.ts (reworded duplicate) (fails on the old code)"
  },
  "F-35": {
+  "status": "OPEN",
+  "retest": "Owner decision 16 Dec: route lights stay behind sign-in; the signed-out opening (322ce10) was reverted. Signed out: every routing call 401 on sample and insurer servers. Signed-in rendering diagnosed: works for 8 roles; insurer_admin shows Not shown for your role, executive rows stay on Loading route. Live-site cause of Route did not load when signed in not yet identified."
+ },
+ "F-08": {
   "status": "FIXED",
-  "retest": "PASS on rebuilt server 2026-12-16: sample site signed out 10/10 rows lit, strip shown, actions/audit 401, 0 routing rows after 42 anonymous reads; insurer site signed out all 401. Evidence qa/phase2/evidence/route-lights-signed-out.json"
+  "retest": "PASS 2026-12-16 on rebuilt insurer-data server: signed out 401 (no events); Alpha log only Alpha events, Beta log only Beta events; fields unchanged plus tenant_id. Sample site signed out 401. Regression: server/intakeLogTenant.test.ts (4 tests, all fail on the old code). Evidence qa/phase2/evidence/intake-log-tenant.json"
  }
 }

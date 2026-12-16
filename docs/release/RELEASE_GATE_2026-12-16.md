@@ -209,6 +209,27 @@ That would support **SHIP WITH CONDITIONS** as a controlled pilot with one insur
 
 This closes the owner's blocker. It does not change the release recommendation above.
 
+## Addendum 2, 16 Dec 2026: F-08 fixed; F-35 reversed on the owner's instruction
+
+**F-08 (intake log shared by all insurers): FIXED.**
+- Each event now carries `tenant_id`, taken from the delivering user's sign-in at write time.
+- `GET /api/intake/log` returns 401 when signed out, and otherwise only the caller's own insurer's events.
+- `/intake/log` is removed from the signed-out sample list.
+- The fields are unchanged apart from `tenant_id`: no names, claim numbers or documents.
+- Webhook pushes have no signed-in user, so they are stored with no tenant and shown to **no one** until a connector is bound to an insurer.
+- Regression test: `server/intakeLogTenant.test.ts`, 4 tests, all of which fail on the old code.
+- Live check: signed out 401; Alpha saw only Alpha's event and Beta only Beta's (`qa/phase2/evidence/intake-log-tenant.json`).
+
+**F-35 reversed.** The owner decided the route lights stay behind sign-in. The signed-out opening from commit 322ce10 was removed from `server.ts`, and routing's visitor mode again needs sign-in switched off. Tests now assert that signed-out requests get 401 on both sample and insurer servers, and that neither signed-out list contains routing or the intake log.
+
+**Diagnosis of "lights do not render when signed in"** (no routing code changed; local rebuilt servers):
+- Signed in, the overview answered for 8 of the 10 roles on both servers, and the strip and row lights rendered in the browser. That held when the page was loaded signed in, and also when the user signed in through the real form and moved around inside the app without reloading.
+- **insurer_admin** gets 403 by design, and the screen shows "Not shown for your role". The person who creates an insurer's account is an insurer_admin.
+- **executive** gets counts only. The strip renders, but every row stays on "Loading route".
+- Neither case shows "Route did not load". That text needs a routing error other than 403. It was not reproduced signed in on this build, so the live-site cause is **NOT YET IDENTIFIED**.
+
+**New finding F-36 (P2, open):** connector profiles added at runtime are kept in one shared list, so one insurer's custom connector is visible to, and usable by, every other insurer.
+
 ## Sign-off
 
 | Role | Name | Decision | Date |

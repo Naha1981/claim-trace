@@ -333,7 +333,7 @@ async function startServer() {
   const visitorAddressLimiter=slidingLimiter({max:10,windowMs:10*60_000,maxKeys:5000});
   const visitorAddressLimit=(ip:string)=>visitorAddressLimiter.allow(ip);
   // Sample screens a signed-out visitor can read on a synthetic-data host (fictional data only).
-  const VISITOR_SAMPLE_READS=['/enterprise/state','/intake/log','/synthetic-graph','/insurance-team','/v1/agent-ops/overview','/v1/worked-cases','/verification-costs/overview','/verification-costs/config','/ai/regulatory-feed','/infrastructure/health'];
+  const VISITOR_SAMPLE_READS=['/enterprise/state','/synthetic-graph','/insurance-team','/v1/agent-ops/overview','/v1/worked-cases','/verification-costs/overview','/verification-costs/config','/ai/regulatory-feed','/infrastructure/health'];
   // Public, read-only menu settings (which groups to show); mounted before sign-in checks.
   mountUiSettings(app);
   app.use('/api/auth',authRoutes(),googleAuthRoutes());
@@ -374,8 +374,6 @@ async function startServer() {
       (req.method==='GET'&&/^\/rooms(\/[a-z0-9-]{1,40}\/(messages|stream))?$/.test(req.path))||
       (req.method==='POST'&&/^\/rooms\/[a-z0-9-]{1,40}\/messages$/.test(req.path))||
       (req.method==='GET'&&/^\/v1\/maps\/evidence\/[A-Za-z0-9_-]+(\/image)?$/.test(req.path))||
-      // Read-only route lights for the sample queue: the same made-up claims /state already shows.
-      (req.method==='GET'&&(['/v1/claim-routing/overview','/v1/claim-routing/catalogue'].includes(req.path)||/^\/v1\/claim-routing\/claims\/[A-Za-z0-9_-]{1,64}$/.test(req.path)))||
       (req.method==='POST'&&/^\/v1\/claims\/[A-Za-z0-9_-]{1,64}\/address-verification$/.test(req.path)));
     if(visitorSample){
       // Visitors always act as the shared fictional demo tenant: tenant and role headers are ignored.
