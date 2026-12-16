@@ -72,6 +72,10 @@ export function insurerModeProblems(env: NodeJS.ProcessEnv = process.env): strin
   if (secret.length < 32 || WEAK_SECRET.test(secret) || new Set(secret).size < 10) out.push('NAHASHIELD_AUTH_SECRET is missing or weak. Set a random value of at least 32 characters, so sign-ins survive restarts and cannot be forged.');
   if (env.NODE_ENV !== 'production') out.push('NODE_ENV is not production. Insurer data runs on a production build only.');
   if (String(env.NAHASHIELD_SAMPLE_ROLES ?? '').trim().toLowerCase() === 'on') out.push('NAHASHIELD_SAMPLE_ROLES=on. Shared sample accounts are never allowed next to insurer data.');
+  // Evidence originals, investigations and look-back jobs are kept in files under this folder. On a
+  // host without a persistent disk they vanish on every deploy and restart (16 Dec 2026 staging
+  // rehearsal), so insurer mode needs the folder named explicitly: the persistent disk's mount path.
+  if (!String(env.NAHASHIELD_DATA_DIR ?? '').trim().startsWith('/')) out.push('NAHASHIELD_DATA_DIR is not set to an absolute path. Attach a persistent disk and set NAHASHIELD_DATA_DIR to its mount path (render.insurer.yaml: /var/data); without it, evidence originals and investigations are lost on every deploy.');
   return out;
 }
 

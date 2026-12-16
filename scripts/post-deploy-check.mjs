@@ -28,6 +28,12 @@ try {
   check('health answers 200 within 3 s', health.status === 200 && health.ms < 3000, `${health.status} in ${health.ms} ms`);
   check('runs on PostgreSQL (not a local file database)', health.json?.db_mode === 'postgres', `db_mode=${health.json?.db_mode}`);
   check('sign-in is on', health.json?.login_on === true);
+  // Evidence originals and investigations live on the data disk. Without a persistent disk they are
+  // erased by the next deploy (found in the 16 Dec 2026 staging rehearsal). CHECK_ALLOW_SAME_MOUNT=1
+  // is for a local rehearsal machine only, never for a real server.
+  const ds = health.json?.data_storage;
+  check('data folder is on a persistent disk (evidence originals survive deploys)', ds?.dir_set === true && (ds?.separate_mount === true || process.env.CHECK_ALLOW_SAME_MOUNT === '1'),
+    ds ? `dir_set=${ds.dir_set} separate_mount=${ds.separate_mount}${!ds.separate_mount && process.env.CHECK_ALLOW_SAME_MOUNT === '1' ? ' (allowed: local rehearsal)' : ''}` : 'not reported (older build)');
   check('hosting region is stated (NAHASHIELD_REGION)', health.json?.residency_region && health.json.residency_region !== 'not-stated', `region=${health.json?.residency_region}`);
 
   // 2. Security headers on the app shell.

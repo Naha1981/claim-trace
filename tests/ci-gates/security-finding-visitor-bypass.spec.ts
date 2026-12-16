@@ -43,7 +43,7 @@ test('A. an insurer-mode host starts only with its security controls, checked be
   const { assertEvaluationRelease } = await import('../../server/releasePolicy');
   assert.throws(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: 'live' }), /LIVE_DATA_RELEASE_BLOCKED/);
   assert.throws(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: 'insurer' }), /INSURER_MODE_NOT_SAFE/);
-  assert.doesNotThrow(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: 'insurer', DATABASE_URL: 'postgres://ct:pw@db.example.invalid:5432/ct?sslmode=verify-full', NAHASHIELD_LOGIN: 'on', NAHASHIELD_AUTH_SECRET: 'Synthetic-Zq8xR2mL5vT9kP3wN7hJ4bF6cY1dG0sA', NODE_ENV: 'production' }));
+  assert.doesNotThrow(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: 'insurer', DATABASE_URL: 'postgres://ct:pw@db.example.invalid:5432/ct?sslmode=verify-full', NAHASHIELD_LOGIN: 'on', NAHASHIELD_AUTH_SECRET: 'Synthetic-Zq8xR2mL5vT9kP3wN7hJ4bF6cY1dG0sA', NODE_ENV: 'production', NAHASHIELD_DATA_DIR: '/var/data' }));
 });
 
 test('B. in insurer mode an anonymous request gets a fresh visitor workspace, never an insurer workspace or the shared store', async () => {

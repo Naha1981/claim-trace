@@ -1,8 +1,10 @@
 // Kill switch + incident log, executing docs/false-flag-incident-response.md
-// (Thabiso's spec 1 section 3). Sample data only. The kill switch disables
-// a rule, model, agent or integration in memory; the incident log records the
-// response workflow steps with hash-chained entries. Notifications are
-// recorded, never sent (no external contact).
+// (Thabiso's spec 1 section 3). The kill switch disables a rule, model, agent or
+// integration; the incident log records the response workflow steps with
+// hash-chained entries. Notifications are recorded, never sent (no external contact).
+// Saved state (16 Dec 2026 staging rehearsal): switches, incidents and the audit chain are
+// saved after every change (initIncidentPersistence; a PostgreSQL app_state row on an insurer
+// server), so a restart or deploy never quietly re-enables a rule someone switched off.
 
 import express from 'express';
 import { createHash, randomUUID } from 'node:crypto';
@@ -10,6 +12,7 @@ import { accessOf, DEMO_ROLE_MAP, type Access, type SpecRole } from './rbacMatri
 import { authUserOf } from './auth';
 import { RULE_IDS } from '../src/lib/engine/collisionRules';
 import { LOG_CAPS, pushBounded } from './boundedLog';
+import { quarantineState, readState, stateExists, writeState } from './stateDb';
 
 type Severity = 'S1' | 'S2' | 'S3' | 'S4';
 type KillTargetType = 'rule' | 'model' | 'agent' | 'integration';
@@ -90,8 +93,35 @@ const switchMessage = (type: string, id: string) => enforced(type, id)
   ? `${type} ${id} is disabled. The collision rules skip it until a human re-enables it.`
   : `${type} ${id} is recorded as disabled, but no ClaimTrace engine checks this id yet, so nothing has been stopped automatically. Stop it by hand. Enforced today: ${ENFORCED_TARGETS}`;
 
+let persistFile: string | null = null;
+interface IncidentSnapshot { version: 1; seq: number; auditSeq: number; switches: KillSwitch[]; incidents: Incident[]; audit: AuditEntry[] }
+/** Load the saved state (if any) and save after every change from now on. */
+export function initIncidentPersistence(file: string): void {
+  persistFile = file;
+  if (!stateExists(file)) return;
+  try {
+    const snap = JSON.parse(readState(file) ?? '') as IncidentSnapshot;
+    if (snap.version !== 1 || !Array.isArray(snap.switches) || !Array.isArray(snap.incidents) || !Array.isArray(snap.audit)) throw new Error('bad snapshot');
+    if (!incidentChainValid(snap.audit)) throw new Error('audit chain does not verify');
+    resetIncidentStore();
+    for (const k of snap.switches) switches.set(switchKey(k.tenant_id, k.target_type, k.target_id), k);
+    for (const i of snap.incidents) incidents.set(i.incident_id, i);
+    pushBounded(auditLog, auditCap, ...snap.audit);
+    seq = snap.seq; auditSeq = snap.auditSeq;
+  } catch (e) {
+    quarantineState(file);
+    console.error(`[incidents] saved state at ${file} was unreadable and was quarantined: ${(e as Error).message}`);
+  }
+}
+export function disableIncidentPersistence(): void { persistFile = null; }
+function persist(): void {
+  if (persistFile) writeState(persistFile, JSON.stringify({ version: 1, seq, auditSeq, switches: [...switches.values()], incidents: [...incidents.values()], audit: auditLog } satisfies IncidentSnapshot));
+}
+
 export function incidentControlRoutes(): express.Router {
   const r = express.Router();
+  // Every change is saved once its reply has gone out (unchanged state is not rewritten).
+  r.use((req, res, next) => { if (req.method !== 'GET' && req.method !== 'HEAD') res.on('finish', persist); next(); });
   r.use((req, res, next) => { res.setHeader('x-request-id', String(req.headers['x-request-id'] ?? `req_${randomUUID()}`)); next(); });
 
   const needKillSwitchRight = (req: express.Request, res: express.Response): { role: SpecRole; tenant_id: string; user_id: string } | null => {

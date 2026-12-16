@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { call, loadState, PASSWORD } from '../phase2/lib.mjs';
 
 const h = (v) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
+const BASE = process.env.P2_BASE;
 const S = loadState();
 const out = { base: process.env.P2_BASE, tenants: {} };
 
@@ -48,6 +49,27 @@ for (const [key, T] of Object.entries(S.tenants)) {
     detail.push({ id, detail: h(strip(d)), audit_n: (a?.data ?? a?.entries ?? a?.items ?? []).length });
   }
   f.claim_detail = detail;
+
+  // Evidence originals: the SHA-256 of the bytes actually served. Proves the files survive a redeploy
+  // (the web service has no disk of its own), a rollback and a database restore.
+  const ev = [];
+  for (const id of T.ids?.evidence ?? []) {
+    const r = await fetch(`${BASE}/api/vault/evidence/${id}/original`, { headers: { authorization: `Bearer ${inv}`, origin: BASE } });
+    const b = Buffer.from(await r.arrayBuffer());
+    ev.push([id, r.status, r.status === 200 ? createHash('sha256').update(b).digest('hex').slice(0, 16) : null]);
+  }
+  f.evidence_originals = ev;
+
+  // One of each other stored record type the seed created: present, same content.
+  // Hash the stored fields only: read-time extras (request ids, the live analysis, the read audit
+  // trail that each read itself adds to) change on every read.
+  const VOLATILE = new Set(['request_id', 'served_at', 'analysis', 'audit', 'source_revision', 'generated_at']);
+  const obj = async (path, as = admin) => { const r = await call('GET', path, { token: as }); const j = r.json ? JSON.parse(JSON.stringify(r.json, (k, v) => (VOLATILE.has(k) ? undefined : v))) : null; return [r.status, h(j)]; };
+  f.records = {
+    recovery: T.ids?.recovery ? await obj(`/api/v1/recovery-cases/${T.ids.recovery}`, tok.head_of_recoveries ?? admin) : null,
+    incident: T.ids?.incident ? await obj(`/api/ops/incidents/${T.ids.incident}`) : null,
+    investigation: T.ids?.investigation ? await obj(`/api/forensic-desk/investigations/${T.ids.investigation}`) : null,
+  };
   out.tenants[key] = f;
 }
 console.log(JSON.stringify(out, null, 1));

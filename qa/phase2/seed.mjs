@@ -60,11 +60,12 @@ for (const t of FIX.tenants) {
   const n = await call('POST', `/api/v1/claims/${firstV1}/notes`, { token: T.users.claims_manager.token, body: { note_type: 'general', content: `Synthetic note for ${key}` } });
   note(n.status < 300, `${key}: note on v1 claim`, `${n.status} ${n.text.slice(0, 120)}`);
 
-  // 6. Two originals into the vault for the first claim (admin), so evidence download can be tested.
+  // 6. Two originals into the vault for the first claim, so evidence download can be tested. Added by
+  //    the investigator: since F-11 an insurer admin may view evidence but not add it.
   T.ids.evidence = [];
   for (const e of FIX.evidence.filter((x) => x.claim_id === claims[0].claim_id).slice(0, 2)) {
     const doc = Buffer.from(`%PDF-1.4\n% ${e.evidence_id} synthetic document for ${e.claim_id}. No real person. TENANT-MARKER-${key.toUpperCase()}\n%%EOF\n`);
-    const ing = await call('POST', '/api/vault/ingest', { token: admin, body: { filename: `${e.evidence_id}.pdf`, content_base64: doc.toString('base64'), case_ref: e.claim_id, title: `${e.evidence_type} (synthetic)`, evidence_tag: 'Inference' } });
+    const ing = await call('POST', '/api/vault/ingest', { token: T.users.investigator?.token ?? admin, body: { filename: `${e.evidence_id}.pdf`, content_base64: doc.toString('base64'), case_ref: e.claim_id, title: `${e.evidence_type} (synthetic)`, evidence_tag: 'Inference' } });
     note(ing.status === 201, `${key}: vault original ${e.evidence_id}`, `${ing.status} ${ing.status === 201 ? '' : ing.text.slice(0, 120)}`);
     if (ing.json?.item?.evidence_id) T.ids.evidence.push(ing.json.item.evidence_id);
   }

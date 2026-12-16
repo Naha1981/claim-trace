@@ -18,7 +18,7 @@
 # - Optional AI drafts: add CLAIMTRACE_MODEL_MODE=cloud_api, CLAIMTRACE_AI_API_URL,
 #   CLAIMTRACE_AI_API_KEY and CLAIMTRACE_AI_MODEL in Environment. ID numbers, phone
 #   numbers, emails and bank account numbers are removed before any prompt leaves.
-# - Exactly one instance (docs/adr/ADR-006).
+# - Exactly one instance (docs/adr/ADR-006). The persistent disk below enforces it.
 # Handover checklist: docs/SHIPPING_CHECKLIST.md.
 services:
   - type: web
@@ -29,7 +29,18 @@ services:
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: false
+    # Evidence originals, investigations, look-back jobs and the other file stores live here. Without
+    # a persistent disk Render erases them on every deploy and restart (proved in the 16 Dec 2026
+    # staging rehearsal). One disk means one instance, which ADR-006 requires anyway. Render takes a
+    # snapshot of the disk every 24 hours and keeps it for 7 days (render.com/docs/disks). Deploys
+    # stop the old instance before starting the new one: a few seconds of downtime per deploy.
+    disk:
+      name: claimtrace-insurer-data
+      mountPath: /var/data
+      sizeGB: 10
     envVars:
+      - key: NAHASHIELD_DATA_DIR
+        value: /var/data
       - key: NODE_VERSION
         value: "24.13.0"
       - key: NODE_ENV

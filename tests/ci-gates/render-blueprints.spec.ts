@@ -57,3 +57,13 @@ test('render.insurer.yaml puts the insurer database on a paid plan with backups,
   assert.match(db, /^    plan: (basic|pro|accelerated)-[0-9]+(mb|gb)$/m, 'a paid Postgres plan (automated backups, point-in-time recovery)');
   assert.match(db, /^    diskSizeGB: [1-9][0-9]*$/m, 'storage set explicitly');
 });
+
+test('insurer blueprint: a persistent disk holds the data folder (evidence originals survive deploys)', () => {
+  // 16 Dec 2026 staging rehearsal: without a disk a plain redeploy erased every evidence original
+  // and investigation. The disk mount path and NAHASHIELD_DATA_DIR must be the same folder.
+  const y = fs.readFileSync('render.insurer.yaml', 'utf8');
+  const mount = /\n    disk:\n      name: [\w-]+\n      mountPath: (\/[\w/-]+)\n      sizeGB: (\d+)/.exec(y);
+  assert.ok(mount, 'the claimtrace-insurer web service has a disk');
+  assert.ok(Number(mount[2]) >= 1);
+  assert.match(y, new RegExp(`- key: NAHASHIELD_DATA_DIR\\n        value: ${mount[1].replace(/\//g, '\\/')}\\n`), 'NAHASHIELD_DATA_DIR points at the disk');
+});
