@@ -491,6 +491,8 @@ SSRF and XXE modules need an outside callback server. Both must be run from a no
 **Keyboard (`qa/a11y/keyboard-walk.mjs`, build `a5db210`).** Signed in with the keyboard only. Tab stops:
 sign-in page 6, main screen 40, claim screen 60. 0 unnamed controls, 0 missing focus rings, no traps.
 
+**Full test suite at `a5db210`:** 2,781 tests, 2,774 pass, 0 fail, 7 skipped. Release gates 472 of 472.
+
 **Re-score: 88 / 100**
 
 | Area | Addendum 6 | Now | Why |
