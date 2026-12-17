@@ -158,7 +158,7 @@
     "scripts/unslop-audit.mjs": "452746e877489930fd5acaafcb1a27becf7de9636422e89f0ebb56d20385d0e0",
     "scripts/verify-research-browser.mjs": "bee67e17e35c1dd78dd6ec0a122c135ed7e0f6d44e61177774f8b094c3b7e751",
     "scripts/voice-command-verify.cjs": "1341fb34270f18871562ff3e19b78e46a26b1a34728056b0f2285e7d50bd709c",
-    "server.ts": "e2de6e749a0ca3076c015282770f2aae9cdad01ee4382b318075da905083c6a1",
+    "server.ts": "b94a3e12002ce42def7a77306ca1af2abba3374d7d22286db60125b70071d00b",
     "server/activityAnalytics.ts": "01c98a9636ec650b89e764342a880bc491ba56dc5f21de3d89286a494d0f47f3",
     "server/addressProviders.ts": "34137e348416d4fd73c0149f909ba370d955431085f3b3c5efafe8c172715d3c",
     "server/addressReport.ts": "f6cc9ef1646d6a48f4e4ef6a83df6be33e97879b97b6075aba8292823258b661",

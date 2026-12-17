@@ -14,9 +14,9 @@
     {
       "manifest": "package.json",
       "lockfile": "package-lock.json",
-      "manifest_sha256": "cdfdf23321533f44c37dfe5dc16e68313e1dadb8a02161083af5fbed95243ccf",
-      "lockfile_sha256": "0aa3c84d945aaca143c538e9b5494b5a710e2a41a6aed22530502fbea37bd22b",
-      "package_records": 886,
+      "manifest_sha256": "989c7294efd63cc0a6e3dfec0610bb738ba5e94103b4735368cb01b566d9898a",
+      "lockfile_sha256": "011fe79194007e8e0540c9ce6bae3e05a6cb5e48db47738277096af32b9201f4",
+      "package_records": 893,
       "dependencies": [
         {
           "name": "@electric-sql/pglite",
@@ -107,6 +107,15 @@
           "license": "MIT",
           "resolved": "https://registry.npmjs.org/@types/adm-zip/-/adm-zip-0.5.8.tgz",
           "integrity": "sha512-RVVH7QvZYbN+ihqZ4kX/dMiowf6o+Jk1fNwiSdx0NahBJLU787zkULhGhJM8mf/obmLGmgdMM0bXsQTmyfbR7Q=="
+        },
+        {
+          "name": "@types/compression",
+          "section": "dependencies",
+          "requested": "1.8.1",
+          "version": "1.8.1",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/@types/compression/-/compression-1.8.1.tgz",
+          "integrity": "sha512-kCFuWS0ebDbmxs0AXYn6e2r2nrGAb5KwQhknjSPSPgJcGd8+HVSILlUyFhGqML2gk39HcG7D1ydW9/qpYkN00Q=="
         },
         {
           "name": "@types/d3",
@@ -224,6 +233,15 @@
           "license": "MIT",
           "resolved": "https://registry.npmjs.org/canvas/-/canvas-3.2.3.tgz",
           "integrity": "sha512-PzE5nJZPz72YUAfo8oTp0u3fqqY7IzlTubneAihqDYAUcBk7ryeCmBbdJBEdaH0bptSOe2VT2Zwcb3UaFyaSWw=="
+        },
+        {
+          "name": "compression",
+          "section": "dependencies",
+          "requested": "1.8.2",
+          "version": "1.8.2",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/compression/-/compression-1.8.2.tgz",
+          "integrity": "sha512-o8vI5RE5A6EVVOd9o41jKp41aJom+QTEO/Bx8MYNjexMo/Bv2WOjUfZr+aL0WnYSgymUy6zeguqLTsIhV0gMvQ=="
         },
         {
           "name": "d3",

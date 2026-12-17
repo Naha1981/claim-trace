@@ -27,6 +27,7 @@ import {userRateLimit} from './server/userRateLimit';
 import { refuseEvidenceWrite } from './server/evidenceWriteGate';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes,initRecoveryPersistence} from './server/recoveryApi';
+import {responseCompression} from './server/responseCompression';
 import {workspaceApiRoutes, initWorkspacePersistence, workspaceStore} from './server/workspaceApi';
 import { claimRoutingRoutes, initClaimRoutingPersistence, initClaimRoutingStore } from './server/claimRouting';
 import {agentsApiRoutes, initAgentsPersistence, roomBridgeReply} from './server/agentsApi';
@@ -324,6 +325,7 @@ async function startServer() {
   guardAsyncRoutes(app);
   app.disable('x-powered-by');
   app.set('trust proxy',1);
+  app.use(responseCompression());
   app.use((_req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin'); next(); });
   app.use(hsts());
   // Phase 2 F-16: the built app gets the full script policy (inline blocks allowed by fingerprint
