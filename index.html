@@ -47,15 +47,20 @@
         }
         /* After the last try, never leave a frozen splash: say so, and offer a plain reload link.
            Plain DOM only (the app's own retry button needs React, which is what did not load).
+           Covers both first paints: the static block below (data-ct-static-boot) and the copy the
+           server renders in its place on /, /claims and the other main addresses. Never touches the
+           page once React has mounted (React marks #root with a __reactContainer key).
            The listener is added here, not as an onclick attribute, which the security policy blocks. */
+        function mounted(){var r=document.getElementById('root');if(!r)return false;for(var k in r)if(k.indexOf('__reactContainer')===0)return true;return false}
         function giveUp(){
           try{
-            var box=document.querySelector('#root [data-ct-static-boot]');
-            if(!box){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',giveUp);return;}
-            if(box.getAttribute('data-ct-boot-failed'))return;
+            if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',giveUp);return;}
+            var root=document.getElementById('root');
+            var box=root&&!mounted()&&(root.querySelector('[data-ct-static-boot]')||root.querySelector('.ct-boot'));
+            if(!box||box.getAttribute('data-ct-boot-failed'))return;
             box.setAttribute('data-ct-boot-failed','1');
             var bar=box.querySelector('.ct-boot-bar');if(bar)bar.parentNode.removeChild(bar);
-            var m=document.getElementById('ct-boot-msg');if(!m)return;
+            var m=box.querySelector('.ct-boot-msg');if(!m)return;
             m.textContent='ClaimTrace did not finish loading. ';
             var a=document.createElement('a');a.href=location.href;a.textContent='Reload';
             a.addEventListener('click',function(e){e.preventDefault();location.reload()});
@@ -65,7 +70,7 @@
         /* Only the app's own files: a blocked third-party script (Google sign-in, maps) must never reload the page. */
         function own(u){try{return new URL(u,location.href).origin===location.origin}catch(e){return false}}
         window.addEventListener('error',function(e){var t=e.target;if(t&&((t.tagName==='SCRIPT'&&own(t.src))||(t.tagName==='LINK'&&(t.rel==='stylesheet'||t.rel==='modulepreload')&&own(t.href))))retry();},true);
-        window.addEventListener('load',function(){setTimeout(function(){try{if(document.querySelector('#root [data-ct-static-boot]')===null)sessionStorage.removeItem(KEY)}catch(e){}},20000)});
+        window.addEventListener('load',function(){setTimeout(function(){try{if(mounted())sessionStorage.removeItem(KEY)}catch(e){}},20000)});
       })();
     </script>
   </head>
