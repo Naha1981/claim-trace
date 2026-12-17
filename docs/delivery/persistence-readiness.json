@@ -283,12 +283,12 @@
       "source_paths": [
         "server/recoveryApi.ts"
       ],
-      "medium": "process_memory",
-      "location_expression": "Module-local state",
-      "read_path": "Routes/functions read cases/idempotency.",
-      "write_path": "Mutates cases/idempotency in this process.",
-      "restart_behavior": "No durable backing observed in these modules; restart discards current records.",
-      "cross_process_behavior": "Other replicas cannot observe these records; no cross-process canonical event/lease.",
+      "medium": "app_state_snapshot",
+      "location_expression": "stateDb key for recovery (PostgreSQL app_state row on an insurer server; file under the data folder otherwise)",
+      "read_path": "Loaded once at start-up by initRecoveryPersistence into module maps; routes read the maps.",
+      "write_path": "Routes mutate the maps; the whole snapshot is written after each completed change (16 Dec 2026, commit 83ed5b1).",
+      "restart_behavior": "Survives restart and redeploy (server/restartSurvival.test.ts; staging rehearsal 16 Dec 2026 IDENTICAL). An unreadable snapshot is quarantined, not silently replaced.",
+      "cross_process_behavior": "Single instance only: a second replica would overwrite the whole snapshot. Not migrated to the proposed tables.",
       "proposed_tables": [
         "recovery_cases",
         "recovery_receipts",
