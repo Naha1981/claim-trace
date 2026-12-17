@@ -73,48 +73,63 @@ export function getSaPublicHolidays(year: number): Set<string> {
   return holidays;
 }
 
+// Speed (17 Dec 2026 load test): these used to rebuild the year's holiday list for every day checked and
+// walk Date objects, which froze Home and "Needs your OK" for 4.5 s on a 7,000-claim book. Days are now
+// plain UTC day numbers and each year's holidays are worked out once. Same answers
+// (src/lib/engine/timers.speed.test.ts compares them with the original day-by-day method).
+const DAY_MS = 86_400_000;
+const holidayDayNumbers = new Set<number>();
+const holidayYearsDone = new Set<number>();
+
+function ensureHolidayYear(year: number): void {
+  if (holidayYearsDone.has(year)) return;
+  for (const key of getSaPublicHolidays(year)) holidayDayNumbers.add(Date.parse(key + 'T00:00:00Z') / DAY_MS);
+  holidayYearsDone.add(year);
+}
+
+/** UTC day number (days since 1970-01-01) of the calendar day an instant falls on. */
+function utcDayNumber(date: Date): number {
+  return Math.floor(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) / DAY_MS);
+}
+
+function ensureHolidayRange(fromDay: number, toDay: number): void {
+  const y0 = new Date(fromDay * DAY_MS).getUTCFullYear();
+  const y1 = new Date(toDay * DAY_MS).getUTCFullYear();
+  for (let y = y0; y <= y1; y++) ensureHolidayYear(y);
+}
+
+/** Business day test on a day number; the caller has loaded the holidays for its year. */
+function isBusinessDayNumber(day: number): boolean {
+  const weekday = (day + 4) % 7; // 1970-01-01 was a Thursday
+  if (weekday === 0 || weekday === 6) return false;
+  return !holidayDayNumbers.has(day);
+}
+
 export function isSaBusinessDay(date: Date): boolean {
-  const day = date.getUTCDay();
-  if (day === 0 || day === 6) return false;
-  const holidays = getSaPublicHolidays(date.getUTCFullYear());
-  return !holidays.has(toUtcDateKey(date));
+  const day = utcDayNumber(date);
+  ensureHolidayYear(date.getUTCFullYear());
+  return isBusinessDayNumber(day);
 }
 
 export function addSaBusinessDays(startIso: string, businessDays: number): Date {
-  const start = new Date(startIso);
-  let cursor = new Date(
-    Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate()),
-  );
+  let day = utcDayNumber(new Date(startIso));
   let remaining = businessDays;
-
+  // Holidays are loaded a year ahead at a time; a run of business days never needs more than that.
+  ensureHolidayRange(day, day + 400 + businessDays * 2);
   while (remaining > 0) {
-    cursor = addDaysUtc(cursor, 1);
-    if (isSaBusinessDay(cursor)) {
-      remaining -= 1;
-    }
+    day += 1;
+    if (isBusinessDayNumber(day)) remaining -= 1;
   }
-  return cursor;
+  return new Date(day * DAY_MS);
 }
 
 export function countSaBusinessDaysBetween(startIso: string, endIso: string): number {
-  const start = new Date(startIso);
-  const end = new Date(endIso);
-  let cursor = new Date(
-    Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate()),
-  );
-  const endDay = new Date(
-    Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate()),
-  );
-
-  if (endDay <= cursor) return 0;
-
+  const startDay = utcDayNumber(new Date(startIso));
+  const endDay = utcDayNumber(new Date(endIso));
+  if (endDay <= startDay) return 0;
+  ensureHolidayRange(startDay, endDay);
   let count = 0;
-  while (cursor < endDay) {
-    cursor = addDaysUtc(cursor, 1);
-    if (isSaBusinessDay(cursor)) {
-      count += 1;
-    }
-  }
+  for (let day = startDay + 1; day <= endDay; day++) if (isBusinessDayNumber(day)) count += 1;
   return count;
 }
 

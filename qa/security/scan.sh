@@ -17,7 +17,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$OUT"
 SPEC="$OUT/openapi.json"
 sed "s#http://127.0.0.1:3400#$BASE#" "$HERE/claimtrace-api.openapi.json" > "$SPEC"
-MODULES=${MODULES:-"backup,brute_login_form,buster,cookieflags,crlf,csp,csrf,exec,file,htaccess,http_headers,https_redirect,methods,permanentxss,redirect,sql,ssrf,timesql,upload,xss,xxe"}
+# ssrf and xxe need Wapiti's outside callback server (they crash where it cannot be reached);
+# add them back with MODULES=... on a machine with normal internet access.
+MODULES=${MODULES:-"backup,brute_login_form,buster,cookieflags,crlf,csp,csrf,exec,file,htaccess,http_headers,https_redirect,methods,permanentxss,redirect,sql,timesql,upload,xss"}
 common=(--flush-session --scope folder -m "$MODULES" --max-scan-time "${MAX_SCAN:-900}" --max-attack-time "${MAX_ATTACK:-120}" -t 15 -f json --tasks 4)
 echo "== signed out"
 "$WAPITI" -u "$BASE/" --swagger "$SPEC" "${common[@]}" -H "Origin: $BASE" -o "$OUT/signed-out.json" > "$OUT/signed-out.log" 2>&1 || true
