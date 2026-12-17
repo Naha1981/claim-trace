@@ -1,10 +1,10 @@
 {
  "base": "http://127.0.0.1:3400",
- "at": "2026-12-17T06:37:47.080Z",
+ "at": "2026-12-17T07:49:43.747Z",
  "results": {
   "/ blocked: message and reload link after the last retry": {
    "pass": true,
-   "shown_after_ms": 10032,
+   "shown_after_ms": 10167,
    "page_loads": 3,
    "splash": "server",
    "text": "ClaimTrace did not finish loading. Reload",
@@ -29,11 +29,11 @@
   },
   "/ blocked: after the fault clears, the reload link opens the app": {
    "pass": true,
-   "ms": 81
+   "ms": 133
   },
   "/executive blocked: message and reload link after the last retry": {
    "pass": true,
-   "shown_after_ms": 10006,
+   "shown_after_ms": 10012,
    "page_loads": 3,
    "splash": "static",
    "text": "ClaimTrace did not finish loading. Reload",
@@ -58,11 +58,11 @@
   },
   "/executive blocked: after the fault clears, the reload link opens the app": {
    "pass": true,
-   "ms": 87
+   "ms": 75
   },
   "/ 500: message and reload link after the last retry": {
    "pass": true,
-   "shown_after_ms": 10001,
+   "shown_after_ms": 10018,
    "page_loads": 3,
    "splash": "server",
    "text": "ClaimTrace did not finish loading. Reload",
@@ -91,7 +91,7 @@
   },
   "/executive 500: message and reload link after the last retry": {
    "pass": true,
-   "shown_after_ms": 10020,
+   "shown_after_ms": 9986,
    "page_loads": 3,
    "splash": "static",
    "text": "ClaimTrace did not finish loading. Reload",
@@ -116,14 +116,43 @@
   },
   "/executive 500: after the fault clears, the reload link opens the app": {
    "pass": true,
-   "ms": 86
+   "ms": 56
+  },
+  "/ main script blocked: message and reload link after the last retry": {
+   "pass": true,
+   "shown_after_ms": 10482,
+   "page_loads": 3,
+   "splash": "server",
+   "text": "ClaimTrace did not finish loading. Reload",
+   "link": {
+    "text": "Reload",
+    "href": "http://127.0.0.1:3400/"
+   },
+   "bar": false,
+   "react_mounted": false
+  },
+  "/ main script blocked: reload link reloads, message back while still failing": {
+   "pass": true,
+   "page_loads": 4,
+   "splash": "server",
+   "text": "ClaimTrace did not finish loading. Reload",
+   "link": {
+    "text": "Reload",
+    "href": "http://127.0.0.1:3400/"
+   },
+   "bar": false,
+   "react_mounted": false
+  },
+  "/ main script blocked: after the fault clears, the reload link opens the app": {
+   "pass": true,
+   "ms": 76
   },
   "normal load reaches the app in under 2 s, no retries": {
    "pass": true,
    "ms": [
-    117,
-    115,
-    108
+    114,
+    113,
+    106
    ]
   }
  }

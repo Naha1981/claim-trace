@@ -125,7 +125,7 @@ function replay(errorsPerLoad: number, until = 60_000, recoverAt = Infinity) {
   };
   load();
   while (t <= until) {
-    if (shownAt === null && current!.msg.textContent.startsWith('ClaimTrace did not finish loading.')) shownAt = t;
+    if (shownAt === null && String(current!.msg.textContent).startsWith('ClaimTrace did not finish loading.')) shownAt = t;
     const next = timers.sort((a, b) => a.at - b.at).shift();
     if (!next) break;
     t = next.at; next.fn();
