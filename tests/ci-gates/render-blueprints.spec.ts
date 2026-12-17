@@ -54,7 +54,10 @@ test('render.insurer.yaml puts the insurer database on a paid plan with backups,
   const db = s.slice(s.indexOf('\ndatabases:'));
   assert.ok(db.length > 20, 'the blueprint declares its database');
   assert.doesNotMatch(db, /^    plan: free$/m, 'no free database for insurer data');
-  assert.match(db, /^    plan: (basic|pro|accelerated)-[0-9]+(mb|gb)$/m, 'a paid Postgres plan (automated backups, point-in-time recovery)');
+  // Current Render plan IDs (render.com/docs/blueprint-spec, Dec 2026): 0.1c-256mb and up are paid;
+  // legacy names such as basic-1gb are not listed for new databases.
+  assert.match(db, /^    plan: [0-9.]+c-[0-9]+(mb|g)$/m, 'a paid Postgres plan by its current ID (automated backups, point-in-time recovery)');
+  assert.match(db, /^    postgresMajorVersion: "1[67]"$/m, 'a PostgreSQL version CI tests (Render defaults to 18)');
   assert.match(db, /^    diskSizeGB: [1-9][0-9]*$/m, 'storage set explicitly');
 });
 
@@ -66,4 +69,17 @@ test('insurer blueprint: a persistent disk holds the data folder (evidence origi
   assert.ok(mount, 'the claimtrace-insurer web service has a disk');
   assert.ok(Number(mount[2]) >= 1);
   assert.match(y, new RegExp(`- key: NAHASHIELD_DATA_DIR\\n        value: ${mount[1].replace(/\//g, '\\/')}\\n`), 'NAHASHIELD_DATA_DIR points at the disk');
+});
+
+// 17 Dec 2026 load test and Render docs review: the insurer web service needs 1 CPU / 2 GB (100 staff peaked
+// at 409 MB of the 512 MB plan), and both resources must sit in Frankfurt (Render's default is Oregon).
+test('insurer blueprint: sized from the load test, both resources in Frankfurt', () => {
+  const y = fs.readFileSync('render.insurer.yaml', 'utf8');
+  const web = y.slice(0, y.indexOf('\ndatabases:'));
+  const db = y.slice(y.indexOf('\ndatabases:'));
+  const ram = /^    plan: ([0-9.]+)c-([0-9]+)(mb|g)$/m.exec(web);
+  assert.ok(ram, 'the web service names a current plan ID');
+  assert.ok((ram[3] === 'g' ? Number(ram[2]) * 1024 : Number(ram[2])) >= 2048, `at least 2 GB (got ${ram[0].trim()})`);
+  assert.match(web, /^    region: frankfurt$/m);
+  assert.match(db, /^    region: frankfurt$/m);
 });

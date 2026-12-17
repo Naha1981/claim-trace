@@ -1,0 +1,78 @@
+{
+ "vus": 100,
+ "duration_s": 62,
+ "think_ms": 1000,
+ "requests": 5851,
+ "rps": 95.1,
+ "errors": 0,
+ "error_rate": 0,
+ "p50_ms": 14,
+ "p95_ms": 88,
+ "p99_ms": 203,
+ "max_ms": 533,
+ "per_action": {
+  "claim detail": {
+   "n": 1123,
+   "p50_ms": 5,
+   "p95_ms": 71,
+   "max_ms": 367,
+   "avg_kb": 1,
+   "errors": {},
+   "refused_by_role": 0
+  },
+  "claims list": {
+   "n": 1172,
+   "p50_ms": 7,
+   "p95_ms": 71,
+   "max_ms": 380,
+   "avg_kb": 10,
+   "errors": {},
+   "refused_by_role": 0
+  },
+  "add note (write)": {
+   "n": 473,
+   "p50_ms": 8,
+   "p95_ms": 78,
+   "max_ms": 344,
+   "avg_kb": 1,
+   "errors": {},
+   "refused_by_role": 47
+  },
+  "queue (/api/state)": {
+   "n": 1771,
+   "p50_ms": 30,
+   "p95_ms": 91,
+   "max_ms": 370,
+   "avg_kb": 1401,
+   "errors": {},
+   "refused_by_role": 0
+  },
+  "claim audit": {
+   "n": 607,
+   "p50_ms": 7,
+   "p95_ms": 76,
+   "max_ms": 403,
+   "avg_kb": 0,
+   "errors": {},
+   "refused_by_role": 65
+  },
+  "network leads": {
+   "n": 500,
+   "p50_ms": 8,
+   "p95_ms": 189,
+   "max_ms": 533,
+   "avg_kb": 0,
+   "errors": {},
+   "refused_by_role": 47
+  },
+  "incidents": {
+   "n": 205,
+   "p50_ms": 14,
+   "p95_ms": 135,
+   "max_ms": 322,
+   "avg_kb": 0,
+   "errors": {},
+   "refused_by_role": 0
+  }
+ }
+}

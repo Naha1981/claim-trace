@@ -153,8 +153,10 @@ app account (`NOSUPERUSER NOBYPASSRLS`), `CLAIMTRACE_DATA_MODE=insurer`, `NODE_E
 - 30 features are marked "Works on sample data; unlocked for yours". On an insurer service they read only
   that insurer's records and start empty. They have not yet been checked one by one on insurer data.
 - No independent penetration test or outside security review yet. No insurer has signed off the rules.
-- The insurer blueprint uses a paid database (`basic-1gb`, about $19 a month plus storage) and a 10 GB
-  disk (about $2.50 a month), on top of the `starter` web service. The sample site keeps the free plan.
+- Hosting cost for one insurer (render.com/pricing, Dec 2026), all in Frankfurt: web service `1c-2g`
+  (1 CPU, 2 GB, $25 a month; the 512 MB plan peaked at 80% in the 100-user load test), database
+  `0.5c-1g` (PostgreSQL 17, $19 a month plus about $3 for 10 GB storage) and a 10 GB disk (about
+  $2.50 a month at $0.25/GB): about $50 a month. The sample site keeps the free plan.
 - Five moderate advisories remain, all one `glob` issue (GHSA-c6wh-w8c3-cv3g) inside the Excel library's
   zip writer (`exceljs` > `archiver` > `archiver-utils` > `glob` 7). Not reachable: ClaimTrace's Excel
   export only adds in-memory entries (`append`, `file`); the vulnerable `glob` call sits behind

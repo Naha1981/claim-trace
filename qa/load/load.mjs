@@ -15,6 +15,8 @@ async function req(method, p, token, body) {
   const t0 = performance.now();
   const headers = { origin: BASE, authorization: `Bearer ${token}` };
   if (body !== undefined) headers['content-type'] = 'application/json';
+  // ACCEPT_ENCODING=identity measures the server without compressed replies (the browser always asks for them).
+  if (process.env.ACCEPT_ENCODING) headers['accept-encoding'] = process.env.ACCEPT_ENCODING;
   if (method !== 'GET') headers['idempotency-key'] = randomUUID();
   try {
     const r = await fetch(BASE + p, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });

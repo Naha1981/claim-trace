@@ -162,5 +162,21 @@
   "F-42": {
     "status": "FIXED",
     "retest": "PASS 2026-12-16 (aaa1fe0): render.insurer.yaml database plan basic-1gb, diskSizeGB 10. regression: tests/ci-gates/render-blueprints.spec.ts (fails on the old yaml). Not yet created on Render (owner's account)"
+  },
+  "F-43": {
+    "status": "FIXED",
+    "retest": "PASS 2026-12-17 (4d4f95f): rerun 100 users 60 s on the staging rig: 5,851 requests, 0 errors (was 160 x 429). qa/load/results/2026-12-17_100users_after-F43.json. regression: server/perPersonRateLimit.test.ts (fails on the old code)"
+  },
+  "F-44": {
+    "status": "FIXED",
+    "retest": "PASS 2026-12-17 (d795d0f): live queue reply br, 58 KB on the wire instead of 2,847,986 bytes; sign-in reply not compressed; 100 users 0 errors; server CPU +4% (18.6 s vs 17.9 s per 30 s). regression: server/responseCompression.test.ts"
+  },
+  "F-45": {
+    "status": "FIXED",
+    "retest": "PASS 2026-12-17: Node 24.13.0 heap limit 368 MB with the new start flags (512 MB before); insurer plan 1c-2g. regression: tests/ci-gates/production-server.spec.ts (fails on the old start command under Node 24, as CI runs), render-blueprints.spec.ts"
+  },
+  "F-46": {
+    "status": "FIXED",
+    "retest": "PASS 2026-12-17: render.insurer.yaml region frankfurt (web and database), postgresMajorVersion 17, plan IDs from render.com/docs/blueprint-spec. regression: tests/ci-gates/render-blueprints.spec.ts. Not yet created on Render (owner's account)"
   }
 }

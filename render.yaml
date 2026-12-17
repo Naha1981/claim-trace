@@ -14,7 +14,7 @@ services:
   - type: web
     name: nahashield-web
     runtime: node
-    plan: starter
+    plan: 0.5c-512mb
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
