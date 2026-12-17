@@ -39,10 +39,27 @@
         function retry(){
           try{
             var now=Date.now(),hits=JSON.parse(sessionStorage.getItem(KEY)||'[]').filter(function(t){return now-t<180000});
-            if(hits.length>=GAPS.length)return;
+            if(hits.length>=GAPS.length){giveUp();return;}
             var gap=GAPS[hits.length];hits.push(now);sessionStorage.setItem(KEY,JSON.stringify(hits));
             var m=document.getElementById('ct-boot-msg');if(m)m.textContent='Waking the server. Trying again in '+Math.ceil(gap/1000)+' seconds.';
             setTimeout(function(){location.reload()},gap);
+          }catch(e){}
+        }
+        /* After the last try, never leave a frozen splash: say so, and offer a plain reload link.
+           Plain DOM only (the app's own retry button needs React, which is what did not load).
+           The listener is added here, not as an onclick attribute, which the security policy blocks. */
+        function giveUp(){
+          try{
+            var box=document.querySelector('#root [data-ct-static-boot]');
+            if(!box){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',giveUp);return;}
+            if(box.getAttribute('data-ct-boot-failed'))return;
+            box.setAttribute('data-ct-boot-failed','1');
+            var bar=box.querySelector('.ct-boot-bar');if(bar)bar.parentNode.removeChild(bar);
+            var m=document.getElementById('ct-boot-msg');if(!m)return;
+            m.textContent='ClaimTrace did not finish loading. ';
+            var a=document.createElement('a');a.href=location.href;a.textContent='Reload';
+            a.addEventListener('click',function(e){e.preventDefault();location.reload()});
+            m.appendChild(a);
           }catch(e){}
         }
         /* Only the app's own files: a blocked third-party script (Google sign-in, maps) must never reload the page. */
