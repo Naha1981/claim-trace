@@ -62,3 +62,21 @@ test('F-36 adding a connector needs sign-in', async () => {
     assert.ok(!JSON.stringify((await h.call('GET', '/profiles', 'ten_alpha')).body).includes('anon-feed'));
   } finally { h.close(); }
 });
+
+// F-36: a push that arrives at a custom connector has no signed-in user, so it is logged to the
+// connector's owner only. Before this, every webhook delivery was written with no organisation and
+// therefore appeared in no insurer's log.
+test('F-36 a webhook push to a custom connector lands in its owner\'s log only', async () => {
+  const h = await harness();
+  try {
+    const add = await h.call('POST', '/profiles', 'ten_alpha', { profile: profile('alpha-hook', 'ALPHA HOOK', 'Alpha push notes') });
+    assert.equal(add.status, 201, JSON.stringify(add.body));
+    const push = await h.call('POST', '/webhook/alpha-hook', null, { claims: [] });
+    assert.equal(push.status, 200, JSON.stringify(push.body));
+    const webhooks = async (t: string) => ((await h.call('GET', '/log', t)).body.events as Array<{ kind: string; tenant_id: string | null }>).filter((e) => e.kind === 'webhook');
+    const mine = await webhooks('ten_alpha');
+    assert.equal(mine.length, 1, 'the owner sees the push');
+    assert.equal(mine[0].tenant_id, 'ten_alpha', 'the push is stamped with the owning organisation');
+    assert.equal((await webhooks('ten_beta')).length, 0, 'another organisation never sees it');
+  } finally { h.close(); }
+});

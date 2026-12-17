@@ -90,11 +90,16 @@ const customProfilesByTenant = new Map<string, InsurerProfile[]>();
 const customProfilesOf = (tenant: string | null): InsurerProfile[] => (tenant ? customProfilesByTenant.get(tenant) ?? [] : []);
 /** Test hook: forget every organisation's custom connectors. */
 export function resetCustomProfiles(): void { customProfilesByTenant.clear(); }
-/** A webhook has no signed-in user: built-ins, or a custom id that exactly one organisation uses. */
-function webhookProfile(id: string): InsurerProfile | null {
+/** A webhook has no signed-in user: built-ins, or a custom id that exactly one organisation uses.
+ *  The owning organisation comes back with the profile, so a push is logged to its owner only (F-36). */
+function webhookProfile(id: string): { profile: InsurerProfile; tenant: string | null } | null {
   const builtIn = getProfile(id, []);
-  if (builtIn) return builtIn;
-  const owners = [...customProfilesByTenant.values()].map((list) => list.find((p) => p.id === id)).filter((p): p is InsurerProfile => Boolean(p));
+  if (builtIn) return { profile: builtIn, tenant: null };
+  const owners: Array<{ profile: InsurerProfile; tenant: string }> = [];
+  for (const [tenant, list] of customProfilesByTenant) {
+    const found = list.find((p) => p.id === id);
+    if (found) owners.push({ profile: found, tenant });
+  }
   return owners.length === 1 ? owners[0] : null;
 }
 
@@ -267,7 +272,7 @@ export function intakeRoutes() {
     if (getProfile(profile.id, customProfilesOf(tenant))) {
       return res.status(409).json({ error: `A connector with id "${profile.id}" already exists.` });
     }
-    customProfilesByTenant.set(tenant, [...customProfilesOf(tenant), profile]);
+    customProfilesByTenant.set(tenant, [...customProfilesOf(tenant), { ...profile, tenant_id: tenant }]);
     logIntakeEvent(tenantOf(req), { kind: 'api-pull', source: profile.label, status: 'ok', claims: 0, findings: 0, flagged_zar: 0, message: `Connector "${profile.label}" added by configuration.` });
     res.status(201).json({ ok: true, profile_id: profile.id });
   });
@@ -330,8 +335,9 @@ export function intakeRoutes() {
   // check), so it is rate limited per caller like the other open routes.
   const webhookLimit = rateLimit({ windowMs: 60_000, limit: 1200, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many pushes. Wait a minute and try again.' } });
   r.post('/webhook/:profileId', webhookLimit, (req, res) => {
-    const profile = webhookProfile(String(req.params.profileId));
-    if (!profile) return res.status(404).json({ error: 'Unknown connector profile.' });
+    const resolved = webhookProfile(String(req.params.profileId));
+    if (!resolved) return res.status(404).json({ error: 'Unknown connector profile.' });
+    const { profile, tenant } = resolved;
     const expectedSecret = process.env[profile.webhook_secret_env];
     if (loginRequired() && !expectedSecret) {
       return res.status(503).json({ error: 'Sign-in is ON but this connector has no webhook secret configured. Set the secret env var before receiving real pushes.' });
@@ -340,19 +346,19 @@ export function intakeRoutes() {
       const got = String(req.headers['x-webhook-secret'] ?? '');
       // F-24: constant-time compare, so timing does not reveal how much of the secret matched.
       if (!sameSecret(got, expectedSecret)) {
-        logIntakeEvent(null, { kind: 'webhook', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message: 'Webhook rejected: wrong or missing secret.' });
+        logIntakeEvent(tenant, { kind: 'webhook', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message: 'Webhook rejected: wrong or missing secret.' });
         return res.status(401).json({ error: 'Webhook secret missing or wrong.' });
       }
       // F-24: a captured push cannot be replayed. Each push carries a fresh id and the time it was sent.
       const replay = checkWebhookFreshness(profile.id, req.headers['x-webhook-id'], req.headers['x-webhook-timestamp']);
       if (replay) {
-        logIntakeEvent(null, { kind: 'webhook', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message: `Webhook rejected: ${replay.message}` });
+        logIntakeEvent(tenant, { kind: 'webhook', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message: `Webhook rejected: ${replay.message}` });
         return res.status(replay.status).json({ error: replay.message, code: replay.code });
       }
     }
     try {
       const result = handleWebhookPayload(profile, req.body);
-      logIntakeEvent(null, {
+      logIntakeEvent(tenant, {
         kind: 'webhook',
         source: profile.label,
         status: 'ok',
@@ -364,7 +370,7 @@ export function intakeRoutes() {
       res.json(resultPayload(result, `${profile.label} webhook`, false, 'webhook'));
     } catch (e) {
       const message = (e as Error).message;
-      logIntakeEvent(null, { kind: 'webhook', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message });
+      logIntakeEvent(tenant, { kind: 'webhook', source: profile.label, status: 'error', claims: 0, findings: 0, flagged_zar: 0, message });
       res.status(400).json({ error: message });
     }
   });

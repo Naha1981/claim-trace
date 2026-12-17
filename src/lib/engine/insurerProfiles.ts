@@ -42,6 +42,9 @@ export type InsurerProfile = {
   schedule: { enabled: boolean; interval_minutes: number }; // pull schedule; off by default
   webhook_secret_env: string; // env var holding the shared secret for push verification
   notes: string;
+  // The organisation that added this connector (Phase 2 F-36). Built-ins belong to no
+  // organisation, so they carry none; a connector added at runtime carries its owner.
+  tenant_id?: string | null;
 };
 
 export const BUILT_IN_PROFILES: InsurerProfile[] = [
