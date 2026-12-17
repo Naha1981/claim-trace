@@ -1,0 +1,21 @@
+PASS  health answers 200 within 3 s  (200 in 63 ms)
+PASS  runs on PostgreSQL (not a local file database)  (db_mode=postgres)
+PASS  sign-in is on
+FAIL  data folder is on a persistent disk (evidence originals survive deploys)  (not reported (older build))
+PASS  hosting region is stated (NAHASHIELD_REGION)  (region=rehearsal-local)
+PASS  app shell loads  (200)
+PASS  content security policy limits scripts to the app's own
+PASS  HSTS (browsers must always use HTTPS)  (skipped on a local http address)
+PASS  no x-powered-by header
+PASS  app shell is never cached
+FAIL  compiled script loads, cached long-term  (/assets/index-CoC0v8h3.js 200 public, max-age=0)
+PASS  /api/state refuses without sign-in  (401)
+PASS  /api/v1/claims refuses without sign-in  (401)
+PASS  /api/network/leads refuses without sign-in  (401)
+PASS  /api/intake/log refuses without sign-in  (401)
+FAIL  sign-up refused without the setup code  (201 )
+PASS  wrong password refused  (401)
+PASS  unknown API address answers JSON (401 signed out, so routes are not revealed; or 404)  (401)
+PASS  signed-in checks (set CHECK_EMAIL and CHECK_PASSWORD to run them)  (skipped)
+
+16/19 passed. DO NOT hand this deployment to users; roll back.

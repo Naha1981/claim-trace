@@ -6,7 +6,9 @@
 //   node scripts/post-deploy-check.mjs https://claimtrace-insurer.onrender.com
 //   CHECK_EMAIL=admin@insurer.example CHECK_PASSWORD='...' node scripts/post-deploy-check.mjs https://...
 //
-// Exit code 0 = every check passed. Anything else: do not hand the server to users; roll back.
+// Exit code 0 = every check passed. Anything else: do not hand the server to users. Each FAIL line
+// says what is wrong; when a new release caused it, roll back (docs/ops/DEPLOY_ROLLBACK.md).
+// CHECK_SIGNUP_OPEN=1 while an insurer's first admin is being set up (docs/ops/FIRST_ADMIN_SETUP.md).
 
 const base = String(process.argv[2] ?? '').replace(/\/+$/, '');
 if (!/^https?:\/\/[^/]+$/.test(base)) { console.error('Usage: node scripts/post-deploy-check.mjs https://your-server'); process.exit(2); }
@@ -61,6 +63,14 @@ try {
   }
   const su = await post('/api/v1/auth/signup', { email: `post-deploy-${Date.now()}@example.invalid`, password: 'not-a-real-account-1', tenant_name: 'Post-deploy check' });
   check('sign-up refused without the setup code', su.status === 403 && /SIGNUP_CLOSED|SETUP_CODE_WRONG/.test(su.text), `${su.status} ${su.json?.error?.code ?? ''}`);
+  // Is a setup code set at all? A wrong code answers SIGNUP_CLOSED when none is set, SETUP_CODE_WRONG
+  // when one is. Sign-up should be closed except while an insurer's first admin is being set up, and a
+  // Render rollback restores the target deploy's environment, which can bring an old code back
+  // (render.com/docs/rollbacks). CHECK_SIGNUP_OPEN=1 while deliberately onboarding.
+  const wrong = await post('/api/v1/auth/signup', { email: `post-deploy-${Date.now()}-w@example.invalid`, password: 'not-a-real-account-1', tenant_name: 'Post-deploy check', setup_code: `wrong-${crypto.randomUUID()}` });
+  const open = /SETUP_CODE_WRONG/.test(wrong.text);
+  check('sign-up is closed (no setup code set), unless onboarding (CHECK_SIGNUP_OPEN=1)', wrong.status === 403 && (!open || process.env.CHECK_SIGNUP_OPEN === '1'),
+    `${wrong.status} ${open ? 'a setup code is set: delete CLAIMTRACE_SIGNUP_CODE once the first admin is in' : 'closed'}`);
   const bad = await post('/api/v1/auth/login', { email: 'nobody@example.invalid', password: 'wrong password 1' });
   check('wrong password refused', bad.status === 401, String(bad.status));
   const nf = await get('/api/no-such-route');
@@ -84,6 +94,6 @@ try {
 
 const failed = results.filter((r) => !r.pass);
 for (const r of results) console.log(`${r.pass ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? `  (${r.detail})` : ''}`);
-console.log(`\n${results.length - failed.length}/${results.length} passed. ${failed.length ? 'DO NOT hand this deployment to users; roll back.' : 'Deployment checks passed.'}`);
+console.log(`\n${results.length - failed.length}/${results.length} passed. ${failed.length ? 'DO NOT hand this deployment to users. Fix each FAIL line; if the new release caused it, roll back (docs/ops/DEPLOY_ROLLBACK.md).' : 'Deployment checks passed.'}`);
 if (process.env.CHECK_JSON) console.log(JSON.stringify({ base, results }, null, 1));
 process.exit(failed.length ? 1 : 0);

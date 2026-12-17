@@ -65,6 +65,10 @@ for (const [key, T] of Object.entries(S.tenants)) {
   // trail that each read itself adds to) change on every read.
   const VOLATILE = new Set(['request_id', 'served_at', 'analysis', 'audit', 'source_revision', 'generated_at']);
   const obj = async (path, as = admin) => { const r = await call('GET', path, { token: as }); const j = r.json ? JSON.parse(JSON.stringify(r.json, (k, v) => (VOLATILE.has(k) ? undefined : v))) : null; return [r.status, h(j)]; };
+  const ks = (await call('GET', '/api/ops/kill-switch', { token: admin })).json;
+  f.kill_switches = (ks?.items ?? []).map((k) => [k.target_type, k.target_id, k.disabled]).sort();
+  const ia = (await call('GET', '/api/ops/incident-audit', { token: admin })).json;
+  f.incident_audit = { chain_valid: ia?.chain_valid ?? null, n: ia?.entries?.length ?? null };
   f.records = {
     recovery: T.ids?.recovery ? await obj(`/api/v1/recovery-cases/${T.ids.recovery}`, tok.head_of_recoveries ?? admin) : null,
     incident: T.ids?.incident ? await obj(`/api/ops/incidents/${T.ids.incident}`) : null,

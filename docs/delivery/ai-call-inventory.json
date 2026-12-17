@@ -138,7 +138,7 @@
     "scripts/make-workforce-samples.mjs": "54f5ce3ad25472a22f2cd16c416d5708ac42eeb208ec21f1fa74cb5b54520b04",
     "scripts/nav-scroll-verify.cjs": "465ceff7a0f530b2092eaf99b579b89073e54405afd79885a6abc248b12a533d",
     "scripts/perf-proof.mts": "85bae984326319f76c61858a30563a94fdb96c8f1c77560f5423dbcb2cc767ed",
-    "scripts/post-deploy-check.mjs": "9dca08301719cd9efba402ea2474ab1c774dced5d0a32fd09577496e8fc11e86",
+    "scripts/post-deploy-check.mjs": "babaae3dc395c0ce2fbff2891d4fc7abd045e9e8050cd0055e422e214b393c3a",
     "scripts/pseudonymise-claims.mts": "2dba1634564f603cc562ced844fb7391f5a741b3b5df97dfad15f05a456d52f8",
     "scripts/qa-gate/runner.py": "2df0df66bb479af5c79aed0d3fe78887140679485f6e1043633991b708c820b1",
     "scripts/rc-final-gates.cjs": "f7d5e301690f3d69b11a9a224052553d1e07f083276ba92416376745f024eb8d",

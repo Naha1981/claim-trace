@@ -1,0 +1,21 @@
+PASS  health answers 200 within 3 s  (200 in 39 ms)
+PASS  runs on PostgreSQL (not a local file database)  (db_mode=postgres)
+PASS  sign-in is on
+PASS  data folder is on a persistent disk (evidence originals survive deploys)  (dir_set=true separate_mount=false (allowed: local rehearsal))
+PASS  hosting region is stated (NAHASHIELD_REGION)  (region=rehearsal-local)
+PASS  app shell loads  (200)
+PASS  content security policy limits scripts to the app's own
+PASS  HSTS (browsers must always use HTTPS)  (skipped on a local http address)
+PASS  no x-powered-by header
+PASS  app shell is never cached
+PASS  compiled script loads, cached long-term  (/assets/index-_iPi_Mwu.js 200 public, max-age=31536000, immutable)
+PASS  /api/state refuses without sign-in  (401)
+PASS  /api/v1/claims refuses without sign-in  (401)
+PASS  /api/network/leads refuses without sign-in  (401)
+PASS  /api/intake/log refuses without sign-in  (401)
+PASS  sign-up refused without the setup code  (403 SETUP_CODE_WRONG)
+PASS  wrong password refused  (401)
+PASS  unknown API address answers JSON (401 signed out, so routes are not revealed; or 404)  (401)
+PASS  signed-in checks (set CHECK_EMAIL and CHECK_PASSWORD to run them)  (skipped)
+
+19/19 passed. Deployment checks passed.
