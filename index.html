@@ -35,7 +35,7 @@
       /* Wake watchdog: after a quiet spell the host can answer 502 for a few seconds.
          If one of our own scripts or stylesheets fails to load, reload with growing gaps (bounded, never a loop). */
       (function(){
-        var KEY='claimtrace-boot-retries',GAPS=[1500,4000,8000,12000,16000];
+        var KEY='claimtrace-boot-retries',GAPS=[1500,4000,8000,12000,16000],SAY_AFTER=10000;
         function retry(){
           try{
             var now=Date.now(),hits=JSON.parse(sessionStorage.getItem(KEY)||'[]').filter(function(t){return now-t<180000});
@@ -43,9 +43,12 @@
             var gap=GAPS[hits.length];hits.push(now);sessionStorage.setItem(KEY,JSON.stringify(hits));
             var m=document.getElementById('ct-boot-msg');if(m)m.textContent='Waking the server. Trying again in '+Math.ceil(gap/1000)+' seconds.';
             setTimeout(function(){location.reload()},gap);
+            /* Honest message about 10 seconds after the first failure, however many tries that took;
+               the reloads above keep going underneath and the app replaces the message if one works. */
+            var due=hits[0]+SAY_AFTER-now;if(due<=0)giveUp();else if(due<gap)setTimeout(giveUp,due);
           }catch(e){}
         }
-        /* After the last try, never leave a frozen splash: say so, and offer a plain reload link.
+        /* About 10 seconds in (or after the last try), never leave a frozen splash: say so, and offer a plain reload link.
            Plain DOM only (the app's own retry button needs React, which is what did not load).
            Covers both first paints: the static block below (data-ct-static-boot) and the copy the
            server renders in its place on /, /claims and the other main addresses. Never touches the
@@ -57,7 +60,7 @@
             if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',giveUp);return;}
             var root=document.getElementById('root');
             var box=root&&!mounted()&&(root.querySelector('[data-ct-static-boot]')||root.querySelector('.ct-boot'));
-            if(!box||box.getAttribute('data-ct-boot-failed'))return;
+            if(!box)return; /* re-applied on every call: a later countdown must not hide the message */
             box.setAttribute('data-ct-boot-failed','1');
             var bar=box.querySelector('.ct-boot-bar');if(bar)bar.parentNode.removeChild(bar);
             var m=box.querySelector('.ct-boot-msg');if(!m)return;
