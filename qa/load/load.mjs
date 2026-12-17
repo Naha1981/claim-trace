@@ -37,11 +37,16 @@ if (mode === 'book') {
     const d = (k) => String(1 + ((i * k) % 28)).padStart(2, '0');
     rows.push([`CLM-LOAD-${String(i).padStart(6, '0')}`, `POL-LOAD-${String(i % 4000).padStart(6, '0')}`, `Synthetic Deceased ${i}`, `Synthetic Claimant ${i % 3000}`, 5000 + (i % 40) * 1000, `2026-${String(1 + (i % 11)).padStart(2, '0')}-${d(7)}`, `20${String(15 + (i % 10)).padStart(2, '0')}-${String(1 + (i % 12)).padStart(2, '0')}-${d(3)}`, `2026-${String(1 + (i % 11)).padStart(2, '0')}-${d(5)}`, ['Received', 'Assessing', 'Paid'][i % 3], `fp-phone-${i % 2500}`, `fp-bank-${i % 2800}`, `fp-addr-${i % 2000}`, `Synthetic Parlour ${i % 60}`, 'Funeral', 10000 + (i % 20) * 5000].join(','));
   }
-  const csv = [head.join(','), ...rows].join('\n') + '\n';
-  const t0 = performance.now();
-  const r = await req('POST', '/api/intake/store-file', admin, { file_name: `load-book-${n}.csv`, content_base64: Buffer.from(csv).toString('base64') });
-  console.log(JSON.stringify({ upload_rows: n, csv_bytes: csv.length, status: r.status, ms: Math.round(r.ms), detail: r.text }));
-  process.exit(r.status === 200 ? 0 : 1);
+  // One upload takes up to 2,000 rows (the app's limit), so the book goes in as several files.
+  let ok = true;
+  for (let i = 0; i < rows.length; i += 2000) {
+    const part = rows.slice(i, i + 2000);
+    const csv = [head.join(','), ...part].join('\n') + '\n';
+    const r = await req('POST', '/api/intake/store-file', admin, { file_name: `load-book-${i + 1}-${i + part.length}.csv`, content_base64: Buffer.from(csv).toString('base64') });
+    console.log(JSON.stringify({ rows: part.length, csv_bytes: csv.length, status: r.status, ms: Math.round(r.ms), detail: r.text }));
+    ok &&= r.status === 200;
+  }
+  process.exit(ok ? 0 : 1);
 }
 
 if (mode === 'run') {
@@ -53,7 +58,9 @@ if (mode === 'run') {
   const writers = new Set(['claims_manager', 'assessor', 'investigator', 'senior_investigator', 'insurer_admin']);
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const results = {}; // action -> { n, errors: {status: count}, ms: [] }
-  const rec = (action, r) => { const x = (results[action] ??= { n: 0, errors: {}, ms: [], bytes: 0 }); x.n++; x.ms.push(r.ms); x.bytes += r.bytes; if (r.status < 200 || r.status >= 300) { x.errors[r.status] = (x.errors[r.status] ?? 0) + 1; x.sample ??= r.text; } };
+  // 403 = the role is not allowed this action (a correct refusal, e.g. read-only adding a note): counted
+  // apart. Every other non-2xx, 429 included, is an error.
+  const rec = (action, r) => { const x = (results[action] ??= { n: 0, errors: {}, refused_by_role: 0, ms: [], bytes: 0 }); x.n++; x.ms.push(r.ms); x.bytes += r.bytes; if (r.status === 403) x.refused_by_role++; else if (r.status < 200 || r.status >= 300) { x.errors[r.status] = (x.errors[r.status] ?? 0) + 1; x.sample ??= r.text; } };
   const actions = [
     [30, 'queue (/api/state)', (p) => req('GET', '/api/state', p.token)],
     [20, 'claims list', (p) => req('GET', '/api/v1/claims?limit=50', p.token)],
@@ -84,7 +91,7 @@ if (mode === 'run') {
     vus: VUS, duration_s: Math.round(secs), think_ms: THINK, requests: all.length, rps: +(all.length / secs).toFixed(1),
     errors, error_rate: +(errors / Math.max(1, all.length)).toFixed(4),
     p50_ms: pct(all, 0.5), p95_ms: pct(all, 0.95), p99_ms: pct(all, 0.99), max_ms: pct(all, 1),
-    per_action: Object.fromEntries(Object.entries(results).map(([k, x]) => [k, { n: x.n, p50_ms: pct(x.ms, 0.5), p95_ms: pct(x.ms, 0.95), max_ms: pct(x.ms, 1), avg_kb: Math.round(x.bytes / x.n / 1024), errors: x.errors, ...(x.sample ? { error_sample: x.sample } : {}) }])),
+    per_action: Object.fromEntries(Object.entries(results).map(([k, x]) => [k, { n: x.n, p50_ms: pct(x.ms, 0.5), p95_ms: pct(x.ms, 0.95), max_ms: pct(x.ms, 1), avg_kb: Math.round(x.bytes / x.n / 1024), errors: x.errors, refused_by_role: x.refused_by_role, ...(x.sample ? { error_sample: x.sample } : {}) }])),
   };
   console.log(JSON.stringify(out, null, 1));
 }

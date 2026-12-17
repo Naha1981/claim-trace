@@ -20,6 +20,7 @@ import { cleanMapping, isInsurerProfile, mappingProblems, type ColumnMapping } f
 import { PATTERN_KINDS, type PatternKind } from '../src/lib/engine/patternLab';
 import type { LabJob } from './lookbackLabJob';
 import { insurerData, syntheticData } from './dataMode';
+import { personKey } from './userRateLimit';
 
 export const REAL_DATA_BLOCKED = 'This server has an unknown data mode. Ask your administrator to set CLAIMTRACE_DATA_MODE to synthetic or insurer.';
 const ROLES = new Set(['assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'insurer_admin']);
@@ -61,7 +62,7 @@ export function lookbackLabRoutes(deps: { loginOn: () => boolean; mappingFile: s
   let running = 0;
   const MAX_RUNNING = 1;
 
-  r.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
+  r.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
   r.use((_q, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
   // Sample data or the insurer's own data (insurer mode). Only a mode nobody chose is refused.
   r.use((_q, res, next) => {

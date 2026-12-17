@@ -38,6 +38,7 @@ import { decideProperty, propertySettings, type PersonDecision } from './propert
 import { buildingSourcesStatus, lookForBuildings } from './buildingSources';
 import { approvedOrigins, browserPlan, propertyAgentFor, type PropertyAgent } from './propertyAgent';
 import { propertyFromSaved, summaryOf, type PropertyRecord } from './propertyRecord';
+import { personKey } from './userRateLimit';
 
 export type Precision = 'rooftop' | 'street_range' | 'suburb_only' | 'not_resolved';
 export type ImageryStatus = 'exists' | 'none' | 'address_not_resolved' | 'unavailable' | 'off';
@@ -296,11 +297,11 @@ const PARLOUR_EDIT: Capability[] = ['raise_indicator', 'manage_integrations'];
 
 export function addressCheckRoutes(env: NodeJS.ProcessEnv = process.env, fetchImpl: typeof fetch = fetch, opts: { sleep?: (ms: number) => Promise<void>; agent?: PropertyAgent; screensRoot?: string } = {}): express.Router {
   const r = express.Router();
-  r.use('/address-checks', rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: { code: 'RATE_LIMITED', message: 'Too many address checks. Wait a minute and try again.' } } }));
+  r.use('/address-checks', rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: { code: 'RATE_LIMITED', message: 'Too many address checks. Wait a minute and try again.' } } }));
   const geocoder: Geocoder = geocoderFor(env, fetchImpl, (a) => geocodeAddress(a, env, fetchImpl), opts.sleep);
   const agent: PropertyAgent = opts.agent ?? propertyAgentFor(env);
   // A property look drives a real browser: a few a minute per server is plenty.
-  r.use('/address-checks/:id/look', rateLimit({ windowMs: 60_000, limit: 6, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: { code: 'RATE_LIMITED', message: 'Too many property looks. Wait a minute and try again.' } } }));
+  r.use('/address-checks/:id/look', rateLimit({ windowMs: 60_000, limit: 6, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: { code: 'RATE_LIMITED', message: 'Too many property looks. Wait a minute and try again.' } } }));
   /** Each organisation's screenshots sit in their own folder; ids are checked before they reach a path. */
   const screensDir = (tenant: string, checkId: string) => path.join(opts.screensRoot ?? dataPath('property-checks'), tenant.replace(/[^A-Za-z0-9_-]/g, '_'), checkId.replace(/[^A-Za-z0-9_-]/g, '_'));
 

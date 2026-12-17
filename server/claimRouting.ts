@@ -38,6 +38,7 @@ import { changeRule, defaultCatalogue, RuleChangeRefused, type RuleCatalogue } f
 import { ROUTE_DISPLAY, oneLine, toOpenUiSpec, type OpenUiActionId } from '../src/lib/engine/routing/display';
 import { SCENARIOS, scenarioBook, factsFromPreview, bookFromFacts } from '../src/lib/engine/routing/scenarios';
 import type { Assessment, EvidenceRef, HumanReviewStatus, PolicyBook, RoutingFacts } from '../src/lib/engine/routing/types';
+import { personKey } from './userRateLimit';
 
 // ---- records -----------------------------------------------------------------
 
@@ -469,7 +470,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
   const env = deps.env ?? process.env;
   /** Sample-data server? On the insurer's own data, no scenario book and no visitor view. */
   const syn = () => syntheticData(env);
-  r.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: { code: 'RATE_LIMITED', message: 'Too many routing requests. Wait a minute and try again.' } } }));
+  r.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: { code: 'RATE_LIMITED', message: 'Too many routing requests. Wait a minute and try again.' } } }));
   const err = (res: express.Response, status: number, code: string, message: string) => res.status(status).json({ error: { code, message } });
 
   /**

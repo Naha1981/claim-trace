@@ -27,6 +27,7 @@ import {
   contractProblems, indicatorsFor, isProviderKind, syntheticAnswer, type Indicator, type ProviderKind,
 } from '../src/lib/providers/catalogue';
 import { lintOutboundMessage } from '../src/lib/engine/lint';
+import { personKey } from './userRateLimit';
 
 export type ProviderMode = 'off' | 'synthetic' | 'live';
 export type Effective = 'off' | 'synthetic' | 'live' | 'blocked';
@@ -248,7 +249,7 @@ export function providerHubRoutes(deps: HubRouteDeps) {
   const overrides = new Map<ProviderKind, ProviderMode>();
   const hub: HubDeps = { env, gate, fetch: deps.fetch ?? fetchDefault, audit, overrides };
   const r = express.Router();
-  r.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
+  r.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
   r.use((_q, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
   const fail = (res: express.Response, e: unknown) => {
     if (e instanceof ProviderError) return res.status(e.status).json({ error: e.message, code: e.code });

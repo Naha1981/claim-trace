@@ -13,6 +13,7 @@ import { authUserOf } from './auth';
 import { can, type SpecRole } from './rbacMatrix';
 import { AGENTS, agentById } from '../src/lib/agent/agentIdentity';
 import { AI_DRAFT_LABEL, aiDraftReady, draftForSignedIn, type ModelReply } from './aiDraft';
+import { personKey } from './userRateLimit';
 
 export type RoomMessage = {
   seq: number;
@@ -182,7 +183,7 @@ export function teamRoomsRoutes(opts: { now?: () => number; botDelayMs?: number;
   };
 
   r.use((req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
-  r.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Wait a minute and try again.' } }));
+  r.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: 'Too many requests. Wait a minute and try again.' } }));
 
   r.get('/', (req, res) => {
     const scope = scopeOf(req);

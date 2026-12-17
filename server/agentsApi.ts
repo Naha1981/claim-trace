@@ -27,6 +27,7 @@ import type { ClaimPreviewRecord } from '../src/lib/engine/types';
 import { runFreeModelChain } from './freeModelChain';
 import { modelMode } from './modelPolicy';
 import { LOG_CAPS, pushBounded } from './boundedLog';
+import { personKey } from './userRateLimit';
 
 export type AgentModelReply = (prompt: string) => Promise<{ text: string; provider: string; model: string }>;
 /** AI is on when the operator set CLAIMTRACE_MODEL_MODE to cloud_api (own key) or local_sdk. */
@@ -332,7 +333,7 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
   const env = opts.env ?? process.env;
   const r = express.Router();
   // Only this router's own paths: it is mounted on /api/v1 next to other routers.
-  r.use(['/agents', '/group-chat'], rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
+  r.use(['/agents', '/group-chat'], rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
 
   r.use((req, res, next) => { res.setHeader('x-request-id', String(req.headers['x-request-id'] ?? `req_${Date.now()}`)); next(); });
   r.use((req, res, next) => {
