@@ -1,0 +1,114 @@
+{
+  "base": "http://127.0.0.1:3400",
+  "at": "2026-12-17T05:21:27.540Z",
+  "routes": [
+    {
+      "route": "/",
+      "drawn_ms": 387,
+      "longest_block_ms": 0,
+      "buttons": 19
+    },
+    {
+      "route": "/needs-ok",
+      "drawn_ms": 257,
+      "longest_block_ms": 0,
+      "buttons": 55
+    },
+    {
+      "route": "/claims",
+      "drawn_ms": 393,
+      "longest_block_ms": 0,
+      "buttons": 30
+    },
+    {
+      "route": "/before-payout",
+      "drawn_ms": 384,
+      "longest_block_ms": 0,
+      "buttons": 2
+    },
+    {
+      "route": "/finding-reviews",
+      "drawn_ms": 33,
+      "longest_block_ms": 0,
+      "buttons": 1
+    },
+    {
+      "route": "/case-workspace",
+      "drawn_ms": 507,
+      "longest_block_ms": 69,
+      "buttons": 11
+    },
+    {
+      "route": "/risk-radar",
+      "drawn_ms": 1257,
+      "longest_block_ms": 0,
+      "buttons": 10
+    },
+    {
+      "route": "/network",
+      "drawn_ms": 90,
+      "longest_block_ms": 0,
+      "buttons": 47
+    },
+    {
+      "route": "/recovery",
+      "drawn_ms": 247,
+      "longest_block_ms": 0,
+      "buttons": 15
+    },
+    {
+      "route": "/case-desk",
+      "drawn_ms": 262,
+      "longest_block_ms": 0,
+      "buttons": 32
+    },
+    {
+      "route": "/savings-ledger",
+      "drawn_ms": 248,
+      "longest_block_ms": 0,
+      "buttons": 11
+    },
+    {
+      "route": "/executive",
+      "drawn_ms": 1033,
+      "longest_block_ms": 51,
+      "buttons": 50
+    },
+    {
+      "route": "/value-board",
+      "drawn_ms": 34,
+      "longest_block_ms": 0,
+      "buttons": 10
+    },
+    {
+      "route": "/finance",
+      "drawn_ms": 31,
+      "longest_block_ms": 0,
+      "buttons": 1
+    },
+    {
+      "route": "/reports",
+      "drawn_ms": 246,
+      "longest_block_ms": 0,
+      "buttons": 13
+    },
+    {
+      "route": "/ai-agents",
+      "drawn_ms": 249,
+      "longest_block_ms": 0,
+      "buttons": 10
+    },
+    {
+      "route": "/compliance",
+      "drawn_ms": 248,
+      "longest_block_ms": 0,
+      "buttons": 15
+    },
+    {
+      "route": "/settings",
+      "drawn_ms": 27,
+      "longest_block_ms": 0,
+      "buttons": 2
+    }
+  ]
+}

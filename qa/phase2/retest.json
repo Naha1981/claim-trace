@@ -178,5 +178,13 @@
   "F-46": {
     "status": "FIXED",
     "retest": "PASS 2026-12-17: render.insurer.yaml region frankfurt (web and database), postgresMajorVersion 17, plan IDs from render.com/docs/blueprint-spec. regression: tests/ci-gates/render-blueprints.spec.ts. Not yet created on Render (owner's account)"
+  },
+  "F-47": {
+    "status": "FIXED",
+    "retest": "PASS 2026-12-17 (4dc5bb4): staging, 7,000-claim book, real browser: Home 6,361 ms -> 387 ms, Needs your OK 6,277 ms -> 257 ms, longest frozen moment 4,599 ms -> 0 ms. 7,000 clocks 1,906 ms -> 47 ms with identical results. qa/load/results/2026-12-17_screens_after-F47-F48.json. regression: src/lib/engine/timers.speed.test.ts"
+  },
+  "F-48": {
+    "status": "FIXED",
+    "retest": "PASS 2026-12-17 (a5db210): ensureAssessed 2,000 ms -> 286 ms; shared-details book 5,389 ms -> 389 ms; all screens with route lights under 1.3 s; routing state byte-identical. regression: src/lib/engine/routing/assessSpeed.test.ts (old code 5.3 s)"
   }
 }

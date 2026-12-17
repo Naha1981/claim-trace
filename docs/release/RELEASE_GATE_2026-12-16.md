@@ -432,6 +432,84 @@ reachable (see `docs/SHIPPING_CHECKLIST.md`).
 The rest of item 8 (load at 10 and 100 users, keyboard, Nuclei, a first-time user session) is still
 open. After items 1 to 3: **SHIP WITH CONDITIONS** as a one-insurer pilot.
 
+## Addendum 7: load, memory, screen speed and security scan; six performance defects fixed (17 Dec 2026)
+
+All of the following ran against the same staging imitation as Addendum 6 (Node 24.13.0, production
+build, insurer mode, PostgreSQL 17 over verified TLS, 2 insurers × 10 users), with the alpha insurer's
+book raised to 7,000 claims. Results are in `qa/load/results/`, `qa/a11y/results/` and
+`qa/security/results/`. This is still not Render.
+
+**Load (100 users, 1 s think time, 60 s; `qa/load/load.mjs`).**
+
+| Run | Errors | p50 ms | p95 ms | p99 ms |
+|---|---|---|---|---|
+| Before F-43 | 160 × 429 | 11 | 70 | 125 |
+| After F-43 | 0 | 14 | 88 | 203 |
+| With a 512 MB memory limit and a 2,000-row upload during the run | 0 | | 181 | |
+
+The 2,000-row upload was booked in 1.5 s. Peak memory was 409 MB.
+
+**Defects found and fixed (all P1/P2; each has a regression test that fails on the old code):**
+- **F-43 (P1).** At 100 users, one insurer's staff shared one request allowance, so 160 requests were
+  refused. Limits are now per person.
+- **F-44 (P2).** Replies were sent uncompressed: the work queue was 2.8 MB per load. It is now 58 KB.
+- **F-45 (P1).** On Node 24 the memory cap was ignored (512 MB heap on a 512 MB plan), so a large upload
+  could crash the server. The heap is capped at 368 MB and the insurer plan is 1 CPU / 2 GB
+  (`docs/MEMORY.md`).
+- **F-46 (P2).** The blueprint used Render's default region (Oregon) and a deprecated database plan.
+  It is now Frankfurt (closest to South Africa) and PostgreSQL 17 on a current plan.
+- **F-47 (P1).** Home and Needs your OK took 6.4 s to draw a 7,000-claim book, with the browser frozen
+  for 4.6 s; Home repeated the freeze every 30 s. Clocks are now 40× faster with identical answers,
+  and Needs your OK draws 50 claims at a time.
+- **F-48 (P1).** Route lights took 2.1 s on every page load, 5.4 s once bank accounts were on the book,
+  and grew with the square of the book. The policy book is now indexed once. The whole routing state
+  (assessments, reviews, audit, ids) is byte-identical before and after.
+
+**Screen times (claims manager, 7,000 claims, real browser; `qa/load/screen-times.mjs`).**
+
+| Screen | Before (ms drawn / longest freeze) | After |
+|---|---|---|
+| Home | 6,361 / 4,599 | 387 / 0 |
+| Needs your OK | 6,277 / 4,465 | 257 / 0 |
+| Claims | 2,210 / 0 * | 393 / 0 |
+| Before payout | 2,061 | 384 / 0 |
+| Risk radar | 2,819 | 1,257 / 0 |
+| Executive | 2,284 / 0 * | 1,033 / 51 |
+
+\* Measured after F-47 and before F-48. Every other screen draws in under 510 ms. Risk radar and
+Executive also wait on the regulatory feed, which cannot reach the internet from staging.
+
+**Sizing (Render pricing, 17 Dec 2026):** web `1c-2g` $25, database `0.5c-1g` PostgreSQL 17 about $22,
+10 GB disk $2.50, all in Frankfurt: **about $50 a month** per insurer. The public sample site stays free.
+
+**Security scan (Wapiti 3, signed out and signed in; `qa/security/scan.sh`).** No SQL or command
+injection, XSS, CRLF, file disclosure or CSRF findings. Two findings are artefacts of plain HTTP on
+staging: "no HTTPS redirect" (Render terminates TLS) and "cookie without Secure" (set behind TLS,
+`server/workspaceIsolation.ts`). **Not covered:** Nuclei is not installable in this sandbox. Wapiti's
+SSRF and XXE modules need an outside callback server. Both must be run from a normal machine.
+
+**Keyboard (`qa/a11y/keyboard-walk.mjs`, build `a5db210`).** Signed in with the keyboard only. Tab stops:
+sign-in page 6, main screen 40, claim screen 60. 0 unnamed controls, 0 missing focus rings, no traps.
+
+**Re-score: 88 / 100**
+
+| Area | Addendum 6 | Now | Why |
+|---|---|---|---|
+| Functional | 14 | 14 | |
+| Data integrity | 15 | 15 | |
+| Usability and accessibility | 8 | 9 | Keyboard pass done; a first-time user session is still not done |
+| Performance and reliability | 5 | 8 | 100 users with 0 errors; 7,000-claim book under 1.3 s per screen; not yet measured on Render |
+| Authentication | 14 | 14 | |
+| Isolation | 17 | 17 | |
+| Deployment, recovery and monitoring | 6 | 6 | Still not on the real host |
+| Documentation | 5 | 5 | |
+
+**Recommendation: unchanged. DO NOT SHIP to paying clients until items 1 to 3 of Addendum 6 are done**
+(Render service created, post-deploy check passed on the real address, one export restored). Then
+**SHIP WITH CONDITIONS** as a one-insurer pilot. Also before the pilot: Nuclei plus Wapiti's SSRF and
+XXE modules from a normal machine, and the pilot insurer sending `X-Webhook-Id` and
+`X-Webhook-Timestamp` (F-24).
+
 ## Sign-off
 
 | Role | Name | Decision | Date |
