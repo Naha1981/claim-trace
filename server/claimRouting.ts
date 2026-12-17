@@ -341,51 +341,78 @@ function reviewFrom(ws: string, a: AssessmentRecord, kind: ReviewItem['kind'], a
   };
 }
 
-function maybeAmberItem(s: WorkspaceRouting, ws: string, ref: string, at: string, actor: string, role: string) {
-  const a = latestFor(s, ref);
-  const pay = s.payments.find((p) => p.claim_ref === ref);
-  if (!a || a.light !== 'amber' || !pay || anyReview(s, ref, 'amber_post_payment')) return;
+// Lookups for one pass over the whole book (ensureAssessed). Each answers exactly as the scans above
+// (latest = last pushed; review lists keep push order, so the first match is the same), but in one step
+// instead of a walk over every assessment for every claim (17 Dec 2026 load test: 2 s per page load).
+type Lookups = {
+  latest: Map<string, AssessmentRecord>;
+  reviews: Map<string, ReviewItem[]>;
+  firstPayment: Map<string, WorkspaceRouting['payments'][number]>;
+};
+function lookupsOf(s: WorkspaceRouting): Lookups {
+  const latest = new Map<string, AssessmentRecord>();
+  for (const a of s.assessments) latest.set(a.claim_ref, a);
+  const reviews = new Map<string, ReviewItem[]>();
+  for (const r of s.reviews) addReview(reviews, r);
+  const firstPayment = new Map<string, WorkspaceRouting['payments'][number]>();
+  for (const p of s.payments) if (!firstPayment.has(p.claim_ref)) firstPayment.set(p.claim_ref, p);
+  return { latest, reviews, firstPayment };
+}
+function addReview(m: Map<string, ReviewItem[]>, r: ReviewItem) {
+  const k = r.claim_ref + '\u0000' + r.kind;
+  const list = m.get(k); if (list) list.push(r); else m.set(k, [r]);
+}
+const reviewsOf = (l: Lookups, ref: string, kind: ReviewItem['kind']) => l.reviews.get(ref + '\u0000' + kind) ?? [];
+const openIn = (l: Lookups, ref: string, kind: ReviewItem['kind']) => reviewsOf(l, ref, kind).find((r) => r.status !== 'disposed' && r.status !== 'closed');
+
+function maybeAmberItem(s: WorkspaceRouting, ws: string, ref: string, at: string, actor: string, role: string, l?: Lookups) {
+  const a = l ? l.latest.get(ref) : latestFor(s, ref);
+  const pay = l ? l.firstPayment.get(ref) : s.payments.find((p) => p.claim_ref === ref);
+  if (!a || a.light !== 'amber' || !pay || (l ? reviewsOf(l, ref, 'amber_post_payment')[0] : anyReview(s, ref, 'amber_post_payment'))) return;
   const due = addSaBusinessDays(pay.paid_at, s.catalogue.review.amber_review_business_days).toISOString();
   const item = reviewFrom(ws, a, 'amber_post_payment', at, due, { status: 'paid', paid_at: pay.paid_at, amount_paid_cents: pay.amount_paid_cents, payment_ref: pay.payment_ref });
   s.reviews.push(item);
+  if (l) addReview(l.reviews, item);
   audit(s, ws, ref, actor, role, 'routing.amber_review_created', { review_id: item.review_id, rules: item.rules, payment_ref: pay.payment_ref, payment_date_unchanged: pay.paid_at }, at);
 }
 
 /** Assess every claim in the workspace. Idempotent: unchanged inputs add nothing. */
 export function ensureAssessed(ws: string, claims: ClaimPreviewRecord[], at: string, withScenarios = true): { added: number } {
   const s = space(ws);
+  const l = lookupsOf(s);
   let added = 0;
   for (const u of universe(claims, withScenarios)) {
     const a = assessClaim(u.facts, u.book, s.catalogue);
-    const prev = latestFor(s, a.claim_ref);
+    const prev = l.latest.get(a.claim_ref);
     if (prev && prev.inputs_sha256 === a.inputs_sha256) continue;
     const rec: AssessmentRecord = { ...a, assessment_id: nid('asmt'), workspace_id: ws, source: u.source, assessed_at: at };
-    s.assessments.push(rec); added++;
+    s.assessments.push(rec); l.latest.set(rec.claim_ref, rec); added++;
     audit(s, ws, a.claim_ref, 'system', 'claimtrace_rules', 'routing.assessed', {
       assessment_id: rec.assessment_id, light: a.light, completeness: a.completeness, route: a.recommended_route,
       catalogue_version: a.catalogue_version, inputs_sha256: a.inputs_sha256, previous_light: prev?.light ?? null, engine: a.engine,
     }, at);
-    const red = openReview(s, a.claim_ref, 'red_pre_payout');
+    const red = openIn(l, a.claim_ref, 'red_pre_payout');
     if (a.light === 'red') {
       if (red) { red.assessment_id = rec.assessment_id; red.inputs_sha256 = a.inputs_sha256; red.catalogue_version = a.catalogue_version; red.assessment_changed = null; }
-      else if (!anyReview(s, a.claim_ref, 'red_pre_payout') || prev?.light !== 'red') {
+      else if (!reviewsOf(l, a.claim_ref, 'red_pre_payout')[0] || prev?.light !== 'red') {
         const item = reviewFrom(ws, rec, 'red_pre_payout', at, addBusinessHours(at, s.catalogue.review.red_review_business_hours), null);
-        s.reviews.push(item);
+        s.reviews.push(item); addReview(l.reviews, item);
         audit(s, ws, a.claim_ref, 'system', 'claimtrace_rules', 'routing.red_review_created', { review_id: item.review_id, rules: item.rules, deadline_at: item.deadline_at, ppr_clock_paused: false }, at);
       }
     } else if (red) {
       red.assessment_changed = `Reassessed ${at.slice(0, 10)} as ${ROUTE_DISPLAY[a.light].label}. A person still closes this review.`;
     }
-    const amber = openReview(s, a.claim_ref, 'amber_post_payment');
+    const amber = openIn(l, a.claim_ref, 'amber_post_payment');
     if (amber && a.light !== 'amber') amber.assessment_changed = `Reassessed ${at.slice(0, 10)} as ${ROUTE_DISPLAY[a.light].label}. A person still closes this review.`;
   }
   // The fictional scenario book carries its own payment records (the insurer's system paid them).
   for (const sc of withScenarios ? SCENARIOS : []) {
-    if (!sc.payment || s.payments.some((p) => p.claim_ref === sc.facts.claim_ref)) continue;
+    if (!sc.payment || l.firstPayment.has(sc.facts.claim_ref)) continue;
     s.payments.push({ workspace_id: ws, claim_ref: sc.facts.claim_ref, status: 'paid', ...sc.payment, recorded_by: 'synthetic-scenario-book', recorded_at: at, source: 'scenario_book' });
+    l.firstPayment.set(sc.facts.claim_ref, s.payments[s.payments.length - 1]);
     audit(s, ws, sc.facts.claim_ref, 'synthetic-scenario-book', 'insurer_system', 'routing.payment_recorded', { payment_ref: sc.payment.payment_ref, paid_at: sc.payment.paid_at, executed_by_claimtrace: false }, at);
   }
-  for (const p of s.payments) maybeAmberItem(s, ws, p.claim_ref, at, 'system', 'claimtrace_rules');
+  for (const p of s.payments) maybeAmberItem(s, ws, p.claim_ref, at, 'system', 'claimtrace_rules', l);
   if (added) persist(ws);
   return { added };
 }
