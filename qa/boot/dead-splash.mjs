@@ -23,7 +23,7 @@ const b = await chromium.launch({ executablePath: process.env.CT_CHROME, args: [
 const results = {};
 const ok = (name, pass, detail) => { results[name] = { pass, ...detail }; console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}  ${JSON.stringify(detail)}`); };
 
-const MOUNTED = () => Object.keys(document.getElementById('root')).some((k) => k.startsWith('__reactContainer'));
+const MOUNTED = () => { const r = document.getElementById('root'); return !!r && Object.keys(r).some((k) => k.startsWith('__reactContainer')); };
 const splash = (p) => p.evaluate((mountedSrc) => {
   const mounted = eval(mountedSrc);
   const box = document.querySelector('#root [data-ct-static-boot]') || document.querySelector('#root .ct-boot');

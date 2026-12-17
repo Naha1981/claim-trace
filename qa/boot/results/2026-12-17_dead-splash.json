@@ -1,0 +1,130 @@
+{
+ "base": "http://127.0.0.1:3400",
+ "at": "2026-12-17T06:37:47.080Z",
+ "results": {
+  "/ blocked: message and reload link after the last retry": {
+   "pass": true,
+   "shown_after_ms": 10032,
+   "page_loads": 3,
+   "splash": "server",
+   "text": "ClaimTrace did not finish loading. Reload",
+   "link": {
+    "text": "Reload",
+    "href": "http://127.0.0.1:3400/"
+   },
+   "bar": false,
+   "react_mounted": false
+  },
+  "/ blocked: reload link reloads, message back while still failing": {
+   "pass": true,
+   "page_loads": 4,
+   "splash": "server",
+   "text": "ClaimTrace did not finish loading. Reload",
+   "link": {
+    "text": "Reload",
+    "href": "http://127.0.0.1:3400/"
+   },
+   "bar": false,
+   "react_mounted": false
+  },
+  "/ blocked: after the fault clears, the reload link opens the app": {
+   "pass": true,
+   "ms": 81
+  },
+  "/executive blocked: message and reload link after the last retry": {
+   "pass": true,
+   "shown_after_ms": 10006,
+   "page_loads": 3,
+   "splash": "static",
+   "text": "ClaimTrace did not finish loading. Reload",
+   "link": {
+    "text": "Reload",
+    "href": "http://127.0.0.1:3400/executive"
+   },
+   "bar": false,
+   "react_mounted": false
+  },
+  "/executive blocked: reload link reloads, message back while still failing": {
+   "pass": true,
+   "page_loads": 4,
+   "splash": "static",
+   "text": "ClaimTrace did not finish loading. Reload",
+   "link": {
+    "text": "Reload",
+    "href": "http://127.0.0.1:3400/executive"
+   },
+   "bar": false,
+   "react_mounted": false
+  },
+  "/executive blocked: after the fault clears, the reload link opens the app": {
+   "pass": true,
+   "ms": 87
+  },
+  "/ 500: message and reload link after the last retry": {
+   "pass": true,
+   "shown_after_ms": 10001,
+   "page_loads": 3,
+   "splash": "server",
+   "text": "ClaimTrace did not finish loading. Reload",
+   "link": {
+    "text": "Reload",
+    "href": "http://127.0.0.1:3400/"
+   },
+   "bar": false,
+   "react_mounted": false
+  },
+  "/ 500: reload link reloads, message back while still failing": {
+   "pass": true,
+   "page_loads": 4,
+   "splash": "server",
+   "text": "ClaimTrace did not finish loading. Reload",
+   "link": {
+    "text": "Reload",
+    "href": "http://127.0.0.1:3400/"
+   },
+   "bar": false,
+   "react_mounted": false
+  },
+  "/ 500: after the fault clears, the reload link opens the app": {
+   "pass": true,
+   "ms": 73
+  },
+  "/executive 500: message and reload link after the last retry": {
+   "pass": true,
+   "shown_after_ms": 10020,
+   "page_loads": 3,
+   "splash": "static",
+   "text": "ClaimTrace did not finish loading. Reload",
+   "link": {
+    "text": "Reload",
+    "href": "http://127.0.0.1:3400/executive"
+   },
+   "bar": false,
+   "react_mounted": false
+  },
+  "/executive 500: reload link reloads, message back while still failing": {
+   "pass": true,
+   "page_loads": 4,
+   "splash": "static",
+   "text": "ClaimTrace did not finish loading. Reload",
+   "link": {
+    "text": "Reload",
+    "href": "http://127.0.0.1:3400/executive"
+   },
+   "bar": false,
+   "react_mounted": false
+  },
+  "/executive 500: after the fault clears, the reload link opens the app": {
+   "pass": true,
+   "ms": 86
+  },
+  "normal load reaches the app in under 2 s, no retries": {
+   "pass": true,
+   "ms": [
+    117,
+    115,
+    108
+   ]
+  }
+ }
+}
