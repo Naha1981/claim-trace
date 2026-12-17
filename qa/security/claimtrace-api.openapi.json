@@ -1,0 +1,45 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "ClaimTrace API surface for the dynamic security scan", "version": "2026-12-16", "description": "A subset written by hand for qa/security/scan.sh: the main insurer-facing routes with their path, query and body parameters, so the scanner injects into real inputs. Not a complete API reference." },
+  "servers": [{ "url": "http://127.0.0.1:3400" }],
+  "paths": {
+    "/api/health": { "get": { "responses": { "200": { "description": "ok" } } } },
+    "/api/state": { "get": { "responses": { "200": { "description": "ok" } } } },
+    "/api/v1/claims": {
+      "get": { "parameters": [
+        { "name": "status", "in": "query", "schema": { "type": "string", "example": "received" } },
+        { "name": "limit", "in": "query", "schema": { "type": "integer", "example": 50 } },
+        { "name": "cursor", "in": "query", "schema": { "type": "string", "example": "clm_00000005" } }
+      ], "responses": { "200": { "description": "ok" } } }
+    },
+    "/api/v1/claims/{claimId}": { "get": { "parameters": [{ "name": "claimId", "in": "path", "required": true, "schema": { "type": "string", "example": "clm_00000005" } }], "responses": { "200": { "description": "ok" } } } },
+    "/api/v1/claims/{claimId}/audit": { "get": { "parameters": [{ "name": "claimId", "in": "path", "required": true, "schema": { "type": "string", "example": "clm_00000005" } }], "responses": { "200": { "description": "ok" } } } },
+    "/api/v1/claims/{claimId}/notes": {
+      "post": {
+        "parameters": [{ "name": "claimId", "in": "path", "required": true, "schema": { "type": "string", "example": "clm_00000005" } }],
+        "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "note_type": { "type": "string", "example": "general" }, "content": { "type": "string", "example": "Scanner note (synthetic)" } } } } } },
+        "responses": { "201": { "description": "created" } }
+      }
+    },
+    "/api/v1/claims/{claimId}/document-finding-worksheet": { "get": { "parameters": [{ "name": "claimId", "in": "path", "required": true, "schema": { "type": "string", "example": "clm_00000005" } }], "responses": { "200": { "description": "ok" } } } },
+    "/api/vault/evidence/{evidenceId}/original": { "get": { "parameters": [{ "name": "evidenceId", "in": "path", "required": true, "schema": { "type": "string", "example": "EVD-0001" } }], "responses": { "200": { "description": "ok" } } } },
+    "/api/vault/claims/{claimId}/evidence-reads": { "get": { "parameters": [{ "name": "claimId", "in": "path", "required": true, "schema": { "type": "string", "example": "CLM-A001-SYN" } }], "responses": { "200": { "description": "ok" } } } },
+    "/api/v1/recovery-cases": { "get": { "parameters": [
+      { "name": "status", "in": "query", "schema": { "type": "string", "example": "open" } },
+      { "name": "route", "in": "query", "schema": { "type": "string", "example": "internal_review" } },
+      { "name": "owner_id", "in": "query", "schema": { "type": "string", "example": "usr_00000001" } }
+    ], "responses": { "200": { "description": "ok" } } } },
+    "/api/v1/recovery-cases/{caseId}": { "get": { "parameters": [{ "name": "caseId", "in": "path", "required": true, "schema": { "type": "string", "example": "rcv_00000001" } }], "responses": { "200": { "description": "ok" } } } },
+    "/api/ops/incidents/{incidentId}": { "get": { "parameters": [{ "name": "incidentId", "in": "path", "required": true, "schema": { "type": "string", "example": "inc_00000001" } }], "responses": { "200": { "description": "ok" } } } },
+    "/api/network/leads": { "get": { "responses": { "200": { "description": "ok" } } } },
+    "/api/v1/claim-routing/overview": { "get": { "responses": { "200": { "description": "ok" } } } },
+    "/api/v1/claim-routing/claims/{ref}": { "get": { "parameters": [{ "name": "ref", "in": "path", "required": true, "schema": { "type": "string", "example": "CLM-A001-SYN" } }], "responses": { "200": { "description": "ok" } } } },
+    "/api/v1/savings-ledger": { "get": { "responses": { "200": { "description": "ok" } } } },
+    "/api/v1/auth/login": {
+      "post": { "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "email": { "type": "string", "example": "nobody@example.invalid" }, "password": { "type": "string", "example": "not-a-password-1" } } } } } }, "responses": { "200": { "description": "ok" } } }
+    },
+    "/api/v1/auth/signup": {
+      "post": { "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "email": { "type": "string", "example": "scan@example.invalid" }, "password": { "type": "string", "example": "not-a-password-1" }, "tenant_name": { "type": "string", "example": "Scanner" }, "setup_code": { "type": "string", "example": "wrong-code-0000000000" } } } } } }, "responses": { "403": { "description": "closed" } } }
+    }
+  }
+}

@@ -51,21 +51,54 @@ const factLabel: Record<string, string> = {
 
 // ---- H-01 and S-08: shared bank account, phone or beneficiary --------------
 type Shared = { field: 'bank_account' | 'phone' | 'beneficiary_id'; policy: BookPolicy };
+const SHARED_KEYS: Array<['bank_account' | 'phone' | 'beneficiary_id', (v: string) => string]> = [['bank_account', normBank], ['phone', normPhone], ['beneficiary_id', normText]];
+
+// Speed (17 Dec 2026 load test): every claim used to walk the whole policy book, so the claim-routing
+// overview took 2 s on a 5,000-claim book and 5.4 s once bank accounts and phones were on it, growing
+// with the square of the book. The book is now indexed once (normalised value -> policies, and
+// policy -> position), in book order, so every answer is the same as the full walk
+// (src/lib/engine/routing/assessSpeed.test.ts compares them).
+type BookIndex = { policies: BookPolicy[]; length: number; byValue: Record<Shared['field'], Map<string, BookPolicy[]>>; positions: Map<string, number[]> };
+const bookIndexes = new WeakMap<PolicyBook, BookIndex>();
+function indexOf(book: PolicyBook): BookIndex {
+  const known = bookIndexes.get(book);
+  if (known && known.policies === book.policies && known.length === book.policies.length) return known;
+  const byValue = { bank_account: new Map<string, BookPolicy[]>(), phone: new Map<string, BookPolicy[]>(), beneficiary_id: new Map<string, BookPolicy[]>() };
+  const positions = new Map<string, number[]>();
+  book.policies.forEach((p, i) => {
+    const at = positions.get(p.policy_ref); if (at) at.push(i); else positions.set(p.policy_ref, [i]);
+    for (const [field, norm] of SHARED_KEYS) {
+      const theirs = p[field];
+      if (!theirs) continue;
+      const key = norm(theirs);
+      if (!key) continue; // a claim's own value is never empty here, so an empty key can never match
+      const list = byValue[field].get(key); if (list) list.push(p); else byValue[field].set(key, [p]);
+    }
+  });
+  const idx = { policies: book.policies, length: book.policies.length, byValue, positions };
+  bookIndexes.set(book, idx);
+  return idx;
+}
+
 function sharedMatches(f: RoutingFacts, book: PolicyBook): Shared[] {
   const out: Shared[] = [];
-  const keyed: Array<['bank_account' | 'phone' | 'beneficiary_id', (v: string) => string]> = [['bank_account', normBank], ['phone', normPhone], ['beneficiary_id', normText]];
-  for (const [field, norm] of keyed) {
+  const idx = indexOf(book);
+  for (const [field, norm] of SHARED_KEYS) {
     const fact = f[field];
     if (!usable(fact)) continue;
     const mine = norm(String(fact.value));
     if (!mine) continue;
-    for (const p of book.policies) {
-      if (p.policy_ref === f.policy_ref) continue;
-      const theirs = p[field];
-      if (theirs && norm(theirs) === mine) out.push({ field, policy: p });
-    }
+    for (const p of idx.byValue[field].get(mine) ?? []) if (p.policy_ref !== f.policy_ref) out.push({ field, policy: p });
   }
   return out;
+}
+
+/** The book entries any check relates to, in book order (same as filtering the whole book). */
+function policiesUsed(book: PolicyBook, checks: CheckResult[]): BookPolicy[] {
+  const idx = indexOf(book);
+  const at: number[] = [];
+  for (const ref of new Set(checks.flatMap((c) => c.related_policies))) at.push(...(idx.positions.get(ref) ?? []));
+  return at.sort((a, b) => a - b).map((i) => book.policies[i]);
 }
 
 function evalShared(r: RuleDef, f: RoutingFacts, book: PolicyBook, mode: 'hard' | 'soft'): CheckResult {
@@ -301,7 +334,7 @@ export function assessClaim(f: RoutingFacts, book: PolicyBook, cat: RuleCatalogu
   const completeness = requiredGaps.length ? 'not_fully_assessed' : 'complete';
   const light: RouteLight = hard.length || comboRed ? 'red' : soft.length ? 'amber' : completeness === 'complete' ? 'green' : 'not_assessed';
   const route: RecommendedRoute = light === 'red' ? 'pre_payout_review' : light === 'amber' ? 'post_payment_review' : light === 'green' ? 'normal_process' : 'check_data';
-  const bookUsed = book.policies.filter((p) => checks.some((c) => c.related_policies.includes(p.policy_ref)));
+  const bookUsed = policiesUsed(book, checks);
   // Only the book entries that matched go into the hash, so an unrelated new policy does not churn every assessment.
   const hashInput = JSON.stringify({ f, book: { source: book.source, used: bookUsed }, cat: [cat.catalogue_id, cat.version] });
   return {

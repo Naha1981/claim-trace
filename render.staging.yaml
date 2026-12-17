@@ -64,7 +64,7 @@ services:
   - type: pserv
     name: claimtrace-assistant-sample
     runtime: node
-    plan: starter
+    plan: 0.5c-512mb
     region: frankfurt
     branch: arena/d4ca1e25-claim-trace
     buildCommand: npm ci --include=dev

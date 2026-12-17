@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build && node scripts/build-server.mjs && node scripts/install-browser.mjs",
-    "start": "node --max-old-space-size=320 server/app.built.mjs",
+    "start": "node --max-old-space-size=320 --max-semi-space-size=16 server/app.built.mjs",
     "preview": "vite preview",
     "test": "tsx --test src/lib/demo/*.test.ts src/lib/document-intelligence/*.test.ts src/lib/intake/*.test.ts src/lib/maps/*.test.ts src/lib/agent/savedSkills.test.ts src/lib/agent/botMemory.test.ts src/lib/agent/marketplaceTemplates.test.ts src/lib/agent/meetingActions.test.ts src/lib/agent/slackPost.test.ts src/lib/engine/*.test.ts src/lib/engine/routing/*.test.ts src/lib/routing/*.test.ts src/lib/tools/*.test.ts src/lib/auth/*.test.ts src/lib/voice/*.test.ts server/*.test.ts server/assistant/*.test.ts tests/worked-cases/*.spec.ts tests/fuzz/*.spec.ts tests/connectors/*.spec.ts tests/agent/*.spec.ts tests/ci-gates/*.spec.ts",
     "clean": "rm -rf dist server.js",
@@ -28,10 +28,12 @@
     "@fontsource/ibm-plex-sans": "^5.2.8",
     "@google/genai": "^3.6.1",
     "@tailwindcss/vite": "^4.3.3",
+    "@types/compression": "1.8.1",
     "@types/pg": "^8.23.1",
     "@vitejs/plugin-react": "^6.1.1",
     "adm-zip": "^0.6.1",
     "canvas": "^3.2.0",
+    "compression": "1.8.2",
     "d3": "^7.9.2",
     "dejavu-fonts-ttf": "^2.37.3",
     "dotenv": "^17.2.3",
@@ -85,7 +87,8 @@
   },
   "overrides": {
     "exceljs": {
-      "unzipper": "0.12.5"
+      "unzipper": "0.12.5",
+      "uuid": "11.1.1"
     }
   }
 }

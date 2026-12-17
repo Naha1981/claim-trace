@@ -6,7 +6,7 @@ import { assertDataModeStartable, dataMode, insurerData, insurerModeProblems, sy
 import { assertEvaluationRelease } from './releasePolicy';
 
 const SECRET = 'Synthetic-Zq8xR2mL5vT9kP3wN7hJ4bF6cY1dG0sA';
-const SAFE = { CLAIMTRACE_DATA_MODE: 'insurer', DATABASE_URL: 'postgres://ct:pw@db.example.invalid:5432/ct?sslmode=verify-full', NAHASHIELD_LOGIN: 'on', NAHASHIELD_AUTH_SECRET: SECRET, NODE_ENV: 'production' };
+const SAFE = { CLAIMTRACE_DATA_MODE: 'insurer', DATABASE_URL: 'postgres://ct:pw@db.example.invalid:5432/ct?sslmode=verify-full', NAHASHIELD_LOGIN: 'on', NAHASHIELD_AUTH_SECRET: SECRET, NODE_ENV: 'production', NAHASHIELD_DATA_DIR: '/var/data' };
 
 test('sample data is the default; insurer is chosen explicitly; anything else stops the server', () => {
   assert.equal(dataMode({}), 'synthetic');
@@ -40,6 +40,8 @@ test('insurer data refuses to start for each missing security setting, naming it
     ['repeated characters', { NAHASHIELD_AUTH_SECRET: 'ab'.repeat(20) }, /NAHASHIELD_AUTH_SECRET/],
     ['development build', { NODE_ENV: 'development' }, /NODE_ENV is not production/],
     ['sample accounts on', { NAHASHIELD_SAMPLE_ROLES: 'on' }, /NAHASHIELD_SAMPLE_ROLES=on/],
+    ['no data folder (no persistent disk)', { NAHASHIELD_DATA_DIR: undefined }, /NAHASHIELD_DATA_DIR is not set/],
+    ['relative data folder', { NAHASHIELD_DATA_DIR: '.data' }, /NAHASHIELD_DATA_DIR is not set to an absolute path/],
   ];
   for (const [name, change, problem] of cases) {
     const env = { ...SAFE, ...change } as NodeJS.ProcessEnv;

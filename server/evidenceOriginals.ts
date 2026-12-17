@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { dataPath } from './dataPaths';
 import type { NahaShieldStore } from './store';
 import type { RoleId } from '../src/lib/engine/types';
+import { personKey } from './userRateLimit';
 
 const sha = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
 
@@ -97,7 +98,7 @@ export function evidenceOriginalsRoutes(
   });
   // The claim's audit trail: who downloaded which original, when, and the SHA-256 of the bytes served.
   // Read from the stored audit rows of this organisation's own workspace (another organisation's claim is not here).
-  const readsLimiter = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'The audit trail was asked for many times. Wait a minute and try again.', code: 'RATE_LIMITED' } });
+  const readsLimiter = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: 'The audit trail was asked for many times. Wait a minute and try again.', code: 'RATE_LIMITED' } });
   r.get('/claims/:claimId/evidence-reads', readsLimiter, (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
     const account = accountRole(req);

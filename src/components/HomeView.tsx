@@ -5,7 +5,7 @@ import type { ClaimPreviewRecord, LedgerEntryInput, RecoveryCaseInput, RoleId } 
 import { summarizeLedger } from '../lib/engine/ledger';
 import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
 import { executiveAttribution } from '../lib/engine/executiveValue';
-import { evaluateClaimTimers } from '../lib/engine/timers';
+import { rankByDeadline } from '../lib/engine/deadlineQueue';
 import { useCurrentTime } from '../lib/useCurrentTime';
 import { useAgentsMenu } from '../lib/uiSettings';
 import { formatZar } from '../utils/format';
@@ -35,11 +35,6 @@ function reason(c: ClaimPreviewRecord): string {
   return r.length > 1 ? `${r[0]} +${r.length - 1}` : r[0];
 }
 
-function daysLeft(c: ClaimPreviewRecord, nowIso: string): number {
-  const t = evaluateClaimTimers(c, nowIso);
-  return t.dispute_business_days_remaining ?? t.initial_business_days_remaining ?? 99;
-}
-
 /** Home: what needs you, then the money. Same figures as the ledger; nothing is recalculated here. */
 export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) {
   const nowIso = useCurrentTime();
@@ -48,10 +43,9 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
   const lost = React.useMemo(() => summarizeRecoveryPortfolio(recoveryCases).total_lost, [recoveryCases]);
   const summary = React.useMemo(() => summarizeLedger(entries, lost), [entries, lost]);
   const { net } = executiveAttribution(summary);
-  const queue = React.useMemo(
-    () => [...claims].sort((a, b) => (daysLeft(a, nowIso) - daysLeft(b, nowIso)) || (b.claim_amount - a.claim_amount)),
-    [claims, nowIso],
-  );
+  // Each claim's clock once, then sorted (a large book froze this page when the sort recomputed it).
+  const queue = React.useMemo(() => rankByDeadline(claims, nowIso), [claims, nowIso]);
+  const daysById = React.useMemo(() => new Map(queue.map((r) => [r.claim.claim_id, r.daysLeft])), [queue]);
   const top = queue.slice(0, 5);
   const routing = useClaimRouting();
   const lightOf = React.useCallback((c: ClaimPreviewRecord) => routing.byClaim.get(c.claim_id)?.light ?? null, [routing.byClaim]);
@@ -65,8 +59,7 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
       </header>
       {top.length === 0 ? <p className="ct-empty">Nothing is waiting for a decision.</p> : (
         <ul className="ct-rows">
-          {top.map((c) => {
-            const d = daysLeft(c, nowIso);
+          {top.map(({ claim: c, daysLeft: d }) => {
             return (
               <li key={c.claim_id}>
                 <button type="button" className="ct-row" data-row-light={rowLightAttr(routing.byClaim.get(c.claim_id))} onClick={() => onNavigate('/needs-ok')}>
@@ -84,7 +77,7 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
     </section>
   );
 
-  const matrix = React.useMemo(() => lightDeadlineMatrix(claims, (c) => daysLeft(c, nowIso), lightOf), [claims, nowIso, lightOf]);
+  const matrix = React.useMemo(() => lightDeadlineMatrix(claims, (c) => daysById.get(c.claim_id) ?? 99, lightOf), [claims, daysById, lightOf]);
   const atRisk = lights.value.red + lights.value.amber;
   const atRiskClaims = lights.red + lights.amber;
   const openColour = (l: RouteLight) => {

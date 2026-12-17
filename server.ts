@@ -26,7 +26,8 @@ import {authRoutes, requireAuth, attachSignedInScope, authUserOf} from './server
 import {userRateLimit} from './server/userRateLimit';
 import { refuseEvidenceWrite } from './server/evidenceWriteGate';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
-import {recoveryRoutes} from './server/recoveryApi';
+import {recoveryRoutes,initRecoveryPersistence} from './server/recoveryApi';
+import {responseCompression} from './server/responseCompression';
 import {workspaceApiRoutes, initWorkspacePersistence, workspaceStore} from './server/workspaceApi';
 import { claimRoutingRoutes, initClaimRoutingPersistence, initClaimRoutingStore } from './server/claimRouting';
 import {agentsApiRoutes, initAgentsPersistence, roomBridgeReply} from './server/agentsApi';
@@ -44,7 +45,7 @@ import {mapsApiRoutes, initMapsPersistence} from './server/mapsApi';
 import {addressCheckRoutes, addressReportsForClaim, initAddressCheckPersistence} from './server/googleAddressCheck';
 import {teamRoomsRoutes} from './server/teamRooms';
 import {telcoApiRoutes, initTelcoPersistence} from './server/telcoApi';
-import {incidentControlRoutes} from './server/incidentControl';
+import {incidentControlRoutes,initIncidentPersistence} from './server/incidentControl';
 import {enterpriseOperationsRoutes} from './server/enterpriseOperations';
 import {dataPath} from './server/dataPaths';
 import {apiIdentity} from './server/apiIdentity';
@@ -69,7 +70,7 @@ import {slackRelayRoutes} from './server/slackRelay';
 import React from'react';
 import{renderToString}from'react-dom/server';
 import{BootSplash}from'./src/components/BootSplash';
-import{readFileSync}from'node:fs';
+import fs,{readFileSync}from'node:fs';
 import{telecomRoutes}from'./server/telecomRisk';
 import{hostedExecutorRoutes}from'./server/hostedExecutor';
 import{workforceRoutes}from'./server/workforce';
@@ -265,6 +266,9 @@ async function startServer() {
     addressChecks: process.env.NAHASHIELD_ADDRESS_CHECK_DATA || dataPath('address-checks.json'),
     telco: process.env.NAHASHIELD_TELCO_DATA || dataPath('telco-api.json'),
     popia: process.env.NAHASHIELD_POPIA_DATA || dataPath('popia-api.json'),
+    // Were memory-only until the 16 Dec 2026 staging rehearsal showed a deploy erased them.
+    recovery: process.env.NAHASHIELD_RECOVERY_DATA || dataPath('recovery-cases.json'),
+    incidents: process.env.NAHASHIELD_INCIDENT_DATA || dataPath('incident-control.json'),
   };
   // Traffic-light routing is per insurer: with a database, each workspace's routing is its
   // own row behind forced row-level security (migration 011), not part of the shared
@@ -281,6 +285,8 @@ async function startServer() {
   initObservabilityPersistence(stateFiles.observability);
   initAgentsPersistence(stateFiles.agents);
   initPopiaPersistence(stateFiles.popia);
+  initRecoveryPersistence(stateFiles.recovery);
+  initIncidentPersistence(stateFiles.incidents);
   if (coreDb) {
     const { imported } = await initClaimRoutingStore(coreDb, claimRoutingFile);
     if (imported) console.log(`[ClaimTrace] claim routing: ${imported} workspace(s) moved into their own PostgreSQL rows`);
@@ -319,6 +325,7 @@ async function startServer() {
   guardAsyncRoutes(app);
   app.disable('x-powered-by');
   app.set('trust proxy',1);
+  app.use(responseCompression());
   app.use((_req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin'); next(); });
   app.use(hsts());
   // Phase 2 F-16: the built app gets the full script policy (inline blocks allowed by fingerprint
@@ -498,6 +505,13 @@ async function startServer() {
       res.json({ count: Array.isArray(j.locked) ? j.locked.length : 0, rule: j.rule, source: j.source, locked: j.locked });
     } catch { res.status(404).json({ error: 'Lock list not available in this build' }); }
   });
+  // Is the data folder (evidence originals, investigations, look-back jobs) on its own mounted disk?
+  // A different device from the code's folder means a persistent disk is attached; the same device
+  // means the files vanish on the next deploy. Booleans only: no path is shown.
+  const dataStorage = (() => {
+    try { fs.mkdirSync(dataPath(), { recursive: true }); return { dir_set: Boolean(process.env.NAHASHIELD_DATA_DIR), separate_mount: fs.statSync(dataPath()).dev !== fs.statSync(process.cwd()).dev }; }
+    catch { return { dir_set: Boolean(process.env.NAHASHIELD_DATA_DIR), separate_mount: false }; }
+  })();
   app.get('/api/health', async (_req, res) => {
     const snap = store.getSnapshot();
     res.setHeader('Cache-Control', 'no-store');
@@ -509,6 +523,7 @@ async function startServer() {
       build_id: buildId,
       db_mode: snap.db_mode,
       durable_storage: durableStatus(),
+      data_storage: dataStorage,
       vault_valid: snap.vault_verification.valid,
       psi_phase3_unlocked: snap.psi_phase3_unlocked,
       residency_region: snap.residency_region,
@@ -1592,8 +1607,13 @@ async function startServer() {
       const html=readFileSync(path.join(distDir,'index.html'),'utf8').replace('<html lang="en">','<html lang="en" data-theme="light">').replace(ROOT_SLOT,'<div id="root">'+snapshot+'</div>');
       res.setHeader('Cache-Control','no-store');res.type('html').send(html);
     });
-    app.use(express.static(distDir,{index:false,setHeaders:(res,fp)=>{if(/[\\/](voice-models|vendor)[\\/]/.test(fp))res.setHeader('Cache-Control','public, max-age=604800');}}));
+    // Compiled files in /assets carry a content hash in their name, so a new build never reuses a name:
+    // browsers may keep them for a year without asking again (was max-age=0, so every page load
+    // re-checked about 150 files). The app shell is never cached, so a deploy is picked up at once.
+    const HASHED_ASSET=/[\\/]assets[\\/][^\\/]+-[A-Za-z0-9_-]{8}\.(?:js|mjs|css|wasm|woff2?|png|jpe?g|svg|webp|json|map)$/;
+    app.use(express.static(distDir,{index:false,setHeaders:(res,fp)=>{if(HASHED_ASSET.test(fp))res.setHeader('Cache-Control','public, max-age=31536000, immutable');else if(/[\\/](voice-models|vendor)[\\/]/.test(fp))res.setHeader('Cache-Control','public, max-age=604800');}}));
     app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control','no-store');
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

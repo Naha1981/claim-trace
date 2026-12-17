@@ -9,6 +9,7 @@ import React from 'react';
 import { plainBankCheck } from '../lib/plainLabels';
 import type { ClaimPreviewRecord, HumanDecisionRecord, RoleId } from '../lib/engine/types';
 import { evaluateClaimTimers } from '../lib/engine/timers';
+import { rankByDeadline } from '../lib/engine/deadlineQueue';
 import { apiFetch, formatDate, formatDateTime, formatZar, ROLE_LABELS } from '../utils/format';
 import { decisionRight, roleLabel, signedInRole } from '../lib/auth/roleAccess';
 import { Fold } from './Fold';
@@ -17,6 +18,8 @@ import { safeErrorText } from '../lib/friendlyError';
 import { CheckChip } from './RiskLight';
 import { useClaimRouting } from '../lib/routing/useClaimRouting';
 import { ClaimRouteLight, ClaimRouteVerdict, RouteDetail, RoutingReviewList, rowLightAttr } from './routing/ClaimRouting';
+
+const PAGE = 50;
 
 const DECIDING_ROLES: RoleId[] = ['head_of_forensics', 'legal_recoveries'];
 
@@ -72,9 +75,7 @@ const INSPECTION_STEPS = [
   'Confirm the decision and its reason are ready to record',
 ];
 
-function priorityOf(claim: ClaimPreviewRecord, nowIso: string): { label: string; tone: string } {
-  const timer = evaluateClaimTimers(claim, nowIso);
-  const remaining = timer.dispute_business_days_remaining ?? timer.initial_business_days_remaining ?? 99;
+function priorityOf(remaining: number): { label: string; tone: string } {
   if (remaining <= 0) return { label: 'Overdue', tone: 'bg-red-950 text-red-300 border-red-700' };
   if (remaining <= 2) return { label: 'Urgent', tone: 'bg-amber-950 text-amber-300 border-amber-700' };
   return { label: 'Normal', tone: 'bg-slate-800 text-slate-300 border-slate-600' };
@@ -84,18 +85,11 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
   // SLA clocks run on the real time (refreshed every 30 s), never a fixed sample date.
   const nowIso = useCurrentTime();
   const routing = useClaimRouting();
-  const queue = React.useMemo(
-    () =>
-      [...claims].sort((a, b) => {
-        const ta = evaluateClaimTimers(a, nowIso);
-        const tb = evaluateClaimTimers(b, nowIso);
-        const ra = ta.dispute_business_days_remaining ?? ta.initial_business_days_remaining ?? 99;
-        const rb = tb.dispute_business_days_remaining ?? tb.initial_business_days_remaining ?? 99;
-        if (ra !== rb) return ra - rb;
-        return b.claim_amount - a.claim_amount;
-      }),
-    [claims, nowIso],
-  );
+  // Each claim's clock once, then sorted; the list shows PAGE rows at a time (a 7,000-claim book froze
+  // this page for seconds when the sort recomputed clocks and every claim was drawn; 17 Dec 2026).
+  const ranked = React.useMemo(() => rankByDeadline(claims, nowIso), [claims, nowIso]);
+  const queue = React.useMemo(() => ranked.map((r) => r.claim), [ranked]);
+  const [shown, setShown] = React.useState(PAGE);
   const [selectedId, setSelectedId] = React.useState<string | null>(queue[0]?.claim_id ?? null);
   const selected = queue.find((c) => c.claim_id === selectedId) ?? queue[0];
   const [checked, setChecked] = React.useState<boolean[]>(INSPECTION_STEPS.map(() => false));
@@ -168,8 +162,8 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
       <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)_minmax(0,1fr)]">
         {/* Left: review queue */}
         <div className="space-y-2" aria-label="Review queue">
-          {queue.map((c) => {
-            const p = priorityOf(c, nowIso);
+          {ranked.slice(0, shown).map(({ claim: c, daysLeft }) => {
+            const p = priorityOf(daysLeft);
             const active = c.claim_id === selected.claim_id;
             const age = Math.max(0, Math.round((Date.parse(nowIso) - Date.parse(c.submitted_at)) / 86400000));
             return (
@@ -197,6 +191,12 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
               </button>
             );
           })}
+          {queue.length > shown && (
+            <button type="button" onClick={() => setShown((n) => n + PAGE)}
+              className="w-full rounded-lg border border-slate-600 bg-slate-900 p-2 text-sm font-semibold text-slate-200 hover:bg-slate-800">
+              Show {Math.min(PAGE, queue.length - shown)} more ({shown} of {queue.length} shown)
+            </button>
+          )}
         </div>
 
         {/* Centre: evidence */}

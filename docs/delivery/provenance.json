@@ -14,9 +14,9 @@
     {
       "manifest": "package.json",
       "lockfile": "package-lock.json",
-      "manifest_sha256": "14a0a91a5d66bfabdd161bf66e9ae0fd52efe6cf4b1e1218990b10d04938da13",
-      "lockfile_sha256": "63abe68adbf6daad191db429931de9d0f26847500a9740b4dc96953ca3eb9c26",
-      "package_records": 886,
+      "manifest_sha256": "10e0fcadacc6fdd4f6a08290efaf889cddc7227d6251a07004950461dab701ac",
+      "lockfile_sha256": "011fe79194007e8e0540c9ce6bae3e05a6cb5e48db47738277096af32b9201f4",
+      "package_records": 893,
       "dependencies": [
         {
           "name": "@electric-sql/pglite",
@@ -107,6 +107,15 @@
           "license": "MIT",
           "resolved": "https://registry.npmjs.org/@types/adm-zip/-/adm-zip-0.5.8.tgz",
           "integrity": "sha512-RVVH7QvZYbN+ihqZ4kX/dMiowf6o+Jk1fNwiSdx0NahBJLU787zkULhGhJM8mf/obmLGmgdMM0bXsQTmyfbR7Q=="
+        },
+        {
+          "name": "@types/compression",
+          "section": "dependencies",
+          "requested": "1.8.1",
+          "version": "1.8.1",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/@types/compression/-/compression-1.8.1.tgz",
+          "integrity": "sha512-kCFuWS0ebDbmxs0AXYn6e2r2nrGAb5KwQhknjSPSPgJcGd8+HVSILlUyFhGqML2gk39HcG7D1ydW9/qpYkN00Q=="
         },
         {
           "name": "@types/d3",
@@ -224,6 +233,15 @@
           "license": "MIT",
           "resolved": "https://registry.npmjs.org/canvas/-/canvas-3.2.3.tgz",
           "integrity": "sha512-PzE5nJZPz72YUAfo8oTp0u3fqqY7IzlTubneAihqDYAUcBk7ryeCmBbdJBEdaH0bptSOe2VT2Zwcb3UaFyaSWw=="
+        },
+        {
+          "name": "compression",
+          "section": "dependencies",
+          "requested": "1.8.2",
+          "version": "1.8.2",
+          "license": "MIT",
+          "resolved": "https://registry.npmjs.org/compression/-/compression-1.8.2.tgz",
+          "integrity": "sha512-o8vI5RE5A6EVVOd9o41jKp41aJom+QTEO/Bx8MYNjexMo/Bv2WOjUfZr+aL0WnYSgymUy6zeguqLTsIhV0gMvQ=="
         },
         {
           "name": "d3",
@@ -1181,7 +1199,7 @@
       "purpose": "Logos, pasted design references and static images",
       "paths": [
         "public/claimtrace-logo.png",
-        "public/assets/aistudio/plan__2__2d949a9a.md"
+        "docs/build-inputs/aistudio/plan__2__2d949a9a.md"
       ],
       "source_urls": [
         "https://github.com/Naha1981/claim-trace"

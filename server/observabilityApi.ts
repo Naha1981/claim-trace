@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { canAccessObject, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
 import { readState, writeState, stateExists, quarantineState } from './stateDb';
+import { LOG_CAPS, pushBounded } from './boundedLog';
 
 // ---------- shared privacy guard ----------
 // Free text arriving from browsers is scanned for common SA PII shapes.
@@ -93,7 +94,7 @@ export function initObservabilityPersistence(file?: string) {
       const snap = JSON.parse(readState(persistFile) ?? '') as { seq: number; errors: ErrorRecord[]; analytics: AnalyticsEvent[]; bugs: BugReport[] };
       seq = snap.seq ?? 0;
       for (const e of snap.errors ?? []) errorRecords.set(e.error_id, e);
-      analyticsEvents.push(...(snap.analytics ?? []));
+      pushBounded(analyticsEvents, LOG_CAPS.analyticsEvents, ...(snap.analytics ?? []));
       for (const b of snap.bugs ?? []) bugReports.set(b.report_id, b);
     } catch {
       quarantineState(persistFile); // quarantine, never crash boot
@@ -190,7 +191,7 @@ export function observabilityRoutes(): express.Router {
     const session = String(b.session_id ?? '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 64);
     if (!session) return err(res, 400, 'VALIDATION_ERROR', 'session_id is required (a random id made in the browser; never a user id).');
     const ts = now();
-    analyticsEvents.push({ event_id: nid('evt'), tenant_id: s.tenant_id, event: b.event, props, session_id: createHash('sha256').update(`${s.tenant_id}:${session}:${ts.slice(0, 10)}`).digest('hex').slice(0, 16), day: ts.slice(0, 10), created_at: ts });
+    pushBounded(analyticsEvents, LOG_CAPS.analyticsEvents, { event_id: nid('evt'), tenant_id: s.tenant_id, event: b.event, props, session_id: createHash('sha256').update(`${s.tenant_id}:${session}:${ts.slice(0, 10)}`).digest('hex').slice(0, 16), day: ts.slice(0, 10), created_at: ts });
     persistObservability();
     res.status(201).json({ recorded: true, note: 'Session ids are hashed with a daily rotation; nothing here identifies a person.' });
   });

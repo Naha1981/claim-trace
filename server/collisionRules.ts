@@ -21,6 +21,7 @@ import {
   CROSS_INSURER_FEEDS, HONEST_LIMITS, RULES, RULE_IDS, cleanConfig, defaultConfig, isLocalNote, netClaimFromRow, partyConfidence, runCollisionRules,
   type CollisionConfig, type NetClaim, type NetLead, type RuleRun,
 } from '../src/lib/engine/collisionRules';
+import { personKey } from './userRateLimit';
 
 const MIGRATION = () => path.resolve(process.cwd(), 'db/migrations/009_collision_rules.sql');
 const MIGRATION_K_L = () => path.resolve(process.cwd(), 'db/migrations/010_network_rules_k_l.sql');
@@ -316,7 +317,7 @@ function err(res: express.Response, status: number, code: string, error: string)
 
 export function collisionRoutes(deps: { getStore: () => CollisionStore | null; loginOn: () => boolean; unavailable?: () => string | null }): express.Router {
   const r = express.Router();
-  r.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
+  r.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
   r.use((_q, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
   const who = (req: express.Request, res: express.Response, roles: Set<string>) => {
     if (!deps.loginOn()) { err(res, 403, 'SIGN_IN_OFF', 'Claim network leads need sign-in, which is off on this server.'); return null; }

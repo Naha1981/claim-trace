@@ -12,6 +12,7 @@ import { localModelConfig } from './localIntelligence';
 import { runFreeModelChain } from './freeModelChain';
 import { insurerData, syntheticData } from './dataMode';
 import { assertEvaluationRelease } from './releasePolicy';
+import { personKey } from './userRateLimit';
 
 export const AI_DRAFT_LABEL = 'AI draft for human review';
 export type DraftReply = { text: string; provider: string; model: string };
@@ -74,7 +75,7 @@ export function aiStatus(env: NodeJS.ProcessEnv = process.env) {
 export function aiConnectionRoutes(opts: { fetcher?: typeof fetch; env?: NodeJS.ProcessEnv } = {}): express.Router {
   const r = express.Router();
   // Limited on this door only: other /api/ai routes keep their own rules.
-  const limiter = rateLimit({ windowMs: 60_000, limit: 6, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Test connection was pressed many times. Wait a minute and try again.', code: 'RATE_LIMITED' } });
+  const limiter = rateLimit({ windowMs: 60_000, limit: 6, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: 'Test connection was pressed many times. Wait a minute and try again.', code: 'RATE_LIMITED' } });
   // Behind the same /api sign-in gate as every other route; never the key.
   r.get('/status', (_req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(aiStatus(opts.env ?? process.env)); });
   r.post('/test', limiter, async (req, res) => {

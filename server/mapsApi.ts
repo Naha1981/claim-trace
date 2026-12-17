@@ -20,6 +20,7 @@ import path from 'node:path';
 import { canAccessObject, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
 import { readState, writeState, stateExists, quarantineState } from './stateDb';
+import { LOG_CAPS, pushBounded } from './boundedLog';
 
 type Mode = 'live' | 'simulated' | 'unavailable' | 'nominatim';
 const sha256Hex = (s: string | Buffer) => createHash('sha256').update(s).digest('hex');
@@ -231,7 +232,7 @@ export function rehydrateMaps(file: string) {
   for (const v of snap.verifications) verifications.set(v.verification_id, v);
   for (const e of snap.evidence) evidenceRecords.set(e.evidence_id, e);
   for (const d of snap.drafts) drafts.set(d.draft_id, d);
-  auditLog.push(...snap.audit);
+  pushBounded(auditLog, LOG_CAPS.mapsAudit, ...snap.audit);
   for (const [k, v] of snap.idem) idem.set(k, v);
   seq = snap.seq;
 }
@@ -241,7 +242,7 @@ export function resetMapsStore() {
 }
 
 function audit(tenant_id: string, actor_id: string, action: string, details?: Record<string, unknown>) {
-  auditLog.push({ audit_id: nid('aud'), tenant_id, actor_id, action, details, at: now() });
+  pushBounded(auditLog, LOG_CAPS.mapsAudit, { audit_id: nid('aud'), tenant_id, actor_id, action, details, at: now() });
 }
 
 // ---- simulated adapter: deterministic, clearly labelled ------------------

@@ -1,14 +1,18 @@
 // Kill switch + incident log, executing docs/false-flag-incident-response.md
-// (Thabiso's spec 1 section 3). Sample data only. The kill switch disables
-// a rule, model, agent or integration in memory; the incident log records the
-// response workflow steps with hash-chained entries. Notifications are
-// recorded, never sent (no external contact).
+// (Thabiso's spec 1 section 3). The kill switch disables a rule, model, agent or
+// integration; the incident log records the response workflow steps with
+// hash-chained entries. Notifications are recorded, never sent (no external contact).
+// Saved state (16 Dec 2026 staging rehearsal): switches, incidents and the audit chain are
+// saved after every change (initIncidentPersistence; a PostgreSQL app_state row on an insurer
+// server), so a restart or deploy never quietly re-enables a rule someone switched off.
 
 import express from 'express';
 import { createHash, randomUUID } from 'node:crypto';
 import { accessOf, DEMO_ROLE_MAP, type Access, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
 import { RULE_IDS } from '../src/lib/engine/collisionRules';
+import { LOG_CAPS, pushBounded } from './boundedLog';
+import { quarantineState, readState, stateExists, writeState } from './stateDb';
 
 type Severity = 'S1' | 'S2' | 'S3' | 'S4';
 type KillTargetType = 'rule' | 'model' | 'agent' | 'integration';
@@ -20,7 +24,7 @@ interface Incident {
   notifications: { to_role: string; at: string; dispatched: false }[];
   root_cause?: string; correction?: string; created_at: string; closed_at?: string;
 }
-interface AuditEntry { seq: number; at: string; tenant_id: string; actor: string; action: string; details: Record<string, unknown>; prev_hash: string; hash: string }
+export interface AuditEntry { seq: number; at: string; tenant_id: string; actor: string; action: string; details: Record<string, unknown>; prev_hash: string; hash: string }
 
 // Keyed per organisation: `${tenant_id}:${target_type}:${target_id}`. One insurer's switch never
 // affects, or is visible to, another insurer (Phase 2 F-01/F-02).
@@ -28,6 +32,10 @@ const switches = new Map<string, KillSwitch>();
 const switchKey = (tenant: string, type: string, id: string) => `${tenant}:${type}:${id}`;
 const incidents = new Map<string, Incident>();
 const auditLog: AuditEntry[] = [];
+let auditSeq = 0; // numbering keeps counting when the oldest entries are dropped
+let auditCap: number = LOG_CAPS.incidentAudit;
+/** Test hook: a smaller cap so a test can pass it quickly. */
+export function setIncidentAuditCapForTest(n?: number): void { auditCap = n ?? LOG_CAPS.incidentAudit; }
 let seq = 0;
 const now = () => new Date().toISOString();
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -38,12 +46,29 @@ export const WORKFLOW_STEPS = ['detect', 'classify_severity', 'freeze_automated_
 // One hash chain for the whole process (so a removed entry is detectable), but every entry names its
 // organisation and each organisation only ever reads its own entries (Phase 2 F-03).
 const entryHash = (e: AuditEntry) => sha(JSON.stringify([e.prev_hash, e.seq, e.at, e.tenant_id, e.actor, e.action, e.details]));
+/** True when every entry links to the one before it and its hash matches its content. Once the
+ *  oldest entries are dropped (memory cap), the chain is checked from the first kept entry, whose
+ *  number must then be above 1. */
+export function incidentChainValid(log: readonly AuditEntry[]): boolean {
+  if (!log.length) return true;
+  if (log[0].prev_hash === 'GENESIS' ? log[0].seq !== 1 : log[0].seq <= 1) return false;
+  let prev = log[0].prev_hash;
+  for (let i = 0; i < log.length; i++) {
+    const e = log[i];
+    if (e.prev_hash !== prev || e.hash !== entryHash(e)) return false;
+    if (i > 0 && e.seq !== log[i - 1].seq + 1) return false;
+    prev = e.hash;
+  }
+  return true;
+}
+/** Test hook: a copy of the whole chain, every organisation. */
+export const incidentAuditForTest = (): AuditEntry[] => auditLog.map((e) => ({ ...e }));
 function audit(tenant_id: string, actor: string, action: string, details: Record<string, unknown>) {
   const prev = auditLog[auditLog.length - 1];
   const prev_hash = prev ? prev.hash : 'GENESIS';
-  const e: AuditEntry = { seq: auditLog.length + 1, at: now(), tenant_id, actor, action, details, prev_hash, hash: '' };
+  const e: AuditEntry = { seq: ++auditSeq, at: now(), tenant_id, actor, action, details, prev_hash, hash: '' };
   e.hash = entryHash(e);
-  auditLog.push(e);
+  pushBounded(auditLog, auditCap, e);
 }
 
 const KNOWN_ROLES: SpecRole[] = ['policyholder', 'beneficiary', 'agent', 'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'nahalabs_support'];
@@ -68,8 +93,35 @@ const switchMessage = (type: string, id: string) => enforced(type, id)
   ? `${type} ${id} is disabled. The collision rules skip it until a human re-enables it.`
   : `${type} ${id} is recorded as disabled, but no ClaimTrace engine checks this id yet, so nothing has been stopped automatically. Stop it by hand. Enforced today: ${ENFORCED_TARGETS}`;
 
+let persistFile: string | null = null;
+interface IncidentSnapshot { version: 1; seq: number; auditSeq: number; switches: KillSwitch[]; incidents: Incident[]; audit: AuditEntry[] }
+/** Load the saved state (if any) and save after every change from now on. */
+export function initIncidentPersistence(file: string): void {
+  persistFile = file;
+  if (!stateExists(file)) return;
+  try {
+    const snap = JSON.parse(readState(file) ?? '') as IncidentSnapshot;
+    if (snap.version !== 1 || !Array.isArray(snap.switches) || !Array.isArray(snap.incidents) || !Array.isArray(snap.audit)) throw new Error('bad snapshot');
+    if (!incidentChainValid(snap.audit)) throw new Error('audit chain does not verify');
+    resetIncidentStore();
+    for (const k of snap.switches) switches.set(switchKey(k.tenant_id, k.target_type, k.target_id), k);
+    for (const i of snap.incidents) incidents.set(i.incident_id, i);
+    pushBounded(auditLog, auditCap, ...snap.audit);
+    seq = snap.seq; auditSeq = snap.auditSeq;
+  } catch (e) {
+    quarantineState(file);
+    console.error(`[incidents] saved state at ${file} was unreadable and was quarantined: ${(e as Error).message}`);
+  }
+}
+export function disableIncidentPersistence(): void { persistFile = null; }
+function persist(): void {
+  if (persistFile) writeState(persistFile, JSON.stringify({ version: 1, seq, auditSeq, switches: [...switches.values()], incidents: [...incidents.values()], audit: auditLog } satisfies IncidentSnapshot));
+}
+
 export function incidentControlRoutes(): express.Router {
   const r = express.Router();
+  // Every change is saved once its reply has gone out (unchanged state is not rewritten).
+  r.use((req, res, next) => { if (req.method !== 'GET' && req.method !== 'HEAD') res.on('finish', persist); next(); });
   r.use((req, res, next) => { res.setHeader('x-request-id', String(req.headers['x-request-id'] ?? `req_${randomUUID()}`)); next(); });
 
   const needKillSwitchRight = (req: express.Request, res: express.Response): { role: SpecRole; tenant_id: string; user_id: string } | null => {
@@ -194,12 +246,7 @@ export function incidentControlRoutes(): express.Router {
   // Hash-chained incident + kill-switch audit trail.
   r.get('/incident-audit', (req, res) => {
     const s = needKillSwitchRight(req, res); if (!s) return;
-    let prev = 'GENESIS';
-    let valid = true;
-    for (const e of auditLog) {
-      if (e.prev_hash !== prev || e.hash !== entryHash(e)) { valid = false; break; }
-      prev = e.hash;
-    }
+    const valid = incidentChainValid(auditLog);
     // The chain is checked across every organisation's entries; only this organisation's are returned.
     res.json({ chain_valid: valid, entries: auditLog.filter((e) => e.tenant_id === s.tenant_id) });
   });
@@ -207,4 +254,4 @@ export function incidentControlRoutes(): express.Router {
   return r;
 }
 
-export function resetIncidentStore() { switches.clear(); incidents.clear(); auditLog.length = 0; seq = 0; }
+export function resetIncidentStore() { switches.clear(); incidents.clear(); auditLog.length = 0; auditSeq = 0; seq = 0; }

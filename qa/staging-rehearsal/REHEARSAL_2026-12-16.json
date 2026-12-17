@@ -1,0 +1,138 @@
+{
+  "title": "ClaimTrace staging and operations rehearsal (local imitation of render.insurer.yaml)",
+  "date": "2026-12-16",
+  "release_candidate": "83ed5b1 (this branch; includes f3b6a77, 5bf9455, aaa1fe0)",
+  "rollback_target": "ee3b9d4 (main, PR #96)",
+  "rig": {
+    "node": "v24.13.0 (NODE_VERSION in render.insurer.yaml)",
+    "build": "npm ci --ignore-scripts + npm rebuild of the packages with install scripts + npm run build (canvas, ffmpeg-static and onnxruntime-node binaries cannot download in the sandbox; Render downloads them)",
+    "database": "PostgreSQL 17.11, TLS only, private CA; app role ct_render NOSUPERUSER NOBYPASSRLS NOCREATEDB owns the database",
+    "env": "NODE_ENV=production, CLAIMTRACE_DATA_MODE=insurer, rules_only, sign-in on, scheduler off, DATABASE_URL ...?sslmode=verify-full, CLAIMTRACE_SIGNUP_CODE and NAHASHIELD_AUTH_SECRET generated once and kept across deploys",
+    "disk": "first run: data folder wiped on every deploy (Render without a disk); after the fix: data folder kept across deploys (Render persistent disk). The rig's folder is on the same device as the code, so the post-deploy check ran with CHECK_ALLOW_SAME_MOUNT=1; on Render the disk is its own mount",
+    "not_imitated": "Render's network, TLS termination and HTTP-to-HTTPS redirect, Render's own backup tooling, real disk snapshots (a copy of the folder stood in), multi-minute Render builds"
+  },
+  "data": "qa/phase2/seed.mjs through the real API: 2 organisations x 10 users (every role), 10 claims each, 2 evidence originals each, a recovery case, an investigation, an incident, a POPIA request, plus a kill switch set by hand in organisation alpha. 64/64 seed steps ok",
+  "fingerprint": "qa/staging-rehearsal/fingerprint.mjs signs in as all 20 users and hashes claims, the claim queue, users, network leads, claim detail and audit counts, the bytes of every evidence original, the kill switches, the incident audit chain and the stored recovery case, incident and investigation. Two runs against an unchanged server are byte-identical",
+  "findings": [
+    {
+      "id": "R-01",
+      "severity": "ship-blocker",
+      "found_in": "scenario 1, first run (fp-0-seeded vs fp-1-redeploy)",
+      "what": "A plain redeploy erased every evidence original (download 404), investigation, recovery case and incident in both organisations. Claims, users and audit trails survived (PostgreSQL). Cause: render.insurer.yaml attached no persistent disk, so the file and SQLite stores in the data folder vanished; recovery cases, incidents and kill switches were memory-only and vanished on any restart (a switched-off rule came back on)",
+      "fix": "83ed5b1: persistent disk at /var/data with NAHASHIELD_DATA_DIR; insurer mode refuses to start without it; /api/health reports data_storage; the post-deploy check fails without a separate mount; recovery cases, incidents, kill switches and the incident audit chain saved after every change (PostgreSQL app_state rows)",
+      "regression_tests": [
+        "server/restartSurvival.test.ts (3, fail on the old code)",
+        "tests/ci-gates/render-blueprints.spec.ts disk gate (fails on the old yaml)",
+        "server/dataMode.test.ts (2 new cases)"
+      ],
+      "live": "scenarios 1, 3, 4 below: IDENTICAL"
+    },
+    {
+      "id": "R-02",
+      "severity": "high (operations)",
+      "found_in": "scenario 4",
+      "what": "pg_dump as the app's own database role fails (forced row-level security on app_state). The tempting workaround, pg_dump --enable-row-security, exits 0 but writes 98 KB instead of 1.8 MB: about 95% of the data silently missing",
+      "fix": "No code change: backups are Render's point-in-time recovery and Render's logical exports, which Render runs itself. docs/ops/BACKUP_RESTORE.md forbids dumps with the app role and --enable-row-security, and requires every restore to be verified",
+      "live": "a privileged dump restored by the app's own non-superuser role into a new database: IDENTICAL"
+    },
+    {
+      "id": "R-03",
+      "severity": "high (security, fixed)",
+      "found_in": "first post-deploy check",
+      "what": "Internal planning notes and build prompts (public/assets/aistudio) were downloadable by anyone at /assets/aistudio/... on every deployment",
+      "fix": "f3b6a77: moved to docs/build-inputs/aistudio (not served); tests/ci-gates/public-assets.spec.ts keeps notes, plans and pasted files out of public/",
+      "live": "post-deploy check 19/19"
+    },
+    {
+      "id": "R-04",
+      "severity": "medium (performance, fixed)",
+      "found_in": "first post-deploy check",
+      "what": "Content-hashed /assets files were served with max-age=0, so every page load re-checked about 150 files",
+      "fix": "f3b6a77: public, max-age=31536000, immutable for hashed assets; the app shell stays no-store",
+      "live": "post-deploy check: compiled script cached long-term"
+    },
+    {
+      "id": "R-05",
+      "severity": "rule for operators",
+      "found_in": "scenario 2",
+      "what": "Rolling back to ee3b9d4 or older reopens sign-up to anyone (no setup code) and hides recovery cases and incidents while rolled back. The post-deploy check caught it (16/19)",
+      "fix": "docs/ops/DEPLOY_ROLLBACK.md: never roll an insurer service back to a release older than 83ed5b1. The first real deploy is this release, so every future rollback target qualifies"
+    },
+    {
+      "id": "R-06",
+      "severity": "rule for operators",
+      "found_in": "reading render.com/docs/rollbacks while writing the runbook",
+      "what": "A Render rollback restores the target deploy's environment variables, so it can bring back a deleted CLAIMTRACE_SIGNUP_CODE and reopen sign-up with a code an insurer already holds",
+      "fix": "scripts/post-deploy-check.mjs now fails when any setup code is set (a wrong code answers SETUP_CODE_WRONG instead of SIGNUP_CLOSED), unless CHECK_SIGNUP_OPEN=1 during onboarding; docs/ops/DEPLOY_ROLLBACK.md step 2",
+      "live": "against the rehearsal server (code set): FAIL with the fix named; with CHECK_SIGNUP_OPEN=1: 20/20"
+    }
+  ],
+  "scenarios": [
+    {
+      "n": 0,
+      "name": "first deploy on an empty database",
+      "result": "started; migrations ran; row-level security forced on 30 of 30 tenant tables; post-deploy check 19/19"
+    },
+    {
+      "n": "0b",
+      "name": "insurer mode without NAHASHIELD_DATA_DIR",
+      "result": "refused to start, naming the setting and the disk (exit 1)"
+    },
+    {
+      "n": 1,
+      "name": "redeploy, same release, disk kept",
+      "result": "IDENTICAL; post-deploy check 19/19; healthy within 6.6 s of the start command (upper bound, includes tool latency)",
+      "files": [
+        "evidence/fp-A0-seeded.json",
+        "evidence/fp-A1-redeploy.json"
+      ]
+    },
+    {
+      "n": 2,
+      "name": "rollback to ee3b9d4 on the database migrated by the candidate",
+      "result": "started without error (schema backward compatible); claims, users, evidence bytes and investigations identical; recovery cases, incidents and the kill switch hidden (no persistence in that release); sign-up open (check 16/19)",
+      "files": [
+        "evidence/fp-A2-rollback.json",
+        "evidence/fp-A2-rollback.check.txt",
+        "evidence/diff-fp-A0-seeded-vs-fp-A2-rollback.txt"
+      ]
+    },
+    {
+      "n": 3,
+      "name": "roll forward to the candidate",
+      "result": "IDENTICAL to the baseline (the older release never touched the saved rows); check 19/19; healthy within 3.4 s",
+      "files": [
+        "evidence/fp-A3-rollforward.json"
+      ]
+    },
+    {
+      "n": 4,
+      "name": "restore: privileged dump (as Render's export would be) restored by the app's non-superuser role into a new database, plus a copy of the disk taken while running",
+      "result": "pg_restore --no-owner --no-acl --exit-on-error exit 0 in 0.36 s (1.8 MB dump); deploy against the restored database IDENTICAL; row-level security forced on 30 of 30; check 19/19",
+      "files": [
+        "evidence/fp-A4-restore.json"
+      ]
+    },
+    {
+      "n": 5,
+      "name": "restore skew: database later than the disk snapshot (point-in-time recovery after a daily snapshot)",
+      "result": "evidence in the snapshot downloads (200); a document added after the snapshot answers 404 'Original unavailable or integrity verification failed. No replacement was generated.' (never wrong bytes); everything else identical except the investigation view now listing that later document",
+      "files": [
+        "evidence/fp-A5-skew.json"
+      ]
+    }
+  ],
+  "timings": {
+    "build_seconds": "25-36 (sandbox, cached npm); Render builds take longer",
+    "start_to_healthy_seconds": "3.4-6.7 (upper bound)",
+    "dump_seconds_1_8_MB": 0.27,
+    "restore_seconds_1_8_MB": 0.36,
+    "note": "dump and restore times are for a pilot-sized dataset only"
+  },
+  "honest_limits": [
+    "A local imitation, not Render. The real first deploy must still be followed by scripts/post-deploy-check.mjs against the real address (it also checks HTTPS redirect and HSTS, skipped on the local http address)",
+    "Render's own logical export and point-in-time recovery were not run (they need the paid database). The restore of such an export by the app role was",
+    "The disk snapshot was a copy of the folder; Render's snapshot restore was not run"
+  ],
+  "post_deploy_check_note": "Scenario results say 19/19: the check had 19 checks during the rehearsal; the sign-up-closed check (R-06) was added afterwards, making 20"
+}

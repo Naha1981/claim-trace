@@ -1,5 +1,7 @@
 // Recovery action API from Thabiso's spec 1 section 1 (16 endpoints).
-// In-memory, sample data only. Auth: when NAHASHIELD_LOGIN=on the global
+// Saved after every change (initRecoveryPersistence; a PostgreSQL app_state row on an insurer
+// server), so recovery cases survive restarts and deploys (16 Dec 2026 staging rehearsal: they
+// were memory-only and vanished on every deploy). Auth: when NAHASHIELD_LOGIN=on the global
 // /api middleware has already required a bearer token and we use its role;
 // with login off (the pilot contact's sample) the demo-role header maps through
 // DEMO_ROLE_MAP so the sample keeps working.
@@ -15,6 +17,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { accessOf, canAccessObject, DEMO_ROLE_MAP, type Access, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
 import { bindActorIdentity, isCents, safeIdempotency, sampleTenant, type ReplayRecord } from './apiSafety';
+import { quarantineState, readState, stateExists, writeState } from './stateDb';
 
 type Route = 'internal_review' | 'demand_letter' | 'civil_claim' | 'compensation_order' | 'criminal_referral' | 'write_off';
 type CaseStatus = 'open' | 'investigating' | 'pending_approval' | 'pursuing' | 'closed_recovered' | 'closed_written_off';
@@ -77,8 +80,37 @@ function subjectOf(req: express.Request): { role: SpecRole; tenant_id: string; u
   return { role: known.includes(role) ? role : 'head_of_recoveries', tenant_id: tenant, user_id: demoUser, scope_key: JSON.stringify(['sample', tenant]) };
 }
 
+let persistFile: string | null = null;
+interface RecoverySnapshot { version: 1; seq: number; cases: RecoveryCase[]; idempotency: [string, ReplayRecord][] }
+/** Load the saved cases (if any) and save after every change from now on. */
+export function initRecoveryPersistence(file: string): void {
+  persistFile = file;
+  if (!stateExists(file)) return;
+  try {
+    const snap = JSON.parse(readState(file) ?? '') as RecoverySnapshot;
+    if (snap.version !== 1 || !Array.isArray(snap.cases) || !Array.isArray(snap.idempotency)) throw new Error('bad snapshot');
+    resetRecoveryStore();
+    for (const k of snap.cases) cases.set(k.recovery_case_id, k);
+    const t = Date.now();
+    for (const [key, rec] of snap.idempotency) if (rec.expires > t) idempotency.set(key, rec);
+    seq = snap.seq;
+  } catch (e) {
+    quarantineState(file);
+    console.error(`[recovery] saved state at ${file} was unreadable and was quarantined: ${(e as Error).message}`);
+  }
+}
+export function disableRecoveryPersistence(): void { persistFile = null; }
+function persist(): void {
+  if (!persistFile) return;
+  const t = Date.now();
+  // Replay records are kept while still valid, so a client retrying across a restart is not charged twice.
+  writeState(persistFile, JSON.stringify({ version: 1, seq, cases: [...cases.values()], idempotency: [...idempotency].filter(([, rec]) => rec.expires > t) } satisfies RecoverySnapshot));
+}
+
 export function recoveryRoutes(): express.Router {
   const r = express.Router();
+  // Every change is saved once its reply has gone out (unchanged state is not rewritten).
+  r.use((req, res, next) => { if (req.method !== 'GET' && req.method !== 'HEAD') res.on('finish', persist); next(); });
 
   // Correlation ID on every response.
   r.use((req, res, next) => {

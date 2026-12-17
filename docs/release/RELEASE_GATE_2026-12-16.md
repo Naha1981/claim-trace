@@ -345,10 +345,177 @@ Full suite: 2,736 tests, 0 failures, 7 skipped. Release checks (`tests/ci-gates`
 
 **Recommendation is unchanged: DO NOT SHIP to paying clients until item 8 has run on a staging copy of the real host. After that, SHIP WITH CONDITIONS as a one-insurer pilot.** F-37 shows why the staging run matters: this kind of fault only shows up when the server restarts with real data in it.
 
+## Addendum 6: staging and operations rehearsal; two ship-blockers found and fixed (16 Dec 2026)
+
+Item 8's deployment, rollback and backup/restore steps were rehearsed on a local imitation of
+`render.insurer.yaml`: a clean build on Node 24.13.0, `NODE_ENV=production`, insurer mode, a
+PostgreSQL 17 database reached over verified TLS by a non-superuser role without BYPASSRLS, and
+generated secrets kept across deploys. The data was 2 insurers × 10 users, seeded through the real
+API (64 of 64 steps). After every step a fingerprint signed in as all 20 users and hashed what they
+see, including the bytes of every evidence original. Evidence is in `qa/staging-rehearsal/`
+(`REHEARSAL_2026-12-16.json`). This is not Render. The first real deploy still needs the
+post-deploy check.
+
+**Ship-blocker F-38 (P1), fixed.** A plain redeploy erased every evidence original, investigation,
+recovery case and incident in both organisations, and turned a switched-off rule back on. Claims,
+users and audit trails survived. Two causes:
+- The insurer blueprint had no persistent disk.
+- Recovery cases, incidents and kill switches were held only in memory.
+
+The fix:
+- A disk at `/var/data`.
+- Insurer mode refuses to start without `NAHASHIELD_DATA_DIR`.
+- `/api/health` reports whether the data folder is on its own disk.
+- Recovery cases, incidents, kill switches and the incident audit chain are saved after every change, to PostgreSQL.
+
+After the fix, a redeploy, a roll-forward and a restore all gave an **identical** fingerprint.
+
+**Ship-blocker F-41 (P1), fixed earlier today, now recorded.** Anyone on the internet could create
+an organisation on an insurer server. Sign-up now needs a setup code that Render generates and
+NahaLabs hands to the insurer's first administrator (`docs/ops/FIRST_ADMIN_SETUP.md`).
+
+**Also found and fixed:**
+- **F-39 (P2).** Internal planning notes were downloadable from every deployment.
+- **F-40 (P3).** Compiled scripts were never cached.
+- **F-42 (P2).** The insurer database was on Render's free plan: no backups, deleted after 44 days.
+
+| Scenario | Result |
+|---|---|
+| First deploy, empty database | Started; row-level security forced on 30 of 30 tables; post-deploy check passed |
+| Insurer mode without the disk setting | Refused to start, naming the fix |
+| Redeploy (disk kept) | Fingerprint identical; healthy within 7 s |
+| Rollback to `ee3b9d4` on the newer database | Started cleanly, so the schema is backward compatible. Claims, evidence and investigations identical. Recovery cases and incidents hidden, and sign-up open: **never roll back below `83ed5b1`** |
+| Roll forward | Fingerprint identical |
+| Dump restored by the app's own role into a new database, plus the disk copy | Fingerprint identical; row-level security forced on 30 of 30 |
+| Database restored later than the disk snapshot | Documents added after the snapshot answer "Original unavailable"; never wrong bytes |
+
+**Operations findings, now in the runbooks:**
+- A `pg_dump` with the app's role fails because of forced row-level security. With
+  `--enable-row-security` it exits 0 but silently keeps only about 5% of the data. Backups are
+  therefore Render's point-in-time recovery and exports.
+- A Render rollback restores the target deploy's environment, which can bring back a deleted setup
+  code. The post-deploy check now fails whenever a setup code is set, except during onboarding.
+
+**New runbooks:**
+- `docs/ops/DEPLOY_ROLLBACK.md`
+- `docs/ops/BACKUP_RESTORE.md`
+- `docs/ops/FIRST_ADMIN_SETUP.md`
+- `scripts/post-deploy-check.mjs` (20 checks, no secrets needed)
+
+**Reviewed, not defects:**
+- **`gateway.ts:311`** compares the organisation on the sign-in token with the session's
+  organisation. It never looks up a record, so it reveals nothing about another insurer's data.
+- **`service.ts:71`** is the guard on an insurer's own assistant copy. It refuses server-to-server
+  calls labelled with another insurer, and users never reach it.
+
+**Dependencies:** 0 high or critical advisories. The five moderate `glob` advisories are not
+reachable (see `docs/SHIPPING_CHECKLIST.md`).
+
+**Re-score: 84 / 100**
+
+| Area | Addendum 5 | Now | Why |
+|---|---|---|---|
+| Functional | 14 | 14 | |
+| Data integrity | 14 | 15 | Records survive deploys and restarts (F-38); restore proved |
+| Usability and accessibility | 8 | 8 | Keyboard pass still not done |
+| Performance and reliability | 5 | 5 | Capacity at 10 and 100 users still NOT TESTED; F-40 helps page loads |
+| Authentication | 14 | 14 | F-41 closed a hole the earlier score had missed |
+| Isolation | 16 | 17 | The two 403 routes reviewed: not leaks |
+| Deployment, recovery and monitoring | 3 | 6 | Rehearsed with runbooks and a post-deploy check; not on the real host |
+| Documentation | 4 | 5 | Operator runbooks |
+
+**Recommendation: still DO NOT SHIP to paying clients until:**
+1. The insurer service has been created on Render from `render.insurer.yaml` (paid database and disk).
+2. `scripts/post-deploy-check.mjs` has passed against its real address.
+3. One Render export has been restored by the drill in `docs/ops/BACKUP_RESTORE.md`.
+
+The rest of item 8 (load at 10 and 100 users, keyboard, Nuclei, a first-time user session) is still
+open. After items 1 to 3: **SHIP WITH CONDITIONS** as a one-insurer pilot.
+
+## Addendum 7: load, memory, screen speed and security scan; six performance defects fixed (17 Dec 2026)
+
+All of the following ran against the same staging imitation as Addendum 6 (Node 24.13.0, production
+build, insurer mode, PostgreSQL 17 over verified TLS, 2 insurers × 10 users), with the alpha insurer's
+book raised to 7,000 claims. Results are in `qa/load/results/`, `qa/a11y/results/` and
+`qa/security/results/`. This is still not Render.
+
+**Load (100 users, 1 s think time, 60 s; `qa/load/load.mjs`).**
+
+| Run | Errors | p50 ms | p95 ms | p99 ms |
+|---|---|---|---|---|
+| Before F-43 | 160 × 429 | 11 | 70 | 125 |
+| After F-43 | 0 | 14 | 88 | 203 |
+| With a 512 MB memory limit and a 2,000-row upload during the run | 0 | | 181 | |
+
+The 2,000-row upload was booked in 1.5 s. Peak memory was 409 MB.
+
+**Defects found and fixed (all P1/P2; each has a regression test that fails on the old code):**
+- **F-43 (P1).** At 100 users, one insurer's staff shared one request allowance, so 160 requests were
+  refused. Limits are now per person.
+- **F-44 (P2).** Replies were sent uncompressed: the work queue was 2.8 MB per load. It is now 58 KB.
+- **F-45 (P1).** On Node 24 the memory cap was ignored (512 MB heap on a 512 MB plan), so a large upload
+  could crash the server. The heap is capped at 368 MB and the insurer plan is 1 CPU / 2 GB
+  (`docs/MEMORY.md`).
+- **F-46 (P2).** The blueprint used Render's default region (Oregon) and a deprecated database plan.
+  It is now Frankfurt (closest to South Africa) and PostgreSQL 17 on a current plan.
+- **F-47 (P1).** Home and Needs your OK took 6.4 s to draw a 7,000-claim book, with the browser frozen
+  for 4.6 s; Home repeated the freeze every 30 s. Clocks are now 40× faster with identical answers,
+  and Needs your OK draws 50 claims at a time.
+- **F-48 (P1).** Route lights took 2.1 s on every page load, 5.4 s once bank accounts were on the book,
+  and grew with the square of the book. The policy book is now indexed once. The whole routing state
+  (assessments, reviews, audit, ids) is byte-identical before and after.
+
+**Screen times (claims manager, 7,000 claims, real browser; `qa/load/screen-times.mjs`).**
+
+| Screen | Before (ms drawn / longest freeze) | After |
+|---|---|---|
+| Home | 6,361 / 4,599 | 387 / 0 |
+| Needs your OK | 6,277 / 4,465 | 257 / 0 |
+| Claims | 2,210 / 0 * | 393 / 0 |
+| Before payout | 2,061 | 384 / 0 |
+| Risk radar | 2,819 | 1,257 / 0 |
+| Executive | 2,284 / 0 * | 1,033 / 51 |
+
+\* Measured after F-47 and before F-48. Every other screen draws in under 510 ms. Risk radar and
+Executive also wait on the regulatory feed, which cannot reach the internet from staging.
+
+**Sizing (Render pricing, 17 Dec 2026):** web `1c-2g` $25, database `0.5c-1g` PostgreSQL 17 about $22,
+10 GB disk $2.50, all in Frankfurt: **about $50 a month** per insurer. The public sample site stays free.
+
+**Security scan (Wapiti 3, signed out and signed in; `qa/security/scan.sh`).** No SQL or command
+injection, XSS, CRLF, file disclosure or CSRF findings. Two findings are artefacts of plain HTTP on
+staging: "no HTTPS redirect" (Render terminates TLS) and "cookie without Secure" (set behind TLS,
+`server/workspaceIsolation.ts`). **Not covered:** Nuclei is not installable in this sandbox. Wapiti's
+SSRF and XXE modules need an outside callback server. Both must be run from a normal machine.
+
+**Keyboard (`qa/a11y/keyboard-walk.mjs`, build `a5db210`).** Signed in with the keyboard only. Tab stops:
+sign-in page 6, main screen 40, claim screen 60. 0 unnamed controls, 0 missing focus rings, no traps.
+
+**Full test suite at `a5db210`:** 2,781 tests, 2,774 pass, 0 fail, 7 skipped. Release gates 472 of 472.
+
+**Re-score: 88 / 100**
+
+| Area | Addendum 6 | Now | Why |
+|---|---|---|---|
+| Functional | 14 | 14 | |
+| Data integrity | 15 | 15 | |
+| Usability and accessibility | 8 | 9 | Keyboard pass done; a first-time user session is still not done |
+| Performance and reliability | 5 | 8 | 100 users with 0 errors; 7,000-claim book under 1.3 s per screen; not yet measured on Render |
+| Authentication | 14 | 14 | |
+| Isolation | 17 | 17 | |
+| Deployment, recovery and monitoring | 6 | 6 | Still not on the real host |
+| Documentation | 5 | 5 | |
+
+**Recommendation: unchanged. DO NOT SHIP to paying clients until items 1 to 3 of Addendum 6 are done**
+(Render service created, post-deploy check passed on the real address, one export restored). Then
+**SHIP WITH CONDITIONS** as a one-insurer pilot. Also before the pilot: Nuclei plus Wapiti's SSRF and
+XXE modules from a normal machine, and the pilot insurer sending `X-Webhook-Id` and
+`X-Webhook-Timestamp` (F-24).
+
 ## Sign-off
 
 | Role | Name | Decision | Date |
 |---|---|---|---|
-| Release review (this report) | Arena agent | DO NOT SHIP (Addendum 5: 78/100; all P1-P4 code findings fixed, staging run outstanding) | 16 Dec 2026 |
+| Release review (this report) | Arena agent | DO NOT SHIP (Addendum 6: 84/100; rehearsal found and fixed F-38 and F-41; first real deploy and restore drill outstanding) | 16 Dec 2026 |
 | Product owner (NahaLabs) | — | — | — |
 | Insurer risk owner | — | — | — |

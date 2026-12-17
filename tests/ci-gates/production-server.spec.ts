@@ -2,6 +2,7 @@
 // `node` and a heap cap, never the tsx dev toolchain; Vite and the large single-use libraries are not loaded
 // at start-up. Each check fails on the code before this change.
 import test from 'node:test';
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -12,7 +13,7 @@ const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Recor
 const LAZY = ['jspdf', 'jspdf-autotable', 'exceljs', 'adm-zip', 'lucide-react'];
 
 test('npm start runs the built server with plain node and a heap cap; npm run build makes it', () => {
-  assert.equal(pkg.scripts.start, 'node --max-old-space-size=320 server/app.built.mjs');
+  assert.equal(pkg.scripts.start, 'node --max-old-space-size=320 --max-semi-space-size=16 server/app.built.mjs');
   assert.doesNotMatch(pkg.scripts.start, /tsx/);
   assert.match(pkg.scripts.build, /^vite build && node scripts\/build-server\.mjs && /);
   assert.equal(pkg.scripts.dev, 'tsx server.ts', 'development keeps the tsx toolchain');
@@ -57,4 +58,13 @@ test('worker threads start from the .ts file in development and the built file i
   const built = pathToFileURL(path.resolve('server/app.built.mjs')).href;
   assert.equal(workerFile('leakageWorker', src).pathname, new URL('./leakageWorker.ts', src).pathname);
   assert.equal(workerFile('leakageWorker', built).pathname, new URL('./leakageWorker.built.mjs', built).pathname);
+});
+
+// 17 Dec 2026 load test: on Node 24 --max-old-space-size=320 alone gave a 512 MB heap limit (the young
+// generation grew to 192 MB), the whole of a 512 MB plan. With the semi-space bound it is 368 MB.
+test('the start flags really give a heap limit well under a 512 MB plan', () => {
+  const flags = pkg.scripts.start.split(' ').filter((f) => f.startsWith('--'));
+  const out = execFileSync(process.execPath, [...flags, '-e', 'process.stdout.write(String(require("v8").getHeapStatistics().heap_size_limit))'], { encoding: 'utf8' });
+  const mb = Number(out) / 1048576;
+  assert.ok(mb <= 400, `heap limit ${Math.round(mb)} MB with ${flags.join(' ')}`);
 });

@@ -35,6 +35,7 @@ import { runFreeModelChain } from './freeModelChain';
 import { redactPii } from '../src/lib/voice/piiRedact';
 import { syntheticData } from './dataMode';
 import { plainModelError } from './cloudIntelligence';
+import { personKey } from './userRateLimit';
 
 export type BridgeModel = (prompt: string) => Promise<{ text: string; provider: string; model: string }>;
 export type RunAsTenant = <T>(tenantId: string, run: (ctx: { store: NahaShieldStore; workspaceId: string }) => Promise<T>) => Promise<T>;
@@ -126,7 +127,7 @@ export function claimsAgentsBridgeRoutes(deps: BridgeDeps): express.Router {
   const deadlineMs = Math.min(deps.deadlineMs ?? BRIDGE_DEADLINE_MS, BRIDGE_DEADLINE_MS);
   const loader = deps.packageLoader ?? loadClaimsPackage;
   const r = express.Router();
-  r.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many bridge calls. Wait a minute.', code: 'RATE_LIMITED' } }));
+  r.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: 'Too many bridge calls. Wait a minute.', code: 'RATE_LIMITED' } }));
   r.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 
   const signedIn = (req: express.Request, res: express.Response): AssertionClaims | null => {

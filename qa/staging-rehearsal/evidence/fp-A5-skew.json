@@ -1,0 +1,149 @@
+{
+ "base": "http://127.0.0.1:3400",
+ "tenants": {
+  "alpha": {
+   "logins": "10/10",
+   "v1_claims": {
+    "n": 10,
+    "hash": "46970099b77a267e"
+   },
+   "claim_queue": {
+    "n": 10,
+    "hash": "e3e1a06da870c72c"
+   },
+   "ledger_entries": 0,
+   "network": {
+    "status": 200,
+    "n": 0,
+    "hash": "4f53cda18c2baa0c"
+   },
+   "users": {
+    "n": 10,
+    "hash": "6f17348edea762f4"
+   },
+   "claim_detail": [
+    {
+     "id": "clm_00000005",
+     "detail": "10a7471f4155bf0d",
+     "audit_n": 1
+    },
+    {
+     "id": "clm_0000000b",
+     "detail": "2b96bd45b8ab6261",
+     "audit_n": 2
+    },
+    {
+     "id": "clm_0000000i",
+     "detail": "4cf07214eb8beb9d",
+     "audit_n": 2
+    }
+   ],
+   "evidence_originals": [
+    [
+     "EVD-0001",
+     200,
+     "7e5187c9583704d8"
+    ],
+    [
+     "EVD-0002",
+     200,
+     "fd77e01e4de1d97d"
+    ]
+   ],
+   "kill_switches": [
+    [
+     "rule",
+     "collision-c",
+     true
+    ]
+   ],
+   "incident_audit": {
+    "chain_valid": true,
+    "n": 2
+   },
+   "records": {
+    "recovery": [
+     200,
+     "1bb06f11b259d603"
+    ],
+    "incident": [
+     200,
+     "4a0d5e5263f33560"
+    ],
+    "investigation": [
+     200,
+     "c4c37e83fa33338d"
+    ]
+   }
+  },
+  "beta": {
+   "logins": "10/10",
+   "v1_claims": {
+    "n": 10,
+    "hash": "7b9bcdb3bf94f92f"
+   },
+   "claim_queue": {
+    "n": 10,
+    "hash": "dda90fcdf008ca8f"
+   },
+   "ledger_entries": 0,
+   "network": {
+    "status": 200,
+    "n": 0,
+    "hash": "4f53cda18c2baa0c"
+   },
+   "users": {
+    "n": 10,
+    "hash": "0184503208caaa1c"
+   },
+   "claim_detail": [
+    {
+     "id": "clm_0000001v",
+     "detail": "af0901c7eb60ba52",
+     "audit_n": 2
+    },
+    {
+     "id": "clm_00000022",
+     "detail": "9b38a8c92b38996f",
+     "audit_n": 2
+    },
+    {
+     "id": "clm_00000029",
+     "detail": "42a85f04fd65f8bb",
+     "audit_n": 2
+    }
+   ],
+   "evidence_originals": [
+    [
+     "EVD-0001",
+     200,
+     "e96e95dd09047751"
+    ],
+    [
+     "EVD-0002",
+     200,
+     "887c79ae517794fd"
+    ]
+   ],
+   "kill_switches": [],
+   "incident_audit": {
+    "chain_valid": true,
+    "n": 1
+   },
+   "records": {
+    "recovery": [
+     200,
+     "baece6e9f4c7db86"
+    ],
+    "incident": [
+     200,
+     "68c24844e13e3ec0"
+    ],
+    "investigation": [
+     200,
+     "9c8ce0596a50996a"
+    ]
+   }
+  }
+ }
+}

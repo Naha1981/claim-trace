@@ -1,0 +1,133 @@
+{
+ "base": "http://127.0.0.1:3400",
+ "tenants": {
+  "alpha": {
+   "logins": "10/10",
+   "v1_claims": {
+    "n": 10,
+    "hash": "46970099b77a267e"
+   },
+   "claim_queue": {
+    "n": 10,
+    "hash": "e3e1a06da870c72c"
+   },
+   "ledger_entries": 0,
+   "network": {
+    "status": 200,
+    "n": 0,
+    "hash": "4f53cda18c2baa0c"
+   },
+   "users": {
+    "n": 10,
+    "hash": "0cea0fa047bcfea0"
+   },
+   "claim_detail": [
+    {
+     "id": "clm_00000005",
+     "detail": "c8e6fb3d6925abba",
+     "audit_n": 1
+    },
+    {
+     "id": "clm_0000000b",
+     "detail": "8647c1c2d72de2ce",
+     "audit_n": 2
+    },
+    {
+     "id": "clm_0000000i",
+     "detail": "91fef0680ea8cd8d",
+     "audit_n": 2
+    }
+   ],
+   "evidence_originals": [
+    [
+     "EVD-0001",
+     404,
+     null
+    ],
+    [
+     "EVD-0002",
+     404,
+     null
+    ]
+   ],
+   "records": {
+    "recovery": [
+     404,
+     "8024e02971b09ef8"
+    ],
+    "incident": [
+     404,
+     "60b65f919addbeda"
+    ],
+    "investigation": [
+     404,
+     "73ea2c4c30d8b600"
+    ]
+   }
+  },
+  "beta": {
+   "logins": "10/10",
+   "v1_claims": {
+    "n": 10,
+    "hash": "7b9bcdb3bf94f92f"
+   },
+   "claim_queue": {
+    "n": 10,
+    "hash": "dda90fcdf008ca8f"
+   },
+   "ledger_entries": 0,
+   "network": {
+    "status": 200,
+    "n": 0,
+    "hash": "4f53cda18c2baa0c"
+   },
+   "users": {
+    "n": 10,
+    "hash": "eb6b44f301012073"
+   },
+   "claim_detail": [
+    {
+     "id": "clm_0000001v",
+     "detail": "1c16679219c6b6a3",
+     "audit_n": 2
+    },
+    {
+     "id": "clm_00000022",
+     "detail": "de959a32292ccd0d",
+     "audit_n": 2
+    },
+    {
+     "id": "clm_00000029",
+     "detail": "36d8bd2276165b37",
+     "audit_n": 2
+    }
+   ],
+   "evidence_originals": [
+    [
+     "EVD-0001",
+     404,
+     null
+    ],
+    [
+     "EVD-0002",
+     404,
+     null
+    ]
+   ],
+   "records": {
+    "recovery": [
+     404,
+     "8024e02971b09ef8"
+    ],
+    "incident": [
+     404,
+     "60b65f919addbeda"
+    ],
+    "investigation": [
+     404,
+     "73ea2c4c30d8b600"
+    ]
+   }
+  }
+ }
+}

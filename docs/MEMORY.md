@@ -8,7 +8,9 @@ Last measured 15 Dec 2026. Evidence (screenshots with the reading stamped on, ra
 1. **Production runs the built server, not the dev toolchain.** `npm start` used to run `tsx server.ts`. That
    meant npm, then the tsx launcher, then Node with a loader that turns TypeScript into JavaScript as each file
    loads, and keeps the result in memory. `npm run build` now also runs `scripts/build-server.mjs` (esbuild,
-   already a dependency), and `npm start` runs `node --max-old-space-size=320 server/app.built.mjs`.
+   already a dependency), and `npm start` runs `node --max-old-space-size=320 --max-semi-space-size=16 server/app.built.mjs`
+   (the second flag added 17 Dec 2026: on Node 24 the first alone gave a 512 MB heap limit, because the
+   young generation grew to 192 MB; with it the limit is 368 MB).
    Development is unchanged (`npm run dev` still uses tsx). The build output sits in `server/` and is ignored
    by git, so every server file still finds the files next to it.
 2. **Vite is loaded only in development.** `server.ts` imported it at the top even though production never

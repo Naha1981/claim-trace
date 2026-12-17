@@ -4,7 +4,8 @@
 // process.constrainedMemory()), or the machine's memory. On Render the machine's memory is the whole host,
 // far more than the plan allows, which is why the container limit comes first.
 //
-// The Node heap itself is capped by the start command (package.json "start": --max-old-space-size=320), so
+// The Node heap itself is capped by the start command (package.json "start": --max-old-space-size=320 --max-semi-space-size=16, a 368 MB
+// heap limit; on Node 24 the first flag alone gave 512 MB because the young generation grew), so
 // a runaway inside JavaScript stops with V8's own "JavaScript heap out of memory" message. This guard
 // covers the rest of the process (worker threads, buffers, native libraries): it warns at 80% of the limit
 // and, when the limit is a real one, stops the service cleanly at 95% with a plain message, so the host
@@ -84,7 +85,7 @@ export function checkMemory(state: GuardState, d: GuardDeps): GuardState {
 export function describeBudget(b: MemoryBudget, workerMb: number): string[] {
   const lines = [`[ClaimTrace] memory: limit ${b.limitMb} MB (${b.source}), Node heap cap ${b.heapCapMb} MB, file workers up to ${workerMb} MB each`];
   if (b.source !== 'machine memory' && b.heapCapMb > b.limitMb * 0.8) {
-    lines.push(`[ClaimTrace] memory warning: the Node heap cap (${b.heapCapMb} MB) is close to or above the ${b.limitMb} MB limit, so a runaway would be killed by the host without a message. Start with "npm start", which sets the cap, or add --max-old-space-size=320 to the start command.`);
+    lines.push(`[ClaimTrace] memory warning: the Node heap cap (${b.heapCapMb} MB) is close to or above the ${b.limitMb} MB limit, so a runaway would be killed by the host without a message. Start with "npm start", which sets the cap, or add --max-old-space-size=320 --max-semi-space-size=16 to the start command.`);
   }
   return lines;
 }

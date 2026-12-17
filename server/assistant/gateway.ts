@@ -29,6 +29,7 @@ import { checkRegisterPage, readScreenshot } from './registerCheck';
 import { PolicyViolation, PRESETS, sanitizeBackendResult, type Proposal, type VerifyResult } from './policy';
 import { AI_DRAFT_LABEL, aiDraftReady, draftForSignedIn, type ModelReply } from '../aiDraft';
 import { insurerData, syntheticData } from '../dataMode';
+import { personKey } from '../userRateLimit';
 
 export const SYNTHETIC_LABEL = 'SYNTHETIC DATA, no real people';
 export const INSURER_LABEL = 'Your organisation\'s own claims';
@@ -155,7 +156,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
   const limiter = slidingLimiter({ max: 30, windowMs: 10 * 60_000, maxKeys: 10_000, now: () => now().getTime() });
   const router = express.Router();
   // Every door is rate-limited before any sign-in, secret or storage check.
-  router.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
+  router.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
   // A check result may carry one screenshot (at most 3 MB, base64): only that door takes a bigger body.
   router.use('/proposals/:id/decision', express.json({ limit: '5mb' }));
   router.use(express.json({ limit: '64kb' }));

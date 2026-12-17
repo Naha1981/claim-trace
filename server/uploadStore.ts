@@ -11,6 +11,7 @@ import type { ClaimPreviewRecord, LedgerEntryInput } from '../src/lib/engine/typ
 import type { FreezeResult, UploadIntake } from './reconciliation';
 import { insurerData, syntheticData } from './dataMode';
 import { strictBase64, BAD_BASE64 } from './strictBase64';
+import { personKey } from './userRateLimit';
 
 /**
  * Reads a connector again for the queue (server/insurerIntake.ts). Returns the connector's own rows,
@@ -107,7 +108,7 @@ const rawBody = express.raw({ type: (req) => !String(req.headers['content-type']
 export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => boolean, freezeIntake?: FreezeIntake, pullForQueue?: PullForQueue): express.Router {
   const r = express.Router();
   // Only these two doors are limited: the rest of /api/intake (connectors, webhooks) has its own rules.
-  const limiter = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many uploads in a minute. Wait a minute and try again.', code: 'RATE_LIMITED' } });
+  const limiter = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: 'Too many uploads in a minute. Wait a minute and try again.', code: 'RATE_LIMITED' } });
   const save = async (user: NonNullable<ReturnType<typeof uploader>>, fileName: string, headers: string[], rawBySourceRow: Map<string, Record<string, string>>, rows: Array<Record<string, string>>, status: string = FILE_STATUS) => {
     const store = getStore();
     const existing = new Set(store.getSnapshot().claims_preview.map((c) => c.claim_id));

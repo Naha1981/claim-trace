@@ -11,6 +11,17 @@ import { authUserOf } from './auth';
 
 export const USER_RATE_PER_MIN = 1200;
 
+/**
+ * Rate-limit key for routes people use while signed in: one allowance per person (organisation +
+ * user, from the verified sign-in), the network address only when nobody is signed in. Counting by
+ * address alone made everyone at an insurer share one allowance, because an office reaches the
+ * internet through one address (16 Dec 2026 load test: 100 users, 160 refusals on the network screen).
+ */
+export function personKey(req: express.Request): string {
+  const who = authUserOf(req)?.user;
+  return who ? `u:${who.tenant_id}:${who.user_id}` : `ip:${ipKeyGenerator(req.ip ?? 'unknown')}`;
+}
+
 export function userRateLimit(env: NodeJS.ProcessEnv = process.env): express.RequestHandler {
   const fromEnv = Number(env.CLAIMTRACE_USER_RATE_PER_MIN);
   const limit = Number.isInteger(fromEnv) && fromEnv >= 60 && fromEnv <= 100_000 ? fromEnv : USER_RATE_PER_MIN;
@@ -20,10 +31,7 @@ export function userRateLimit(env: NodeJS.ProcessEnv = process.env): express.Req
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     skip: (req) => !authUserOf(req)?.user,
-    keyGenerator: (req) => {
-      const who = authUserOf(req)?.user;
-      return who ? `u:${who.tenant_id}:${who.user_id}` : `ip:${ipKeyGenerator(req.ip ?? 'unknown')}`;
-    },
+    keyGenerator: personKey,
     message: { error: 'Too many requests from your session. Wait a minute and try again.', code: 'RATE_LIMITED' },
   });
 }

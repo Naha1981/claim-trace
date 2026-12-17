@@ -1,0 +1,81 @@
+{
+ "vus": 100,
+ "duration_s": 61,
+ "think_ms": 1000,
+ "requests": 5871,
+ "rps": 95.6,
+ "errors": 160,
+ "error_rate": 0.0273,
+ "p50_ms": 11,
+ "p95_ms": 70,
+ "p99_ms": 125,
+ "max_ms": 279,
+ "per_action": {
+  "claims list": {
+   "n": 1182,
+   "p50_ms": 4,
+   "p95_ms": 59,
+   "max_ms": 158,
+   "avg_kb": 10,
+   "errors": {},
+   "refused_by_role": 0
+  },
+  "queue (/api/state)": {
+   "n": 1768,
+   "p50_ms": 31,
+   "p95_ms": 73,
+   "max_ms": 270,
+   "avg_kb": 1397,
+   "errors": {},
+   "refused_by_role": 0
+  },
+  "claim audit": {
+   "n": 551,
+   "p50_ms": 5,
+   "p95_ms": 58,
+   "max_ms": 258,
+   "avg_kb": 0,
+   "errors": {},
+   "refused_by_role": 52
+  },
+  "claim detail": {
+   "n": 1221,
+   "p50_ms": 5,
+   "p95_ms": 61,
+   "max_ms": 165,
+   "avg_kb": 1,
+   "errors": {},
+   "refused_by_role": 0
+  },
+  "add note (write)": {
+   "n": 458,
+   "p50_ms": 5,
+   "p95_ms": 59,
+   "max_ms": 184,
+   "avg_kb": 1,
+   "errors": {},
+   "refused_by_role": 49
+  },
+  "incidents": {
+   "n": 231,
+   "p50_ms": 5,
+   "p95_ms": 80,
+   "max_ms": 173,
+   "avg_kb": 0,
+   "errors": {},
+   "refused_by_role": 0
+  },
+  "network leads": {
+   "n": 460,
+   "p50_ms": 7,
+   "p95_ms": 101,
+   "max_ms": 279,
+   "avg_kb": 0,
+   "errors": {
+    "429": 160
+   },
+   "refused_by_role": 27,
+   "error_sample": "{\"error\":\"Too many requests. Wait a minute and try again.\",\"code\":\"RATE_LIMITED\"}"
+  }
+ }
+}

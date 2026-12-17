@@ -17,7 +17,7 @@ import { teamRoomsRoutes, RULES_LABEL } from './teamRooms';
 const KEY = 'Synthetic-ai-key-0123456789abcdef-zz';
 const ENV = { CLAIMTRACE_DATA_MODE: 'synthetic', CLAIMTRACE_MODEL_MODE: 'cloud_api', CLAIMTRACE_AI_API_URL: 'https://ai.example.invalid/v1beta/openai/chat/completions', CLAIMTRACE_AI_API_KEY: KEY, CLAIMTRACE_AI_MODEL: 'synthetic-model-1' };
 /** The insurer's own data on a server with every security setting in place (server/dataMode.ts). */
-const INSURER = { ...ENV, CLAIMTRACE_DATA_MODE: 'insurer', DATABASE_URL: 'postgres://ct:pw@db.example.invalid:5432/ct?sslmode=verify-full', NAHASHIELD_LOGIN: 'on', NAHASHIELD_AUTH_SECRET: 'Synthetic-Zq8xR2mL5vT9kP3wN7hJ4bF6cY1dG0sA', NODE_ENV: 'production' };
+const INSURER = { ...ENV, CLAIMTRACE_DATA_MODE: 'insurer', DATABASE_URL: 'postgres://ct:pw@db.example.invalid:5432/ct?sslmode=verify-full', NAHASHIELD_LOGIN: 'on', NAHASHIELD_AUTH_SECRET: 'Synthetic-Zq8xR2mL5vT9kP3wN7hJ4bF6cY1dG0sA', NODE_ENV: 'production', NAHASHIELD_DATA_DIR: '/var/data' };
 /** Insurer data on a server missing its database and sign-in secret. */
 const INSURER_UNSAFE = { ...ENV, CLAIMTRACE_DATA_MODE: 'insurer' };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });

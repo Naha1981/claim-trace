@@ -14,6 +14,7 @@ import { canAccessObject, DEMO_ROLE_MAP, type Capability, type SpecRole } from '
 import { authUserOf } from './auth';
 import { simulatedTelcoAdapter, telecomScore, type TelecomInput } from '../src/lib/engine/telecomRisk';
 import { readState, writeState, stateExists, quarantineState } from './stateDb';
+import { LOG_CAPS, pushBounded } from './boundedLog';
 
 interface AuditEntry { audit_id: string; tenant_id: string; actor_id: string; action: string; details?: Record<string, unknown>; at: string }
 interface TelcoReport { report_id: string; tenant_id: string; claim_id: string; kind: string; input: Record<string, unknown>; result: Record<string, unknown>; created_at: string }
@@ -49,14 +50,14 @@ export function rehydrateTelco(file: string) {
   }
   resetTelcoStore();
   for (const r of snap.reports) reports.set(r.report_id, r);
-  auditLog.push(...snap.audit);
+  pushBounded(auditLog, LOG_CAPS.telcoAudit, ...snap.audit);
   for (const [k, v] of snap.idem) idem.set(k, v);
   seq = snap.seq;
 }
 export function resetTelcoStore() { reports.clear(); auditLog.length = 0; idem.clear(); seq = 0; }
 
 function audit(tenant_id: string, actor_id: string, action: string, details?: Record<string, unknown>) {
-  auditLog.push({ audit_id: nid('aud'), tenant_id, actor_id, action, details, at: now() });
+  pushBounded(auditLog, LOG_CAPS.telcoAudit, { audit_id: nid('aud'), tenant_id, actor_id, action, details, at: now() });
 }
 
 // Deterministic synthetic claim facts derived from the claim reference, so

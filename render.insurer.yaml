@@ -13,23 +13,42 @@
 #   sslmode, require, prefer and disable are all refused, so the internal (plain) URL will not
 #   start. Once connected, it also refuses to start if any tenant table lacks forced
 #   row-level security.
-# - NAHASHIELD_REGION: where the data is hosted (for example the Render region name).
-#   Shown to insurers as the data residency.
+# - NAHASHIELD_REGION: where the data is hosted, shown to insurers as the data residency. Set to
+#   frankfurt below; change it only together with both region lines.
 # - Optional AI drafts: add CLAIMTRACE_MODEL_MODE=cloud_api, CLAIMTRACE_AI_API_URL,
 #   CLAIMTRACE_AI_API_KEY and CLAIMTRACE_AI_MODEL in Environment. ID numbers, phone
 #   numbers, emails and bank account numbers are removed before any prompt leaves.
-# - Exactly one instance (docs/adr/ADR-006).
+# - Exactly one instance (docs/adr/ADR-006). The persistent disk below enforces it.
 # Handover checklist: docs/SHIPPING_CHECKLIST.md.
 services:
   - type: web
     name: claimtrace-insurer
     runtime: node
-    plan: starter
+    # 1 CPU, 2 GB (about $25 a month). Load test 17 Dec 2026 (qa/load/, 7,000-claim book, 100 staff
+    # each acting every second): the server used about 0.6 CPU and peaked at 409 MB, 80% of the
+    # 0.5 CPU / 512 MB plan before any file worker (up to 307 MB each) started, so that plan would
+    # restart the service mid-shift. Plan IDs as listed in render.com/docs/blueprint-spec (Dec 2026).
+    plan: 1c-2g
+    # Frankfurt: the closest Render region to South Africa, and inside the EU (GDPR), which keeps the
+    # POPIA section 72 cross-border transfer case simple. Render's default would be Oregon, USA.
+    # Cannot be changed after creation; the database below must be in the same region.
+    region: frankfurt
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: false
+    # Evidence originals, investigations, look-back jobs and the other file stores live here. Without
+    # a persistent disk Render erases them on every deploy and restart (proved in the 16 Dec 2026
+    # staging rehearsal). One disk means one instance, which ADR-006 requires anyway. Render takes a
+    # snapshot of the disk every 24 hours and keeps it for 7 days (render.com/docs/disks). Deploys
+    # stop the old instance before starting the new one: a few seconds of downtime per deploy.
+    disk:
+      name: claimtrace-insurer-data
+      mountPath: /var/data
+      sizeGB: 10
     envVars:
+      - key: NAHASHIELD_DATA_DIR
+        value: /var/data
       - key: NODE_VERSION
         value: "24.13.0"
       - key: NODE_ENV
@@ -43,16 +62,29 @@ services:
       - key: NAHASHIELD_SCHEDULER
         value: "off"
       - key: NAHASHIELD_REGION
-        sync: false
+        value: frankfurt
       - key: NAHASHIELD_ORG_ID
         value: org_sa_partner_01
       - key: NAHASHIELD_AUTH_SECRET
+        generateValue: true
+      # Setup code for creating an organisation (sign-up is closed without it). Copy it from the
+      # Render dashboard and give it only to the insurer's first admin. Delete it to close sign-up.
+      - key: CLAIMTRACE_SIGNUP_CODE
         generateValue: true
       - key: DATABASE_URL
         sync: false
 
 databases:
+  # Never the free plan for an insurer's data: Render's free databases have no backups of any kind,
+  # expire after 30 days and are deleted 14 days later (render.com/docs/free, checked Dec 2026).
+  # 0.5c-1g (0.5 CPU, 1 GB, about $19 a month; the current ID for what was basic-1gb) includes
+  # automated backups and point-in-time recovery. Storage is billed separately; 10 GB is ample for a
+  # pilot book and can be raised later, never lowered (must be 1 or a multiple of 5).
+  # PostgreSQL 17 is pinned: Render's default is now 18, and CI and the rehearsals ran 16 and 17.
   - name: claimtrace-insurer-db
-    plan: free
+    plan: 0.5c-1g
+    postgresMajorVersion: "17"
+    region: frankfurt
+    diskSizeGB: 10
     databaseName: claimtrace
     user: claimtrace_app

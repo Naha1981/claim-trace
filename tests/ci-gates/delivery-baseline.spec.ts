@@ -52,5 +52,5 @@ test('baseline documentation cannot authorise insurer data mode; only the server
   }
   // An approval string opens nothing; insurer data starts only with the controls in server/dataMode.ts.
   assert.throws(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: 'insurer', CLAIMTRACE_MODEL_APPROVAL_REF: 'SYN-NOT-A-RELEASE' }), /INSURER_MODE_NOT_SAFE/);
-  assert.doesNotThrow(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: 'insurer', DATABASE_URL: 'postgres://ct:pw@db.example.invalid:5432/ct?sslmode=verify-full', NAHASHIELD_LOGIN: 'on', NAHASHIELD_AUTH_SECRET: 'Synthetic-Zq8xR2mL5vT9kP3wN7hJ4bF6cY1dG0sA', NODE_ENV: 'production' }));
+  assert.doesNotThrow(() => assertEvaluationRelease({ CLAIMTRACE_DATA_MODE: 'insurer', DATABASE_URL: 'postgres://ct:pw@db.example.invalid:5432/ct?sslmode=verify-full', NAHASHIELD_LOGIN: 'on', NAHASHIELD_AUTH_SECRET: 'Synthetic-Zq8xR2mL5vT9kP3wN7hJ4bF6cY1dG0sA', NODE_ENV: 'production', NAHASHIELD_DATA_DIR: '/var/data' }));
 });
