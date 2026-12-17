@@ -8,21 +8,22 @@ import vm from 'node:vm';
 // (Google sign-in blocked by a firewall, an ad blocker, offline maps) must
 // never reload the page: that would throw away the user's unsaved work.
 
-function watchdog(document: unknown = { getElementById: () => null, querySelector: () => null }) {
+type Clock = { store?: Map<string, string>; now?: () => number; setTimeout?: (fn: () => void, ms: number) => void; onReload?: () => void };
+function watchdog(document: unknown = { getElementById: () => null, querySelector: () => null }, clock: Clock = {}) {
   const html = fs.readFileSync('index.html', 'utf8');
   const src = html.match(/<script>\s*(\/\* Wake watchdog[\s\S]*?)<\/script>/)?.[1];
   assert.ok(src, 'wake watchdog script present in index.html');
   const listeners: Record<string, (e: unknown) => void> = {};
   const reloads: number[] = [];
-  const store = new Map<string, string>();
+  const store = clock.store ?? new Map<string, string>();
   const window = { addEventListener: (type: string, fn: (e: unknown) => void) => { listeners[type] = fn; } };
   const sandbox = {
     window,
-    location: { href: 'https://claimtrace.example/executive', origin: 'https://claimtrace.example', reload: () => reloads.push(1) },
+    location: { href: 'https://claimtrace.example/executive', origin: 'https://claimtrace.example', reload: () => { reloads.push(1); clock.onReload?.(); } },
     sessionStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) },
     document,
-    setTimeout: (fn: () => void) => fn(),
-    Date, JSON, URL,
+    setTimeout: clock.setTimeout ?? ((fn: () => void) => fn()),
+    Date: clock.now ? { now: clock.now } : Date, JSON, URL,
   };
   vm.runInNewContext(src, sandbox);
   return { fire: (target: Record<string, string>) => listeners.error({ target }), reloads };
@@ -103,4 +104,57 @@ test('once React has mounted, the watchdog never rewrites its screen', () => {
   const w = watchdog(p.document);
   failForGood(w);
   assert.equal(p.msg.textContent, 'Loading your workspace…');
+});
+
+// The owner's call (17 Dec 2026): an honest message at about 10 seconds beats a frozen screen for the
+// whole ladder (about 40 s), with the reloads still going on underneath.
+function replay(errorsPerLoad: number, until = 60_000, recoverAt = Infinity) {
+  let t = 0;
+  const store = new Map<string, string>();
+  const timers: { at: number; fn: () => void }[] = [];
+  let shownAt: number | null = null;
+  let loads = 0;
+  let current: ReturnType<typeof page>;
+  const load = () => {
+    loads++;
+    timers.length = 0; // a reload drops the old page's timers
+    current = page('static');
+    const w = watchdog(current.document, { store, now: () => t, setTimeout: (fn, ms) => { timers.push({ at: t + ms, fn }); }, onReload: () => { timers.length = 0; timers.push({ at: t, fn: load }); } });
+    if (t < recoverAt) for (let i = 0; i < errorsPerLoad; i++) w.fire({ tagName: 'SCRIPT', src: '/assets/clientAuth-W21mySzf.js' });
+    else current.document.getElementById('root')!['__reactContainer$x'] = {};
+  };
+  load();
+  while (t <= until) {
+    if (shownAt === null && String(current!.msg.textContent).startsWith('ClaimTrace did not finish loading.')) shownAt = t;
+    const next = timers.sort((a, b) => a.at - b.at).shift();
+    if (!next) break;
+    t = next.at; next.fn();
+  }
+  return { shownAt, loads, finalText: current!.msg.textContent, link: current!.msg.children[0]?.tag };
+}
+
+for (const n of [1, 2]) {
+  test(`${n} failing file(s) per load: the message shows at about 10 s, and the reloads keep going underneath`, () => {
+    const r = replay(n);
+    assert.ok(r.shownAt !== null && r.shownAt >= 9_000 && r.shownAt <= 11_000, `shown at ${r.shownAt} ms`);
+    assert.ok(r.loads >= 3, `still reloading after the message (${r.loads} loads)`);
+    assert.ok(r.loads <= 6, 'still bounded: never more than five reloads');
+    assert.equal(r.finalText, 'ClaimTrace did not finish loading. Reload', 'the message stays once the tries are used up');
+    assert.equal(r.link, 'a');
+  });
+}
+
+test('a reload underneath that works brings the app up; nothing is written over it', () => {
+  const r = replay(1, 60_000, 20_000);
+  assert.ok(r.shownAt !== null && r.shownAt <= 11_000);
+  assert.equal(r.finalText, 'Loading your workspace…', 'the loaded page is left alone');
+});
+
+test("a later error's countdown never hides the message on the same page", () => {
+  const p = page('static');
+  const store = new Map<string, string>([['claimtrace-boot-retries', JSON.stringify([Date.now() - 12_000])]]);
+  const w = watchdog(p.document, { store, setTimeout: () => {} });
+  w.fire({ tagName: 'LINK', rel: 'modulepreload', href: '/assets/clientAuth-W21mySzf.js' });
+  w.fire({ tagName: 'SCRIPT', src: '/assets/index-abc.js' });
+  assert.equal(p.msg.textContent, 'ClaimTrace did not finish loading. Reload');
 });

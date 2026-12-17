@@ -18,6 +18,8 @@ import { chromium } from 'playwright-core';
 const BASE = process.argv[2] ?? 'http://127.0.0.1:3400';
 const OUT = process.argv[3];
 const CHUNK = /\/assets\/clientAuth-[^/]*\.js(\?|$)/;
+const ENTRY = /\/assets\/index-[^/]*\.js(\?|$)/; // one failing file per load (clientAuth fails twice: preload and import)
+const SAY_BY_MS = 13_000; // the owner's call: an honest message at about 10 s, not after the whole ladder
 const MSG = 'ClaimTrace did not finish loading.';
 const b = await chromium.launch({ executablePath: process.env.CT_CHROME, args: ['--no-sandbox'] });
 const results = {};
@@ -33,10 +35,10 @@ const splash = (p) => p.evaluate((mountedSrc) => {
 }, `(${MOUNTED})`);
 const LINK = '#root .ct-boot-msg a';
 
-async function failingRun(name, path, handler) {
+async function failingRun(name, path, handler, pattern = CHUNK) {
   const ctx = await b.newContext();
   let blocked = true;
-  await ctx.route(CHUNK, (r) => (blocked ? handler(r) : r.continue()));
+  await ctx.route(pattern, (r) => (blocked ? handler(r) : r.continue()));
   const p = await ctx.newPage();
   const loads = [];
   const t0 = Date.now();
@@ -45,7 +47,7 @@ async function failingRun(name, path, handler) {
   let s = null;
   try { await p.waitForSelector(LINK, { timeout: 120_000 }); s = await splash(p); } catch { s = await splash(p); }
   const shown = Date.now() - t0;
-  ok(`${name}: message and reload link after the last retry`, !!s.splash && !s.react_mounted && s.text?.startsWith(MSG) && s.link?.text === 'Reload' && !s.bar,
+  ok(`${name}: message and reload link after the last retry`, !!s.splash && !s.react_mounted && s.text?.startsWith(MSG) && s.link?.text === 'Reload' && !s.bar && shown <= SAY_BY_MS,
     { shown_after_ms: shown, page_loads: loads.length, ...s });
   await p.screenshot({ path: (OUT ? OUT.replace(/\.json$/, '') : '/tmp/dead-splash') + `_${name.replace(/[^a-z0-9]+/gi, '-')}.png` });
 
@@ -72,6 +74,7 @@ await failingRun('/ blocked', '/', block);
 await failingRun('/executive blocked', '/executive', block);
 await failingRun('/ 500', '/', fail500);
 await failingRun('/executive 500', '/executive', fail500);
+await failingRun('/ main script blocked', '/', block, ENTRY);
 
 // Normal load, clean profile, nothing blocked.
 const times = [];

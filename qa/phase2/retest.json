@@ -189,6 +189,6 @@
   },
   "F-49": {
     "status": "FIXED",
-    "retest": "PASS 2026-12-17: real browser on the staging build, clientAuth-W21mySzf.js blocked and answering 500, on / (server splash) and /executive (static splash): message and Reload link after the last retry (about 10 s), link reloads, and opens the app once the fault clears; normal load 108-117 ms, no retries. qa/boot/results/2026-12-17_dead-splash.json. regression: tests/ci-gates/boot-watchdog.spec.ts"
+    "retest": "PASS 2026-12-17 (53fd663): real browser on the staging build, clientAuth-W21mySzf.js blocked and answering 500 on / (server splash) and /executive (static splash), and the main script blocked on /: message and Reload link at about 10 s in every case (9,986-10,482 ms; one failing file per load was 41.5 s before), reloads keep going underneath, the link reloads, and opens the app once the fault clears; normal load 106-114 ms, no retries. qa/boot/results/2026-12-17_dead-splash.json. regression: tests/ci-gates/boot-watchdog.spec.ts (simulated clock; fails on the old index.html)"
   }
 }

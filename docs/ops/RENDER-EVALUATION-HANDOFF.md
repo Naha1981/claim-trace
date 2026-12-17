@@ -16,6 +16,15 @@ The public service is reachable from this inspection; that does not prove every 
 
 ## Repository correction
 
+**Update (17 Dec 2026): the live site is behind `main`.** `https://claimtrace.nahalabs.co.za` is served by the
+Render service `claimtrace-test`: `https://claimtrace-test.onrender.com/api/health` reports the same `build_id`
+(`Fjv7Ezqh`) and the same figures. That build is older than PR #98 (its health reply has no `data_storage` field),
+so PRs #98 to #100 are merged but not live. The old copy comes from Render itself, not a cache in front of it:
+Render's own address serves it, and the server sends app pages and `/api/health` with `Cache-Control: no-store`.
+The cause is `autoDeploy: false`, and there is no deploy hook. To publish: Render dashboard, service
+`claimtrace-test`, **Manual Deploy, Deploy latest commit** (branch `main`). Then confirm `/api/health` shows a
+`build_id` other than `Fjv7Ezqh` and the page source contains "did not finish loading".
+
 **Update (12 Dec 2026):** `render.test.yaml` now matches the proposal below: Node 24.13.0, `branch: main`, locked `npm ci`, `autoDeploy: false`, synthetic and rules-only modes, sign-in on, scheduler off, and a generated auth secret instead of an external-model key prompt. `render.yaml` describes the separate paid evaluation stack (`nahashield-web` plus a PostgreSQL database). A CI check (`tests/ci-gates/render-blueprints.spec.ts`) keeps every root blueprint on these settings. **If `claimtrace-test` is linked to `render.test.yaml` with Blueprint sync, the next sync will apply these settings and restart it.** Data on that free service is not kept across restarts either way.
 
 The text below records the earlier state, when `render.test.yaml` still specified Node 22 and an old feature branch. A **new, non-applied** `docs/ops/render-evaluation.proposed.yaml` template specifies:
