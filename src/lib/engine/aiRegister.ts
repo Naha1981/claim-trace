@@ -65,6 +65,15 @@ export const AI_REGISTER: AiUse[] = [
     checks: 'The model and threshold are named on every result.',
   },
   {
+    id: 'retrieval', kinds: ['local_text_embedding'], name: 'Find similar notes (not switched on)', in_product: false,
+    what: 'Finds notes and documents in the same workspace that say something similar, so a person can read them side by side. Similarity is not a risk score.',
+    technique: 'An open sentence-embedding model (all-MiniLM-L6-v2, Apache-2.0) on CPU, pinned to one revision.',
+    where_it_runs: 'On the ClaimTrace server. No outside service. Off unless CLAIMTRACE_RETRIEVAL_ENABLED is set; not yet on any screen.',
+    data: 'Text already in the same workspace. Searches never cross organisations; the index is held in memory only.',
+    who_decides: 'A person. It only lists text to read; it never flags, scores, changes or closes a claim.',
+    checks: 'Every result names its source, its text fingerprint and the model revision. Tests prove organisations never see each other’s text.',
+  },
+  {
     id: 'voice', kinds: ['local_speech_inference', 'browser_speech_output'], name: 'Voice commands', in_product: true,
     what: 'Lets staff say where they want to go in the app.',
     technique: 'Vosk speech recognition in the browser; the browser’s own voice reads replies.',

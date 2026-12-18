@@ -16,6 +16,12 @@ export interface MediaCheckResult {
   /** Data-URL thumbnails of the highest-signal frames (video only). */
   flagged_thumbs?: string[];
   note: string;
+  /** Pinned model revision (commit) that produced the score. */
+  model_revision?: string;
+  /** Wall time of the check, for run records. */
+  duration_ms?: number;
+  /** Short code saying why the check did not run (for example not_installed, digest_mismatch, timeout). */
+  reason?: string;
 }
 
 export const MEDIA_CHECK_MODEL_ID = 'CommunityForensics-DeepfakeDet-ViT (MIT licence)';

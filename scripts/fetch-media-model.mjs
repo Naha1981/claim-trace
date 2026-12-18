@@ -1,18 +1,13 @@
-// Downloads the CommunityForensics-DeepfakeDet-ViT FP32 ONNX model (MIT licence)
-// if it is not already present. Used by the Docker build; locally you can copy
-// the file to models/deepfakedet-vit-fp32.onnx instead.
-import fs from 'node:fs';
-import path from 'node:path';
+// Installs the pinned CommunityForensics-DeepfakeDet-ViT FP32 ONNX model (MIT licence) to
+// models/deepfakedet-vit-fp32.onnx. Kept for existing instructions; the work is done by
+// scripts/fetch-models.mjs, which pins the revision, checks the SHA-256 and writes atomically.
+// On Render, set CLAIMTRACE_MEDIA_MODEL_INSTALL=true and `npm run build` installs it.
+import { readManifest, installModel } from './fetch-models.mjs';
 
-const MODEL_URL = 'https://huggingface.co/buildborderless/CommunityForensics-DeepfakeDet-ViT/resolve/main/onnx/model.onnx';
-const DEST = path.resolve('models', 'deepfakedet-vit-fp32.onnx');
-
-if (fs.existsSync(DEST)) {
-  console.log('media-check model already present, skipping download');
-  process.exit(0);
+const model = readManifest().models.find((m) => m.id === 'deepfakedet-vit-fp32');
+try {
+  await installModel(model);
+} catch (e) {
+  console.error(`media-check model not installed: ${e.message}`);
+  process.exitCode = 1;
 }
-fs.mkdirSync(path.dirname(DEST), { recursive: true });
-const res = await fetch(MODEL_URL, { redirect: 'follow' });
-if (!res.ok) throw new Error(`model download failed: HTTP ${res.status}`);
-fs.writeFileSync(DEST, Buffer.from(await res.arrayBuffer()));
-console.log(`media-check model downloaded (${fs.statSync(DEST).size} bytes)`);

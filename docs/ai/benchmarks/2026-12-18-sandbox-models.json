@@ -1,0 +1,44 @@
+{
+  "host": {
+    "cpus": 2,
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.60GHz",
+    "total_mem_mb": 4131,
+    "node": "24.13.0"
+  },
+  "rss_start_mb": 84,
+  "minilm": {
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "first_call_including_load_ms": 318,
+    "rss_added_by_load_mb": 105,
+    "single_sentence_ms": {
+      "p50": 7,
+      "p95": 8
+    },
+    "batch_of_16_notes_ms": {
+      "p50": 84.9,
+      "p95": 89.9
+    },
+    "index_16_notes_ms": 87,
+    "search_ms": {
+      "p50": 6.9,
+      "p95": 8
+    },
+    "retrieval_quality": {
+      "corpus": "16 invented notes, 16 paraphrased queries (scripts/model-eval/syntheticCorpus.mjs)",
+      "minilm": {
+        "recall_at_1": 0.875,
+        "recall_at_3": 1,
+        "mrr": 0.938
+      },
+      "keyword_baseline": {
+        "recall_at_1": 0.75,
+        "recall_at_3": 0.8125,
+        "mrr": 0.797
+      }
+    },
+    "rss_after_mb": 264
+  },
+  "deepfakedet-vit-fp32": "not installed: node scripts/fetch-models.mjs --only deepfakedet-vit-fp32",
+  "deepfakedet-vit-int8": "not installed: node scripts/fetch-models.mjs --only deepfakedet-vit-int8",
+  "rss_end_mb": 265
+}

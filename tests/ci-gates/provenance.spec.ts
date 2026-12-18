@@ -38,7 +38,9 @@ test('every agent/model boundary records source uncertainty and a review action'
     assert(c.data_access.length > 5, id);
   }
   assert.equal(r.components.find((c: any) => c.id === 'openmanus-lineage').provenance_status, 'unknown');
-  assert.equal(r.components.find((c: any) => c.id === 'media-model').revision, null);
+  // PROV-05: weights pinned to an immutable commit (18 Dec 2026); rights review still blocks clearance.
+  assert.equal(r.components.find((c: any) => c.id === 'media-model').revision, 'ac6ee457bea904a373065754107451793b56db00');
+  assert.equal(r.components.find((c: any) => c.id === 'media-model').review_status, 'blocked');
   assert.equal(r.components.find((c: any) => c.id === 'ffmpeg').review_status, 'blocked');
 });
 

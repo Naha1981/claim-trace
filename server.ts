@@ -52,6 +52,7 @@ import {apiIdentity} from './server/apiIdentity';
 import {evidenceOriginalsRoutes} from './server/evidenceOriginals';
 import {videoSummaryRoutes} from './server/videoSummary';
 import {mediaCheckEvidence} from './server/mediaCheck';
+import { localModelStatus } from './server/modelRuntime';
 import {workedExampleRoutes, workedCasesRoutes} from './server/workedExample';
 import {reviewerGate} from './server/reviewerGate';
 import {toolsConnectRoutes} from './server/toolsConnect';
@@ -528,6 +529,8 @@ async function startServer() {
       psi_phase3_unlocked: snap.psi_phase3_unlocked,
       residency_region: snap.residency_region,
       login_on: LOGIN_ON,
+      // Pinned local models (server/modelManifest.json): a short status per model, no paths.
+      local_models: localModelStatus(),
     });
   });
 

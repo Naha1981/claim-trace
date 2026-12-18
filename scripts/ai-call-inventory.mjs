@@ -39,6 +39,7 @@ export function scanAiCalls(files) {
           else if (arg?.includes('generativelanguage.googleapis.com')) { kind = 'provider_metadata_probe'; target = 'Gemini model metadata only, not generation'; }
         }
         else if (callee === 'session.run' && file === 'server/mediaCheck.ts') { kind = 'local_media_inference'; target = 'ONNX CPU model over decoded image/video frames'; }
+        else if (callee === 'session.run' && file === 'server/textEmbedder.ts') { kind = 'local_text_embedding'; target = 'Pinned all-MiniLM-L6-v2 ONNX on CPU over workspace text; off unless CLAIMTRACE_RETRIEVAL_ENABLED=true; tenant-scoped similarity, not a risk score'; }
         else if (callee === 'worker.recognize') { kind = 'local_ocr_inference'; target = 'Tesseract worker OCR; language/worker asset provisioning must be checked'; }
         else if (callee === 'recognizer.acceptWaveform') { kind = 'local_speech_inference'; target = 'Vosk browser recognizer, same-origin vendored engine/model'; }
         else if (callee.endsWith('speechSynthesis.speak')) { kind = 'browser_speech_output'; target = 'Browser-selected voice; local-only voice is not enforced'; }
