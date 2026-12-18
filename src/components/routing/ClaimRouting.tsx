@@ -259,11 +259,14 @@ export function RoutingNotForRole({ title }: { title: string }) {
 
 /** The 12 synthetic routing scenarios (or any source) with their real counts and the same detail view. */
 export function ClaimRoutingPanel({ source }: { source?: RoutingRow['source'] }) {
-  const { data, error, loading, notForRole } = useClaimRouting();
+  const { data, error, loading, notForRole, signInNeeded } = useClaimRouting();
   const [filter, setFilter] = React.useState<RouteLight | null>(null);
   const [selected, setSelected] = React.useState<string | null>(null);
   const title = source === 'scenario_book' ? 'Routing scenarios' : 'Claim routing';
-  if (notForRole) return <RoutingNotForRole title={title} />;
+  if (signInNeeded) return null;
+  // The scenario panel is sample material, not this organisation's claims: a role that cannot read
+  // routes already sees one plain refusal on the page, so this panel stays out of the way.
+  if (notForRole) return source === 'scenario_book' ? null : <RoutingNotForRole title={title} />;
   if (error) return <section className="ct-card" aria-label={title}><h3>{title}</h3><p className="pq-bad" role="alert" data-testid="routing-error">{error}</p></section>;
   if (!data) return <section className="ct-card" aria-label={title}><p className="ct-sub">{loading ? 'Loading claim routing…' : ''}</p></section>;
   const all = source ? data.claims.filter((c) => c.source === source) : data.claims;
@@ -290,10 +293,11 @@ export function ClaimRoutingPanel({ source }: { source?: RoutingRow['source'] })
 
 /** Review lists inside existing screens: amber after payment (Claims queue), red before payout (Needs your OK). */
 export function RoutingReviewList({ kind }: { kind: 'red_pre_payout' | 'amber_post_payment' }) {
-  const { data, error, notForRole } = useClaimRouting();
+  const { data, error, notForRole, signInNeeded } = useClaimRouting();
   const [open, setOpen] = React.useState<string | null>(null);
   const red = kind === 'red_pre_payout';
   const title = red ? 'Red: human review before payout' : 'Amber: reviews after payment';
+  if (signInNeeded) return null;
   if (notForRole) return <RoutingNotForRole title={title} />;
   if (error) return <section className="ct-card" aria-label={title}><h3>{title}</h3><p className="pq-bad" role="alert">{error}</p></section>;
   if (!data) return null;
@@ -366,19 +370,19 @@ export function RoutingMetricsCard() {
 
 /** The server's route light for one claim, for rows on any screen. */
 export function ClaimRouteLight({ claimRef, size = 'sm' }: { claimRef: string; size?: 'sm' | 'lg' }) {
-  const { byClaim, error, notForRole, absent } = useClaimRouting();
+  const { byClaim, error, notForRole, absent, signInNeeded } = useClaimRouting();
   const row = byClaim.get(claimRef);
-  return row ? <RiskLight light={row.light} size={size} title={row.line} /> : <PendingLight error={error} notForRole={notForRole} absent={absent} />;
+  return row ? <RiskLight light={row.light} size={size} title={row.line} /> : <PendingLight error={error} notForRole={notForRole} absent={absent} signInNeeded={signInNeeded} />;
 }
 
 /** The light-and-sentence banner for one claim (level 1 of the disclosure). */
 export function ClaimRouteVerdict({ claimRef, testId }: { claimRef: string; testId: string }) {
-  const { byClaim, error, notForRole, absent } = useClaimRouting();
+  const { byClaim, error, notForRole, absent, signInNeeded } = useClaimRouting();
   const row = byClaim.get(claimRef);
   return (
     <div className={`gl-verdict gl-${row?.light ?? 'pending'}`} data-testid={testId} data-route-light={row?.light ?? 'pending'}>
-      {row ? <RiskLight light={row.light} size="lg" /> : <PendingLight error={error} notForRole={notForRole} absent={absent} />}
-      <span className="gl-verdict-why">{row ? `${ROUTE_DISPLAY[row.light].sentence} ${row.line}` : error || notForRole || absent?.title || 'Loading the route from the server.'}</span>
+      {row ? <RiskLight light={row.light} size="lg" /> : <PendingLight error={error} notForRole={notForRole} absent={absent} signInNeeded={signInNeeded} />}
+      <span className="gl-verdict-why">{row ? `${ROUTE_DISPLAY[row.light].sentence} ${row.line}` : signInNeeded || error || notForRole || absent?.title || 'Loading the route from the server.'}</span>
       {row?.also_check_data && <span className="gl-light gl-not_assessed gl-sm">NOT FULLY ASSESSED</span>}
     </div>
   );

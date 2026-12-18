@@ -299,6 +299,13 @@ export interface RoutingDeps {
   claims: () => ClaimPreviewRecord[];
   now?: () => string;
   env?: NodeJS.ProcessEnv;
+  /**
+   * Whether this request's workspace may hold the made-up scenario book (sample-data servers only).
+   * server.ts answers false for a real organisation account, so a new organisation starts empty and
+   * scenarios never sit next to its own claims (stranger walkthrough, 18 Dec 2026). Absent = every
+   * workspace on a sample-data server, as before.
+   */
+  scenarios?: (req: express.Request) => boolean;
 }
 
 type Universe = { facts: RoutingFacts; book: PolicyBook; source: AssessmentRecord['source'] }[];
@@ -437,8 +444,23 @@ export interface Metrics {
   money_note: string;
 }
 
-export function metricsFor(ws: string): Metrics {
-  const s = space(ws);
+/**
+ * Claims whose latest assessment came from the made-up scenario book. A real organisation's workspace
+ * may still hold some from before 18 Dec 2026 (the book was added to every workspace on a sample-data
+ * server). They are hidden from its tables, figures and actions; nothing is deleted, and its audit
+ * trail keeps every entry.
+ */
+export function scenarioRefsIn(ws: string): Set<string> {
+  const latest = new Map<string, AssessmentRecord>();
+  for (const a of space(ws).assessments) latest.set(a.claim_ref, a);
+  return new Set([...latest.values()].filter((a) => a.source === 'scenario_book').map((a) => a.claim_ref));
+}
+
+export function metricsFor(ws: string, hidden: ReadonlySet<string> = new Set()): Metrics {
+  const all = space(ws);
+  const s = hidden.size
+    ? { ...all, assessments: all.assessments.filter((a) => !hidden.has(a.claim_ref)), reviews: all.reviews.filter((r) => !hidden.has(r.claim_ref)), payments: all.payments.filter((p) => !hidden.has(p.claim_ref)) }
+    : all;
   const latest = new Map<string, AssessmentRecord>();
   for (const a of s.assessments) latest.set(a.claim_ref, a);
   const counts = { green: 0, amber: 0, red: 0, not_assessed: 0 };
@@ -497,6 +519,10 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
   const env = deps.env ?? process.env;
   /** Sample-data server? On the insurer's own data, no scenario book and no visitor view. */
   const syn = () => syntheticData(env);
+  /** The scenario book for this request: sample-data server, and not a real organisation's workspace. */
+  const withScenarios = (req: express.Request) => syn() && (deps.scenarios ? deps.scenarios(req) : true);
+  /** Scenario claims this request must not see (left over in a real organisation's workspace). */
+  const hiddenFor = (req: express.Request, ws: string): Set<string> => (withScenarios(req) ? new Set() : scenarioRefsIn(ws));
   r.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: { code: 'RATE_LIMITED', message: 'Too many routing requests. Wait a minute and try again.' } } }));
   const err = (res: express.Response, status: number, code: string, message: string) => res.status(status).json({ error: { code, message } });
 
@@ -605,19 +631,20 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     const w = reader(req, res); if (!w) return;
     if (!can(w, VIEW)) return err(res, 403, 'FORBIDDEN', 'Your role cannot see claim routing. Claims managers, assessors and investigators can. An administrator can add one in Settings, including a second login for themselves.');
     const ws = deps.workspace();
-    ensureAssessed(ws, deps.claims(), now(), syn());
+    ensureAssessed(ws, deps.claims(), now(), withScenarios(req));
     const s = space(ws);
+    const hidden = hiddenFor(req, ws);
     const latest = new Map<string, AssessmentRecord>();
-    for (const a of s.assessments) latest.set(a.claim_ref, a);
+    for (const a of s.assessments) if (!hidden.has(a.claim_ref)) latest.set(a.claim_ref, a);
     const summaryOnly = !full(w, VIEW);
     const order = { red: 0, amber: 1, not_assessed: 2, green: 3 };
     const rows = [...latest.values()].sort((a, b) => order[a.light] - order[b.light] || a.claim_ref.localeCompare(b.claim_ref)).map((a) => rowOf(a, s));
     res.json({
       synthetic: syn(), label: syn() ? 'SYNTHETIC DATA, no real people' : 'Your organisation\'s claims',
       catalogue: { catalogue_id: s.catalogue.catalogue_id, version: s.catalogue.version, effective_date: s.catalogue.effective_date },
-      metrics: metricsFor(ws),
+      metrics: metricsFor(ws, hidden),
       claims: summaryOnly ? [] : rows,
-      reviews: summaryOnly ? [] : s.reviews.map((x) => ({ ...x, display: ROUTE_DISPLAY[x.kind === 'red_pre_payout' ? 'red' : 'amber'] })),
+      reviews: summaryOnly ? [] : s.reviews.filter((x) => !hidden.has(x.claim_ref)).map((x) => ({ ...x, display: ROUTE_DISPLAY[x.kind === 'red_pre_payout' ? 'red' : 'amber'] })),
       // A signed-out sample visitor can read but never act.
       permissions: w.visitor
         ? { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false }
@@ -635,10 +662,10 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     const w = reader(req, res); if (!w) return;
     if (!full(w, VIEW)) return err(res, 403, 'FORBIDDEN', 'Your role cannot see claim routing detail.');
     const ws = deps.workspace();
-    ensureAssessed(ws, deps.claims(), now(), syn());
+    ensureAssessed(ws, deps.claims(), now(), withScenarios(req));
     const s = space(ws);
     const ref = String(req.params.ref);
-    const a = latestFor(s, ref);
+    const a = hiddenFor(req, ws).has(ref) ? undefined : latestFor(s, ref);
     if (!a) return err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.');
     const reviews = s.reviews.filter((x) => x.claim_ref === ref);
     const open = reviews.find((x) => x.status !== 'disposed' && x.status !== 'closed');
@@ -659,8 +686,8 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     const w = who(req, res); if (!w) return;
     const ws = deps.workspace();
     if (!full(w, ['view_claim_indicators'])) return deny(res, w, ws, null, 'reassess', 'run an assessment');
-    const out = ensureAssessed(ws, deps.claims(), now(), syn());
-    res.json({ synthetic: syn(), added: out.added, idempotent: out.added === 0, metrics: metricsFor(ws) });
+    const out = ensureAssessed(ws, deps.claims(), now(), withScenarios(req));
+    res.json({ synthetic: syn(), added: out.added, idempotent: out.added === 0, metrics: metricsFor(ws, hiddenFor(req, ws)) });
   }));
 
   // The insurer's own payment record (synthetic). ClaimTrace never pays; this only records what the insurer's system did.
@@ -670,9 +697,9 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     const ref = String(req.params.ref);
     if (!full(w, ['record_payment_status'])) return deny(res, w, ws, ref, 'payment-recorded', 'record a payment status');
     const rp = replay(req, res, w, ws); if (rp.done) return;
-    ensureAssessed(ws, deps.claims(), now(), syn());
+    ensureAssessed(ws, deps.claims(), now(), withScenarios(req));
     const s = space(ws);
-    if (!latestFor(s, ref)) return err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.');
+    if (!latestFor(s, ref) || hiddenFor(req, ws).has(ref)) return err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.');
     const b = req.body ?? {};
     if (!boundedText(b.payment_ref, 1, 64) || !Number.isSafeInteger(b.amount_paid_cents) || b.amount_paid_cents <= 0 || typeof b.paid_at !== 'string' || !Number.isFinite(Date.parse(b.paid_at))) {
       return err(res, 400, 'VALIDATION_ERROR', 'payment_ref, a positive whole amount_paid_cents and an ISO paid_at are required.');
@@ -694,7 +721,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     const s = space(ws);
     const item = s.reviews.find((x) => x.review_id === String(req.params.id));
     // Another workspace's review looks exactly like a missing one: nothing leaks across insurers.
-    if (!item || item.workspace_id !== ws || item.kind !== kind) return err(res, 404, 'NOT_FOUND', 'Review not found.');
+    if (!item || item.workspace_id !== ws || item.kind !== kind || hiddenFor(req, ws).has(item.claim_ref)) return err(res, 404, 'NOT_FOUND', 'Review not found.');
     const action = String(req.body?.action ?? '');
     const spec = kind === 'red_pre_payout' ? RED_ACTIONS[action as RedDisposition] : AMBER_ACTIONS[action as AmberAction];
     if (!spec) return err(res, 400, 'VALIDATION_ERROR', `action must be one of: ${Object.keys(kind === 'red_pre_payout' ? RED_ACTIONS : AMBER_ACTIONS).join(', ')}.`);

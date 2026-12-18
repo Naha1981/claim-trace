@@ -29,7 +29,9 @@ export function RiskLight({ light, size = 'sm', title, withMessage = true }: { l
 }
 
 /** Light shown while the server's routing answer is still loading or did not load. */
-export function PendingLight({ error, notForRole, absent }: { error?: string; notForRole?: string; absent?: { label: string; title: string } | null }) {
+export function PendingLight({ error, notForRole, absent, signInNeeded }: { error?: string; notForRole?: string; absent?: { label: string; title: string } | null; signInNeeded?: string }) {
+  // Signed out where routes need sign-in: no chip at all. The page says so once, at the top.
+  if (signInNeeded) return null;
   if (notForRole) return <span className="gl-light gl-pending gl-sm" data-testid="risk-light-hidden" title={notForRole}>Not shown for your role</span>;
   // The routing answer arrived but has no row for this claim: say so, never "Loading" forever.
   if (absent) return <span className="gl-light gl-pending gl-sm" data-testid="risk-light-absent" title={absent.title}>{absent.label}</span>;

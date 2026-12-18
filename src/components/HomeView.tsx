@@ -118,7 +118,11 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
 
   const BUCKETS: DeadlineBucket[] = ['overdue', 'soon', 'later'];
   const LIGHTS: RouteLight[] = ['red', 'amber', 'green', 'not_assessed'];
-  const matrixCard = claims.length === 0 ? null : !routing.data && routing.notForRole ? (
+  const matrixCard = claims.length === 0 ? null : !routing.data && routing.signInNeeded ? (
+    <p className="ct-sub" role="status" data-testid="routing-sign-in">{routing.signInNeeded}{' '}
+      <button type="button" className="ct-link" onClick={() => onNavigate('/login')}>Sign in <ArrowRight size={14} aria-hidden="true" /></button>
+    </p>
+  ) : !routing.data && routing.notForRole ? (
     <p className="ct-sub" role="status" data-testid="routing-not-for-role">{routing.notForRole}</p>
   ) : !routing.data ? (
     <p className={routing.error ? 'pq-bad' : 'ct-sub'} role={routing.error ? 'alert' : 'status'}>{routing.error || 'Loading claim routes…'}</p>

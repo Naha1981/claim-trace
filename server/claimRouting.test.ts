@@ -25,7 +25,8 @@ async function harness(opts: Opts = {}) {
   });
   let ws = 'ws_a';
   app.use((req, _res, next) => { ws = String(req.headers['x-test-tenant'] ?? 'ten_a') === 'ten_b' ? 'ws_b' : 'ws_a'; next(); });
-  app.use('/r', claimRoutingRoutes({ workspace: () => ws, claims: () => claims, now: () => new Date(clock).toISOString(), env: opts.env ?? {} }));
+  // x-test-real-org: a signed-in member of a real organisation (server.ts passes the same answer from the identity store).
+  app.use('/r', claimRoutingRoutes({ workspace: () => ws, claims: () => claims, now: () => new Date(clock).toISOString(), env: opts.env ?? {}, scenarios: (req) => req.headers['x-test-real-org'] !== '1' }));
   const srv = app.listen(0); await new Promise((r) => srv.once('listening', r));
   const base = `http://127.0.0.1:${(srv.address() as AddressInfo).port}/r`;
   let k = 0;
@@ -437,5 +438,38 @@ test('claim detail carries the OpenUI structure with only the actions this viewe
     assert.deepEqual(mgr.openui.root.children.filter((n: any) => n.type === 'button').map((n: any) => n.props.action), ['open_investigation', 'red_disposition']);
     const legal = (await h.call('GET', '/claims/SYN-TL-04', 'legal')).body;
     assert.deepEqual(legal.openui.root.children.filter((n: any) => n.type === 'button').map((n: any) => n.props.action), ['open_investigation'], 'legal may view but not dispose');
+  } finally { h.close(); }
+});
+
+test('a real organisation never sees the built-in scenarios: not in the overview, the metrics, the detail or any action', async () => {
+  const h = await harness();
+  const real = { 'x-test-real-org': '1' };
+  try {
+    // The same workspace first read as a sample workspace keeps scenario rows in its audit trail.
+    const sample = (await h.call('GET', '/overview', 'claims_manager')).body;
+    assert.ok(sample.claims.some((c: any) => c.claim_ref.startsWith('SYN-TL-')), 'the sample view still has its scenarios');
+    const red = reviewFor(sample, 'SYN-TL-09', 'red_pre_payout');
+    assert.ok(red);
+    const o = (await h.call('GET', '/overview', 'claims_manager', undefined, 'ten_a', undefined, real)).body;
+    assert.equal(o.claims.filter((c: any) => c.source === 'scenario_book' || c.claim_ref.startsWith('SYN-TL-')).length, 0);
+    assert.equal(o.reviews.filter((r: any) => r.claim_ref.startsWith('SYN-TL-')).length, 0);
+    assert.equal(o.metrics.total, SYNTHETIC_CLAIMS_PREVIEW.length, 'metrics count only the organisation\'s own claims');
+    assert.equal(o.metrics.counts.green + o.metrics.counts.amber + o.metrics.counts.red + o.metrics.counts.not_assessed, SYNTHETIC_CLAIMS_PREVIEW.length);
+    assert.equal((await h.call('GET', '/claims/SYN-TL-09', 'claims_manager', undefined, 'ten_a', undefined, real)).status, 404);
+    assert.equal((await h.call('POST', '/claims/SYN-TL-03/payment-recorded', 'finance', { paid_at: '2026-12-14T07:30:00.000Z', amount_paid_cents: 1, payment_ref: 'X' }, 'ten_a', undefined, real)).status, 404);
+    assert.equal((await h.call('POST', `/reviews/${red.review_id}/disposition`, 'claims_manager', { action: 'clear_for_normal_processing', reason: 'A real organisation must not act on a sample scenario.' }, 'ten_a', undefined, real)).status, 404);
+    // Nothing was deleted: the sample view still shows the scenario review, untouched.
+    const again = (await h.call('GET', '/overview', 'claims_manager')).body;
+    assert.equal(reviewFor(again, 'SYN-TL-09', 'red_pre_payout').status, red.status);
+  } finally { h.close(); }
+});
+
+test('a brand-new real organisation starts empty: no scenario rows are ever created for it', async () => {
+  const h = await harness({ claims: [] });
+  try {
+    const o = (await h.call('GET', '/overview', 'claims_manager', undefined, 'ten_b', undefined, { 'x-test-real-org': '1' })).body;
+    assert.equal(o.claims.length, 0);
+    assert.equal(o.reviews.length, 0);
+    assert.equal(o.metrics.total, 0);
   } finally { h.close(); }
 });

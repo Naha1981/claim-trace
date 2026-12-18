@@ -35,7 +35,7 @@ import {schedulerRoutes, startScheduler} from './server/scheduler';
 import {popiaRoutes, initPopiaPersistence} from './server/popiaApi';
 import {observabilityRoutes, initObservabilityPersistence, logServerError} from './server/observabilityApi';
 import {activityAnalyticsRoutes} from './server/activityAnalytics';
-import {identityRoutes, initIdentityPersistence, initIdentityDb, identityOverview, enforceIdentitySession} from './server/identity';
+import {identityRoutes, initIdentityPersistence, initIdentityDb, identityOverview, enforceIdentitySession, identityTenantName} from './server/identity';
 import { openCoreDb } from './server/coreDb';
 import { startPartyCards, partyRoutes, captureUploadParties, captureLodgeParties } from './server/partyCards';
 import { startCollisionRules, collisionRoutes, captureUploadFacts, debouncedRunner } from './server/collisionRules';
@@ -470,7 +470,9 @@ async function startServer() {
   app.use('/api/v1', agentsApiRoutes({ lookupCase: queuedClaim }));
   // Insurer traffic-light routing (green / amber / red / not fully assessed). Mounted before the
   // workspace router so its own Idempotency-Key handling applies. Recommends only; never pays or declines.
-  app.use('/api/v1/claim-routing', claimRoutingRoutes({ workspace: isolation.current, claims: () => store.getSnapshot().claims_preview }));
+  // A real organisation account never gets the made-up routing scenarios: it starts empty and only ever
+  // sees its own claims. The signed-out sample and the fictional sample-role accounts keep them.
+  app.use('/api/v1/claim-routing', claimRoutingRoutes({ workspace: isolation.current, claims: () => store.getSnapshot().claims_preview, scenarios: (req) => { const u = authUserOf(req)?.user; return !(u && identityTenantName(u.tenant_id)); } }));
   app.use('/api/v1', workspaceApiRoutes());
   // P2: scheduled jobs (drafts only; external effects approval-gated).
   app.use('/api/v1', schedulerRoutes());

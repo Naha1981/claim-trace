@@ -72,9 +72,15 @@ export function setRoutingDeskRole(role: string): void {
 export const ROUTING_VIEW_ROLES: readonly string[] = ['assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive'];
 export const ROUTING_NOT_FOR_ROLE = 'Claim routes are shown to claims, investigation, finance, compliance, legal and executive roles. Administrators set up users and settings; to see routes, add yourself a second login with one of those roles in Settings.';
 const roleCannotSeeRouting = () => { const a = storedAuth(); return !!a && !ROUTING_VIEW_ROLES.includes(a.role); };
+/** Signed out on a server where routing needs sign-in: one calm line instead of an error on every row. */
+export const ROUTING_SIGN_IN = 'Claim routes are worked out for your own organisation once you sign in. This sample shows the claims without them.';
+/** Longest a routing answer is waited for. Loading is never the permanent answer. */
+export const ROUTING_WAIT_MS = 20_000;
+export const ROUTING_TIMED_OUT = 'Claim routing did not answer within 20 seconds. Reload the page to try again.';
 
-type State = { data: RoutingOverview | null; error: string; loading: boolean; notForRole: string };
-let cache: State = { data: null, error: '', loading: false, notForRole: '' };
+type State = { data: RoutingOverview | null; error: string; loading: boolean; notForRole: string; signInNeeded: string };
+const EMPTY: State = { data: null, error: '', loading: false, notForRole: '', signInNeeded: '' };
+let cache: State = EMPTY;
 let cacheToken = '';
 const tokenNow = () => authHeader().authorization ?? '';
 const subs = new Set<(s: State) => void>();
@@ -93,16 +99,19 @@ export function reloadClaimRouting(): Promise<void> {
   if (inflight) return inflight;
   cacheToken = tokenNow();
   // Asked only when this sign-in may see it: an administrator gets a calm note, not a refused request.
-  if (roleCannotSeeRouting()) { set({ data: null, error: '', loading: false, notForRole: ROUTING_NOT_FOR_ROLE }); return Promise.resolve(); }
+  if (roleCannotSeeRouting()) { set({ ...EMPTY, notForRole: ROUTING_NOT_FOR_ROLE }); return Promise.resolve(); }
   set({ ...cache, loading: true });
   inflight = (async () => {
     try {
-      const r = await fetch('/api/v1/claim-routing/overview', { headers: readHeaders() });
-      if (r.status === 403) { set({ data: null, error: '', loading: false, notForRole: ROUTING_NOT_FOR_ROLE }); return; }
-      if (!r.ok) { set({ data: null, error: await errorText(r), loading: false, notForRole: '' }); return; }
-      set({ data: await r.json() as RoutingOverview, error: '', loading: false, notForRole: '' });
-    } catch {
-      set({ data: null, error: 'The ClaimTrace server could not be reached, so claim routing did not load.', loading: false, notForRole: '' });
+      const r = await fetch('/api/v1/claim-routing/overview', { headers: readHeaders(), signal: AbortSignal.timeout(ROUTING_WAIT_MS) });
+      if (r.status === 403) { set({ ...EMPTY, notForRole: ROUTING_NOT_FOR_ROLE }); return; }
+      // Signed out and the server wants a sign-in: not an error, and never a server message on the page.
+      if (r.status === 401 && !storedAuth()) { set({ ...EMPTY, signInNeeded: ROUTING_SIGN_IN }); return; }
+      if (!r.ok) { set({ ...EMPTY, error: await errorText(r) }); return; }
+      set({ ...EMPTY, data: await r.json() as RoutingOverview });
+    } catch (e) {
+      const timedOut = (e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError';
+      set({ ...EMPTY, error: timedOut ? ROUTING_TIMED_OUT : 'The ClaimTrace server could not be reached, so claim routing did not load.' });
     } finally { inflight = null; }
   })();
   return inflight;
@@ -122,8 +131,12 @@ export function useClaimRouting() {
   React.useEffect(() => {
     subs.add(setS);
     // A different sign-in never sees the previous user's routing.
-    if (cacheToken !== tokenNow()) set({ data: null, error: '', loading: false, notForRole: '' });
-    if (!cache.data && !cache.loading && !cache.notForRole) void reloadClaimRouting();
+    if (cacheToken !== tokenNow()) set(EMPTY);
+    if (!cache.data && !cache.loading && !cache.notForRole && !cache.signInNeeded) void reloadClaimRouting();
+    // Catch up with anything settled between this screen's first draw and now. Without this, every row
+    // after the first stayed on "Loading route" for an administrator: the "not for your role" answer is
+    // known at once, so it was announced before the other rows had started listening (18 Dec 2026).
+    setS(cache);
     return () => { subs.delete(setS); };
   }, []);
   const byClaim = React.useMemo(() => new Map((s.data?.claims ?? []).map((c) => [c.claim_ref, c])), [s.data]);
@@ -131,7 +144,12 @@ export function useClaimRouting() {
 }
 
 export async function fetchRoutingDetail(ref: string): Promise<RoutingDetail> {
-  const r = await fetch(`/api/v1/claim-routing/claims/${encodeURIComponent(ref)}`, { headers: readHeaders() });
+  if (roleCannotSeeRouting()) throw new Error(ROUTING_NOT_FOR_ROLE);
+  let r: Response;
+  try { r = await fetch(`/api/v1/claim-routing/claims/${encodeURIComponent(ref)}`, { headers: readHeaders(), signal: AbortSignal.timeout(ROUTING_WAIT_MS) }); }
+  catch (e) { throw new Error((e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError' ? ROUTING_TIMED_OUT : 'The ClaimTrace server could not be reached, so the route did not load.'); }
+  if (r.status === 403) throw new Error(ROUTING_NOT_FOR_ROLE);
+  if (r.status === 401 && !storedAuth()) throw new Error(ROUTING_SIGN_IN);
   if (!r.ok) throw new Error(await errorText(r));
   return await r.json() as RoutingDetail;
 }

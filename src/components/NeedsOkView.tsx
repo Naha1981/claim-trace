@@ -316,6 +316,12 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
               Escalate for second approval
             </button>
           </div>}
+          {!viewOnly && !ready && !busy && (() => {
+            // A greyed button must say why: name what is still missing before a decision can be recorded.
+            const left = checked.filter((v) => !v).length;
+            const need = [left ? `tick the ${left} remaining checklist step${left === 1 ? '' : 's'}` : '', reason.trim().length < 10 ? 'write at least 10 characters of reasoning' : ''].filter(Boolean);
+            return need.length ? <p role="note" data-testid="needs-ok-why-disabled" className="text-sm text-slate-400">To record a decision, {need.join(' and ')}.</p> : null;
+          })()}
           {message && <p role="alert" className="text-sm text-amber-200">{message}</p>}
           {receipt && <p role="status" className="text-sm text-emerald-300">{receipt}</p>}
         </div>

@@ -232,7 +232,9 @@ export const AgentAnalyticsDashboard: React.FC<
             <span>
               {runningSample
                 ? 'Analyzing Claim...'
-                : nextTargetClaim && !processedClaimIds.has(nextTargetClaim.claim_id)
+                : !nextTargetClaim
+                  ? 'No claims to analyse yet'
+                  : !processedClaimIds.has(nextTargetClaim.claim_id)
                   ? `Analyze ${nextTargetClaim.claim_id}`
                   : 'Run Telemetry Sample'}
             </span>
@@ -356,7 +358,7 @@ export const AgentAnalyticsDashboard: React.FC<
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-semibold text-white whitespace-nowrap"
             >
               <Play className="w-3.5 h-3.5" />
-              <span>Run Specialist Benchmark</span>
+              <span>{nextTargetClaim ? 'Run Specialist Benchmark' : 'No claims to benchmark yet'}</span>
             </button>
           </div>
         </div>
