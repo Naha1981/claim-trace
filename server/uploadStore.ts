@@ -26,7 +26,7 @@ export type FreezeIntake = (who: { tenant: string; actor: string; role: string }
 // workspace (see workspaceIsolation) holds the stored claims, so a tenant never
 // sees another tenant's upload. On a sample-data server rows are labelled sample;
 // in insurer mode they are the insurer's own claims.
-const UPLOAD_ROLES = new Set(['investigator', 'senior_investigator', 'claims_manager', 'head_of_recoveries', 'insurer_admin']);
+export const UPLOAD_ROLES = new Set(['investigator', 'senior_investigator', 'claims_manager', 'head_of_recoveries', 'insurer_admin']);
 /** One upload can add up to this many claims. Bigger files are split; the screen says so before upload. */
 export const MAX_STORED_ROWS = 2000;
 const MAX_B64 = 14_000_000;
@@ -38,6 +38,8 @@ export type RowResult = { row: number | null; claim_ref: string; status: 'saved'
 export interface StoreLike {
   getSnapshot(): { claims_preview: ClaimPreviewRecord[]; ledger_entries: LedgerEntryInput[] };
   addUploadedClaims(p: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; actor_role: string; actor_id: string; file_name: string }): Promise<void>;
+  /** Remove claims by reference from this workspace. Used only to clear the sample book. */
+  removeClaims?(refs: string[]): Promise<number>;
 }
 
 /** Stored status of a claim added from the insurer's own file, and of one saved from a connector pull. */

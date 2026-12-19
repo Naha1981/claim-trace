@@ -36,7 +36,7 @@ import type { ClaimPreviewRecord } from '../src/lib/engine/types';
 import { assessClaim, countedEvidence } from '../src/lib/engine/routing/assess';
 import { changeRule, defaultCatalogue, RuleChangeRefused, type RuleCatalogue } from '../src/lib/engine/routing/catalogue';
 import { ROUTE_DISPLAY, oneLine, toOpenUiSpec, type OpenUiActionId } from '../src/lib/engine/routing/display';
-import { SCENARIOS, scenarioBook, factsFromPreview, bookFromFacts } from '../src/lib/engine/routing/scenarios';
+import { SCENARIOS, scenarioBook, factsFromPreview, bookFromFacts, markDoctorClusters } from '../src/lib/engine/routing/scenarios';
 import type { Assessment, EvidenceRef, HumanReviewStatus, PolicyBook, RoutingFacts } from '../src/lib/engine/routing/types';
 import { personKey } from './userRateLimit';
 
@@ -311,7 +311,7 @@ export interface RoutingDeps {
 type Universe = { facts: RoutingFacts; book: PolicyBook; source: AssessmentRecord['source'] }[];
 
 function universe(claims: ClaimPreviewRecord[], withScenarios: boolean): Universe {
-  const facts = claims.map(factsFromPreview);
+  const facts = markDoctorClusters(claims.map(factsFromPreview));
   const book = bookFromFacts(facts);
   const sbook = scenarioBook();
   return [
@@ -319,6 +319,23 @@ function universe(claims: ClaimPreviewRecord[], withScenarios: boolean): Univers
     // The made-up scenario book only on a sample-data server, never next to an insurer's own claims.
     ...(withScenarios ? SCENARIOS.map((s) => ({ facts: s.facts, book: s.book ?? sbook, source: 'scenario_book' as const })) : []),
   ];
+}
+
+/**
+ * Drop every trace of the named claims from this workspace: their assessments,
+ * their reviews and their payment records. Used when the sample book is removed,
+ * so a removed claim cannot keep a tile open. Claims from an insurer's own file
+ * are never named here.
+ */
+export function forgetClaims(ws: string, refs: string[]): number {
+  const s = space(ws);
+  const set = new Set(refs);
+  const before = s.assessments.length;
+  s.assessments = s.assessments.filter((a) => !set.has(a.claim_ref));
+  s.reviews = s.reviews.filter((r) => !set.has(r.claim_ref));
+  s.payments = s.payments.filter((p) => !set.has(p.claim_ref));
+  persist(ws);
+  return before - s.assessments.length;
 }
 
 const latestFor = (s: WorkspaceRouting, ref: string) => {
