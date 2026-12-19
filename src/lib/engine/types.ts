@@ -279,6 +279,12 @@ export interface ClaimPreviewRecord {
   status: string;
   /** Present only on a claim added from the insurer's own file. */
   routing_source?: ClaimRoutingSource;
+  /**
+   * True only on a claim ClaimTrace itself created as sample data. This is the
+   * provenance the sample book is cleared by: never the reference string, which
+   * an insurer's own file could happen to match.
+   */
+  sample_book?: boolean;
 }
 
 export interface ClaimTimerStatus {
