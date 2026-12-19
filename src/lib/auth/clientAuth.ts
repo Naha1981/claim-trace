@@ -13,7 +13,7 @@ export interface AuthSession {
   email: string;
   name: string;
   role: string;
-  /** Roles held on top of `role`. Only an organisation's creator has one (claims_manager), set by the server at sign-up. */
+  /** Grants held on top of `role`. Only an organisation's creator has one (view-only routing_viewer), set by the server at sign-up. */
   extraRoles?: string[];
   expiresAt: number; // ms epoch
 }

@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test';
 
 // Stranger pass, 19 Dec 2026 (live build 1e8f824): sign up a brand-new organisation, land as insurer
 // admin, open the Claims queue, and every row said "Not shown for your role" under Route. The creator now
-// holds claims_manager on top of insurer_admin (granted at sign-up only). Runs against the sign-in-on
+// holds the view-only routing_viewer grant on top of insurer_admin (granted at sign-up only; viewing only,
+// no decisions or payment records). Runs against the sign-in-on
 // server (port 3101 locally, or CT_SIGNIN_URL / CT_URL). Fictional organisations and data only.
 const BASE = process.env.CT_SIGNIN_URL || process.env.CT_URL || 'http://127.0.0.1:3101';
 test.use({ baseURL: BASE });
@@ -20,7 +21,7 @@ test('a brand-new sign-up keeps admin controls, starts blank, and sees real rout
   await page.getByLabel('Work email').fill(email);
   await page.getByLabel('Password (at least 10 characters)').fill('CreatorQa#2026x');
   await page.getByRole('button', { name: 'Create organisation account' }).click();
-  await expect.poll(async () => page.evaluate(() => localStorage.getItem('nahashield-auth-session')), { timeout: 20_000 }).toContain('"extraRoles":["claims_manager"]');
+  await expect.poll(async () => page.evaluate(() => localStorage.getItem('nahashield-auth-session')), { timeout: 20_000 }).toContain('"extraRoles":["routing_viewer"]');
   const session = JSON.parse((await page.evaluate(() => localStorage.getItem('nahashield-auth-session')))!);
   expect(session.role).toBe('insurer_admin');
 
@@ -51,6 +52,15 @@ test('a brand-new sign-up keeps admin controls, starts blank, and sees real rout
   // 5. Admin controls intact for the creator.
   const users = await request.get(`${BASE}/api/v1/auth/users`, { headers: { authorization: `Bearer ${session.token}` } });
   expect(users.status()).toBe(200);
+
+  // 5b. Viewing only: no routing action is offered, and recording a payment is refused.
+  const mine = await request.get(`${BASE}/api/v1/claim-routing/overview`, { headers: { authorization: `Bearer ${session.token}` } });
+  expect(mine.status()).toBe(200);
+  const view = await mine.json();
+  expect(view.permissions).toEqual({ red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false });
+  const ref = view.claims[0].claim_ref as string;
+  const pay = await request.post(`${BASE}/api/v1/claim-routing/claims/${encodeURIComponent(ref)}/payment-recorded`, { headers: { origin: BASE, authorization: `Bearer ${session.token}`, 'idempotency-key': `creator-pay-${Date.now()}` }, data: { payment_ref: 'PAY-CR-1', amount_paid_cents: 100, paid_at: new Date().toISOString() } });
+  expect(pay.status(), await pay.text()).toBe(403);
 
   // 6. Tenant isolation: another new organisation sees none of these claims.
   const other = await request.post(`${BASE}/api/v1/auth/signup`, { headers: { origin: BASE }, data: { email: `other-${email}`, password: 'CreatorQa#2026y', tenant_name: 'Other QA Mutual (fictional)' } });

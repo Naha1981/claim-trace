@@ -5,11 +5,10 @@ import { ROUTE_DISPLAY, CHECK_STATUS_WORD, ROUTE_WORD } from '../../lib/engine/r
 import type { RouteLight, RecommendedRoute } from '../../lib/engine/routing/types';
 import type { RuleCatalogue } from '../../lib/engine/routing/catalogue';
 import { authHeader, storedAuth } from '../../lib/auth/clientAuth';
-import { rolesOfSession } from '../../lib/auth/roleAccess';
 import {
   fetchRoutingDetail, postRouting, useClaimRouting,
   type RoutingDetail, type RoutingMetrics, type RoutingReview, type RoutingRow,
-  ROUTING_NOT_FOR_ROLE, ROUTING_VIEW_ROLES,
+  ROUTING_NOT_FOR_ROLE, sessionCanSeeRouting,
 } from '../../lib/routing/useClaimRouting';
 
 // The insurer traffic light on screen. One light and one sentence first; reasons
@@ -402,7 +401,7 @@ export function RuleCatalogueCard() {
   const [reason, setReason] = React.useState('');
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
   const session = storedAuth();
-  const notForRole = !!session && !rolesOfSession(session).some((r) => ROUTING_VIEW_ROLES.includes(r));
+  const notForRole = !!session && !sessionCanSeeRouting(session);
   const load = React.useCallback(() => {
     if (notForRole) return;
     fetch('/api/v1/claim-routing/catalogue', { headers: { ...authHeader() } }).then(async (r) => {

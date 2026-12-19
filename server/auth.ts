@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import express from 'express';
-import { cleanExtraRoles, type SpecRole } from './rbacMatrix';
+import { cleanExtraRoles, type ExtraRole, type SpecRole } from './rbacMatrix';
 import { insurerData } from './dataMode';
 
 // Self-contained bearer-token authentication, free and open-source (Node
@@ -16,8 +16,8 @@ import { insurerData } from './dataMode';
 // No existing account or password is ever changed by this module: it only
 // reads what the environment provides.
 
-/** `extra_roles`: roles held on top of `role` (only an organisation's creator has one; see rbacMatrix.ts). */
-export type AuthUser = { user_id: string; email: string; role: SpecRole; tenant_id: string; session_id?: string; extra_roles?: SpecRole[] };
+/** `extra_roles`: grants held on top of `role` (only an organisation's creator has one, view-only routing_viewer; see rbacMatrix.ts). */
+export type AuthUser = { user_id: string; email: string; role: SpecRole; tenant_id: string; session_id?: string; extra_roles?: ExtraRole[] };
 
 type SeedUser = { user_id: string; email: string; password?: string; password_hash?: string; role: SpecRole; tenant_id: string };
 

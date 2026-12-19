@@ -27,8 +27,8 @@ export const SPEC_ROLE_LABELS: Record<string, string> = {
 
 const has = (list: readonly string[], role: string | null | undefined) => !!role && list.includes(role);
 
-/** Every role a session holds: its main role plus any extra role (only an organisation's creator
- *  has one, claims_manager, granted by the server at sign-up). Empty for a visitor. */
+/** Every role a session holds: its main role plus any extra grant (only an organisation's creator
+ *  has one, the view-only routing_viewer, granted by the server at sign-up). Empty for a visitor. */
 export function rolesOfSession(a: Pick<AuthSession, 'role' | 'extraRoles'> | null | undefined): string[] {
   return a ? [a.role, ...(a.extraRoles ?? [])] : [];
 }

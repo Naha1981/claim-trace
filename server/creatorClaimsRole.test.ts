@@ -1,6 +1,7 @@
 // Stranger pass, 19 Dec 2026 (live build 1e8f824): a brand-new organisation's creator landed as
 // insurer_admin and every Claims queue row said "Not shown for your role" under Route. The creator now
-// also holds claims_manager, granted at sign-up only. FICTIONAL organisations and claims only.
+// also holds routing_viewer: VIEW-ONLY routes, granted at sign-up only (owner decision, PR #103 review:
+// viewing only; holds, decisions and payment records stay with invited claims staff). FICTIONAL data only.
 //
 // Before the fix: test 1 fails (overview answers 403 and sign-up returns no extra role).
 import test from 'node:test';
@@ -20,7 +21,7 @@ import {
   initIdentityDb, disableIdentityDb, identityWritesSettled,
 } from './identity';
 import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence } from './claimRouting';
-import { accessOfAny, cleanExtraRoles, CREATOR_EXTRA_ROLES } from './rbacMatrix';
+import { accessWithExtras, cleanExtraRoles, CREATOR_EXTRA_ROLES, EXTRA_ROLE_ACCESS, RBAC_MATRIX, type Capability } from './rbacMatrix';
 import { pgliteDb } from './reconciliation';
 import { migrateCoreDb } from './coreDb';
 import { IdentityRepo } from './identityDb';
@@ -36,7 +37,7 @@ function bookFor(tenant: string, books: Map<string, ClaimPreviewRecord[]>): Clai
 }
 
 type Call = (method: string, p: string, body?: unknown, token?: string) => Promise<{ status: number; body: any }>;
-async function withApp(fn: (call: Call, books: Map<string, ClaimPreviewRecord[]>) => Promise<void>, identityFile?: string) {
+async function withApp(fn: (call: Call, books: Map<string, ClaimPreviewRecord[]>) => Promise<void>, identityFile?: string, opts: { scenarios?: boolean } = {}) {
   resetIdentityStore(); resetClaimRouting(); disableClaimRoutingPersistence();
   const file = identityFile ?? path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ct-creator-')), 'identity.json');
   initIdentityPersistence(file);
@@ -53,7 +54,9 @@ async function withApp(fn: (call: Call, books: Map<string, ClaimPreviewRecord[]>
     workspace: () => 'ws_' + (tenantOf.getStore() ?? 'visitor'),
     claims: () => structuredClone(bookFor(tenantOf.getStore() ?? 'visitor', books)),
     now: () => '2026-12-19T09:00:00.000Z', env: { CLAIMTRACE_DATA_MODE: 'synthetic' },
-    scenarios: () => false, // a real organisation account never gets the made-up scenarios
+    // A real organisation account never gets the made-up scenarios; one test turns them on only to have
+    // red and amber reviews to try deciding.
+    scenarios: () => opts.scenarios === true,
   }));
   const srv = a.listen(0); await new Promise((r) => srv.once('listening', r));
   const base = `http://127.0.0.1:${(srv.address() as AddressInfo).port}`;
@@ -72,8 +75,8 @@ test('a brand-new organisation\'s creator keeps every admin ability AND sees rea
     const s = await call('POST', '/api/v1/auth/signup', { email: 'creator@fictional-a.test', password: 'Fictional-pass-1', tenant_name: 'Fictional Mutual A' });
     assert.equal(s.status, 201, JSON.stringify(s.body));
     assert.equal(s.body.user.role, 'insurer_admin', 'main role unchanged');
-    assert.deepEqual(s.body.user.extra_roles, ['claims_manager'], 'creator also holds the claims role');
-    assert.deepEqual(verifyToken(s.body.access_token, process.env.NAHASHIELD_AUTH_SECRET!)?.extra_roles, ['claims_manager'], 'signed into the token');
+    assert.deepEqual(s.body.user.extra_roles, ['routing_viewer'], 'creator also holds the view-only routes grant');
+    assert.deepEqual(verifyToken(s.body.access_token, process.env.NAHASHIELD_AUTH_SECRET!)?.extra_roles, ['routing_viewer'], 'signed into the token');
     let token = s.body.access_token as string;
     const tenant = s.body.tenant.tenant_id as string;
 
@@ -92,14 +95,14 @@ test('a brand-new organisation\'s creator keeps every admin ability AND sees rea
       assert.ok(row.line && !NOT_FOR_ROLE.test(row.line), row.claim_ref);
     }
     assert.ok(!NOT_FOR_ROLE.test(JSON.stringify(ov.body)));
-    assert.equal(ov.body.permissions.record_payment, true, 'claims-manager abilities in routing');
+    assert.deepEqual(ov.body.permissions, { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false }, 'viewing only: no routing action');
     const one = await call('GET', `/api/v1/claim-routing/claims/${encodeURIComponent(ov.body.claims[0].claim_ref)}`, undefined, token);
     assert.equal(one.status, 200, JSON.stringify(one.body).slice(0, 200));
 
     // A token renewal keeps the extra role (the browser renews every hour).
     const renewed = await call('POST', '/api/v1/auth/refresh', { refresh_token: s.body.refresh_token });
     assert.equal(renewed.status, 200, JSON.stringify(renewed.body));
-    assert.deepEqual(renewed.body.user.extra_roles, ['claims_manager']);
+    assert.deepEqual(renewed.body.user.extra_roles, ['routing_viewer']);
     assert.equal((await call('GET', '/api/v1/claim-routing/overview', undefined, renewed.body.access_token)).status, 200);
     assert.equal((await call('GET', '/api/v1/claim-routing/overview', undefined, token)).status, 401, 'the renewed-away token no longer works');
     token = renewed.body.access_token;
@@ -174,6 +177,9 @@ test('a second insurer_admin added later does NOT get the claims role; a role ch
     const made = await call('POST', '/api/v1/auth/users', { email: 'it.admin@fictional-c.test', password: 'Fictional-pass-7', role: 'insurer_admin' }, s.body.access_token);
     assert.equal(made.status, 201);
     assert.equal('extra_roles' in made.body.user, false, 'invited admin: admin only');
+    // The view-only grant is not a role: nobody can be created with it or assigned it.
+    assert.equal((await call('POST', '/api/v1/auth/users', { email: 'viewer@fictional-c.test', password: 'Fictional-pass-11', role: 'routing_viewer' }, s.body.access_token)).status, 400);
+    assert.equal((await call('POST', `/api/v1/auth/users/${made.body.user.user_id}/role`, { role: 'routing_viewer' }, s.body.access_token)).status, 400);
     const it = await call('POST', '/api/v1/auth/login', { email: 'it.admin@fictional-c.test', password: 'Fictional-pass-7' });
     assert.equal(it.status, 200);
     assert.equal('extra_roles' in it.body.user, false);
@@ -190,7 +196,7 @@ test('a second insurer_admin added later does NOT get the claims role; a role ch
     assert.equal((await call('GET', '/api/v1/claim-routing/overview', undefined, s.body.access_token)).status, 401, 'old creator token revoked by the role change');
     const again = await call('POST', '/api/v1/auth/login', { email: 'creator@fictional-c.test', password: 'Fictional-pass-6' });
     assert.equal(again.body.user.role, 'finance'); assert.equal('extra_roles' in again.body.user, false);
-    assert.match(JSON.stringify((await call('GET', '/api/v1/auth/audit', undefined, it.body.access_token)).body), /"extra_roles_removed":\["claims_manager"\]/);
+    assert.match(JSON.stringify((await call('GET', '/api/v1/auth/audit', undefined, it.body.access_token)).body), /"extra_roles_removed":\["routing_viewer"\]/);
     // Re-assigning the admin role never brings the extra role back.
     await call('POST', `/api/v1/auth/users/${creatorId}/role`, { role: 'insurer_admin' }, it.body.access_token);
     const back = await call('POST', '/api/v1/auth/login', { email: 'creator@fictional-c.test', password: 'Fictional-pass-6' });
@@ -201,18 +207,78 @@ test('a second insurer_admin added later does NOT get the claims role; a role ch
 test('tokens: only allowed extra roles survive; a forged or widened extra role is never honoured', () => {
   const secret = process.env.NAHASHIELD_AUTH_SECRET!;
   const base = { user_id: 'usr_x', email: 'x@fictional.test', role: 'insurer_admin' as const, tenant_id: 'ten_x' };
-  assert.deepEqual(verifyToken(signToken({ ...base, extra_roles: ['claims_manager'] }, secret), secret)?.extra_roles, ['claims_manager']);
-  // Even a correctly signed token cannot carry a wider extra role.
-  assert.equal(verifyToken(signToken({ ...base, extra_roles: ['executive' as never, 'nahalabs_support' as never] }, secret), secret)?.extra_roles, undefined);
+  assert.deepEqual(verifyToken(signToken({ ...base, extra_roles: ['routing_viewer'] }, secret), secret)?.extra_roles, ['routing_viewer']);
+  // Even a correctly signed token cannot carry a real role (or anything else) as an extra grant.
+  assert.equal(verifyToken(signToken({ ...base, extra_roles: ['claims_manager' as never, 'executive' as never, 'nahalabs_support' as never] }, secret), secret)?.extra_roles, undefined);
   // Editing the payload breaks the signature.
   const t = signToken(base, secret).split('.');
-  const body = JSON.parse(Buffer.from(t[1], 'base64url').toString()); body.xr = ['claims_manager'];
+  const body = JSON.parse(Buffer.from(t[1], 'base64url').toString()); body.xr = ['routing_viewer'];
   assert.equal(verifyToken([t[0], Buffer.from(JSON.stringify(body)).toString('base64url'), t[2]].join('.'), secret), null);
-  assert.deepEqual(cleanExtraRoles(['claims_manager', 'claims_manager', 'insurer_admin', 7]), ['claims_manager']);
-  assert.deepEqual([...CREATOR_EXTRA_ROLES], ['claims_manager']);
-  assert.equal(accessOfAny(['insurer_admin'], 'view_claim_indicators'), 'no', 'admin alone: unchanged');
-  assert.equal(accessOfAny(['insurer_admin', 'claims_manager'], 'manage_users'), 'yes', 'admin abilities kept');
-  assert.notEqual(accessOfAny(['insurer_admin', 'claims_manager'], 'view_claim_indicators'), 'no');
+  assert.deepEqual(cleanExtraRoles(['routing_viewer', 'routing_viewer', 'claims_manager', 'insurer_admin', 7]), ['routing_viewer']);
+  assert.deepEqual([...CREATOR_EXTRA_ROLES], ['routing_viewer']);
+  assert.equal(accessWithExtras('insurer_admin', [], 'view_claim_indicators'), 'no', 'admin alone: unchanged');
+  assert.equal(accessWithExtras('insurer_admin', ['routing_viewer'], 'view_claim_indicators'), 'yes', 'creator can read routes');
+  assert.equal(accessWithExtras('insurer_admin', ['routing_viewer'], 'manage_users'), 'yes', 'admin abilities kept');
+  // Viewing only: the grant adds exactly one capability. Every other capability is what insurer_admin alone has.
+  assert.deepEqual(EXTRA_ROLE_ACCESS, { routing_viewer: { view_claim_indicators: 'yes' } });
+  const widened = (Object.keys(RBAC_MATRIX) as Capability[]).filter((c) => accessWithExtras('insurer_admin', ['routing_viewer'], c) !== accessWithExtras('insurer_admin', [], c));
+  assert.deepEqual(widened, ['view_claim_indicators']);
+  for (const c of ['record_payment_status', 'red_review_clear', 'red_review_act', 'amber_review_act', 'hold_claim', 'approve_hold', 'reduce_claim', 'decline_claim', 'create_recovery_case', 'upload_claim_document', 'view_evidence', 'manage_model_thresholds'] as Capability[]) {
+    assert.equal(accessWithExtras('insurer_admin', ['routing_viewer'], c), accessWithExtras('insurer_admin', [], c), c);
+  }
+});
+
+test('viewing only: the creator sees every route and its why, but cannot decide, clear, record a payment or change a rule', async () => {
+  await withApp(async (call, books) => {
+    const s = await call('POST', '/api/v1/auth/signup', { email: 'creator@fictional-v.test', password: 'Fictional-pass-10', tenant_name: 'Fictional Mutual V' });
+    assert.equal(s.status, 201);
+    const token = s.body.access_token as string;
+    books.set(s.body.tenant.tenant_id, fictionalBook('V', SYNTHETIC_CLAIMS_PREVIEW.length));
+    const ov = await call('GET', '/api/v1/claim-routing/overview', undefined, token);
+    assert.equal(ov.status, 200);
+    assert.ok(ov.body.claims.length >= SYNTHETIC_CLAIMS_PREVIEW.length, 'every row, with its route');
+    assert.ok(ov.body.claims.every((c: { line: string }) => c.line && !NOT_FOR_ROLE.test(c.line)));
+    assert.deepEqual(ov.body.permissions, { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false });
+    const ref = ov.body.claims[0].claim_ref as string;
+    const one = await call('GET', `/api/v1/claim-routing/claims/${encodeURIComponent(ref)}`, undefined, token);
+    assert.equal(one.status, 200, 'the why behind a route is readable');
+    assert.doesNotMatch(JSON.stringify(one.body.openui), /red_disposition|amber_action/, 'no decision buttons offered');
+
+    // Every routing action is refused (403), nothing changes, and the attempt is recorded.
+    const refused = /cannot .*Nothing was changed/;
+    const pay = await call('POST', `/api/v1/claim-routing/claims/${encodeURIComponent(ref)}/payment-recorded`, { payment_ref: 'PAY-V-1', amount_paid_cents: 100, paid_at: '2026-12-19T09:00:00.000Z' }, token);
+    assert.equal(pay.status, 403); assert.match(JSON.stringify(pay.body), refused);
+    const reviews = ov.body.reviews as Array<{ review_id: string; kind: string }>;
+    assert.ok(reviews.some((x) => x.kind === 'red_pre_payout'), 'a red review to try clearing');
+    assert.ok(reviews.some((x) => x.kind === 'amber_post_payment'), 'an amber review to try acting on');
+    for (const rv of reviews) {
+      const path = rv.kind === 'red_pre_payout' ? 'disposition' : 'action';
+      const action = rv.kind === 'red_pre_payout' ? 'clear_for_normal_processing' : 'close_no_issue';
+      const r = await call('POST', `/api/v1/claim-routing/reviews/${rv.review_id}/${path}`, { action, reason: 'Trying as the view-only creator.' }, token);
+      assert.ok(r.status === 403 || (r.status === 400 && rv.kind !== 'red_pre_payout'), `${rv.kind}: ${r.status} ${JSON.stringify(r.body)}`);
+      if (r.status === 400) {
+        // An unknown amber action name is rejected before the permission check; try each real one.
+        const names = String(r.body.error?.message ?? '').replace(/^action must be one of: /, '').replace(/\.$/, '').split(', ').filter(Boolean);
+        assert.ok(names.length > 0);
+        for (const n of names) assert.equal((await call('POST', `/api/v1/claim-routing/reviews/${rv.review_id}/action`, { action: n, reason: 'Trying as the view-only creator.' }, token)).status, 403, n);
+      }
+    }
+    const cat = await call('GET', '/api/v1/claim-routing/catalogue', undefined, token);
+    assert.equal(cat.status, 200, 'the rule catalogue is readable');
+    assert.equal(cat.body.can_change, false);
+    const ruleId = (cat.body.catalogue.rules as Array<{ rule_id: string }>)[0].rule_id;
+    assert.equal((await call('POST', `/api/v1/claim-routing/catalogue/rules/${ruleId}`, { enabled: false, reason: 'Trying as the view-only creator.' }, token)).status, 403);
+
+    // Nothing changed: same reviews in the same state; same payment records.
+    const after = await call('GET', '/api/v1/claim-routing/overview', undefined, token);
+    assert.deepEqual(after.body.reviews.map((x: { review_id: string; status: string }) => [x.review_id, x.status]), reviews.map((x: any) => [x.review_id, (x as { status: string }).status]));
+    const payState = (o: { claims: Array<{ claim_ref: string; payment_status: string }> }) => o.claims.map((c) => [c.claim_ref, c.payment_status]);
+    assert.deepEqual(payState(after.body), payState(ov.body), 'no payment recorded');
+    // The refusals are on the routing audit (insurer_admin can read it).
+    const audit = await call('GET', '/api/v1/claim-routing/audit', undefined, token);
+    assert.equal(audit.status, 200);
+    assert.match(JSON.stringify(audit.body), /security\.routing_action_denied/);
+  }, undefined, { scenarios: true });
 });
 
 test('the Assistant (and every other door behind the session check) still lets in accounts WITHOUT extra roles; a tampered creator token is refused', async () => {
@@ -269,7 +335,7 @@ test('the Assistant (and every other door behind the session check) still lets i
     const stripped = signToken({ ...creator, extra_roles: undefined }, secret);
     assert.equal((await call('GET', '/api/assistant/status', undefined, stripped)).status, 401, 'creator token with its extra role removed');
     const mine = verifyToken(invited.body.access_token, secret)!;
-    const widened = signToken({ ...mine, extra_roles: ['claims_manager'] }, secret);
+    const widened = signToken({ ...mine, extra_roles: ['routing_viewer'] }, secret);
     assert.equal((await call('GET', '/api/assistant/status', undefined, widened)).status, 401, 'invited token given an extra role it never had');
   } finally { srv.close(); disableIdentityPersistence(); resetIdentityStore(); resetClaimRouting(); }
 });
@@ -302,7 +368,7 @@ test('PostgreSQL: the extra role survives a restart; rows from before the migrat
       const login = await call('POST', '/login', { email: 'creator@fictional-pg.test', password: 'Fictional-pass-8' });
       assert.equal(login.status, 200);
       assert.equal(login.body.user.user_id, creator);
-      assert.deepEqual(login.body.user.extra_roles, ['claims_manager'], 'creator keeps the extra role after a restart');
+      assert.deepEqual(login.body.user.extra_roles, ['routing_viewer'], 'creator keeps the extra role after a restart');
     });
     const again = await new IdentityRepo(db).load();
     assert.equal('extra_roles' in again.users.find((u) => u.user_id === 'usr_old')!, false, 'existing row still untouched');
