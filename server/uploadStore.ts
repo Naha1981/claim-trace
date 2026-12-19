@@ -7,7 +7,7 @@ import { documentToRows } from './documentClaimsParse';
 import { ingestClaimRows, ingestCsvText, type IngestReport } from '../src/lib/engine/claimsFileIngest';
 import { parseCsv } from '../src/lib/engine/leakageEngine';
 import { rowsFromXlsx } from './claimsFileParse';
-import type { ClaimPreviewRecord, LedgerEntryInput } from '../src/lib/engine/types';
+import type { ClaimPreviewRecord, ClaimRoutingSource, LedgerEntryInput } from '../src/lib/engine/types';
 import type { FreezeResult, UploadIntake } from './reconciliation';
 import { insurerData, syntheticData } from './dataMode';
 import { strictBase64, BAD_BASE64 } from './strictBase64';
@@ -66,6 +66,20 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
     if (amount < 0) { skip('Amount is below zero.'); continue; }
     existing.add(ref);
     results.push({ row, claim_ref: ref, status: 'saved', reason: amount === 0 && rawAmt === '' ? 'Added. No amount in the file, so the amount shows as R0.' : 'Added to your queue.' });
+    // The routing rules read the row itself, not a fixture table keyed to the
+    // built-in sample claims. Every column the file carried is kept here; a
+    // column the file did not have stays absent, so the rule says what is
+    // missing instead of assuming it.
+    const cell = (v: unknown) => { const t = String(v ?? '').trim(); return t === '' ? undefined : t; };
+    const routing_source: ClaimRoutingSource = {
+      product_code: cell(r.product), cause_of_death: cell(r.cause_of_death),
+      bank_account: cell(r.bank_account), phone: cell(r.phone), beneficiary_name: cell(r.beneficiary_name),
+      claim_date: cell(r.claim_date), policy_inception_date: cell(r.policy_inception_date),
+      death_registered_date: cell(r.death_registered_date),
+      dha_office: cell(r.dha_office), informant: cell(r.informant), doctor: cell(r.doctor),
+      funeral_parlour: cell(r.funeral_parlour), document_ref: cell(r.document_hash) ?? cell(r.document_ref),
+    };
+    const carried = Object.values(routing_source).some((v) => v !== undefined);
     claims.push({
       // The name column from the insurer's own file; when the file has none, say so (never a placeholder name).
       claim_id: ref, policy_ref: r.policy_ref || '', deceased_alias: (r.insured_name || '').trim().slice(0, 120) || 'No name in the file',
@@ -74,6 +88,7 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
       certifier_cluster_id: null, parlour_name: r.funeral_parlour || '', voluntary_parlour_elected: false,
       avs_r_status: 'UNVERIFIED', agent_churn_flag: false, claim_amount: amount,
       has_dispute_notice: false, dispute_opened_at: null, dispute_reason: null, status,
+      ...(carried ? { routing_source } : {}),
     });
   }
   return { claims, ledger, skipped, results };
