@@ -147,6 +147,47 @@ export function accessOf(role: SpecRole, capability: Capability): Access {
   return RBAC_MATRIX[capability]?.[role] ?? 'no';
 }
 
+// Extra roles: an account holds one main role, plus (rarely) an extra grant on top.
+// Only one case exists: whoever creates a new organisation at sign-up also holds
+// routing_viewer, so the person who set the organisation up can SEE the route text on
+// its own claims queue straight away (stranger pass, 19 Dec 2026). It is view-only
+// (owner decision, PR #103 review): it adds exactly one capability, reading claim
+// routing. Holds, red/amber review decisions, declines, payment records and rule
+// changes stay with the claims staff the organisation invites.
+// routing_viewer is not one of the 14 roles: it can never be assigned, and nothing
+// else grants it. An invited admin, a role change, an existing account or
+// organisation never gets one. It belongs to the account in the creator's own
+// organisation only; it is never a cross-tenant grant.
+
+/** A grant held on top of the main role. Not a role anyone can be assigned. */
+export type ExtraRole = 'routing_viewer';
+/** The only extra grants that exist. */
+export const EXTRA_ROLES_ALLOWED: readonly ExtraRole[] = ['routing_viewer'];
+/** What an organisation's creator holds on top of insurer_admin, set once at sign-up. */
+export const CREATOR_EXTRA_ROLES: readonly ExtraRole[] = ['routing_viewer'];
+/** Everything an extra grant adds. Any capability not listed here is 'no'. */
+export const EXTRA_ROLE_ACCESS: Readonly<Record<ExtraRole, Readonly<Partial<Record<Capability, Access>>>>> = {
+  // Read the route and why on each claim (server/claimRouting.ts VIEW). Nothing else.
+  routing_viewer: { view_claim_indicators: 'yes' },
+};
+
+/** Keeps only allowed extra grants, once each, in a fixed order. Anything else is dropped. */
+export function cleanExtraRoles(x: unknown): ExtraRole[] {
+  if (!Array.isArray(x)) return [];
+  return EXTRA_ROLES_ALLOWED.filter((r) => x.includes(r));
+}
+
+const ACCESS_RANK: Record<Access, number> = { no: 0, summary: 1, limited: 2, yes: 3 };
+/** The widest access the main role or any extra grant gives to a capability. */
+export function accessWithExtras(role: SpecRole, extras: readonly ExtraRole[], capability: Capability): Access {
+  let best: Access = accessOf(role, capability);
+  for (const x of cleanExtraRoles(extras)) {
+    const a = EXTRA_ROLE_ACCESS[x][capability] ?? 'no';
+    if (ACCESS_RANK[a] > ACCESS_RANK[best]) best = a;
+  }
+  return best;
+}
+
 // Object-level rules from the spec, enforced with the matrix:
 //   * a user may access only objects within their tenant;
 //   * an agent may access only claims they originated or are assigned to;

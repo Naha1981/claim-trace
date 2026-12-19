@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import express from 'express';
-import type { SpecRole } from './rbacMatrix';
+import { cleanExtraRoles, type ExtraRole, type SpecRole } from './rbacMatrix';
 import { insurerData } from './dataMode';
 
 // Self-contained bearer-token authentication, free and open-source (Node
@@ -16,7 +16,8 @@ import { insurerData } from './dataMode';
 // No existing account or password is ever changed by this module: it only
 // reads what the environment provides.
 
-export type AuthUser = { user_id: string; email: string; role: SpecRole; tenant_id: string; session_id?: string };
+/** `extra_roles`: grants held on top of `role` (only an organisation's creator has one, view-only routing_viewer; see rbacMatrix.ts). */
+export type AuthUser = { user_id: string; email: string; role: SpecRole; tenant_id: string; session_id?: string; extra_roles?: ExtraRole[] };
 
 type SeedUser = { user_id: string; email: string; password?: string; password_hash?: string; role: SpecRole; tenant_id: string };
 
@@ -43,7 +44,7 @@ function b64url(buf: Buffer | string): string {
 export function signToken(user: AuthUser, secret: string, ttlSeconds = 8 * 3600): string {
   const header = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
   const now = Math.floor(Date.now() / 1000);
-  const payload = b64url(JSON.stringify({ sub: user.user_id, email: user.email, role: user.role, tenant: user.tenant_id, iat: now, exp: now + ttlSeconds, ...(user.session_id ? { sid: user.session_id } : {}) }));
+  const payload = b64url(JSON.stringify({ sub: user.user_id, email: user.email, role: user.role, tenant: user.tenant_id, iat: now, exp: now + ttlSeconds, ...(user.session_id ? { sid: user.session_id } : {}), ...(user.extra_roles?.length ? { xr: cleanExtraRoles(user.extra_roles) } : {}) }));
   const sig = crypto.createHmac('sha256', secret).update(`${header}.${payload}`).digest('base64url');
   return `${header}.${payload}.${sig}`;
 }
@@ -64,7 +65,9 @@ export function verifyToken(token: string, secret: string): AuthUser | null {
     const now = Math.floor(Date.now() / 1000);
     if (!Number.isSafeInteger(body.exp) || body.exp <= now || !Number.isSafeInteger(body.iat) || body.iat > now + 30 || body.exp <= body.iat) return null;
     if (typeof body.sub !== 'string' || typeof body.tenant !== 'string' || typeof body.role !== 'string' || (body.sid !== undefined && typeof body.sid !== 'string')) return null;
-    return { user_id: String(body.sub), email: String(body.email ?? ''), role: body.role as SpecRole, tenant_id: String(body.tenant), ...(body.sid ? { session_id: body.sid } : {}) };
+    if (body.xr !== undefined && !Array.isArray(body.xr)) return null;
+    const extra = cleanExtraRoles(body.xr);
+    return { user_id: String(body.sub), email: String(body.email ?? ''), role: body.role as SpecRole, tenant_id: String(body.tenant), ...(body.sid ? { session_id: body.sid } : {}), ...(extra.length ? { extra_roles: extra } : {}) };
   } catch {
     return null;
   }

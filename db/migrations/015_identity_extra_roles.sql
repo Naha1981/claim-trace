@@ -1,0 +1,16 @@
+-- Extra roles on an account (19 Dec 2026). SCHEMA CHANGE, backwards compatible.
+--
+-- An account holds one main role (identity_users.role). The person who creates a
+-- new organisation at sign-up also holds a view-only grant, routing_viewer, so
+-- they can see the route text on their own claims queue at once (it adds no
+-- decision, hold or payment ability). That grant needs somewhere to live; this
+-- optional column is it.
+--
+-- * Existing rows read as an empty list ('[]'): no existing user or
+--   organisation gains or loses anything, and no row is rewritten by the app.
+-- * Only sign-up writes a non-empty list (server/identity.ts). The app accepts
+--   only the grants in rbacMatrix.ts EXTRA_ROLES_ALLOWED from this column.
+-- * Row-level security on identity_users (migration 004) covers this column
+--   too: an organisation still sees only its own users.
+-- Safe to run on every start.
+ALTER TABLE identity_users ADD COLUMN IF NOT EXISTS extra_roles JSONB NOT NULL DEFAULT '[]'::jsonb;

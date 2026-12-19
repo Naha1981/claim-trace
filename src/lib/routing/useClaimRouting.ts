@@ -1,5 +1,6 @@
 import React from 'react';
 import { authHeader, storedAuth } from '../auth/clientAuth';
+import { rolesOfSession } from '../auth/roleAccess';
 import type { RouteLight, HumanReviewStatus, EvidenceRef, Assessment } from '../engine/routing/types';
 import type { LightDisplay } from '../engine/routing/display';
 
@@ -71,7 +72,15 @@ export function setRoutingDeskRole(role: string): void {
  *  list equal to the server's permission table, so the two can never drift apart. */
 export const ROUTING_VIEW_ROLES: readonly string[] = ['assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive'];
 export const ROUTING_NOT_FOR_ROLE = 'Claim routes are shown to claims, investigation, finance, compliance, legal and executive roles. Administrators set up users and settings; to see routes, add yourself a second login with one of those roles in Settings.';
-const roleCannotSeeRouting = () => { const a = storedAuth(); return !!a && !ROUTING_VIEW_ROLES.includes(a.role); };
+/** Extra grants that let a session read routes (server/rbacMatrix.ts EXTRA_ROLE_ACCESS). Only one exists:
+ *  an organisation's creator holds the view-only routing_viewer. A test keeps this equal to the server. */
+export const ROUTING_VIEW_EXTRA_ROLES: readonly string[] = ['routing_viewer'];
+/** Whether a signed-in session may read routes: its main role, or an extra grant. Viewing only:
+ *  what it may DO comes from the server's `permissions`, never from this. */
+export function sessionCanSeeRouting(a: Parameters<typeof rolesOfSession>[0]): boolean {
+  return rolesOfSession(a).some((r) => ROUTING_VIEW_ROLES.includes(r) || ROUTING_VIEW_EXTRA_ROLES.includes(r));
+}
+const roleCannotSeeRouting = () => { const a = storedAuth(); return !!a && !sessionCanSeeRouting(a); };
 /** Signed out on a server where routing needs sign-in: one calm line instead of an error on every row. */
 export const ROUTING_SIGN_IN = 'Claim routes are worked out for your own organisation once you sign in. This sample shows the claims without them.';
 /** Longest a routing answer is waited for. Loading is never the permanent answer. */

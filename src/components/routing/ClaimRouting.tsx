@@ -8,7 +8,7 @@ import { authHeader, storedAuth } from '../../lib/auth/clientAuth';
 import {
   fetchRoutingDetail, postRouting, useClaimRouting,
   type RoutingDetail, type RoutingMetrics, type RoutingReview, type RoutingRow,
-  ROUTING_NOT_FOR_ROLE, ROUTING_VIEW_ROLES,
+  ROUTING_NOT_FOR_ROLE, sessionCanSeeRouting,
 } from '../../lib/routing/useClaimRouting';
 
 // The insurer traffic light on screen. One light and one sentence first; reasons
@@ -400,8 +400,8 @@ export function RuleCatalogueCard() {
   const [edit, setEdit] = React.useState<{ rule_id: string; enabled?: boolean; approval?: 'approve' | 'revoke' } | null>(null);
   const [reason, setReason] = React.useState('');
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
-  const signedInRole = storedAuth()?.role;
-  const notForRole = !!signedInRole && !ROUTING_VIEW_ROLES.includes(signedInRole);
+  const session = storedAuth();
+  const notForRole = !!session && !sessionCanSeeRouting(session);
   const load = React.useCallback(() => {
     if (notForRole) return;
     fetch('/api/v1/claim-routing/catalogue', { headers: { ...authHeader() } }).then(async (r) => {

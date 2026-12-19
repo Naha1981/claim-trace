@@ -12,22 +12,32 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 async function standInRegisters(page: Page) {
   await page.context().route((u) => u.protocol === 'https:' && !['127.0.0.1', 'localhost'].includes(u.hostname), (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Register (test stand-in)</title>' }));
 }
+/**
+ * This file's own case. The sample organisation's Assistant log is shared by every e2e worker, and a
+ * waiting check card is reused (never duplicated) for the same case, so on SYN-CLM-001 (used by assistant.spec.ts)
+ * two files running at once would share one HPCSA card and decide each other's. SYN-CLM-002 also has a
+ * certifying doctor group (so it gets an HPCSA check card) and no other test asks for its doctor check.
+ */
+const OWN_CASE = 'SYN-CLM-002';
 async function doctorCard(page: Page) {
   await page.goto('/ai-agents', { waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('assistant-panel')).toBeVisible({ timeout: 30_000 });
+  const caseId = OWN_CASE;
+  await expect(page.getByTestId('assistant-case').locator(`option[value="${caseId}"]`)).toBeAttached({ timeout: 30_000 });
+  await page.getByTestId('assistant-case').selectOption(caseId);
   await page.getByTestId('assistant-task-verify_professional').click();
-  const card = page.getByTestId('assistant-proposal').filter({ hasText: 'Verify doctor' }).first();
+  const card = page.getByTestId('assistant-proposal').filter({ hasText: 'Verify doctor' }).filter({ hasText: `${caseId} ·` }).first();
   await expect(card).toBeVisible({ timeout: 30_000 });
   const [tab] = await Promise.all([page.context().waitForEvent('page'), card.getByRole('link', { name: 'Open register', exact: true }).click()]);
   await tab.close();
-  return card;
+  return { card, caseId };
 }
 
 test.describe('register checks: a person searches, ClaimTrace records', () => {
   test('Found with the page searched and a screenshot: listed with time and screenshot; nothing automated', async ({ page }) => {
     test.setTimeout(90_000);
     await standInRegisters(page);
-    const card = await doctorCard(page);
+    const { card } = await doctorCard(page);
     const evidence = card.getByTestId('assistant-evidence');
     await expect(evidence).toContainText('Search the register yourself');
     await expect(card.getByRole('button', { name: 'Found', exact: true })).toBeDisabled();
@@ -55,10 +65,10 @@ test.describe('register checks: a person searches, ClaimTrace records', () => {
   test('Page looks different: Not found greyed out, the register pauses for everyone, Forensics switches it back on', async ({ page }) => {
     test.setTimeout(120_000);
     await standInRegisters(page);
-    const card = await doctorCard(page);
+    const { card, caseId } = await doctorCard(page);
     await card.getByTestId('assistant-page-changed').click();
     await expect(page.getByTestId('assistant-note')).toContainText('the register page looks different');
-    const same = page.getByTestId('assistant-proposal').filter({ hasText: 'Verify doctor' }).first();
+    const same = page.getByTestId('assistant-proposal').filter({ hasText: 'Verify doctor' }).filter({ hasText: `${caseId} ·` }).first();
     await expect(same.getByTestId('assistant-not-found-off')).toContainText('Not found cannot be recorded');
     // The card stays open for Found or Can't tell.
     await expect(same.getByTestId('assistant-evidence')).toBeVisible();
@@ -68,11 +78,14 @@ test.describe('register checks: a person searches, ClaimTrace records', () => {
     await expect(same.getByRole('button', { name: "Can't tell" })).toBeEnabled();
     await expect(same.getByRole('link', { name: 'Open the register yourself' })).toBeVisible();
     // Server: Not found is refused on every HPCSA card while paused.
-    const cards = (await (await page.request.get('/api/assistant/proposals')).json()).proposals as Array<{ proposal_id: string; kind: string; register?: string; status: string; not_found_off?: string }>;
+    const cards = (await (await page.request.get('/api/assistant/proposals')).json()).proposals as Array<{ proposal_id: string; kind: string; case_id: string; register?: string; status: string; not_found_off?: string }>;
     const waiting = cards.filter((c) => c.kind === 'verify' && c.register === 'hpcsa' && c.status === 'awaiting_approval');
     expect(waiting.length).toBeGreaterThan(0);
     expect(waiting.every((c) => !!c.not_found_off)).toBe(true);
-    const nf = await page.evaluate(async ([id, png]) => { const r = await fetch(`/api/assistant/proposals/${id}/decision`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision: 'not_found', screenshot: png }) }); return { status: r.status, code: (await r.json()).code }; }, [waiting[0].proposal_id, `data:image/png;base64,${PNG.toString('base64')}`] as const);
+    // Decide only this file's own cards: another worker may be recording a result on its own card right now.
+    const mine = waiting.filter((c) => c.case_id === caseId);
+    expect(mine.length).toBeGreaterThan(0);
+    const nf = await page.evaluate(async ([id, png]) => { const r = await fetch(`/api/assistant/proposals/${id}/decision`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision: 'not_found', screenshot: png }) }); return { status: r.status, code: (await r.json()).code }; }, [mine[0].proposal_id, `data:image/png;base64,${PNG.toString('base64')}`] as const);
     expect(nf).toEqual({ status: 409, code: 'NOT_FOUND_OFF_PAGE_CHANGED' });
     // Admin view: the paused banner, and Forensics switches it back on.
     await page.goto('/ai-agents/register-checks', { waitUntil: 'domcontentloaded' });
@@ -81,7 +94,7 @@ test.describe('register checks: a person searches, ClaimTrace records', () => {
     await banner.getByTestId('register-resume').click();
     await expect(page.getByTestId('register-paused').filter({ hasText: 'HPCSA' })).toHaveCount(0, { timeout: 15_000 });
     // Leave the cards decided so later tests see only their own cards.
-    const statuses = await page.evaluate(async (ids) => { const out: number[] = []; for (const id of ids) out.push((await fetch(`/api/assistant/proposals/${id}/decision`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision: 'skip' }) })).status); return out; }, waiting.map((c) => c.proposal_id));
+    const statuses = await page.evaluate(async (ids) => { const out: number[] = []; for (const id of ids) out.push((await fetch(`/api/assistant/proposals/${id}/decision`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision: 'skip' }) })).status); return out; }, mine.map((c) => c.proposal_id));
     expect(statuses.every((x) => x === 200)).toBe(true);
   });
 });

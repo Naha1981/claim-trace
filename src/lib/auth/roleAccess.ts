@@ -1,7 +1,7 @@
 // What the signed-in role may do on screen. Mirrors the role matrix in
 // server/rbacMatrix.ts; the server still decides every request. Pages use this
 // only to say "view only" up front instead of refusing after the work.
-import { storedAuth } from './clientAuth';
+import { storedAuth, type AuthSession } from './clientAuth';
 import { storedRefreshToken } from './tenantAuth';
 import { getToken } from '../engine/tenantAccess';
 
@@ -26,6 +26,12 @@ export const SPEC_ROLE_LABELS: Record<string, string> = {
 };
 
 const has = (list: readonly string[], role: string | null | undefined) => !!role && list.includes(role);
+
+/** Every role a session holds: its main role plus any extra grant (only an organisation's creator
+ *  has one, the view-only routing_viewer, granted by the server at sign-up). Empty for a visitor. */
+export function rolesOfSession(a: Pick<AuthSession, 'role' | 'extraRoles'> | null | undefined): string[] {
+  return a ? [a.role, ...(a.extraRoles ?? [])] : [];
+}
 
 /** The signed-in account role (one of the 14), or null for a visitor. */
 export function signedInRole(): string | null {
