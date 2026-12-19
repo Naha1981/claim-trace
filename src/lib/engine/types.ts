@@ -213,18 +213,7 @@ export interface EvidenceItemRecord {
   chain_hash: string;
   uploader_id: string;
   access_authority: string;
-  custody_log: Array<{
-    actor: string;
-    action: string;
-    ts: string;
-    /** Vault routes (CT-UX-006): the claim the server resolved from the caller's own claims book. */
-    claim_binding?: { claim_id: string; policy_ref: string | null; workspace_id: string; method: string };
-    /** SHA-256 of the request's Idempotency-Key (the raw key is never stored). */
-    request_key?: string;
-    request_fingerprint?: string;
-    /** What was sealed: the original bytes' SHA-256, or the summary hash for a metadata record. */
-    content_key?: string;
-  }>;
+  custody_log: Array<{ actor: string; action: string; ts: string }>;
   created_at: string;
   attachment_meta?: IngestedAttachmentMeta;
   /** True when the original document bytes are retained and hash-verified. */

@@ -25,7 +25,6 @@ import {startReconciliation, ReconStore, reconciliationRoutes, freezeUploadIntak
 import {authRoutes, requireAuth, attachSignedInScope, authUserOf} from './server/auth';
 import {userRateLimit} from './server/userRateLimit';
 import { refuseEvidenceWrite } from './server/evidenceWriteGate';
-import { bindEvidenceToClaim, demoVaultControl, previewTamper, requestFingerprint, requestKeyHash } from './server/vaultClaimBinding';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes,initRecoveryPersistence} from './server/recoveryApi';
 import {responseCompression} from './server/responseCompression';
@@ -99,7 +98,7 @@ import {
 import { summarizeLedger } from './src/lib/engine/ledger';
 import { summarizeConsentAudit } from './src/lib/engine/consent';
 import { lintOutboundMessage } from './src/lib/engine/lint';
-import { computeContentHash, verifyEvidenceChain } from './src/lib/engine/vault';
+import { verifyEvidenceChain } from './src/lib/engine/vault';
 import {
   MAX_INGESTION_BYTES,
   processEvidencePayload,
@@ -1055,41 +1054,26 @@ async function startServer() {
     if (refuseOutsideClaimBook(req, res)) return;
     const actor = getActorContext(req);
     if (refuseEvidenceWrite(req, res)) return; // Phase 2 F-11: evidence writes follow the access matrix
-    // CT-UX-006: the claim comes from this organisation's own claims book, or nothing is sealed.
-    const binding = bindEvidenceToClaim(store.getSnapshot().claims_preview, req.body?.case_ref);
-    if (!binding.ok) { res.status(binding.status).json({ error: binding.error, code: binding.code }); return; }
     try {
-      const title = String(req.body?.title || '');
-      const contentSummary = String(req.body?.content_summary || '');
-      const evidenceTag = req.body?.evidence_tag as EvidenceTag;
-      const sourceAdapter = String(req.body?.source_adapter || 'Manual Investigator Upload');
-      const accessAuthority = String(req.body?.access_authority || 'Internal SIU Mandate — POPIA s11(1)(f)');
-      const contentKey = `sum:${computeContentHash(contentSummary)}`;
-      const appended = await store.appendEvidence({
-        case_ref: binding.claim_id,
-        title,
-        content_summary: contentSummary,
-        evidence_tag: evidenceTag,
-        source_adapter: sourceAdapter,
+      const item = await store.appendEvidence({
+        case_ref: String(req.body?.case_ref || ''),
+        title: String(req.body?.title || ''),
+        content_summary: String(req.body?.content_summary || ''),
+        evidence_tag: req.body?.evidence_tag as EvidenceTag,
+        source_adapter: String(
+          req.body?.source_adapter || 'Manual Investigator Upload',
+        ),
         uploader_id: actor.userId,
         actor_role: actor.role,
-        access_authority: accessAuthority,
-        request: {
-          key_sha256: requestKeyHash(req.header('idempotency-key')),
-          fingerprint: requestFingerprint({ route: 'evidence', claim: binding.claim_id, title, tag: String(evidenceTag), source: sourceAdapter, authority: accessAuthority, content: contentKey, uploader: actor.userId }),
-          content_key: contentKey,
-          claim_binding: { claim_id: binding.claim_id, policy_ref: binding.policy_ref },
-        },
+        access_authority: String(
+          req.body?.access_authority || 'Internal SIU Mandate — POPIA s11(1)(f)',
+        ),
       });
-      const { replayed, ...item } = appended;
       const verification = verifyEvidenceChain(store.getSnapshot().evidence_items);
-      res.status(replayed ? 200 : 201).json({ ok: true, item, verification, ...(replayed ? { replayed: true } : {}) });
+      res.status(201).json({ ok: true, item, verification });
     } catch (err) {
-      const e = err as { status?: number; code?: string; evidence_id?: string };
-      res.status(e.status === 409 ? 409 : 400).json({
+      res.status(400).json({
         error: err instanceof Error ? err.message : 'Failed to append evidence',
-        ...(e.code ? { code: e.code } : {}),
-        ...(e.evidence_id ? { evidence_id: e.evidence_id } : {}),
       });
     }
   });
@@ -1099,10 +1083,6 @@ async function startServer() {
     if (refuseOutsideClaimBook(req, res)) return;
     const actor = getActorContext(req);
     if (refuseEvidenceWrite(req, res)) return; // Phase 2 F-11: evidence writes follow the access matrix
-    // CT-UX-006: resolve the claim before reading the file. No default reference, and a reference
-    // found inside the document is never used: the person chooses the claim.
-    const binding = bindEvidenceToClaim(store.getSnapshot().claims_preview, req.body?.case_ref);
-    if (!binding.ok) { res.status(binding.status).json({ error: binding.error, code: binding.code }); return; }
     try {
       const contentBase64 = String(req.body?.content_base64 || '').trim();
       if (!contentBase64) {
@@ -1158,17 +1138,21 @@ async function startServer() {
         });
       }
 
-      const caseRef = binding.claim_id;
+      const caseRef = String(
+        req.body?.case_ref || processed.suggested_case_ref || 'SYN-RC-004',
+      )
+        .trim()
+        .slice(0, 60);
+      if (!caseRef) {
+        res.status(400).json({ error: 'Case or Policy reference is required.' });
+        return;
+      }
+
       const title = String(req.body?.title || processed.suggested_title)
         .trim()
         .slice(0, 140);
-      const evidenceTag = req.body?.evidence_tag as EvidenceTag;
-      const accessAuthority = String(
-        req.body?.access_authority || 'Internal SIU Mandate — POPIA s11(1)(f)',
-      ).slice(0, 120);
-      const contentKey = `bin:${binarySha256}`;
 
-      const appended = await store.appendEvidence({
+      const item = await store.appendEvidence({
         case_ref: caseRef,
         title,
         content_summary: processed.extracted_summary,
@@ -1179,22 +1163,12 @@ async function startServer() {
             : `Secure Document Drop (${processed.meta.document_class})`,
         uploader_id: actor.userId,
         actor_role: actor.role,
-        access_authority: accessAuthority,
+        access_authority: String(
+          req.body?.access_authority || 'Internal SIU Mandate — POPIA s11(1)(f)',
+        ).slice(0, 120),
         attachment_meta: processed.meta,
         original_bytes: bytes,
-        request: {
-          key_sha256: requestKeyHash(req.header('idempotency-key')),
-          fingerprint: requestFingerprint({ route: 'ingest', claim: caseRef, title, tag: String(evidenceTag), authority: accessAuthority, content: contentKey, uploader: actor.userId }),
-          content_key: contentKey,
-          claim_binding: { claim_id: binding.claim_id, policy_ref: binding.policy_ref },
-        },
       });
-      const { replayed, ...item } = appended;
-      if (replayed) {
-        // The same request again (double click, retry): the record already sealed, nothing new written.
-        res.status(200).json({ ok: true, item, verification: verifyEvidenceChain(store.getSnapshot().evidence_items), ingestion: item.attachment_meta ?? processed.meta, replayed: true });
-        return;
-      }
 
       await store.logAudit({
         actor_role: actor.role,
@@ -1221,14 +1195,11 @@ async function startServer() {
         ingestion: processed.meta,
       });
     } catch (err) {
-      const e = err as { status?: number; code?: string; evidence_id?: string };
-      res.status(e.status === 409 ? 409 : 400).json({
+      res.status(400).json({
         error:
           err instanceof Error
             ? err.message
             : 'Failed to ingest and seal evidence document',
-        ...(e.code ? { code: e.code } : {}),
-        ...(e.evidence_id ? { evidence_id: e.evidence_id } : {}),
       });
     }
   });
@@ -1250,30 +1221,22 @@ async function startServer() {
     res.json({ ok: true, verification });
   });
 
-  // NF-1 (18 Dec): these two routes had no role or data-mode gate; any signed-in role (a policyholder
-  // too) could alter a stored record and break the chain. Now: insurer service 404; synthetic data
-  // only for the sample insurer administrator; and the demonstration runs on a disposable copy, so
-  // the stored vault, hashes, originals and backups never change. A refused call writes nothing.
   app.post('/api/vault/simulate-tamper', async (req, res) => {
-    const gate = demoVaultControl({ syntheticData: syntheticData(), tokenRole: tokenRoleOf(req) });
-    if (!gate.allowed) { res.status(gate.status).json({ error: gate.error, code: gate.code }); return; }
     const actor = getActorContext(req);
-    const verification = previewTamper(store.getSnapshot().evidence_items);
-    await store.logAudit({
-      actor_role: actor.role,
-      actor_id: actor.userId,
-      action: 'VAULT_TAMPER_DEMONSTRATED',
-      object_type: 'evidence_vault',
-      object_id: verification.failed_evidence_id ?? 'none',
-      details: { stored_vault_changed: false, detected: !verification.valid },
-    });
-    res.json({ ok: true, verification });
+    try {
+      const verification = await store.simulateTamperAttack(
+        actor.role,
+        actor.userId,
+      );
+      res.json({ ok: true, verification });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Tamper simulation failed',
+      });
+    }
   });
 
-  // Restore only puts back a backup that an older build's tamper demonstration left behind.
   app.post('/api/vault/restore', async (req, res) => {
-    const gate = demoVaultControl({ syntheticData: syntheticData(), tokenRole: tokenRoleOf(req) });
-    if (!gate.allowed) { res.status(gate.status).json({ error: gate.error, code: gate.code }); return; }
     const actor = getActorContext(req);
     const verification = await store.restoreValidChain(actor.role, actor.userId);
     res.json({ ok: true, verification });

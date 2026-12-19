@@ -32,18 +32,8 @@ import { apiFetch, shortHash } from '../utils/format';
 interface EvidenceIngestionProps {
   activeRole: RoleId;
   tamperSimulated: boolean;
-  /** The claim chosen on the vault page (CT-UX-006). The form never changes it on its own. */
-  claimId: string;
-  /** Claim references in the signed-in organisation's own book. */
-  claimIds: string[];
-  /** Explicit choice by the person, e.g. accepting a reference suggested by the document. */
-  onChooseClaim: (claimId: string) => void;
+  defaultCaseRef: string;
   onIngested: () => Promise<void>;
-}
-
-/** One key per staged document, reused on retry, so a double click or a retry never seals twice. */
-function newRequestKey(): string {
-  try { return crypto.randomUUID(); } catch { return `k-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
 }
 
 interface StagedDocument {
@@ -119,9 +109,7 @@ function formatByteSize(bytes: number): string {
 export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
   activeRole,
   tamperSimulated,
-  claimId,
-  claimIds,
-  onChooseClaim,
+  defaultCaseRef,
   onIngested,
 }) => {
   const [mode, setMode] = React.useState<IngestionCaptureMode>('drag_drop');
@@ -131,14 +119,13 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [confirmation, setConfirmation] = React.useState<{
-    claim_id: string;
     evidence_id: string;
     chain_hash: string;
     ingestion: IngestedAttachmentMeta;
   } | null>(null);
 
   // Form fields for sealing
-  const [requestKey, setRequestKey] = React.useState(newRequestKey);
+  const [caseRef, setCaseRef] = React.useState(defaultCaseRef || 'SYN-RC-004');
   const [evidenceTag, setEvidenceTag] = React.useState<EvidenceTag | ''>(
     'Verified Fact',
   );
@@ -147,9 +134,6 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
     POPIA_AUTHORITIES[0],
   );
   const [investigatorNote, setInvestigatorNote] = React.useState('');
-  // A changed claim or label is a new request: a fresh key, so a retry after an edit is not refused as a
-  // reused key. Repeats of the same request (double click, retry) keep the key and seal once.
-  React.useEffect(() => { setRequestKey(newRequestKey()); }, [claimId, title, evidenceTag, accessAuthority]);
 
   // Camera state
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
@@ -285,9 +269,9 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
       });
 
       setTitle(processed.suggested_title);
-      // CT-UX-006: a reference read from the document is shown as a suggestion only. It never
-      // replaces the claim the person chose.
-      setRequestKey(newRequestKey());
+      if (processed.suggested_case_ref) {
+        setCaseRef(processed.suggested_case_ref);
+      }
     } catch (err) {
       if (previewUrl) {
         URL.revokeObjectURL(previewUrl);
@@ -416,13 +400,8 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
       setError('Mandatory Evidence Tag is required before sealing.');
       return;
     }
-    const sealTo = claimId.trim();
-    if (!sealTo || !claimIds.includes(sealTo)) {
-      setError('Choose the claim this evidence belongs to first. Nothing was sealed.');
-      return;
-    }
-    if (!title.trim()) {
-      setError('Document title is required.');
+    if (!caseRef.trim() || !title.trim()) {
+      setError('Case / Policy reference and Document title are required.');
       return;
     }
 
@@ -433,12 +412,10 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
         item: EvidenceItemRecord;
         verification: VaultVerificationResult;
         ingestion: IngestedAttachmentMeta;
-        replayed?: boolean;
       }>('/api/vault/ingest', activeRole, {
         method: 'POST',
-        headers: { 'Idempotency-Key': requestKey },
         body: JSON.stringify({
-          case_ref: sealTo,
+          case_ref: caseRef.trim(),
           title: title.trim(),
           evidence_tag: evidenceTag,
           access_authority: accessAuthority,
@@ -452,7 +429,6 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
       });
 
       setConfirmation({
-        claim_id: res.item.case_ref,
         evidence_id: res.item.evidence_id,
         chain_hash: res.item.chain_hash,
         ingestion: res.ingestion,
@@ -557,8 +533,7 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
                 <span className="font-mono font-semibold text-emerald-300">
                   {confirmation.evidence_id}
                 </span>{' '}
-                · claim <span className="font-mono" data-testid="ingest-sealed-claim">{confirmation.claim_id}</span>
-                {' '}· {plainText(confirmation.ingestion.document_class)}
+                · {plainText(confirmation.ingestion.document_class)}
               </div>
               <div className="font-mono text-[11px] text-emerald-200/85 tabular-nums">
                 File SHA-256 {shortHash(confirmation.ingestion.binary_sha256)} · Chain{' '}
@@ -839,24 +814,18 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <p className="block text-slate-400 mb-1">Claim this evidence is sealed to</p>
-                  <p id="ingest-case-ref" data-testid="ingest-bound-claim" className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white font-mono">
-                    {claimId || 'No claim chosen yet'}
-                  </p>
-                  {staged.processed.suggested_case_ref && staged.processed.suggested_case_ref !== claimId && (
-                    <div role="note" data-testid="ingest-suggestion" className="mt-2 text-amber-200 space-y-1">
-                      <p>
-                        This document mentions {staged.processed.suggested_case_ref}. It will still be sealed to {claimId || 'the claim you choose'} unless you change the claim.
-                      </p>
-                      {claimIds.includes(staged.processed.suggested_case_ref) ? (
-                        <button type="button" className="underline" onClick={() => onChooseClaim(staged.processed.suggested_case_ref!)}>
-                          Seal to {staged.processed.suggested_case_ref} instead
-                        </button>
-                      ) : (
-                        <p className="text-slate-400">{staged.processed.suggested_case_ref} is not a claim in your claims book.</p>
-                      )}
-                    </div>
-                  )}
+                  <label
+                    htmlFor="ingest-case-ref"
+                    className="block text-slate-400 mb-1"
+                  >
+                    Case / Policy Reference
+                  </label>
+                  <input
+                    id="ingest-case-ref"
+                    value={caseRef}
+                    onChange={(e) => setCaseRef(e.target.value)}
+                    className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white font-mono"
+                  />
                 </div>
 
                 <div>
@@ -940,7 +909,7 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
 
               <button
                 type="submit"
-                disabled={submitting || tamperSimulated || !evidenceTag || !claimId}
+                disabled={submitting || tamperSimulated || !evidenceTag}
                 className="w-full py-2.5 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
               >
                 <ShieldCheck className="w-4 h-4" />

@@ -77,7 +77,7 @@ export async function downloadEvidencePack(claimRef: string): Promise<void> {
 }
 
 /** Opens another screen with a claim selected, without a full reload. */
-export function openWithClaim(path: '/intake-snapshot' | '/reconcile' | '/vault', claimRef: string): void {
+export function openWithClaim(path: '/intake-snapshot' | '/reconcile', claimRef: string): void {
   window.history.pushState({}, '', `${path}?claim=${encodeURIComponent(claimRef)}`);
   window.dispatchEvent(new PopStateEvent('popstate'));
   window.scrollTo({ top: 0 });
