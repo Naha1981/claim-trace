@@ -427,6 +427,8 @@ export function ensureAssessed(ws: string, claims: ClaimPreviewRecord[], at: str
 export interface Metrics {
   total: number;
   counts: Record<'green' | 'amber' | 'red' | 'not_assessed', number>;
+  /** Rand exposure per light: the claim amount on each claim's latest assessment, summed. */
+  value_cents: Record<'green' | 'amber' | 'red' | 'not_assessed', number>;
   percent: Record<'green' | 'amber' | 'red' | 'not_assessed', number | null>;
   red_awaiting_review: number;
   red_median_review_minutes: number | null;
@@ -464,7 +466,8 @@ export function metricsFor(ws: string, hidden: ReadonlySet<string> = new Set()):
   const latest = new Map<string, AssessmentRecord>();
   for (const a of s.assessments) latest.set(a.claim_ref, a);
   const counts = { green: 0, amber: 0, red: 0, not_assessed: 0 };
-  for (const a of latest.values()) counts[a.light]++;
+  const valueCents = { green: 0, amber: 0, red: 0, not_assessed: 0 };
+  for (const a of latest.values()) { counts[a.light]++; valueCents[a.light] += a.amount_cents; }
   const total = latest.size;
   const pct = (n: number) => (total ? Math.round((n / total) * 1000) / 10 : null);
   const reds = s.reviews.filter((r) => r.kind === 'red_pre_payout');
@@ -475,7 +478,7 @@ export function metricsFor(ws: string, hidden: ReadonlySet<string> = new Set()):
   for (const r of s.reviews) if (r.outcome) outcomes[r.outcome] = (outcomes[r.outcome] ?? 0) + 1;
   const redClaims = new Set(reds.map((r) => r.claim_ref));
   return {
-    total, counts,
+    total, counts, value_cents: valueCents,
     percent: { green: pct(counts.green), amber: pct(counts.amber), red: pct(counts.red), not_assessed: pct(counts.not_assessed) },
     red_awaiting_review: reds.filter((r) => r.status === 'awaiting_review' || r.status === 'in_progress').length,
     red_median_review_minutes: median(disposed.map((r) => r.elapsed_minutes ?? 0)),
@@ -619,6 +622,17 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
 
   const VIEW: Capability[] = ['view_claim_indicators', 'record_payment_status'];
 
+  /** Every evidence reference an assessment cites, with a fingerprint of the stored reference. */
+  const evidenceIndexOf = (ws: string, a: AssessmentRecord) => {
+    const seen = new Map<string, { ref: string; label: string; rule_ids: string[]; sha256: string }>();
+    for (const c of a.checks) for (const e of c.evidence) {
+      const cur = seen.get(e.ref) ?? { ref: e.ref, label: e.label, rule_ids: [] as string[], sha256: sha([ws, a.claim_ref, e.ref]) };
+      if (!cur.rule_ids.includes(c.rule_id)) cur.rule_ids.push(c.rule_id);
+      seen.set(e.ref, cur);
+    }
+    return [...seen.values()];
+  };
+
   const rowOf = (a: AssessmentRecord, s: WorkspaceRouting) => {
     const review = s.reviews.filter((x) => x.claim_ref === a.claim_ref).at(-1) ?? null;
     const pay = s.payments.find((p) => p.claim_ref === a.claim_ref) ?? null;
@@ -644,11 +658,17 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     for (const a of s.assessments) if (!hidden.has(a.claim_ref)) latest.set(a.claim_ref, a);
     const summaryOnly = !full(w, VIEW);
     const order = { red: 0, amber: 1, not_assessed: 2, green: 3 };
-    const rows = [...latest.values()].sort((a, b) => order[a.light] - order[b.light] || a.claim_ref.localeCompare(b.claim_ref)).map((a) => rowOf(a, s));
+    // ?route=red narrows the rows on the server, so the list a person opens is
+    // exactly the claims behind that tile. The counts stay the whole book's.
+    const wanted = String(req.query.route ?? '');
+    const route = (wanted === 'red' || wanted === 'amber' || wanted === 'green' || wanted === 'not_assessed') ? wanted : null;
+    const sorted = [...latest.values()].sort((a, b) => order[a.light] - order[b.light] || a.claim_ref.localeCompare(b.claim_ref));
+    const rows = (route ? sorted.filter((a) => a.light === route) : sorted).map((a) => rowOf(a, s));
     res.json({
       synthetic: syn(), label: syn() ? 'SYNTHETIC DATA, no real people' : 'Your organisation\'s claims',
       catalogue: { catalogue_id: s.catalogue.catalogue_id, version: s.catalogue.version, effective_date: s.catalogue.effective_date },
       metrics: metricsFor(ws, hidden),
+      route,
       claims: summaryOnly ? [] : rows,
       reviews: summaryOnly ? [] : s.reviews.filter((x) => !hidden.has(x.claim_ref)).map((x) => ({ ...x, display: ROUTE_DISPLAY[x.kind === 'red_pre_payout' ? 'red' : 'amber'] })),
       // A signed-out sample visitor can read but never act.
@@ -680,6 +700,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     if (!w.visitor && open?.kind === 'amber_post_payment' && full(w, ['amber_review_act'])) allowed.push('amber_action');
     res.json({
       synthetic: syn(), claim: rowOf(a, s), assessment: a,
+      evidence_index: evidenceIndexOf(ws, a),
       history: s.assessments.filter((x) => x.claim_ref === ref).map((x) => ({ assessment_id: x.assessment_id, assessed_at: x.assessed_at, light: x.light, completeness: x.completeness, catalogue_version: x.catalogue_version, inputs_sha256: x.inputs_sha256 })),
       reviews, payment: s.payments.find((p) => p.claim_ref === ref) ?? null,
       audit: s.audit.filter((x) => x.claim_ref === ref),
