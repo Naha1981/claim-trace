@@ -121,7 +121,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
     }
   }
 
-  const sampleCount = claims.filter((c) => isSampleClaim(c.claim_id)).length;
+  const sampleCount = claims.filter(isSampleClaim).length;
   const stageCounts = Object.entries(claims.reduce<Record<string, number>>((a, c) => { a[c.status] = (a[c.status] || 0) + 1; return a; }, {}));
   const TABS = [
     { id: 'summary', label: 'Summary' },
@@ -202,7 +202,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
                       <td>
                         <button type="button" className="ct-link-strong" onClick={() => setSelectedClaimId(clm.claim_id)}>{clm.claim_id}</button>
                         <div className="ct-sub">{clm.deceased_alias.replace(/\s*\([^)]*\)\s*$/, '')}</div>
-                        {isSampleClaim(clm.claim_id) && <SampleTag />}
+                        {isSampleClaim(clm) && <SampleTag />}
                         <a className="ct-link" href={`/claim-report?claim=${encodeURIComponent(clm.claim_id)}`} onClick={(e) => { e.preventDefault(); go(`/claim-report?claim=${encodeURIComponent(clm.claim_id)}`); }} data-testid={`claim-report-link-${clm.claim_id}`}>Evidence report</a>
                       </td>
                       <td>{route ? <RiskLight light={route.light} title={route.line} /> : <PendingLight error={routing.error} notForRole={routing.notForRole} absent={routing.absent} signInNeeded={routing.signInNeeded} />}{route?.also_check_data && <span className="gl-light gl-not_assessed gl-sm rt-also" data-testid="row-incomplete">NOT FULLY ASSESSED</span>}{route && <div className="ct-sub" data-testid="route-line">{route.line}</div>}<div className="ct-sub ct-score-why" data-testid="score-why">{scoreWhy(clm)}</div></td>
