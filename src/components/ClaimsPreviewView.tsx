@@ -172,8 +172,16 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
         {stageCounts.map(([st, n]) => <span key={st} className="ct-chip"><strong>{n}</strong> {plainStatus(st)}</span>)}
       </section>
 
-      {sampleCount > 0 && (
-        <SampleBookCard compact activeRole={activeRole} sampleCount={sampleCount} onChanged={onRefresh} />
+      {claims.length > 0 && (
+        // A mixed workspace: show the strip while sample rows are here, and the load card again
+        // once they are gone, so the sample book can be put back beside an imported claim.
+        <SampleBookCard
+          compact={sampleCount > 0}
+          activeRole={activeRole}
+          sampleCount={sampleCount}
+          onChanged={onRefresh}
+          onNavigate={(r) => { window.history.pushState({}, '', r); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo({ top: 0 }); }}
+        />
       )}
 
       <section className="ct-card ct-queue-card" aria-label="Claims queue">
