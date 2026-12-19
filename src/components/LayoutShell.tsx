@@ -125,7 +125,8 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   const assistantHome = !switchedOff && typeof window !== 'undefined' && /\/ai-agents\/?$/.test(window.location.pathname);
   const title = switchedOff ? (agentsMenu === 'off' ? 'Not on this site' : 'ClaimTrace') : assistantHome ? 'Assistant' : page?.label ?? 'ClaimTrace';
   const intro = switchedOff ? '' : assistantHome ? (practiceHidden(dataMode) ? 'Leads, not findings. A person decides.' : 'Sample data, fictional. Leads, not findings. A person decides.') : page?.intro ?? '';
-  const tabs = switchedOff ? [] : section.pages.filter((p) => p.tab && shownPage(p.route));
+  // The section's own landing is already the active header: not a second tab for the same page.
+  const tabs = switchedOff ? [] : section.pages.filter((p) => p.tab && p.route !== section.home && shownPage(p.route));
   const searchPages = React.useMemo(() => SEARCH_PAGES.filter((p) => shownSection(sectionFor(p.route).id) && shownPage(p.route)), [agentsMenu, dataMode]); // eslint-disable-line react-hooks/exhaustive-deps
   const voicePages = React.useMemo(() => VOICE_PAGES.filter((p) => shownSection(sectionFor(p.route).id) && shownPage(p.route)), [agentsMenu, dataMode]); // eslint-disable-line react-hooks/exhaustive-deps
   const mobileTabs = MOBILE_TABS.filter((t) => shownSection(sectionFor(t.route).id) && shownPage(t.route));
@@ -164,6 +165,20 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   const renderSection = (s: NavSection) => {
     const Icon = ICONS[s.id];
     const active = highlight && s.id === section.id;
+    // A page that is also the section's landing is not listed twice: the section
+    // header already opens it. A section with nothing else to list is one button.
+    const tabs = s.pages.filter((p) => p.tab && p.route !== s.home && shownPage(p.route));
+    if (tabs.length === 0) {
+      return (
+        <div key={s.id} className="ct-nav-section" data-section={s.id} data-nav-primary={s.placement === 'primary' ? '' : undefined}>
+          <button type="button" className={`ct-nav-summary${active ? ' is-active' : ''}`} title={s.label}
+            aria-current={active ? 'location' : undefined} onClick={() => go(s.home)}>
+            <Icon size={18} aria-hidden="true" />
+            <span className="ct-nav-text">{s.label}</span>
+          </button>
+        </div>
+      );
+    }
     return (
       <details key={s.id} className="ct-nav-section" data-section={s.id} data-nav-primary={s.placement === 'primary' ? '' : undefined} open={isOpen(s) || undefined}
         onToggle={(e) => { const o = (e.currentTarget as HTMLDetailsElement).open; setOpenSections((m) => (m[s.id] === o ? m : { ...m, [s.id]: o })); }}>
@@ -174,7 +189,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           <ChevronRight size={14} aria-hidden="true" className="ct-nav-chevron" />
         </summary>
         <div className="ct-nav-items">
-          {s.pages.filter((p) => p.tab && shownPage(p.route)).map((p) => (
+          {tabs.map((p) => (
             <button key={p.route} type="button" aria-label={p.label} aria-current={current === p.route ? 'page' : undefined}
               className="ct-nav-item" onClick={() => go(p.route)}>
               <span>{p.label}</span>

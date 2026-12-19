@@ -9,12 +9,10 @@ import { rankByDeadline } from '../lib/engine/deadlineQueue';
 import { useCurrentTime } from '../lib/useCurrentTime';
 import { useAgentsMenu } from '../lib/uiSettings';
 import { formatZar } from '../utils/format';
-import { RiskLight } from './RiskLight';
-import { claimLight, countLights, lightDeadlineMatrix, DEADLINE_WORD, type DeadlineBucket } from '../lib/engine/claimLight';
-import type { RouteLight } from '../lib/engine/routing/types';
-import { ROUTE_DISPLAY } from '../lib/engine/routing/display';
+import { claimLight } from '../lib/engine/claimLight';
 import { useClaimRouting } from '../lib/routing/useClaimRouting';
-import { ClaimRouteLight, RoutingMetricsCard, rowLightAttr } from './routing/ClaimRouting';
+import { ClaimRouteLight, rowLightAttr } from './routing/ClaimRouting';
+import { TriageTiles } from './triage/TriageTiles';
 import type { NavRoute } from '../routes';
 import { AgentIcon } from './agents/AgentIcon';
 import { agentById } from '../lib/agent/agentIdentity';
@@ -35,7 +33,12 @@ function reason(c: ClaimPreviewRecord): string {
   return r.length > 1 ? `${r[0]} +${r.length - 1}` : r[0];
 }
 
-/** Home: what needs you, then the money. Same figures as the ledger; nothing is recalculated here. */
+/**
+ * Home: the triage screen. Four tiles (red, amber, green, not fully assessed),
+ * each a link to the exact claims behind its number; then what needs a person;
+ * then the money. The tiles and their figures come from the server's overview,
+ * never from a rate calculated here.
+ */
 export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) {
   const nowIso = useCurrentTime();
   // The AI agents switch (CLAIMTRACE_AI_AGENTS_MENU) also hides the "Your agents" card.
@@ -45,16 +48,20 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
   const { net } = executiveAttribution(summary);
   // Each claim's clock once, then sorted (a large book froze this page when the sort recomputed it).
   const queue = React.useMemo(() => rankByDeadline(claims, nowIso), [claims, nowIso]);
-  const daysById = React.useMemo(() => new Map(queue.map((r) => [r.claim.claim_id, r.daysLeft])), [queue]);
   const top = queue.slice(0, 5);
   const routing = useClaimRouting();
-  const lightOf = React.useCallback((c: ClaimPreviewRecord) => routing.byClaim.get(c.claim_id)?.light ?? null, [routing.byClaim]);
-  const lights = React.useMemo(() => countLights(claims, lightOf), [claims, lightOf]);
+  // Red plus amber exposure, read straight from the server's overview: the same
+  // figures the two tiles above show, never a rate worked out on this screen.
+  const riskValues = routing.data?.metrics.value_cents;
+  const atRiskCents = riskValues ? riskValues.red + riskValues.amber : null;
+  const atRiskClaims = routing.data ? routing.data.metrics.counts.red + routing.data.metrics.counts.amber : null;
 
+  // What needs a person, and what is waiting on data. One panel, on Home, so
+  // "Needs your OK" no longer needs its own place in the menu.
   const needs = (
     <section className="ct-card" aria-labelledby="home-needs">
       <header className="ct-card-head">
-        <h2 id="home-needs">Needs you</h2>
+        <h2 id="home-needs">Needs your OK</h2>
         <span className="ct-muted">{queue.length} waiting</span>
       </header>
       {top.length === 0 ? <p className="ct-empty">Nothing is waiting for a decision.</p> : (
@@ -76,14 +83,6 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
       <button type="button" className="ct-link" onClick={() => onNavigate('/needs-ok')}>See all that need you <ArrowRight size={14} aria-hidden="true" /></button>
     </section>
   );
-
-  const matrix = React.useMemo(() => lightDeadlineMatrix(claims, (c) => daysById.get(c.claim_id) ?? 99, lightOf), [claims, daysById, lightOf]);
-  const atRisk = lights.value.red + lights.value.amber;
-  const atRiskClaims = lights.red + lights.amber;
-  const openColour = (l: RouteLight) => {
-    try { sessionStorage.setItem('claimtrace-light-filter', l); } catch { /* storage may be unavailable */ }
-    onNavigate('/claims');
-  };
 
   // Top KPIs: one row, each money meaning in its own colour, never added together.
   const kpiRow = (
@@ -110,44 +109,9 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
       </article>
       <article className="gl-kpi is-risk">
         <span className="gl-kpi-k"><AlertOctagon size={14} aria-hidden="true" />At risk now</span>
-        <strong className="ct-money" data-testid="home-at-risk">{formatZar(atRisk)}</strong>
-        <small>{atRiskClaims} open claim{atRiskClaims === 1 ? '' : 's'}: red (review before payout) or amber (paid, reviewed after)</small>
+        <strong className="ct-money" data-testid="home-at-risk">{atRiskCents === null ? 'Not shown' : formatZar(Math.round(atRiskCents / 100))}</strong>
+        <small>{atRiskClaims === null ? 'Open the red and amber tiles above' : `${atRiskClaims} open claim${atRiskClaims === 1 ? '' : 's'} on red or amber. The tiles above list them.`}</small>
       </article>
-    </div>
-  );
-
-  const BUCKETS: DeadlineBucket[] = ['overdue', 'soon', 'later'];
-  const LIGHTS: RouteLight[] = ['red', 'amber', 'green', 'not_assessed'];
-  const matrixCard = claims.length === 0 ? null : !routing.data && routing.signInNeeded ? (
-    <p className="ct-sub" role="status" data-testid="routing-sign-in">{routing.signInNeeded}{' '}
-      <button type="button" className="ct-link" onClick={() => onNavigate('/login')}>Sign in <ArrowRight size={14} aria-hidden="true" /></button>
-    </p>
-  ) : !routing.data && routing.notForRole ? (
-    <p className="ct-sub" role="status" data-testid="routing-not-for-role">{routing.notForRole}</p>
-  ) : !routing.data ? (
-    <p className={routing.error ? 'pq-bad' : 'ct-sub'} role={routing.error ? 'alert' : 'status'}>{routing.error || 'Loading claim routes…'}</p>
-  ) : (
-    <div className="gl-matrix-wrap">
-      <table className="gl-matrix" data-testid="home-matrix">
-        <caption>Open claims by colour and deadline <span>tap a row to open those claims</span></caption>
-        <thead><tr><th scope="col">Colour</th>{BUCKETS.map((b) => <th key={b} scope="col">{DEADLINE_WORD[b]}</th>)}<th scope="col">Total</th></tr></thead>
-        <tbody>
-          {LIGHTS.map((l) => (
-            <tr key={l} className={`gl-${l}`}>
-              <th scope="row"><button type="button" className="gl-matrix-row" onClick={() => openColour(l)} aria-label={`Open ${ROUTE_DISPLAY[l].label} claims`}><RiskLight light={l} /></button></th>
-              {BUCKETS.map((b) => {
-                const cell = matrix[l][b];
-                return (
-                  <td key={b} className={cell.claims === 0 ? 'is-zero' : b === 'overdue' && l === 'red' ? 'is-hot' : undefined} data-testid={`matrix-${l}-${b}`}>
-                    <b>{cell.claims}</b>{cell.claims > 0 && <small>{formatZar(cell.value)}</small>}
-                  </td>
-                );
-              })}
-              <td className="gl-matrix-total"><b>{lights[l]}</b><small>{formatZar(lights.value[l])}</small></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 
@@ -170,23 +134,22 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
     </section>
   );
 
-  // One "Executive intelligence board" region: the key figures, then the colour × deadline matrix.
   const board = (
-    <section aria-label="Executive intelligence board" className="executive-board ct-home-board gl-board">
+    <section aria-label="Money on your book" className="executive-board ct-home-board gl-board">
       <header className="gl-board-head">
         <h2>Your book today</h2>
         {!isOrgAccount() && <span className="gl-pill is-amber">Sample figures</span>}
       </header>
       {kpiRow}
-      {matrixCard}
       {extra}
     </section>
   );
+
   return (
     <div className="ct-home">
-      {board}
-      <RoutingMetricsCard />
+      <TriageTiles onNavigate={(r) => onNavigate(r as NavRoute)} />
       {needs}
+      {board}
       {agentsMenu === 'on' && team}
       <section className="ct-start" aria-label="Start something">
         <button type="button" className="ct-start-card" onClick={() => onNavigate('/leakage')}><History size={20} aria-hidden="true" /><strong>Run a look-back</strong><small>Check claims you already paid.</small></button>
