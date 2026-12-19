@@ -14,6 +14,8 @@ import {
   type AuthSession,
 } from '../lib/auth/clientAuth';
 import { OrgAccountAuth } from './OrgAccountAuth';
+import { signInAnyAccount } from '../lib/auth/signInAny';
+import { tenantLogin, tenantLoginMfa } from '../lib/auth/tenantAuth';
 import { safeErrorText } from '../lib/friendlyError';
 import { useDataMode } from '../lib/uiSettings';
 
@@ -27,6 +29,9 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
   const [password, setPassword] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
+  // Set when an organisation account typed into this form asks for its authenticator code.
+  const [mfaToken, setMfaToken] = React.useState('');
+  const [code, setCode] = React.useState('');
   const [sample, setSample] = React.useState<{ password: string | null; roles: Array<{ email: string; role: string; label: string }> }>({ password: null, roles: [] });
   React.useEffect(() => {
     let live = true;
@@ -56,7 +61,11 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
     setBusy(true);
     setError('');
     try {
-      props.onSignedIn(await signInWithPassword(email, password));
+      if (mfaToken) { props.onSignedIn(await tenantLoginMfa(mfaToken, code)); return; }
+      // One form for every account: an organisation account is recognised here too (signInAny.ts).
+      const r = await signInAnyAccount(email, password, { named: signInWithPassword, organisation: tenantLogin });
+      if (r.kind === 'mfa') { setMfaToken(r.mfaToken); setBusy(false); return; }
+      props.onSignedIn(r.session);
     } catch (e) {
       setError(safeErrorText(e));
       setBusy(false);
@@ -74,6 +83,12 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
 
       {!insurer && <div className="ct-login-card">
         <form onSubmit={(e) => void submitPassword(e)} className="ct-login-form">
+          {mfaToken ? (
+            <label>
+              <span>Authenticator code</span>
+              <input inputMode="numeric" pattern="[0-9]{6}" required autoFocus autoComplete="one-time-code" placeholder="6-digit code" value={code} onChange={(e) => setCode(e.target.value)} />
+            </label>
+          ) : <>
           <label>
             <span>Email</span>
             <input type="email" required autoComplete="email" placeholder="you@company.co.za" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -82,9 +97,10 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
             <span>Password</span>
             <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
+          </>}
           <button type="submit" disabled={busy} className="ct-login-primary">
             {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
-            Sign in with email
+            {mfaToken ? 'Confirm code' : 'Sign in with email'}
           </button>
         </form>
         {error && <p role="alert" className="ct-login-error">{error}</p>}

@@ -29,6 +29,7 @@ import type { NavRoute } from '../routes';
 import { safeErrorText } from '../lib/friendlyError';
 import { CaseAddressReport } from './AddressReport';
 import { useDataMode } from '../lib/uiSettings';
+import { caseProgress } from '../lib/engine/caseProgress';
 
 type TabId =
   | 'overview'
@@ -54,6 +55,10 @@ const TABS: Array<{ id: TabId; label: string }> = [
   { id: 'decisions', label: 'Human decisions' },
   { id: 'audit', label: 'Audit history' },
 ];
+
+// The tabs above are already in working order; these are the steps the progress line counts.
+// Case overview and timeline are context, not steps.
+const STEP_TABS = TABS.filter((t) => t.id !== 'overview' && t.id !== 'timeline');
 
 // Tabs that read sensitive evidence; opening one writes a read-audit event.
 const SENSITIVE_TABS: TabId[] = ['identity', 'telecom'];
@@ -167,6 +172,14 @@ export const CaseWorkspaceView: React.FC<{
   const [selectedId, setSelectedId] = React.useState<string | null>(() => { const requested = new URLSearchParams(window.location.search).get('claim'); return claims.find(item => item.claim_id === requested)?.claim_id ?? claims[0]?.claim_id ?? null; });
   const claim = claims.find((c) => c.claim_id === selectedId) ?? claims[0];
   const [tab, setTab] = React.useState<TabId>('overview');
+  // Tabs opened for the claim on screen; cleared when another claim is picked.
+  const [opened, setOpened] = React.useState<{ claim: string | null; tabs: Set<TabId> }>({ claim: null, tabs: new Set() });
+  const openedTabs = opened.claim === (claim?.claim_id ?? null) ? opened.tabs : new Set<TabId>();
+  React.useEffect(() => {
+    const id = claim?.claim_id ?? null;
+    setOpened((o) => (o.claim === id && o.tabs.has(tab) ? o : { claim: id, tabs: new Set([...(o.claim === id ? o.tabs : []), tab]) }));
+  }, [claim?.claim_id, tab]);
+  const progress = caseProgress(STEP_TABS, tab, openedTabs);
   const [inspector, setInspector] = React.useState<EvidenceRecord | null>(null);
   const [videoSummary, setVideoSummary] = React.useState<{ url: string; seconds: number } | null>(null);
   const [videoBusy, setVideoBusy] = React.useState(false);
@@ -392,6 +405,14 @@ export const CaseWorkspaceView: React.FC<{
             </button>
           ))}
         </div>
+      </div>
+      <div className="mt-2" data-testid="case-progress">
+        <div className="flex gap-1" aria-hidden="true">
+          {STEP_TABS.map((t) => (
+            <span key={t.id} title={t.label} className={`h-1.5 flex-1 rounded-full ${t.id === tab ? 'bg-emerald-400' : openedTabs.has(t.id) ? 'bg-emerald-700' : 'bg-slate-700'}`} />
+          ))}
+        </div>
+        <p className="text-xs text-slate-400 mt-1" role="status">{progress.line}</p>
       </div>
 
       <div className="mt-4">

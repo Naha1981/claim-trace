@@ -90,7 +90,9 @@ async function postAuth(path: string, body: unknown): Promise<AuthSession> {
   });
   const j = (await r.json().catch(() => ({}))) as AuthResponse;
   if (!r.ok || !j.access_token || !j.user) {
-    throw Error(j.error || 'Sign-in is not available on this host.');
+    // The status travels with the message so the one sign-in form can tell "not this kind of
+    // account" (401/429) from "sign-in is down" and try the organisation sign-in next.
+    throw Object.assign(Error(j.error || 'Sign-in is not available on this host.'), { status: r.status });
   }
   return {
     token: j.access_token,

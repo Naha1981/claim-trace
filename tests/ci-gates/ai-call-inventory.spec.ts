@@ -14,7 +14,7 @@ test('AI call inventory is reproducible against current owned sources; no SDK/pr
 test('six former product cloud text transports replaced by one SDK local draft transport; specialised paths remain explicit',()=>{
  const p=published();assert.equal(p.counts.text_generation_transport,undefined);assert.equal(p.counts.provider_metadata_probe,undefined);assert.equal(p.counts.local_sdk_text_transport,1);
  assert.deepEqual(p.calls.filter(c=>c.kind==='local_sdk_text_transport').map(c=>c.file),['server/localIntelligence.ts']);
- for(const kind of ['local_media_inference','local_ocr_inference','local_speech_inference','browser_speech_output','developer_agent_model'])assert.equal(p.counts[kind],1,kind);
+ for(const kind of ['local_media_inference','local_text_embedding','local_ocr_inference','local_speech_inference','browser_speech_output','developer_agent_model'])assert.equal(p.counts[kind],1,kind);
  for(const c of p.calls)assert(fs.readFileSync(c.file,'utf8').split('\n')[c.line-1].includes(c.anchor),c.file+':'+c.line);
  const old=JSON.parse(fs.readFileSync('docs/delivery/sdk-history/pre-wiring-ai-call-inventory.json','utf8'));assert.equal(old.counts.text_generation_transport,6);
 });

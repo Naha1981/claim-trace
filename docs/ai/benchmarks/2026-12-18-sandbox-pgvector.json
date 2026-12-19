@@ -1,0 +1,16 @@
+{
+  "pgvector_version": {
+    "extversion": "0.8.7"
+  },
+  "cross_tenant_insert": "refused by row-level security",
+  "queries": 16,
+  "top3_identical_to_in_memory": 16,
+  "rows_from_other_tenant_returned": 0,
+  "query_loop_ms": 233,
+  "tenant_b_visible_rows": {
+    "n": 8
+  },
+  "no_tenant_visible_rows": {
+    "n": 0
+  }
+}

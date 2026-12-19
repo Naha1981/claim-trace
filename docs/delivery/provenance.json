@@ -14,7 +14,7 @@
     {
       "manifest": "package.json",
       "lockfile": "package-lock.json",
-      "manifest_sha256": "10e0fcadacc6fdd4f6a08290efaf889cddc7227d6251a07004950461dab701ac",
+      "manifest_sha256": "726b8954b5a888b3188af1c1ad0f28f6b57905085e811b5ba6a7eb721fc70a5b",
       "lockfile_sha256": "011fe79194007e8e0540c9ce6bae3e05a6cb5e48db47738277096af32b9201f4",
       "package_records": 893,
       "dependencies": [
@@ -975,27 +975,62 @@
       "purpose": "Fake-media ONNX weights and loader",
       "paths": [
         "scripts/fetch-media-model.mjs",
+        "scripts/fetch-models.mjs",
+        "server/modelManifest.json",
+        "server/modelRuntime.ts",
         "server/mediaCheck.ts"
       ],
       "source_urls": [
         "https://huggingface.co/buildborderless/CommunityForensics-DeepfakeDet-ViT"
       ],
-      "revision": null,
-      "license": "Source comments claim MIT; model-card, training-data rights and exact weight revision unverified",
-      "required_notices": "Obtain exact model-card/licence and dataset limitations for the pinned weights.",
+      "revision": "ac6ee457bea904a373065754107451793b56db00",
+      "license": "Upstream model card and LICENSE at the pinned revision state MIT (copyright 2025 Jeongsoo Park, with Borderless/Ethix lines); training-data rights not independently reviewed",
+      "required_notices": "Carry the upstream MIT LICENSE text for the pinned weights; record dataset limitations from the model card.",
       "notice_paths": [
         "NOTICE"
       ],
       "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
-      "current_use": "Model external to Git; fetched when configured; missing runtime must remain an honest non-run",
+      "current_use": "Model external to Git; installed at build only when CLAIMTRACE_MEDIA_MODEL_INSTALL=true, pinned revision and SHA-256 checked, atomic rename; server re-checks the digest and the ONNX inputs/outputs before first use; missing or mismatched file answers unavailable",
       "data_access": "Claim-media tensors/images/video frames",
-      "security_risk": "Downloader follows mutable main with no expected content hash; licences and multi-generator accuracy cannot be assumed.",
-      "remediation": "Pin immutable weights revision and digest with reviewed licence/provenance before approved model distribution or insurer processing.",
+      "security_risk": "Weights are pinned by revision and SHA-256; a mismatching file is refused. Multi-generator accuracy, dataset rights and false-positive behaviour on insurer media are still not established.",
+      "remediation": "Complete the rights review of the pinned weights and training data and an FP32 versus INT8 comparison on reviewed synthetic media before approved distribution or insurer processing.",
       "provenance_status": "declared",
       "review_status": "blocked",
       "evidence": [
-        "Downloader uses /resolve/main/onnx/model.onnx and skips any existing destination without validation.",
-        "No weights downloaded; host unavailable to this audit."
+        "Pinned revision ac6ee457bea904a373065754107451793b56db00 (July 2026 corrected export, upstream CHANGELOG PR #5); onnx/model.onnx 87,442,080 bytes, SHA-256 a42c7d740fbb345ba9a26d469b22f301d73089ce3c6da993877ed2b6965a8ba1 from the Hugging Face file API.",
+        "Downloader now uses /resolve/<revision>/ and verifies size and SHA-256 before an atomic rename; an existing file is re-verified, not trusted.",
+        "Weights were not downloadable from the build sandbox used for this change (Hugging Face file host unreachable), so the real model was not executed here; adapter tested with generated ONNX graphs of the same input/output shape."
+      ]
+    },
+    {
+      "id": "retrieval-model",
+      "purpose": "Sentence-embedding ONNX weights and tokenizer for tenant-scoped semantic retrieval",
+      "paths": [
+        "scripts/fetch-models.mjs",
+        "server/modelManifest.json",
+        "server/textEmbedder.ts",
+        "server/semanticRetrieval.ts"
+      ],
+      "source_urls": [
+        "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2"
+      ],
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "license": "Apache-2.0 per the upstream model card at the pinned revision",
+      "required_notices": "Carry the Apache-2.0 licence notice for the pinned weights if they are distributed.",
+      "notice_paths": [
+        "NOTICE"
+      ],
+      "modifications": "None. Weights and tokenizer are used byte-for-byte as published; tokenizer logic re-implemented in server/textEmbedder.ts and checked against the reference tokenizer.",
+      "current_use": "Model external to Git; installed only when CLAIMTRACE_RETRIEVAL_MODEL_INSTALL=true; retrieval off unless CLAIMTRACE_RETRIEVAL_ENABLED=true; no persistence; no route exposes it yet",
+      "data_access": "Workspace text chunks of one tenant (evidence text, document text, case notes) when enabled",
+      "security_risk": "Embeddings are derived personal data when built from real claim text; in-memory only, tenant-scoped, no global search. Similarity is not a risk score.",
+      "remediation": "Owner decision on persistence (docs/ai/ADR-001-semantic-retrieval-persistence.md) and a privacy review before indexing real insurer text.",
+      "provenance_status": "verified",
+      "review_status": "manual_review",
+      "evidence": [
+        "onnx/model.onnx 90,405,214 bytes, SHA-256 6fd5d72fe4589f189f8ebc006442dbb529bb7ce38f8082112682524616046452 equals the Hugging Face LFS digest at the pinned revision.",
+        "tokenizer.json 466,247 bytes, git blob cb202bfe2e3c98645018a6d12f182a434c9d3e02 equals the Hugging Face file id at the pinned revision (SHA-256 be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037).",
+        "Real inference executed: token ids equal the reference tokenizers library on 16 synthetic texts; embeddings cosine 1.0000000 against a Python onnxruntime reference."
       ]
     },
     {

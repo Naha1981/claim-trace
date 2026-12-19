@@ -56,7 +56,11 @@ export const KpiSummaryWidget: React.FC<KpiSummaryWidgetProps> = ({
 
   async function handleSubmitNote(e: React.FormEvent) {
     e.preventDefault();
-    if (!onAttachAuditNote) return;
+    if (!onAttachAuditNote) {
+      // Never a silent no-op: say why nothing was attached.
+      setNoteError('Notes cannot be attached from this screen.');
+      return;
+    }
     const trimmed = draftAuditNote.trim();
     if (!trimmed) {
       setNoteError('Enter a short internal audit observation before attaching.');
