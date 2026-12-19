@@ -150,6 +150,8 @@ export interface ClaimReport {
   unverified: string[];
   decision: ReportDecision;
   paymentNote: string;
+  /** True only when ClaimTrace itself created this claim as sample data. */
+  sample: boolean;
 }
 
 const SOURCE_OF = (ref: string): string => {
@@ -254,6 +256,7 @@ export function reportFrom(detail: RoutingDetail): ClaimReport {
     notChecked,
     unverified: a.checks.filter((c) => c.simulated).map((c) => `${c.rule_id} ${c.rule_name}`),
     decision: decisionFrom(detail.reviews),
+    sample: detail.sample === true,
     paymentNote: payment ? `The insurer recorded its payment on ${payment.paid_at}. ClaimTrace never pays and never changes this date.` : 'The insurer has not recorded a payment for this claim.',
   };
 }

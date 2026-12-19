@@ -717,6 +717,8 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     if (!w.visitor && open?.kind === 'amber_post_payment' && full(w, ['amber_review_act'])) allowed.push('amber_action');
     res.json({
       synthetic: syn(), claim: rowOf(a, s), assessment: a,
+      // Whether ClaimTrace created this row as sample data, read from the row itself.
+      sample: deps.claims().find((c) => c.claim_id === ref)?.sample_book === true,
       evidence_index: evidenceIndexOf(ws, a),
       history: s.assessments.filter((x) => x.claim_ref === ref).map((x) => ({ assessment_id: x.assessment_id, assessed_at: x.assessed_at, light: x.light, completeness: x.completeness, catalogue_version: x.catalogue_version, inputs_sha256: x.inputs_sha256 })),
       reviews, payment: s.payments.find((p) => p.claim_ref === ref) ?? null,

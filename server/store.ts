@@ -732,6 +732,8 @@ export class NahaShieldStore {
       status: r.status,
       // The columns the insurer's own file carried, kept for the routing rules.
       ...(r.routing_source ? { routing_source: r.routing_source } : {}),
+      // ClaimTrace's own sample data, which the sample book is cleared by.
+      ...(r.sample_book ? { sample_book: true } : {}),
     }));
 
     // Dates can disagree with append order, so restore the order the chain links describe.
@@ -1496,14 +1498,15 @@ export class NahaShieldStore {
               living_person_signal, dha_office_outlier, certifier_cluster_id,
               parlour_name, voluntary_parlour_elected, avs_r_status, agent_churn_flag,
               claim_amount, has_dispute_notice, dispute_opened_at, dispute_reason, status,
-              routing_source
-            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
+              routing_source, sample_book
+            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
             [clm.claim_id, DEFAULT_ORG_ID, clm.policy_ref, clm.deceased_alias, clm.submitted_at,
               clm.death_to_reg_days, clm.inception_to_death_days, clm.bi1663_box24_word_of_mouth,
               clm.living_person_signal, clm.dha_office_outlier, clm.certifier_cluster_id,
               clm.parlour_name, clm.voluntary_parlour_elected, clm.avs_r_status, clm.agent_churn_flag,
               clm.claim_amount, clm.has_dispute_notice, clm.dispute_opened_at, clm.dispute_reason, clm.status,
-              clm.routing_source ? JSON.stringify(clm.routing_source) : null],
+              clm.routing_source ? JSON.stringify(clm.routing_source) : null,
+              clm.sample_book === true],
           );
         }
         for (const l of params.ledger) {

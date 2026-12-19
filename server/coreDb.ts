@@ -30,6 +30,8 @@ export async function migrateCoreDb(db: ReconDb): Promise<void> {
   await db.exec(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/015_identity_extra_roles.sql'), 'utf8'));
   // Optional columns an imported claim carries for the routing rules. Additive; safe twice.
   await db.exec(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/016_claims_routing_source.sql'), 'utf8'));
+  // Which rows are ClaimTrace's own sample data. Additive; safe twice.
+  await db.exec(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/017_claims_sample_book.sql'), 'utf8'));
 }
 
 /**
