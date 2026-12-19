@@ -10,8 +10,12 @@ import { safeErrorText } from '../../lib/friendlyError';
 // before a real file is imported. Nothing here is real, and it is never shown to
 // another organisation.
 
-export const SAMPLE_PREFIX = 'SAMPLE-';
-export const isSampleClaim = (ref: string) => ref.startsWith(SAMPLE_PREFIX);
+/**
+ * Whether a claim is ClaimTrace's own sample data. Read from the server's
+ * provenance flag on the row, never from the reference string: an insurer's own
+ * claim could be called anything, including something that starts SAMPLE-.
+ */
+export const isSampleClaim = (claim: { sample_book?: boolean }) => claim.sample_book === true;
 
 interface Props {
   activeRole: RoleId;
