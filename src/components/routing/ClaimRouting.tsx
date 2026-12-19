@@ -5,6 +5,7 @@ import { ROUTE_DISPLAY, CHECK_STATUS_WORD, ROUTE_WORD } from '../../lib/engine/r
 import type { RouteLight, RecommendedRoute } from '../../lib/engine/routing/types';
 import type { RuleCatalogue } from '../../lib/engine/routing/catalogue';
 import { authHeader, storedAuth } from '../../lib/auth/clientAuth';
+import { rolesOfSession } from '../../lib/auth/roleAccess';
 import {
   fetchRoutingDetail, postRouting, useClaimRouting,
   type RoutingDetail, type RoutingMetrics, type RoutingReview, type RoutingRow,
@@ -400,8 +401,8 @@ export function RuleCatalogueCard() {
   const [edit, setEdit] = React.useState<{ rule_id: string; enabled?: boolean; approval?: 'approve' | 'revoke' } | null>(null);
   const [reason, setReason] = React.useState('');
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
-  const signedInRole = storedAuth()?.role;
-  const notForRole = !!signedInRole && !ROUTING_VIEW_ROLES.includes(signedInRole);
+  const session = storedAuth();
+  const notForRole = !!session && !rolesOfSession(session).some((r) => ROUTING_VIEW_ROLES.includes(r));
   const load = React.useCallback(() => {
     if (notForRole) return;
     fetch('/api/v1/claim-routing/catalogue', { headers: { ...authHeader() } }).then(async (r) => {

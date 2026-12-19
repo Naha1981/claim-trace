@@ -147,6 +147,33 @@ export function accessOf(role: SpecRole, capability: Capability): Access {
   return RBAC_MATRIX[capability]?.[role] ?? 'no';
 }
 
+// Extra roles: an account holds one main role, plus (rarely) extra roles on top.
+// Only one case exists: whoever creates a new organisation at sign-up holds
+// claims_manager as well as insurer_admin, so the person who set the organisation
+// up can work its claims queue straight away (stranger pass, 19 Dec 2026).
+// Nothing else grants an extra role: an invited admin, a role change, an existing
+// account or organisation never gets one. The extra role belongs to the account
+// in the creator's own organisation only; it is never a cross-tenant grant.
+
+/** The only roles that may be held as an extra role. */
+export const EXTRA_ROLES_ALLOWED: readonly SpecRole[] = ['claims_manager'];
+/** What an organisation's creator holds on top of insurer_admin, set once at sign-up. */
+export const CREATOR_EXTRA_ROLES: readonly SpecRole[] = ['claims_manager'];
+
+/** Keeps only allowed extra roles, once each, in a fixed order. Anything else is dropped. */
+export function cleanExtraRoles(x: unknown): SpecRole[] {
+  if (!Array.isArray(x)) return [];
+  return EXTRA_ROLES_ALLOWED.filter((r) => x.includes(r));
+}
+
+const ACCESS_RANK: Record<Access, number> = { no: 0, summary: 1, limited: 2, yes: 3 };
+/** The widest access any of these roles has to a capability (main role plus extra roles). */
+export function accessOfAny(roles: readonly SpecRole[], capability: Capability): Access {
+  let best: Access = 'no';
+  for (const r of roles) { const a = accessOf(r, capability); if (ACCESS_RANK[a] > ACCESS_RANK[best]) best = a; }
+  return best;
+}
+
 // Object-level rules from the spec, enforced with the matrix:
 //   * a user may access only objects within their tenant;
 //   * an agent may access only claims they originated or are assigned to;

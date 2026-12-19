@@ -11,6 +11,8 @@ import { friendlyMessage } from '../friendlyError';
 
 export interface TenantUser {
   user_id: string; tenant_id: string; email: string; role: string;
+  /** Present only for an organisation's creator: roles held on top of `role` (server/rbacMatrix.ts). */
+  extra_roles?: string[];
   mfa_enabled: boolean; status: string; created_at: string;
 }
 export interface TenantInfo { tenant_id: string; name: string; created_at: string }
@@ -53,6 +55,7 @@ function toSession(b: TokenBundle): AuthSession {
     email: b.user.email,
     name: b.user.email,
     role: b.user.role,
+    ...(Array.isArray(b.user.extra_roles) && b.user.extra_roles.length ? { extraRoles: b.user.extra_roles.filter((r) => typeof r === 'string') } : {}),
     expiresAt: Date.now() + b.expires_in * 1000,
   };
 }

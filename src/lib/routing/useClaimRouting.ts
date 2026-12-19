@@ -1,5 +1,6 @@
 import React from 'react';
 import { authHeader, storedAuth } from '../auth/clientAuth';
+import { rolesOfSession } from '../auth/roleAccess';
 import type { RouteLight, HumanReviewStatus, EvidenceRef, Assessment } from '../engine/routing/types';
 import type { LightDisplay } from '../engine/routing/display';
 
@@ -71,7 +72,8 @@ export function setRoutingDeskRole(role: string): void {
  *  list equal to the server's permission table, so the two can never drift apart. */
 export const ROUTING_VIEW_ROLES: readonly string[] = ['assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive'];
 export const ROUTING_NOT_FOR_ROLE = 'Claim routes are shown to claims, investigation, finance, compliance, legal and executive roles. Administrators set up users and settings; to see routes, add yourself a second login with one of those roles in Settings.';
-const roleCannotSeeRouting = () => { const a = storedAuth(); return !!a && !ROUTING_VIEW_ROLES.includes(a.role); };
+/** Main role or an extra role (an organisation's creator also holds claims_manager) may see routes. */
+const roleCannotSeeRouting = () => { const a = storedAuth(); return !!a && !rolesOfSession(a).some((r) => ROUTING_VIEW_ROLES.includes(r)); };
 /** Signed out on a server where routing needs sign-in: one calm line instead of an error on every row. */
 export const ROUTING_SIGN_IN = 'Claim routes are worked out for your own organisation once you sign in. This sample shows the claims without them.';
 /** Longest a routing answer is waited for. Loading is never the permanent answer. */

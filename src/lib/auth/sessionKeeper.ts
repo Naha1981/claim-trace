@@ -37,13 +37,16 @@ export function renewIfDue(deps: Deps = {}): Promise<AuthSession | null> {
       const r = await f('/api/v1/auth/refresh', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ refresh_token: rt }) });
       if (r.status === 401) { clearRefreshToken(deps.storage); return null; } // expired or used: the person signs in again
       if (!r.ok) return null; // server busy or offline: try again on the next check
-      const b = await r.json() as { access_token?: string; refresh_token?: string; expires_in?: number; user?: { user_id: string; email: string; role: string } };
+      const b = await r.json() as { access_token?: string; refresh_token?: string; expires_in?: number; user?: { user_id: string; email: string; role: string; extra_roles?: unknown } };
       if (!b.access_token || !b.refresh_token || !b.user) return null;
       // Another tab may have signed someone else in while this was in flight: keep nothing then.
       const current = storedAuthEvenIfExpired(deps.storage);
       if (!current || current.userId !== b.user.user_id || b.user.user_id !== session!.userId) { clearRefreshToken(deps.storage); return null; }
       saveRefreshToken(b.refresh_token, deps.storage);
-      const next: AuthSession = { token: b.access_token, userId: b.user.user_id, email: b.user.email, name: current.name || b.user.email, role: b.user.role, expiresAt: now() + (b.expires_in ?? 3600) * 1000 };
+      // Extra roles come from the server on every renewal (only an organisation's creator has one), so a
+      // renewed session keeps exactly what the server granted: never dropped, never carried over by itself.
+      const extra = Array.isArray(b.user.extra_roles) ? b.user.extra_roles.filter((x): x is string => typeof x === 'string') : [];
+      const next: AuthSession = { token: b.access_token, userId: b.user.user_id, email: b.user.email, name: current.name || b.user.email, role: b.user.role, ...(extra.length ? { extraRoles: extra } : {}), expiresAt: now() + (b.expires_in ?? 3600) * 1000 };
       saveAuth(next, deps.storage);
       return next;
     } catch {

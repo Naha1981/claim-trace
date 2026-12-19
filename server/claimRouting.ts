@@ -22,7 +22,7 @@ import express from 'express';
 import { createHash } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
 import { authUserOf } from './auth';
-import { accessOf, isSpecRole, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
+import { accessOfAny, cleanExtraRoles, isSpecRole, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
 import { loginRequired } from './loginPolicy';
 import { insurerData, syntheticData } from './dataMode';
 import fs from 'node:fs';
@@ -511,7 +511,8 @@ const AMBER_ACTIONS: Record<AmberAction, { status: HumanReviewStatus; final: boo
 const boundedText = (v: unknown, min: number, max: number): v is string => typeof v === 'string' && v.trim().length >= min && v.length <= max && !/[\u0000-\u0008\u000b-\u001f\u007f]/.test(v);
 const refList = (v: unknown): string[] | null => (v === undefined ? [] : Array.isArray(v) && v.length <= 50 && v.every((x) => boundedText(x, 1, 256)) ? [...new Set(v as string[])] : null);
 
-interface Who { user_id: string; role: SpecRole; tenant_id: string }
+/** `extra_roles`: roles held on top of `role` (only an organisation's creator has one: claims_manager). */
+interface Who { user_id: string; role: SpecRole; tenant_id: string; extra_roles?: SpecRole[] }
 
 export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
   const r = express.Router();
@@ -587,10 +588,13 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     const auth = authUserOf(req);
     if (!auth || auth.via !== 'token') { err(res, 401, 'SIGN_IN_REQUIRED', 'Sign in to see claim routing.'); return null; }
     if (!isSpecRole(auth.user.role)) { err(res, 403, 'FORBIDDEN', 'Your role cannot use claim routing.'); return null; }
-    return { user_id: auth.user.user_id, role: auth.user.role, tenant_id: auth.user.tenant_id };
+    const extra = cleanExtraRoles(auth.user.extra_roles);
+    return { user_id: auth.user.user_id, role: auth.user.role, tenant_id: auth.user.tenant_id, ...(extra.length ? { extra_roles: extra } : {}) };
   }
-  const can = (w: Who, caps: Capability[]) => caps.some((c) => accessOf(w.role, c) !== 'no');
-  const full = (w: Who, caps: Capability[]) => caps.some((c) => accessOf(w.role, c) === 'yes');
+  // Main role plus extra roles (rbacMatrix.ts). Audit entries keep recording the person and main role.
+  const rolesOf = (w: Who): SpecRole[] => [w.role, ...(w.extra_roles ?? [])];
+  const can = (w: Who, caps: Capability[]) => caps.some((c) => accessOfAny(rolesOf(w), c) !== 'no');
+  const full = (w: Who, caps: Capability[]) => caps.some((c) => accessOfAny(rolesOf(w), c) === 'yes');
   /** A refused change is written to the security audit; nothing else changes. */
   function deny(res: express.Response, w: Who, ws: string, claim: string | null, attempted: string, needed: string) {
     const s = space(ws);

@@ -130,6 +130,19 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
       {routing.signInNeeded && <p className="ct-sub" role="status" data-testid="routing-sign-in">{routing.signInNeeded}</p>}
       {lightFilter && <p className="ct-sub" role="status" data-testid="light-filter-note">Showing {lights[lightFilter]} {lightFilter === 'not_assessed' ? 'not fully assessed' : lightFilter} claim{lights[lightFilter] === 1 ? '' : 's'} ({ROUTE_DISPLAY[lightFilter].message.toLowerCase()}). <button type="button" className="ct-link-strong" onClick={() => setLightFilter(null)}>Show all</button></p>}
 
+      {claims.length === 0 && (
+        // A new organisation starts with an empty book of its own: say so and offer the next step,
+        // instead of an empty table (stranger pass, 19 Dec 2026). Never filled with another
+        // organisation's rows or with sample rows.
+        <section className="ct-card ct-empty" aria-label="No claims yet" data-testid="claims-empty">
+          <h2>No claims in your queue yet</h2>
+          <p>Only your organisation's own claims appear here. Import a claims file, and each claim gets its route (red, amber, green or not fully assessed) and the reasons as soon as it lands.</p>
+          <div className="ct-empty-actions">
+            <button type="button" className="ct-btn ct-btn-primary" onClick={() => { window.history.pushState({}, '', '/intake'); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo({ top: 0 }); }}>Import a claims file</button>
+          </div>
+        </section>
+      )}
+
       <section aria-label="Claims portfolio metrics" className="ct-kpis">
         <article><span>In review</span><strong className="ct-money">{claims.length}</strong></article>
         <article><span>Selected claim</span><strong className="ct-money">{formatZar(selectedClaim?.claim_amount || 0)}</strong></article>
