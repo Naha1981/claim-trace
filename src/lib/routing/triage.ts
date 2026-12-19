@@ -146,6 +146,8 @@ export interface ClaimReport {
   flags: ReportFlag[];
   checks: ReportCheck[];
   notChecked: ReportGap[];
+  /** Checks this environment could only simulate. Named on the report, never counted as verified. */
+  unverified: string[];
   decision: ReportDecision;
   paymentNote: string;
 }
@@ -250,6 +252,7 @@ export function reportFrom(detail: RoutingDetail): ClaimReport {
     flags,
     checks,
     notChecked,
+    unverified: a.checks.filter((c) => c.simulated).map((c) => `${c.rule_id} ${c.rule_name}`),
     decision: decisionFrom(detail.reviews),
     paymentNote: payment ? `The insurer recorded its payment on ${payment.paid_at}. ClaimTrace never pays and never changes this date.` : 'The insurer has not recorded a payment for this claim.',
   };

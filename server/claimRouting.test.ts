@@ -9,6 +9,7 @@ import express from 'express';
 import type { AddressInfo } from 'node:net';
 import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, claimRoutingState, claimRoutingCachedWorkspaces, addBusinessHours, type ReviewItem } from './claimRouting';
 import { SYNTHETIC_CLAIMS_PREVIEW } from '../db/seeds/syntheticData';
+import { rowsToRecords } from './uploadStore';
 import type { ClaimPreviewRecord } from '../src/lib/engine/types';
 
 type Opts = { claims?: ClaimPreviewRecord[]; env?: NodeJS.ProcessEnv };
@@ -516,5 +517,42 @@ test('one claim evidence report data carries every cited reference with its fing
       assert.match(e.sha256, /^[0-9a-f]{64}$/, 'each reference has a SHA-256');
       assert.ok(Array.isArray(e.rule_ids) && e.rule_ids.length > 0, 'each reference says which rules cite it');
     }
+  } finally { h.close(); }
+});
+
+test('a claim imported from an insurer file reaches the rules: each row lands on a real light', async () => {
+  const base = {
+    insured_name: 'Test Person', amount_zar: '50000',
+    death_registered_date: '2026-11-04', document_hash: 'DOC-1', funeral_parlour: 'Test Parlour',
+  };
+  const rows = [
+    // Natural death three months into a six-month waiting period: red from the row itself.
+    { ...base, claim_ref: 'IMP-RED', phone: '0820000011', beneficiary_name: 'Beneficiary IMP-RED', policy_ref: 'POL-R1', product: 'SYN-FUN-STD', cause_of_death: 'Natural causes', bank_account: 'ACC-RED', claim_date: '2026-11-01', policy_inception_date: '2026-08-01' },
+    // Well past the waiting period, nothing else wrong: green.
+    { ...base, claim_ref: 'IMP-GREEN', phone: '0820000022', beneficiary_name: 'Beneficiary IMP-GREEN', policy_ref: 'POL-G1', product: 'SYN-FUN-STD', cause_of_death: 'Natural causes', bank_account: 'ACC-GREEN', claim_date: '2026-11-01', policy_inception_date: '2024-01-01' },
+    // Same, but the file carries no document: not fully assessed, never green.
+    { ...base, claim_ref: 'IMP-NODOC', phone: '0820000033', beneficiary_name: 'Beneficiary IMP-NODOC', policy_ref: 'POL-N1', product: 'SYN-FUN-STD', cause_of_death: 'Natural causes', bank_account: 'ACC-NODOC', claim_date: '2026-11-01', policy_inception_date: '2024-01-01', document_hash: '' },
+    // Reported by word of mouth: amber.
+    { ...base, claim_ref: 'IMP-AMBER', phone: '0820000044', beneficiary_name: 'Beneficiary IMP-AMBER', policy_ref: 'POL-A1', product: 'SYN-FUN-STD', cause_of_death: 'Natural causes', bank_account: 'ACC-AMBER', claim_date: '2026-11-01', policy_inception_date: '2024-01-01', informant: 'Word of mouth' },
+  ];
+  const { claims } = rowsToRecords(rows, new Set(), '2026-12-19T00:00:00.000Z');
+  assert.equal(claims.length, 4);
+  const h = await harness({ claims });
+  try {
+    const o = await h.call('GET', '/overview', 'claims_manager');
+    assert.equal(o.status, 200);
+    const lightOf = (ref: string) => o.body.claims.find((c: any) => c.claim_ref === ref)?.light;
+    assert.equal(lightOf('IMP-RED'), 'red');
+    assert.equal(lightOf('IMP-GREEN'), 'green');
+    assert.equal(lightOf('IMP-NODOC'), 'not_assessed');
+    assert.equal(lightOf('IMP-AMBER'), 'amber');
+    // The three working tiles are no longer empty, and each opens exactly its own claims.
+    for (const [light, ref] of [['red', 'IMP-RED'], ['green', 'IMP-GREEN'], ['amber', 'IMP-AMBER'], ['not_assessed', 'IMP-NODOC']] as const) {
+      const filtered = await h.call('GET', `/overview?route=${light}`, 'claims_manager');
+      assert.ok(filtered.body.claims.some((c: any) => c.claim_ref === ref), `${light} opens ${ref}`);
+    }
+    // A green imported claim says in words that the simulated bank check was not verified.
+    const green = o.body.claims.find((c: any) => c.claim_ref === 'IMP-GREEN');
+    assert.match(green.line, /Not verified here: Bank account holder check/);
   } finally { h.close(); }
 });

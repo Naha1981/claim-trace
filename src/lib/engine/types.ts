@@ -235,6 +235,28 @@ export interface TippingOffLintResult {
   violations: string[];
 }
 
+/**
+ * Columns from an insurer's own claims file that the routing rules read. The
+ * built-in sample claims have none of these: they use the fixture table in
+ * scenarios.ts. An imported row carries what its file actually held, and a
+ * column the file did not have stays absent here rather than being invented.
+ */
+export interface ClaimRoutingSource {
+  product_code?: string;
+  cause_of_death?: string;
+  bank_account?: string;
+  phone?: string;
+  beneficiary_name?: string;
+  claim_date?: string;
+  policy_inception_date?: string;
+  death_registered_date?: string;
+  dha_office?: string;
+  informant?: string;
+  doctor?: string;
+  funeral_parlour?: string;
+  document_ref?: string;
+}
+
 export interface ClaimPreviewRecord {
   claim_id: string;
   policy_ref: string;
@@ -255,6 +277,8 @@ export interface ClaimPreviewRecord {
   dispute_opened_at: string | null;
   dispute_reason: string | null;
   status: string;
+  /** Present only on a claim added from the insurer's own file. */
+  routing_source?: ClaimRoutingSource;
 }
 
 export interface ClaimTimerStatus {
