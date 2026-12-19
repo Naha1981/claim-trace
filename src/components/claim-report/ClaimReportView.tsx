@@ -3,6 +3,7 @@ import { ArrowLeft, Printer, AlertOctagon, AlertTriangle, CheckCircle2, HelpCirc
 import { formatDateTime, formatZar } from '../../utils/format';
 import { fetchRoutingDetail, type RoutingDetail } from '../../lib/routing/useClaimRouting';
 import { reportFrom, type ClaimReport } from '../../lib/routing/triage';
+import { isSampleClaim } from '../claims/SampleBookCard';
 import { ROUTE_DISPLAY } from '../../lib/engine/routing/display';
 import type { RouteLight } from '../../lib/engine/routing/types';
 
@@ -68,6 +69,12 @@ export function ClaimReportBody({ report: r, onBack }: { report: ClaimReport; on
         <a className="cr-back" href="/claims" onClick={back}><ArrowLeft size={15} aria-hidden="true" />Back to the claims queue</a>
         <button type="button" className="cr-print" onClick={() => window.print()}><Printer size={15} aria-hidden="true" />Print or save as PDF</button>
       </div>
+
+      {isSampleClaim(r.claimRef) && (
+        <p className="cr-sample" data-testid="report-sample-label">
+          <b>Fictional sample claim.</b> ClaimTrace created this claim to show how a claim gets its light. It is not a real person and not a real claim, and it is visible only inside this organisation.
+        </p>
+      )}
 
       <header className={`cr-head cr-${r.light}`}>
         <div>
