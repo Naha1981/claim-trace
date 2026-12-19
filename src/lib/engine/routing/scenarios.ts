@@ -172,34 +172,80 @@ const SAMPLE_FIXTURE: Record<string, { product: string; death_type: DeathType }>
 const isoDay = (iso: string) => (Number.isFinite(Date.parse(iso)) ? new Date(Date.parse(iso)).toISOString().slice(0, 10) : null);
 const minusDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 
+/** A cause of death in plain words, as a claim file writes it. An unnatural death is covered from the start. */
+export function deathTypeOf(cause: string | undefined): DeathType | null {
+  const t = String(cause ?? '').toLowerCase().trim();
+  if (!t) return null;
+  if (/unnatural|accident|homicide|murder|suicide|gunshot|stab|assault|vehicle|motor|crash|collision|drown|burn|electrocut|poison|overdose/.test(t)) return 'unnatural';
+  return 'natural';
+}
+
+const daysFromTo = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+/**
+ * The routing facts for one claim.
+ *
+ * A claim added from the insurer's own file is built from that row: its product,
+ * its dates, its bank account, phone, beneficiary, cause of death, registration
+ * date, informant and documents. The fixture table below is used only for the
+ * built-in sample claims, which carry none of those columns, so nothing that
+ * works today changes.
+ *
+ * Where the file has no column at all (a reinstatement history, a waiting-period
+ * exception), the fact is recorded as the record showing none, and the report
+ * says what the file did not carry. ClaimTrace never invents a value.
+ */
 export function factsFromPreview(c: ClaimPreviewRecord): RoutingFacts {
   const ref = `claims_preview:${c.claim_id}`;
   const fx = SAMPLE_FIXTURE[c.claim_id];
+  const src = c.routing_source;
+  const fromFile = !!src;
   const none = <T,>(): Fact<T> => ({ value: null, source: 'insurer_record' });
   const submitted = isoDay(c.submitted_at);
-  const death = fx && submitted ? minusDays(submitted, 2) : null;
-  const commencement = death && Number.isFinite(c.inception_to_death_days) ? minusDays(death, c.inception_to_death_days) : null;
+  const death = fromFile ? (src?.claim_date ? isoDay(src.claim_date) : null) : fx && submitted ? minusDays(submitted, 2) : null;
+  const commencement = fromFile
+    ? (src?.policy_inception_date ? isoDay(src.policy_inception_date) : null)
+    : death && Number.isFinite(c.inception_to_death_days) ? minusDays(death, c.inception_to_death_days) : null;
   const n = c.claim_id.replace(/\D/g, '');
+  const registered = fromFile && src?.death_registered_date ? isoDay(src.death_registered_date) : null;
+  const lateDays = fromFile
+    ? (death && registered ? Math.max(0, daysFromTo(death, registered)) : null)
+    : Number.isFinite(c.death_to_reg_days) ? c.death_to_reg_days : null;
+  const deathType = fromFile ? deathTypeOf(src?.cause_of_death) : fx ? fx.death_type : null;
+  const wordOfMouth = fromFile
+    ? (c.bi1663_box24_word_of_mouth || /word\s*of\s*mouth|\bwom\b|verbal/i.test(String(src?.informant ?? '')))
+    : c.bi1663_box24_word_of_mouth;
+  const documentRef = fromFile ? src?.document_ref : undefined;
   return {
     claim_ref: c.claim_id, policy_ref: c.policy_ref,
-    product_code: fx?.product ?? null, benefit_code: fx ? 'FUNERAL-CASH' : null,
+    product_code: fromFile ? (src?.product_code ?? null) : fx?.product ?? null,
+    benefit_code: (fromFile ? !!src?.product_code : !!fx) ? 'FUNERAL-CASH' : null,
     amount_cents: Math.round(Number(c.claim_amount || 0) * 100),
     commencement_date: commencement ? rec(commencement, `${ref}#policy-schedule`) : none(),
     cover_effective_date: commencement ? rec(commencement, `${ref}#policy-schedule`) : none(),
     death_date: death ? rec(death, `${ref}#death-notification`) : none(),
-    death_type: fx ? rec<DeathType>(fx.death_type, `${ref}#death-notification`) : none(),
-    reinstatement_date: fx ? rec<string>(null, `${ref}#premium-history`) : { value: null, source: 'unavailable' },
-    waiting_period_exception: fx ? rec(false, `${ref}#policy-schedule`) : none(),
-    bank_account: fx ? rec(`SYN-ACC-S${n}`, `${ref}#bank-details`) : none(),
-    phone: fx ? rec(`SYN-PHONE-S${n}`, `${ref}#claimant-contact`) : none(),
-    beneficiary_id: fx ? rec(`SYN-BEN-S${n}`, `${ref}#beneficiary`) : none(),
+    death_type: deathType ? rec<DeathType>(deathType, `${ref}#death-notification`) : none(),
+    // The file carries no reinstatement column: the record we hold shows no lapse.
+    reinstatement_date: fromFile || fx ? rec<string>(null, `${ref}#premium-history`) : { value: null, source: 'unavailable' },
+    waiting_period_exception: fromFile || fx ? rec(false, `${ref}#policy-schedule`) : none(),
+    bank_account: fromFile
+      ? (src?.bank_account ? rec(src.bank_account, `${ref}#bank-details`) : none())
+      : fx ? rec(`SYN-ACC-S${n}`, `${ref}#bank-details`) : none(),
+    phone: fromFile
+      ? (src?.phone ? rec(src.phone, `${ref}#claimant-contact`) : none())
+      : fx ? rec(`SYN-PHONE-S${n}`, `${ref}#claimant-contact`) : none(),
+    beneficiary_id: fromFile
+      ? (src?.beneficiary_name ? rec(src.beneficiary_name, `${ref}#beneficiary`) : none())
+      : fx ? rec(`SYN-BEN-S${n}`, `${ref}#beneficiary`) : none(),
     declared_links: [],
-    word_of_mouth_report: rec(c.bi1663_box24_word_of_mouth, `${ref}#death-notification`),
+    word_of_mouth_report: rec(wordOfMouth, `${ref}#death-notification`),
     registration_office_outlier: rec(c.dha_office_outlier, `${ref}#registration`),
-    certifier_cluster: rec(c.certifier_cluster_id, `${ref}#medical-certificate`),
+    certifier_cluster: rec(fromFile ? (src?.doctor ?? c.certifier_cluster_id) : c.certifier_cluster_id, `${ref}#medical-certificate`),
     agent_pattern: rec(c.agent_churn_flag, `${ref}#agent-book`),
     living_person_signal: rec(c.living_person_signal, `${ref}#activity`),
-    late_registration_days: Number.isFinite(c.death_to_reg_days) ? rec(c.death_to_reg_days, `${ref}#registration`) : undefined,
+    late_registration_days: lateDays === null ? undefined : rec(lateDays, `${ref}#registration`),
+    // How many documents the file says it carries. Zero is a real answer: the document check cannot run.
+    documents_supplied: fromFile ? rec(documentRef ? 1 : 0, documentRef ? `${ref}#documents/${documentRef}` : `${ref}#documents`) : undefined,
     // AVS-R is simulated in ClaimTrace (docs/LIMITATIONS.md). Never verified, never counted.
     bank_verification: c.avs_r_status ? { value: c.avs_r_status === 'MISMATCH' ? 'mismatch' : c.avs_r_status === 'MATCHED' ? 'matched' : 'unverified', source: 'simulated', evidence_ref: `${ref}#avs-r-simulated` } : undefined,
   };

@@ -96,6 +96,8 @@ export interface RoutingFacts {
   agent_pattern?: Fact<boolean>;
   living_person_signal?: Fact<boolean>;
   late_registration_days?: Fact<number>;
+  /** How many documents the claim file says it carries. Zero means the document check cannot run. */
+  documents_supplied?: Fact<number>;
   /** Bank account verification (AVS-R). Present only when one was requested for this claim. */
   bank_verification?: Fact<'matched' | 'mismatch' | 'unverified'>;
 }

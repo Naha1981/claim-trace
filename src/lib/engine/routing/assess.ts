@@ -229,7 +229,20 @@ function evalSoft(r: RuleDef, f: RoutingFacts): CheckResult {
   switch (r.rule_id) {
     case 'S-01': {
       const res = base(r); const fact = f.document_inconsistencies;
-      if (!fact) { res.detail = 'No document checks recorded on this claim.'; return res; }
+      if (!fact) {
+        // Nothing was compared. Which of the two situations this is decides whether
+        // the claim can be assessed at all, so it is said, never passed over.
+        const docs = f.documents_supplied;
+        if (docs && docs.value && docs.value > 0) {
+          res.status = 'not_performed';
+          res.detail = `${docs.value} document${docs.value === 1 ? '' : 's'} on file, but this build does not compare documents on an imported claim. Nothing was compared.`;
+          return res;
+        }
+        res.status = 'source_unavailable';
+        res.missing = ['documents'];
+        res.detail = 'No document was supplied with this claim, so the document check could not run.';
+        return res;
+      }
       if (simulatedOrGone(fact)) { res.status = 'source_unavailable'; res.simulated = fact.source === 'simulated'; res.detail = 'Document check source unavailable or simulated; never counted.'; return res; }
       const list = fact.value ?? [];
       res.status = list.length ? 'done_flag' : 'done_no_flag';
@@ -328,6 +341,13 @@ export function assessClaim(f: RoutingFacts, book: PolicyBook, cat: RuleCatalogu
   const requiredGaps = checks.filter((c) => {
     const r = ruleOf(c);
     if (r.kind === 'combination' || !ruleCounts(r) || !ruleApplies(r, f.product_code)) return false;
+    // An OPTIONAL check this environment can only simulate was not performed on
+    // the claim. It is recorded and shown as "simulated, not verified" and it
+    // decides nothing in either direction. A REQUIRED check is different: if its
+    // source was only simulated, the claim's own facts are unverified and the
+    // claim stays unassessed. A source that is genuinely unavailable, or a check
+    // that started and could not finish, still leaves the claim unassessed.
+    if (c.simulated && r.completeness_requirement !== 'required') return false;
     if (r.completeness_requirement === 'required') return !DONE.includes(c.status);
     return c.status === 'source_unavailable' || c.status === 'incomplete';
   });

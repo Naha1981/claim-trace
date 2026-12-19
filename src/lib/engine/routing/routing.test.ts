@@ -128,9 +128,17 @@ test('scenario 8: simulated or unavailable verification is not fully assessed, n
   assert.equal(avs.status, 'source_unavailable');
   assert.equal(avs.simulated, true);
   assert.equal(avs.counted, false);
-  // A simulated AVS-R mismatch never counts as an indicator and never leaves a claim green.
+  // A simulated AVS-R result is never counted as an indicator and is never shown as
+  // verified. It no longer blocks the light: this claim's own facts are clean and
+  // every required check ran, so it can be green, and the row says in words that
+  // the bank-holder check was not verified here (19 Dec 2026: a simulated check that
+  // blocked every claim forever made green unreachable, which was a defect).
   const sim = withFacts(1, { bank_verification: { value: 'mismatch', source: 'simulated' } });
-  assert.deepEqual([sim.light, sim.counted_soft], ['not_assessed', []]);
+  assert.deepEqual([sim.light, sim.counted_soft], ['green', []]);
+  const avsCheck = sim.checks.find((c) => c.rule_id === 'S-09')!;
+  assert.equal(avsCheck.simulated, true);
+  assert.equal(avsCheck.counted, false);
+  assert.match(oneLine(sim), /Not verified here: Bank account holder check/);
   // A LIVE mismatch does count (soft).
   assert.deepEqual(withFacts(1, { bank_verification: { value: 'mismatch', source: 'live_verification', evidence_ref: 'avs' } }).counted_soft, ['S-09']);
 });
