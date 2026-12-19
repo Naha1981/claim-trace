@@ -32,6 +32,8 @@ export interface RoutingReview {
 export interface RoutingMetrics {
   total: number;
   counts: Record<RouteLight, number>;
+  /** Rand exposure per light, summed by the server from stored claim amounts. */
+  value_cents?: Record<RouteLight, number>;
   percent: Record<RouteLight, number | null>;
   red_awaiting_review: number; red_median_review_minutes: number | null;
   amber_outstanding: number; amber_completed: number; reviewer_outcomes: Record<string, number>;
@@ -48,8 +50,12 @@ export interface RoutingOverview {
   note: string;
 }
 
+export interface RoutingEvidenceIndexEntry { ref: string; label: string; rule_ids: string[]; sha256: string }
+
 export interface RoutingDetail {
   claim: RoutingRow; assessment: Assessment & { assessment_id: string; assessed_at: string };
+  /** Every evidence reference the assessment cites, with a fingerprint of the stored reference. */
+  evidence_index?: RoutingEvidenceIndexEntry[];
   history: { assessment_id: string; assessed_at: string; light: RouteLight; completeness: string; catalogue_version: number; inputs_sha256: string }[];
   reviews: RoutingReview[]; payment: RoutingReview['payment'] & { recorded_by?: string } | null;
   audit: { audit_id: string; actor_id: string; actor_role: string; action: string; details: Record<string, unknown>; at: string }[];
@@ -161,6 +167,33 @@ export async function fetchRoutingDetail(ref: string): Promise<RoutingDetail> {
   if (r.status === 401 && !storedAuth()) throw new Error(ROUTING_SIGN_IN);
   if (!r.ok) throw new Error(await errorText(r));
   return await r.json() as RoutingDetail;
+}
+
+/**
+ * The claims the server itself puts on one light, for /claims?route=red.
+ * A separate read from the shared overview cache so that choosing a light on
+ * the queue can never change the figures Home shows.
+ */
+export function useRouteClaims(route: RouteLight | null) {
+  const [state, setState] = React.useState<{ data: RoutingOverview | null; error: string; loading: boolean }>({ data: null, error: '', loading: false });
+  const reload = React.useCallback(() => {
+    if (roleCannotSeeRouting()) { setState({ data: null, error: '', loading: false }); return; }
+    setState({ data: null, error: '', loading: true });
+    const q = route ? `?route=${encodeURIComponent(route)}` : '';
+    fetch(`/api/v1/claim-routing/overview${q}`, { headers: readHeaders(), signal: AbortSignal.timeout(ROUTING_WAIT_MS) })
+      .then(async (r) => {
+        if (r.status === 403) { setState({ data: null, error: '', loading: false }); return; }
+        if (r.status === 401 && !storedAuth()) { setState({ data: null, error: '', loading: false }); return; }
+        if (!r.ok) { setState({ data: null, error: await errorText(r), loading: false }); return; }
+        setState({ data: await r.json() as RoutingOverview, error: '', loading: false });
+      })
+      .catch((e) => {
+        const timedOut = (e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError';
+        setState({ data: null, error: timedOut ? ROUTING_TIMED_OUT : 'The ClaimTrace server could not be reached, so the claim list did not load.', loading: false });
+      });
+  }, [route]);
+  React.useEffect(reload, [reload]);
+  return { ...state, reload };
 }
 
 const key = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `k-${Date.now()}-${Math.random().toString(36).slice(2)}`);
