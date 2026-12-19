@@ -5,7 +5,9 @@
 // menu under a plainer name, and /executive holds the former Value overview.
 export const EXPECTED_MENU = [
   { label: 'Home', path: '/' },
-  { label: 'Needs your OK', path: '/needs-ok' },
+  // 19 Dec 2026: "Needs your OK" is a panel on Home, not a menu item, and the
+  // developer screens left the Investigate tab row. Both pages still open by
+  // URL and are still found by search; PRESERVED_ROUTES below is unchanged.
   { label: 'Claims queue', path: '/claims' },
   { label: 'Before payout', path: '/before-payout' },
   { label: 'Finding reviews', path: '/finding-reviews' },
@@ -25,7 +27,6 @@ export const EXPECTED_MENU = [
   { label: 'Address check', path: '/address-verification' },
   { label: 'SIM swap & RICA check', path: '/sim-rica' },
   { label: 'Risk scores & forensics', path: '/checks' },
-  { label: 'SIM, RICA, mule rules', path: '/rule-checks' },
   { label: 'Recovery desk', path: '/recovery' },
   { label: 'Legal escalation', path: '/legal-escalation' },
   { label: 'Case and recovery desk', path: '/case-desk' },
