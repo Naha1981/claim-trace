@@ -20,6 +20,7 @@ import { useClaimRouting, useRouteClaims } from '../lib/routing/useClaimRouting'
 import { routeFromSearch, claimsHref } from '../lib/routing/triage';
 import { RouteDetail, ClaimRoutingPanel, RoutingReviewList } from './routing/ClaimRouting';
 import { useDataMode } from '../lib/uiSettings';
+import { SampleBookCard, SampleTag, isSampleClaim } from './claims/SampleBookCard';
 
 interface ClaimsPreviewViewProps {
   claims: ClaimPreviewRecord[];
@@ -120,6 +121,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
     }
   }
 
+  const sampleCount = claims.filter((c) => isSampleClaim(c.claim_id)).length;
   const stageCounts = Object.entries(claims.reduce<Record<string, number>>((a, c) => { a[c.status] = (a[c.status] || 0) + 1; return a; }, {}));
   const TABS = [
     { id: 'summary', label: 'Summary' },
@@ -156,6 +158,8 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
           <div className="ct-empty-actions">
             <button type="button" className="ct-btn ct-btn-primary" onClick={() => { window.history.pushState({}, '', '/intake'); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo({ top: 0 }); }}>Import a claims file</button>
           </div>
+          {/* A second, clearly labelled way in: fictional sample data to look around with. */}
+          <SampleBookCard activeRole={activeRole} sampleCount={0} onChanged={onRefresh} onNavigate={(r) => { window.history.pushState({}, '', r); window.dispatchEvent(new PopStateEvent('popstate')); window.scrollTo({ top: 0 }); }} />
         </section>
       )}
 
@@ -167,6 +171,10 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
       <section className="ct-chips" aria-label="Claims by lifecycle stage" data-testid="claim-stages">
         {stageCounts.map(([st, n]) => <span key={st} className="ct-chip"><strong>{n}</strong> {plainStatus(st)}</span>)}
       </section>
+
+      {sampleCount > 0 && (
+        <SampleBookCard compact activeRole={activeRole} sampleCount={sampleCount} onChanged={onRefresh} />
+      )}
 
       <section className="ct-card ct-queue-card" aria-label="Claims queue">
         <div data-testid="claims-table-container">
@@ -194,6 +202,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
                       <td>
                         <button type="button" className="ct-link-strong" onClick={() => setSelectedClaimId(clm.claim_id)}>{clm.claim_id}</button>
                         <div className="ct-sub">{clm.deceased_alias.replace(/\s*\([^)]*\)\s*$/, '')}</div>
+                        {isSampleClaim(clm.claim_id) && <SampleTag />}
                         <a className="ct-link" href={`/claim-report?claim=${encodeURIComponent(clm.claim_id)}`} onClick={(e) => { e.preventDefault(); go(`/claim-report?claim=${encodeURIComponent(clm.claim_id)}`); }} data-testid={`claim-report-link-${clm.claim_id}`}>Evidence report</a>
                       </td>
                       <td>{route ? <RiskLight light={route.light} title={route.line} /> : <PendingLight error={routing.error} notForRole={routing.notForRole} absent={routing.absent} signInNeeded={routing.signInNeeded} />}{route?.also_check_data && <span className="gl-light gl-not_assessed gl-sm rt-also" data-testid="row-incomplete">NOT FULLY ASSESSED</span>}{route && <div className="ct-sub" data-testid="route-line">{route.line}</div>}<div className="ct-sub ct-score-why" data-testid="score-why">{scoreWhy(clm)}</div></td>
