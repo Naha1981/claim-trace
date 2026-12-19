@@ -24,6 +24,7 @@ import { accessOfAny, cleanExtraRoles, CREATOR_EXTRA_ROLES } from './rbacMatrix'
 import { pgliteDb } from './reconciliation';
 import { migrateCoreDb } from './coreDb';
 import { IdentityRepo } from './identityDb';
+import { assistantGateway } from './assistant/gateway';
 import { SYNTHETIC_CLAIMS_PREVIEW } from '../db/seeds/syntheticData';
 import type { ClaimPreviewRecord } from '../src/lib/engine/types';
 
@@ -212,6 +213,65 @@ test('tokens: only allowed extra roles survive; a forged or widened extra role i
   assert.equal(accessOfAny(['insurer_admin'], 'view_claim_indicators'), 'no', 'admin alone: unchanged');
   assert.equal(accessOfAny(['insurer_admin', 'claims_manager'], 'manage_users'), 'yes', 'admin abilities kept');
   assert.notEqual(accessOfAny(['insurer_admin', 'claims_manager'], 'view_claim_indicators'), 'no');
+});
+
+test('the Assistant (and every other door behind the session check) still lets in accounts WITHOUT extra roles; a tampered creator token is refused', async () => {
+  // PR #103 review: the session check now compares the token's extra roles with the stored account.
+  // An account with no extra role, a sample visitor and a static roster token must still get through;
+  // only a token whose extra roles differ from the stored account is refused.
+  resetIdentityStore(); resetClaimRouting(); disableClaimRoutingPersistence();
+  initIdentityPersistence(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ct-creator-assist-')), 'identity.json'));
+  const secret = process.env.NAHASHIELD_AUTH_SECRET!;
+  let loginOn = false;
+  const a = express();
+  a.use(express.json());
+  a.use(attachSignedInScope({ NAHASHIELD_AUTH_SECRET: secret }));
+  a.use('/api/v1/auth', identityRoutes());
+  a.use(enforceIdentitySession());
+  // The real Assistant gateway: its sign-in gate is the one the register-check decisions go through.
+  a.use('/api/assistant', assistantGateway({
+    env: { CLAIMTRACE_DATA_MODE: 'synthetic' }, loginOn: () => loginOn,
+    dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'ct-creator-assist-ledger-')),
+    caseContext: () => { throw new Error('not used'); },
+    actor: (req) => ({ role: 'head_of_forensics', userId: authUserOf(req)?.user.user_id ?? 'visitor', displayName: 'Synthetic reviewer' }),
+  }));
+  const srv = a.listen(0); await new Promise((r) => srv.once('listening', r));
+  const base = `http://127.0.0.1:${(srv.address() as AddressInfo).port}`;
+  const call = async (method: string, p: string, body?: unknown, token?: string) => {
+    const res = await fetch(base + p, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return { status: res.status, body: await res.json().catch(() => ({})) as any };
+  };
+  try {
+    // Sign-in off (the e2e sample server): a visitor with no token reaches the Assistant.
+    assert.equal((await call('GET', '/api/assistant/status')).status, 200, 'signed-out sample visitor');
+    loginOn = true;
+    assert.equal((await call('GET', '/api/assistant/status')).status, 401, 'sign-in on: no token, no Assistant (unchanged)');
+
+    const s = await call('POST', '/api/v1/auth/signup', { email: 'creator@fictional-d.test', password: 'Fictional-pass-8', tenant_name: 'Fictional Mutual D' });
+    assert.equal(s.status, 201);
+    const made = await call('POST', '/api/v1/auth/users', { email: 'reviewer@fictional-d.test', password: 'Fictional-pass-9', role: 'finance' }, s.body.access_token);
+    assert.equal(made.status, 201);
+    const invited = await call('POST', '/api/v1/auth/login', { email: 'reviewer@fictional-d.test', password: 'Fictional-pass-9' });
+    assert.equal(verifyToken(invited.body.access_token, secret)?.extra_roles, undefined, 'invited account: no extra role in its token');
+
+    assert.equal((await call('GET', '/api/assistant/status', undefined, s.body.access_token)).status, 200, 'creator (with its extra role)');
+    assert.equal((await call('GET', '/api/assistant/status', undefined, invited.body.access_token)).status, 200, 'account WITHOUT extra roles');
+    // A renewed session keeps working for both.
+    const renewed = await call('POST', '/api/v1/auth/refresh', { refresh_token: invited.body.refresh_token });
+    assert.equal(renewed.status, 200);
+    assert.equal((await call('GET', '/api/assistant/status', undefined, renewed.body.access_token)).status, 200, 'renewed session without extra roles');
+    // A static roster token (an account provisioned outside this store, no session id) is unaffected.
+    const roster = signToken({ user_id: 'usr_static_roster', email: 'roster@fictional.test', role: 'finance', tenant_id: 'ten_roster' }, secret);
+    assert.equal((await call('GET', '/api/assistant/status', undefined, roster)).status, 200, 'static roster token');
+
+    // Never weakened: a validly signed token whose extra roles differ from the stored account is refused.
+    const creator = verifyToken(s.body.access_token, secret)!;
+    const stripped = signToken({ ...creator, extra_roles: undefined }, secret);
+    assert.equal((await call('GET', '/api/assistant/status', undefined, stripped)).status, 401, 'creator token with its extra role removed');
+    const mine = verifyToken(invited.body.access_token, secret)!;
+    const widened = signToken({ ...mine, extra_roles: ['claims_manager'] }, secret);
+    assert.equal((await call('GET', '/api/assistant/status', undefined, widened)).status, 401, 'invited token given an extra role it never had');
+  } finally { srv.close(); disableIdentityPersistence(); resetIdentityStore(); resetClaimRouting(); }
 });
 
 test('PostgreSQL: the extra role survives a restart; rows from before the migration load with none', async () => {
