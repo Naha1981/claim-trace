@@ -28,7 +28,9 @@ export interface NavSection {
 export const NAV_SECTIONS: NavSection[] = [
   { id: 'home', label: 'Home', home: '/', placement: 'primary', pages: [
     { route: '/', label: 'Home', intro: 'What needs you today, and the money protected so far.', tab: true },
-    { route: '/needs-ok', label: 'Needs your OK', intro: 'Claims waiting for a person to decide, nearest deadline first.', tab: true },
+    // "Needs your OK" is a panel on Home now. The page stays reachable by URL and by
+    // search; it is no longer a second menu item beside Home.
+    { route: '/needs-ok', label: 'Needs your OK', intro: 'Claims waiting for a person to decide, nearest deadline first.' },
   ] },
   { id: 'claims', label: 'Claims', home: '/claims', placement: 'primary', pages: [
     { route: '/claims', label: 'Claims queue', intro: 'Every open claim, ranked by deadline and amount.', tab: true },
@@ -54,13 +56,6 @@ export const NAV_SECTIONS: NavSection[] = [
     { route: '/address-verification', label: 'Address check', intro: 'Check an address five ways, then a person records the review.', tab: true },
     { route: '/sim-rica', label: 'SIM swap & RICA check', intro: 'Phone-number signals for a claim, for a person to weigh.', tab: true },
     { route: '/checks', label: 'Risk scores & forensics', intro: 'Scores for claims, agents and providers, with the reasons.', tab: true },
-    { route: '/rule-checks', label: 'SIM, RICA, mule rules', intro: 'The rules behind phone, account and identity checks.', tab: true },
-    { route: '/claim-intelligence', label: 'ClaimTrace Intelligence', intro: 'Approved public-record searches about a claim, for review.' },
-    { route: '/external-research', label: 'External Intelligence & Evidence Research', intro: 'Courts, regulators and other public sources.' },
-    { route: '/forensic-desk', label: 'Forensic Intelligence Desk', intro: 'Evidence, public leads and encrypted field capture.' },
-    { route: '/map-preview', label: 'Map check', intro: 'An open map of one address, with building outlines.' },
-    { route: '/document-intelligence', label: 'Document intelligence', intro: 'Read a claim document and list what it says.' },
-    { route: '/annotate', label: 'Evidence annotation', intro: 'Mark up an evidence image for the case file.' },
   ] },
   { id: 'recovery', label: 'Recovery', home: '/recovery', placement: 'primary', pages: [
     { route: '/recovery', label: 'Recovery desk', intro: 'Cases worth recovering, sorted by expected net recovery.', tab: true },
@@ -105,6 +100,16 @@ export const NAV_SECTIONS: NavSection[] = [
     { route: '/acceptance', label: 'Acceptance map', intro: 'Each acceptance test and where to see it.', tab: true },
     { route: '/tenant', label: 'Sample sign-in', intro: 'Try roles, sign-in security and tenants.', tab: true },
     { route: '/voice', label: 'Voice commands', intro: 'Say or type where you want to go.' },
+    // Working and developer screens that used to sit in the Investigate tab row.
+    // They stay reachable by search and by URL; they are no longer menu tabs.
+    { route: '/rule-checks', label: 'SIM, RICA, mule rules', intro: 'The rules behind phone, account and identity checks.', tab: true },
+    { route: '/claim-intelligence', label: 'ClaimTrace Intelligence', intro: 'Approved public-record searches about a claim, for review.' },
+    { route: '/external-research', label: 'External Intelligence & Evidence Research', intro: 'Courts, regulators and other public sources.' },
+    { route: '/forensic-desk', label: 'Forensic Intelligence Desk', intro: 'Evidence, public leads and encrypted field capture.' },
+    { route: '/map-preview', label: 'Map check', intro: 'An open map of one address, with building outlines.' },
+    { route: '/document-intelligence', label: 'Document intelligence', intro: 'Read a claim document and list what it says.' },
+    { route: '/annotate', label: 'Evidence annotation', intro: 'Mark up an evidence image for the case file.' },
+    { route: '/claim-report', label: 'Evidence report', intro: 'One claim: why it landed on its light, the evidence behind it, and the decision.' },
   ] },
 ];
 

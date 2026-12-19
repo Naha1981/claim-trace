@@ -1,0 +1,64 @@
+/* One claim's evidence report. Reads as a document on screen and prints as one,
+   at phone width and on A4. */
+
+.cr { max-width: 900px; margin: 0 auto; padding: 4px 2px 40px; color: #0f172a; }
+.cr-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.cr-back, .cr-print { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: #1d4ed8; background: none; border: 0; padding: 4px 0; cursor: pointer; text-decoration: none; }
+.cr-back:hover, .cr-print:hover { text-decoration: underline; }
+
+.cr-head { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-start; padding: 14px 16px; border-radius: 12px; border: 1px solid #cbd5e1; border-left-width: 8px; background: #fff; }
+.cr-head.cr-red { border-left-color: #b42318; background: #fff5f4; }
+.cr-head.cr-amber { border-left-color: #b54708; background: #fffaeb; }
+.cr-head.cr-green { border-left-color: #067647; background: #f3fbf7; }
+.cr-head.cr-not_assessed { border-left-color: #64748b; background: #f8fafc; }
+.cr-eyebrow { margin: 0; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: #475569; font-weight: 700; }
+.cr-h1 { margin: 2px 0 2px; font-size: 1.35rem; }
+.cr-h2 { font-size: 1.02rem; margin: 0 0 8px; }
+.cr-h3 { font-size: 0.95rem; margin: 0 0 6px; }
+.cr-h4 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; margin: 12px 0 4px; }
+.cr-sub { margin: 0; font-size: 0.84rem; color: #475569; }
+.cr-detail { margin: 0; font-size: 0.88rem; line-height: 1.45; }
+.cr-bad { color: #b42318; font-size: 0.9rem; }
+
+.cr-verdict { min-width: 210px; }
+.cr-light { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.04em; padding: 4px 8px; border-radius: 6px; border: 1px solid currentColor; }
+.cr-light.cr-red { color: #912018; }
+.cr-light.cr-amber { color: #93370d; }
+.cr-light.cr-green { color: #05603a; }
+.cr-light.cr-not_assessed { color: #334155; border-style: dashed; }
+.cr-sentence { margin: 6px 0 0; font-size: 0.84rem; }
+
+.cr-facts { display: grid; gap: 8px; margin: 14px 0 0; }
+.cr-facts > div { display: grid; gap: 2px; padding: 8px 10px; background: #f8fafc; border-radius: 8px; }
+.cr-facts dt { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; font-weight: 700; }
+.cr-facts dd { margin: 0; font-size: 0.88rem; }
+.cr-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; word-break: break-all; }
+
+.cr-callout { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; padding: 10px 12px; border: 1px solid #cbd5e1; border-left: 4px solid #64748b; border-radius: 8px; background: #f8fafc; font-size: 0.88rem; }
+
+.cr-section { margin-top: 22px; }
+.cr-flags { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.cr-flag { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; background: #fff; }
+.cr-rule { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; color: #912018; }
+.cr-kind { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; border: 1px solid #cbd5e1; border-radius: 4px; padding: 1px 5px; margin-left: 4px; }
+
+.cr-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.cr-table th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; border-bottom: 1px solid #cbd5e1; padding: 6px 8px 6px 0; }
+.cr-table td { border-bottom: 1px solid #eef2f6; padding: 6px 8px 6px 0; vertical-align: top; }
+.cr-gaps { margin: 0; padding-left: 18px; font-size: 0.86rem; display: grid; gap: 6px; }
+.cr-foot { margin-top: 26px; border-top: 1px solid #cbd5e1; padding-top: 12px; font-size: 0.84rem; }
+.cr-foot p { margin: 0 0 6px; }
+
+@media (max-width: 480px) {
+  .cr-table { font-size: 0.78rem; }
+  .cr-h1 { font-size: 1.15rem; }
+  .cr-head { padding: 12px; }
+}
+
+@media print {
+  .cr-tools { display: none; }
+  .cr { max-width: none; padding: 0; }
+  .cr-head, .cr-flag, .cr-callout { break-inside: avoid; }
+  .cr-table th { background: #fff; }
+  body { background: #fff; }
+}

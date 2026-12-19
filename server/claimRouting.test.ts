@@ -473,3 +473,48 @@ test('a brand-new real organisation starts empty: no scenario rows are ever crea
     assert.equal(o.metrics.total, 0);
   } finally { h.close(); }
 });
+
+test('the red tile and the red list agree: ?route=red returns exactly the claims the overview puts on red', async () => {
+  const h = await harness();
+  try {
+    const all = await h.call('GET', '/overview', 'claims_manager');
+    assert.equal(all.status, 200);
+    const redRefs = all.body.claims.filter((c: any) => c.light === 'red').map((c: any) => c.claim_ref);
+    assert.ok(redRefs.length > 0, 'the synthetic book has a red claim to open');
+
+    const red = await h.call('GET', '/overview?route=red', 'claims_manager');
+    assert.equal(red.status, 200);
+    assert.equal(red.body.route, 'red');
+    assert.deepEqual(red.body.claims.map((c: any) => c.claim_ref), redRefs, 'the list is the server red list, in the server order');
+    // The counts stay the whole book's, so the number on the tile and the rows behind it agree.
+    assert.deepEqual(red.body.metrics.counts, all.body.metrics.counts);
+    assert.equal(red.body.metrics.counts.red, redRefs.length);
+
+    // Rand exposure per light is the stored claim amount on each claim, added up. Never a rate.
+    for (const light of ['red', 'amber', 'green', 'not_assessed']) {
+      const expected = all.body.claims.filter((c: any) => c.light === light).reduce((t: number, c: any) => t + c.amount_cents, 0);
+      assert.equal(all.body.metrics.value_cents[light], expected, light + ' exposure');
+    }
+
+    // A value that is not a light changes nothing.
+    const junk = await h.call('GET', '/overview?route=purple', 'claims_manager');
+    assert.equal(junk.body.route, null);
+    assert.equal(junk.body.claims.length, all.body.claims.length);
+  } finally { h.close(); }
+});
+
+test('one claim evidence report data carries every cited reference with its fingerprint', async () => {
+  const h = await harness();
+  try {
+    const all = await h.call('GET', '/overview', 'claims_manager');
+    const red = all.body.claims.find((c: any) => c.light === 'red');
+    const d = await h.call('GET', '/claims/' + red.claim_ref, 'claims_manager');
+    assert.equal(d.status, 200);
+    const cited = [...new Set(d.body.assessment.checks.flatMap((c: any) => c.evidence.map((e: any) => e.ref)))];
+    assert.deepEqual(d.body.evidence_index.map((e: any) => e.ref).sort(), cited.sort(), 'every cited record is in the index');
+    for (const e of d.body.evidence_index) {
+      assert.match(e.sha256, /^[0-9a-f]{64}$/, 'each reference has a SHA-256');
+      assert.ok(Array.isArray(e.rule_ids) && e.rule_ids.length > 0, 'each reference says which rules cite it');
+    }
+  } finally { h.close(); }
+});

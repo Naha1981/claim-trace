@@ -13,6 +13,8 @@ import { parseRouteFromLocation, legacyWorkforceRedirectHref } from './routes';
 import { useDataMode } from './lib/uiSettings';
 import { routeShown, PracticeNotForRole } from './lib/practiceScreens';
 import './components/value-evidence.css';
+import './components/triage/triage.css';
+import './components/claim-report/claim-report.css';
 const ComplianceAuditView = React.lazy(() => import('./components/ComplianceAuditView').then(m => ({ default: m.ComplianceAuditView })));
 import type { KpiAuditNoteRecord, RoleId } from './lib/engine/types';
 import type {
@@ -34,6 +36,7 @@ const DocumentIntelligenceReview = lazyNamed(() => import('./components/document
 const AIAgentsView = lazyNamed(() => import('./components/AIAgentsView'), 'AIAgentsView');
 const OverviewLedgerView = lazyNamed(() => import('./components/OverviewLedgerView'), 'OverviewLedgerView');
 const NeedsOkView = lazyNamed(() => import('./components/NeedsOkView'), 'NeedsOkView');
+const ClaimReportView = lazyNamed(() => import('./components/claim-report/ClaimReportView'), 'ClaimReportView');
 const CaseWorkspaceView = lazyNamed(() => import('./components/CaseWorkspaceView'), 'CaseWorkspaceView');
 const SavingsLedgerView = lazyNamed(() => import('./components/SavingsLedgerView'), 'SavingsLedgerView');
 const RandFoundView = lazyNamed(() => import('./components/SavingsLedgerView'), 'RandFoundView');
@@ -52,6 +55,9 @@ export default function App() {
   const [route, setRoute] = React.useState<NavRoute>(() =>
     parseRouteFromLocation(),
   );
+  // The URL's query string, held in state so a link such as /claims?route=red
+  // survives a refresh, can be shared, and re-renders the page it belongs to.
+  const [search, setSearch] = React.useState(() => window.location.search);
   const [activeRole, setActiveRole] =
     React.useState<RoleId>('head_of_forensics');
   const [data, setData] = React.useState<AppBootstrapPayload | null>(null);
@@ -100,6 +106,7 @@ export default function App() {
   React.useEffect(() => {
     const onPopState = () => {
       setRoute(parseRouteFromLocation());
+      setSearch(window.location.search);
       window.scrollTo(0, 0);
     };
     window.addEventListener('popstate', onPopState);
@@ -133,21 +140,27 @@ export default function App() {
   }, [route, focusTopOfPage]);
 
   function navigate(nextRoute: NavRoute) {
-    trackEvent('screen_view', { screen: nextRoute });
-    if (nextRoute === route) focusTopOfPage();
-    setRoute(nextRoute);
+    // A destination may carry its own query string (/claims?route=red). The path
+    // selects the page; the query selects what on that page is shown.
+    const [rawPath, rawQuery = ''] = String(nextRoute).split('?');
+    const path = rawPath as NavRoute;
+    const nextSearch = rawQuery ? `?${rawQuery}` : '';
+    trackEvent('screen_view', { screen: path });
+    if (path === route && nextSearch === search) focusTopOfPage();
+    setRoute(path);
+    setSearch(nextSearch);
     // Route change always lands at the top of the new page: no blank gap
     // carried over from the previous scroll position.
     window.scrollTo(0, 0);
-    if (window.location.pathname !== nextRoute) {
-      window.history.pushState({}, '', nextRoute);
+    if (window.location.pathname !== path || window.location.search !== nextSearch) {
+      window.history.pushState({}, '', `${path}${nextSearch}`);
     }
     apiFetch('/api/audit/view', activeRole, {
       method: 'POST',
-      body: JSON.stringify({ view: nextRoute }),
+      body: JSON.stringify({ view: path }),
     })
       .then(() => {
-        if (nextRoute === '/compliance') {
+        if (path === '/compliance') {
           return loadState(activeRole);
         }
       })
@@ -394,11 +407,15 @@ export default function App() {
         />
       )}
 
+      {route === '/claim-report' && <ClaimReportView claimRef={new URLSearchParams(search).get('claim') ?? ''} onNavigate={(r) => navigate(r as NavRoute)} />}
+
       {route === '/claims' && (
         <ClaimsPreviewView
           claims={data.claims_preview}
           activeRole={activeRole}
           onRefresh={() => loadState(activeRole)}
+          search={search}
+          onNavigate={(r) => navigate(r as NavRoute)}
         />
       )}
 

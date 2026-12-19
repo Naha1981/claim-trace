@@ -16,7 +16,8 @@ import { RiskLight, LightStrip, PendingLight } from './RiskLight';
 import { countLights, scoreWhy } from '../lib/engine/claimLight';
 import type { RouteLight } from '../lib/engine/routing/types';
 import { ROUTE_DISPLAY } from '../lib/engine/routing/display';
-import { useClaimRouting } from '../lib/routing/useClaimRouting';
+import { useClaimRouting, useRouteClaims } from '../lib/routing/useClaimRouting';
+import { routeFromSearch, claimsHref } from '../lib/routing/triage';
 import { RouteDetail, ClaimRoutingPanel, RoutingReviewList } from './routing/ClaimRouting';
 import { useDataMode } from '../lib/uiSettings';
 
@@ -24,21 +25,24 @@ interface ClaimsPreviewViewProps {
   claims: ClaimPreviewRecord[];
   activeRole: RoleId;
   onRefresh: () => Promise<void>;
+  /** The URL's search string, so /claims?route=red survives a refresh and can be shared. */
+  search?: string;
+  onNavigate?: (route: string) => void;
 }
 
 export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
   claims,
   activeRole,
   onRefresh,
+  search = '',
+  onNavigate,
 }) => {
-  const [lightFilter, setLightFilter] = React.useState<RouteLight | null>(() => {
-    // Handoff from the Home matrix: open on one colour, once.
-    try {
-      const v = sessionStorage.getItem('claimtrace-light-filter');
-      sessionStorage.removeItem('claimtrace-light-filter');
-      return v === 'red' || v === 'amber' || v === 'green' || v === 'not_assessed' ? v : null;
-    } catch { return null; }
-  });
+  // The chosen light lives in the URL, and the server does the narrowing: the
+  // list a tile opens is exactly the claims the server puts on that light.
+  const lightFilter: RouteLight | null = routeFromSearch(search);
+  const routeRead = useRouteClaims(lightFilter);
+  const serverRefs = React.useMemo(() => new Set((routeRead.data?.claims ?? []).map((r) => r.claim_ref)), [routeRead.data]);
+  const go = React.useCallback((route: string) => { if (onNavigate) onNavigate(route); else window.location.assign(route); }, [onNavigate]);
   // Every light on this screen is the server's route (deterministic rules, never an AI).
   const routing = useClaimRouting();
   // The insurer's own claims (insurer mode): sample-data labels are hidden.
@@ -48,8 +52,11 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
   const claimKey = claims.map((c) => c.claim_id).join('|');
   const reloadRouting = routing.reload;
   React.useEffect(() => { void reloadRouting(); }, [claimKey, reloadRouting]);
-  const shownClaims = React.useMemo(() => (lightFilter ? claims.filter((c) => lightOf(c) === lightFilter) : claims), [claims, lightFilter, lightOf]);
-  const claimQueue=useQueueView('claims',shownClaims,{pageSize:5});
+  const shownClaims = React.useMemo(
+    () => (lightFilter ? claims.filter((c) => serverRefs.has(c.claim_id)) : claims),
+    [claims, lightFilter, serverRefs],
+  );
+  const claimQueue=useQueueView('claims',shownClaims,{pageSize: lightFilter ? 50 : 5});
   React.useEffect(() => {
     // Command-bar handoff from the Today screen: seed the queue search once.
     try {
@@ -124,11 +131,20 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
 
   return (
     <div className="ct-claims space-y-5">
-      {routing.data && <LightStrip counts={lights} label="Claims by route" active={lightFilter} onPick={(l) => setLightFilter((cur) => (cur === l ? null : l))} />}
+      {routing.data && <LightStrip counts={lights} label="Claims by route" active={lightFilter} onPick={(l) => go(claimsHref(lightFilter === l ? null : l))} />}
       {routing.error && <p className="pq-bad" role="alert" data-testid="routing-error">{routing.error}</p>}
       {routing.notForRole && <p className="ct-sub" role="status" data-testid="routing-not-for-role">{routing.notForRole}</p>}
       {routing.signInNeeded && <p className="ct-sub" role="status" data-testid="routing-sign-in">{routing.signInNeeded}</p>}
-      {lightFilter && <p className="ct-sub" role="status" data-testid="light-filter-note">Showing {lights[lightFilter]} {lightFilter === 'not_assessed' ? 'not fully assessed' : lightFilter} claim{lights[lightFilter] === 1 ? '' : 's'} ({ROUTE_DISPLAY[lightFilter].message.toLowerCase()}). <button type="button" className="ct-link-strong" onClick={() => setLightFilter(null)}>Show all</button></p>}
+      {lightFilter && (
+        <p className="ct-sub" role="status" data-testid="light-filter-note">
+          {routeRead.error
+            ? <span className="pq-bad" role="alert">{routeRead.error}</span>
+            : routeRead.loading || !routeRead.data
+              ? `Loading the ${ROUTE_DISPLAY[lightFilter].label} claims from the server…`
+              : <>Showing the {shownClaims.length} claim{shownClaims.length === 1 ? '' : 's'} the server puts on {ROUTE_DISPLAY[lightFilter].label} ({ROUTE_DISPLAY[lightFilter].message.toLowerCase()}).{' '}</>}
+          <a className="ct-link-strong" href="/claims" onClick={(e) => { e.preventDefault(); go('/claims'); }}>Show every claim</a>
+        </p>
+      )}
 
       {claims.length === 0 && (
         // A new organisation starts with an empty book of its own: say so and offer the next step,
@@ -178,6 +194,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
                       <td>
                         <button type="button" className="ct-link-strong" onClick={() => setSelectedClaimId(clm.claim_id)}>{clm.claim_id}</button>
                         <div className="ct-sub">{clm.deceased_alias.replace(/\s*\([^)]*\)\s*$/, '')}</div>
+                        <a className="ct-link" href={`/claim-report?claim=${encodeURIComponent(clm.claim_id)}`} onClick={(e) => { e.preventDefault(); go(`/claim-report?claim=${encodeURIComponent(clm.claim_id)}`); }} data-testid={`claim-report-link-${clm.claim_id}`}>Evidence report</a>
                       </td>
                       <td>{route ? <RiskLight light={route.light} title={route.line} /> : <PendingLight error={routing.error} notForRole={routing.notForRole} absent={routing.absent} signInNeeded={routing.signInNeeded} />}{route?.also_check_data && <span className="gl-light gl-not_assessed gl-sm rt-also" data-testid="row-incomplete">NOT FULLY ASSESSED</span>}{route && <div className="ct-sub" data-testid="route-line">{route.line}</div>}<div className="ct-sub ct-score-why" data-testid="score-why">{scoreWhy(clm)}</div></td>
                       <td>

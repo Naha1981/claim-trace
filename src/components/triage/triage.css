@@ -1,0 +1,76 @@
+/* Home triage tiles. Four states, four shapes: the three working lights are
+   large cards, "not fully assessed" is a thin strip. Each carries an icon, its
+   word and a shape difference, so the four read apart in greyscale and for
+   colour-blind users. Colour only ever reinforces the word. */
+
+.tri { display: block; margin: 0 0 20px; }
+.tri-head { margin-bottom: 10px; }
+.tri-h { font-size: 1.05rem; font-weight: 650; margin: 0 0 4px; }
+.tri-sub { margin: 0; font-size: 0.85rem; color: #475569; }
+.tri-note { margin: 0; font-size: 0.88rem; color: #334155; }
+.tri-bad { color: #b42318; }
+.tri-link { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: #1d4ed8; text-decoration: none; }
+.tri-link:hover { text-decoration: underline; }
+.tri-foot { margin: 12px 0 0; font-size: 0.88rem; }
+
+.tri-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+
+.tri-tile {
+  display: grid;
+  grid-template-areas: 'k n' 'money money' 'msg msg' 'go go';
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  padding: 14px 14px 12px;
+  border: 1px solid #cbd5e1;
+  border-left-width: 8px;
+  border-radius: 12px;
+  background: #fff;
+  color: #0f172a;
+  text-decoration: none;
+  min-height: 118px;
+}
+.tri-tile:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.tri-k { grid-area: k; display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; }
+.tri-n { grid-area: n; font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.tri-money { grid-area: money; font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tri-msg { grid-area: msg; font-size: 0.82rem; color: #475569; }
+.tri-go { grid-area: go; margin-top: 6px; font-size: 0.8rem; font-weight: 600; color: #1d4ed8; display: inline-flex; align-items: center; gap: 4px; }
+
+.tri-red { border-left-color: #b42318; background: #fff5f4; }
+.tri-red .tri-k { color: #912018; }
+.tri-amber { border-left-color: #b54708; background: #fffaeb; }
+.tri-amber .tri-k { color: #93370d; }
+.tri-green { border-left-color: #067647; background: #f3fbf7; }
+.tri-green .tri-k { color: #05603a; }
+
+/* Not fully assessed: a thin strip with a dashed edge, so it never looks like
+   a fourth colour of the same kind. */
+.tri-thin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px dashed #64748b;
+  border-left: 8px solid #64748b;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #0f172a;
+  text-decoration: none;
+  font-size: 0.85rem;
+}
+.tri-thin:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.tri-thin-k { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; letter-spacing: 0.03em; font-size: 0.78rem; }
+.tri-thin b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.tri-thin-money { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tri-thin-msg { color: #475569; flex: 1 1 220px; }
+
+@media (min-width: 640px) {
+  .tri-grid { grid-template-columns: repeat(3, 1fr); }
+  .tri-tile { min-height: 150px; }
+}
+
+@media (forced-colors: active) {
+  .tri-tile, .tri-thin { border: 2px solid CanvasText; }
+}
