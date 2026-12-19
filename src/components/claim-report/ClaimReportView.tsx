@@ -159,6 +159,11 @@ export function ClaimReportBody({ report: r, onBack }: { report: ClaimReport; on
             ))}
           </ul>
         )}
+        {r.unverified.length > 0 && (
+          <p className="cr-callout" data-testid="report-unverified">
+            Not verified in this environment: {r.unverified.join('; ')}. Each one is recorded above as simulated. A simulated result is never shown as verified, never counted as an indicator and never treated as a pass.
+          </p>
+        )}
         <p className="cr-sub">{r.paymentNote}</p>
       </section>
 
