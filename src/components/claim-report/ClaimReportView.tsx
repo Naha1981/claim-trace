@@ -1,0 +1,188 @@
+import React from 'react';
+import { ArrowLeft, Printer, AlertOctagon, AlertTriangle, CheckCircle2, HelpCircle, ShieldQuestion } from 'lucide-react';
+import { formatDateTime, formatZar } from '../../utils/format';
+import { fetchRoutingDetail, type RoutingDetail } from '../../lib/routing/useClaimRouting';
+import { reportFrom, type ClaimReport } from '../../lib/routing/triage';
+import { ROUTE_DISPLAY } from '../../lib/engine/routing/display';
+import type { RouteLight } from '../../lib/engine/routing/types';
+
+// One claim's evidence report. Every line is drawn from the server's stored
+// assessment, its evidence references and its audit trail. Nothing on this page
+// is typed by hand, and it can be printed or saved as a PDF from the browser.
+
+const ICON: Record<RouteLight, React.ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>> = {
+  red: AlertOctagon,
+  amber: AlertTriangle,
+  green: CheckCircle2,
+  not_assessed: HelpCircle,
+};
+
+const rands = (cents: number) => formatZar(Math.round(cents / 100));
+
+export function ClaimReportView({ claimRef, onNavigate }: { claimRef: string; onNavigate: (route: string) => void }) {
+  const [detail, setDetail] = React.useState<RoutingDetail | null>(null);
+  const [error, setError] = React.useState('');
+
+  const load = React.useCallback(() => {
+    if (!claimRef) { setError('No claim was named, so there is no report to open.'); return; }
+    setDetail(null); setError('');
+    fetchRoutingDetail(claimRef).then(setDetail, (e: Error) => setError(e.message));
+  }, [claimRef]);
+  React.useEffect(load, [load]);
+
+  const back = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    onNavigate('/claims');
+  };
+
+  if (error) {
+    return (
+      <div className="cr">
+        <a className="cr-back" href="/claims" onClick={back}><ArrowLeft size={15} aria-hidden="true" />Back to the claims queue</a>
+        <section className="cr-card">
+          <h1 className="cr-h1">The evidence report did not load</h1>
+          <p className="cr-bad" role="alert">{error}</p>
+        </section>
+      </div>
+    );
+  }
+  if (!detail) {
+    return (
+      <div className="cr">
+        <a className="cr-back" href="/claims" onClick={back}><ArrowLeft size={15} aria-hidden="true" />Back to the claims queue</a>
+        <p className="cr-sub" role="status">Loading the evidence report for {claimRef || 'this claim'}…</p>
+      </div>
+    );
+  }
+
+  return <ClaimReportBody report={reportFrom(detail)} onBack={() => onNavigate('/claims')} />;
+}
+
+/** The report itself, drawn from the server's answer. Pure, so a test can render it. */
+export function ClaimReportBody({ report: r, onBack }: { report: ClaimReport; onBack: () => void }) {
+  const Icon = ICON[r.light];
+  const back = (e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); onBack(); };
+  return (
+    <div className="cr" data-testid="claim-report" data-claim={r.claimRef} data-light={r.light}>
+      <div className="cr-tools">
+        <a className="cr-back" href="/claims" onClick={back}><ArrowLeft size={15} aria-hidden="true" />Back to the claims queue</a>
+        <button type="button" className="cr-print" onClick={() => window.print()}><Printer size={15} aria-hidden="true" />Print or save as PDF</button>
+      </div>
+
+      <header className={`cr-head cr-${r.light}`}>
+        <div>
+          <p className="cr-eyebrow">Evidence report</p>
+          <h1 className="cr-h1">{r.claimRef}</h1>
+          <p className="cr-sub">Policy {r.policyRef} · {rands(r.amountCents)}</p>
+        </div>
+        <div className="cr-verdict">
+          <span className={`cr-light cr-${r.light}`} data-testid="report-light"><Icon size={18} aria-hidden="true" />{r.lightLabel}</span>
+          <p className="cr-sentence">{r.lightSentence}</p>
+        </div>
+      </header>
+
+      <dl className="cr-facts">
+        <div><dt>What this light means</dt><dd>{r.lightMessage}. Suggested next step in the process: {r.recommendedRoute}.</dd></div>
+        <div><dt>Could every required check run?</dt><dd data-testid="report-completeness">{r.completeness === 'complete' ? 'Yes: every required check ran.' : 'No. At least one required check could not run, so this claim is not fully assessed.'}</dd></div>
+        <div><dt>Rules that produced it</dt><dd data-testid="report-rule-ids">{r.flags.length ? r.flags.map((f) => f.ruleId).join(', ') : 'No approved rule flagged this claim.'}</dd></div>
+        <div><dt>Rule catalogue</dt><dd>{r.catalogueId} v{r.catalogueVersion}</dd></div>
+        <div><dt>Assessed</dt><dd>{formatDateTime(r.assessedAt)}</dd></div>
+        <div><dt>Inputs fingerprint</dt><dd><code className="cr-code" data-testid="report-fingerprint">{r.fingerprint}</code><br /><small>One SHA-256 over the facts, the policy-book entries and the catalogue version this assessment used. If any of them changes, this value changes.</small></dd></div>
+      </dl>
+
+      {r.light === 'not_assessed' && (
+        <p className="cr-callout" data-testid="report-not-assessed">
+          A missing required check is never shown as green and never made red automatically. This claim has no light until the check can run.
+        </p>
+      )}
+
+      <section className="cr-section" aria-labelledby="cr-triggered">
+        <h2 id="cr-triggered" className="cr-h2">What triggered it</h2>
+        {r.flags.length === 0 ? (
+          <p className="cr-sub" data-testid="report-no-flags">No approved rule flagged this claim. The checks below are the whole of what ran.</p>
+        ) : (
+          <ol className="cr-flags">
+            {r.flags.map((f) => (
+              <li key={f.ruleId} className="cr-flag" data-testid={`report-flag-${f.ruleId}`}>
+                <h3 className="cr-h3"><span className="cr-rule">{f.ruleId}</span> {f.ruleName} <span className="cr-kind">{f.kindWord}</span></h3>
+                <p className="cr-detail">{f.detail}</p>
+                <h4 className="cr-h4">The evidence it rests on</h4>
+                {f.evidence.length === 0 ? (
+                  <p className="cr-sub">This rule recorded no evidence reference, so a person must read the source record itself.</p>
+                ) : (
+                  <table className="cr-table">
+                    <thead><tr><th>Reference</th><th>What it is</th><th>Source</th><th>Reference fingerprint</th></tr></thead>
+                    <tbody>{f.evidence.map((e) => (
+                      <tr key={e.ref}>
+                        <td><code className="cr-code">{e.ref}</code></td>
+                        <td>{e.label}</td>
+                        <td>{e.source}</td>
+                        <td><code className="cr-code">{e.sha256 ? e.sha256.slice(0, 16) : 'not recorded'}</code></td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                )}
+                <h4 className="cr-h4">The innocent explanation</h4>
+                <p className="cr-detail" data-testid={`report-innocent-${f.ruleId}`}>{f.innocent}</p>
+                <h4 className="cr-h4">What would clear it</h4>
+                <p className="cr-detail">{f.clears}</p>
+                {f.nextStep && <><h4 className="cr-h4">What to check next</h4><p className="cr-detail">{f.nextStep}</p></>}
+                {f.relatedPolicies.length > 0 && <p className="cr-sub">Other policies involved: {f.relatedPolicies.join(', ')}</p>}
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <section className="cr-section" aria-labelledby="cr-checks">
+        <h2 id="cr-checks" className="cr-h2">Every check that ran</h2>
+        <table className="cr-table" data-testid="report-checks">
+          <thead><tr><th>Rule</th><th>Status</th><th>What it found</th></tr></thead>
+          <tbody>{r.checks.map((c) => (
+            <tr key={c.ruleId} data-status={c.status}>
+              <td><b>{c.ruleId}</b> {c.ruleName}{c.counted ? '' : <small> (found, not counted)</small>}</td>
+              <td>{c.statusWord}{c.simulated ? ' · simulated, not verified' : ''}{c.exemption ? ` · exemption: ${c.exemption}` : ''}</td>
+              <td>{c.detail}{c.notCountedReason ? ` ${c.notCountedReason}` : ''}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </section>
+
+      <section className="cr-section" aria-labelledby="cr-gaps">
+        <h2 id="cr-gaps" className="cr-h2">What ClaimTrace did not check, and why</h2>
+        {r.notChecked.length === 0 ? (
+          <p className="cr-sub" data-testid="report-no-gaps">Every check in this catalogue ran on data it could read.</p>
+        ) : (
+          <ul className="cr-gaps" data-testid="report-gaps">
+            {r.notChecked.map((g) => (
+              <li key={g.ruleId}><b>{g.ruleId} {g.ruleName}</b>: {g.statusWord.toLowerCase()}. {g.detail}</li>
+            ))}
+          </ul>
+        )}
+        <p className="cr-sub">{r.paymentNote}</p>
+      </section>
+
+      <section className="cr-section" aria-labelledby="cr-decision">
+        <h2 id="cr-decision" className="cr-h2">The decision</h2>
+        {r.decision.decided ? (
+          <dl className="cr-facts" data-testid="report-decision">
+            <div><dt>Decided by</dt><dd>{r.decision.who} ({r.decision.role})</dd></div>
+            <div><dt>Decision</dt><dd>{r.decision.action}</dd></div>
+            <div><dt>Reason given</dt><dd>{r.decision.reason}</dd></div>
+            <div><dt>When</dt><dd>{formatDateTime(r.decision.at)}</dd></div>
+            <div><dt>Evidence cited</dt><dd>{r.decision.evidenceRefs.length ? r.decision.evidenceRefs.join(', ') : 'None cited'}</dd></div>
+          </dl>
+        ) : (
+          <p className="cr-callout" data-testid="report-no-decision">
+            <ShieldQuestion size={16} aria-hidden="true" /> {r.decision.statusWord}. No person has recorded a decision on this claim yet. ClaimTrace does not decide.
+          </p>
+        )}
+      </section>
+
+      <footer className="cr-foot">
+        <p><b>ClaimTrace recommends a route. It never declines, pays, holds or releases a claim.</b> A red light means a person reviews the claim before payout; it is not a decline. The insurer's payment record and the PPR clock are never changed by ClaimTrace.</p>
+        <p className="cr-sub">Report built from stored assessment and audit records for {r.claimRef}, catalogue {r.catalogueId} v{r.catalogueVersion}, at {formatDateTime(new Date().toISOString())}.</p>
+      </footer>
+    </div>
+  );
+}
