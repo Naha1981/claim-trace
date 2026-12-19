@@ -251,6 +251,25 @@ export function factsFromPreview(c: ClaimPreviewRecord): RoutingFacts {
   };
 }
 
+/**
+ * A certifying doctor is only a cluster when the book shows more than one claim
+ * with that doctor. Without this, every claim that names a doctor would flag,
+ * which is the opposite of what the rule is for.
+ */
+export function markDoctorClusters(facts: RoutingFacts[]): RoutingFacts[] {
+  const counts = new Map<string, number>();
+  for (const f of facts) {
+    const d = f.certifier_cluster?.value;
+    if (d) counts.set(d, (counts.get(d) ?? 0) + 1);
+  }
+  return facts.map((f) => {
+    const c = f.certifier_cluster;
+    const d = c?.value;
+    if (!c || !d || (counts.get(d) ?? 0) > 1) return f;
+    return { ...f, certifier_cluster: { value: null, source: c.source, evidence_ref: c.evidence_ref } };
+  });
+}
+
 export function bookFromFacts(all: RoutingFacts[]): PolicyBook {
   return {
     source: 'insurer_record',

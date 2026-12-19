@@ -730,6 +730,8 @@ export class NahaShieldStore {
         : null,
       dispute_reason: r.dispute_reason,
       status: r.status,
+      // The columns the insurer's own file carried, kept for the routing rules.
+      ...(r.routing_source ? { routing_source: r.routing_source } : {}),
     }));
 
     // Dates can disagree with append order, so restore the order the chain links describe.
@@ -1451,6 +1453,32 @@ export class NahaShieldStore {
     return cloneCommandData(record);
   }
 
+  /**
+   * Remove claims by reference from this workspace, and nothing else. Used to
+   * clear the sample book. A reference that is not here is ignored.
+   */
+  async removeClaims(refs: string[]): Promise<number> {
+    this.assertUsable();
+    const set = new Set(refs);
+    const present = this.state.claims_preview.filter((c) => set.has(c.claim_id)).map((c) => c.claim_id);
+    if (!present.length) return 0;
+    if (this.pool) {
+      const client = await this.pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query('DELETE FROM claims_preview WHERE org_id = $1 AND claim_id = ANY($2::text[])', [DEFAULT_ORG_ID, present]);
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => undefined);
+        throw error;
+      } finally { client.release(); }
+    }
+    this.state.claims_preview = this.state.claims_preview.filter((c) => !set.has(c.claim_id));
+    await this.persistLocal();
+    await this.logAudit({ actor_role: 'insurer_admin' as RoleId, actor_id: 'sample-book', action: 'SAMPLE_BOOK_REMOVED', object_type: 'claim', object_id: 'sample-book', details: { claims: present.length, refs: present } });
+    return present.length;
+  }
+
   async addUploadedClaims(params: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; actor_role: string; actor_id: string; file_name: string }): Promise<void> {
     this.assertUsable();
     params = cloneCommandData(params);
@@ -1467,13 +1495,15 @@ export class NahaShieldStore {
               death_to_reg_days, inception_to_death_days, bi1663_box24_word_of_mouth,
               living_person_signal, dha_office_outlier, certifier_cluster_id,
               parlour_name, voluntary_parlour_elected, avs_r_status, agent_churn_flag,
-              claim_amount, has_dispute_notice, dispute_opened_at, dispute_reason, status
-            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
+              claim_amount, has_dispute_notice, dispute_opened_at, dispute_reason, status,
+              routing_source
+            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
             [clm.claim_id, DEFAULT_ORG_ID, clm.policy_ref, clm.deceased_alias, clm.submitted_at,
               clm.death_to_reg_days, clm.inception_to_death_days, clm.bi1663_box24_word_of_mouth,
               clm.living_person_signal, clm.dha_office_outlier, clm.certifier_cluster_id,
               clm.parlour_name, clm.voluntary_parlour_elected, clm.avs_r_status, clm.agent_churn_flag,
-              clm.claim_amount, clm.has_dispute_notice, clm.dispute_opened_at, clm.dispute_reason, clm.status],
+              clm.claim_amount, clm.has_dispute_notice, clm.dispute_opened_at, clm.dispute_reason, clm.status,
+              clm.routing_source ? JSON.stringify(clm.routing_source) : null],
           );
         }
         for (const l of params.ledger) {

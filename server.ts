@@ -21,6 +21,7 @@ import {leakageRoutes} from './server/retrospectiveLeakage';
 import { lookbackLabRoutes } from './server/lookbackLab';
 import {intakeRoutes} from './server/insurerIntake';
 import {uploadStoreRoutes} from './server/uploadStore';
+import {sampleBookRoutes} from './server/sampleBook';
 import {startReconciliation, ReconStore, reconciliationRoutes, freezeUploadIntake} from './server/reconciliation';
 import {authRoutes, requireAuth, attachSignedInScope, authUserOf} from './server/auth';
 import {userRateLimit} from './server/userRateLimit';
@@ -29,7 +30,7 @@ import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes,initRecoveryPersistence} from './server/recoveryApi';
 import {responseCompression} from './server/responseCompression';
 import {workspaceApiRoutes, initWorkspacePersistence, workspaceStore} from './server/workspaceApi';
-import { claimRoutingRoutes, initClaimRoutingPersistence, initClaimRoutingStore } from './server/claimRouting';
+import { claimRoutingRoutes, initClaimRoutingPersistence, initClaimRoutingStore, forgetClaims } from './server/claimRouting';
 import {agentsApiRoutes, initAgentsPersistence, roomBridgeReply} from './server/agentsApi';
 import {schedulerRoutes, startScheduler} from './server/scheduler';
 import {popiaRoutes, initPopiaPersistence} from './server/popiaApi';
@@ -426,6 +427,10 @@ async function startServer() {
   const auditJobs = historicalAuditJobs(dataPath('historical-audits.sqlite'), isolation.current);
   app.use('/api/historical-audits', auditJobs);
   const intake=intakeRoutes();
+  app.use('/api/intake',sampleBookRoutes(()=>isolation.store as any,()=>LOGIN_ON,(refs)=>{
+    // The sample book is gone: drop its assessments and reviews too, so no tile stays open for a claim that no longer exists.
+    try { forgetClaims(isolation.current(), refs); } catch { /* routing state is rebuilt on the next read */ }
+  }));
   app.use('/api/intake',uploadStoreRoutes(()=>isolation.store as any,()=>LOGIN_ON,async(who,u)=>{
     const frozen=await freezeUploadIntake(reconStore,who,u,recon.unavailable);
     // Party cards are extra: a failure never fails the upload or its snapshot.
