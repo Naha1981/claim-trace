@@ -1533,128 +1533,170 @@ export class NahaShieldStore {
     attachment_meta?: EvidenceItemRecord['attachment_meta'];
     /** Retained original document bytes, hash-checked before storage. */
     original_bytes?: Uint8Array;
-  }): Promise<EvidenceItemRecord> {
+    /**
+     * Vault routes only (CT-UX-006). Checked inside the evidence lock, so concurrent repeats are safe:
+     * the same key with the same fingerprint returns the record already sealed (marked replayed);
+     * the same key with a different fingerprint, or the same content already sealed to the same
+     * claim, is refused and nothing is written. The key is stored as a SHA-256 only.
+     */
+    request?: { key_sha256: string | null; fingerprint: string; content_key: string; claim_binding: { claim_id: string; policy_ref: string | null } };
+  }): Promise<EvidenceItemRecord & { replayed?: true }> {
     this.assertUsable();
     params = cloneCommandData(params);
     const release = await this.evidenceTurn();
     try {
-      if (!params.evidence_tag || !VALID_EVIDENCE_TAGS.has(params.evidence_tag)) {
-        throw new Error('Mandatory evidence_tag missing or invalid');
-      }
-      if (this.state.tamper_backup_items !== null) {
-        throw new Error(
-          'Vault integrity failed closed: restore verified chain before appending new evidence',
-        );
-      }
-      // WORM guard: never extend a corrupted history, even if corruption happened
-      // outside the tamper flag. Append-only holds or the write is refused.
-      if (!verifyEvidenceChain(this.state.evidence_items).valid) {
-        throw new Error(
-          'Vault integrity failed closed: chain verification failed before append',
-        );
-      }
-
-      const prev_chain_hash =
-        this.state.evidence_items.length > 0
-          ? this.state.evidence_items[this.state.evidence_items.length - 1]
-              .chain_hash
-          : GENESIS_CHAIN_HASH;
-
-      const evidence_id = `EVD-${String(this.state.evidence_items.length + 1).padStart(4, '0')}`;
-      const created_at = new Date().toISOString();
-      const sha256_content = computeContentHash(params.content_summary);
-      const chain_hash = computeChainHash({
-        prev_chain_hash,
-        sha256_content,
-        evidence_id,
-        org_id: this.state.org_id,
-        case_ref: params.case_ref,
-        evidence_tag: params.evidence_tag,
-        uploader_id: params.uploader_id,
-        created_at,
-      });
-
-      if (params.attachment_meta && params.original_bytes) {
-        this.originals.put(this.workspaceId, params.attachment_meta.binary_sha256, params.original_bytes);
-      }
-      const originalStored = Boolean(params.attachment_meta && params.original_bytes);
-
-      const item: EvidenceItemRecord = {
-        evidence_id,
-        org_id: this.state.org_id,
-        case_ref: params.case_ref,
-        title: params.title,
-        content_summary: params.content_summary,
-        evidence_tag: params.evidence_tag,
-        source_adapter: params.source_adapter,
-        sha256_content,
-        prev_chain_hash,
-        chain_hash,
-        uploader_id: params.uploader_id,
-        access_authority: params.access_authority,
-        custody_log: [
-          {
-            actor: params.uploader_id,
-            action: params.attachment_meta
-              ? `SEALED_INGESTED_${params.attachment_meta.capture_mode.toUpperCase()}`
-              : 'SEALED_APPEND_ONLY',
-            ts: created_at,
-          },
-        ],
-        created_at,
-        ...(params.attachment_meta
-          ? { attachment_meta: params.attachment_meta }
-          : {}),
-        ...(originalStored ? { original_stored: true } : {}),
-      };
-
-      if (this.pool) {
-        await this.pool.query(
-          `INSERT INTO evidence_items (
-            evidence_id, org_id, case_ref, title, content_summary, evidence_tag,
-            source_adapter, sha256_content, prev_chain_hash, chain_hash,
-            uploader_id, access_authority, custody_log, created_at,
-            attachment_meta, original_stored
-          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15::jsonb,$16)`,
-          [
-            item.evidence_id,
-            item.org_id,
-            item.case_ref,
-            item.title,
-            item.content_summary,
-            item.evidence_tag,
-            item.source_adapter,
-            item.sha256_content,
-            item.prev_chain_hash,
-            item.chain_hash,
-            item.uploader_id,
-            item.access_authority,
-            JSON.stringify(item.custody_log),
-            item.created_at,
-            JSON.stringify(item.attachment_meta ?? null),
-            item.original_stored === true,
-          ],
-        );
-      }
-
-      this.state.evidence_items = [...this.state.evidence_items, item];
-      await this.persistLocal();
-      await this.logAudit({
-        actor_role: params.actor_role,
-        actor_id: params.uploader_id,
-        action: 'EVIDENCE_APPENDED',
-        object_type: 'evidence_item',
-        object_id: item.evidence_id,
-        details: {
-          case_ref: item.case_ref,
-          evidence_tag: item.evidence_tag,
-          chain_hash: item.chain_hash,
-        },
-      });
-      return cloneCommandData(item);
+      // CT-UX-006: a repeat of the same request returns the record already sealed; nothing is written twice.
+      const replay = params.request ? this.evidenceReplayFor(params.case_ref, params.request) : null;
+      const item = replay ?? await this.sealEvidenceLocked(params);
+      return cloneCommandData(replay ? { ...item, replayed: true as const } : item);
     } finally {
       release();
     }
+  }
+
+  /** Caller holds the evidence lock. Returns the prior record for a true repeat; throws on a reused key or duplicate content. */
+  private evidenceReplayFor(case_ref: string, req: NonNullable<Parameters<NahaShieldStore['appendEvidence']>[0]['request']>): EvidenceItemRecord | null {
+    const sealed = this.state.evidence_items;
+    if (req.key_sha256) {
+      const prior = sealed.find((e) => e.custody_log[0]?.request_key === req.key_sha256);
+      if (prior) {
+        if (prior.custody_log[0].request_fingerprint !== req.fingerprint) {
+          throw Object.assign(new Error('This request key was already used for different evidence. Nothing was sealed.'), { code: 'IDEMPOTENCY_CONFLICT', status: 409 });
+        }
+        return prior;
+      }
+    }
+    const same = sealed.find((e) => e.case_ref === case_ref && (
+      e.custody_log[0]?.content_key === req.content_key ||
+      (e.attachment_meta?.binary_sha256 ? `bin:${e.attachment_meta.binary_sha256}` : `sum:${e.sha256_content}`) === req.content_key));
+    if (same) {
+      throw Object.assign(new Error(`This evidence is already sealed to ${case_ref} as ${same.evidence_id}. Nothing new was sealed.`), { code: 'DUPLICATE_EVIDENCE', status: 409, evidence_id: same.evidence_id });
+    }
+    return null;
+  }
+
+  /** Caller holds the evidence lock and has already run the repeat checks. */
+  private async sealEvidenceLocked(params: Parameters<NahaShieldStore['appendEvidence']>[0]): Promise<EvidenceItemRecord> {
+    if (!params.evidence_tag || !VALID_EVIDENCE_TAGS.has(params.evidence_tag)) {
+      throw new Error('Mandatory evidence_tag missing or invalid');
+    }
+    if (this.state.tamper_backup_items !== null) {
+      throw new Error(
+        'Vault integrity failed closed: restore verified chain before appending new evidence',
+      );
+    }
+    // WORM guard: never extend a corrupted history, even if corruption happened
+    // outside the tamper flag. Append-only holds or the write is refused.
+    if (!verifyEvidenceChain(this.state.evidence_items).valid) {
+      throw new Error(
+        'Vault integrity failed closed: chain verification failed before append',
+      );
+    }
+
+    const prev_chain_hash =
+      this.state.evidence_items.length > 0
+        ? this.state.evidence_items[this.state.evidence_items.length - 1]
+            .chain_hash
+        : GENESIS_CHAIN_HASH;
+
+    const evidence_id = `EVD-${String(this.state.evidence_items.length + 1).padStart(4, '0')}`;
+    const created_at = new Date().toISOString();
+    const sha256_content = computeContentHash(params.content_summary);
+    const chain_hash = computeChainHash({
+      prev_chain_hash,
+      sha256_content,
+      evidence_id,
+      org_id: this.state.org_id,
+      case_ref: params.case_ref,
+      evidence_tag: params.evidence_tag,
+      uploader_id: params.uploader_id,
+      created_at,
+    });
+
+    if (params.attachment_meta && params.original_bytes) {
+      this.originals.put(this.workspaceId, params.attachment_meta.binary_sha256, params.original_bytes);
+    }
+    const originalStored = Boolean(params.attachment_meta && params.original_bytes);
+
+    const item: EvidenceItemRecord = {
+      evidence_id,
+      org_id: this.state.org_id,
+      case_ref: params.case_ref,
+      title: params.title,
+      content_summary: params.content_summary,
+      evidence_tag: params.evidence_tag,
+      source_adapter: params.source_adapter,
+      sha256_content,
+      prev_chain_hash,
+      chain_hash,
+      uploader_id: params.uploader_id,
+      access_authority: params.access_authority,
+      custody_log: [
+        {
+          actor: params.uploader_id,
+          action: params.attachment_meta
+            ? `SEALED_INGESTED_${params.attachment_meta.capture_mode.toUpperCase()}`
+            : 'SEALED_APPEND_ONLY',
+          ts: created_at,
+          ...(params.request ? {
+            claim_binding: { ...params.request.claim_binding, workspace_id: this.workspaceId, method: 'server_resolved_from_own_claims_book' },
+            content_key: params.request.content_key,
+            request_fingerprint: params.request.fingerprint,
+            ...(params.request.key_sha256 ? { request_key: params.request.key_sha256 } : {}),
+          } : {}),
+        },
+      ],
+      created_at,
+      ...(params.attachment_meta
+        ? { attachment_meta: params.attachment_meta }
+        : {}),
+      ...(originalStored ? { original_stored: true } : {}),
+    };
+
+    if (this.pool) {
+      await this.pool.query(
+        `INSERT INTO evidence_items (
+          evidence_id, org_id, case_ref, title, content_summary, evidence_tag,
+          source_adapter, sha256_content, prev_chain_hash, chain_hash,
+          uploader_id, access_authority, custody_log, created_at,
+          attachment_meta, original_stored
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15::jsonb,$16)`,
+        [
+          item.evidence_id,
+          item.org_id,
+          item.case_ref,
+          item.title,
+          item.content_summary,
+          item.evidence_tag,
+          item.source_adapter,
+          item.sha256_content,
+          item.prev_chain_hash,
+          item.chain_hash,
+          item.uploader_id,
+          item.access_authority,
+          JSON.stringify(item.custody_log),
+          item.created_at,
+          JSON.stringify(item.attachment_meta ?? null),
+          item.original_stored === true,
+        ],
+      );
+    }
+
+    this.state.evidence_items = [...this.state.evidence_items, item];
+    await this.persistLocal();
+    await this.logAudit({
+      actor_role: params.actor_role,
+      actor_id: params.uploader_id,
+      action: 'EVIDENCE_APPENDED',
+      object_type: 'evidence_item',
+      object_id: item.evidence_id,
+      details: {
+        case_ref: item.case_ref,
+        evidence_tag: item.evidence_tag,
+        chain_hash: item.chain_hash,
+      },
+    });
+    return item;
   }
 
   async simulateTamperAttack(actor_role: RoleId, actor_id: string) {

@@ -12,6 +12,7 @@ import { WorkspaceFindingReviewDesk } from './WorkspaceFindingReviewDesk';
 // only, two weights, three text colours; tabs scroll horizontally on phone.
 import { InlineNavLink } from './InlineNavLink';
 import { EvidenceReadTrail } from './EvidenceReadTrail';
+import { openWithClaim } from '../lib/reconClient';
 import React from 'react';
 import { ClaimRouteVerdict } from './routing/ClaimRouting';
 import type {
@@ -549,7 +550,7 @@ export const CaseWorkspaceView: React.FC<{
             <WorkspaceFindingReviewDesk key={`${activeRole}:${claim.claim_id}`} role={activeRole} />
             <ul className="space-y-2">
               {docRecords.map((r) => <Record key={r.id} record={r} />)}
-              <li className="text-xs text-slate-400 pt-1">Full custody history: <InlineNavLink onClick={() => onNavigate('/vault')}>open the evidence vault</InlineNavLink>. {evidenceItems.length} evidence items sit in this sample workspace.</li>
+              <li className="text-xs text-slate-400 pt-1">Full custody history: <InlineNavLink onClick={() => openWithClaim('/vault', claim.claim_id)}>open the evidence vault for {claim.claim_id}</InlineNavLink>. {evidenceItems.length} evidence items sit in this sample workspace.</li>
             </ul>
           </div>
         )}

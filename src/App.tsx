@@ -383,6 +383,7 @@ export default function App() {
           tamperSimulated={data.tamper_simulated}
           activeRole={activeRole}
           onRefresh={() => loadState(activeRole)}
+          claims={data.claims_preview}
         />
       )}
 

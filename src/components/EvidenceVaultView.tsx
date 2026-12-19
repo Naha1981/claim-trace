@@ -12,6 +12,7 @@ import type {
 import { formatDateTime, apiFetch, shortHash } from '../utils/format';
 import { EvidenceIngestion } from './EvidenceIngestion';
 import { friendlyMessage, safeErrorText } from '../lib/friendlyError';
+import { useDataMode } from '../lib/uiSettings';
 
 interface EvidenceVaultViewProps {
   items: EvidenceItemRecord[];
@@ -19,6 +20,20 @@ interface EvidenceVaultViewProps {
   tamperSimulated: boolean;
   activeRole: RoleId;
   onRefresh: () => Promise<void>;
+  /** The signed-in organisation's own claims (CT-UX-006): evidence can only be sealed to one of these. */
+  claims: Array<{ claim_id: string }>;
+}
+
+/** The claim named in the address (?claim=), when it is one of this organisation's claims. */
+function claimFromAddress(ids: string[]): string {
+  try {
+    const c = new URLSearchParams(window.location.search).get('claim') ?? '';
+    return ids.includes(c) ? c : '';
+  } catch { return ''; }
+}
+
+function newRequestKey(): string {
+  try { return crypto.randomUUID(); } catch { return `k-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
 }
 
 const EVIDENCE_TAGS: EvidenceTag[] = [
@@ -35,9 +50,20 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   tamperSimulated,
   activeRole,
   onRefresh,
+  claims,
 }) => {
+  const insurerData = useDataMode() === 'insurer';
+  const claimIds = React.useMemo(() => claims.map((c) => c.claim_id), [claims]);
   const [caseFilter, setCaseFilter] = React.useState('ALL');
-  const [caseRef, setCaseRef] = React.useState('SYN-RC-004');
+  // CT-UX-006: one claim for the whole page, chosen by the person or taken from the address.
+  // No default claim: a sample reference used to be prefilled and evidence was sealed to it.
+  const [claimId, setClaimId] = React.useState(() => claimFromAddress(claimIds));
+  React.useEffect(() => {
+    if (claimId && !claimIds.includes(claimId)) setClaimId('');
+    else if (!claimId) { const fromAddress = claimFromAddress(claimIds); if (fromAddress) setClaimId(fromAddress); }
+  }, [claimIds, claimId]);
+  const [manualKey, setManualKey] = React.useState(newRequestKey);
+  const [demoResult, setDemoResult] = React.useState<VaultVerificationResult | null>(null);
   const [title, setTitle] = React.useState('');
   const [summary, setSummary] = React.useState('');
   const [evidenceTag, setEvidenceTag] = React.useState<EvidenceTag | ''>('');
@@ -107,10 +133,11 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
     setBusy(true);
     setActionError(null);
     try {
-      await apiFetch('/api/vault/simulate-tamper', activeRole, {
+      // The server runs the demonstration on a disposable copy; the stored vault does not change.
+      const res = await apiFetch<{ verification: VaultVerificationResult }>('/api/vault/simulate-tamper', activeRole, {
         method: 'POST',
       });
-      await onRefresh();
+      setDemoResult(res.verification);
     } catch (err) {
       setActionError(safeErrorText(err, 'That did not run. Try again.'));
     } finally {
@@ -144,12 +171,17 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
       setFormError('Title and evidentiary summary are required.');
       return;
     }
+    if (!claimId || !claimIds.includes(claimId)) {
+      setFormError('Choose the claim this evidence belongs to first. Nothing was sealed.');
+      return;
+    }
     setBusy(true);
     try {
       await apiFetch('/api/vault/evidence', activeRole, {
         method: 'POST',
+        headers: { 'Idempotency-Key': manualKey },
         body: JSON.stringify({
-          case_ref: caseRef,
+          case_ref: claimId,
           title,
           content_summary: summary,
           evidence_tag: evidenceTag,
@@ -159,6 +191,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
       setTitle('');
       setSummary('');
       setEvidenceTag('');
+      setManualKey(newRequestKey());
       await onRefresh();
     } catch (err) {
       setFormError(
@@ -191,7 +224,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
             <ShieldCheck className="w-3.5 h-3.5" />
             Run Tamper Check
           </button>
-          {!tamperSimulated ? (
+          {insurerData ? null : !tamperSimulated ? (
             <button
               type="button"
               disabled={busy}
@@ -216,6 +249,11 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
       </div>
 
       {actionError && <p role="alert" data-testid="vault-action-error" className="text-sm text-amber-200 px-1">{actionError}</p>}
+      {demoResult && (
+        <p role="status" data-testid="vault-demo-result" className="text-sm text-slate-300 px-1">
+          Demonstration on a copy: {demoResult.valid ? 'no change detected.' : `change detected at ${demoResult.failed_evidence_id}.`} The stored vault was not changed.
+        </p>
+      )}
 
       {/* Live Hash Chain Verification Status Banner */}
       <div
@@ -256,11 +294,32 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
         </div>
       </div>
 
+      {/* CT-UX-006: one claim for both forms below. */}
+      <div className="rounded-md border border-slate-700 bg-slate-900 p-4 space-y-2" data-testid="vault-claim-picker">
+        <label htmlFor="vault-claim" className="block text-sm font-semibold text-slate-100">Claim this evidence belongs to</label>
+        <select
+          id="vault-claim"
+          value={claimId}
+          onChange={(e) => setClaimId(e.target.value)}
+          className="w-full sm:w-80 bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white font-mono"
+        >
+          <option value="">Choose a claim</option>
+          {claimIds.map((id) => <option key={id} value={id}>{id}</option>)}
+        </select>
+        <p className="text-xs text-slate-400">
+          {claimIds.length === 0
+            ? 'There are no claims in your claims book yet, so nothing can be sealed. Add claims first.'
+            : 'Everything you seal on this page goes to this claim only. The server checks it belongs to your organisation.'}
+        </p>
+      </div>
+
       {/* Secure Document & Camera Capture Ingestion */}
       <EvidenceIngestion
         activeRole={activeRole}
         tamperSimulated={tamperSimulated}
-        defaultCaseRef={caseRef}
+        claimId={claimId}
+        claimIds={claimIds}
+        onChooseClaim={setClaimId}
         onIngested={onRefresh}
       />
 
@@ -279,15 +338,10 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
 
           <div className="space-y-3 text-xs">
             <div>
-              <label htmlFor="ev-case" className="block text-slate-400 mb-1">
-                Case / Policy Reference
-              </label>
-              <input
-                id="ev-case"
-                value={caseRef}
-                onChange={(e) => setCaseRef(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white font-mono"
-              />
+              <p className="block text-slate-400 mb-1">Claim</p>
+              <p id="ev-case" data-testid="manual-bound-claim" className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white font-mono">
+                {claimId || 'Choose a claim above'}
+              </p>
             </div>
 
             <div>
@@ -359,7 +413,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
 
           <button
             type="submit"
-            disabled={busy || tamperSimulated}
+            disabled={busy || tamperSimulated || !claimId}
             className="w-full py-2 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold transition-colors"
           >
             Append & Compute SHA-256 Chain
