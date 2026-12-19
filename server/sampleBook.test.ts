@@ -186,3 +186,40 @@ test('a signed-out caller cannot load the sample book', async () => {
     assert.equal(store.state.claims_preview.length, 0, 'nothing was written');
   } finally { srv.close(); }
 });
+
+test('a real claim whose reference matches the SAMPLE- pattern survives removing the sample book', async () => {
+  // The insurer's own claim, deliberately named to look like a sample one. It
+  // carries no sample provenance, so the sample book must never delete it.
+  const real: ClaimPreviewRecord = {
+    claim_id: 'SAMPLE-99', policy_ref: 'POL-REAL-1', deceased_alias: 'A Real Person', submitted_at: NOW,
+    death_to_reg_days: 0, inception_to_death_days: 0, bi1663_box24_word_of_mouth: false, living_person_signal: false,
+    dha_office_outlier: false, certifier_cluster_id: null, parlour_name: 'Real Parlour', voluntary_parlour_elected: false,
+    avs_r_status: 'UNVERIFIED', agent_churn_flag: false, claim_amount: 12_345, has_dispute_notice: false,
+    dispute_opened_at: null, dispute_reason: null, status: 'UPLOADED_SAMPLE',
+    routing_source: { product_code: 'SYN-FUN-STD', cause_of_death: 'Natural causes', bank_account: '62000123456', phone: '0821119999', beneficiary_name: 'Real Beneficiary', claim_date: '2026-06-01', policy_inception_date: '2022-01-01', death_registered_date: '2026-06-04', informant: 'Medical practitioner', document_ref: 'DOC-REAL-1' },
+  };
+  assert.equal(real.sample_book, undefined, 'the imported claim carries no sample provenance');
+
+  const h = await routeHarness([real]);
+  try {
+    const load = await h.call('POST');
+    assert.equal(load.body.added, 12);
+    assert.equal(h.store.state.claims_preview.length, 13);
+    assert.equal(h.store.state.claims_preview.filter((c) => c.sample_book === true).length, 12);
+
+    const del = await h.call('DELETE');
+    assert.equal(del.body.removed, 12);
+    assert.deepEqual(h.store.state.claims_preview.map((c) => c.claim_id), ['SAMPLE-99'], 'the real claim is still there');
+    assert.equal(h.store.state.claims_preview[0].deceased_alias, 'A Real Person');
+    assert.equal(h.store.state.claims_preview[0].claim_amount, 12_345);
+    assert.deepEqual(h.removed[0].sort(), SAMPLE_REFS.slice().sort());
+
+    const again = await h.call('POST');
+    assert.equal(again.body.added, 12);
+    assert.equal(h.store.state.claims_preview.length, 13);
+  } finally { h.close(); }
+});
+
+test('the sample rows themselves carry the provenance flag', () => {
+  for (const c of sampleBook(NOW)) assert.equal(c.sample_book, true, `${c.claim_id} is marked as sample data`);
+});

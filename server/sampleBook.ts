@@ -119,6 +119,9 @@ export function sampleBook(nowIso: string): ClaimPreviewRecord[] {
       dispute_opened_at: null,
       dispute_reason: null,
       status: 'SAMPLE_BOOK',
+      // Provenance: this row is ClaimTrace's own sample data. The sample book is
+      // cleared by this flag and never by the reference string.
+      sample_book: true,
       routing_source: { ...s.routing },
     } as ClaimPreviewRecord;
   });
@@ -144,8 +147,10 @@ export function sampleBookRoutes(getStore: () => StoreLike, loginOn: () => boole
     try {
       const user = caller(req, res, loginOn); if (!user) return;
       const store = getStore();
-      const present = new Set(store.getSnapshot().claims_preview.map((c) => c.claim_id));
-      const missing = sampleBook(new Date().toISOString()).filter((c) => !present.has(c.claim_id));
+      const snapshot = store.getSnapshot().claims_preview;
+      const present = new Set(snapshot.map((c) => c.claim_id));
+      const alreadySeeded = new Set(snapshot.filter((c) => c.sample_book === true).map((c) => c.claim_id));
+      const missing = sampleBook(new Date().toISOString()).filter((c) => !alreadySeeded.has(c.claim_id) && !present.has(c.claim_id));
       if (!missing.length) {
         res.json({ ok: true, added: 0, already_loaded: true, claims: SAMPLE_REFS, note: 'The sample book is already in this workspace. Nothing was added twice.' });
         return;
@@ -161,7 +166,9 @@ export function sampleBookRoutes(getStore: () => StoreLike, loginOn: () => boole
     try {
       const user = caller(req, res, loginOn); if (!user) return;
       const store = getStore();
-      const present = store.getSnapshot().claims_preview.map((c) => c.claim_id).filter(isSampleRef);
+      // Only rows ClaimTrace itself created as sample data. A claim from the
+      // insurer's own file is never named here, whatever its reference looks like.
+      const present = store.getSnapshot().claims_preview.filter((c) => c.sample_book === true).map((c) => c.claim_id);
       if (!present.length) { res.json({ ok: true, removed: 0, note: 'There is no sample book in this workspace.' }); return; }
       if (!store.removeClaims) { res.status(503).json({ error: 'This server cannot remove claims, so the sample book cannot be cleared here.', code: 'REMOVE_UNAVAILABLE' }); return; }
       const removed = await store.removeClaims(present);
