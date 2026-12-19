@@ -12,6 +12,7 @@ export type NavRoute =
   | '/document-studio'
   | '/document-intelligence'
   | '/needs-ok'
+  | '/claim-report'
   | '/case-workspace'
   | '/finding-reviews'
   | '/forensic-desk'
@@ -86,6 +87,7 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/intake' },
   { route: '/ops' },
   { route: '/needs-ok' },
+  { route: '/claim-report' },
   { route: '/case-workspace' },
   { route: '/finding-reviews' },
   { route: '/forensic-desk' },
