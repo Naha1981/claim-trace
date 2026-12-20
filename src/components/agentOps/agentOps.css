@@ -220,3 +220,16 @@
 .as-top-actions .as-link { white-space: nowrap; }
 
 .omb-run-state { display: inline-flex; margin-top: 5px; color: var(--ct-muted); font-size: var(--ct-text-xs); font-weight: 650; }
+
+.omb-conversations { display: grid; gap: 7px; padding-top: var(--ct-space-3); border-top: 1px solid var(--ct-rule); }
+.omb-conversations-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.omb-conversations-head h3 { margin: 0; color: var(--ct-muted); font-size: var(--ct-text-xs); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.omb-new-conversation { display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; border: 1px solid var(--ct-rule); border-radius: var(--ct-radius); background: var(--ct-surface); color: var(--ct-primary); font: inherit; font-size: var(--ct-text-xs); font-weight: 650; cursor: pointer; }
+.omb-new-conversation:disabled { opacity: .5; cursor: not-allowed; }
+.omb-conversations ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; max-height: 220px; overflow-y: auto; }
+.omb-conversation-choice { display: grid; width: 100%; gap: 2px; padding: 7px 8px; border: 1px solid transparent; border-radius: var(--ct-radius); background: transparent; color: var(--ct-ink); text-align: left; cursor: pointer; }
+.omb-conversation-choice:hover { background: var(--ct-hover-wash); }
+.omb-conversation-choice[aria-pressed="true"] { border-color: var(--ct-rule); background: var(--ct-surface); }
+.omb-conversation-choice:disabled { opacity: .5; cursor: not-allowed; }
+.omb-conversation-choice span { overflow: hidden; font-size: var(--ct-text-xs); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.omb-conversation-choice small { color: var(--ct-muted); font-size: 10px; }
