@@ -172,7 +172,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
       <section aria-label="Claims portfolio metrics" className="ct-kpis">
         <article><span>In review</span><strong className="ct-money">{claims.length}</strong></article>
         <article><span>Selected claim</span><strong className="ct-money">{formatZar(selectedClaim?.claim_amount || 0)}</strong></article>
-        <article><span>Paid out</span><strong className="ct-money">R 0</strong><small>Needs sign-off</small></article>
+        <article><span>Paid out</span><strong className="ct-money">Not recorded</strong><small>No paid-out amount is supplied by this claims queue.</small></article>
       </section>
       <section className="ct-chips" aria-label="Claims by lifecycle stage" data-testid="claim-stages">
         {stageCounts.map(([st, n]) => <span key={st} className="ct-chip"><strong>{n}</strong> {plainStatus(st)}</span>)}
@@ -196,7 +196,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
           <div className="overflow-x-auto">
             <table className="ct-table">
               <thead>
-                <tr><th>Claim</th><th>Route and why</th><th>Deadline</th><th>Signals</th><th>Bank check</th><th className="text-right">Amount</th><th>Status</th></tr>
+                <tr><th>Claim</th><th>Route and why</th><th>Deadline</th><th>Risk signals</th><th>Verification</th><th>Bank check</th><th className="text-right">Amount</th><th>Status</th></tr>
               </thead>
               <tbody>
                 {claimQueue.rows.map((clm) => {
@@ -204,6 +204,12 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
                   const selected = selectedClaim?.claim_id === clm.claim_id;
                   const late = timer.initial_breached || timer.dispute_breached;
                   const route = routing.byClaim.get(clm.claim_id);
+                  const serverSignalCount = (route?.counted_hard.length ?? 0) + (route?.counted_soft.length ?? 0);
+                  const verificationState = !route
+                    ? 'Unavailable'
+                    : route.completeness === 'not_fully_assessed'
+                      ? 'Not fully assessed'
+                      : 'Assessment complete';
                   const signals = [
                     clm.living_person_signal && { t: 'Person may be alive', tone: 'is-warn' },
                     clm.bi1663_box24_word_of_mouth && { t: 'Death reported by word of mouth', tone: 'is-warn' },
@@ -225,7 +231,16 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
                         <div className="ct-sub">Due {formatDate(timer.dispute_deadline_iso || timer.initial_deadline_iso)}</div>
                       </td>
                       <td>
-                        {signals.length ? <div className="ct-tags">{signals.map((x) => <span key={x.t} className={`ct-tag ${x.tone}`}>{x.t}</span>)}</div> : <span className="ct-sub">None</span>}
+                        {signals.length > 0
+                          ? <div className="ct-tags">{signals.map((x) => <span key={x.t} className={`ct-tag ${x.tone}`}>{x.t}</span>)}{serverSignalCount > signals.length && <span className="ct-tag is-info">{serverSignalCount} configured signals</span>}</div>
+                          : route && serverSignalCount > 0
+                            ? <span className="ct-tag is-warn">{serverSignalCount} configured signals</span>
+                            : route?.completeness === 'complete'
+                              ? <span className="ct-sub">No configured signals</span>
+                              : <span className="ct-sub">Not available</span>}
+                      </td>
+                      <td>
+                        <span className={`ct-pill ${verificationState === 'Assessment complete' ? 'is-ok' : verificationState === 'Not fully assessed' ? 'is-warn' : 'is-muted'}`} data-testid="claim-verification-state">{verificationState}</span>
                       </td>
                       <td>
                         <span className={`gl-pill ${clm.avs_r_status === 'MISMATCH' ? 'is-red' : clm.avs_r_status === 'MATCHED' ? 'is-green' : 'is-amber'}`} title="Simulated bank check: never verified and never counted in the route">{plainBankCheck(clm.avs_r_status)}</span>
