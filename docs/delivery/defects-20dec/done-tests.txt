@@ -1,0 +1,28 @@
+SIGNED OUT tiles: {"red":{"count":"7","value":"R 290 000","label":"Urgent pre-payout review / RED"},"not_assessed":{"count":"7","value":"R 320 000","label":"Verification needed / NOT FULLY ASSESSED"},"amber":{"count":"7","value":"R 612 000","label":"Post-pay leads / AMBER"},"green":{"count":"1","value":"R 26 000","label":"Normal claims process / GREEN"}}
+SIGNED OUT header line: DAILY OPERATIONS | 
+SIGNED OUT sign-in line visible on Daily Triage: 0
+SIGNED OUT counts add up to: 22
+SIGNED OUT layout: tiles above Needs your OK
+SIGNED OUT /claims: routing-sign-in line 1, scenario panel 0, route strip 0
+SIGNED IN (claims manager) tiles: {"red":"7 R 290 000","not_assessed":"7 R 320 000","amber":"7 R 612 000","green":"1 R 26 000"}
+Same as signed out: true
+QUEUE → CASE WORKSPACE:
+  SYN-TL-01: url ok, heading "SYN-TL-01", light "GREEN", not-available 0
+  SYN-TL-02: url ok, heading "SYN-TL-02", light "AMBER", not-available 0
+  SYN-TL-03: url ok, heading "SYN-TL-03", light "AMBER", not-available 0
+  SYN-TL-04: url ok, heading "SYN-TL-04", light "RED", not-available 0
+  SYN-TL-05: url ok, heading "SYN-TL-05", light "RED", not-available 0
+  SYN-TL-06: url ok, heading "SYN-TL-06", light "RED", not-available 0
+  SYN-TL-07: url ok, heading "SYN-TL-07", light "AMBER", not-available 0
+  SYN-TL-08: url ok, heading "SYN-TL-08", light "NOT FULLY ASSESSED", not-available 0
+  SYN-TL-09: url ok, heading "SYN-TL-09", light "RED", not-available 0
+  SYN-TL-10: url ok, heading "SYN-TL-10", light "RED", not-available 0
+  SYN-TL-11: url ok, heading "SYN-TL-11", light "RED", not-available 0
+  SYN-TL-12: url ok, heading "SYN-TL-12", light "NOT FULLY ASSESSED", not-available 0
+DIRECT /case-workspace?claim=SYN-TL-04: opened, "Claim not available" count 0
+H-01 EVIDENCE: section count 7; masked account cell(s) ["•••• 9201"]
+H-01 EVIDENCE: dialog open; headings ["1\nWhy it was flagged","2\nThe document itself","3\nCross-claim matches (1)","4\nVerification results","5\nPeople and providers","6\nDocument forensics","7\nStatus, notes, outcome and audit"]
+H-01 EVIDENCE: masked account '•••• 9201' shown: true; closing line shown: true
+SYN-CLM-001 still opens the normal case workspace (rule-hits present): 1
+SYN-TL-99 (not listed): "Claim not available" shown
+Page errors: none

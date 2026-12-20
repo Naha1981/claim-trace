@@ -109,7 +109,9 @@ test('Claim routing: each light shows its message, the detail discloses reasons 
     await expect(panel.getByTestId('route-strip').getByText(msg).first()).toBeVisible();
     expect(Number(await panel.getByTestId(`route-count-${l}`).innerText())).toBeGreaterThan(0);
   }
-  await panel.getByRole('button', { name: 'SYN-TL-04' }).click();
+  // The reference opens the claim's case workspace; clicking elsewhere on the row shows the route inline.
+  await expect(panel.getByRole('link', { name: 'SYN-TL-04', exact: true })).toHaveAttribute('href', '/case-workspace?claim=SYN-TL-04');
+  await panel.locator('tr[data-route-row]', { hasText: 'SYN-TL-04' }).locator('td').nth(1).click();
   const detail = panel.getByTestId('route-detail');
   await expect(detail.getByTestId('route-verdict')).toContainText('not a decline');
   await expect(detail.getByTestId('route-why')).not.toHaveAttribute('open', '');
@@ -117,7 +119,7 @@ test('Claim routing: each light shows its message, the detail discloses reasons 
   await expect(detail.getByTestId('route-why')).toContainText('H-01');
   await expect(detail.getByTestId('red-review')).toContainText('Required verification');
   await expect(detail).not.toContainText(/fraud-free|\bsafe\b|declined/i);
-  await panel.getByRole('button', { name: 'SYN-TL-01' }).click();
+  await panel.locator('tr[data-route-row]', { hasText: 'SYN-TL-01' }).locator('td').nth(1).click();
   await expect(panel.getByTestId('route-detail').getByTestId('route-verdict')).toContainText('No flags detected. Normal claims process continues.');
   await expect(panel.getByTestId('route-detail').getByTestId('red-review')).toHaveCount(0);
 });

@@ -363,7 +363,7 @@ async function startServer() {
   const visitorAddressLimiter=slidingLimiter({max:10,windowMs:10*60_000,maxKeys:5000});
   const visitorAddressLimit=(ip:string)=>visitorAddressLimiter.allow(ip);
   // Sample screens a signed-out visitor can read on a synthetic-data host (fictional data only).
-  const VISITOR_SAMPLE_READS=['/enterprise/state','/synthetic-graph','/insurance-team','/v1/agent-ops/overview','/v1/worked-cases','/verification-costs/overview','/verification-costs/config','/ai/regulatory-feed','/infrastructure/health'];
+  const VISITOR_SAMPLE_READS=['/v1/claim-routing/overview','/enterprise/state','/synthetic-graph','/insurance-team','/v1/agent-ops/overview','/v1/worked-cases','/verification-costs/overview','/verification-costs/config','/ai/regulatory-feed','/infrastructure/health'];
   // Public, read-only menu settings (which groups to show); mounted before sign-in checks.
   mountUiSettings(app);
   app.use('/api/auth',authRoutes(),googleAuthRoutes());

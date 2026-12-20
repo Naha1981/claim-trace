@@ -144,7 +144,7 @@ function ReportAnswers({ report: r }: { report: ClaimReport }) {
   );
 }
 
-export function ClaimReportBody({ report: r, onBack, onOpenCase, onOpenEvidence }: { report: ClaimReport; onBack: () => void; onOpenCase: () => void; onOpenEvidence?: (ruleId: string) => void }) {
+export function ClaimReportBody({ report: r, onBack, onOpenCase, onOpenEvidence }: { report: ClaimReport; onBack: () => void; /** Absent inside the case workspace itself. */ onOpenCase?: () => void; onOpenEvidence?: (ruleId: string) => void }) {
   const evidenceButton = (ruleId: string) => (onOpenEvidence && EVIDENCE_PANEL_RULES.includes(ruleId) ? (
     <button type="button" className="fe-evidence-btn" onClick={() => onOpenEvidence(ruleId)} data-testid={`open-evidence-${ruleId}`}>
       <FileSearch size={15} aria-hidden="true" />Open supporting evidence
@@ -157,7 +157,7 @@ export function ClaimReportBody({ report: r, onBack, onOpenCase, onOpenEvidence 
       <div className="cr-tools">
         <a className="cr-back" href="/" onClick={back}><ArrowLeft size={15} aria-hidden="true" />Back to Daily Triage</a>
         <div className="cr-tool-actions">
-          <button type="button" className="cr-open-case" onClick={onOpenCase}>Open this case <ArrowRight size={15} aria-hidden="true" /></button>
+          {onOpenCase && <button type="button" className="cr-open-case" onClick={onOpenCase}>Open this case <ArrowRight size={15} aria-hidden="true" /></button>}
           <button type="button" className="cr-print" onClick={() => window.print()}><Printer size={15} aria-hidden="true" />Print or save as PDF</button>
         </div>
       </div>

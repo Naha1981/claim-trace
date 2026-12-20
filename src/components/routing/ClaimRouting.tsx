@@ -180,7 +180,7 @@ function RecordPayment({ claim, onDone }: { claim: RoutingRow; onDone: () => voi
 }
 
 /** Level 1: light and sentence. Level 2: reasons and evidence. Level 3: the investigation view. */
-export function RouteDetail({ claimRef }: { claimRef: string }) {
+export function RouteDetail({ claimRef, inCase = false }: { claimRef: string; /** Already inside the case workspace: no link back to it. */ inCase?: boolean }) {
   const [d, setD] = React.useState<RoutingDetail | null>(null);
   const [error, setError] = React.useState('');
   const load = React.useCallback(() => { fetchRoutingDetail(claimRef).then((x) => { setD(x); setError(''); }, (e) => setError((e as Error).message)); }, [claimRef]);
@@ -228,9 +228,21 @@ export function RouteDetail({ claimRef }: { claimRef: string }) {
       </details>
       {open && <ReviewCard review={open} onDone={load} />}
       {a.light === 'amber' && !d.payment && <RecordPayment claim={d.claim} onDone={load} />}
-      <p><a className="ct-link-strong" href={`/case-workspace?claim=${encodeURIComponent(a.claim_ref)}`} data-testid="route-investigate">Open the investigation view</a></p>
+      {!inCase && <p><a className="ct-link-strong" href={`/case-workspace?claim=${encodeURIComponent(a.claim_ref)}`} data-testid="route-investigate">Open the investigation view</a></p>}
     </div>
   );
+}
+
+/** Where a claim reference in a routing table goes: that claim in the case workspace. */
+const caseHref = (ref: string) => `/case-workspace?claim=${encodeURIComponent(ref)}`;
+/** Open the case workspace in the app (no reload); a modified click keeps the browser's own behaviour. */
+function openCase(e: React.MouseEvent<HTMLAnchorElement>, ref: string) {
+  e.stopPropagation();
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+  e.preventDefault();
+  window.history.pushState({}, '', caseHref(ref));
+  window.dispatchEvent(new PopStateEvent('popstate'));
+  window.scrollTo({ top: 0 });
 }
 
 export function RoutingTable({ rows, selected, onPick }: { rows: RoutingRow[]; selected?: string | null; onPick: (ref: string) => void }) {
@@ -240,7 +252,7 @@ export function RoutingTable({ rows, selected, onPick }: { rows: RoutingRow[]; s
         <thead><tr><th>Claim</th><th>Route and why</th><th>Payment</th><th>Human review</th><th className="text-right">Amount</th></tr></thead>
         <tbody>{rows.map((r) => (
           <tr key={r.claim_ref} data-route-row={r.light} onClick={() => onPick(r.claim_ref)} className={selected === r.claim_ref ? 'is-selected' : undefined} aria-selected={selected === r.claim_ref}>
-            <td><button type="button" className="ct-link-strong" onClick={() => onPick(r.claim_ref)}>{r.claim_ref}</button><div className="ct-sub">{r.source === 'scenario_book' ? 'Scenario book' : r.policy_ref}</div></td>
+            <td><a className="ct-link-strong" href={caseHref(r.claim_ref)} onClick={(e) => openCase(e, r.claim_ref)} data-testid={`route-open-case-${r.claim_ref}`}>{r.claim_ref}</a><div className="ct-sub">{r.source === 'scenario_book' ? 'Scenario book' : r.policy_ref}</div></td>
             <td><RouteBadge light={r.light} />{r.also_check_data && <span className="gl-light gl-not_assessed gl-sm rt-also">NOT FULLY ASSESSED</span>}<div className="ct-sub">{r.line}</div></td>
             <td>{r.payment_status === 'paid' ? `Paid ${formatDateTime(r.paid_at!)}` : 'Not recorded'}</td>
             <td>{STATUS_WORD[r.human_review_status]}</td>
