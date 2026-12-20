@@ -471,7 +471,7 @@ test('audit actor is the signed-in user, journey is on the first screen, sidebar
   await page.goto('/voice', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/voice/); await expect(present.voice()).toBeVisible(); await expect(present.chat()).toHaveCount(0);
   // SIM swap & RICA is a supporting check inside Case Workspace.
-  await nav.locator('summary[title="Case Workspace"]').click();
+  await nav.locator('summary[title="Claims & Case Workspace"]').click();
   await nav.getByRole('button', { name: /SIM swap/ }).first().click();
   await expect(page).toHaveURL(/\/sim-rica/); await expect(present.voice()).toHaveCount(0); await expect(present.chat()).toHaveCount(0);
   await page.goto('/intake', { waitUntil: 'domcontentloaded' });
