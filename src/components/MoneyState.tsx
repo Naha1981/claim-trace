@@ -12,6 +12,20 @@ export const MONEY_STATES: Record<MoneyStateId, { label: string; Icon: React.Com
   cleared: { label: 'Cleared', Icon: CircleCheck },
 };
 
+/**
+ * One plain meaning per money word, shared by Daily Triage, the Overview and the
+ * savings ledger so the same word never means two things. These describe the
+ * ledger figures as the engine counts them (src/lib/engine/ledger.ts); they do
+ * not change what is counted.
+ */
+export const MONEY_MEANING = {
+  protected: 'Stopped before payout',
+  saved: 'Futile legal spend avoided',
+  recovered: 'Paid out, then got back',
+  found: 'Found in a look-back of closed, already-paid claims',
+  atRisk: 'Open red and amber claims, not yet decided',
+} as const;
+
 export function MoneyBadge({ state }: { state: MoneyStateId }) {
   const { label, Icon } = MONEY_STATES[state];
   return <span className={`ct-money-badge is-${state}`}><Icon size={14} aria-hidden="true" />{label}</span>;

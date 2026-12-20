@@ -25,7 +25,17 @@ export function exposureLine(valueCents: number | null): string {
   return valueCents === null ? 'Amount not shown for your role' : exposureText(valueCents);
 }
 
-const ACTION_ORDER: readonly RouteLight[] = ['red', 'not_assessed', 'amber', 'green'];
+// Traffic-light order (red, amber, green), then the fourth state on its own at the end, so
+// "not fully assessed" is never read as part of green or wedged between red and amber.
+export const ACTION_ORDER: readonly RouteLight[] = ['red', 'amber', 'green', 'not_assessed'];
+
+/** One word per light in the insurer's own vocabulary, beside the operational title. */
+export const TILE_CUE: Record<RouteLight, string> = {
+  red: 'Protect',
+  amber: 'Investigate',
+  green: 'Clean',
+  not_assessed: 'Verify',
+};
 
 const goLink = (onNavigate: (route: string) => void) => (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
@@ -52,7 +62,6 @@ export function TriageTileGrid({ tiles, total, onNavigate }: GridProps) {
     <section className="tri" aria-label="Daily triage" data-testid="triage-tiles">
       <header className="tri-head">
         <div>
-          <p className="tri-eyebrow">Daily operations</p>
           <h2 className="tri-h">Daily Triage</h2>
           <p className="tri-sub">{total} open claim{total === 1 ? '' : 's'} · Start with the work that needs attention. Routes are recommendations; an authorised person decides.</p>
         </div>
@@ -71,10 +80,10 @@ export function TriageTileGrid({ tiles, total, onNavigate }: GridProps) {
               onClick={(e) => go(e, t.href)}
               data-testid={`triage-tile-${light}`}
               data-count={t.count}
-              aria-label={`${copy.title} · ${ROUTE_DISPLAY[light].label}: ${t.count} claims, ${exposureLine(t.valueCents)}. Open these claims.`}
+              aria-label={`${copy.title} · ${ROUTE_DISPLAY[light].label} (${TILE_CUE[light]}): ${t.count} claims, ${exposureLine(t.valueCents)}. Open these claims.`}
             >
               <span className="tri-k"><Icon size={18} aria-hidden="true" /><strong>{copy.title}</strong></span>
-              <span className="tri-state">{ROUTE_DISPLAY[light].label}</span>
+              <span className="tri-state">{ROUTE_DISPLAY[light].label} · {TILE_CUE[light]}</span>
               <strong className="tri-n" data-testid={`triage-count-${light}`}>{t.count}</strong>
               <span className="tri-money" data-testid={`triage-value-${light}`}>{exposureLine(t.valueCents)}</span>
               <span className="tri-msg">{copy.detail}</span>

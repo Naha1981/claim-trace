@@ -172,7 +172,7 @@ html[data-theme="light"] button[class*="bg-emerald-"]:enabled:hover,html[data-th
 .today-kpi-lbl i{width:7px;height:7px;border-radius:99px;background:currentColor;display:inline-block}
 .today-kpi-num{font-size:22px;font-weight:800;letter-spacing:-.03em;margin:8px 0 4px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .today-kpi-one{font-size:10.5px;color:var(--ns-secondary);line-height:1.4}
-.today-hero [data-tone="blue"]{color:#087864}.today-hero [data-tone="green"]{color:#047857}.today-hero [data-tone="purple"]{color:#92670e}
+.today-hero [data-tone="blue"]{color:var(--ct-money-protected)}.today-hero [data-tone="green"]{color:#047857}.today-hero [data-tone="purple"]{color:#92670e}
 .today-kpi-bar{height:5px;border-radius:99px;background:var(--ns-rule);margin-top:8px;overflow:hidden}
 .today-kpi-bar i{display:block;height:100%;background:#087864;border-radius:99px}
 .today-foot{font-size:11px;color:var(--ns-secondary);margin:10px 2px 0}
@@ -230,7 +230,7 @@ html[data-theme="light"] button[class*="bg-emerald-"]:enabled:hover,html[data-th
 .dark .ns-page-note { color:#9db3c7; }
 
 /* Dark-theme AA contrast for the Today hero accents and vault strip. */
-.dark .today-hero [data-tone="blue"]{color:#34d399}
+.dark .today-hero [data-tone="blue"]{color:var(--ct-money-protected)}
 .dark .today-hero [data-tone="green"]{color:#34d399}
 .dark .today-hero [data-tone="purple"]{color:#d3b969}
 .dark .today-foot a{color:#93b8fa}

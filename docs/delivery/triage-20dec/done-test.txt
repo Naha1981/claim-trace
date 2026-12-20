@@ -1,0 +1,66 @@
+[signed out] tile order: red → amber → green → not_assessed
+[signed out] tile words: RED · Protect | AMBER · Investigate | GREEN · Clean | NOT FULLY ASSESSED · Verify
+[signed out] tiles: red 7 / R 290 000; amber 7 / R 612 000; green 1 / R 26 000; not_assessed 7 / R 320 000
+[signed out] 1440x900: four tiles end at 709px → above the fold
+[signed out] 1366x768: four tiles end at 709px → above the fold
+[signed out] 1280x720: four tiles end at 709px → above the fold
+[signed out] needs source: "Open queue
+Open claims from your claims queue, not the look-back. Sign in to see each claim’s route badge."
+[signed out]   row: none | SYN-CLM-001 POL-SYN-5101 · Person may be alive +3 ROUTE AFTER SIGN-IN Overdue Due 14 Dec 2026 R 180 000
+[signed out]   row: none | SYN-CLM-007 POL-SYN-5107 · Death reported by word of mouth +1 ROUTE AFTER SIGN-IN Overdue Due 10 Dec 2026 R 140 000
+[signed out]   row: none | SYN-CLM-004 POL-SYN-5104 · Agent pattern ROUTE AFTER SIGN-IN Overdue Due 26 Nov 2026 R 120 000
+[signed out]   row: none | SYN-CLM-002 POL-SYN-5102 · Unusual registration office +2 ROUTE AFTER SIGN-IN Overdue Due 10 Dec 2026 R 95 000
+[signed out]   row: none | SYN-CLM-009 POL-SYN-5109 · Unusual registration office ROUTE AFTER SIGN-IN Overdue Due 24 Nov 2026 R 85 000
+[signed out] at risk: R 902 000 | red link: Red 7 · R 290 000 | amber link: Amber 7 · R 612 000
+[signed out] formula: Net R 518 375 = Protected R 572 000 + Saved R 117 000 − review costs R 1 125 − legal costs R 169 500. Recovered R 201 500 is shown on its own and not added.
+[signed out] look-back: Look-back
+R 620 000
+found in closed, already-paid claims. Separate from the 22 open claims above and not in net.
+[signed out] card links: NET VALUE TO DATE → /savings-ledger ; PROTECTED → /savings-ledger ; SAVED → /savings-ledger ; RECOVERED → /recovery ; AT RISK NOW → [/claims?route=red, /claims?route=amber]
+[signed out] colours: Protected top rgb(180, 35, 24) (red tile rgb(180, 35, 24)); At risk top rgb(138, 90, 0)
+[signed out] agents badge: Advisory only · Simulated (no live external feeds)
+[signed out] sidebar: Claims & cases (tooltip "Claims & Case Workspace")
+[signed out] "Not shown" anywhere on Home: 0
+[signed in] tile order: red → amber → green → not_assessed
+[signed in] tile words: RED · Protect | AMBER · Investigate | GREEN · Clean | NOT FULLY ASSESSED · Verify
+[signed in] tiles: red 7 / R 290 000; amber 7 / R 612 000; green 1 / R 26 000; not_assessed 7 / R 320 000
+[signed in] 1440x900: four tiles end at 608px → above the fold
+[signed in] 1366x768: four tiles end at 608px → above the fold
+[signed in] 1280x720: four tiles end at 608px → above the fold
+[signed in] needs source: "Open queue
+All 10 are open claims, already counted in the 22 open claims in the tiles above. None comes from the look-back."
+[signed in]   row: amber | SYN-CLM-001 POL-SYN-5101 · Person may be alive +3 AMBER · Review after payment Overdue Due 14 Dec 2026 R 180 000
+[signed in]   row: amber | SYN-CLM-007 POL-SYN-5107 · Death reported by word of mouth +1 AMBER · Review after payment Overdue Due 10 Dec 2026 R 140 000
+[signed in]   row: amber | SYN-CLM-004 POL-SYN-5104 · Agent pattern AMBER · Review after payment Overdue Due 26 Nov 2026 R 120 000
+[signed in]   row: red | SYN-CLM-002 POL-SYN-5102 · Unusual registration office +2 Owner: Claims review team (pre-payout) RED · Human review required Overdue Due 10 Dec 2026 R 95 000
+[signed in]   row: amber | SYN-CLM-009 POL-SYN-5109 · Unusual registration office AMBER · Review after payment Overdue Due 24 Nov 2026 R 85 000
+[signed in] at risk: R 902 000 | red link: Red 7 · R 290 000 | amber link: Amber 7 · R 612 000
+[signed in] formula: Net R 518 375 = Protected R 572 000 + Saved R 117 000 − review costs R 1 125 − legal costs R 169 500. Recovered R 201 500 is shown on its own and not added.
+[signed in] look-back: Look-back
+R 620 000
+found in closed, already-paid claims. Separate from the 22 open claims above and not in net.
+[signed in] card links: NET VALUE TO DATE → /savings-ledger ; PROTECTED → /savings-ledger ; SAVED → /savings-ledger ; RECOVERED → /recovery ; AT RISK NOW → [/claims?route=red, /claims?route=amber]
+[signed in] colours: Protected top rgb(180, 35, 24) (red tile rgb(180, 35, 24)); At risk top rgb(138, 90, 0)
+[signed in] agents badge: Advisory only · Simulated (no live external feeds)
+[signed in] sidebar: Claims & cases (tooltip "Claims & Case Workspace")
+[signed in] "Not shown" anywhere on Home: 0
+[click] red tile (7) → /claims?route=red lists 7 claims; first SYN-CLM-002
+[click]   → report SYN-CLM-002 light red: "RED"
+[click]   → /case-workspace?claim=SYN-CLM-002 (case workspace; claim named on page: true; work areas shown: true; "Claim not available": 0)
+[click] amber tile (7) → /claims?route=amber lists 7 claims; first SYN-CLM-001
+[click]   → report SYN-CLM-001 light amber: "AMBER"
+[click]   → /case-workspace?claim=SYN-CLM-001 (case workspace; claim named on page: true; work areas shown: true; "Claim not available": 0)
+[click] green tile (1) → /claims?route=green lists 1 claims; first SYN-TL-01
+[click]   → report SYN-TL-01 light green: "GREEN"
+[click]   green report: "No approved rule flagged this claim. The checks below are the whole of what ran." | checks rows 12
+[click]   → /case-workspace?claim=SYN-TL-01 (routed case view; claim named on page: true; work areas shown: true; "Claim not available": 0)
+[click] not_assessed tile (7) → /claims?route=not_assessed lists 7 claims; first SYN-CLM-003
+[click]   → report SYN-CLM-003 light not_assessed: "NOT FULLY ASSESSED"
+[click]   → /case-workspace?claim=SYN-CLM-003 (case workspace; claim named on page: true; work areas shown: true; "Claim not available": 0)
+[click] SYN-TL-04 → H-01 evidence: sharing "2"; masked value shown: false
+[click] At risk "Red" link → /claims?route=red with 7 claims
+[click] Protected card → /savings-ledger (Board & Finance)
+[click] Recovered card → /recovery (Recovery)
+[ledger] reconciliation labels: Gross protected (potential + confirmed) | Less: awaiting dual sign-off | Protected: stopped before payout (net attributable, live) | Recovered: cash received, bank-reconciled | Saved: futile legal spend avoided (counted value) | Legal costs and fees spent | Would have protected (backtest only, never a live outcome) | Fee base (protected value) | Fee rate | Expected fee (base × 15%) | Previously reconciled fee | Variance to review
+[overview] Today tiles: PROTECTED R 572 000 Stopped before payout · classified by sample prevention rules | SAVED R 117 000 Futile legal spend avoided · recorded, not independently proven | RECOVERED R 201 500 Paid out, then got back · recorded bank flag and sign-offs, not bank-confirmed
+Page errors: none

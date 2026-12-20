@@ -16,6 +16,12 @@ export interface NavPage {
 export interface NavSection {
   id: SectionId;
   label: string;
+  /**
+   * Shorter words for the sidebar row only, when the full label would be cut off
+   * there. The full `label` stays the section's name everywhere else (tooltip,
+   * tab-row heading, search, contracts).
+   */
+  railLabel?: string;
   /** Where the rail item lands. */
   home: NavRoute;
   placement: 'primary' | 'footer' | 'help';
@@ -35,7 +41,7 @@ export const NAV_SECTIONS: NavSection[] = [
     { route: '/intake-snapshot', label: 'Intake snapshot', intro: 'What each claim said at first notice, field by field, sealed.' },
     { route: '/reconcile', label: 'Close & reconcile', intro: 'Record the outcome and see what intake got right and wrong.' },
   ] },
-  { id: 'case', label: 'Claims & Case Workspace', home: '/case-workspace', placement: 'primary', pages: [
+  { id: 'case', label: 'Claims & Case Workspace', railLabel: 'Claims & cases', home: '/case-workspace', placement: 'primary', pages: [
     { route: '/case-workspace', label: 'Case Workspace', intro: 'One claim, its signals, evidence, decisions and audit trail.', tab: true },
     { route: '/claim-report', label: 'Evidence report', intro: 'One claim: the triggers, evidence, innocent explanations and decision.' },
     { route: '/document-forensics', label: 'Document forensics', intro: 'Inspect source documents, extracted fields and file provenance.', tab: true },
