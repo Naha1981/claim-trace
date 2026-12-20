@@ -94,7 +94,7 @@ export const NAV_SECTIONS: NavSection[] = [
     { route: '/see-worked-case-example', label: 'Worked example', intro: 'One fictional claim, start to finish.', tab: true },
     { route: '/acceptance', label: 'Acceptance map', intro: 'Each acceptance test and where to see it.', tab: true },
     { route: '/tenant', label: 'Sample sign-in', intro: 'Try roles, sign-in security and tenants.', tab: true },
-    { route: '/voice', label: 'Voice commands', intro: 'Say or type where you want to go.', tab: true },
+    { route: '/voice', label: 'Voice commands', intro: 'Say or type where you want to go.' },
   ] },
 ];
 
@@ -102,7 +102,7 @@ export const PRIMARY_SECTIONS = NAV_SECTIONS.filter((s) => s.placement === 'prim
 export const ALL_PAGES: NavPage[] = NAV_SECTIONS.flatMap((s) => s.pages);
 
 /** Pages a person can open from the rail, a section tab or the Help menu. */
-export const MENU_PAGES: NavPage[] = NAV_SECTIONS.flatMap((s) => s.pages.filter((p) => p.tab));
+export const MENU_PAGES: NavPage[] = NAV_SECTIONS.flatMap((s) => s.pages.filter((p) => p.tab && p.route !== s.home));
 
 const ALIASES: Record<string, NavRoute> = {
   '/workforce': '/ai-agents', '/ai-ops': '/ai-agents', '/ai-chat': '/ai-agents', '/browser-agent': '/ai-agents',
