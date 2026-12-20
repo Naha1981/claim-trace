@@ -60,3 +60,16 @@ test('a selected claim remains anchored from triage through the report and human
   assert.match(review, /No other claim has been selected/);
   assert.match(review, /selectedId \? queue\.find/);
 });
+
+test('look-back results stay ahead of repeat upload controls after a file is analysed', () => {
+  const lookback = read('src/components/RetrospectiveLeakageView.tsx');
+  const renderStart = lookback.indexOf('return <div className="network-page"');
+  const resultsStart = lookback.indexOf('{data&&<>', renderStart);
+  const repeatUpload = lookback.indexOf('{data&&<details className="lb-run-another"', resultsStart);
+  assert.ok(renderStart >= 0 && resultsStart > renderStart && repeatUpload > resultsStart);
+  assert.match(lookback, /\{!data && uploadPanel\}/);
+  assert.match(lookback, /const uploadPanel = \(/);
+  assert.equal((lookback.match(/HistoricalAuditUpload onResult=\{setData\}/g) ?? []).length, 1);
+  const styles = read('src/unify.css');
+  assert.match(styles, /\.lb-run-another[\s\S]*?background:\s*var\(--ct-surface\)/);
+});
