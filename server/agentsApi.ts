@@ -478,11 +478,48 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
     const subject = authorize(req, res, ['view_claim_indicators', 'view_own_claim', 'manage_integrations']); if (!subject) return;
     const botId = safeOpenMausBotBotId(req.params.botId);
     if (!botId) return err(res, 400, 'VALIDATION_ERROR', 'That bot reference is not valid.');
+    const taskId = req.query.task_id === undefined ? undefined : safeOpenMausBotBotId(req.query.task_id);
+    if (req.query.task_id !== undefined && !taskId) return err(res, 400, 'VALIDATION_ERROR', 'That conversation reference is not valid.');
     try {
-      const result = await callOpenMausBotTool(env, subject.tenant_id, 'get_bot_messages', { bot_id: botId, limit: 80 });
+      const result = await callOpenMausBotTool(env, subject.tenant_id, 'get_bot_messages', { bot_id: botId, limit: 80, ...(taskId ? { task_id: taskId } : {}) });
       res.json({ result });
     } catch {
       err(res, 503, 'OPENMAUSBOT_MESSAGES_UNAVAILABLE', 'The bot conversation could not be read from the insurer workspace.');
+    }
+  });
+
+  r.post('/agents/openmausbot/bots/:botId/tasks', async (req, res) => {
+    const subject = authorize(req, res, ['view_claim_indicators', 'raise_indicator', 'manage_integrations']); if (!subject) return;
+    const botId = safeOpenMausBotBotId(req.params.botId);
+    if (!botId) return err(res, 400, 'VALIDATION_ERROR', 'That bot reference is not valid.');
+    const body = (req.body ?? {}) as { title?: unknown };
+    const title = typeof body.title === 'string' ? body.title.trim() : 'New conversation';
+    if (!title || title.length > 80) return err(res, 400, 'VALIDATION_ERROR', 'Conversation title must be between 1 and 80 characters.');
+    try {
+      const task = await callOpenMausBotTool(env, subject.tenant_id, 'create_task', {
+        target_type: 'bot', target_id: botId, title, send_id: randomUUID(),
+      });
+      const taskRecord = task && typeof task === 'object' && 'task' in task ? (task as { task: unknown }).task : task;
+      const e = audit(subject, botId, 'openmausbot.conversation_created', { title_length: title.length });
+      res.status(201).json({ task: taskRecord, audit_ref: e.audit_id });
+    } catch {
+      err(res, 503, 'OPENMAUSBOT_TASK_CREATE_FAILED', 'A new conversation could not be created for this bot.');
+    }
+  });
+
+  r.post('/agents/openmausbot/bots/:botId/tasks/:taskId/select', async (req, res) => {
+    const subject = authorize(req, res, ['view_claim_indicators', 'view_own_claim', 'manage_integrations']); if (!subject) return;
+    const botId = safeOpenMausBotBotId(req.params.botId);
+    const taskId = safeOpenMausBotBotId(req.params.taskId);
+    if (!botId || !taskId) return err(res, 400, 'VALIDATION_ERROR', 'That bot or conversation reference is not valid.');
+    try {
+      const result = await callOpenMausBotTool(env, subject.tenant_id, 'switch_task', {
+        target_type: 'bot', target_id: botId, task_id: taskId,
+      });
+      const e = audit(subject, botId, 'openmausbot.conversation_selected', { task_id: taskId });
+      res.json({ result, audit_ref: e.audit_id });
+    } catch {
+      err(res, 503, 'OPENMAUSBOT_TASK_SELECT_FAILED', 'The selected conversation could not be opened from the insurer workspace.');
     }
   });
 
