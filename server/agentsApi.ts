@@ -407,7 +407,7 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
       const e = audit(subject, 'openmausbot-runtime', 'openmausbot.runtime_connected', { host: config.host, bots: bots.length });
       res.json({
         configured: true, connected: online, workspace_host: config.host, workspace_url: config.url,
-        bots_count: bots.length, runtime: 'OpenMausBot MCP', health,
+        bots_count: bots.length, runtime: 'OpenMausBot MCP',
         audit_ref: e.audit_id,
         computer_control: 'Open the insurer-owned OpenMausBot workspace to use its provisioned cloud computer or browser. Computer lifecycle and approval grants remain in that workspace.',
       });
