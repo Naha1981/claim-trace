@@ -28,6 +28,7 @@ type Group = 'new' | 'mine' | 'needs' | 'activity';
 /** Every area keeps its own URL; old aliases (team, chat, browser, ops) still resolve. */
 export const HUB_TABS: Array<{ id: Area; group: Group; label: string; path: string; aliases: string[] }> = [
   { id: 'workforce', group: 'new', label: 'Pick a task', path: '/ai-agents/team', aliases: ['team'] },
+  { id: 'assistant', group: 'new', label: 'ClaimTrace rules assistant', path: '/ai-agents/assistant', aliases: ['rules-assistant'] },
   { id: 'orchestrator', group: 'new', label: 'Run an agent', path: '/ai-agents/orchestrator', aliases: ['chat'] },
   { id: 'assistant_bots', group: 'mine', label: 'Assistant bots', path: '/ai-agents/assistant-bots', aliases: ['assistant-bots'] },
   { id: 'assistant_schedules', group: 'mine', label: 'Scheduled tasks', path: '/ai-agents/schedules', aliases: ['schedules'] },
@@ -51,7 +52,8 @@ export const HUB_GROUPS: Array<{ id: Group; label: string }> = [
 ];
 
 export function hubArea(section: string): Area {
-  if (!section || section === 'assistant') return 'assistant';
+  if (section === 'assistant') return 'assistant';
+  if (!section) return 'openmausbot';
   return HUB_TABS.find((t) => t.id === section || t.aliases.includes(section))?.id ?? 'workforce';
 }
 
