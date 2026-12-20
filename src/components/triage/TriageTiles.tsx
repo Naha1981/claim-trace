@@ -25,6 +25,8 @@ export function exposureLine(valueCents: number | null): string {
   return valueCents === null ? 'Amount not shown for your role' : exposureText(valueCents);
 }
 
+const ACTION_ORDER: readonly RouteLight[] = ['red', 'not_assessed', 'amber', 'green'];
+
 const goLink = (onNavigate: (route: string) => void) => (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
   e.preventDefault();
@@ -56,7 +58,7 @@ export function TriageTileGrid({ tiles, total, onNavigate }: GridProps) {
         </div>
       </header>
       <div className="tri-grid">
-        {TILE_ORDER.map((light) => {
+        {ACTION_ORDER.map((light) => {
           const t = tiles.find((x) => x.light === light);
           if (!t) return null;
           const Icon = ICON[light];
