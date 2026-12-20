@@ -262,7 +262,7 @@ export function buildDeterministicClaimAnalysis(
       whatWouldResolve.push(
         'Issue a neutral, FIC-linted Basdeo deferment notice specifying the documentary requirement and realistic completion date.',
       );
-      const draftNotice = `Your claim (${claim.claim_id}) is currently under standard documentary review to complete statutory verification before settlement. Expected review completion date: 15 December 2026.`;
+      const draftNotice = `Your claim (${claim.claim_id}) is currently under standard documentary review to complete statutory verification before settlement. Expected review completion date: to be confirmed by the claims handler before this notice is issued.`;
       const lint = lintOutboundMessage(draftNotice);
       proposals.push({
         proposal_type: 'draft_basdeo_notice',
