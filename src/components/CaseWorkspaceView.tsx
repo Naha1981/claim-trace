@@ -60,6 +60,14 @@ const TABS: Array<{ id: TabId; label: string }> = [
 // Case overview and timeline are context, not steps.
 const STEP_TABS = TABS.filter((t) => t.id !== 'overview' && t.id !== 'timeline');
 
+// Four visible work areas; the ten existing capabilities remain as contextual sub-tabs.
+const TAB_GROUPS: Array<{ id: string; label: string; tabs: TabId[] }> = [
+  { id: 'overview', label: 'Overview & Signals', tabs: ['overview', 'timeline'] },
+  { id: 'documents', label: 'Documents & Forensics', tabs: ['documents', 'ai'] },
+  { id: 'identity', label: 'Identity, Address & Network', tabs: ['identity', 'relationships', 'geospatial', 'telecom'] },
+  { id: 'audit', label: 'Decisions & Audit', tabs: ['decisions', 'audit'] },
+];
+
 // Tabs that read sensitive evidence; opening one writes a read-audit event.
 const SENSITIVE_TABS: TabId[] = ['identity', 'telecom'];
 
@@ -142,6 +150,15 @@ function deathMatrix(claim: ClaimPreviewRecord): Array<{ verification: string; s
   ];
 }
 
+function innocentExplanation(claim: ClaimPreviewRecord): string {
+  if (claim.avs_r_status === 'MISMATCH') return 'A recent bank-account change or a spelling difference can produce a mismatch. Confirm the source record before relying on it.';
+  if (claim.agent_churn_flag) return 'Agents can legitimately change employers or mandates. Check the servicing history and appointment record.';
+  if (claim.living_person_signal) return 'A stale record or an identity mismatch can produce a living-person signal. Corroborate against an authorised source.';
+  if (claim.dha_office_outlier) return 'Registration patterns can vary by location and office. Confirm the issuing record before treating this as unusual conduct.';
+  if (claim.bi1663_box24_word_of_mouth) return 'A family may initially report a death orally. Check the supporting clinical and registration records for the facts.';
+  return 'No single indicator establishes an adverse finding. Review the source material and record what remains uncertain.';
+}
+
 function timelineEvents(claim: ClaimPreviewRecord): Array<{ when: string; what: string }> {
   const submitted = Date.parse(claim.submitted_at);
   const events: Array<{ when: string; what: string }> = [];
@@ -180,6 +197,9 @@ export const CaseWorkspaceView: React.FC<{
     setOpened((o) => (o.claim === id && o.tabs.has(tab) ? o : { claim: id, tabs: new Set([...(o.claim === id ? o.tabs : []), tab]) }));
   }, [claim?.claim_id, tab]);
   const progress = caseProgress(STEP_TABS, tab, openedTabs);
+  const activeGroup = TAB_GROUPS.find((group) => group.tabs.includes(tab)) ?? TAB_GROUPS[0];
+  const visibleTabs = TABS.filter((item) => activeGroup.tabs.includes(item.id));
+  const innocent = innocentExplanation(claim);
   const [inspector, setInspector] = React.useState<EvidenceRecord | null>(null);
   const [videoSummary, setVideoSummary] = React.useState<{ url: string; seconds: number } | null>(null);
   const [videoBusy, setVideoBusy] = React.useState(false);
@@ -355,9 +375,9 @@ export const CaseWorkspaceView: React.FC<{
   }));
 
   return (
-    <section aria-label="Case workspace">
+    <section aria-label="Case workspace" className="ct-case-workspace">
       {/* Case header */}
-      <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 sm:p-6">
+      <div className="cw-case-header rounded-xl border border-slate-700 bg-slate-900 p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Case workspace · Human decision required</p>
@@ -380,7 +400,7 @@ export const CaseWorkspaceView: React.FC<{
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="min-w-0"><dt className="text-xs text-slate-400">Case status</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5">Under investigation</dd></div>
-          <div className="min-w-0"><dt className="text-xs text-slate-400">Assigned investigator</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{ROLE_LABELS[activeRole]}</dd></div>
+          <div className="min-w-0"><dt className="text-xs text-slate-400">Reviewing as</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{ROLE_LABELS[activeRole]}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">Claim value</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5 break-words">{formatZar(claim.claim_amount)}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">Age</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5">{ageDays} days</dd></div>
         </dl>
@@ -388,25 +408,37 @@ export const CaseWorkspaceView: React.FC<{
         <p className="text-xs text-slate-400 mt-3 break-words">Regulatory clock: {timer.clock_label}. Never a real person, payout or insurer.</p>
       </div>
 
-      {/* Tabs */}
-      <div className="mt-4 -mx-1 overflow-x-auto" role="tablist" aria-label="Case workspace tabs">
-        <div className="flex gap-1 px-1 min-w-max">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
-              className={`rounded-lg border px-3 py-2 text-[13px] font-semibold whitespace-nowrap ${
-                tab === t.id ? 'border-emerald-500 bg-slate-800 text-slate-100' : 'border-slate-700 bg-transparent text-slate-400'
-              }`}
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+      {/* Four clean work areas; the existing ten tabs remain reachable within each area. */}
+      <nav className="cw-groups" aria-label="Case investigation areas">
+        {TAB_GROUPS.map((group) => (
+          <button
+            key={group.id}
+            type="button"
+            className={`cw-group-button${activeGroup.id === group.id ? ' is-active' : ''}`}
+            aria-pressed={activeGroup.id === group.id}
+            onClick={() => setTab(group.tabs[0])}
+          >
+            {group.label}
+          </button>
+        ))}
+      </nav>
+      <div className="cw-subtabs" role="tablist" aria-label={`${activeGroup.label} tabs`}>
+        {visibleTabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            className={`cw-subtab${tab === item.id ? ' is-active' : ''}`}
+            onClick={() => setTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
-      <div className="mt-2" data-testid="case-progress">
+      <div className="cw-layout">
+        <div className="cw-main">
+      <div className="cw-progress" data-testid="case-progress">
         <div className="flex gap-1" aria-hidden="true">
           {STEP_TABS.map((t) => (
             <span key={t.id} title={t.label} className={`h-1.5 flex-1 rounded-full ${t.id === tab ? 'bg-emerald-400' : openedTabs.has(t.id) ? 'bg-emerald-700' : 'bg-slate-700'}`} />
@@ -593,6 +625,35 @@ export const CaseWorkspaceView: React.FC<{
             <p className="text-xs text-slate-400">Full audit trail: <InlineNavLink onClick={() => onNavigate('/compliance')}>open Audit &amp; assurance</InlineNavLink>.</p>
           </div>
         )}
+      </div>
+        </div>
+        <aside className="cw-decision-rail" aria-label="Claim decision context">
+          <section className="cw-rail-card">
+            <p className="cw-rail-eyebrow">Decision context</p>
+            <h2>One claim. One review.</h2>
+            <dl className="cw-rail-facts">
+              <div><dt>Financial exposure</dt><dd className="cw-rail-money">{formatZar(claim.claim_amount)}</dd></div>
+              <div><dt>Review clock</dt><dd>{timer.clock_label}</dd></div>
+              <div><dt>Reviewing as</dt><dd>{ROLE_LABELS[activeRole]}</dd></div>
+            </dl>
+            <div className="cw-innocent">
+              <strong>Possible innocent explanation</strong>
+              <p>{innocent}</p>
+            </div>
+            <p className="cw-rail-note">A signal is a lead, not a finding. Check the source and record a reasoned human decision.</p>
+            <button
+              type="button"
+              className="cw-rail-primary"
+              onClick={() => onNavigate(`/needs-ok?claim=${encodeURIComponent(claim.claim_id)}` as NavRoute)}
+            >
+              Open human review workflow
+            </button>
+            <button type="button" className="cw-rail-secondary" onClick={() => setTab('documents')}>
+              Review documents &amp; evidence
+            </button>
+            <p className="cw-rail-safeguard">ClaimTrace does not approve, decline or pay a claim.</p>
+          </section>
+        </aside>
       </div>
 
       {/* Evidence Inspector: contextual on every tab */}
