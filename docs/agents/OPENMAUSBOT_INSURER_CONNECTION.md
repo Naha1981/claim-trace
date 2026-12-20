@@ -19,7 +19,20 @@ openmausbot --version
 
 Run OpenMausBot using its documented self-hosting path. Prefer HTTPS with a private hostname or a private overlay network. Do not expose the OpenMausBot listener directly to the public internet or forward its loopback listener without the supported pairing/proxy design.
 
-Configure the insurer's bots, model provider, permitted computer (cloud computer, customer-owned VPS or local computer where supported), browser, connected applications, bot tool grants and human approval settings in the OpenMausBot workspace. ClaimTrace does not silently create a cloud computer or grant a bot unrestricted access.
+Configure the insurer's bots, model provider, permitted computer, browser, connected applications, bot tool grants and human approval settings in the OpenMausBot workspace. ClaimTrace does not silently create a cloud computer or grant a bot unrestricted access.
+
+### Enable live browser and computer work
+
+For a server-side insurer deployment, use a dedicated **cloud or container computer** owned by that insurer. Do not use the ClaimTrace application host as the computer and do not give agents access to staff desktops or shared host files.
+
+- Provision the computer in the insurer's OpenMausBot workspace and select it for the bots that need computer access.
+- Configure the browser engine in the same OpenMausBot server account. The upstream self-hosting guide documents the browser install step for a Linux service account: `npx --yes openmausbot browser install --with-deps` for system dependencies (administrator step), followed by `npx --yes openmausbot browser install` as the service user. Some Docker images already include the browser.
+- Grant only the browser/computer tools the specific bot needs. A bot's ordinary chat message can then trigger its configured tools; ClaimTrace displays the resulting messages and task state from OpenMausBot.
+- Configure the insurer's allowlisted destinations, sign-in methods, network egress and human hand-back/approval rules before any live portal is used.
+- Use OpenMausBot's paired web/desktop app for computer setup, live viewing and grants. The MCP interface intentionally cannot provision computers or change grants.
+- Host-desktop control is a separate OpenMausBot desktop-app capability with operating-system permissions. It is not supplied by the headless ClaimTrace MCP worker. For unattended insurer operations, use the insurer-owned cloud/container computer instead.
+
+OpenMausBot's self-hosting documentation distinguishes server-side browser and cloud/container computer work from controlling the host desktop. Treat these as separate deployment choices and acceptance tests.
 
 ## Pair the ClaimTrace MCP client
 
