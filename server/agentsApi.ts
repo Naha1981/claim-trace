@@ -12,6 +12,7 @@ import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import fs from 'node:fs';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { canAccessObject, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
 import { workspaceStore } from './workspaceApi';
@@ -28,6 +29,7 @@ import { runFreeModelChain } from './freeModelChain';
 import { modelMode } from './modelPolicy';
 import { LOG_CAPS, pushBounded } from './boundedLog';
 import { personKey } from './userRateLimit';
+import { callOpenMausBotTool, openMausBotConfig, safeOpenMausBotBotId } from './openmausbotMcp';
 
 export type AgentModelReply = (prompt: string) => Promise<{ text: string; provider: string; model: string }>;
 /** AI is on when the operator set CLAIMTRACE_MODEL_MODE to cloud_api (own key) or local_sdk. */
@@ -385,6 +387,111 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
       fallback: 'When the bridge is off, refuses or fails, the built-in rules answer and the reply says so.',
     });
   });
+  // OpenMausBot is a real, separately provisioned runtime for this insurer.
+  // ClaimTrace connects through its official MCP control surface; credentials
+  // are loaded only from this insurer deployment's server environment.
+  r.get('/agents/openmausbot/status', async (req, res) => {
+    const subject = authorize(req, res, ['view_claim_indicators', 'view_own_claim', 'manage_integrations']); if (!subject) return;
+    const config = openMausBotConfig(env, subject.tenant_id);
+    if (!config) return res.json({
+      configured: false, connected: false, workspace_host: null, workspace_url: null,
+      bots_count: null, runtime: null,
+      setup: 'Install the OpenMausBot CLI on the isolated insurer worker. Set CLAIMTRACE_OPENMAUSBOT_TENANT, CLAIMTRACE_OPENMAUSBOT_URL and CLAIMTRACE_OPENMAUSBOT_TOKEN in this insurer deployment. The token is a paired MCP session token and stays on the server.',
+    });
+    try {
+      const health = await callOpenMausBotTool(env, subject.tenant_id, 'get_system_health');
+      const listed = await callOpenMausBotTool(env, subject.tenant_id, 'list_bots');
+      const bots = listed && typeof listed === 'object' && Array.isArray((listed as { bots?: unknown[] }).bots)
+        ? (listed as { bots: unknown[] }).bots : [];
+      const online = health !== null && typeof health === 'object';
+      const e = audit(subject, 'openmausbot-runtime', 'openmausbot.runtime_connected', { host: config.host, bots: bots.length });
+      res.json({
+        configured: true, connected: online, workspace_host: config.host, workspace_url: config.url,
+        bots_count: bots.length, runtime: 'OpenMausBot MCP', health,
+        audit_ref: e.audit_id,
+        computer_control: 'Open the insurer-owned OpenMausBot workspace to use its provisioned cloud computer or browser. Computer lifecycle and approval grants remain in that workspace.',
+      });
+    } catch {
+      res.json({
+        configured: true, connected: false, workspace_host: config.host, workspace_url: config.url,
+        bots_count: null, runtime: 'OpenMausBot MCP',
+        error: 'The paired OpenMausBot worker did not respond. Check the private workspace, CLI installation and pairing token.',
+      });
+    }
+  });
+
+  r.get('/agents/openmausbot/bots', async (req, res) => {
+    const subject = authorize(req, res, ['view_claim_indicators', 'view_own_claim', 'manage_integrations']); if (!subject) return;
+    try {
+      const listed = await callOpenMausBotTool(env, subject.tenant_id, 'list_bots');
+      const bots = listed && typeof listed === 'object' && Array.isArray((listed as { bots?: unknown[] }).bots)
+        ? (listed as { bots: unknown[] }).bots : [];
+      res.json({ bots });
+    } catch {
+      err(res, 503, 'OPENMAUSBOT_UNAVAILABLE', 'The insurer agent workspace is not reachable. Check its connection in Agent settings.');
+    }
+  });
+
+  r.post('/agents/openmausbot/bots', async (req, res) => {
+    const subject = authorize(req, res, ['manage_integrations']); if (!subject) return;
+    const body = (req.body ?? {}) as { name?: unknown; title?: unknown; description?: unknown; section?: unknown };
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const title = typeof body.title === 'string' ? body.title.trim() : '';
+    const description = typeof body.description === 'string' ? body.description.trim() : '';
+    const section = typeof body.section === 'string' ? body.section.trim() : '';
+    if (name.length < 2 || name.length > 80 || title.length > 120 || description.length > 6000 || section.length > 80) {
+      return err(res, 400, 'VALIDATION_ERROR', 'Give the bot a name and keep its title, instructions and section within the limits.');
+    }
+    try {
+      const bot = await callOpenMausBotTool(env, subject.tenant_id, 'create_bot', {
+        name, ...(title ? { title } : {}), ...(description ? { description } : {}), ...(section ? { section } : {}),
+      });
+      const e = audit(subject, 'openmausbot-runtime', 'openmausbot.bot_created', { name_length: name.length });
+      res.status(201).json({ bot, audit_ref: e.audit_id });
+    } catch {
+      err(res, 503, 'OPENMAUSBOT_CREATE_FAILED', 'The bot could not be created in the insurer workspace. Nothing was changed in ClaimTrace.');
+    }
+  });
+
+  r.get('/agents/openmausbot/bots/:botId/messages', async (req, res) => {
+    const subject = authorize(req, res, ['view_claim_indicators', 'view_own_claim', 'manage_integrations']); if (!subject) return;
+    const botId = safeOpenMausBotBotId(req.params.botId);
+    if (!botId) return err(res, 400, 'VALIDATION_ERROR', 'That bot reference is not valid.');
+    try {
+      const result = await callOpenMausBotTool(env, subject.tenant_id, 'get_bot_messages', { bot_id: botId, limit: 80 });
+      res.json({ result });
+    } catch {
+      err(res, 503, 'OPENMAUSBOT_MESSAGES_UNAVAILABLE', 'The bot conversation could not be read from the insurer workspace.');
+    }
+  });
+
+  r.post('/agents/openmausbot/bots/:botId/messages', async (req, res) => {
+    const subject = authorize(req, res, ['view_claim_indicators', 'raise_indicator', 'manage_integrations']); if (!subject) return;
+    const botId = safeOpenMausBotBotId(req.params.botId);
+    if (!botId) return err(res, 400, 'VALIDATION_ERROR', 'That bot reference is not valid.');
+    const body = (req.body ?? {}) as { text?: unknown; task_id?: unknown; start_run?: unknown };
+    if (body.start_run !== true) return err(res, 400, 'RUN_CONFIRMATION_REQUIRED', 'Confirm that you want this bot to start the task.');
+    if (typeof body.text !== 'string' || !body.text.trim() || body.text.length > 4000) return err(res, 400, 'VALIDATION_ERROR', 'Enter an instruction of up to 4,000 characters.');
+    const taskId = body.task_id === undefined ? undefined : safeOpenMausBotBotId(body.task_id);
+    if (body.task_id !== undefined && !taskId) return err(res, 400, 'VALIDATION_ERROR', 'That conversation reference is not valid.');
+    const redacted = redactPii(body.text);
+    try {
+      const receipt = await callOpenMausBotTool(env, subject.tenant_id, 'send_bot_message', {
+        bot_id: botId, text: redacted.redacted, send_id: randomUUID(),
+        ...(taskId ? { task_id: taskId } : {}),
+      });
+      const e = audit(subject, botId, 'openmausbot.task_started', {
+        message_chars: redacted.redacted.length, redacted_field_count: redacted.pii_found.length,
+      });
+      res.json({
+        receipt, audit_ref: e.audit_id, redacted_field_count: redacted.pii_found.length,
+        note: 'The task was sent to the insurer-owned OpenMausBot runtime. Any external action remains subject to the permissions and approval rules configured in that workspace.',
+      });
+    } catch {
+      err(res, 503, 'OPENMAUSBOT_RUN_FAILED', 'The task could not be started in OpenMausBot. No ClaimTrace claim decision or payment action was made.');
+    }
+  });
+
   r.get('/agents/integrations/audit', (req, res) => {
     const s = authorize(req, res, ['manage_integrations', 'view_claim_indicators']); if (!s) return;
     res.json(integrationAudit());
