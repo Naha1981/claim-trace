@@ -456,12 +456,12 @@ test('audit actor is the signed-in user, journey is on the first screen, sidebar
   expect(JSON.stringify(j)).not.toContain('usr_forensics_01');
   await page.goto('/manager', { waitUntil: 'domcontentloaded' });
   const present = { chat: () => page.getByRole('heading', { name: 'One question, several bots answer' }), voice: () => page.getByLabel(/Your command/i) };
-  // AI chat was intentionally consolidated into AI agents (61e20c5).
+  // AI tools now live under the Admin & Connections operating area.
   const nav = page.getByRole('navigation', { name: 'Primary modules' });
-  await nav.locator('summary[title="AI agents"]').click();
+  await nav.locator('summary[title="Admin & Connections"]').click();
   await nav.getByRole('button', { name: 'AI agents', exact: true }).click();
   await expect(page).toHaveURL(/\/ai-agents$/);
-  // AI agents opens on the Assistant; the technical areas sit behind Admin.
+  // AI agents opens on the Assistant inside Admin & Connections.
   await expect(page.getByTestId('assistant-panel')).toBeVisible();
   await page.getByTestId('assistant-admin').click();
   await expect(page).toHaveURL(/\/ai-agents\/team$/);
@@ -470,8 +470,8 @@ test('audit actor is the signed-in user, journey is on the first screen, sidebar
   await expect(page).toHaveURL(/\/ai-agents\/chat$/); await expect(present.chat()).toBeVisible(); await expect(present.voice()).toHaveCount(0);
   await page.goto('/voice', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/voice/); await expect(present.voice()).toBeVisible(); await expect(present.chat()).toHaveCount(0);
-  // SIM swap & RICA sits in the Investigate group of the eight-item menu.
-  await nav.locator('summary[title="Investigate"]').click();
+  // SIM swap & RICA is a supporting check inside Case Workspace.
+  await nav.locator('summary[title="Case Workspace"]').click();
   await nav.getByRole('button', { name: /SIM swap/ }).first().click();
   await expect(page).toHaveURL(/\/sim-rica/); await expect(present.voice()).toHaveCount(0); await expect(present.chat()).toHaveCount(0);
   await page.goto('/intake', { waitUntil: 'domcontentloaded' });
