@@ -286,6 +286,7 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
           const labels: Record<string, string> = {
             completed: 'Bot task completed.',
             'needs-input': 'The bot needs a person to provide input or approve its next step in the insurer workspace.',
+            'needs-user': 'The bot needs a person to provide input in the insurer workspace.',
             failed: 'The bot task failed. Check the insurer workspace for its detailed run record.',
             stalled: 'The bot stopped responding. Check the insurer workspace before retrying.',
             'timed-out': 'The task is still running or waiting. Its work has not been assumed complete.',
@@ -305,7 +306,18 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
       }
       setNotice(summary);
       await loadMessages(taskId || selectedTaskId);
-      const threadId = taskId || selectedTaskId;\n      setBots((current) => current.map((bot) => botIdOf(bot) === selectedId ? {\n        ...bot, busy: ['running','queued'].includes(taskState), activity: taskState,\n        tasks: (bot.tasks ?? []).map((task) => task.taskId === threadId ? { ...task, busy: ['running','queued'].includes(taskState), activity: taskState, working: ['running','queued'].includes(taskState) } : task),\n      } : bot));
+      const threadId = taskId || selectedTaskId;
+      setBots((current) => current.map((bot) => botIdOf(bot) === selectedId ? {
+        ...bot,
+        busy: ['running', 'queued'].includes(taskState),
+        activity: taskState,
+        tasks: (bot.tasks ?? []).map((task) => task.taskId === threadId ? {
+          ...task,
+          busy: ['running', 'queued'].includes(taskState),
+          activity: taskState,
+          working: ['running', 'queued'].includes(taskState),
+        } : task),
+      } : bot));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -318,9 +330,9 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
     <section className="omb-workspace" aria-label="ClaimTrace AI agents workspace" data-testid="openmausbot-workspace">
       <header className="omb-head">
         <div>
-          <span className="ao-muted">CONNECTED AGENT RUNTIME</span>
-          <h1>OpenMausBot workspace</h1>
-          <p>Insurer-owned bots, their conversations and their live computer workspace.</p>
+          <span className="ao-muted">CLAIMTRACE · AGENT WORKSPACE</span>
+          <h1>AI Agents</h1>
+          <p>Your insurer’s bot team, conversations, scheduled work and live computer workspace.</p>
         </div>
         <div className="omb-head-actions">
           <span className={status?.connected ? 'omb-state is-online' : 'omb-state'} data-testid="omb-connection-state">
