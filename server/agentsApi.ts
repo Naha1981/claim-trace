@@ -393,9 +393,11 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
   r.get('/agents/openmausbot/status', async (req, res) => {
     const subject = authorize(req, res, ['view_claim_indicators', 'view_own_claim', 'manage_integrations']); if (!subject) return;
     const config = openMausBotConfig(env, subject.tenant_id);
+    const tasksEnabled = env.CLAIMTRACE_OPENMAUSBOT_TASKS_ENABLED === 'true'
+      && env.CLAIMTRACE_OPENMAUSBOT_MODEL_POLICY_APPROVED === 'true';
     if (!config) return res.json({
       configured: false, connected: false, workspace_host: null, workspace_url: null,
-      bots_count: null, runtime: null,
+      bots_count: null, model_instances: [], runtime: null, tasks_enabled: false,
       setup: 'Install the OpenMausBot CLI on the isolated insurer worker. Set CLAIMTRACE_OPENMAUSBOT_TENANT, CLAIMTRACE_OPENMAUSBOT_URL and CLAIMTRACE_OPENMAUSBOT_TOKEN in this insurer deployment. The token is a paired MCP session token and stays on the server.',
     });
     try {
@@ -434,14 +436,14 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
       const e = audit(subject, 'openmausbot-runtime', 'openmausbot.runtime_connected', { host: config.host, bots: bots.length, model_instances: modelInstances.length });
       res.json({
         configured: true, connected: online, workspace_host: config.host, workspace_url: config.url,
-        bots_count: bots.length, model_instances: modelInstances, runtime: 'OpenMausBot MCP',
+        bots_count: bots.length, model_instances: modelInstances, runtime: 'OpenMausBot MCP', tasks_enabled: tasksEnabled,
         audit_ref: e.audit_id,
         computer_control: 'Open the insurer-owned OpenMausBot workspace to use its provisioned cloud computer or browser. Computer lifecycle and approval grants remain in that workspace.',
       });
     } catch {
       res.json({
         configured: true, connected: false, workspace_host: config.host, workspace_url: config.url,
-        bots_count: null, runtime: 'OpenMausBot MCP',
+        bots_count: null, runtime: 'OpenMausBot MCP', tasks_enabled: false,
         error: 'The paired OpenMausBot worker did not respond. Check the private workspace, CLI installation and pairing token.',
       });
     }
@@ -562,6 +564,9 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
     const subject = authorize(req, res, ['view_claim_indicators', 'raise_indicator', 'manage_integrations']); if (!subject) return;
     const botId = safeOpenMausBotBotId(req.params.botId);
     if (!botId) return err(res, 400, 'VALIDATION_ERROR', 'That bot reference is not valid.');
+    if (env.CLAIMTRACE_OPENMAUSBOT_TASKS_ENABLED !== 'true' || env.CLAIMTRACE_OPENMAUSBOT_MODEL_POLICY_APPROVED !== 'true') {
+      return err(res, 423, 'OPENMAUSBOT_TASKS_LOCKED', 'Agent task execution is disabled until this insurer approves the model provider, processing location and data-use path. Claim processing in ClaimTrace is unaffected.');
+    }
     const body = (req.body ?? {}) as { text?: unknown; task_id?: unknown; start_run?: unknown };
     if (body.start_run !== true) return err(res, 400, 'RUN_CONFIRMATION_REQUIRED', 'Confirm that you want this bot to start the task.');
     if (typeof body.text !== 'string' || !body.text.trim() || body.text.length > 4000) return err(res, 400, 'VALIDATION_ERROR', 'Enter an instruction of up to 4,000 characters.');
