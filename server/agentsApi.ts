@@ -401,13 +401,37 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
     try {
       const health = await callOpenMausBotTool(env, subject.tenant_id, 'get_system_health');
       const listed = await callOpenMausBotTool(env, subject.tenant_id, 'list_bots');
+      const modelResult = await callOpenMausBotTool(env, subject.tenant_id, 'list_available_models');
       const bots = listed && typeof listed === 'object' && Array.isArray((listed as { bots?: unknown[] }).bots)
         ? (listed as { bots: unknown[] }).bots : [];
+      const rawInstances = modelResult && typeof modelResult === 'object' && Array.isArray((modelResult as { instances?: unknown[] }).instances)
+        ? (modelResult as { instances: unknown[] }).instances : [];
+      const modelInstances = rawInstances.filter((instance): instance is Record<string, unknown> => !!instance && typeof instance === 'object')
+        .map((instance) => {
+          const rawModels = instance.models && typeof instance.models === 'object' ? instance.models as Record<string, unknown> : {};
+          const options = Array.isArray(rawModels.options) ? rawModels.options : [];
+          const capabilityEfforts = instance.capabilities && typeof instance.capabilities === 'object'
+            && Array.isArray((instance.capabilities as Record<string, unknown>).effortLevels)
+            ? (instance.capabilities as { effortLevels: unknown[] }).effortLevels.filter((v): v is string => typeof v === 'string') : [];
+          return {
+            instanceId: typeof instance.instanceId === 'string' ? instance.instanceId : '',
+            displayName: typeof instance.displayName === 'string' ? instance.displayName : String(instance.instanceId ?? 'Model provider'),
+            state: instance.snapshot && typeof instance.snapshot === 'object' ? String((instance.snapshot as Record<string, unknown>).state ?? 'unknown') : 'unknown',
+            defaultModel: typeof rawModels.default === 'string' ? rawModels.default : '',
+            effortLevels: capabilityEfforts,
+            models: options.filter((option): option is Record<string, unknown> => !!option && typeof option === 'object')
+              .map((option) => ({
+                id: typeof option.id === 'string' ? option.id : '',
+                label: typeof option.label === 'string' ? option.label : typeof option.name === 'string' ? option.name : String(option.id ?? ''),
+                effortLevels: Array.isArray(option.effortLevels) ? option.effortLevels.filter((v): v is string => typeof v === 'string') : capabilityEfforts,
+              })).filter((model) => model.id),
+          };
+        }).filter((instance) => instance.instanceId);
       const online = health !== null && typeof health === 'object';
-      const e = audit(subject, 'openmausbot-runtime', 'openmausbot.runtime_connected', { host: config.host, bots: bots.length });
+      const e = audit(subject, 'openmausbot-runtime', 'openmausbot.runtime_connected', { host: config.host, bots: bots.length, model_instances: modelInstances.length });
       res.json({
         configured: true, connected: online, workspace_host: config.host, workspace_url: config.url,
-        bots_count: bots.length, runtime: 'OpenMausBot MCP',
+        bots_count: bots.length, model_instances: modelInstances, runtime: 'OpenMausBot MCP',
         audit_ref: e.audit_id,
         computer_control: 'Open the insurer-owned OpenMausBot workspace to use its provisioned cloud computer or browser. Computer lifecycle and approval grants remain in that workspace.',
       });
@@ -434,17 +458,23 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
 
   r.post('/agents/openmausbot/bots', async (req, res) => {
     const subject = authorize(req, res, ['manage_integrations']); if (!subject) return;
-    const body = (req.body ?? {}) as { name?: unknown; title?: unknown; description?: unknown; section?: unknown };
+    const body = (req.body ?? {}) as { name?: unknown; title?: unknown; description?: unknown; section?: unknown; instance_id?: unknown; model?: unknown; effort?: unknown };
     const name = typeof body.name === 'string' ? body.name.trim() : '';
     const title = typeof body.title === 'string' ? body.title.trim() : '';
     const description = typeof body.description === 'string' ? body.description.trim() : '';
     const section = typeof body.section === 'string' ? body.section.trim() : '';
-    if (name.length < 2 || name.length > 80 || title.length > 120 || description.length > 4000 || section.length > 80) {
-      return err(res, 400, 'VALIDATION_ERROR', 'Give the bot a name and keep its title, instructions and section within the limits.');
+    const instanceId = typeof body.instance_id === 'string' ? body.instance_id.trim() : '';
+    const model = typeof body.model === 'string' ? body.model.trim() : '';
+    const effort = typeof body.effort === 'string' ? body.effort.trim() : '';
+    if (name.length < 2 || name.length > 80 || title.length > 120 || description.length > 4000 || section.length > 80
+      || (!!instanceId !== !!model) || instanceId.length > 160 || model.length > 240
+      || (effort && !['none', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'].includes(effort))) {
+      return err(res, 400, 'VALIDATION_ERROR', 'Check the bot name, role, instructions and selected model settings.');
     }
     try {
       const created = await callOpenMausBotTool(env, subject.tenant_id, 'create_bot', {
         name, ...(title ? { title } : {}), ...(description ? { description } : {}), ...(section ? { section } : {}),
+        ...(instanceId && model ? { instance_id: instanceId, model, ...(effort ? { effort } : {}) } : {}),
       });
       const bot = created && typeof created === 'object' && 'bot' in created
         ? (created as { bot: unknown }).bot : created;
