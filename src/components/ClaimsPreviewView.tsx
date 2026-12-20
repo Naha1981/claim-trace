@@ -21,6 +21,7 @@ import { routeFromSearch, claimsHref } from '../lib/routing/triage';
 import { RouteDetail, ClaimRoutingPanel, RoutingReviewList } from './routing/ClaimRouting';
 import { useDataMode } from '../lib/uiSettings';
 import { SampleBookCard, SampleTag, isSampleClaim } from './claims/SampleBookCard';
+import { RemoveAddedClaim } from './claims/RemoveAddedClaim';
 import { ClaimsByLight, rowsOnLight, type LightRow } from './triage/ClaimsByLight';
 
 interface ClaimsPreviewViewProps {
@@ -303,6 +304,8 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
               <select aria-label={own ? "Choose claim" : "Choose sample claim"} value={selectedClaimId || selectedClaim.claim_id} onChange={(e) => setSelectedClaimId(e.target.value)}>{claims.map((c) => <option key={c.claim_id}>{c.claim_id}</option>)}</select>
             </label>
           </header>
+          {/* Only for a claim a person added by hand; nothing shows for any other claim. */}
+          <RemoveAddedClaim claim={selectedClaim} activeRole={activeRole} ownData={own} onRemoved={async () => { setSelectedClaimId(''); await onRefresh(); }} />
           {(() => { const route = routing.byClaim.get(selectedClaim.claim_id); return (
             <div className={`gl-verdict gl-${route?.light ?? 'pending'}`} data-testid="claim-verdict" data-route-light={route?.light ?? 'pending'}>
               {route ? <RiskLight light={route.light} size="lg" /> : <PendingLight error={routing.error} notForRole={routing.notForRole} absent={routing.absent} signInNeeded={routing.signInNeeded} />}

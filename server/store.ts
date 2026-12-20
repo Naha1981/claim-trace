@@ -1465,9 +1465,12 @@ export class NahaShieldStore {
 
   /**
    * Remove claims by reference from this workspace, and nothing else. Used to
-   * clear the sample book. A reference that is not here is ignored.
+   * clear the sample book, and to remove one claim a person added by hand
+   * (`removedBy` / `removedByRole` then name that person for the audit log;
+   * plain strings, so there is no caller-owned object to clone).
+   * A reference that is not here is ignored.
    */
-  async removeClaims(refs: string[]): Promise<number> {
+  async removeClaims(refs: string[], removedBy?: string, removedByRole?: string): Promise<number> {
     this.assertUsable();
     const set = new Set(refs);
     const present = this.state.claims_preview.filter((c) => set.has(c.claim_id)).map((c) => c.claim_id);
@@ -1483,9 +1486,11 @@ export class NahaShieldStore {
         throw error;
       } finally { client.release(); }
     }
+    const removedRows = this.state.claims_preview.filter((c) => set.has(c.claim_id)).map((c) => ({ claim_ref: c.claim_id, policy_ref: c.policy_ref, claim_amount: c.claim_amount }));
     this.state.claims_preview = this.state.claims_preview.filter((c) => !set.has(c.claim_id));
     await this.persistLocal();
-    await this.logAudit({ actor_role: 'insurer_admin' as RoleId, actor_id: 'sample-book', action: 'SAMPLE_BOOK_REMOVED', object_type: 'claim', object_id: 'sample-book', details: { claims: present.length, refs: present } });
+    if (removedBy && removedByRole) await this.logAudit({ actor_role: removedByRole as RoleId, actor_id: removedBy, action: 'CLAIM_REMOVED_BY_HAND', object_type: 'claim', object_id: present.join(','), details: { claims: present.length, refs: present, removed: removedRows } });
+    else await this.logAudit({ actor_role: 'insurer_admin' as RoleId, actor_id: 'sample-book', action: 'SAMPLE_BOOK_REMOVED', object_type: 'claim', object_id: 'sample-book', details: { claims: present.length, refs: present } });
     return present.length;
   }
 
