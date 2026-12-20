@@ -92,9 +92,16 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
   const [shown, setShown] = React.useState(PAGE);
   const [requestedClaimRef] = React.useState<string | null>(() => new URLSearchParams(window.location.search).get('claim'));
   const [selectedId, setSelectedId] = React.useState<string | null>(() => requestedClaimRef ?? queue[0]?.claim_id ?? null);
+  const initialClaimApplied = React.useRef(false);
   React.useEffect(() => {
-    if (requestedClaimRef && queue.some((claim) => claim.claim_id === requestedClaimRef)) setSelectedId(requestedClaimRef);
-    else if (!requestedClaimRef && queue[0]) setSelectedId((current) => current ?? queue[0].claim_id);
+    if (initialClaimApplied.current) return;
+    if (requestedClaimRef && queue.some((claim) => claim.claim_id === requestedClaimRef)) {
+      setSelectedId(requestedClaimRef);
+      initialClaimApplied.current = true;
+    } else if (!requestedClaimRef && queue[0]) {
+      setSelectedId((current) => current ?? queue[0].claim_id);
+      initialClaimApplied.current = true;
+    }
   }, [queue, requestedClaimRef]);
   const selected = selectedId ? queue.find((claim) => claim.claim_id === selectedId) : queue[0];
   const [checked, setChecked] = React.useState<boolean[]>(INSPECTION_STEPS.map(() => false));
