@@ -9,6 +9,12 @@ async function openAssistant(page: Page) {
   await page.goto('/ai-agents', { waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('assistant-panel')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('assistant-unavailable')).toHaveCount(0);
+  await expect(page.getByTestId('assistant-software-independent')).toContainText('continue without AI');
+  await expect(page.getByRole('button', { name: 'Scheduled tasks' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Browser & computer' })).toBeVisible();
+  await expect(page.getByTestId('assistant-session-item')).toHaveCount(1);
+  await page.getByTestId('assistant-new-chat').click();
+  await expect(page.getByTestId('assistant-session-item')).toHaveCount(2);
 }
 
 test('the screen follows the sketch: Needs your OK, six task buttons, one ask box, Admin link', async ({ page }) => {
