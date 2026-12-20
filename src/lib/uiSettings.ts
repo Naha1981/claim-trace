@@ -7,8 +7,8 @@ import type { SectionId } from '../navigation';
 
 export type AgentsMenu = 'loading' | 'on' | 'off';
 
-/** Menu sections the AI agents switch controls. */
-export const AGENTS_SWITCH_SECTIONS: readonly SectionId[] = ['agents'];
+/** Kept for compatibility; the switch now filters agent pages without hiding workspace administration. */
+export const AGENTS_SWITCH_SECTIONS: readonly SectionId[] = [];
 
 declare const __CT_AGENTS_MENU_DEFAULT__: string | undefined;
 const BUILD_DEFAULT: AgentsMenu = typeof __CT_AGENTS_MENU_DEFAULT__ === 'string' && __CT_AGENTS_MENU_DEFAULT__ === 'off' ? 'off' : 'on';
