@@ -1,0 +1,8 @@
+START: claims queue "In review" = 10
+ADDED: "SYN-IMP-01 is in your queue. Open my claims queue"
+BEFORE REMOVE: "In review" = 11; SYN-IMP-01 in queue: true
+SYN-CLM-001 (built in): Remove button shown = false
+CONFIRM LINE: "Remove SYN-IMP-01 from your claims queue? It was added by hand. The removal is recorded in the audit log. Yes, remove it Cancel"
+AFTER REMOVE: "In review" = 10; SYN-IMP-01 in queue: false; error shown: 0
+AFTER RELOAD: "In review" = 10; SYN-IMP-01 in queue: false; queue = SYN-CLM-001, SYN-CLM-002, SYN-CLM-003, SYN-CLM-004, SYN-CLM-005, SYN-CLM-006, SYN-CLM-007, SYN-CLM-008, SYN-CLM-009, SYN-CLM-010
+Page errors: none

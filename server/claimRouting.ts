@@ -339,6 +339,39 @@ export function forgetClaims(ws: string, refs: string[]): number {
   return before - s.assessments.length;
 }
 
+/**
+ * forgetClaims for one claim a person removed by hand: load this workspace's saved routing first,
+ * drop the claim, and save before returning, under the same per-workspace lock as every routing
+ * request. Without the load and save, a database-backed server could reload the old copy and keep
+ * the removed claim on a tile. The routing audit trail is kept.
+ */
+export async function forgetClaimsSaved(ws: string, refs: string[]): Promise<number> {
+  let n = 0;
+  await locked(ws, async () => {
+    await hydrate(ws);
+    n = forgetClaims(ws, refs);
+    try { await commit(ws); } catch (e) { forget(ws); throw e; }
+  });
+  return n;
+}
+
+/**
+ * Whether a person has already acted on this claim's route: a review that moved past "awaiting
+ * review", or a payment someone recorded. A claim with such a record is not removed by hand: the
+ * decision stays on file. Made-up scenario payments are not a person's work.
+ */
+export async function routingWorkRecorded(ws: string, ref: string): Promise<boolean> {
+  let found = false;
+  await locked(ws, async () => {
+    await hydrate(ws);
+    const s = spaces.get(ws);
+    if (!s) return;
+    found = s.reviews.some((r) => r.claim_ref === ref && r.status !== 'awaiting_review')
+      || s.payments.some((p) => p.claim_ref === ref && (p as { source?: string }).source !== 'scenario_book');
+  });
+  return found;
+}
+
 const latestFor = (s: WorkspaceRouting, ref: string) => {
   for (let i = s.assessments.length - 1; i >= 0; i--) if (s.assessments[i].claim_ref === ref) return s.assessments[i];
   return undefined;

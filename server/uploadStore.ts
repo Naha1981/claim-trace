@@ -36,11 +36,25 @@ const MAX_RAW = 10 * 1024 * 1024;
 export type RowResult = { row: number | null; claim_ref: string; status: 'saved' | 'skipped'; reason: string };
 
 export interface StoreLike {
-  getSnapshot(): { claims_preview: ClaimPreviewRecord[]; ledger_entries: LedgerEntryInput[] };
+  getSnapshot(): {
+    claims_preview: ClaimPreviewRecord[]; ledger_entries: LedgerEntryInput[];
+    /** Work a person recorded on a claim. A claim with any of it is never removed by hand. */
+    decisions?: Array<{ target_ref: string }>; evidence_items?: Array<{ case_ref: string }>; recovery_cases?: Array<{ claim_ref: string }>;
+  };
   addUploadedClaims(p: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; actor_role: string; actor_id: string; file_name: string }): Promise<void>;
-  /** Remove claims by reference from this workspace. Used only to clear the sample book. */
-  removeClaims?(refs: string[]): Promise<number>;
+  /** Remove claims by reference from this workspace: the sample book, or one claim a person added (`who` is then recorded). */
+  removeClaims?(refs: string[], removedBy?: string, removedByRole?: string): Promise<number>;
 }
+
+/**
+ * Removing one claim a person added: the routing side (server/claimRouting.ts). `workDone` says whether
+ * a person already acted on its route; `forget` drops its assessments, reviews and payment records.
+ */
+export type RemoveHooks = { workDone(ref: string): Promise<boolean>; forget(ref: string): Promise<void> };
+
+/** A claim a person put in the queue (typed in on Intake, or a row of their own file). The stored claim
+ *  does not record which of the two, so both count. Never ClaimTrace's own sample rows. */
+export const isAddedByPerson = (c: ClaimPreviewRecord) => c.status === FILE_STATUS && c.sample_book !== true;
 
 /** Stored status of a claim added from the insurer's own file, and of one saved from a connector pull. */
 export const FILE_STATUS = 'UPLOADED_SAMPLE';
@@ -122,7 +136,7 @@ function uploader(req: express.Request, res: express.Response, loginOn: () => bo
 
 const rawBody = express.raw({ type: (req) => !String(req.headers['content-type'] ?? '').toLowerCase().includes('application/json'), limit: MAX_RAW });
 
-export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => boolean, freezeIntake?: FreezeIntake, pullForQueue?: PullForQueue): express.Router {
+export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => boolean, freezeIntake?: FreezeIntake, pullForQueue?: PullForQueue, removeHooks?: RemoveHooks): express.Router {
   const r = express.Router();
   // Only these two doors are limited: the rest of /api/intake (connectors, webhooks) has its own rules.
   const limiter = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: 'Too many uploads in a minute. Wait a minute and try again.', code: 'RATE_LIMITED' } });
@@ -254,6 +268,34 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
     const line = results[0] ?? { row: 1, claim_ref: raw.claim_ref, status: 'skipped' as const, reason: 'No readable claim details.' };
     if (!claims.length) return res.status(line.reason === ALREADY ? 409 : 400).json({ error: `${raw.claim_ref}: ${line.reason}`, code: line.reason === ALREADY ? 'ALREADY_IN_QUEUE' : 'CLAIM_REJECTED', rows: [line] });
     res.status(201).json({ ok: true, stored: 1, rows: [line], claim_ref: claims[0].claim_id, amount_zar: claims[0].claim_amount });
+  });
+
+  // Remove one claim a person added by hand (owner, 20 Dec 2026: a typed-in test claim could not be taken
+  // out again). Guarded like adding one: sign-in on, a signed-in person whose role may add claims, their own
+  // organisation's workspace only (the tenant comes from the token, never the request), same-origin, and the
+  // same rate limit. Only on a sample-data server: on an insurer's own data, removing a claim record is a
+  // records-retention decision for the insurer, so it is refused here. ClaimTrace's own sample claims are
+  // never removed this way, and nor is a claim a person has already worked on (a decision, evidence, a
+  // recovery case, or an action or payment on its route): that record stays on file. The removal is written
+  // to the audit log with who, when and what.
+  r.delete('/claims/:ref', limiter, async (req, res, next) => {
+    try {
+      const user = uploader(req, res, loginOn); if (!user) return;
+      if (!syntheticData()) return res.status(403).json({ error: 'Claims are not removed from an organisation\'s own data here. Keeping or deleting a claim record is your records process. Nothing was removed.', code: 'REMOVE_NOT_ON_INSURER_DATA' });
+      const ref = String(req.params.ref ?? '').trim();
+      const store = getStore();
+      const snap = store.getSnapshot();
+      const claim = snap.claims_preview.find((c) => c.claim_id === ref);
+      if (!claim) return res.status(404).json({ error: `${ref || 'That claim'} is not in your workspace. Nothing was removed.`, code: 'NOT_FOUND' });
+      if (!isAddedByPerson(claim)) return res.status(409).json({ error: claim.sample_book === true ? `${ref} is part of the sample book. Use "Remove sample book" to take the sample claims out. Nothing was removed.` : `${ref} was not added by hand, so it is not removed here. Nothing was removed.`, code: 'NOT_ADDED_BY_HAND' });
+      const worked = (snap.decisions ?? []).some((d) => d.target_ref === ref) || (snap.evidence_items ?? []).some((e) => e.case_ref === ref)
+        || (snap.recovery_cases ?? []).some((rc) => rc.claim_ref === ref) || (removeHooks ? await removeHooks.workDone(ref) : false);
+      if (worked) return res.status(409).json({ error: `Someone has already recorded work on ${ref} (a decision, evidence, a recovery case or an action on its route). It stays on file so that record is kept. Nothing was removed.`, code: 'CLAIM_HAS_RECORDED_WORK' });
+      if (!store.removeClaims) return res.status(503).json({ error: 'This server cannot remove claims. Nothing was removed.', code: 'REMOVE_UNAVAILABLE' });
+      const removed = await store.removeClaims([ref], user.user_id, user.role);
+      if (removeHooks) await removeHooks.forget(ref);
+      res.json({ ok: true, removed, claim_ref: ref, note: `${ref} was removed from your claims queue. The removal is in the audit log.` });
+    } catch (e) { next(e); }
   });
   return r;
 }

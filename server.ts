@@ -31,7 +31,7 @@ import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes,initRecoveryPersistence} from './server/recoveryApi';
 import {responseCompression} from './server/responseCompression';
 import {workspaceApiRoutes, initWorkspacePersistence, workspaceStore} from './server/workspaceApi';
-import { claimRoutingRoutes, initClaimRoutingPersistence, initClaimRoutingStore, forgetClaims } from './server/claimRouting';
+import { claimRoutingRoutes, initClaimRoutingPersistence, initClaimRoutingStore, forgetClaims, forgetClaimsSaved, routingWorkRecorded } from './server/claimRouting';
 import {agentsApiRoutes, initAgentsPersistence, roomBridgeReply} from './server/agentsApi';
 import {schedulerRoutes, startScheduler} from './server/scheduler';
 import {popiaRoutes, initPopiaPersistence} from './server/popiaApi';
@@ -452,7 +452,11 @@ async function startServer() {
     // Network leads are extra too: facts are saved now, the rules run a few seconds after the last upload.
     await captureUploadFacts(network.store,who,u).then(()=>runNetworkSoon(who.tenant),()=>console.warn('[ClaimTrace] collision rules: capture failed during upload'));
     return frozen;
-  },intake.pullForQueue));
+  },intake.pullForQueue,{
+    // Removing one claim a person added: its route goes too, loaded and saved under the routing lock.
+    workDone:(ref)=>routingWorkRecorded(isolation.current(),ref),
+    forget:async(ref)=>{await forgetClaimsSaved(isolation.current(),[ref]);},
+  }));
   app.use('/api/reconciliation',reconciliationRoutes({getStore:()=>reconStore,loginOn:()=>LOGIN_ON,unavailable:()=>recon.unavailable,
     addressReports:(tenant,ref)=>addressReportsForClaim(tenant,ref),
     onLodged:(who,ref,fields)=>captureLodgeParties(parties.store,who,ref,fields),
