@@ -75,7 +75,7 @@ interface EvidenceRecord {
   id: string;
   title: string;
   detail: string;
-  state: 'Verified' | 'Pending' | 'Flagged' | 'Sealed' | 'Recorded';
+  state: 'Verified' | 'Pending' | 'Not checked' | 'Flagged' | 'Sealed' | 'Recorded';
   source: string;
   custody: string;
 }
@@ -131,8 +131,8 @@ function deathMatrix(claim: ClaimPreviewRecord): Array<{ verification: string; s
     },
     {
       verification: 'Employer information',
-      state: 'Pending',
-      material: 'Authorised record not yet attached in this sample case.',
+      state: 'Not checked',
+      material: 'No authorised employer record is attached to this case. Not checked.',
     },
     {
       verification: 'Other corroboration',
