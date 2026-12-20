@@ -338,7 +338,7 @@ export default function App() {
       onOpenReadout={handleOpenReadout}
     >
       {route.startsWith('/ai-agents') && <AIAgentsView section={route.split('/')[2] ?? ''} activeRole={activeRole} agentRuns={data.agent_runs ?? []} agentProposals={data.agent_proposals ?? []} claims={data.claims_preview ?? []} onNavigate={(p)=>navigate(p as NavRoute)} onRecorded={()=>loadState(activeRole)}/>}
-      {route === '/needs-ok' && <NeedsOkView claims={data.claims_preview ?? []} decisions={data.decisions ?? []} activeRole={activeRole} onChanged={()=>loadState(activeRole)}/>}
+      {route === '/needs-ok' && <NeedsOkView claims={data.claims_preview ?? []} decisions={data.decisions ?? []} activeRole={activeRole} onChanged={()=>loadState(activeRole)} onNavigate={(r) => navigate(r as NavRoute)}/>}
       {route === '/value-evidence' && <ValueEvidencePage role={activeRole} onNavigate={navigate}/>}
       {route === '/reports' && <ReportsView claims={data.claims_preview ?? []} entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} decisions={data.decisions ?? []} agentRuns={data.agent_runs ?? []} activeRole={activeRole} onNavigate={navigate}/>}
       {route === '/ai-ops' && null}
@@ -395,6 +395,8 @@ export default function App() {
           verification={data.vault_verification}
           tamperSimulated={data.tamper_simulated}
           activeRole={activeRole}
+          allowedClaimRefs={(data.claims_preview ?? []).map((claim) => claim.claim_id)}
+          claimRef={new URLSearchParams(search).get('claim') ?? undefined}
           onRefresh={() => loadState(activeRole)}
         />
       )}
