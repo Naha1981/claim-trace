@@ -468,7 +468,8 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
         target_type: 'bot', target_id: botId, timeout_seconds: requested, scope: 'job',
         ...(taskId ? { task_id: taskId } : {}),
       });
-      res.json({ result });
+      const e = audit(subject, botId, 'openmausbot.task_status_read', { task_id: taskId ?? null });
+      res.json({ result, audit_ref: e.audit_id });
     } catch {
       err(res, 503, 'OPENMAUSBOT_WAIT_FAILED', 'The task status could not be read from the insurer workspace. Check the bot conversation there.');
     }
@@ -482,7 +483,8 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
     if (req.query.task_id !== undefined && !taskId) return err(res, 400, 'VALIDATION_ERROR', 'That conversation reference is not valid.');
     try {
       const result = await callOpenMausBotTool(env, subject.tenant_id, 'get_bot_messages', { bot_id: botId, limit: 80, ...(taskId ? { task_id: taskId } : {}) });
-      res.json({ result });
+      const e = audit(subject, botId, 'openmausbot.conversation_read', { task_id: taskId ?? null, limit: 80 });
+      res.json({ result, audit_ref: e.audit_id });
     } catch {
       err(res, 503, 'OPENMAUSBOT_MESSAGES_UNAVAILABLE', 'The bot conversation could not be read from the insurer workspace.');
     }
