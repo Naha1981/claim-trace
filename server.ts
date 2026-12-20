@@ -26,6 +26,7 @@ import {startReconciliation, ReconStore, reconciliationRoutes, freezeUploadIntak
 import {authRoutes, requireAuth, attachSignedInScope, authUserOf} from './server/auth';
 import {userRateLimit} from './server/userRateLimit';
 import { refuseEvidenceWrite } from './server/evidenceWriteGate';
+import { evidenceCaseRefAllowed } from './server/evidenceClaimBinding';
 import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes,initRecoveryPersistence} from './server/recoveryApi';
 import {responseCompression} from './server/responseCompression';
@@ -316,6 +317,19 @@ async function startServer() {
     attachWorkspaceDb(workspaceDb);
   }
   const store=isolation.store;
+  // The store proxy resolves to this request's AsyncLocalStorage workspace.
+  // Secondary workspace records are accepted only for the signed token's tenant.
+  const evidenceCaseRefAllowedForRequest = (req: express.Request, caseRef: string): boolean => {
+    const signedTenantId = authUserOf(req)?.user.tenant_id ?? null;
+    const currentClaimRefs = new Set(store.getSnapshot().claims_preview.map((claim) => claim.claim_id));
+    const workspaceClaimTenantId = workspaceStore.claims.get(caseRef)?.tenant_id ?? null;
+    return evidenceCaseRefAllowed({
+      caseRef,
+      tenantId: signedTenantId,
+      currentClaimRefs,
+      workspaceClaimTenantId,
+    });
+  };
   const healthMonitor = new InfrastructureHealthMonitor();
   // Warm up two initial real latency samples in the background so sparklines start with genuine trajectory data
   void healthMonitor
@@ -1059,9 +1073,14 @@ async function startServer() {
     if (refuseOutsideClaimBook(req, res)) return;
     const actor = getActorContext(req);
     if (refuseEvidenceWrite(req, res)) return; // Phase 2 F-11: evidence writes follow the access matrix
+    const caseRef = String(req.body?.case_ref ?? '').trim().slice(0, 60);
+    if (!evidenceCaseRefAllowedForRequest(req, caseRef)) {
+      res.status(404).json({ error: 'Claim not found in this workspace. Evidence was not added.', code: 'CLAIM_NOT_FOUND' });
+      return;
+    }
     try {
       const item = await store.appendEvidence({
-        case_ref: String(req.body?.case_ref || ''),
+        case_ref: caseRef,
         title: String(req.body?.title || ''),
         content_summary: String(req.body?.content_summary || ''),
         evidence_tag: req.body?.evidence_tag as EvidenceTag,
@@ -1088,6 +1107,11 @@ async function startServer() {
     if (refuseOutsideClaimBook(req, res)) return;
     const actor = getActorContext(req);
     if (refuseEvidenceWrite(req, res)) return; // Phase 2 F-11: evidence writes follow the access matrix
+    const caseRef = String(req.body?.case_ref ?? '').trim().slice(0, 60);
+    if (!evidenceCaseRefAllowedForRequest(req, caseRef)) {
+      res.status(404).json({ error: 'Claim not found in this workspace. Evidence was not added.', code: 'CLAIM_NOT_FOUND' });
+      return;
+    }
     try {
       const contentBase64 = String(req.body?.content_base64 || '').trim();
       if (!contentBase64) {
@@ -1143,13 +1167,12 @@ async function startServer() {
         });
       }
 
-      const caseRef = String(
-        req.body?.case_ref || processed.suggested_case_ref || 'SYN-RC-004',
-      )
-        .trim()
-        .slice(0, 60);
-      if (!caseRef) {
-        res.status(400).json({ error: 'Case or Policy reference is required.' });
+      const suggestedCaseRef = processed.suggested_case_ref?.trim();
+      if (suggestedCaseRef && suggestedCaseRef.toLowerCase() !== caseRef.toLowerCase()) {
+        res.status(422).json({
+          error: 'The document reference does not match the selected claim. It has not been sealed.',
+          code: 'CLAIM_REFERENCE_MISMATCH',
+        });
         return;
       }
 
