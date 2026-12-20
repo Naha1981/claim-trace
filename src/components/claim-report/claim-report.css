@@ -62,3 +62,18 @@
   .cr-table th { background: #fff; }
   body { background: #fff; }
 }
+
+/* The short answer, first: what triggered the light, the anomalies found, and
+   the innocent explanation that would clear it. Three short blocks, so a busy
+   investigator reads the answer before the evidence tables. */
+.cr-answers { display: grid; gap: 10px; margin: 14px 0 0; }
+.cr-answer { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #fff; }
+.cr-answer .cr-h2 { margin: 0 0 4px; font-size: 0.92rem; }
+.cr-answer-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 0.88rem; line-height: 1.45; }
+.cr-clears { color: #475569; }
+
+/* The developer detail stays on the page, folded, so nothing is lost and the
+   answer above is not buried under it. */
+.cr-record { margin: 14px 0 0; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; background: #f8fafc; }
+.cr-record-sum { cursor: pointer; font-size: 0.82rem; font-weight: 700; color: #475569; }
+.cr-record[open] .cr-record-sum { margin-bottom: 8px; }

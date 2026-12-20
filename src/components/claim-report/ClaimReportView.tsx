@@ -60,6 +60,72 @@ export function ClaimReportView({ claimRef, onNavigate }: { claimRef: string; on
 }
 
 /** The report itself, drawn from the server's answer. Pure, so a test can render it. */
+/** The first sentence of a check's detail, so a summary line stays one line. */
+function firstSentence(text: string, max = 180): string {
+  const one = (text || '').replace(/\s+/g, ' ').trim();
+  const cut = /^(.+?[.!?])(\s|$)/.exec(one)?.[1] ?? one;
+  return cut.length > max ? `${cut.slice(0, max - 1).trimEnd()}…` : cut;
+}
+
+/** The one line that says what put this claim on this light. */
+function triggerLine(r: ClaimReport): string {
+  if (r.flags.length > 0) {
+    return `${r.flags.length} rule${r.flags.length === 1 ? '' : 's'} fired: ${r.flags.map((f) => `${f.ruleId} ${f.ruleName}`).join('; ')}.`;
+  }
+  if (r.light === 'not_assessed') return 'No rule flagged this claim. A required check could not run, so it is not fully assessed.';
+  return `No rule flagged this claim. ${r.lightLabel}: ${r.lightMessage}.`;
+}
+
+/**
+ * The three questions Lawrence asked every case to answer, in his order, kept
+ * short: what triggered this light, the exact anomalies found, and the innocent
+ * explanation that would clear it. The evidence tables sit below this block.
+ */
+function ReportAnswers({ report: r }: { report: ClaimReport }) {
+  return (
+    <section className="cr-answers" aria-label="The short answer" data-testid="report-answers">
+      <div className="cr-answer">
+        <h2 className="cr-h2">What triggered this light</h2>
+        <p className="cr-detail" data-testid="report-trigger">{triggerLine(r)}</p>
+      </div>
+      <div className="cr-answer">
+        <h2 className="cr-h2">The exact anomalies found</h2>
+        {r.flags.length === 0 ? (
+          <p className="cr-detail" data-testid="report-anomalies-none">
+            {r.light === 'not_assessed'
+              ? 'None. The light comes from a check that could not run, not from an anomaly.'
+              : 'None. Every check that could run came back clear.'}
+          </p>
+        ) : (
+          <ul className="cr-answer-list" data-testid="report-anomalies">
+            {r.flags.map((f) => (
+              <li key={f.ruleId}><b>{f.ruleId}</b> {firstSentence(f.detail)}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="cr-answer">
+        <h2 className="cr-h2">The innocent explanation that would clear it</h2>
+        {r.flags.length === 0 ? (
+          <p className="cr-detail" data-testid="report-innocent-none">
+            {r.light === 'not_assessed'
+              ? `Nothing to explain away: the gap is a missing check. It clears when the missing record arrives${r.notChecked.length ? ` (${r.notChecked.map((g) => g.ruleName).join('; ')})` : ''}.`
+              : 'Nothing to clear. No approved rule fired and every required check ran. A person still decides; this light is not a payout approval.'}
+          </p>
+        ) : (
+          <ul className="cr-answer-list" data-testid="report-innocent-summary">
+            {r.flags.map((f) => (
+              <li key={f.ruleId} data-testid={`report-innocent-line-${f.ruleId}`}>
+                <b>{f.ruleId}</b> {f.innocent} <span className="cr-clears">Clears when: {f.clears}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function ClaimReportBody({ report: r, onBack }: { report: ClaimReport; onBack: () => void }) {
   const Icon = ICON[r.light];
   const back = (e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); onBack(); };
@@ -86,6 +152,10 @@ export function ClaimReportBody({ report: r, onBack }: { report: ClaimReport; on
         </div>
       </header>
 
+      <ReportAnswers report={r} />
+
+      <details className="cr-record" data-testid="report-record">
+        <summary className="cr-record-sum">The record behind this report</summary>
       <dl className="cr-facts">
         <div><dt>What this light means</dt><dd>{r.lightMessage}. Suggested next step in the process: {r.recommendedRoute}.</dd></div>
         <div><dt>Could every required check run?</dt><dd data-testid="report-completeness">{r.completeness === 'complete' ? 'Yes: every required check ran.' : 'No. At least one required check could not run, so this claim is not fully assessed.'}</dd></div>
@@ -100,9 +170,10 @@ export function ClaimReportBody({ report: r, onBack }: { report: ClaimReport; on
           A missing required check is never shown as green and never made red automatically. This claim has no light until the check can run.
         </p>
       )}
+      </details>
 
       <section className="cr-section" aria-labelledby="cr-triggered">
-        <h2 id="cr-triggered" className="cr-h2">What triggered it</h2>
+        <h2 id="cr-triggered" className="cr-h2">The rules that fired, and the evidence behind each</h2>
         {r.flags.length === 0 ? (
           <p className="cr-sub" data-testid="report-no-flags">No approved rule flagged this claim. The checks below are the whole of what ran.</p>
         ) : (
