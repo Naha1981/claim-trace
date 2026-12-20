@@ -33,13 +33,13 @@ export function ClaimReportView({ claimRef, onNavigate }: { claimRef: string; on
 
   const back = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
-    onNavigate('/claims');
+    onNavigate('/');
   };
 
   if (error) {
     return (
       <div className="cr">
-        <a className="cr-back" href="/claims" onClick={back}><ArrowLeft size={15} aria-hidden="true" />Back to the claims queue</a>
+        <a className="cr-back" href="/" onClick={back}><ArrowLeft size={15} aria-hidden="true" />Back to traffic-light triage</a>
         <section className="cr-card">
           <h1 className="cr-h1">The evidence report did not load</h1>
           <p className="cr-bad" role="alert">{error}</p>
@@ -56,7 +56,7 @@ export function ClaimReportView({ claimRef, onNavigate }: { claimRef: string; on
     );
   }
 
-  return <ClaimReportBody report={reportFrom(detail)} onBack={() => onNavigate('/claims')} />;
+  const report = reportFrom(detail);\n  return <ClaimReportBody report={report} onBack={() => onNavigate('/')} onOpenCase={() => onNavigate(`/case-workspace?claim=${encodeURIComponent(report.claimRef)}`)} />;
 }
 
 /** The report itself, drawn from the server's answer. Pure, so a test can render it. */
@@ -126,14 +126,17 @@ function ReportAnswers({ report: r }: { report: ClaimReport }) {
   );
 }
 
-export function ClaimReportBody({ report: r, onBack }: { report: ClaimReport; onBack: () => void }) {
+export function ClaimReportBody({ report: r, onBack, onOpenCase }: { report: ClaimReport; onBack: () => void; onOpenCase?: () => void }) {
   const Icon = ICON[r.light];
   const back = (e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); onBack(); };
   return (
     <div className="cr" data-testid="claim-report" data-claim={r.claimRef} data-light={r.light}>
       <div className="cr-tools">
-        <a className="cr-back" href="/claims" onClick={back}><ArrowLeft size={15} aria-hidden="true" />Back to the claims queue</a>
-        <button type="button" className="cr-print" onClick={() => window.print()}><Printer size={15} aria-hidden="true" />Print or save as PDF</button>
+        <a className="cr-back" href="/" onClick={back}><ArrowLeft size={15} aria-hidden="true" />Back to traffic-light triage</a>
+        <div className="cr-tool-actions">
+          {onOpenCase && <button type="button" className="cr-open-case" onClick={onOpenCase}>Open full investigation workspace</button>}
+          <button type="button" className="cr-print" onClick={() => window.print()}><Printer size={15} aria-hidden="true" />Print or save as PDF</button>
+        </div>
       </div>
 
       {r.sample && (
