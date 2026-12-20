@@ -21,6 +21,9 @@ test('a new, empty workspace still gets the two steps', () => {
   }
 });
 
-test('the home page passes the loaded claim count to the card', () => {
-  assert.match(fs.readFileSync('src/App.tsx', 'utf8'), /<FirstRunChecklist onNavigate=\{navigate\} claimsLoaded=\{data\.claims_preview\?\.length \?\? 0\}\/>/);
+test('the home page no longer renders the welcome card, so the lights come first', () => {
+  // His rule: the traffic lights the second he opens the app and nothing else.
+  const app = fs.readFileSync('src/App.tsx', 'utf8');
+  assert.doesNotMatch(app, /<FirstRunChecklist/);
+  assert.doesNotMatch(fs.readFileSync('src/components/app/StandaloneRoutes.tsx', 'utf8'), /<FirstRunChecklist/);
 });

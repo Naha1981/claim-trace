@@ -126,7 +126,9 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   const title = switchedOff ? (agentsMenu === 'off' ? 'Not on this site' : 'ClaimTrace') : assistantHome ? 'Assistant' : page?.label ?? 'ClaimTrace';
   const intro = switchedOff ? '' : assistantHome ? (practiceHidden(dataMode) ? 'Leads, not findings. A person decides.' : 'Sample data, fictional. Leads, not findings. A person decides.') : page?.intro ?? '';
   // The section's own landing is already the active header: not a second tab for the same page.
-  const tabs = switchedOff ? [] : section.pages.filter((p) => p.tab && p.route !== section.home && shownPage(p.route));
+  // A light's drilled list opens with the way back and the claims only: no section tab row above it.
+  const drilledList = /^\/claims(\?|$)/.test(activeRoute) && /[?&]route=/.test(activeRoute);
+  const tabs = switchedOff || drilledList ? [] : section.pages.filter((p) => p.tab && p.route !== section.home && shownPage(p.route));
   const searchPages = React.useMemo(() => SEARCH_PAGES.filter((p) => shownSection(sectionFor(p.route).id) && shownPage(p.route)), [agentsMenu, dataMode]); // eslint-disable-line react-hooks/exhaustive-deps
   const voicePages = React.useMemo(() => VOICE_PAGES.filter((p) => shownSection(sectionFor(p.route).id) && shownPage(p.route)), [agentsMenu, dataMode]); // eslint-disable-line react-hooks/exhaustive-deps
   const mobileTabs = MOBILE_TABS.filter((t) => shownSection(sectionFor(t.route).id) && shownPage(t.route));
