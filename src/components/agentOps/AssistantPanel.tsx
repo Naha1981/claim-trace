@@ -9,6 +9,7 @@
 // Bot picker (Phase D): each bot has its own chat; the Assistant is the default. Sample data only.
 // Technical settings, the bot builder and the stop switches live under Admin.
 import React from 'react';
+import { Bot, CalendarClock, Globe2, ListChecks, Plus, Users, Workflow } from 'lucide-react';
 import { AiConnectionCard } from '../AiConnectionCard';
 import { authHeader } from '../../lib/auth/clientAuth';
 import { useDataMode } from '../../lib/uiSettings';
@@ -121,6 +122,11 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
   // One chat per bot (and one for the group room), each with its own conversation.
   const [bots, setBots] = React.useState<ChatBot[]>([LEAD]);
   const [botId, setBotId] = React.useState(LEAD.id);
+  // Conversation history is kept in this signed-in browser session only. Claim text is not written to local storage.
+  const [conversations, setConversations] = React.useState<Array<{ id: string; title: string; botId: string; room: boolean }>>([
+    { id: 'chat-1', title: 'New conversation', botId: LEAD.id, room: false },
+  ]);
+  const [activeConversationId, setActiveConversationId] = React.useState('chat-1');
   const [chats, setChats] = React.useState<Record<string, { turns: Turn[]; conv?: string }>>({});
   const [proposals, setProposals] = React.useState<Proposal[]>([]);
   const [status, setStatus] = React.useState<Status | null>(null);
@@ -138,7 +144,27 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
       .catch(() => {});
   }, []);
   const bot = bots.find((b) => b.id === botId) ?? bots[0] ?? LEAD;
-  const chatKey = team ? 'room' : bot.id;
+  const chatKey = `${activeConversationId}:${team ? 'room' : bot.id}`;
+  const startNewChat = () => {
+    const id = `chat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    setConversations((items) => [{ id, title: 'New conversation', botId: bot.id, room: false }, ...items].slice(0, 12));
+    setActiveConversationId(id);
+    setTeam(false);
+    setQuestion('');
+    setError('');
+    setNote('');
+  };
+  const selectBot = (id: string) => {
+    setBotId(id);
+    setTeam(false);
+    setConversations((items) => items.map((item) => item.id === activeConversationId ? { ...item, botId: id, room: false } : item));
+  };
+  const openConversation = (item: { id: string; botId: string; room: boolean }) => {
+    setActiveConversationId(item.id);
+    setBotId(item.botId);
+    setTeam(item.room);
+    setQuestion('');
+  };
   const turns = React.useMemo(() => chats[chatKey]?.turns ?? [], [chats, chatKey]);
   const setTurns = (key: string, f: (t: Turn[]) => Turn[]) => setChats((c) => ({ ...c, [key]: { ...c[key], turns: f(c[key]?.turns ?? []) } }));
   React.useEffect(refresh, [refresh]);
@@ -149,6 +175,9 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
     setBusy(true); setError(''); setNote('');
     const key = chatKey;
     setTurns(key, (t) => [...t, { who: 'you', text: `${label} · ${caseId}` }]);
+    setConversations((items) => items.map((item) => item.id === activeConversationId
+      ? { ...item, title: item.title === 'New conversation' ? label.slice(0, 44) : item.title, botId: bot.id, room: team }
+      : item));
     try {
       const j = await api<{ answers: Answer[]; conversation_id?: string; room: boolean; skipped?: Array<{ bot_id: string; error: string }> }>('/ask', { method: 'POST', body: JSON.stringify({ case_id: caseId, task, question: q || undefined, room: team, bot_id: team ? undefined : bot.id, conversation_id: chats[key]?.conv }) });
       setChats((c) => ({ ...c, [key]: { conv: j.conversation_id, turns: [...(c[key]?.turns ?? []), { who: 'bots', answers: j.answers, room: j.room, text: j.skipped?.length ? j.skipped.map((x) => x.error).join(' ') : undefined }] } }));
@@ -177,80 +206,169 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
   const waiting = proposals.filter((p) => p.status === 'awaiting_approval');
   const off = status?.available === false || !!status?.all_stopped;
   return (
-    <section aria-label="ClaimTrace Assistant" className="as" data-testid="assistant-panel">
-      <div className="as-top">
-        <span className="as-label" data-testid="assistant-label">{ownData ? "Your organisation's own claims" : 'SYNTHETIC DATA, no real people'}</span>
-        <button type="button" className="as-link" onClick={() => onNavigate('/ai-agents/team')} data-testid="assistant-admin">Admin</button>
+    <section aria-label="ClaimTrace Assistant" className="as as-workspace" data-testid="assistant-panel">
+      <div className="as-system-note" data-testid="assistant-software-independent">
+        <span className="as-system-state"><span className="as-system-dot" /> Software core operational</span>
+        <span>AI agents are optional. Claims intake, validation, rules, triage, evidence and reporting continue without AI.</span>
       </div>
-      {off && (
-        <p role="status" className="as-alert" data-testid="assistant-unavailable">
-          {status?.all_stopped ? 'All bots are stopped by an administrator.' : status?.reason === 'switched_off' ? 'The Assistant is switched off.' : 'The Assistant is not set up for your organisation yet.'}
-          {status?.setup_hint && <> {status.setup_hint}</>}
-        </p>
-      )}
-      {error && <p role="alert" className="as-alert" data-testid="assistant-error">{error}</p>}
-      {note && <p role="status" className="as-note" data-testid="assistant-note">{note}</p>}
+      <div className="as-workspace-shell">
+        <aside className="as-sidebar" aria-label="Agent workspace">
+          <button type="button" className="as-new-chat" onClick={startNewChat} data-testid="assistant-new-chat"><Plus size={16} aria-hidden="true" /> New chat</button>
+          <div className="as-sidebar-section">
+            <div className="as-sidebar-label">Your agents</div>
+            <div className="as-agent-list">
+              {bots.map((item) => (
+                <button key={item.id} type="button" className="as-agent-choice" aria-pressed={!team && bot.id === item.id} onClick={() => selectBot(item.id)}>
+                  <span className="as-agent-avatar"><Bot size={16} aria-hidden="true" /></span>
+                  <span className="as-agent-copy"><strong>{item.name}</strong><small>{item.preset_label}</small></span>
+                  {!team && bot.id === item.id ? <span className="as-agent-active" aria-label="Selected" /> : null}
+                </button>
+              ))}
+              <button type="button" className="as-agent-choice as-team-choice" aria-pressed={team} onClick={() => setTeam(true)}>
+                <span className="as-agent-avatar"><Users size={16} aria-hidden="true" /></span>
+                <span className="as-agent-copy"><strong>Team room</strong><small>Ask your available agents together</small></span>
+                {team ? <span className="as-agent-active" aria-label="Selected" /> : null}
+              </button>
+            </div>
+          </div>
+          <div className="as-sidebar-section">
+            <div className="as-sidebar-label">Manage & automate</div>
+            <nav className="as-workspace-links" aria-label="Agent tools">
+              <button type="button" onClick={() => onNavigate('/ai-agents/assistant-bots')}><Bot size={15} aria-hidden="true" /> My bots & builder</button>
+              <button type="button" onClick={() => onNavigate('/ai-agents/bots')}><Workflow size={15} aria-hidden="true" /> Tool builder</button>
+              <button type="button" onClick={() => onNavigate('/ai-agents/schedules')}><CalendarClock size={15} aria-hidden="true" /> Scheduled tasks</button>
+              <button type="button" onClick={() => onNavigate('/ai-agents/execution')}><Globe2 size={15} aria-hidden="true" /> Browser & computer</button>
+              <button type="button" onClick={() => onNavigate('/ai-agents/approvals')}><ListChecks size={15} aria-hidden="true" /> Approvals & audit</button>
+              <button type="button" onClick={() => onNavigate('/ai-agents/hub')}><Workflow size={15} aria-hidden="true" /> Activity & operations</button>
+            </nav>
+          </div>
+          <div className="as-sidebar-section as-session-section">
+            <div className="as-sidebar-label">Chats this session</div>
+            <div className="as-session-list">
+              {conversations.map((item) => (
+                <button key={item.id} type="button" className="as-session-choice" aria-current={activeConversationId === item.id ? 'page' : undefined} onClick={() => openConversation(item)} title={item.title}>
+                  <span className="as-session-mark" /><span>{item.title}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="as-sidebar-foot">
+            <span className="as-sidebar-label">Operating principle</span>
+            <strong>Software first. AI optional.</strong>
+            <small>Agents assist; ClaimTrace's rules and workflows remain in control.</small>
+          </div>
+        </aside>
 
-      <div className="as-grid">
-        <div>
-          <h2 className="as-h as-h-ok">Needs your OK ({waiting.length})</h2>
-          {waiting.length === 0 && <p className="as-muted" data-testid="assistant-no-waiting">Nothing waiting.</p>}
-          <ul className="as-cards" data-testid="assistant-proposals">
-            {waiting.slice(0, 6).map((p) => <Card key={p.proposal_id} p={p} busy={busy} decide={decide} opened={opened} />)}
-          </ul>
-          {waiting.length > 6 && <p className="as-muted">{waiting.length - 6} more waiting.</p>}
-        </div>
-        <div>
-          <h2 className="as-h">Start a task</h2>
-          <div className="as-tasks" data-testid="assistant-tasks">
-            {TASKS.map((t) => (
-              <button key={t.id} type="button" className="as-task" disabled={busy || off || !caseId || (!team && !bot.tasks.includes(t.id))} onClick={() => void run(t.id, '', t.label)} data-testid={`assistant-task-${t.id}`}>{t.label}</button>
-            ))}
+        <div className="as-main">
+          <header className="as-main-head">
+            <div className="as-main-title">
+              <span className="as-eyebrow">CLAIMTRACE · AGENT WORKSPACE</span>
+              <h1>Assistant</h1>
+              <p>Work with specialist agents on claims, evidence and investigation tasks.</p>
+            </div>
+            <div className="as-main-actions">
+              <span className="as-label" data-testid="assistant-label">{ownData ? "Your organisation's own claims" : 'SYNTHETIC DATA, no real people'}</span>
+              <span className="as-engine-pill" data-testid="assistant-engine-state">{status?.engine === 'ai_model' ? 'AI draft mode' : status?.engine === 'assistant_service' ? 'Rules-backed assistant' : 'Optional agent layer'}</span>
+              <button type="button" className="as-link" onClick={() => onNavigate('/ai-agents/team')} data-testid="assistant-admin">Admin</button>
+            </div>
+          </header>
+          {!ownData && <p className="as-synthetic-note">Sample data, fictional. Leads, not findings. A person decides.</p>}
+          {off && (
+            <p role="status" className="as-alert" data-testid="assistant-unavailable">
+              {status?.all_stopped ? 'All bots are stopped by an administrator.' : status?.reason === 'switched_off' ? 'The Assistant is switched off.' : 'The Assistant is not set up for your organisation yet.'}
+              {status?.setup_hint && <> {status.setup_hint}</>}
+              <span> The ClaimTrace claims workflow remains available.</span>
+            </p>
+          )}
+          {error && <p role="alert" className="as-alert" data-testid="assistant-error">{error} The software workflow is not dependent on this service.</p>}
+          {note && <p role="status" className="as-note" data-testid="assistant-note">{note}</p>}
+
+          <div className="as-workbench">
+            <main className="as-chat-column">
+              <section className={turns.length ? 'as-welcome is-compact' : 'as-welcome'} aria-label="Start a task">
+                <div className="as-welcome-head">
+                  <div><span className="as-eyebrow">WORKSPACE</span><h2>Start a task</h2><p>Choose a focused check, or ask the selected agent a question about a claim.</p></div>
+                  <span className="as-current-agent">{team ? 'Team room' : bot.name}</span>
+                </div>
+                <div className="as-tasks" data-testid="assistant-tasks">
+                  {TASKS.map((t) => (
+                    <button key={t.id} type="button" className="as-task" disabled={busy || off || !caseId || (!team && !bot.tasks.includes(t.id))}
+                      onClick={() => void run(t.id, '', t.label)} data-testid={`assistant-task-${t.id}`}>{t.label}</button>
+                  ))}
+                </div>
+              </section>
+
+              {turns.length > 0 ? (
+                <ol className="as-chat" data-testid="assistant-chat" aria-live="polite">
+                  {turns.slice(-8).map((t, i) => t.who === 'you'
+                    ? <li key={i} className="as-you">{t.text}</li>
+                    : (
+                      <li key={i} className={t.room ? 'as-room' : 'as-bot-wrap'} data-testid={t.room ? 'assistant-room' : undefined}>
+                        {(t.answers ?? []).map((a) => (
+                          <div key={a.bot.id} className="as-bot" data-testid="assistant-answer">
+                            {t.room && <div className="as-bot-name">{a.bot.name}</div>}
+                            <div className="as-bot-text">{a.reply}</div>
+                            {a.ai && <div className="as-muted as-small" data-testid="assistant-ai-label">{a.label ?? 'AI draft for human review'}{a.model ? ` · ${a.model}` : ''} · a person checks it; it decides nothing</div>}
+                          </div>
+                        ))}
+                        {t.text && <div className="as-muted as-small" data-testid="assistant-skipped">{t.text}</div>}
+                        {t.answers?.some((a) => a.stand_in) && <div className="as-muted as-small">Answered by ClaimTrace rules. No AI model connected yet.</div>}
+                      </li>
+                    ))}
+                  <div ref={chatEnd} />
+                </ol>
+              ) : (
+                <div className="as-chat-empty">
+                  <div className="as-empty-mark"><Bot size={22} aria-hidden="true" /></div>
+                  <h2>What would you like to investigate?</h2>
+                  <p>Select a claim, run a task or ask a question. The agent returns leads and supporting context for a person to review.</p>
+                </div>
+              )}
+
+              <form onSubmit={ask} className="as-ask" aria-label="Ask about a case">
+                <div className="as-ask-label">Ask about a case</div>
+                <div className="as-ask-row">
+                  {bots.length > 1 && (
+                    <select value={bot.id} onChange={(e) => selectBot(e.target.value)} disabled={team} aria-label="Bot" title={team ? 'The group room asks every bot in it' : bot.preset_label} data-testid="assistant-bot">
+                      {bots.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                    </select>
+                  )}
+                  <select value={caseId} onChange={(e) => setCaseId(e.target.value)} aria-label="Case" data-testid="assistant-case">
+                    {cases.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask a question about this claim..." maxLength={2000} aria-label="Question" data-testid="assistant-question" />
+                  <button type="button" className={team ? 'as-btn ghost is-on' : 'as-btn ghost'} aria-pressed={team} onClick={() => setTeam((v) => !v)} title="Ask every bot in the group room" data-testid="assistant-team">Team</button>
+                  <button type="submit" className="as-btn" disabled={busy || off || !question.trim() || !caseId} data-testid="assistant-ask">{busy ? 'Working…' : 'Ask'}</button>
+                </div>
+                <div className="as-compose-foot">
+                  <span>Context: <strong>{caseId || 'No claim selected'}</strong> · {team ? 'Multiple agents' : bot.name}</span>
+                  <span>{status?.engine === 'ai_model' ? 'AI response is a draft' : 'Rules-based support available without an AI model'}</span>
+                </div>
+              </form>
+            </main>
+
+            <aside className="as-review-panel" aria-label="Human review queue">
+              <div className="as-review-head">
+                <div><span className="as-eyebrow">HUMAN CONTROL</span><h2 className="as-h as-h-ok">Needs your OK ({waiting.length})</h2></div>
+                <button type="button" className="as-link" onClick={() => onNavigate('/ai-agents/approvals')}>View all</button>
+              </div>
+              {waiting.length === 0 && <p className="as-muted" data-testid="assistant-no-waiting">Nothing waiting.</p>}
+              <ul className="as-cards" data-testid="assistant-proposals">
+                {waiting.slice(0, 6).map((p) => <Card key={p.proposal_id} p={p} busy={busy} decide={decide} opened={opened} />)}
+              </ul>
+              {waiting.length > 6 && <p className="as-muted">{waiting.length - 6} more waiting.</p>}
+              <div className="as-capability-note">
+                <span className="as-eyebrow">TOOLS & AUTOMATION</span>
+                <div><strong>Scheduled tasks</strong><span>Daily or weekly draft runs</span><button type="button" onClick={() => onNavigate('/ai-agents/schedules')}>Manage schedules</button></div>
+                <div><strong>Browser & computer use</strong><span>Approved, configured workspaces only</span><button type="button" onClick={() => onNavigate('/ai-agents/execution')}>Open browser workspace</button></div>
+                <p>Live insurer browser connections require configuration and approval. Register searches remain person-led.</p>
+              </div>
+            </aside>
           </div>
         </div>
       </div>
-
-      {turns.length > 0 && (
-        <ol className="as-chat" data-testid="assistant-chat" aria-live="polite">
-          {turns.slice(-8).map((t, i) => t.who === 'you'
-            ? <li key={i} className="as-you">{t.text}</li>
-            : (
-              <li key={i} className={t.room ? 'as-room' : 'as-bot-wrap'} data-testid={t.room ? 'assistant-room' : undefined}>
-                {(t.answers ?? []).map((a) => (
-                  <div key={a.bot.id} className="as-bot" data-testid="assistant-answer">
-                    {t.room && <div className="as-bot-name">{a.bot.name}</div>}
-                    <div className="as-bot-text">{a.reply}</div>
-                    {a.ai && <div className="as-muted as-small" data-testid="assistant-ai-label">{a.label ?? 'AI draft for human review'}{a.model ? ` · ${a.model}` : ''} · a person checks it; it decides nothing</div>}
-                  </div>
-                ))}
-                {t.text && <div className="as-muted as-small" data-testid="assistant-skipped">{t.text}</div>}
-                {t.answers?.some((a) => a.stand_in) && <div className="as-muted as-small">Answered by ClaimTrace rules. No AI model connected yet.</div>}
-              </li>
-            ))}
-          <div ref={chatEnd} />
-        </ol>
-      )}
-
-      <form onSubmit={ask} className="as-ask" aria-label="Ask about a case">
-        <div className="as-ask-label">Ask about a case</div>
-        <div className="as-ask-row">
-          {bots.length > 1 && (
-            <select value={bot.id} onChange={(e) => setBotId(e.target.value)} disabled={team} aria-label="Bot" title={team ? 'The group room asks every bot in it' : bot.preset_label} data-testid="assistant-bot">
-              {bots.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
-          )}
-          <select value={caseId} onChange={(e) => { setCaseId(e.target.value); setChats({}); }} aria-label="Case" data-testid="assistant-case">
-            {cases.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What should a human reviewer check?" maxLength={2000} aria-label="Question" data-testid="assistant-question" />
-          <button type="button" className={team ? 'as-btn ghost is-on' : 'as-btn ghost'} aria-pressed={team} onClick={() => setTeam((v) => !v)} title="Ask every bot in the group room" data-testid="assistant-team">Team</button>
-          <button type="submit" className="as-btn" disabled={busy || off || !question.trim() || !caseId} data-testid="assistant-ask">Ask</button>
-        </div>
-      </form>
     </section>
   );
-}
-
 /** Admin → Assistant log: status, the group room's bots and their limits, and the audit download. */
 export function AssistantLog() {
   const ownData = useDataMode() === 'insurer';
