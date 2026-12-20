@@ -1,8 +1,8 @@
 // Gate (PR #93 review, 15 Dec 2026). Only three screens are practice-only: the acceptance map, the sample
 // sign-in and the worked case example. Inside an insurer's workspace they are unreachable (no menu entry,
 // tile or search result; a direct address shows the calm "not for your role" page, never a 404 or an
-// error). On the sample site they stay exactly as they are. Everything else stays visible, and the AI
-// AI tools stay reachable inside Admin & Connections; the practice-screen gate remains the data mode.
+// error). On the sample site they stay exactly as they are. Everything else stays visible.
+// AI tools stay reachable inside lower Admin & Connections; the practice-screen gate remains the data mode.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -64,6 +64,7 @@ test('insurer data: the five operating areas remain and hide only the three prac
   assert.ok(html.includes('data-section="daily"'));
   assert.ok(html.includes('data-section="case"'));
   assert.ok(html.includes('data-section="portfolio"'));
+  assert.ok(html.includes('data-section="recovery"'), 'Recovery must be its own primary area');
   assert.ok(html.includes('data-section="board"'));
   for (const label of ['AI agents', 'Connections', 'Data sources', 'POPIA & audit']) assert.equal(inMenu(html, label), true, `${label} must stay`);
   for (const label of ['Agent operations hub', 'Scheduled checks']) assert.equal(inMenu(html, label), false, `${label} remains searchable, not a top-level tab`);
