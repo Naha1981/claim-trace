@@ -218,3 +218,5 @@
 
 .as-top-actions { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ct-space-3); }
 .as-top-actions .as-link { white-space: nowrap; }
+
+.omb-run-state { display: inline-flex; margin-top: 5px; color: var(--ct-muted); font-size: var(--ct-text-xs); font-weight: 650; }
