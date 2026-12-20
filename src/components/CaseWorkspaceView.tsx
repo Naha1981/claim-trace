@@ -614,7 +614,7 @@ export const CaseWorkspaceView: React.FC<{
             <WorkspaceFindingReviewDesk key={`${activeRole}:${claim.claim_id}`} role={activeRole} />
             <ul className="space-y-2">
               {docRecords.map((r) => <Record key={r.id} record={r} />)}
-              <li className="text-xs text-slate-400 pt-1">Full custody history: <InlineNavLink onClick={() => onNavigate('/vault')}>open the evidence vault</InlineNavLink>. {evidenceItems.length} evidence items sit in this sample workspace.</li>
+              <li className="text-xs text-slate-400 pt-1">Full custody history: <InlineNavLink onClick={() => onNavigate(`/vault?claim=${encodeURIComponent(claim.claim_id)}` as NavRoute)}>open this claim's evidence vault</InlineNavLink>. {evidenceItems.length} evidence items sit in this sample workspace.</li>
             </ul>
           </div>
         )}
