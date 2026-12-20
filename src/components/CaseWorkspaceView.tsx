@@ -363,6 +363,9 @@ export const CaseWorkspaceView: React.FC<{
             <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Case workspace · Human decision required</p>
             <h1 className="text-2xl font-semibold text-slate-100 mt-2 break-words">{claim.claim_id}{insurerData ? '' : ' · Synthetic example'}</h1>
             <p className="text-sm text-slate-300 mt-1">Claim investigation · Forensic review</p>
+            <button type="button" className="mt-3 inline-flex items-center gap-2 rounded-lg border border-slate-600 px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-slate-800" onClick={() => onNavigate('/')} data-testid="case-back-to-triage">
+              ← Back to traffic-light triage
+            </button>
           </div>
           <label className="text-xs text-slate-400">
             Case

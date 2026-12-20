@@ -361,14 +361,14 @@ Paths and tests are in the detailed cards in §4. The JSON is the canonical stru
 ### browser-computer — Browser/computer-use execution
 
 **Status:** partial
-- **Route/component/API source:** `src/components/BrowserAgentLab.tsx`, `server/hostedExecutor.ts`, `portal-runner/computer-mcp.mjs`, `portal-runner/executor-http.mjs`.
-- **Data-store boundary:** `agents`, `portal-files` (see §5).
-- **External dependencies:** Playwright/Chromium; inherited computer-use rights hold PROV-01.
-- **Current behaviour:** Task plans, staged executor transport and browser surfaces exist; source ancestry/distribution unresolved. No live browser/computer task run in this audit.
-- **Coverage references:** `server/hostedExecutor.test.ts`, `tests/agent/webTask.spec.ts` Referenced tests exist in this checkout; not rerun for Prompt 3. See historical baseline limits and Prompt 2 results; test existence is not insurer acceptance.
-- **Customer impact:** Demo plans are not a licensed, safe insurer portal automation deployment.
-- **Remaining for insurer use:** Resolve ancestry/licence, pin browser binary, isolate executor, scoped egress/session credentials, screenshot/redaction/audit and human approval tests.
-- **Decision-record reconciliation:** Historical OpenManus/OpenHands names do not prove source derivation or commercial clearance.
+- **Route/component/API source:** `src/components/agentOps/OpenMausBotWorkspace.tsx`, `server/openmausbotMcp.ts`, `server/agentsApi.ts`, plus the separate legacy `src/components/BrowserAgentLab.tsx`, `server/hostedExecutor.ts`, `portal-runner/computer-mcp.mjs` and `portal-runner/executor-http.mjs`.
+- **Data-store boundary:** insurer-specific OpenMausBot workspace/worker plus ClaimTrace's tenant-scoped `agents` audit metadata (see §5).
+- **External dependencies:** Official OpenMausBot CLI/MCP runtime and the insurer's separately provisioned computer/browser; legacy Playwright/Chromium runner remains separate and subject to PROV-01.
+- **Current behaviour:** ClaimTrace now connects server-side to an insurer-owned OpenMausBot MCP endpoint for health, bot listing/creation, insurer-configured model selection, per-bot conversations, task creation/switching, task dispatch and bounded wait/status results. The default AI Agents route uses that real runtime client. The old BrowserAgentLab practice screen is no longer rendered in the insurer-facing execution route. The MCP connection does not provision a computer, browser profile, connected-app grants or approval rules. Task dispatch is default-deny and requires both insurer model-policy and task-enable flags.
+- **Coverage references:** `server/openmausbotMcp.test.ts`, `server/agentsApi.test.ts`, `tests/e2e/openmausbot-workspace.spec.ts`. Source tests are added in this branch but have not yet been run here; automated test existence is not insurer acceptance.
+- **Customer impact:** A configured insurer can use its own OpenMausBot bots and conversations from ClaimTrace and open its real workspace for computer/browser/routine administration. Until an insurer endpoint, CLI, paired token, computer, browser, model and permissions are configured and accepted, the status remains not configured/not reachable; no simulated browser is shown.
+- **Remaining for insurer use:** Per-insurer runtime deployment, secure pairing/token rotation, private network/HTTPS, computer and browser provisioning, allowlisted destinations, minimum-necessary data transfer, operator/hosting approval, approval-grant verification, evidence capture, audit review and end-to-end insurer acceptance. Resolve the legacy portal-runner ancestry/licence separately.
+- **Decision-record reconciliation:** The new connector calls the public OpenMausBot MCP interface; it does not establish that the old portal-runner was cloned from OpenMausBot or clear its inherited source rights. No Enterprise code is bundled.
 - **Requires:** `claims-agents`
 
 ### portal-fetch-fill — Portal fetch / form-fill practice

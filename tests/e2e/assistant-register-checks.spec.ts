@@ -20,7 +20,7 @@ async function standInRegisters(page: Page) {
  */
 const OWN_CASE = 'SYN-CLM-002';
 async function doctorCard(page: Page) {
-  await page.goto('/ai-agents', { waitUntil: 'domcontentloaded' });
+  await page.goto('/ai-agents/assistant', { waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('assistant-panel')).toBeVisible({ timeout: 30_000 });
   const caseId = OWN_CASE;
   await expect(page.getByTestId('assistant-case').locator(`option[value="${caseId}"]`)).toBeAttached({ timeout: 30_000 });

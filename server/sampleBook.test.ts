@@ -5,8 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
-import { sampleBook, SAMPLE_REFS, SAMPLE_STORIES, isSampleRef } from './sampleBook';
-import { sampleBookRoutes } from './sampleBook';
+import { sampleBook, sampleBookRoutes, SAMPLE_REFS, SAMPLE_STORIES, isSampleRef } from './sampleBook';
 import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, forgetClaims } from './claimRouting';
 import type { ClaimPreviewRecord } from '../src/lib/engine/types';
 

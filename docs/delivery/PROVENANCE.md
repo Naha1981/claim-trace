@@ -30,6 +30,16 @@ Git history was deepened by a bounded 150 generations, yielding 242 reachable co
 
 **Material hold PROV-01:** obtain the actual original clone/source archive and exact upstream commits, preserved notices and modification record. Local import commits are known; earlier rights are not. The application has no general root LICENSE; `private:true` and a third-party NOTICE do not grant rights to every copied source file. This is an unresolved rights question, not an assertion that private commercial code must be open-sourced.
 
+#### Subsequent implementation note — 20 December 2026
+
+- The current ClaimTrace branch `feature/lawrence-openmausbot-runtime` adds `server/openmausbotMcp.ts` and `src/components/agentOps/OpenMausBotWorkspace.tsx`. This is an official OpenMausBot stdio-MCP client and insurer-facing control screen; it does **not** vendor, clone or redistribute the OpenMausBot application source.
+- The bridge calls the documented `get_system_health`, `list_bots`, `create_bot`, `get_bot_messages`, `create_task`, `switch_task`, `send_bot_message` and `wait_for_conversation` tools. Pairing credentials are server-side and bound to one insurer tenant/deployment. Conversation reads, task dispatch and status reads write ClaimTrace audit metadata; raw chat text and credentials are not put in those ClaimTrace audit events.
+- The upstream MCP interface does not provision a cloud computer or administer browser/app grants. Those controls remain in the insurer's separately provisioned OpenMausBot workspace, which ClaimTrace opens at the configured workspace origin. The integration is not connected to a live insurer runtime until that workspace, CLI, paired token, computer, browser, model and approvals are configured and verified.
+- The public OpenMausBot repository's current core licence is Apache-2.0. Its `LICENSING.md` separately states that `enterprise/` components carry different production and third-party hosting/white-label terms, and the project's product names are trademarks. This implementation calls the public MCP interface only; it has not copied `enterprise/` code or claimed an OpenMausBot commercial licence. Obtain any needed hosting/partner permission before bundling or offering upstream product services to third parties.
+- The pre-existing portal runner remains a separate synthetic/loopback component. The new runtime bridge does not resolve PROV-01's unknown ancestry for that runner and must not be used to infer it.
+
+This implementation note is source inspection only. No insurer endpoint, paired token, provider, computer, browser session, live portal, deployment, or real claim data was used to validate the bridge.
+
 ### Python agents and document processing
 
 - `scripts/qa-gate/runner.py` imports OpenHands SDK terminal/file-editor tools and can call an external model and write event logs. Its README installs **unpinned `openhands-ai`** and `agent-client-protocol<1`; there is no reproducible Python dependency/model lock here. The source contains a historical credential-file fallback, which was not read or used. A no-edit prompt is not an execution sandbox. Introduction: `2a1dad2890789032eb725a7f9a2c3ba0efced04d`.

@@ -7,7 +7,6 @@ import './agentOps/agentOps.css';
 import type { RoleId } from '../lib/engine/types';
 import { ROLE_LABELS } from '../utils/format';
 import { AiOperationsView } from './AiOperationsView';
-import { BrowserAgentLab } from './BrowserAgentLab';
 import { useAgentOps } from './agentOps/useAgentOps';
 import { WorkforcePanel } from './agentOps/WorkforcePanel';
 import { AgentRoster } from './agentOps/AgentRoster';
@@ -20,17 +19,20 @@ import { AgentHubOverview } from './agentOps/AgentHubOverview';
 import { AssistantPanel, AssistantLog } from './agentOps/AssistantPanel';
 import { AssistantBots } from './agentOps/AssistantBots';
 import { AssistantRegisterChecks, AssistantSchedules } from './agentOps/AssistantRegisterChecks';
+import { OpenMausBotWorkspace } from './agentOps/OpenMausBotWorkspace';
 import { storedAuth } from '../lib/auth/clientAuth';
 
-type Area = 'assistant' | 'assistant_log' | 'assistant_bots' | 'assistant_checks' | 'assistant_schedules' | 'hub' | 'workforce' | 'orchestrator' | 'agents' | 'bots' | 'approvals' | 'execution' | 'research';
+type Area = 'assistant' | 'assistant_log' | 'assistant_bots' | 'assistant_checks' | 'assistant_schedules' | 'openmausbot' | 'hub' | 'workforce' | 'orchestrator' | 'agents' | 'bots' | 'approvals' | 'execution' | 'research';
 type Group = 'new' | 'mine' | 'needs' | 'activity';
 
 /** Every area keeps its own URL; old aliases (team, chat, browser, ops) still resolve. */
 export const HUB_TABS: Array<{ id: Area; group: Group; label: string; path: string; aliases: string[] }> = [
   { id: 'workforce', group: 'new', label: 'Pick a task', path: '/ai-agents/team', aliases: ['team'] },
+  { id: 'assistant', group: 'new', label: 'ClaimTrace rules assistant', path: '/ai-agents/assistant', aliases: ['rules-assistant'] },
   { id: 'orchestrator', group: 'new', label: 'Run an agent', path: '/ai-agents/orchestrator', aliases: ['chat'] },
   { id: 'assistant_bots', group: 'mine', label: 'Assistant bots', path: '/ai-agents/assistant-bots', aliases: ['assistant-bots'] },
   { id: 'assistant_schedules', group: 'mine', label: 'Scheduled tasks', path: '/ai-agents/schedules', aliases: ['schedules'] },
+  { id: 'openmausbot', group: 'mine', label: 'Connected runtime', path: '/ai-agents/openmausbot', aliases: ['openmausbot'] },
   { id: 'agents', group: 'mine', label: 'All agents', path: '/ai-agents/agents', aliases: ['roster'] },
   { id: 'bots', group: 'mine', label: 'Bot builder', path: '/ai-agents/bots', aliases: [] },
   { id: 'approvals', group: 'needs', label: 'Approvals & audit', path: '/ai-agents/approvals', aliases: ['ops'] },
@@ -50,7 +52,8 @@ export const HUB_GROUPS: Array<{ id: Group; label: string }> = [
 ];
 
 export function hubArea(section: string): Area {
-  if (!section || section === 'assistant') return 'assistant';
+  if (section === 'assistant') return 'assistant';
+  if (!section) return 'openmausbot';
   return HUB_TABS.find((t) => t.id === section || t.aliases.includes(section))?.id ?? 'workforce';
 }
 
@@ -73,14 +76,14 @@ export function AIAgentsView({
   const [preselect, setPreselect] = React.useState('');
   const run = (agentId: string) => { setPreselect(agentId); onNavigate('/ai-agents/orchestrator'); };
   if (area === 'assistant') return <AssistantPanel claims={claims} onNavigate={onNavigate} />;
-  const needsData = area !== 'workforce' && area !== 'assistant_log' && area !== 'assistant_bots' && area !== 'assistant_checks' && area !== 'assistant_schedules';
+  const needsData = area !== 'workforce' && area !== 'assistant_log' && area !== 'assistant_bots' && area !== 'assistant_checks' && area !== 'assistant_schedules' && area !== 'openmausbot';
   const group = HUB_TABS.find((t) => t.id === area)!.group;
   const siblings = HUB_TABS.filter((t) => t.group === group);
   const waiting = ov?.summary.awaiting_approval ?? 0;
   return (
     <section aria-label="AI agents" className="ao">
       <div className="ao-head">
-        <button type="button" className="ao-btn ghost" onClick={() => onNavigate('/ai-agents')} data-testid="ao-back-assistant">← Assistant</button>
+        <button type="button" className="ao-btn ghost" onClick={() => onNavigate('/ai-agents')} data-testid="ao-back-assistant">← Agent workspace</button>
         <div role="tablist" aria-label="AI agents sections" className="ct-seg">
           {HUB_GROUPS.map((g) => (
             <button key={g.id} type="button" role="tab" aria-selected={group === g.id} onClick={() => onNavigate(HUB_TABS.find((t) => t.group === g.id)!.path)}>
@@ -103,12 +106,13 @@ export function AIAgentsView({
         </div>
       )}
       {needsData && !signedIn && ov && ov.actor_role !== viewAs && <p className="ao-muted" style={{ margin: 0 }} data-testid="ao-signed-role">Signed in as {ROLE_LABELS[ov.actor_role]}. Your sign-in sets what you can do.</p>}
-      {error && <p role="alert" className="ao-alert" data-testid="ao-error">{error}</p>}
+      {needsData && error && <p role="alert" className="ao-alert" data-testid="ao-error">{error}</p>}
       {area === 'workforce' && <WorkforcePanel activeRole={activeRole} onRecorded={onRecorded} />}
       {area === 'assistant_log' && <AssistantLog />}
       {area === 'assistant_bots' && <AssistantBots />}
       {area === 'assistant_checks' && <AssistantRegisterChecks />}
       {area === 'assistant_schedules' && <AssistantSchedules claims={claims} />}
+      {area === 'openmausbot' && <OpenMausBotWorkspace activeRole={activeRole as RoleId} />}
       {ov && area === 'hub' && <AgentHubOverview ov={ov} busy={busy} post={post} onNavigate={onNavigate} />}
       {ov && area === 'agents' && <AgentRoster ov={ov} onRun={run} />}
       {needsData && !ov && !error && <div role="status" className="ao-muted">Loading agent operations…</div>}
@@ -119,7 +123,6 @@ export function AIAgentsView({
       )}
       {ov && area === 'research' && <ResearchEvidencePanel ov={ov} busy={busy} onNavigate={onNavigate} onRun={run} />}
       {ov && area === 'execution' && <ExecutionPanel ov={ov} onRun={run} />}
-      {area === 'execution' && !ov && error && <BrowserAgentLab />}
       {ov && area === 'approvals' && (
         <ApprovalsPanel ov={ov} busy={busy} post={post} ops={{ agentRuns, agentProposals, claims, activeRole, onNavigate }} />
       )}

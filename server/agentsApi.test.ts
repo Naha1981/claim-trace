@@ -23,6 +23,43 @@ async function call(method: string, p: string, body?: unknown, headers: Record<s
   return { status: res.status, body: await res.json() };
 }
 
+test('OpenMausBot runtime reports not configured honestly and exposes no pairing secret', () => withServer(async () => {
+  const status = await call('GET', '/v1/agents/openmausbot/status');
+  assert.equal(status.status, 200);
+  assert.equal(status.body.configured, false);
+  assert.equal(status.body.connected, false);
+  assert.equal(status.body.runtime, null);
+  assert.equal(status.body.workspace_url, null);
+  assert.equal('token' in status.body, false);
+  assert.match(status.body.setup, /CLAIMTRACE_OPENMAUSBOT_TOKEN/);
+
+  const bots = await call('GET', '/v1/agents/openmausbot/bots');
+  assert.equal(bots.status, 503);
+  assert.equal(JSON.stringify(bots.body).includes('OPENMAUSBOT_TOKEN'), false);
+}));
+
+test('OpenMausBot task dispatch stays locked until model and data-use approvals are explicit', () => withServer(async () => {
+  const originalTasks = process.env.CLAIMTRACE_OPENMAUSBOT_TASKS_ENABLED;
+  const originalModel = process.env.CLAIMTRACE_OPENMAUSBOT_MODEL_POLICY_APPROVED;
+  delete process.env.CLAIMTRACE_OPENMAUSBOT_TASKS_ENABLED;
+  delete process.env.CLAIMTRACE_OPENMAUSBOT_MODEL_POLICY_APPROVED;
+  try {
+    const status = await call('GET', '/v1/agents/openmausbot/status');
+    assert.equal(status.body.tasks_enabled, false);
+    const run = await call('POST', '/v1/agents/openmausbot/bots/bot_123/messages', {
+      text: 'Review this synthetic task.',
+      start_run: true,
+    });
+    assert.equal(run.status, 423);
+    assert.match(run.body.error.message, /disabled until this insurer approves/i);
+  } finally {
+    if (originalTasks === undefined) delete process.env.CLAIMTRACE_OPENMAUSBOT_TASKS_ENABLED;
+    else process.env.CLAIMTRACE_OPENMAUSBOT_TASKS_ENABLED = originalTasks;
+    if (originalModel === undefined) delete process.env.CLAIMTRACE_OPENMAUSBOT_MODEL_POLICY_APPROVED;
+    else process.env.CLAIMTRACE_OPENMAUSBOT_MODEL_POLICY_APPROVED = originalModel;
+  }
+}));
+
 test('P1-9: honest 14-agent registry, chat + group chat structure, browser task blocks/stops-before-submit, integration matrix', () => withServer(async () => {
   const reg = await call('GET', '/v1/agents');
   assert.equal(reg.body.total, 14);
