@@ -69,7 +69,7 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
           {top.map(({ claim: c, daysLeft: d }) => {
             return (
               <li key={c.claim_id}>
-                <button type="button" className="ct-row" data-row-light={rowLightAttr(routing.byClaim.get(c.claim_id))} onClick={() => onNavigate('/needs-ok')}>
+                <button type="button" className="ct-row" data-row-light={rowLightAttr(routing.byClaim.get(c.claim_id))} onClick={() => onNavigate(`/case-workspace?claim=${encodeURIComponent(c.claim_id)}` as NavRoute)}>
                   <span className="ct-row-main"><strong>{c.policy_ref}</strong><small>{reason(c)}</small></span>
                   <ClaimRouteLight claimRef={c.claim_id} />
                   <span className={`ct-chip ${d <= 0 ? 'ct-chip-red' : d <= 2 ? 'ct-chip-amber' : ''}`}>{d <= 0 ? 'Overdue' : `${d} day${d === 1 ? '' : 's'} left`}</span>
