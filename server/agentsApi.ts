@@ -443,9 +443,11 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
       return err(res, 400, 'VALIDATION_ERROR', 'Give the bot a name and keep its title, instructions and section within the limits.');
     }
     try {
-      const bot = await callOpenMausBotTool(env, subject.tenant_id, 'create_bot', {
+      const created = await callOpenMausBotTool(env, subject.tenant_id, 'create_bot', {
         name, ...(title ? { title } : {}), ...(description ? { description } : {}), ...(section ? { section } : {}),
       });
+      const bot = created && typeof created === 'object' && 'bot' in created
+        ? (created as { bot: unknown }).bot : created;
       const e = audit(subject, 'openmausbot-runtime', 'openmausbot.bot_created', { name_length: name.length });
       res.status(201).json({ bot, audit_ref: e.audit_id });
     } catch {
