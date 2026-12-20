@@ -133,7 +133,7 @@ function deathMatrix(claim: ClaimPreviewRecord): Array<{ verification: string; s
     {
       verification: 'Employer information',
       state: 'Not checked',
-      material: 'No authorised employer record is attached to this case. Not checked.',
+      material: 'No authorised employer record is attached to this case. Not checked.'
     },
     {
       verification: 'Other corroboration',
