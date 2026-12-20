@@ -38,7 +38,7 @@ test.describe('ClaimTrace default AI Agents workspace', () => {
       if (url.pathname.endsWith('/status')) {
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
           configured: true, connected: true, workspace_host: 'agents.insurer.example',
-          workspace_url: 'https://agents.insurer.example', runtime: 'OpenMausBot MCP', bots_count: 1,
+          workspace_url: 'https://agents.insurer.example', runtime: 'OpenMausBot MCP', bots_count: 1, tasks_enabled: true,
         }) });
       }
       if (url.pathname.endsWith('/bots') && method === 'GET') {
@@ -106,6 +106,7 @@ test.describe('ClaimTrace default AI Agents workspace', () => {
           workspace_url: 'https://agents.insurer.example',
           runtime: 'OpenMausBot MCP',
           bots_count: 1,
+          tasks_enabled: true,
           model_instances: [{
             instanceId: 'insurer-models',
             displayName: 'Insurer AI gateway',
