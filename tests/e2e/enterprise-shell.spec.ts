@@ -48,10 +48,11 @@ test('sidebar collapses to an accessible icon rail and retains the active destin
   await page.getByRole('button', { name: 'Collapse navigation', exact: true }).click();
   await expect(aside).toHaveCSS('width', '52px');
   // Collapsed, the rail shows one icon per menu group; the group holding the page stays marked.
-  await expect(aside.locator('summary[title="Home"]')).toHaveAttribute('aria-current', 'location');
-  await aside.locator('summary[title="Claims"]').click();
+  await expect(aside.locator('summary[title="Daily Triage"]')).toHaveAttribute('aria-current', 'location');
+  await page.getByRole('button', { name: 'Expand navigation', exact: true }).click();
+  await aside.getByRole('button', { name: 'Claims queue', exact: true }).click();
   await expect(page).toHaveURL(/\/claims$/);
-  await expect(aside.locator('summary[title="Claims"]')).toHaveAttribute('aria-current', 'location');
+  await expect(aside.locator('summary[title="Daily Triage"]')).toHaveAttribute('aria-current', 'location');
   await page.getByRole('button', { name: 'Expand navigation', exact: true }).click();
   await expect(aside).toHaveCSS('width', '240px');
 });
@@ -80,7 +81,7 @@ for (const width of [390, 1440]) {
     }
     if (width === 390) {
       await page.getByRole('button', { name: 'Toggle navigation menu' }).click();
-      await page.locator('.ns-sidebar summary[title="Claims"]').click();
+      await page.locator('.ns-sidebar summary[title="Daily Triage"]').click();
       await page.locator('.ns-sidebar').getByRole('button', { name: 'Claims queue', exact: true }).click();
       await expect(page).toHaveURL(/\/claims$/);
       await expect(page.locator('.ns-sidebar')).toBeHidden();
