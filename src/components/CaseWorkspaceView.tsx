@@ -62,9 +62,9 @@ const STEP_TABS = TABS.filter((t) => t.id !== 'overview' && t.id !== 'timeline')
 
 // Four visible work areas; the ten existing capabilities remain as contextual sub-tabs.
 const TAB_GROUPS: Array<{ id: string; label: string; tabs: TabId[] }> = [
-  { id: 'overview', label: 'Overview & Signals', tabs: ['overview', 'timeline'] },
-  { id: 'documents', label: 'Documents & Forensics', tabs: ['documents', 'ai'] },
-  { id: 'identity', label: 'Identity, Address & Network', tabs: ['identity', 'relationships', 'geospatial', 'telecom'] },
+  { id: 'overview', label: 'Overview', tabs: ['overview', 'timeline'] },
+  { id: 'documents', label: 'Evidence & Forensics', tabs: ['documents', 'ai'] },
+  { id: 'identity', label: 'Identity / Address / Network', tabs: ['identity', 'relationships', 'geospatial', 'telecom'] },
   { id: 'audit', label: 'Decisions & Audit', tabs: ['decisions', 'audit'] },
 ];
 
