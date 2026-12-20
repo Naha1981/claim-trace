@@ -332,6 +332,7 @@ export default function App() {
   return (
     <LayoutShell
       activeRoute={((route as string) === '/ai-agents/hub' ? route : route.startsWith('/ai-agents') ? '/ai-agents' : route) as NavRoute}
+      highlight={route !== '/not-found'}
       onNavigate={navigate}
       activeRole={activeRole}
       onChangeRole={handleChangeRole}
@@ -343,6 +344,14 @@ export default function App() {
       onInspectHeatmap={handleInspectHeatmap}
       onOpenReadout={handleOpenReadout}
     >
+      {route === '/not-found' && (
+        <section className="ct-card p-6 sm:p-8 max-w-2xl" aria-labelledby="ct-not-found-title">
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">ClaimTrace</p>
+          <h1 id="ct-not-found-title" className="mt-2 text-2xl font-semibold">Page not found</h1>
+          <p className="mt-2 text-sm text-slate-500">That address does not match a ClaimTrace screen. Your existing claims and saved work have not been changed.</p>
+          <button type="button" className="ct-btn ct-btn-primary mt-5" onClick={() => navigate('/')}>Go to Daily Triage</button>
+        </section>
+      )}
       {route.startsWith('/ai-agents') && <AIAgentsView section={route.split('/')[2] ?? ''} activeRole={activeRole} agentRuns={data.agent_runs ?? []} agentProposals={data.agent_proposals ?? []} claims={data.claims_preview ?? []} onNavigate={(p)=>navigate(p as NavRoute)} onRecorded={()=>loadState(activeRole)}/>}
       {route === '/needs-ok' && <NeedsOkView claims={data.claims_preview ?? []} decisions={data.decisions ?? []} activeRole={activeRole} onChanged={()=>loadState(activeRole)} onNavigate={(r) => navigate(r as NavRoute)}/>}
       {route === '/value-evidence' && <ValueEvidencePage role={activeRole} onNavigate={navigate}/>}
