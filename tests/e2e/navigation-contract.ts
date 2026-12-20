@@ -1,66 +1,42 @@
 // Independently pinned navigation contract. Do not derive at runtime from
 // src/navigation.ts: that would hide accidental menu removals.
-// Dec 2026 redesign: eight primary sections (plus Settings and Help) replace the
-// five long groups. Every one of the previous 41 destinations is still in the
-// menu under a plainer name, and /executive holds the former Value overview.
+// Dec 2026 screen redesign: five operating areas replace the eight-item rail.
+// Legacy destinations remain in routes and search even when they are not primary tabs.
 export const EXPECTED_MENU = [
-  { label: 'Home', path: '/' },
-  // 19 Dec 2026: "Needs your OK" is a panel on Home, not a menu item, and the
-  // developer screens left the Investigate tab row. Both pages still open by
-  // URL and are still found by search; PRESERVED_ROUTES below is unchanged.
+  { label: 'Daily Triage', path: '/' },
   { label: 'Claims queue', path: '/claims' },
   { label: 'Before payout', path: '/before-payout' },
   { label: 'Finding reviews', path: '/finding-reviews' },
-  { label: 'Inquiries & WhatsApp', path: '/inquiries' },
-  { label: 'Claimant portal', path: '/claimant-portal' },
-  { label: 'Intake', path: '/intake' },
-  { label: 'Intake snapshot', path: '/intake-snapshot' },
-  { label: 'Close & reconcile', path: '/reconcile' },
-  { label: 'Look-back scan', path: '/leakage' },
+  { label: 'Needs Your OK', path: '/needs-ok' },
+  { label: 'Case Workspace', path: '/case-workspace' },
+  { label: 'SIM swap & RICA check', path: '/sim-rica' },
+  { label: 'Portfolio Intelligence', path: '/leakage' },
   { label: 'Six-month check', path: '/six-month-check' },
-  { label: 'Six-month audit', path: '/retro-audit' },
-  { label: 'Case workspace', path: '/case-workspace' },
-  { label: 'Investigation rooms', path: '/rooms' },
   { label: 'Risk Radar', path: '/risk-radar' },
   { label: 'Relationship map', path: '/network' },
-  { label: 'Document forensics', path: '/document-forensics' },
-  { label: 'Address check', path: '/address-verification' },
-  { label: 'SIM swap & RICA check', path: '/sim-rica' },
-  { label: 'Risk scores & forensics', path: '/checks' },
+  { label: 'Investigation rooms', path: '/rooms' },
   { label: 'Recovery desk', path: '/recovery' },
-  { label: 'Legal escalation', path: '/legal-escalation' },
-  { label: 'Case and recovery desk', path: '/case-desk' },
-  { label: 'Bank reconciliation', path: '/bank-reconciliation' },
-  { label: 'Dispatch centre', path: '/dispatch' },
-  { label: 'Savings ledger', path: '/savings-ledger' },
-  { label: 'Executive board', path: '/executive' },
-  { label: 'Evidence & value', path: '/value-evidence' },
-  { label: 'Rand found', path: '/rand-found' },
-  { label: 'Verification costs', path: '/verification-costs' },
-  { label: 'Finance sign-off', path: '/value-board' },
-  { label: 'Finance & invoices', path: '/finance' },
-  { label: 'Board reports', path: '/reports' },
-  { label: 'Document studio', path: '/document-studio' },
-  { label: 'AI agents', path: '/ai-agents' },
-  { label: 'Agent operations hub', path: '/ai-agents/hub' },
-  { label: 'Scheduled checks', path: '/ops' },
-  { label: 'Agent connections', path: '/connected-agents' },
-  { label: 'POPIA & audit trail', path: '/compliance' },
-  { label: 'Evidence vault', path: '/vault' },
-  { label: 'Proposed internal controls', path: '/proposed-internal-controls' },
-  { label: 'AI governance', path: '/ai-governance' },
-  { label: 'Consent', path: '/consent' },
-  { label: 'Settings', path: '/settings' },
+  { label: 'Board & Finance', path: '/savings-ledger' },
+  { label: 'Board & Assurance Pack', path: '/reports' },
+  { label: 'Admin & Connections', path: '/settings' },
+  { label: 'Connections', path: '/connected-agents' },
   { label: 'Data sources', path: '/data-sources' },
-  { label: 'Connected accounts', path: '/tools' },
-  { label: 'Sign in', path: '/login' },
-  { label: 'Example', path: '/see-worked-case-example' },
+  { label: 'AI agents', path: '/ai-agents' },
+  { label: 'POPIA & audit', path: '/compliance' },
+  { label: 'Worked example', path: '/see-worked-case-example' },
   { label: 'Acceptance map', path: '/acceptance' },
   { label: 'Sample sign-in', path: '/tenant' },
+  { label: 'Voice commands', path: '/voice' },
 ] as const;
 
-/** The eight primary rail sections, in order. */
-export const EXPECTED_SECTIONS = ['Home', 'Claims', 'Look-back', 'Investigate', 'Recovery', 'Value & Reports', 'AI agents', 'Compliance'] as const;
+/** Five primary operating areas, in order. */
+export const EXPECTED_SECTIONS = [
+  'Daily Triage',
+  'Case Workspace',
+  'Portfolio Intelligence',
+  'Board & Finance',
+  'Admin & Connections',
+] as const;
 
 /** Every URL that worked before the redesign must still open a page (bookmarks, links in emails, tests). */
 export const PRESERVED_ROUTES = [
