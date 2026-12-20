@@ -141,7 +141,7 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
       const created = result.bot && typeof result.bot === 'object' ? result.bot as BotRecord : {};
       const createdId = botIdOf(created);
       setNewName(''); setNewTitle(''); setNewDescription(''); setBuilding(false);
-      setNotice('Bot created in the insurer-owned OpenMausBot workspace.');
+      setNotice('Bot created in the insurer-owned OpenMausBot runtime.');
       await loadStatus();
       if (createdId) setSelectedId(createdId);
     } catch (e) {
@@ -206,7 +206,7 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
 
   const workspaceUrl = status?.workspace_url;
   return (
-    <section className="omb-workspace" aria-label="OpenMausBot agent runtime" data-testid="openmausbot-workspace">
+    <section className="omb-workspace" aria-label="ClaimTrace AI agents workspace" data-testid="openmausbot-workspace">
       <header className="omb-head">
         <div>
           <span className="ao-muted">CONNECTED AGENT RUNTIME</span>
