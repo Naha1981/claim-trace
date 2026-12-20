@@ -188,9 +188,16 @@ export const CaseWorkspaceView: React.FC<{
   const referenceNowIso = useCurrentTime();
   const [requestedClaimRef] = React.useState<string | null>(() => new URLSearchParams(window.location.search).get('claim'));
   const [selectedId, setSelectedId] = React.useState<string | null>(() => requestedClaimRef ?? claims[0]?.claim_id ?? null);
+  const initialClaimApplied = React.useRef(false);
   React.useEffect(() => {
-    if (requestedClaimRef && claims.some((item) => item.claim_id === requestedClaimRef)) setSelectedId(requestedClaimRef);
-    else if (!requestedClaimRef && claims[0]) setSelectedId((current) => current ?? claims[0].claim_id);
+    if (initialClaimApplied.current) return;
+    if (requestedClaimRef && claims.some((item) => item.claim_id === requestedClaimRef)) {
+      setSelectedId(requestedClaimRef);
+      initialClaimApplied.current = true;
+    } else if (!requestedClaimRef && claims[0]) {
+      setSelectedId((current) => current ?? claims[0].claim_id);
+      initialClaimApplied.current = true;
+    }
   }, [claims, requestedClaimRef]);
   const claim = selectedId ? claims.find((item) => item.claim_id === selectedId) : claims[0];
   const [tab, setTab] = React.useState<TabId>('overview');
