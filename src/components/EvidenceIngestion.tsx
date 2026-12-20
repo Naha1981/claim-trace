@@ -33,6 +33,8 @@ interface EvidenceIngestionProps {
   activeRole: RoleId;
   tamperSimulated: boolean;
   defaultCaseRef: string;
+  allowedCaseRefs: string[];
+  lockedCaseRef?: string;
   onIngested: () => Promise<void>;
 }
 
@@ -110,6 +112,8 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
   activeRole,
   tamperSimulated,
   defaultCaseRef,
+  allowedCaseRefs,
+  lockedCaseRef,
   onIngested,
 }) => {
   const [mode, setMode] = React.useState<IngestionCaptureMode>('drag_drop');
@@ -125,7 +129,8 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
   } | null>(null);
 
   // Form fields for sealing
-  const [caseRef, setCaseRef] = React.useState(defaultCaseRef || 'SYN-RC-004');
+  const [caseRef, setCaseRef] = React.useState(defaultCaseRef || '');
+  React.useEffect(() => { setCaseRef(defaultCaseRef || ''); }, [defaultCaseRef]);
   const [evidenceTag, setEvidenceTag] = React.useState<EvidenceTag | ''>(
     'Verified Fact',
   );
@@ -227,6 +232,15 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
         imageDimensions: params.explicitDimensions ?? null,
       });
 
+      const suggestedRef = initialProcessed.suggested_case_ref?.trim();
+      const selectedRef = (lockedCaseRef || caseRef).trim();
+      if (lockedCaseRef && suggestedRef && suggestedRef.toLowerCase() !== lockedCaseRef.trim().toLowerCase()) {
+        throw new Error(`This document appears to reference ${suggestedRef}, not the open claim ${lockedCaseRef}. It has not been staged or sealed. Open the matching claim before uploading.`);
+      }
+      if (!lockedCaseRef && suggestedRef && suggestedRef.toLowerCase() !== selectedRef.toLowerCase()) {
+        throw new Error(`This document appears to reference ${suggestedRef}, but the selected claim is ${selectedRef || 'not selected'}. Select the matching claim before uploading.`);
+      }
+
       let dims = params.explicitDimensions ?? null;
       let processed = initialProcessed;
 
@@ -269,9 +283,8 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
       });
 
       setTitle(processed.suggested_title);
-      if (processed.suggested_case_ref) {
-        setCaseRef(processed.suggested_case_ref);
-      }
+      if (lockedCaseRef) setCaseRef(lockedCaseRef);
+      else if (processed.suggested_case_ref && allowedCaseRefs.includes(processed.suggested_case_ref)) setCaseRef(processed.suggested_case_ref);
     } catch (err) {
       if (previewUrl) {
         URL.revokeObjectURL(previewUrl);
@@ -400,8 +413,16 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
       setError('Mandatory Evidence Tag is required before sealing.');
       return;
     }
-    if (!caseRef.trim() || !title.trim()) {
-      setError('Case / Policy reference and Document title are required.');
+    if (!caseRef.trim() || !allowedCaseRefs.includes(caseRef.trim())) {
+      setError('Select a claim from this insurer workspace before sealing evidence.');
+      return;
+    }
+    if (lockedCaseRef && caseRef.trim() !== lockedCaseRef.trim()) {
+      setError('The selected claim no longer matches the open case. Reopen the correct case before sealing.');
+      return;
+    }
+    if (!title.trim()) {
+      setError('Document title is required.');
       return;
     }
 
@@ -820,12 +841,18 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
                   >
                     Case / Policy Reference
                   </label>
-                  <input
+                  <select
                     id="ingest-case-ref"
                     value={caseRef}
+                    disabled={Boolean(lockedCaseRef)}
                     onChange={(e) => setCaseRef(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white font-mono"
-                  />
+                    className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white font-mono disabled:opacity-80"
+                    required
+                  >
+                    <option value="">Select a claim…</option>
+                    {allowedCaseRefs.map((ref) => <option key={ref} value={ref}>{ref}</option>)}
+                  </select>
+                  {lockedCaseRef && <p className="mt-1 text-xs text-emerald-300">Locked to the claim opened in Case Workspace.</p>}
                 </div>
 
                 <div>
