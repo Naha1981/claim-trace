@@ -27,7 +27,7 @@ export interface NavSection {
 
 export const NAV_SECTIONS: NavSection[] = [
   { id: 'home', label: 'Home', home: '/', placement: 'primary', pages: [
-    { route: '/', label: 'Home', intro: 'What needs you today, and the money protected so far.', tab: true },
+    { route: '/', label: 'Home', intro: '', tab: true },
     // "Needs your OK" is a panel on Home now. The page stays reachable by URL and by
     // search; it is no longer a second menu item beside Home.
     { route: '/needs-ok', label: 'Needs your OK', intro: 'Claims waiting for a person to decide, nearest deadline first.' },
