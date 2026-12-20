@@ -25,10 +25,10 @@ export const EXPECTED_MENU = [
 /** Five primary operating areas, in order. */
 export const EXPECTED_SECTIONS = [
   'Daily Triage',
-  'Case Workspace',
+  'Claims & Case Workspace',
   'Portfolio Intelligence',
+  'Recovery',
   'Board & Finance',
-  'Admin & Connections',
 ] as const;
 
 /** Every URL that worked before the redesign must still open a page (bookmarks, links in emails, tests). */
