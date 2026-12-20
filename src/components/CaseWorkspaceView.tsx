@@ -199,7 +199,6 @@ export const CaseWorkspaceView: React.FC<{
   const progress = caseProgress(STEP_TABS, tab, openedTabs);
   const activeGroup = TAB_GROUPS.find((group) => group.tabs.includes(tab)) ?? TAB_GROUPS[0];
   const visibleTabs = TABS.filter((item) => activeGroup.tabs.includes(item.id));
-  const innocent = innocentExplanation(claim);
   const [inspector, setInspector] = React.useState<EvidenceRecord | null>(null);
   const [videoSummary, setVideoSummary] = React.useState<{ url: string; seconds: number } | null>(null);
   const [videoBusy, setVideoBusy] = React.useState(false);
@@ -245,6 +244,8 @@ export const CaseWorkspaceView: React.FC<{
       </section>
     );
   }
+
+  const innocent = innocentExplanation(claim);
 
   const timer = evaluateClaimTimers(claim, referenceNowIso);
   const ageDays = Math.max(0, Math.round((Date.parse(referenceNowIso) - Date.parse(claim.submitted_at)) / 86400000));
