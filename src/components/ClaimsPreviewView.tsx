@@ -76,27 +76,53 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
   const [selectedClaimId, setSelectedClaimId] = React.useState(
     claims[0]?.claim_id ?? '',
   );
-  const [noticeText, setNoticeText] = React.useState(
-    'Your claim is under standard documentary review to verify death registration particulars. Expected investigation completion date: 15 December 2026.',
-  );
+  const [expectedCompletionDate, setExpectedCompletionDate] = React.useState('');
+  const [noticeText, setNoticeText] = React.useState('');
   const [dispatchError, setDispatchError] = React.useState<string | null>(null);
   const [dispatchOk, setDispatchOk] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [tab, setTab] = React.useState<'summary' | 'sources' | 'agent' | 'audit' | 'notice'>('summary');
-
-  const lintResult = React.useMemo(
-    () => lintOutboundMessage(noticeText),
-    [noticeText],
-  );
 
   const selectedClaim = React.useMemo(
     () => claims.find((c) => c.claim_id === selectedClaimId) ?? claims[0],
     [claims, selectedClaimId],
   );
 
+  // A new claim always gets a fresh draft: no wording or deadline can leak from
+  // the previously selected claim.
+  React.useEffect(() => {
+    setExpectedCompletionDate('');
+    setNoticeText(selectedClaim
+      ? `Your claim (${selectedClaim.claim_id}) is under standard documentary review to verify the submitted particulars. Expected review completion date: [select a date].`
+      : '');
+    setDispatchError(null);
+    setDispatchOk(null);
+  }, [selectedClaim?.claim_id]);
+
+  const preparedNoticeText = React.useMemo(
+    () => noticeText.replace('[select a date]', expectedCompletionDate ? formatDate(expectedCompletionDate) : '[select a date]'),
+    [noticeText, expectedCompletionDate],
+  );
+  const lintResult = React.useMemo(
+    () => lintOutboundMessage(preparedNoticeText),
+    [preparedNoticeText],
+  );
+  const noticeReady = Boolean(
+    selectedClaim &&
+    expectedCompletionDate &&
+    noticeText.includes(selectedClaim.claim_id) &&
+    !preparedNoticeText.includes('[select a date]') &&
+    lintResult.ok &&
+    !busy
+  );
+
   async function handleSendBasdeoNotice(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedClaim) return;
+    if (!noticeReady) {
+      setDispatchError('Choose an expected completion date and clear the wording check before recording this notice.');
+      return;
+    }
     setDispatchError(null);
     setDispatchOk(null);
     setBusy(true);
@@ -106,11 +132,11 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
         activeRole,
         {
           method: 'POST',
-          body: JSON.stringify({ notice_text: noticeText }),
+          body: JSON.stringify({ notice_text: preparedNoticeText }),
         },
       );
       setDispatchOk(
-        `Sample delay notice recorded for ${selectedClaim.claim_id}. The 14-working-day clock has started.`,
+        `Delay notice recorded for ${selectedClaim.claim_id}. The 14-working-day clock has started.`,
       );
       await onRefresh();
     } catch (err) {
@@ -172,7 +198,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
       <section aria-label="Claims portfolio metrics" className="ct-kpis">
         <article><span>In review</span><strong className="ct-money">{claims.length}</strong></article>
         <article><span>Selected claim</span><strong className="ct-money">{formatZar(selectedClaim?.claim_amount || 0)}</strong></article>
-        <article><span>Paid out</span><strong className="ct-money">R 0</strong><small>Needs sign-off</small></article>
+        <article><span>Paid out</span><strong className="ct-money">Not recorded</strong><small>No paid-out amount is supplied by this claims queue.</small></article>
       </section>
       <section className="ct-chips" aria-label="Claims by lifecycle stage" data-testid="claim-stages">
         {stageCounts.map(([st, n]) => <span key={st} className="ct-chip"><strong>{n}</strong> {plainStatus(st)}</span>)}
@@ -196,7 +222,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
           <div className="overflow-x-auto">
             <table className="ct-table">
               <thead>
-                <tr><th>Claim</th><th>Route and why</th><th>Deadline</th><th>Signals</th><th>Bank check</th><th className="text-right">Amount</th><th>Status</th></tr>
+                <tr><th>Claim</th><th>Route and why</th><th>Deadline</th><th>Risk signals</th><th>Verification</th><th>Bank check</th><th className="text-right">Amount</th><th>Status</th></tr>
               </thead>
               <tbody>
                 {claimQueue.rows.map((clm) => {
@@ -204,6 +230,12 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
                   const selected = selectedClaim?.claim_id === clm.claim_id;
                   const late = timer.initial_breached || timer.dispute_breached;
                   const route = routing.byClaim.get(clm.claim_id);
+                  const serverSignalCount = (route?.counted_hard.length ?? 0) + (route?.counted_soft.length ?? 0);
+                  const verificationState = !route
+                    ? 'Unavailable'
+                    : route.completeness === 'complete'
+                      ? 'Assessment complete'
+                      : 'Not fully assessed';
                   const signals = [
                     clm.living_person_signal && { t: 'Person may be alive', tone: 'is-warn' },
                     clm.bi1663_box24_word_of_mouth && { t: 'Death reported by word of mouth', tone: 'is-warn' },
@@ -225,7 +257,16 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
                         <div className="ct-sub">Due {formatDate(timer.dispute_deadline_iso || timer.initial_deadline_iso)}</div>
                       </td>
                       <td>
-                        {signals.length ? <div className="ct-tags">{signals.map((x) => <span key={x.t} className={`ct-tag ${x.tone}`}>{x.t}</span>)}</div> : <span className="ct-sub">None</span>}
+                        {signals.length > 0
+                          ? <div className="ct-tags">{signals.map((x) => <span key={x.t} className={`ct-tag ${x.tone}`}>{x.t}</span>)}{serverSignalCount > signals.length && <span className="ct-tag is-info">{serverSignalCount} configured signals</span>}</div>
+                          : route && serverSignalCount > 0
+                            ? <span className="ct-tag is-warn">{serverSignalCount} configured signals</span>
+                            : route?.completeness === 'complete'
+                              ? <span className="ct-sub">No configured signals</span>
+                              : <span className="ct-sub">Not available</span>}
+                      </td>
+                      <td>
+                        <span className={`ct-pill ${verificationState === 'Assessment complete' ? 'is-ok' : verificationState === 'Not fully assessed' ? 'is-warn' : 'is-muted'}`} data-testid="claim-verification-state">{verificationState}</span>
                       </td>
                       <td>
                         <span className={`gl-pill ${clm.avs_r_status === 'MISMATCH' ? 'is-red' : clm.avs_r_status === 'MATCHED' ? 'is-green' : 'is-amber'}`} title="Simulated bank check: never verified and never counted in the route">{plainBankCheck(clm.avs_r_status)}</span>
@@ -297,8 +338,22 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
               </span>
             </div>
             <form onSubmit={handleSendBasdeoNotice} className="space-y-3">
-              <label htmlFor="basdeo-notice" className="ct-field-label">Reason and expected completion date</label>
+              <label htmlFor="notice-expected-date" className="ct-field-label">Expected review completion date</label>
+              <input
+                id="notice-expected-date"
+                type="date"
+                min={referenceNowIso.slice(0, 10)}
+                value={expectedCompletionDate}
+                onChange={(e) => setExpectedCompletionDate(e.target.value)}
+                className="ct-input"
+                required
+              />
+              <label htmlFor="basdeo-notice" className="ct-field-label">Notice wording for {selectedClaim.claim_id}</label>
               <textarea id="basdeo-notice" rows={3} value={noticeText} onChange={(e) => setNoticeText(e.target.value)} className="ct-textarea" />
+              <div className="ct-inline-note" aria-live="polite">
+                <strong>Notice preview</strong>
+                <p>{preparedNoticeText}</p>
+              </div>
               {!lintResult.ok && (
                 <div role="alert" className="ct-alert is-risk"><AlertTriangle size={16} aria-hidden="true" />
                   <span>Remove the blocked word(s) <strong>{lintResult.violations.join(', ')}</strong> before this notice can go to the claimant.</span>
@@ -307,8 +362,8 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
               {dispatchError && <div className="ct-alert is-risk">{dispatchError}</div>}
               {dispatchOk && <div className="ct-alert is-ok">{dispatchOk}</div>}
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <button type="button" className="ct-btn ct-btn-secondary" onClick={() => setNoticeText('Claim suspended due to suspicious transaction report (STR) filed with FIC for money laundering.')}>Try a blocked example</button>
-                <button type="submit" disabled={busy} className="ct-btn ct-btn-primary">Check and record notice</button>
+                <button type="button" className="ct-btn ct-btn-secondary" onClick={() => setNoticeText(`Your claim (${selectedClaim.claim_id}) is delayed because a suspicious transaction report (STR) was filed with FIC for money laundering. Expected review completion date: [select a date].`)}>Try a blocked example</button>
+                <button type="submit" disabled={!noticeReady} className="ct-btn ct-btn-primary">Check and record notice</button>
               </div>
             </form>
           </div>

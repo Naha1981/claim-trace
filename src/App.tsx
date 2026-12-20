@@ -66,29 +66,35 @@ export default function App() {
   const [readoutModalOpen, setReadoutModalOpen] = React.useState(false);
 
   const [bootAttempt, setBootAttempt] = React.useState(0);
+  const loadGeneration = React.useRef(0);
   const loadState = React.useCallback(async (roleToUse: RoleId) => {
+    const generation = ++loadGeneration.current;
     try {
       // A host waking from idle can answer 502/503/504 or drop the connection for a
       // few seconds. Retry the first load with growing gaps before showing an error.
       let payload: AppBootstrapPayload | null = null;
       for (let attempt = 0; ; attempt++) {
+        if (generation !== loadGeneration.current) return;
         try { payload = await apiFetch<AppBootstrapPayload>('/api/state', roleToUse); break; }
         catch (e) {
           const status = (e as { status?: number }).status;
           const retryable = status === undefined || status === 502 || status === 503 || status === 504;
           if (!retryable || attempt >= 5) throw e;
+          if (generation !== loadGeneration.current) return;
           setBootAttempt(attempt + 1);
           await new Promise((r) => window.setTimeout(r, [1500, 3000, 5000, 8000, 12000][attempt]));
         }
       }
+      if (generation !== loadGeneration.current) return;
       setData(payload);
       setError(null);
     } catch (err) {
+      if (generation !== loadGeneration.current) return;
       setError(
         safeErrorText(err, 'Unable to load ClaimTrace state'),
       );
     } finally {
-      setLoading(false);
+      if (generation === loadGeneration.current) setLoading(false);
     }
   }, []);
 
@@ -326,6 +332,7 @@ export default function App() {
   return (
     <LayoutShell
       activeRoute={((route as string) === '/ai-agents/hub' ? route : route.startsWith('/ai-agents') ? '/ai-agents' : route) as NavRoute}
+      highlight={route !== '/not-found'}
       onNavigate={navigate}
       activeRole={activeRole}
       onChangeRole={handleChangeRole}
@@ -337,8 +344,16 @@ export default function App() {
       onInspectHeatmap={handleInspectHeatmap}
       onOpenReadout={handleOpenReadout}
     >
+      {route === '/not-found' && (
+        <section className="ct-card p-6 sm:p-8 max-w-2xl" aria-labelledby="ct-not-found-title">
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">ClaimTrace</p>
+          <h1 id="ct-not-found-title" className="mt-2 text-2xl font-semibold">Page not found</h1>
+          <p className="mt-2 text-sm text-slate-500">That address does not match a ClaimTrace screen. Your existing claims and saved work have not been changed.</p>
+          <button type="button" className="ct-btn ct-btn-primary mt-5" onClick={() => navigate('/')}>Go to Daily Triage</button>
+        </section>
+      )}
       {route.startsWith('/ai-agents') && <AIAgentsView section={route.split('/')[2] ?? ''} activeRole={activeRole} agentRuns={data.agent_runs ?? []} agentProposals={data.agent_proposals ?? []} claims={data.claims_preview ?? []} onNavigate={(p)=>navigate(p as NavRoute)} onRecorded={()=>loadState(activeRole)}/>}
-      {route === '/needs-ok' && <NeedsOkView claims={data.claims_preview ?? []} decisions={data.decisions ?? []} activeRole={activeRole} onChanged={()=>loadState(activeRole)}/>}
+      {route === '/needs-ok' && <NeedsOkView claims={data.claims_preview ?? []} decisions={data.decisions ?? []} activeRole={activeRole} onChanged={()=>loadState(activeRole)} onNavigate={(r) => navigate(r as NavRoute)}/>}
       {route === '/value-evidence' && <ValueEvidencePage role={activeRole} onNavigate={navigate}/>}
       {route === '/reports' && <ReportsView claims={data.claims_preview ?? []} entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} decisions={data.decisions ?? []} agentRuns={data.agent_runs ?? []} activeRole={activeRole} onNavigate={navigate}/>}
       {route === '/ai-ops' && null}
@@ -395,6 +410,8 @@ export default function App() {
           verification={data.vault_verification}
           tamperSimulated={data.tamper_simulated}
           activeRole={activeRole}
+          allowedClaimRefs={(data.claims_preview ?? []).map((claim) => claim.claim_id)}
+          claimRef={new URLSearchParams(search).get('claim') ?? undefined}
           onRefresh={() => loadState(activeRole)}
         />
       )}

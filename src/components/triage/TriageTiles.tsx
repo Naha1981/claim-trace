@@ -25,6 +25,8 @@ export function exposureLine(valueCents: number | null): string {
   return valueCents === null ? 'Amount not shown for your role' : exposureText(valueCents);
 }
 
+const ACTION_ORDER: readonly RouteLight[] = ['red', 'not_assessed', 'amber', 'green'];
+
 const goLink = (onNavigate: (route: string) => void) => (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
   e.preventDefault();
@@ -40,18 +42,27 @@ export interface GridProps {
 /** The four tiles themselves. Pure: every figure is a prop, so a test can render it. */
 export function TriageTileGrid({ tiles, total, onNavigate }: GridProps) {
   const go = goLink(onNavigate);
-  const big = TILE_ORDER.filter((l) => l !== 'not_assessed');
-  const thin = tiles.find((t) => t.light === 'not_assessed')!;
+  const actionCopy: Record<RouteLight, { title: string; detail: string }> = {
+    red: { title: 'Urgent pre-payout review', detail: 'A person should review the evidence before payout.' },
+    amber: { title: 'Post-pay leads', detail: 'A person reviews these reasons after payment, under the insurer’s process.' },
+    green: { title: 'Normal claims process', detail: 'No configured signal is reported. The insurer’s normal checks and decision still apply.' },
+    not_assessed: { title: 'Verification needed', detail: 'A required check did not complete. This is not a green result.' },
+  };
   return (
-    <section className="tri" aria-label="Claims by light" data-testid="triage-tiles">
+    <section className="tri" aria-label="Daily triage" data-testid="triage-tiles">
       <header className="tri-head">
-        <h2 className="tri-h">Open claims by light</h2>
-        <p className="tri-sub">{total} open claim{total === 1 ? '' : 's'}. Tap a tile to open the exact claims behind it. ClaimTrace recommends a route; a person decides.</p>
+        <div>
+          <p className="tri-eyebrow">Daily operations</p>
+          <h2 className="tri-h">Daily Triage</h2>
+          <p className="tri-sub">{total} open claim{total === 1 ? '' : 's'} · Start with the work that needs attention. Routes are recommendations; an authorised person decides.</p>
+        </div>
       </header>
       <div className="tri-grid">
-        {big.map((light) => {
-          const t = tiles.find((x) => x.light === light)!;
+        {ACTION_ORDER.map((light) => {
+          const t = tiles.find((x) => x.light === light);
+          if (!t) return null;
           const Icon = ICON[light];
+          const copy = actionCopy[light];
           return (
             <a
               key={light}
@@ -60,31 +71,18 @@ export function TriageTileGrid({ tiles, total, onNavigate }: GridProps) {
               onClick={(e) => go(e, t.href)}
               data-testid={`triage-tile-${light}`}
               data-count={t.count}
-              aria-label={`${ROUTE_DISPLAY[light].label}, ${ROUTE_DISPLAY[light].message}: ${t.count} claims, ${exposureLine(t.valueCents)}. Open these claims.`}
+              aria-label={`${copy.title} · ${ROUTE_DISPLAY[light].label}: ${t.count} claims, ${exposureLine(t.valueCents)}. Open these claims.`}
             >
-              <span className="tri-k"><Icon size={18} aria-hidden="true" />{ROUTE_DISPLAY[light].label}</span>
+              <span className="tri-k"><Icon size={18} aria-hidden="true" /><strong>{copy.title}</strong></span>
+              <span className="tri-state">{ROUTE_DISPLAY[light].label}</span>
               <strong className="tri-n" data-testid={`triage-count-${light}`}>{t.count}</strong>
               <span className="tri-money" data-testid={`triage-value-${light}`}>{exposureLine(t.valueCents)}</span>
-              <span className="tri-msg">{ROUTE_DISPLAY[light].message}</span>
+              <span className="tri-msg">{copy.detail}</span>
               <span className="tri-go">Open these claims <ArrowRight size={14} aria-hidden="true" /></span>
             </a>
           );
         })}
       </div>
-      <a
-        className="tri-thin"
-        href={thin.href}
-        onClick={(e) => go(e, thin.href)}
-        data-testid="triage-tile-not_assessed"
-        data-count={thin.count}
-        aria-label={`${ROUTE_DISPLAY.not_assessed.label}, ${ROUTE_DISPLAY.not_assessed.message}: ${thin.count} claims, ${exposureLine(thin.valueCents)}. Open these claims.`}
-      >
-        <span className="tri-thin-k"><HelpCircle size={16} aria-hidden="true" />{ROUTE_DISPLAY.not_assessed.label}</span>
-        <b data-testid="triage-count-not_assessed">{thin.count}</b>
-        <span className="tri-thin-money" data-testid="triage-value-not_assessed">{exposureLine(thin.valueCents)}</span>
-        <span className="tri-thin-msg">A required check could not run. Not green, and not red.</span>
-        <span className="tri-go">Open <ArrowRight size={14} aria-hidden="true" /></span>
-      </a>
       <p className="tri-foot">
         <a className="tri-link" href={claimsHref(null)} onClick={(e) => go(e, claimsHref(null))}>Open the whole claims queue <ArrowRight size={14} aria-hidden="true" /></a>
       </p>

@@ -29,6 +29,7 @@ import type { NavRoute } from '../routes';
 import { safeErrorText } from '../lib/friendlyError';
 import { CaseAddressReport } from './AddressReport';
 import { useDataMode } from '../lib/uiSettings';
+import { useClaimRouting } from '../lib/routing/useClaimRouting';
 import { caseProgress } from '../lib/engine/caseProgress';
 
 type TabId =
@@ -60,6 +61,14 @@ const TABS: Array<{ id: TabId; label: string }> = [
 // Case overview and timeline are context, not steps.
 const STEP_TABS = TABS.filter((t) => t.id !== 'overview' && t.id !== 'timeline');
 
+// Four visible work areas; the ten existing capabilities remain as contextual sub-tabs.
+const TAB_GROUPS: Array<{ id: string; label: string; tabs: TabId[] }> = [
+  { id: 'overview', label: 'Overview', tabs: ['overview', 'timeline'] },
+  { id: 'documents', label: 'Evidence & Forensics', tabs: ['documents', 'ai'] },
+  { id: 'identity', label: 'Identity / Address / Network', tabs: ['identity', 'relationships', 'geospatial', 'telecom'] },
+  { id: 'audit', label: 'Decisions & Audit', tabs: ['decisions', 'audit'] },
+];
+
 // Tabs that read sensitive evidence; opening one writes a read-audit event.
 const SENSITIVE_TABS: TabId[] = ['identity', 'telecom'];
 
@@ -67,7 +76,7 @@ interface EvidenceRecord {
   id: string;
   title: string;
   detail: string;
-  state: 'Verified' | 'Pending' | 'Flagged' | 'Sealed' | 'Recorded';
+  state: 'Verified' | 'Pending' | 'Not checked' | 'Flagged' | 'Sealed' | 'Recorded';
   source: string;
   custody: string;
 }
@@ -92,54 +101,62 @@ function claimFlags(claim: ClaimPreviewRecord): string[] {
   if (claim.living_person_signal) flags.push('Living-person signal');
   if (claim.dha_office_outlier) flags.push('DHA office outlier');
   if (claim.bi1663_box24_word_of_mouth) flags.push('Death reported by word of mouth');
-  if (flags.length === 0) flags.push('Deterministic review rule');
   return flags;
 }
 
-function deathMatrix(claim: ClaimPreviewRecord): Array<{ verification: string; state: 'Pending' | 'Verified'; material: string }> {
+function deathMatrix(claim: ClaimPreviewRecord): Array<{ verification: string; state: 'Not checked' | 'Flagged'; material: string }> {
   return [
     {
       verification: 'DHA death record',
-      state: claim.dha_office_outlier ? 'Pending' : 'Verified',
+      state: claim.dha_office_outlier ? 'Flagged' : 'Not checked',
       material: claim.dha_office_outlier
-        ? 'Registering office is an outlier for this cluster; confirm with the issuing office. Source reference recorded.'
-        : 'Source reference recorded for the sample death registration.',
+        ? 'An office-pattern signal is present. Confirm the death registration with an authorised issuing-office source.'
+        : 'No authorised DHA death-registration result is attached to this case. Not checked.'
     },
     {
       verification: 'Biometric validation',
-      state: claim.living_person_signal ? 'Pending' : 'Verified',
+      state: claim.living_person_signal ? 'Flagged' : 'Not checked',
       material: claim.living_person_signal
         ? 'A living-person signal is open; corroborate identity independently before relying on this record.'
-        : 'Authorised source record on file (sample).',
+        : 'No authorised biometric validation is attached to this case. Not checked.'
     },
     {
       verification: 'Funeral home',
-      state: 'Verified',
-      material: `Source and contact record on file for ${claim.parlour_name} (fictional parlour, sample).`,
+      state: 'Not checked',
+      material: `The claim names ${claim.parlour_name}, but no independently verified provider record is attached. Not checked.`
     },
     {
       verification: 'Hospital information',
-      state: 'Pending',
-      material: 'Authorised record not yet attached in this sample case.',
+      state: 'Not checked',
+      material: 'No authorised source record is attached to this case. Not checked.'
     },
     {
       verification: 'Employer information',
-      state: 'Pending',
-      material: 'Authorised record not yet attached in this sample case.',
+      state: 'Not checked',
+      material: 'No authorised employer record is attached to this case. Not checked.'
     },
     {
       verification: 'Other corroboration',
-      state: 'Pending',
+      state: 'Not checked',
       material: claim.bi1663_box24_word_of_mouth
-        ? 'The death report says the death was reported by word of mouth; corroboration required. Source reference recorded.'
-        : 'Source reference to be attached where the case circumstances require it.',
+        ? 'The death report says the death was reported by word of mouth; corroboration is required. No independent source is attached.'
+        : 'No independent corroborating source is attached. Not checked.'
     },
     {
       verification: 'Human determination',
-      state: 'Pending',
-      material: 'A named reviewer records the determination. Never automated.',
+      state: 'Not checked',
+      material: 'A named reviewer must record the determination. No human determination is recorded here.'
     },
   ];
+}
+
+function innocentExplanation(claim: ClaimPreviewRecord): string {
+  if (claim.avs_r_status === 'MISMATCH') return 'A recent bank-account change or a spelling difference can produce a mismatch. Confirm the source record before relying on it.';
+  if (claim.agent_churn_flag) return 'Agents can legitimately change employers or mandates. Check the servicing history and appointment record.';
+  if (claim.living_person_signal) return 'A stale record or an identity mismatch can produce a living-person signal. Corroborate against an authorised source.';
+  if (claim.dha_office_outlier) return 'Registration patterns can vary by location and office. Confirm the issuing record before treating this as unusual conduct.';
+  if (claim.bi1663_box24_word_of_mouth) return 'A family may initially report a death orally. Check the supporting clinical and registration records for the facts.';
+  return 'No single indicator establishes an adverse finding. Review the source material and record what remains uncertain.';
 }
 
 function timelineEvents(claim: ClaimPreviewRecord): Array<{ when: string; what: string }> {
@@ -147,15 +164,14 @@ function timelineEvents(claim: ClaimPreviewRecord): Array<{ when: string; what: 
   const events: Array<{ when: string; what: string }> = [];
   const inception = submitted - (claim.inception_to_death_days + claim.death_to_reg_days) * 86400000;
   const death = inception + claim.inception_to_death_days * 86400000;
-  events.push({ when: new Date(inception).toISOString().slice(0, 10), what: 'Policy inception (sample record)' });
-  events.push({ when: new Date(death).toISOString().slice(0, 10), what: 'Date of death per sample record' });
-  events.push({ when: new Date(death + claim.death_to_reg_days * 86400000).toISOString().slice(0, 10), what: `Death registered ${claim.death_to_reg_days} days after death (sample)` });
+  events.push({ when: new Date(inception).toISOString().slice(0, 10), what: 'Estimated policy inception · derived from the recorded day intervals' });
+  events.push({ when: new Date(death).toISOString().slice(0, 10), what: 'Estimated date of death · derived from the recorded day intervals' });
+  events.push({ when: new Date(death + claim.death_to_reg_days * 86400000).toISOString().slice(0, 10), what: `Estimated death-registration date · ${claim.death_to_reg_days}-day interval applied` });
   events.push({ when: claim.submitted_at.slice(0, 10), what: `Claim submitted for ${formatZar(claim.claim_amount)}` });
   if (claim.has_dispute_notice && claim.dispute_opened_at) {
     events.push({ when: claim.dispute_opened_at.slice(0, 10), what: `Dispute notice opened: ${claim.dispute_reason ?? 'reason recorded in case file'}` });
   }
-  events.push({ when: '2026-11-25', what: `Flag raised for human review: ${claimFlags(claim)[0]}` });
-  events.push({ when: 'Now', what: 'Awaiting a reasoned human decision' });
+  events.push({ when: 'Current', what: `Claim status recorded as: ${claim.status}` });
   return events;
 }
 
@@ -169,8 +185,21 @@ export const CaseWorkspaceView: React.FC<{
 }> = ({ claims, decisions, auditLog, evidenceItems, activeRole, onNavigate }) => {
   const insurerData = useDataMode() === 'insurer';
   const referenceNowIso = useCurrentTime();
-  const [selectedId, setSelectedId] = React.useState<string | null>(() => { const requested = new URLSearchParams(window.location.search).get('claim'); return claims.find(item => item.claim_id === requested)?.claim_id ?? claims[0]?.claim_id ?? null; });
-  const claim = claims.find((c) => c.claim_id === selectedId) ?? claims[0];
+  const routing = useClaimRouting();
+  const [requestedClaimRef] = React.useState<string | null>(() => new URLSearchParams(window.location.search).get('claim'));
+  const [selectedId, setSelectedId] = React.useState<string | null>(() => requestedClaimRef ?? claims[0]?.claim_id ?? null);
+  const initialClaimApplied = React.useRef(false);
+  React.useEffect(() => {
+    if (initialClaimApplied.current) return;
+    if (requestedClaimRef && claims.some((item) => item.claim_id === requestedClaimRef)) {
+      setSelectedId(requestedClaimRef);
+      initialClaimApplied.current = true;
+    } else if (!requestedClaimRef && claims[0]) {
+      setSelectedId((current) => current ?? claims[0].claim_id);
+      initialClaimApplied.current = true;
+    }
+  }, [claims, requestedClaimRef]);
+  const claim = selectedId ? claims.find((item) => item.claim_id === selectedId) : claims[0];
   const [tab, setTab] = React.useState<TabId>('overview');
   // Tabs opened for the claim on screen; cleared when another claim is picked.
   const [opened, setOpened] = React.useState<{ claim: string | null; tabs: Set<TabId> }>({ claim: null, tabs: new Set() });
@@ -180,7 +209,44 @@ export const CaseWorkspaceView: React.FC<{
     setOpened((o) => (o.claim === id && o.tabs.has(tab) ? o : { claim: id, tabs: new Set([...(o.claim === id ? o.tabs : []), tab]) }));
   }, [claim?.claim_id, tab]);
   const progress = caseProgress(STEP_TABS, tab, openedTabs);
+  const activeGroup = TAB_GROUPS.find((group) => group.tabs.includes(tab)) ?? TAB_GROUPS[0];
+  const visibleTabs = TABS.filter((item) => activeGroup.tabs.includes(item.id));
   const [inspector, setInspector] = React.useState<EvidenceRecord | null>(null);
+  const inspectorPanelRef = React.useRef<HTMLDivElement | null>(null);
+  const inspectorReturnFocusRef = React.useRef<HTMLElement | null>(null);
+  React.useEffect(() => {
+    if (!inspector) return;
+    const panel = inspectorPanelRef.current;
+    const focusable = () => Array.from(panel?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    ) ?? []).filter((element) => element.offsetParent !== null);
+    panel?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setInspector(null);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = focusable();
+      if (!items.length) { event.preventDefault(); panel?.focus(); return; }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      inspectorReturnFocusRef.current?.focus();
+      inspectorReturnFocusRef.current = null;
+    };
+  }, [inspector]);
   const [videoSummary, setVideoSummary] = React.useState<{ url: string; seconds: number } | null>(null);
   const [videoBusy, setVideoBusy] = React.useState(false);
   const [videoError, setVideoError] = React.useState('');
@@ -220,41 +286,70 @@ export const CaseWorkspaceView: React.FC<{
     return (
       <section className="rounded-xl border border-slate-700 bg-slate-900 p-6">
         <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Case workspace</p>
-        <h1 className="text-2xl font-semibold text-slate-100 mt-2">No sample cases</h1>
-        <p className="text-sm text-slate-300 mt-2">No sample claims are loaded in this workspace.</p>
+        <h1 className="text-2xl font-semibold text-slate-100 mt-2">{requestedClaimRef ? 'Claim not available' : 'No sample cases'}</h1>
+        <p className="text-sm text-slate-300 mt-2">{requestedClaimRef ? `Claim ${requestedClaimRef} is not available in this workspace or you do not have access to it. No other claim has been opened.` : 'No sample claims are loaded in this workspace.'}</p>
       </section>
     );
   }
 
+  const innocent = innocentExplanation(claim);
+
   const timer = evaluateClaimTimers(claim, referenceNowIso);
+  const claimRoute = routing.byClaim.get(claim.claim_id);
+  const claimReview = claimRoute?.review_id ? routing.data?.reviews.find((item) => item.review_id === claimRoute.review_id) : undefined;
+  const reviewOwner = routing.signInNeeded
+    ? 'Sign in to view'
+    : routing.notForRole
+      ? 'Unavailable for this role'
+      : claimReview?.owner?.trim() || (claimRoute?.review_id ? 'Not recorded' : 'Not assigned');
   const ageDays = Math.max(0, Math.round((Date.parse(referenceNowIso) - Date.parse(claim.submitted_at)) / 86400000));
   const flags = claimFlags(claim);
   const caseDecisions = decisions.filter((d) => d.target_ref === claim.claim_id);
   const caseAudit = auditLog.filter((a) => a.object_id === claim.claim_id || String(a.object_id).includes(claim.claim_id));
   const mediaLeads = evidenceItems.filter((e) => e.case_ref === claim.claim_id && e.attachment_meta?.media_check?.status === 'checked' && e.attachment_meta.media_check.verdict_lead === 'possible_synthetic_lead');
 
-  const openInspector = (record: EvidenceRecord) => setInspector(record);
+  const openInspector = (record: EvidenceRecord) => {
+    inspectorReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const sampleOnly = /sample|simulated|fictional|SYN-DOC/i.test(`${record.title} ${record.detail} ${record.source} ${record.custody}`);
+    setInspector(insurerData && sampleOnly ? {
+      ...record,
+      state: 'Not checked',
+      detail: 'The available item is a sample or simulated record, not evidence sourced from this insurer. Attach an authorised source record before relying on this check.',
+      source: 'Not checked · sample/simulated source excluded from insurer verification.',
+      custody: 'No insurer-sourced evidence was read or sealed by this item.',
+    } : record);
+  };
 
-  const Record: React.FC<{ record: EvidenceRecord }> = ({ record }) => (
-    <li className="flex items-start justify-between gap-3 rounded-lg border border-slate-700 bg-slate-900 p-3">
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-slate-100 break-words">{record.title}</p>
-        <p className="text-[13px] text-slate-300 mt-1 break-words">{record.detail}</p>
-        <p className="text-xs text-slate-400 mt-1 break-words">{record.source}</p>
-      </div>
-      <div className="flex flex-col items-end gap-2 shrink-0">
-        <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${stateTone(record.state)}`}>{record.state}</span>
-        <button
-          type="button"
-          className="rounded-md border border-slate-600 px-2.5 py-2 min-h-[36px] text-xs font-medium text-emerald-300 hover:bg-slate-800 hover:border-emerald-700 transition-colors"
-          onClick={() => openInspector(record)}
-          aria-label={`Inspect evidence: ${record.title}`}
-        >
-          Inspect
-        </button>
-      </div>
-    </li>
-  );
+  const Record: React.FC<{ record: EvidenceRecord }> = ({ record }) => {
+    const sampleOnly = /sample|simulated|fictional|SYN-DOC/i.test(`${record.title} ${record.detail} ${record.source} ${record.custody}`);
+    const visible = insurerData && sampleOnly ? {
+      ...record,
+      state: 'Not checked' as const,
+      detail: 'The available item is a sample or simulated record, not evidence sourced from this insurer. Attach an authorised source record before relying on this check.',
+      source: 'Not checked · sample/simulated source excluded from insurer verification.',
+      custody: 'No insurer-sourced evidence was read or sealed by this item.',
+    } : record;
+    return (
+      <li className="flex items-start justify-between gap-3 rounded-lg border border-slate-700 bg-slate-900 p-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-slate-100 break-words">{visible.title}</p>
+          <p className="text-[13px] text-slate-300 mt-1 break-words">{visible.detail}</p>
+          <p className="text-xs text-slate-400 mt-1 break-words">{visible.source}</p>
+        </div>
+        <div className="flex flex-col items-end gap-2 shrink-0">
+          <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${stateTone(visible.state)}`}>{visible.state}</span>
+          <button
+            type="button"
+            className="rounded-md border border-slate-600 px-2.5 py-2 min-h-[36px] text-xs font-medium text-emerald-300 hover:bg-slate-800 hover:border-emerald-700 transition-colors"
+            onClick={() => openInspector(visible)}
+            aria-label={`Inspect evidence: ${visible.title}`}
+          >
+            Inspect
+          </button>
+        </div>
+      </li>
+    );
+  };
 
   const telecomRecords: EvidenceRecord[] = [
     {
@@ -355,9 +450,9 @@ export const CaseWorkspaceView: React.FC<{
   }));
 
   return (
-    <section aria-label="Case workspace">
+    <section aria-label="Case workspace" className="ct-case-workspace">
       {/* Case header */}
-      <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 sm:p-6">
+      <div className="cw-case-header rounded-xl border border-slate-700 bg-slate-900 p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Case workspace · Human decision required</p>
@@ -378,35 +473,41 @@ export const CaseWorkspaceView: React.FC<{
             </select>
           </label>
         </div>
-        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="min-w-0"><dt className="text-xs text-slate-400">Case status</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5">Under investigation</dd></div>
-          <div className="min-w-0"><dt className="text-xs text-slate-400">Assigned investigator</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{ROLE_LABELS[activeRole]}</dd></div>
+        <dl className="cw-header-facts mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="min-w-0"><dt className="text-xs text-slate-400">Case status</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{claim.status}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">Claim value</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5 break-words">{formatZar(claim.claim_amount)}</dd></div>
-          <div className="min-w-0"><dt className="text-xs text-slate-400">Age</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5">{ageDays} days</dd></div>
+          <div className="min-w-0"><dt className="text-xs text-slate-400">SLA / review clock</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{timer.clock_label}</dd></div>
+          <div className="min-w-0"><dt className="text-xs text-slate-400">Assigned owner</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{reviewOwner}</dd></div>
+          <div className="min-w-0"><dt className="text-xs text-slate-400">Reviewing as</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{ROLE_LABELS[activeRole]}</dd></div>
+          <div className="min-w-0"><dt className="text-xs text-slate-400">Data provenance</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{insurerData ? 'Organisation data' : 'Synthetic sample'}</dd></div>
         </dl>
         <ClaimRouteVerdict claimRef={claim.claim_id} testId="case-verdict" />
-        <p className="text-xs text-slate-400 mt-3 break-words">Regulatory clock: {timer.clock_label}. Never a real person, payout or insurer.</p>
+        <p className="text-xs text-slate-400 mt-3 break-words">Regulatory clock: {timer.clock_label}. {insurerData ? 'Organisation claim data · source and verification status shown per item. No automated action.' : 'Synthetic example · no real person, payout or insurer.'}</p>
       </div>
 
-      {/* Tabs */}
-      <div className="mt-4 -mx-1 overflow-x-auto" role="tablist" aria-label="Case workspace tabs">
-        <div className="flex gap-1 px-1 min-w-max">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
-              className={`rounded-lg border px-3 py-2 text-[13px] font-semibold whitespace-nowrap ${
-                tab === t.id ? 'border-emerald-500 bg-slate-800 text-slate-100' : 'border-slate-700 bg-transparent text-slate-400'
-              }`}
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="mt-2" data-testid="case-progress">
+      {/* Four clean work areas; the existing ten tabs remain reachable within each area. */}
+      <nav className="cw-groups" aria-label="Case investigation areas">
+        {TAB_GROUPS.map((group) => (
+          <button
+            key={group.id}
+            type="button"
+            className={`cw-group-button${activeGroup.id === group.id ? ' is-active' : ''}`}
+            aria-pressed={activeGroup.id === group.id}
+            onClick={() => setTab(group.tabs[0])}
+          >
+            {group.label}
+          </button>
+        ))}
+      </nav>
+      <label className="cw-subsection-picker">
+        <span>Within {activeGroup.label}</span>
+        <select aria-label={`Choose a subsection within ${activeGroup.label}`} value={tab} onChange={(event) => setTab(event.target.value as TabId)}>
+          {visibleTabs.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+        </select>
+      </label>
+      <div className="cw-layout">
+        <div className="cw-main">
+      <div className="cw-progress" data-testid="case-progress">
         <div className="flex gap-1" aria-hidden="true">
           {STEP_TABS.map((t) => (
             <span key={t.id} title={t.label} className={`h-1.5 flex-1 rounded-full ${t.id === tab ? 'bg-emerald-400' : openedTabs.has(t.id) ? 'bg-emerald-700' : 'bg-slate-700'}`} />
@@ -472,7 +573,7 @@ export const CaseWorkspaceView: React.FC<{
                     <tr key={row.verification} className="border-b border-slate-800 align-top">
                       <td className="py-2 pr-3 text-slate-100 font-semibold">{row.verification}</td>
                       <td className="py-2 pr-3">
-                        <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${row.state === 'Verified' ? 'border-emerald-700 bg-emerald-950 text-emerald-300' : 'border-slate-600 bg-slate-800 text-slate-300'}`}>{row.state}</span>
+                        <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${row.state === 'Flagged' ? 'border-amber-700 bg-amber-950 text-amber-300' : 'border-slate-600 bg-slate-800 text-slate-300'}`}>{row.state}</span>
                       </td>
                       <td className="py-2 text-slate-300">{row.material}</td>
                     </tr>
@@ -549,7 +650,7 @@ export const CaseWorkspaceView: React.FC<{
             <WorkspaceFindingReviewDesk key={`${activeRole}:${claim.claim_id}`} role={activeRole} />
             <ul className="space-y-2">
               {docRecords.map((r) => <Record key={r.id} record={r} />)}
-              <li className="text-xs text-slate-400 pt-1">Full custody history: <InlineNavLink onClick={() => onNavigate('/vault')}>open the evidence vault</InlineNavLink>. {evidenceItems.length} evidence items sit in this sample workspace.</li>
+              <li className="text-xs text-slate-400 pt-1">Full custody history: <InlineNavLink onClick={() => onNavigate(`/vault?claim=${encodeURIComponent(claim.claim_id)}` as NavRoute)}>open this claim's evidence vault</InlineNavLink>. {evidenceItems.length} evidence items sit in this sample workspace.</li>
             </ul>
           </div>
         )}
@@ -557,6 +658,7 @@ export const CaseWorkspaceView: React.FC<{
         {tab === 'ai' && (
           <ul className="space-y-2">
             {aiFindings.map((r) => <Record key={r.id} record={r} />)}
+            {aiFindings.length === 0 && <li className="text-sm text-slate-400">No AI-assigned evidence leads are recorded for this claim.</li>}
             <li className="text-xs text-slate-400 pt-1">Run detail, inputs, tools and limitations: <InlineNavLink onClick={() => onNavigate('/workforce')}>open the AI workforce console</InlineNavLink>.</li>
           </ul>
         )}
@@ -594,13 +696,42 @@ export const CaseWorkspaceView: React.FC<{
           </div>
         )}
       </div>
+        </div>
+        <aside className="cw-decision-rail" aria-label="Claim decision context">
+          <section className="cw-rail-card">
+            <p className="cw-rail-eyebrow">Decision context</p>
+            <h2>One claim. One review.</h2>
+            <dl className="cw-rail-facts">
+              <div><dt>Financial exposure</dt><dd className="cw-rail-money">{formatZar(claim.claim_amount)}</dd></div>
+              <div><dt>Review clock</dt><dd>{timer.clock_label}</dd></div>
+              <div><dt>Reviewing as</dt><dd>{ROLE_LABELS[activeRole]}</dd></div>
+            </dl>
+            <div className="cw-innocent">
+              <strong>Possible innocent explanation</strong>
+              <p>{innocent}</p>
+            </div>
+            <p className="cw-rail-note">A signal is a lead, not a finding. Check the source and record a reasoned human decision.</p>
+            <button
+              type="button"
+              className="cw-rail-primary"
+              onClick={() => onNavigate(`/needs-ok?claim=${encodeURIComponent(claim.claim_id)}` as NavRoute)}
+            >
+              Open human review workflow
+            </button>
+            <button type="button" className="cw-rail-secondary" onClick={() => setTab('documents')}>
+              Review documents &amp; evidence
+            </button>
+            <p className="cw-rail-safeguard">ClaimTrace does not approve, decline or pay a claim.</p>
+          </section>
+        </aside>
+      </div>
 
       {/* Evidence Inspector: contextual on every tab */}
       {inspector && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3" role="dialog" aria-label="Evidence inspector" onClick={() => setInspector(null)}>
-          <div className="w-full max-w-md rounded-xl border border-slate-600 bg-slate-900 p-4" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3" role="dialog" aria-modal="true" aria-labelledby="case-evidence-inspector-title" onClick={() => setInspector(null)}>
+          <div ref={inspectorPanelRef} tabIndex={-1} className="w-full max-w-md rounded-xl border border-slate-600 bg-slate-900 p-4 outline-none" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
-              <h2 className="text-sm font-semibold text-slate-100 break-words min-w-0">{inspector.title}</h2>
+              <h2 id="case-evidence-inspector-title" className="text-sm font-semibold text-slate-100 break-words min-w-0">{inspector.title}</h2>
               <button className="text-slate-400 text-lg leading-none shrink-0" onClick={() => setInspector(null)} aria-label="Close evidence inspector">×</button>
             </div>
             <span className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold mt-2 ${stateTone(inspector.state)}`}>{inspector.state}</span>

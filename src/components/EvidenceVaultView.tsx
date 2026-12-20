@@ -1,4 +1,5 @@
 import { displayEvidenceTag, isSimulatedSource } from '../lib/engine/evidenceDisplay';
+import { useDataMode } from '../lib/uiSettings';
 import { InfoNote } from './Note';
 import {useQueueView, QueueControls} from './QueueControls';
 import React from 'react';
@@ -19,6 +20,8 @@ interface EvidenceVaultViewProps {
   tamperSimulated: boolean;
   activeRole: RoleId;
   onRefresh: () => Promise<void>;
+  allowedClaimRefs: string[];
+  claimRef?: string;
 }
 
 const EVIDENCE_TAGS: EvidenceTag[] = [
@@ -35,9 +38,20 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   tamperSimulated,
   activeRole,
   onRefresh,
+  allowedClaimRefs,
+  claimRef,
 }) => {
-  const [caseFilter, setCaseFilter] = React.useState('ALL');
-  const [caseRef, setCaseRef] = React.useState('SYN-RC-004');
+  const insurerData = useDataMode() === 'insurer';
+  const sourceItems = React.useMemo(
+    () => insurerData ? items.filter((item) => !isSimulatedSource(item.source_adapter)) : items,
+    [items, insurerData],
+  );
+  const [caseFilter, setCaseFilter] = React.useState(claimRef || 'ALL');
+  const [caseRef, setCaseRef] = React.useState(claimRef || '');
+  React.useEffect(() => {
+    setCaseFilter(claimRef || 'ALL');
+    setCaseRef(claimRef || '');
+  }, [claimRef]);
   const [title, setTitle] = React.useState('');
   const [summary, setSummary] = React.useState('');
   const [evidenceTag, setEvidenceTag] = React.useState<EvidenceTag | ''>('');
@@ -77,17 +91,17 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   const [busy, setBusy] = React.useState(false);
 
   const uniqueCases = React.useMemo(() => {
-    const s = new Set(items.map((i) => i.case_ref));
-    return ['ALL', ...Array.from(s)];
-  }, [items]);
+    const s = new Set(sourceItems.map((i) => i.case_ref));
+    return ['ALL', ...Array.from(new Set([...s, ...(claimRef ? [claimRef] : [])]))];
+  }, [sourceItems, claimRef]);
 
   const visibleItems = React.useMemo(() => {
     const filtered =
       caseFilter === 'ALL'
-        ? items
-        : items.filter((i) => i.case_ref === caseFilter);
+        ? sourceItems
+        : sourceItems.filter((i) => i.case_ref === caseFilter);
     return [...filtered].reverse();
-  }, [items, caseFilter]);
+  }, [sourceItems, caseFilter]);
 
   const evidenceQueue=useQueueView('vault',visibleItems,{filters:{caseFilter},onRestore:f=>setCaseFilter(f.caseFilter||'ALL')});
   async function handleRunVerify() {
@@ -134,9 +148,17 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   async function handleAppendEvidence(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
+    if (!caseRef.trim() || !allowedClaimRefs.includes(caseRef.trim())) {
+      setFormError('Select a claim from this insurer workspace before adding evidence.');
+      return;
+    }
+    if (claimRef && caseRef !== claimRef) {
+      setFormError('This vault view is locked to the open claim. Reopen the correct claim before adding evidence.');
+      return;
+    }
     if (!evidenceTag) {
       setFormError(
-        'Mandatory Evidence Tag is required (Verified Fact | Documented Allegation | Inference | Hypothesis | Unknown).',
+        'Evidence tag is required (Verified Fact | Documented Allegation | Inference | Hypothesis | Unknown).',
       );
       return;
     }
@@ -169,6 +191,15 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
     }
   }
 
+  if (claimRef && !allowedClaimRefs.includes(claimRef)) {
+    return (
+      <section className="ct-card p-6" aria-label="Claim evidence unavailable">
+        <h1 className="text-xl font-semibold">Claim not available</h1>
+        <p className="mt-2 text-sm text-slate-500">Claim {claimRef} is not in the claims available to this workspace. No evidence list or upload form has been opened.</p>
+      </section>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800 pb-4">
@@ -191,7 +222,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
             <ShieldCheck className="w-3.5 h-3.5" />
             Run Tamper Check
           </button>
-          {!tamperSimulated ? (
+          {!insurerData && (!tamperSimulated ? (
             <button
               type="button"
               disabled={busy}
@@ -211,10 +242,13 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
               <RotateCcw className="w-3.5 h-3.5" />
               Restore Valid Chain
             </button>
-          )}
+          ))}
         </div>
       </div>
 
+      {insurerData && sourceItems.length !== items.length && (
+        <p className="text-xs text-slate-400" role="note">Sample and simulated evidence items are hidden in this organisation workspace.</p>
+      )}
       {actionError && <p role="alert" data-testid="vault-action-error" className="text-sm text-amber-200 px-1">{actionError}</p>}
 
       {/* Live Hash Chain Verification Status Banner */}
@@ -257,10 +291,22 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
       </div>
 
       {/* Secure Document & Camera Capture Ingestion */}
+      {claimRef && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-700/40 bg-emerald-950/20 p-3">
+          <div>
+            <p className="text-sm font-semibold text-emerald-200">Evidence for claim {claimRef}</p>
+            <p className="text-xs text-slate-300 mt-1">The claim reference is locked for upload and sealing. Evidence that appears to identify another claim will be rejected before sealing.</p>
+          </div>
+          <a className="text-sm font-semibold text-emerald-300 underline underline-offset-4" href={`/case-workspace?claim=${encodeURIComponent(claimRef)}`}>Back to this case</a>
+        </div>
+      )}
       <EvidenceIngestion
+        key={claimRef || 'unscoped-vault'}
         activeRole={activeRole}
         tamperSimulated={tamperSimulated}
         defaultCaseRef={caseRef}
+        allowedCaseRefs={allowedClaimRefs}
+        lockedCaseRef={claimRef || undefined}
         onIngested={onRefresh}
       />
 
@@ -282,12 +328,18 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
               <label htmlFor="ev-case" className="block text-slate-400 mb-1">
                 Case / Policy Reference
               </label>
-              <input
+              <select
                 id="ev-case"
                 value={caseRef}
+                disabled={Boolean(claimRef)}
                 onChange={(e) => setCaseRef(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white font-mono"
-              />
+                className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white font-mono disabled:opacity-80"
+                required
+              >
+                <option value="">Select a claim…</option>
+                {allowedClaimRefs.map((ref) => <option key={ref} value={ref}>{ref}</option>)}
+              </select>
+              {claimRef && <p className="mt-1 text-xs text-emerald-300">Locked to this case.</p>}
             </div>
 
             <div>
@@ -379,8 +431,9 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
               <select
                 id="vault-filter"
                 value={caseFilter}
+                disabled={Boolean(claimRef)}
                 onChange={(e) => setCaseFilter(e.target.value)}
-                className="bg-slate-900 border border-slate-700 rounded px-2.5 py-1 text-xs text-white font-mono"
+                className="bg-slate-900 border border-slate-700 rounded px-2.5 py-1 text-xs text-white font-mono disabled:opacity-80"
               >
                 {uniqueCases.map((c) => (
                   <option key={c} value={c}>

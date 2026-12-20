@@ -204,7 +204,10 @@ const hidden: string[] = [];
 if (agentsMenu === 'off') {
   await p.goto(`${BASE}/`, { waitUntil: 'load', timeout: 60000 });
   await p.locator('[data-testid="synthetic-pill"]').waitFor({ timeout: 20000 }).catch(() => {});
-  if (await p.locator('nav[aria-label="Primary modules"] [data-section="agents"]').count()) missing.push('AI agents group still in the menu although the switch is off');
+  const adminArea = p.locator('nav[aria-label="Primary modules"] [data-section="admin"]');
+  if (!(await adminArea.count())) missing.push('Admin & Connections disappeared although only the AI tools switch is off');
+  const adminLinks = (await adminArea.locator('.ct-nav-item').allTextContents()).join(' ');
+  if (/AI agents|Agent operations hub|Scheduled checks|Agent connections/.test(adminLinks)) missing.push('AI agent pages remain in the menu although the switch is off');
 }
 for (const page of MENU_PAGES) {
   try {

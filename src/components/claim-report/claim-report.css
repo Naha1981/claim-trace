@@ -77,3 +77,24 @@
 .cr-record { margin: 14px 0 0; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; background: #f8fafc; }
 .cr-record-sum { cursor: pointer; font-size: 0.82rem; font-weight: 700; color: #475569; }
 .cr-record[open] .cr-record-sum { margin-bottom: 8px; }
+
+/* Claim report: clear route back to triage and a direct jump into this exact case. */
+.cr-tool-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.cr-open-case {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--ct-primary);
+  border-radius: var(--ct-radius-md);
+  background: var(--ct-primary);
+  color: var(--ct-on-primary);
+  font: inherit;
+  font-size: var(--ct-text-ui);
+  font-weight: 700;
+  cursor: pointer;
+}
+.cr-open-case:hover { background: var(--ct-primary-hover); }
+@media print { .cr-tool-actions { display: none; } }

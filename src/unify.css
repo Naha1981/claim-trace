@@ -313,3 +313,32 @@ html[data-theme="dark"] .enterprise-shell .ve-entrypoint button { background: va
 .ag-training{margin:0;padding-left:var(--ct-space-6);display:grid;gap:var(--ct-space-2)}
 .ag-training li span{display:block;color:var(--ct-muted);font-size:var(--ct-text-sm)}
 @media(max-width:760px){.ag-row{flex-direction:column;gap:2px}.ag-row b{min-width:0}.ag-tag{margin-left:0}.ag-detail{grid-template-columns:1fr}}
+
+
+/* Look-back: keep results in view; a second upload is a quiet secondary action. */
+.lb-run-another {
+  margin-top: var(--ct-space-5);
+  border: 1px solid var(--ct-rule);
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow-1);
+}
+.lb-run-another > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ct-space-3);
+  min-height: 48px;
+  padding: 12px 16px;
+  color: var(--ct-muted);
+  font-size: var(--ct-text-sm);
+  font-weight: 700;
+  cursor: pointer;
+  list-style-position: inside;
+}
+.lb-run-another > summary:hover { color: var(--ct-ink); background: var(--ct-surface-muted); }
+.lb-run-another > summary:focus-visible { outline: 3px solid var(--ct-accent); outline-offset: 3px; border-radius: var(--ct-radius-card); }
+.lb-run-another[open] > summary { border-bottom: 1px solid var(--ct-rule); color: var(--ct-ink); }
+.lb-run-another-body { padding: var(--ct-space-3); }
+.lb-run-another-body > * { margin-top: var(--ct-space-2); }
+.lb-run-another-body .network-box { margin: 0; box-shadow: none; }

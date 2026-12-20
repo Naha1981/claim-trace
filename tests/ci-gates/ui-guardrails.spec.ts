@@ -8,8 +8,8 @@ import { NAV_SECTIONS, PRIMARY_SECTIONS, MENU_PAGES, ALL_PAGES } from '../../src
 import { ROUTE_REGISTRY } from '../../src/routes';
 import { EXPECTED_MENU, EXPECTED_SECTIONS, PRESERVED_ROUTES } from '../e2e/navigation-contract';
 
-test('the rail has at most eight primary sections, in the agreed order', () => {
-  assert.ok(PRIMARY_SECTIONS.length <= 8, `${PRIMARY_SECTIONS.length} primary sections`);
+test('the rail has exactly five primary operating areas, in the agreed order', () => {
+  assert.equal(PRIMARY_SECTIONS.length, 5, `${PRIMARY_SECTIONS.length} primary sections`);
   assert.deepEqual(PRIMARY_SECTIONS.map((s) => s.label), [...EXPECTED_SECTIONS]);
 });
 
