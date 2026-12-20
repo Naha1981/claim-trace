@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { ClaimPreviewRecord } from '../../lib/engine/types';
 import type { RouteLight } from '../../lib/engine/routing/types';
 import { ROUTE_DISPLAY } from '../../lib/engine/routing/display';
-import { formatZar } from '../../utils/format';
+import { formatDate, formatZar } from '../../utils/format';
 import { useClaimRouting } from '../../lib/routing/useClaimRouting';
 import { RiskLight } from '../RiskLight';
 import { SampleTag, isSampleClaim } from '../claims/SampleBookCard';
@@ -69,18 +69,47 @@ export function ClaimsByLight({ light, rows, loading, error, onNavigate }: Props
         <ul className="tri-drill-list" data-testid="light-drill-list">
           {rows.map((c) => {
             const route = routing.byClaim.get(c.claim_id);
+            const review = route?.review_id ? routing.data?.reviews.find((item) => item.review_id === route.review_id) : undefined;
             const why = rowReason(light, route?.line);
+            const signalCount = (route?.counted_hard.length ?? 0) + (route?.counted_soft.length ?? 0);
+            const signalText = !route
+              ? 'Route details unavailable'
+              : signalCount > 0
+                ? `${signalCount} configured risk signal${signalCount === 1 ? '' : 's'}`
+                : light === 'green' && route.completeness === 'complete'
+                  ? 'No configured risk signal reported'
+                  : 'Review the route explanation';
+            const verificationText = !route
+              ? 'Verification status unavailable'
+              : route.completeness === 'not_fully_assessed'
+                ? 'Verification incomplete'
+                : 'Required checks complete';
+            const workflowText = review?.kind === 'red_pre_payout'
+              ? 'Pre-payout review'
+              : review?.kind === 'amber_post_payment'
+                ? 'Post-payment lead'
+                : 'Human review';
             const href = `/claim-report?claim=${encodeURIComponent(c.claim_id)}`;
             return (
               <li key={c.claim_id}>
-                <a className="tri-drill-row" href={href} onClick={(e) => go(e, href)} data-testid={`light-claim-${c.claim_id}`}>
+                <a className="tri-drill-row tri-queue-row" href={href} onClick={(e) => go(e, href)} data-testid={`light-claim-${c.claim_id}`}>
                   <span className="tri-drill-main">
                     <strong>{c.claim_id}</strong>
-                    <small>{why}</small>
-                    {isSampleClaim(c) && <SampleTag />}
+                    <small className="tri-queue-policy">{c.policy_ref} · {workflowText}</small>
+                    <small className="tri-queue-reason">{why}</small>
+                    <span className="tri-queue-badges">
+                      <span className={`tri-queue-risk${signalCount > 0 ? ' is-risk' : ''}`}>{signalText}</span>
+                      <span className={`tri-queue-check${route?.completeness === 'not_fully_assessed' ? ' is-gap' : ''}`}>{verificationText}</span>
+                      {isSampleClaim(c) && <SampleTag />}
+                    </span>
                   </span>
-                  <span className="tri-drill-amount">{formatZar(c.claim_amount)}</span>
-                  <span className="tri-drill-go">Evidence report <ArrowRight size={14} aria-hidden="true" /></span>
+                  <span className="tri-queue-amount"><small>Claim value</small><strong>{formatZar(c.claim_amount)}</strong></span>
+                  <span className="tri-queue-sla">
+                    <small>SLA / deadline</small>
+                    <strong>{review ? formatDate(review.deadline_at) : 'No review deadline'}</strong>
+                    <small>{review?.owner ? `Owner: ${review.owner}` : 'Owner not assigned'}</small>
+                  </span>
+                  <span className="tri-drill-go">Open evidence report <ArrowRight size={14} aria-hidden="true" /></span>
                 </a>
               </li>
             );
