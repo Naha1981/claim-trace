@@ -187,6 +187,11 @@ export const CaseWorkspaceView: React.FC<{
   const insurerData = useDataMode() === 'insurer';
   const referenceNowIso = useCurrentTime();
   const [selectedId, setSelectedId] = React.useState<string | null>(() => { const requested = new URLSearchParams(window.location.search).get('claim'); return claims.find(item => item.claim_id === requested)?.claim_id ?? claims[0]?.claim_id ?? null; });
+  React.useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get('claim');
+    if (requested && claims.some((item) => item.claim_id === requested)) setSelectedId(requested);
+    else if (!selectedId && claims[0]) setSelectedId(claims[0].claim_id);
+  }, [claims, selectedId]);
   const claim = claims.find((c) => c.claim_id === selectedId) ?? claims[0];
   const [tab, setTab] = React.useState<TabId>('overview');
   // Tabs opened for the claim on screen; cleared when another claim is picked.
