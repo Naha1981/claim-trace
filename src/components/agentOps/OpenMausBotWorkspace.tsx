@@ -378,7 +378,7 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
                 <div className="omb-conversations" data-testid="omb-conversations">
                   <div className="omb-conversations-head">
                     <h3>Chats</h3>
-                    <button type="button" className="omb-new-conversation" onClick={() => void createConversation()} disabled={creatingChat || busy}>
+                    <button type="button" className="omb-new-conversation" data-testid="omb-new-conversation" onClick={() => void createConversation()} disabled={creatingChat || busy}>
                       <Plus size={13} aria-hidden="true" /> {creatingChat ? 'Creating…' : 'New chat'}
                     </button>
                   </div>
