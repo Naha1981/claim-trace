@@ -90,7 +90,10 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
   const ranked = React.useMemo(() => rankByDeadline(claims, nowIso), [claims, nowIso]);
   const queue = React.useMemo(() => ranked.map((r) => r.claim), [ranked]);
   const [shown, setShown] = React.useState(PAGE);
-  const [selectedId, setSelectedId] = React.useState<string | null>(queue[0]?.claim_id ?? null);
+  const [selectedId, setSelectedId] = React.useState<string | null>(() => {
+    const requested = new URLSearchParams(window.location.search).get('claim');
+    return queue.find((claim) => claim.claim_id === requested)?.claim_id ?? queue[0]?.claim_id ?? null;
+  });
   const selected = queue.find((c) => c.claim_id === selectedId) ?? queue[0];
   const [checked, setChecked] = React.useState<boolean[]>(INSPECTION_STEPS.map(() => false));
   const [reason, setReason] = React.useState('');
