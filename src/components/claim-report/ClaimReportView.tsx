@@ -5,6 +5,7 @@ import { fetchRoutingDetail, type RoutingDetail } from '../../lib/routing/useCla
 import { reportFrom, type ClaimReport } from '../../lib/routing/triage';
 import { ROUTE_DISPLAY } from '../../lib/engine/routing/display';
 import type { RouteLight } from '../../lib/engine/routing/types';
+import { SampleTag } from '../claims/SampleBookCard';
 
 // One claim's evidence report. Every line is drawn from the server's stored
 // assessment, its evidence references and its audit trail. Nothing on this page
@@ -70,9 +71,7 @@ export function ClaimReportBody({ report: r, onBack }: { report: ClaimReport; on
       </div>
 
       {r.sample && (
-        <p className="cr-sample" data-testid="report-sample-label">
-          <b>Fictional sample claim.</b> ClaimTrace created this claim to show how a claim gets its light. It is not a real person and not a real claim, and it is visible only inside this organisation.
-        </p>
+        <p className="cr-sample" data-testid="report-sample-label"><SampleTag /></p>
       )}
 
       <header className={`cr-head cr-${r.light}`}>
