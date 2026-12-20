@@ -227,6 +227,35 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
     }
   };
 
+  const refreshConversation = async () => {
+    if (!selectedId || busy) return;
+    setBusy(true); setError('');
+    try {
+      if (selectedTaskId) {
+        const waited = await api<{ result?: unknown }>(`/bots/${encodeURIComponent(selectedId)}/wait?task_id=${encodeURIComponent(selectedTaskId)}&timeout_seconds=15`, activeRole);
+        const state = waited.result && typeof waited.result === 'object' ? waited.result as Record<string, unknown> : {};
+        const currentState = String(state.state ?? state.status ?? 'running');
+        setRunState(currentState);
+        const labels: Record<string, string> = {
+          completed: 'Bot task completed. Its latest messages have been refreshed.',
+          'needs-input': 'The bot is waiting for a person. Continue in the insurer workspace.',
+          'needs-user': 'The bot needs a person to provide input in the insurer workspace.',
+          failed: 'The bot task failed. Check its run record before retrying.',
+          stalled: 'The bot stopped responding. Check the insurer workspace before retrying.',
+          'timed-out': 'The task is still running or waiting. It has not been assumed complete.',
+          settled: 'The bot turn has settled. Review its latest response.',
+          running: 'The task is still running.',
+        };
+        setNotice(labels[currentState] ?? `Task state: ${currentState}.`);
+      }
+      await loadMessages();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const send = async (event: React.FormEvent) => {
     event.preventDefault();
     const prompt = text.trim();
@@ -411,7 +440,7 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
                   <p>{selected?.description ?? 'This conversation is managed by the insurer-owned OpenMausBot runtime.'}</p>
                   {runState && <span className="omb-run-state" data-testid="omb-run-state">Latest task: {runState}</span>}
                 </div>
-                <button type="button" className="ao-btn ghost" disabled={!selectedId || busy} onClick={() => void loadMessages()}><RefreshCw size={13} aria-hidden="true" /> Refresh chat</button>
+                <button type="button" className="ao-btn ghost" disabled={!selectedId || busy} onClick={() => void refreshConversation()}><RefreshCw size={13} aria-hidden="true" /> Refresh status</button>
               </div>
               <div className="omb-messages" data-testid="omb-messages" aria-live="polite">
                 {!selectedId ? <p className="ao-muted">Create a bot or select one from the list.</p>
