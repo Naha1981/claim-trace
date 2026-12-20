@@ -56,7 +56,8 @@ export function ClaimReportView({ claimRef, onNavigate }: { claimRef: string; on
     );
   }
 
-  const report = reportFrom(detail);\n  return <ClaimReportBody report={report} onBack={() => onNavigate('/')} onOpenCase={() => onNavigate(`/case-workspace?claim=${encodeURIComponent(report.claimRef)}`)} />;
+  const report = reportFrom(detail);
+  return <ClaimReportBody report={report} onBack={() => onNavigate('/')} onOpenCase={() => onNavigate(`/case-workspace?claim=${encodeURIComponent(report.claimRef)}`)} />;
 }
 
 /** The report itself, drawn from the server's answer. Pure, so a test can render it. */
