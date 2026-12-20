@@ -14,13 +14,25 @@ interface RuntimeStatus {
   setup?: string;
   computer_control?: string;
 }
+interface BotTask {
+  taskId: string;
+  title?: string;
+  createdAt?: string;
+  busy?: boolean;
+  working?: boolean;
+  activity?: string;
+  active?: boolean;
+}
 interface BotRecord {
   id?: string;
   bot_id?: string;
   name?: string;
   title?: string;
   description?: string;
-  active_task?: string;
+  activeTaskId?: string;
+  tasks?: BotTask[];
+  busy?: boolean;
+  activity?: string;
   status?: string;
 }
 interface MessageRecord {
@@ -72,6 +84,7 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
   const [status, setStatus] = React.useState<RuntimeStatus | null>(null);
   const [bots, setBots] = React.useState<BotRecord[]>([]);
   const [selectedId, setSelectedId] = React.useState('');
+  const [selectedTaskId, setSelectedTaskId] = React.useState('');
   const [messages, setMessages] = React.useState<MessageRecord[]>([]);
   const [text, setText] = React.useState('');
   const [newName, setNewName] = React.useState('');
@@ -79,12 +92,14 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
   const [newDescription, setNewDescription] = React.useState('');
   const [building, setBuilding] = React.useState(false);
   const [creating, setCreating] = React.useState(false);
+  const [creatingChat, setCreatingChat] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
   const [notice, setNotice] = React.useState('');
   const [runState, setRunState] = React.useState('');
 
   const selected = bots.find((bot) => botIdOf(bot) === selectedId) ?? null;
+  const selectedTask = selected?.tasks?.find((task) => task.taskId === selectedTaskId) ?? null;
 
   const loadStatus = React.useCallback(async () => {
     setError('');
@@ -95,10 +110,21 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
         const list = await api<{ bots: BotRecord[] }>('/bots', activeRole);
         const items = Array.isArray(list.bots) ? list.bots.filter((b) => botIdOf(b)) : [];
         setBots(items);
-        setSelectedId((current) => items.some((b) => botIdOf(b) === current) ? current : botIdOf(items[0] ?? {}));
+        setSelectedId((current) => {
+          const chosen = items.find((b) => botIdOf(b) === current) ?? items[0];
+          const chosenId = botIdOf(chosen ?? {});
+          setSelectedTaskId((currentTask) => {
+            const taskList = chosen?.tasks ?? [];
+            return taskList.some((task) => task.taskId === currentTask)
+              ? currentTask
+              : String(chosen?.activeTaskId ?? taskList.find((task) => task.active)?.taskId ?? taskList[0]?.taskId ?? '');
+          });
+          return chosenId;
+        });
       } else {
         setBots([]);
         setSelectedId('');
+        setSelectedTaskId('');
         setMessages([]);
       }
     } catch (e) {
@@ -108,11 +134,12 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
 
   React.useEffect(() => { void loadStatus(); }, [loadStatus]);
 
-  const loadMessages = React.useCallback(async () => {
+  const loadMessages = React.useCallback(async (taskId = selectedTaskId) => {
     if (!selectedId || !status?.connected) { setMessages([]); return; }
     setError('');
     try {
-      const result = await api<{ result?: unknown }>(`/bots/${encodeURIComponent(selectedId)}/messages`, activeRole);
+      const query = taskId ? `?task_id=${encodeURIComponent(taskId)}` : '';
+      const result = await api<{ result?: unknown }>(`/bots/${encodeURIComponent(selectedId)}/messages${query}`, activeRole);
       const raw = result.result;
       const rows = raw && typeof raw === 'object'
         ? (raw as { messages?: unknown[]; items?: unknown[] }).messages ?? (raw as { items?: unknown[] }).items ?? []
@@ -121,7 +148,7 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
     } catch (e) {
       setError((e as Error).message);
     }
-  }, [activeRole, selectedId, status?.connected]);
+  }, [activeRole, selectedId, selectedTaskId, status?.connected]);
 
   React.useEffect(() => { void loadMessages(); }, [loadMessages]);
 
@@ -151,6 +178,56 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
     }
   };
 
+  const selectBot = (bot: BotRecord) => {
+    const id = botIdOf(bot);
+    setSelectedId(id);
+    setSelectedTaskId(String(bot.activeTaskId ?? bot.tasks?.find((task) => task.active)?.taskId ?? bot.tasks?.[0]?.taskId ?? ''));
+    setRunState('');
+  };
+
+  const createConversation = async () => {
+    if (!selectedId || creatingChat || busy) return;
+    setCreatingChat(true); setError(''); setNotice('');
+    try {
+      const result = await api<{ task?: BotTask }>('/bots/' + encodeURIComponent(selectedId) + '/tasks', activeRole, {
+        method: 'POST',
+        body: JSON.stringify({ title: 'New conversation' }),
+      });
+      const createdTask = result.task;
+      if (!createdTask?.taskId) throw new Error('OpenMausBot did not return a conversation reference.');
+      setSelectedTaskId(createdTask.taskId);
+      setMessages([]);
+      setRunState('');
+      setBots((current) => current.map((bot) => botIdOf(bot) === selectedId
+        ? { ...bot, activeTaskId: createdTask.taskId, tasks: [createdTask, ...(bot.tasks ?? []).filter((task) => task.taskId !== createdTask.taskId)] }
+        : bot));
+      setNotice('New conversation created in the insurer workspace.');
+      await loadMessages(createdTask.taskId);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setCreatingChat(false);
+    }
+  };
+
+  const selectConversation = async (taskId: string) => {
+    if (!selectedId || !taskId || taskId === selectedTaskId || busy) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await api(`/bots/${encodeURIComponent(selectedId)}/tasks/${encodeURIComponent(taskId)}/select`, activeRole, {
+        method: 'POST', body: JSON.stringify({}),
+      });
+      setSelectedTaskId(taskId);
+      setRunState('');
+      await loadMessages(taskId);
+      setBots((current) => current.map((bot) => botIdOf(bot) === selectedId ? { ...bot, activeTaskId: taskId } : bot));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const send = async (event: React.FormEvent) => {
     event.preventDefault();
     const prompt = text.trim();
@@ -163,7 +240,7 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
         receipt?: { taskId?: string; queued?: boolean; messageId?: string };
       }>(`/bots/${encodeURIComponent(selectedId)}/messages`, activeRole, {
         method: 'POST',
-        body: JSON.stringify({ text: prompt, start_run: true }),
+        body: JSON.stringify({ text: prompt, start_run: true, ...(selectedTaskId ? { task_id: selectedTaskId } : {}) }),
       });
       setText('');
       const redacted = result.redacted_field_count ?? 0;
@@ -196,7 +273,8 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
         summary += ' The bot did not return a task reference; check its live workspace for status.';
       }
       setNotice(summary);
-      await loadMessages();
+      await loadMessages(taskId || selectedTaskId);
+      setBots((current) => current.map((bot) => botIdOf(bot) === selectedId ? { ...bot, busy: ['running','queued'].includes(runState), activity: runState } : bot));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -286,13 +364,36 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
                   {bots.map((bot) => {
                     const id = botIdOf(bot);
                     return <li key={id}>
-                      <button type="button" className="omb-bot-choice" aria-pressed={selectedId === id} onClick={() => setSelectedId(id)}>
+                      <button type="button" className="omb-bot-choice" aria-pressed={selectedId === id} onClick={() => selectBot(bot)}>
                         <span className="omb-bot-avatar"><Bot size={17} aria-hidden="true" /></span>
-                        <span><strong>{bot.name ?? bot.title ?? 'Unnamed bot'}</strong><small>{bot.status ?? bot.active_task ?? 'Ready'}</small></span>
+                        <span><strong>{bot.name ?? bot.title ?? 'Unnamed bot'}</strong><small>{bot.busy ? 'Working' : bot.activity ?? 'Ready'}</small></span>
                       </button>
                     </li>;
                   })}
                 </ul>
+              )}
+              {selected && (
+                <div className="omb-conversations" data-testid="omb-conversations">
+                  <div className="omb-conversations-head">
+                    <h3>Chats</h3>
+                    <button type="button" className="omb-new-conversation" onClick={() => void createConversation()} disabled={creatingChat || busy}>
+                      <Plus size={13} aria-hidden="true" /> {creatingChat ? 'Creating…' : 'New chat'}
+                    </button>
+                  </div>
+                  {(selected.tasks ?? []).length === 0 ? <p className="ao-muted">No conversations recorded yet.</p> : (
+                    <ul>
+                      {(selected.tasks ?? []).map((task) => (
+                        <li key={task.taskId}>
+                          <button type="button" className="omb-conversation-choice" aria-pressed={selectedTaskId === task.taskId}
+                            onClick={() => void selectConversation(task.taskId)} disabled={busy}>
+                            <span>{task.title ?? 'Untitled conversation'}</span>
+                            <small>{task.busy || task.working ? 'Running' : task.active ? 'Active' : 'History'}</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               )}
               <div className="omb-side-links">
                 <p>Automation and computer setup</p>
@@ -304,8 +405,8 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
             <main className="omb-chat">
               <div className="omb-chat-head">
                 <div>
-                  <h2>{selected?.name ?? selected?.title ?? 'Select a bot'}</h2>
-                  <p>{selected?.description ?? 'This bot works inside the insurer-owned OpenMausBot runtime.'}</p>
+                  <h2>{selectedTask?.title ?? selected?.name ?? selected?.title ?? 'Select a bot'}</h2>
+                  <p>{selected?.description ?? 'This conversation is managed by the insurer-owned OpenMausBot runtime.'}</p>
                   {runState && <span className="omb-run-state" data-testid="omb-run-state">Latest task: {runState}</span>}
                 </div>
                 <button type="button" className="ao-btn ghost" disabled={!selectedId || busy} onClick={() => void loadMessages()}><RefreshCw size={13} aria-hidden="true" /> Refresh chat</button>
