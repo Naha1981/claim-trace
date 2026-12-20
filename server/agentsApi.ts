@@ -439,7 +439,7 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
     const title = typeof body.title === 'string' ? body.title.trim() : '';
     const description = typeof body.description === 'string' ? body.description.trim() : '';
     const section = typeof body.section === 'string' ? body.section.trim() : '';
-    if (name.length < 2 || name.length > 80 || title.length > 120 || description.length > 6000 || section.length > 80) {
+    if (name.length < 2 || name.length > 80 || title.length > 120 || description.length > 4000 || section.length > 80) {
       return err(res, 400, 'VALIDATION_ERROR', 'Give the bot a name and keep its title, instructions and section within the limits.');
     }
     try {
