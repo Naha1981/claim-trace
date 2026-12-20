@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  House, FileText, ChartColumn, Receipt, Settings, CircleHelp,
+  House, FileText, ChartColumn, HandCoins, Receipt, Settings, CircleHelp,
   Menu, X, PanelLeftClose, PanelLeftOpen, Info, Sun, Moon, Ellipsis, FileDown, ChevronRight,
 } from 'lucide-react';
 import { BUILD_COMMIT } from '../buildInfo';
@@ -40,7 +40,7 @@ interface LayoutShellProps {
 }
 
 const ICONS: Record<SectionId, React.ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>> = {
-  daily: House, case: FileText, portfolio: ChartColumn, board: Receipt, admin: Settings, help: CircleHelp,
+  daily: House, case: FileText, portfolio: ChartColumn, recovery: HandCoins, board: Receipt, admin: Settings, help: CircleHelp,
 };
 
 export const MENU_ROUTE_COUNT = MENU_PAGES.length;
@@ -52,8 +52,8 @@ const MOBILE_TABS: Array<{ route: NavRoute; label: string; Icon: typeof House; m
   { route: '/', label: 'Triage', Icon: House, match: (r) => sectionFor(r).id === 'daily' },
   { route: '/case-workspace', label: 'Case', Icon: FileText, match: (r) => sectionFor(r).id === 'case' },
   { route: '/leakage', label: 'Portfolio', Icon: ChartColumn, match: (r) => sectionFor(r).id === 'portfolio' },
+  { route: '/recovery', label: 'Recovery', Icon: HandCoins, match: (r) => sectionFor(r).id === 'recovery' },
   { route: '/savings-ledger', label: 'Board', Icon: Receipt, match: (r) => sectionFor(r).id === 'board' },
-  { route: '/settings', label: 'Admin', Icon: Settings, match: (r) => sectionFor(r).id === 'admin' },
 ];
 const SEARCH_PAGES = ALL_PAGES.map((p) => ({ route: p.route, label: p.label, sublabel: `${sectionFor(p.route).label} · ${p.intro}` }));
 
