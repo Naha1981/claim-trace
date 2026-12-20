@@ -245,14 +245,15 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
       const redacted = result.redacted_field_count ?? 0;
       const taskId = typeof result.receipt?.taskId === 'string' ? result.receipt.taskId : '';
       let summary = result.note ?? `Task sent to ${selected?.name ?? 'the selected bot'}.`;
+      let taskState = 'unknown';
       if (redacted) summary += ` Masked ${redacted} identifier field(s) before dispatch.`;
       if (result.receipt?.queued) summary += ' It is queued behind the bot’s current task.';
       if (taskId) {
         try {
           const waited = await api<{ result?: unknown }>(`/bots/${encodeURIComponent(selectedId)}/wait?task_id=${encodeURIComponent(taskId)}&timeout_seconds=15`, activeRole);
           const state = waited.result && typeof waited.result === 'object' ? waited.result as Record<string, unknown> : {};
-          const finalState = String(state.state ?? state.status ?? 'running');
-          setRunState(finalState);
+          taskState = String(state.state ?? state.status ?? (state.timedOut === true ? 'timed-out' : 'running'));
+          setRunState(taskState);
           const labels: Record<string, string> = {
             completed: 'Bot task completed.',
             'needs-input': 'The bot needs a person to provide input or approve its next step in the insurer workspace.',
@@ -262,18 +263,20 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
             running: 'The task is still running.',
             settled: 'The bot turn has settled. Review its latest response.',
           };
-          summary += ` ${labels[finalState] ?? `Task state: ${finalState}.`}`;
+          summary += ` ${labels[taskState] ?? `Task state: ${taskState}.`}`;
         } catch {
-          setRunState('unknown');
+          taskState = 'unknown';
+          setRunState(taskState);
           summary += ' The task was dispatched, but its live status could not be refreshed. Open the insurer workspace to check it.';
         }
       } else {
-        setRunState('unknown');
+        taskState = 'unknown';
+        setRunState(taskState);
         summary += ' The bot did not return a task reference; check its live workspace for status.';
       }
       setNotice(summary);
       await loadMessages(taskId || selectedTaskId);
-      setBots((current) => current.map((bot) => botIdOf(bot) === selectedId ? { ...bot, busy: ['running','queued'].includes(runState), activity: runState } : bot));
+      const threadId = taskId || selectedTaskId;\n      setBots((current) => current.map((bot) => botIdOf(bot) === selectedId ? {\n        ...bot, busy: ['running','queued'].includes(taskState), activity: taskState,\n        tasks: (bot.tasks ?? []).map((task) => task.taskId === threadId ? { ...task, busy: ['running','queued'].includes(taskState), activity: taskState, working: ['running','queued'].includes(taskState) } : task),\n      } : bot));
     } catch (e) {
       setError((e as Error).message);
     } finally {
