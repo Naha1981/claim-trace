@@ -370,6 +370,8 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
       </div>
     </section>
   );
+}
+
 /** Admin → Assistant log: status, the group room's bots and their limits, and the audit download. */
 export function AssistantLog() {
   const ownData = useDataMode() === 'insurer';
