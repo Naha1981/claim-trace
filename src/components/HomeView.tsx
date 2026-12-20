@@ -1,23 +1,28 @@
 import React from 'react';
 import { isOrgAccount } from '../lib/auth/roleAccess';
 import { AlertOctagon, ArrowRight, CircleCheck, HandCoins, History, ListChecks, MessagesSquare, PiggyBank, SearchCheck, ShieldCheck } from 'lucide-react';
-import type { ClaimPreviewRecord, LedgerEntryInput, RecoveryCaseInput, RoleId } from '../lib/engine/types';
+import type { ClaimPreviewRecord, LedgerEntryInput, LedgerSummary, RecoveryCaseInput, RoleId } from '../lib/engine/types';
 import { summarizeLedger } from '../lib/engine/ledger';
 import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
 import { executiveAttribution } from '../lib/engine/executiveValue';
 import { rankByDeadline } from '../lib/engine/deadlineQueue';
 import { useCurrentTime } from '../lib/useCurrentTime';
 import { useAgentsMenu } from '../lib/uiSettings';
-import { formatZar } from '../utils/format';
+import { formatDate, formatZar } from '../utils/format';
 import { claimLight } from '../lib/engine/claimLight';
-import { useClaimRouting } from '../lib/routing/useClaimRouting';
+import { useClaimRouting, type RoutingOverview, type RoutingRow } from '../lib/routing/useClaimRouting';
+import { claimsHref } from '../lib/routing/triage';
 import { ClaimRouteLight, rowLightAttr } from './routing/ClaimRouting';
 import { TriageTiles } from './triage/TriageTiles';
+import { MONEY_MEANING } from './MoneyState';
 import type { NavRoute } from '../routes';
 import { AgentIcon } from './agents/AgentIcon';
 import { agentById } from '../lib/agent/agentIdentity';
 
 const HOME_AGENTS = ['investigator', 'identity', 'fraud', 'evidence', 'chief'] as const;
+
+/** The badge on "Your agents": the agents suggest, a person decides, and no live outside feed is wired in. */
+export const AGENTS_BADGE = 'Advisory only · Simulated (no live external feeds)';
 
 interface Props {
   claims: ClaimPreviewRecord[];
@@ -25,6 +30,8 @@ interface Props {
   recoveryCases: RecoveryCaseInput[];
   activeRole: RoleId;
   onNavigate: (route: NavRoute) => void;
+  /** Shown right under the four tiles (the first-run checklist), never above them. */
+  afterTiles?: React.ReactNode;
 }
 
 function reason(c: ClaimPreviewRecord): string {
@@ -33,28 +40,155 @@ function reason(c: ClaimPreviewRecord): string {
   return r.length > 1 ? `${r[0]} +${r.length - 1}` : r[0];
 }
 
+const rand = (cents: number) => formatZar(Math.round(cents / 100));
+
+/** Open red + amber exposure, read from the server's overview (signed in) or its four totals (signed out). */
+export interface AtRisk { cents: number; claims: number; total: number; red: { count: number; cents: number }; amber: { count: number; cents: number } }
+
+export function atRiskFrom(overview: Pick<RoutingOverview, 'metrics'> | null | undefined): AtRisk | null {
+  const v = overview?.metrics.value_cents;
+  const c = overview?.metrics.counts;
+  if (!v || !c) return null;
+  return {
+    cents: v.red + v.amber,
+    claims: c.red + c.amber,
+    total: overview!.metrics.total,
+    red: { count: c.red, cents: v.red },
+    amber: { count: c.amber, cents: v.amber },
+  };
+}
+
 /**
- * Home: the triage screen. Four tiles (red, amber, green, not fully assessed),
- * each a link to the exact claims behind its number; then what needs a person;
- * then the money. The tiles and their figures come from the server's overview,
- * never from a rate calculated here.
+ * The sum behind "Net value to date", in words, so a gap between the cards and
+ * the net is never left unexplained. The same split executiveAttribution uses.
  */
-export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) {
+export function netFormula(summary: LedgerSummary): string {
+  const { net } = executiveAttribution(summary);
+  return `Net ${formatZar(net)} = Protected ${formatZar(summary.incremental_protected_live)} + Saved ${formatZar(summary.futile_spend_avoided)}`
+    + ` − review costs ${formatZar(summary.fp_review_cost_total)} − legal costs ${formatZar(summary.legal_costs_spent)}.`
+    + ` Recovered ${formatZar(summary.bank_reconciled_cash_received)} is shown on its own and not added.`;
+}
+
+/** Where the "Needs your OK" rows come from, said once above them. */
+export function needsSourceLine(queueRefs: readonly string[], routing: { signedIn: boolean; byClaim: ReadonlyMap<string, unknown>; total: number | null }): string {
+  const n = queueRefs.length;
+  if (!routing.signedIn) return 'Open claims from your claims queue, not the look-back. Sign in to see each claim’s route badge.';
+  const counted = queueRefs.filter((r) => routing.byClaim.has(r)).length;
+  const totalText = routing.total === null ? 'the tiles above' : `the ${routing.total} open claims in the tiles above`;
+  if (counted === n) return `All ${n} are open claims, already counted in ${totalText}. None comes from the look-back.`;
+  return `${counted} of ${n} are counted in ${totalText}; the other ${n - counted} have no route yet. None comes from the look-back.`;
+}
+
+const goLink = (onNavigate: (route: NavRoute) => void, href: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+  e.preventDefault();
+  onNavigate(href as NavRoute);
+};
+
+export interface BoardProps {
+  summary: LedgerSummary;
+  atRisk: AtRisk | null;
+  sample: boolean;
+  onNavigate: (route: NavRoute) => void;
+}
+
+/**
+ * "Your book today". Two sources, each labelled on its card: the savings ledger
+ * (results to date) and the open queue (the tiles above, right now). Every card
+ * opens the list behind its figure. Pure: every figure is a prop.
+ */
+export function BookToday({ summary, atRisk, sample, onNavigate }: BoardProps) {
+  const { net } = executiveAttribution(summary);
+  const ledger = '/savings-ledger';
+  const kpiRow = (
+    <div className="gl-kpis" aria-label="Key figures">
+      <a className="gl-kpi gl-kpi-net gl-kpi-link" href={ledger} onClick={goLink(onNavigate, ledger)} title="Open the savings ledger">
+        <span className="gl-kpi-src">Savings ledger · to date</span>
+        <span className="gl-kpi-k">Net value to date</span>
+        <strong className="ct-money" data-testid="executive-net">{formatZar(net)}</strong>
+        <small>After review and legal costs.{sample ? ' Sample figures.' : ''}</small>
+      </a>
+      <a className="gl-kpi is-protected gl-kpi-link" href={ledger} onClick={goLink(onNavigate, ledger)} title="Open the savings ledger">
+        <span className="gl-kpi-src">Savings ledger · to date</span>
+        <span className="gl-kpi-k"><ShieldCheck size={14} aria-hidden="true" />Protected</span>
+        <strong className="ct-money">{formatZar(summary.incremental_protected_live)}</strong>
+        <small>{MONEY_MEANING.protected}</small>
+      </a>
+      <a className="gl-kpi is-saved gl-kpi-link" href={ledger} onClick={goLink(onNavigate, ledger)} title="Open the savings ledger">
+        <span className="gl-kpi-src">Savings ledger · to date</span>
+        <span className="gl-kpi-k"><PiggyBank size={14} aria-hidden="true" />Saved</span>
+        <strong className="ct-money">{formatZar(summary.futile_spend_avoided)}</strong>
+        <small>{MONEY_MEANING.saved}</small>
+      </a>
+      <a className="gl-kpi is-recovered gl-kpi-link" href="/recovery" onClick={goLink(onNavigate, '/recovery')} title="Open the recovery cases">
+        <span className="gl-kpi-src">Recovery cases · to date</span>
+        <span className="gl-kpi-k"><HandCoins size={14} aria-hidden="true" />Recovered</span>
+        <strong className="ct-money" data-testid="executive-cash">{formatZar(summary.bank_reconciled_cash_received)}</strong>
+        <small>{MONEY_MEANING.recovered}.</small>
+        <small>Not added to net attributable value</small>
+      </a>
+      <article className="gl-kpi is-risk">
+        <span className="gl-kpi-src">Open queue · now</span>
+        <span className="gl-kpi-k"><AlertOctagon size={14} aria-hidden="true" />At risk now</span>
+        {atRisk ? (
+          <>
+            <strong className="ct-money" data-testid="home-at-risk">{rand(atRisk.cents)}</strong>
+            <small>{MONEY_MEANING.atRisk}: {atRisk.claims} of the {atRisk.total} open claims above.</small>
+            <span className="gl-kpi-split">
+              <a className="ct-link" href={claimsHref('red')} onClick={goLink(onNavigate, claimsHref('red'))} data-testid="home-at-risk-red">Red {atRisk.red.count} · {rand(atRisk.red.cents)} <ArrowRight size={12} aria-hidden="true" /></a>
+              <a className="ct-link" href={claimsHref('amber')} onClick={goLink(onNavigate, claimsHref('amber'))} data-testid="home-at-risk-amber">Amber {atRisk.amber.count} · {rand(atRisk.amber.cents)} <ArrowRight size={12} aria-hidden="true" /></a>
+            </span>
+          </>
+        ) : (
+          <>
+            <strong className="ct-money" data-testid="home-at-risk">…</strong>
+            <small>Loading the open red and amber totals from the server.</small>
+          </>
+        )}
+      </article>
+    </div>
+  );
+
+  return (
+    <section aria-label="Money on your book" className="executive-board ct-home-board gl-board">
+      <header className="gl-board-head">
+        <h2>Your book today</h2>
+        {sample && <span className="gl-pill is-amber">Sample figures</span>}
+      </header>
+      {kpiRow}
+      <p className="gl-board-formula" data-testid="home-net-formula">{netFormula(summary)}</p>
+      <p className="gl-board-foot">
+        <span data-testid="home-lookback"><SearchCheck size={14} aria-hidden="true" /> Look-back <b>{formatZar(summary.would_have_protected_backtest)}</b> found in closed, already-paid claims. Separate from the {atRisk ? `${atRisk.total} ` : ''}open claims above and not in net.</span>
+        <span><CircleCheck size={14} aria-hidden="true" /> Cleared as genuine <b>{summary.cleared_fp_count}</b></span>
+        <button type="button" className="ct-link" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value <ArrowRight size={14} aria-hidden="true" /></button>
+      </p>
+    </section>
+  );
+}
+
+/**
+ * Home: the triage screen. Four tiles (red, amber, green, then not fully
+ * assessed), each a link to the exact claims behind its number; then what needs
+ * a person; then the money. The tiles and their figures come from the server's
+ * overview, never from a rate calculated here.
+ */
+export function HomeView({ claims, entries, recoveryCases, onNavigate, afterTiles }: Props) {
   const nowIso = useCurrentTime();
   // The AI agents switch (CLAIMTRACE_AI_AGENTS_MENU) also hides the "Your agents" card.
   const agentsMenu = useAgentsMenu();
   const lost = React.useMemo(() => summarizeRecoveryPortfolio(recoveryCases).total_lost, [recoveryCases]);
   const summary = React.useMemo(() => summarizeLedger(entries, lost), [entries, lost]);
-  const { net } = executiveAttribution(summary);
   // Each claim's clock once, then sorted (a large book froze this page when the sort recomputed it).
   const queue = React.useMemo(() => rankByDeadline(claims, nowIso), [claims, nowIso]);
   const top = queue.slice(0, 5);
   const routing = useClaimRouting();
-  // Red plus amber exposure, read straight from the server's overview: the same
-  // figures the two tiles above show, never a rate worked out on this screen.
-  const riskValues = routing.data?.metrics.value_cents;
-  const atRiskCents = riskValues ? riskValues.red + riskValues.amber : null;
-  const atRiskClaims = routing.data ? routing.data.metrics.counts.red + routing.data.metrics.counts.amber : null;
+  // Red plus amber exposure, read straight from the server: the full overview when signed
+  // in, the four sample totals when signed out. The same figures the tiles above show.
+  const overview = routing.data ?? routing.sampleTotals;
+  const atRisk = atRiskFrom(overview);
+  const signedIn = Boolean(routing.data);
+  const ownerByClaim = React.useMemo(() => new Map((routing.data?.reviews ?? []).map((r) => [r.claim_ref, r.owner])), [routing.data]);
+  const sourceLine = needsSourceLine(queue.map((q) => q.claim.claim_id), { signedIn, byClaim: routing.byClaim, total: overview?.metrics.total ?? null });
 
   // What needs a person, and what is waiting on data. One panel, on Home, so
   // "Needs your OK" no longer needs its own place in the menu.
@@ -64,15 +198,28 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
         <h2 id="home-needs">Needs your OK</h2>
         <span className="ct-muted">{queue.length} waiting</span>
       </header>
+      <p className="ct-needs-source" data-testid="home-needs-source"><span className="gl-pill is-grey">Open queue</span> {sourceLine}</p>
       {top.length === 0 ? <p className="ct-empty">Nothing is waiting for a decision.</p> : (
         <ul className="ct-rows">
-          {top.map(({ claim: c, daysLeft: d }) => {
+          {top.map(({ claim: c, daysLeft: d, timer }) => {
+            const route: RoutingRow | undefined = routing.byClaim.get(c.claim_id);
+            const due = formatDate(timer.dispute_deadline_iso ?? timer.initial_deadline_iso);
+            const owner = ownerByClaim.get(c.claim_id);
             return (
               <li key={c.claim_id}>
-                <button type="button" className="ct-row" data-row-light={rowLightAttr(routing.byClaim.get(c.claim_id))} onClick={() => onNavigate(`/case-workspace?claim=${encodeURIComponent(c.claim_id)}` as NavRoute)}>
-                  <span className="ct-row-main"><strong>{c.policy_ref}</strong><small>{reason(c)}</small></span>
-                  <ClaimRouteLight claimRef={c.claim_id} />
-                  <span className={`ct-chip ${d <= 0 ? 'ct-chip-red' : d <= 2 ? 'ct-chip-amber' : ''}`}>{d <= 0 ? 'Overdue' : `${d} day${d === 1 ? '' : 's'} left`}</span>
+                <button type="button" className="ct-row ct-needs-row" data-row-light={route ? rowLightAttr(route) : 'none'} onClick={() => onNavigate(`/case-workspace?claim=${encodeURIComponent(c.claim_id)}` as NavRoute)}>
+                  <span className="ct-row-main">
+                    <strong>{c.claim_id}</strong>
+                    <small>{c.policy_ref} · {reason(c)}</small>
+                    {owner && <small>Owner: {owner}</small>}
+                  </span>
+                  {signedIn || !routing.signInNeeded
+                    ? <ClaimRouteLight claimRef={c.claim_id} />
+                    : <span className="gl-light gl-pending gl-sm" data-testid="home-route-sign-in" title="Each claim's route needs sign-in">Route after sign-in</span>}
+                  <span className="ct-needs-sla">
+                    <span className={`ct-chip ${d <= 0 ? 'ct-chip-red' : d <= 2 ? 'ct-chip-amber' : ''}`}>{d <= 0 ? 'Overdue' : `${d} day${d === 1 ? '' : 's'} left`}</span>
+                    {due && <small>Due {due}</small>}
+                  </span>
                   <span className="ct-num ct-row-amount">{formatZar(c.claim_amount)}</span>
                 </button>
               </li>
@@ -84,72 +231,28 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate }: Props) 
     </section>
   );
 
-  // Top KPIs: one row, each money meaning in its own colour, never added together.
-  const kpiRow = (
-    <div className="gl-kpis" aria-label="Key figures">
-      <article className="gl-kpi gl-kpi-net">
-        <span className="gl-kpi-k">Net value to date</span>
-        <strong className="ct-money" data-testid="executive-net">{formatZar(net)}</strong>
-        <small>After review and legal costs.{isOrgAccount() ? '' : ' Sample figures.'}</small>
-      </article>
-      <article className="gl-kpi is-protected">
-        <span className="gl-kpi-k"><ShieldCheck size={14} aria-hidden="true" />Protected</span>
-        <strong className="ct-money">{formatZar(summary.incremental_protected_live)}</strong>
-        <small>Stopped before payout</small>
-      </article>
-      <article className="gl-kpi is-saved">
-        <span className="gl-kpi-k"><PiggyBank size={14} aria-hidden="true" />Saved</span>
-        <strong className="ct-money">{formatZar(summary.futile_spend_avoided)}</strong>
-        <small>Legal spend avoided</small>
-      </article>
-      <article className="gl-kpi is-recovered">
-        <span className="gl-kpi-k"><HandCoins size={14} aria-hidden="true" />Recovered</span>
-        <strong className="ct-money" data-testid="executive-cash">{formatZar(summary.bank_reconciled_cash_received)}</strong>
-        <small>Not added to net attributable value</small>
-      </article>
-      <article className="gl-kpi is-risk">
-        <span className="gl-kpi-k"><AlertOctagon size={14} aria-hidden="true" />At risk now</span>
-        <strong className="ct-money" data-testid="home-at-risk">{atRiskCents === null ? 'Not shown' : formatZar(Math.round(atRiskCents / 100))}</strong>
-        <small>{atRiskClaims === null ? 'Open the red and amber tiles above' : `${atRiskClaims} open claim${atRiskClaims === 1 ? '' : 's'} on red or amber. The tiles above list them.`}</small>
-      </article>
-    </div>
-  );
-
-  const extra = (
-    <p className="gl-board-foot">
-      <span><SearchCheck size={14} aria-hidden="true" /> Found in look-back <b>{formatZar(summary.would_have_protected_backtest)}</b> (not in net)</span>
-      <span><CircleCheck size={14} aria-hidden="true" /> Cleared as genuine <b>{summary.cleared_fp_count}</b></span>
-      <button type="button" className="ct-link" onClick={() => onNavigate('/value-evidence')}>Open evidence &amp; value <ArrowRight size={14} aria-hidden="true" /></button>
-    </p>
-  );
-
   const team = (
     <section className="ct-card" aria-labelledby="home-agents">
-      <header className="ct-card-head"><h2 id="home-agents">Your agents</h2><button type="button" className="ct-link" onClick={() => onNavigate('/ai-agents' as NavRoute)}>Open <ArrowRight size={14} aria-hidden="true" /></button></header>
+      <header className="ct-card-head">
+        <h2 id="home-agents">Your agents</h2>
+        <span className="gl-pill is-grey" data-testid="agents-advisory-badge">{AGENTS_BADGE}</span>
+        <button type="button" className="ct-link" onClick={() => onNavigate('/ai-agents' as NavRoute)}>Open <ArrowRight size={14} aria-hidden="true" /></button>
+      </header>
       <ul className="ct-agent-list">
         {HOME_AGENTS.map((id) => { const a = agentById(id)!; return (
           <li key={id}><AgentIcon agent={a} size={36} /><span><strong>{a.name}</strong><small>{a.job}</small></span></li>
         ); })}
       </ul>
-    </section>
-  );
-
-  const board = (
-    <section aria-label="Money on your book" className="executive-board ct-home-board gl-board">
-      <header className="gl-board-head">
-        <h2>Your book today</h2>
-        {!isOrgAccount() && <span className="gl-pill is-amber">Sample figures</span>}
-      </header>
-      {kpiRow}
-      {extra}
+      <p className="ct-muted ct-agents-note">They suggest; a person decides. No live Home Affairs (DHA), SIM-swap or RICA lookup is connected: the agents work only from records already in ClaimTrace.</p>
     </section>
   );
 
   return (
     <div className="ct-home">
       <TriageTiles onNavigate={(r) => onNavigate(r as NavRoute)} />
+      {afterTiles}
       {needs}
-      {board}
+      <BookToday summary={summary} atRisk={atRisk} sample={!isOrgAccount()} onNavigate={onNavigate} />
       {agentsMenu === 'on' && team}
       <section className="ct-start" aria-label="Start something">
         <button type="button" className="ct-start-card" onClick={() => onNavigate('/leakage')}><History size={20} aria-hidden="true" /><strong>Run a look-back</strong><small>Check claims you already paid.</small></button>

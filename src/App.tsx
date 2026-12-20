@@ -362,9 +362,10 @@ export default function App() {
       {route === '/savings-ledger' && <SavingsLedgerView entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} activeRole={activeRole} onNavigate={navigate}/>}
       {route === '/rand-found' && <RandFoundView entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} vaultValid={Boolean(data.vault_verification?.valid)} activeRole={activeRole}/>}
       {route === '/case-workspace' && <CaseWorkspaceView claims={data.claims_preview ?? []} decisions={data.decisions ?? []} auditLog={data.audit_log ?? []} evidenceItems={data.evidence_items ?? []} activeRole={activeRole} onNavigate={navigate}/>}
-      {route === '/' && storedAuth() && <FirstRunChecklist onNavigate={navigate} claimsLoaded={data.claims_preview?.length ?? 0}/>}
       {route === '/' && !storedAuth() && <LandingIntro onOpenWorkedCase={()=>navigate('/see-worked-case-example')}/>}
-      {route === '/' && <HomeView claims={data.claims_preview ?? []} entries={data.ledger_entries} recoveryCases={data.recovery_cases} activeRole={activeRole} onNavigate={navigate}/>}
+      {/* The welcome checklist sits under the four tiles, so it never pushes them below the fold. */}
+      {route === '/' && <HomeView claims={data.claims_preview ?? []} entries={data.ledger_entries} recoveryCases={data.recovery_cases} activeRole={activeRole} onNavigate={navigate}
+        afterTiles={storedAuth() ? <FirstRunChecklist onNavigate={navigate} claimsLoaded={data.claims_preview?.length ?? 0}/> : null}/>}
       {route === '/executive' && (
         <OverviewLedgerView
           orgId={data.org_id}

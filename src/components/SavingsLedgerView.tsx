@@ -9,7 +9,7 @@
 import { InlineNavLink } from './InlineNavLink';
 import { InfoNote } from './Note';
 import React from 'react';
-import { MoneyBadge, type MoneyStateId } from './MoneyState';
+import { MoneyBadge, MONEY_MEANING, type MoneyStateId } from './MoneyState';
 import type { LedgerEntryInput, RecoveryCaseInput, RoleId } from '../lib/engine/types';
 import { evaluateLedgerEntry, summarizeLedger } from '../lib/engine/ledger';
 import { lifecycleStages, randFoundParts } from '../lib/engine/ledgerStages';
@@ -107,9 +107,9 @@ export const SavingsLedgerView: React.FC<{
         <dl className="mt-3 space-y-2 text-[13px]">
           <div className="flex justify-between gap-3"><dt className="text-slate-300">Gross protected (potential + confirmed)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZar(grossProtected)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-slate-300">Less: awaiting dual sign-off</dt><dd className="font-semibold text-slate-100 shrink-0">-{formatZar(stages[0].amount)}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-slate-300">Net attributable protected (live)</dt><dd className="font-semibold text-emerald-300 shrink-0">{formatZar(summary.incremental_protected_live)}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-slate-300">Cash received, bank-reconciled</dt><dd className="font-semibold text-emerald-300 shrink-0">{formatZar(summary.bank_reconciled_cash_received)}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-slate-300">Futile spend avoided (counted value)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZar(summary.futile_spend_avoided)}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-slate-300">Protected: {MONEY_MEANING.protected.toLowerCase()} (net attributable, live)</dt><dd className="font-semibold text-emerald-300 shrink-0">{formatZar(summary.incremental_protected_live)}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-slate-300">Recovered: cash received, bank-reconciled</dt><dd className="font-semibold text-emerald-300 shrink-0">{formatZar(summary.bank_reconciled_cash_received)}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-slate-300">Saved: {MONEY_MEANING.saved.toLowerCase()} (counted value)</dt><dd className="font-semibold text-slate-100 shrink-0">{formatZar(summary.futile_spend_avoided)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-slate-300">Legal costs and fees spent</dt><dd className="font-semibold text-slate-400 shrink-0">-{formatZar(summary.legal_costs_spent)}</dd></div>
           <div className="flex justify-between gap-3 border-t border-slate-700 pt-2"><dt className="text-slate-300">Would have protected (backtest only, never a live outcome)</dt><dd className="font-semibold text-slate-400 shrink-0">{formatZar(summary.would_have_protected_backtest)}</dd></div>
         </dl>

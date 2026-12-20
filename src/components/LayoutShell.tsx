@@ -190,7 +190,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           <button type="button" className={`ct-nav-summary${active ? ' is-active' : ''}`} title={s.label}
             aria-current={active ? 'location' : undefined} onClick={() => go(s.home)}>
             <Icon size={18} aria-hidden="true" />
-            <span className="ct-nav-text">{s.label}</span>
+            <span className="ct-nav-text">{s.railLabel ?? s.label}</span>
           </button>
         </div>
       );
@@ -201,7 +201,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
         <summary className={`ct-nav-summary${active ? ' is-active' : ''}`} title={s.label} aria-current={active ? 'location' : undefined}
           onClick={(e) => { if (collapsed) { e.preventDefault(); go(s.home); } }}>
           <Icon size={18} aria-hidden="true" />
-          <span className="ct-nav-text">{s.label}</span>
+          <span className="ct-nav-text">{s.railLabel ?? s.label}</span>
           <ChevronRight size={14} aria-hidden="true" className="ct-nav-chevron" />
         </summary>
         <div className="ct-nav-items">

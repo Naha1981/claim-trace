@@ -147,8 +147,8 @@ html .ct-app .ct-row[data-row-light]{grid-template-columns:1fr auto auto 130px;p
 .gl-kpi.is-saved .gl-kpi-k,.gl-kpi.is-saved strong{color:var(--ct-money-saved)}
 .gl-kpi.is-recovered{background:var(--ct-money-recovered-bg);border-top-color:var(--ct-money-recovered)}
 .gl-kpi.is-recovered .gl-kpi-k,.gl-kpi.is-recovered strong{color:var(--ct-money-recovered)}
-.gl-kpi.is-risk{background:var(--ct-red-bg);border-top-color:var(--ct-red)}
-.gl-kpi.is-risk .gl-kpi-k,.gl-kpi.is-risk strong{color:var(--ct-red)}
+.gl-kpi.is-risk{background:var(--ct-amber-bg);border-top-color:var(--ct-amber)}
+.gl-kpi.is-risk .gl-kpi-k,.gl-kpi.is-risk strong{color:var(--ct-amber)}
 
 .gl-matrix-wrap{overflow-x:auto}
 .gl-matrix{width:100%;border-collapse:separate;border-spacing:0 6px;font-variant-numeric:tabular-nums}
@@ -206,8 +206,9 @@ html .ct-app .gl-matrix thead th{padding:0 var(--ct-space-3) 2px}
 .rt-strip{grid-template-columns:repeat(4,minmax(0,1fr))}
 .gl-strip-tile.gl-not_assessed{background:var(--ct-info-bg);border-color:var(--ct-info)}
 .gl-strip-tile.gl-not_assessed .gl-strip-k,.gl-strip-tile.gl-not_assessed .gl-strip-n{color:var(--ct-info)}
-[data-row-light="grey"]{border-left-color:var(--ct-info)!important}
-tr[data-row-light="grey"]>td:first-child{box-shadow:inset 6px 0 0 var(--ct-info)}
+/* Not fully assessed: neutral slate, never the info blue (it is not a fifth light). */
+[data-row-light="grey"]{border-left-color:var(--ct-muted)!important}
+tr[data-row-light="grey"]>td:first-child{box-shadow:inset 6px 0 0 var(--ct-muted)}
 .rt-panel{display:flex;flex-direction:column;gap:var(--ct-space-3)}
 .rt-head h3{margin:0}
 .rt-verdict{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ct-space-2)}
@@ -240,3 +241,20 @@ tr[data-route-row="red"]>td:first-child{box-shadow:inset 6px 0 0 var(--ct-red)}
 tr[data-route-row="amber"]>td:first-child{box-shadow:inset 6px 0 0 var(--ct-amber)}
 tr[data-route-row="green"]>td:first-child{box-shadow:inset 6px 0 0 var(--ct-green)}
 tr[data-route-row]{cursor:pointer}
+
+/* Daily Triage reconciliation (20 Dec): every money card names its source and opens its list. */
+a.gl-kpi-link{text-decoration:none;color:inherit;cursor:pointer;transition:box-shadow .16s ease,transform .16s ease}
+a.gl-kpi-link:hover{box-shadow:var(--ct-shadow-2);transform:translateY(-1px)}
+a.gl-kpi-link:focus-visible{outline:3px solid var(--ct-accent);outline-offset:2px}
+a.gl-kpi-net.gl-kpi-link{color:var(--ct-on-primary)}
+.gl-kpi-src{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ct-muted);opacity:.9}
+.gl-kpi-net .gl-kpi-src{color:var(--ct-on-primary)}
+.gl-kpi-split{display:flex;flex-direction:column;gap:2px;margin-top:2px;font-size:var(--ct-text-xs);font-weight:700}
+.gl-kpi-split .ct-link{display:inline-flex;align-items:center;gap:4px}
+.gl-board-formula{margin:var(--ct-space-3) 0 0;font-size:var(--ct-text-sm);color:var(--ct-ink);font-variant-numeric:tabular-nums}
+.ct-needs-source{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ct-space-2);margin:0 0 var(--ct-space-2);font-size:var(--ct-text-sm);color:var(--ct-muted)}
+.ct-needs-sla{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.ct-needs-sla small{font-size:var(--ct-text-xs);color:var(--ct-muted);white-space:nowrap}
+.ct-needs-row .ct-row-main small+small{margin-top:1px}
+.ct-card-head [data-testid="agents-advisory-badge"]{margin-left:auto;margin-right:var(--ct-space-3);white-space:normal}
+.ct-agents-note{margin:var(--ct-space-3) 0 0;font-size:var(--ct-text-sm)}

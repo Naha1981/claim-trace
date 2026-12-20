@@ -8,6 +8,7 @@ import { useCurrentTime } from '../lib/useCurrentTime';
 import { formatZar, formatZarCompact } from '../utils/format';
 import { useClaimRouting } from '../lib/routing/useClaimRouting';
 import { ClaimRouteLight, rowLightAttr } from './routing/ClaimRouting';
+import { MONEY_MEANING } from './MoneyState';
 
 interface TodayHeroProps {
   exposure: number;
@@ -102,7 +103,7 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
           <div className="today-kpi-num" data-tone="blue">
             {formatZar(protectedLive)}
           </div>
-          <div className="today-kpi-one">classified by sample prevention rules</div>
+          <div className="today-kpi-one">{MONEY_MEANING.protected} · classified by sample prevention rules</div>
         </div>
         <div className="today-kpi">
           <div className="today-kpi-lbl" data-tone="green">
@@ -112,7 +113,7 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
           <div className="today-kpi-num" data-tone="green">
             {formatZar(savedAvoided)}
           </div>
-          <div className="today-kpi-one">recorded avoided spend · not independently proven</div>
+          <div className="today-kpi-one">{MONEY_MEANING.saved} · recorded, not independently proven</div>
         </div>
         <div className="today-kpi">
           <div className="today-kpi-lbl" data-tone="purple">
@@ -122,7 +123,7 @@ export const TodayHero: React.FC<TodayHeroProps> = ({
           <div className="today-kpi-num" data-tone="purple">
             {formatZar(recoveredCash)}
           </div>
-          <div className="today-kpi-one">recorded bank flag and sign-offs · not bank-confirmed</div>
+          <div className="today-kpi-one">{MONEY_MEANING.recovered} · recorded bank flag and sign-offs, not bank-confirmed</div>
           <div className="today-kpi-bar">
             <i style={{ width: `${Math.max(recoveredPct, 4)}%` }} />
           </div>
