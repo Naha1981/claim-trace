@@ -21,6 +21,24 @@ interface Props {
   onNavigate: (route: string) => void;
 }
 
+/**
+ * The one line under a claim's reference. The light's own sentence is already on
+ * the pill above, so it is dropped here; what stays is the reason the server gave
+ * and, when a check could not be verified, that short clause with it.
+ */
+export function rowReason(light: RouteLight, line: string | undefined): string {
+  const d = ROUTE_DISPLAY[light];
+  let text = (line || '').trim();
+  const prefix = `${d.message}:`;
+  if (text.toLowerCase().startsWith(prefix.toLowerCase())) text = text.slice(prefix.length).trim();
+  const sentences = text.split(/(?<=\.)\s+/).filter(Boolean);
+  const kept = sentences.filter((x) => x.replace(/\.$/, '').toLowerCase() !== d.message.toLowerCase());
+  const first = kept[0] ?? d.message;
+  const notVerified = kept.slice(1).find((x) => /^not verified here/i.test(x));
+  const out = notVerified ? `${first} ${notVerified}` : first;
+  return out.length > 160 ? `${out.slice(0, 159).trimEnd()}…` : out;
+}
+
 export function ClaimsByLight({ light, rows, loading, error, onNavigate }: Props) {
   const routing = useClaimRouting();
   const d = ROUTE_DISPLAY[light];
@@ -37,7 +55,6 @@ export function ClaimsByLight({ light, rows, loading, error, onNavigate }: Props
       </a>
       <h1 className="tri-drill-h">
         <RiskLight light={light} size="lg" />
-        <span>{d.label}</span>
       </h1>
       <p className="tri-drill-sub" data-testid="light-drill-count">
         {rows.length} claim{rows.length === 1 ? '' : 's'} · {formatZar(total)} · {d.message}
@@ -52,7 +69,7 @@ export function ClaimsByLight({ light, rows, loading, error, onNavigate }: Props
         <ul className="tri-drill-list" data-testid="light-drill-list">
           {rows.map((c) => {
             const route = routing.byClaim.get(c.claim_id);
-            const why = route?.line || ROUTE_DISPLAY[light].message;
+            const why = rowReason(light, route?.line);
             const href = `/claim-report?claim=${encodeURIComponent(c.claim_id)}`;
             return (
               <li key={c.claim_id}>
