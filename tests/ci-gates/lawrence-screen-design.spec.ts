@@ -32,9 +32,9 @@ test('case workspace presents four work areas without deleting its ten underlyin
   const screen = read('src/components/CaseWorkspaceView.tsx');
   const styles = read('src/design.css');
   for (const label of [
-    'Overview & Signals',
-    'Documents & Forensics',
-    'Identity, Address & Network',
+    'Overview',
+    'Evidence & Forensics',
+    'Identity / Address / Network',
     'Decisions & Audit',
   ]) assert.ok(screen.includes(label), `missing case work area: ${label}`);
   for (const id of ['overview', 'timeline', 'identity', 'relationships', 'geospatial', 'telecom', 'documents', 'ai', 'decisions', 'audit']) {
