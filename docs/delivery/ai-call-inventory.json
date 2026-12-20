@@ -438,7 +438,7 @@
     "src/components/agentOps/AgentRoster.tsx": "6e4c9681b2f1ed2b3da4da20bc6235bb5ae927897906e2213079888ff51b2950",
     "src/components/agentOps/ApprovalsPanel.tsx": "110acd5ef959791bd66c356fcac5fcc076fef6a6c33fa524f41d807e218d292b",
     "src/components/agentOps/AssistantBots.tsx": "9f80cfa3bacc343c62f38acd68eabe55da24e8a28745d739caa7b3d9a0913d8a",
-    "src/components/agentOps/AssistantPanel.tsx": "e09c5f27b04d12f7a6f4c306f8bd23078f9103396e1b9c58b5e8f0be4416f206",
+    "src/components/agentOps/AssistantPanel.tsx": "a5a913d7a58fd2735ad1e7fdc47e8437a4edf730aa6e54b9703a184727e7ba05",
     "src/components/agentOps/AssistantRegisterChecks.tsx": "50d0cefc4363e7ac0728c1b6ccac33a9741f91ff0d156698039449da9dcda7da",
     "src/components/agentOps/BotBuilder.tsx": "f016b239de3ef2a6adb28b605df9fb1cd68519bf89a0009f13efa366064b403f",
     "src/components/agentOps/ExecutionPanel.tsx": "9aff7a2ec8f683f431cafd3b82f4f00804fc0f06ca95377ba0e119916da774ff",
