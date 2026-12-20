@@ -215,3 +215,6 @@
   .omb-compose-foot .ao-btn { width: 100%; }
   .omb-chat-head { flex-direction: column; }
 }
+
+.as-top-actions { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ct-space-3); }
+.as-top-actions .as-link { white-space: nowrap; }
