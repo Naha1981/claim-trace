@@ -9,7 +9,7 @@
 // Bot picker (Phase D): each bot has its own chat; the Assistant is the default. Sample data only.
 // Technical settings, the bot builder and the stop switches live under Admin.
 import React from 'react';
-import { Bot, CalendarClock, Cpu, Globe2, ListChecks, Plus, Users, Workflow } from 'lucide-react';
+import { Bot, CalendarClock, Cpu, Globe, ListChecks, Plus, Users, Workflow } from 'lucide-react';
 import { AiConnectionCard } from '../AiConnectionCard';
 import { authHeader } from '../../lib/auth/clientAuth';
 import { useDataMode } from '../../lib/uiSettings';
@@ -237,7 +237,7 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
               <button type="button" onClick={() => onNavigate('/ai-agents/assistant-bots')}><Bot size={15} aria-hidden="true" /> My bots & builder</button>
               <button type="button" onClick={() => onNavigate('/ai-agents/bots')}><Workflow size={15} aria-hidden="true" /> Tool builder</button>
               <button type="button" onClick={() => onNavigate('/ai-agents/schedules')}><CalendarClock size={15} aria-hidden="true" /> Scheduled tasks</button>
-              <button type="button" onClick={() => onNavigate('/ai-agents/execution')}><Globe2 size={15} aria-hidden="true" /> Browser & computer</button>
+              <button type="button" onClick={() => onNavigate('/ai-agents/execution')}><Globe size={15} aria-hidden="true" /> Browser & computer</button>
               <button type="button" onClick={() => onNavigate('/ai-agents/approvals')}><ListChecks size={15} aria-hidden="true" /> Approvals & audit</button>
               <button type="button" onClick={() => onNavigate('/ai-agents/hub')}><Workflow size={15} aria-hidden="true" /> Activity & operations</button>
               <button type="button" onClick={() => onNavigate('/ai-agents/assistant-log')}><Cpu size={15} aria-hidden="true" /> AI connection & audit</button>
