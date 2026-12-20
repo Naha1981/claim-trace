@@ -9,7 +9,7 @@
 // Bot picker (Phase D): each bot has its own chat; the Assistant is the default. Sample data only.
 // Technical settings, the bot builder and the stop switches live under Admin.
 import React from 'react';
-import { Bot, CalendarClock, Globe2, ListChecks, Plus, Users, Workflow } from 'lucide-react';
+import { Bot, CalendarClock, Cpu, Globe2, ListChecks, Plus, Users, Workflow } from 'lucide-react';
 import { AiConnectionCard } from '../AiConnectionCard';
 import { authHeader } from '../../lib/auth/clientAuth';
 import { useDataMode } from '../../lib/uiSettings';
@@ -240,13 +240,14 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
               <button type="button" onClick={() => onNavigate('/ai-agents/execution')}><Globe2 size={15} aria-hidden="true" /> Browser & computer</button>
               <button type="button" onClick={() => onNavigate('/ai-agents/approvals')}><ListChecks size={15} aria-hidden="true" /> Approvals & audit</button>
               <button type="button" onClick={() => onNavigate('/ai-agents/hub')}><Workflow size={15} aria-hidden="true" /> Activity & operations</button>
+              <button type="button" onClick={() => onNavigate('/ai-agents/assistant-log')}><Cpu size={15} aria-hidden="true" /> AI connection & audit</button>
             </nav>
           </div>
           <div className="as-sidebar-section as-session-section">
             <div className="as-sidebar-label">Chats this session</div>
             <div className="as-session-list">
               {conversations.map((item) => (
-                <button key={item.id} type="button" className="as-session-choice" aria-current={activeConversationId === item.id ? 'page' : undefined} onClick={() => openConversation(item)} title={item.title}>
+                <button key={item.id} type="button" className="as-session-choice" aria-current={activeConversationId === item.id ? 'page' : undefined} onClick={() => openConversation(item)} title={item.title} data-testid="assistant-session-item">
                   <span className="as-session-mark" /><span>{item.title}</span>
                 </button>
               ))}
