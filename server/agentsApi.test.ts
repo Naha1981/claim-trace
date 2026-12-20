@@ -23,6 +23,21 @@ async function call(method: string, p: string, body?: unknown, headers: Record<s
   return { status: res.status, body: await res.json() };
 }
 
+test('OpenMausBot runtime reports not configured honestly and exposes no pairing secret', () => withServer(async () => {
+  const status = await call('GET', '/v1/agents/openmausbot/status');
+  assert.equal(status.status, 200);
+  assert.equal(status.body.configured, false);
+  assert.equal(status.body.connected, false);
+  assert.equal(status.body.runtime, null);
+  assert.equal(status.body.workspace_url, null);
+  assert.equal('token' in status.body, false);
+  assert.match(status.body.setup, /CLAIMTRACE_OPENMAUSBOT_TOKEN/);
+
+  const bots = await call('GET', '/v1/agents/openmausbot/bots');
+  assert.equal(bots.status, 503);
+  assert.equal(JSON.stringify(bots.body).includes('OPENMAUSBOT_TOKEN'), false);
+}));
+
 test('P1-9: honest 14-agent registry, chat + group chat structure, browser task blocks/stops-before-submit, integration matrix', () => withServer(async () => {
   const reg = await call('GET', '/v1/agents');
   assert.equal(reg.body.total, 14);
