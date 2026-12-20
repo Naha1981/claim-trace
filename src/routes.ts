@@ -70,7 +70,8 @@ export type NavRoute =
   | '/ops'
   | '/investigator'
   | '/owner'
-  | '/see-worked-case-example';
+  | '/see-worked-case-example'
+  | '/not-found';
 
 export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/' },
@@ -154,7 +155,7 @@ export function parseRouteFromLocation(): NavRoute {
     if (path === entry.route) return path as NavRoute;
     if (entry.prefix && path.startsWith(entry.route + '/')) return path as NavRoute;
   }
-  return import.meta.env?.VITE_STATIC_PREVIEW ? '/leakage' : '/';
+  return '/not-found';
 }
 
 /** Retired paths and where they now live. Destinations are fixed here, never read from a URL. */
