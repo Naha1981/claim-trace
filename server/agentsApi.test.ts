@@ -38,6 +38,28 @@ test('OpenMausBot runtime reports not configured honestly and exposes no pairing
   assert.equal(JSON.stringify(bots.body).includes('OPENMAUSBOT_TOKEN'), false);
 }));
 
+test('OpenMausBot task dispatch stays locked until model and data-use approvals are explicit', () => withServer(async () => {
+  const originalTasks = process.env.CLAIMTRACE_OPENMAUSBOT_TASKS_ENABLED;
+  const originalModel = process.env.CLAIMTRACE_OPENMAUSBOT_MODEL_POLICY_APPROVED;
+  delete process.env.CLAIMTRACE_OPENMAUSBOT_TASKS_ENABLED;
+  delete process.env.CLAIMTRACE_OPENMAUSBOT_MODEL_POLICY_APPROVED;
+  try {
+    const status = await call('GET', '/v1/agents/openmausbot/status');
+    assert.equal(status.body.tasks_enabled, false);
+    const run = await call('POST', '/v1/agents/openmausbot/bots/bot_123/messages', {
+      text: 'Review this synthetic task.',
+      start_run: true,
+    });
+    assert.equal(run.status, 423);
+    assert.match(run.body.error, /disabled until this insurer approves/i);
+  } finally {
+    if (originalTasks === undefined) delete process.env.CLAIMTRACE_OPENMAUSBOT_TASKS_ENABLED;
+    else process.env.CLAIMTRACE_OPENMAUSBOT_TASKS_ENABLED = originalTasks;
+    if (originalModel === undefined) delete process.env.CLAIMTRACE_OPENMAUSBOT_MODEL_POLICY_APPROVED;
+    else process.env.CLAIMTRACE_OPENMAUSBOT_MODEL_POLICY_APPROVED = originalModel;
+  }
+}));
+
 test('P1-9: honest 14-agent registry, chat + group chat structure, browser task blocks/stops-before-submit, integration matrix', () => withServer(async () => {
   const reg = await call('GET', '/v1/agents');
   assert.equal(reg.body.total, 14);
