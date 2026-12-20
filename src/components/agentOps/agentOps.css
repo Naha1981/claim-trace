@@ -239,3 +239,8 @@
 .omb-model-builder p { margin: 3px 0 0; color: var(--ct-muted); font-size: var(--ct-text-xs); line-height: 1.45; }
 .omb-model-builder select { width: 100%; min-width: 0; min-height: var(--ct-control-h); padding: 7px 9px; border: 1px solid var(--ct-rule-strong); border-radius: var(--ct-radius); background: var(--ct-surface); color: var(--ct-ink); font: inherit; font-size: var(--ct-text-sm); }
 .omb-model-builder label { display: grid; gap: 4px; color: var(--ct-muted); font-size: var(--ct-text-xs); }
+
+.omb-policy-lock { display: flex; align-items: flex-start; gap: 9px; padding: 11px 13px; border: 1px solid var(--ct-amber); border-radius: var(--ct-radius); background: var(--ct-amber-bg); color: var(--ct-ink); }
+.omb-policy-lock svg { flex: none; color: var(--ct-amber); }
+.omb-policy-lock p { margin: 0; font-size: var(--ct-text-xs); line-height: 1.55; }
+.omb-policy-lock strong { display: block; margin-bottom: 2px; color: var(--ct-ink); font-size: var(--ct-text-sm); }
