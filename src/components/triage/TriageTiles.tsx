@@ -42,8 +42,8 @@ export function TriageTileGrid({ tiles, total, onNavigate }: GridProps) {
   const go = goLink(onNavigate);
   const actionCopy: Record<RouteLight, { title: string; detail: string }> = {
     red: { title: 'Urgent pre-payout review', detail: 'A person should review the evidence before payout.' },
-    amber: { title: 'Investigation needed', detail: 'Review the pattern and its context; a signal is not a finding.' },
-    green: { title: 'No current risk signal', detail: 'No configured signal is currently raised. The insurer still decides.' },
+    amber: { title: 'Post-pay leads', detail: 'A person reviews these reasons after payment, under the insurer’s process.' },
+    green: { title: 'Normal claims process', detail: 'No configured signal is reported. The insurer’s normal checks and decision still apply.' },
     not_assessed: { title: 'Verification needed', detail: 'A required check did not complete. This is not a green result.' },
   };
   return (
