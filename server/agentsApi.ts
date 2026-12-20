@@ -401,7 +401,10 @@ export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: 
     try {
       const health = await callOpenMausBotTool(env, subject.tenant_id, 'get_system_health');
       const listed = await callOpenMausBotTool(env, subject.tenant_id, 'list_bots');
-      const modelResult = await callOpenMausBotTool(env, subject.tenant_id, 'list_available_models');
+      // Model discovery is optional: a provider-catalogue failure must not make
+      // an otherwise reachable bot workspace appear disconnected.
+      let modelResult: unknown = null;
+      try { modelResult = await callOpenMausBotTool(env, subject.tenant_id, 'list_available_models'); } catch { /* no model selector; workspace remains connected */ }
       const bots = listed && typeof listed === 'object' && Array.isArray((listed as { bots?: unknown[] }).bots)
         ? (listed as { bots: unknown[] }).bots : [];
       const rawInstances = modelResult && typeof modelResult === 'object' && Array.isArray((modelResult as { instances?: unknown[] }).instances)
