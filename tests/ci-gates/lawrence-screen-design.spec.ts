@@ -23,6 +23,8 @@ test('claims queue separates rule signals from verification completeness', () =>
   assert.match(queue, /counted_soft\.length/);
   assert.match(queue, /route\?\.completeness/);
   assert.match(queue, /Verification incomplete/);
+  assert.match(queue, /Assessment complete/);
+  assert.match(queue, /route\?\.review_kind/);
   assert.match(queue, /review\?\.deadline_at/);
   assert.match(queue, /review\?\.owner/);
   assert.match(queue, /No configured risk signal reported/);
