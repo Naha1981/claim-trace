@@ -179,7 +179,7 @@
 }
 .as-agent-choice:hover, .as-session-choice:hover, .as-workspace-links button:hover { background: var(--ct-hover-wash); }
 .as-agent-choice[aria-pressed="true"], .as-session-choice[aria-current="page"] {
-  border-color: var(--ct-rule); background: var(--ct-surface); box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+  border-color: var(--ct-rule); background: var(--ct-surface); box-shadow: var(--ct-shadow-sm, none);
 }
 .as-agent-avatar {
   display: grid; place-items: center; flex: 0 0 30px; width: 30px; height: 30px;
