@@ -116,15 +116,31 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   const agentsMenu = useAgentsMenu();
   const AGENT_MENU_ROUTES = new Set(['/ai-agents', '/ai-agents/hub', '/ops', '/connected-agents']);
   const hiddenByAgentSwitch = (route: string) => agentsMenu === 'off' && AGENT_MENU_ROUTES.has(canonicalRoute(route));
-  const shownSection = (_id: SectionId) => true;
+  const shownSection = (id: SectionId) => id !== 'admin' || adminGroupAllowed;
   // Practice screens (built-in made-up data) are left out of an insurer's own workspace: menu, tabs, search, voice.
   const dataMode = useDataMode();
-  const shownPage = (route: string) => routeShown(dataMode, canonicalRoute(route)) && !hiddenByAgentSwitch(route);
+  const shownPage = (route: string) => routeShown(dataMode, canonicalRoute(route)) && !hiddenByAgentSwitch(route) && (!isAdminRoute(route) || adminGroupAllowed);
+  const INTERNAL_ADMIN_ROLES = new Set([
+    'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries',
+    'finance', 'compliance', 'legal', 'executive', 'insurer_admin',
+    'admin', 'auditor', 'manager',
+  ]);
+  const LEGACY_ROLE_MAP: Record<string, string> = {
+    head_of_forensics: 'investigator',
+    legal_recoveries: 'head_of_recoveries',
+    finance_cfo: 'finance',
+    compliance_dpo: 'compliance',
+    underwriter: 'policyholder',
+  };
+  const effectiveRole = identity?.role ?? sample?.role ?? LEGACY_ROLE_MAP[activeRole] ?? activeRole;
+  const adminGroupAllowed = INTERNAL_ADMIN_ROLES.has(effectiveRole);
+  const isAdminRoute = (route: string) => sectionFor(route).id === 'admin';
+  const adminRestrictedRoute = isAdminRoute(activeRoute) && !adminGroupAllowed;
   const switchedOff = hiddenByAgentSwitch(activeRoute);
   // The AI agents landing page is the ClaimTrace Assistant (owner's sketch); the menu label stays "AI agents".
   const assistantHome = !switchedOff && typeof window !== 'undefined' && /\/ai-agents\/?$/.test(window.location.pathname);
-  const title = switchedOff ? (agentsMenu === 'off' ? 'Not on this site' : 'ClaimTrace') : assistantHome ? 'Assistant' : page?.label ?? 'ClaimTrace';
-  const intro = switchedOff ? '' : assistantHome ? (practiceHidden(dataMode) ? 'Leads, not findings. A person decides.' : 'Sample data, fictional. Leads, not findings. A person decides.') : page?.intro ?? '';
+  const title = switchedOff ? (agentsMenu === 'off' ? 'Not on this site' : 'ClaimTrace') : adminRestrictedRoute ? 'Admin access required' : assistantHome ? 'Assistant' : page?.label ?? 'ClaimTrace';
+  const intro = switchedOff ? '' : adminRestrictedRoute ? 'Admin & Connections is available to authorised insurer staff. Ask your insurer administrator for access.' : assistantHome ? (practiceHidden(dataMode) ? 'Leads, not findings. A person decides.' : 'Sample data, fictional. Leads, not findings. A person decides.') : page?.intro ?? '';
   // The section's own landing is already the active header: not a second tab for the same page.
   const tabs = switchedOff ? [] : section.pages.filter((p) => p.tab && p.route !== section.home && shownPage(p.route));
   const searchPages = React.useMemo(() => SEARCH_PAGES.filter((p) => shownSection(sectionFor(p.route).id) && shownPage(p.route)), [agentsMenu, dataMode]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -305,9 +321,11 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                 <Info size={16} aria-hidden="true" /><span>Info</span>
               </button>
             </div>
-            <div ref={bodyRef} className="ct-page-body"><React.Suspense fallback={<div className="ct-loading" role="status"><span className="ct-skel" /><span className="ct-skel" /><span className="ct-skel is-short" /><span className="sr-only">Loading…</span></div>}><React.Fragment key={activeRoute}>{!switchedOff ? children : agentsMenu === 'off'
-              ? <section className="ct-card" data-testid="agents-switched-off"><p>This area is switched off on this site.</p><button type="button" className="ct-btn ct-btn-primary" onClick={() => onNavigate('/')}>Go to Home</button></section>
-              : <div className="ct-loading" role="status"><span className="ct-skel" /><span className="sr-only">Loading…</span></div>}</React.Fragment></React.Suspense></div>
+            <div ref={bodyRef} className="ct-page-body"><React.Suspense fallback={<div className="ct-loading" role="status"><span className="ct-skel" /><span className="ct-skel" /><span className="ct-skel is-short" /><span className="sr-only">Loading…</span></div>}><React.Fragment key={activeRoute}>{adminRestrictedRoute
+              ? <section className="ct-card" data-testid="admin-restricted"><p>Admin & Connections is restricted to authorised insurer staff. No settings or connection controls have been opened.</p><button type="button" className="ct-btn ct-btn-primary" onClick={() => onNavigate('/')}>Go to Daily Triage</button></section>
+              : !switchedOff ? children : agentsMenu === 'off'
+                ? <section className="ct-card" data-testid="agents-switched-off"><p>This area is switched off on this site.</p><button type="button" className="ct-btn ct-btn-primary" onClick={() => onNavigate('/')}>Go to Home</button></section>
+                : <div className="ct-loading" role="status"><span className="ct-skel" /><span className="sr-only">Loading…</span></div>}</React.Fragment></React.Suspense></div>
             <footer className="ct-footline">{orgAccount || insurerData ? 'Leads, not findings · A person decides.' : 'SYNTHETIC DATA, no real people · Leads, not findings · A person decides.'}</footer>
           </div>
         </main>
