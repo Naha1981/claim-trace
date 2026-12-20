@@ -176,7 +176,7 @@
     "server/addressProviders.ts": "34137e348416d4fd73c0149f909ba370d955431085f3b3c5efafe8c172715d3c",
     "server/addressReport.ts": "f6cc9ef1646d6a48f4e4ef6a83df6be33e97879b97b6075aba8292823258b661",
     "server/agentOps.ts": "493ffbfe0cf5082c6e454d29ff1ab7ee8acfd848a606ebe0d8392c6b82cf3420",
-    "server/agentsApi.ts": "3a9b2151134bdd04ef2610f040cd9d9e7de8015020cabcdf60227ebfd0078820",
+    "server/agentsApi.ts": "698939b8388ffc7651103d0cd9d0e866009a9bc5d413381245c65f37bf405d80",
     "server/aiDraft.ts": "7812c43ef76d26e58f587ba9f756d8c6cbd9a16d51bdd2c63e6d4b8bc3a0d0e8",
     "server/apiIdentity.ts": "6f7211ebc1ad9c715268e1100488c1affd6e56d78820776cf40ffade21125932",
     "server/apiSafety.ts": "87bd1b6af2dd63f023fdcd2238abed738c88fb4573b4827985e95ba0507a830c",
@@ -678,7 +678,7 @@
     "staging-synthetic/src/imports.js": "78349f87c6bb40f83091d9937a0d4adba33d0767644337046de97dede7003c5e",
     "staging-synthetic/src/queue.js": "3e8bbf1faf08877c22aa2004bd87595f491cca89cb5e949010ac8533a439af3a",
     "server/openmausbotMcp.ts": "9ae96ef4defd5ff7952cdd207d3b5e0a2640fe71ca012e5addff670e4000a94e",
-    "src/components/agentOps/OpenMausBotWorkspace.tsx": "3246d42f89f085e13f9c383ee741d5cf5b8f56db32c737f17d5c7249303ce5ec",
+    "src/components/agentOps/OpenMausBotWorkspace.tsx": "ec111a09461a71e5a142ef246a74b753a97d7fa6b59de9f488c45025eb604fca",
     "src/components/claim-report/ClaimReportView.tsx": "25d210b413fceac9b04d693383901c12d34545dd3119e9783d159a69543212b5"
   },
   "limitations": [
