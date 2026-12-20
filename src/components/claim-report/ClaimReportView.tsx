@@ -1,11 +1,15 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, Printer, AlertOctagon, AlertTriangle, CheckCircle2, HelpCircle, ShieldQuestion } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Printer, AlertOctagon, AlertTriangle, CheckCircle2, HelpCircle, ShieldQuestion, FileSearch } from 'lucide-react';
 import { formatDateTime, formatZar } from '../../utils/format';
 import { fetchRoutingDetail, type RoutingDetail } from '../../lib/routing/useClaimRouting';
 import { reportFrom, type ClaimReport } from '../../lib/routing/triage';
 import { ROUTE_DISPLAY } from '../../lib/engine/routing/display';
 import type { RouteLight } from '../../lib/engine/routing/types';
 import { SampleTag } from '../claims/SampleBookCard';
+import { FindingEvidencePanel } from '../evidence/FindingEvidencePanel';
+
+/** Findings with a Supporting Evidence panel (server/findingEvidence.ts). */
+export const EVIDENCE_PANEL_RULES: readonly string[] = ['H-01'];
 
 // One claim's evidence report. Every line is drawn from the server's stored
 // assessment, its evidence references and its audit trail. Nothing on this page
@@ -23,10 +27,12 @@ const rands = (cents: number) => formatZar(Math.round(cents / 100));
 export function ClaimReportView({ claimRef, onNavigate }: { claimRef: string; onNavigate: (route: string) => void }) {
   const [detail, setDetail] = React.useState<RoutingDetail | null>(null);
   const [error, setError] = React.useState('');
+  const [evidenceRule, setEvidenceRule] = React.useState<string | null>(null);
+  const closeEvidence = React.useCallback(() => setEvidenceRule(null), []);
 
   const load = React.useCallback(() => {
     if (!claimRef) { setError('No claim was named, so there is no report to open.'); return; }
-    setDetail(null); setError('');
+    setDetail(null); setError(''); setEvidenceRule(null);
     fetchRoutingDetail(claimRef).then(setDetail, (e: Error) => setError(e.message));
   }, [claimRef]);
   React.useEffect(load, [load]);
@@ -56,7 +62,19 @@ export function ClaimReportView({ claimRef, onNavigate }: { claimRef: string; on
     );
   }
 
-  return <ClaimReportBody report={reportFrom(detail)} onBack={() => onNavigate('/')} onOpenCase={() => onNavigate(`/case-workspace?claim=${encodeURIComponent(claimRef)}`)} />;
+  return (
+    <>
+      <ClaimReportBody report={reportFrom(detail)} onBack={() => onNavigate('/')} onOpenCase={() => onNavigate(`/case-workspace?claim=${encodeURIComponent(claimRef)}`)} onOpenEvidence={setEvidenceRule} />
+      {evidenceRule && (
+        <FindingEvidencePanel
+          claimRef={claimRef}
+          ruleId={evidenceRule}
+          onClose={closeEvidence}
+          onOpenClaim={(ref) => { setEvidenceRule(null); onNavigate(`/claim-report?claim=${encodeURIComponent(ref)}`); }}
+        />
+      )}
+    </>
+  );
 }
 
 /** The report itself, drawn from the server's answer. Pure, so a test can render it. */
@@ -126,7 +144,12 @@ function ReportAnswers({ report: r }: { report: ClaimReport }) {
   );
 }
 
-export function ClaimReportBody({ report: r, onBack, onOpenCase }: { report: ClaimReport; onBack: () => void; onOpenCase: () => void }) {
+export function ClaimReportBody({ report: r, onBack, onOpenCase, onOpenEvidence }: { report: ClaimReport; onBack: () => void; onOpenCase: () => void; onOpenEvidence?: (ruleId: string) => void }) {
+  const evidenceButton = (ruleId: string) => (onOpenEvidence && EVIDENCE_PANEL_RULES.includes(ruleId) ? (
+    <button type="button" className="fe-evidence-btn" onClick={() => onOpenEvidence(ruleId)} data-testid={`open-evidence-${ruleId}`}>
+      <FileSearch size={15} aria-hidden="true" />Open supporting evidence
+    </button>
+  ) : null);
   const Icon = ICON[r.light];
   const back = (e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); onBack(); };
   return (
@@ -207,6 +230,7 @@ export function ClaimReportBody({ report: r, onBack, onOpenCase }: { report: Cla
                 <p className="cr-detail">{f.clears}</p>
                 {f.nextStep && <><h4 className="cr-h4">What to check next</h4><p className="cr-detail">{f.nextStep}</p></>}
                 {f.relatedPolicies.length > 0 && <p className="cr-sub">Other policies involved: {f.relatedPolicies.join(', ')}</p>}
+                {evidenceButton(f.ruleId)}
               </li>
             ))}
           </ol>

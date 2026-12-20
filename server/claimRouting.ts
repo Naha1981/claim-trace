@@ -39,6 +39,7 @@ import { ROUTE_DISPLAY, oneLine, toOpenUiSpec, type OpenUiActionId } from '../sr
 import { SCENARIOS, scenarioBook, factsFromPreview, bookFromFacts, markDoctorClusters } from '../src/lib/engine/routing/scenarios';
 import type { Assessment, EvidenceRef, HumanReviewStatus, PolicyBook, RoutingFacts } from '../src/lib/engine/routing/types';
 import { personKey } from './userRateLimit';
+import { buildFindingEvidence, SUPPORTED_EVIDENCE_RULES } from './findingEvidence';
 
 // ---- records -----------------------------------------------------------------
 
@@ -726,6 +727,49 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
       openui: toOpenUiSpec(a, allowed, open?.review_id),
       decides: false,
     });
+  }));
+
+  // Supporting Evidence panel for one finding (PLAN.md §8, server/findingEvidence.ts). A read model:
+  // it never changes an assessment, a light or a review. Same reading rules as the claim detail above;
+  // an agent or AI caller is refused like a rule change is. Every signed-in view writes one read-audit
+  // line (bank numbers are always masked in this version); a signed-out sample visitor's read writes nothing.
+  r.get('/claims/:ref/findings/:ruleId/evidence', serve((req, res) => {
+    const w = reader(req, res); if (!w) return;
+    const ws = deps.workspace();
+    const ref = String(req.params.ref);
+    const ruleId = String(req.params.ruleId);
+    if (req.headers['x-claimtrace-agent'] !== undefined || req.headers['x-ai-agent'] !== undefined) {
+      if (w.visitor) return err(res, 403, 'FORBIDDEN', 'An agent or AI cannot open supporting evidence.');
+      return deny(res, w, ws, ref, `finding-evidence:${ruleId}`, 'open supporting evidence as an agent or AI');
+    }
+    if (!full(w, VIEW)) return err(res, 403, 'FORBIDDEN', 'Your role cannot see claim routing detail.');
+    ensureAssessed(ws, deps.claims(), now(), withScenarios(req));
+    const s = space(ws);
+    const hidden = hiddenFor(req, ws);
+    const a = hidden.has(ref) ? undefined : latestFor(s, ref);
+    if (!a) return err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.');
+    if (!SUPPORTED_EVIDENCE_RULES.includes(ruleId) || !a.checks.some((c) => c.rule_id === ruleId)) {
+      return err(res, 404, 'EVIDENCE_VIEW_NOT_AVAILABLE', `Supporting evidence is not built for ${ruleId} yet. It is available for ${SUPPORTED_EVIDENCE_RULES.join(', ')}.`);
+    }
+    const claims = deps.claims();
+    const u = universe(claims, withScenarios(req)).find((x) => x.facts.claim_ref === ref);
+    const latest = new Map<string, AssessmentRecord>();
+    for (const x of s.assessments) if (!hidden.has(x.claim_ref)) latest.set(x.claim_ref, x);
+    const body = buildFindingEvidence({
+      assessment: a,
+      history: s.assessments.filter((x) => x.claim_ref === ref),
+      rule: s.catalogue.rules.find((x) => x.rule_id === ruleId),
+      facts: u?.facts ?? null, book: u?.book ?? null,
+      claimBook: claims,
+      lightOf: (c) => latest.get(c)?.light ?? null,
+      reviews: s.reviews.filter((x) => x.claim_ref === ref),
+      audit: s.audit.filter((x) => x.claim_ref === ref),
+    }, ruleId);
+    if (!w.visitor) {
+      audit(s, ws, ref, w.user_id, w.role, 'routing.finding_evidence_viewed', { rule_id: ruleId, masked: true, assessment_id: a.assessment_id }, now());
+      persist(ws);
+    }
+    res.json({ synthetic: syn(), claim_ref: ref, ...body });
   }));
 
   r.post('/assess', serve((req, res) => {

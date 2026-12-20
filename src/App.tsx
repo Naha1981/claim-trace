@@ -15,6 +15,7 @@ import { routeShown, PracticeNotForRole } from './lib/practiceScreens';
 import './components/value-evidence.css';
 import './components/triage/triage.css';
 import './components/claim-report/claim-report.css';
+import './components/evidence/finding-evidence.css';
 const ComplianceAuditView = React.lazy(() => import('./components/ComplianceAuditView').then(m => ({ default: m.ComplianceAuditView })));
 import type { KpiAuditNoteRecord, RoleId } from './lib/engine/types';
 import type {

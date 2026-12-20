@@ -12,10 +12,22 @@ import { SampleTag, isSampleClaim } from '../claims/SampleBookCard';
 // Nothing else sits above the list - no tiles, no counters, no sample strip -
 // because a person who tapped RED wants the red claims, not the dashboard again.
 
+/** What one row on a light's list needs: the claim book's row, or the server's own reference, policy and amount. */
+export type LightRow = Pick<ClaimPreviewRecord, 'claim_id' | 'policy_ref' | 'claim_amount'> & { sample_book?: boolean };
+
+/**
+ * Every claim the server put on a light, in the server's order: the claim book's own row where this
+ * screen has one, otherwise the server's reference, policy and amount. Never drops a server row.
+ */
+export function rowsOnLight(claims: readonly ClaimPreviewRecord[], server: readonly { claim_ref: string; policy_ref: string; amount_cents: number }[]): LightRow[] {
+  const byId = new Map(claims.map((c) => [c.claim_id, c]));
+  return server.map((r) => byId.get(r.claim_ref) ?? { claim_id: r.claim_ref, policy_ref: r.policy_ref, claim_amount: Math.round(r.amount_cents / 100) });
+}
+
 interface Props {
   light: RouteLight;
   /** The claims the server puts on this light, already narrowed by its own answer. */
-  rows: ClaimPreviewRecord[];
+  rows: LightRow[];
   loading: boolean;
   error: string;
   onNavigate: (route: string) => void;

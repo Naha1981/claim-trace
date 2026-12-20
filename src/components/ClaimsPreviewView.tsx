@@ -21,7 +21,7 @@ import { routeFromSearch, claimsHref } from '../lib/routing/triage';
 import { RouteDetail, ClaimRoutingPanel, RoutingReviewList } from './routing/ClaimRouting';
 import { useDataMode } from '../lib/uiSettings';
 import { SampleBookCard, SampleTag, isSampleClaim } from './claims/SampleBookCard';
-import { ClaimsByLight } from './triage/ClaimsByLight';
+import { ClaimsByLight, rowsOnLight, type LightRow } from './triage/ClaimsByLight';
 
 interface ClaimsPreviewViewProps {
   claims: ClaimPreviewRecord[];
@@ -58,6 +58,15 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
     () => (lightFilter ? claims.filter((c) => serverRefs.has(c.claim_id)) : claims),
     [claims, lightFilter, serverRefs],
   );
+  // A tapped light lists EVERY claim the server puts on it, in the server's order. The server also
+  // assesses claims that are not in this screen's claim book (the made-up scenario book on a
+  // sample-data server); those used to be dropped, so RED 7 on the tile opened a list of 1 and the
+  // shared-account claims could not be reached. Such a row shows the server's own reference, policy
+  // and amount; nothing else is filled in.
+  const lightRows = React.useMemo<LightRow[]>(() => {
+    if (!lightFilter) return [];
+    return rowsOnLight(claims, routeRead.data?.claims ?? []);
+  }, [claims, lightFilter, routeRead.data]);
   const claimQueue=useQueueView('claims',shownClaims,{pageSize: lightFilter ? 50 : 5});
   React.useEffect(() => {
     // Command-bar handoff from the Today screen: seed the queue search once.
@@ -165,7 +174,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
     return (
       <ClaimsByLight
         light={lightFilter}
-        rows={shownClaims}
+        rows={lightRows}
         loading={routeRead.loading && !routeRead.data}
         error={routeRead.error ?? ''}
         onNavigate={go}
