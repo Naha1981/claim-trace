@@ -166,3 +166,6 @@ test('end to end: agent chat asks the bridge, reports claims_agents_service, and
     } finally { dsrv.close(); }
   } finally { srv.close(); }
 });
+
+
+test('real insurer mode blocks the claims-agents bridge before authentication or model execution',async()=>{const app=express();app.use(express.json());app.use('/api/claims-agents-bridge',claimsAgentsBridgeRoutes({env:{CLAIMTRACE_DATA_MODE:'insurer',CLAIMTRACE_CLAIMS_AGENTS_KEY:KEY} as NodeJS.ProcessEnv,runAsTenant:iso.runAsTenant,model:async()=>{throw new Error('must not run')}}));const srv=app.listen(0,'127.0.0.1');await new Promise(r=>srv.once('listening',r));try{const url='http://127.0.0.1:'+(srv.address() as AddressInfo).port+'/api/claims-agents-bridge/status';const res=await fetch(url);assert.equal(res.status,503);assert.equal((await res.json()).code,'NOT_CONNECTED')}finally{srv.close()}});

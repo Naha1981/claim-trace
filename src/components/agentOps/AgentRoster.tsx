@@ -3,10 +3,12 @@
 import React from 'react';
 import { Chip, KIND_LABEL, type Overview } from './useAgentOps';
 import { plainText } from '../../lib/plainLabels';
+import { useDataMode } from '../../lib/uiSettings';
 
 export function AgentRoster({ ov, onRun }: { ov: Overview; onRun: (agentId: string) => void }) {
   const [kind, setKind] = React.useState('all');
   const [all, setAll] = React.useState(false);
+  const dataMode = useDataMode();
   const agents = ov.agents;
   const filtered = kind === 'all' ? agents : agents.filter((a) => a.agent_kind === kind);
   const shown = all ? filtered : filtered.slice(0, 6);
@@ -32,6 +34,7 @@ export function AgentRoster({ ov, onRun }: { ov: Overview; onRun: (agentId: stri
               </div>
               <strong>{plainText(a.agent_name)}</strong>
               <p>{plainText(a.summary)}</p>
+              {dataMode === 'synthetic' && <span className="gl-pill is-grey">Advisory only · Simulated</span>}
               <div className="ao-agent-foot">
                 <span className={`ao-approve${readOnly ? ' is-read' : ''}`}>{readOnly ? 'Read-only' : 'You approve'}</span>
                 {canRun ? <button type="button" className="ao-btn ghost" onClick={() => onRun(a.agent_id)}>Run</button> : null}

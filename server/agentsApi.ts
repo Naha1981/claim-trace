@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { canAccessObject, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
+import { insurerData } from './dataMode';
 import { workspaceStore } from './workspaceApi';
 import { corroborateDeath } from '../src/lib/engine/deathCorroboration';
 import { redactPii } from '../src/lib/voice/piiRedact';
@@ -332,6 +333,10 @@ const roomAudit = (s: { tenant_id: string; user_id: string }, agentId: string, a
 export function agentsApiRoutes(opts: { env?: NodeJS.ProcessEnv; backendFetch?: BackendFetch; modelReply?: AgentModelReply; lookupCase?: QueueLookup } = {}): express.Router {
   const env = opts.env ?? process.env;
   const r = express.Router();
+  r.use((_req, res, next) => {
+    if (!insurerData(env)) return next();
+    return res.status(503).json({ error: 'Simulated agent actions are disabled in real insurer workspaces. Configure an insurer-approved local model or a real connected service.', code: 'NOT_CONNECTED', mode: 'not_connected' });
+  });
   // Only this router's own paths: it is mounted on /api/v1 next to other routers.
   r.use(['/agents', '/group-chat'], rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
 

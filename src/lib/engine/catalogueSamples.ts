@@ -62,7 +62,7 @@ const CLEAN_IDENTITY: DeceasedIdentityFacts = {
 const CLEAN_UNNATURAL: UnnaturalDeathFacts = {
   manner_on_certificate: 'natural', policy_has_accidental_benefit: false, accidental_benefit_claimed: false, police_case_number: null,
   forensic_post_mortem_report: null, certifier_type: 'medical_practitioner', police_report_says_accident_or_violence: false,
-  policy_age_days: 2010, suicide_exclusion_days: 730, cover_increased_days_before_death: null,
+  policy_age_days: 2010, suicide_exclusion_days: 730, policy_product_category: 'underwritten_life', policy_inception_date: '2021-03-01', date_of_death: '2026-09-02', cover_increased_days_before_death: null,
 };
 const CLEAN_PAYMENT: PaymentSafetyFacts = {
   claim_lodged_at: '2026-09-06T09:00:00Z',
@@ -142,7 +142,7 @@ export const CATALOGUE_SCENARIOS: CatalogueScenario[] = [
     unnatural: {
       manner_on_certificate: 'natural', policy_has_accidental_benefit: true, accidental_benefit_claimed: true, police_case_number: null,
       forensic_post_mortem_report: null, certifier_type: 'medical_practitioner', police_report_says_accident_or_violence: true,
-      policy_age_days: 70, suicide_exclusion_days: 730, cover_increased_days_before_death: 21,
+      policy_age_days: 70, suicide_exclusion_days: 730, policy_product_category: 'underwritten_life', policy_inception_date: '2026-08-02', date_of_death: '2026-10-11', cover_increased_days_before_death: 21,
     },
     payment: CLEAN_PAYMENT, agent: CLEAN_AGENT,
     timeline: [

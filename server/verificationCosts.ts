@@ -15,6 +15,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { lazyJsPdf } from './lazyModules';
 import type { RoleId } from '../src/lib/engine/types';
+import { insurerData } from './dataMode';
 import { saIdChecksumValid } from '../src/lib/engine/docForensics';
 import {
   PROVIDERS, REFERENCE_RATES, WORKFLOWS, LEVER_LABELS, DEFAULT_COST_SETTINGS, routeLookup, workflowOf, providerName,
@@ -371,12 +372,17 @@ export class VerificationService {
   }
 }
 
-export interface VerificationDeps { store: VerificationStore; workspace: () => string; actor: (req: express.Request) => { role: RoleId; userId: string }; now?: () => Date }
+export interface VerificationDeps { store: VerificationStore; workspace: () => string; actor: (req: express.Request) => { role: RoleId; userId: string }; now?: () => Date; env?: NodeJS.ProcessEnv }
 
 export function verificationCostRoutes(deps: VerificationDeps) {
   const svc = new VerificationService(deps.store, deps.now);
   const r = express.Router();
+  const env = deps.env ?? process.env;
   r.use((_q, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+  r.use((_q, res, next) => {
+    if (!insurerData(env)) return next();
+    return res.status(503).json({ error: 'These provider workflows use evaluation answers and are disabled for real insurer data. No lookup was made; use an authorised provider or a separately recorded manual check.', code: 'NOT_CONNECTED', mode: 'not_connected' });
+  });
   const who = (req: express.Request) => { const a = deps.actor(req); return { tenant: deps.workspace(), role: a.role, actor: a.userId }; };
   const need = (roles: RoleId[], role: RoleId, what: string) => { if (!roles.includes(role)) throw new VerificationError(403, 'ROLE_DENIED', `${what} needs ${roles.map((x) => x.replace(/_/g, ' ')).join(' or ')}.`); };
   const wrap = (fn: (req: express.Request, res: express.Response) => unknown) => (req: express.Request, res: express.Response) => {

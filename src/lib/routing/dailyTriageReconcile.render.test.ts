@@ -103,11 +103,20 @@ test('"Needs your OK" says where its rows come from', () => {
   assert.match(home, /Route after sign-in/);
 });
 
-test('the agents card says advisory and simulated, with no live outside feed', () => {
+test('the agents card says advisory and simulated only in synthetic preview', () => {
   assert.equal(AGENTS_BADGE, 'Advisory only · Simulated (no live external feeds)');
   const home = read('src/components/HomeView.tsx');
   assert.match(home, /data-testid="agents-advisory-badge">\{AGENTS_BADGE\}/);
   assert.match(home, /No live Home Affairs \(DHA\), SIM-swap or RICA lookup is connected/);
+  assert.match(home, /const team = dataMode === 'synthetic'/);
+  assert.match(home, /dataMode === 'synthetic' && team/);
+  assert.match(home, /Advisory only · Simulated/);
+  const roster = read('src/components/agentOps/AgentRoster.tsx');
+  assert.match(roster, /useDataMode/);
+  assert.match(roster, /dataMode === 'synthetic'.*Advisory only · Simulated/);
+  const signup = read('src/components/OrgAccountAuth.tsx');
+  assert.match(signup, /Northstar Mutual \(Demo\)/);
+  assert.doesNotMatch(signup, /Pride Life \(pilot\)/);
 });
 
 test('money words mean one thing on Daily Triage, the Overview and the savings ledger', () => {

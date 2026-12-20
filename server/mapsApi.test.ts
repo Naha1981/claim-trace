@@ -11,12 +11,12 @@ import { mapsApiRoutes, resetMapsStore, initMapsPersistence, disableMapsPersiste
 // send, every step audited, tenant-scoped, restart-safe.
 
 let base = '';
-async function withServer(fn: () => Promise<void>, file?: string) {
+async function withServer(fn: () => Promise<void>, file?: string, env: NodeJS.ProcessEnv = { GOOGLE_MAPS_API_KEY: '' } as NodeJS.ProcessEnv) {
   resetMapsStore();
   if (file) initMapsPersistence(file);
   const a = express();
   a.use(express.json());
-  a.use('/v1', mapsApiRoutes({ GOOGLE_MAPS_API_KEY: '' } as NodeJS.ProcessEnv));
+  a.use('/v1', mapsApiRoutes(env));
   const srv = a.listen(0);
   await new Promise((r) => srv.once('listening', r));
   base = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
@@ -151,3 +151,6 @@ test('street-level photo is served back by ClaimTrace, same tenant only, with it
     assert.equal(missing.status, 404);
   } finally { srv.close(); globalThis.fetch = realFetch; resetMapsStore(); }
 });
+
+
+test('simulated address adapter refuses insurer mode even when explicitly selected',()=>withServer(async()=>{const r=await fetch(base+'/v1/maps/geocode');assert.equal(r.status,503);const body=await r.json();assert.equal(body.error.code,'NOT_CONNECTED')},undefined,{CLAIMTRACE_DATA_MODE:'insurer',NODE_ENV:'production',MAPS_ADAPTER:'simulated'} as NodeJS.ProcessEnv));

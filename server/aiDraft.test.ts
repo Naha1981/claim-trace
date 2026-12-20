@@ -20,6 +20,7 @@ const ENV = { CLAIMTRACE_DATA_MODE: 'synthetic', CLAIMTRACE_MODEL_MODE: 'cloud_a
 const INSURER = { ...ENV, CLAIMTRACE_DATA_MODE: 'insurer', DATABASE_URL: 'postgres://ct:pw@db.example.invalid:5432/ct?sslmode=verify-full', NAHASHIELD_LOGIN: 'on', NAHASHIELD_AUTH_SECRET: 'Synthetic-Zq8xR2mL5vT9kP3wN7hJ4bF6cY1dG0sA', NODE_ENV: 'production', NAHASHIELD_DATA_DIR: '/var/data' };
 /** Insurer data on a server missing its database and sign-in secret. */
 const INSURER_UNSAFE = { ...ENV, CLAIMTRACE_DATA_MODE: 'insurer' };
+const INSURER_LOCAL = { ...INSURER, CLAIMTRACE_MODEL_MODE: 'local_sdk', CLAIMTRACE_LOCAL_MODEL_URL: 'http://127.0.0.1:1234/v1/chat/completions', CLAIMTRACE_LOCAL_MODEL_NAME: 'claimtrace-local-test', CLAIMTRACE_LOCAL_MODEL_APPROVAL_REF: 'approved-local-test' };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 /** Fake sign-in: the tenant and role are set by the server stand-in, never by the request body. */
@@ -51,9 +52,10 @@ async function captureLogs(fn: () => Promise<void>) {
   return out.join('\n');
 }
 
-test('drafts are ready with a complete connection on sample data, or on insurer data with its security settings in place', () => {
+test('sample data may use its configured model; insurer data requires a configured local SDK', () => {
   assert.equal(aiDraftReady(ENV).ready, true);
-  assert.equal(aiDraftReady(INSURER).ready, true, 'the insurer\'s own data: AI drafts run (redaction first)');
+  assert.equal(aiDraftReady(INSURER).ready, false, 'a generic cloud endpoint is not presumed approved for insurer data');
+  assert.equal(aiDraftReady(INSURER_LOCAL).ready, true, 'a configured local SDK may serve insurer data');
   assert.deepEqual(aiDraftReady(INSURER_UNSAFE), { ready: false, reason: 'not_synthetic' }, 'insurer data without a database or sign-in secret: no drafts');
   for (const mode of ['live', 'pilot', 'insurrer']) assert.equal(aiDraftReady({ ...ENV, CLAIMTRACE_DATA_MODE: mode }).ready, false, mode);
   assert.equal(aiDraftReady({ ...ENV, CLAIMTRACE_AI_API_KEY: '' }).ready, false);
@@ -67,11 +69,12 @@ test('no draft without sign-in, on an unsafe insurer server or in an unknown mod
   await assert.rejects(draftForSignedIn(req(false), 'q', model, INSURER), /Sign in/, 'insurer data: still a person\'s sign-in');
   const shared = { authUser: { user: { tenant_id: 'ten_bootstrap', role: 'insurer_admin' }, via: 'access-code' } } as unknown as express.Request;
   await assert.rejects(draftForSignedIn(shared, 'q', model, ENV), /Sign in/, 'a shared access code is not a person and names no organisation');
+  await assert.rejects(draftForSignedIn(req(true), 'q', model, INSURER), /insurer|local/i, 'cloud models are refused for insurer data');
   await assert.rejects(draftForSignedIn(req(true), 'q', model, INSURER_UNSAFE), /security setting/);
   await assert.rejects(draftForSignedIn(req(true), 'q', model, { ...ENV, CLAIMTRACE_DATA_MODE: 'live' }), /unknown data mode/);
   assert.equal(calls, 0);
   assert.equal((await draftForSignedIn(req(true), 'q', model, ENV)).text, 'x');
-  assert.equal((await draftForSignedIn(req(true), 'q', model, INSURER)).text, 'x', 'a signed-in person on insurer data gets a draft');
+  assert.equal((await draftForSignedIn(req(true), 'q', model, INSURER_LOCAL)).text, 'x', 'a signed-in person on insurer data gets a local draft');
   assert.equal(calls, 2);
 });
 
@@ -115,7 +118,7 @@ test('Test connection: an unknown model name is named plainly; signed out 401; n
   } finally { t.close(); }
 });
 
-test('Test connection: refuses on an unsafe insurer server or an unknown mode, runs on a secured insurer server, and explains when nothing is set up', async () => {
+test('Test connection: refuses insurer cloud egress, an unsafe insurer server and unknown modes', async () => {
   let calls = 0; const fetcher = (async (url: string) => { calls += 1; return url.endsWith('/models') ? json({ data: [{ id: 'models/synthetic-model-1' }] }) : json({ choices: [{ message: { content: 'OK' } }] }); }) as unknown as typeof fetch;
   const t = await serve((a) => {
     a.use('/unsafe', aiConnectionRoutes({ fetcher, env: INSURER_UNSAFE }));
@@ -132,10 +135,13 @@ test('Test connection: refuses on an unsafe insurer server or an unknown mode, r
     assert.equal(u.status, 409);
     assert.match((await u.json()).error, /unknown data mode/);
     assert.equal(calls, 0);
-    const ok = await fetch(`${t.base}/insurer/test`, { method: 'POST', headers: H });
-    assert.equal(ok.status, 200);
-    assert.equal((await ok.json()).ok, true);
-    assert.ok(calls > 0, 'a secured insurer server tests its own AI connection');
+    const blocked = await fetch(`${t.base}/insurer/test`, { method: 'POST', headers: H });
+    assert.equal(blocked.status, 200);
+    const blockedBody = await blocked.json();
+    assert.equal(blockedBody.ok, false);
+    assert.equal(blockedBody.model_check, 'blocked');
+    assert.match(blockedBody.message, /locally hosted/);
+    assert.equal(calls, 0, 'insurer cloud connection is never called');
     const n = await (await fetch(`${t.base}/none/test`, { method: 'POST', headers: H })).json();
     assert.equal(n.ok, false);
     assert.match(n.message, /CLAIMTRACE_AI_API_KEY/);
@@ -179,7 +185,7 @@ test('Assistant AI draft: signed out gets 401 (even with sign-in switched off); 
   const t = await serve((a) => {
     a.use('/off', assistant(ENV, model, false));
     a.use('/unknown', assistant({ ...ENV, CLAIMTRACE_DATA_MODE: 'live' }, model));
-    a.use('/insurer', assistant(INSURER, model));
+    a.use('/insurer', assistant(INSURER_LOCAL, model));
   });
   try {
     const body = JSON.stringify({ case_id: 'QA-CLM-001', question: 'q' });

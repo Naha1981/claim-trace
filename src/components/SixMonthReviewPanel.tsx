@@ -194,9 +194,9 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
    <span><b>{money(f.recovery_initiated_zar)}</b><small>Recovery initiated</small></span>
    <span><b>{money(f.cash_received_zar)}</b><small>Cash received</small></span>
    <span><b>{money(f.bank_reconciled_zar)}</b><small>Bank reconciled</small></span>
-   <span><b>{ledger.accepted.length?formatZar(ledger.totals.creditable_zar):'Not recorded yet'}</b><small>Counted as saved</small></span>
+   <span><b>{ledger.accepted.length?formatZar(ledger.totals.creditable_zar):'Not recorded yet'}</b><small>Creditable value recorded</small></span>
   </div>
-  <p className="network-muted">Counted as saved = prevented payments plus bank-reconciled cash. The stages are not added together.</p>
+  <p className="network-muted">Creditable value recorded = payment prevented plus bank-reconciled cash. This six-month ledger total is separate from the dashboard’s Saved figure (futile legal spend avoided). The lifecycle stages are not added together.</p>
   <p className="network-muted">Cash/bank steps require a separate source-namespaced transaction reference; evidence text is not an identity. These are local recorded steps, not independent bank verification or Finance approval.</p>
   <form className="sm-decide" onSubmit={e=>{e.preventDefault();const amt=Number(evForm.amount.replace(/[R\s,]/g,''));const ev:LedgerEvent={id:'E-'+Date.now().toString(36)+'-'+events.length,claim_ref:evForm.claim.trim(),type:evForm.type,amount_zar:amt,transaction_ref:evForm.transaction.trim()||undefined,evidence:evForm.evidence.trim(),recorded_by:evForm.by.trim(),at:new Date().toISOString()};const t=replayLedger(decided,decisions,[...events,ev]);const bad=t.rejected.find(x=>x.event.id===ev.id);if(bad){setEvMsg(bad.reason);return;}if(!saveEvents([...events,ev])){setEvMsg(storageError?LEDGER_SAVE_FAILURE:REVIEW_WRITE_BLOCKED);return;}setEvMsg('Event recorded.');setEvForm({...evForm,amount:'',transaction:'',evidence:''});}}>
    <label>Claim ref<input aria-label="Claim reference for the event" list="sm-claims" value={evForm.claim} onChange={e=>setEvForm({...evForm,claim:e.target.value})} placeholder="Decided claim"/></label>

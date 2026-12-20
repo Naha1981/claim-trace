@@ -13,10 +13,10 @@ import { syntheticValidSaId } from '../src/lib/engine/syntheticSaId';
 const VALID_ID = syntheticValidSaId('600101500908'); // check digit computed; no valid ID stored
 const tmpDb = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ct-verif-')), 'v.sqlite');
 
-async function server(file = tmpDb(), now = () => new Date('2026-12-08T09:00:00Z')) {
+async function server(file = tmpDb(), now = () => new Date('2026-12-08T09:00:00Z'), env: NodeJS.ProcessEnv = {}) {
   const store = new VerificationStore(file);
   const app = express(); app.use(express.json({ limit: '4mb' }));
-  app.use('/v', verificationCostRoutes({ store, workspace: () => 'ten_test', actor: (q) => ({ role: (q.header('x-role') || 'head_of_forensics') as never, userId: q.header('x-user') || 'usr_investigator' }), now }));
+  app.use('/v', verificationCostRoutes({ store, workspace: () => 'ten_test', actor: (q) => ({ role: (q.header('x-role') || 'head_of_forensics') as never, userId: q.header('x-user') || 'usr_investigator' }), now, env }));
   const s = app.listen(0); await new Promise((r) => s.once('listening', r));
   const base = `http://127.0.0.1:${(s.address() as AddressInfo).port}/v`;
   const call = async (method: string, url: string, body?: unknown, role = 'head_of_forensics') => {
@@ -175,3 +175,6 @@ test('a restart keeps the ledger, requests and hashing key, so replays still rep
   try { assert.equal((await t.call('POST', '/lookups', claim())).body.replayed, true); }
   finally { t.close(); }
 });
+
+
+test('simulated verification-cost workflows are unavailable for insurer data',async()=>{const t=await server(tmpDb(),()=>new Date('2026-12-08T09:00:00Z'),{CLAIMTRACE_DATA_MODE:'insurer'});try{const r=await t.call('GET','/config');assert.equal(r.status,503);assert.equal(r.body.code,'NOT_CONNECTED');assert.equal(r.body.mode,'not_connected')}finally{t.close()}});

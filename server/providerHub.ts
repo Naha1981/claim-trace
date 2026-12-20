@@ -28,6 +28,7 @@ import {
 } from '../src/lib/providers/catalogue';
 import { lintOutboundMessage } from '../src/lib/engine/lint';
 import { personKey } from './userRateLimit';
+import { insurerData } from './dataMode';
 
 export type ProviderMode = 'off' | 'synthetic' | 'live';
 export type Effective = 'off' | 'synthetic' | 'live' | 'blocked';
@@ -67,7 +68,9 @@ export function providerState(kind: ProviderKind, env: NodeJS.ProcessEnv, gate: 
   const configured = { url: /^https:\/\/[^\s/]+/i.test(url) || loopbackForTests, key: key.length >= 16, name: Boolean(name) };
   const base = { kind, label: spec.label, mode, register: spec.register, approval_required: true as const, cost_cents: spec.cost_cents, configured, set_by: (override ? 'screen' : fromEnv ? 'configuration' : 'default') as ProviderState['set_by'] };
   if (mode === 'off') return { ...base, effective: 'off', provider_name: '', reason: spec.register ? 'Off by default: a register lookup is switched on only by an administrator.' : 'Switched off.' };
-  if (mode === 'synthetic') return { ...base, effective: 'synthetic', provider_name: `Synthetic (${SYNTHETIC_PROVIDER_LABEL})`, reason: 'Made-up answers that fit the contract. No outside call is made.' };
+  if (mode === 'synthetic') return insurerData(env)
+    ? { ...base, effective: 'blocked', provider_name: PROVIDER_TO_BE_SELECTED, reason: 'Synthetic provider answers are disabled in a real insurer workspace. Configure an authorised live provider; otherwise complete a manual check outside this adapter.' }
+    : { ...base, effective: 'synthetic', provider_name: `Synthetic (${SYNTHETIC_PROVIDER_LABEL})`, reason: 'Made-up answers that fit the contract. No outside call is made.' };
   const g = gate();
   const missing = [!configured.url && 'an https address', !configured.key && 'an access key (16+ characters)'].filter(Boolean);
   if (missing.length) return { ...base, effective: 'blocked', provider_name: name || PROVIDER_TO_BE_SELECTED, reason: `Live needs ${missing.join(' and ')} in the server settings.` };
@@ -288,6 +291,7 @@ export function providerHubRoutes(deps: HubRouteDeps) {
       const mode = String(req.body?.mode ?? '');
       // Live is set in the server settings with its address and key, never from a screen.
       if (mode !== 'off' && mode !== 'synthetic') throw new ProviderError(400, 'MODE_NOT_ALLOWED', 'A screen can switch a source off or to synthetic. Live is set in the server settings.');
+      if (insurerData(env) && mode === 'synthetic') throw new ProviderError(409, 'SYNTHETIC_MODE_DISABLED', 'Synthetic answers cannot be enabled for a real insurer. Switch the source off or configure an authorised live provider.');
       const note = String(req.body?.note ?? '').trim();
       if (note.length < 5) throw new ProviderError(400, 'NOTE_REQUIRED', 'Say why (at least 5 characters).');
       const kind = req.params.kind;
