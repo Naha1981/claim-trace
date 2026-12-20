@@ -29,6 +29,7 @@ import type { NavRoute } from '../routes';
 import { safeErrorText } from '../lib/friendlyError';
 import { CaseAddressReport } from './AddressReport';
 import { useDataMode } from '../lib/uiSettings';
+import { useClaimRouting } from '../lib/routing/useClaimRouting';
 import { caseProgress } from '../lib/engine/caseProgress';
 
 type TabId =
@@ -184,6 +185,7 @@ export const CaseWorkspaceView: React.FC<{
 }> = ({ claims, decisions, auditLog, evidenceItems, activeRole, onNavigate }) => {
   const insurerData = useDataMode() === 'insurer';
   const referenceNowIso = useCurrentTime();
+  const routing = useClaimRouting();
   const [requestedClaimRef] = React.useState<string | null>(() => new URLSearchParams(window.location.search).get('claim'));
   const [selectedId, setSelectedId] = React.useState<string | null>(() => requestedClaimRef ?? claims[0]?.claim_id ?? null);
   const initialClaimApplied = React.useRef(false);
@@ -258,6 +260,13 @@ export const CaseWorkspaceView: React.FC<{
   const innocent = innocentExplanation(claim);
 
   const timer = evaluateClaimTimers(claim, referenceNowIso);
+  const claimRoute = routing.byClaim.get(claim.claim_id);
+  const claimReview = claimRoute?.review_id ? routing.data?.reviews.find((item) => item.review_id === claimRoute.review_id) : undefined;
+  const reviewOwner = routing.signInNeeded
+    ? 'Sign in to view'
+    : routing.notForRole
+      ? 'Unavailable for this role'
+      : claimReview?.owner?.trim() || (claimRoute?.review_id ? 'Not recorded' : 'Not assigned');
   const ageDays = Math.max(0, Math.round((Date.parse(referenceNowIso) - Date.parse(claim.submitted_at)) / 86400000));
   const flags = claimFlags(claim);
   const caseDecisions = decisions.filter((d) => d.target_ref === claim.claim_id);
@@ -428,11 +437,13 @@ export const CaseWorkspaceView: React.FC<{
             </select>
           </label>
         </div>
-        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className="cw-header-facts mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <div className="min-w-0"><dt className="text-xs text-slate-400">Case status</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{claim.status}</dd></div>
-          <div className="min-w-0"><dt className="text-xs text-slate-400">Reviewing as</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{ROLE_LABELS[activeRole]}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">Claim value</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5 break-words">{formatZar(claim.claim_amount)}</dd></div>
-          <div className="min-w-0"><dt className="text-xs text-slate-400">Age</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5">{ageDays} days</dd></div>
+          <div className="min-w-0"><dt className="text-xs text-slate-400">SLA / review clock</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{timer.clock_label}</dd></div>
+          <div className="min-w-0"><dt className="text-xs text-slate-400">Assigned owner</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{reviewOwner}</dd></div>
+          <div className="min-w-0"><dt className="text-xs text-slate-400">Reviewing as</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{ROLE_LABELS[activeRole]}</dd></div>
+          <div className="min-w-0"><dt className="text-xs text-slate-400">Data provenance</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{insurerData ? 'Organisation data' : 'Synthetic sample'}</dd></div>
         </dl>
         <ClaimRouteVerdict claimRef={claim.claim_id} testId="case-verdict" />
         <p className="text-xs text-slate-400 mt-3 break-words">Regulatory clock: {timer.clock_label}. {insurerData ? 'Organisation claim data · source and verification status shown per item. No automated action.' : 'Synthetic example · no real person, payout or insurer.'}</p>
@@ -452,20 +463,12 @@ export const CaseWorkspaceView: React.FC<{
           </button>
         ))}
       </nav>
-      <div className="cw-subtabs" role="tablist" aria-label={`${activeGroup.label} tabs`}>
-        {visibleTabs.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            className={`cw-subtab${tab === item.id ? ' is-active' : ''}`}
-            onClick={() => setTab(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <label className="cw-subsection-picker">
+        <span>Within {activeGroup.label}</span>
+        <select aria-label={`Choose a subsection within ${activeGroup.label}`} value={tab} onChange={(event) => setTab(event.target.value as TabId)}>
+          {visibleTabs.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+        </select>
+      </label>
       <div className="cw-layout">
         <div className="cw-main">
       <div className="cw-progress" data-testid="case-progress">
