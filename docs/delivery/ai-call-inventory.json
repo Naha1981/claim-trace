@@ -679,7 +679,7 @@
     "staging-synthetic/src/queue.js": "3e8bbf1faf08877c22aa2004bd87595f491cca89cb5e949010ac8533a439af3a",
     "server/openmausbotMcp.ts": "9ae96ef4defd5ff7952cdd207d3b5e0a2640fe71ca012e5addff670e4000a94e",
     "src/components/agentOps/OpenMausBotWorkspace.tsx": "ec111a09461a71e5a142ef246a74b753a97d7fa6b59de9f488c45025eb604fca",
-    "src/components/claim-report/ClaimReportView.tsx": "25d210b413fceac9b04d693383901c12d34545dd3119e9783d159a69543212b5"
+    "src/components/claim-report/ClaimReportView.tsx": "0d9c6af6d223a45c5931529ca51549d05230076296ce6c98be0511b1a34b017c"
   },
   "limitations": [
     "Static known-shape review aid, not proof that an arbitrary or future dynamic network call cannot be a model. Every owned source file is pinned to make review drift visible.",
