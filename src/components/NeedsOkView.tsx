@@ -90,16 +90,13 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
   const ranked = React.useMemo(() => rankByDeadline(claims, nowIso), [claims, nowIso]);
   const queue = React.useMemo(() => ranked.map((r) => r.claim), [ranked]);
   const [shown, setShown] = React.useState(PAGE);
-  const [selectedId, setSelectedId] = React.useState<string | null>(() => {
-    const requested = new URLSearchParams(window.location.search).get('claim');
-    return queue.find((claim) => claim.claim_id === requested)?.claim_id ?? queue[0]?.claim_id ?? null;
-  });
+  const [requestedClaimRef] = React.useState<string | null>(() => new URLSearchParams(window.location.search).get('claim'));
+  const [selectedId, setSelectedId] = React.useState<string | null>(() => requestedClaimRef ?? queue[0]?.claim_id ?? null);
   React.useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get('claim');
-    if (requested && queue.some((claim) => claim.claim_id === requested)) setSelectedId(requested);
-    else if (!selectedId && queue[0]) setSelectedId(queue[0].claim_id);
-  }, [queue, selectedId]);
-  const selected = queue.find((c) => c.claim_id === selectedId) ?? queue[0];
+    if (requestedClaimRef && queue.some((claim) => claim.claim_id === requestedClaimRef)) setSelectedId(requestedClaimRef);
+    else if (!requestedClaimRef && !selectedId && queue[0]) setSelectedId(queue[0].claim_id);
+  }, [queue, requestedClaimRef, selectedId]);
+  const selected = selectedId ? queue.find((claim) => claim.claim_id === selectedId) : queue[0];
   const [checked, setChecked] = React.useState<boolean[]>(INSPECTION_STEPS.map(() => false));
   const [reason, setReason] = React.useState('');
   const [busy, setBusy] = React.useState(false);
@@ -117,8 +114,8 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
     return (
       <section className="rounded-xl border border-slate-700 bg-slate-900 p-6">
         <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Needs Your OK</p>
-        <h1 className="text-2xl font-semibold text-slate-100 mt-2">Nothing waiting</h1>
-        <p className="text-sm text-slate-300 mt-2">No sample claims are waiting for a human decision in this workspace.</p>
+        <h1 className="text-2xl font-semibold text-slate-100 mt-2">{requestedClaimRef ? 'Claim not available for review' : 'Nothing waiting'}</h1>
+        <p className="text-sm text-slate-300 mt-2">{requestedClaimRef ? `Claim ${requestedClaimRef} is not available in this review queue or you do not have access to it. No other claim has been selected.` : 'No sample claims are waiting for a human decision in this workspace.'}</p>
         <div className="mt-4"><RoutingReviewList kind="red_pre_payout" /></div>
       </section>
     );
