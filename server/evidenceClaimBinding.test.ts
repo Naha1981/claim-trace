@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { evidenceCaseRefAllowed } from './evidenceClaimBinding';
 
 test('Evidence Vault accepts a claim in the current isolated workspace snapshot', () => {
@@ -34,7 +35,6 @@ test('Evidence Vault refuses unknown, cross-tenant, blank and overlong claim ref
 });
 
 test('both Evidence Vault write endpoints invoke the claim-binding guard before append', () => {
-  const fs = require('node:fs') as typeof import('node:fs');
   const source = fs.readFileSync('server.ts', 'utf8');
   for (const route of ["app.post('/api/vault/evidence'", "app.post('/api/vault/ingest'"]) {
     const start = source.indexOf(route);
