@@ -110,17 +110,7 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
         const list = await api<{ bots: BotRecord[] }>('/bots', activeRole);
         const items = Array.isArray(list.bots) ? list.bots.filter((b) => botIdOf(b)) : [];
         setBots(items);
-        setSelectedId((current) => {
-          const chosen = items.find((b) => botIdOf(b) === current) ?? items[0];
-          const chosenId = botIdOf(chosen ?? {});
-          setSelectedTaskId((currentTask) => {
-            const taskList = chosen?.tasks ?? [];
-            return taskList.some((task) => task.taskId === currentTask)
-              ? currentTask
-              : String(chosen?.activeTaskId ?? taskList.find((task) => task.active)?.taskId ?? taskList[0]?.taskId ?? '');
-          });
-          return chosenId;
-        });
+        setSelectedId((current) => items.some((b) => botIdOf(b) === current) ? current : botIdOf(items[0] ?? {}));
       } else {
         setBots([]);
         setSelectedId('');
@@ -133,6 +123,15 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
   }, [activeRole]);
 
   React.useEffect(() => { void loadStatus(); }, [loadStatus]);
+
+  React.useEffect(() => {
+    const chosen = bots.find((bot) => botIdOf(bot) === selectedId);
+    if (!chosen) { setSelectedTaskId(''); return; }
+    const taskList = chosen.tasks ?? [];
+    setSelectedTaskId((current) => taskList.some((task) => task.taskId === current)
+      ? current
+      : String(chosen.activeTaskId ?? taskList.find((task) => task.active)?.taskId ?? taskList[0]?.taskId ?? ''));
+  }, [bots, selectedId]);
 
   const loadMessages = React.useCallback(async (taskId = selectedTaskId) => {
     if (!selectedId || !status?.connected) { setMessages([]); return; }
