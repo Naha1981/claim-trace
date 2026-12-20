@@ -233,9 +233,9 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
                   const serverSignalCount = (route?.counted_hard.length ?? 0) + (route?.counted_soft.length ?? 0);
                   const verificationState = !route
                     ? 'Unavailable'
-                    : route.completeness === 'not_fully_assessed'
-                      ? 'Not fully assessed'
-                      : 'Assessment complete';
+                    : route.completeness === 'complete'
+                      ? 'Assessment complete'
+                      : 'Not fully assessed';
                   const signals = [
                     clm.living_person_signal && { t: 'Person may be alive', tone: 'is-warn' },
                     clm.bi1663_box24_word_of_mouth && { t: 'Death reported by word of mouth', tone: 'is-warn' },
