@@ -83,3 +83,53 @@ test('look-back results stay ahead of repeat upload controls after a file is ana
   const styles = read('src/unify.css');
   assert.match(styles, /\.lb-run-another[\s\S]*?background:\s*var\(--ct-surface\)/);
 });
+
+test('evidence uploads and manual vault entries remain bound to a valid claim', () => {
+  const app = read('src/App.tsx');
+  const vault = read('src/components/EvidenceVaultView.tsx');
+  const ingestion = read('src/components/EvidenceIngestion.tsx');
+  const review = read('src/components/NeedsOkView.tsx');
+  const workspace = read('src/components/CaseWorkspaceView.tsx');
+  assert.match(app, /allowedClaimRefs=\{\(data\.claims_preview \?\? \[\]\)\.map/);
+  assert.match(app, /claimRef=\{new URLSearchParams\(search\)\.get\('claim'\)/);
+  assert.match(vault, /allowedClaimRefs\.includes/);
+  assert.match(vault, /lockedCaseRef=\{claimRef \|\| undefined\}/);
+  assert.match(vault, /disabled=\{Boolean\(claimRef\)\}/);
+  assert.doesNotMatch(vault, /SYN-RC-004/);
+  assert.match(ingestion, /suggestedRef\.toLowerCase\(\) !== lockedCaseRef/);
+  assert.match(ingestion, /has not been staged or sealed/);
+  assert.match(ingestion, /allowedCaseRefs\.includes\(caseRef\.trim\(\)\)/);
+  assert.match(review, /\/vault\?claim=\$\{encodeURIComponent\(selected\.claim_id\)\}/);
+  assert.match(workspace, /\/vault\?claim=\$\{encodeURIComponent\(claim\.claim_id\)\}/);
+});
+
+test('claim notices use the selected claim and a reviewer-selected date; missing payout data is not zero', () => {
+  const claims = read('src/components/ClaimsPreviewView.tsx');
+  const agentDrafts = read('src/lib/engine/claimsAgents.ts');
+  assert.match(claims, /setNoticeText\(selectedClaim[\s\S]*selectedClaim\.claim_id/);
+  assert.match(claims, /expectedCompletionDate/);
+  assert.match(claims, /preparedNoticeText/);
+  assert.match(claims, /disabled=\{!noticeReady\}/);
+  assert.match(claims, /Paid out/);
+  assert.match(claims, /Not recorded/);
+  assert.doesNotMatch(claims, /15 December 2026|<strong className="ct-money">R 0<\/strong>/);
+  assert.doesNotMatch(agentDrafts, /15 December 2026/);
+});
+
+test('unknown URLs render a safe Not Found state and stale app loads cannot overwrite newer state', () => {
+  const routes = read('src/routes.ts');
+  const app = read('src/App.tsx');
+  assert.match(routes, /return '\/not-found'/);
+  assert.match(app, /Page not found/);
+  assert.match(app, /Go to Daily Triage/);
+  assert.match(app, /loadGeneration/);
+  assert.match(app, /generation !== loadGeneration\.current/);
+});
+
+test('evidence inspector is a labelled modal with Escape and focus restoration', () => {
+  const screen = read('src/components/CaseWorkspaceView.tsx');
+  assert.match(screen, /aria-modal="true"/);
+  assert.match(screen, /aria-labelledby="case-evidence-inspector-title"/);
+  assert.match(screen, /event\.key === 'Escape'/);
+  assert.match(screen, /inspectorReturnFocusRef\.current\?\.focus\(\)/);
+});
