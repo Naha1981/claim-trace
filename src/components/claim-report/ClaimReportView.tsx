@@ -133,7 +133,10 @@ export function ClaimReportBody({ report: r, onBack, onOpenCase }: { report: Cla
     <div className="cr" data-testid="claim-report" data-claim={r.claimRef} data-light={r.light}>
       <div className="cr-tools">
         <a className="cr-back" href="/" onClick={back}><ArrowLeft size={15} aria-hidden="true" />Back to Daily Triage</a>
-        <button type="button" className="cr-print" onClick={() => window.print()}><Printer size={15} aria-hidden="true" />Print or save as PDF</button>
+        <div className="cr-tool-actions">
+          <button type="button" className="cr-open-case" onClick={onOpenCase}>Open this case <ArrowRight size={15} aria-hidden="true" /></button>
+          <button type="button" className="cr-print" onClick={() => window.print()}><Printer size={15} aria-hidden="true" />Print or save as PDF</button>
+        </div>
       </div>
 
       {r.sample && (
