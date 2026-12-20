@@ -212,6 +212,41 @@ export const CaseWorkspaceView: React.FC<{
   const activeGroup = TAB_GROUPS.find((group) => group.tabs.includes(tab)) ?? TAB_GROUPS[0];
   const visibleTabs = TABS.filter((item) => activeGroup.tabs.includes(item.id));
   const [inspector, setInspector] = React.useState<EvidenceRecord | null>(null);
+  const inspectorPanelRef = React.useRef<HTMLDivElement | null>(null);
+  const inspectorReturnFocusRef = React.useRef<HTMLElement | null>(null);
+  React.useEffect(() => {
+    if (!inspector) return;
+    const panel = inspectorPanelRef.current;
+    const focusable = () => Array.from(panel?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    ) ?? []).filter((element) => element.offsetParent !== null);
+    panel?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setInspector(null);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = focusable();
+      if (!items.length) { event.preventDefault(); panel?.focus(); return; }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      inspectorReturnFocusRef.current?.focus();
+      inspectorReturnFocusRef.current = null;
+    };
+  }, [inspector]);
   const [videoSummary, setVideoSummary] = React.useState<{ url: string; seconds: number } | null>(null);
   const [videoBusy, setVideoBusy] = React.useState(false);
   const [videoError, setVideoError] = React.useState('');
@@ -274,6 +309,7 @@ export const CaseWorkspaceView: React.FC<{
   const mediaLeads = evidenceItems.filter((e) => e.case_ref === claim.claim_id && e.attachment_meta?.media_check?.status === 'checked' && e.attachment_meta.media_check.verdict_lead === 'possible_synthetic_lead');
 
   const openInspector = (record: EvidenceRecord) => {
+    inspectorReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const sampleOnly = /sample|simulated|fictional|SYN-DOC/i.test(`${record.title} ${record.detail} ${record.source} ${record.custody}`);
     setInspector(insurerData && sampleOnly ? {
       ...record,
@@ -692,10 +728,10 @@ export const CaseWorkspaceView: React.FC<{
 
       {/* Evidence Inspector: contextual on every tab */}
       {inspector && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3" role="dialog" aria-label="Evidence inspector" onClick={() => setInspector(null)}>
-          <div className="w-full max-w-md rounded-xl border border-slate-600 bg-slate-900 p-4" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3" role="dialog" aria-modal="true" aria-labelledby="case-evidence-inspector-title" onClick={() => setInspector(null)}>
+          <div ref={inspectorPanelRef} tabIndex={-1} className="w-full max-w-md rounded-xl border border-slate-600 bg-slate-900 p-4 outline-none" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
-              <h2 className="text-sm font-semibold text-slate-100 break-words min-w-0">{inspector.title}</h2>
+              <h2 id="case-evidence-inspector-title" className="text-sm font-semibold text-slate-100 break-words min-w-0">{inspector.title}</h2>
               <button className="text-slate-400 text-lg leading-none shrink-0" onClick={() => setInspector(null)} aria-label="Close evidence inspector">×</button>
             </div>
             <span className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold mt-2 ${stateTone(inspector.state)}`}>{inspector.state}</span>
