@@ -83,7 +83,7 @@ export function AIAgentsView({
   return (
     <section aria-label="AI agents" className="ao">
       <div className="ao-head">
-        <button type="button" className="ao-btn ghost" onClick={() => onNavigate('/ai-agents')} data-testid="ao-back-assistant">← Assistant</button>
+        <button type="button" className="ao-btn ghost" onClick={() => onNavigate('/ai-agents')} data-testid="ao-back-assistant">← Agent workspace</button>
         <div role="tablist" aria-label="AI agents sections" className="ct-seg">
           {HUB_GROUPS.map((g) => (
             <button key={g.id} type="button" role="tab" aria-selected={group === g.id} onClick={() => onNavigate(HUB_TABS.find((t) => t.group === g.id)!.path)}>
@@ -106,7 +106,7 @@ export function AIAgentsView({
         </div>
       )}
       {needsData && !signedIn && ov && ov.actor_role !== viewAs && <p className="ao-muted" style={{ margin: 0 }} data-testid="ao-signed-role">Signed in as {ROLE_LABELS[ov.actor_role]}. Your sign-in sets what you can do.</p>}
-      {error && <p role="alert" className="ao-alert" data-testid="ao-error">{error}</p>}
+      {needsData && error && <p role="alert" className="ao-alert" data-testid="ao-error">{error}</p>}
       {area === 'workforce' && <WorkforcePanel activeRole={activeRole} onRecorded={onRecorded} />}
       {area === 'assistant_log' && <AssistantLog />}
       {area === 'assistant_bots' && <AssistantBots />}
