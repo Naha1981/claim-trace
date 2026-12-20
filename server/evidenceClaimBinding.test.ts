@@ -44,4 +44,11 @@ test('both Evidence Vault write endpoints invoke the claim-binding guard before 
     assert.match(block, /evidenceCaseRefAllowedForRequest\(req, caseRef\)/, route);
     assert.ok(block.indexOf('evidenceCaseRefAllowedForRequest(req, caseRef)') < block.indexOf('store.appendEvidence'), route);
   }
+  const ingestStart = source.indexOf("app.post('/api/vault/ingest'");
+  const ingestEnd = source.indexOf('\n  });', ingestStart);
+  const ingest = source.slice(ingestStart, ingestEnd);
+  assert.doesNotMatch(ingest, /SYN-RC-004/);
+  assert.match(ingest, /suggestedCaseRef\.toLowerCase\(\) !== caseRef\.toLowerCase\(\)/);
+  assert.match(source, /workspaceStore\.claims\.get\(caseRef\)\?\.tenant_id/);
+  assert.match(source, /authUserOf\(req\)\?\.user\.tenant_id/);
 });
