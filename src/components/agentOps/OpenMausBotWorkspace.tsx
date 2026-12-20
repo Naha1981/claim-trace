@@ -1,0 +1,305 @@
+import React from 'react';
+import { authHeader } from '../../lib/auth/clientAuth';
+import { Bot, ExternalLink, Globe, Plus, RefreshCw, Send, Server, ShieldCheck, Workflow } from 'lucide-react';
+import type { RoleId } from '../../lib/engine/types';
+
+interface RuntimeStatus {
+  configured: boolean;
+  connected: boolean;
+  workspace_host: string | null;
+  workspace_url: string | null;
+  runtime: string | null;
+  bots_count: number | null;
+  error?: string;
+  setup?: string;
+  computer_control?: string;
+}
+interface BotRecord {
+  id?: string;
+  bot_id?: string;
+  name?: string;
+  title?: string;
+  description?: string;
+  active_task?: string;
+  status?: string;
+}
+interface MessageRecord {
+  id?: string;
+  role?: string;
+  sender?: string;
+  content?: unknown;
+  text?: string;
+  message?: string;
+  at?: string;
+}
+
+function botIdOf(bot: BotRecord): string {
+  return String(bot.id ?? bot.bot_id ?? '');
+}
+function messageText(message: MessageRecord): string {
+  const value = message.text ?? message.message ?? message.content;
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) return value.map((part) => {
+    if (part && typeof part === 'object' && typeof (part as { text?: unknown }).text === 'string') return String((part as { text: string }).text);
+    return '';
+  }).filter(Boolean).join('\n');
+  return '';
+}
+function messageRole(message: MessageRecord): 'you' | 'agent' {
+  const role = String(message.role ?? message.sender ?? '').toLowerCase();
+  return role === 'user' || role === 'human' || role === 'you' ? 'you' : 'agent';
+}
+
+async function api<T>(path: string, activeRole: RoleId, init?: RequestInit): Promise<T> {
+  const method = (init?.method ?? 'GET').toUpperCase();
+  const headers: Record<string, string> = {
+    'content-type': 'application/json',
+    'x-nahashield-role': activeRole,
+    ...authHeader(),
+    ...(init?.headers as Record<string, string> | undefined),
+  };
+  if (method !== 'GET') headers['idempotency-key'] = headers['idempotency-key'] ?? crypto.randomUUID();
+  const response = await fetch(`/api/v1/agents/openmausbot${path}`, { ...init, headers });
+  const json = await response.json().catch(() => ({})) as { error?: string | { message?: string }; [key: string]: unknown };
+  if (!response.ok) {
+    const nested = typeof json.error === 'object' && json.error ? json.error.message : json.error;
+    throw new Error(typeof nested === 'string' ? nested : 'The insurer agent workspace could not complete the request.');
+  }
+  return json as T;
+}
+
+export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
+  const [status, setStatus] = React.useState<RuntimeStatus | null>(null);
+  const [bots, setBots] = React.useState<BotRecord[]>([]);
+  const [selectedId, setSelectedId] = React.useState('');
+  const [messages, setMessages] = React.useState<MessageRecord[]>([]);
+  const [text, setText] = React.useState('');
+  const [newName, setNewName] = React.useState('');
+  const [newTitle, setNewTitle] = React.useState('');
+  const [newDescription, setNewDescription] = React.useState('');
+  const [building, setBuilding] = React.useState(false);
+  const [creating, setCreating] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const [notice, setNotice] = React.useState('');
+
+  const selected = bots.find((bot) => botIdOf(bot) === selectedId) ?? null;
+
+  const loadStatus = React.useCallback(async () => {
+    setError('');
+    try {
+      const result = await api<RuntimeStatus>('/status', activeRole);
+      setStatus(result);
+      if (result.connected) {
+        const list = await api<{ bots: BotRecord[] }>('/bots', activeRole);
+        const items = Array.isArray(list.bots) ? list.bots.filter((b) => botIdOf(b)) : [];
+        setBots(items);
+        setSelectedId((current) => items.some((b) => botIdOf(b) === current) ? current : botIdOf(items[0] ?? {}));
+      } else {
+        setBots([]);
+        setSelectedId('');
+        setMessages([]);
+      }
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, [activeRole]);
+
+  React.useEffect(() => { void loadStatus(); }, [loadStatus]);
+
+  const loadMessages = React.useCallback(async () => {
+    if (!selectedId || !status?.connected) { setMessages([]); return; }
+    setError('');
+    try {
+      const result = await api<{ result?: unknown }>(`/bots/${encodeURIComponent(selectedId)}/messages`, activeRole);
+      const raw = result.result;
+      const rows = raw && typeof raw === 'object'
+        ? (raw as { messages?: unknown[]; items?: unknown[] }).messages ?? (raw as { items?: unknown[] }).items ?? []
+        : [];
+      setMessages(rows.filter((m): m is MessageRecord => !!m && typeof m === 'object').slice(-80));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, [activeRole, selectedId, status?.connected]);
+
+  React.useEffect(() => { void loadMessages(); }, [loadMessages]);
+
+  const createBot = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!newName.trim() || creating) return;
+    setCreating(true); setError(''); setNotice('');
+    try {
+      const result = await api<{ bot: unknown }>('/bots', activeRole, {
+        method: 'POST',
+        body: JSON.stringify({
+          name: newName.trim(),
+          ...(newTitle.trim() ? { title: newTitle.trim() } : {}),
+          ...(newDescription.trim() ? { description: newDescription.trim() } : {}),
+        }),
+      });
+      const created = result.bot && typeof result.bot === 'object' ? result.bot as BotRecord : {};
+      const createdId = botIdOf(created);
+      setNewName(''); setNewTitle(''); setNewDescription(''); setBuilding(false);
+      setNotice('Bot created in the insurer-owned OpenMausBot workspace.');
+      await loadStatus();
+      if (createdId) setSelectedId(createdId);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const send = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const prompt = text.trim();
+    if (!selectedId || !prompt || busy) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const result = await api<{ note?: string; redacted_field_count?: number }>(`/bots/${encodeURIComponent(selectedId)}/messages`, activeRole, {
+        method: 'POST',
+        body: JSON.stringify({ text: prompt, start_run: true }),
+      });
+      setText('');
+      const redacted = result.redacted_field_count ?? 0;
+      setNotice(result.note ?? `Task sent to ${selected?.name ?? 'the selected bot'}.${redacted ? ` Masked ${redacted} identifier field(s).` : ''}`);
+      await loadMessages();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const workspaceUrl = status?.workspace_url;
+  return (
+    <section className="omb-workspace" aria-label="OpenMausBot agent runtime" data-testid="openmausbot-workspace">
+      <header className="omb-head">
+        <div>
+          <span className="ao-muted">CONNECTED AGENT RUNTIME</span>
+          <h1>OpenMausBot workspace</h1>
+          <p>Insurer-owned bots, their conversations and their live computer workspace.</p>
+        </div>
+        <div className="omb-head-actions">
+          <span className={status?.connected ? 'omb-state is-online' : 'omb-state'} data-testid="omb-connection-state">
+            <span />{status?.connected ? 'Connected' : status?.configured ? 'Not reachable' : 'Not configured'}
+          </span>
+          <button type="button" className="ao-btn ghost" disabled={busy} onClick={() => void loadStatus()}>
+            <RefreshCw size={14} aria-hidden="true" /> Refresh
+          </button>
+          {workspaceUrl && status?.connected && (
+            <a className="ao-btn" href={workspaceUrl} target="_blank" rel="noopener noreferrer" data-testid="omb-open-workspace">
+              Open live workspace <ExternalLink size={14} aria-hidden="true" />
+            </a>
+          )}
+        </div>
+      </header>
+
+      {error && <p className="ao-alert" role="alert" data-testid="omb-error">{error}</p>}
+      {notice && <p className="ao-note" role="status" data-testid="omb-notice">{notice}</p>}
+
+      {!status?.configured ? (
+        <section className="ao-card omb-setup" data-testid="omb-not-configured">
+          <div className="omb-setup-icon"><Server size={22} aria-hidden="true" /></div>
+          <div>
+            <h2>Connect the insurer's OpenMausBot server</h2>
+            <p>This screen does not simulate an agent runtime. It connects to the actual OpenMausBot MCP service on a separate, insurer-controlled worker.</p>
+            <ol>
+              <li>Deploy one OpenMausBot workspace for this insurer, with its own data volume, model connection and computer.</li>
+              <li>Pair ClaimTrace as an MCP device with the permissions needed to list/create bots and start tasks.</li>
+              <li>Set <code>CLAIMTRACE_OPENMAUSBOT_TENANT</code>, <code>CLAIMTRACE_OPENMAUSBOT_URL</code> and <code>CLAIMTRACE_OPENMAUSBOT_TOKEN</code> in this insurer's ClaimTrace server environment.</li>
+              <li>Install the official <code>openmausbot</code> CLI on that same private worker, then refresh this page.</li>
+            </ol>
+            <p className="ao-muted">The pairing token is stored server-side. It is never returned to this page or placed in a browser URL.</p>
+          </div>
+        </section>
+      ) : !status.connected ? (
+        <section className="ao-card omb-setup" data-testid="omb-unreachable">
+          <div className="omb-setup-icon"><Server size={22} aria-hidden="true" /></div>
+          <div>
+            <h2>OpenMausBot is configured but not connected</h2>
+            <p>{status.error ?? 'The private agent runtime did not answer the MCP health check.'}</p>
+            <p className="ao-muted">No simulated agents or browser actions are shown. Check the worker process, URL, paired token and outbound network path.</p>
+          </div>
+        </section>
+      ) : (
+        <>
+          <div className="omb-runtime-bar">
+            <span><ShieldCheck size={16} aria-hidden="true" /> Separate insurer workspace</span>
+            <span><Server size={15} aria-hidden="true" /> {status.workspace_host}</span>
+            <span><Bot size={15} aria-hidden="true" /> {status.bots_count ?? bots.length} bots</span>
+          </div>
+
+          <div className="omb-layout">
+            <aside className="omb-sidebar">
+              <div className="omb-side-head">
+                <h2>Your bots</h2>
+                <button type="button" className="ao-btn ghost" onClick={() => setBuilding((v) => !v)}><Plus size={14} aria-hidden="true" /> New bot</button>
+              </div>
+              {building && (
+                <form className="ao-card omb-builder" onSubmit={createBot}>
+                  <h3>Build a bot</h3>
+                  <label>Name<input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={80} required /></label>
+                  <label>Role title<input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={120} placeholder="Claims investigator" /></label>
+                  <label>Instructions<textarea value={newDescription} onChange={(e) => setNewDescription(e.target.value)} rows={4} maxLength={6000} placeholder="Describe the bot's responsibilities and working style." /></label>
+                  <div className="ao-actions">
+                    <button type="submit" className="ao-btn" disabled={creating || !newName.trim()}>{creating ? 'Creating…' : 'Create bot'}</button>
+                    <button type="button" className="ao-btn ghost" onClick={() => setBuilding(false)}>Cancel</button>
+                  </div>
+                </form>
+              )}
+              {bots.length === 0 ? <p className="ao-muted">No bots exist in this insurer workspace yet.</p> : (
+                <ul className="omb-bot-list">
+                  {bots.map((bot) => {
+                    const id = botIdOf(bot);
+                    return <li key={id}>
+                      <button type="button" className="omb-bot-choice" aria-pressed={selectedId === id} onClick={() => setSelectedId(id)}>
+                        <span className="omb-bot-avatar"><Bot size={17} aria-hidden="true" /></span>
+                        <span><strong>{bot.name ?? bot.title ?? 'Unnamed bot'}</strong><small>{bot.status ?? bot.active_task ?? 'Ready'}</small></span>
+                      </button>
+                    </li>;
+                  })}
+                </ul>
+              )}
+              <div className="omb-side-links">
+                <p>Automation and computer setup</p>
+                {workspaceUrl && <a href={workspaceUrl} target="_blank" rel="noopener noreferrer"><Workflow size={14} aria-hidden="true" /> Routines & scheduled work <ExternalLink size={12} aria-hidden="true" /></a>}
+                {workspaceUrl && <a href={workspaceUrl} target="_blank" rel="noopener noreferrer"><Globe size={14} aria-hidden="true" /> Live browser & computer <ExternalLink size={12} aria-hidden="true" /></a>}
+              </div>
+            </aside>
+
+            <main className="omb-chat">
+              <div className="omb-chat-head">
+                <div><h2>{selected?.name ?? selected?.title ?? 'Select a bot'}</h2><p>{selected?.description ?? 'This bot works inside the insurer-owned OpenMausBot runtime.'}</p></div>
+                <button type="button" className="ao-btn ghost" disabled={!selectedId || busy} onClick={() => void loadMessages()}><RefreshCw size={13} aria-hidden="true" /> Refresh chat</button>
+              </div>
+              <div className="omb-messages" data-testid="omb-messages" aria-live="polite">
+                {!selectedId ? <p className="ao-muted">Create a bot or select one from the list.</p>
+                  : messages.length === 0 ? <p className="ao-muted">No messages in this bot's conversation yet.</p>
+                  : messages.map((message, i) => (
+                    <article key={message.id ?? `${message.at ?? 'message'}-${i}`} className={messageRole(message) === 'you' ? 'omb-message is-you' : 'omb-message is-agent'}>
+                      <span>{messageRole(message) === 'you' ? 'You' : (message.sender ?? selected?.name ?? 'Agent')}</span>
+                      <p>{messageText(message)}</p>
+                    </article>
+                  ))}
+              </div>
+              <form className="omb-composer" onSubmit={send}>
+                <label htmlFor="omb-message">Give this bot a task</label>
+                <textarea id="omb-message" rows={3} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Describe the work. The task starts only when you press Run." />
+                <div className="omb-compose-foot">
+                  <span>Common ID, phone, email and bank-number patterns are masked before sending. Do not paste unnecessary personal data.</span>
+                  <button type="submit" className="ao-btn" disabled={!selectedId || !text.trim() || busy}><Send size={14} aria-hidden="true" />{busy ? 'Starting…' : 'Run task'}</button>
+                </div>
+              </form>
+            </main>
+          </div>
+
+          <div className="omb-governance-note">
+            <ShieldCheck size={16} aria-hidden="true" />
+            <p>ClaimTrace's claim rules, traffic lights, evidence records and insurer decisions do not depend on this runtime. OpenMausBot's computer, browser, connected-app grants and routines are governed in the insurer's own workspace. Do not give bots permission to pay, decline, send claimant messages or submit insurer forms. Keep all consequential steps under a named human's approval.</p>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
