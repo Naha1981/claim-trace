@@ -7,7 +7,6 @@ import './agentOps/agentOps.css';
 import type { RoleId } from '../lib/engine/types';
 import { ROLE_LABELS } from '../utils/format';
 import { AiOperationsView } from './AiOperationsView';
-import { BrowserAgentLab } from './BrowserAgentLab';
 import { useAgentOps } from './agentOps/useAgentOps';
 import { WorkforcePanel } from './agentOps/WorkforcePanel';
 import { AgentRoster } from './agentOps/AgentRoster';
@@ -122,7 +121,6 @@ export function AIAgentsView({
       )}
       {ov && area === 'research' && <ResearchEvidencePanel ov={ov} busy={busy} onNavigate={onNavigate} onRun={run} />}
       {ov && area === 'execution' && <ExecutionPanel ov={ov} onRun={run} />}
-      {area === 'execution' && !ov && error && <BrowserAgentLab />}
       {ov && area === 'approvals' && (
         <ApprovalsPanel ov={ov} busy={busy} post={post} ops={{ agentRuns, agentProposals, claims, activeRole, onNavigate }} />
       )}
