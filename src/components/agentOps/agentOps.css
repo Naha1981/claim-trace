@@ -233,3 +233,9 @@
 .omb-conversation-choice:disabled { opacity: .5; cursor: not-allowed; }
 .omb-conversation-choice span { overflow: hidden; font-size: var(--ct-text-xs); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .omb-conversation-choice small { color: var(--ct-muted); font-size: 10px; }
+
+.omb-model-builder { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--ct-rule); border-radius: var(--ct-radius); background: var(--ct-surface-muted); }
+.omb-model-builder strong { color: var(--ct-ink); font-size: var(--ct-text-sm); }
+.omb-model-builder p { margin: 3px 0 0; color: var(--ct-muted); font-size: var(--ct-text-xs); line-height: 1.45; }
+.omb-model-builder select { width: 100%; min-width: 0; min-height: var(--ct-control-h); padding: 7px 9px; border: 1px solid var(--ct-rule-strong); border-radius: var(--ct-radius); background: var(--ct-surface); color: var(--ct-ink); font: inherit; font-size: var(--ct-text-sm); }
+.omb-model-builder label { display: grid; gap: 4px; color: var(--ct-muted); font-size: var(--ct-text-xs); }
