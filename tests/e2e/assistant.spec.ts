@@ -6,7 +6,7 @@ import { test, expect, type Page, type Request } from '@playwright/test';
 const REGISTER = 'https://isystems.hpcsa.co.za/iregister/';
 
 async function openAssistant(page: Page) {
-  await page.goto('/ai-agents', { waitUntil: 'domcontentloaded' });
+  await page.goto('/ai-agents/assistant', { waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('assistant-panel')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('assistant-unavailable')).toHaveCount(0);
 }
@@ -100,7 +100,7 @@ test('build a bot from a template: draft, a different person publishes, then it 
   expect(publish.status()).toBe(200);
   await page.reload();
   await expect(page.locator(`[data-testid="ab-row-${bot.id}"]`)).toContainText('Published');
-  await page.goto('/ai-agents', { waitUntil: 'domcontentloaded' });
+  await page.goto('/ai-agents/assistant', { waitUntil: 'domcontentloaded' });
   await page.getByTestId('assistant-bot').selectOption({ label: name });
   await expect(page.getByTestId('assistant-task-draft_letter')).toBeDisabled();
   await page.getByTestId('assistant-task-check_claim').click();
@@ -118,7 +118,7 @@ test('stop all bots: one button, every bot refuses, the Assistant screen says so
     await expect(page.getByTestId('ab-all-stopped')).toHaveText('All bots are stopped.');
     const ask = await page.request.post('/api/assistant/ask', { headers: { origin: new URL(page.url()).origin }, data: { case_id: 'SYN-CLM-001', task: 'check_claim' } });
     expect(ask.status()).toBe(423);
-    await page.goto('/ai-agents', { waitUntil: 'domcontentloaded' });
+    await page.goto('/ai-agents/assistant', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('assistant-unavailable')).toHaveText('All bots are stopped by an administrator.');
     await expect(page.getByTestId('assistant-task-check_claim')).toBeDisabled();
     await page.goto('/ai-agents/assistant-bots', { waitUntil: 'domcontentloaded' });
