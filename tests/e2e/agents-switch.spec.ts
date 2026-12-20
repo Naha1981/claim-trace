@@ -12,6 +12,7 @@ test('switch off: agent tools disappear while Admin & Connections remains availa
   await expect(page.getByTestId('synthetic-pill')).toBeVisible({ timeout: 15_000 });
   await expect(rail(page).locator('[data-section="daily"]')).toBeVisible();
   await expect(rail(page).locator('[data-section="portfolio"]')).toBeVisible();
+  await expect(rail(page).locator('[data-section="recovery"]')).toBeVisible();
   await expect(rail(page).locator('[data-section="admin"]')).toBeVisible();
   await rail(page).locator('summary[title="Admin & Connections"]').click();
   await expect(rail(page).getByRole('button', { name: 'AI agents', exact: true })).toHaveCount(0);
