@@ -102,3 +102,56 @@
 .tri-drill-main small { display: block; font-size: 0.82rem; color: #475569; }
 .tri-drill-amount { font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
 .tri-drill-go { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; font-weight: 600; color: #1d4ed8; }
+
+
+/* Lawrence screen design: equal-weight, action-led triage cards. */
+.tri {
+  margin: 0 0 24px;
+  padding: 22px;
+  border: 1px solid var(--ct-rule);
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow-card);
+}
+.tri-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.tri-eyebrow { margin: 0 0 5px; color: var(--ct-green); font-size: var(--ct-text-xs); font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+.tri-h { margin: 0 0 5px; color: var(--ct-ink); font-size: var(--ct-text-xl); font-weight: 750; letter-spacing: -.025em; }
+.tri-sub { margin: 0; max-width: 74ch; color: var(--ct-muted); font-size: var(--ct-text-ui); line-height: 1.5; }
+.tri-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tri-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 205px;
+  padding: 16px;
+  border: 1px solid var(--ct-rule);
+  border-top: 4px solid var(--ct-muted);
+  border-left-width: 1px;
+  border-radius: var(--ct-radius-card);
+  background: var(--ct-surface);
+  color: var(--ct-ink);
+  text-decoration: none;
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.tri-tile:hover { border-color: var(--ct-rule-strong); box-shadow: var(--ct-shadow-2); transform: translateY(-1px); }
+.tri-tile:focus-visible, .tri-thin:focus-visible { outline: 3px solid var(--ct-accent); outline-offset: 3px; }
+.tri-k { display: flex; align-items: flex-start; gap: 8px; min-height: 38px; color: var(--ct-ink); font-size: var(--ct-text-ui); line-height: 1.35; letter-spacing: 0; }
+.tri-k svg { flex: 0 0 auto; margin-top: 1px; }
+.tri-state { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--ct-radius-pill); background: var(--ct-surface-muted); color: var(--ct-muted); font-size: var(--ct-text-xs); font-weight: 700; }
+.tri-n { margin-top: 2px; color: var(--ct-ink); font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.tri-money { color: var(--ct-ink); font-size: var(--ct-text-base); font-weight: 700; font-variant-numeric: tabular-nums; }
+.tri-msg { color: var(--ct-muted); font-size: var(--ct-text-sm); line-height: 1.4; }
+.tri-go { display: inline-flex; align-items: center; gap: 5px; margin-top: auto; padding-top: 8px; color: var(--ct-link); font-size: var(--ct-text-sm); font-weight: 700; }
+.tri-red { border-top-color: var(--ct-red); }
+.tri-red .tri-k svg, .tri-red .tri-state { color: var(--ct-red); }
+.tri-amber { border-top-color: var(--ct-amber); }
+.tri-amber .tri-k svg, .tri-amber .tri-state { color: var(--ct-amber); }
+.tri-green { border-top-color: var(--ct-green); }
+.tri-green .tri-k svg, .tri-green .tri-state { color: var(--ct-green); }
+.tri-not_assessed { border-top-style: dashed; }
+.tri-not_assessed .tri-k svg, .tri-not_assessed .tri-state { color: var(--ct-muted); }
+.tri-foot { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--ct-rule); }
+@media (max-width: 1100px) { .tri-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 639px) { .tri { padding: 16px; } .tri-grid { grid-template-columns: minmax(0, 1fr); } .tri-tile { min-height: 170px; } }
