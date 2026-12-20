@@ -51,7 +51,7 @@ test('OpenMausBot task dispatch stays locked until model and data-use approvals 
       start_run: true,
     });
     assert.equal(run.status, 423);
-    assert.match(run.body.error, /disabled until this insurer approves/i);
+    assert.match(run.body.error.message, /disabled until this insurer approves/i);
   } finally {
     if (originalTasks === undefined) delete process.env.CLAIMTRACE_OPENMAUSBOT_TASKS_ENABLED;
     else process.env.CLAIMTRACE_OPENMAUSBOT_TASKS_ENABLED = originalTasks;
