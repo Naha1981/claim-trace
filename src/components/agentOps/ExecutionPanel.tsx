@@ -3,7 +3,6 @@
 import React from 'react';
 import { QUEUES } from '../../lib/agent/taskContract';
 import { Chip, QUEUE_LABEL, when, type Overview } from './useAgentOps';
-import { BrowserAgentLab } from '../BrowserAgentLab';
 
 export function ExecutionPanel({ ov, onRun }: { ov: Overview; onRun: (agentId: string) => void }) {
   const jobs = ov.agents.filter((a) => a.agent_kind === 'scheduler');
@@ -34,7 +33,16 @@ export function ExecutionPanel({ ov, onRun }: { ov: Overview; onRun: (agentId: s
         </section>
       </div>
       <p className="ao-muted" style={{ margin: 0 }}>Last task update: {when(ov.tasks[0]?.updated_at ?? '')}</p>
-      <BrowserAgentLab />
+      <section className="ao-card" aria-label="Live browser and computer runtime">
+        <div className="ao-actions" style={{ justifyContent: 'space-between' }}>
+          <div>
+            <h3 style={{ margin: 0 }}>Live browser & computer</h3>
+            <p className="ao-sub" style={{ marginTop: 5 }}>Use the insurer-owned OpenMausBot runtime, its configured computer, browser and approved tools.</p>
+          </div>
+          <button type="button" className="ao-btn" onClick={() => window.location.assign('/ai-agents/openmausbot')}>Open connected runtime</button>
+        </div>
+        <p className="ao-muted" style={{ margin: '10px 0 0' }}>This panel does not imitate a browser or computer session. It shows live runtime details on the Connected runtime page.</p>
+      </section>
     </div>
   );
 }
