@@ -190,8 +190,8 @@ export const CaseWorkspaceView: React.FC<{
   const [selectedId, setSelectedId] = React.useState<string | null>(() => requestedClaimRef ?? claims[0]?.claim_id ?? null);
   React.useEffect(() => {
     if (requestedClaimRef && claims.some((item) => item.claim_id === requestedClaimRef)) setSelectedId(requestedClaimRef);
-    else if (!requestedClaimRef && !selectedId && claims[0]) setSelectedId(claims[0].claim_id);
-  }, [claims, requestedClaimRef, selectedId]);
+    else if (!requestedClaimRef && claims[0]) setSelectedId((current) => current ?? claims[0].claim_id);
+  }, [claims, requestedClaimRef]);
   const claim = selectedId ? claims.find((item) => item.claim_id === selectedId) : claims[0];
   const [tab, setTab] = React.useState<TabId>('overview');
   // Tabs opened for the claim on screen; cleared when another claim is picked.
