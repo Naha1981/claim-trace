@@ -112,7 +112,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   const current = highlight ? canonicalRoute(activeRoute) : ('' as ReturnType<typeof canonicalRoute>);
   const section = sectionFor(activeRoute);
   const page = highlight ? pageFor(activeRoute) : undefined;
-  // The AI agents switch hides only agent pages; core admin, user and connection settings remain available.
+  // The AI agents switch hides only agent pages; Admin & Connections is independently role-gated.
   const agentsMenu = useAgentsMenu();
   const AGENT_MENU_ROUTES = new Set(['/ai-agents', '/ai-agents/hub', '/ops', '/connected-agents']);
   const hiddenByAgentSwitch = (route: string) => agentsMenu === 'off' && AGENT_MENU_ROUTES.has(canonicalRoute(route));
