@@ -17,6 +17,8 @@ import { useCurrentTime } from '../lib/useCurrentTime';
 import { safeErrorText } from '../lib/friendlyError';
 import { CheckChip } from './RiskLight';
 import { useClaimRouting } from '../lib/routing/useClaimRouting';
+import { useDataMode } from '../lib/uiSettings';
+import { SampleTag, isSampleClaim } from './claims/SampleBookCard';
 import { ClaimRouteLight, ClaimRouteVerdict, RouteDetail, RoutingReviewList, rowLightAttr } from './routing/ClaimRouting';
 
 const PAGE = 50;
@@ -81,9 +83,10 @@ function priorityOf(remaining: number): { label: string; tone: string } {
   return { label: 'Normal', tone: 'bg-slate-800 text-slate-300 border-slate-600' };
 }
 
-export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: RoleId; onChanged?: () => void; decisions?: HumanDecisionRecord[] }> = ({ claims, activeRole, onChanged, decisions = [] }) => {
+export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: RoleId; onChanged?: () => void; onNavigate?: (route: string) => void; decisions?: HumanDecisionRecord[] }> = ({ claims, activeRole, onChanged, onNavigate, decisions = [] }) => {
   // SLA clocks run on the real time (refreshed every 30 s), never a fixed sample date.
   const nowIso = useCurrentTime();
+  const insurerData = useDataMode() === 'insurer';
   const routing = useClaimRouting();
   // Each claim's clock once, then sorted; the list shows PAGE rows at a time (a 7,000-claim book froze
   // this page for seconds when the sort recomputed clocks and every claim was drawn; 17 Dec 2026).
@@ -154,7 +157,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
           counsel_note: reason.trim(),
         }),
       });
-      setReceipt(`Decision recorded in this sample workspace${j.decision?.decision_id ? ` · receipt ${j.decision.decision_id}` : ''}. Never a claim approval or payout.`);
+      setReceipt(`Decision recorded${isSampleClaim(selected) ? ' in this sample workspace' : ''}${j.decision?.decision_id ? ` · receipt ${j.decision.decision_id}` : ''}. Never a claim approval or payout.`);
       onChanged?.();
     } catch (e) {
       setMessage(String(safeErrorText(e)));
@@ -167,7 +170,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
     <section aria-label="Needs Your OK" className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-semibold text-slate-100">Needs Your OK</h1>
-        <span className="inline-block rounded-full border border-slate-600 bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-300">SAMPLE</span>
+        {!insurerData && <span className="inline-block rounded-full border border-slate-600 bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-300">SYNTHETIC SAMPLE</span>}
         <span className="text-sm text-slate-400">{queue.length} waiting · ranked by deadline, then rands</span>
       </div>
 
@@ -200,6 +203,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
                 <p className="text-[13px] text-slate-400 mt-1">
                   {reasonInfo(c).label} · {age}d old
                 </p>
+                {isSampleClaim(c) && <SampleTag />}
               </button>
             );
           })}
@@ -245,7 +249,16 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
           </div>
           <div>
             <p className="text-sm font-semibold text-slate-100">Source support</p>
-            <p className="text-[13px] text-slate-400 mt-1">Sample claim record {selected.claim_id} · policy ref {selected.policy_ref}. Original documents live in Evidence; a lead is not a finding.</p>
+            <p className="text-[13px] text-slate-400 mt-1">{isSampleClaim(selected) ? 'Synthetic sample claim' : 'Claim record'} {selected.claim_id} · policy ref {selected.policy_ref}. Review source documents before recording a decision; a lead is not a finding.</p>
+            <div className="flex flex-wrap gap-2 mt-3">
+              <button type="button" className="rounded-md border border-emerald-700 px-3 py-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800" onClick={() => onNavigate ? onNavigate(`/claim-report?claim=${encodeURIComponent(selected.claim_id)}`) : window.location.assign(`/claim-report?claim=${encodeURIComponent(selected.claim_id)}`)}>
+                Open evidence report
+              </button>
+              <button type="button" className="rounded-md border border-slate-600 px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800" onClick={() => onNavigate ? onNavigate(`/vault?claim=${encodeURIComponent(selected.claim_id)}`) : window.location.assign(`/vault?claim=${encodeURIComponent(selected.claim_id)}`)}>
+                Open this claim’s sealed evidence
+              </button>
+            </div>
+            <p className="text-xs text-slate-500 mt-2">Open and inspect the original source material before attesting to the inspection sequence.</p>
           </div>
         </div>
 
