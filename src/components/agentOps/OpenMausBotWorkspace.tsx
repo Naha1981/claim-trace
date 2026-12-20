@@ -15,6 +15,7 @@ interface ModelInstance {
 interface RuntimeStatus {
   configured: boolean;
   connected: boolean;
+  tasks_enabled: boolean;
   workspace_host: string | null;
   workspace_url: string | null;
   runtime: string | null;
@@ -284,7 +285,7 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
   const send = async (event: React.FormEvent) => {
     event.preventDefault();
     const prompt = text.trim();
-    if (!selectedId || !prompt || busy) return;
+    if (!selectedId || !prompt || busy || !status?.tasks_enabled) return;
     setBusy(true); setError(''); setNotice('');
     try {
       const result = await api<{
@@ -403,6 +404,12 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
         </section>
       ) : (
         <>
+          {!status.tasks_enabled && (
+            <div className="omb-policy-lock" role="status" data-testid="omb-policy-lock">
+              <ShieldCheck size={17} aria-hidden="true" />
+              <p><strong>Agent execution is locked for this insurer.</strong> An administrator must approve the model provider, processing location and data-use path, then set the two task-approval server flags. Bot setup and ClaimTrace's deterministic claims processing remain available.</p>
+            </div>
+          )}
           <div className="omb-runtime-bar">
             <span><ShieldCheck size={16} aria-hidden="true" /> Separate insurer workspace</span>
             <span><Server size={15} aria-hidden="true" /> {status.workspace_host}</span>
@@ -482,7 +489,7 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
                 <div className="omb-conversations" data-testid="omb-conversations">
                   <div className="omb-conversations-head">
                     <h3>Chats</h3>
-                    <button type="button" className="omb-new-conversation" data-testid="omb-new-conversation" onClick={() => void createConversation()} disabled={creatingChat || busy}>
+                    <button type="button" className="omb-new-conversation" data-testid="omb-new-conversation" onClick={() => void createConversation()} disabled={creatingChat || busy || !status.tasks_enabled}>
                       <Plus size={13} aria-hidden="true" /> {creatingChat ? 'Creating…' : 'New chat'}
                     </button>
                   </div>
@@ -529,10 +536,10 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
               </div>
               <form className="omb-composer" onSubmit={send}>
                 <label htmlFor="omb-message">Give this bot a task</label>
-                <textarea id="omb-message" rows={3} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Describe the work. The task starts only when you press Run." />
+                <textarea id="omb-message" rows={3} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} disabled={!status.tasks_enabled} placeholder={status.tasks_enabled ? 'Describe the work. The task starts only when you press Run.' : 'Agent execution is locked pending insurer model/data approval.'} />
                 <div className="omb-compose-foot">
                   <span>Common ID, phone, email and bank-number patterns are masked before sending. Do not paste unnecessary personal data.</span>
-                  <button type="submit" className="ao-btn" disabled={!selectedId || !text.trim() || busy}><Send size={14} aria-hidden="true" />{busy ? 'Starting…' : 'Run task'}</button>
+                  <button type="submit" className="ao-btn" disabled={!selectedId || !text.trim() || busy || !status.tasks_enabled}><Send size={14} aria-hidden="true" />{busy ? 'Starting…' : 'Run task'}</button>
                 </div>
               </form>
             </main>
