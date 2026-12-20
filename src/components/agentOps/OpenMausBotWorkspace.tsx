@@ -303,7 +303,11 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
 
             <main className="omb-chat">
               <div className="omb-chat-head">
-                <div><h2>{selected?.name ?? selected?.title ?? 'Select a bot'}</h2><p>{selected?.description ?? 'This bot works inside the insurer-owned OpenMausBot runtime.'}</p></div>
+                <div>
+                  <h2>{selected?.name ?? selected?.title ?? 'Select a bot'}</h2>
+                  <p>{selected?.description ?? 'This bot works inside the insurer-owned OpenMausBot runtime.'}</p>
+                  {runState && <span className="omb-run-state" data-testid="omb-run-state">Latest task: {runState}</span>}
+                </div>
                 <button type="button" className="ao-btn ghost" disabled={!selectedId || busy} onClick={() => void loadMessages()}><RefreshCw size={13} aria-hidden="true" /> Refresh chat</button>
               </div>
               <div className="omb-messages" data-testid="omb-messages" aria-live="polite">
