@@ -186,13 +186,13 @@ export const CaseWorkspaceView: React.FC<{
 }> = ({ claims, decisions, auditLog, evidenceItems, activeRole, onNavigate }) => {
   const insurerData = useDataMode() === 'insurer';
   const referenceNowIso = useCurrentTime();
-  const [selectedId, setSelectedId] = React.useState<string | null>(() => { const requested = new URLSearchParams(window.location.search).get('claim'); return claims.find(item => item.claim_id === requested)?.claim_id ?? claims[0]?.claim_id ?? null; });
+  const [requestedClaimRef] = React.useState<string | null>(() => new URLSearchParams(window.location.search).get('claim'));
+  const [selectedId, setSelectedId] = React.useState<string | null>(() => requestedClaimRef ?? claims[0]?.claim_id ?? null);
   React.useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get('claim');
-    if (requested && claims.some((item) => item.claim_id === requested)) setSelectedId(requested);
-    else if (!selectedId && claims[0]) setSelectedId(claims[0].claim_id);
-  }, [claims, selectedId]);
-  const claim = claims.find((c) => c.claim_id === selectedId) ?? claims[0];
+    if (requestedClaimRef && claims.some((item) => item.claim_id === requestedClaimRef)) setSelectedId(requestedClaimRef);
+    else if (!requestedClaimRef && !selectedId && claims[0]) setSelectedId(claims[0].claim_id);
+  }, [claims, requestedClaimRef, selectedId]);
+  const claim = selectedId ? claims.find((item) => item.claim_id === selectedId) : claims[0];
   const [tab, setTab] = React.useState<TabId>('overview');
   // Tabs opened for the claim on screen; cleared when another claim is picked.
   const [opened, setOpened] = React.useState<{ claim: string | null; tabs: Set<TabId> }>({ claim: null, tabs: new Set() });
@@ -244,8 +244,8 @@ export const CaseWorkspaceView: React.FC<{
     return (
       <section className="rounded-xl border border-slate-700 bg-slate-900 p-6">
         <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Case workspace</p>
-        <h1 className="text-2xl font-semibold text-slate-100 mt-2">No sample cases</h1>
-        <p className="text-sm text-slate-300 mt-2">No sample claims are loaded in this workspace.</p>
+        <h1 className="text-2xl font-semibold text-slate-100 mt-2">{requestedClaimRef ? 'Claim not available' : 'No sample cases'}</h1>
+        <p className="text-sm text-slate-300 mt-2">{requestedClaimRef ? `Claim ${requestedClaimRef} is not available in this workspace or you do not have access to it. No other claim has been opened.` : 'No sample claims are loaded in this workspace.'}</p>
       </section>
     );
   }
