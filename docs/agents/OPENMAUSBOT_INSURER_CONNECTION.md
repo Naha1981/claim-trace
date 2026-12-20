@@ -52,8 +52,10 @@ Required ClaimTrace server environment:
 | `CLAIMTRACE_OPENMAUSBOT_MCP_COMMAND` | Optional CLI executable path; defaults to `openmausbot` |
 | `CLAIMTRACE_OPENMAUSBOT_MCP_TIMEOUT_MS` | Optional timeout, 1,000–120,000 ms; defaults to 45,000 |
 | `CLAIMTRACE_OPENMAUSBOT_ALLOW_PRIVATE_HTTP` | Set to `true` only for an intentionally private LAN/loopback endpoint; HTTPS is preferred |
+| `CLAIMTRACE_OPENMAUSBOT_TASKS_ENABLED` | Must be explicitly set to `true` before ClaimTrace can dispatch bot tasks; defaults off |
+| `CLAIMTRACE_OPENMAUSBOT_MODEL_POLICY_APPROVED` | Must be explicitly set to `true` only after the insurer approves model provider, processing location and data-use path; defaults off |
 
-Restart the ClaimTrace server after changing secret configuration. In ClaimTrace, open **AI agents → My agents → Connected runtime** and use **Refresh**. The status reads the real OpenMausBot health and bot-list tools; it does not generate placeholder bot records.
+Restart the ClaimTrace server after changing secret configuration. Task dispatch remains locked unless both `CLAIMTRACE_OPENMAUSBOT_TASKS_ENABLED=true` and `CLAIMTRACE_OPENMAUSBOT_MODEL_POLICY_APPROVED=true` are present. Set the second flag only after the insurer has verified that the selected model provider, processing location, retention and data-use terms are approved for the intended data. This flag is an administrator attestation; it is not an automated residency certification. In ClaimTrace, open **AI agents → My agents → Connected runtime** and use **Refresh**. The status reads the real OpenMausBot health, bot list and model catalogue; it does not generate placeholder bot records.
 
 ## What ClaimTrace currently calls
 
