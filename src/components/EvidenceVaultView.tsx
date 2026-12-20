@@ -1,4 +1,5 @@
 import { displayEvidenceTag, isSimulatedSource } from '../lib/engine/evidenceDisplay';
+import { useDataMode } from '../lib/uiSettings';
 import { InfoNote } from './Note';
 import {useQueueView, QueueControls} from './QueueControls';
 import React from 'react';
@@ -40,6 +41,11 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   allowedClaimRefs,
   claimRef,
 }) => {
+  const insurerData = useDataMode() === 'insurer';
+  const sourceItems = React.useMemo(
+    () => insurerData ? items.filter((item) => !isSimulatedSource(item.source_adapter)) : items,
+    [items, insurerData],
+  );
   const [caseFilter, setCaseFilter] = React.useState(claimRef || 'ALL');
   const [caseRef, setCaseRef] = React.useState(claimRef || '');
   React.useEffect(() => {
@@ -85,17 +91,17 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   const [busy, setBusy] = React.useState(false);
 
   const uniqueCases = React.useMemo(() => {
-    const s = new Set(items.map((i) => i.case_ref));
+    const s = new Set(sourceItems.map((i) => i.case_ref));
     return ['ALL', ...Array.from(new Set([...s, ...(claimRef ? [claimRef] : [])]))];
-  }, [items, claimRef]);
+  }, [sourceItems, claimRef]);
 
   const visibleItems = React.useMemo(() => {
     const filtered =
       caseFilter === 'ALL'
-        ? items
-        : items.filter((i) => i.case_ref === caseFilter);
+        ? sourceItems
+        : sourceItems.filter((i) => i.case_ref === caseFilter);
     return [...filtered].reverse();
-  }, [items, caseFilter]);
+  }, [sourceItems, caseFilter]);
 
   const evidenceQueue=useQueueView('vault',visibleItems,{filters:{caseFilter},onRestore:f=>setCaseFilter(f.caseFilter||'ALL')});
   async function handleRunVerify() {
@@ -216,7 +222,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
             <ShieldCheck className="w-3.5 h-3.5" />
             Run Tamper Check
           </button>
-          {!tamperSimulated ? (
+          {!insurerData && (!tamperSimulated ? (
             <button
               type="button"
               disabled={busy}
@@ -236,10 +242,13 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
               <RotateCcw className="w-3.5 h-3.5" />
               Restore Valid Chain
             </button>
-          )}
+          ))}
         </div>
       </div>
 
+      {insurerData && sourceItems.length !== items.length && (
+        <p className="text-xs text-slate-400" role="note">Sample and simulated evidence items are hidden in this organisation workspace.</p>
+      )}
       {actionError && <p role="alert" data-testid="vault-action-error" className="text-sm text-amber-200 px-1">{actionError}</p>}
 
       {/* Live Hash Chain Verification Status Banner */}
