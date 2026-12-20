@@ -82,6 +82,7 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
   const [notice, setNotice] = React.useState('');
+  const [runState, setRunState] = React.useState('');
 
   const selected = bots.find((bot) => botIdOf(bot) === selectedId) ?? null;
 
@@ -156,13 +157,45 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
     if (!selectedId || !prompt || busy) return;
     setBusy(true); setError(''); setNotice('');
     try {
-      const result = await api<{ note?: string; redacted_field_count?: number }>(`/bots/${encodeURIComponent(selectedId)}/messages`, activeRole, {
+      const result = await api<{
+        note?: string;
+        redacted_field_count?: number;
+        receipt?: { taskId?: string; queued?: boolean; messageId?: string };
+      }>(`/bots/${encodeURIComponent(selectedId)}/messages`, activeRole, {
         method: 'POST',
         body: JSON.stringify({ text: prompt, start_run: true }),
       });
       setText('');
       const redacted = result.redacted_field_count ?? 0;
-      setNotice(result.note ?? `Task sent to ${selected?.name ?? 'the selected bot'}.${redacted ? ` Masked ${redacted} identifier field(s).` : ''}`);
+      const taskId = typeof result.receipt?.taskId === 'string' ? result.receipt.taskId : '';
+      let summary = result.note ?? `Task sent to ${selected?.name ?? 'the selected bot'}.`;
+      if (redacted) summary += ` Masked ${redacted} identifier field(s) before dispatch.`;
+      if (result.receipt?.queued) summary += ' It is queued behind the bot’s current task.';
+      if (taskId) {
+        try {
+          const waited = await api<{ result?: unknown }>(`/bots/${encodeURIComponent(selectedId)}/wait?task_id=${encodeURIComponent(taskId)}&timeout_seconds=15`, activeRole);
+          const state = waited.result && typeof waited.result === 'object' ? waited.result as Record<string, unknown> : {};
+          const finalState = String(state.state ?? state.status ?? 'running');
+          setRunState(finalState);
+          const labels: Record<string, string> = {
+            completed: 'Bot task completed.',
+            'needs-input': 'The bot needs a person to provide input or approve its next step in the insurer workspace.',
+            failed: 'The bot task failed. Check the insurer workspace for its detailed run record.',
+            stalled: 'The bot stopped responding. Check the insurer workspace before retrying.',
+            'timed-out': 'The task is still running or waiting. Its work has not been assumed complete.',
+            running: 'The task is still running.',
+            settled: 'The bot turn has settled. Review its latest response.',
+          };
+          summary += ` ${labels[finalState] ?? `Task state: ${finalState}.`}`;
+        } catch {
+          setRunState('unknown');
+          summary += ' The task was dispatched, but its live status could not be refreshed. Open the insurer workspace to check it.';
+        }
+      } else {
+        setRunState('unknown');
+        summary += ' The bot did not return a task reference; check its live workspace for status.';
+      }
+      setNotice(summary);
       await loadMessages();
     } catch (e) {
       setError((e as Error).message);
