@@ -50,7 +50,7 @@ export function ClaimReportView({ claimRef, onNavigate }: { claimRef: string; on
   if (!detail) {
     return (
       <div className="cr">
-        <a className="cr-back" href="/claims" onClick={back}><ArrowLeft size={15} aria-hidden="true" />Back to the claims queue</a>
+        <a className="cr-back" href="/" onClick={back}><ArrowLeft size={15} aria-hidden="true" />Back to traffic-light triage</a>
         <p className="cr-sub" role="status">Loading the evidence report for {claimRef || 'this claim'}…</p>
       </div>
     );
