@@ -21,6 +21,7 @@ import { routeFromSearch, claimsHref } from '../lib/routing/triage';
 import { RouteDetail, ClaimRoutingPanel, RoutingReviewList } from './routing/ClaimRouting';
 import { useDataMode } from '../lib/uiSettings';
 import { SampleBookCard, SampleTag, isSampleClaim } from './claims/SampleBookCard';
+import { ClaimsByLight } from './triage/ClaimsByLight';
 
 interface ClaimsPreviewViewProps {
   claims: ClaimPreviewRecord[];
@@ -131,22 +132,27 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
     { id: 'notice', label: 'Delay notice' },
   ] as const;
 
+  // A light was tapped: this screen is that light's claims and one way back, and
+  // nothing else. The tiles, the counters and the sample strip belong to the
+  // dashboard, not to the list they opened.
+  if (lightFilter) {
+    return (
+      <ClaimsByLight
+        light={lightFilter}
+        rows={shownClaims}
+        loading={routeRead.loading && !routeRead.data}
+        error={routeRead.error ?? ''}
+        onNavigate={go}
+      />
+    );
+  }
+
   return (
     <div className="ct-claims space-y-5">
       {routing.data && <LightStrip counts={lights} label="Claims by route" active={lightFilter} onPick={(l) => go(claimsHref(lightFilter === l ? null : l))} />}
       {routing.error && <p className="pq-bad" role="alert" data-testid="routing-error">{routing.error}</p>}
       {routing.notForRole && <p className="ct-sub" role="status" data-testid="routing-not-for-role">{routing.notForRole}</p>}
       {routing.signInNeeded && <p className="ct-sub" role="status" data-testid="routing-sign-in">{routing.signInNeeded}</p>}
-      {lightFilter && (
-        <p className="ct-sub" role="status" data-testid="light-filter-note">
-          {routeRead.error
-            ? <span className="pq-bad" role="alert">{routeRead.error}</span>
-            : routeRead.loading || !routeRead.data
-              ? `Loading the ${ROUTE_DISPLAY[lightFilter].label} claims from the server…`
-              : <>Showing the {shownClaims.length} claim{shownClaims.length === 1 ? '' : 's'} the server puts on {ROUTE_DISPLAY[lightFilter].label} ({ROUTE_DISPLAY[lightFilter].message.toLowerCase()}).{' '}</>}
-          <a className="ct-link-strong" href="/claims" onClick={(e) => { e.preventDefault(); go('/claims'); }}>Show every claim</a>
-        </p>
-      )}
 
       {claims.length === 0 && (
         // A new organisation starts with an empty book of its own: say so and offer the next step,
