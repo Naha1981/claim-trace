@@ -83,12 +83,17 @@ export function ClaimsByLight({ light, rows, loading, error, onNavigate }: Props
               ? 'Verification status unavailable'
               : route.completeness === 'not_fully_assessed'
                 ? 'Verification incomplete'
-                : 'Required checks complete';
-            const workflowText = review?.kind === 'red_pre_payout'
+                : 'Assessment complete';
+            const workflowText = route?.review_kind === 'red_pre_payout'
               ? 'Pre-payout review'
-              : review?.kind === 'amber_post_payment'
+              : route?.review_kind === 'amber_post_payment'
                 ? 'Post-payment lead'
-                : 'Human review';
+                : light === 'green'
+                  ? 'Normal process'
+                  : light === 'not_assessed'
+                    ? 'Verification needed'
+                    : 'Review route';
+
             const href = `/claim-report?claim=${encodeURIComponent(c.claim_id)}`;
             return (
               <li key={c.claim_id}>
@@ -106,8 +111,8 @@ export function ClaimsByLight({ light, rows, loading, error, onNavigate }: Props
                   <span className="tri-queue-amount"><small>Claim value</small><strong>{formatZar(c.claim_amount)}</strong></span>
                   <span className="tri-queue-sla">
                     <small>SLA / deadline</small>
-                    <strong>{review ? formatDate(review.deadline_at) : 'No review deadline'}</strong>
-                    <small>{review?.owner ? `Owner: ${review.owner}` : 'Owner not assigned'}</small>
+                    <strong>{review ? formatDate(review.deadline_at) : 'No active review deadline'}</strong>
+                    <small>{review?.owner ? `Owner: ${review.owner}` : 'No owner assigned'}</small>
                   </span>
                   <span className="tri-drill-go">Open evidence report <ArrowRight size={14} aria-hidden="true" /></span>
                 </a>
