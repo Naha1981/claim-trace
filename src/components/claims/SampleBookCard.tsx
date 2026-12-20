@@ -49,14 +49,6 @@ export function SampleBookCard({ activeRole, sampleCount, onChanged, onNavigate,
         <span className="sb-k"><FlaskConical size={16} aria-hidden="true" />Sample data</span>
         {compact && <span className="sb-count">{sampleCount} sample claim{sampleCount === 1 ? '' : 's'} in this workspace</span>}
       </header>
-      {compact ? (
-        <p className="sb-text">These are fictional sample claims, marked SAMPLE-. They are not your book. Remove them before you import your own file.</p>
-      ) : (
-        <p className="sb-text">
-          Twelve fictional claims, each marked SAMPLE-, so you can see how a claim gets its light before you import your own file.
-          Three land on red, three on amber, three on green and three on not fully assessed. Nothing here is a real person or a real claim, and it is visible only inside your organisation.
-        </p>
-      )}
       <div className="sb-actions">
         {sampleCount === 0 ? (
           <button type="button" className="ct-btn ct-btn-primary" onClick={() => call('POST')} disabled={busy !== null} data-testid="load-sample-book">
