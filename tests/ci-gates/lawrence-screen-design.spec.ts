@@ -96,7 +96,7 @@ test('evidence uploads and manual vault entries remain bound to a valid claim', 
   assert.match(vault, /lockedCaseRef=\{claimRef \|\| undefined\}/);
   assert.match(vault, /disabled=\{Boolean\(claimRef\)\}/);
   assert.doesNotMatch(vault, /SYN-RC-004/);
-  assert.match(ingestion, /suggestedRef\.toLowerCase\(\) !== lockedCaseRef/);
+  assert.match(ingestion, /suggestedRef\.toLowerCase\(\)\s*!==\s*lockedCaseRef\.trim\(\)\.toLowerCase\(\)/);
   assert.match(ingestion, /has not been staged or sealed/);
   assert.match(ingestion, /allowedCaseRefs\.includes\(caseRef\.trim\(\)\)/);
   assert.match(review, /\/vault\?claim=\$\{encodeURIComponent\(selected\.claim_id\)\}/);
