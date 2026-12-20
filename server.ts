@@ -1649,6 +1649,15 @@ async function startServer() {
     // re-checked about 150 files). The app shell is never cached, so a deploy is picked up at once.
     const HASHED_ASSET=/[\\/]assets[\\/][^\\/]+-[A-Za-z0-9_-]{8}\.(?:js|mjs|css|wasm|woff2?|png|jpe?g|svg|webp|json|map)$/;
     app.use(express.static(distDir,{index:false,setHeaders:(res,fp)=>{if(HASHED_ASSET.test(fp))res.setHeader('Cache-Control','public, max-age=31536000, immutable');else if(/[\\/](voice-models|vendor)[\\/]/.test(fp))res.setHeader('Cache-Control','public, max-age=604800');}}));
+    // A stale shell can request a content-hashed file from the previous deploy. Never
+    // answer a missing built asset with index.html: browsers reject HTML as a module.
+    app.use((req, res, next) => {
+      if (!req.path.startsWith('/assets/') && !req.path.startsWith('/voice-models/') && !req.path.startsWith('/vendor/')) return next();
+      res.status(404);
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.send('Not found');
+    });
     app.get('*', (_req, res) => {
       res.setHeader('Cache-Control','no-store');
       res.sendFile(path.join(distDir, 'index.html'));

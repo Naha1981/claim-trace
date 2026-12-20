@@ -32,48 +32,76 @@
       @media (prefers-reduced-motion:reduce){.ct-boot-bar span{animation:none;width:100%}}
     </style>
     <script>
-      /* Wake watchdog: after a quiet spell the host can answer 502 for a few seconds.
-         If one of our own scripts or stylesheets fails to load, reload with growing gaps (bounded, never a loop). */
+      /* Wake watchdog: recover from a deploy that serves a stale shell or a sleeping host.
+         Only our own app resources count. React owns the page as soon as it mounts. */
       (function(){
-        var KEY='claimtrace-boot-retries',GAPS=[1500,4000,8000,12000,16000],SAY_AFTER=10000;
-        function retry(){
+        var KEY='claimtrace-boot-retries',START_KEY='claimtrace-boot-started',GAPS=[1500,4000,8000,12000,16000],GIVE_UP_AFTER=20000;
+        var pageFailureRecorded=false,healthStarted=false,fatalScheduled=false,fatalShown=false;
+        function mounted(){var r=document.getElementById('root');if(!r)return false;for(var k in r)if(k.indexOf('__reactContainer')===0)return true;return false}
+        function freshUrl(version){
+          var u=new URL(location.href);
+          u.searchParams.set('v',String(version===undefined||version===null?Date.now():version));
+          return u.toString();
+        }
+        function navigateFresh(version,allowAfterFatal){if(!mounted()&&(!fatalShown||allowAfterFatal))location.replace(freshUrl(version));}
+        function checkBuildOnce(){
+          if(healthStarted)return;
+          healthStarted=true;
           try{
-            var now=Date.now(),hits=JSON.parse(sessionStorage.getItem(KEY)||'[]').filter(function(t){return now-t<180000});
-            if(hits.length>=GAPS.length){giveUp();return;}
-            var gap=GAPS[hits.length];hits.push(now);sessionStorage.setItem(KEY,JSON.stringify(hits));
-            var m=document.getElementById('ct-boot-msg');if(m)m.textContent='Waking the server. Trying again in '+Math.ceil(gap/1000)+' seconds.';
-            setTimeout(function(){location.reload()},gap);
-            /* Honest message about 10 seconds after the first failure, however many tries that took;
-               the reloads above keep going underneath and the app replaces the message if one works. */
-            var due=hits[0]+SAY_AFTER-now;if(due<=0)giveUp();else if(due<gap)setTimeout(giveUp,due);
+            fetch('/api/health',{cache:'no-store'}).then(function(r){if(!r||!r.ok)return null;return r.json()}).then(function(j){
+              if(mounted()||!j||!j.build_id)return;
+              var tag=document.querySelector('script[type="module"][src*="/assets/index-"]');
+              var src=tag&&(tag.getAttribute('src')||tag.src);
+              var marker='/assets/index-',at=src?src.indexOf(marker):-1,hash=at<0?'':src.slice(at+marker.length).split('.js')[0].split('?')[0].split('#')[0];
+              if(!hash||!/^[A-Za-z0-9_-]+$/.test(hash)||hash===String(j.build_id))return;
+              var current=new URL(location.href);
+              if(current.searchParams.get('v')===String(j.build_id))return;
+              navigateFresh(String(j.build_id),true);
+            }).catch(function(){});
           }catch(e){}
         }
-        /* About 10 seconds in (or after the last try), never leave a frozen splash: say so, and offer a plain reload link.
-           Plain DOM only (the app's own retry button needs React, which is what did not load).
-           Covers both first paints: the static block below (data-ct-static-boot) and the copy the
-           server renders in its place on /, /claims and the other main addresses. Never touches the
-           page once React has mounted (React marks #root with a __reactContainer key).
-           The listener is added here, not as an onclick attribute, which the security policy blocks. */
-        function mounted(){var r=document.getElementById('root');if(!r)return false;for(var k in r)if(k.indexOf('__reactContainer')===0)return true;return false}
         function giveUp(){
           try{
-            if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',giveUp);return;}
+            if(mounted())return;
+            if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',giveUp,{once:true});return;}
             var root=document.getElementById('root');
             var box=root&&!mounted()&&(root.querySelector('[data-ct-static-boot]')||root.querySelector('.ct-boot'));
-            if(!box)return; /* re-applied on every call: a later countdown must not hide the message */
+            if(!box)return;
+            fatalShown=true;
             box.setAttribute('data-ct-boot-failed','1');
             var bar=box.querySelector('.ct-boot-bar');if(bar)bar.parentNode.removeChild(bar);
             var m=box.querySelector('.ct-boot-msg');if(!m)return;
             m.textContent='ClaimTrace did not finish loading. ';
-            var a=document.createElement('a');a.href=location.href;a.textContent='Reload';
-            a.addEventListener('click',function(e){e.preventDefault();location.reload()});
+            var a=document.createElement('a');a.href=freshUrl(Date.now());a.textContent='Reload';
+            a.addEventListener('click',function(e){e.preventDefault();navigateFresh(Date.now(),true)});
             m.appendChild(a);
           }catch(e){}
         }
-        /* Only the app's own files: a blocked third-party script (Google sign-in, maps) must never reload the page. */
+        function retry(){
+          if(mounted()||pageFailureRecorded)return;
+          pageFailureRecorded=true;
+          try{
+            var now=Date.now(),hits=JSON.parse(sessionStorage.getItem(KEY)||'[]').filter(function(t){return now-t<180000});
+            var started=Number(sessionStorage.getItem(START_KEY))||hits[0]||now;
+            if(!hits.length){started=now;sessionStorage.setItem(START_KEY,String(started));}
+            if(hits.length>=GAPS.length){giveUp();return;}
+            var gap=GAPS[hits.length];hits.push(now);sessionStorage.setItem(KEY,JSON.stringify(hits));
+            var m=document.getElementById('ct-boot-msg');
+            if(m)m.textContent='Waking the server. Trying again in '+Math.ceil(gap/1000)+' seconds.';
+            setTimeout(function(){navigateFresh(Date.now())},gap);
+            var due=started+GIVE_UP_AFTER-now;
+            if(due<=0)giveUp();
+            else if(!fatalScheduled){fatalScheduled=true;setTimeout(function(){fatalScheduled=false;if(!mounted()&&Date.now()-started>=GIVE_UP_AFTER)giveUp()},due);}
+            checkBuildOnce();
+          }catch(e){}
+        }
+        /* Third-party failures (Google sign-in, maps, etc.) must never reload the workspace. */
         function own(u){try{return new URL(u,location.href).origin===location.origin}catch(e){return false}}
-        window.addEventListener('error',function(e){var t=e.target;if(t&&((t.tagName==='SCRIPT'&&own(t.src))||(t.tagName==='LINK'&&(t.rel==='stylesheet'||t.rel==='modulepreload')&&own(t.href))))retry();},true);
-        window.addEventListener('load',function(){setTimeout(function(){try{if(mounted())sessionStorage.removeItem(KEY)}catch(e){}},20000)});
+        window.addEventListener('error',function(e){
+          var t=e.target;
+          if(t&&((t.tagName==='SCRIPT'&&own(t.src))||(t.tagName==='LINK'&&(t.rel==='stylesheet'||t.rel==='modulepreload')&&own(t.href))))retry();
+        },true);
+        window.addEventListener('load',function(){setTimeout(function(){try{if(mounted()){sessionStorage.removeItem(KEY);sessionStorage.removeItem(START_KEY)}}catch(e){}},20000)});
       })();
     </script>
   </head>
