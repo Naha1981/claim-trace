@@ -10,7 +10,7 @@ test('Daily Triage keeps four server-derived action buckets and the existing rou
   for (const label of ['Urgent pre-payout review', 'Post-pay leads', 'Normal claims process', 'Verification needed']) {
     assert.ok(tiles.includes(label), `missing triage action bucket: ${label}`);
   }
-  assert.match(tiles, /TILE_ORDER\.map/);
+  assert.match(tiles, /ACTION_ORDER\.map/);
   assert.match(tiles, /href={t\.href}/);
   assert.match(tiles, /data-testid={\x60triage-count-\$\{light\}\x60}/);
   assert.match(model, /metrics\.counts/);
@@ -46,6 +46,14 @@ test('case workspace presents four work areas without deleting its ten underlyin
   assert.match(styles, /grid-template-columns:\s*minmax\(0,\s*7fr\)\s+minmax\(270px,\s*3fr\)/);
   assert.match(styles, /\.cw-decision-rail\s*\{[\s\S]*?position:\s*sticky/);
   assert.match(styles, /@media \(max-width:\s*1100px\)/);
+  assert.match(screen, /cw-subsection-picker/);
+  assert.doesNotMatch(screen, /cw-subtabs/);
+  assert.match(screen, /Assigned owner/);
+  assert.match(screen, /useClaimRouting/);
+  assert.match(screen, /state: 'Not checked'/);
+  assert.match(screen, /sampleOnly/);
+  assert.match(screen, /Estimated policy inception/);
+  assert.doesNotMatch(screen, /2026-11-25/);
 });
 
 test('a selected claim remains anchored from triage through the report and human-review screens', () => {
