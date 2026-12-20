@@ -26,7 +26,15 @@ async function mount(){
 // Renew an expired organisation sign-in before the first load, then keep it alive (no hourly sign-out).
 await resumeSession();
 startSessionKeeper();
-try { await fetch('/api/workspace',{headers:authHeader()}); } catch { /* Prepared field shell must still mount offline; API data is never cached. */ }
+const warmup = new AbortController();
+const warmupTimer = window.setTimeout(() => warmup.abort(), 10_000);
+try {
+  await fetch('/api/workspace', { headers: authHeader(), signal: warmup.signal });
+} catch {
+  /* This request only wakes the host. App's /api/state retry ladder loads real workspace data. */
+} finally {
+  window.clearTimeout(warmupTimer);
+}
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
     {location.pathname.startsWith('/review')?<React.Suspense fallback={null}><WorkspaceNotice/><PublicReview module={location.pathname.split('/')[2]||'workforce'}/></React.Suspense>:<App/>}
