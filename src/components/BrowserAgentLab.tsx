@@ -100,8 +100,8 @@ export function BrowserAgentLab() {
     <div className="space-y-4 mt-4" data-testid="browser-agent">
       <section className={`${card} p-4 flex flex-wrap items-start justify-between gap-3`}>
         <div>
-          <h2 className="text-xl font-bold flex items-center gap-2"><Globe size={20} aria-hidden="true" /> Browser agent</h2>
-          <p className="text-sm text-slate-600 mt-1">Sample pages only. Every click needs your approval.</p>
+          <h2 className="text-xl font-bold flex items-center gap-2"><Globe size={20} aria-hidden="true" /> Browser agent · practice simulation</h2>
+          <p className="text-sm text-slate-600 mt-1">Practice simulation only. No live website, insurer portal or local computer is accessed.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="map-chip amber">Fictional data</span>
