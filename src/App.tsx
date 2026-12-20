@@ -66,29 +66,35 @@ export default function App() {
   const [readoutModalOpen, setReadoutModalOpen] = React.useState(false);
 
   const [bootAttempt, setBootAttempt] = React.useState(0);
+  const loadGeneration = React.useRef(0);
   const loadState = React.useCallback(async (roleToUse: RoleId) => {
+    const generation = ++loadGeneration.current;
     try {
       // A host waking from idle can answer 502/503/504 or drop the connection for a
       // few seconds. Retry the first load with growing gaps before showing an error.
       let payload: AppBootstrapPayload | null = null;
       for (let attempt = 0; ; attempt++) {
+        if (generation !== loadGeneration.current) return;
         try { payload = await apiFetch<AppBootstrapPayload>('/api/state', roleToUse); break; }
         catch (e) {
           const status = (e as { status?: number }).status;
           const retryable = status === undefined || status === 502 || status === 503 || status === 504;
           if (!retryable || attempt >= 5) throw e;
+          if (generation !== loadGeneration.current) return;
           setBootAttempt(attempt + 1);
           await new Promise((r) => window.setTimeout(r, [1500, 3000, 5000, 8000, 12000][attempt]));
         }
       }
+      if (generation !== loadGeneration.current) return;
       setData(payload);
       setError(null);
     } catch (err) {
+      if (generation !== loadGeneration.current) return;
       setError(
         safeErrorText(err, 'Unable to load ClaimTrace state'),
       );
     } finally {
-      setLoading(false);
+      if (generation === loadGeneration.current) setLoading(false);
     }
   }, []);
 
