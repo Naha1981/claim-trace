@@ -91,6 +91,70 @@ test.describe('ClaimTrace default AI Agents workspace', () => {
     await expect(page.getByTestId('browser-agent')).toHaveCount(0);
   });
 
+
+  test('builds an insurer bot with a model selected from that insurer’s real model catalogue', async ({ page }) => {
+    let createdPayload: Record<string, unknown> | null = null;
+    await page.route('**/api/v1/agents/openmausbot/**', async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const method = request.method();
+      if (url.pathname.endsWith('/status')) {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+          configured: true,
+          connected: true,
+          workspace_host: 'agents.insurer.example',
+          workspace_url: 'https://agents.insurer.example',
+          runtime: 'OpenMausBot MCP',
+          bots_count: 1,
+          model_instances: [{
+            instanceId: 'insurer-models',
+            displayName: 'Insurer AI gateway',
+            state: 'available',
+            defaultModel: 'model-standard',
+            effortLevels: ['low', 'medium', 'high'],
+            models: [
+              { id: 'model-standard', label: 'Standard model', effortLevels: ['low', 'medium'] },
+              { id: 'model-reasoning', label: 'Reasoning model', effortLevels: ['medium', 'high'] },
+            ],
+          }],
+        }) });
+      }
+      if (url.pathname.endsWith('/bots') && method === 'GET') {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ bots: [{
+          id: 'bot-existing', name: 'Claims lead', title: 'Claims lead', tasks: [],
+        }] }) });
+      }
+      if (url.pathname.endsWith('/bots') && method === 'POST') {
+        createdPayload = request.postDataJSON() as Record<string, unknown>;
+        return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({
+          bot: { id: 'bot-new', name: createdPayload.name, title: createdPayload.title, tasks: [] },
+        }) });
+      }
+      return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Unexpected route in model builder test.' }) });
+    });
+
+    await page.goto('/ai-agents', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('omb-connection-state')).toContainText('Connected');
+    await page.getByRole('button', { name: 'New bot' }).click();
+    await page.getByLabel('Name').fill('Document evidence analyst');
+    await page.getByLabel('Role title').fill('Funeral claims evidence analyst');
+    await page.getByLabel('Instructions').fill('Compare received documents and report evidence gaps. Never decide claims.');
+    await page.getByLabel('Model provider').selectOption('insurer-models');
+    await page.getByLabel('Model').selectOption('model-reasoning');
+    await page.getByLabel('Reasoning effort').selectOption('high');
+    await page.getByRole('button', { name: 'Create bot' }).click();
+
+    await expect(page.getByTestId('omb-notice')).toContainText('Bot created in the insurer-owned OpenMausBot runtime.');
+    expect(createdPayload).toMatchObject({
+      name: 'Document evidence analyst',
+      title: 'Funeral claims evidence analyst',
+      description: 'Compare received documents and report evidence gaps. Never decide claims.',
+      instance_id: 'insurer-models',
+      model: 'model-reasoning',
+      effort: 'high',
+    });
+  });
+
   test('the deterministic ClaimTrace assistant remains available as a separate tool', async ({ page }) => {
     await page.goto('/ai-agents/assistant', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('assistant-panel')).toBeVisible({ timeout: 30_000 });
