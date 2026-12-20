@@ -131,9 +131,7 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
   // Form fields for sealing
   const [caseRef, setCaseRef] = React.useState(defaultCaseRef || '');
   React.useEffect(() => { setCaseRef(defaultCaseRef || ''); }, [defaultCaseRef]);
-  const [evidenceTag, setEvidenceTag] = React.useState<EvidenceTag | ''>(
-    'Verified Fact',
-  );
+  const [evidenceTag, setEvidenceTag] = React.useState<EvidenceTag | ''>('');
   const [title, setTitle] = React.useState('');
   const [accessAuthority, setAccessAuthority] = React.useState(
     POPIA_AUTHORITIES[0],
