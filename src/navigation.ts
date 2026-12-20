@@ -1,8 +1,8 @@
 // One navigation model for the shell, search, voice and tests.
-// Five operating areas in the rail; every legacy destination remains routable and searchable.
+// Five claims/operations destinations; Admin & Connections remains a separate lower group.
 import type { NavRoute } from './routes';
 
-export type SectionId = 'daily' | 'case' | 'portfolio' | 'board' | 'admin' | 'help';
+export type SectionId = 'daily' | 'case' | 'portfolio' | 'recovery' | 'board' | 'admin' | 'help';
 
 export interface NavPage {
   route: NavRoute;
@@ -25,26 +25,26 @@ export interface NavSection {
 export const NAV_SECTIONS: NavSection[] = [
   { id: 'daily', label: 'Daily Triage', home: '/', placement: 'primary', pages: [
     { route: '/', label: 'Daily Triage', intro: 'What needs attention today across your insurer’s claims.', tab: true },
+    { route: '/needs-ok', label: 'Needs Your OK', intro: 'Claims waiting for a person to make the next decision.', tab: true },
     { route: '/claims', label: 'Claims queue', intro: 'All open claims with their current route and supporting reasons.', tab: true },
     { route: '/before-payout', label: 'Before payout', intro: 'Claims that need a person to review before payout.', tab: true },
     { route: '/finding-reviews', label: 'Finding reviews', intro: 'Signed reviews of findings, with sources attached.', tab: true },
-    { route: '/needs-ok', label: 'Needs Your OK', intro: 'Claims waiting for a person to make the next decision.', tab: true },
     { route: '/inquiries', label: 'Inquiries & WhatsApp', intro: 'Draft requests to claimants and providers, sent only by a person.' },
     { route: '/claimant-portal', label: 'Claimant portal', intro: 'What a family sees when they claim, on the web or on WhatsApp.' },
     { route: '/intake', label: 'Intake', intro: 'Bring claims in from files, systems or webhooks.' },
     { route: '/intake-snapshot', label: 'Intake snapshot', intro: 'What each claim said at first notice, field by field, sealed.' },
     { route: '/reconcile', label: 'Close & reconcile', intro: 'Record the outcome and see what intake got right and wrong.' },
   ] },
-  { id: 'case', label: 'Case Workspace', home: '/case-workspace', placement: 'primary', pages: [
+  { id: 'case', label: 'Claims & Case Workspace', home: '/case-workspace', placement: 'primary', pages: [
     { route: '/case-workspace', label: 'Case Workspace', intro: 'One claim, its signals, evidence, decisions and audit trail.', tab: true },
     { route: '/claim-report', label: 'Evidence report', intro: 'One claim: the triggers, evidence, innocent explanations and decision.' },
-    { route: '/document-forensics', label: 'Document forensics', intro: 'Inspect source documents, extracted fields and file provenance.' },
+    { route: '/document-forensics', label: 'Document forensics', intro: 'Inspect source documents, extracted fields and file provenance.', tab: true },
     { route: '/address-verification', label: 'Address check', intro: 'Check an address and record what the source can establish.' },
     { route: '/sim-rica', label: 'SIM swap & RICA check', intro: 'Phone-number signals for a claim, for a person to weigh.', tab: true },
     { route: '/checks', label: 'Risk scores & forensics', intro: 'Rule-based signals for claims, agents and providers, with reasons.' },
     { route: '/document-intelligence', label: 'Document intelligence', intro: 'Read a claim document and list what it says.' },
     { route: '/annotate', label: 'Evidence annotation', intro: 'Mark up an evidence image for the case file.' },
-    { route: '/vault', label: 'Evidence vault', intro: 'Every piece of evidence, sealed and in order.' },
+    { route: '/vault', label: 'Evidence vault', intro: 'Every piece of evidence, sealed and in order.', tab: true },
     { route: '/forensic-desk', label: 'Forensic Intelligence Desk', intro: 'Review evidence, public leads and encrypted field capture.' },
     { route: '/claim-intelligence', label: 'ClaimTrace Intelligence', intro: 'Approved public-record searches about a claim, for review.' },
     { route: '/external-research', label: 'External Intelligence & Evidence Research', intro: 'Courts, regulators and other public sources.' },
@@ -58,24 +58,26 @@ export const NAV_SECTIONS: NavSection[] = [
     { route: '/risk-radar', label: 'Risk Radar', intro: 'Signals across providers and parlours, each linked to its source.', tab: true },
     { route: '/network', label: 'Relationship map', intro: 'Shared people, accounts and addresses across claims.', tab: true },
     { route: '/rooms', label: 'Investigation rooms', intro: 'People and AI agents in one live investigation room.', tab: true },
-    { route: '/recovery', label: 'Recovery desk', intro: 'Cases worth recovering, sorted by expected net recovery.', tab: true },
-    { route: '/legal-escalation', label: 'Legal escalation', intro: 'Compare legal routes and prepare a draft pack for counsel.' },
-    { route: '/case-desk', label: 'Case and recovery desk', intro: 'Assign cases and track recovery, death and consent steps.' },
-    { route: '/bank-reconciliation', label: 'Bank reconciliation', intro: 'Match bank lines to recoveries before anything counts as cash.' },
-    { route: '/dispatch', label: 'Dispatch centre', intro: 'Reviewed packs that are ready to deliver.' },
+  ] },
+  { id: 'recovery', label: 'Recovery', home: '/recovery', placement: 'primary', pages: [
+    { route: '/recovery', label: 'Recovery', intro: 'Cases worth recovering, sorted by expected net recovery.', tab: true },
+    { route: '/legal-escalation', label: 'Legal escalation', intro: 'Compare legal routes and prepare a draft pack for counsel.', tab: true },
+    { route: '/case-desk', label: 'Case and recovery desk', intro: 'Assign cases and track recovery, death and consent steps.', tab: true },
+    { route: '/bank-reconciliation', label: 'Bank reconciliation', intro: 'Match bank lines to recoveries before anything counts as cash.', tab: true },
+    { route: '/dispatch', label: 'Dispatch centre', intro: 'Reviewed packs that are ready to deliver.', tab: true },
   ] },
   { id: 'board', label: 'Board & Finance', home: '/savings-ledger', placement: 'primary', pages: [
     { route: '/savings-ledger', label: 'Board & Finance', intro: 'Every rand protected, saved, found and recovered, tied to evidence.', tab: true },
-    { route: '/reports', label: 'Board & Assurance Pack', intro: 'Board, forensic and finance reports, every number linked to its source.', tab: true },
-    { route: '/executive', label: 'Executive board', intro: 'Net value for the board, with costs taken off.' },
+    { route: '/executive', label: 'Executive board', intro: 'Net value for the board, with costs taken off.', tab: true },
     { route: '/value-evidence', label: 'Evidence & value', intro: 'The evidence trail behind each value figure.' },
     { route: '/rand-found', label: 'Rand found', intro: 'A sealed statement of savings found.' },
     { route: '/verification-costs', label: 'Verification costs', intro: 'What each check costs and what it saved.' },
-    { route: '/value-board', label: 'Finance sign-off', intro: 'Two people sign off each figure before it counts.' },
+    { route: '/value-board', label: 'Financial Ledger & Sign-off', intro: 'Two people sign off each figure before it counts.', tab: true },
     { route: '/finance', label: 'Finance & invoices', intro: 'Contract lines and draft invoice arithmetic.' },
+    { route: '/reports', label: 'Board & Assurance Pack', intro: 'Board, forensic and finance reports, every number linked to its source.', tab: true },
     { route: '/document-studio', label: 'Document studio', intro: 'Board snapshots and draft PDFs.' },
   ] },
-  { id: 'admin', label: 'Admin & Connections', home: '/settings', placement: 'primary', pages: [
+  { id: 'admin', label: 'Admin & Connections', home: '/settings', placement: 'footer', pages: [
     { route: '/settings', label: 'Admin & Connections', intro: 'Manage users, roles, data sources and connected services.', tab: true },
     { route: '/connected-agents', label: 'Connections', intro: 'Apps and services connected to the workspace, each behind approval.', tab: true },
     { route: '/data-sources', label: 'Data sources', intro: 'Home Affairs, bank, phone and register checks: off, synthetic or live.', tab: true },
