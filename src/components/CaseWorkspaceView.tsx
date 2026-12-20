@@ -100,35 +100,34 @@ function claimFlags(claim: ClaimPreviewRecord): string[] {
   if (claim.living_person_signal) flags.push('Living-person signal');
   if (claim.dha_office_outlier) flags.push('DHA office outlier');
   if (claim.bi1663_box24_word_of_mouth) flags.push('Death reported by word of mouth');
-  if (flags.length === 0) flags.push('Deterministic review rule');
   return flags;
 }
 
-function deathMatrix(claim: ClaimPreviewRecord): Array<{ verification: string; state: 'Pending' | 'Verified'; material: string }> {
+function deathMatrix(claim: ClaimPreviewRecord): Array<{ verification: string; state: 'Not checked' | 'Flagged'; material: string }> {
   return [
     {
       verification: 'DHA death record',
-      state: claim.dha_office_outlier ? 'Pending' : 'Verified',
+      state: claim.dha_office_outlier ? 'Flagged' : 'Not checked',
       material: claim.dha_office_outlier
-        ? 'Registering office is an outlier for this cluster; confirm with the issuing office. Source reference recorded.'
-        : 'Source reference recorded for the sample death registration.',
+        ? 'An office-pattern signal is present. Confirm the death registration with an authorised issuing-office source.'
+        : 'No authorised DHA death-registration result is attached to this case. Not checked.'
     },
     {
       verification: 'Biometric validation',
-      state: claim.living_person_signal ? 'Pending' : 'Verified',
+      state: claim.living_person_signal ? 'Flagged' : 'Not checked',
       material: claim.living_person_signal
         ? 'A living-person signal is open; corroborate identity independently before relying on this record.'
-        : 'Authorised source record on file (sample).',
+        : 'No authorised biometric validation is attached to this case. Not checked.'
     },
     {
       verification: 'Funeral home',
-      state: 'Verified',
-      material: `Source and contact record on file for ${claim.parlour_name} (fictional parlour, sample).`,
+      state: 'Not checked',
+      material: `The claim names ${claim.parlour_name}, but no independently verified provider record is attached. Not checked.`
     },
     {
       verification: 'Hospital information',
-      state: 'Pending',
-      material: 'Authorised record not yet attached in this sample case.',
+      state: 'Not checked',
+      material: 'No authorised source record is attached to this case. Not checked.'
     },
     {
       verification: 'Employer information',
@@ -137,15 +136,15 @@ function deathMatrix(claim: ClaimPreviewRecord): Array<{ verification: string; s
     },
     {
       verification: 'Other corroboration',
-      state: 'Pending',
+      state: 'Not checked',
       material: claim.bi1663_box24_word_of_mouth
-        ? 'The death report says the death was reported by word of mouth; corroboration required. Source reference recorded.'
-        : 'Source reference to be attached where the case circumstances require it.',
+        ? 'The death report says the death was reported by word of mouth; corroboration is required. No independent source is attached.'
+        : 'No independent corroborating source is attached. Not checked.'
     },
     {
       verification: 'Human determination',
-      state: 'Pending',
-      material: 'A named reviewer records the determination. Never automated.',
+      state: 'Not checked',
+      material: 'A named reviewer must record the determination. No human determination is recorded here.'
     },
   ];
 }
@@ -164,15 +163,14 @@ function timelineEvents(claim: ClaimPreviewRecord): Array<{ when: string; what: 
   const events: Array<{ when: string; what: string }> = [];
   const inception = submitted - (claim.inception_to_death_days + claim.death_to_reg_days) * 86400000;
   const death = inception + claim.inception_to_death_days * 86400000;
-  events.push({ when: new Date(inception).toISOString().slice(0, 10), what: 'Policy inception (sample record)' });
-  events.push({ when: new Date(death).toISOString().slice(0, 10), what: 'Date of death per sample record' });
-  events.push({ when: new Date(death + claim.death_to_reg_days * 86400000).toISOString().slice(0, 10), what: `Death registered ${claim.death_to_reg_days} days after death (sample)` });
+  events.push({ when: new Date(inception).toISOString().slice(0, 10), what: 'Estimated policy inception · derived from the recorded day intervals' });
+  events.push({ when: new Date(death).toISOString().slice(0, 10), what: 'Estimated date of death · derived from the recorded day intervals' });
+  events.push({ when: new Date(death + claim.death_to_reg_days * 86400000).toISOString().slice(0, 10), what: `Estimated death-registration date · ${claim.death_to_reg_days}-day interval applied` });
   events.push({ when: claim.submitted_at.slice(0, 10), what: `Claim submitted for ${formatZar(claim.claim_amount)}` });
   if (claim.has_dispute_notice && claim.dispute_opened_at) {
     events.push({ when: claim.dispute_opened_at.slice(0, 10), what: `Dispute notice opened: ${claim.dispute_reason ?? 'reason recorded in case file'}` });
   }
-  events.push({ when: '2026-11-25', what: `Flag raised for human review: ${claimFlags(claim)[0]}` });
-  events.push({ when: 'Now', what: 'Awaiting a reasoned human decision' });
+  events.push({ when: 'Current', what: `Claim status recorded as: ${claim.status}` });
   return events;
 }
 
@@ -266,28 +264,47 @@ export const CaseWorkspaceView: React.FC<{
   const caseAudit = auditLog.filter((a) => a.object_id === claim.claim_id || String(a.object_id).includes(claim.claim_id));
   const mediaLeads = evidenceItems.filter((e) => e.case_ref === claim.claim_id && e.attachment_meta?.media_check?.status === 'checked' && e.attachment_meta.media_check.verdict_lead === 'possible_synthetic_lead');
 
-  const openInspector = (record: EvidenceRecord) => setInspector(record);
+  const openInspector = (record: EvidenceRecord) => {
+    const sampleOnly = /sample|simulated|fictional|SYN-DOC/i.test(`${record.title} ${record.detail} ${record.source} ${record.custody}`);
+    setInspector(insurerData && sampleOnly ? {
+      ...record,
+      state: 'Not checked',
+      detail: 'The available item is a sample or simulated record, not evidence sourced from this insurer. Attach an authorised source record before relying on this check.',
+      source: 'Not checked · sample/simulated source excluded from insurer verification.',
+      custody: 'No insurer-sourced evidence was read or sealed by this item.',
+    } : record);
+  };
 
-  const Record: React.FC<{ record: EvidenceRecord }> = ({ record }) => (
-    <li className="flex items-start justify-between gap-3 rounded-lg border border-slate-700 bg-slate-900 p-3">
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-slate-100 break-words">{record.title}</p>
-        <p className="text-[13px] text-slate-300 mt-1 break-words">{record.detail}</p>
-        <p className="text-xs text-slate-400 mt-1 break-words">{record.source}</p>
-      </div>
-      <div className="flex flex-col items-end gap-2 shrink-0">
-        <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${stateTone(record.state)}`}>{record.state}</span>
-        <button
-          type="button"
-          className="rounded-md border border-slate-600 px-2.5 py-2 min-h-[36px] text-xs font-medium text-emerald-300 hover:bg-slate-800 hover:border-emerald-700 transition-colors"
-          onClick={() => openInspector(record)}
-          aria-label={`Inspect evidence: ${record.title}`}
-        >
-          Inspect
-        </button>
-      </div>
-    </li>
-  );
+  const Record: React.FC<{ record: EvidenceRecord }> = ({ record }) => {
+    const sampleOnly = /sample|simulated|fictional|SYN-DOC/i.test(`${record.title} ${record.detail} ${record.source} ${record.custody}`);
+    const visible = insurerData && sampleOnly ? {
+      ...record,
+      state: 'Not checked' as const,
+      detail: 'The available item is a sample or simulated record, not evidence sourced from this insurer. Attach an authorised source record before relying on this check.',
+      source: 'Not checked · sample/simulated source excluded from insurer verification.',
+      custody: 'No insurer-sourced evidence was read or sealed by this item.',
+    } : record;
+    return (
+      <li className="flex items-start justify-between gap-3 rounded-lg border border-slate-700 bg-slate-900 p-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-slate-100 break-words">{visible.title}</p>
+          <p className="text-[13px] text-slate-300 mt-1 break-words">{visible.detail}</p>
+          <p className="text-xs text-slate-400 mt-1 break-words">{visible.source}</p>
+        </div>
+        <div className="flex flex-col items-end gap-2 shrink-0">
+          <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${stateTone(visible.state)}`}>{visible.state}</span>
+          <button
+            type="button"
+            className="rounded-md border border-slate-600 px-2.5 py-2 min-h-[36px] text-xs font-medium text-emerald-300 hover:bg-slate-800 hover:border-emerald-700 transition-colors"
+            onClick={() => openInspector(visible)}
+            aria-label={`Inspect evidence: ${visible.title}`}
+          >
+            Inspect
+          </button>
+        </div>
+      </li>
+    );
+  };
 
   const telecomRecords: EvidenceRecord[] = [
     {
@@ -412,13 +429,13 @@ export const CaseWorkspaceView: React.FC<{
           </label>
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="min-w-0"><dt className="text-xs text-slate-400">Case status</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5">Under investigation</dd></div>
+          <div className="min-w-0"><dt className="text-xs text-slate-400">Case status</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{claim.status}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">Reviewing as</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{ROLE_LABELS[activeRole]}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">Claim value</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5 break-words">{formatZar(claim.claim_amount)}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">Age</dt><dd className="text-xl font-semibold text-slate-100 mt-0.5">{ageDays} days</dd></div>
         </dl>
         <ClaimRouteVerdict claimRef={claim.claim_id} testId="case-verdict" />
-        <p className="text-xs text-slate-400 mt-3 break-words">Regulatory clock: {timer.clock_label}. Never a real person, payout or insurer.</p>
+        <p className="text-xs text-slate-400 mt-3 break-words">Regulatory clock: {timer.clock_label}. {insurerData ? 'Organisation claim data · source and verification status shown per item. No automated action.' : 'Synthetic example · no real person, payout or insurer.'}</p>
       </div>
 
       {/* Four clean work areas; the existing ten tabs remain reachable within each area. */}
@@ -517,7 +534,7 @@ export const CaseWorkspaceView: React.FC<{
                     <tr key={row.verification} className="border-b border-slate-800 align-top">
                       <td className="py-2 pr-3 text-slate-100 font-semibold">{row.verification}</td>
                       <td className="py-2 pr-3">
-                        <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${row.state === 'Verified' ? 'border-emerald-700 bg-emerald-950 text-emerald-300' : 'border-slate-600 bg-slate-800 text-slate-300'}`}>{row.state}</span>
+                        <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${row.state === 'Flagged' ? 'border-amber-700 bg-amber-950 text-amber-300' : 'border-slate-600 bg-slate-800 text-slate-300'}`}>{row.state}</span>
                       </td>
                       <td className="py-2 text-slate-300">{row.material}</td>
                     </tr>
@@ -602,6 +619,7 @@ export const CaseWorkspaceView: React.FC<{
         {tab === 'ai' && (
           <ul className="space-y-2">
             {aiFindings.map((r) => <Record key={r.id} record={r} />)}
+            {aiFindings.length === 0 && <li className="text-sm text-slate-400">No AI-assigned evidence leads are recorded for this claim.</li>}
             <li className="text-xs text-slate-400 pt-1">Run detail, inputs, tools and limitations: <InlineNavLink onClick={() => onNavigate('/workforce')}>open the AI workforce console</InlineNavLink>.</li>
           </ul>
         )}
