@@ -479,28 +479,39 @@ html[data-theme="light"] button.border-slate-300.text-slate-700 { color: var(--c
   background: var(--ct-tint);
   color: var(--ct-accent);
 }
-.ct-app .ct-case-workspace .cw-subtabs {
+.ct-app .ct-case-workspace .cw-subsection-picker {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin-top: 8px;
-  border-bottom: 1px solid var(--ct-rule);
-}
-.ct-app .ct-case-workspace .cw-subtab {
-  min-height: 38px;
-  padding: 7px 4px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 10px 0 4px;
   color: var(--ct-muted);
-  font: inherit;
-  font-size: var(--ct-text-ui);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
+  font-size: var(--ct-text-xs);
+  font-weight: 650;
 }
-.ct-app .ct-case-workspace .cw-subtab:hover { color: var(--ct-ink); }
-.ct-app .ct-case-workspace .cw-subtab.is-active { border-bottom-color: var(--ct-accent); color: var(--ct-accent); }
+.ct-app .ct-case-workspace .cw-subsection-picker select {
+  max-width: min(100%, 280px);
+  min-height: 36px;
+  padding: 6px 32px 6px 10px;
+  border: 1px solid var(--ct-rule);
+  border-radius: var(--ct-radius-md);
+  background: var(--ct-surface);
+  color: var(--ct-ink);
+  font: inherit;
+  font-size: var(--ct-text-sm);
+}
+.ct-app .ct-case-workspace .cw-subsection-picker select:focus-visible {
+  outline: 3px solid var(--ct-accent);
+  outline-offset: 2px;
+}
+.ct-app .ct-case-workspace .cw-header-facts > div {
+  padding: 9px 10px;
+  border: 1px solid var(--ct-navy-line);
+  border-radius: var(--ct-radius-md);
+  background: var(--ct-navy);
+}
+.ct-app .ct-case-workspace .cw-header-facts dt { color: var(--ct-navy-muted) !important; }
+.ct-app .ct-case-workspace .cw-header-facts dd { color: var(--ct-navy-ink) !important; }
 .ct-app .ct-case-workspace .cw-layout {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(270px, 3fr);
@@ -587,6 +598,7 @@ html[data-theme="light"] button.border-slate-300.text-slate-700 { color: var(--c
 @media (max-width: 760px) {
   .ct-app .ct-case-workspace .cw-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ct-app .ct-case-workspace .cw-group-button { min-height: 46px; }
-  .ct-app .ct-case-workspace .cw-subtabs { gap: 2px 10px; }
-  .ct-app .ct-case-workspace .cw-subtab { font-size: var(--ct-text-sm); }
+  .ct-app .ct-case-workspace .cw-subsection-picker { justify-content: space-between; }
+  .ct-app .ct-case-workspace .cw-subsection-picker select { flex: 0 1 65%; }
+  .ct-app .ct-case-workspace .cw-header-facts > div { padding: 8px; }
 }
