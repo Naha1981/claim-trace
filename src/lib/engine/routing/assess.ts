@@ -50,7 +50,7 @@ const factLabel: Record<string, string> = {
 };
 
 // ---- H-01 and S-08: shared bank account, phone or beneficiary --------------
-type Shared = { field: 'bank_account' | 'phone' | 'beneficiary_id'; policy: BookPolicy };
+export type Shared = { field: 'bank_account' | 'phone' | 'beneficiary_id'; policy: BookPolicy };
 const SHARED_KEYS: Array<['bank_account' | 'phone' | 'beneficiary_id', (v: string) => string]> = [['bank_account', normBank], ['phone', normPhone], ['beneficiary_id', normText]];
 
 // Speed (17 Dec 2026 load test): every claim used to walk the whole policy book, so the claim-routing
@@ -80,7 +80,12 @@ function indexOf(book: PolicyBook): BookIndex {
   return idx;
 }
 
-function sharedMatches(f: RoutingFacts, book: PolicyBook): Shared[] {
+/**
+ * Every other policy in the book sharing this claim's bank account, phone or beneficiary, in book order.
+ * Exported read-only for the Supporting Evidence panel (server/findingEvidence.ts), so the panel lists
+ * exactly the matches H-01 used. Calling it changes nothing.
+ */
+export function sharedMatches(f: RoutingFacts, book: PolicyBook): Shared[] {
   const out: Shared[] = [];
   const idx = indexOf(book);
   for (const [field, norm] of SHARED_KEYS) {

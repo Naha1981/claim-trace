@@ -89,3 +89,19 @@ test('the report for a claim with a gap says it is not fully assessed and never 
   assert.match(html, /S-09/, 'the check that could not run is named');
   assert.doesNotMatch(html, /data-testid="report-light"><svg[^>]*><\/svg>GREEN/);
 });
+
+// Regression (P1a, 20 Dec 2026): RED 7 on the tile opened a list of 1, because the list kept only the
+// claims in the screen's claim book and dropped the server's scenario-book claims (the shared-account ones).
+test('a tapped light lists every claim the server put on it, in the server order, even ones outside the claim book', async () => {
+  const { rowsOnLight } = await import('../../components/triage/ClaimsByLight');
+  const book = [{ claim_id: 'SYN-CLM-002', policy_ref: 'POL-SYN-5102', claim_amount: 95_000, deceased_alias: 'x' }] as unknown as Parameters<typeof rowsOnLight>[0];
+  const server = [
+    { claim_ref: 'SYN-CLM-002', policy_ref: 'POL-SYN-5102', amount_cents: 9_500_000 },
+    { claim_ref: 'SYN-TL-04', policy_ref: 'POL-TL-04', amount_cents: 2_900_000 },
+    { claim_ref: 'SYN-TL-05', policy_ref: 'POL-TL-05', amount_cents: 3_000_000 },
+  ];
+  const rows = rowsOnLight(book, server);
+  assert.deepEqual(rows.map((r) => r.claim_id), ['SYN-CLM-002', 'SYN-TL-04', 'SYN-TL-05']);
+  assert.equal(rows[0], book[0], 'a claim-book row is used as it is');
+  assert.deepEqual(rows[1], { claim_id: 'SYN-TL-04', policy_ref: 'POL-TL-04', claim_amount: 29_000 });
+});

@@ -1,0 +1,2003 @@
+{
+ "note": "P0 baseline, main 637061d, sample server (sign-in off, synthetic data, scenarios on). Later phases must reproduce these lights, counts and inputs_sha256 exactly.",
+ "captured_on": "2026-12-20",
+ "catalogue": {
+  "catalogue_id": "ct-routing-synthetic",
+  "version": 1,
+  "effective_date": "2026-12-14"
+ },
+ "metrics": {
+  "total": 22,
+  "counts": {
+   "green": 1,
+   "amber": 7,
+   "red": 7,
+   "not_assessed": 7
+  },
+  "value_cents": {
+   "green": 2600000,
+   "amber": 61200000,
+   "red": 29000000,
+   "not_assessed": 32000000
+  },
+  "percent": {
+   "green": 4.5,
+   "amber": 31.8,
+   "red": 31.8,
+   "not_assessed": 31.8
+  },
+  "red_awaiting_review": 7,
+  "red_median_review_minutes": null,
+  "amber_outstanding": 2,
+  "amber_completed": 0,
+  "reviewer_outcomes": {},
+  "red_cleared": 0,
+  "red_disposed": 0,
+  "red_cleared_rate": null,
+  "confirmed_irregularities": 0,
+  "paid_without_intervention": 3,
+  "suspected_exposure_cents": 29000000,
+  "confirmed_savings_cents": null,
+  "recovered_cents": null,
+  "money_note": "Suspected exposure is the claim value on red reviews not cleared. It is not a saving. Confirmed savings live in the savings ledger and recovered money in recovery cases; neither is counted here."
+ },
+ "reviews": [
+  {
+   "claim_ref": "SYN-CLM-002",
+   "kind": "red_pre_payout",
+   "status": "awaiting_review"
+  },
+  {
+   "claim_ref": "SYN-TL-04",
+   "kind": "red_pre_payout",
+   "status": "awaiting_review"
+  },
+  {
+   "claim_ref": "SYN-TL-05",
+   "kind": "red_pre_payout",
+   "status": "awaiting_review"
+  },
+  {
+   "claim_ref": "SYN-TL-06",
+   "kind": "red_pre_payout",
+   "status": "awaiting_review"
+  },
+  {
+   "claim_ref": "SYN-TL-09",
+   "kind": "red_pre_payout",
+   "status": "awaiting_review"
+  },
+  {
+   "claim_ref": "SYN-TL-10",
+   "kind": "red_pre_payout",
+   "status": "awaiting_review"
+  },
+  {
+   "claim_ref": "SYN-TL-11",
+   "kind": "red_pre_payout",
+   "status": "awaiting_review"
+  },
+  {
+   "claim_ref": "SYN-TL-02",
+   "kind": "amber_post_payment",
+   "status": "awaiting_review"
+  },
+  {
+   "claim_ref": "SYN-TL-07",
+   "kind": "amber_post_payment",
+   "status": "awaiting_review"
+  }
+ ],
+ "claims": [
+  {
+   "claim_ref": "SYN-CLM-002",
+   "source": "claim_book",
+   "light": "red",
+   "completeness": "not_fully_assessed",
+   "recommended_route": "pre_payout_review",
+   "counted_hard": [
+    "H-02"
+   ],
+   "counted_soft": [
+    "S-04",
+    "S-05",
+    "S-06"
+   ],
+   "catalogue_version": 1,
+   "inputs_sha256": "6037cac1ba632c94d6c832e316f9a295ca23af8a96cfe8222fa07ed1d7105a3e",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": true
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-TL-04",
+   "source": "scenario_book",
+   "light": "red",
+   "completeness": "complete",
+   "recommended_route": "pre_payout_review",
+   "counted_hard": [
+    "H-01"
+   ],
+   "counted_soft": [],
+   "catalogue_version": 1,
+   "inputs_sha256": "f27d3f1b2a3160e01f26b1bf3dbb506436a4e3e63f9177c2094286d0a5a00372",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-TL-05",
+   "source": "scenario_book",
+   "light": "red",
+   "completeness": "complete",
+   "recommended_route": "pre_payout_review",
+   "counted_hard": [
+    "H-01"
+   ],
+   "counted_soft": [],
+   "catalogue_version": 1,
+   "inputs_sha256": "23288198ff9abacfe0408ef214a625c77eecc8bc9fcf527660b216f1a6fe96f5",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-TL-06",
+   "source": "scenario_book",
+   "light": "red",
+   "completeness": "complete",
+   "recommended_route": "pre_payout_review",
+   "counted_hard": [
+    "H-02"
+   ],
+   "counted_soft": [],
+   "catalogue_version": 1,
+   "inputs_sha256": "bab323cae9ca703d1677e098d5f4d652d275fb3b4274a7ccc794716af0e0af78",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-TL-09",
+   "source": "scenario_book",
+   "light": "red",
+   "completeness": "complete",
+   "recommended_route": "pre_payout_review",
+   "counted_hard": [
+    "H-01"
+   ],
+   "counted_soft": [],
+   "catalogue_version": 1,
+   "inputs_sha256": "cddafab27c893a6e3f8e527d5b35aa36f4f4c4165a84c46e5dd1118f14fca98f",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-TL-10",
+   "source": "scenario_book",
+   "light": "red",
+   "completeness": "complete",
+   "recommended_route": "pre_payout_review",
+   "counted_hard": [
+    "H-01"
+   ],
+   "counted_soft": [],
+   "catalogue_version": 1,
+   "inputs_sha256": "67357f498b6ddf375cef1ecc2b4385961d2732e0cdb0cdc1d44472298dda456e",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-TL-11",
+   "source": "scenario_book",
+   "light": "red",
+   "completeness": "complete",
+   "recommended_route": "pre_payout_review",
+   "counted_hard": [
+    "H-01"
+   ],
+   "counted_soft": [
+    "S-01",
+    "S-02"
+   ],
+   "catalogue_version": 1,
+   "inputs_sha256": "14e773f913ad1888507c7e63a6385509ebe3ed306049de1383f81e8206ab1c05",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-CLM-001",
+   "source": "claim_book",
+   "light": "amber",
+   "completeness": "not_fully_assessed",
+   "recommended_route": "post_payment_review",
+   "counted_hard": [],
+   "counted_soft": [
+    "S-02",
+    "S-04",
+    "S-05",
+    "S-07"
+   ],
+   "catalogue_version": 1,
+   "inputs_sha256": "4a024fce56f6e6c84d593d464f87b4e1009cbc42adaf5196aa7f27961f9c57e4",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": true
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-CLM-004",
+   "source": "claim_book",
+   "light": "amber",
+   "completeness": "not_fully_assessed",
+   "recommended_route": "post_payment_review",
+   "counted_hard": [],
+   "counted_soft": [
+    "S-06"
+   ],
+   "catalogue_version": 1,
+   "inputs_sha256": "990bd2902bded75859d39900ca6f775364ab0ce622046dcca2b5f14951cc8835",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": true
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-CLM-007",
+   "source": "claim_book",
+   "light": "amber",
+   "completeness": "not_fully_assessed",
+   "recommended_route": "post_payment_review",
+   "counted_hard": [],
+   "counted_soft": [
+    "S-02",
+    "S-05"
+   ],
+   "catalogue_version": 1,
+   "inputs_sha256": "cee35ff44c44ca07482ef380b5c2a73dc348c4057035aa9d330b1284ef9cc127",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": true
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-CLM-009",
+   "source": "claim_book",
+   "light": "amber",
+   "completeness": "not_fully_assessed",
+   "recommended_route": "post_payment_review",
+   "counted_hard": [],
+   "counted_soft": [
+    "S-04"
+   ],
+   "catalogue_version": 1,
+   "inputs_sha256": "60fa26660077bebed4e412786474670267eb0de5cf6316b1688ee5ed703e33ab",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": true
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-TL-02",
+   "source": "scenario_book",
+   "light": "amber",
+   "completeness": "complete",
+   "recommended_route": "post_payment_review",
+   "counted_hard": [],
+   "counted_soft": [
+    "S-01"
+   ],
+   "catalogue_version": 1,
+   "inputs_sha256": "02c4b42b3f45f4498a5623abfa2ffc4af2032cd4f5e984ce0596b99c617c399f",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-TL-03",
+   "source": "scenario_book",
+   "light": "amber",
+   "completeness": "complete",
+   "recommended_route": "post_payment_review",
+   "counted_hard": [],
+   "counted_soft": [
+    "S-02",
+    "S-06"
+   ],
+   "catalogue_version": 1,
+   "inputs_sha256": "dd823fee73bcd2507f56d129fced538d96b54e37990411168bb898ccf3a5b3c9",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-TL-07",
+   "source": "scenario_book",
+   "light": "amber",
+   "completeness": "complete",
+   "recommended_route": "post_payment_review",
+   "counted_hard": [],
+   "counted_soft": [
+    "S-08"
+   ],
+   "catalogue_version": 1,
+   "inputs_sha256": "b794098e790d259933466e260e4182fbfd062d998e4dd8d2ddd07ca7f05f330a",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_flag",
+     "counted": true,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-CLM-003",
+   "source": "claim_book",
+   "light": "not_assessed",
+   "completeness": "not_fully_assessed",
+   "recommended_route": "check_data",
+   "counted_hard": [],
+   "counted_soft": [],
+   "catalogue_version": 1,
+   "inputs_sha256": "d4b43fe485e0a35dba7955041e33e48bd902c6dc7a555a2940baa701b99d9cf0",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": true
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-CLM-005",
+   "source": "claim_book",
+   "light": "not_assessed",
+   "completeness": "not_fully_assessed",
+   "recommended_route": "check_data",
+   "counted_hard": [],
+   "counted_soft": [],
+   "catalogue_version": 1,
+   "inputs_sha256": "dd7aa5a9bf6e1702ecfdb15c2386e2a22f5e04f461d8a71bb48ed2d1ce2f5f8b",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": true
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-CLM-006",
+   "source": "claim_book",
+   "light": "not_assessed",
+   "completeness": "not_fully_assessed",
+   "recommended_route": "check_data",
+   "counted_hard": [],
+   "counted_soft": [],
+   "catalogue_version": 1,
+   "inputs_sha256": "0dc4b87455d8e327ce1e440691ee1d31bc23f4c37764bc7389fbc8cfdeee0b95",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": true
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-CLM-008",
+   "source": "claim_book",
+   "light": "not_assessed",
+   "completeness": "not_fully_assessed",
+   "recommended_route": "check_data",
+   "counted_hard": [],
+   "counted_soft": [],
+   "catalogue_version": 1,
+   "inputs_sha256": "95a4244b26a752ba4c0933798fb86a82a5c1106c3fdcda8e410e2fb9309877ef",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": true
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-CLM-010",
+   "source": "claim_book",
+   "light": "not_assessed",
+   "completeness": "not_fully_assessed",
+   "recommended_route": "check_data",
+   "counted_hard": [],
+   "counted_soft": [],
+   "catalogue_version": 1,
+   "inputs_sha256": "6608d56492560cd8a2d70b50e0d5655206d30829b030b8fa53d3fb1512816543",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": true
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-TL-08",
+   "source": "scenario_book",
+   "light": "not_assessed",
+   "completeness": "not_fully_assessed",
+   "recommended_route": "check_data",
+   "counted_hard": [],
+   "counted_soft": [],
+   "catalogue_version": 1,
+   "inputs_sha256": "f3f11fc4c5c74cdfd19f67ab7e3d6486aa7aab1c8ed2dc9e5ae0b29749092b15",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": true
+    },
+    {
+     "rule_id": "S-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": true
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-TL-12",
+   "source": "scenario_book",
+   "light": "not_assessed",
+   "completeness": "not_fully_assessed",
+   "recommended_route": "check_data",
+   "counted_hard": [],
+   "counted_soft": [],
+   "catalogue_version": 1,
+   "inputs_sha256": "dce8a8bb2a5d8617e01ba8ea999f3aace5248831f241ab24ddad0aae8bec1571",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "source_unavailable",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  },
+  {
+   "claim_ref": "SYN-TL-01",
+   "source": "scenario_book",
+   "light": "green",
+   "completeness": "complete",
+   "recommended_route": "normal_process",
+   "counted_hard": [],
+   "counted_soft": [],
+   "catalogue_version": 1,
+   "inputs_sha256": "ef03725403cfc7d4ce9c1c2d4967665601f18803ac38ee7fd9c5d8ff36660d24",
+   "checks": [
+    {
+     "rule_id": "H-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "H-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-01",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-02",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-03",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-04",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-05",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-06",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-07",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-08",
+     "status": "done_no_flag",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "S-09",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    },
+    {
+     "rule_id": "C-01",
+     "status": "not_performed",
+     "counted": false,
+     "simulated": false
+    }
+   ]
+  }
+ ]
+}

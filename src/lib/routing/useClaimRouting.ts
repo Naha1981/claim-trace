@@ -172,6 +172,21 @@ export async function fetchRoutingDetail(ref: string): Promise<RoutingDetail> {
 }
 
 /**
+ * The Supporting Evidence panel for one finding on one claim (server/findingEvidence.ts).
+ * A read: it never changes the claim, its light or its review.
+ */
+export async function fetchFindingEvidence<T = unknown>(ref: string, ruleId: string): Promise<T> {
+  if (roleCannotSeeRouting()) throw new Error(ROUTING_NOT_FOR_ROLE);
+  let r: Response;
+  try { r = await fetch(`/api/v1/claim-routing/claims/${encodeURIComponent(ref)}/findings/${encodeURIComponent(ruleId)}/evidence`, { headers: readHeaders(), signal: AbortSignal.timeout(ROUTING_WAIT_MS) }); }
+  catch (e) { throw new Error((e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError' ? ROUTING_TIMED_OUT : 'The ClaimTrace server could not be reached, so the supporting evidence did not load.'); }
+  if (r.status === 403) throw new Error(ROUTING_NOT_FOR_ROLE);
+  if (r.status === 401 && !storedAuth()) throw new Error(ROUTING_SIGN_IN);
+  if (!r.ok) throw new Error(await errorText(r));
+  return await r.json() as T;
+}
+
+/**
  * The claims the server itself puts on one light, for /claims?route=red.
  * A separate read from the shared overview cache so that choosing a light on
  * the queue can never change the figures Home shows.
