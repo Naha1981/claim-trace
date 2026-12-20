@@ -180,7 +180,10 @@ export function AssistantPanel({ claims, onNavigate }: { claims: Array<{ claim_i
     <section aria-label="ClaimTrace Assistant" className="as" data-testid="assistant-panel">
       <div className="as-top">
         <span className="as-label" data-testid="assistant-label">{ownData ? "Your organisation's own claims" : 'SYNTHETIC DATA, no real people'}</span>
-        <button type="button" className="as-link" onClick={() => onNavigate('/ai-agents/team')} data-testid="assistant-admin">Admin</button>
+        <div className="as-top-actions">
+          <button type="button" className="as-link" onClick={() => onNavigate('/ai-agents/openmausbot')} data-testid="assistant-connected-runtime">Connected runtime</button>
+          <button type="button" className="as-link" onClick={() => onNavigate('/ai-agents/team')} data-testid="assistant-admin">Agent settings</button>
+        </div>
       </div>
       {off && (
         <p role="status" className="as-alert" data-testid="assistant-unavailable">
