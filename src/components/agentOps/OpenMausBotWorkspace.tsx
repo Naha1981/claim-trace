@@ -354,7 +354,7 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
                   <h3>Build a bot</h3>
                   <label>Name<input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={80} required /></label>
                   <label>Role title<input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={120} placeholder="Claims investigator" /></label>
-                  <label>Instructions<textarea value={newDescription} onChange={(e) => setNewDescription(e.target.value)} rows={4} maxLength={6000} placeholder="Describe the bot's responsibilities and working style." /></label>
+                  <label>Instructions<textarea value={newDescription} onChange={(e) => setNewDescription(e.target.value)} rows={4} maxLength={4000} placeholder="Describe the bot's responsibilities and working style." /></label>
                   <div className="ao-actions">
                     <button type="submit" className="ao-btn" disabled={creating || !newName.trim()}>{creating ? 'Creating…' : 'Create bot'}</button>
                     <button type="button" className="ao-btn ghost" onClick={() => setBuilding(false)}>Cancel</button>
