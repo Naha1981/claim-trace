@@ -9,9 +9,8 @@
 // ClaimTrace recommends a route. It never declines, pays or holds a claim, and
 // a report says so in words on the page.
 
-import type { RouteLight } from '../engine/routing/types';
+import type { CheckStatus, RouteLight } from '../engine/routing/types';
 import { ROUTE_DISPLAY, CHECK_STATUS_WORD, ROUTE_WORD } from '../engine/routing/display';
-import type { CheckStatus } from '../engine/routing/types';
 import { explanationFor } from '../engine/routing/explanations';
 import type { RoutingOverview, RoutingRow, RoutingDetail, RoutingReview } from './useClaimRouting';
 import { formatZar } from '../../utils/format';

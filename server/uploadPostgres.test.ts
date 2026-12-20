@@ -4,15 +4,15 @@
 // transaction, under the core tables' row-level security (006), before memory
 // shows them; a failed write keeps nothing.
 //
-// The store's pool is pointed at PGlite carrying the real migrations (001, 006)
-// as an ordinary owning role, so wrong columns, types or a missing org binding
+// The store's pool is pointed at PGlite carrying the store's real migrations, the same
+// list a server runs at start-up (CORE_STORE_MIGRATIONS), as an ordinary owning role, so wrong columns, types or a missing org binding
 // fail here exactly as they would on the server.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { NahaShieldStore } from './store';
+import { NahaShieldStore, CORE_STORE_MIGRATIONS } from './store';
 import { EvidenceOriginals } from './evidenceOriginals';
 import { DEFAULT_ORG_ID } from '../db/seeds/syntheticData';
 import type { ClaimPreviewRecord } from '../src/lib/engine/types';
@@ -25,8 +25,7 @@ async function liteWithCoreTables() {
   const lite = new PGlite({ extensions: { pgcrypto } });
   await lite.waitReady;
   await lite.exec('CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE ROLE ct_app NOLOGIN; GRANT ALL ON SCHEMA public TO ct_app; SET ROLE ct_app;');
-  await lite.exec(SQL('001_initial_schema.sql'));
-  await lite.exec(SQL('006_core_tables_rls.sql'));
+  for (const file of CORE_STORE_MIGRATIONS) await lite.exec(SQL(file));
   // The store's pool binds every connection to its organisation at start-up.
   await lite.query("SELECT set_config('app.org_id', $1, false)", [DEFAULT_ORG_ID]);
   await lite.query('INSERT INTO org_config (org_id, org_name, residency_region) VALUES ($1, $2, $3)', [DEFAULT_ORG_ID, 'Synthetic org', 'synthetic']);

@@ -131,6 +131,24 @@ export function isUploadPlaceholder(e: { entry_id: string; human_confirmed: bool
   return e.entry_id.startsWith('UPL-') && !e.human_confirmed && !e.forensics_signoff && !e.finance_signoff;
 }
 
+/**
+ * The core store's PostgreSQL migrations, in the order they run on every start (DATABASE_URL).
+ * claims_preview is this store's table: 001 creates it, so the columns the store itself writes
+ * (016 routing_source, 017 sample_book) are added here too, straight after, on the same database.
+ * They used to run only from migrateCoreDb (server/coreDb.ts), which also opens databases where
+ * the store never created claims_preview, so it failed there with "relation claims_preview does
+ * not exist" (CI red since #106).
+ */
+export const CORE_STORE_MIGRATIONS: readonly string[] = [
+  '001_initial_schema.sql',
+  '002_evidence_originals.sql',
+  '006_core_tables_rls.sql',
+  // F-15: audit_log append-only (after 006, which would otherwise re-create a FOR ALL policy).
+  '013_audit_append_only.sql',
+  '016_claims_routing_source.sql',
+  '017_claims_sample_book.sql',
+];
+
 export class NahaShieldStore {
   private state: AppStateSnapshot;
   private pool: Pool | null = null;
@@ -265,20 +283,10 @@ export class NahaShieldStore {
         // database itself refuses other organisations' rows. The id is a fixed constant.
         if (!/^[a-z0-9_]+$/.test(DEFAULT_ORG_ID)) throw Error('Invalid organisation id');
         this.pool = survivePoolErrors(new Pool({ ...verifiedPostgresConfig(process.env.DATABASE_URL, process.env.CLAIMTRACE_CORE_DB_CA_PEM), options: `-c app.org_id=${DEFAULT_ORG_ID}` }), 'core store');
-        const migrationPath = path.resolve(
-          process.cwd(),
-          'db/migrations/001_initial_schema.sql',
-        );
-        const sql = fs.readFileSync(migrationPath, 'utf8');
-        await this.pool.query(sql);
-        const originalsMigration = path.resolve(
-          process.cwd(),
-          'db/migrations/002_evidence_originals.sql',
-        );
-        await this.pool.query(fs.readFileSync(originalsMigration, 'utf8'));
-        await this.pool.query(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/006_core_tables_rls.sql'), 'utf8'));
-        // F-15: audit_log append-only (after 006, which would otherwise re-create a FOR ALL policy).
-        await this.pool.query(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/013_audit_append_only.sql'), 'utf8'));
+        // The store's own tables, in order (CORE_STORE_MIGRATIONS). Each file is safe to run on every start.
+        for (const file of CORE_STORE_MIGRATIONS) {
+          await this.pool.query(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations', file), 'utf8'));
+        }
         await this.seedPostgresIfEmpty();
         await this.loadFromPostgres();
         this.ensureAnomalyStateInitialized();
