@@ -16,8 +16,8 @@ import { LayoutShell } from '../../src/components/LayoutShell';
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 const noop = () => undefined;
-const shell = (route: string) => renderToStaticMarkup(React.createElement(LayoutShell, {
-  activeRoute: route as never, onNavigate: noop, activeRole: 'claims_manager' as never, onChangeRole: noop, orgName: 'Insurer One',
+const shell = (route: string, activeRole = 'claims_manager') => renderToStaticMarkup(React.createElement(LayoutShell, {
+  activeRoute: route as never, onNavigate: noop, activeRole: activeRole as never, onChangeRole: noop, orgName: 'Insurer One',
   vaultValid: false, anomalyAlerts: [], anomalyThresholdPct: 75, onAcknowledgeAlert: async () => undefined, onOpenReadout: noop,
   children: React.createElement('p', null, 'body'),
 } as never));
@@ -96,4 +96,13 @@ test('a direct address on insurer data gets the calm "not for your role" page, n
   assert.match(page, /Not for your role/);
   assert.match(page, /Go to Home/);
   assert.doesNotMatch(page, /404|not found|error|went wrong/i);
+});
+
+test('Admin & Connections is visible only to authorised insurer staff', () => {
+  __setDataModeForTest('insurer');
+  const authorised = shell('/settings', 'compliance_dpo');
+  assert.ok(authorised.includes('data-section="admin"'), 'compliance must see Admin & Connections');
+  const restricted = shell('/settings', 'underwriter');
+  assert.equal(restricted.includes('data-section="admin"'), false, 'claimant-facing underwriter role must not see Admin & Connections');
+  assert.ok(restricted.includes('data-testid="admin-restricted"'), 'direct Admin route must show a role notice');
 });
