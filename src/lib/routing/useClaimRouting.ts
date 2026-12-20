@@ -47,6 +47,8 @@ export interface RoutingOverview {
   permissions: { red_clear: boolean; red_act: boolean; amber_act: boolean; record_payment: boolean; change_rules: boolean };
   /** False for a signed-out sample visitor (sign-in switched off): read only. */
   signed_in: boolean;
+  /** Signed out with sign-in on, sample host only: the four totals, no claim rows or reviews. */
+  signed_out_summary?: boolean;
   note: string;
 }
 
@@ -95,8 +97,10 @@ export const ROUTING_SIGN_IN = 'Claim routes are worked out for your own organis
 export const ROUTING_WAIT_MS = 20_000;
 export const ROUTING_TIMED_OUT = 'Claim routing did not answer within 20 seconds. Reload the page to try again.';
 
-type State = { data: RoutingOverview | null; error: string; loading: boolean; notForRole: string; signInNeeded: string };
-const EMPTY: State = { data: null, error: '', loading: false, notForRole: '', signInNeeded: '' };
+/** `sampleTotals`: signed out on a sample host, the four totals for Daily Triage only. Every other
+ *  screen reads `data`, which stays empty, so it looks exactly as it does signed out. */
+type State = { data: RoutingOverview | null; error: string; loading: boolean; notForRole: string; signInNeeded: string; sampleTotals: RoutingOverview | null };
+const EMPTY: State = { data: null, error: '', loading: false, notForRole: '', signInNeeded: '', sampleTotals: null };
 let cache: State = EMPTY;
 let cacheToken = '';
 const tokenNow = () => authHeader().authorization ?? '';
@@ -125,7 +129,11 @@ export function reloadClaimRouting(): Promise<void> {
       // Signed out and the server wants a sign-in: not an error, and never a server message on the page.
       if (r.status === 401 && !storedAuth()) { set({ ...EMPTY, signInNeeded: ROUTING_SIGN_IN }); return; }
       if (!r.ok) { set({ ...EMPTY, error: await errorText(r) }); return; }
-      set({ ...EMPTY, data: await r.json() as RoutingOverview });
+      const body = await r.json() as RoutingOverview;
+      // Signed out on a sample host: Daily Triage gets the four totals, and every other screen still
+      // reads as signed out (no rows, the same sign-in line), exactly as before.
+      if (body.signed_out_summary && !storedAuth()) { set({ ...EMPTY, signInNeeded: ROUTING_SIGN_IN, sampleTotals: body }); return; }
+      set({ ...EMPTY, data: body });
     } catch (e) {
       const timedOut = (e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError';
       set({ ...EMPTY, error: timedOut ? ROUTING_TIMED_OUT : 'The ClaimTrace server could not be reached, so claim routing did not load.' });

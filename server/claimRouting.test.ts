@@ -46,7 +46,10 @@ const reviewFor = (overview: any, ref: string, kind: ReviewItem['kind']) => over
 test('sign-in required when sign-in is on; roles without claim indicators are refused', async () => {
   const h = await harness({ env: { NAHASHIELD_LOGIN: 'on' } });
   try {
-    assert.equal((await h.call('GET', '/overview', null)).status, 401);
+    // The one signed-out answer on a sample host is the four Daily Triage totals (see the test below).
+    const totals = await h.call('GET', '/overview', null);
+    assert.equal(totals.status, 200);
+    assert.deepEqual([totals.body.claims, totals.body.reviews], [[], []], 'totals only, never a claim row');
     assert.equal((await h.call('GET', '/claims/SYN-TL-04', null)).status, 401);
     assert.equal((await h.call('GET', '/catalogue', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'compliance_dpo' })).status, 401);
     assert.equal((await h.call('GET', '/overview', 'policyholder')).status, 403);
@@ -79,23 +82,65 @@ test('sign-in switched off (synthetic only): a signed-out sample visitor can rea
   } finally { h.close(); }
 });
 
-test('sign-in on, on sample data and on insurer data: a signed-out request gets no routing at all', async () => {
-  for (const mode of ['synthetic', 'insurer']) {
-    const h = await harness({ env: { NAHASHIELD_LOGIN: 'on', CLAIMTRACE_DATA_MODE: mode } });
-    try {
-      for (const p of ['/overview', '/claims/SYN-TL-04', '/catalogue', '/audit']) {
-        const r = await h.call('GET', p, null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'head_of_forensics' });
-        assert.equal(r.status, 401, `${mode} ${p}`);
-        assert.equal(r.body.claims, undefined, `${mode} ${p}: no routing in the refusal`);
-      }
-      assert.deepEqual(claimRoutingCachedWorkspaces(), [], `${mode}: nothing loaded for a refused request`);
-      // A signed-in person in the same workspace gets the lights.
-      const signedIn = await h.call('GET', '/overview', 'claims_manager');
-      assert.equal(signedIn.status, 200);
-      assert.equal(signedIn.body.signed_in, true);
-      assert.ok(signedIn.body.claims.length > 0);
-    } finally { h.close(); }
-  }
+// Owner, 20 Dec 2026 (replaces the 16 Dec F-35 reversal for the sample book only): signed out on a
+// sample host, Daily Triage shows the four route totals, worked out exactly as for a signed-in claims
+// manager. Totals only: no claim row, no review, no action. Every other routing call still needs
+// sign-in, and an insurer-data server gives a signed-out request nothing at all.
+test('sign-in on, sample data: a signed-out visitor gets only the four Daily Triage totals, equal to a claims manager\'s, and nothing is kept', async () => {
+  const h = await harness({ env: { NAHASHIELD_LOGIN: 'on', CLAIMTRACE_DATA_MODE: 'synthetic' } });
+  try {
+    // The desk-role header is ignored: a signed-out visitor never picks a role.
+    const o = await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'head_of_forensics' });
+    assert.equal(o.status, 200, JSON.stringify(o.body));
+    assert.equal(o.body.synthetic, true);
+    assert.equal(o.body.signed_in, false);
+    assert.equal(o.body.signed_out_summary, true);
+    assert.deepEqual(o.body.claims, [], 'no claim rows signed out');
+    assert.deepEqual(o.body.reviews, [], 'no reviews signed out');
+    assert.deepEqual(o.body.permissions, { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false });
+    // A tile link (?route=red) gives totals too, never the rows behind them.
+    const red = await h.call('GET', '/overview?route=red', null);
+    assert.equal(red.status, 200);
+    assert.deepEqual(red.body.claims, []);
+    // Every other routing call, read or change, still needs sign-in.
+    for (const p of ['/claims/SYN-TL-04', '/claims/SYN-TL-04/findings/H-01/evidence', '/catalogue', '/audit']) {
+      const r = await h.call('GET', p, null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'head_of_forensics' });
+      assert.equal(r.status, 401, p);
+      assert.equal(r.body.claims, undefined, `${p}: no routing in the refusal`);
+    }
+    assert.equal((await h.call('POST', '/assess', null, {})).status, 401);
+    assert.equal((await h.call('POST', '/catalogue/rules/S-02', null, { enabled: false, reason: 'A visitor tries to switch a rule off' })).status, 401);
+    // A request that carries any credential is never a visitor.
+    assert.equal((await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { authorization: 'Bearer not-a-real-token' })).status, 401);
+    // Anonymous reads leave nothing behind.
+    assert.deepEqual(claimRoutingCachedWorkspaces(), [], 'a signed-out read keeps no routing');
+    // The same numbers a signed-in claims manager sees in the same sample book.
+    const signedIn = await h.call('GET', '/overview', 'claims_manager');
+    assert.equal(signedIn.status, 200);
+    assert.equal(signedIn.body.signed_in, true);
+    assert.equal(signedIn.body.signed_out_summary, undefined);
+    assert.ok(signedIn.body.claims.length > 0);
+    assert.deepEqual(o.body.metrics.counts, signedIn.body.metrics.counts);
+    assert.deepEqual(o.body.metrics.value_cents, signedIn.body.metrics.value_cents);
+    assert.equal(o.body.metrics.total, signedIn.body.metrics.total);
+    assert.equal(o.body.metrics.total, signedIn.body.claims.length, 'the four counts add up to the sample book');
+  } finally { h.close(); }
+});
+
+test('sign-in on, insurer data: a signed-out request gets no routing at all', async () => {
+  const h = await harness({ env: { NAHASHIELD_LOGIN: 'on', CLAIMTRACE_DATA_MODE: 'insurer' } });
+  try {
+    for (const p of ['/overview', '/overview?route=red', '/claims/SYN-TL-04', '/catalogue', '/audit']) {
+      const r = await h.call('GET', p, null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'head_of_forensics' });
+      assert.equal(r.status, 401, p);
+      assert.equal(r.body.claims, undefined, `${p}: no routing in the refusal`);
+      assert.equal(r.body.metrics, undefined, `${p}: no totals in the refusal`);
+    }
+    assert.deepEqual(claimRoutingCachedWorkspaces(), [], 'nothing loaded for a refused request');
+    const signedIn = await h.call('GET', '/overview', 'claims_manager');
+    assert.equal(signedIn.status, 200);
+    assert.equal(signedIn.body.signed_in, true);
+  } finally { h.close(); }
 });
 
 test('sign-in switched off: a visitor read on a new workspace is never kept', async () => {

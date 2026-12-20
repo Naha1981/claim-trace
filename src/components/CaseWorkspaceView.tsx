@@ -14,6 +14,7 @@ import { InlineNavLink } from './InlineNavLink';
 import { EvidenceReadTrail } from './EvidenceReadTrail';
 import React from 'react';
 import { ClaimRouteVerdict } from './routing/ClaimRouting';
+import { RoutedClaimCase } from './case/RoutedClaimCase';
 import type {
   AuditLogRecord,
   ClaimPreviewRecord,
@@ -281,6 +282,23 @@ export const CaseWorkspaceView: React.FC<{
       body: JSON.stringify({ view: `case-workspace/${claim.claim_id}/${tab}` }),
     }).catch(() => undefined);
   }, [tab, claim, activeRole]);
+
+  // A claim the server routes for this person that is not in the claim book (the SYN-TL scenario
+  // claims the claims queue lists on a sample-data server): opened from the server's own record,
+  // under the same guard. Only when it was asked for by reference and is in this person's routing.
+  const routedOnly = requestedClaimRef && !claims.some((item) => item.claim_id === requestedClaimRef) ? routing.byClaim.get(requestedClaimRef) : undefined;
+  if (routedOnly && requestedClaimRef) {
+    return <RoutedClaimCase claimRef={requestedClaimRef} onNavigate={(r) => onNavigate(r as NavRoute)} />;
+  }
+  // Still asking the server which claims this person may open: not yet "not available".
+  if (!claim && requestedClaimRef && routing.loading && !routing.data) {
+    return (
+      <section className="rounded-xl border border-slate-700 bg-slate-900 p-6">
+        <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Case workspace</p>
+        <p className="text-sm text-slate-300 mt-2" role="status">Loading claim {requestedClaimRef}…</p>
+      </section>
+    );
+  }
 
   if (!claim) {
     return (

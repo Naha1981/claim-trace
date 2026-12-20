@@ -96,9 +96,13 @@ interface Props {
 
 export function TriageTiles({ onNavigate }: Props) {
   const routing = useClaimRouting();
-  const tiles = React.useMemo(() => tilesFrom(routing.data), [routing.data]);
+  // Signed out on a sample host the server sends only the four totals (sampleTotals); signed in, the full overview.
+  const overview = routing.data ?? routing.sampleTotals;
+  const tiles = React.useMemo(() => tilesFrom(overview), [overview]);
 
-  if (routing.signInNeeded) {
+  // Signed out on a sample host the server sends the four totals; show them, not the sign-in line.
+  const sampleTotals = Boolean(routing.sampleTotals && tiles);
+  if (routing.signInNeeded && !sampleTotals) {
     return (
       <section className="tri" aria-label="Claims by light" data-testid="triage-sign-in">
         <p className="tri-note" role="status">{ROUTING_SIGN_IN}{' '}
@@ -129,7 +133,7 @@ export function TriageTiles({ onNavigate }: Props) {
     );
   }
 
-  const total = routing.data?.metrics.total ?? 0;
+  const total = overview?.metrics.total ?? 0;
   if (total === 0) {
     return (
       <section className="tri" aria-label="Claims by light" data-testid="triage-empty">
