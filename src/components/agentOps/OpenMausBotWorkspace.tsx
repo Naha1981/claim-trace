@@ -3,6 +3,15 @@ import { authHeader } from '../../lib/auth/clientAuth';
 import { Bot, ExternalLink, Globe, Plus, RefreshCw, Send, Server, ShieldCheck, Workflow } from 'lucide-react';
 import type { RoleId } from '../../lib/engine/types';
 
+interface ModelChoice { id: string; label: string; effortLevels: string[] }
+interface ModelInstance {
+  instanceId: string;
+  displayName: string;
+  state: string;
+  defaultModel: string;
+  effortLevels: string[];
+  models: ModelChoice[];
+}
 interface RuntimeStatus {
   configured: boolean;
   connected: boolean;
@@ -10,6 +19,7 @@ interface RuntimeStatus {
   workspace_url: string | null;
   runtime: string | null;
   bots_count: number | null;
+  model_instances?: ModelInstance[];
   error?: string;
   setup?: string;
   computer_control?: string;
@@ -90,6 +100,9 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
   const [newName, setNewName] = React.useState('');
   const [newTitle, setNewTitle] = React.useState('');
   const [newDescription, setNewDescription] = React.useState('');
+  const [newInstanceId, setNewInstanceId] = React.useState('');
+  const [newModel, setNewModel] = React.useState('');
+  const [newEffort, setNewEffort] = React.useState('');
   const [building, setBuilding] = React.useState(false);
   const [creating, setCreating] = React.useState(false);
   const [creatingChat, setCreatingChat] = React.useState(false);
@@ -100,6 +113,17 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
 
   const selected = bots.find((bot) => botIdOf(bot) === selectedId) ?? null;
   const selectedTask = selected?.tasks?.find((task) => task.taskId === selectedTaskId) ?? null;
+  const availableModels = (status?.model_instances ?? []).filter((instance) => instance.state === 'available');
+  const selectedModelInstance = availableModels.find((instance) => instance.instanceId === newInstanceId) ?? null;
+  const modelChoices = selectedModelInstance
+    ? [
+      ...(selectedModelInstance.defaultModel && !selectedModelInstance.models.some((model) => model.id === selectedModelInstance.defaultModel)
+        ? [{ id: selectedModelInstance.defaultModel, label: selectedModelInstance.defaultModel, effortLevels: selectedModelInstance.effortLevels }]
+        : []),
+      ...selectedModelInstance.models,
+    ]
+    : [];
+  const selectedModelChoice = modelChoices.find((model) => model.id === newModel) ?? null;
 
   const loadStatus = React.useCallback(async () => {
     setError('');
@@ -162,11 +186,12 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
           name: newName.trim(),
           ...(newTitle.trim() ? { title: newTitle.trim() } : {}),
           ...(newDescription.trim() ? { description: newDescription.trim() } : {}),
+          ...(newInstanceId && newModel ? { instance_id: newInstanceId, model: newModel, ...(newEffort ? { effort: newEffort } : {}) } : {}),
         }),
       });
       const created = result.bot && typeof result.bot === 'object' ? result.bot as BotRecord : {};
       const createdId = botIdOf(created);
-      setNewName(''); setNewTitle(''); setNewDescription(''); setBuilding(false);
+      setNewName(''); setNewTitle(''); setNewDescription(''); setNewInstanceId(''); setNewModel(''); setNewEffort(''); setBuilding(false);
       setNotice('Bot created in the insurer-owned OpenMausBot runtime.');
       await loadStatus();
       if (createdId) setSelectedId(createdId);
@@ -396,6 +421,44 @@ export function OpenMausBotWorkspace({ activeRole }: { activeRole: RoleId }) {
                   <label>Name<input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={80} required /></label>
                   <label>Role title<input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={120} placeholder="Claims investigator" /></label>
                   <label>Instructions<textarea value={newDescription} onChange={(e) => setNewDescription(e.target.value)} rows={4} maxLength={4000} placeholder="Describe the bot's responsibilities and working style." /></label>
+                  <div className="omb-model-builder">
+                    <div>
+                      <strong>Model provider</strong>
+                      <p>Choose from the models already configured by this insurer in OpenMausBot.</p>
+                    </div>
+                    {availableModels.length === 0
+                      ? <p className="ao-muted">No available model providers were reported. The bot will use the insurer workspace default. Add providers in OpenMausBot settings.</p>
+                      : (
+                        <>
+                          <select aria-label="Model provider" value={newInstanceId} onChange={(e) => {
+                            const chosen = availableModels.find((instance) => instance.instanceId === e.target.value);
+                            setNewInstanceId(e.target.value);
+                            setNewModel(chosen?.defaultModel ?? chosen?.models[0]?.id ?? '');
+                            setNewEffort('');
+                          }}>
+                            <option value="">Use insurer workspace default</option>
+                            {availableModels.map((instance) => <option key={instance.instanceId} value={instance.instanceId}>{instance.displayName}</option>)}
+                          </select>
+                          {selectedModelInstance && (
+                            <>
+                              <label>Model
+                                <select aria-label="Model" value={newModel} onChange={(e) => setNewModel(e.target.value)}>
+                                  {modelChoices.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}
+                                </select>
+                              </label>
+                              {((selectedModelChoice?.effortLevels ?? selectedModelInstance.effortLevels).length > 0) && (
+                                <label>Reasoning effort
+                                  <select aria-label="Reasoning effort" value={newEffort} onChange={(e) => setNewEffort(e.target.value)}>
+                                    <option value="">Provider default</option>
+                                    {(selectedModelChoice?.effortLevels ?? selectedModelInstance.effortLevels).map((effort) => <option key={effort} value={effort}>{effort}</option>)}
+                                  </select>
+                                </label>
+                              )}
+                            </>
+                          )}
+                        </>
+                      )}
+                  </div>
                   <div className="ao-actions">
                     <button type="submit" className="ao-btn" disabled={creating || !newName.trim()}>{creating ? 'Creating…' : 'Create bot'}</button>
                     <button type="button" className="ao-btn ghost" onClick={() => setBuilding(false)}>Cancel</button>
