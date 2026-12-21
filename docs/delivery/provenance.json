@@ -1097,19 +1097,24 @@
         "src/main.tsx",
         "server/videoSummary.ts",
         "NOTICE",
-        "src/tokens.css"
+        "src/tokens.css",
+        "public/fonts/jost/jost-latin-wght-normal.woff2",
+        "public/fonts/jost/OFL.txt",
+        "src/components/v2/v2.css"
       ],
       "source_urls": [
         "https://github.com/fontsource/fontsource",
         "https://github.com/dejavu-fonts/dejavu-fonts",
         "https://github.com/rsms/inter",
-        "https://github.com/notofonts/latin-greek-cyrillic"
+        "https://github.com/notofonts/latin-greek-cyrillic",
+        "https://github.com/indestructible-type/Jost"
       ],
-      "revision": "Noto Sans Variable 5.3.x (@fontsource-variable/noto-sans, loaded); Inter Variable 5.3.x (installed, not loaded); IBM Plex Sans/Mono 5.2.8/5.3.0; DejaVu package 2.37.3",
+      "revision": "Noto Sans Variable 5.3.x (@fontsource-variable/noto-sans, loaded); Inter Variable 5.3.x (loaded by the UX v2 screens only); IBM Plex Sans/Mono 5.2.8/5.3.0; DejaVu package 2.37.3; Jost variable latin woff2 (from @fontsource-variable/jost 5.x, bundled unchanged in public/fonts/jost for the UX v2 headings)",
       "license": "OFL-1.1; Bitstream Vera / Arev permissions",
       "required_notices": "Include full OFL and DejaVu/Bitstream/Arev notices with distributed fonts; respect reserved names and font-only sale conditions.",
       "notice_paths": [
-        "NOTICE"
+        "NOTICE",
+        "public/fonts/jost/OFL.txt"
       ],
       "modifications": "Existing code retained unchanged by this audit; upstream modification status only established where evidence below says so.",
       "current_use": "UI and video text",
@@ -1119,7 +1124,8 @@
       "provenance_status": "declared",
       "review_status": "manual_review",
       "evidence": [
-        "Installed DejaVu LICENSE and lockfile OFL fields inspected."
+        "Installed DejaVu LICENSE and lockfile OFL fields inspected.",
+        "Jost OFL-1.1 licence text shipped next to the font at public/fonts/jost/OFL.txt; woff2 copied byte-for-byte, sha256 recorded in artifacts."
       ]
     },
     {
@@ -1958,6 +1964,11 @@
       "path": "vendor/claims-agents/claims-package.json",
       "component": "claims-agents-playbooks",
       "sha256": "e16bc753aaa0783bc50e3b87b25c0c251e1181ae66322992484195d02bbba035"
+    },
+    {
+      "path": "public/fonts/jost/jost-latin-wght-normal.woff2",
+      "component": "fonts",
+      "sha256": "7726a5cd6f3c0e876c028ea2a643d45f7aad4b0f164b70966c669f4a4668f4b9"
     }
   ]
 }
