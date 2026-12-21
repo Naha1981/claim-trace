@@ -669,8 +669,10 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
    * same code as for a signed-in claims manager, read-only, and nothing is kept (see serve()).
    */
   function publicSampleOverview(req: express.Request): boolean {
+    // Only a browser that chose "Look around the sample workspace" carries ct_sample=1.
+    const sampleVisitor = /(?:^|;\s*)ct_sample=1(?:;|$)/.test(String(req.headers.cookie || ''));
     return loginRequired(env) && syntheticData(env) && (env.CLAIMTRACE_DATA_MODE || 'synthetic') === 'synthetic'
-      && req.method === 'GET' && req.path === '/overview' && !req.headers.authorization;
+      && req.method === 'GET' && req.path === '/overview' && !req.headers.authorization && sampleVisitor;
   }
   function reader(req: express.Request, res: express.Response): (Who & { visitor?: true }) | null {
     const v = visitor(req);
