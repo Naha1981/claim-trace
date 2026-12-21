@@ -7,6 +7,7 @@ import { storedAuth, clearAuth } from '../../lib/auth/clientAuth';
 import { roleLabel } from '../../lib/auth/roleAccess';
 import { useAgentsMenu } from '../../lib/uiSettings';
 import { tenantLogout, clearRefreshToken } from '../../lib/auth/tenantAuth';
+import { leaveSample } from '../../lib/sampleAccess';
 
 const ICONS: Record<string, React.ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>> = {
   triage: LayoutDashboard, 'needs-ok': ClipboardCheck, claims: Briefcase, recoveries: HandCoins, savings: PiggyBank,
@@ -70,6 +71,7 @@ export function Shell({ route, onNavigate, orgName, demo, children }: ShellProps
         </ul>
         <div className="v2-side-foot">
           {!rail && <p className="v2-user" data-testid="v2-user">{userLine}</p>}
+          {!rail && !auth && <button type="button" onClick={leaveSample} data-testid="v2-sign-in" style={{ marginTop: 6, padding: 0, border: 0, background: 'transparent', color: '#93c5fd', font: '600 13px/1.4 inherit', textAlign: 'left', cursor: 'pointer' }}>Sign in</button>}
           <div className="v2-side-tools">
             <button type="button" className="v2-tool" onClick={toggleTheme} data-tip={theme === 'dark' ? 'Light mode' : 'Dark mode'} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} aria-pressed={theme === 'dark'} data-testid="v2-theme">{theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}</button>
             <a href="/settings" className="v2-tool" onClick={(e) => go(e, '/settings')} data-tip="Settings" aria-label="Settings"><Settings size={18} aria-hidden="true" /></a>
