@@ -31,6 +31,12 @@ test('owner page: 401 signed out, 403 normal user, 200 owner with counts only', 
     assert.equal(ok.body.totals.organisations, 2);
     assert.equal(ok.body.totals.claims_loaded, 14);
     assert.ok(!JSON.stringify(ok.body).includes('password'));
+    // 21 Dec owner portal: each user shows whether two-step sign-in is on and whether a money role waits for a
+    // second admin, as yes/no only. No secret, hash or claim content leaves the server.
+    const boss = ok.body.organisations.flatMap((org: { users: Array<Record<string, unknown>> }) => org.users).find((x: Record<string, unknown>) => x.email === 'boss@sample.test');
+    assert.equal(boss.mfa_enabled, false);
+    assert.equal(boss.awaiting_second_admin, false);
+    assert.ok(!/secret|hash|totp/i.test(JSON.stringify(ok.body)));
     // Torture test, 14 Dec 2026: Settings asked for the overview just to learn "am I the owner?", so every
     // insurer's console showed a refused (403) request. The quiet check answers 200 with yes or no.
     assert.equal((await j('GET', '/api/admin/owner/me')).status, 401);

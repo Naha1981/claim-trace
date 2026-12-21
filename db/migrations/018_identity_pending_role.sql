@@ -1,0 +1,14 @@
+-- Pending role grants (separation of duties, 21 Dec 2026 acceptance test P0). SCHEMA CHANGE, additive.
+--
+-- A role that can record a payment, decline or reduce a claim, clear a red claim, write off or
+-- reconcile a recovery, or confirm a saving (rbacMatrix.ts FOUR_EYES_ROLES) is granted only when a
+-- SECOND insurer admin approves it. Until then the request lives here, on the person it is for.
+--
+-- * Nullable, no default: every existing row reads as "no request". Nothing is backfilled and no
+--   existing user gains or loses a role.
+-- * Row-level security on identity_users (migration 004) covers this column too.
+-- * Runs on every start; running it again changes nothing.
+--
+-- Rollback (only after no request is pending; the app then ignores the missing column's data):
+--   ALTER TABLE identity_users DROP COLUMN IF EXISTS pending_role;
+ALTER TABLE identity_users ADD COLUMN IF NOT EXISTS pending_role JSONB;

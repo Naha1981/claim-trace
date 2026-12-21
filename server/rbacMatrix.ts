@@ -139,6 +139,17 @@ export const RBAC_MATRIX: Record<Capability, Row> = {
   register_claim: { insurer_admin: 'yes', claims_manager: 'yes', assessor: 'yes', investigator: 'yes', senior_investigator: 'yes', head_of_recoveries: 'yes' },
 };
 
+// Separation of duties (acceptance test 21 Dec 2026, P0). A role that can record a payment,
+// decline or reduce a claim, clear a red claim, write off or reconcile a recovery, or confirm a
+// saving moves money or a money outcome. Granting one needs a SECOND insurer admin: the admin who
+// asks cannot approve, and nobody can change their own role (server/identity.ts).
+export const FOUR_EYES_CAPABILITIES: readonly Capability[] = [
+  'record_payment_status', 'record_recovery_payment', 'reconcile_recovery_payment', 'confirm_saving',
+  'write_off_recovery', 'decline_claim', 'reduce_claim', 'red_review_clear',
+];
+/** Roles whose grant needs a second admin's approval, derived from the matrix (never a hand list). */
+export const FOUR_EYES_ROLES: readonly SpecRole[] = SPEC_ROLES.filter((r) => FOUR_EYES_CAPABILITIES.some((c) => RBAC_MATRIX[c]?.[r] === 'yes'));
+
 export function can(role: SpecRole, capability: Capability): boolean {
   return RBAC_MATRIX[capability]?.[role] === 'yes';
 }

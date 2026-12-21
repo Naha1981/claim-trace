@@ -12,9 +12,13 @@ import { storedAuth, type AuthSession } from '../lib/auth/clientAuth';
 import { SIGN_IN_MESSAGE, safeErrorText } from '../lib/friendlyError';
 import { useDataMode } from '../lib/uiSettings';
 import {
-  tenantMe, tenantUsers, tenantCreateUser, tenantAssignRole, tenantResetLink,
+  tenantMe, tenantUsers, tenantCreateUserResult, tenantAssignRoleResult, tenantResetLink,
+  tenantApproveRole, tenantRefuseRole, tenantSetStatus, SECOND_ADMIN_ROLES,
   mfaSetup, mfaEnable, mfaDisable, ASSIGNABLE_ROLES, type TenantUser, type TenantInfo,
 } from '../lib/auth/tenantAuth';
+
+const roleWords = (r: string) => r.replace(/_/g, ' ');
+const needsSecond = (r: string) => (SECOND_ADMIN_ROLES as readonly string[]).includes(r);
 
 export function SettingsView(props: { onSignIn: () => void }) {
   const insurerData = useDataMode() === 'insurer';
@@ -89,9 +93,9 @@ export function SettingsView(props: { onSignIn: () => void }) {
     );
   }
 
-  const act = async (fn: () => Promise<unknown>, ok: string) => {
+  const act = async (fn: () => Promise<unknown>, ok: string | ((r: unknown) => string)) => {
     setBusy(true); setError(''); setNotice('');
-    try { await fn(); await refresh(session); setNotice(ok); }
+    try { const r = await fn(); await refresh(session); setNotice(typeof ok === 'function' ? ok(r) : ok); }
     catch (e) { setError(safeErrorText(e)); }
     finally { setBusy(false); }
   };
@@ -155,20 +159,61 @@ export function SettingsView(props: { onSignIn: () => void }) {
         {!isAdmin && <p className="text-xs text-slate-600">Only an insurer admin manages users. Ask your admin for changes.</p>}
         {isAdmin && users && (
           <>
-            <ul className="divide-y divide-slate-100 text-sm">
-              {users.map((u) => (
-                <li key={u.user_id} className="py-2 flex items-center gap-2 flex-wrap">
-                  <span className="font-medium">{u.email}</span>
-                  <select aria-label={`Role for ${u.email}`} value={u.role} disabled={busy}
-                    onChange={(e) => void act(() => tenantAssignRole(session, u.user_id, e.target.value), `Role updated for ${u.email}.`)}
-                    className="ml-auto rounded-lg border border-slate-300 px-2 py-1 text-xs">
-                    {ASSIGNABLE_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-                  </select>
-                  <span className="text-xs text-slate-500">{u.mfa_enabled ? 'MFA on' : 'MFA off'}</span>
-                  <button type="button" disabled={busy} onClick={() => void act(async () => { const r = await tenantResetLink(session, u.user_id); setResetUrl(`${u.email}: ${r.url}`); }, `Reset link ready for ${u.email}. It works once and lasts 30 minutes.`)}
-                    className="rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold">Reset link</button>
+            <p className="text-xs text-slate-600" data-testid="second-admin-rule">
+              Nobody can change their own role. Roles that can record a payment or a money decision
+              ({SECOND_ADMIN_ROLES.map(roleWords).join(', ')}) take effect only when a <strong>second administrator</strong> approves.
+              {users.filter((u) => u.role === 'insurer_admin' && u.status === 'active').length < 2 ? ' Add a second administrator first so someone can approve.' : ''}
+            </p>
+            <ul className="divide-y divide-slate-100 text-sm" data-testid="org-users">
+              {users.map((u) => {
+                const self = u.user_id === me?.user_id;
+                const p = u.pending_role;
+                const asker = p ? users.find((x) => x.user_id === p.requested_by)?.email ?? 'another administrator' : '';
+                const iAsked = p?.requested_by === me?.user_id;
+                const approveWhy = !p ? '' : p.state !== 'pending' ? (p.state === 'expired' ? 'This request expired. Ask again.' : 'Refused. Ask again with a new request.') : iAsked ? 'You asked for this, so a different administrator must approve it.' : self ? 'You cannot approve a role for yourself.' : '';
+                return (
+                <li key={u.user_id} className="py-2 space-y-1" data-testid={`org-user-${u.email}`}>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-medium">{u.email}{self ? ' (you)' : ''}</span>
+                    {u.status !== 'active' && <span className="rounded border border-slate-300 bg-slate-100 px-1.5 text-[11px] font-semibold text-slate-700">Switched off</span>}
+                    <select aria-label={`Role for ${u.email}`} value={u.role} disabled={busy || self} title={self ? 'Another administrator changes your role.' : undefined}
+                      onChange={(e) => { const role = e.target.value; void act(() => tenantAssignRoleResult(session, u.user_id, role), (r) => (r as { awaitingSecondAdmin?: boolean })?.awaitingSecondAdmin ? `Request saved: ${u.email} as ${roleWords(role)}. A second administrator must approve it.` : `Role updated for ${u.email}.`); }}
+                      className="ml-auto rounded-lg border border-slate-300 px-2 py-1 text-xs min-h-[32px]">
+                      {ASSIGNABLE_ROLES.map((r) => <option key={r} value={r}>{roleWords(r)}{needsSecond(r) ? ' (needs 2nd admin)' : ''}</option>)}
+                    </select>
+                    <span className="text-xs text-slate-500">{u.mfa_enabled ? 'MFA on' : 'MFA off'}</span>
+                    <button type="button" disabled={busy} onClick={() => void act(async () => { const r = await tenantResetLink(session, u.user_id); setResetUrl(`${u.email}: ${r.url}`); }, `Reset link ready for ${u.email}. It works once and lasts 30 minutes.`)}
+                      className="rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold">Reset link</button>
+                    {!self && !p?.activate && (
+                      <button type="button" disabled={busy} onClick={() => void act(() => tenantSetStatus(session, u.user_id, u.status === 'active' ? 'disabled' : 'active'), u.status === 'active' ? `${u.email} is switched off and signed out.` : `${u.email} is switched on.`)}
+                        className="rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold">{u.status === 'active' ? 'Switch off' : 'Switch on'}</button>
+                    )}
+                  </div>
+                  {self && <p className="text-[11px] text-slate-500">Another administrator changes your role.</p>}
+                  {p && (
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs flex items-center gap-2 flex-wrap" role="status" data-testid="pending-role">
+                      <span>
+                        <strong>{p.state === 'pending' ? 'Waiting for a second administrator:' : p.state === 'expired' ? 'Request expired:' : 'Refused:'}</strong>{' '}
+                        {p.activate ? 'new account as ' : `${roleWords(p.from ?? u.role)} to `}<strong>{roleWords(p.role)}</strong>. Asked by {iAsked ? 'you' : asker} on {p.requested_at.slice(0, 10)}.
+                        {p.activate && p.state === 'pending' ? ' The account stays switched off until approved.' : ''}
+                      </span>
+                      <span className="ml-auto flex gap-2">
+                        {p.state === 'pending' && (
+                          <button type="button" disabled={busy || Boolean(approveWhy)} aria-describedby={approveWhy ? `why-${u.user_id}` : undefined}
+                            onClick={() => void act(() => tenantApproveRole(session, u.user_id, p.request_id), `Approved: ${u.email} is now ${roleWords(p.role)}. They sign in again.`)}
+                            className="rounded-lg bg-slate-900 text-white px-2.5 py-1 font-semibold disabled:opacity-40 min-h-[32px]">Approve</button>
+                        )}
+                        {p.state === 'pending' && (
+                          <button type="button" disabled={busy} onClick={() => void act(() => tenantRefuseRole(session, u.user_id, p.request_id), iAsked ? 'Request withdrawn.' : 'Request refused.')}
+                            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold min-h-[32px]">{iAsked ? 'Withdraw' : 'Refuse'}</button>
+                        )}
+                      </span>
+                      {approveWhy && <span id={`why-${u.user_id}`} className="basis-full text-[11px] text-slate-600">{approveWhy}</span>}
+                    </div>
+                  )}
                 </li>
-              ))}
+                );
+              })}
             </ul>
             {resetUrl && (
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs space-y-1" role="status">
@@ -177,9 +222,10 @@ export function SettingsView(props: { onSignIn: () => void }) {
               </div>
             )}
             <form className="border-t border-slate-100 pt-3 space-y-2" onSubmit={(e) => { e.preventDefault(); void act(async () => {
-              await tenantCreateUser(session, newEmail, newPassword, newRole);
+              const r = await tenantCreateUserResult(session, newEmail, newPassword, newRole);
               setNewEmail(''); setNewPassword('');
-            }, `User ${newEmail} created.`); }}>
+              return r;
+            }, (r) => (r as { awaitingSecondAdmin?: boolean })?.awaitingSecondAdmin ? `Account ${newEmail} created but switched off. A second administrator must approve the ${roleWords(newRole)} role before they can sign in.` : `User ${newEmail} created.`); }}>
               <p className="text-xs font-semibold">Add a user to {tenant?.name ?? 'this organisation'}</p>
               <div className="flex gap-2 flex-wrap">
                 <input type="email" required placeholder="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)}
@@ -188,7 +234,7 @@ export function SettingsView(props: { onSignIn: () => void }) {
                   className="flex-1 min-w-40 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
                 <select aria-label="Role for new user" value={newRole} onChange={(e) => setNewRole(e.target.value)}
                   className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
-                  {ASSIGNABLE_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+                  {ASSIGNABLE_ROLES.map((r) => <option key={r} value={r}>{roleWords(r)}{needsSecond(r) ? ' (needs 2nd admin)' : ''}</option>)}
                 </select>
                 <button type="submit" disabled={busy}
                   className="inline-flex items-center gap-1 rounded-lg bg-slate-800 text-white px-3 py-1.5 text-sm font-bold disabled:opacity-40">

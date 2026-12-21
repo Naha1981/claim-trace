@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildSizedBook } from '../src/lib/engine/patternLab';
 import { BANNED_WORDS, PILOT_BANNER, SYNTHETIC_BANNER } from '../src/lib/lookbackReport';
-import { MENU_PAGES, sectionFor } from '../src/navigation';
+import { MENU_PAGES } from '../src/navigation';
 
 const BASE = (process.argv[2] || process.env.LIVE_URL || '').replace(/\/$/, '');
 if (!/^https?:\/\//.test(BASE)) { console.error('Give the site address, for example https://claimtrace.nahalabs.co.za'); process.exit(2); }
@@ -211,7 +211,7 @@ if (agentsMenu === 'off') {
 }
 for (const page of MENU_PAGES) {
   try {
-    if (agentsMenu === 'off' && sectionFor(page.route).id === 'agents') {
+    if (agentsMenu === 'off' && page.route.startsWith('/ai-agents')) {
       await p.goto(`${BASE}${page.route}`, { waitUntil: 'load', timeout: 60000 });
       await p.locator('[data-testid="agents-switched-off"]').waitFor({ timeout: 20000 });
       if (!/SYNTHETIC DATA/.test(await p.locator('body').innerText())) missing.push(page.route);

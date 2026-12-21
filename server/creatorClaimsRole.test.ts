@@ -70,6 +70,19 @@ async function withApp(fn: (call: Call, books: Map<string, ClaimPreviewRecord[]>
 const fictionalBook = (prefix: string, n: number): ClaimPreviewRecord[] =>
   structuredClone(SYNTHETIC_CLAIMS_PREVIEW.slice(0, n)).map((c, i) => ({ ...c, claim_id: `${prefix}-CLM-${i + 1}` }));
 
+
+type SodCall = (method: string, p: string, body?: unknown, token?: string) => Promise<{ status: number; body: any }>;
+/** Separation of duties: a payment role is granted only when a SECOND admin approves (server/identity.ts). */
+async function approveBySecondAdmin(call: SodCall, adminToken: string, domain: string, user: { user_id: string; pending_role?: { request_id: string } }) {
+  assert.ok(user.pending_role, 'a payment role waits for a second admin');
+  const email = `second.admin@${domain}`;
+  const co = await call('POST', '/api/v1/auth/users', { email, password: 'Fictional-pass-co', role: 'insurer_admin' }, adminToken);
+  assert.equal(co.status, 201);
+  const coLogin = await call('POST', '/api/v1/auth/login', { email, password: 'Fictional-pass-co' });
+  const ok = await call('POST', `/api/v1/auth/users/${user.user_id}/role/approve`, { request_id: user.pending_role.request_id }, coLogin.body.access_token);
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+}
+
 test('a brand-new organisation\'s creator keeps every admin ability AND sees real route text on its own claims', async () => {
   await withApp(async (call, books) => {
     const s = await call('POST', '/api/v1/auth/signup', { email: 'creator@fictional-a.test', password: 'Fictional-pass-1', tenant_name: 'Fictional Mutual A' });
@@ -139,7 +152,9 @@ test('existing organisations and accounts are unchanged: no extra role appears, 
   await withApp(async (call) => {
     const s = await call('POST', '/api/v1/auth/signup', { email: 'old.admin@fictional-old.test', password: 'Fictional-pass-4', tenant_name: 'Fictional Older Insurer' });
     assert.equal(s.status, 201);
-    assert.equal((await call('POST', '/api/v1/auth/users', { email: 'old.handler@fictional-old.test', password: 'Fictional-pass-5', role: 'claims_manager' }, s.body.access_token)).status, 201);
+    const handler = await call('POST', '/api/v1/auth/users', { email: 'old.handler@fictional-old.test', password: 'Fictional-pass-5', role: 'claims_manager' }, s.body.access_token);
+    assert.equal(handler.status, 201);
+    await approveBySecondAdmin(call, s.body.access_token, 'fictional-old.test', handler.body.user);
   }, file);
   const snap = JSON.parse(fs.readFileSync(file, 'utf8'));
   for (const u of snap.users) delete u.extra_roles;
@@ -189,16 +204,28 @@ test('a second insurer_admin added later does NOT get the claims role; a role ch
     assert.equal((await call('GET', '/api/v1/auth/users', undefined, it.body.access_token)).status, 200, 'and keeps admin abilities');
 
     // Assigning the creator a different role ends the extra role (narrowing only) and is audited.
+    // finance is a payment role: it.admin asks, and a third admin (approved by the creator, since the
+    // organisation already has two admins) approves. Nobody approves their own request.
     const creatorId = s.body.user.user_id as string;
-    const changed = await call('POST', `/api/v1/auth/users/${creatorId}/role`, { role: 'finance' }, it.body.access_token);
+    const third = await call('POST', '/api/v1/auth/users', { email: 'ops.admin@fictional-c.test', password: 'Fictional-pass-12', role: 'insurer_admin' }, it.body.access_token);
+    assert.equal(third.status, 201); assert.equal(third.body.user.status, 'disabled', 'a third admin waits for approval');
+    assert.equal((await call('POST', `/api/v1/auth/users/${third.body.user.user_id}/role/approve`, { request_id: third.body.user.pending_role.request_id }, it.body.access_token)).status, 409, 'not by the admin who asked');
+    assert.equal((await call('POST', `/api/v1/auth/users/${third.body.user.user_id}/role/approve`, { request_id: third.body.user.pending_role.request_id }, s.body.access_token)).status, 200);
+    const ops = await call('POST', '/api/v1/auth/login', { email: 'ops.admin@fictional-c.test', password: 'Fictional-pass-12' });
+    assert.equal(ops.status, 200);
+    const asked = await call('POST', `/api/v1/auth/users/${creatorId}/role`, { role: 'finance' }, it.body.access_token);
+    assert.equal(asked.status, 202);
+    const changed = await call('POST', `/api/v1/auth/users/${creatorId}/role/approve`, { request_id: asked.body.user.pending_role.request_id }, ops.body.access_token);
     assert.equal(changed.status, 200);
     assert.equal('extra_roles' in changed.body.user, false);
     assert.equal((await call('GET', '/api/v1/claim-routing/overview', undefined, s.body.access_token)).status, 401, 'old creator token revoked by the role change');
     const again = await call('POST', '/api/v1/auth/login', { email: 'creator@fictional-c.test', password: 'Fictional-pass-6' });
     assert.equal(again.body.user.role, 'finance'); assert.equal('extra_roles' in again.body.user, false);
     assert.match(JSON.stringify((await call('GET', '/api/v1/auth/audit', undefined, it.body.access_token)).body), /"extra_roles_removed":\["routing_viewer"\]/);
-    // Re-assigning the admin role never brings the extra role back.
-    await call('POST', `/api/v1/auth/users/${creatorId}/role`, { role: 'insurer_admin' }, it.body.access_token);
+    // Re-assigning the admin role never brings the extra role back (two admins already: approval needed).
+    const back1 = await call('POST', `/api/v1/auth/users/${creatorId}/role`, { role: 'insurer_admin' }, it.body.access_token);
+    assert.equal(back1.status, 202);
+    assert.equal((await call('POST', `/api/v1/auth/users/${creatorId}/role/approve`, { request_id: back1.body.user.pending_role.request_id }, ops.body.access_token)).status, 200);
     const back = await call('POST', '/api/v1/auth/login', { email: 'creator@fictional-c.test', password: 'Fictional-pass-6' });
     assert.equal(back.body.user.role, 'insurer_admin'); assert.equal('extra_roles' in back.body.user, false);
   });
@@ -317,6 +344,7 @@ test('the Assistant (and every other door behind the session check) still lets i
     assert.equal(s.status, 201);
     const made = await call('POST', '/api/v1/auth/users', { email: 'reviewer@fictional-d.test', password: 'Fictional-pass-9', role: 'finance' }, s.body.access_token);
     assert.equal(made.status, 201);
+    await approveBySecondAdmin(call, s.body.access_token, 'fictional-d.test', made.body.user);
     const invited = await call('POST', '/api/v1/auth/login', { email: 'reviewer@fictional-d.test', password: 'Fictional-pass-9' });
     assert.equal(verifyToken(invited.body.access_token, secret)?.extra_roles, undefined, 'invited account: no extra role in its token');
 

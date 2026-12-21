@@ -28,6 +28,8 @@ export async function migrateCoreDb(db: ReconDb): Promise<void> {
   await db.exec(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/013_audit_append_only.sql'), 'utf8'));
   // Optional extra roles on an account (only an organisation's creator has one). Existing rows read as none.
   await db.exec(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/015_identity_extra_roles.sql'), 'utf8'));
+  // A role waiting for a second admin's approval (separation of duties). Existing rows read as none.
+  await db.exec(fs.readFileSync(path.resolve(process.cwd(), 'db/migrations/018_identity_pending_role.sql'), 'utf8'));
   // Not here: 016 and 017 alter claims_preview, the core store's table. They run with the store's own
   // migrations (CORE_STORE_MIGRATIONS in server/store.ts), straight after 001 creates the table.
 }

@@ -55,7 +55,12 @@ const claimForSaving = a1.json?.claim_id;
 const p1 = await call('POST', '/api/v1/savings-ledger', { token: A.users.finance_auditor.token, body: { claim_id: claimForSaving, kind: 'saving', savings_class: 'A', gross_cents: 1850000, description: 'Synthetic retest: waiting-period claim not paid' } });
 const self = await call('POST', `/api/v1/savings-ledger/${p1.json?.entry_id}/confirm`, { token: A.users.finance_auditor.token, body: {} });
 const email2 = `finance_second.alpha.${S.tag}@example.test`;
-await call('POST', '/api/v1/auth/users', { token: A.users.tenant_admin.token, body: { email: email2, password: PASSWORD('alpha', 'finance'), role: 'finance' } });
+const mk2 = await call('POST', '/api/v1/auth/users', { token: A.users.tenant_admin.token, body: { email: email2, password: PASSWORD('alpha', 'finance'), role: 'finance' } });
+// Separation of duties (21 Dec): a new finance account waits for a second admin, so the co-admin approves it.
+if (mk2.json?.awaiting_second_admin) {
+  const co = await call('POST', '/api/v1/auth/login', { body: { email: A.users.co_admin.email, password: PASSWORD('alpha', 'insurer_admin') } });
+  await call('POST', `/api/v1/auth/users/${mk2.json.user.user_id}/role/approve`, { token: co.json?.access_token, body: { request_id: mk2.json.user.pending_role.request_id } });
+}
 const li2 = await call('POST', '/api/v1/auth/login', { body: { email: email2, password: PASSWORD('alpha', 'finance') } });
 const other = li2.json?.access_token ? await call('POST', `/api/v1/savings-ledger/${p1.json?.entry_id}/confirm`, { token: li2.json.access_token, body: {} }) : { status: 0, json: null };
 rec('F-06', 'Maker-checker on savings confirmation', 'proposer refused (409 SECOND_PERSON_REQUIRED); second finance user confirms (200)', `propose ${p1.status}; self-confirm ${self.status} ${self.json?.error?.code ?? self.json?.status}; second person ${other.status} ${other.json?.status ?? other.json?.error?.code} (by ${other.json?.confirmed_by === li2.json?.user?.user_id ? 'second user' : other.json?.confirmed_by})`,

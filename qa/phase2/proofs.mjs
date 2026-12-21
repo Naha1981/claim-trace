@@ -104,7 +104,12 @@ if (section('auth')) {
   const rc = await call('POST', `/api/v1/auth/users/${fin.user_id}/role`, { token: A.users.tenant_admin.token, body: { role: 'compliance' } });
   const oldRole = (await call('GET', '/api/v1/claims', { token: fin.token })).status;
   rec('AUTH-REV-02', 'Role change invalidates the existing token', 'old token 401', `role change ${rc.status}; old token ${oldRole}`, rc.status < 300 && oldRole === 401);
-  await call('POST', `/api/v1/auth/users/${fin.user_id}/role`, { token: A.users.tenant_admin.token, body: { role: 'finance' } });
+  // Separation of duties (21 Dec): going back to finance waits for a second admin, so the co-admin approves it.
+  const back = await call('POST', `/api/v1/auth/users/${fin.user_id}/role`, { token: A.users.tenant_admin.token, body: { role: 'finance' } });
+  if (back.json?.pending_role?.request_id || back.json?.user?.pending_role?.request_id) {
+    await login(A, 'alpha', 'co_admin');
+    await call('POST', `/api/v1/auth/users/${fin.user_id}/role/approve`, { token: A.users.co_admin.token, body: { request_id: back.json?.pending_role?.request_id ?? back.json.user.pending_role.request_id } });
+  }
   await login(A, 'alpha', 'finance_auditor');
   // Logout kills the session.
   const ro = A.users.legal;

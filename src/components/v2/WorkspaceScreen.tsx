@@ -10,6 +10,9 @@ import { HonestStatus, RouteIcon, StateIcon } from './Status';
 import { BackLink, V2Link } from './bits';
 import { EvidenceDrawer } from './EvidenceDrawer';
 import { actOnReview, auditUi, recheck, recordPayment } from './api';
+import { DossierView } from './DossierPrint';
+import { useV2OrgName } from './orgStore';
+import { storedAuth } from '../../lib/auth/clientAuth';
 import {
   HONEST_LABEL, MANUAL_CHECK_LABEL, ROUTE_WORDS, SOURCE_WORD, buildSections, draftRequest, firstSection, leadCheck, missingItems, rand, stateOfCheck,
   type ManualRecordView, type ManualVerificationRecord, type SectionId, type SectionView,
@@ -28,14 +31,16 @@ export type Dossier = RoutingDetail & {
 export function WorkspaceScreen({ claimRef, claims, onNavigate, demo }: { claimRef: string; claims: ClaimPreviewRecord[]; onNavigate: (r: string) => void; demo: boolean }) {
   const [d, setD] = React.useState<Dossier | null>(null);
   const [error, setError] = React.useState('');
-  const [view, setView] = React.useState<'report' | 'sections'>('report');
+  const [view, setView] = React.useState<'report' | 'sections' | 'dossier'>('report');
+  const [pdfNote, setPdfNote] = React.useState('');
   const routing = useClaimRouting();
+  const orgName = useV2OrgName();
   const load = React.useCallback(() => {
     if (!claimRef) return;
     setError('');
     fetchRoutingDetail(claimRef).then((x) => setD(x as Dossier), (e: Error) => setError(e.message));
   }, [claimRef]);
-  React.useEffect(() => { setD(null); setView('report'); load(); }, [load]);
+  React.useEffect(() => { setD(null); setView('report'); setPdfNote(''); load(); }, [load]);
 
   if (!claimRef) return <ClaimPicker onNavigate={onNavigate} />;
   if (error) return <div className="v2-page"><BackLink onNavigate={onNavigate} /><p role="alert" className="v2-note is-warn">{claimRef}: {error}</p></div>;
@@ -49,12 +54,27 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo }: { claimR
   const subline = [claim?.deceased_alias, rand(d.claim.amount_cents), d.claim.policy_ref,
     days === undefined ? null : days <= 0 ? 'Claim clock overdue' : `${days} business day${days === 1 ? '' : 's'} left on the claim clock`,
     sample ? 'Synthetic data' : null].filter(Boolean).join('. ') + '.';
-  const pdf = async () => { try { await auditUi('download_pdf', { claim_ref: claimRef }); } catch { /* the report page still opens; its own print is audited there */ } onNavigate(`/claim-report?claim=${encodeURIComponent(claimRef)}`); };
+  // Slice 9: the dossier opens from the same object as this page. Opening it and printing it are both
+  // audited; a signed-in person cannot open or print it if the audit record could not be written.
+  const audited = async (action: 'download_pdf' | 'print') => {
+    try { await auditUi(action, { claim_ref: claimRef }); }
+    catch (e) { if (storedAuth() || !sample) throw e; /* signed-out sample preview: no person to record */ }
+  };
+  const pdf = async () => {
+    setPdfNote('');
+    try { await audited('download_pdf'); setView('dossier'); window.scrollTo?.(0, 0); }
+    catch { setPdfNote('The dossier could not be recorded in the audit trail, so it was not opened. Try again.'); }
+  };
+  if (view === 'dossier') {
+    const who = storedAuth();
+    return <DossierView d={d} meta={{ orgName: orgName ?? (sample ? 'Sample insurer' : 'Your organisation'), preparedBy: who?.name || who?.email || 'Sample visitor (not signed in)', preparedRole: who?.role ?? '', generatedAt: new Date().toISOString(), sample }}
+      onBack={() => setView('report')} onPrint={() => audited('print')} />;
+  }
 
   const banner = (
     <section className={`v2-banner is-${light}`} data-testid="v2-claim-banner" data-light={light}>
       <RouteIcon light={light} size={44} />
-      <div><h1>{ROUTE_WORDS[light].banner}. {claimRef}</h1><p>{subline}</p></div>
+      <div><h1>{ROUTE_WORDS[light].banner}. {claimRef}</h1><p>{subline}</p>{pdfNote && <p role="alert" className="v2-banner-alert">{pdfNote}</p>}</div>
       {light === 'green'
         ? <ApproveButton perms={perms} payment={d.payment} />
         : <button type="button" className="v2-btn v2-btn-onbanner" onClick={() => void pdf()}>Download PDF dossier</button>}

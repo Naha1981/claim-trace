@@ -1,5 +1,6 @@
 import React from 'react';
-import { LayoutDashboard, ClipboardCheck, Briefcase, HandCoins, PiggyBank, Archive, Bot, FileCheck2, ShieldCheck, Search, PanelLeftClose, PanelLeftOpen, Settings, LogOut } from 'lucide-react';
+import { LayoutDashboard, ClipboardCheck, Briefcase, HandCoins, PiggyBank, Archive, Bot, FileCheck2, ShieldCheck, Search, PanelLeftClose, PanelLeftOpen, Settings, LogOut, Moon, Sun } from 'lucide-react';
+import { useTheme } from './theme';
 import { LogoIcon, Wordmark } from './Logo';
 import { V2_NAV, RAIL_ROUTES } from './nav';
 import { storedAuth, clearAuth } from '../../lib/auth/clientAuth';
@@ -28,6 +29,7 @@ export interface ShellProps {
 
 export function Shell({ route, onNavigate, orgName, demo, children }: ShellProps) {
   const agents = useAgentsMenu();
+  const [theme, toggleTheme] = useTheme();
   const forcedRail = RAIL_ROUTES.includes(route);
   const [railPref, setRailPref] = React.useState<boolean>(() => { try { return localStorage.getItem(RAIL_KEY) === '1'; } catch { return false; } });
   const rail = forcedRail || railPref;
@@ -69,6 +71,7 @@ export function Shell({ route, onNavigate, orgName, demo, children }: ShellProps
         <div className="v2-side-foot">
           {!rail && <p className="v2-user" data-testid="v2-user">{userLine}</p>}
           <div className="v2-side-tools">
+            <button type="button" className="v2-tool" onClick={toggleTheme} data-tip={theme === 'dark' ? 'Light mode' : 'Dark mode'} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} aria-pressed={theme === 'dark'} data-testid="v2-theme">{theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}</button>
             <a href="/settings" className="v2-tool" onClick={(e) => go(e, '/settings')} data-tip="Settings" aria-label="Settings"><Settings size={18} aria-hidden="true" /></a>
             {auth && <button type="button" className="v2-tool" data-tip="Sign out" aria-label="Sign out" onClick={() => { void tenantLogout(auth).finally(() => { clearAuth(); clearRefreshToken(); window.location.assign('/login'); }); }}><LogOut size={18} aria-hidden="true" /></button>}
             {!forcedRail && <button type="button" className="v2-tool" onClick={toggle} data-tip={rail ? 'Show the full menu' : 'Collapse the menu'} aria-label={rail ? 'Show the full menu' : 'Collapse the menu'}>{rail ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}</button>}

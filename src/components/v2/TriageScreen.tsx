@@ -49,12 +49,29 @@ export function TriageScreen({ entries, recoveryCases, onNavigate, demo }: { ent
   );
 }
 
-/** Screen 05 strip. No news or regulator feed is connected, so it says so in one line. */
+/** Screen 05 Watchful Eye. No news, regulator, court or sanctions feed is connected, so every feed
+ *  says NOT CONNECTED and there are no items. A feed would only ever add a lead; it never changes a route. */
+const EYE_FEEDS: { id: string; name: string; what: string }[] = [
+  { id: 'news', name: 'News', what: 'Local news about parlours, providers and agents' },
+  { id: 'regulator', name: 'Regulator notices', what: 'FSCA and Prudential Authority notices' },
+  { id: 'courts', name: 'Court rolls', what: 'Published court rolls and judgments' },
+  { id: 'sanctions', name: 'Sanctions lists', what: 'Targeted financial sanctions lists' },
+];
 function WatchfulEye() {
   return (
-    <p className="v2-eye" data-testid="v2-watchful-eye">
-      <strong>Watchful Eye:</strong> <HonestStatus state="not_connected" /> No news or regulator feed is connected, so there are no items today. News never changes a claim's route.
-    </p>
+    <details className="v2-eye" data-testid="v2-watchful-eye">
+      <summary>
+        <span className="v2-eye-title"><strong>Watchful Eye:</strong> <HonestStatus state="not_connected" /></span>
+        <span className="v2-eye-line">No news or regulator feed is connected, so there are no items today. News never changes a claim's route.</span>
+        <span className="v2-eye-more" aria-hidden="true">Show feeds</span>
+      </summary>
+      <ul className="v2-eye-feeds" aria-label="Watchful Eye feeds">
+        {EYE_FEEDS.map((f) => (
+          <li key={f.id} data-testid={`v2-eye-${f.id}`}><span><strong>{f.name}</strong><small>{f.what}</small></span><HonestStatus state="not_connected" compact /></li>
+        ))}
+      </ul>
+      <p className="v2-muted v2-small">Connecting a feed needs the owner's approval. Until then nothing is fetched and nothing is shown as checked.</p>
+    </details>
   );
 }
 
@@ -66,7 +83,7 @@ function RouteCard({ light, count, cents, onNavigate }: { light: RouteLight; cou
       <h2><RouteIcon light={light} size={34} /><span>{w.word}</span></h2>
       <p className="v2-route-action">{w.action}</p>
       <p className="v2-route-figs"><strong>{count ?? '…'}</strong><span>{cents === null ? '' : rand(cents)}</span></p>
-      <V2Link href={href} onNavigate={onNavigate} className="v2-route-link">View {count ?? ''} claims<span className="sr-only">, {w.word.toLowerCase()}</span></V2Link>
+      <V2Link href={href} onNavigate={onNavigate} className="v2-route-link">View {count ?? ''} claim{count === 1 ? '' : 's'}<span className="sr-only">, {w.word.toLowerCase()}</span></V2Link>
     </article>
   );
 }
