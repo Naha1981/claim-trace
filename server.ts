@@ -602,6 +602,14 @@ async function startServer() {
   app.get('/api/state', async (req, res) => {
     const actor = getActorContext(req);
     const snap = store.getSnapshot();
+    // The sample workspace opens only through the "Look around the sample workspace" link, which
+    // sets ct_sample=1 for that browser. A request with no sign-in and no such cookie gets the
+    // workspace shell with no records at all, so the sample book is never handed to a stranger.
+    const sampleVisitor = /(?:^|;\s*)ct_sample=1(?:;|$)/.test(String(req.headers.cookie || ''));
+    if (!authUserOf(req) && !sampleVisitor) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.json({ ...snap, claims_preview: [], ledger_entries: [], recovery_cases: [], decisions: [], evidence_items: [], audit_log: [], agent_proposals: [], agent_runs: [], consent_policies: [], active_actor: actor });
+    }
     // Policyholder, beneficiary, broker and NahaLabs support: the claim book, the queue and the ledger are not theirs to read.
     const au = authUserOf(req);
     if (au?.via === 'token' && NO_CLAIM_BOOK.has(String(au.user.role))) {
