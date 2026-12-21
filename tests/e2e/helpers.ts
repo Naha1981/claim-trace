@@ -1,4 +1,19 @@
 import { expect, type Page } from '@playwright/test';
+
+/**
+ * Open the sample workspace the way a real visitor does: click "LOOK AROUND THE
+ * SAMPLE" on the sign-in screen. That link sets the ct_sample cookie the server
+ * checks and the ct-look-around session flag the client checks, so a spec that
+ * starts here sees the same sample screens it saw before sign-in came first.
+ * Specs that assert the sign-in screen itself must not use this.
+ */
+export async function openSampleWorkspace(page: Page) {
+  const base = new URL(process.env.CT_URL || 'http://127.0.0.1:3100');
+  await page.context().addCookies([{ name: 'ct_sample', value: '1', domain: base.hostname, path: '/' }]);
+  await page.addInitScript(() => {
+    try { window.sessionStorage.setItem('ct-look-around', '1'); } catch { /* storage unavailable */ }
+  });
+}
 export async function signIn(page: Page, email: string) {
   await page.goto('/tenant',{waitUntil:'domcontentloaded'});
   const sw = page.getByRole('button', { name: 'Switch sample account' });

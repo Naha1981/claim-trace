@@ -3,6 +3,7 @@
 // signing in; sign-in is needed for per-user features like Connect your
 // tools. When this host has no Google client id configured, the Google
 // option is hidden (no dead button, no warning banner).
+import { openSample } from '../lib/sampleAccess';
 
 import React from 'react';
 import { ShieldCheck, Loader2 } from 'lucide-react';
@@ -76,7 +77,7 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
   return (
     <div className="ct-login">
       <div className="ct-login-brand">
-        <img src="/claimtrace-icon-180.png" alt="" width={88} height={88} />
+        <img src="/brand/claimtrace-icon.svg" alt="" width={88} height={88} />
         <h2>Sign in to ClaimTrace</h2>
         <p>Revenue protection and recovery</p>
       </div>
@@ -135,7 +136,7 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
         <ShieldCheck size={16} aria-hidden="true" />
         Sample workspace. No real accounts. {hasGoogle ? 'ClaimTrace never sees your Google password.' : 'Ask your admin for a sign-in.'}
       </p>
-      <button type="button" className="ct-login-visitor" onClick={props.onContinueAsVisitor}>
+      <button type="button" className="ct-login-visitor" onClick={() => { openSample(); props.onContinueAsVisitor(); }}>
         Continue as visitor
       </button></>}
     </div>

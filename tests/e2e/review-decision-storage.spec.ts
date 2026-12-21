@@ -1,6 +1,8 @@
 // Synthetic UI response fixtures, not trusted decisions, Finance authority,
 // server persistence, tenant isolation or real claimant/bank acceptance.
-import{test,expect,type Page}from'@playwright/test';import{analyseRows}from'../../src/lib/engine/leakageEngine';import{buildSixMonthReview}from'../../src/lib/engine/sixMonthReview';
+import{test,expect,type Page}from'@playwright/test';import{openSampleWorkspace}from'./helpers';
+import{analyseRows}from'../../src/lib/engine/leakageEngine';import{buildSixMonthReview}from'../../src/lib/engine/sixMonthReview';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
 const file='synthetic-six-month-claims.csv',dk='claimtrace-six-month-decisions:'+file,ek='claimtrace-six-month-ledger:'+file;
 function payload(){const rows=['SYN-A','SYN-B'].map((claim_ref,i)=>({claim_ref,insured_id:'SYN-life-'+i,status:i?'pending':'paid',amount_zar:'100',claim_date:'2026-11-02',policy_inception_date:'2026-11-01'}));return{file_name:file,synthetic:true,...analyseRows(rows),review:buildSixMonthReview(rows,{synthetic:true})};}
 async function fixture(page:Page,initial:'ok'|'read'='ok'){

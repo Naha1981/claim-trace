@@ -1,6 +1,8 @@
 // Synthetic UI response fixtures only. No bank, trusted approval, server storage
 // or tenant-isolation acceptance; exercises real forms/navigation/browser storage.
 import {test,expect,type Page,type Locator} from '@playwright/test';
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
 import {analyseRows} from '../../src/lib/engine/leakageEngine';
 import {buildSixMonthReview,type Decisions} from '../../src/lib/engine/sixMonthReview';
 import type {LedgerEvent} from '../../src/lib/engine/claimLedger';

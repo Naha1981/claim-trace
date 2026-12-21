@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
 test('direct finding workspace does not bootstrap a sample case or invent signed access', async ({ page }) => {
   let coreReads = 0; let pickerReads = 0;
   await page.route('**/api/state', route => { coreReads++; return route.fulfill({ status: 503, json: { error: 'SYN core sample unavailable' } }); });

@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
+
 import { SAMPLE as SEEDED_VALUE_ENTRIES } from '../../src/lib/engine/valueBoard';
-import { signIn, resetLedger, openValueTab } from './helpers';
+import { signIn, resetLedger, openValueTab, openSampleWorkspace } from './helpers';
 import { demoCsv } from '../../src/lib/engine/leakageEngine';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
 
 // 54a9655 intentionally aligned the practice ledger with the workspace seed.
 // Independently add bank-matched seed entries and this case's R30,000; never
@@ -138,7 +140,7 @@ test('document forensics: sample edited PDF, dates, ID checksum, serial', async 
 });
 test('dual sign-off is shared on the server across two browsers', async ({ browser }) => {
   test.setTimeout(120000);
-  const a = await (await browser.newContext()).newPage(); const b = await (await browser.newContext()).newPage();
+  const a = await (await browser.newContext()).newPage(); await openSampleWorkspace(a); const b = await (await browser.newContext()).newPage(); await openSampleWorkspace(b);
   await signIn(a, 'sipho@sample-insurer-a.test'); await resetLedger(a);
   const id = 'V4';
   await a.getByRole('button', { name: `Finance sign-off ${id}` }).click();
@@ -149,7 +151,7 @@ test('dual sign-off is shared on the server across two browsers', async ({ brows
   await b.getByRole('button', { name: `Finance sign-off ${id}` }).click();
   await expect(b.getByTestId('ledger')).toContainText('signed by 2');
   await expect(a.getByTestId('ledger')).toContainText('signed by 2', { timeout: 15000 });
-  const c = await (await browser.newContext()).newPage(); await signIn(c, 'lerato@sample-insurer-b.test'); await c.goto('/value-board',{waitUntil:'domcontentloaded'});
+  const c = await (await browser.newContext()).newPage(); await openSampleWorkspace(c); await signIn(c, 'lerato@sample-insurer-b.test'); await c.goto('/value-board',{waitUntil:'domcontentloaded'});
   await expect(c.getByTestId('ledger').locator('tbody tr')).toHaveCount(0);
 });
 test('acceptance map lists all 50 tests and claims no pass', async ({ page }) => {
@@ -418,7 +420,7 @@ test('the voice page can open a microphone stream (fake audio device); speech re
   const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
   try {
     const ctx = await browser.newContext({ permissions: ['microphone'], baseURL });
-    const page = await ctx.newPage();
+    const page = await ctx.newPage(); await openSampleWorkspace(page);
     await page.goto('/voice', { waitUntil: 'domcontentloaded' });
     const n = await page.evaluate(async () => { const st = await navigator.mediaDevices.getUserMedia({ audio: true }); const c = st.getAudioTracks().length; st.getTracks().forEach(t => t.stop()); return c; });
     expect(n).toBeGreaterThan(0);
@@ -501,7 +503,7 @@ test('spoken command: a recorded wav through the fake microphone is transcribed 
   const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--disable-dev-shm-usage', `--use-file-for-fake-audio-capture=${wav}`] });
   try {
     const ctx = await browser.newContext({ permissions: ['microphone'], baseURL });
-    const page = await ctx.newPage();
+    const page = await ctx.newPage(); await openSampleWorkspace(page);
     await page.goto('/voice', { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: /listen|speak|microphone/i }).first().click();
     await expect(page.getByLabel(/Your command/i)).toHaveValue(/document/i, { timeout: 120000 });

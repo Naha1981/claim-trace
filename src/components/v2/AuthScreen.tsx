@@ -1,4 +1,5 @@
 import React from 'react';
+import { openSample } from '../../lib/sampleAccess';
 import { CircleCheck, Loader2 } from 'lucide-react';
 import { LogoLockup } from './Logo';
 import { signInWithPassword, type AuthSession } from '../../lib/auth/clientAuth';
@@ -44,7 +45,7 @@ export function AuthScreen({ onSignedIn, onVisitor, initialTab = 'signin' }: { o
         </div>
         {!insurer && (
           <p className="v2-auth-visitor">
-            <button type="button" className="v2-link" onClick={onVisitor}>Look around the sample workspace without signing in</button>
+            <button type="button" className="v2-link" onClick={() => { openSample(); onVisitor(); }}>Look around the sample workspace without signing in</button>
             <span>Synthetic data, no real people.</span>
           </p>
         )}

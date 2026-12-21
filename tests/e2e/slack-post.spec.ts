@@ -1,5 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openSampleWorkspace } from './helpers';
+
 import http from 'node:http';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
 
 async function open(page: Page) {
   await page.goto('/workforce', { waitUntil: 'domcontentloaded' });

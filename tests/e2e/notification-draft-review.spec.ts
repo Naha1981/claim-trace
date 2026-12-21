@@ -1,5 +1,8 @@
 // UI response fixtures only; actual signed guards and persistence are HTTP tests.
 import { test, expect, type Page } from '@playwright/test';
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 const draft = (id = 'SYN-ntf') => ({ notification_id: id, claim_id: 'SYN-claim', recipient_id: 'SYN-recipient', channel: 'sms', language: 'en', template_id: 'claim_documents_required_v1', rendered_body: 'SYN insurer: please provide the document listed in our letter.', wording_warnings: [] as string[], status: 'draft_requires_human_approval', draft_sha256: 'a'.repeat(64), send_disabled: true, approval_integrity: 'not_recorded' });
 async function open(page: Page, signed = true) {
   if (signed) await page.addInitScript(() => localStorage.setItem('nahashield-auth-session', JSON.stringify({ token: 'SYN-ui-response-fixture-not-a-server-token', userId: 'SYN-reviewer', email: 'synthetic@example.invalid', name: 'SYN reviewer', role: 'claims_manager', expiresAt: Date.now() + 3600000 })));

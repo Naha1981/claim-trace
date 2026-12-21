@@ -1,5 +1,8 @@
 // UI response fixtures only; signed tenant/role/realm/financial guards are HTTP tests.
 import { test, expect, type Page } from '@playwright/test';
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 const position = (id = 'SYN-recovery-A') => ({ schema_version: 1, mode: 'recorded_recovery_position', recovery_case_id: id, status: 'open', generated_at: '2026-11-29T12:00:00.000Z', currency: 'unspecified', amounts: { paid_principal_cents: 10000, pending_receipts_cents: 2000, recorded_cleared_receipts_cents: 3000, written_off_cents: 1000, unallocated_principal_cents: 4000 }, bank_cash_verified: false, production_ready: false, limitations: ['Process-local only; restart loses state.', 'No original bank authentication.', 'Currency is not recorded.', 'No processing or release approval.'] });
 async function open(page: Page) {
   await page.goto('/recovery', { waitUntil: 'domcontentloaded' });

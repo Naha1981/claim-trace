@@ -1,5 +1,7 @@
 // Harmless synthetic formula-looking strings; no formula evaluation or external requests.
-import{test,expect}from'@playwright/test';import{readFile}from'node:fs/promises';import{analyseRows,parseCsv}from'../../src/lib/engine/leakageEngine';import{buildSixMonthReview}from'../../src/lib/engine/sixMonthReview';
+import{test,expect}from'@playwright/test';import{openSampleWorkspace}from'./helpers';
+import{readFile}from'node:fs/promises';import{analyseRows,parseCsv}from'../../src/lib/engine/leakageEngine';import{buildSixMonthReview}from'../../src/lib/engine/sixMonthReview';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
 const file='synthetic-six-month-claims.csv',dk='claimtrace-six-month-decisions:'+file;
 for(const area of['scan','manager']as const)test(`${area} flagged CSV download quotes text without changing source decisions or numeric columns`,async({page})=>{
  const rows=['SYN-A','SYN-B'].map((claim_ref,i)=>({claim_ref,insured_id:'SYN-life-'+i,status:'paid',amount_zar:'100',claim_date:'2026-11-02',policy_inception_date:'2026-11-01'}));const book=buildSixMonthReview(rows,{synthetic:true});book.suspicious[0]={...book.suspicious[0],claim_ref:'=1+1',policy_ref:' +1+1',product:'＝1+1',rules:['\tSYN-tab']};book.suspicious[1]={...book.suspicious[1],claim_ref:'SYN-\rrow'};const decisions={'=1+1':{outcome:'duplicate_payment',action:'reject',rationale:'@SUM(1,2)',decided_at:'2026-11-01T00:00:00Z'}};const raw=JSON.stringify(decisions);

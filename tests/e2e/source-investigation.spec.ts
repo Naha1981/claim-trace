@@ -1,4 +1,7 @@
 import {test,expect}from '@playwright/test';
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 // Sources sit in the selected claim's "Sources" tab; the panel now uses the app's light card and ink colour.
 const region=(page:any)=>page.getByRole('region',{name:'Source-connected claim investigation',exact:true});
 test('real backend selected claim sources, rules-only disclosure, recorded relationships and recovery without agent mutation',async({page})=>{

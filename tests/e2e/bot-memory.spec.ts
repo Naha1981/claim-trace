@@ -1,5 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 async function open(page: Page) {
   await page.goto('/workforce', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Ask the team/ }).click({ timeout: 20_000 }); await page.getByRole('tab', { name: 'Ask one agent' }).click();
@@ -27,7 +30,7 @@ test('stranger: notes are per bot, and a different visitor (new browser context)
   await sel.selectOption({ index: options.length > 1 ? 1 : 0 });
   if (options.length > 1) await expect(page.getByTestId('teach-panel')).toContainText('Nothing taught yet');
   const other = await browser.newContext();
-  const p2 = await other.newPage();
+  const p2 = await other.newPage(); await openSampleWorkspace(p2);
   await open(p2);
   await expect(p2.getByTestId('teach-panel')).toContainText('Nothing taught yet');
   await other.close();

@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 // Agent Operations Hub on fictional data. No sending, submitting or model calls.
 test('hub: insurer bot needs a second person; browser task waits for approval and never submits', async ({ page }) => {
   test.setTimeout(90_000);

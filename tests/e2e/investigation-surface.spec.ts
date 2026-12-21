@@ -1,5 +1,8 @@
 import {test,expect} from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 test('selected case assembles five read-only priorities and local request does not call an AI/command endpoint',async({page})=>{
  await page.goto('/value-evidence');await page.getByRole('button',{name:'Investigation team',exact:true}).click();
  await expect(page.getByRole('region',{name:'Investigation workspace'})).toHaveCount(0);

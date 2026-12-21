@@ -1,7 +1,10 @@
 // Fictional UI fault injection only: not colleague delivery or trusted workflow.
 import{test,expect,type Page}from'@playwright/test';
+import { openSampleWorkspace } from './helpers';
+
 import{analyseRows}from'../../src/lib/engine/leakageEngine';
 import{buildSixMonthReview}from'../../src/lib/engine/sixMonthReview';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
 const hk='claimtrace-manager-handoffs';
 const retained=[{claim_ref:'SYN-OLD',note:'SYN retained original note',at:'2026-11-01T00:00:00Z'}];
 async function open(page:Page,mode='ok',raw=JSON.stringify(retained)){

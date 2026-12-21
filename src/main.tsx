@@ -3,7 +3,8 @@ import React from 'react';
 const PublicReview = React.lazy(() => import('./components/PublicReview').then(m => ({ default: m.PublicReview })));
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
-import {authHeader} from './lib/auth/clientAuth.ts';
+import {authHeader, storedAuth} from './lib/auth/clientAuth.ts';
+import {lookingAround} from './lib/sampleAccess.ts';
 import {resumeSession, startSessionKeeper} from './lib/auth/sessionKeeper.ts';
 import {ErrorBoundary} from './components/ErrorBoundary.tsx';
 import '@fontsource-variable/noto-sans/wght.css';
@@ -25,6 +26,9 @@ try { const theme=localStorage.getItem('nahashield-theme')==='dark'?'dark':'ligh
 async function mount(){
 // Renew an expired organisation sign-in before the first load, then keep it alive (no hourly sign-out).
 await resumeSession();
+// Every visitor lands on the sign-in screen first. The sample workspace opens only through the
+// "Look around the sample workspace without signing in" link (src/lib/sampleAccess.ts).
+if (!storedAuth() && !lookingAround() && location.pathname !== '/login' && !location.pathname.startsWith('/review')) location.replace('/login');
 startSessionKeeper();
 const warmup = new AbortController();
 const warmupTimer = window.setTimeout(() => warmup.abort(), 10_000);

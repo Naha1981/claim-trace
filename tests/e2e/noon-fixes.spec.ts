@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 // The /address-verification checks exercise the free live OpenStreetMap services (Nominatim + Overpass).
 // When those services are unreachable from the test runner (sandboxed CI, rate limits), the page honestly
 // falls back to labelled simulated fixtures, so these live-data assertions would fail for environmental

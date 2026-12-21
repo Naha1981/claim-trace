@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { openSampleWorkspace } from './helpers';
+
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
 
 test('value evidence opens from overview without removing the existing ledger or tools', async ({ page }) => {
   await page.goto('/');

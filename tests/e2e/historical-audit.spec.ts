@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
 test('resumable synthetic historical audit completes through the existing UI and offers server review packs', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(String(error)));
   await page.goto('/leakage', { waitUntil: 'domcontentloaded' });

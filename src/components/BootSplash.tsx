@@ -15,7 +15,7 @@ export function BootSplash({ attempt = 0 }: { attempt?: number }) {
   const slow = seconds >= 45;
   return (
     <div className="ct-boot" role="status" aria-live="polite" aria-label="Loading ClaimTrace" data-testid="boot-splash">
-      <img className="ct-boot-logo" src="/claimtrace-icon-180.png" alt="" width={56} height={56} />
+      <img className="ct-boot-logo" src="/brand/claimtrace-icon.svg" alt="" width={56} height={56} />
       <div className="ct-boot-name">ClaimTrace</div>
       <div className="ct-boot-bar" aria-hidden="true"><span /></div>
       <div className="ct-boot-msg">

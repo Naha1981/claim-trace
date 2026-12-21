@@ -1,5 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 // ClaimTrace Assistant, Phase E: register checks. SYNTHETIC DATA, no real people.
 // None of the six registers permits automated searching, so ClaimTrace never opens or searches one.
 // The check card opens the register in the person's own browser (answered locally in these tests,

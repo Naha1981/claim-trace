@@ -1,4 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 test.skip(
   process.env.CT_RESEARCH_FIXTURE !== "local-synthetic-only",
   "Explicit isolated synthetic service fixture required; no arbitrary deployment.",

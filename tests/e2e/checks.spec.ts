@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { signIn } from './helpers';
+
+import { signIn, openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
 test('risk scores for the planted claim, agent and provider', async ({ page }) => {
   await page.goto('/checks',{waitUntil:'domcontentloaded'});
   for (const id of ['CLM-2026-00887','AGT-001','PRV-001']) await expect(page.getByTestId(`score-${id}`)).toBeVisible({timeout:30000});

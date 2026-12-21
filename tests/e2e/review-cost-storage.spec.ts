@@ -1,5 +1,7 @@
 // Synthetic UI fixtures only; not trusted cost, bank evidence or Finance approval.
-import{test,expect,type Page}from'@playwright/test';import{analyseRows}from'../../src/lib/engine/leakageEngine';import{buildSixMonthReview}from'../../src/lib/engine/sixMonthReview';
+import{test,expect,type Page}from'@playwright/test';import{openSampleWorkspace}from'./helpers';
+import{analyseRows}from'../../src/lib/engine/leakageEngine';import{buildSixMonthReview}from'../../src/lib/engine/sixMonthReview';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
 const ck='claimtrace-review-cost',file='synthetic-six-month-claims.csv';
 async function open(page:Page,mode='ok',raw='10'){
  await page.addInitScript(({ck,file,mode,raw})=>{const get=Storage.prototype.getItem,set=Storage.prototype.setItem;set.call(localStorage,ck,raw);set.call(localStorage,'claimtrace-six-month-decisions:'+file,JSON.stringify({'SYN-A':{outcome:'duplicate_payment',action:'reject',rationale:'SYN objective record checked',decided_at:'2026-11-01T00:00:00Z'}}));set.call(localStorage,'claimtrace-six-month-ledger:'+file,JSON.stringify([{id:'SYN-prevented',claim_ref:'SYN-A',type:'prevented',amount_zar:100,evidence:'SYN stopped source record',recorded_by:'SYN reviewer',at:'2026-11-02T00:00:00Z'}]));const s=window as unknown as{__SYN_COST_FAULT:string;__SYN_COST_WRITES:number};s.__SYN_COST_FAULT=mode;s.__SYN_COST_WRITES=0;
