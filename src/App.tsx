@@ -4,13 +4,16 @@ import {FirstRunChecklist} from './components/FirstRunChecklist';
 import {LandingIntro} from './components/LandingIntro';
 import { HomeView } from './components/HomeView';
 const AddressVerificationView = React.lazy(() => import('./components/AddressVerificationView').then(m => ({ default: m.AddressVerificationView })));
-import { storedAuth } from './lib/auth/clientAuth';
+import { storedAuth, saveAuth } from './lib/auth/clientAuth';
 import './network.css';
 import React from 'react';
 import { LayoutShell, type NavRoute } from './components/LayoutShell';
 import { installErrorReporting, trackEvent } from './lib/observability';
 import { parseRouteFromLocation, legacyWorkforceRedirectHref } from './routes';
 import { useDataMode } from './lib/uiSettings';
+import { useUiVersion } from './components/v2/flag';
+import { setV2OrgName } from './components/v2/orgStore';
+import './components/v2/v2.css';
 import { routeShown, PracticeNotForRole } from './lib/practiceScreens';
 import './components/value-evidence.css';
 import './components/triage/triage.css';
@@ -46,6 +49,12 @@ const ValueEvidencePage = lazyNamed(() => import('./components/ValueEvidencePage
 const RecoveryDeskView = lazyNamed(() => import('./components/RecoveryDeskView'), 'RecoveryDeskView');
 const EvidenceVaultView = lazyNamed(() => import('./components/EvidenceVaultView'), 'EvidenceVaultView');
 const ConsentDeskView = lazyNamed(() => import('./components/ConsentDeskView'), 'ConsentDeskView');
+const AuthScreenV2 = lazyNamed(() => import('./components/v2/AuthScreen'), 'AuthScreen');
+const TriageScreenV2 = lazyNamed(() => import('./components/v2/TriageScreen'), 'TriageScreen');
+const ClaimsScreenV2 = lazyNamed(() => import('./components/v2/ClaimsScreen'), 'ClaimsScreen');
+const EmptyQueueV2 = lazyNamed(() => import('./components/v2/ClaimsScreen'), 'EmptyQueue');
+const ImportScreenV2 = lazyNamed(() => import('./components/v2/ImportScreen'), 'ImportScreen');
+const WorkspaceScreenV2 = lazyNamed(() => import('./components/v2/WorkspaceScreen'), 'WorkspaceScreen');
 const ClaimsPreviewView = lazyNamed(() => import('./components/ClaimsPreviewView'), 'ClaimsPreviewView');
 const EnterpriseWorkspace = lazyNamed(() => import('./components/enterprise/EnterpriseWorkspace'), 'EnterpriseWorkspace');
 
@@ -53,6 +62,8 @@ export default function App() {
   React.useEffect(()=>{fetch('/api/health',{cache:'no-store'}).then(r=>r.json()).then(j=>{const mine=document.querySelector('script[src*="/assets/index-"]')?.getAttribute('src')?.match(/index-([A-Za-z0-9_-]+)\.js/)?.[1];if(mine&&j.build_id&&j.build_id!==mine&&!sessionStorage.getItem('ct-reloaded')){sessionStorage.setItem('ct-reloaded','1');const u=new URL(location.href);u.searchParams.set('v',j.build_id);location.replace(u.toString())}}).catch(()=>{})},[]);
   React.useEffect(() => { installErrorReporting(); }, []);
   const dataMode = useDataMode();
+  // UX v2 switch (UI_V2, off by default). Off: every screen exactly as before.
+  const ui = useUiVersion();
   const [route, setRoute] = React.useState<NavRoute>(() =>
     parseRouteFromLocation(),
   );
@@ -88,6 +99,7 @@ export default function App() {
       }
       if (generation !== loadGeneration.current) return;
       setData(payload);
+      setV2OrgName(payload?.org_name);
       setError(null);
     } catch (err) {
       if (generation !== loadGeneration.current) return;
@@ -307,6 +319,9 @@ export default function App() {
   // On an insurer's own data, practice screens (built-in made-up data) are not part of the workspace.
   // A direct address gets the calm "not for your role" page, before any redirect or data load.
   if (!routeShown(dataMode, route)) return <LayoutShell activeRoute={'/'} highlight={false} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="ClaimTrace" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><PracticeNotForRole onHome={() => navigate('/')}/></LayoutShell>;
+  // UX v2: the new sign-in and import screens. Same server calls as the screens they replace.
+  if (ui === 'v2' && route === '/login') return <React.Suspense fallback={<BootSplash attempt={0} />}><AuthScreenV2 onSignedIn={(s) => { saveAuth(s); navigate('/'); }} onVisitor={() => navigate('/')} /></React.Suspense>;
+  if (ui === 'v2' && route === '/intake') return <LayoutShell activeRoute={'/intake'} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="ClaimTrace" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={handleAcknowledgeAlert} onOpenReadout={handleOpenReadout}><ImportScreenV2 onNavigate={(r) => navigate(r as NavRoute)} /></LayoutShell>;
   const standalone = findStandaloneRoute(route);
   if (standalone) return <LayoutShell activeRoute={standalone.shell ?? route} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName={standalone.title} vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}>{standalone.render({ route, activeRole, navigate })}</LayoutShell>;
   if(route==='/ai-chat'){ window.setTimeout(()=>navigate('/ai-agents/chat' as NavRoute),0); }
@@ -345,6 +360,7 @@ export default function App() {
       onInspectHeatmap={handleInspectHeatmap}
       onOpenReadout={handleOpenReadout}
     >
+      {v2Screen(ui, route, search, data, navigate) ?? (<>
       {route === '/not-found' && (
         <section className="ct-card p-6 sm:p-8 max-w-2xl" aria-labelledby="ct-not-found-title">
           <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">ClaimTrace</p>
@@ -454,6 +470,19 @@ export default function App() {
         />
         </React.Suspense>
       )}
+      </>)}
     </LayoutShell>
   );
+}
+
+// UX v2 screens for the designed pages. Every other page keeps its current screen inside the new frame.
+function v2Screen(ui: string, route: NavRoute, search: string, data: AppBootstrapPayload, navigate: (r: NavRoute) => void): React.ReactNode | null {
+  if (ui !== 'v2') return null;
+  const go = (r: string) => navigate(r as NavRoute);
+  const claims = data.claims_preview ?? [];
+  const demo = claims.some((c) => c.claim_id.startsWith('CLM-SYN-')) && !storedAuth();
+  if (route === '/') return claims.length === 0 && storedAuth() ? <EmptyQueueV2 onNavigate={go} /> : <TriageScreenV2 entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} onNavigate={go} demo={demo} />;
+  if (route === '/claims') return <ClaimsScreenV2 claims={claims} search={search} onNavigate={go} />;
+  if (route === '/case-workspace') return <WorkspaceScreenV2 claimRef={new URLSearchParams(search).get('claim') ?? ''} claims={claims} onNavigate={go} demo={demo} />;
+  return null;
 }

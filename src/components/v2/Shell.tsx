@@ -1,0 +1,92 @@
+import React from 'react';
+import { LayoutDashboard, ClipboardCheck, Briefcase, HandCoins, PiggyBank, Archive, Bot, FileCheck2, ShieldCheck, Search, PanelLeftClose, PanelLeftOpen, Settings, LogOut } from 'lucide-react';
+import { LogoIcon, Wordmark } from './Logo';
+import { V2_NAV, RAIL_ROUTES } from './nav';
+import { storedAuth, clearAuth } from '../../lib/auth/clientAuth';
+import { roleLabel } from '../../lib/auth/roleAccess';
+import { useAgentsMenu } from '../../lib/uiSettings';
+import { tenantLogout, clearRefreshToken } from '../../lib/auth/tenantAuth';
+
+const ICONS: Record<string, React.ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>> = {
+  triage: LayoutDashboard, 'needs-ok': ClipboardCheck, claims: Briefcase, recoveries: HandCoins, savings: PiggyBank,
+  vault: Archive, ai: Bot, consent: FileCheck2, audit: ShieldCheck,
+};
+
+const RAIL_KEY = 'claimtrace-v2-rail';
+
+export interface ShellProps {
+  route: string;
+  onNavigate: (route: string) => void;
+  /** The organisation's own name from the server. */
+  orgName: string;
+  /** True only on a sample (synthetic) workspace: adds "(Demo)" and the synthetic-data pill. */
+  demo: boolean;
+  /** Hide the menu entirely (the evidence drawer and sign-in use the full screen). */
+  bare?: boolean;
+  children: React.ReactNode;
+}
+
+export function Shell({ route, onNavigate, orgName, demo, children }: ShellProps) {
+  const agents = useAgentsMenu();
+  const forcedRail = RAIL_ROUTES.includes(route);
+  const [railPref, setRailPref] = React.useState<boolean>(() => { try { return localStorage.getItem(RAIL_KEY) === '1'; } catch { return false; } });
+  const rail = forcedRail || railPref;
+  const toggle = () => { const next = !railPref; setRailPref(next); try { localStorage.setItem(RAIL_KEY, next ? '1' : '0'); } catch { /* storage unavailable */ } };
+  const auth = storedAuth();
+  const userLine = auth ? `${auth.name || auth.email}, ${roleLabel(auth.role)}` : 'Visitor, not signed in';
+  const org = `${orgName}${demo && !/\(demo\)/i.test(orgName) ? ' (Demo)' : ''}`;
+  const [q, setQ] = React.useState('');
+  const go = (e: React.MouseEvent<HTMLAnchorElement>, to: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault(); onNavigate(to);
+  };
+
+  return (
+    <div className={`v2 v2-app${rail ? ' is-rail' : ''}`} data-ui="v2">
+      <a className="v2-skip" href="#v2-main">Skip to main content</a>
+      <nav className="v2-side" aria-label="Main menu">
+        <a className="v2-side-logo" href="/" onClick={(e) => go(e, '/')} aria-label="ClaimTrace, Daily Triage">
+          <LogoIcon size={rail ? 40 : 48} />
+          {!rail && <Wordmark />}
+        </a>
+        {!rail && <div className="v2-org" title="Your organisation" data-testid="v2-org">{org}</div>}
+        <ul className="v2-menu">
+          {V2_NAV.map((item) => {
+            const Icon = ICONS[item.id];
+            const active = item.match(route);
+            const label = item.id === 'ai' && agents === 'off' ? `${item.label} (off)` : item.label;
+            return (
+              <li key={item.id}>
+                <a href={item.route} className={`v2-menu-item${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}
+                  onClick={(e) => go(e, item.route)} data-tip={rail ? label : undefined} aria-label={rail ? label : undefined} data-testid={`v2-nav-${item.id}`}>
+                  <Icon size={20} aria-hidden="true" />
+                  {!rail && <span className="v2-menu-label">{label}</span>}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="v2-side-foot">
+          {!rail && <p className="v2-user" data-testid="v2-user">{userLine}</p>}
+          <div className="v2-side-tools">
+            <a href="/settings" className="v2-tool" onClick={(e) => go(e, '/settings')} data-tip="Settings" aria-label="Settings"><Settings size={18} aria-hidden="true" /></a>
+            {auth && <button type="button" className="v2-tool" data-tip="Sign out" aria-label="Sign out" onClick={() => { void tenantLogout(auth).finally(() => { clearAuth(); clearRefreshToken(); window.location.assign('/login'); }); }}><LogOut size={18} aria-hidden="true" /></button>}
+            {!forcedRail && <button type="button" className="v2-tool" onClick={toggle} data-tip={rail ? 'Show the full menu' : 'Collapse the menu'} aria-label={rail ? 'Show the full menu' : 'Collapse the menu'}>{rail ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}</button>}
+          </div>
+        </div>
+      </nav>
+      <div className="v2-body">
+        {!forcedRail && (
+          <header className="v2-top">
+            <span className="v2-env" data-testid="v2-env">{demo ? 'Synthetic data, no real people' : 'Authorised workspace. No external APIs connected'}</span>
+            <form role="search" className="v2-search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) onNavigate(`/claims?q=${encodeURIComponent(q.trim())}`); }}>
+              <Search size={16} aria-hidden="true" />
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search claim ref, policy, ID, bank" aria-label="Search claim ref, policy, ID, bank" />
+            </form>
+          </header>
+        )}
+        <main id="v2-main" className="v2-main ns-main" tabIndex={-1}><React.Suspense fallback={<p role="status" className="v2-muted">Loading…</p>}>{children}</React.Suspense></main>
+      </div>
+    </div>
+  );
+}

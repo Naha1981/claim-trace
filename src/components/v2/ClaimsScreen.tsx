@@ -1,0 +1,174 @@
+import React from 'react';
+import { FolderPlus, ChevronDown, ChevronRight } from 'lucide-react';
+import { useClaimRouting, type RoutingRow } from '../../lib/routing/useClaimRouting';
+import { rankByDeadline } from '../../lib/engine/deadlineQueue';
+import type { ClaimPreviewRecord } from '../../lib/engine/types';
+import type { RouteLight } from '../../lib/engine/routing/types';
+import { RouteIcon } from './Status';
+import { ROUTE_ORDER, ROUTE_WORDS, rand } from './model';
+import { BackLink, V2Link } from './bits';
+import { auditUi, downloadText } from './api';
+
+// Screens 03 (empty queue) and 06 (one list for all four routes). Rows, counts and totals are the
+// server's routing answer; the list only filters and sorts what the server sent.
+
+const isLight = (v: string | null): v is RouteLight => v === 'red' || v === 'amber' || v === 'green' || v === 'not_assessed';
+
+export function ClaimsScreen({ claims, search, onNavigate }: { claims: ClaimPreviewRecord[]; search: string; onNavigate: (r: string) => void }) {
+  const routing = useClaimRouting();
+  const params = new URLSearchParams(search);
+  const route = isLight(params.get('route')) ? params.get('route') as RouteLight : null;
+  const [filter, setFilter] = React.useState(params.get('q') ?? '');
+  React.useEffect(() => { setFilter(new URLSearchParams(search).get('q') ?? ''); }, [search]);
+  const data = routing.data;
+  const total = data?.metrics.total ?? null;
+
+  if (!data && !routing.loading && claims.length === 0) return <EmptyQueue onNavigate={onNavigate} note={routing.notForRole || routing.signInNeeded || routing.error} />;
+  if (data && total === 0 && claims.length === 0) return <EmptyQueue onNavigate={onNavigate} />;
+  return <RouteList data={data} claims={claims} route={route} filter={filter} setFilter={setFilter} onNavigate={onNavigate} status={routing.loading ? 'Loading the claims from the server…' : routing.notForRole || routing.signInNeeded || routing.error} />;
+}
+
+export function EmptyQueue({ onNavigate, note }: { onNavigate: (r: string) => void; note?: string }) {
+  return (
+    <div className="v2-page" data-testid="v2-empty-queue">
+      <header className="v2-page-head">
+        <h1>Claims &amp; cases</h1>
+        <button type="button" className="v2-btn v2-btn-primary" onClick={() => onNavigate('/intake')}>Import claims file</button>
+      </header>
+      <section className="v2-card v2-empty">
+        <FolderPlus size={56} strokeWidth={1.6} aria-hidden="true" className="v2-empty-icon" />
+        <h2>No claims in your queue yet</h2>
+        <p>Your workspace is isolated and empty. No records from another organisation or a demo appear here. Import a file to start the checks.</p>
+        {note && <p className="v2-muted" role="status">{note}</p>}
+        <div className="v2-btn-row">
+          <button type="button" className="v2-btn v2-btn-primary" onClick={() => onNavigate('/intake')}>Import a claims file</button>
+          <button type="button" className="v2-btn v2-btn-ghost" onClick={() => onNavigate('/intake?view=connectors')}>Configure intake connector</button>
+        </div>
+      </section>
+      <ol className="v2-steps">
+        <li className="v2-card"><strong>1. Upload claims</strong><span>CSV, Excel export or PDF claim pack.</span></li>
+        <li className="v2-card"><strong>2. Confirm column mapping</strong><span>Check each field before anything runs.</span></li>
+        <li className="v2-card"><strong>3. Review triage</strong><span>Red, Amber, Green or Not Fully Assessed.</span></li>
+      </ol>
+    </div>
+  );
+}
+
+const reasonOf = (row: RoutingRow) => { const i = row.line.indexOf(': '); return i > 0 ? row.line.slice(i + 2) : row.line; };
+const paymentOf = (row: RoutingRow) => {
+  const paid = row.payment_status === 'paid';
+  if (row.light === 'red') return paid ? 'Paid, recovery review' : row.human_review_status === 'disposed' ? 'Not paid, decided' : 'Not paid, held for review';
+  if (row.light === 'amber') return paid ? 'Paid, check after payment' : 'Not paid yet';
+  if (row.light === 'not_assessed') return 'Not paid, waiting for information';
+  return paid ? 'Paid' : 'Not paid yet';
+};
+
+function RouteList({ data, claims, route, filter, setFilter, onNavigate, status }: { data: ReturnType<typeof useClaimRouting>['data']; claims: ClaimPreviewRecord[]; route: RouteLight | null; filter: string; setFilter: (v: string) => void; onNavigate: (r: string) => void; status: string }) {
+  const [open, setOpen] = React.useState<string | null>(null);
+  const [msg, setMsg] = React.useState('');
+  const nowIso = React.useMemo(() => new Date().toISOString(), []);
+  const byClaim = React.useMemo(() => new Map(claims.map((c) => [c.claim_id, c])), [claims]);
+  const clocks = React.useMemo(() => new Map(rankByDeadline(claims, nowIso).map((q) => [q.claim.claim_id, q.daysLeft])), [claims, nowIso]);
+  const owners = React.useMemo(() => new Map((data?.reviews ?? []).map((r) => [r.claim_ref, r.owner])), [data]);
+  const rows = React.useMemo(() => {
+    const f = filter.trim().toLowerCase();
+    return (data?.claims ?? [])
+      .filter((r) => !route || r.light === route)
+      .filter((r) => !f || [r.claim_ref, r.policy_ref, r.line, byClaim.get(r.claim_ref)?.deceased_alias ?? '', byClaim.get(r.claim_ref)?.parlour_name ?? ''].some((x) => x.toLowerCase().includes(f)))
+      .sort((a, b) => b.amount_cents - a.amount_cents || a.claim_ref.localeCompare(b.claim_ref));
+  }, [data, route, filter, byClaim]);
+  const m = data?.metrics;
+  const allTotal = m?.value_cents ? ROUTE_ORDER.reduce((a, l) => a + (m.value_cents?.[l] ?? 0), 0) : null;
+  const bannerLight: RouteLight | null = route;
+  const pill = (l: RouteLight | null, label: string) => (
+    <V2Link key={l ?? 'all'} href={l ? `/claims?route=${l}` : '/claims'} onNavigate={onNavigate} className={`v2-pill is-${l ?? 'all'}${route === l ? ' is-on' : ''}`} aria-current={route === l ? 'page' : undefined}>{label}</V2Link>
+  );
+  const exportCsv = async () => {
+    setMsg('');
+    try {
+      await auditUi('export_csv', { route: route ?? 'all', rows: rows.length });
+      const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+      const head = 'no,claim_ref,policy_ref,insured,amount_zar,route,reason,payment,owner';
+      const body = rows.map((r, i) => [i + 1, r.claim_ref, r.policy_ref, byClaim.get(r.claim_ref)?.deceased_alias ?? '', Math.round(r.amount_cents / 100), r.light, reasonOf(r), paymentOf(r), owners.get(r.claim_ref) ?? ''].map(q).join(','));
+      downloadText(`claimtrace-${route ?? 'all'}-claims.csv`, [head, ...body].join('\n'));
+      setMsg(`Downloaded ${rows.length} rows. The export is on the audit record. Each reason is a lead, not a finding.`);
+    } catch (e) { setMsg(`Not exported: ${(e as Error).message}`); }
+  };
+
+  return (
+    <div className="v2-page" data-testid="v2-route-list">
+      <BackLink onNavigate={onNavigate} />
+      {bannerLight ? (
+        <section className={`v2-banner is-${bannerLight}`} data-testid="v2-route-banner">
+          <RouteIcon light={bannerLight} size={44} />
+          <div><h1>{({ red: 'Red claims: stop, hold payout', amber: 'Amber claims: pay, then check', green: 'Green claims: clear to pay', not_assessed: 'Not fully assessed: get missing info' } as const)[bannerLight]}</h1>
+            <p>{m ? `${m.counts[bannerLight]} claims${m.value_cents ? `, ${rand(m.value_cents[bannerLight])}` : ''}` : status}</p></div>
+          <button type="button" className="v2-btn v2-btn-onbanner" onClick={() => void exportCsv()} disabled={!data}>Export CSV</button>
+        </section>
+      ) : (
+        <header className="v2-page-head">
+          <div><h1>Claims &amp; cases</h1><p className="v2-sub">{m ? `${m.total} claims${allTotal !== null ? `, ${rand(allTotal)}` : ''}` : status}</p></div>
+          <div className="v2-btn-row">
+            <button type="button" className="v2-btn v2-btn-ghost" onClick={() => void exportCsv()} disabled={!data}>Export CSV</button>
+            <button type="button" className="v2-btn v2-btn-primary" onClick={() => onNavigate('/intake')}>Import claims file</button>
+          </div>
+        </header>
+      )}
+      {msg && <p role="status" className="v2-note">{msg}</p>}
+      <div className="v2-list-tools">
+        <nav className="v2-pills" aria-label="Filter by route">
+          {pill(null, `All ${m?.total ?? ''}`)}
+          {pill('red', `Red ${m?.counts.red ?? ''}`)}
+          {pill('amber', `Amber ${m?.counts.amber ?? ''}`)}
+          {pill('green', `Green ${m?.counts.green ?? ''}`)}
+          {pill('not_assessed', `Not assessed ${m?.counts.not_assessed ?? ''}`)}
+        </nav>
+        <input className="v2-input v2-filter" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter by ref, name or reason" aria-label="Filter by ref, name or reason" />
+      </div>
+      <div className="v2-card v2-table-card">
+        {!data ? <p className="v2-muted v2-pad" role="status">{status || 'No routing answer yet.'}</p>
+          : rows.length === 0 ? <p className="v2-muted v2-pad">No claims match.</p> : (
+            <table className="v2-table v2-route-table">
+              <thead><tr><th scope="col">No.</th><th scope="col">Claim</th><th scope="col">Policy</th><th scope="col">Insured</th><th scope="col">Amount</th><th scope="col">{route ? ROUTE_WORDS[route].why : 'Why'}</th><th scope="col">Payment</th><th scope="col">SLA clock</th><th scope="col">Owner</th><th scope="col"><span className="sr-only">Open case</span></th></tr></thead>
+              <tbody>
+                {rows.map((r, i) => {
+                  const c = byClaim.get(r.claim_ref);
+                  const d = clocks.get(r.claim_ref);
+                  const expanded = open === r.claim_ref;
+                  return (
+                    <React.Fragment key={r.claim_ref}>
+                      <tr className={`v2-row is-${r.light}`} data-light={r.light}>
+                        <td><button type="button" className="v2-expand" aria-expanded={expanded} aria-label={`More about ${r.claim_ref}`} onClick={() => setOpen(expanded ? null : r.claim_ref)}>{expanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}{i + 1}</button></td>
+                        <td><strong>{r.claim_ref}</strong></td>
+                        <td>{r.policy_ref}</td>
+                        <td>{c?.deceased_alias ?? 'Not on file'}</td>
+                        <td className="v2-num"><strong>{rand(r.amount_cents)}</strong></td>
+                        <td><span className={`v2-why is-${r.light}`}><RouteIcon light={r.light} size={18} /><span>{reasonOf(r)}</span></span></td>
+                        <td>{paymentOf(r)}</td>
+                        <td>{d === undefined ? 'Not on file' : d <= 0 ? 'Overdue' : `${d} business day${d === 1 ? '' : 's'} left`}</td>
+                        <td>{owners.get(r.claim_ref) ?? 'Unassigned'}</td>
+                        <td><V2Link href={`/case-workspace?claim=${encodeURIComponent(r.claim_ref)}`} onNavigate={onNavigate}>Open case</V2Link></td>
+                      </tr>
+                      {expanded && (
+                        <tr className="v2-row-more"><td colSpan={10}>
+                          <dl className="v2-dl">
+                            <div><dt>Route</dt><dd>{ROUTE_WORDS[r.light].action}</dd></div>
+                            <div><dt>Hard rules that counted</dt><dd>{r.counted_hard.join(', ') || 'None'}</dd></div>
+                            <div><dt>Soft rules that counted</dt><dd>{r.counted_soft.join(', ') || 'None'}</dd></div>
+                            <div><dt>Completeness</dt><dd>{r.completeness === 'complete' ? 'Every required check ran' : 'Not fully assessed'}</dd></div>
+                            <div><dt>Parlour</dt><dd>{c?.parlour_name || 'Not on file'}</dd></div>
+                            <div><dt>Assessed</dt><dd>{new Date(r.assessed_at).toLocaleString('en-ZA')} (rules v{r.catalogue_version})</dd></div>
+                          </dl>
+                        </td></tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+      </div>
+      <p className="v2-foot-note">Sorted by highest amount. Each reason is a lead for a person to check, not a fraud finding.</p>
+    </div>
+  );
+}

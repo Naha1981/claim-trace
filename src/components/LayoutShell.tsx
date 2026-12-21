@@ -19,6 +19,9 @@ import { ROLE_LABELS } from '../utils/format';
 import type { NavRoute } from '../routes';
 import { useAgentsMenu, useDataMode } from '../lib/uiSettings';
 import { practiceHidden, routeShown } from '../lib/practiceScreens';
+import { useUiVersion } from './v2/flag';
+import { Shell as ShellV2 } from './v2/Shell';
+import { useV2OrgName } from './v2/orgStore';
 import { NAV_SECTIONS, PRIMARY_SECTIONS, ALL_PAGES, MENU_PAGES, sectionFor, pageFor, canonicalRoute, type NavSection, type SectionId } from '../navigation';
 export type { NavRoute };
 
@@ -61,7 +64,22 @@ function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || 'V';
 }
 
-export const LayoutShell: React.FC<LayoutShellProps> = ({
+// Who may open Admin & Connections, and which pages the AI switch hides (shared by both frames).
+const AGENT_MENU_ROUTES = new Set(['/ai-agents', '/ai-agents/hub', '/ops', '/connected-agents']);
+const INTERNAL_ADMIN_ROLES = new Set([
+  'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries',
+  'finance', 'compliance', 'legal', 'executive', 'insurer_admin',
+  'admin', 'auditor', 'manager',
+]);
+const LEGACY_ROLE_MAP: Record<string, string> = {
+  head_of_forensics: 'investigator',
+  legal_recoveries: 'head_of_recoveries',
+  finance_cfo: 'finance',
+  compliance_dpo: 'compliance',
+  underwriter: 'policyholder',
+};
+
+const LayoutShellV1: React.FC<LayoutShellProps> = ({
   activeRoute, onNavigate, activeRole, highlight = true, orgName, vaultValid, anomalyAlerts, anomalyThresholdPct,
   onAcknowledgeAlert, onInspectHeatmap, onOpenReadout, children,
 }) => {
@@ -114,24 +132,11 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   const page = highlight ? pageFor(activeRoute) : undefined;
   // The AI agents switch hides only agent pages; Admin & Connections is independently role-gated.
   const agentsMenu = useAgentsMenu();
-  const AGENT_MENU_ROUTES = new Set(['/ai-agents', '/ai-agents/hub', '/ops', '/connected-agents']);
   const hiddenByAgentSwitch = (route: string) => agentsMenu === 'off' && AGENT_MENU_ROUTES.has(canonicalRoute(route));
   const shownSection = (id: SectionId) => id !== 'admin' || adminGroupAllowed;
   // Practice screens (built-in made-up data) are left out of an insurer's own workspace: menu, tabs, search, voice.
   const dataMode = useDataMode();
   const shownPage = (route: string) => routeShown(dataMode, canonicalRoute(route)) && !hiddenByAgentSwitch(route) && (!isAdminRoute(route) || adminGroupAllowed);
-  const INTERNAL_ADMIN_ROLES = new Set([
-    'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries',
-    'finance', 'compliance', 'legal', 'executive', 'insurer_admin',
-    'admin', 'auditor', 'manager',
-  ]);
-  const LEGACY_ROLE_MAP: Record<string, string> = {
-    head_of_forensics: 'investigator',
-    legal_recoveries: 'head_of_recoveries',
-    finance_cfo: 'finance',
-    compliance_dpo: 'compliance',
-    underwriter: 'policyholder',
-  };
   const effectiveRole = identity?.role ?? sample?.role ?? LEGACY_ROLE_MAP[activeRole] ?? activeRole;
   const adminGroupAllowed = INTERNAL_ADMIN_ROLES.has(effectiveRole);
   const isAdminRoute = (route: string) => sectionFor(route).id === 'admin';
@@ -342,4 +347,26 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
       {infoOpen && <InfoDrawer route={current} title={title} intro={intro} account={account} onClose={() => setInfoOpen(false)} />}
     </div>
   );
+};
+
+// UX v2 (switch UI_V2, off by default): the same pages inside the new frame. The old frame is
+// unchanged and is what everyone sees while the switch is off.
+export const LayoutShell: React.FC<LayoutShellProps> = (props) => {
+  const ui = useUiVersion();
+  const org = useV2OrgName();
+  const insurer = useDataMode() === 'insurer';
+  const agentsMenu = useAgentsMenu();
+  if (ui !== 'v2') return <LayoutShellV1 {...props} />;
+  const identity = storedAuth();
+  const demo = !insurer && !(identity && isOrgAccount());
+  // The same two gates the old frame applies before showing a page.
+  const role = identity?.role ?? getSession()?.role ?? LEGACY_ROLE_MAP[props.activeRole] ?? props.activeRole;
+  const adminBlocked = sectionFor(props.activeRoute).id === 'admin' && !INTERNAL_ADMIN_ROLES.has(role);
+  const switchedOff = agentsMenu === 'off' && AGENT_MENU_ROUTES.has(canonicalRoute(props.activeRoute));
+  const body = adminBlocked
+    ? <section className="v2-card v2-pad" data-testid="admin-restricted"><p>Admin & Connections is restricted to authorised insurer staff. No settings or connection controls have been opened.</p><button type="button" className="v2-btn v2-btn-primary" onClick={() => props.onNavigate('/')}>Go to Daily Triage</button></section>
+    : switchedOff
+      ? <section className="v2-card v2-pad" data-testid="agents-switched-off"><p>This area is switched off on this site.</p><button type="button" className="v2-btn v2-btn-primary" onClick={() => props.onNavigate('/')}>Go to Home</button></section>
+      : <React.Fragment key={props.activeRoute}>{props.children}</React.Fragment>;
+  return <ShellV2 route={props.activeRoute} onNavigate={(r) => props.onNavigate(r as NavRoute)} orgName={org ?? (demo ? 'Sample insurer' : 'Your organisation')} demo={demo}>{body}</ShellV2>;
 };

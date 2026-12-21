@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 110" role="img" aria-label="ClaimTrace"><title>ClaimTrace</title><defs>
+<linearGradient id="ctg" gradientUnits="userSpaceOnUse" x1="20" y1="400" x2="400" y2="40"><stop offset="0" stop-color="#1D4DFF"/><stop offset="0.55" stop-color="#1AA8F0"/><stop offset="1" stop-color="#20E8D6"/></linearGradient>
+<radialGradient id="ctdot"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.35" stop-color="#E6FFFF"/><stop offset="0.6" stop-color="#3FE6F5" stop-opacity="0.55"/><stop offset="1" stop-color="#3FE6F5" stop-opacity="0"/></radialGradient>
+<linearGradient id="ctt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#14B8F0"/><stop offset="1" stop-color="#22E8D6"/></linearGradient>
+</defs><text x="0" y="92" font-family="Jost, 'Futura PT', Futura, 'Century Gothic', Inter, sans-serif" font-weight="600" font-size="120" letter-spacing="1"><tspan fill="#FFFFFF">CLAIM</tspan><tspan fill="url(#ctt)">TRACE</tspan></text></svg>
