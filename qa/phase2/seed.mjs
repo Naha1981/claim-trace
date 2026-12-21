@@ -22,12 +22,22 @@ for (const t of FIX.tenants) {
   T.tenant_id = su.json?.user?.tenant_id;
   T.users.tenant_admin = { role: 'insurer_admin', email: email('tenant_admin'), user_id: su.json?.user?.user_id, token: su.json?.access_token, refresh: su.json?.refresh_token };
   const admin = T.users.tenant_admin.token;
+  // Separation of duties: payment roles need a SECOND admin's approval, so seed a co-admin first.
+  const co = await call('POST', '/api/v1/auth/users', { token: admin, body: { email: email('co_admin'), password: PASSWORD(key, 'insurer_admin'), role: 'insurer_admin' } });
+  note(co.status === 201, `${key}: create co-admin (second approver)`, String(co.status));
+  const coLi = await call('POST', '/api/v1/auth/login', { body: { email: email('co_admin'), password: PASSWORD(key, 'insurer_admin') } });
+  const coAdmin = coLi.json?.access_token;
+  T.users.co_admin = { role: 'insurer_admin', email: email('co_admin'), user_id: co.json?.user?.user_id, token: coAdmin, refresh: coLi.json?.refresh_token };
 
   // 2. One user per fixture role (mapped), plus extra product roles for capability coverage.
   const wanted = [...fixtureUsers.filter((u) => u.role_key !== 'tenant_admin').map((u) => [u.role_key, ROLE_MAP[u.role_key]]), ...EXTRA_ROLES.map((r) => [r, r])];
   for (const [fxRole, role] of wanted) {
     const mk = await call('POST', '/api/v1/auth/users', { token: admin, body: { email: email(fxRole), password: PASSWORD(key, role), role } });
     note(mk.status === 201, `${key}: create ${fxRole} as ${role}`, String(mk.status));
+    if (mk.json?.awaiting_second_admin) {
+      const ap = await call('POST', `/api/v1/auth/users/${mk.json.user.user_id}/role/approve`, { token: coAdmin, body: { request_id: mk.json.user.pending_role.request_id } });
+      note(ap.status === 200, `${key}: co-admin approves ${role}`, String(ap.status));
+    }
     const li = await call('POST', '/api/v1/auth/login', { body: { email: email(fxRole), password: PASSWORD(key, role) } });
     note(li.status === 200, `${key}: ${fxRole} signs in`, String(li.status));
     T.users[fxRole] = { role, email: email(fxRole), user_id: mk.json?.user?.user_id, token: li.json?.access_token, refresh: li.json?.refresh_token };

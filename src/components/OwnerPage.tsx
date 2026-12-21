@@ -6,6 +6,8 @@ import React from 'react';
 import { authHeader, storedAuth } from '../lib/auth/clientAuth';
 import { Building2 } from 'lucide-react';
 import { EmptyState } from './EmptyState';
+import { useUiVersion } from './v2/flag';
+import { OwnerPortal } from './v2/OwnerPortal';
 
 interface OrgRow {
   tenant_id: string; name: string; signed_up_at: string; last_active_at: string | null; claims_loaded: number;
@@ -16,6 +18,11 @@ interface Overview { generated_at: string; totals: { organisations: number; user
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short' }) : 'Never');
 
 export function OwnerPage() {
+  // UX v2 (switch UI_V2): the dark owner portal. The old page stays as it was when the switch is off.
+  return useUiVersion() === 'v2' ? <OwnerPortal /> : <OwnerPageV1 />;
+}
+
+function OwnerPageV1() {
   const [data, setData] = React.useState<Overview | null>(null);
   const [state, setState] = React.useState<'loading' | 'signin' | 'denied' | 'error' | 'ok'>('loading');
   React.useEffect(() => {

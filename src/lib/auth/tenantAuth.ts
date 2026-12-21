@@ -14,7 +14,16 @@ export interface TenantUser {
   /** Present only for an organisation's creator: roles held on top of `role` (server/rbacMatrix.ts). */
   extra_roles?: string[];
   mfa_enabled: boolean; status: string; created_at: string;
+  /** A role waiting for a SECOND admin's approval (server/identity.ts separation of duties). */
+  pending_role?: PendingRoleRequest;
 }
+export interface PendingRoleRequest {
+  request_id: string; role: string; from: string | null; requested_by: string; requested_at: string; expires_at: string;
+  /** True when the account was created with this role and stays switched off until approved. */
+  activate: boolean; state: 'pending' | 'refused' | 'expired';
+}
+/** What a create or role change did: applied now, or saved as a request for a second admin. */
+export interface RoleChangeResult { user: TenantUser; awaitingSecondAdmin: boolean; message?: string }
 export interface TenantInfo { tenant_id: string; name: string; created_at: string }
 
 const REFRESH_KEY = 'nahashield-refresh-token';
@@ -100,14 +109,36 @@ export async function tenantUsers(session: AuthSession): Promise<TenantUser[]> {
 }
 
 export async function tenantCreateUser(session: AuthSession, email: string, password: string, role: string): Promise<TenantUser> {
-  const j = await api<{ user: TenantUser }>('POST', '/api/v1/auth/users', { email, password, role }, session.token);
-  return j.user;
+  return (await tenantCreateUserResult(session, email, password, role)).user;
+}
+export async function tenantCreateUserResult(session: AuthSession, email: string, password: string, role: string): Promise<RoleChangeResult> {
+  const j = await api<{ user: TenantUser; awaiting_second_admin?: boolean; message?: string }>('POST', '/api/v1/auth/users', { email, password, role }, session.token);
+  return { user: j.user, awaitingSecondAdmin: j.awaiting_second_admin === true, message: j.message };
 }
 
 export async function tenantAssignRole(session: AuthSession, userId: string, role: string): Promise<TenantUser> {
-  const j = await api<{ user: TenantUser }>('POST', `/api/v1/auth/users/${encodeURIComponent(userId)}/role`, { role }, session.token);
+  return (await tenantAssignRoleResult(session, userId, role)).user;
+}
+export async function tenantAssignRoleResult(session: AuthSession, userId: string, role: string): Promise<RoleChangeResult> {
+  const j = await api<{ user: TenantUser; awaiting_second_admin?: boolean; message?: string }>('POST', `/api/v1/auth/users/${encodeURIComponent(userId)}/role`, { role }, session.token);
+  return { user: j.user, awaitingSecondAdmin: j.awaiting_second_admin === true, message: j.message };
+}
+/** A different admin approves a pending role. The server refuses the admin who asked and the person it is for. */
+export async function tenantApproveRole(session: AuthSession, userId: string, requestId: string): Promise<TenantUser> {
+  const j = await api<{ user: TenantUser }>('POST', `/api/v1/auth/users/${encodeURIComponent(userId)}/role/approve`, { request_id: requestId }, session.token);
   return j.user;
 }
+/** Any admin (including the one who asked) refuses or withdraws a pending role. */
+export async function tenantRefuseRole(session: AuthSession, userId: string, requestId: string): Promise<TenantUser> {
+  const j = await api<{ user: TenantUser }>('POST', `/api/v1/auth/users/${encodeURIComponent(userId)}/role/refuse`, { request_id: requestId }, session.token);
+  return j.user;
+}
+export async function tenantSetStatus(session: AuthSession, userId: string, status: 'active' | 'disabled'): Promise<TenantUser> {
+  const j = await api<{ user: TenantUser }>('POST', `/api/v1/auth/users/${encodeURIComponent(userId)}/status`, { status }, session.token);
+  return j.user;
+}
+/** Roles that need a second admin (mirrors server/rbacMatrix.ts FOUR_EYES_ROLES; the server decides). */
+export const SECOND_ADMIN_ROLES = ['claims_manager', 'senior_investigator', 'head_of_recoveries', 'finance', 'legal'] as const;
 
 export async function mfaSetup(session: AuthSession): Promise<{ secret_base32: string; otpauth_url: string }> {
   return api('POST', '/api/v1/auth/mfa/setup', {}, session.token);

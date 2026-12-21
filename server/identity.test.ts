@@ -125,7 +125,14 @@ test('admin creates users and assigns roles; non-admin is 403; cross-tenant is 4
   const list = await get('/api/v1/auth/users', a.access_token);
   assert.equal(list.body.users.length, 2);
 
-  const changed = await post(`/api/v1/auth/users/${made.body.user.user_id}/role`, { role: 'claims_manager' }, a.access_token);
+  // claims_manager can record payments: one admin asks, a different admin approves.
+  const asked = await post(`/api/v1/auth/users/${made.body.user.user_id}/role`, { role: 'claims_manager' }, a.access_token);
+  assert.equal(asked.status, 202);
+  assert.equal(asked.body.user.role, 'assessor', 'not granted by one admin alone');
+  const co = await post('/api/v1/auth/users', { email: 'co-admin@tenant-a.example', password: 'long password 9', role: 'insurer_admin' }, a.access_token);
+  assert.equal(co.status, 201);
+  const coLogin = await post('/api/v1/auth/login', { email: 'co-admin@tenant-a.example', password: 'long password 9' });
+  const changed = await post(`/api/v1/auth/users/${made.body.user.user_id}/role/approve`, { request_id: asked.body.user.pending_role.request_id }, coLogin.body.access_token);
   assert.equal(changed.status, 200);
   assert.equal(changed.body.user.role, 'claims_manager');
 
@@ -176,7 +183,13 @@ test('sessions persist after issuance and revocation, role changes and disableme
   const made = await post('/api/v1/auth/users', { email: 'worker@synthetic.invalid', password: 'synthetic pass 23', role: 'investigator' }, admin.access_token);
   const worker = await post('/api/v1/auth/login', { email: 'worker@synthetic.invalid', password: 'synthetic pass 23' });
   assert.equal((await get('/api/v1/auth/me', worker.body.access_token)).status, 200);
-  assert.equal((await post(`/api/v1/auth/users/${made.body.user.user_id}/role`, { role: 'finance' }, admin.access_token)).status, 200);
+  // finance needs a second admin; the change (and the session revocation) happens on approval.
+  const asked = await post(`/api/v1/auth/users/${made.body.user.user_id}/role`, { role: 'finance' }, admin.access_token);
+  assert.equal(asked.status, 202);
+  assert.equal((await get('/api/v1/auth/me', worker.body.access_token)).status, 200, 'a request alone changes nothing');
+  await post('/api/v1/auth/users', { email: 'co-admin@synthetic.invalid', password: 'synthetic pass 24', role: 'insurer_admin' }, admin.access_token);
+  const co = await post('/api/v1/auth/login', { email: 'co-admin@synthetic.invalid', password: 'synthetic pass 24' });
+  assert.equal((await post(`/api/v1/auth/users/${made.body.user.user_id}/role/approve`, { request_id: asked.body.user.pending_role.request_id }, co.body.access_token)).status, 200);
   assert.equal((await get('/api/v1/auth/me', worker.body.access_token)).status, 401);
   assert.equal((await post('/api/v1/auth/refresh', { refresh_token: worker.body.refresh_token })).status, 401);
   const fresh = await post('/api/v1/auth/login', { email: 'worker@synthetic.invalid', password: 'synthetic pass 23' });

@@ -45,7 +45,7 @@ export function AuditPanel({ claimId, auditTrail, trailQueue, context }: {
                 </span>
               </div>
               <div className="text-slate-300">
-                Actor: {ROLE_LABELS[log.actor_role]} ({log.actor_id}) · Object:{' '}
+                Actor: {ROLE_LABELS[log.actor_role] ?? String(log.actor_role).replace(/_/g, ' ')} ({log.actor_id}) · Object:{' '}
                 <span className="font-mono">{log.object_id}</span>
               </div>
               <div className="text-[13px] font-mono text-slate-500">

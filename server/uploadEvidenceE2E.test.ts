@@ -77,6 +77,11 @@ test('an insurer admin uploads a claim; a claims manager attaches its original a
     assert.equal(byAdmin.status, 403, 'the access matrix gives the insurer admin no upload_claim_document');
     const made = await call('POST', '/api/v1/auth/users', { email: 'claims@qa-org-a.test', password: 'SampleQa#2026y', role: 'claims_manager' }, A);
     assert.equal(made.status, 201, JSON.stringify(made.body));
+    // Separation of duties: a payment role is switched on by a SECOND admin's approval.
+    assert.equal((await call('POST', '/api/v1/auth/users', { email: 'co.admin@qa-org-a.test', password: 'SampleQa#2026c', role: 'insurer_admin' }, A)).status, 201);
+    const coLogin = await call('POST', '/api/v1/auth/login', { email: 'co.admin@qa-org-a.test', password: 'SampleQa#2026c' });
+    const approved = await call('POST', `/api/v1/auth/users/${made.body.user.user_id}/role/approve`, { request_id: made.body.user.pending_role.request_id }, { authorization: `Bearer ${coLogin.body.access_token}` });
+    assert.equal(approved.status, 200, JSON.stringify(approved.body));
     const cmLogin = await call('POST', '/api/v1/auth/login', { email: 'claims@qa-org-a.test', password: 'SampleQa#2026y' });
     assert.equal(cmLogin.status, 200, JSON.stringify(cmLogin.body));
     const CM = { authorization: `Bearer ${cmLogin.body.access_token}` };

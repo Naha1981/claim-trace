@@ -21,7 +21,9 @@ async function post<T>(path: string, body: unknown, idempotent = true): Promise<
 
 /** Writes one line to the routing audit: an export, a print, a PDF download or a copied draft. */
 export function auditUi(action: 'export_csv' | 'download_pdf' | 'print' | 'copy_draft', extra: { claim_ref?: string; route?: string; rows?: number } = {}): Promise<unknown> {
-  return post('/ui-audit', { action, ...extra }, false);
+  // 21 Dec: the server refuses any write without an Idempotency-Key (global rule), so this record must
+  // carry one. Without it every export, print and PDF audit line was refused with a 400 and silently lost.
+  return post('/ui-audit', { action, ...extra });
 }
 
 export function actOnReview(reviewId: string, kind: 'red_pre_payout' | 'amber_post_payment', action: string, reason: string): Promise<unknown> {

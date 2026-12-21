@@ -1,4 +1,5 @@
 import { insurerData } from './dataMode';
+import { trueAuditRole } from './auditActor';
 import fs from 'node:fs';
 import { dataPath } from './dataPaths';
 import path from 'node:path';
@@ -873,15 +874,17 @@ export class NahaShieldStore {
   }): Promise<AuditLogRecord> {
     this.assertUsable();
     entry = cloneCommandData(entry);
+    // The signed-in account's real role, not the workspace desk it works on (server/auditActor.ts).
+    const actor = trueAuditRole(entry);
     const record: AuditLogRecord = {
       audit_id: `AUD-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
       org_id: this.state.org_id,
-      actor_role: entry.actor_role,
+      actor_role: actor.actor_role,
       actor_id: entry.actor_id,
       action: entry.action,
       object_type: entry.object_type,
       object_id: entry.object_id,
-      details: entry.details ?? {},
+      details: actor.details ?? {},
       created_at: new Date().toISOString(),
     };
 

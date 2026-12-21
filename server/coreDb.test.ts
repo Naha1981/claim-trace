@@ -159,13 +159,30 @@ test('users, roles, sessions and audit survive a restart from PostgreSQL, with n
   const db = await appDb(); const dir = tmpDir(); const file = path.join(dir, 'identity.json');
   try {
     resetIdentityStore(); await initIdentityDb(db, file);
-    let userId = '';
+    let userId = ''; let requestId = '';
     await serve(async () => {
       const s = await call('POST', '/signup', ADMIN); assert.equal(s.status, 201, JSON.stringify(s.body));
       const made = await call('POST', '/users', { email: 'inv@syn-core.test', password: 'Synthetic-pass-2', role: 'investigator' }, s.body.access_token);
       assert.equal(made.status, 201); userId = made.body.user.user_id;
-      assert.equal((await call('POST', `/users/${userId}/role`, { role: 'senior_investigator' }, s.body.access_token)).status, 200);
+      // senior_investigator can clear a red claim: a second admin must approve it (separation of duties).
+      const co = await call('POST', '/users', { email: 'co-admin@syn-core.test', password: 'Synthetic-pass-3', role: 'insurer_admin' }, s.body.access_token);
+      assert.equal(co.status, 201); assert.equal(co.body.user.status, 'active', 'the first co-admin is the second approver');
+      const asked = await call('POST', `/users/${userId}/role`, { role: 'senior_investigator' }, s.body.access_token);
+      assert.equal(asked.status, 202); assert.equal(asked.body.user.role, 'investigator', 'asked, not granted');
+      requestId = asked.body.user.pending_role.request_id;
       assert.equal((await call('POST', '/login', { email: 'inv@syn-core.test', password: 'Synthetic-pass-2' })).status, 200);
+    });
+    await identityWritesSettled();
+
+    // Restart with the request still open: it comes back from the database and the second admin approves it.
+    resetIdentityStore(); await initIdentityDb(db, file);
+    await serve(async () => {
+      const co = await call('POST', '/login', { email: 'co-admin@syn-core.test', password: 'Synthetic-pass-3' });
+      const list = await call('GET', '/users', undefined, co.body.access_token);
+      const inv = list.body.users.find((u: { user_id: string }) => u.user_id === userId);
+      assert.equal(inv.role, 'investigator'); assert.equal(inv.pending_role.request_id, requestId);
+      assert.equal(inv.pending_role.state, 'pending');
+      assert.equal((await call('POST', `/users/${userId}/role/approve`, { request_id: requestId }, co.body.access_token)).status, 200);
     });
     await identityWritesSettled();
     assert.equal(fs.existsSync(file), false, 'no identity file written');
@@ -180,7 +197,8 @@ test('users, roles, sessions and audit survive a restart from PostgreSQL, with n
       assert.equal(inv.role, 'senior_investigator');
       const trail = await call('GET', '/audit', undefined, login.body.access_token);
       const actions = JSON.stringify(trail.body);
-      for (const a of ['identity.signup', 'identity.user_created', 'identity.role_assigned']) assert.ok(actions.includes(a), a);
+      for (const a of ['identity.signup', 'identity.user_created', 'identity.role_requested', 'identity.role_approved', 'identity.role_assigned']) assert.ok(actions.includes(a), a);
+      assert.equal(inv.pending_role, undefined, 'approved: no request left');
       assert.equal((await call('POST', '/signup', { ...ADMIN, tenant_name: 'Again' })).status, 409, 'unique e-mail still enforced');
     });
   } finally { disableIdentityDb(); resetIdentityStore(); await db.close(); fs.rmSync(dir, { recursive: true, force: true }); }

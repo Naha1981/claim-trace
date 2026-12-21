@@ -55,6 +55,11 @@ const ClaimsScreenV2 = lazyNamed(() => import('./components/v2/ClaimsScreen'), '
 const EmptyQueueV2 = lazyNamed(() => import('./components/v2/ClaimsScreen'), 'EmptyQueue');
 const ImportScreenV2 = lazyNamed(() => import('./components/v2/ImportScreen'), 'ImportScreen');
 const WorkspaceScreenV2 = lazyNamed(() => import('./components/v2/WorkspaceScreen'), 'WorkspaceScreen');
+const RecoveriesLeadV2 = lazyNamed(() => import('./components/v2/SectionScreens'), 'RecoveriesLead');
+const SavingsLeadV2 = lazyNamed(() => import('./components/v2/SectionScreens'), 'SavingsLead');
+const ConsentLeadV2 = lazyNamed(() => import('./components/v2/SectionScreens'), 'ConsentLead');
+const AuditLeadV2 = lazyNamed(() => import('./components/v2/SectionScreens'), 'AuditLead');
+const AiWorkforceLeadV2 = lazyNamed(() => import('./components/v2/SectionScreens'), 'AiWorkforceLead');
 const ClaimsPreviewView = lazyNamed(() => import('./components/ClaimsPreviewView'), 'ClaimsPreviewView');
 const EnterpriseWorkspace = lazyNamed(() => import('./components/enterprise/EnterpriseWorkspace'), 'EnterpriseWorkspace');
 
@@ -360,7 +365,7 @@ export default function App() {
       onInspectHeatmap={handleInspectHeatmap}
       onOpenReadout={handleOpenReadout}
     >
-      {v2Screen(ui, route, search, data, navigate) ?? (<>
+      {v2Screen(ui, route, search, data, navigate) ?? v2WithLead(ui, route, data, navigate, (<>
       {route === '/not-found' && (
         <section className="ct-card p-6 sm:p-8 max-w-2xl" aria-labelledby="ct-not-found-title">
           <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">ClaimTrace</p>
@@ -470,9 +475,31 @@ export default function App() {
         />
         </React.Suspense>
       )}
-      </>)}
+      </>))}
     </LayoutShell>
   );
+}
+
+// UX v2 headers for Recoveries, Savings ledger, Consent review, Audit controls and AI workforce: a
+// summary in the new style on top, then the page's full tools unchanged underneath.
+function v2WithLead(ui: string, route: NavRoute, data: AppBootstrapPayload, navigate: (r: NavRoute) => void, page: React.ReactNode): React.ReactNode {
+  if (ui !== 'v2') return page;
+  const go = (r: string) => navigate(r as NavRoute);
+  const demo = (data.claims_preview ?? []).some((c) => c.claim_id.startsWith('CLM-SYN-')) && !storedAuth();
+  let lead: React.ReactNode = null;
+  if (route === '/recovery') lead = <RecoveriesLeadV2 cases={data.recovery_cases ?? []} entries={data.ledger_entries ?? []} demo={demo} onNavigate={go} />;
+  else if (route === '/savings-ledger') lead = <SavingsLeadV2 entries={data.ledger_entries ?? []} cases={data.recovery_cases ?? []} demo={demo} onNavigate={go} />;
+  else if (route === '/consent') lead = <ConsentLeadV2 policies={data.consent_policies ?? []} demo={demo} />;
+  else if (route === '/compliance') lead = <AuditLeadV2 log={data.audit_log ?? []} />;
+  else if (route === '/ai-agents') lead = <AiWorkforceLeadV2 runs={data.agent_runs ?? []} proposals={data.agent_proposals ?? []} onNavigate={go} />;
+  if (!lead) return page;
+  return (<>
+    <React.Suspense fallback={null}>{lead}</React.Suspense>
+    <section className="v2-classic" aria-labelledby="v2-classic-h" data-testid="v2-classic-tools">
+      <h2 id="v2-classic-h" className="v2-classic-h">Full tools</h2>
+      <div className="v2-classic-body">{page}</div>
+    </section>
+  </>);
 }
 
 // UX v2 screens for the designed pages. Every other page keeps its current screen inside the new frame.

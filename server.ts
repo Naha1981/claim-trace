@@ -37,6 +37,7 @@ import {schedulerRoutes, startScheduler} from './server/scheduler';
 import {popiaRoutes, initPopiaPersistence} from './server/popiaApi';
 import {observabilityRoutes, initObservabilityPersistence, logServerError} from './server/observabilityApi';
 import {activityAnalyticsRoutes} from './server/activityAnalytics';
+import { auditActorMiddleware } from './server/auditActor';
 import {identityRoutes, initIdentityPersistence, initIdentityDb, identityOverview, enforceIdentitySession, identityTenantName} from './server/identity';
 import { openCoreDb } from './server/coreDb';
 import { startPartyCards, partyRoutes, captureUploadParties, captureLodgeParties } from './server/partyCards';
@@ -417,6 +418,8 @@ async function startServer() {
   // F-25: per-person limit on the busiest read routes (after sign-in is attached, so it counts per person).
   app.use(['/api/state','/api/v1','/api/claims'],userRateLimit());
   app.use('/api',enforceIdentitySession());
+  // Audit rows name the signed-in account and its real role (21 Dec acceptance fix 2). Records only; grants nothing.
+  app.use('/api',auditActorMiddleware());
 
   app.use('/api',isolation.middleware);
   app.use('/api', intelligenceScopeMiddleware({ store, workspace: isolation.current, actor: getActorContext }));
@@ -1058,7 +1061,8 @@ async function startServer() {
         target_ref: String(req.body?.target_ref || ''),
         selected_action: String(req.body?.selected_action || ''),
         reviewer_id: authUserOf(req)?.via === 'token' ? actor.displayName : String(req.body?.reviewer_id || actor.displayName),
-        reviewer_role: actor.role,
+        // The signed-in account's real role on the receipt (21 Dec acceptance fix 2), not its workspace desk.
+        reviewer_role: (au0?.via === 'token' && specRole ? specRole : actor.role) as RoleId,
         objective_reasons: Array.isArray(req.body?.objective_reasons)
           ? req.body.objective_reasons
           : [],

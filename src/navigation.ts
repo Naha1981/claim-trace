@@ -115,7 +115,7 @@ export const MENU_PAGES: NavPage[] = NAV_SECTIONS.flatMap((s) => s.pages.filter(
 const ALIASES: Record<string, NavRoute> = {
   '/workforce': '/ai-agents', '/ai-ops': '/ai-agents', '/ai-chat': '/ai-agents', '/browser-agent': '/ai-agents',
   '/investigator': '/case-workspace', '/map-check': '/address-verification', '/manager': '/',
-  '/hub': '/ai-agents/hub', '/agent-operations': '/ai-agents/hub',
+  '/hub': '/ai-agents/hub' as NavRoute, '/agent-operations': '/ai-agents/hub' as NavRoute,
 };
 
 export function canonicalRoute(route: string): string {

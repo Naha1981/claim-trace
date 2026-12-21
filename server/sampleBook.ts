@@ -13,8 +13,7 @@
 import express from 'express';
 import { authUserOf } from './auth';
 import type { ClaimPreviewRecord, ClaimRoutingSource } from '../src/lib/engine/types';
-import type { StoreLike } from './uploadStore';
-import { UPLOAD_ROLES } from './uploadStore';
+import { UPLOAD_ROLES, type StoreLike } from './uploadStore';
 
 export const SAMPLE_PREFIX = 'SAMPLE-';
 /** The claim references this module creates, in order. */

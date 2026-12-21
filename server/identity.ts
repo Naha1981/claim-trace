@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { hashPassword, verifyPassword, signToken, verifyToken, authSecret, type AuthUser, authUserOf } from './auth';
-import { SPEC_ROLES, CREATOR_EXTRA_ROLES, cleanExtraRoles, type ExtraRole, type SpecRole } from './rbacMatrix';
+import { SPEC_ROLES, CREATOR_EXTRA_ROLES, FOUR_EYES_ROLES, cleanExtraRoles, type ExtraRole, type SpecRole } from './rbacMatrix';
 import type { ReconDb } from './reconciliation';
 import { IdentityRepo, IdentityDiff, type IdSnapshot } from './identityDb';
 import { slidingLimiter } from './slidingLimiter';
@@ -31,7 +31,13 @@ export const ASSIGNABLE_ROLES: readonly SpecRole[] = SPEC_ROLES.filter((r) => !V
 interface Tenant { tenant_id: string; name: string; created_at: string }
 interface MfaState { enabled: boolean; secret_base32?: string }
 /** `extra_roles`: set only on an organisation's creator, at sign-up (view-only routing_viewer; see rbacMatrix.ts CREATOR_EXTRA_ROLES). Absent on every other account. */
-interface IdentityUser { user_id: string; tenant_id: string; email: string; password_hash: string; role: SpecRole; mfa: MfaState; status: 'active' | 'disabled'; created_at: string; extra_roles?: ExtraRole[] }
+/**
+ * A role grant waiting for a second insurer admin (separation of duties). `activate`: the account was
+ * created with this role and stays disabled until approved. `state: 'refused'`: cancelled or refused;
+ * the account cannot be switched on with that role, so nobody can route around the approval.
+ */
+export interface PendingRole { request_id: string; role: SpecRole; from: SpecRole | null; requested_by: string; requested_at: string; expires_at: string; activate: boolean; state: 'pending' | 'refused' }
+interface IdentityUser { user_id: string; tenant_id: string; email: string; password_hash: string; role: SpecRole; mfa: MfaState; status: 'active' | 'disabled'; created_at: string; extra_roles?: ExtraRole[]; pending_role?: PendingRole | null }
 interface RefreshSession { session_id: string; token_hash: string; user_id: string; tenant_id: string; expires_at: string; created_at: string }
 interface IdentityAudit { audit_id: string; tenant_id: string; actor_id: string; action: string; details?: Record<string, unknown>; at: string }
 
@@ -148,7 +154,7 @@ export function identityOverview() {
     const last = us.map((u) => lastLogin.get(u.user_id) ?? u.created_at).sort().pop() ?? t.created_at;
     return {
       tenant_id: t.tenant_id, name: t.name, signed_up_at: t.created_at, last_active_at: last,
-      users: us.map((u) => ({ email: u.email, role: u.role, status: u.status, created_at: u.created_at, last_active_at: lastLogin.get(u.user_id) ?? u.created_at })),
+      users: us.map((u) => ({ email: u.email, role: u.role, status: u.status, created_at: u.created_at, last_active_at: lastLogin.get(u.user_id) ?? u.created_at, mfa_enabled: Boolean(u.mfa?.enabled), awaiting_second_admin: Boolean(u.pending_role) })),
     };
   });
 }
@@ -234,8 +240,23 @@ function issueTokens(user: IdentityUser) {
 
 const publicUser = (u: IdentityUser) => {
   const extra = cleanExtraRoles(u.extra_roles);
-  return { user_id: u.user_id, tenant_id: u.tenant_id, email: u.email, role: u.role, ...(extra.length ? { extra_roles: extra } : {}), mfa_enabled: u.mfa.enabled, status: u.status, created_at: u.created_at };
+  return { user_id: u.user_id, tenant_id: u.tenant_id, email: u.email, role: u.role, ...(extra.length ? { extra_roles: extra } : {}), mfa_enabled: u.mfa.enabled, status: u.status, created_at: u.created_at, ...(u.pending_role ? { pending_role: publicPending(u.pending_role) } : {}) };
 };
+const publicPending = (p: PendingRole) => ({ request_id: p.request_id, role: p.role, from: p.from, requested_by: p.requested_by, requested_at: p.requested_at, expires_at: p.expires_at, activate: p.activate, state: pendingState(p) });
+const ROLE_REQUEST_DAYS = 7;
+/** 'expired' is computed, never stored: an old request simply stops being approvable. */
+function pendingState(p: PendingRole): 'pending' | 'refused' | 'expired' { return p.state === 'refused' ? 'refused' : p.expires_at <= now() ? 'expired' : 'pending'; }
+export const needsSecondAdmin = (role: SpecRole) => FOUR_EYES_ROLES.includes(role);
+const activeAdmins = (tenantId: string) => [...users.values()].filter((u) => u.tenant_id === tenantId && u.role === 'insurer_admin' && u.status === 'active');
+/**
+ * Does granting `role` in this organisation need a second admin? Money roles always do. A further
+ * administrator does once the organisation already has two active admins; the very first co-admin is
+ * how a new organisation gets its second approver, so it cannot need one.
+ */
+function grantNeedsApproval(tenantId: string, role: SpecRole): boolean {
+  if (needsSecondAdmin(role)) return true;
+  return role === 'insurer_admin' && activeAdmins(tenantId).length >= 2;
+}
 
 // MFA pending tokens: HMAC-signed, 5 minutes, purpose-bound
 function signMfaToken(user: IdentityUser): string {
@@ -308,6 +329,15 @@ function failureCounter(max: number, windowMs: number, maxKeys = 50_000) {
   };
 }
 const TOO_MANY = 'Too many sign-in attempts. Wait 15 minutes and try again, or ask your administrator for a reset link.';
+
+function newPending(admin: IdentityUser, role: SpecRole, from: SpecRole | null, activate: boolean): PendingRole {
+  return { request_id: nid('rrq'), role, from, requested_by: admin.user_id, requested_at: now(), expires_at: new Date(Date.now() + ROLE_REQUEST_DAYS * 86_400_000).toISOString(), activate, state: 'pending' };
+}
+function approvalMessage(role: SpecRole): string {
+  return role === 'insurer_admin'
+    ? 'Saved as a request. A different administrator must approve a further administrator before it takes effect.'
+    : 'Saved as a request. This role can record payments or money decisions, so a different administrator must approve it before it takes effect.';
+}
 
 export function identityRoutes(): express.Router {
   const rareLimit = slidingLimiter({ max: AUTH_IP_RARE_MAX, windowMs: AUTH_WINDOW_MS, maxKeys: 50_000 });
@@ -405,6 +435,10 @@ export function identityRoutes(): express.Router {
     const accountKey = String(email ?? '').trim().toLowerCase().slice(0, 320);
     if (passwordFailures.blocked(accountKey)) return tooMany(res);
     const user = [...users.values()].find((u) => u.email === String(email ?? '').toLowerCase());
+    if (user && user.status === 'disabled' && user.pending_role?.activate && pendingState(user.pending_role) === 'pending' && verifyPassword(String(password ?? ''), user.password_hash)) {
+      passwordFailures.clear(accountKey);
+      return err(res, 403, 'AWAITING_SECOND_ADMIN', 'Your account is ready but a second administrator still has to approve your role. Ask your administrator.');
+    }
     if (!user || user.status !== 'active' || !verifyPassword(String(password ?? ''), user.password_hash)) {
       passwordFailures.fail(accountKey); addressFailures.fail(addressOf(req));
       if (user) audit(user.tenant_id, user.user_id, 'identity.login_failed', {});
@@ -480,14 +514,18 @@ export function identityRoutes(): express.Router {
     if (!validPassword(password)) return err(res, 400, 'WEAK_PASSWORD', 'Password must be at least 10 characters.');
     if (!ASSIGNABLE_ROLES.includes(role)) return err(res, 400, 'ROLE_UNKNOWN', `Role must be one of: ${ASSIGNABLE_ROLES.join(', ')}.`);
     if ([...users.values()].some((u) => u.email === String(email).toLowerCase())) return err(res, 409, 'EMAIL_TAKEN', 'An account with this email already exists.');
+    // A money role (or a third admin) starts switched off until a second admin approves it.
+    const approval = grantNeedsApproval(admin.tenant_id, role);
     const user: IdentityUser = {
       user_id: nid('usr'), tenant_id: admin.tenant_id, email: String(email).toLowerCase(),
-      password_hash: hashPassword(password), role, mfa: { enabled: false }, status: 'active', created_at: now(),
+      password_hash: hashPassword(password), role, mfa: { enabled: false }, status: approval ? 'disabled' : 'active', created_at: now(),
     };
+    if (approval) user.pending_role = newPending(admin, role, null, true);
     users.set(user.user_id, user);
-    audit(admin.tenant_id, admin.user_id, 'identity.user_created', { created_user_id: user.user_id, role });
+    audit(admin.tenant_id, admin.user_id, 'identity.user_created', { created_user_id: user.user_id, role, ...(approval ? { awaiting_second_admin: true, request_id: user.pending_role!.request_id } : {}) });
+    if (approval) audit(admin.tenant_id, admin.user_id, 'identity.role_requested', { target_user_id: user.user_id, from: null, to: role, request_id: user.pending_role!.request_id, activate: true });
     persistIdentity();
-    res.status(201).json({ user: publicUser(user) });
+    res.status(201).json({ user: publicUser(user), ...(approval ? { awaiting_second_admin: true, message: approvalMessage(role) } : {}) });
   });
 
   // Admin: list users in the same tenant.
@@ -503,6 +541,23 @@ export function identityRoutes(): express.Router {
     if (!ASSIGNABLE_ROLES.includes(role)) return err(res, 400, 'ROLE_UNKNOWN', `Role must be one of: ${ASSIGNABLE_ROLES.join(', ')}.`);
     const target = users.get(String(req.params.id));
     if (!target || target.tenant_id !== admin.tenant_id) return err(res, 404, 'NOT_FOUND', 'User not found in this organisation.');
+    // Nobody changes their own role (21 Dec acceptance P0: an admin made themselves finance).
+    if (target.user_id === admin.user_id) {
+      audit(admin.tenant_id, admin.user_id, 'identity.role_change_refused', { target_user_id: target.user_id, to: role, reason: 'self' });
+      persistIdentity();
+      return err(res, 409, 'SELF_ROLE_BLOCKED', 'You cannot change your own role. Another administrator must do it, and a second administrator approves any payment role.');
+    }
+    if (role === target.role && !target.pending_role) return res.json({ user: publicUser(target) });
+    if (grantNeedsApproval(admin.tenant_id, role)) {
+      // Asked, not granted: the current role stays until a different admin approves.
+      const activate = target.pending_role?.activate === true;
+      target.pending_role = newPending(admin, role, activate ? null : target.role, activate);
+      audit(admin.tenant_id, admin.user_id, 'identity.role_requested', { target_user_id: target.user_id, from: target.role, to: role, request_id: target.pending_role.request_id, activate });
+      persistIdentity();
+      return res.status(202).json({ user: publicUser(target), awaiting_second_admin: true, message: approvalMessage(role) });
+    }
+    const supersededRequest = target.pending_role?.request_id;
+    delete target.pending_role;
     const before = target.role;
     target.role = role;
     // The creator's extra role goes with the creator's original set-up; any role change ends it.
@@ -510,7 +565,51 @@ export function identityRoutes(): express.Router {
     const removed = before !== role ? cleanExtraRoles(target.extra_roles) : [];
     if (before !== role) delete target.extra_roles;
     for (const [id, session] of sessions) if (session.user_id === target.user_id) sessions.delete(id);
-    audit(admin.tenant_id, admin.user_id, 'identity.role_assigned', { target_user_id: target.user_id, from: before, to: role, ...(removed.length ? { extra_roles_removed: removed } : {}) });
+    audit(admin.tenant_id, admin.user_id, 'identity.role_assigned', { target_user_id: target.user_id, from: before, to: role, ...(removed.length ? { extra_roles_removed: removed } : {}), ...(supersededRequest ? { superseded_request_id: supersededRequest } : {}) });
+    persistIdentity();
+    res.json({ user: publicUser(target) });
+  });
+
+  // A SECOND admin approves a pending role. Not the admin who asked, not the person it is for.
+  r.post('/users/:id/role/approve', (req, res) => {
+    const admin = requireAdmin(req, res); if (!admin) return;
+    const target = users.get(String(req.params.id));
+    if (!target || target.tenant_id !== admin.tenant_id) return err(res, 404, 'NOT_FOUND', 'User not found in this organisation.');
+    const p = target.pending_role;
+    if (!p || String(req.body?.request_id ?? '') !== p.request_id) return err(res, 409, 'NO_PENDING_ROLE', 'There is no matching role request to approve. Refresh the list.');
+    const state = pendingState(p);
+    if (state !== 'pending') return err(res, 409, state === 'expired' ? 'ROLE_REQUEST_EXPIRED' : 'ROLE_REQUEST_REFUSED', state === 'expired' ? `This request is older than ${ROLE_REQUEST_DAYS} days. Ask for the role again.` : 'This request was refused. Ask for the role again.');
+    if (admin.user_id === target.user_id) return err(res, 409, 'SELF_APPROVAL_BLOCKED', 'You cannot approve a role for yourself.');
+    if (admin.user_id === p.requested_by) {
+      audit(admin.tenant_id, admin.user_id, 'identity.role_approval_refused', { target_user_id: target.user_id, request_id: p.request_id, reason: 'same_admin' });
+      persistIdentity();
+      return err(res, 409, 'SECOND_ADMIN_REQUIRED', 'You asked for this role, so a different administrator must approve it.');
+    }
+    if (p.from !== null && target.role !== p.from) return err(res, 409, 'ROLE_CHANGED_SINCE_REQUEST', 'This person\'s role changed after the request. Ask again.');
+    const before = target.role;
+    target.role = p.role;
+    const removed = before !== p.role ? cleanExtraRoles(target.extra_roles) : [];
+    if (before !== p.role) delete target.extra_roles;
+    if (p.activate) target.status = 'active';
+    delete target.pending_role;
+    for (const [id, session] of sessions) if (session.user_id === target.user_id) sessions.delete(id);
+    audit(admin.tenant_id, admin.user_id, 'identity.role_approved', { target_user_id: target.user_id, request_id: p.request_id, requested_by: p.requested_by, from: p.activate ? null : before, to: p.role, activated: p.activate });
+    audit(admin.tenant_id, admin.user_id, 'identity.role_assigned', { target_user_id: target.user_id, from: p.activate ? null : before, to: p.role, approved_request_id: p.request_id, requested_by: p.requested_by, ...(removed.length ? { extra_roles_removed: removed } : {}) });
+    persistIdentity();
+    res.json({ user: publicUser(target) });
+  });
+
+  // Any admin may refuse or withdraw a pending role, including the one who asked.
+  r.post('/users/:id/role/refuse', (req, res) => {
+    const admin = requireAdmin(req, res); if (!admin) return;
+    const target = users.get(String(req.params.id));
+    if (!target || target.tenant_id !== admin.tenant_id) return err(res, 404, 'NOT_FOUND', 'User not found in this organisation.');
+    const p = target.pending_role;
+    if (!p || String(req.body?.request_id ?? '') !== p.request_id) return err(res, 409, 'NO_PENDING_ROLE', 'There is no matching role request. Refresh the list.');
+    // A new account that never got its role stays switched off; otherwise the request just goes away.
+    if (p.activate) target.pending_role = { ...p, state: 'refused' };
+    else delete target.pending_role;
+    audit(admin.tenant_id, admin.user_id, 'identity.role_refused', { target_user_id: target.user_id, request_id: p.request_id, to: p.role, by_requester: admin.user_id === p.requested_by });
     persistIdentity();
     res.json({ user: publicUser(target) });
   });
@@ -523,6 +622,8 @@ export function identityRoutes(): express.Router {
     const status = req.body?.status;
     if (!['active', 'disabled'].includes(status)) return err(res, 400, 'STATUS_INVALID', 'Choose active or disabled.');
     if (target.user_id === admin.user_id) return err(res, 409, 'SELF_STATUS_BLOCKED', 'Another authorised administrator must change your account status.');
+    // An account created with a payment role switches on only through a second admin's approval.
+    if (status === 'active' && target.pending_role?.activate) return err(res, 409, 'ROLE_APPROVAL_PENDING', 'This account is waiting for a second administrator to approve its role. Approve it, or give it a different role first.');
     target.status = status;
     for (const [id, session] of sessions) if (session.user_id === target.user_id) sessions.delete(id);
     audit(admin.tenant_id, admin.user_id, 'identity.user_status_changed', { target_user_id: target.user_id, status });

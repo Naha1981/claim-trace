@@ -8,7 +8,7 @@ import { cleanExtraRoles } from './rbacMatrix';
 
 export interface IdTenant { tenant_id: string; name: string; created_at: string }
 /** `extra_roles` is present only when the account holds one (an organisation's creator); absent otherwise, so existing rows compare and write exactly as before. */
-export interface IdUser { user_id: string; tenant_id: string; email: string; password_hash: string; role: string; mfa: { enabled: boolean; secret_base32?: string }; status: 'active' | 'disabled'; created_at: string; extra_roles?: string[] }
+export interface IdUser { user_id: string; tenant_id: string; email: string; password_hash: string; role: string; mfa: { enabled: boolean; secret_base32?: string }; status: 'active' | 'disabled'; created_at: string; extra_roles?: string[]; pending_role?: unknown }
 export interface IdSession { session_id: string; token_hash: string; user_id: string; tenant_id: string; expires_at: string; created_at: string }
 export interface IdAudit { audit_id: string; tenant_id: string; actor_id: string; action: string; details?: Record<string, unknown>; at: string }
 export interface IdSnapshot { seq: number; tenants: IdTenant[]; users: IdUser[]; sessions: IdSession[]; audit: IdAudit[] }
@@ -42,13 +42,13 @@ export class IdentityRepo {
     return scoped(this.db, { service: true }, async (q) => {
       const meta = await q.query<{ seq: string }>('SELECT seq FROM identity_meta WHERE id = 1');
       const tenants = await q.query<IdTenant>('SELECT tenant_id, name, created_at FROM identity_tenants ORDER BY created_at, tenant_id');
-      const users = await q.query<IdUser & { extra_roles: unknown }>('SELECT user_id, tenant_id, email, password_hash, role, mfa, status, created_at, extra_roles FROM identity_users ORDER BY created_at, user_id');
+      const users = await q.query<IdUser & { extra_roles: unknown }>('SELECT user_id, tenant_id, email, password_hash, role, mfa, status, created_at, extra_roles, pending_role FROM identity_users ORDER BY created_at, user_id');
       const sessions = await q.query<IdSession>('SELECT session_id, token_hash, user_id, tenant_id, expires_at, created_at FROM identity_sessions ORDER BY created_at, session_id');
       const audit = await q.query<IdAudit & { details: Record<string, unknown> | null }>('SELECT audit_id, tenant_id, actor_id, action, details, at FROM (SELECT * FROM identity_audit ORDER BY seq DESC LIMIT $1) recent ORDER BY seq', [AUDIT_IN_MEMORY]);
       return {
         seq: Number(meta.rows[0]?.seq ?? 0),
         tenants: tenants.rows.map((t) => ({ ...t, created_at: iso(t.created_at) })),
-        users: users.rows.map(({ extra_roles, ...u }) => { const xr = cleanExtraRoles(extra_roles); return { ...u, created_at: iso(u.created_at), ...(xr.length ? { extra_roles: xr } : {}) }; }),
+        users: users.rows.map(({ extra_roles, pending_role, ...u }) => { const xr = cleanExtraRoles(extra_roles); return { ...u, created_at: iso(u.created_at), ...(xr.length ? { extra_roles: xr } : {}), ...(pending_role && typeof pending_role === 'object' ? { pending_role } : {}) }; }),
         sessions: sessions.rows.map((s) => ({ ...s, expires_at: iso(s.expires_at), created_at: iso(s.created_at) })),
         audit: audit.rows.map((a) => ({ audit_id: a.audit_id, tenant_id: a.tenant_id, actor_id: a.actor_id, action: a.action, ...(a.details ? { details: a.details } : {}), at: iso(a.at) })),
       };
@@ -67,11 +67,11 @@ async function applyChanges(q: Q, c: IdChanges): Promise<void> {
       ON CONFLICT (tenant_id) DO UPDATE SET name = excluded.name`, [t.tenant_id, t.name, t.created_at]);
   }
   for (const u of c.users) {
-    await q.query(`INSERT INTO identity_users (user_id, tenant_id, email, password_hash, role, mfa, status, created_at, extra_roles)
-      VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9::jsonb)
+    await q.query(`INSERT INTO identity_users (user_id, tenant_id, email, password_hash, role, mfa, status, created_at, extra_roles, pending_role)
+      VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9::jsonb,$10::jsonb)
       ON CONFLICT (user_id) DO UPDATE SET email = excluded.email, password_hash = excluded.password_hash,
-        role = excluded.role, mfa = excluded.mfa, status = excluded.status, extra_roles = excluded.extra_roles`,
-      [u.user_id, u.tenant_id, u.email, u.password_hash, u.role, JSON.stringify(u.mfa), u.status, u.created_at, JSON.stringify(cleanExtraRoles(u.extra_roles))]);
+        role = excluded.role, mfa = excluded.mfa, status = excluded.status, extra_roles = excluded.extra_roles, pending_role = excluded.pending_role`,
+      [u.user_id, u.tenant_id, u.email, u.password_hash, u.role, JSON.stringify(u.mfa), u.status, u.created_at, JSON.stringify(cleanExtraRoles(u.extra_roles)), u.pending_role ? JSON.stringify(u.pending_role) : null]);
   }
   if (c.removedSessions.length) await q.query('DELETE FROM identity_sessions WHERE session_id = ANY($1::text[])', [c.removedSessions]);
   for (const s of c.sessions) {
