@@ -1,5 +1,7 @@
 // UI fixtures only; server auth/scope/history assertions live in workspaceFindingReview.test.ts.
 import { test, expect, type Page } from '@playwright/test';
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
 import fs from 'node:fs/promises';
 const draft = { schema_version: 1, status: 'draft_only', claim_id: 'SYN-worksheet-A', prepared_by: 'SYN-reviewer', generated_at: '2026-11-29T12:00:00Z', counts: { findings: 0, not_reviewed: 0, recorded: 0, source_changed: 0, unavailable_citations: 0 }, items: [], source_verified: false, final_report: false, automatic_adverse_action: false, limitations: ['DRAFT only', 'No source verification', 'No original custody', 'Not a final report or court submission'] };
 async function openDesk(page: Page) {

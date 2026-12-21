@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
 // At-a-glance colour on the daily screens. SYNTHETIC DATA, no real people.
 // GREEN / AMBER / RED / NOT FULLY ASSESSED come from the server's routing engine
 // (src/lib/engine/routing, /api/v1/claim-routing): deterministic, illustrative rules, not calibrated.
