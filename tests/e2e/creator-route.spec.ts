@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 // Stranger pass, 19 Dec 2026 (live build 1e8f824): sign up a brand-new organisation, land as insurer
 // admin, open the Claims queue, and every row said "Not shown for your role" under Route. The creator now
 // holds the view-only routing_viewer grant on top of insurer_admin (granted at sign-up only; viewing only,

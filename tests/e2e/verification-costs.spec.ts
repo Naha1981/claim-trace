@@ -1,5 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 // Verification cost optimisation page: fictional book, simulated providers.
 // Request refs and IDs are fresh per run, so reruns against a persisted data folder stay valid.
 

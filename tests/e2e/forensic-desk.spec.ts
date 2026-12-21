@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 // Requires the isolated production field-shell fixture described in the desk
 // deployment guide; never login to an arbitrary configured real deployment.
 test.skip(process.env.CT_FIELD_SHELL !== 'synthetic-local-production-fixture', 'Needs explicitly prepared local synthetic production-shell server.');

@@ -1,5 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 async function open(page: Page) {
   await page.goto('/workforce', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Ask the team/ }).click({ timeout: 20_000 }); await page.getByRole('tab', { name: 'Ask one agent' }).click();

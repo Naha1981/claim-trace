@@ -1,5 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 async function open(page: Page) {
   await page.goto('/workforce', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Ask the team/ }).click({ timeout: 20_000 }); await page.getByRole('tab', { name: 'Ask one agent' }).click();
@@ -47,7 +50,7 @@ test('stranger: a template note can be forgotten, other bots stay empty, a new v
   await expect(page.getByTestId('bot-note')).toHaveCount(2);
   await page.getByLabel('Choose an AI agent').selectOption('3197c01d-4023-4444-9cd7-89db2c0a4d65');
   await expect(page.getByTestId('teach-panel')).toContainText('Nothing taught yet');
-  const other = await browser.newContext(); const p2 = await other.newPage();
+  const other = await browser.newContext(); const p2 = await other.newPage(); await openSampleWorkspace(p2);
   await p2.goto('/workforce', { waitUntil: 'domcontentloaded' }); await p2.getByRole('button', { name: /Ask the team/ }).click(); await p2.getByRole('tab', { name: 'Ask one agent' }).click();
   await expect(p2.getByTestId('bot-note')).toHaveCount(0);
   await other.close();

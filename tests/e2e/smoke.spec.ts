@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 // E2E smoke over the built screens, synthetic sample data only.
 // - Home renders with zero page errors and sample labelling.
 // - The ops screen lists scheduled jobs (drafts only).

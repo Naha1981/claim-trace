@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 // Navigation only. No account creation, uploads, model calls or external actions.
 test('legacy document link preserves its query and tool through redirect, reload and Back', async ({ page }) => {
   const errors: string[] = [];

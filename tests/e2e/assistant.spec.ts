@@ -1,5 +1,8 @@
 import { test, expect, type Page, type Request } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 // ClaimTrace Assistant screen (AI agents landing page). SYNTHETIC DATA, no real people.
 // Nothing is sent: approvals only record a decision. The one outside page (the HPCSA register a
 // PERSON opens in a new tab) is answered locally here, so the test never reaches the internet.

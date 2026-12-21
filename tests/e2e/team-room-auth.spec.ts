@@ -1,5 +1,8 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 // The team room and "Ask one agent" must send the signed-in token, and a failure must show its real
 // reason, never "Sample reply, no model run". Runs against the sign-in-on server (port 3101 locally,
 // or CT_SIGNIN_URL). Fictional organisation and data only.

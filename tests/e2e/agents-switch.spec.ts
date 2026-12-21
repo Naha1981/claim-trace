@@ -1,5 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 // The AI agents switch (CLAIMTRACE_AI_AGENTS_MENU). Synthetic sample workspace only.
 // The hosted demo answers "off"; here the answer is set in the browser so both states are checked.
 const AGENT_PAGES = ['AI agents', 'Agent operations hub', 'Scheduled checks', 'Agent connections'];

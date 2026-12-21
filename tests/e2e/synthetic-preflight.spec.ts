@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 test('bundled preflight scenarios run without loading, importing or mutating signed records', async ({ page }) => {
   const caseCalls: string[] = []; const errors: string[] = [];
   page.on('request', r => { if (/^\/api\/(v1\/|state$)/.test(new URL(r.url()).pathname)) caseCalls.push(r.method() + ' ' + new URL(r.url()).pathname); });

@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { openSampleWorkspace } from './helpers';
+
 import { EXPECTED_MENU } from './navigation-contract';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
 
 // Header mic (8 Dec 2026: inside the More menu so the header keeps four controls): one tap, speak (typed here: the tester cannot use a real microphone), the app opens the page.
 test.describe('header voice mic', () => {

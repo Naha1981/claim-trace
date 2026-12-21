@@ -1,4 +1,7 @@
 import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 test.skip(
   process.env.CT_INTEL_FIXTURE !== "local-synthetic-only",
   "Explicit isolated synthetic OSINT fixture required; no arbitrary deployment.",

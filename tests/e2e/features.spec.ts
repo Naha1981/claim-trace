@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 test('claim shows the extra checks and each opens', async ({ page }) => {
   await page.goto('/manager',{waitUntil:'domcontentloaded'});
   // 701ac3a merged Manager into the Value role view; the redesign moved that board to /executive.

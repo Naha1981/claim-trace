@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 // The seven enterprise workspaces render for a fresh visitor with no page
 // errors, at desktop and phone width, and the API keeps sending disabled.
 const ROUTES = ['/risk-radar', '/inquiries', '/bank-reconciliation', '/legal-escalation', '/dispatch', '/finance', '/document-studio'];

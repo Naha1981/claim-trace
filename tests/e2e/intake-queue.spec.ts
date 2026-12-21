@@ -1,5 +1,8 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 
+import { openSampleWorkspace } from './helpers';
+test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
+
 // Blocker A1 (13 Dec): a signed-in insurer admin uploads a claims file and the claims land in its own queue.
 // Runs against the sign-in-on server (port 3101 locally, or CT_SIGNIN_URL / CT_URL when set), because adding
 // claims needs a real sign-in. Fictional organisation and data only; nothing leaves the machine.
