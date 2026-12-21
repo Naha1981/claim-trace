@@ -122,7 +122,26 @@ interface WorkspaceRouting {
   payments: PaymentRecord[];
   audit: RoutingAudit[];
   replays: Record<string, { payload_sha256: string; status: number; body: unknown }>;
+  /** Manual verifications and logged corrections (UX v2). Optional so every stored workspace loads unchanged. */
+  manual_records?: ManualRecord[];
 }
+
+/** External sources a person can confirm by hand. Nothing here is ever looked up automatically. */
+export const MANUAL_CHECKS = ['dha', 'avs', 'sim_rica', 'hpcsa', 'cipc', 'court', 'aml', 'mortuary', 'saps', 'other'] as const;
+export type ManualCheck = (typeof MANUAL_CHECKS)[number];
+
+/**
+ * A person's own record that they verified something outside ClaimTrace (reference, verifier, date,
+ * proof), or a logged correction of a value read from a document. Neither changes a light, an
+ * assessment or the original file: they sit next to the assessment and are shown as the person's record.
+ */
+export type ManualRecord = {
+  record_id: string; workspace_id: string; claim_ref: string; recorded_by: string; recorded_by_role: string; recorded_at: string;
+  changes_light: false; changes_original: false;
+} & (
+  | { kind: 'verification'; check: ManualCheck; outcome: 'confirmed' | 'not_confirmed' | 'inconclusive'; reference: string; verifier_name: string; verified_on: string; proof_name: string; proof_sha256: string; note: string | null; rule_id: string | null }
+  | { kind: 'correction'; field: string; read_value: string; corrected_value: string; reason: string; evidence_ref: string | null; rule_id: string | null }
+);
 
 // Storage. With a database (production), each insurer workspace's routing is
 // ONE row in claim_routing_state (migration 011) behind forced row-level
@@ -320,6 +339,12 @@ function universe(claims: ClaimPreviewRecord[], withScenarios: boolean): Univers
     // The made-up scenario book only on a sample-data server, never next to an insurer's own claims.
     ...(withScenarios ? SCENARIOS.map((s) => ({ facts: s.facts, book: s.book ?? sbook, source: 'scenario_book' as const })) : []),
   ];
+}
+
+/** The four dates and the death type a timing finding rests on, each with its source. Nothing else from the facts. */
+function timingOf(f: RoutingFacts | null) {
+  if (!f) return null;
+  return { commencement_date: f.commencement_date, cover_effective_date: f.cover_effective_date, death_date: f.death_date, death_type: f.death_type };
 }
 
 /**
@@ -774,6 +799,9 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
       history: s.assessments.filter((x) => x.claim_ref === ref).map((x) => ({ assessment_id: x.assessment_id, assessed_at: x.assessed_at, light: x.light, completeness: x.completeness, catalogue_version: x.catalogue_version, inputs_sha256: x.inputs_sha256 })),
       reviews, payment: s.payments.find((p) => p.claim_ref === ref) ?? null,
       audit: s.audit.filter((x) => x.claim_ref === ref),
+      manual_records: (s.manual_records ?? []).filter((x) => x.claim_ref === ref),
+      // The dates behind a timing finding, each with where it came from (UX v2 amber timing boxes).
+      timing: timingOf(universe(deps.claims(), withScenarios(req)).find((x) => x.facts.claim_ref === ref)?.facts ?? null),
       openui: toOpenUiSpec(a, allowed, open?.review_id),
       decides: false,
     });
@@ -898,6 +926,111 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     rp.save(200, body);
     res.json(body);
   }
+  // Manual verification (UX v2 screen 08): a person records that they confirmed something outside
+  // ClaimTrace. All four of reference, verifier, date and confirmation file are required, so a screen can show
+  // "Verified" for an external source only from a live answer or from one of these records. Recording
+  // one never changes the light: the route stays the engine's, and the record sits next to it.
+  const ACTS: Capability[] = ['red_review_act', 'amber_review_act'];
+  const isoDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
+  const sha256Ref = (v: unknown): string | null => {
+    if (typeof v !== 'string') return null;
+    const m = v.trim().toLowerCase().match(/^(?:sha256:)?([0-9a-f]{64})$/);
+    return m ? `sha256:${m[1]}` : null;
+  };
+  function manualClaim(req: express.Request, res: express.Response, w: Who, ws: string): string | null {
+    ensureAssessed(ws, deps.claims(), now(), withScenarios(req));
+    const ref = String(req.params.ref);
+    if (!latestFor(space(ws), ref) || hiddenFor(req, ws).has(ref)) { err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.'); return null; }
+    return ref;
+  }
+  r.post('/claims/:ref/manual-verifications', serve((req, res) => {
+    const w = who(req, res); if (!w) return;
+    const ws = deps.workspace();
+    const ref0 = String(req.params.ref);
+    if (!full(w, ACTS)) return deny(res, w, ws, ref0, 'manual-verification', 'log a manual verification');
+    const rp = replay(req, res, w, ws); if (rp.done) return;
+    const ref = manualClaim(req, res, w, ws); if (!ref) return;
+    const b = req.body ?? {};
+    const check = String(b.check ?? '') as ManualCheck;
+    if (!MANUAL_CHECKS.includes(check)) return err(res, 400, 'VALIDATION_ERROR', `check must be one of: ${MANUAL_CHECKS.join(', ')}.`);
+    const outcome = String(b.outcome ?? '');
+    if (outcome !== 'confirmed' && outcome !== 'not_confirmed' && outcome !== 'inconclusive') return err(res, 400, 'VALIDATION_ERROR', 'outcome must be confirmed, not_confirmed or inconclusive.');
+    if (!boundedText(b.reference, 2, 80)) return err(res, 400, 'REFERENCE_REQUIRED', 'Give the reference number from the source you checked (2 to 80 characters).');
+    if (!boundedText(b.verifier_name, 2, 120)) return err(res, 400, 'VERIFIER_REQUIRED', 'Give the name of the person who did the check.');
+    if (!isoDay(b.verified_on) || b.verified_on > now().slice(0, 10)) return err(res, 400, 'DATE_REQUIRED', 'Give the date of the check (YYYY-MM-DD, not in the future).');
+    if (!boundedText(b.proof_name, 1, 200)) return err(res, 400, 'PROOF_REQUIRED', 'Attach the confirmation file (for example the letter or screenshot from the source).');
+    const proof = sha256Ref(b.proof_sha256);
+    if (!proof) return err(res, 400, 'PROOF_REQUIRED', 'The confirmation file fingerprint (SHA-256) is missing or not valid. Attach the file again.');
+    if (b.note !== undefined && b.note !== null && !boundedText(b.note, 0, 1000)) return err(res, 400, 'VALIDATION_ERROR', 'The note is too long (1,000 characters at most).');
+    if (b.rule_id !== undefined && b.rule_id !== null && !boundedText(b.rule_id, 1, 20)) return err(res, 400, 'VALIDATION_ERROR', 'rule_id is not valid.');
+    const s = space(ws);
+    const at = now();
+    const rec: ManualRecord = {
+      record_id: nid('mver'), workspace_id: ws, claim_ref: ref, recorded_by: w.user_id, recorded_by_role: w.role, recorded_at: at,
+      changes_light: false, changes_original: false,
+      kind: 'verification', check, outcome: outcome as 'confirmed' | 'not_confirmed' | 'inconclusive', reference: b.reference.trim(), verifier_name: b.verifier_name.trim(), verified_on: b.verified_on,
+      proof_name: b.proof_name.trim(), proof_sha256: proof, note: typeof b.note === 'string' && b.note.trim() ? b.note.trim() : null, rule_id: typeof b.rule_id === 'string' ? b.rule_id : null,
+    };
+    (s.manual_records ??= []).push(rec);
+    audit(s, ws, ref, w.user_id, w.role, 'routing.manual_verification_logged', { record_id: rec.record_id, check, outcome, reference: rec.reference, verified_on: rec.verified_on, proof_sha256: proof, changes_light: false }, at);
+    persist(ws);
+    const body = { synthetic: syn(), record: rec, changes_light: false, decides: false };
+    rp.save(201, body);
+    res.status(201).json(body);
+  }));
+
+  // A correction of a value read from a document (screen 08 "Correct"). Logged next to the reading;
+  // the original file and the assessment are never changed.
+  r.post('/claims/:ref/corrections', serve((req, res) => {
+    const w = who(req, res); if (!w) return;
+    const ws = deps.workspace();
+    const ref0 = String(req.params.ref);
+    if (!full(w, ACTS)) return deny(res, w, ws, ref0, 'correction', 'log a correction');
+    const rp = replay(req, res, w, ws); if (rp.done) return;
+    const ref = manualClaim(req, res, w, ws); if (!ref) return;
+    const b = req.body ?? {};
+    if (!boundedText(b.field, 1, 80)) return err(res, 400, 'VALIDATION_ERROR', 'Say which field you are correcting.');
+    if (b.read_value !== undefined && !boundedText(b.read_value, 0, 200)) return err(res, 400, 'VALIDATION_ERROR', 'read_value is too long.');
+    if (!boundedText(b.corrected_value, 1, 200)) return err(res, 400, 'VALIDATION_ERROR', 'Give the corrected value.');
+    if (!boundedText(b.reason, 10, 500)) return err(res, 400, 'REASON_REQUIRED', 'Write a reason of at least 10 characters. It goes on the audit record.');
+    if (b.evidence_ref !== undefined && b.evidence_ref !== null && !boundedText(b.evidence_ref, 1, 256)) return err(res, 400, 'VALIDATION_ERROR', 'evidence_ref is not valid.');
+    const s = space(ws);
+    const at = now();
+    const rec: ManualRecord = {
+      record_id: nid('mcor'), workspace_id: ws, claim_ref: ref, recorded_by: w.user_id, recorded_by_role: w.role, recorded_at: at,
+      changes_light: false, changes_original: false,
+      kind: 'correction', field: b.field.trim(), read_value: typeof b.read_value === 'string' ? b.read_value.trim() : '', corrected_value: b.corrected_value.trim(), reason: b.reason.trim(),
+      evidence_ref: typeof b.evidence_ref === 'string' ? b.evidence_ref : null, rule_id: typeof b.rule_id === 'string' && boundedText(b.rule_id, 1, 20) ? b.rule_id : null,
+    };
+    (s.manual_records ??= []).push(rec);
+    audit(s, ws, ref, w.user_id, w.role, 'routing.correction_logged', { record_id: rec.record_id, field: rec.field, changes_original: false, changes_light: false }, at);
+    persist(ws);
+    const body = { synthetic: syn(), record: rec, changes_light: false, changes_original: false, decides: false };
+    rp.save(201, body);
+    res.status(201).json(body);
+  }));
+
+  // Every export, print, PDF download and copied draft is written to the routing audit (UX v2).
+  const UI_AUDIT_ACTIONS = ['export_csv', 'download_pdf', 'print', 'copy_draft'] as const;
+  r.post('/ui-audit', serve((req, res) => {
+    const w = who(req, res); if (!w) return;
+    const ws = deps.workspace();
+    if (!full(w, VIEW)) return err(res, 403, 'FORBIDDEN', 'Your role cannot see claim routing.');
+    const b = req.body ?? {};
+    const action = String(b.action ?? '') as (typeof UI_AUDIT_ACTIONS)[number];
+    if (!UI_AUDIT_ACTIONS.includes(action)) return err(res, 400, 'VALIDATION_ERROR', `action must be one of: ${UI_AUDIT_ACTIONS.join(', ')}.`);
+    const claim = b.claim_ref === undefined || b.claim_ref === null ? null : boundedText(b.claim_ref, 1, 80) ? b.claim_ref : undefined;
+    if (claim === undefined) return err(res, 400, 'VALIDATION_ERROR', 'claim_ref is not valid.');
+    if (claim) { ensureAssessed(ws, deps.claims(), now(), withScenarios(req)); if (!latestFor(space(ws), claim) || hiddenFor(req, ws).has(claim)) return err(res, 404, 'NOT_FOUND', 'That claim is not in this workspace.'); }
+    const route = typeof b.route === 'string' && ['red', 'amber', 'green', 'not_assessed', 'all'].includes(b.route) ? b.route : null;
+    const rows = Number.isSafeInteger(b.rows) && b.rows >= 0 && b.rows <= 100_000 ? b.rows : null;
+    const s = space(ws);
+    const at = now();
+    audit(s, ws, claim, w.user_id, w.role, `ui.${action}`, { route, rows, sent_anywhere: false }, at);
+    persist(ws);
+    res.status(201).json({ synthetic: syn(), audited: true, action, at });
+  }));
+
   r.post('/reviews/:id/disposition', serve((req, res) => actOnReview(req, res, 'red_pre_payout')));
   r.post('/reviews/:id/action', serve((req, res) => actOnReview(req, res, 'amber_post_payment')));
 

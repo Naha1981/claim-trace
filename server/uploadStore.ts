@@ -4,7 +4,7 @@ import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { authUserOf } from './auth';
 import { documentToRows } from './documentClaimsParse';
-import { ingestClaimRows, ingestCsvText, type IngestReport } from '../src/lib/engine/claimsFileIngest';
+import { CANONICAL_COLUMNS, ingestClaimRows, ingestCsvText, type CanonicalColumn, type IngestReport } from '../src/lib/engine/claimsFileIngest';
 import { parseCsv } from '../src/lib/engine/leakageEngine';
 import { rowsFromXlsx } from './claimsFileParse';
 import type { ClaimPreviewRecord, ClaimRoutingSource, LedgerEntryInput } from '../src/lib/engine/types';
@@ -189,6 +189,25 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
     if (buffer.byteLength > MAX_RAW) return res.status(413).json({ error: 'The file is too large. The limit is 10 MB. Split it into smaller files.', code: 'FILE_TOO_LARGE' });
     if (!buffer.byteLength) return res.status(400).json({ error: `${fileName} is empty. Nothing was added.`, code: 'FILE_EMPTY' });
     if (!/\.(csv|xlsx|xlsm|pdf|png|jpe?g|webp|tiff?)$/i.test(fileName)) return res.status(415).json({ error: `${fileName} is not a file type ClaimTrace reads. Use CSV, Excel (.xlsx), PDF or a scan (PNG, JPG, TIFF).`, code: 'FILE_TYPE' });
+    // Column choices a person confirmed on the mapping screen (UX v2 import, step 2). Optional: without
+    // it, columns are matched exactly as before. With it, only the confirmed columns are read: nothing is guessed.
+    let mappingOverride: Partial<Record<CanonicalColumn, string>> | undefined;
+    const rawMapping = req.headers['x-column-mapping'];
+    if (typeof rawMapping === 'string' && rawMapping.length) {
+      try {
+        if (rawMapping.length > 8000) throw new Error('too long');
+        const parsed: unknown = JSON.parse(decodeURIComponent(rawMapping));
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object');
+        const known = new Set<string>(CANONICAL_COLUMNS);
+        mappingOverride = {};
+        for (const [col, h] of Object.entries(parsed as Record<string, unknown>)) {
+          if (!known.has(col) || typeof h !== 'string' || h.length > 200) throw new Error('bad entry');
+          mappingOverride[col as CanonicalColumn] = h;
+        }
+      } catch {
+        return res.status(400).json({ error: 'The confirmed column mapping could not be read. Go back to the mapping step and confirm it again. Nothing was added.', code: 'MAPPING_INVALID' });
+      }
+    }
     try {
       let ingested;
       // Raw records by source row, for the intake-only columns (location, documents, channel).
@@ -198,12 +217,12 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
       if (/\.csv$/i.test(fileName)) {
         const text = buffer.toString('utf8').replace(/^\uFEFF/, '');
         if (typeof text !== 'string' || text.length > MAX_RAW) return res.status(413).json({ error: 'The file is too large. The limit is 10 MB. Split it into smaller files.', code: 'FILE_TOO_LARGE' });
-        ingested = ingestCsvText(text, fileName, parseCsv);
+        ingested = ingestCsvText(text, fileName, parseCsv, mappingOverride);
         const table = parseCsv(text);
         const h = (table[0] ?? []).map((x) => x.trim());
         keepRaw(h, table.slice(1).map((cells) => Object.fromEntries(h.map((k, i) => [k, (cells[i] ?? '').trim()]))));
       }
-      else if (/\.xls[xm]$/i.test(fileName)) { const sheet = await rowsFromXlsx(buffer); ingested = ingestClaimRows(sheet.headers, sheet.rows, fileName, sheet.source_rows); keepRaw(sheet.headers, sheet.rows, sheet.source_rows); }
+      else if (/\.xls[xm]$/i.test(fileName)) { const sheet = await rowsFromXlsx(buffer); ingested = ingestClaimRows(sheet.headers, sheet.rows, fileName, sheet.source_rows, mappingOverride); keepRaw(sheet.headers, sheet.rows, sheet.source_rows); }
       else { const parsed = await documentToRows(buffer, fileName); ingested = ingestClaimRows(parsed.headers, parsed.rows, fileName); keepRaw(parsed.headers, parsed.rows); }
       const { rows, report } = ingested;
       const mapping = { columns_mapped: report.columns_mapped, columns_ignored: report.columns_ignored };
