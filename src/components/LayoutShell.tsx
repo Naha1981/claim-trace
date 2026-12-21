@@ -230,7 +230,7 @@ const LayoutShellV1: React.FC<LayoutShellProps> = ({
             {mobileOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
           </button>
           <a href="/" className="ct-brand" aria-label="ClaimTrace home" onClick={(e) => { e.preventDefault(); onNavigate('/'); }}>
-            <img className="ct-logo-tile" src="/claimtrace-icon-180.png" alt="" width={32} height={32} /><span className="ct-brand-text">ClaimTrace</span>
+            <img className="ct-logo-tile" src="/brand/claimtrace-icon.svg" alt="" width={32} height={32} /><span className="ct-brand-text">ClaimTrace</span>
           </a>
           {insurerData
             ? <span className="demo-pill" data-testid="org-pill" title="Your organisation's private workspace. Only your team sees it. No action is taken without a person.">Private<span className="ct-hide-sm">{'\u00a0· your organisation'}</span></span>

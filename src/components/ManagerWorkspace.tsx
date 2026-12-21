@@ -245,7 +245,7 @@ function BoardSheet({r,ledger,reviewCostZar,costError}:{r:SixMonthReview;ledger:
  const k=insurerKpis(r,ledger,reviewCostZar);
  const months=ledgerByMonth(ledger.accepted);
  return <section className="mw-board-print" data-testid="board-print" aria-hidden="true">
-  <div className="mw-print-head"><img src="/claimtrace-logo.png" alt="ClaimTrace logo" data-testid="print-logo" width="40" height="40"/><h1>ClaimTrace board summary</h1></div>
+  <div className="mw-print-head"><img src="/brand/claimtrace-icon.svg" alt="ClaimTrace logo" data-testid="print-logo" width="40" height="40"/><h1>ClaimTrace board summary</h1></div>
   <p><b>FICTIONAL SAMPLE DATA.</b> {o.period_start} to {o.period_end}. Build {BUILD_COMMIT}. Printed {new Date().toLocaleDateString('en-ZA')}. Flags are leads for a person to check. Nothing here is a finding of fraud.</p>
   <h2>The book</h2>
   <table><tbody>

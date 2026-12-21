@@ -77,7 +77,7 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
   return (
     <div className="ct-login">
       <div className="ct-login-brand">
-        <img src="/claimtrace-icon-180.png" alt="" width={88} height={88} />
+        <img src="/brand/claimtrace-icon.svg" alt="" width={88} height={88} />
         <h2>Sign in to ClaimTrace</h2>
         <p>Revenue protection and recovery</p>
       </div>
