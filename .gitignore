@@ -18,6 +18,9 @@ models/
 # Disposable dependency/install probes; never ship generated package trees
 /.cache/
 
+# Local walkthrough screenshots; never commit (P2-2)
+/shots.tmp/
+
 # Python bytecode from the OSINT worker runners
 __pycache__/
 *.pyc
