@@ -663,3 +663,51 @@ html .v2 .v2-owner .v2-owner-search svg { z-index: 1; }
 html .v2 .v2-owner .v2-owner-search input { padding-left: 38px !important; }
 html .v2 .v2-owner .v2-owner-search input[type='search'], html .v2 .v2-owner .v2-owner-sort select[data-testid] { background: var(--o-bg) !important; color: var(--o-ink) !important; border-color: var(--o-line) !important; }
 html[data-theme] body .v2 .v2-owner .v2-owner-search input[type='search'][data-testid] { background: #020f26 !important; color: #eef3fb !important; border-color: #1f3357 !important; }
+
+/* ---------------------------------------------------------------- 22 Dec 2026 walkthrough fixes */
+/* Red and Green triage tiles became links in #125, so the global link blue overrode the tile's white
+   text (live test: blue on red and green). Every piece of text on those two tiles is white again. */
+html .v2 a.v2-route-card.is-red, html .v2 a.v2-route-card.is-red *,
+html .v2 a.v2-route-card.is-green, html .v2 a.v2-route-card.is-green * { color: #ffffff !important; }
+html .v2 a.v2-route-card.is-amber, html .v2 a.v2-route-card.is-amber * { color: #1b1300 !important; }
+html .v2 a.v2-route-card.is-not_assessed, html .v2 a.v2-route-card.is-not_assessed * { color: var(--v2-ink) !important; }
+
+/* Demo Preview watermark: visible text, never colour alone. */
+.v2-watermark { margin: 0 0 12px; padding: 8px 12px; border: 2px dashed #0057e0; border-radius: 8px; color: #003a99; background: #eef4ff; font-weight: 700; letter-spacing: 0.08em; text-align: center; font-size: 13px; }
+html[data-theme='dark'] .v2 .v2-watermark { color: #cfe0ff; background: #0d1a30; border-color: #5b8def; }
+.v2-preview-kit { display: grid; gap: 16px; margin-bottom: 16px; }
+.v2-preview-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.v2-exec-list { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.v2-preview-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+.v2-preview-col { display: grid; gap: 16px; align-content: start; }
+.v2-checklist, .v2-evprev, .v2-related { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.v2-checklist li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--v2-line); }
+.v2-checklist li span, .v2-evprev li { display: flex; flex-direction: column; gap: 2px; }
+.v2-checklist small, .v2-evprev small { color: var(--v2-muted, #4b5563); font-size: 13px; }
+.v2-related li { min-height: 28px; }
+@media (max-width: 900px) { .v2-preview-grid { grid-template-columns: 1fr; } }
+@media print { .v2-preview-kit .v2-btn-row { display: none; } .v2-watermark { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* Sidebar count badge (Needs your OK). The number is also in the accessible name. */
+.v2-menu-badge { margin-left: auto; min-width: 26px; height: 22px; padding: 0 7px; border-radius: 999px; background: #ffb000; color: #1b1300; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.v2-app.is-rail .v2-menu-badge { position: absolute; top: -6px; right: -8px; margin: 0; }
+
+/* Login trust chips. */
+.v2-auth-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.v2-auth-chips li { padding: 6px 10px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; color: #e6edf7; font-size: 13px; }
+
+/* Finance certificate (printable). */
+.v2-cert { background: #fff; color: #0b1220; border: 1px solid var(--v2-line); border-radius: 12px; padding: 32px; max-width: 860px; margin: 0 auto; }
+.v2-cert h1 { font-size: 26px; margin: 4px 0 8px; }
+.v2-cert table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+.v2-cert th, .v2-cert td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #d8dee8; font-size: 14px; }
+.v2-cert td.v2-num, .v2-cert th.v2-num { text-align: right; }
+.v2-cert .v2-cert-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 32px; }
+.v2-cert .v2-cert-sign div { border-top: 1px solid #0b1220; padding-top: 6px; font-size: 13px; }
+@media print {
+  html.v2-printing-cert body * { visibility: hidden; }
+  html.v2-printing-cert .v2-cert-print, html.v2-printing-cert .v2-cert-print * { visibility: visible; }
+  html.v2-printing-cert .v2-cert-print { position: absolute; left: 0; top: 0; width: 100%; }
+  .v2-cert { border: 0; padding: 0; max-width: none; }
+  .v2-cert-bar { display: none !important; }
+}

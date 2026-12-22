@@ -113,6 +113,6 @@
     "docs/delivery/shipment-requirements.json": "b8b57ac630bccbdd1d2f3583396407173e0cbef574426b6d6ae321fa05fbce3d",
     "docs/delivery/insurer-requirements.json": "1750aab680b0f5cb31832fa51528584d4c6f74164f844383fcb64d11cc395dec",
     "docs/delivery/target-architecture.json": "a3dcb84d4c7e3137ca33d7c99a0c363730481ab7328ee1caff51a8c6051ccc59",
-    "docs/delivery/persistence-readiness.json": "a3ab2742bb584af70d100819bf455c1a128236969e615f5ea11e8babb569db39"
+    "docs/delivery/persistence-readiness.json": "dde71ae8eefcb55210071dbfc9ca12c225a87639c3934c4fdfe6212872c3f4f0"
   }
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { PREVIEW_CTA } from '../../lib/demoPreviewWords';
 import { openSample } from '../../lib/sampleAccess';
 import { CircleCheck, Loader2 } from 'lucide-react';
 import { LogoLockup } from './Logo';
@@ -29,7 +30,12 @@ export function AuthScreen({ onSignedIn, onVisitor, initialTab = 'signin' }: { o
             <li><CircleCheck size={20} aria-hidden="true" />NahaLabs (Pty) Ltd, Level 1 B-BBEE</li>
           </ul>
         </div>
-        <p className="v2-auth-foot">South Africa. CIPC 2026/085731/07</p>
+        <ul className="v2-auth-chips" aria-label="NahaLabs credentials">
+          <li>CIPC 2026/085731/07</li>
+          <li>Level 1 B-BBEE</li>
+          <li>SARS Good Standing (valid to 13 Dec 2027)</li>
+        </ul>
+        <p className="v2-auth-foot">South Africa.</p>
       </section>
       <section className="v2-auth-side">
         <div className="v2-auth-card">
@@ -45,7 +51,7 @@ export function AuthScreen({ onSignedIn, onVisitor, initialTab = 'signin' }: { o
         </div>
         {!insurer && (
           <p className="v2-auth-visitor">
-            <button type="button" className="v2-link" onClick={() => { openSample(); onVisitor(); }}>Look around the sample workspace without signing in</button>
+            <button type="button" className="v2-link" onClick={() => { openSample(); onVisitor(); }}>{PREVIEW_CTA}</button>
             <span>Synthetic data, no real people.</span>
           </p>
         )}

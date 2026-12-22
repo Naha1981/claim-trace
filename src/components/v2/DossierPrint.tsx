@@ -1,4 +1,5 @@
 import React from 'react';
+import { SYNTHETIC_WATERMARK } from '../../lib/demoPreviewWords';
 import { Printer } from 'lucide-react';
 import { ROUTE_WORD } from '../../lib/engine/routing/display';
 import { explanationFor } from '../../lib/engine/routing/explanations';
@@ -39,6 +40,7 @@ export function DossierDocument({ d, meta }: { d: Dossier; meta: DossierMeta }) 
   return (
     <article className={`v2-dossier is-${light}`} data-testid="v2-dossier" data-light={light} aria-label={`Claim dossier ${d.claim.claim_ref}`}>
       {meta.sample && <p className="v2-dossier-watermark" aria-hidden="true">Synthetic Preview</p>}
+      {meta.sample && <p className="v2-watermark" data-testid="v2-dossier-sample-mark">{SYNTHETIC_WATERMARK}</p>}
       <header className="v2-dossier-head">
         <span className="v2-dossier-brand"><LogoIcon size={44} title="ClaimTrace" /><span>ClaimTrace</span></span>
         <div className="v2-dossier-headtext">

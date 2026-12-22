@@ -76,6 +76,51 @@ export function savingsModel(entries: readonly LedgerEntryInput[], cases: readon
   };
 }
 
+// ---------------------------------------------------------------- Class A / B / C attribution
+// 22 Dec 2026 walkthrough (P0 #5). Each ledger line's class is read from fields the line already
+// carries; nothing is typed in or guessed:
+//   Class C (0%):   the insurer's existing control flagged it first (existing_controls_flagged).
+//   Class A (100%): value protected or legal spend saved before payout that ClaimTrace alone surfaced.
+//   Class B (50%):  bank-matched cash recovered after payout, where ClaimTrace's evidence supported
+//                   the recovery (an evidence uplift, credited at half).
+// Lines that count for nothing yet (awaiting both sign-offs, backtests, judgments, promises, review
+// friction) get no class. The pilot fee is illustrative only and is never charged by ClaimTrace.
+export type AttributionClass = 'A' | 'B' | 'C';
+export const CLASS_RATE: Record<AttributionClass, number> = { A: 1, B: 0.5, C: 0 };
+export const CLASS_LABEL: Record<AttributionClass, string> = {
+  A: 'Class A · 100% sole-source', B: 'Class B · 50% evidence uplift', C: "Class C · 0% already flagged by the insurer's existing control",
+};
+export const PILOT_FEE_RATE = 0.15;
+export const PILOT_FEE_LABEL = 'Illustrative — payable only after Finance sign-off';
+export interface AttributionRow {
+  entry_id: string; case_ref: string; event: string; date: string; amount: number;
+  cls: AttributionClass | null; rate: number; counted: number; creditable: number; why: string; signed: string;
+}
+export interface AttributionModel {
+  rows: AttributionRow[];
+  totals: Record<AttributionClass, { count: number; counted: number; creditable: number }>;
+  unclassed: number; creditable: number; fee: number;
+}
+const cents = (n: number) => Math.round(n * 100);
+
+export function attributionModel(entries: readonly LedgerEntryInput[]): AttributionModel {
+  const unique = partitionLedgerSnapshots(entries).accepted;
+  const rows: AttributionRow[] = unique.map((e) => {
+    const out = evaluateLedgerEntry(e);
+    const signed = e.forensics_signoff && e.finance_signoff ? 'Both signed' : e.forensics_signoff || e.finance_signoff ? 'One of two signed' : 'Not signed';
+    const base = { entry_id: e.entry_id, case_ref: e.case_ref, event: e.event_type, date: e.event_date, amount: e.amount_at_stake, signed };
+    if (e.existing_controls_flagged) return { ...base, cls: 'C' as const, rate: 0, counted: e.amount_at_stake, creditable: 0, why: "Flagged first by the insurer's existing control, so no credit." };
+    const before = out.live_protected + out.futile_spend_avoided;
+    if (e.basis === 'Live' && before > 0) return { ...base, cls: 'A' as const, rate: 1, counted: before, creditable: before, why: 'Protected or saved before payout; ClaimTrace was the only source.' };
+    if (e.basis === 'Live' && out.net_cash_recovered > 0) return { ...base, cls: 'B' as const, rate: 0.5, counted: out.net_cash_recovered, creditable: cents(out.net_cash_recovered) / 200, why: 'Bank-matched recovery after payout, supported by ClaimTrace evidence: credited at half.' };
+    return { ...base, cls: null, rate: 0, counted: 0, creditable: 0, why: out.why_not_counted ?? String(out.language_label) };
+  }).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.entry_id.localeCompare(b.entry_id)));
+  const totals = { A: { count: 0, counted: 0, creditable: 0 }, B: { count: 0, counted: 0, creditable: 0 }, C: { count: 0, counted: 0, creditable: 0 } };
+  for (const r of rows) if (r.cls) { const t = totals[r.cls]; t.count += 1; t.counted = (cents(t.counted) + cents(r.counted)) / 100; t.creditable = (cents(t.creditable) + cents(r.creditable)) / 100; }
+  const creditable = (cents(totals.A.creditable) + cents(totals.B.creditable)) / 100;
+  return { rows, totals, unclassed: rows.filter((r) => !r.cls).length, creditable, fee: Math.round(cents(creditable) * PILOT_FEE_RATE) / 100 };
+}
+
 // ---------------------------------------------------------------- Consent review
 export interface ConsentRow { policy_id: string; product: string; tier: string; gap: string; contact: string; exposure: number; duress: boolean; reasons: string[] }
 export interface ConsentModel {

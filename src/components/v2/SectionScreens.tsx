@@ -4,7 +4,8 @@ import type {
 } from '../../lib/engine/types';
 import { HonestStatus } from './Status';
 import { V2Link } from './bits';
-import { aiModel, auditActionRows, auditModel, auditWords, consentModel, isWorkspacePageView, recoveriesModel, recoveryRouteLanguage, savingsModel, whenZa, zar } from './sectionModel';
+import { aiModel, attributionModel, auditActionRows, auditModel, auditWords, CLASS_LABEL, consentModel, isWorkspacePageView, PILOT_FEE_LABEL, PILOT_FEE_RATE, recoveriesModel, recoveryRouteLanguage, savingsModel, whenZa, zar, type AttributionClass } from './sectionModel';
+import { previewAuditExamples, SYNTHETIC_WATERMARK, useDemoPreview } from '../../lib/demoPreview';
 import { auditUi, downloadText } from './api';
 import { AgentAnalyticsDashboard } from '../AgentAnalyticsDashboard';
 
@@ -165,7 +166,52 @@ export function SavingsLead({ entries, cases, demo, onNavigate }: { entries: Led
           </ul>
         </aside>
       </div>
+      <AttributionPanel entries={entries} net={m.net} />
     </div>
+  );
+}
+
+/** Class A / B / C attribution with filter tabs and the illustrative 15% pilot fee (22 Dec, P0 #5). */
+export function AttributionPanel({ entries, net }: { entries: LedgerEntryInput[]; net: number }) {
+  const a = React.useMemo(() => attributionModel(entries), [entries]);
+  const [tab, setTab] = React.useState<'all' | AttributionClass>('all');
+  const rows = tab === 'all' ? a.rows : a.rows.filter((r) => r.cls === tab);
+  const tabs: Array<['all' | AttributionClass, string]> = [['all', `All lines ${a.rows.length}`], ['A', `Class A ${a.totals.A.count}`], ['B', `Class B ${a.totals.B.count}`], ['C', `Class C ${a.totals.C.count}`]];
+  return (
+    <section className="v2-card v2-pad" aria-labelledby="v2-attr-h" data-testid="v2-attribution">
+      <h2 id="v2-attr-h">Class A / B / C attribution</h2>
+      <p className="v2-muted v2-small">Each class is read from the ledger line itself: whether the insurer&apos;s own control flagged it first, and whether the value was protected before payout or recovered after it. Lines still waiting for both sign-offs get no class and no credit.</p>
+      <div className="v2-kpis">
+        <Kpi testid="v2-attr-a" label={CLASS_LABEL.A} value={zar(a.totals.A.creditable)} tone="good" note={`${a.totals.A.count} line${a.totals.A.count === 1 ? '' : 's'}, credited in full`} />
+        <Kpi testid="v2-attr-b" label={CLASS_LABEL.B} value={zar(a.totals.B.creditable)} tone="info" note={`${zar(a.totals.B.counted)} recovered × 50%`} />
+        <Kpi testid="v2-attr-c" label={CLASS_LABEL.C} value={zar(0)} note={`${a.totals.C.count} line${a.totals.C.count === 1 ? '' : 's'}, ${zar(a.totals.C.counted)} flagged first by the insurer`} />
+        <Kpi testid="v2-attr-fee" label={`${Math.round(PILOT_FEE_RATE * 100)}% Illustrative Pilot Fee`} value={zar(a.fee)} tone="warn" note={`${Math.round(PILOT_FEE_RATE * 100)}% of creditable value ${zar(a.creditable)} (Class A + B only). ${PILOT_FEE_LABEL}.`} />
+      </div>
+      <div className="v2-pills" role="tablist" aria-label="Filter by class">
+        {tabs.map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} className={`v2-pill${tab === id ? ' is-on' : ''}`} style={{ minHeight: 44 }} onClick={() => setTab(id)} data-testid={`v2-attr-tab-${id}`}>{label}</button>
+        ))}
+      </div>
+      <div className="v2-table-wrap" role="tabpanel">
+        <table className="v2-table">
+          <thead><tr><th scope="col">Date</th><th scope="col">Case</th><th scope="col">Event</th><th scope="col">Class</th><th scope="col" className="v2-num">Credit</th><th scope="col" className="v2-num">Counted value</th><th scope="col" className="v2-num">Creditable value</th><th scope="col">Why</th><th scope="col">Sign-off</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.entry_id} data-class={r.cls ?? 'none'}>
+                <td>{r.date}</td><td>{r.case_ref}</td><td>{r.event}</td>
+                <td>{r.cls ? <strong>Class {r.cls}</strong> : <span className="v2-muted">No class yet</span>}</td>
+                <td className="v2-num">{r.cls ? `${Math.round(r.rate * 100)}%` : '—'}</td>
+                <td className="v2-num">{r.cls ? zar(r.counted) : '—'}</td>
+                <td className="v2-num">{r.cls ? zar(r.creditable) : '—'}</td>
+                <td className="v2-small">{r.why}</td><td>{r.signed}</td>
+              </tr>
+            ))}
+            {rows.length === 0 && <tr><td colSpan={9} className="v2-muted">No ledger lines in this class.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <p className="v2-small">Net value stays {zar(net)} (protected + saved − review cost − legal cost). The pilot fee is {PILOT_FEE_LABEL.toLowerCase()}; ClaimTrace never invoices or pays anything by itself.</p>
+    </section>
   );
 }
 
@@ -218,6 +264,8 @@ export function AuditLead({ log }: { log: AuditLogRecord[] }) {
   const [query, setQuery] = React.useState('');
   const rows = React.useMemo(() => auditActionRows(log, includePageViews, query), [log, includePageViews, query]);
   const pageViewCount = React.useMemo(() => log.filter((row) => isWorkspacePageView(row.action)).length, [log]);
+  const preview = useDemoPreview();
+  const examples = React.useMemo(() => (preview ? previewAuditExamples() : []), [preview]);
   return (
     <div className="v2-page v2-section" data-testid="v2-audit">
       <Head eyebrow="Audit controls" title="Audit controls" sub="Who did what, and when, in this organisation. Every decision, manual verification, export and print is recorded under the person's own name and role. Records cannot be edited here." />
@@ -260,6 +308,26 @@ export function AuditLead({ log }: { log: AuditLogRecord[] }) {
           </ul>
         </aside>
       </div>
+      {preview && (
+        <section className="v2-card v2-pad" aria-labelledby="v2-aud-examples-h" data-testid="v2-aud-examples">
+          <p className="v2-watermark">{SYNTHETIC_WATERMARK}</p>
+          <h2 id="v2-aud-examples-h">Fictional examples (Demo Preview only)</h2>
+          <p className="v2-muted v2-small">What the record looks like once your team works in its own workspace: decisions, prints, manual verifications, uploads, exports and role changes. These lines are made up, are not stored and are not counted above.</p>
+          <div className="v2-table-wrap">
+            <table className="v2-table">
+              <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Role</th><th scope="col">What</th><th scope="col">On</th></tr></thead>
+              <tbody>
+                {examples.map((r) => (
+                  <tr key={r.audit_id}>
+                    <td>{whenZa(r.created_at)}</td><td className="whitespace-nowrap">{r.actor_id}</td><td>{String(r.actor_role).replace(/_/g, ' ')}</td>
+                    <td>{auditWords(r.action)}<span className="v2-tag">Fictional</span></td><td className="whitespace-nowrap">{r.object_id}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

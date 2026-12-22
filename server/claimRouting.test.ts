@@ -607,3 +607,38 @@ test('a claim imported from an insurer file reaches the rules: each row lands on
     assert.match(green.line, /Not verified here: Bank account holder check/);
   } finally { h.close(); }
 });
+
+// 22 Dec 2026 live walkthrough (P0 #1): in the opted-in sample preview, opening a fictional claim
+// answered "Sign in to see your organisation's claim routes", so the workspace, evidence viewer and
+// dossier could not be shown. The preview may now read one fictional claim and its evidence, read-only.
+// Nothing else opens, and a real insurer-data server or a request with any credential gets nothing.
+test('opted-in sample preview can open one fictional claim and its evidence, read-only; nothing else opens', async () => {
+  const h = await harness({ env: { NAHASHIELD_LOGIN: 'on', CLAIMTRACE_DATA_MODE: 'synthetic' } });
+  const sample = { cookie: 'ct_sample=1' };
+  try {
+    const d = await h.call('GET', '/claims/SYN-TL-04', null, undefined, 'ten_a', undefined, sample);
+    assert.equal(d.status, 200, JSON.stringify(d.body));
+    assert.equal(d.body.synthetic, true);
+    assert.equal(d.body.claim.claim_ref, 'SYN-TL-04');
+    assert.ok(d.body.assessment.checks.length > 0);
+    assert.deepEqual(d.body.openui.root.children.filter((n: any) => n.type === 'button').map((n: any) => n.props.action), ['open_investigation'], 'no action for a visitor');
+    const lead = d.body.assessment.checks.find((c: any) => c.evidence?.length)?.rule_id ?? 'H-01';
+    const ev = await h.call('GET', `/claims/SYN-TL-04/findings/${lead}/evidence`, null, undefined, 'ten_a', undefined, sample);
+    assert.notEqual(ev.status, 401, 'the evidence viewer opens in the preview');
+    // Still closed: the catalogue, the audit list, every change, and an unknown claim.
+    assert.equal((await h.call('GET', '/catalogue', null, undefined, 'ten_a', undefined, sample)).status, 401);
+    assert.equal((await h.call('GET', '/audit', null, undefined, 'ten_a', undefined, sample)).status, 401);
+    assert.equal((await h.call('POST', '/ui-audit', null, { action: 'export_csv' }, 'ten_a', undefined, sample)).status, 401);
+    assert.equal((await h.call('POST', '/claims/SYN-TL-04/manual-verifications', null, {}, 'ten_a', undefined, sample)).status, 401);
+    assert.equal((await h.call('GET', '/claims/NOPE-1', null, undefined, 'ten_a', undefined, sample)).status, 404);
+    // Any credential means "not a visitor"; a broken token is refused, never downgraded to the preview.
+    assert.equal((await h.call('GET', '/claims/SYN-TL-04', null, undefined, 'ten_a', undefined, { ...sample, authorization: 'Bearer not-a-real-token' })).status, 401);
+    assert.deepEqual(claimRoutingCachedWorkspaces(), [], 'a preview read keeps no routing');
+  } finally { h.close(); }
+  // A real insurer-data server never opens a claim to a signed-out request, cookie or not.
+  const real = await harness({ env: { NAHASHIELD_LOGIN: 'on', CLAIMTRACE_DATA_MODE: 'insurer' } });
+  try {
+    assert.equal((await real.call('GET', '/claims/SYN-TL-04', null, undefined, 'ten_a', undefined, sample)).status, 401);
+    assert.equal((await real.call('GET', '/overview', null, undefined, 'ten_a', undefined, sample)).status, 401);
+  } finally { real.close(); }
+});

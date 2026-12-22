@@ -402,6 +402,9 @@ async function startServer() {
     // visitors on a synthetic-data host only. Never opened when real insurer data is allowed.
     const visitorSample=syntheticHost&&!req.headers.authorization&&!req.headers['x-nahashield-access-code']&&(
       (req.method==='GET'&&VISITOR_SAMPLE_READS.includes(req.path))||
+      // 22 Dec walkthrough: one fictional claim and its supporting evidence, read-only. The routing
+      // router lets this through only for a browser that opted into the sample (ct_sample=1).
+      (req.method==='GET'&&/^\/v1\/claim-routing\/claims\/[A-Za-z0-9_-]{1,80}(\/findings\/[A-Za-z0-9_-]{1,40}\/evidence)?$/.test(req.path))||
       (req.method==='GET'&&/^\/rooms(\/[a-z0-9-]{1,40}\/(messages|stream))?$/.test(req.path))||
       (req.method==='POST'&&/^\/rooms\/[a-z0-9-]{1,40}\/messages$/.test(req.path))||
       (req.method==='GET'&&/^\/v1\/maps\/evidence\/[A-Za-z0-9_-]+(\/image)?$/.test(req.path))||
