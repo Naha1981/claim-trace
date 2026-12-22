@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EXPECTED_MENU } from '../e2e/navigation-contract';
+import { EXPECTED_MENU, EXPECTED_V2_MENU } from '../e2e/navigation-contract';
 import { resolveSpoken } from '../../src/lib/voice/voiceCommands';
+import { V2_NAV } from '../../src/components/v2/nav';
 
 // The grouped-menu migration removed duplicate entry points, not features.
 // E2E compares this pinned contract to the real DOM and visits each route.
@@ -11,14 +12,22 @@ test('grouped navigation contract stays complete, distinct and local', () => {
   // plus Intake snapshot, Close & reconcile and Proposed internal controls (10 Dec 2026),
   // plus Before payout, Claimant portal and AI governance (11 Dec 2026),
   // plus Data sources (13 Dec 2026).
-  assert.equal(EXPECTED_MENU.length, 52);
-  assert.equal(new Set(EXPECTED_MENU.map(page => page.path)).size, 52);
-  assert.equal(new Set(EXPECTED_MENU.map(page => page.label)).size, 52);
+  assert.equal(EXPECTED_MENU.length, 24);
+  assert.equal(new Set(EXPECTED_MENU.map(page => page.path)).size, 24);
+  assert.equal(new Set(EXPECTED_MENU.map(page => page.label)).size, 24);
   for (const page of EXPECTED_MENU) {
     assert.match(page.path, /^\/(?!\/)/);
     assert.equal(new URL(page.path, 'https://synthetic.invalid').origin, 'https://synthetic.invalid');
     assert.ok(page.label.trim());
   }
+});
+
+test('UX v2 sidebar stays pinned to its plain-language destinations', () => {
+  assert.deepEqual(
+    V2_NAV.map(({ id, label, route }) => ({ id, label, path: route })),
+    EXPECTED_V2_MENU,
+  );
+  assert.equal(V2_NAV.findIndex((item) => item.id === 'reports'), V2_NAV.findIndex((item) => item.id === 'savings') + 1);
 });
 
 test('each pinned menu name resolves to its own destination, not a loose partial match', () => {

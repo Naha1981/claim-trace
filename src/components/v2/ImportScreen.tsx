@@ -10,6 +10,7 @@ import { ALL_FIELDS, assign, columnStatus, fieldLabel, guessMapping, hasClaimRef
 import { ROUTE_ORDER, ROUTE_WORDS } from './model';
 import { RouteIcon } from './Status';
 import { sha256Of } from './api';
+import { V2Link } from './bits';
 import type { CanonicalColumn } from '../../lib/engine/claimsFileIngest';
 
 // Screen 04: upload, confirm mapping, read and check, triage results. The file goes to the same
@@ -101,6 +102,7 @@ export function ImportScreen({ onNavigate }: { onNavigate: (r: string) => void }
             <p className="v2-muted v2-small">{step >= 3 ? 'Read and checked.' : 'Read on this device. Nothing is stored until you confirm.'} The original is kept unchanged and fingerprinted (SHA-256): <code className="v2-code">{picked.sha.slice(7, 19)}…{picked.sha.slice(-6)}</code></p>
           </>}
           <p className="v2-muted v2-small">One upload can add up to {MAX_ROWS_TEXT} claims. A claim already in your queue is not added twice.</p>
+          <p className="v2-muted v2-small">For larger insurer books, use the bulk <V2Link href="/six-month-check" onNavigate={onNavigate}>6-Month Look-Back uploader</V2Link>.</p>
         </section>
 
         <section className="v2-card v2-pad" aria-labelledby="v2-map-h">
@@ -113,7 +115,7 @@ export function ImportScreen({ onNavigate }: { onNavigate: (r: string) => void }
             {error && <p role="alert" className="v2-error">{error}</p>}
             <div className="v2-btn-row v2-right">
               <button type="button" className="v2-btn v2-btn-ghost" onClick={() => { setPicked(null); setStep(0); setError(''); }} disabled={busy || !picked}>Back</button>
-              <button type="button" className="v2-btn v2-btn-primary" onClick={() => void run()} disabled={!allowed || busy || !picked || (picked.preview !== null && !hasClaimRef(mapping))}>
+              <button type="button" className={`v2-btn ${allowed && !busy && picked && (picked.preview === null || hasClaimRef(mapping)) ? 'v2-btn-primary' : 'v2-btn-disabled'}`} onClick={() => void run()} disabled={!allowed || busy || !picked || (picked.preview !== null && !hasClaimRef(mapping))}>
                 {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}Confirm and run checks
               </button>
             </div>

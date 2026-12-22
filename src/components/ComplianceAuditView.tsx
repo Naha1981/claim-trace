@@ -1,4 +1,3 @@
-import {useQueueView, QueueControls} from './QueueControls';
 import { InfoNote } from './Note';
 import {GovernanceReadiness} from './GovernanceReadiness';
 import {AgentText} from './AgentText';
@@ -6,15 +5,10 @@ import React from 'react';
 import { Lock, Search, ShieldCheck, ExternalLink } from 'lucide-react';
 import type {
   AuditLogRecord,
-  ClaimAgentProposalRecord,
-  ClaimAgentRunRecord,
-  ClaimPreviewRecord,
   RoleId,
 } from '../lib/engine/types';
-import type { SimulatedAdapterMeta } from '../lib/adapters';
 import { RULE_CATALOGUE_V1 } from '../lib/engine/rules';
 import { apiFetch } from '../utils/format';
-import { AgentAnalyticsDashboard } from './AgentAnalyticsDashboard';
 import { safeErrorText } from '../lib/friendlyError';
 
 interface GuardrailItem {
@@ -27,22 +21,14 @@ interface GuardrailItem {
 
 interface ComplianceAuditViewProps {
   guardrails: GuardrailItem[];
-  adapters: SimulatedAdapterMeta[];
   auditLog: AuditLogRecord[];
-  agentRuns: ClaimAgentRunRecord[];
-  agentProposals: ClaimAgentProposalRecord[];
-  claims: ClaimPreviewRecord[];
   activeRole: RoleId;
   onRefresh: () => Promise<void>;
 }
 
 export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({
   guardrails,
-  adapters,
   auditLog,
-  agentRuns,
-  agentProposals,
-  claims,
   activeRole,
   onRefresh,
 }) => {
@@ -56,7 +42,6 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({
   const [searchError, setSearchError] = React.useState<string | null>(null);
   const [searching, setSearching] = React.useState(false);
 
-  const auditQueue=useQueueView('audit',auditLog);
   async function handleRegulatorySearch(e: React.FormEvent) {
     e.preventDefault();
     setSearching(true);
@@ -114,15 +99,6 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({
         </span>
       </div>
 
-      {/* Agent Analytics & Efficiency Reporting (Recharts) */}
-      <AgentAnalyticsDashboard
-        runs={agentRuns}
-        proposals={agentProposals}
-        claims={claims}
-        activeRole={activeRole}
-        onRefresh={onRefresh}
-      />
-
       {/* Statutory Guardrail Register */}
       <section className="rounded-md bg-[#131C31] border border-slate-800 overflow-hidden">
         <div className="p-4 border-b border-slate-800 flex items-center justify-between">
@@ -144,31 +120,8 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({
         </div>
       </section>
 
-      {/* Versioned Rules & Simulated Adapters */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="rounded-md bg-[#131C31] border border-slate-800 p-5 space-y-3">
-          <h2 className="font-display text-base font-semibold text-white border-b border-slate-800 pb-2.5">
-            External sources (sample)
-          </h2>
-          <div className="space-y-2.5">
-            {adapters.map((a) => (
-              <details
-                key={a.adapter_id}
-                className="p-3 rounded bg-slate-900 border border-slate-800 text-xs"
-              >
-                <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 list-none [&::-webkit-details-marker]:hidden">
-                  <span className="text-sm font-semibold text-slate-100">{a.name}</span>
-                  <span className="font-mono text-[13px] px-2 py-0.5 rounded border border-amber-500/40 bg-amber-950/30 text-amber-200">
-                    {a.badge}
-                  </span>
-                </summary>
-                <p className="mt-2 text-[13px] text-slate-400">Lawful basis: {a.lawful_basis}</p>
-                <p className="text-[13px] text-slate-400">Fallback: {a.degrades_to}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
+      {/* Regulatory search */}
+      <div className="grid grid-cols-1 gap-6">
         {/* Regulatory Search Grounding Assistant */}
         <section className="rounded-md bg-[#131C31] border border-slate-800 p-5 space-y-3">
           <div className="border-b border-slate-800 pb-2.5">
@@ -179,13 +132,13 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({
               Selects an official topic and optional section number from your query. Only that topic, section and official text go to free models, not your query. Sample research only; do not enter personal or claim data. Published versions may omit later amendments.
             </p>
           </div>
-          <form onSubmit={handleRegulatorySearch} className="flex gap-2">
+          <form onSubmit={handleRegulatorySearch} className="flex min-w-0 gap-2">
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="South African regulatory search query"
-              className="flex-1 bg-slate-900 border border-slate-700 rounded px-3 py-2 text-xs text-white"
+              className="min-w-0 w-full flex-1 bg-slate-900 border border-slate-700 rounded px-3 py-2 text-xs text-white"
             />
             <button
               type="submit"
@@ -252,49 +205,6 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({
         </section>
       </div>
 
-      {/* Live Audit Log Stream */}
-      <section className="rounded-md bg-[#131C31] border border-slate-800 overflow-hidden">
-        <div className="p-4 border-b border-slate-800">
-          <h2 className="font-display text-base font-semibold text-white">
-            Recorded audit events ({auditLog.length} recent events)
-          </h2>
-        </div>
-        <div className="overflow-x-auto max-h-80 overflow-y-auto">
-          <QueueControls label="Audit events" queue={auditQueue}/>
-          <table className="w-full text-left border-collapse text-xs">
-            <thead className="sticky top-0 bg-slate-900 border-b border-slate-800 text-slate-400">
-              <tr>
-                <th className="py-2 px-4 font-medium">Timestamp</th>
-                <th className="py-2 px-4 font-medium">Actor & Role</th>
-                <th className="py-2 px-4 font-medium">Action</th>
-                <th className="py-2 px-4 font-medium">Object</th>
-                <th className="py-2 px-4 font-medium">Details</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/80 font-mono text-[13px]">
-              {auditQueue.rows.map((a) => (
-                <tr key={a.audit_id} className="hover:bg-slate-800/30">
-                  <td className="py-2 px-4 text-slate-400 whitespace-nowrap">
-                    {a.created_at.replace('T', ' ').slice(0, 19)}Z
-                  </td>
-                  <td className="py-2 px-4 text-slate-200 whitespace-nowrap">
-                    {a.actor_id} · {a.actor_role}
-                  </td>
-                  <td className="py-2 px-4 text-emerald-300 whitespace-nowrap">
-                    {a.action}
-                  </td>
-                  <td className="py-2 px-4 text-slate-300 whitespace-nowrap">
-                    {a.object_type}:{a.object_id}
-                  </td>
-                  <td className="py-2 px-4 text-slate-400 max-w-sm">
-                    <details><summary>View receipt details</summary><pre className="whitespace-pre-wrap break-words mt-2 max-w-sm">{JSON.stringify(a.details,null,2)}</pre></details>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
     </div>
   );
 };

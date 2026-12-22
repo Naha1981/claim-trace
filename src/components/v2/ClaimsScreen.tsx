@@ -101,7 +101,8 @@ function RouteList({ data, claims, route, filter, setFilter, onNavigate, status 
       {bannerLight ? (
         <section className={`v2-banner is-${bannerLight}`} data-testid="v2-route-banner">
           <RouteIcon light={bannerLight} size={44} />
-          <div><h1>{({ red: 'Red claims: stop, hold payout', amber: 'Amber claims: pay, then check', green: 'Green claims: clear to pay', not_assessed: 'Not fully assessed: get missing info' } as const)[bannerLight]}</h1>
+          <div>
+            <h1>{({ red: 'Red claims: hold for human review', amber: 'Amber claims: pay, review after', green: 'Green claims: normal processing', not_assessed: 'Not fully assessed: get missing info' } as const)[bannerLight]}</h1>
             <p>{m ? `${m.counts[bannerLight]} claims${m.value_cents ? `, ${rand(m.value_cents[bannerLight])}` : ''}` : status}</p></div>
           <button type="button" className="v2-btn v2-btn-onbanner" onClick={() => void exportCsv()} disabled={!data}>Export CSV</button>
         </section>
@@ -116,13 +117,13 @@ function RouteList({ data, claims, route, filter, setFilter, onNavigate, status 
       )}
       {msg && <p role="status" className="v2-note">{msg}</p>}
       <div className="v2-list-tools">
-        <nav className="v2-pills" aria-label="Filter by route">
+        {!route && <nav className="v2-pills" aria-label="Filter by route">
           {pill(null, `All ${m?.total ?? ''}`)}
           {pill('red', `Red ${m?.counts.red ?? ''}`)}
           {pill('amber', `Amber ${m?.counts.amber ?? ''}`)}
           {pill('green', `Green ${m?.counts.green ?? ''}`)}
           {pill('not_assessed', `Not assessed ${m?.counts.not_assessed ?? ''}`)}
-        </nav>
+        </nav>}
         <input className="v2-input v2-filter" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter by ref, name or reason" aria-label="Filter by ref, name or reason" />
       </div>
       <div className="v2-card v2-table-card">
@@ -168,7 +169,7 @@ function RouteList({ data, claims, route, filter, setFilter, onNavigate, status 
             </table>
           )}
       </div>
-      <p className="v2-foot-note">Sorted by highest amount. Each reason is a lead for a person to check, not a fraud finding.</p>
+      <p className="v2-foot-note">{route ? `Showing only ${ROUTE_WORDS[route].word} claims, numbered from 1. ` : 'Sorted by highest amount. '}Each reason is a lead for a person to check, not a finding.</p>
     </div>
   );
 }

@@ -79,12 +79,12 @@ function RouteCard({ light, count, cents, onNavigate }: { light: RouteLight; cou
   const w = ROUTE_WORDS[light];
   const href = `/claims?route=${light}`;
   return (
-    <article className={`v2-route-card is-${light}`} data-testid={`v2-card-${light}`} data-light={light}>
+    <V2Link href={href} onNavigate={onNavigate} className={`v2-route-card is-${light}`} data-testid={`v2-card-${light}`} data-light={light} aria-label={`View ${count ?? ''} ${w.word.toLowerCase()} claims`}>
       <h2><RouteIcon light={light} size={34} /><span>{w.word}</span></h2>
       <p className="v2-route-action">{w.action}</p>
       <p className="v2-route-figs"><strong>{count ?? '…'}</strong><span>{cents === null ? '' : rand(cents)}</span></p>
-      <V2Link href={href} onNavigate={onNavigate} className="v2-route-link">View {count ?? ''} claim{count === 1 ? '' : 's'}<span className="sr-only">, {w.word.toLowerCase()}</span></V2Link>
-    </article>
+      <span className="v2-route-link">View {count ?? ''} claim{count === 1 ? '' : 's'}<span className="sr-only">, {w.word.toLowerCase()}</span></span>
+    </V2Link>
   );
 }
 

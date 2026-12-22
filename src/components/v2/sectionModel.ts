@@ -43,6 +43,14 @@ export function recoveriesModel(cases: readonly RecoveryCaseInput[], entries: re
   };
 }
 
+export function recoveryRouteLanguage(route: string, recoverable = 0): { plain: string; detail: string } {
+  if (/emoluments attachment|s297/i.test(route)) return { plain: 'Salary deduction option', detail: route };
+  if (/write.?off|halt litigation spend/i.test(route) || recoverable <= 0) {
+    return { plain: 'No executable assets — stop legal spend', detail: route };
+  }
+  return { plain: 'Assets found — civil recovery candidate', detail: route };
+}
+
 // ---------------------------------------------------------------- Savings ledger
 export interface SavingsRow { entry_id: string; case_ref: string; basis: string; event: string; amount: number; label: string; signed: string; date: string }
 export interface SavingsModel {
@@ -105,6 +113,25 @@ export function auditFamily(action: string): AuditFamily {
   if (/evidence|vault|upload|attachment|custody/.test(a)) return 'evidence';
   if (/agent|proposal/.test(a)) return 'agent';
   return 'other';
+}
+
+export function isWorkspacePageView(action: string): boolean {
+  return /view[_\s.-]*sensitive[_\s.-]*workspace/i.test(action);
+}
+
+export function auditActionRows(log: readonly AuditLogRecord[], includePageViews = false, query = ''): AuditLogRecord[] {
+  const needle = query.trim().toLowerCase();
+  return [...log]
+    .filter((row) => {
+      const pageView = isWorkspacePageView(row.action);
+      const meaningful = ['decision', 'verification', 'export', 'access', 'evidence', 'agent'].includes(auditFamily(row.action));
+      if (!(meaningful || (includePageViews && pageView))) return false;
+      if (pageView && !includePageViews) return false;
+      if (!needle) return true;
+      return [row.actor_id, row.actor_role, row.action, row.object_type, row.object_id, JSON.stringify(row.details)]
+        .some((value) => String(value ?? '').toLowerCase().includes(needle));
+    })
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
 }
 
 export interface AuditModel {

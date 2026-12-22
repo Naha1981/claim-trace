@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, ClipboardCheck, Briefcase, HandCoins, PiggyBank, Archive, Bot, FileCheck2, ShieldCheck, Search, PanelLeftClose, PanelLeftOpen, Settings, LogOut, Moon, Sun } from 'lucide-react';
+import { LayoutDashboard, ClipboardCheck, Briefcase, HandCoins, PiggyBank, Archive, Bot, FileCheck2, ShieldCheck, Search, PanelLeftClose, PanelLeftOpen, Settings, LogOut, Moon, Sun, FileText, Plug } from 'lucide-react';
 import { useTheme } from './theme';
 import { LogoIcon, Wordmark } from './Logo';
 import { V2_NAV, RAIL_ROUTES } from './nav';
@@ -11,7 +11,7 @@ import { leaveSample } from '../../lib/sampleAccess';
 
 const ICONS: Record<string, React.ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>> = {
   triage: LayoutDashboard, 'needs-ok': ClipboardCheck, claims: Briefcase, recoveries: HandCoins, savings: PiggyBank,
-  vault: Archive, ai: Bot, consent: FileCheck2, audit: ShieldCheck,
+  reports: FileText, integrations: Plug, vault: Archive, ai: Bot, consent: FileCheck2, audit: ShieldCheck,
 };
 
 const RAIL_KEY = 'claimtrace-v2-rail';

@@ -196,9 +196,9 @@ export function demoLiteralsIn(text: string): string[] {
 }
 
 export const ROUTE_WORDS: Record<RouteLight, { word: string; action: string; banner: string; why: string }> = {
-  red: { word: 'RED', action: 'Stop: hold payout', banner: 'Red: stop, hold payout', why: 'Why it is red' },
-  amber: { word: 'AMBER', action: 'Pay, then check', banner: 'Amber: pay, then check', why: 'Why it is amber' },
-  green: { word: 'GREEN', action: 'Clear: pay', banner: 'Green: clear to pay', why: 'Why it is green' },
+  red: { word: 'RED', action: 'Hold for human review', banner: 'Red: hold for human review', why: 'Why it is red' },
+  amber: { word: 'AMBER', action: 'Pay, review after', banner: 'Amber: pay, review after', why: 'Why it is amber' },
+  green: { word: 'GREEN', action: 'Normal processing', banner: 'Green: normal processing', why: 'Why it is green' },
   not_assessed: { word: 'NOT ASSESSED', action: 'Get missing info', banner: 'Not fully assessed: get missing info', why: 'What is missing' },
 };
 export const ROUTE_ORDER: RouteLight[] = ['red', 'amber', 'green', 'not_assessed'];

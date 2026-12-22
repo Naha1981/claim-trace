@@ -2,7 +2,6 @@ import {useQueueView, QueueControls} from './QueueControls';
 import { InfoNote } from './Note';
 import {AgentText} from './AgentText';
 import React from 'react';
-import { RecoveryFinancialPosition } from './RecoveryFinancialPosition';
 import { recoveryVerdict } from '../lib/engine/claimLight';
 import { AlertTriangle, Plus, Scale, Sparkles, X } from 'lucide-react';
 import {
@@ -13,6 +12,7 @@ import type {
   EmploymentType,
   HumanDecisionRecord,
   RecoveryCaseInput,
+  LedgerEntryInput,
   RoleId,
   TitleType,
 } from '../lib/engine/types';
@@ -21,30 +21,45 @@ import { TRACING_SOURCES } from '../lib/engine/tracingSources';
 import { buildLegalPack } from '../lib/engine/legalPack';
 import { useDataMode } from '../lib/uiSettings';
 import { safeErrorText } from '../lib/friendlyError';
+import { evaluateLedgerEntry } from '../lib/engine/ledger';
+import { recoveryRouteLanguage } from './v2/sectionModel';
 
 interface RecoveryDeskViewProps {
   cases: RecoveryCaseInput[];
+  entries: LedgerEntryInput[];
   decisions: HumanDecisionRecord[];
   activeRole: RoleId;
   activeActorName: string;
   onCaseAdded: () => Promise<void>;
   onDecisionRecorded: () => Promise<void>;
+  search: string;
+  hidePortfolioSummary?: boolean;
 }
 
-type TriageFilter = 'all' | 's300' | 'writeoff' | 'rule46a' | 'ring';
+type TriageFilter = 'all' | 's300' | 'writeoff' | 'rule46a' | 'ring' | 'recoverable' | 'cash';
 
 export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
   cases,
+  entries,
   decisions,
   activeRole,
   activeActorName,
   onCaseAdded,
   onDecisionRecorded,
+  search: routeSearch,
+  hidePortfolioSummary = false,
 }) => {
   const ownData = useDataMode() === 'insurer';
   const [detailTab,setDetailTab]=React.useState(()=>typeof window!=='undefined'&&window.location.hash==='#tracing'?'tracing':'overview');
   const detailTabs=[['overview','Overview'],['assets','Assets & legal'],['scenario','Recovery scenarios'],['handover','Draft handover'],['decision','Human decisions'],['tracing','Tracing & ranking']];
-  const [filter, setFilter] = React.useState<TriageFilter>('all');
+  const [filter, setFilter] = React.useState<TriageFilter>(() => {
+    const requested = new URLSearchParams(routeSearch).get('filter');
+    return ['all', 'recoverable', 'cash'].includes(requested ?? '') ? requested as TriageFilter : 'all';
+  });
+  React.useEffect(() => {
+    const requested = new URLSearchParams(routeSearch).get('filter');
+    if (['all', 'recoverable', 'cash'].includes(requested ?? '')) setFilter(requested as TriageFilter);
+  }, [routeSearch]);
   const [search, setSearch] = React.useState('');
   const [selectedCase, setSelectedCase] = React.useState<RecoveryCaseInput | null>(
     cases[3] ?? cases[0] ?? null,
@@ -129,7 +144,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
       setAiBrief(null);
       setAiError(null);
     }
-  }, [selectedCase?.case_id]);
+  }, [selectedCase]);
 
   const portfolio = React.useMemo(
     () => summarizeRecoveryPortfolio(cases),
@@ -145,6 +160,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
 
   const filteredCases = React.useMemo(() => {
     const q = search.trim().toLowerCase();
+    const cashRefs = new Set(entries.filter((entry) => evaluateLedgerEntry(entry).net_cash_recovered > 0).map((entry) => entry.case_ref));
     return enrichedCases.filter(({ item, triage }) => {
       if (q) {
         const hit =
@@ -157,9 +173,14 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
       if (filter === 'writeoff') return triage.early_write_off;
       if (filter === 'rule46a') return triage.rule_46a_flag;
       if (filter === 'ring') return item.ring_flag;
+      if (filter === 'recoverable') return triage.practically_recoverable > 0;
+      if (filter === 'cash') return cashRefs.has(item.case_id) || cashRefs.has(item.claim_ref);
       return true;
     });
-  }, [enrichedCases, filter, search]);
+  }, [enrichedCases, entries, filter, search]);
+  React.useEffect(() => {
+    if (filteredCases.length && !filteredCases.some(({ item }) => item.case_id === selectedCase?.case_id)) setSelectedCase(filteredCases[0]!.item);
+  }, [filteredCases, selectedCase]);
 
   const worthChasing = React.useMemo(
     () =>
@@ -291,7 +312,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h2 className="font-display text-2xl font-bold text-white tracking-tight">
-            Recovery & Asset-Tenure Triage Desk
+            Recovery casework
           </h2>
           <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
             Separates paper ownership from legally accessible cash across 8 asset layers before litigation spend is committed.
@@ -308,6 +329,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
       </div>
 
       {/* Portfolio Summary Strip */}
+      {!hidePortfolioSummary && (
       <div className="recovery-metrics grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-3.5 rounded-md bg-[#131C31] border border-slate-800">
           <div className="text-xs text-slate-400">Portfolio Loss ({portfolio.case_count})</div>
@@ -334,6 +356,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* Main Split: Case Table + Detail Triage Panel */}
       <div className="grid grid-cols-1 min-[1600px]:grid-cols-12 gap-6 items-start">
@@ -351,11 +374,13 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
             <div className="inline-flex flex-nowrap gap-1 p-1 bg-slate-900 rounded-md border border-slate-800 overflow-x-auto">
               {(
                 [
-                  ['all', 'All'],
-                  ['s300', 'CPA s300'],
-                  ['writeoff', 'Write-Off'],
-                  ['rule46a', 'Rule 46A'],
-                  ['ring', 'Ring / AFU'],
+                  ['all', 'All cases'],
+                  ['s300', 'Legal deadline'],
+                  ['writeoff', 'Close early'],
+                  ['rule46a', 'Home-sale review'],
+                  ['ring', 'Connected claims'],
+                  ['recoverable', 'Recoverable'],
+                  ['cash', 'Cash received'],
                 ] as Array<[TriageFilter, string]>
               ).map(([k, lbl]) => (
                 <button
@@ -380,10 +405,10 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
               <thead className="sticky top-0 bg-slate-900 border-b border-slate-800 text-slate-400">
                 <tr>
                   <th className="py-2.5 px-3 font-medium">Case</th>
-                  <th className="py-2.5 px-3 font-medium">Tenure & Flags</th>
+                  <th className="py-2.5 px-3 font-medium">Title & checks</th>
                   <th className="py-2.5 px-3 font-medium text-right">Payout</th>
                   <th className="py-2.5 px-3 font-medium text-right">Expected recovery</th>
-                  <th className="py-2.5 px-3 font-medium">Recommended Route</th>
+                  <th className="py-2.5 px-3 font-medium">Suggested next step</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/80">
@@ -416,9 +441,9 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                         <div className="text-slate-200">{item.title_type}</div>
                         <div className="text-[13px] text-slate-400 mt-0.5">
                           {[
-                            triage.rule_46a_flag ? 'Rule 46A' : null,
-                            triage.ipilra_pto_flag ? 'IPILRA/PTO' : null,
-                            item.ring_flag ? 'Ring/AFU' : null,
+                            triage.rule_46a_flag ? 'Home-sale safeguard' : null,
+                            triage.ipilra_pto_flag ? 'Benefit protection' : null,
+                            item.ring_flag ? 'Connected-claim check' : null,
                           ]
                             .filter(Boolean)
                             .join(' · ') || item.employment}
@@ -438,14 +463,12 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                           {formatZar(triage.practically_recoverable)}
                         </div>
                         <div className="text-[13px] text-slate-400">
-                          Expected recovery (low): {formatZar(triage.nrv_low)}
+                          Expected recovery (low): {triage.nrv_low <= 0 ? 'R 0 — likely loss if pursued' : formatZar(triage.nrv_low)}
                         </div>
                       </td>
                       <td className="py-2.5 px-3 align-top">
                         {(() => { const v = recoveryVerdict(triage.practically_recoverable, triage.recommended_route); return <span className={`gl-pill gl-route ${v.tone}`} data-testid="recovery-verdict">{v.word}</span>; })()}
-                        <div className="text-slate-200 leading-snug">
-                          {triage.recommended_route}
-                        </div>
+                        {(() => { const route = recoveryRouteLanguage(triage.recommended_route, triage.practically_recoverable); return <><div className="text-slate-200 leading-snug">{route.plain}</div><details className="mt-1 text-[13px] text-slate-400"><summary className="cursor-pointer">Legal detail</summary><p className="mt-1">{route.detail}</p></details></>; })()}
                         {triage.s300_forum && (
                           <div className="text-[13px] text-emerald-300 font-mono mt-0.5">
                             {triage.s300_forum}
@@ -554,7 +577,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                 <div className="p-2.5 rounded bg-slate-900/80 border border-slate-800">
                   <div className="text-[13px] text-slate-400">6. Expected recovery, low / high</div>
                   <div className="font-mono text-slate-200 tabular-nums">
-                    {formatZar(liveTriage.nrv_low)} / {formatZar(liveTriage.nrv_high)}
+                    {liveTriage.nrv_low <= 0 ? 'R 0 — likely loss if pursued' : formatZar(liveTriage.nrv_low)} / {formatZar(liveTriage.nrv_high)}
                   </div>
                 </div>
                 <div className="p-2.5 rounded bg-slate-900/80 border border-emerald-500/30">
@@ -1090,8 +1113,6 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
           </form>
         </div>
       )}
-      {/* Separate recorded API position: kept, but below the desk so the colour-coded cases come first. */}
-      <RecoveryFinancialPosition role={activeRole} />
     </div>
   );
 };

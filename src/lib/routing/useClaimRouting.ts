@@ -47,7 +47,7 @@ export interface RoutingOverview {
   permissions: { red_clear: boolean; red_act: boolean; amber_act: boolean; record_payment: boolean; change_rules: boolean };
   /** False for a signed-out sample visitor (sign-in switched off): read only. */
   signed_in: boolean;
-  /** Signed out with sign-in on, sample host only: the four totals, no claim rows or reviews. */
+  /** Signed out with sign-in on, sample host only: the opted-in fictional preview, read-only. */
   signed_out_summary?: boolean;
   note: string;
 }
@@ -92,13 +92,12 @@ export function sessionCanSeeRouting(a: Parameters<typeof rolesOfSession>[0]): b
 }
 const roleCannotSeeRouting = () => { const a = storedAuth(); return !!a && !sessionCanSeeRouting(a); };
 /** Signed out on a server where routing needs sign-in: one calm line instead of an error on every row. */
-export const ROUTING_SIGN_IN = 'Claim routes are worked out for your own organisation once you sign in. This sample shows the claims without them.';
+export const ROUTING_SIGN_IN = 'Sign in to see your organisation’s claim routes.';
 /** Longest a routing answer is waited for. Loading is never the permanent answer. */
 export const ROUTING_WAIT_MS = 20_000;
 export const ROUTING_TIMED_OUT = 'Claim routing did not answer within 20 seconds. Reload the page to try again.';
 
-/** `sampleTotals`: signed out on a sample host, the four totals for Daily Triage only. Every other
- *  screen reads `data`, which stays empty, so it looks exactly as it does signed out. */
+/** `sampleTotals` remains available for signed-out sample responses. */
 type State = { data: RoutingOverview | null; error: string; loading: boolean; notForRole: string; signInNeeded: string; sampleTotals: RoutingOverview | null };
 const EMPTY: State = { data: null, error: '', loading: false, notForRole: '', signInNeeded: '', sampleTotals: null };
 let cache: State = EMPTY;
@@ -130,9 +129,8 @@ export function reloadClaimRouting(): Promise<void> {
       if (r.status === 401 && !storedAuth()) { set({ ...EMPTY, signInNeeded: ROUTING_SIGN_IN }); return; }
       if (!r.ok) { set({ ...EMPTY, error: await errorText(r) }); return; }
       const body = await r.json() as RoutingOverview;
-      // Signed out on a sample host: Daily Triage gets the four totals, and every other screen still
-      // reads as signed out (no rows, the same sign-in line), exactly as before.
-      if (body.signed_out_summary && !storedAuth()) { set({ ...EMPTY, signInNeeded: ROUTING_SIGN_IN, sampleTotals: body }); return; }
+      // The explicitly opted-in synthetic preview can read sample rows, but never act on them.
+      if (body.signed_out_summary && !storedAuth()) { set({ ...EMPTY, data: body, sampleTotals: body }); return; }
       set({ ...EMPTY, data: body });
     } catch (e) {
       const timedOut = (e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError';

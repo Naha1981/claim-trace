@@ -1,7 +1,5 @@
 // Owner, 20 Dec 2026, two live defects:
-//  1. Signed out, Daily Triage showed the sign-in line instead of the four route tiles for the
-//     sample book. The server now sends the four totals only (signed_out_summary); the tiles show
-//     them, and every other screen still reads as signed out (no rows, the same sign-in line).
+//  1. An opted-in signed-out visitor can see fictional sample rows and route totals, but cannot act.
 //  2. The twelve SYN-TL claims the claims queue lists could not be opened: the reference did
 //     nothing useful and /case-workspace?claim=SYN-TL-04 said "Claim not available". The reference
 //     now opens the case workspace, and the case workspace opens a claim the server routes for this
@@ -35,8 +33,8 @@ const base = {
   catalogue: { catalogue_id: 'ct-routing-synthetic', version: 1, effective_date: '2026-12-14' },
   metrics, permissions: { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false }, note: '',
 };
-const signedOutTotals: RoutingOverview = { ...base, claims: [], reviews: [], signed_in: false, signed_out_summary: true };
 const scenarioRow = { claim_ref: 'SYN-TL-04', policy_ref: 'POL-TL-04', amount_cents: 4_000_000, source: 'scenario_book', light: 'red', display: {} as never, line: 'Hold and verify before paying.', completeness: 'complete', recommended_route: 'pre_payout_review', also_check_data: false, counted_hard: ['H-01'], counted_soft: [], catalogue_version: 1, assessed_at: '2026-12-19T14:00:00Z', human_review_status: 'awaiting_review', review_id: null, review_kind: null, payment_status: 'not_recorded', paid_at: null } as unknown as RoutingOverview['claims'][number];
+const signedOutPreview: RoutingOverview = { ...base, claims: [scenarioRow], reviews: [], signed_in: false, signed_out_summary: true };
 const signedInOverview: RoutingOverview = { ...base, claims: [scenarioRow], reviews: [], signed_in: true };
 
 async function withServer(answer: { status: number; body: unknown }, run: () => Promise<void> | void) {
@@ -53,9 +51,9 @@ function Probe() {
   return React.createElement('pre', null, JSON.stringify({ data: r.data, signIn: r.signInNeeded, totals: r.sampleTotals?.metrics.total ?? null, rows: r.byClaim.size }));
 }
 
-test('signed out on a sample host: Daily Triage shows the four tiles with the server\'s totals, not the sign-in line', async () => {
+test('opted-in signed out visitor: Daily Triage shows sample totals and claim rows, not the sign-in line', async () => {
   signOut();
-  await withServer({ status: 200, body: signedOutTotals }, () => {
+  await withServer({ status: 200, body: signedOutPreview }, () => {
     const html = renderToStaticMarkup(React.createElement(TriageTiles, { onNavigate: () => {} }));
     assert.doesNotMatch(html, /data-testid="triage-sign-in"/);
     assert.ok(!html.includes(ROUTING_SIGN_IN), 'the sign-in line no longer replaces the tiles');
@@ -65,18 +63,22 @@ test('signed out on a sample host: Daily Triage shows the four tiles with the se
     assert.match(html, /22 open claims|22 claims/, 'the four counts add up to the sample book');
     assert.match(html, /data-testid="triage-value-red">[^<]*290[\s\u00a0,]?000/);
     assert.match(html, /data-testid="triage-value-green">[^<]*26[\s\u00a0,]?000/);
+    const state = JSON.parse(renderToStaticMarkup(React.createElement(Probe)).replace(/^<pre>|<\/pre>$/g, '').replace(/&quot;/g, '"'));
+    assert.equal(state.rows, 1, 'sample preview rows are available to visitor-only screens');
   });
 });
 
-test('signed out: every other screen still reads as signed out (no rows, no routing panel, same sign-in line)', async () => {
+test('signed out sample preview: rows are visible but no decision actions become available', async () => {
   signOut();
-  await withServer({ status: 200, body: signedOutTotals }, () => {
+  await withServer({ status: 200, body: signedOutPreview }, () => {
     const state = JSON.parse(renderToStaticMarkup(React.createElement(Probe)).replace(/^<pre>|<\/pre>$/g, '').replace(/&quot;/g, '"'));
-    assert.equal(state.data, null, 'screens that read the overview get nothing signed out');
-    assert.equal(state.signIn, ROUTING_SIGN_IN);
+    assert.ok(state.data, 'the opted-in visitor has the fictional preview data');
+    assert.equal(state.signIn, '');
     assert.equal(state.totals, 22);
-    assert.equal(state.rows, 0);
-    assert.equal(renderToStaticMarkup(React.createElement(ClaimRoutingPanel, { source: 'scenario_book' })), '', 'the scenario panel stays hidden signed out');
+    assert.equal(state.rows, 1);
+    const panel = renderToStaticMarkup(React.createElement(ClaimRoutingPanel, { source: 'scenario_book' }));
+    assert.match(panel, /route-open-case-SYN-TL-04/);
+    assert.doesNotMatch(panel, /Clear for normal processing|Record payment/);
   });
 });
 

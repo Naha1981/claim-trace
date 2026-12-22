@@ -19,13 +19,16 @@ import { summarizeLedger } from '../lib/engine/ledger';
 import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
 import { apiFetch, formatZar } from '../utils/format';
 import { safeErrorText } from '../lib/friendlyError';
+import { auditUi, downloadText } from './v2/api';
+import { csvRow } from '../lib/csvCell';
 
-type Format = 'briefing' | 'forensic' | 'finance';
+type Format = 'lookback' | 'board' | 'dossier' | 'finance';
 
 const FORMATS: Array<{ id: Format; title: string; audience: string; filter: string }> = [
-  { id: 'briefing', title: 'Executive briefing', audience: 'Five to ten slides for board and executive meetings', filter: 'executive-briefing' },
-  { id: 'forensic', title: 'Detailed forensic report', audience: 'Case-level findings, methodologies and evidence', filter: 'forensic-report' },
-  { id: 'finance', title: 'Finance and assurance statement', audience: 'Transaction-level calculations, reconciliation and sign-offs', filter: 'finance-assurance' },
+  { id: 'lookback', title: '6-Month Retrospective Look-Back Pack', audience: 'Upload a claims book, review the results, then save the pack as PDF or download its candidate CSV', filter: 'six-month-look-back' },
+  { id: 'board', title: 'Monthly Board Summary', audience: 'A dated snapshot of this organisation’s saved, recovered and review figures', filter: 'monthly-board-summary' },
+  { id: 'dossier', title: 'Single-Claim 16-Point Final Dossier', audience: 'Open one claim’s printable report and save it as a PDF', filter: 'single-claim-dossier' },
+  { id: 'finance', title: 'Finance / Class A-B-C Value Ledger', audience: 'Download the available ledger rows with sign-off and bank-match status', filter: 'finance-class-ledger' },
 ];
 
 export const ReportsView: React.FC<{
@@ -41,10 +44,11 @@ export const ReportsView: React.FC<{
     () => summarizeLedger(entries, summarizeRecoveryPortfolio(recoveryCases).total_lost),
     [entries, recoveryCases],
   );
-  const [format, setFormat] = React.useState<Format>('briefing');
+  const [format, setFormat] = React.useState<Format>('board');
   const [receipt, setReceipt] = React.useState('');
   const [receiptIsError, setReceiptIsError] = React.useState(false);
   const [exporting, setExporting] = React.useState(false);
+  const [selectedClaim, setSelectedClaim] = React.useState(() => claims[0]?.claim_id ?? '');
 
   const exportReport = async (filter: string, rowCount: number) => {
     setReceipt(''); setReceiptIsError(false); setExporting(true);
@@ -62,12 +66,36 @@ export const ReportsView: React.FC<{
     } finally { setExporting(false); }
   };
 
+  const exportFinanceCsv = async () => {
+    setReceipt(''); setReceiptIsError(false); setExporting(true);
+    try {
+      await auditUi('export_csv', { route: 'reports-finance-ledger', rows: entries.length });
+      const rows = [
+        ['record', 'claim_or_case', 'event', 'amount_zar', 'basis', 'dual_signoff', 'bank_reconciled'],
+        ...entries.map((entry) => [
+          entry.entry_id,
+          entry.case_ref,
+          entry.event_type,
+          entry.amount_at_stake.toFixed(2),
+          entry.basis,
+          entry.forensics_signoff && entry.finance_signoff ? 'yes' : 'no',
+          entry.bank_reconciled ? 'yes' : 'no',
+        ]),
+      ].map((row) => csvRow(row));
+      downloadText('claimtrace-finance-value-ledger.csv', rows.join('\n'));
+      setReceipt(`Downloaded ${entries.length} ledger rows. The export is on the audit record.`);
+    } catch (e) {
+      setReceiptIsError(true);
+      setReceipt(`CSV not exported, nothing was logged: ${String(safeErrorText(e))}`);
+    } finally { setExporting(false); }
+  };
+
   const Source: React.FC<{ label: string; route: import('../routes').NavRoute }> = ({ label, route }) => (
     <button type="button" className="inline-flex items-center gap-1 ml-2 whitespace-nowrap rounded-md border border-slate-700 bg-slate-800/60 px-2.5 py-1.5 text-xs font-medium text-emerald-300 hover:bg-slate-800 hover:border-emerald-700 transition-colors" onClick={() => onNavigate(route)}>Source: {label}</button>
   );
 
-  const flagged = claims.filter((c) => c.avs_r_status === 'MISMATCH' || c.agent_churn_flag || c.living_person_signal || c.dha_office_outlier || c.bi1663_box24_word_of_mouth);
   const active = FORMATS.find((f) => f.id === format)!;
+  const flagged = claims.filter((c) => c.avs_r_status === 'MISMATCH' || c.agent_churn_flag || c.living_person_signal || c.dha_office_outlier || c.bi1663_box24_word_of_mouth);
 
   return (
     <section aria-label="Reports">
@@ -90,7 +118,15 @@ export const ReportsView: React.FC<{
       <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
         <h2 className="text-sm font-semibold text-slate-100">{active.title} · snapshot</h2>
 
-        {format === 'briefing' && (
+        {format === 'lookback' && (
+          <div className="mt-3 rounded-lg border border-slate-700 bg-slate-950 p-4">
+            <p className="text-sm text-slate-200">Choose a six-month claims file, map its columns, then review the results. The look-back tool keeps the file in memory for up to 30 minutes and provides candidate CSV and print-to-PDF options.</p>
+            <p className="text-xs text-slate-400 mt-2">Only upload a file you are authorised to use. The report shows leads for a person to review, not claim decisions.</p>
+            <Source label="Start the 6-Month Look-Back" route="/six-month-check" />
+          </div>
+        )}
+
+        {format === 'board' && (
           <ol className="mt-3 space-y-3">
             <li className="rounded-lg border border-slate-700 bg-slate-950 p-3">
               <p className="text-xs text-slate-400">Slide 1 · Money position</p>
@@ -98,8 +134,8 @@ export const ReportsView: React.FC<{
               <Source label="Savings Ledger" route="/savings-ledger" />
             </li>
             <li className="rounded-lg border border-slate-700 bg-slate-950 p-3">
-              <p className="text-xs text-slate-400">Slide 2 · Needs your OK</p>
-              <p className="text-lg font-semibold text-slate-100 mt-1">{claims.length} sample claims in the review queue · {decisions.length} decisions recorded</p>
+              <p className="text-xs text-slate-400">Review activity</p>
+              <p className="text-lg font-semibold text-slate-100 mt-1">{claims.length} claims currently loaded · {decisions.length} decisions recorded</p>
               <Source label="Needs Your OK" route="/needs-ok" />
             </li>
             <li className="rounded-lg border border-slate-700 bg-slate-950 p-3">
@@ -114,41 +150,32 @@ export const ReportsView: React.FC<{
             </li>
             <li className="rounded-lg border border-slate-700 bg-slate-950 p-3">
               <p className="text-xs text-slate-400">Slide 5 · Assurance and boundaries</p>
-              <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Sample workspace. Internally generated; not a regulator certification or independent assurance. Backtest value of {formatZar(summary.would_have_protected_backtest)} is excluded from live outcomes.</p></InfoNote>
+              <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Internally generated; not a regulator certification or independent assurance. Backtest value of {formatZar(summary.would_have_protected_backtest)} is excluded from live outcomes.</p></InfoNote>
               <Source label="Audit & assurance" route="/compliance" />
             </li>
           </ol>
         )}
 
-        {format === 'forensic' && (
-          <ul className="mt-3 space-y-2">
-            {flagged.map((c) => (
-              <li key={c.claim_id} className="rounded-lg border border-slate-700 bg-slate-950 p-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-100 break-words">{c.claim_id} · {formatZar(c.claim_amount)}</p>
-                    <p className="text-[13px] text-slate-300 mt-1 break-words">Findings: {[
-                      c.avs_r_status === 'MISMATCH' && 'Bank check mismatch',
-                      c.agent_churn_flag && 'agent movement',
-                      c.living_person_signal && 'living-person signal',
-                      c.dha_office_outlier && 'DHA office outlier',
-                      c.bi1663_box24_word_of_mouth && 'Death reported by word of mouth',
-                    ].filter(Boolean).join(', ')}</p>
-                    <p className="text-xs text-slate-400 mt-1">Methodology: deterministic sample rules over intake fields; every finding is a lead for human review, with evidence on the case tabs.</p>
-                  </div>
-                  <Source label="Case Workspace" route="/case-workspace" />
-                </div>
-              </li>
-            ))}
-          </ul>
+        {format === 'dossier' && (
+          <div className="mt-3 rounded-lg border border-slate-700 bg-slate-950 p-4">
+            <label className="block text-sm font-medium text-slate-200" htmlFor="report-claim">Choose a claim</label>
+            <select id="report-claim" className="mt-2 w-full rounded-lg border border-slate-600 bg-slate-900 p-3 text-sm text-slate-100" value={selectedClaim} onChange={(event) => setSelectedClaim(event.target.value)}>
+              {claims.map((claim) => <option key={claim.claim_id} value={claim.claim_id}>{claim.claim_id} · {formatZar(claim.claim_amount)}</option>)}
+            </select>
+            <button type="button" disabled={!selectedClaim} className="mt-3 rounded-lg border border-slate-500 bg-slate-800 px-4 py-3 text-sm font-semibold text-slate-100 disabled:opacity-50" onClick={() => onNavigate(`/claim-report?claim=${encodeURIComponent(selectedClaim)}` as import('../routes').NavRoute)}>
+              Open 16-Point Final Dossier
+            </button>
+            {claims.length === 0 && <p className="text-sm text-slate-400 mt-2">No claims are available for a dossier in this workspace.</p>}
+          </div>
         )}
 
         {format === 'finance' && (
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-[13px] min-w-[520px]">
+            <table className="w-full text-left text-[13px] min-w-[620px]">
               <thead>
                 <tr className="text-xs text-slate-400 border-b border-slate-700">
                   <th className="py-2 pr-3 font-semibold">Entry</th>
+                  <th className="py-2 pr-3 font-semibold">Class</th>
                   <th className="py-2 pr-3 font-semibold">Amount</th>
                   <th className="py-2 pr-3 font-semibold">Sign-off</th>
                   <th className="py-2 font-semibold">Reconciliation</th>
@@ -158,6 +185,7 @@ export const ReportsView: React.FC<{
                 {entries.map((e) => (
                   <tr key={e.entry_id} className="border-b border-slate-800 align-top">
                     <td className="py-2 pr-3 text-slate-100 font-semibold whitespace-nowrap">{e.case_ref}</td>
+                    <td className="py-2 pr-3 text-slate-300">Not recorded</td>
                     <td className="py-2 pr-3 text-slate-100 whitespace-nowrap">{formatZar(e.amount_at_stake)}</td>
                     <td className="py-2 pr-3 text-slate-300">{e.forensics_signoff && e.finance_signoff ? `Dual · ${e.forensics_signoff_by ?? 'forensics'} + ${e.finance_signoff_by ?? 'finance'}` : 'Pending'}</td>
                     <td className="py-2 text-slate-300">{e.bank_reconciled ? 'Bank-reconciled' : 'Not bank-reconciled'}</td>
@@ -165,20 +193,22 @@ export const ReportsView: React.FC<{
                 ))}
               </tbody>
             </table>
-            <p className="text-xs text-slate-400 mt-2">Full integer-cents traceability:<Source label="Savings Ledger" route="/savings-ledger" /> · sealed statement:<Source label="Rand found" route="/rand-found" /></p>
+            <p className="text-xs text-slate-400 mt-2">The source rows do not include Class A, B or C labels, so this report does not guess them. Full ledger:<Source label="Savings Ledger" route="/savings-ledger" /> · signed statement:<Source label="Rand found" route="/rand-found" /></p>
+            {entries.length === 0 && <p className="text-sm text-slate-400 mt-2">No ledger entries are available yet.</p>}
           </div>
         )}
 
         <div className="mt-4 border-t border-slate-700 pt-3">
-          <button
+          {(format === 'board' || format === 'finance') && <button
             className="rounded-lg border border-emerald-300 bg-emerald-700 text-white px-4 py-3 text-sm font-semibold w-full sm:w-auto disabled:opacity-60"
             style={{ color: '#ffffff', backgroundColor: '#047857' }}
             disabled={exporting}
-            onClick={() => exportReport(active.filter, format === 'finance' ? entries.length : format === 'forensic' ? flagged.length : 5)}
+            onClick={() => format === 'finance' ? void exportReport(active.filter, entries.length) : void exportReport(active.filter, 5)}
           >
-            {exporting ? 'Exporting…' : `Export ${active.title} as PDF`}
-          </button>
-          <p className="text-xs text-slate-400 mt-2">Every export is audit-logged with a report ID. The snapshot above is exactly what exports.</p>
+            {exporting ? 'Preparing…' : `Save ${active.title} as PDF`}
+          </button>}
+          {format === 'finance' && <button type="button" disabled={exporting} className="ml-0 mt-2 sm:ml-2 rounded-lg border border-slate-500 bg-slate-800 px-4 py-3 text-sm font-semibold text-slate-100 disabled:opacity-60" onClick={() => void exportFinanceCsv()}>{exporting ? 'Preparing…' : 'Download ledger CSV'}</button>}
+          {(format === 'board' || format === 'finance') && <p className="text-xs text-slate-400 mt-2">PDF exports are audit-logged. The snapshot above is what prints.</p>}
           {receipt && <p role={receiptIsError ? 'alert' : 'status'} data-testid="export-receipt" className="text-sm mt-2 break-words rounded-md px-3 py-2 font-medium" style={{ color: '#ffffff', backgroundColor: receiptIsError ? '#991b1b' : '#065f46', border: '1px solid ' + (receiptIsError ? '#fecaca' : '#6ee7b7') }}>{receipt}</p>}
         </div>
       </div>

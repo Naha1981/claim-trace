@@ -43,13 +43,11 @@ async function harness(opts: Opts = {}) {
 
 const reviewFor = (overview: any, ref: string, kind: ReviewItem['kind']) => overview.reviews.find((r: any) => r.claim_ref === ref && r.kind === kind);
 
-test('sign-in required when sign-in is on; roles without claim indicators are refused', async () => {
+test('sign-in is required when sign-in is on unless a visitor opts into the fictional preview', async () => {
   const h = await harness({ env: { NAHASHIELD_LOGIN: 'on' } });
   try {
-    // The one signed-out answer on a sample host is the four Daily Triage totals (see the test below).
-    const totals = await h.call('GET', '/overview', null);
-    assert.equal(totals.status, 200);
-    assert.deepEqual([totals.body.claims, totals.body.reviews], [[], []], 'totals only, never a claim row');
+    const unrequested = await h.call('GET', '/overview', null);
+    assert.equal(unrequested.status, 401);
     assert.equal((await h.call('GET', '/claims/SYN-TL-04', null)).status, 401);
     assert.equal((await h.call('GET', '/catalogue', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'compliance_dpo' })).status, 401);
     assert.equal((await h.call('GET', '/overview', 'policyholder')).status, 403);
@@ -60,7 +58,7 @@ test('sign-in required when sign-in is on; roles without claim indicators are re
 test('sign-in switched off (synthetic only): a signed-out sample visitor can read routing but can never act', async () => {
   const h = await harness({ env: { NAHASHIELD_LOGIN: 'off' } });
   try {
-    const o = await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'head_of_forensics' });
+    const o = await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'head_of_forensics', cookie: 'ct_sample=1' });
     assert.equal(o.status, 200);
     assert.equal(o.body.signed_in, false);
     assert.deepEqual(o.body.permissions, { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false });
@@ -82,26 +80,33 @@ test('sign-in switched off (synthetic only): a signed-out sample visitor can rea
   } finally { h.close(); }
 });
 
-// Owner, 20 Dec 2026 (replaces the 16 Dec F-35 reversal for the sample book only): signed out on a
-// sample host, Daily Triage shows the four route totals, worked out exactly as for a signed-in claims
-// manager. Totals only: no claim row, no review, no action. Every other routing call still needs
+// Owner, 20 Dec 2026 (replaces the 16 Dec F-35 reversal for the sample book only): a visitor who
+// opts into the sample preview can see the same fictional claim rows as a signed-in manager, but no actions. Every other routing call still needs
 // sign-in, and an insurer-data server gives a signed-out request nothing at all.
-test('sign-in on, sample data: a signed-out visitor gets only the four Daily Triage totals, equal to a claims manager\'s, and nothing is kept', async () => {
+test('sign-in on, sample data: opted-in visitors can read fictional rows, equal to a claims manager\'s, and cannot act', async () => {
   const h = await harness({ env: { NAHASHIELD_LOGIN: 'on', CLAIMTRACE_DATA_MODE: 'synthetic' } });
   try {
     // The desk-role header is ignored: a signed-out visitor never picks a role.
-    const o = await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'head_of_forensics' });
+    const o = await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'head_of_forensics', cookie: 'ct_sample=1' });
     assert.equal(o.status, 200, JSON.stringify(o.body));
     assert.equal(o.body.synthetic, true);
     assert.equal(o.body.signed_in, false);
     assert.equal(o.body.signed_out_summary, true);
-    assert.deepEqual(o.body.claims, [], 'no claim rows signed out');
-    assert.deepEqual(o.body.reviews, [], 'no reviews signed out');
+    assert.ok(o.body.claims.length > 0, 'the explicitly opted-in preview has rows');
+    assert.deepEqual(
+      ['red', 'amber', 'green', 'not_assessed'].map((light) => o.body.claims.filter((claim: any) => claim.light === light).length),
+      [7, 7, 1, 7],
+      'the four sample route counts match the clicked cards',
+    );
+    assert.ok(o.body.reviews.length > 0, 'the preview includes its sample review queue');
     assert.deepEqual(o.body.permissions, { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false });
-    // A tile link (?route=red) gives totals too, never the rows behind them.
-    const red = await h.call('GET', '/overview?route=red', null);
-    assert.equal(red.status, 200);
-    assert.deepEqual(red.body.claims, []);
+    // A tile link returns only its matching fictional rows.
+    for (const [light, count] of [['red', 7], ['amber', 7], ['green', 1], ['not_assessed', 7]] as const) {
+      const filtered = await h.call('GET', `/overview?route=${light}`, null, undefined, 'ten_a', undefined, { cookie: 'ct_sample=1' });
+      assert.equal(filtered.status, 200, light);
+      assert.equal(filtered.body.claims.length, count, light);
+      assert.ok(filtered.body.claims.every((claim: any) => claim.light === light), light);
+    }
     // Every other routing call, read or change, still needs sign-in.
     for (const p of ['/claims/SYN-TL-04', '/claims/SYN-TL-04/findings/H-01/evidence', '/catalogue', '/audit']) {
       const r = await h.call('GET', p, null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'head_of_forensics' });
@@ -123,6 +128,7 @@ test('sign-in on, sample data: a signed-out visitor gets only the four Daily Tri
     assert.deepEqual(o.body.metrics.counts, signedIn.body.metrics.counts);
     assert.deepEqual(o.body.metrics.value_cents, signedIn.body.metrics.value_cents);
     assert.equal(o.body.metrics.total, signedIn.body.metrics.total);
+    assert.deepEqual(o.body.claims.map((c: any) => c.claim_ref), signedIn.body.claims.map((c: any) => c.claim_ref));
     assert.equal(o.body.metrics.total, signedIn.body.claims.length, 'the four counts add up to the sample book');
   } finally { h.close(); }
 });

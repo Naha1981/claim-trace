@@ -80,7 +80,7 @@ export function DataSourcesView({ activeRole }: { activeRole: RoleId }) {
       {hub && !hub.live_gate.open && <p className="mw-grey" role="status">Live checks are held: {hub.live_gate.reason}</p>}
 
       <section className="mw-panel" aria-labelledby="ds-list">
-        <h2 id="ds-list">Data sources</h2>
+        <h2 id="ds-list">Integrations</h2>
         <div className="mw-scroll">
           <table className="mw-table">
             <thead><tr><th scope="col">Source</th><th scope="col">What it answers</th><th scope="col">State</th><th scope="col">Provider</th>{hub?.can_switch && <th scope="col">Switch</th>}</tr></thead>

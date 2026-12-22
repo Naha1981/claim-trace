@@ -77,7 +77,7 @@
 .v2-app.is-rail { grid-template-columns: 68px minmax(0, 1fr); background: linear-gradient(90deg, var(--v2-navy) 68px, var(--v2-canvas) 68px); }
 .v2-side { background: var(--v2-navy); color: #e6ecf5; align-self: start; display: flex; flex-direction: column; padding: 28px 14px 20px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 .v2-app.is-rail .v2-side { padding: 16px 10px; align-items: center; }
-.v2-side-logo { display: flex; align-items: center; min-height: 44px; padding: 0 12px; margin-bottom: 24px; color: #fff; text-decoration: none; }
+.v2-side-logo { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; min-height: 44px; padding: 12px 12px; margin: -12px 0 12px; background: var(--v2-navy); color: #fff; text-decoration: none; }
 .v2-app.is-rail .v2-side-logo { padding: 0; justify-content: center; margin-bottom: 16px; }
 .v2-org { border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 8px; padding: 10px 14px; font-size: 14px; color: #fff; margin-bottom: 8px; overflow-wrap: anywhere; }
 .v2-menu { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -139,7 +139,7 @@
 .v2-btn-ghost { background: var(--v2-card); color: var(--v2-ink); border-color: var(--v2-line); }
 .v2-btn-ghost:hover:not(:disabled) { border-color: var(--v2-blue); color: var(--v2-blue); }
 .v2-btn-disabled, .v2-btn-disabled:disabled { background: var(--v2-grey-bg); color: var(--v2-muted); border: 1px dashed var(--v2-field-line); opacity: 1; }
-.v2-btn-onbanner { background: #fff; color: var(--v2-red); }
+.v2-btn-onbanner { background: transparent; color: var(--v2-ink); border: 1px solid currentColor; }
 .v2-banner.is-amber .v2-btn-onbanner { color: var(--v2-amber-ink); }
 .v2-banner.is-green .v2-btn-onbanner { color: var(--v2-green); }
 .v2-banner.is-not_assessed .v2-btn-onbanner { color: var(--v2-ink); border-color: var(--v2-line); }
@@ -181,19 +181,19 @@
 .v2-route-badge.is-green { background: var(--v2-green); color: #fff; }
 .v2-route-badge.is-not_assessed { background: var(--v2-card); color: var(--v2-ink); border: 2px dashed #6b7280; }
 
-.v2-banner { display: flex; align-items: center; gap: 18px; padding: 18px 22px; border-radius: 12px; color: #fff; flex-wrap: wrap; }
+.v2-banner { display: flex; align-items: center; gap: 18px; padding: 18px 22px; border-radius: 12px; color: var(--v2-ink); flex-wrap: wrap; }
 .v2-banner > div { flex: 1 1 320px; min-width: 0; }
 .v2-banner h1 { font-size: 28px; }
 .v2-banner p { margin-top: 4px; font-size: 14.5px; }
-.v2-banner.is-red { background: var(--v2-red); }
-.v2-banner.is-amber { background: var(--v2-amber); color: #1b1300; }
-.v2-banner.is-green { background: var(--v2-green); }
-.v2-banner.is-not_assessed { background: var(--v2-card); color: var(--v2-ink); border: 3px dashed #6b7280; }
+.v2-banner.is-red { background: #FEF2F2; border: 1px solid #fecaca; }
+.v2-banner.is-amber { background: #FFFBEB; border: 1px solid #fde68a; }
+.v2-banner.is-green { background: #ECFDF5; border: 1px solid #a7f3d0; }
+.v2-banner.is-not_assessed { background: #F1F5F9; color: var(--v2-ink); border: 1px solid #cbd5e1; }
 .v2-approve { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; max-width: 280px; }
 .v2-approve small { font-size: 12.5px; text-align: right; }
 
 .v2-route-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
-.v2-route-card { border-radius: 12px; padding: 20px 22px; color: #fff; display: flex; flex-direction: column; gap: 6px; min-height: 210px; }
+.v2-route-card { border-radius: 12px; padding: 20px 22px; color: #fff; display: flex; flex-direction: column; gap: 6px; min-height: 210px; text-decoration: none; }
 .v2-route-card h2 { font-size: 22px; display: flex; align-items: center; gap: 10px; }
 .v2-route-card.is-red { background: var(--v2-red); }
 .v2-route-card.is-amber { background: var(--v2-amber); color: #1b1300; }
@@ -204,6 +204,8 @@
 .v2-route-figs strong { font-family: var(--v2-head); font-size: 52px; font-weight: 600; line-height: 1; }
 .v2-route-figs span { font-size: 21px; font-weight: 600; }
 .v2-route-link { color: inherit !important; font-weight: 600; font-size: 17px; text-decoration: underline; margin-top: auto; min-height: 44px; display: inline-flex; align-items: center; }
+.v2-route-card:hover { filter: brightness(0.96); }
+.v2-route-card:focus-visible { outline: 3px solid var(--v2-focus); outline-offset: 3px; }
 
 .v2-pills { display: flex; gap: 8px; flex-wrap: wrap; }
 .v2-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--v2-line); background: var(--v2-card); color: var(--v2-ink); text-decoration: none; font-size: 14px; font-weight: 500; cursor: pointer; }
@@ -243,6 +245,10 @@
 .v2-row-more { color: var(--v2-muted); }
 .v2-expand td { background: var(--v2-row-alt); }
 .v2-list-tools { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.v2-audit-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.v2-audit-tools h2 { margin-right: auto; }
+.v2-audit-tools .v2-input { flex: 1 1 260px; width: auto; max-width: 360px; }
+.v2-audit-tools label { display: inline-flex; align-items: center; gap: 8px; color: var(--v2-ink-2); font-size: 13px; }
 .v2-filter, .v2-input, .v2-select, .v2-field input, .v2-field textarea, .v2-draft {
   font: inherit; color: var(--v2-ink); background: var(--v2-card); border: 1px solid var(--v2-field-line); border-radius: 8px; min-height: 44px; padding: 8px 12px; width: 100%;
 }
@@ -413,8 +419,8 @@ html .v2 .v2-route-card h2 { font-size: 22px !important; }
 html .v2 .v2-ws-main h2 { font-size: 23px !important; }
 html .v2 .v2-auth-pitch h1 { font-size: 40px !important; line-height: 1.15 !important; color: #fff !important; }
 html .v2 .v2-page :is(.v2-card, .v2-page-head) h1, html .v2 .v2-page :is(.v2-card) :is(h2, h3) { color: var(--v2-ink) !important; }
-html .v2 .v2-route-card.is-red h2, html .v2 .v2-route-card.is-green h2, html .v2 .v2-banner.is-red h1, html .v2 .v2-banner.is-green h1 { color: #fff !important; }
-html .v2 .v2-route-card.is-amber h2, html .v2 .v2-banner.is-amber h1 { color: #1b1300 !important; }
+html .v2 .v2-route-card.is-red h2, html .v2 .v2-route-card.is-green h2 { color: #fff !important; }
+html .v2 .v2-route-card.is-amber h2, html .v2 .v2-banner h1 { color: var(--v2-ink) !important; }
 html .v2 .v2-page th { padding: 8px 10px !important; font-size: 13.5px !important; text-transform: none; letter-spacing: 0; color: var(--v2-ink-2); background: transparent; }
 html .v2 .v2-page thead { background: transparent; }
 html .v2 header.v2-top { background: var(--v2-card) !important; }
@@ -619,11 +625,11 @@ html[data-theme='dark'] .v2 {
 }
 html[data-theme='dark'] .v2 .v2-btn-primary { background: #0057e0; }
 html[data-theme='dark'] .v2 .v2-btn-primary:hover:not(:disabled) { background: #0a64f0; }
-html[data-theme='dark'] .v2 .v2-banner.is-red, html[data-theme='dark'] .v2 .v2-route-card.is-red, html[data-theme='dark'] .v2 .v2-route-badge.is-red { background: #b3121b; }
-html[data-theme='dark'] .v2 .v2-banner.is-green, html[data-theme='dark'] .v2 .v2-route-card.is-green, html[data-theme='dark'] .v2 .v2-route-badge.is-green { background: #127a3a; }
+html[data-theme='dark'] .v2 .v2-route-card.is-red, html[data-theme='dark'] .v2 .v2-route-badge.is-red { background: #b3121b; }
+html[data-theme='dark'] .v2 .v2-route-card.is-green, html[data-theme='dark'] .v2 .v2-route-badge.is-green { background: #127a3a; }
 html[data-theme='dark'] .v2 .v2-banner.is-not_assessed, html[data-theme='dark'] .v2 .v2-route-card.is-not_assessed, html[data-theme='dark'] .v2 .v2-route-badge.is-not_assessed { border-color: #8b95a5; }
-html[data-theme='dark'] .v2 .v2-btn-onbanner { background: #ffffff; }
-html[data-theme='dark'] .v2 .v2-banner.is-not_assessed .v2-btn-onbanner { background: var(--v2-card); color: var(--v2-ink); }
+html[data-theme='dark'] .v2 .v2-banner { color: #0b1220; }
+html[data-theme='dark'] .v2 .v2-btn-onbanner { background: transparent; }
 html[data-theme='dark'] .v2 .v2-doc { box-shadow: none; border: 1px solid var(--v2-line); }
 html[data-theme='dark'] .v2 input, html[data-theme='dark'] .v2 select, html[data-theme='dark'] .v2 textarea { color-scheme: dark; }
 html[data-theme='dark'] .v2 .v2-page th { color: var(--v2-ink-2); }
