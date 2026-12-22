@@ -444,6 +444,9 @@ html .v2 .v2-search input { padding: 0 18px 0 42px !important; border-radius: 99
 .v2 a.v2-pill { color: var(--v2-ink); }
 .v2 a.v2-pill.is-on { color: var(--v2-invert-ink); }
 .v2 a.v2-pill.is-amber.is-on, .v2 a.v2-pill.is-not_assessed.is-on { color: var(--v2-ink); }
+/* A route card is itself a link, so .v2 a paints its text blue over the red and green fills. Keep the card's own colours. */
+.v2 a.v2-route-card { color: #fff; }
+.v2 a.v2-route-card.is-amber, .v2 a.v2-route-card.is-not_assessed { color: #1b1300; }
 .v2-compared .v2-table td:nth-child(2) { min-width: 200px; }
 .v2-steps li strong { display: block; margin-bottom: 4px; }
 .v2-box small code { word-break: break-all; }
