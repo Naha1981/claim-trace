@@ -126,6 +126,19 @@ export function estateChecks(f: EstateFacts, now = new Date()): CheckResult[] {
   else if (f.letter_verified_with_master === null) out.push(gap(e11, 'verification status not recorded'));
   else out.push(f.letter_verified_with_master ? clear(e11, 'Verified with the issuing office') : lead(e11, 'Not verified yet'));
 
+  // E12: Letters of Executorship are demanded only where the estate is the
+  // claimant or the payee. A valid direct payout to a nominated beneficiary is
+  // not estate property and is never asked for a grant.
+  const e12 = { id: 'E12', rule: 'Estate claimant or estate payee without a grant letter', innocent: 'A direct payout to a nominated beneficiary needs no grant, and the Master may dispense with a grant for a small estate.', next_step: 'Ask the Master\u2019s office whether a grant or Letter of Authority applies; for a beneficiary payout, confirm the nomination on the policy instead.' };
+  const estateClaimant = f.claimant_role === 'executor';
+  const estatePayee = f.payee_holder === 'estate_late_account' || f.payee_holder === 'executor';
+  const beneficiaryPayout = f.claimant_role === 'nominated_beneficiary' || f.payee_holder === 'nominated_beneficiary';
+  if (f.claimant_role === null && f.payee_holder === null) out.push(gap(e12, 'claimant role or payee not captured'));
+  else if (beneficiaryPayout && !estateClaimant && !estatePayee) out.push(notApplicable(e12, 'Direct nominated-beneficiary payout: Letters of Executorship are not required.'));
+  else if (!estateClaimant && !estatePayee) out.push(notApplicable(e12, 'Neither the claimant nor the payee is the estate.'));
+  else if (!f.letter_type || f.letter_type === 'none') out.push(lead(e12, 'Estate claimant or payee but no grant letter on this claim'));
+  else out.push(clear(e12, 'Grant letter on file for the estate payee'));
+
   return out;
 }
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { type CheckResult, daysBetween, summarise } from './checkResult';
 import { estateChecks, withdrawalChecks, LETTER_OF_AUTHORITY_LIMIT_CENTS, type EstateFacts, type WithdrawalFacts } from './estateRules';
 import { applicationChecks, premiumDiversionChecks, saIdDateOfBirth, type ApplicationFacts } from './applicationRules';
-import { deceasedIdentityChecks, unnaturalDeathChecks, type DeceasedIdentityFacts, type UnnaturalDeathFacts } from './deceasedIdentityRules';
+import { deceasedIdentityChecks, unnaturalDeathChecks, effectiveSuicideExclusionDays, STATUTORY_SUICIDE_CAP_DAYS, type DeceasedIdentityFacts, type UnnaturalDeathFacts } from './deceasedIdentityRules';
 import { callbackIsIndependent, paymentSafetyChecks, type PaymentSafetyFacts } from './paymentSafetyRules';
 import { CATALOGUE_SCENARIOS } from './catalogueSamples';
 
@@ -184,6 +184,88 @@ test('unnatural death: case number, certificate vs police report, suicide exclus
   assert.equal(byId(unnaturalDeathChecks(ud({ manner_on_certificate: 'suicide', policy_age_days: 100, suicide_exclusion_days: 730 })), 'U6').status, 'lead');
   assert.equal(byId(unnaturalDeathChecks(ud({ manner_on_certificate: 'suicide', policy_age_days: 800, suicide_exclusion_days: 730 })), 'U6').status, 'clear');
   assert.equal(byId(unnaturalDeathChecks(ud({ manner_on_certificate: 'suicide', suicide_exclusion_days: null })), 'U6').status, 'gap');
+});
+
+test('PPR 2A.7.2/2A.7.3: funeral and microinsurance cap the suicide exclusion at 365 days; standard life keeps its wording', () => {
+  assert.equal(STATUTORY_SUICIDE_CAP_DAYS, 365);
+  assert.equal(effectiveSuicideExclusionDays(null, 'funeral').days, null);
+  assert.equal(effectiveSuicideExclusionDays(730, 'funeral').days, 365);
+  assert.equal(effectiveSuicideExclusionDays(730, 'microinsurance').days, 365);
+  assert.equal(effectiveSuicideExclusionDays(730, 'life').days, 730);
+  assert.equal(effectiveSuicideExclusionDays(300, 'funeral').days, 300);
+  assert.equal(effectiveSuicideExclusionDays(730, 'funeral').overCap, true);
+  assert.equal(effectiveSuicideExclusionDays(730, 'life').overCap, false);
+
+  const run = (o: Partial<UnnaturalDeathFacts>) => unnaturalDeathChecks(ud(o));
+  // Funeral, wording 730, policy 400 days old: without the cap U6 leads (400<730);
+  // with the 365-day cap the exclusion has ended, and U8 flags the wording.
+  const funeralOverCap = run({ manner_on_certificate: 'suicide', policy_age_days: 400, suicide_exclusion_days: 730, product_class: 'funeral' });
+  assert.equal(byId(funeralOverCap, 'U6').status, 'clear');
+  assert.equal(byId(funeralOverCap, 'U8').status, 'lead');
+  assert.match(byId(funeralOverCap, 'U8').detail, /capped at 365/);
+  // Wording within the cap: no compliance flag.
+  const withinCap = run({ manner_on_certificate: 'suicide', policy_age_days: 400, suicide_exclusion_days: 365, product_class: 'funeral' });
+  assert.equal(byId(withinCap, 'U6').status, 'clear');
+  assert.equal(byId(withinCap, 'U8').status, 'clear');
+  // Microinsurance: inside the capped window still leads; 500-day wording flagged.
+  const micro = run({ manner_on_certificate: 'suicide', policy_age_days: 100, suicide_exclusion_days: 500, product_class: 'microinsurance' });
+  assert.equal(byId(micro, 'U6').status, 'lead');
+  assert.equal(byId(micro, 'U8').status, 'lead');
+  // Standard underwritten life: configured 730-day wording applies unchanged, no flag.
+  const life = run({ manner_on_certificate: 'suicide', policy_age_days: 400, suicide_exclusion_days: 730, product_class: 'life' });
+  assert.equal(byId(life, 'U6').status, 'lead');
+  assert.equal(byId(life, 'U8').status, 'not_applicable');
+});
+
+test('A9: employer Sections G and H are N/A on individual or retail policies and never counted missing', () => {
+  const run = (o: Partial<ApplicationFacts>) => applicationChecks(app(o), T);
+  // Retail: not applicable — never a lead, never a gap, even with a captured flag.
+  assert.equal(byId(run({ policy_channel: 'individual_retail', employer_sections_g_h_present: null }), 'A9').status, 'not_applicable');
+  assert.equal(byId(run({ policy_channel: 'individual_retail', employer_sections_g_h_present: false }), 'A9').status, 'not_applicable');
+  // Group application with the sections on file: clear.
+  assert.equal(byId(run({ policy_channel: 'group_employer', employer_sections_g_h_present: true }), 'A9').status, 'clear');
+  // Group application without them: lead naming the sections.
+  const groupMissing = byId(run({ policy_channel: 'group_employer', employer_sections_g_h_present: false }), 'A9');
+  assert.equal(groupMissing.status, 'lead');
+  assert.match(groupMissing.detail, /Sections G and H/);
+  // Unknown channel: an honest gap, still never a lead.
+  assert.equal(byId(run({ policy_channel: null }), 'A9').status, 'gap');
+});
+
+test('U9: a fatal accident with only a traffic AR reference leads; a CAS docket clears', () => {
+  const run = (o: Partial<UnnaturalDeathFacts>) => unnaturalDeathChecks(ud(o));
+  const ar = run({ manner_on_certificate: 'accident', police_case_number: 'AR 12/10/2026' });
+  const u9 = byId(ar, 'U9');
+  assert.equal(u9.status, 'lead');
+  assert.match(u9.detail, /AR 12\/10\/2026/);
+  assert.match(u9.next_step, /CAS docket/);
+  assert.match(u9.next_step, /DHA-1663 Section C/);
+  assert.equal(byId(run({ manner_on_certificate: 'accident', police_case_number: 'CAS 12/10/2026' }), 'U9').status, 'clear');
+  assert.equal(byId(run({ manner_on_certificate: 'accident', police_case_number: null }), 'U9').status, 'not_applicable');
+  assert.equal(byId(run({ manner_on_certificate: 'suicide', police_case_number: 'AR 1/1/2026' }), 'U9').status, 'not_applicable');
+  assert.equal(byId(run({ manner_on_certificate: 'accident', police_case_number: 'INQ 4/2026' }), 'U9').status, 'not_applicable');
+  // U1 only checks presence, so an AR reference still satisfies it; U9 judges the type.
+  assert.equal(byId(ar, 'U1').status, 'clear');
+});
+
+test('E12: Letters of Executorship demanded only where the estate is claimant or payee; direct beneficiary payouts never', () => {
+  const run = (o: Partial<EstateFacts>) => estateChecks({ ...clean.estate, ...o }, T);
+  // Direct nominated-beneficiary payout: never demanded.
+  const direct = byId(run({}), 'E12');
+  assert.equal(direct.status, 'not_applicable');
+  assert.match(direct.detail, /not required/);
+  // Estate claimant or estate payee without a grant: lead.
+  assert.equal(byId(run({ claimant_role: 'executor', payee_holder: 'estate_late_account', letter_type: 'none' }), 'E12').status, 'lead');
+  // Same with a grant on file: clear.
+  assert.equal(byId(run({ claimant_role: 'executor', payee_holder: 'estate_late_account', letter_type: 'letter_of_executorship' }), 'E12').status, 'clear');
+  // Neither side is the estate: not applicable.
+  assert.equal(byId(run({ claimant_role: 'nominated_beneficiary', payee_holder: 'third_party', letter_type: 'none' }), 'E12').status, 'not_applicable');
+  // Unknown role and payee: honest gap.
+  assert.equal(byId(run({ claimant_role: null, payee_holder: null }), 'E12').status, 'gap');
+  // An executor claiming a beneficiary-nominated policy still needs the grant; E5 flags the conflict.
+  const mixed = run({ claimant_role: 'executor', payee_holder: 'executor', letter_type: 'none', policy_has_nominated_beneficiary: true });
+  assert.equal(byId(mixed, 'E12').status, 'lead');
+  assert.equal(byId(mixed, 'E5').status, 'lead');
 });
 
 // ---------- payment safety ----------

@@ -27,6 +27,10 @@ export function saIdDateOfBirth(idNumber: string, today = new Date()): string | 
 
 export type OccupationClass = 'class_1_office' | 'class_2_light_manual' | 'class_3_skilled_manual' | 'class_4_hazardous';
 
+/** How the policy was taken out: individual/retail has no employer sections;
+ * group/employer application forms carry Sections G and H (employer declarations). */
+export type PolicyChannel = 'individual_retail' | 'group_employer';
+
 export interface ApplicationFacts {
   application_date: string | null;
   product_asks_health_questions: boolean;
@@ -43,6 +47,8 @@ export interface ApplicationFacts {
   evidence_occupation_class_at_application: OccupationClass | null;
   id_linked_to_other_names: number | null; // entity resolution: same ID, different names on other policies
   application_signature_matches_on_agent_book: number | null; // same signature image on other applications by this agent
+  policy_channel?: PolicyChannel | null; // individual/retail vs group/employer
+  employer_sections_g_h_present?: boolean | null; // employer declaration sections on a group application
 }
 
 /** Cover above this multiple of declared annual income is an over-insurance lead (review aid, not calibrated). */
@@ -87,6 +93,16 @@ export function applicationChecks(f: ApplicationFacts, today = new Date()): Chec
 
   const a8 = { id: 'A8', rule: 'Same application signature on several applications by one agent', innocent: 'Scanned signature blocks from a template can look identical.', next_step: 'Compare the originals and contact the policyholders on the numbers on file.' };
   out.push(check(a8, f.application_signature_matches_on_agent_book !== null, (f.application_signature_matches_on_agent_book ?? 0) > 0, `${f.application_signature_matches_on_agent_book ?? 0} other application(s)`, 'signature comparison not run'));
+
+  // A9: employer Sections G and H exist only on group/employer applications.
+  // An individual or retail policy never has them, and they are never counted
+  // as missing documents on such a policy.
+  const a9 = { id: 'A9', rule: 'Employer Sections G and H on a group application', innocent: 'An individual or retail application has no employer section, and a group schedule may be attached after the application.', next_step: 'Check the application pack for the employer declaration sections; nothing is counted as missing on an individual or retail policy.' };
+  if (f.policy_channel === 'individual_retail') out.push(notApplicable(a9, 'Individual or retail policy: employer Sections G and H do not apply and are never counted as missing.'));
+  else if (f.policy_channel === undefined || f.policy_channel === null) out.push(gap(a9, 'policy channel not captured'));
+  else if (f.employer_sections_g_h_present === undefined || f.employer_sections_g_h_present === null) out.push(gap(a9, 'employer Sections G and H status not captured'));
+  else if (f.employer_sections_g_h_present) out.push(clear(a9, 'Employer Sections G and H on file'));
+  else out.push(lead(a9, 'Group application without employer Sections G and H on file'));
 
   return out;
 }
