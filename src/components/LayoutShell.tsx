@@ -39,6 +39,8 @@ interface LayoutShellProps {
   onAcknowledgeAlert: (alertId: string) => Promise<void>;
   onInspectHeatmap?: () => void;
   onOpenReadout: () => void;
+  /** UX v2 sidebar: claims waiting in Needs your OK. */
+  needsOkCount?: number;
   children: React.ReactNode;
 }
 
@@ -368,5 +370,5 @@ export const LayoutShell: React.FC<LayoutShellProps> = (props) => {
     : switchedOff
       ? <section className="v2-card v2-pad" data-testid="agents-switched-off"><p>This area is switched off on this site.</p><button type="button" className="v2-btn v2-btn-primary" onClick={() => props.onNavigate('/')}>Go to Home</button></section>
       : <React.Fragment key={props.activeRoute}>{props.children}</React.Fragment>;
-  return <ShellV2 route={props.activeRoute} onNavigate={(r) => props.onNavigate(r as NavRoute)} orgName={org ?? (demo ? 'Sample insurer' : 'Your organisation')} demo={demo}>{body}</ShellV2>;
+  return <ShellV2 route={props.activeRoute} onNavigate={(r) => props.onNavigate(r as NavRoute)} orgName={org ?? (demo ? 'Sample insurer' : 'Your organisation')} demo={demo} needsOkCount={props.needsOkCount}>{body}</ShellV2>;
 };

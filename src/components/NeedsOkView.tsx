@@ -19,6 +19,7 @@ import { CheckChip } from './RiskLight';
 import { useClaimRouting } from '../lib/routing/useClaimRouting';
 import { useDataMode } from '../lib/uiSettings';
 import { SampleTag, isSampleClaim } from './claims/SampleBookCard';
+import { DEMO_PREVIEW_ROLE_LABEL } from '../lib/demoPreviewWords';
 import { ClaimRouteLight, ClaimRouteVerdict, RouteDetail, RoutingReviewList, rowLightAttr } from './routing/ClaimRouting';
 
 const PAGE = 50;
@@ -159,10 +160,12 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
   const right = accountRole ? decisionRight(accountRole) : (DECIDING_ROLES.includes(activeRole) || activeRole === 'underwriter' ? 'all' : 'none');
   const viewOnly = right === 'none';
   const ready = allChecked && reason.trim().length >= 10 && !busy;
-  const canDecide = ready && right === 'all';
-  const canKeepOrEscalate = ready && (right === 'all' || right === 'limited');
-  const previewRole = `${ROLE_LABELS[activeRole] ?? activeRole}`.replace(/^./, (c) => c.toUpperCase());
-  const whoLabel = accountRole ? roleLabel(accountRole) : `Demo Preview Role: ${previewRole}`;
+  // Signed out means no writes: the Demo Preview only ever reads.
+  const signedOut = !accountRole;
+  const canDecide = ready && right === 'all' && !signedOut;
+  const canKeepOrEscalate = ready && (right === 'all' || right === 'limited') && !signedOut;
+  // 22 Dec walkthrough: one preview role label everywhere, and no write possible while signed out.
+  const whoLabel = accountRole ? roleLabel(accountRole) : DEMO_PREVIEW_ROLE_LABEL;
   const timer = evaluateClaimTimers(selected, nowIso);
 
   const decide = async (action: string) => {
@@ -328,7 +331,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
           </label>
           <details className="text-[13px] text-slate-400">
             <summary className="cursor-pointer font-semibold">Who can decide? ({whoLabel})</summary>
-              <p className="mt-1">Claims managers, investigators, legal and head of recoveries can decide. An assessor can keep a claim open or escalate it. {accountRole ? `You are signed in as ${whoLabel}.` : `${whoLabel} is a read-only sample role.`} Consequential actions need two-person approval; the AI never repudiates, pays, freezes or litigates on its own.</p>
+              <p className="mt-1">Claims managers, investigators, legal and head of recoveries can decide. An assessor can keep a claim open or escalate it. {accountRole ? `You are signed in as ${whoLabel}.` : 'You are in the Demo Preview, which is read-only until someone signs in.'} Consequential actions need two-person approval; the AI never repudiates, pays, freezes or litigates on its own.</p>
           </details>
           {viewOnly && (
             <p role="note" data-testid="needs-ok-view-only" className="rounded-md border border-slate-600 px-3 py-2 text-sm text-slate-200">
@@ -337,7 +340,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
           )}
           {right === 'limited' && (
             <p role="note" data-testid="needs-ok-limited" className="rounded-md border border-slate-600 px-3 py-2 text-sm text-slate-200">
-              As {whoLabel} you can keep this claim open or escalate it. Clearing it needs a claims manager, investigator or legal reviewer.
+              {accountRole ? `As ${whoLabel} you can keep this claim open or escalate it. Clearing it needs a claims manager, investigator or legal reviewer.` : 'In the Demo Preview you can read this claim and its evidence; recording a decision needs a signed-in person.'}
             </p>
           )}
           {!viewOnly && <div className="grid grid-cols-1 gap-2">
@@ -366,10 +369,10 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
               Escalate for second approval
             </button>
           </div>}
-          {!viewOnly && !ready && !busy && (() => {
+          {!viewOnly && (!ready || signedOut) && !busy && (() => {
             // A greyed button must say why: name what is still missing before a decision can be recorded.
             const left = checked.filter((v) => !v).length;
-            const need = [left ? `tick the ${left} remaining checklist step${left === 1 ? '' : 's'}` : '', reason.trim().length < 10 ? 'write at least 10 characters of reasoning' : ''].filter(Boolean);
+            const need = [signedOut ? 'sign in to record a decision (the Demo Preview never writes)' : '', left ? `tick the ${left} remaining checklist step${left === 1 ? '' : 's'}` : '', reason.trim().length < 10 ? 'write at least 10 characters of reasoning' : ''].filter(Boolean);
             return need.length ? <p role="note" data-testid="needs-ok-why-disabled" className="text-sm text-slate-400">To record a decision, {need.join(' and ')}.</p> : null;
           })()}
           {message && <p role="alert" className="text-sm text-amber-200">{message}</p>}
