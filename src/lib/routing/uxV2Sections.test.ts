@@ -9,10 +9,11 @@ import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { AuditLogRecord, ClaimAgentProposalRecord, ClaimAgentRunRecord, ConsentPolicyInput, LedgerEntryInput, RecoveryCaseInput } from '../engine/types';
-import { aiModel, auditFamily, auditModel, auditWords, consentModel, recoveriesModel, savingsModel, zar } from '../../components/v2/sectionModel';
+import { aiModel, auditActionRows, auditFamily, auditModel, auditWords, consentModel, recoveriesModel, savingsModel, zar } from '../../components/v2/sectionModel';
 import { AiWorkforceLead, AuditLead, ConsentLead, RecoveriesLead, SavingsLead } from '../../components/v2/SectionScreens';
 import { demoLiteralsIn } from '../../components/v2/model';
 import { applyTheme, readTheme } from '../../components/v2/theme';
+import { V2_NAV } from '../../components/v2/nav';
 
 const recovery = (o: Partial<RecoveryCaseInput>): RecoveryCaseInput => ({
   case_id: 'RC-T-1', policy_ref: 'POL-T-1', claim_ref: 'SYN-T-1', defendant_alias: 'Person A', payout_date: '2026-06-01', original_payout: 40_000,
@@ -107,6 +108,30 @@ test('audit records are grouped by plain type, newest first, and future-dated ro
   assert.equal(auditWords('claim.decision_recorded'), 'Claim decision recorded');
 });
 
+test('audit actions hide workspace page views by default and searchable toggle includes them', () => {
+  const records = [
+    audit({ audit_id: 'decision', action: 'claim.decision_recorded', created_at: '2026-11-29T10:00:00.000Z' }),
+    audit({ audit_id: 'view', action: 'VIEW SENSITIVE WORKSPACE', object_id: '/recovery', created_at: '2026-11-29T09:00:00.000Z' }),
+    audit({ audit_id: 'unknown', action: 'background_refresh', created_at: '2026-11-29T08:00:00.000Z' }),
+  ];
+  assert.deepEqual(auditActionRows(records).map((row) => row.audit_id), ['decision']);
+  assert.deepEqual(auditActionRows(records, true).map((row) => row.audit_id), ['decision', 'view']);
+  assert.deepEqual(auditActionRows(records, true, '/recovery').map((row) => row.audit_id), ['view']);
+  const html = renderToStaticMarkup(React.createElement(AuditLead, { log: records }));
+  assert.match(html, /Include workspace page views \(1\)/);
+  assert.match(html, /Meaningful actions \(1\)/);
+  assert.doesNotMatch(html, /VIEW SENSITIVE WORKSPACE/);
+});
+
+test('Reports follows Savings ledger in the v2 menu and Integrations opens the data sources page', () => {
+  const savingsIndex = V2_NAV.findIndex((item) => item.id === 'savings');
+  assert.equal(V2_NAV[savingsIndex + 1]?.id, 'reports');
+  const integrations = V2_NAV.find((item) => item.id === 'integrations');
+  assert.equal(integrations?.label, 'Integrations');
+  assert.equal(integrations?.route, '/data-sources');
+  assert.equal(integrations?.match('/data-sources'), true);
+});
+
 test('the AI workforce counts only what a person approved or refused, and says assistants never decide', () => {
   const run = { run_id: 'r1', agent_id: 'triage', created_at: '2026-11-28T10:00:00.000Z' } as unknown as ClaimAgentRunRecord;
   const prop = (status: string, lint_ok = true) => ({ proposal_id: status, status, lint_ok } as unknown as ClaimAgentProposalRecord);
@@ -178,7 +203,7 @@ test('the dossier prints the same route, reasons and manual records as the works
   const { DossierDocument } = await import('../../components/v2/DossierPrint');
   const html = renderToStaticMarkup(React.createElement(DossierDocument, { d: dossierFixture('red') as never, meta: meta(false) }));
   assert.match(html, /data-light="red"/);
-  assert.match(html, /Red: stop, hold payout/);
+  assert.match(html, /Red: hold for human review/);
   assert.match(html, /SYN-D-1/);
   assert.match(html, /Death inside the waiting period/);
   assert.match(html, /Possible innocent reason/);

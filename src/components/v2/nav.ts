@@ -1,4 +1,4 @@
-// The nine places in the UX v2 sidebar, in the insurers' order. Each opens a page that already
+// The main places in the UX v2 sidebar, in the insurers' order. Each opens a page that already
 // exists; the new menu only changes how people get there.
 
 export interface V2NavItem { id: string; label: string; route: string; short: string; match: (route: string) => boolean }
@@ -9,6 +9,8 @@ export const V2_NAV: readonly V2NavItem[] = [
   { id: 'claims', label: 'Claims & cases', route: '/claims', short: 'Claims', match: (r) => r === '/claims' || r === '/intake' || r === '/case-workspace' || r === '/claim-report' },
   { id: 'recoveries', label: 'Recoveries', route: '/recovery', short: 'Recover', match: (r) => r === '/recovery' },
   { id: 'savings', label: 'Savings ledger', route: '/savings-ledger', short: 'Savings', match: (r) => r === '/savings-ledger' || r === '/rand-found' },
+  { id: 'reports', label: 'Reports', route: '/reports', short: 'Reports', match: (r) => r === '/reports' },
+  { id: 'integrations', label: 'Integrations', route: '/data-sources', short: 'Integrations', match: (r) => r === '/data-sources' },
   { id: 'vault', label: 'Evidence vault', route: '/vault', short: 'Vault', match: (r) => r === '/vault' },
   { id: 'ai', label: 'AI workforce', route: '/ai-agents', short: 'AI', match: (r) => r.startsWith('/ai-agents') },
   { id: 'consent', label: 'Consent review', route: '/consent', short: 'Consent', match: (r) => r === '/consent' },

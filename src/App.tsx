@@ -365,7 +365,7 @@ export default function App() {
       onInspectHeatmap={handleInspectHeatmap}
       onOpenReadout={handleOpenReadout}
     >
-      {v2Screen(ui, route, search, data, navigate) ?? v2WithLead(ui, route, data, navigate, (<>
+      {v2Screen(ui, route, search, data, navigate) ?? v2WithLead(ui, route, search, data, navigate, activeRole, () => loadState(activeRole), (<>
       {route === '/not-found' && (
         <section className="ct-card p-6 sm:p-8 max-w-2xl" aria-labelledby="ct-not-found-title">
           <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">ClaimTrace</p>
@@ -380,7 +380,7 @@ export default function App() {
       {route === '/reports' && <ReportsView claims={data.claims_preview ?? []} entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} decisions={data.decisions ?? []} agentRuns={data.agent_runs ?? []} activeRole={activeRole} onNavigate={navigate}/>}
       {route === '/ai-ops' && null}
       {route === '/document-intelligence' && <section style={{background:'white',padding:24,borderRadius:12}}><h1>ClaimTrace document intelligence</h1><p>Fictional retrospective review test copy</p><DocumentIntelligenceReview/></section>}
-      {route === '/savings-ledger' && <SavingsLedgerView entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} activeRole={activeRole} onNavigate={navigate}/>}
+      {route === '/savings-ledger' && <SavingsLedgerView entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} activeRole={activeRole} onNavigate={navigate} search={search}/>}
       {route === '/rand-found' && <RandFoundView entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} vaultValid={Boolean(data.vault_verification?.valid)} activeRole={activeRole}/>}
       {route === '/case-workspace' && <CaseWorkspaceView claims={data.claims_preview ?? []} decisions={data.decisions ?? []} auditLog={data.audit_log ?? []} evidenceItems={data.evidence_items ?? []} activeRole={activeRole} onNavigate={navigate}/>}
       {route === '/' && !storedAuth() && <LandingIntro onOpenWorkedCase={()=>navigate('/see-worked-case-example')}/>}
@@ -419,9 +419,12 @@ export default function App() {
       {route === '/recovery' && (
         <RecoveryDeskView
           cases={data.recovery_cases}
+          entries={data.ledger_entries ?? []}
           decisions={data.decisions}
           activeRole={activeRole}
           activeActorName={data.active_actor.displayName}
+          search={search}
+          hidePortfolioSummary={ui === 'v2'}
           onCaseAdded={() => loadState(activeRole)}
           onDecisionRecorded={() => loadState(activeRole)}
         />
@@ -465,11 +468,7 @@ export default function App() {
         <React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading governance…</div>}>
         <ComplianceAuditView
           guardrails={data.guardrails}
-          adapters={data.adapters}
           auditLog={data.audit_log}
-          agentRuns={data.agent_runs ?? []}
-          agentProposals={data.agent_proposals ?? []}
-          claims={data.claims_preview}
           activeRole={activeRole}
           onRefresh={() => loadState(activeRole)}
         />
@@ -482,7 +481,7 @@ export default function App() {
 
 // UX v2 headers for Recoveries, Savings ledger, Consent review, Audit controls and AI workforce: a
 // summary in the new style on top, then the page's full tools unchanged underneath.
-function v2WithLead(ui: string, route: NavRoute, data: AppBootstrapPayload, navigate: (r: NavRoute) => void, page: React.ReactNode): React.ReactNode {
+function v2WithLead(ui: string, route: NavRoute, search: string, data: AppBootstrapPayload, navigate: (r: NavRoute) => void, activeRole: RoleId, onRefresh: () => Promise<void>, page: React.ReactNode): React.ReactNode {
   if (ui !== 'v2') return page;
   const go = (r: string) => navigate(r as NavRoute);
   const demo = (data.claims_preview ?? []).some((c) => c.claim_id.startsWith('CLM-SYN-')) && !storedAuth();
@@ -491,7 +490,7 @@ function v2WithLead(ui: string, route: NavRoute, data: AppBootstrapPayload, navi
   else if (route === '/savings-ledger') lead = <SavingsLeadV2 entries={data.ledger_entries ?? []} cases={data.recovery_cases ?? []} demo={demo} onNavigate={go} />;
   else if (route === '/consent') lead = <ConsentLeadV2 policies={data.consent_policies ?? []} demo={demo} />;
   else if (route === '/compliance') lead = <AuditLeadV2 log={data.audit_log ?? []} />;
-  else if (route === '/ai-agents') lead = <AiWorkforceLeadV2 runs={data.agent_runs ?? []} proposals={data.agent_proposals ?? []} onNavigate={go} />;
+  else if (route === '/ai-agents') lead = <AiWorkforceLeadV2 runs={data.agent_runs ?? []} proposals={data.agent_proposals ?? []} claims={data.claims_preview ?? []} activeRole={activeRole} demo={demo} onRefresh={onRefresh} onNavigate={go} />;
   if (!lead) return page;
   return (<>
     <React.Suspense fallback={null}>{lead}</React.Suspense>

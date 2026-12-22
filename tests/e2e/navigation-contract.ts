@@ -29,6 +29,21 @@ export const EXPECTED_MENU = [
   { label: 'Sample sign-in', path: '/tenant' },
 ] as const;
 
+/** UX v2 primary sidebar, kept separate from the legacy destination menu above. */
+export const EXPECTED_V2_MENU = [
+  { id: 'triage', label: 'Daily Triage', path: '/' },
+  { id: 'needs-ok', label: 'Needs your OK', path: '/needs-ok' },
+  { id: 'claims', label: 'Claims & cases', path: '/claims' },
+  { id: 'recoveries', label: 'Recoveries', path: '/recovery' },
+  { id: 'savings', label: 'Savings ledger', path: '/savings-ledger' },
+  { id: 'reports', label: 'Reports', path: '/reports' },
+  { id: 'integrations', label: 'Integrations', path: '/data-sources' },
+  { id: 'vault', label: 'Evidence vault', path: '/vault' },
+  { id: 'ai', label: 'AI workforce', path: '/ai-agents' },
+  { id: 'consent', label: 'Consent review', path: '/consent' },
+  { id: 'audit', label: 'Audit controls', path: '/compliance' },
+] as const;
+
 /** Five primary operating areas, in order. */
 export const EXPECTED_SECTIONS = [
   'Daily Triage',

@@ -40,32 +40,53 @@ function reasonInfo(claim: ClaimPreviewRecord): ReasonInfo {
       innocent: 'A recently changed bank account or a spelling variant can produce the same mismatch.',
       recommendation: 'Request a bank confirmation letter before any payout step.',
     };
-  if (claim.agent_churn_flag)
-    return {
-      label: 'agent churn check',
-      why: 'The writing agent shows an unusual movement pattern across this sample book.',
-      innocent: 'Legitimate agents change employers; a single flag is not evidence of wrongdoing.',
-      recommendation: 'Verify the agent mandate and policy servicing history.',
-    };
   if (claim.living_person_signal)
     return {
-      label: 'living-person signal',
+      label: 'Life status needs independent confirmation',
       why: 'A sample signal suggests the insured person may still be alive.',
       innocent: 'Signals can be stale or matched to the wrong identity record.',
       recommendation: 'Corroborate death independently before any decision.',
     };
+  if (claim.bi1663_box24_word_of_mouth)
+    return {
+      label: 'Death was reported by word of mouth',
+      why: 'The death report records a verbal report rather than a named person who identified the deceased.',
+      innocent: 'A verbal report can be accurate; confirm it against the original death record.',
+      recommendation: 'Check the original death notice and confirm the informant.',
+    };
   if (claim.dha_office_outlier)
     return {
-      label: 'DHA office outlier',
+      label: 'Registration office differs from the usual pattern',
       why: 'The registering Home Affairs office is an outlier for this sample cluster.',
       innocent: 'Rural registration patterns can legitimately cluster by office.',
       recommendation: 'Confirm the registration record with the issuing office.',
     };
+  if (claim.agent_churn_flag)
+    return {
+      label: 'Agent movement pattern needs checking',
+      why: 'The writing agent shows an unusual movement pattern across this sample book.',
+      innocent: 'Legitimate agents change employers; a single flag is not evidence of wrongdoing.',
+      recommendation: 'Verify the agent mandate and policy servicing history.',
+    };
+  if (claim.certifier_cluster_id)
+    return {
+      label: 'Death certifier appears on other claims',
+      why: 'The same certifier is linked to multiple sample claims.',
+      innocent: 'A certifier may serve many claims in a small community.',
+      recommendation: 'Check the original certificate and confirm the certifier’s details.',
+    };
+  if (claim.dispute_reason?.trim())
+    return {
+      label: 'A claim review reason is recorded',
+      why: claim.dispute_reason.trim(),
+      innocent: 'A recorded review reason is a prompt to check the source records, not a conclusion.',
+      recommendation: 'Check the original records and note what supports or resolves this concern.',
+    };
   return {
-    label: 'review lead',
-    why: 'A deterministic sample rule flagged this claim for human review.',
-    innocent: 'Review leads are leads, not findings; many close as innocent.',
-    recommendation: 'Work the evidence checklist, then record a reasoned decision.',
+    label: 'Open claim needs a human review',
+    why: 'No more specific trigger is recorded for this claim.',
+    innocent: 'A review is not a finding. The source records may explain the route.',
+    recommendation: 'Check the source records, then record what you found.',
   };
 }
 
@@ -140,7 +161,8 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
   const ready = allChecked && reason.trim().length >= 10 && !busy;
   const canDecide = ready && right === 'all';
   const canKeepOrEscalate = ready && (right === 'all' || right === 'limited');
-  const whoLabel = accountRole ? roleLabel(accountRole) : `${ROLE_LABELS[activeRole] ?? activeRole} (sample view)`;
+  const previewRole = `${ROLE_LABELS[activeRole] ?? activeRole}`.replace(/^./, (c) => c.toUpperCase());
+  const whoLabel = accountRole ? roleLabel(accountRole) : `Demo Preview Role: ${previewRole}`;
   const timer = evaluateClaimTimers(selected, nowIso);
 
   const decide = async (action: string) => {
@@ -257,6 +279,9 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
               <button type="button" className="rounded-md border border-slate-600 px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800" onClick={() => onNavigate ? onNavigate(`/vault?claim=${encodeURIComponent(selected.claim_id)}`) : window.location.assign(`/vault?claim=${encodeURIComponent(selected.claim_id)}`)}>
                 Open this claim’s sealed evidence
               </button>
+              <button type="button" className="rounded-md border border-slate-500 bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-700" onClick={() => window.print()}>
+                Print / PDF Dossier
+              </button>
             </div>
             <p className="text-xs text-slate-500 mt-2">Open and inspect the original source material before attesting to the inspection sequence.</p>
           </div>
@@ -302,8 +327,8 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
             />
           </label>
           <details className="text-[13px] text-slate-400">
-            <summary className="cursor-pointer font-semibold">Who can decide? (signed in as {whoLabel})</summary>
-            <p className="mt-1">Who can decide: claims manager, investigators, legal and head of recoveries. An assessor can keep a claim open or escalate it. You are signed in as {whoLabel}. Consequential actions need two-person approval; the AI never repudiates, pays, freezes or litigates on its own.</p>
+            <summary className="cursor-pointer font-semibold">Who can decide? ({whoLabel})</summary>
+              <p className="mt-1">Claims managers, investigators, legal and head of recoveries can decide. An assessor can keep a claim open or escalate it. {accountRole ? `You are signed in as ${whoLabel}.` : `${whoLabel} is a read-only sample role.`} Consequential actions need two-person approval; the AI never repudiates, pays, freezes or litigates on its own.</p>
           </details>
           {viewOnly && (
             <p role="note" data-testid="needs-ok-view-only" className="rounded-md border border-slate-600 px-3 py-2 text-sm text-slate-200">
@@ -320,7 +345,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
               type="button"
               disabled={!canDecide}
               onClick={() => void decide('cleared_innocent')}
-              className="rounded-md bg-emerald-800 px-4 py-3 font-semibold text-white disabled:opacity-40"
+              className="rounded-md border border-slate-500 bg-slate-800 px-4 py-3 font-semibold text-slate-100 hover:bg-slate-700 disabled:opacity-40"
             >
               Record: cleared as innocent
             </button>}
@@ -328,7 +353,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
               type="button"
               disabled={!canKeepOrEscalate}
               onClick={() => void decide('keep_investigating')}
-              className="rounded-md border border-slate-500 px-4 py-3 font-semibold text-slate-100 disabled:opacity-40"
+              className="rounded-md border border-slate-500 bg-slate-800 px-4 py-3 font-semibold text-slate-100 hover:bg-slate-700 disabled:opacity-40"
             >
               Record: keep investigating
             </button>
@@ -336,7 +361,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
               type="button"
               disabled={!canKeepOrEscalate}
               onClick={() => void decide('escalate_second_approval')}
-              className="rounded-md border border-amber-600 px-4 py-3 font-semibold text-amber-300 disabled:opacity-40"
+              className="rounded-md border border-slate-500 bg-slate-800 px-4 py-3 font-semibold text-slate-100 hover:bg-slate-700 disabled:opacity-40"
             >
               Escalate for second approval
             </button>

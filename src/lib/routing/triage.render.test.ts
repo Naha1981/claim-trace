@@ -58,7 +58,7 @@ test('Home renders four tiles, each a link, with the server figures on them', ()
   assert.match(html, /href="\/claims\?route=green"/);
   assert.match(html, /href="\/claims\?route=not_assessed"/, 'not fully assessed is its own link, not folded into green');
   assert.match(html, /R 9\u00a0000/, 'the red rand exposure is on the tile');
-  assert.match(html, /A required check could not run/, 'the fourth state explains itself in words');
+  assert.match(html, /A required check did not complete/, 'the fourth state explains itself in words');
   assert.match(html, /NOT FULLY ASSESSED/, 'the fourth state is named in words, not only in colour');
   // Each tile says what it is in words as well as colour, for greyscale and colour-blind readers.
   for (const word of ['RED', 'AMBER', 'GREEN']) assert.ok(html.includes(word), `${word} is written on its tile`);

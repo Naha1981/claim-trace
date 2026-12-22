@@ -408,7 +408,7 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
       return;
     }
     if (!evidenceTag) {
-      setError('Mandatory Evidence Tag is required before sealing.');
+      setError('Choose an evidence type and strength before saving the document.');
       return;
     }
     if (!caseRef.trim() || !allowedCaseRefs.includes(caseRef.trim())) {
@@ -858,7 +858,7 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
                     htmlFor="ingest-evidence-tag"
                     className="block text-slate-400 mb-1"
                   >
-                    Mandatory Evidence Tag (NOT NULL)
+                    Evidence type / strength
                   </label>
                   <select
                     id="ingest-evidence-tag"
@@ -939,8 +939,8 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
               >
                 <ShieldCheck className="w-4 h-4" />
                 {submitting
-                  ? 'Sealing to SHA-256 Chain...'
-                  : 'Process & Seal to SHA-256 Vault'}
+                  ? 'Saving and locking document…'
+                  : 'Save & lock document'}
               </button>
             </div>
           )}

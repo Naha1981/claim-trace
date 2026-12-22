@@ -111,12 +111,12 @@ test('rand and time-left read like the designs', () => {
   assert.equal(timeLeft(null, now), '');
 });
 
-test('menu: nine items in the insurers\' order; the workspace opens with the narrow rail', () => {
-  assert.deepEqual(V2_NAV.map((n) => n.label), ['Daily Triage', 'Needs your OK', 'Claims & cases', 'Recoveries', 'Savings ledger', 'Evidence vault', 'AI workforce', 'Consent review', 'Audit controls']);
+test('menu: eleven items in the insurers\' order; the workspace opens with the narrow rail', () => {
+  assert.deepEqual(V2_NAV.map((n) => n.label), ['Daily Triage', 'Needs your OK', 'Claims & cases', 'Recoveries', 'Savings ledger', 'Reports', 'Integrations', 'Evidence vault', 'AI workforce', 'Consent review', 'Audit controls']);
   const claims = V2_NAV.find((n) => n.label === 'Claims & cases')!;
   for (const r of ['/claims', '/intake', '/case-workspace', '/claim-report']) assert.ok(claims.match(r), r);
   assert.ok(RAIL_ROUTES.includes('/case-workspace'));
-  assert.deepEqual(Object.values(ROUTE_WORDS).map((w) => w.action), ['Stop: hold payout', 'Pay, then check', 'Clear: pay', 'Get missing info']);
+  assert.deepEqual(Object.values(ROUTE_WORDS).map((w) => w.action), ['Hold for human review', 'Pay, review after', 'Normal processing', 'Get missing info']);
 });
 
 test('import mapping: the server\'s first guess, one column per field, dates checked, nothing guessed', () => {

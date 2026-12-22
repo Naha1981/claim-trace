@@ -42,6 +42,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   claimRef,
 }) => {
   const insurerData = useDataMode() === 'insurer';
+  const showTestTools = import.meta.env.DEV && new URLSearchParams(window.location.search).get('devTools') === '1';
   const sourceItems = React.useMemo(
     () => insurerData ? items.filter((item) => !isSimulatedSource(item.source_adapter)) : items,
     [items, insurerData],
@@ -205,10 +206,10 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h2 className="font-display text-2xl font-bold text-white tracking-tight">
-            Evidence records & chain of custody
+            Evidence vault
           </h2>
           <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
-            Record seals detect changes to bound content and metadata. Retained original downloads are separately SHA-256 checked. This sample store is not a certified legal evidence or WORM service.
+            The vault keeps a record when a document is saved and lets your team check whether it has changed. A document check does not prove what it says. This sample vault is not a certified legal archive.
           </p></InfoNote>
         </div>
 
@@ -220,9 +221,9 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
             className="px-3.5 py-2 text-xs font-semibold rounded-md bg-emerald-600 hover:bg-emerald-500 text-white inline-flex items-center gap-1.5 whitespace-nowrap"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
-            Run Tamper Check
+            Check document integrity
           </button>
-          {!insurerData && (!tamperSimulated ? (
+          {showTestTools && !insurerData && (!tamperSimulated ? (
             <button
               type="button"
               disabled={busy}
@@ -251,7 +252,6 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
       )}
       {actionError && <p role="alert" data-testid="vault-action-error" className="text-sm text-amber-200 px-1">{actionError}</p>}
 
-      {/* Live Hash Chain Verification Status Banner */}
       <div
         role="status"
         className={`p-4 rounded-md border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
@@ -269,24 +269,24 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
           <div>
             <div className="text-sm font-semibold">
               {verification.valid
-                ? `All ${verification.checked_count} of ${items.length} records intact`
-                : `Change detected - record quarantined (${verification.failed_evidence_id})`}
+                ? `All ${verification.checked_count} documents locked against tampering ✓`
+                : 'A document needs an integrity check'}
             </div>
             <div className="text-xs opacity-90 mt-0.5">
               {verification.valid
-                ? 'Fingerprints match the chain. Details: every content_hash and prev_chain_hash link matches the cryptographic SHA-256 chain.'
-                : verification.reason}
+                ? 'The saved documents match the integrity check.'
+                : 'One document did not match its saved integrity check. Review the details before relying on it.'}
             </div>
-            {verification.merkle_root && (
-              <div className="text-xs opacity-90 mt-1">
-                Merkle root <span className="font-mono break-all">{verification.merkle_root.slice(0, 20)}…</span>, one fingerprint for the whole vault; every record can be checked against that root.
-                <details className="mt-1"><summary className="cursor-pointer">Full root</summary><p className="font-mono break-all mt-1">{verification.merkle_root}</p></details>
-              </div>
-            )}
+            {verification.reason && !verification.valid && <p className="text-xs mt-1">{verification.reason}</p>}
+            <details className="mt-2 text-xs">
+              <summary className="cursor-pointer">Technical integrity proof</summary>
+              <p className="mt-1">Integrity result: {verification.valid ? 'passed' : 'needs review'} · {verification.checked_count} documents checked.</p>
+              {verification.merkle_root && <p className="font-mono break-all mt-1">Merkle root: {verification.merkle_root}</p>}
+            </details>
           </div>
         </div>
         <div className="font-mono text-xs shrink-0">
-          Status: {verification.valid ? 'Check passed · not legal admissibility' : 'QUARANTINED'}
+          {verification.valid ? 'Check passed' : 'Needs review'}
         </div>
       </div>
 
@@ -318,7 +318,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
         >
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <h2 className="font-display text-base font-semibold text-white">
-              Seal New Evidence Item
+              Add a document
             </h2>
             <Plus className="w-4 h-4 text-emerald-400" />
           </div>
@@ -344,7 +344,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
 
             <div>
               <label htmlFor="ev-tag" className="block text-slate-400 mb-1">
-                Mandatory Evidence Tag (NOT NULL)
+                Evidence type / strength
               </label>
               <select
                 id="ev-tag"
@@ -365,20 +365,20 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
 
             <div>
               <label htmlFor="ev-title" className="block text-slate-400 mb-1">
-                Document / Signal Title
+                Document name
               </label>
               <input
                 id="ev-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Sheriff Return of Service / WinDeed Extract"
+                placeholder="e.g., DHA-1663 death report"
                 className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white placeholder:text-slate-500"
               />
             </div>
 
             <div>
               <label htmlFor="ev-source" className="block text-slate-400 mb-1">
-                Source / Adapter Provenance
+                Where did this document come from?
               </label>
               <input
                 id="ev-source"
@@ -390,14 +390,14 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
 
             <div>
               <label htmlFor="ev-summary" className="block text-slate-400 mb-1">
-                Evidentiary Payload Summary
+                What should the reviewer know?
               </label>
               <textarea
                 id="ev-summary"
                 rows={3}
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
-                placeholder="Objective facts, hash metadata, or documented allegation..."
+                placeholder="Briefly describe the document and any points to check."
                 className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white placeholder:text-slate-500"
               />
             </div>
@@ -414,7 +414,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
             disabled={busy || tamperSimulated}
             className="w-full py-2 px-4 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold transition-colors"
           >
-            Append & Compute SHA-256 Chain
+            Save & lock document
           </button>
         </form>
 
@@ -539,8 +539,9 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
                   )}
 
                   <details className="rounded bg-slate-900 p-3 text-sm">
-                    <summary className="cursor-pointer">Original provenance and custody history</summary>
-                    <dl className="mt-3 space-y-2"><div><dt className="font-semibold">Uploaded by</dt><dd>{item.uploader_id} at <time dateTime={item.created_at}>{formatDateTime(item.created_at)}</time></dd></div><div><dt className="font-semibold">Access authority recorded</dt><dd>{item.access_authority || 'Not recorded. Human verification required.'}</dd></div><div><dt className="font-semibold">Original file SHA-256</dt><dd className="break-all">{item.attachment_meta?.binary_sha256 || 'No original file attached. Content-summary hash is not a file hash.'}</dd></div><div><dt className="font-semibold">Content-summary SHA-256</dt><dd className="break-all">{item.sha256_content}</dd></div><div><dt className="font-semibold">Chain SHA-256</dt><dd className="break-all">{item.chain_hash}</dd></div></dl>
+                    <summary className="cursor-pointer">Document source and history</summary>
+                    <dl className="mt-3 space-y-2"><div><dt className="font-semibold">Uploaded by</dt><dd>{item.uploader_id} at <time dateTime={item.created_at}>{formatDateTime(item.created_at)}</time></dd></div><div><dt className="font-semibold">Access authority recorded</dt><dd>{item.access_authority || 'Not recorded. Human verification required.'}</dd></div></dl>
+                    <details className="mt-3"><summary className="cursor-pointer">Technical integrity proof</summary><dl className="mt-2 space-y-2"><div><dt className="font-semibold">Original file SHA-256</dt><dd className="break-all">{item.attachment_meta?.binary_sha256 || 'No original file attached. Content-summary hash is not a file hash.'}</dd></div><div><dt className="font-semibold">Content-summary SHA-256</dt><dd className="break-all">{item.sha256_content}</dd></div><div><dt className="font-semibold">Previous chain hash</dt><dd className="break-all">{item.prev_chain_hash}</dd></div><div><dt className="font-semibold">Chain SHA-256</dt><dd className="break-all">{item.chain_hash}</dd></div></dl></details>
                     <h3 className="font-semibold mt-4">Recorded custody events</h3><ol className="list-decimal pl-5 mt-2 space-y-2">{item.custody_log.map((event,index)=><li key={index}>{event.action} by {event.actor} at {event.ts}</li>)}</ol><p className="mt-3">Current chain check: {verification.valid?'stored chain valid':'chain check failed'}. This is not external source verification. Individual read-access history is not complete in this sample. Review source originals before relying on the evidence tag.</p>
                   </details>
                   <div className="pt-1 flex flex-wrap gap-x-6 gap-y-1 text-[13px] font-mono text-slate-400">
@@ -560,11 +561,6 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
                         Download verified original
                       </button>
                     )}
-                    <span>Content SHA-256: {shortHash(item.sha256_content)}</span>
-                    <span>Prev: {shortHash(item.prev_chain_hash)}</span>
-                    <span className="text-slate-200">
-                      Chain: {shortHash(item.chain_hash)}
-                    </span>
                   </div>
                 </div>
               );

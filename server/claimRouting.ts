@@ -649,8 +649,8 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
 
   /**
    * Signed-out sample visitor: only when sign-in is switched off (allowed only on synthetic data)
-   * and only for reading. With sign-in on, the one exception is publicSampleOverview below: the
-   * four Daily Triage totals on a sample host. Every other routing call needs a signed-in person. The desk switcher's
+   * and only for reading. With sign-in on, the one exception is publicSampleOverview below: an
+   * explicitly requested sample preview on a sample host. Every other routing call needs a signed-in person. The desk switcher's
    * role maps to its account role. Every change still needs a signed-in person, so no disposition,
    * action, payment record or rule change is ever made by a visitor.
    */
@@ -661,7 +661,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     return { user_id: 'signed-out-sample-visitor', role, tenant_id: 'sample' };
   }
   /**
-   * Sign-in on, signed out, sample-data host: the four Daily Triage lights for the visitor's own
+   * Sign-in on, signed out, sample-data host: the fictional Daily Triage rows for the visitor's own
    * sample book, and nothing else. Only GET /overview (with or without ?route=); every other routing
    * read and every change still needs a signed-in person. server.ts lets this one path through for
    * signed-out visitors on a synthetic-data host only, and each visitor has their own isolated
@@ -750,7 +750,7 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     // Signed out with sign-in on (sample host only): the four totals for Daily Triage, never a claim
     // row or a review. Opening any claim still needs a signed-in person.
     const signedOutSummary = !authUserOf(req) && publicSampleOverview(req);
-    const summaryOnly = signedOutSummary || !full(w, VIEW);
+    const summaryOnly = !full(w, VIEW);
     const order = { red: 0, amber: 1, not_assessed: 2, green: 3 };
     // ?route=red narrows the rows on the server, so the list a person opens is
     // exactly the claims behind that tile. The counts stay the whole book's.

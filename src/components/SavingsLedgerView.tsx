@@ -53,8 +53,15 @@ export const SavingsLedgerView: React.FC<{
   recoveryCases: RecoveryCaseInput[];
   activeRole: RoleId;
   onNavigate: (route: import('../routes').NavRoute) => void;
-}> = ({ entries, recoveryCases, activeRole, onNavigate }) => {
+  search: string;
+}> = ({ entries, recoveryCases, activeRole, onNavigate, search }) => {
   const [tab, setTabState] = React.useState<LedgerTab>(() => ledgerTabFromHash());
+  const [focus, setFocus] = React.useState<string | null>(() => new URLSearchParams(search).get('filter'));
+  React.useEffect(() => {
+    const next = new URLSearchParams(search).get('filter');
+    setFocus(['net', 'protected', 'saved', 'recovered'].includes(next ?? '') ? next : null);
+    if (next) setTabState('transactions');
+  }, [search]);
   const setTab = (id: LedgerTab) => { setTabState(id); try { window.history.replaceState(window.history.state, '', id === 'position' ? window.location.pathname : `#${id}`); } catch { /* history unavailable */ } };
   const summary = React.useMemo(
     () => summarizeLedger(entries, summarizeRecoveryPortfolio(recoveryCases).total_lost),
@@ -65,6 +72,13 @@ export const SavingsLedgerView: React.FC<{
     () => entries.map((entry) => ({ entry, out: evaluateLedgerEntry(entry) })),
     [entries],
   );
+  const visibleRows = React.useMemo(() => rows.filter(({ entry, out }) => {
+    if (focus === 'protected') return out.live_protected > 0;
+    if (focus === 'saved') return out.futile_spend_avoided > 0;
+    if (focus === 'recovered') return out.net_cash_recovered > 0;
+    if (focus === 'net') return entry.basis === 'Live' && (out.live_protected > 0 || out.futile_spend_avoided > 0 || out.net_cash_recovered > 0 || out.fp_review_cost > 0 || entry.legal_costs > 0);
+    return true;
+  }), [rows, focus]);
   const grossProtected = stages[0].amount + stages[1].amount;
   // Thabiso's worked fee example (28 Nov): R22.45m base at 15% vs R3.24m reconciled.
   // Fields computed from constants; illustrative sample only, never settled money.
@@ -134,6 +148,7 @@ export const SavingsLedgerView: React.FC<{
       <div role="tabpanel" id="sl-panel-transactions" aria-labelledby="sl-tab-transactions" hidden={tab !== 'transactions'}>
       {/* Transaction ledger */}
       <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
+        {focus && <p role="status" className="mb-3 text-sm text-slate-300">Showing {visibleRows.length} case entries behind this figure. <InlineNavLink onClick={() => onNavigate('/savings-ledger')}>Show all entries</InlineNavLink></p>}
         <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">Fictional sample rows. Every transaction traces to claim, classification, integer-cents calculation, attribution, rule, evidence, sign-off and reconciliation.</p></InfoNote>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left text-[13px] min-w-[560px]">
@@ -147,7 +162,7 @@ export const SavingsLedgerView: React.FC<{
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ entry, out }) => {
+              {visibleRows.map(({ entry, out }) => {
                 const ap = approvalState(entry);
                 return (
                   <tr key={entry.entry_id} className="border-b border-slate-800 align-top">
@@ -165,7 +180,7 @@ export const SavingsLedgerView: React.FC<{
         <details className="mt-3">
           <summary className="cursor-pointer text-sm text-emerald-300">Traceability detail for every row</summary>
           <ul className="mt-2 space-y-2">
-            {rows.map(({ entry, out }) => (
+            {visibleRows.map(({ entry, out }) => (
               <li key={entry.entry_id} className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs text-slate-300 break-words">
                 <span className="font-semibold text-slate-100">{entry.entry_id}</span> · {entry.event_type} · exact {formatZarExact(entry.amount_at_stake)} (integer-cents arithmetic, rule evaluateLedgerEntry v1) · {entry.basis} basis · sign-off: forensics {entry.forensics_signoff_by ?? 'pending'}, finance {entry.finance_signoff_by ?? 'pending'} · reconciliation: {entry.bank_reconciled ? 'bank-reconciled with transaction reference' : 'not bank-reconciled'} · {out.why_not_counted ?? 'counted rand value'}
               </li>
