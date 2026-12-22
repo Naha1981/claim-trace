@@ -72,9 +72,13 @@ export function historicalAuditJobs(database: string, workspace: () => string) {
     const usage = db.prepare('SELECT count(*) AS n,coalesce(sum(expected_bytes),0) AS bytes FROM audit_upload_jobs WHERE tenant=?').get(who(req).tenant) as { n: number; bytes: number };
     if (usage.n >= 20 || usage.bytes + b.source_bytes > 500 * 1024 * 1024) return res.status(429).json({ error: 'Evaluation quota reached: 20 jobs / 500 MiB per workspace. Operator retention cleanup required.' });
     const id = randomUUID();
+    // P0-2 provenance: synthetic_only follows the server's data mode. Insurer-mode
+    // uploads are the insurer's own data (0); only a synthetic host records sample
+    // data (1). The client acknowledgement never rewrites this label.
+    const syntheticOnly = insurerData() ? 0 : 1;
     atomic(() => {
-      db.prepare('INSERT INTO audit_upload_jobs VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, who(req).tenant, who(req).actor, fileName, b.format, b.source_bytes, 0, 0, 'uploading', 1, new Date().toISOString(), null, null, null, key, inputDigest);
-      event(req, id, 'AUDIT_UPLOAD_CREATED', { format: b.format, expected_bytes: b.source_bytes, synthetic_only: true });
+      db.prepare('INSERT INTO audit_upload_jobs VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, who(req).tenant, who(req).actor, fileName, b.format, b.source_bytes, 0, 0, 'uploading', syntheticOnly, new Date().toISOString(), null, null, null, key, inputDigest);
+      event(req, id, 'AUDIT_UPLOAD_CREATED', { format: b.format, expected_bytes: b.source_bytes, synthetic_only: syntheticOnly === 1 });
     });
     res.status(201).json({ ...publicJob(db.prepare('SELECT * FROM audit_upload_jobs WHERE id=?').get(id) as Job), chunk_bytes: AUDIT_CHUNK_BYTES });
   });
