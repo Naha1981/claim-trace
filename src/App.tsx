@@ -2,6 +2,7 @@ import {BootSplash} from './components/BootSplash';
 import { setRoutingDeskRole } from './lib/routing/useClaimRouting';
 import {FirstRunChecklist} from './components/FirstRunChecklist';
 import {LandingIntro} from './components/LandingIntro';
+import {PublicLandingPage} from './components/PublicLandingPage';
 import { HomeView } from './components/HomeView';
 const AddressVerificationView = React.lazy(() => import('./components/AddressVerificationView').then(m => ({ default: m.AddressVerificationView })));
 import { storedAuth, saveAuth } from './lib/auth/clientAuth';
@@ -31,6 +32,7 @@ import { findStandaloneRoute } from './components/app/StandaloneRoutes';
 import { AppConnectionError } from './components/app/AppConnectionError';
 import type { AppBootstrapPayload } from './components/app/bootstrap';
 import { safeErrorText } from './lib/friendlyError';
+import { lookingAround } from './lib/sampleAccess';
 
 // Every page loads on demand, so the first screen downloads only the shell and Home.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -117,6 +119,7 @@ export default function App() {
   }, []);
 
   React.useEffect(() => {
+    if (route === '/' && !storedAuth() && !lookingAround()) return;
     if(route!=='/finding-reviews'&&route!=='/network'&&route!=='/leakage'&&route!=='/six-month-check'&&route!=='/manager'&&!(import.meta.env.VITE_STATIC_PREVIEW&&route==='/recovery'))loadState(activeRole);
   }, [activeRole, route, loadState]);
 
@@ -324,6 +327,9 @@ export default function App() {
   // On an insurer's own data, practice screens (built-in made-up data) are not part of the workspace.
   // A direct address gets the calm "not for your role" page, before any redirect or data load.
   if (!routeShown(dataMode, route)) return <LayoutShell activeRoute={'/'} highlight={false} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="ClaimTrace" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><PracticeNotForRole onHome={() => navigate('/')}/></LayoutShell>;
+  if (route === '/' && !storedAuth() && !lookingAround()) {
+    return <PublicLandingPage onOpenWorkedCase={() => navigate('/see-worked-case-example')} onOpenWorkspace={() => navigate('/login')} />;
+  }
   // UX v2: the new sign-in and import screens. Same server calls as the screens they replace.
   if (ui === 'v2' && route === '/login') return <React.Suspense fallback={<BootSplash attempt={0} />}><AuthScreenV2 onSignedIn={(s) => { saveAuth(s); navigate('/'); }} onVisitor={() => navigate('/')} /></React.Suspense>;
   if (ui === 'v2' && route === '/intake') return <LayoutShell activeRoute={'/intake'} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="ClaimTrace" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={handleAcknowledgeAlert} onOpenReadout={handleOpenReadout}><ImportScreenV2 onNavigate={(r) => navigate(r as NavRoute)} /></LayoutShell>;

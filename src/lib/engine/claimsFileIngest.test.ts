@@ -84,6 +84,7 @@ test('ingest reports gaps, removes exact duplicate rows and covers six months', 
   assert.equal(report.duplicate_rows_removed, 0, 'the duplicate claim rows differ only by ref repetition, so both stay for the duplicate-payment rule');
   assert.equal(report.rows_missing_ref, 1);
   assert.equal(report.rows_missing_amount, 1);
+  assert.ok(report.warnings.some((warning) => /unknown, not zero/.test(warning)));
   assert.equal(report.rows_missing_date, 1);
   assert.equal(report.months_covered, 6);
   assert.equal(report.first_claim_date, '2026-06-12');
@@ -124,6 +125,20 @@ test('end to end: messy CSV still finds the leakage and the money to recover', (
   assert(out.recovery_candidates.length > 0);
   assert(out.recovery_candidates.every((c) => c.paid_zar > 0 && c.suggested_next_step));
   assert(out.summary.flagged_paid_zar > 0);
+});
+
+test('unreadable amounts stay out of recovery totals and are shown as incomplete', () => {
+  const out = analyseRows([
+    { claim_ref: 'SYN-MISSING-AMOUNT', insured_id: 'SYN-LIFE-1', claimant_name: 'SYN-CLAIMANT-1', bank_account: 'SYN-ACCOUNT-1', amount_zar: '', status: 'Paid' },
+    { claim_ref: 'SYN-KNOWN-AMOUNT', insured_id: 'SYN-LIFE-2', claimant_name: 'SYN-CLAIMANT-2', bank_account: 'SYN-ACCOUNT-1', amount_zar: '100', status: 'Paid' },
+  ]);
+  const sharedAccount = out.findings.find((finding) => finding.rule === 'Shared bank account across unrelated claims');
+  assert.equal(out.summary.unknown_amount_rows, 1);
+  assert.equal(sharedAccount?.amount_unknown_rows, 1);
+  assert.equal(sharedAccount?.amount_flagged_zar, 100);
+  const missingCandidate = out.recovery_candidates.find((candidate) => candidate.subject === 'SYN-CLAIMANT-1');
+  assert.equal(missingCandidate?.amount_unknown_rows, 1);
+  assert.equal(missingCandidate?.paid_zar, 0);
 });
 
 test('ambiguous CSV columns, surplus cells and unfinished quotes fail without partial results', () => {

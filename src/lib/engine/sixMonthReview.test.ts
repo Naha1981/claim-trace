@@ -124,6 +124,17 @@ test('reconciliation to source totals: none, match, mismatch', () => {
   assert.equal(bad.overview.reconciliation.total_difference_zar, -500);
 });
 
+test('missing amounts remain unknown and prevent a source-total match', () => {
+  const rows = [{ claim_ref: 'SYN-MISSING-AMOUNT', insured_id: '0000000000001', amount_zar: '', status: 'Paid', claim_date: '2026-05-02' }];
+  const review = buildSixMonthReview(rows, { source: { declared_rows: 1, declared_total_zar: 0 } });
+  assert.equal(review.overview.amount_unknown_rows, 1);
+  assert.equal(review.overview.total_claim_value_zar, 0);
+  assert.equal(review.overview.reconciliation.status, 'incomplete');
+  assert.match(review.overview.reconciliation.note, /cannot be confirmed/);
+  assert.equal(review.suspicious.find((claim) => claim.claim_ref === 'SYN-MISSING-AMOUNT')?.amount_zar, null);
+  assert(review.overview.import_exceptions.some((message) => message.includes('no readable amount')));
+});
+
 test('a file without product or document columns says so instead of guessing', () => {
   const csv = 'claim_ref,amount_zar,claim_date,status\nC1,1000,2026-05-02,Paid\nC2,2000,2026-06-02,Pending\nC3,500,2026-07-02,Declined\n';
   const { rows, report } = ingestCsvText(csv, 'tiny.csv', parseCsv);

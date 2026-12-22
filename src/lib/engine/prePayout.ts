@@ -7,7 +7,8 @@
 // claim gets a colour, the hours left on its 48-hour clock, a SAPS hold when the
 // death was unnatural, and the checks to send to the issuer. A person decides.
 
-import { analyseRows, claimStatusKind, parseAmount, type ClaimRow } from './leakageEngine';
+import { analyseRows, claimStatusKind, type ClaimRow } from './leakageEngine';
+import { moneyOrNull } from './claimDataChecks';
 import { buildSixMonthReview } from './sixMonthReview';
 import { deathCause } from './policyAge';
 import type { ProductThresholds, RiskTier } from './riskTiering';
@@ -33,7 +34,7 @@ export type PayoutItem = {
   claim_ref: string;
   policy_ref: string;
   product: string;
-  amount_zar: number;
+  amount_zar: number | null;
   light: Light;
   risk_tier: RiskTier | null;
   rules: string[];
@@ -98,6 +99,8 @@ export function screenBeforePayout(
     const saps: SapsHold = { needed: unnatural, case_number: !unnatural ? 'not_needed' : caseNo ? 'recorded' : 'missing', station: (first.saps_station || '').trim() || null };
     const rules = s?.rules ?? [];
     const checks = checksForClaim(ref, [...rules, ...(unnatural && !rules.some((r) => r.startsWith('SAPS') || r.includes('SAPS')) ? ['Unnatural death: SAPS case to confirm'] : [])]);
+    const suppliedAmounts = claimRows.map((row) => moneyOrNull(row.amount_zar));
+    const knownAmounts = suppliedAmounts.filter((amount): amount is number => amount !== null);
     const advice = light === 'red'
       ? 'A person checks this before any payment. Send the checks below today.'
       : light === 'amber'
@@ -109,7 +112,7 @@ export function screenBeforePayout(
       claim_ref: ref,
       policy_ref: first.policy_ref || '',
       product: (first.product || '').trim() || 'Not stated',
-      amount_zar: Math.max(...claimRows.map((r) => parseAmount(r.amount_zar || ''))),
+      amount_zar: knownAmounts.length === claimRows.length ? Math.max(...knownAmounts) : null,
       light,
       risk_tier: s?.risk_tier ?? null,
       rules,
@@ -125,11 +128,11 @@ export function screenBeforePayout(
     });
   }
   const rank = (q: PayoutItem) => ORDER[q.light === 'green' && q.saps.needed ? 'hold' : q.light];
-  queue.sort((a, b) => rank(a) - rank(b) || (a.hours_left ?? 1e9) - (b.hours_left ?? 1e9) || b.amount_zar - a.amount_zar);
+  queue.sort((a, b) => rank(a) - rank(b) || (a.hours_left ?? 1e9) - (b.hours_left ?? 1e9) || (b.amount_zar ?? 0) - (a.amount_zar ?? 0));
 
   const lights = { red: { claims: 0, value_zar: 0 }, amber: { claims: 0, value_zar: 0 }, green: { claims: 0, value_zar: 0 } };
   const sla: Record<SlaState, number> = { overdue: 0, due_soon: 0, on_track: 0, no_clock: 0 };
-  for (const q of queue) { lights[q.light].claims++; lights[q.light].value_zar += q.amount_zar; sla[q.sla]++; }
+  for (const q of queue) { lights[q.light].claims++; lights[q.light].value_zar += q.amount_zar ?? 0; sla[q.sla]++; }
   const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
   return {
@@ -143,7 +146,7 @@ export function screenBeforePayout(
     sla,
     saps_holds: queue.filter((q) => q.saps.needed).length,
     checks_to_send: queue.reduce((n, q) => n + q.checks.length, 0),
-    note: `Open claims are checked against all ${byRef.size.toLocaleString('en-ZA')} claims in the file, so reuse of a phone, account or ID from older claims is caught. The 48-hour clock starts at the received date (or the reported date when there is none), counted from the start of that day. Colour sets the order a person works in; it never stops a payment.`,
+    note: `${queue.filter((claim) => claim.amount_zar === null).length} open claims have an unknown amount; displayed value totals include only readable amounts. Open claims are checked against all ${byRef.size.toLocaleString('en-ZA')} claims in the file, so reuse of a phone, account or ID from older claims is caught. The 48-hour clock starts at the received date (or the reported date when there is none), counted from the start of that day. Colour sets the order a person works in; it never stops a payment.`,
   };
 }
 

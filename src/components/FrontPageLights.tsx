@@ -37,6 +37,7 @@ export function FrontPageLights({ review, fileName, onPick }: { review: SixMonth
           Download front page
         </button>
       </div>
+      {review.overview.amount_unknown_rows > 0 && <p role="status">{review.overview.amount_unknown_rows.toLocaleString('en-ZA')} rows have an unknown amount. Value totals include readable amounts only.</p>}
       <div className="ct-lights">
         {LIGHTS.map((l) => (
           <button type="button" key={l} className={`ct-light ct-light-${l}`} data-testid={`light-${l}`} onClick={() => onPick?.(l)} aria-label={`${t.labels[l]}: ${t[l].claims} claims`}>
@@ -57,7 +58,7 @@ export function FrontPageLights({ review, fileName, onPick }: { review: SixMonth
       {reds.length > 0 && (
         <ul className="ct-front-reds" aria-label="Red claims">
           {reds.map((s) => (
-            <li key={s.claim_ref}><b>{s.claim_ref}</b><span>{s.rules[0]}{s.rules.length > 1 ? ` +${s.rules.length - 1}` : ''}</span><em>{formatZar(s.amount_zar)}</em></li>
+            <li key={s.claim_ref}><b>{s.claim_ref}</b><span>{s.rules[0]}{s.rules.length > 1 ? ` +${s.rules.length - 1}` : ''}</span><em>{s.amount_zar === null ? 'Amount unknown' : formatZar(s.amount_zar)}</em></li>
           ))}
         </ul>
       )}

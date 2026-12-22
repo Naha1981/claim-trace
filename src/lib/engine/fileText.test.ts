@@ -39,10 +39,15 @@ test('an amount that could mean two values is left blank and reported, never gue
   assert.ok(report.warnings.some((w) => /could not be read safely/.test(w)));
 });
 
-test('intake still refuses a claim whose amount is unclear, instead of storing R0', async () => {
+test('intake refuses claims with unclear or missing amounts instead of storing R0', async () => {
   const { rowsToRecords } = await import('../../../server/uploadStore');
-  const { rows } = ingestCsvText('Claim No,Amount\nA,"1.500"\nB,"1 500,50"\n', 'z.csv', parseCsv);
+  const { rows, report } = ingestCsvText('Claim No,Amount\nA,"1.500"\nB,"1 500,50"\nC,\n', 'z.csv', parseCsv);
   const out = rowsToRecords(rows, new Set(), '2026-12-11T00:00:00.000Z');
   assert.deepEqual(out.claims.map((c) => [c.claim_id, c.claim_amount]), [['B', 1500.5]]);
-  assert.deepEqual(out.skipped, [{ claim_ref: 'A', reason: 'Amount "1.500" is unclear. Write it as 1500,50 or 1500.50.', row: 2 }]);
+  assert.equal(report.rows_missing_amount, 2, 'the unreadable and missing amounts are both unknown');
+  assert.ok(report.warnings.some((warning) => /unknown, not zero/.test(warning)));
+  assert.deepEqual(out.skipped, [
+    { claim_ref: 'A', reason: 'Amount "1.500" is unclear. Write it as 1500,50 or 1500.50.', row: 2 },
+    { claim_ref: 'C', reason: 'Amount is missing. It is unknown, not zero, so this claim was not added. Check the source file or confirmed column mapping.', row: 4 },
+  ]);
 });

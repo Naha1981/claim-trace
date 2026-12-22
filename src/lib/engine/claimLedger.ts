@@ -171,13 +171,13 @@ export function sampleLedgerEvents(review: SixMonthReview, existing: Decisions =
   const when = () => at(n++);
   paid.forEach((s, i) => {
     decisions[s.claim_ref] = { outcome: 'duplicate_payment', action: 'reject', rationale: 'SAMPLE: repeat payment confirmed against the first payment', decided_at: when() };
-    events.push({ id: `S-${i}-init`, claim_ref: s.claim_ref, type: 'recovery_initiated', amount_zar: s.amount_zar, evidence: 'SAMPLE letter of demand', recorded_by: 'Sample reviewer', at: when() });
-    if (i < 2) events.push({ id: `S-${i}-cash`, claim_ref: s.claim_ref, type: 'cash_received', transaction_ref: `SAMPLE-RECEIPT:${i}`, amount_zar: s.amount_zar, evidence: 'SAMPLE receipt', recorded_by: 'Sample finance', at: when() });
-    if (i < 1) events.push({ id: `S-${i}-bank`, claim_ref: s.claim_ref, type: 'bank_reconciled', transaction_ref: `SAMPLE-BANK:${i}`, amount_zar: s.amount_zar, evidence: 'SAMPLE bank line', recorded_by: 'Sample finance', at: when() });
+    events.push({ id: `S-${i}-init`, claim_ref: s.claim_ref, type: 'recovery_initiated', amount_zar: s.amount_zar ?? 0, evidence: 'SAMPLE letter of demand', recorded_by: 'Sample reviewer', at: when() });
+    if (i < 2) events.push({ id: `S-${i}-cash`, claim_ref: s.claim_ref, type: 'cash_received', transaction_ref: `SAMPLE-RECEIPT:${i}`, amount_zar: s.amount_zar ?? 0, evidence: 'SAMPLE receipt', recorded_by: 'SAMPLE finance', at: when() });
+    if (i < 1) events.push({ id: `S-${i}-bank`, claim_ref: s.claim_ref, type: 'bank_reconciled', transaction_ref: `SAMPLE-BANK:${i}`, amount_zar: s.amount_zar ?? 0, evidence: 'SAMPLE bank line', recorded_by: 'SAMPLE finance', at: when() });
   });
   pending.forEach((s, i) => {
     decisions[s.claim_ref] = { outcome: 'possible_fraud_open', action: 'reject', rationale: 'SAMPLE: payment held after review', decided_at: when() };
-    events.push({ id: `S-p${i}`, claim_ref: s.claim_ref, type: 'prevented', amount_zar: s.amount_zar, evidence: 'SAMPLE hold notice', recorded_by: 'Sample reviewer', at: when() });
+    events.push({ id: `S-p${i}`, claim_ref: s.claim_ref, type: 'prevented', amount_zar: s.amount_zar ?? 0, evidence: 'SAMPLE hold notice', recorded_by: 'SAMPLE reviewer', at: when() });
   });
   return { decisions, events, skipped_own_decisions: skipped };
 }

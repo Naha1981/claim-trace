@@ -85,6 +85,7 @@ export type Finding = {
   subject: string;
   claim_refs: string[];
   amount_flagged_zar: number;
+  amount_unknown_rows: number;
   reason: string;
   innocent_explanation: string;
   next_check: string;
@@ -325,8 +326,10 @@ export function analyseRows(rows: ClaimRow[]) {
     exposure?: number,
   ) => {
     const refs = [...new Set(group.map((r, i) => ref(r, rowIndices.get(r) ?? 0)))];
-    const flaggedPaid = sumPaid(group.filter(paid));
-    const amounts = group.filter(paid).map((r) => parseAmount(r.amount_zar));
+    const paidRows = group.filter(paid);
+    const flaggedPaid = sumPaid(paidRows);
+    const amounts = paidRows.map((r) => parseAmount(r.amount_zar));
+    const amountUnknownRows = paidRows.filter((r) => moneyOrNull(r.amount_zar) === null).length;
     const repeatOnly = rule === 'Possible duplicate payment' || rule === 'Paid twice under one claim reference' || rule === 'Same insured, date and amount on different references' || rule === 'Same insured identity paid more than once';
     findings.push({
       id: `LEAK-${String(findings.length + 1).padStart(3, '0')}`,
@@ -334,6 +337,7 @@ export function analyseRows(rows: ClaimRow[]) {
       subject,
       claim_refs: refs,
       amount_flagged_zar: flaggedPaid,
+      amount_unknown_rows: amountUnknownRows,
       category: categoryOf(rule),
       exposure_zar: Math.round((exposure ?? (repeatOnly && amounts.length > 1 ? flaggedPaid - Math.max(...amounts) : flaggedPaid)) * 100) / 100,
       reason,
@@ -679,7 +683,7 @@ export function analyseRows(rows: ClaimRow[]) {
       }
     }
   }
-  const candidates = new Map<string, { subject: string; claims: Set<string>; paid_zar: number; rules: Set<string> }>();
+  const candidates = new Map<string, { subject: string; claims: Set<string>; paid_zar: number; amount_unknown_rows: number; rules: Set<string> }>();
   const candidateSource = new Set<string>();
   const financialKey = (r: ClaimRow) => r.payment_ref ? JSON.stringify([r.claim_ref, r.payment_ref]) : JSON.stringify(Object.entries(r).filter(([key]) => !['source_row', 'duplicate_export_row'].includes(key)).sort(([a], [b]) => a.localeCompare(b)));
   for (const [r, rules] of recoveryRefs) {
@@ -688,10 +692,11 @@ export function analyseRows(rows: ClaimRow[]) {
     if (candidateSource.has(sourceKey)) continue;
     candidateSource.add(sourceKey);
     const key = norm(r.claimant_name) || 'unknown';
-    if (!candidates.has(key)) candidates.set(key, { subject: r.claimant_name || 'Unknown claimant', claims: new Set(), paid_zar: 0, rules: new Set() });
+    if (!candidates.has(key)) candidates.set(key, { subject: r.claimant_name || 'Unknown claimant', claims: new Set(), paid_zar: 0, amount_unknown_rows: 0, rules: new Set() });
     const c = candidates.get(key)!;
     c.claims.add(r.claim_ref);
     c.paid_zar += parseAmount(r.amount_zar);
+    if (moneyOrNull(r.amount_zar) === null) c.amount_unknown_rows++;
     for (const x of rules) c.rules.add(x);
   }
   const recovery_candidates = [...candidates.values()]
@@ -739,6 +744,7 @@ export function analyseRows(rows: ClaimRow[]) {
       paid_claims: rows.filter(sourcePaid).length,
       conflicting_payment_status_claims: [...paymentStatuses.values()].filter(s => s.conflict).length,
       unknown_status_claims: rows.filter(r => claimStatusKind(r.status) === 'unknown').length,
+      unknown_amount_rows: rows.filter(r => moneyOrNull(r.amount_zar) === null).length,
       unknown_status_value_zar: Math.round(rows.filter(r => claimStatusKind(r.status) === 'unknown').reduce((t, r) => t + parseAmount(r.amount_zar), 0) * 100) / 100,
       total_paid_zar: sumPaid(rows),
       flagged_claims: flaggedPaidRefs.size,
