@@ -7,7 +7,8 @@ import { storedAuth, clearAuth } from '../../lib/auth/clientAuth';
 import { roleLabel } from '../../lib/auth/roleAccess';
 import { useAgentsMenu } from '../../lib/uiSettings';
 import { tenantLogout, clearRefreshToken } from '../../lib/auth/tenantAuth';
-import { leaveSample } from '../../lib/sampleAccess';
+import { leaveSample, lookingAround } from '../../lib/sampleAccess';
+import { DEMO_PREVIEW_ROLE_LABEL } from '../../lib/demoPreviewWords';
 
 const ICONS: Record<string, React.ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>> = {
   triage: LayoutDashboard, 'needs-ok': ClipboardCheck, claims: Briefcase, recoveries: HandCoins, savings: PiggyBank,
@@ -25,10 +26,12 @@ export interface ShellProps {
   demo: boolean;
   /** Hide the menu entirely (the evidence drawer and sign-in use the full screen). */
   bare?: boolean;
+  /** Claims waiting in Needs your OK (the same queue that page lists). Shown as a badge when above 0. */
+  needsOkCount?: number;
   children: React.ReactNode;
 }
 
-export function Shell({ route, onNavigate, orgName, demo, children }: ShellProps) {
+export function Shell({ route, onNavigate, orgName, demo, needsOkCount = 0, children }: ShellProps) {
   const agents = useAgentsMenu();
   const [theme, toggleTheme] = useTheme();
   const forcedRail = RAIL_ROUTES.includes(route);
@@ -36,7 +39,8 @@ export function Shell({ route, onNavigate, orgName, demo, children }: ShellProps
   const rail = forcedRail || railPref;
   const toggle = () => { const next = !railPref; setRailPref(next); try { localStorage.setItem(RAIL_KEY, next ? '1' : '0'); } catch { /* storage unavailable */ } };
   const auth = storedAuth();
-  const userLine = auth ? `${auth.name || auth.email}, ${roleLabel(auth.role)}` : 'Visitor, not signed in';
+  // 22 Dec walkthrough: one preview role label everywhere (sidebar, Daily Triage, Needs your OK).
+  const userLine = auth ? `${auth.name || auth.email}, ${roleLabel(auth.role)}` : demo && lookingAround() ? DEMO_PREVIEW_ROLE_LABEL : 'Visitor, not signed in';
   const org = `${orgName}${demo && !/\(demo\)/i.test(orgName) ? ' (Demo)' : ''}`;
   const [q, setQ] = React.useState('');
   const go = (e: React.MouseEvent<HTMLAnchorElement>, to: string) => {
@@ -58,12 +62,15 @@ export function Shell({ route, onNavigate, orgName, demo, children }: ShellProps
             const Icon = ICONS[item.id];
             const active = item.match(route);
             const label = item.id === 'ai' && agents === 'off' ? `${item.label} (off)` : item.label;
+            const badge = item.id === 'needs-ok' && needsOkCount > 0 ? needsOkCount : null;
+            const name = badge ? `${label}, ${badge} waiting` : label;
             return (
               <li key={item.id}>
                 <a href={item.route} className={`v2-menu-item${active ? ' is-active' : ''}`} aria-current={active ? 'page' : undefined}
-                  onClick={(e) => go(e, item.route)} data-tip={rail ? label : undefined} aria-label={rail ? label : undefined} data-testid={`v2-nav-${item.id}`}>
+                  onClick={(e) => go(e, item.route)} data-tip={rail ? name : undefined} aria-label={rail || badge ? name : undefined} data-testid={`v2-nav-${item.id}`}>
                   <Icon size={20} aria-hidden="true" />
                   {!rail && <span className="v2-menu-label">{label}</span>}
+                  {badge !== null && <span className="v2-menu-badge" aria-hidden="true" data-testid="v2-needs-ok-badge">{badge}</span>}
                 </a>
               </li>
             );

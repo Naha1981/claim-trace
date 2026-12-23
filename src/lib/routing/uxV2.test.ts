@@ -169,7 +169,8 @@ test('no mockup figure or sample claim reference is written into the v2 screens;
     const extra = ['1 248 000', '902 000', '117 000', '201 500'].filter((x) => src.includes(x));
     assert.deepEqual([...demoLiteralsIn(src), ...extra], [], `${f} hard-codes ${[...demoLiteralsIn(src), ...extra].join(', ')}`);
   }
-  assert.equal(DEMO_ONLY_LITERALS.length, 6);
+  // 6 walkthrough literals + 4 P2-4 demo attribution figures (A, B, C, pilot fee).
+  assert.equal(DEMO_ONLY_LITERALS.length, 10);
 });
 
 test('the v2 screens never call an external check Verified or Match, and never use emerald', () => {

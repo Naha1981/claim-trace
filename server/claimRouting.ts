@@ -662,17 +662,21 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
   }
   /**
    * Sign-in on, signed out, sample-data host: the fictional Daily Triage rows for the visitor's own
-   * sample book, and nothing else. Only GET /overview (with or without ?route=); every other routing
-   * read and every change still needs a signed-in person. server.ts lets this one path through for
+   * sample book, one fictional claim's detail and the supporting evidence behind its findings, and
+   * nothing else. Only GET /overview (with or without ?route=), GET /claims/:ref and
+   * GET /claims/:ref/findings/:rule/evidence (22 Dec walkthrough: the workspace, the evidence viewer
+   * and the dossier must be reachable in the preview). Every other routing read and every change
+   * still needs a signed-in person, and a real insurer-data server never gets here. server.ts lets this one path through for
    * signed-out visitors on a synthetic-data host only, and each visitor has their own isolated
    * sample workspace, so no organisation's routing is ever shown. The lights are worked out by the
    * same code as for a signed-in claims manager, read-only, and nothing is kept (see serve()).
    */
+  const SAMPLE_PREVIEW_READ = /^\/(?:overview|claims\/[A-Za-z0-9_-]{1,80}(?:\/findings\/[A-Za-z0-9_-]{1,40}\/evidence)?)$/;
   function publicSampleOverview(req: express.Request): boolean {
     // Only a browser that chose "Look around the sample workspace" carries ct_sample=1.
     const sampleVisitor = /(?:^|;\s*)ct_sample=1(?:;|$)/.test(String(req.headers.cookie || ''));
     return loginRequired(env) && syntheticData(env) && (env.CLAIMTRACE_DATA_MODE || 'synthetic') === 'synthetic'
-      && req.method === 'GET' && req.path === '/overview' && !req.headers.authorization && sampleVisitor;
+      && req.method === 'GET' && SAMPLE_PREVIEW_READ.test(req.path) && !req.headers.authorization && sampleVisitor;
   }
   function reader(req: express.Request, res: express.Response): (Who & { visitor?: true }) | null {
     const v = visitor(req);

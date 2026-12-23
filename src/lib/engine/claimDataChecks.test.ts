@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bankAccountProblem, normaliseContact, normaliseGender, normaliseProviderName, parseSaId, saIdLuhnOk } from './claimDataChecks';
 import { syntheticValidSaId } from './syntheticSaId';
-import { analyseRows, type ClaimRow } from './leakageEngine';
+import { analyseRows, continuityWaiverApplies, type ClaimRow } from './leakageEngine';
 import { buildSixMonthReview } from './sixMonthReview';
 
 // Fictional IDs only: check digits are computed at run time (syntheticSaId.ts).
@@ -73,6 +73,32 @@ test('the checks the insurer named: ID gender, shared phone, impossible bank acc
   assert.equal(light('SYN-4'), 'red');
   assert.equal(light('SYN-5'), 'red', 'one phone across four unrelated claimants is a ring');
   assert.equal(review.traffic_light.red.claims + review.traffic_light.amber.claims + review.traffic_light.green.claims, 9);
+});
+
+test('prior-insurer continuity waiver: verified move within 31 days clears the waiting-period natural-death flag; late, unverified or missing continuity stays flagged', () => {
+  const RULE = 'Natural death inside the waiting period';
+  const waiting = (extra: ClaimRow) => base(30, { policy_inception_date: '2026-07-01', cause_of_death: 'Natural causes', product: 'Funeral', ...extra });
+  const flagged = (extra: ClaimRow) => rulesOf([waiting(extra)], 'SYN-30').includes(RULE);
+
+  // Valid waiver: prior policy ended 20 days before inception, continuity verified.
+  const valid = waiting({ prior_policy_end_date: '2026-06-11', continuity_verified: 'true' });
+  assert.equal(continuityWaiverApplies(valid), true);
+  assert.equal(flagged({ prior_policy_end_date: '2026-06-11', continuity_verified: 'true' }), false, 'a valid waiver keeps the claim out of the red finding');
+
+  // Gap beyond 31 days: no waiver.
+  assert.equal(continuityWaiverApplies(waiting({ prior_policy_end_date: '2026-05-17', continuity_verified: 'true' })), false, 'gap of 45 days');
+  assert.equal(flagged({ prior_policy_end_date: '2026-05-17', continuity_verified: 'true' }), true);
+
+  // Continuity present but not verified: no waiver.
+  assert.equal(continuityWaiverApplies(waiting({ prior_policy_end_date: '2026-06-11', continuity_verified: 'false' })), false);
+  assert.equal(flagged({ prior_policy_end_date: '2026-06-11', continuity_verified: 'false' }), true);
+
+  // Fields missing entirely: no waiver, exactly today's behaviour.
+  assert.equal(continuityWaiverApplies(waiting({})), false);
+  assert.equal(flagged({}), true, 'a file without continuity columns behaves exactly as before');
+
+  // Prior end date after this policy's inception: impossible, never a waiver.
+  assert.equal(continuityWaiverApplies(waiting({ prior_policy_end_date: '2026-07-15', continuity_verified: 'yes' })), false);
 });
 
 test('a family sharing one phone, or a parlour lodging for families, is not flagged', () => {

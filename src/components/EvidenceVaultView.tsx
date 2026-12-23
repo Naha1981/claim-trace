@@ -13,6 +13,7 @@ import type {
 import { formatDateTime, apiFetch, shortHash } from '../utils/format';
 import { EvidenceIngestion } from './EvidenceIngestion';
 import { friendlyMessage, safeErrorText } from '../lib/friendlyError';
+import { fakeHash, previewDocuments, SYNTHETIC_WATERMARK, useDemoPreview } from '../lib/demoPreview';
 
 interface EvidenceVaultViewProps {
   items: EvidenceItemRecord[];
@@ -42,6 +43,14 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   claimRef,
 }) => {
   const insurerData = useDataMode() === 'insurer';
+  // 22 Dec walkthrough (P0 #9): fictional funeral-claim documents for the SYN-CLM sample claims,
+  // listed outside the sealed custody ledger so the integrity check above keeps counting only the
+  // documents actually stored in this organisation's chain.
+  const preview = useDemoPreview();
+  const previewDocs = React.useMemo(
+    () => (preview ? previewDocuments(allowedClaimRefs) : []).filter((doc) => !claimRef || doc.claim_ref === claimRef),
+    [preview, allowedClaimRefs, claimRef],
+  );
   const showTestTools = import.meta.env.DEV && new URLSearchParams(window.location.search).get('devTools') === '1';
   const sourceItems = React.useMemo(
     () => insurerData ? items.filter((item) => !isSimulatedSource(item.source_adapter)) : items,
@@ -568,6 +577,35 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
           </div>
         </div>
       </div>
+
+      {previewDocs.length > 0 && (
+        <section className="rounded-md bg-[#131C31] border border-slate-800 p-4 space-y-3" data-testid="vault-preview-docs" aria-label="Fictional documents for the Demo Preview">
+          <p className="text-center text-xs font-bold tracking-widest text-emerald-300 border border-dashed border-emerald-600/60 rounded px-2 py-1 m-0" role="note">{SYNTHETIC_WATERMARK}</p>
+          <div>
+            <h2 className="font-display text-base font-semibold text-white">Fictional documents on the SYN-CLM sample claims ({previewDocs.length})</h2>
+            <p className="text-xs text-slate-400 mt-1">The pack a fictional TR4716 funeral claim carries: claim form, Home Affairs forms, death certificate, ID copies, a bank statement under three months old and a SAPS report. They are listed here for the walkthrough only. They are not in the sealed custody ledger above, the integrity check does not cover them, and their hashes are fictional too. Source checks (Home Affairs, bank, SAPS) are not connected.</p>
+          </div>
+          <div className="divide-y divide-slate-800/80">
+            {previewDocs.map((doc) => (
+              <div key={doc.doc_id} className="p-3 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-mono font-semibold text-white">{doc.doc_id}</span>
+                  <span className="text-slate-600">·</span>
+                  <span className="font-mono text-emerald-300">{doc.claim_ref}</span>
+                  <span className="px-2 py-0.5 rounded border border-slate-600 bg-slate-800 text-slate-300 text-[13px] font-medium">Fictional sample · not verified</span>
+                </div>
+                <div className="text-sm font-semibold text-slate-100">{doc.title}</div>
+                <p className="text-xs text-slate-300 leading-relaxed">{doc.kind} · {doc.pages} page{doc.pages === 1 ? '' : 's'} · received {doc.received}. {doc.note}</p>
+                <details className="rounded bg-slate-900 p-3 text-sm">
+                  <summary className="cursor-pointer">Document source and history</summary>
+                  <dl className="mt-3 space-y-2"><div><dt className="font-semibold">Uploaded by</dt><dd>Fictional uploader (Demo Preview) at {doc.received}</dd></div><div><dt className="font-semibold">Access authority recorded</dt><dd>Synthetic demonstration only</dd></div></dl>
+                  <details className="mt-3"><summary className="cursor-pointer">Technical integrity proof</summary><dl className="mt-2 space-y-2"><div><dt className="font-semibold">Content-summary SHA-256 (fictional)</dt><dd className="break-all">{fakeHash(doc.doc_id + doc.title)}</dd></div><div><dt className="font-semibold">Chain SHA-256 (fictional)</dt><dd className="break-all">{fakeHash('chain' + doc.doc_id)}</dd></div></dl></details>
+                </details>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 };

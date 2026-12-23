@@ -42,6 +42,7 @@ const outputs: Record<string, (store: NahaShieldStore) => Promise<unknown>> = {
   revokeStakeholderDigitalSignature: async s => { await s.applyStakeholderDigitalSignature(signatureInput(s)); return s.revokeStakeholderDigitalSignature({ ...actor, entry_id: s.getSnapshot().ledger_entries[0].entry_id, target_role: 'head_of_forensics' }); },
   addRecoveryCase: s => s.addRecoveryCase({ ...s.getSnapshot().recovery_cases[0], case_id: 'SYN-NEW-CASE' }, actor.actor_role, actor.actor_id),
   recordDecision: s => s.recordDecision({ target_type: 'claim_deferment', target_ref: s.getSnapshot().claims_preview[0].claim_id, selected_action: 'Synthetic review', reviewer_id: 'synthetic', reviewer_role: actor.actor_role, objective_reasons: ['Synthetic source review'] }),
+  removeClaims: s => s.removeClaims([s.getSnapshot().claims_preview[0].claim_id], 'synthetic', actor.actor_role),
   appendEvidence: s => s.appendEvidence(evidenceInput()),
   simulateTamperAttack: s => s.simulateTamperAttack(actor.actor_role, actor.actor_id),
   restoreValidChain: async s => { await s.simulateTamperAttack(actor.actor_role, actor.actor_id); return s.restoreValidChain(actor.actor_role, actor.actor_id); },
@@ -112,7 +113,7 @@ test('all command result returns have a detached graph boundary', () => {
     if (!ts.isReturnStatement(statement) || !statement.expression) continue;
     assert(ts.isCallExpression(statement.expression) && statement.expression.expression.getText(source) === 'cloneCommandData', method.name.getText(source)); count++;
   }
-  assert.equal(count, 18);
+  assert.equal(count, 20); // 18 + removeClaims' two returns (19 Dec, guarded hand-added claim removal)
 });
 
 test('noncloneable input is rejected before mutation/IO by every object-input command, without latching', () => isolated(async (store, file) => {

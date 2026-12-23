@@ -70,10 +70,14 @@ export const CANONICAL_COLUMNS = [
   'death_province',
   // Rule m (same parlour invoice on more than one claim). Phase 2 F-18.
   'parlour_invoice_ref',
+  // Prior-insurer continuity: end date of the previous policy and its verification,
+  // used by the waiting-period continuity waiver (leakageEngine rule 5a).
+  'prior_policy_end_date',
+  'continuity_verified',
 ] as const;
 
 /** Optional date columns, read with the same day-first rules as the claim date. */
-export const EXTRA_DATE_COLUMNS = ['insured_birth_date', 'last_premium_date', 'reinstatement_date', 'death_registered_date', 'received_at'] as const;
+export const EXTRA_DATE_COLUMNS = ['insured_birth_date', 'last_premium_date', 'reinstatement_date', 'death_registered_date', 'received_at', 'prior_policy_end_date'] as const;
 
 export type CanonicalColumn = (typeof CANONICAL_COLUMNS)[number];
 
@@ -197,6 +201,8 @@ const ALIASES: Record<CanonicalColumn, string[]> = {
   language: ['language', 'preferredlanguage', 'homelanguage', 'claimantlanguage'],
   received_at: ['receivedat', 'datereceived', 'receiveddate', 'documentscomplete', 'documentscompletedate', 'datedocumentscomplete', 'lodgeddate', 'datelodged'],
   product: ['product', 'producttype', 'claimtype', 'policytype', 'producttype', 'benefittype', 'coverttype', 'covertype', 'cover', 'line', 'lineofbusiness'],
+  prior_policy_end_date: ['priorpolicyend', 'priorpolicyenddate', 'prevpolicyend', 'previouspolicyend', 'priorcoverend', 'previouscoverend', 'priorinsurerenddate'],
+  continuity_verified: ['continuity', 'continuityverified', 'continuitycheck', 'continuityconfirmed', 'priorinsurerverified', 'continuityverification'],
 };
 
 const normaliseHeader = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, '');

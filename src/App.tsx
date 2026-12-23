@@ -370,6 +370,7 @@ export default function App() {
       onAcknowledgeAlert={handleAcknowledgeAlert}
       onInspectHeatmap={handleInspectHeatmap}
       onOpenReadout={handleOpenReadout}
+      needsOkCount={(data.claims_preview ?? []).length}
     >
       {v2Screen(ui, route, search, data, navigate) ?? v2WithLead(ui, route, search, data, navigate, activeRole, () => loadState(activeRole), (<>
       {route === '/not-found' && (

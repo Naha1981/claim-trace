@@ -1,0 +1,94 @@
+{
+ "schema_version": 1,
+ "kind": "claims_file_import_benchmark",
+ "recorded_at": "2026-12-22T15:53:49.389Z",
+ "base": "http://127.0.0.1:3320",
+ "store": "synthetic JSON store (no PostgreSQL in this sandbox; Render runs PostgreSQL separately from app RSS)",
+ "server": {
+  "pid": 81396,
+  "rss_source": "/proc/<pid>/status VmRSS"
+ },
+ "render_plan_limit_mb": 512,
+ "results": [
+  {
+   "rows_requested": 2000,
+   "rows_uploaded": 2000,
+   "ok": true,
+   "files": 1,
+   "file_latency_ms": {
+    "p50": 239,
+    "p95": 239,
+    "max": 239,
+    "per_file": [
+     239
+    ]
+   },
+   "wall_ms": 247,
+   "rows_per_second": 8102,
+   "server_rss_kb": {
+    "before": 211608,
+    "peak": 226428,
+    "after": 226428
+   },
+   "render_plan_limit_mb": 512
+  },
+  {
+   "rows_requested": 10000,
+   "rows_uploaded": 10000,
+   "ok": true,
+   "files": 5,
+   "file_latency_ms": {
+    "p50": 307,
+    "p95": 513,
+    "max": 513,
+    "per_file": [
+     145,
+     232,
+     307,
+     395,
+     513
+    ]
+   },
+   "wall_ms": 1634,
+   "rows_per_second": 6121,
+   "server_rss_kb": {
+    "before": 226428,
+    "peak": 284144,
+    "after": 275240
+   },
+   "render_plan_limit_mb": 512
+  },
+  {
+   "rows_requested": 20000,
+   "rows_uploaded": 20000,
+   "ok": true,
+   "files": 10,
+   "file_latency_ms": {
+    "p50": 525,
+    "p95": 895,
+    "max": 895,
+    "per_file": [
+     244,
+     201,
+     215,
+     164,
+     205,
+     607,
+     525,
+     634,
+     785,
+     895
+    ]
+   },
+   "wall_ms": 4552,
+   "rows_per_second": 4394,
+   "server_rss_kb": {
+    "before": 275240,
+    "peak": 310576,
+    "after": 310576
+   },
+   "render_plan_limit_mb": 512
+  }
+ ],
+ "notes": "Each file is the product intake route with the 2,000-row per-file app limit; latency is per file upload+ingest."
+}

@@ -13,6 +13,8 @@ import { actOnReview, auditUi, recheck, recordPayment } from './api';
 import { DossierView } from './DossierPrint';
 import { useV2OrgName } from './orgStore';
 import { storedAuth } from '../../lib/auth/clientAuth';
+import { DEMO_PREVIEW_ROLE_LABEL, useDemoPreview } from '../../lib/demoPreview';
+import { ParlourControl, PreviewWorkspaceExtras } from './PreviewKit';
 import {
   HONEST_LABEL, MANUAL_CHECK_LABEL, ROUTE_WORDS, SOURCE_WORD, buildSections, draftRequest, firstSection, leadCheck, missingItems, rand, stateOfCheck,
   type ManualRecordView, type ManualVerificationRecord, type SectionId, type SectionView,
@@ -35,6 +37,8 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo }: { claimR
   const [pdfNote, setPdfNote] = React.useState('');
   const routing = useClaimRouting();
   const orgName = useV2OrgName();
+  // 22 Dec walkthrough: the signed-out sample preview shows the full fictional workspace.
+  const preview = useDemoPreview();
   const load = React.useCallback(() => {
     if (!claimRef) return;
     setError('');
@@ -65,9 +69,16 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo }: { claimR
     try { await audited('download_pdf'); setView('dossier'); window.scrollTo?.(0, 0); }
     catch { setPdfNote('The dossier could not be recorded in the audit trail, so it was not opened. Try again.'); }
   };
+  // Print A4: the same audited dossier, with the print window opened straight away.
+  const printA4 = async () => {
+    setPdfNote('');
+    try { await audited('print'); setView('dossier'); window.setTimeout(() => { try { window.print(); } catch { /* the dossier stays on screen */ } }, 600); }
+    catch { setPdfNote('The print could not be recorded in the audit trail, so it was not started. Try again.'); }
+  };
+  const extras = preview ? <PreviewWorkspaceExtras d={d} onPdf={() => void pdf()} onPrint={() => void printA4()} onNavigate={onNavigate} /> : null;
   if (view === 'dossier') {
     const who = storedAuth();
-    return <DossierView d={d} meta={{ orgName: orgName ?? (sample ? 'Sample insurer' : 'Your organisation'), preparedBy: who?.name || who?.email || 'Sample visitor (not signed in)', preparedRole: who?.role ?? '', generatedAt: new Date().toISOString(), sample }}
+    return <DossierView d={d} meta={{ orgName: orgName ?? (sample ? 'Sample insurer' : 'Your organisation'), preparedBy: who?.name || who?.email || (preview ? DEMO_PREVIEW_ROLE_LABEL : 'Sample visitor (not signed in)'), preparedRole: who?.role ?? '', generatedAt: new Date().toISOString(), sample }}
       onBack={() => setView('report')} onPrint={() => audited('print')} />;
   }
 
@@ -81,12 +92,13 @@ export function WorkspaceScreen({ claimRef, claims, onNavigate, demo }: { claimR
     </section>
   );
 
-  if (light === 'green' && view === 'report') return <div className="v2-page">{<BackLink onNavigate={onNavigate} />}{banner}<GreenReport d={d} onPdf={pdf} onSections={() => setView('sections')} /></div>;
-  if (light === 'not_assessed' && view === 'report') return <div className="v2-page"><BackLink onNavigate={onNavigate} />{banner}<NotAssessed d={d} claimRef={claimRef} onChanged={load} onSections={() => setView('sections')} /></div>;
+  if (light === 'green' && view === 'report') return <div className="v2-page">{<BackLink onNavigate={onNavigate} />}{banner}{extras}<GreenReport d={d} onPdf={pdf} onSections={() => setView('sections')} /></div>;
+  if (light === 'not_assessed' && view === 'report') return <div className="v2-page"><BackLink onNavigate={onNavigate} />{banner}{extras}<NotAssessed d={d} claimRef={claimRef} onChanged={load} onSections={() => setView('sections')} /></div>;
   return (
     <div className="v2-page v2-workspace">
       <BackLink onNavigate={onNavigate} label={light === 'green' || light === 'not_assessed' ? 'Back to the summary' : 'Back to Daily Triage'} {...(light === 'green' || light === 'not_assessed' ? { href: `/case-workspace?claim=${encodeURIComponent(claimRef)}` } : {})} />
       {banner}
+      {extras}
       <Sections d={d} claimRef={claimRef} perms={perms} onChanged={load} onNavigate={onNavigate} />
     </div>
   );
@@ -397,6 +409,7 @@ function GreenReport({ d, onPdf, onSections }: { d: Dossier; onPdf: () => void; 
           <p>{parlour.detail} Exemption on file: {parlour.exemption_applied}. No doctor, document or registration flag was raised on this claim.</p>
         </section>
       )}
+      {!(parlour && !flagged) && <ParlourControl d={d} />}
       <h2 className="v2-h2">Checks that passed</h2>
       {passed.length + manual.length === 0 ? <p className="v2-muted">No check passed on a real record. Every result is shown in the 16 sections.</p> : (
         <ul className="v2-pass-grid">

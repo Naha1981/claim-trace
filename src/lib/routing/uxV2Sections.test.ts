@@ -10,8 +10,9 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { AuditLogRecord, ClaimAgentProposalRecord, ClaimAgentRunRecord, ConsentPolicyInput, LedgerEntryInput, RecoveryCaseInput } from '../engine/types';
 import { aiModel, auditActionRows, auditFamily, auditModel, auditWords, consentModel, recoveriesModel, savingsModel, zar } from '../../components/v2/sectionModel';
-import { AiWorkforceLead, AuditLead, ConsentLead, RecoveriesLead, SavingsLead } from '../../components/v2/SectionScreens';
-import { demoLiteralsIn } from '../../components/v2/model';
+import { AiWorkforceLead, AttributionPanel, AuditLead, ConsentLead, RecoveriesLead, SavingsLead } from '../../components/v2/SectionScreens';
+import { DEMO_ONLY_LITERALS, demoLiteralsIn } from '../../components/v2/model';
+import { SYNTHETIC_LEDGER_ENTRIES } from '../../../db/seeds/syntheticData';
 import { applyTheme, readTheme } from '../../components/v2/theme';
 import { V2_NAV } from '../../components/v2/nav';
 
@@ -54,6 +55,31 @@ test('an empty organisation shows zeros and plain empty states on every section 
   assert.deepEqual(demoLiteralsIn(html), []);
   assert.doesNotMatch(html, /Synthetic Preview/, 'the sample label is only for demo workspaces');
   assert.doesNotMatch(html, /NaN|undefined/);
+});
+
+test('insurer-mode Savings and Attribution screens never show the demo book figures (A 689 000, B 100 750, C 185 000, fee 118 463)', () => {
+  // P2-4: the app feeds these screens from /api/state's ledger_entries (App.tsx);
+  // in insurer mode that list is the insurer's own — empty until it imports one —
+  // and the demo preview gate is off, so an empty organisation must render zeros
+  // with none of the locked demo figures anywhere in the markup.
+  const html = [
+    renderToStaticMarkup(React.createElement(SavingsLead, { cases: [], entries: [], demo: false, onNavigate: go })),
+    renderToStaticMarkup(React.createElement(AttributionPanel, { entries: [], net: 0 })),
+  ].join('\n');
+  for (const figure of ['R 689 000', 'R 100 750', 'R 185 000', 'R 118 463']) {
+    assert.ok((DEMO_ONLY_LITERALS as readonly string[]).includes(figure), `${figure} must be in the demo-literal guard list`);
+    assert.ok(!html.includes(figure), `the insurer screen must never print the demo figure ${figure}`);
+  }
+  assert.deepEqual(demoLiteralsIn(html), []);
+  assert.match(html, /R 0/, 'an empty organisation sees zeros, not a sample total');
+
+  // Calibration: the guard does fire when the synthetic book reaches these
+  // screens, so any future wiring regression is caught by a render assertion.
+  const leaked = renderToStaticMarkup(React.createElement(AttributionPanel, { entries: SYNTHETIC_LEDGER_ENTRIES, net: 0 }));
+  const found = demoLiteralsIn(leaked);
+  for (const figure of ['R 689 000', 'R 100 750', 'R 185 000', 'R 118 463']) {
+    assert.ok(found.includes(figure), `the guard must detect ${figure} in the demo book`);
+  }
 });
 
 test('the sample label appears only when the workspace is the demo', () => {

@@ -25,7 +25,7 @@ const DOCS: Record<string, Omit<PortalDocument, 'required'>> = {
   death_certificate: { id: 'death_certificate', label: 'Death certificate', hint: 'From Home Affairs. A clear photo of the whole page.' },
   bi1663: { id: 'bi1663', label: 'Death notification (BI-1663)', hint: 'Filled in by the doctor, clinic or hospital.' },
   bi1663_stillbirth: { id: 'bi1663_stillbirth', label: 'Stillbirth notification (BI-1663)', hint: 'The stillbirth part, filled in by the doctor, nurse or midwife.' },
-  dha1680: { id: 'dha1680', label: 'DHA-1680 form', hint: 'Only if one was issued.' },
+  dha1680: { id: 'dha1680', label: 'DHA-1680 form', hint: 'When no medical practitioner certified the death (for example a home death); only if one was issued.' },
   deceased_id: { id: 'deceased_id', label: 'ID of the person who died', hint: 'Green ID book or smart ID card, both sides.' },
   mother_id: { id: 'mother_id', label: 'Mother’s ID', hint: 'Green ID book or smart ID card, both sides.' },
   claimant_id: { id: 'claimant_id', label: 'Your ID', hint: 'Green ID book or smart ID card, both sides.' },

@@ -29,7 +29,9 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: 'PORT=3100 CLAIMTRACE_ASSISTANT_URL_TEN_DEMO=http://127.0.0.1:3312 CLAIMTRACE_ASSISTANT_SECRET_TEN_DEMO=synthetic-e2e-assistant-shared-value NAHASHIELD_SCHEDULER=off SLACK_RELAY_ALLOW_LOCAL_TEST=1 CLAIMTRACE_SAMPLE_MODEL_STUB=1 MAPS_ADAPTER=nominatim NOMINATIM_URL=http://127.0.0.1:3199 OVERPASS_URL=http://127.0.0.1:3199/api/interpreter PANORAMAX_URL=http://127.0.0.1:3199 npm run dev',
+      // Its own empty data folder (same pattern as the sign-in server below), so a
+      // locally running preview on the default store cannot block the e2e boot.
+      command: 'D=$(mktemp -d) && PORT=3100 NAHASHIELD_DATA_DIR=$D CLAIMTRACE_ASSISTANT_URL_TEN_DEMO=http://127.0.0.1:3312 CLAIMTRACE_ASSISTANT_SECRET_TEN_DEMO=synthetic-e2e-assistant-shared-value NAHASHIELD_SCHEDULER=off SLACK_RELAY_ALLOW_LOCAL_TEST=1 CLAIMTRACE_SAMPLE_MODEL_STUB=1 MAPS_ADAPTER=nominatim NOMINATIM_URL=http://127.0.0.1:3199 OVERPASS_URL=http://127.0.0.1:3199/api/interpreter PANORAMAX_URL=http://127.0.0.1:3199 npm run dev',
       url: 'http://127.0.0.1:3100',
       reuseExistingServer: false,
       timeout: 90_000,

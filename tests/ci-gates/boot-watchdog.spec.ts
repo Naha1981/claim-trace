@@ -135,7 +135,7 @@ test('the first failure checks health without cache and immediately refreshes a 
     fetch: async (url, init) => { requests.push({ url, cache: init.cache }); return { ok: true, json: async () => ({ build_id: 'CxSqUfzP' }) }; },
   });
   w.fire({ tagName: 'SCRIPT', src: '/assets/index-oldhash.js' });
-  await Promise.resolve(); await Promise.resolve();
+  await new Promise((resolve) => setImmediate(resolve)); // drain the full fetch → json → navigate microtask chain
   assert.deepEqual(requests, [{ url: '/api/health', cache: 'no-store' }]);
   assert.equal(w.navigations.length, 1);
   const target = new URL(w.navigations[0]);

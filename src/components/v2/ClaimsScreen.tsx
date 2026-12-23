@@ -8,6 +8,7 @@ import { RouteIcon } from './Status';
 import { ROUTE_ORDER, ROUTE_WORDS, rand } from './model';
 import { BackLink, V2Link } from './bits';
 import { auditUi, downloadText } from './api';
+import { CREATE_WORKSPACE_CTA, SYNTHETIC_WATERMARK, useDemoPreview, watermarkedCsv } from '../../lib/demoPreview';
 
 // Screens 03 (empty queue) and 06 (one list for all four routes). Rows, counts and totals are the
 // server's routing answer; the list only filters and sorts what the server sent.
@@ -83,14 +84,22 @@ function RouteList({ data, claims, route, filter, setFilter, onNavigate, status 
   const pill = (l: RouteLight | null, label: string) => (
     <V2Link key={l ?? 'all'} href={l ? `/claims?route=${l}` : '/claims'} onNavigate={onNavigate} className={`v2-pill is-${l ?? 'all'}${route === l ? ' is-on' : ''}`} aria-current={route === l ? 'page' : undefined}>{label}</V2Link>
   );
+  const preview = useDemoPreview();
   const exportCsv = async () => {
     setMsg('');
+    const head = ['no', 'claim_ref', 'policy_ref', 'insured', 'amount_zar', 'route', 'reason', 'payment', 'owner'];
+    const body = rows.map((r, i) => [i + 1, r.claim_ref, r.policy_ref, byClaim.get(r.claim_ref)?.deceased_alias ?? '', Math.round(r.amount_cents / 100), r.light, reasonOf(r), paymentOf(r), owners.get(r.claim_ref) ?? '']);
+    if (preview) {
+      // 22 Dec walkthrough: signed out means no audit trail, so the preview downloads a fictional
+      // watermarked CSV instead of a dead error, and points at sign-up for the real export.
+      downloadText(`SYNTHETIC-SAMPLE-${route ?? 'all'}-claims.csv`, watermarkedCsv(head, body), 'text/csv');
+      setMsg(`Downloaded a fictional CSV marked “${SYNTHETIC_WATERMARK}”. ${CREATE_WORKSPACE_CTA}`);
+      return;
+    }
     try {
       await auditUi('export_csv', { route: route ?? 'all', rows: rows.length });
       const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-      const head = 'no,claim_ref,policy_ref,insured,amount_zar,route,reason,payment,owner';
-      const body = rows.map((r, i) => [i + 1, r.claim_ref, r.policy_ref, byClaim.get(r.claim_ref)?.deceased_alias ?? '', Math.round(r.amount_cents / 100), r.light, reasonOf(r), paymentOf(r), owners.get(r.claim_ref) ?? ''].map(q).join(','));
-      downloadText(`claimtrace-${route ?? 'all'}-claims.csv`, [head, ...body].join('\n'));
+      downloadText(`claimtrace-${route ?? 'all'}-claims.csv`, [head.map(q).join(','), ...body.map((b) => b.map(q).join(','))].join('\n'));
       setMsg(`Downloaded ${rows.length} rows. The export is on the audit record. Each reason is a lead, not a finding.`);
     } catch (e) { setMsg(`Not exported: ${(e as Error).message}`); }
   };

@@ -203,6 +203,19 @@ const sourcePaid = (r: ClaimRow) => claimStatusKind(r.status || '') === 'paid';
 const ref = (r: ClaimRow, i: number) => r.claim_ref || `row-${i + 1}`;
 const householdOf = (r: ClaimRow) => norm(r.household || '') || `unknown-life-${norm(r.insured_id || r.claim_ref)}`;
 
+/** Prior-insurer continuity waiver (PPR continuity of cover): valid only when the
+ * file supplies the prior policy's end date, a verified continuity flag, and the
+ * gap between that end date and this policy's inception is 0-31 days. Missing or
+ * unverified fields never waive the waiting period. */
+export function continuityWaiverApplies(r: ClaimRow): boolean {
+  const priorEnd = Date.parse(String(r.prior_policy_end_date ?? '').trim());
+  const inception = Date.parse(String(r.policy_inception_date ?? '').trim());
+  if (!Number.isFinite(priorEnd) || !Number.isFinite(inception)) return false;
+  if (!/^(true|yes|y|1)$/i.test(String(r.continuity_verified ?? '').trim())) return false;
+  const gapDays = Math.round((inception - priorEnd) / 86_400_000);
+  return gapDays >= 0 && gapDays <= 31;
+}
+
 function sumPaid(rows: ClaimRow[]): number {
   return Math.round(rows.filter(sourcePaid).reduce((t, r) => t + parseAmount(r.amount_zar), 0) * 100) / 100;
 }
@@ -430,10 +443,13 @@ export function analyseRows(rows: ClaimRow[]) {
   // 5a. Natural death inside the waiting period. Only fires when the file has a
   // cause-of-death column that says natural; accidental death is covered from
   // the first premium and is never flagged here. Funeral cover only: a row
-  // whose product is plainly life cover is left out.
+  // whose product is plainly life cover is left out. A verified prior-insurer
+  // continuity waiver (prior policy ended within 31 days before this one
+  // started) auto-evaluates the waiting period away and is never flagged red.
   for (const r of rows) {
     const age = policyAge(r);
     if (age.band !== 'waiting' || deathCause(r.cause_of_death) !== 'natural' || !waitingRuleApplies(r.product)) continue;
+    if (continuityWaiverApplies(r)) continue;
     add('Natural death inside the waiting period', r.policy_ref || r.claim_ref, [r], `Natural death recorded ${age.days} days after the policy started, inside the first ${WAITING_PERIOD_MONTHS} months. In that window a funeral policy normally pays accidental death only, so either a waiver applies or a date or cause does not hold.`, 'A waiting-period waiver (for example cover continued from another insurer), a shorter waiting period on this product, a wrong inception date, or a cause of death captured wrongly.', 'Confirm the waiting period and any waiver on the policy schedule, the first premium date and premiums received, and the cause of death on the death notification and medical certificate.', true, paid(r));
   }
 

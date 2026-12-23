@@ -47,6 +47,7 @@ const CLEAN_APPLICATION: ApplicationFacts = {
   declared_monthly_income_cents: 1_200_000, evidence_monthly_income_cents: 1_150_000, sum_assured_cents: 3_000_000,
   declared_occupation_class: 'class_2_light_manual', evidence_occupation_class_at_application: 'class_2_light_manual',
   id_linked_to_other_names: 0, application_signature_matches_on_agent_book: 0,
+  policy_channel: 'individual_retail', employer_sections_g_h_present: null,
 };
 const CLEAN_PREMIUM: PremiumFacts = {
   agent_id: 'AGT-0141', receipted_premiums_cents: 4_200_000, insurer_received_premiums_cents: 4_200_000,
@@ -62,7 +63,7 @@ const CLEAN_IDENTITY: DeceasedIdentityFacts = {
 const CLEAN_UNNATURAL: UnnaturalDeathFacts = {
   manner_on_certificate: 'natural', policy_has_accidental_benefit: false, accidental_benefit_claimed: false, police_case_number: null,
   forensic_post_mortem_report: null, certifier_type: 'medical_practitioner', police_report_says_accident_or_violence: false,
-  policy_age_days: 2010, suicide_exclusion_days: 730, cover_increased_days_before_death: null,
+  policy_age_days: 2010, suicide_exclusion_days: 365, product_class: 'funeral', cover_increased_days_before_death: null,
 };
 const CLEAN_PAYMENT: PaymentSafetyFacts = {
   claim_lodged_at: '2026-09-06T09:00:00Z',
@@ -142,7 +143,7 @@ export const CATALOGUE_SCENARIOS: CatalogueScenario[] = [
     unnatural: {
       manner_on_certificate: 'natural', policy_has_accidental_benefit: true, accidental_benefit_claimed: true, police_case_number: null,
       forensic_post_mortem_report: null, certifier_type: 'medical_practitioner', police_report_says_accident_or_violence: true,
-      policy_age_days: 70, suicide_exclusion_days: 730, cover_increased_days_before_death: 21,
+      policy_age_days: 70, suicide_exclusion_days: 365, product_class: 'funeral', cover_increased_days_before_death: 21,
     },
     payment: CLEAN_PAYMENT, agent: CLEAN_AGENT,
     timeline: [

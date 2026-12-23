@@ -1477,8 +1477,13 @@ export class NahaShieldStore {
     this.assertUsable();
     const set = new Set(refs);
     const present = this.state.claims_preview.filter((c) => set.has(c.claim_id)).map((c) => c.claim_id);
-    if (!present.length) return 0;
+    if (!present.length) return cloneCommandData(0);
     if (this.pool) {
+      // P2-1 invariant: the pooled PostgreSQL path exists only for the 'original'
+      // workspace, whose rows are written under DEFAULT_ORG_ID. Every other
+      // workspace keeps pool === null and must never issue this DELETE; refuse
+      // loudly if that invariant is ever broken instead of touching org rows.
+      if (this.workspaceId !== 'original') throw Error('REMOVE_CLAIMS_PG_SCOPE_VIOLATION');
       const client = await this.pool.connect();
       try {
         await client.query('BEGIN');
@@ -1494,7 +1499,7 @@ export class NahaShieldStore {
     await this.persistLocal();
     if (removedBy && removedByRole) await this.logAudit({ actor_role: removedByRole as RoleId, actor_id: removedBy, action: 'CLAIM_REMOVED_BY_HAND', object_type: 'claim', object_id: present.join(','), details: { claims: present.length, refs: present, removed: removedRows } });
     else await this.logAudit({ actor_role: 'insurer_admin' as RoleId, actor_id: 'sample-book', action: 'SAMPLE_BOOK_REMOVED', object_type: 'claim', object_id: 'sample-book', details: { claims: present.length, refs: present } });
-    return present.length;
+    return cloneCommandData(present.length);
   }
 
   async addUploadedClaims(params: { claims: ClaimPreviewRecord[]; ledger: LedgerEntryInput[]; actor_role: string; actor_id: string; file_name: string }): Promise<void> {

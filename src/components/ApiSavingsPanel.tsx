@@ -1,5 +1,5 @@
 import React from 'react';
-import { authHeader } from '../lib/auth/clientAuth';
+import { authHeader, storedAuth } from '../lib/auth/clientAuth';
 import { summariseApiSavings, randsFromCents, type ApiSavingsItem, type ApiSavingsSummary } from '../lib/savings/apiSavingsSummary';
 
 /** F-20: savings Finance confirmed through the claims system, shown with their own label. */
@@ -7,6 +7,9 @@ export function ApiSavingsPanel() {
   const [state, setState] = React.useState<{ s: ApiSavingsSummary | null; note: string }>({ s: null, note: 'Loading confirmed savings…' });
   React.useEffect(() => {
     let live = true;
+    // Signed-out Demo Preview (22 Dec walkthrough): never fire a request that can only answer 401 —
+    // say what is missing instead. Signed-in users still load their own confirmed savings.
+    if (!storedAuth()) { setState({ s: null, note: 'Sign in to see savings confirmed through the claims system.' }); return () => { live = false; }; }
     fetch('/api/v1/savings-ledger', { headers: { ...authHeader() } })
       .then(async (r) => {
         if (!live) return;
