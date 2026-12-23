@@ -7,12 +7,12 @@
   "overall_shipment_completion_percent": null,
   "percentage_note": "No accepted effort-weighted, current implementation assessment or per-insurer shipment acceptance ledger exists in these inputs. Never average overlapping gate counters or convert test/commit counts into product completion.",
   "demand_scope": {
-    "owner_reported_waiting_insurers": null,
+    "owner_reported_waiting_insurers": 10,
     "recorded_requirements_profiles": [
       "UMA",
       "Liberty"
     ],
-    "additional_insurers_without_profiles": null,
+    "additional_insurers_without_profiles": 8,
     "note": "A waiting count is owner-reported demand, not a signed contract, approved scope, installed plane or accepted delivery. No identities or shared deployment configurations are invented."
   },
   "counters": [
