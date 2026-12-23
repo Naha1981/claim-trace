@@ -5,7 +5,7 @@ import { syntheticSixMonthRows } from './syntheticSixMonth';
 
 export const CHUNK = 5000;
 export interface ChunkStat { n: number; rows: number; flagged: number; ms: number }
-export interface Candidate { claim_ref: string; cls: 'A' | 'B' | 'C'; amount_zar: number; tier: string; rules: string[]; why: string }
+export interface Candidate { claim_ref: string; cls: 'A' | 'B' | 'C'; amount_zar: number | null; tier: string; rules: string[]; why: string }
 export interface RetroResult {
   rows: number; chunks: ChunkStat[]; candidates: Candidate[];
   exposure: { A: number; B: number; C: number }; counts: { A: number; B: number; C: number };
@@ -35,7 +35,7 @@ export function runRetro(baseClaims = 12000, onChunk?: (c: ChunkStat) => void): 
   // Final pass over the whole file so repeats that cross chunk edges are still seen.
   const rev = buildSixMonthReview(rows as any, { synthetic: true });
   const candidates = rev.suspicious.map(classify);
-  const sum = (k: 'A' | 'B' | 'C') => candidates.filter(c => c.cls === k).reduce((s, c) => s + c.amount_zar, 0);
+  const sum = (k: 'A' | 'B' | 'C') => candidates.filter(c => c.cls === k).reduce((s, c) => s + (c.amount_zar ?? 0), 0);
   const cnt = (k: 'A' | 'B' | 'C') => candidates.filter(c => c.cls === k).length;
   const flaggedRefs = new Set(rev.suspicious.map(s => s.claim_ref));
   const plantedFound = truth.all_planted_refs.filter(r => flaggedRefs.has(r)).length;

@@ -38,7 +38,7 @@ export function frontPageHtml(review: SixMonthReview, fileName: string, generate
   const o = review.overview;
   const reds = claimsByLight(review, 'red');
   const ambers = claimsByLight(review, 'amber');
-  const row = (s: SuspiciousClaim) => `<tr><td>${esc(s.claim_ref)}</td><td>${esc(s.claim_date)}</td><td class="n">${zar(s.amount_zar)}</td><td>${esc(s.rules.join('; '))}</td><td>${esc(s.recommended_next_step)}</td></tr>`;
+  const row = (s: SuspiciousClaim) => `<tr><td>${esc(s.claim_ref)}</td><td>${esc(s.claim_date)}</td><td class="n">${s.amount_zar === null ? 'Unknown' : zar(s.amount_zar)}</td><td>${esc(s.rules.join('; '))}</td><td>${esc(s.recommended_next_step)}</td></tr>`;
   const tile = (light: Light) => `<div class="tile ${light}"><div class="k">${esc(t.labels[light])}</div><div class="v">${t[light].claims.toLocaleString('en-ZA')} claims</div><div class="s">${zar(t[light].value_zar)} claim value</div><p>${esc(t.meaning[light])}</p></div>`;
   return `<!doctype html><html lang="en-ZA"><head><meta charset="utf-8"><title>ClaimTrace front page: ${esc(fileName)}</title>
 <style>

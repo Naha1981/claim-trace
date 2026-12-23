@@ -106,12 +106,12 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
  const ledger=React.useMemo(()=>replayLedger(decided,decisions,events),[decided,decisions,events]);
  const r=React.useMemo(()=>applyLedger(decided,ledger),[decided,ledger]);
  const o=r.overview;
- const rec=React.useMemo(()=>reconcileSource(o.claims_received,o.total_claim_value_zar,{declared_rows:declRows.trim()===''?undefined:Number(declRows),declared_total_zar:declTotal.trim()===''?undefined:Number(declTotal.replace(/[R\s,]/g,''))}),[o.claims_received,o.total_claim_value_zar,declRows,declTotal]);
+ const rec=React.useMemo(()=>reconcileSource(o.claims_received,o.total_claim_value_zar,{declared_rows:declRows.trim()===''?undefined:Number(declRows),declared_total_zar:declTotal.trim()===''?undefined:Number(declTotal.replace(/[R\s,]/g,''))},o.amount_unknown_rows),[o.claims_received,o.total_claim_value_zar,o.amount_unknown_rows,declRows,declTotal]);
  const list=r.suspicious.filter(s=>tier==='all'||(tier==='amber'?s.risk_tier!=='High':s.risk_tier===tier));
  const shown=showAll?list:list.slice(0,25);
  const maxMonth=Math.max(1,...o.months.map(m=>m.claims));
  const f=r.financial;
- const paidFlaggedValue=Math.round(r.suspicious.filter(x=>x.status==='paid').reduce((a,x)=>a+x.amount_zar,0)*100)/100;
+ const paidFlaggedValue=Math.round(r.suspicious.filter(x=>x.status==='paid').reduce((a,x)=>a+(x.amount_zar??0),0)*100)/100;
  return <section className="network-box sm-review" id="six-month-review" aria-label="Six-month claims review">
   <header><span className="network-kicker">SIX-MONTH CLAIMS REVIEW</span>
    <h3>What happened in the last {o.months_covered??'?'} months of claims</h3>
@@ -124,12 +124,13 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
   <div className="sm-cards">
    <span><b>{fmtDate(o.period_start)} to {fmtDate(o.period_end)}</b><small>Period in file</small></span>
    <span><b>{o.claims_received.toLocaleString('en-ZA')}</b><small>Claims received</small></span>
-   <span><b>{formatZar(o.total_claim_value_zar)}</b><small>Total claim value</small></span>
+   <span><b>{formatZar(o.total_claim_value_zar)}</b><small>Known amount total</small></span>
    <span><b>{o.paid.count.toLocaleString('en-ZA')} · {formatZar(o.paid.value_zar)}</b><small>Paid</small></span>
    <span><b>{o.rejected.count.toLocaleString('en-ZA')} · {formatZar(o.rejected.value_zar)}</b><small>Rejected</small></span>
    <span><b>{o.unknown ? `${o.unknown.count.toLocaleString('en-ZA')} · ${formatZar(o.unknown.value_zar)}` : 'Not recorded in this review'}</b><small>Unknown payment status · not paid or pending</small></span>
    <span><b>{o.pending.count.toLocaleString('en-ZA')} · {formatZar(o.pending.value_zar)}</b><small>Pending</small></span>
   </div>
+  {o.amount_unknown_rows>0&&<p role="status" className="sm-bad">{o.amount_unknown_rows.toLocaleString('en-ZA')} rows have no readable amount. Values shown are partial totals from readable amounts only; the source total cannot be confirmed.</p>}
   {o.products?<table className="sm-table"><caption>Life and funeral</caption><thead><tr><th>Product</th><th>Claims</th><th>Value</th><th>Paid</th><th>Flagged</th></tr></thead><tbody>{o.products.map(p=><tr key={p.product}><td>{p.product}</td><td>{p.claims}</td><td>{formatZar(p.value_zar)}</td><td>{p.paid}</td><td>{p.flagged}</td></tr>)}</tbody></table>:<p className="network-muted">No product column in this file, so life and funeral are not split.</p>}
   <table className="sm-table"><caption>By month</caption><thead><tr><th>Month</th><th>Claims</th><th>Value</th><th>Flagged</th></tr></thead><tbody>{o.months.map(m=><tr key={m.month}><td>{m.month}</td><td><span className="sm-bar" style={{width:`${Math.round(m.claims/maxMonth*100)}%`}}/>{m.claims}</td><td>{formatZar(m.value_zar)}</td><td>{m.flagged}</td></tr>)}</tbody></table>
   <ul className="sm-facts">
@@ -138,7 +139,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
   </ul>
   <div className="sm-recon"><h5>Check against the insurer system</h5>
    <div className="network-controls"><label>Rows in source<input aria-label="Rows in source system" inputMode="numeric" value={declRows} onChange={e=>setDeclRows(e.target.value)} placeholder="e.g. 2000"/></label><label>Total in source (R)<input aria-label="Total in source system" inputMode="decimal" value={declTotal} onChange={e=>setDeclTotal(e.target.value)} placeholder="e.g. 61250000"/></label></div>
-   <p role="status" className={rec.status==='differs'?'sm-bad':rec.status==='matches'?'sm-ok':'network-muted'}>{rec.note}{rec.rows_difference!=null&&rec.rows_difference!==0?` Rows differ by ${rec.rows_difference}.`:''}{rec.total_difference_zar!=null&&Math.abs(rec.total_difference_zar)>=0.005?` Total differs by ${formatZar(rec.total_difference_zar)}.`:''}</p></div>
+   <p role="status" className={rec.status==='differs'||rec.status==='incomplete'?'sm-bad':rec.status==='matches'?'sm-ok':'network-muted'}>{rec.note}{rec.rows_difference!=null&&rec.rows_difference!==0?` Rows differ by ${rec.rows_difference}.`:''}{rec.total_difference_zar!=null&&Math.abs(rec.total_difference_zar)>=0.005?` Known total differs by ${formatZar(rec.total_difference_zar)}.`:''}</p></div>
   {o.import_exceptions.length>0&&<details className="network-info"><summary>Import exceptions ({o.import_exceptions.length})</summary><ul>{o.import_exceptions.map(w=><li key={w}>{w}</li>)}</ul></details>}
 
   {Boolean(o.payment_status_conflicts)&&<p role="status">{o.payment_status_conflicts} exact claim references have contradictory payment statuses. Source totals retain all rows, but no paid/pending financial position or prevention/recovery eligibility is inferred for these conflicts. Reconcile original transaction history first.</p>}
@@ -150,7 +151,7 @@ function FileScopedReviewPanel({review,fileName,findingsCount}:ReviewPanelProps)
   {findingsCount!=null&&<p className="network-muted" data-testid="findings-note">Why {findingsCount} findings but {r.suspicious_summary.claims} flagged claims: this review counts distinct claims, and adds rules the Findings list further down does not use (shared payout account, shared beneficiary, early claims, cover over other lives, provider share). One claim can carry several findings, and one finding can involve several claims.</p>}
   <ul className="sm-list">{shown.map(s=><li key={s.claim_ref} className="sm-item">
    <button type="button" aria-expanded={open===s.claim_ref} aria-label={`Claim ${s.claim_ref}, ${s.risk_tier} risk`} onClick={()=>setOpen(open===s.claim_ref?'':s.claim_ref)}>
-    <span className={tierClass(s.risk_tier)}>{s.risk_tier==='High'?'Red':'Amber'} · {s.risk_tier}</span> <strong>{s.claim_ref}</strong> · {s.product} · {formatZar(s.amount_zar)} · {s.status} · {s.rules.length} rule{s.rules.length===1?'':'s'} <span className={s.review_status==='Decided'?'sm-ok':'network-muted'}>· {s.review_status}</span>
+    <span className={tierClass(s.risk_tier)}>{s.risk_tier==='High'?'Red':'Amber'} · {s.risk_tier}</span> <strong>{s.claim_ref}</strong> · {s.product} · {s.amount_zar===null?'Amount unknown':formatZar(s.amount_zar)} · {s.status} · {s.rules.length} rule{s.rules.length===1?'':'s'} <span className={s.review_status==='Decided'?'sm-ok':'network-muted'}>· {s.review_status}</span>
    </button>
    {open===s.claim_ref&&<div className="sm-detail">
     {s.payment_status_conflict&&<p role="status"><strong>Payment status conflict:</strong> {s.source_status_kinds?.join(', ')}. No status transition is inferred from row order; reconcile source transactions before any action.</p>}

@@ -135,10 +135,11 @@ export function workspaceIsolation(original: NahaShieldStore, opts: { workspaceD
     const id = wsIdFor(tenantId);
     const live = stores.get(id);
     if (live) return (await live.store).getSnapshot().claims_preview.length;
-    if (workspaceDb) { try { return await workspaceDb.claimsCount(id); } catch { return 0; } }
+    if (workspaceDb) return workspaceDb.claimsCount(id);
     const file = path.join(dir, 'workspaces', id + '.json');
     if (!fs.existsSync(file)) return 0;
-    try { const j = JSON.parse(fs.readFileSync(file, 'utf8')); return Array.isArray(j.claims_preview) ? j.claims_preview.length : 0; } catch { return 0; }
+    const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return Array.isArray(j.claims_preview) ? j.claims_preview.length : 0;
   };
   return { middleware, store: proxy, current: () => context.getStore()?.id || 'original', claimsLoaded, workspaceIdFor: wsIdFor, runAsTenant };
 }

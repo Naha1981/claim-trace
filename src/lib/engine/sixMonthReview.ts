@@ -1,4 +1,5 @@
-import { analyseRows, claimStatusKind, claimPaymentStatusIndex, parseAmount, type ClaimRow, type Finding, type PaymentStatusKind } from './leakageEngine';
+import { analyseRows, claimStatusKind, claimPaymentStatusIndex, type ClaimRow, type Finding, type PaymentStatusKind } from './leakageEngine';
+import { moneyOrNull } from './claimDataChecks';
 import { addSaBusinessDays } from './timers';
 import type { IngestReport } from './claimsFileIngest';
 import { round2 } from './num';
@@ -57,7 +58,7 @@ export type SuspiciousClaim = {
   status: PaymentStatusKind;
   payment_status_conflict?: boolean;
   source_status_kinds?: PaymentStatusKind[];
-  amount_zar: number;
+  amount_zar: number | null;
   claim_date: string;
   rules: string[];
   finding_ids: string[];
@@ -114,7 +115,7 @@ export type SourceCheck = {
 };
 
 export type Reconciliation = {
-  status: 'no_source_totals' | 'matches' | 'differs';
+  status: 'no_source_totals' | 'matches' | 'differs' | 'incomplete';
   rows_in_file: number;
   total_in_file_zar: number;
   declared_rows: number | null;
@@ -133,6 +134,7 @@ export type SixMonthReview = {
     claims_received: number;
     rows_read: number | null;
     total_claim_value_zar: number;
+    amount_unknown_rows: number;
     paid: { count: number; value_zar: number };
     rejected: { count: number; value_zar: number };
     pending: { count: number; value_zar: number };
@@ -190,20 +192,22 @@ function trafficTotals(rows: ClaimRow[], suspicious: SuspiciousClaim[], amountOf
   return { ...totals, meaning: LIGHT_MEANING, labels: LIGHT_LABEL };
 }
 
-export function reconcileSource(rowsInFile: number, totalInFile: number, declared: SourceCheck): Reconciliation {
+export function reconcileSource(rowsInFile: number, totalInFile: number, declared: SourceCheck, amountUnknownRows = 0): Reconciliation {
   const haveDeclared = declared.declared_rows != null || declared.declared_total_zar != null;
   const rowsDiff = declared.declared_rows != null ? rowsInFile - declared.declared_rows : null;
   const totalDiff = declared.declared_total_zar != null ? round2(totalInFile - declared.declared_total_zar) : null;
   const matches = (rowsDiff === null || rowsDiff === 0) && (totalDiff === null || Math.abs(totalDiff) < 0.005);
   return {
-    status: !haveDeclared ? 'no_source_totals' : matches ? 'matches' : 'differs',
+    status: amountUnknownRows > 0 ? 'incomplete' : !haveDeclared ? 'no_source_totals' : matches ? 'matches' : 'differs',
     rows_in_file: rowsInFile,
     total_in_file_zar: round2(totalInFile),
     declared_rows: declared.declared_rows ?? null,
     declared_total_zar: declared.declared_total_zar ?? null,
     rows_difference: rowsDiff,
     total_difference_zar: totalDiff,
-    note: !haveDeclared
+    note: amountUnknownRows > 0
+      ? `${amountUnknownRows} row${amountUnknownRows === 1 ? ' has' : 's have'} no readable amount. The total includes only readable amounts and cannot be confirmed.`
+      : !haveDeclared
       ? 'No source totals entered. Enter the row count and total from the insurer system to check this file against it.'
       : matches
         ? 'The file matches the totals you entered.'
@@ -226,10 +230,10 @@ export function applyDecisions(review: SixMonthReview, decisions: Decisions): Si
     if (s.decision) {
       const b = buckets.get(s.decision.outcome)!;
       b.claims++;
-      b.value_zar += s.amount_zar;
+      b.value_zar += s.amount_zar ?? 0;
     } else {
       awaitingClaims++;
-      awaitingValue += s.amount_zar;
+      awaitingValue += s.amount_zar ?? 0;
     }
   }
   const outcomes = [...buckets.entries()].map(([id, v]) => ({ id, label: OUTCOME_LABELS[id], claims: v.claims, value_zar: round2(v.value_zar) }));
@@ -294,7 +298,9 @@ export function buildSixMonthReview(
   const analysis = options.analysis ?? analyseRows(rows);
   const decisions = options.decisions ?? {};
   const ingest = options.ingest ?? null;
-  const amountOf = (r: ClaimRow) => parseAmount(r.amount_zar || '');
+  const amountValueOf = (r: ClaimRow) => moneyOrNull(r.amount_zar);
+  const amountOf = (r: ClaimRow) => amountValueOf(r) ?? 0;
+  const amountUnknownRows = rows.filter((r) => amountValueOf(r) === null).length;
   const kindOf = (r: ClaimRow) => claimStatusKind(r.status || '');
   const paymentStatuses = claimPaymentStatusIndex(rows);
   const conflictCount = [...paymentStatuses.values()].filter(s => s.conflict).length;
@@ -364,7 +370,7 @@ export function buildSixMonthReview(
     .sort((a, b) => a.month.localeCompare(b.month))
     .map((m) => ({ ...m, month: monthLabel(m.month), value_zar: round2(m.value_zar) }));
 
-  const reconciliation = reconcileSource(rows.length, totalValue, options.source ?? {});
+  const reconciliation = reconcileSource(rows.length, totalValue, options.source ?? {}, amountUnknownRows);
 
   // ---------- B. Suspicious claims ----------
   const rowByRef = new Map<string, ClaimRow[]>();
@@ -386,7 +392,8 @@ export function buildSixMonthReview(
     const paymentStatus = paymentStatuses.get(ref);
     // Supplied maximum, not a latest/verified payment. Status conflicts cannot
     // grant action eligibility or establish chronology from row order.
-    const amount = claimRows.reduce((max, row) => Math.max(max, amountOf(row)), 0);
+    const knownAmounts = claimRows.map(amountValueOf).filter((amount): amount is number => amount !== null);
+    const amount = knownAmounts.length ? round2(Math.max(...knownAmounts)) : null;
     suspicious.push({
       claim_ref: ref,
       policy_ref: first.policy_ref || '',
@@ -394,7 +401,7 @@ export function buildSixMonthReview(
       status: paymentStatus?.status ?? 'unknown',
       payment_status_conflict: paymentStatus?.conflict ?? false,
       source_status_kinds: paymentStatus?.source_status_kinds ?? [],
-      amount_zar: round2(amount),
+      amount_zar: amount,
       claim_date: first.claim_date || '',
       rules,
       finding_ids: findings.map((f) => f.id),
@@ -412,7 +419,7 @@ export function buildSixMonthReview(
       policy_age_band: age.label,
     });
   }
-  suspicious.sort((a, b) => b.risk_score - a.risk_score || b.amount_zar - a.amount_zar || a.claim_ref.localeCompare(b.claim_ref));
+  suspicious.sort((a, b) => b.risk_score - a.risk_score || (b.amount_zar ?? 0) - (a.amount_zar ?? 0) || a.claim_ref.localeCompare(b.claim_ref));
 
   const by_rule: Record<string, number> = {};
   for (const s of suspicious) for (const rule of s.rules) by_rule[rule] = (by_rule[rule] ?? 0) + 1;
@@ -426,10 +433,10 @@ export function buildSixMonthReview(
     if (s.decision) {
       const b = outcomeBuckets.get(s.decision.outcome)!;
       b.claims++;
-      b.value_zar += s.amount_zar;
+      b.value_zar += s.amount_zar ?? 0;
     } else {
       awaitingClaims++;
-      awaitingValue += s.amount_zar;
+      awaitingValue += s.amount_zar ?? 0;
     }
   }
   const outcomes = [...outcomeBuckets.entries()].map(([id, v]) => ({ id, label: OUTCOME_LABELS[id], claims: v.claims, value_zar: round2(v.value_zar) }));
@@ -575,6 +582,7 @@ export function buildSixMonthReview(
 
   const importExceptions: string[] = [];
   if (ingest) importExceptions.push(...ingest.warnings);
+  if (amountUnknownRows > 0) importExceptions.push(`${amountUnknownRows} row${amountUnknownRows === 1 ? ' has' : 's have'} no readable amount. Amount totals include only readable values; the source total cannot be confirmed.`);
   if (conflictCount) importExceptions.push(`${conflictCount} exact claim references have contradictory payment statuses. Source totals retain all rows; conflicts are excluded from inferred paid/pending financial positions until reconciled.`);
   if (bucket.unknown.count) importExceptions.push(`${bucket.unknown.count} records have unknown payment status; excluded from paid and pending financial positions. Verify original source and payment records.`);
   if (!hasProduct) importExceptions.push('No product column in this file, so life and funeral cannot be split.');
@@ -589,6 +597,7 @@ export function buildSixMonthReview(
       claims_received: rows.length,
       rows_read: ingest?.rows_read ?? null,
       total_claim_value_zar: round2(totalValue),
+      amount_unknown_rows: amountUnknownRows,
       paid: { count: bucket.paid.count, value_zar: round2(bucket.paid.value_zar) },
       rejected: { count: bucket.rejected.count, value_zar: round2(bucket.rejected.value_zar) },
       pending: { count: bucket.pending.count, value_zar: round2(bucket.pending.value_zar) },

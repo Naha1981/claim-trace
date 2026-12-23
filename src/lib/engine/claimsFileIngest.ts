@@ -400,7 +400,7 @@ export function ingestClaimRows(
     );
   }
   if (!mapping.matched.amount_zar) {
-    warnings.push('No amount column recognised; rands read as R0.');
+    warnings.push('No amount column recognised; amounts remain unknown, not zero.');
   }
   if (!mapping.matched.status) {
     warnings.push('No status column recognised; payment status remains unknown, not assumed paid or pending.');
@@ -478,7 +478,7 @@ export function ingestClaimRows(
     }
 
     if (!row.claim_ref) rowsMissingRef++;
-    if (mapping.matched.amount_zar && !row.amount_zar) rowsMissingAmount++;
+    if (!row.amount_zar) rowsMissingAmount++;
     if (mapping.matched.claim_date && !row.claim_date) rowsMissingDate++;
     rows.push(row);
   }
@@ -501,7 +501,7 @@ export function ingestClaimRows(
   const unknownStatuses = rows.filter(row => claimStatusKind(row.status) === 'unknown').length;
   if (unknownStatuses > 0) warnings.push(`${unknownStatuses} records have missing or unknown payment status; not assumed paid or pending. Original status values are retained.`);
   if (rowsMissingRef > 0) warnings.push(`${rowsWord(rowsMissingRef)} had no claim number. ${rowsMissingRef === 1 ? 'It is' : 'They are'} shown here as row-N but cannot be added to your queue.`);
-  if (rowsMissingAmount > 0) warnings.push(`${rowsWord(rowsMissingAmount)} had no amount; counted as R0.`);
+  if (rowsMissingAmount > 0) warnings.push(`${rowsWord(rowsMissingAmount)} had no readable amount; the amount remains unknown, not zero.`);
   if (rowsMissingDate > 0) warnings.push(`${rowsWord(rowsMissingDate)} had no readable claim date.`);
   if (amountsNotUnderstood > 0) warnings.push(`${amountsNotUnderstood} amount${amountsNotUnderstood === 1 ? '' : 's'} could not be read safely (for example "1.500"); left blank, not guessed. Check the original file.`);
   if (datesNotUnderstood > 0) warnings.push(`${datesNotUnderstood} date${datesNotUnderstood === 1 ? '' : 's'} not understood; skipped in date checks.`);

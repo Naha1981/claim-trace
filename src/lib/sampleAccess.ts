@@ -1,7 +1,6 @@
-// A visitor lands on the sign-in screen first. The sample workspace opens only through the
-// "Look around the sample workspace without signing in" link, which sets this flag for the
-// browser (and a cookie the server can see). Signing in, or tapping "Sign in" inside the
-// sample, clears it again.
+// The public landing is available to every visitor. This flag is set only when someone chooses
+// the sample workspace; it also sets a cookie the server can see. Signing in or leaving the
+// sample clears it again.
 const KEY = 'ct-look-around';
 const COOKIE_ON = 'ct_sample=1; path=/; max-age=86400; samesite=lax';
 const COOKIE_OFF = 'ct_sample=; path=/; max-age=0; samesite=lax';

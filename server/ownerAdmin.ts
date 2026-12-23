@@ -27,7 +27,11 @@ export function ownerAdminRoutes(claimsLoaded: (tenantId: string) => Promise<num
   r.get('/overview', async (_req, res) => {
     const orgs = identityOverview();
     const out = [];
-    for (const o of orgs) out.push({ ...o, claims_loaded: await claimsLoaded(o.tenant_id).catch(() => 0) });
+    try {
+      for (const o of orgs) out.push({ ...o, claims_loaded: await claimsLoaded(o.tenant_id) });
+    } catch {
+      return res.status(503).json({ error: 'Claim counts are temporarily unavailable. Try again shortly.' });
+    }
     res.json({
       generated_at: new Date().toISOString(),
       totals: { organisations: out.length, users: out.reduce((n, o) => n + o.users.length, 0), claims_loaded: out.reduce((n, o) => n + o.claims_loaded, 0) },
