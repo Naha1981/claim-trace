@@ -19,6 +19,23 @@ export function formatDate(value: string | Date | null | undefined): string {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 /** Date and time for people: "8 Dec 2026, 09:23". */
+/**
+ * One time zone for every event time (Step 2, F10): the moment the event happened, always
+ * rendered in Africa/Johannesburg (SAST) with date and time — never the viewer's browser
+ * zone, never a date-only truncation. Audit screens, decision logs, assessment history and
+ * review deadlines all use this; `formatDateTime` stays for plain data dates.
+ */
+export function formatEventWhen(value: string | Date | null | undefined): string {
+  if (value === null || value === undefined || value === '') return 'Never';
+  const t = value instanceof Date ? value.getTime() : Date.parse(value);
+  if (!Number.isFinite(t)) return 'Unknown date';
+  return new Date(t).toLocaleString('en-ZA', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Africa/Johannesburg',
+  });
+}
+
 export function formatDateTime(value: string | Date | null | undefined): string {
   const day = formatDate(value);
   if (!day) return '';

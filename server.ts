@@ -32,7 +32,7 @@ import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes,initRecoveryPersistence} from './server/recoveryApi';
 import {responseCompression} from './server/responseCompression';
 import {workspaceApiRoutes, initWorkspacePersistence, workspaceStore} from './server/workspaceApi';
-import { claimRoutingRoutes, initClaimRoutingPersistence, initClaimRoutingStore, forgetClaims, forgetClaimsSaved, routingWorkRecorded } from './server/claimRouting';
+import { claimRoutingRoutes, claimEvidenceUniverse, initClaimRoutingPersistence, initClaimRoutingStore, forgetClaims, forgetClaimsSaved, routingWorkRecorded } from './server/claimRouting';
 import {agentsApiRoutes, initAgentsPersistence, roomBridgeReply} from './server/agentsApi';
 import {schedulerRoutes, startScheduler} from './server/scheduler';
 import {popiaRoutes, initPopiaPersistence} from './server/popiaApi';
@@ -1053,6 +1053,7 @@ async function startServer() {
       return;
     }
 
+    let citedEvidence: string[] = [];
     {
       const ref = String(req.body?.target_ref || '').trim();
       const act = String(req.body?.selected_action || '').trim();
@@ -1065,6 +1066,17 @@ async function startServer() {
         if (!store.getSnapshot().claims_preview.some((c) => c.claim_id === ref)) return bad('That claim is not in this workspace.');
         if (!['cleared_innocent', 'keep_investigating', 'escalate_second_approval'].includes(act)) return bad('Unknown decision for a claim review.');
         if (note.trim().length < 10) return bad('Write a reason of at least 10 characters.');
+        // Step 2 (F4): no clearing without at least one cited piece of evidence from this claim.
+        if (act === 'cleared_innocent') {
+          const cited = Array.isArray(req.body?.evidence_refs)
+            ? (req.body.evidence_refs as unknown[]).filter((x): x is string => typeof x === 'string' && x.trim().length > 0 && x.length <= 256)
+            : [];
+          if (cited.length === 0) return bad('Clearing a claim needs at least one cited piece of evidence from this claim. Add the evidence you relied on.');
+          const allowed = new Set(claimEvidenceUniverse(ref));
+          const foreign = cited.filter((x) => !allowed.has(x));
+          if (foreign.length > 0) return bad(`That evidence is not on this claim's record: ${foreign.join(', ')}. Cite evidence from this claim.`);
+          citedEvidence = [...new Set(cited)];
+        }
       }
     }
     try {
@@ -1079,6 +1091,7 @@ async function startServer() {
           ? req.body.objective_reasons
           : [],
         counsel_note: req.body?.counsel_note,
+        ...(citedEvidence.length ? { evidence_refs: citedEvidence } : {}),
       });
       res.status(201).json({ ok: true, decision });
     } catch (err) {

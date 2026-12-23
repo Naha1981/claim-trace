@@ -1,0 +1,90 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Step0 Baseline Org
+Daily Triage
+Needs your OK
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+step0-1798033076891@qa.claimtrace.test, Insurer admin
+
+Authorised workspace. No external APIs connected
+Settings
+
+Organisation Step0 Baseline Org (ten_00000014). Signed in as step0-1798033076891@qa.claimtrace.test (insurer_admin).
+
+AI connection
+
+No AI connection is set up yet. On Render: open the claimtrace service, Environment, and add CLAIMTRACE_MODEL_MODE=cloud_api, CLAIMTRACE_AI_API_URL (ends in /chat/completions), CLAIMTRACE_AI_API_KEY and CLAIMTRACE_AI_MODEL. Save, then Manual Deploy, Deploy latest commit. Then press Test connection here.
+
+AI drafts run only on synthetic data; on a real insurer's data the AI connection refuses by design. ID numbers, phone numbers, email addresses and bank account numbers are removed before anything is sent. Names are not removed.
+
+Test connection
+Claims-agents playbooks
+
+Switched off: CLAIMTRACE_CLAIMS_AGENTS_URL is not set Agent chat and the chat room answer with the built-in rules. To switch it on, set CLAIMTRACE_CLAIMS_AGENTS_URL and CLAIMTRACE_CLAIMS_AGENTS_KEY on Render and redeploy.
+
+Playbook answers are AI drafts for human review. When the bridge is off, refuses or fails, the built-in rules answer and the reply says so. The key stays on the server and is never shown.
+
+Status as sent by the server
+Two-factor authentication (TOTP)
+
+MFA is off. Add this account to any RFC 6238 authenticator app, then confirm with a code.
+
+Generate MFA secret
+Users and roles
+
+Nobody can change their own role. Roles that can record a payment or a money decision (claims manager, senior investigator, head of recoveries, finance, legal) take effect only when a second administrator approves. Add a second administrator first so someone can approve.
+
+Security rule: invite a second administrator to approve payment/approval roles — Segregation of Duties. While only one administrator exists, a new finance or claims_manager login starts paused until that second administrator approves it.
+
+step0-1798033076891@qa.claimtrace.test (you)
+claims manager (needs 2nd admin)
+assessor
+investigator
+senior investigator (needs 2nd admin)
+head of recoveries (needs 2nd admin)
+finance (needs 2nd admin)
+compliance
+legal (needs 2nd admin)
+executive
+insurer admin
+agent
+policyholder
+beneficiary
+MFA off
+Reset link
+
+Another administrator changes your role.
+
+Add a user to Step0 Baseline Org
+
+claims manager (needs 2nd admin)
+assessor
+investigator
+senior investigator (needs 2nd admin)
+head of recoveries (needs 2nd admin)
+finance (needs 2nd admin)
+compliance
+legal (needs 2nd admin)
+executive
+insurer admin
+agent
+policyholder
+beneficiary
+Add user
+Integrations
+
+Every external adapter declares its mode: live, simulated or unavailable. The integration auditor on the Connect tools screen lists each one with masked keys and quotas. Nothing simulated is ever labelled live.
+
+Data retention
+
+Tenant accounts, claims and evidence persist in the server's local store and survive restarts. Scheduled retention and POPIA deletion jobs are not built yet; that gap is recorded in docs/LIMITATIONS.md. Synthetic sample data only on this deployment.

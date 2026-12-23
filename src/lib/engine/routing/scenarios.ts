@@ -2,10 +2,21 @@
 // plus the routing facts for the existing fictional sample claims. Every value
 // here is invented: account numbers, phones and beneficiaries are labelled SYN.
 
+import { claimDocuments, documentDiscrepancies } from './claimDocuments';
 import type { ClaimPreviewRecord } from '../types';
-import type { BookPolicy, DeathType, Fact, PolicyBook, RoutingFacts } from './types';
+import type { BookPolicy, DeathType, DocumentInconsistency, Fact, PolicyBook, RoutingFacts } from './types';
 
 const rec = <T,>(value: T | null, ref: string): Fact<T> => ({ value, source: 'insurer_record', evidence_ref: ref });
+
+/** The document facts for a claim, built from its attached documents (Step 2, F3). */
+function documentFactsFor(ref: string): { documents_supplied?: Fact<number>; document_inconsistencies?: Fact<DocumentInconsistency[]> } {
+  const docs = claimDocuments(ref);
+  if (docs.length === 0) return {};
+  return {
+    documents_supplied: { value: docs.length, source: 'insurer_record', evidence_ref: `claim-documents:${ref}` },
+    document_inconsistencies: { value: documentDiscrepancies(ref), source: 'insurer_record', evidence_ref: `claim-documents:${ref}` },
+  };
+}
 
 export type PaymentPlan = { paid_at: string; amount_paid_cents: number; payment_ref: string } | null;
 
@@ -38,7 +49,8 @@ function baseFacts(n: number, over: Partial<RoutingFacts> = {}): RoutingFacts {
     phone: rec(`SYN-PHONE-0${710000 + n}`, `${ref}#claimant-contact`),
     beneficiary_id: rec(`SYN-BEN-${8000 + n}`, `${ref}#beneficiary`),
     declared_links: [],
-    document_inconsistencies: rec([], `${ref}#documents`),
+    // Step 2 (F3): the document facts come from the claim's attached documents — never a canned count.
+    ...(documentFactsFor(id)),
     word_of_mouth_report: rec(false, `${ref}#death-notification`),
     registration_office_outlier: rec(false, `${ref}#registration`),
     certifier_cluster: rec<string>(null, `${ref}#medical-certificate`),
@@ -67,7 +79,7 @@ export const SCENARIOS: Scenario[] = [
   { no: 1, title: 'Green: nothing flagged, all required data present', expect: 'green', facts: baseFacts(1), payment: paid(1, '2026-12-01'), note: 'No review task, no queue, no delay.' },
   {
     no: 2, title: 'Amber: one document inconsistency', expect: 'amber',
-    facts: baseFacts(2, { document_inconsistencies: rec([{ id: 'DOC-INC-1', summary: 'Date of death on the claim form differs by one day from the death notification', evidence_ref: sref(2, 'documents/claim-form-vs-notification') }], sref(2, 'documents')) }),
+    facts: baseFacts(2),
     payment: paid(2, '2026-12-01'), note: 'Paid normally; post-payment review item created once payment is recorded.',
   },
   {
@@ -119,7 +131,6 @@ export const SCENARIOS: Scenario[] = [
       declared_links: [{ policy_ref: 'POL-BOOK-740', kind: 'family', verified: false, evidence_ref: sref(11, 'relationship-declaration') }],
       word_of_mouth_report: rec(true, sref(11, 'death-notification')),
       late_registration_days: rec(45, sref(11, 'registration')),
-      document_inconsistencies: rec([{ id: 'DOC-INC-11', summary: 'Beneficiary surname spelt differently on the ID copy', evidence_ref: sref(11, 'documents/id-copy') }], sref(11, 'documents')),
     }),
     payment: null, note: 'H-01 counts; S-08 is related to H-01; S-03 shares a source with S-02; neither is counted twice.',
   },

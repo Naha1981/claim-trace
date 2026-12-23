@@ -1,0 +1,373 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Private sample workspace (Demo)
+Daily Triage
+Needs your OK
+10
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+Demo Preview · Head of Forensics (no sign-in)
+
+Sign in
+Synthetic data, no real people
+Evidence vault
+Check document integrity
+All 6 documents locked against tampering ✓
+The saved documents match the integrity check.
+Technical integrity proof
+Check passed
+Evidence Ingestion
+Drag & Drop Document
+Camera Capture
+
+Drop insurance document or claim record here
+
+Browse Files
+Forensic Classification & Sealing
+
+No document or capture staged
+
+Add a document
+Case / Policy Reference
+Select a claim…
+SYN-CLM-001
+SYN-CLM-002
+SYN-CLM-003
+SYN-CLM-004
+SYN-CLM-005
+SYN-CLM-006
+SYN-CLM-007
+SYN-CLM-008
+SYN-CLM-009
+SYN-CLM-010
+Evidence type / strength
+-- Select Evidence Strength --
+Verified Fact
+Documented Allegation
+Inference
+Hypothesis
+Unknown
+Document name
+Where did this document come from?
+What should the reviewer know?
+Save & lock document
+Sealed Custody Ledger (6)
+Case Filter
+ALL
+CLM-SYN-4401
+CLM-SYN-4402
+CLM-SYN-4403
+CLM-SYN-4404
+CLM-SYN-4405
+CLM-SYN-4406
+Search Evidence
+
+1–6 of 6
+
+‹
+›
+View options
+EVD-0006
+·
+CLM-SYN-4406
+·
+Documented Allegation
+2026-11-13 15:00:00Z
+SAPS Report
+
+Fictional sample SAPS report for CLM-SYN-4406. Check the report reference and recorded details against the original.
+
+Document source and history
+Source: Fictional funeral-claim document sample
+EVD-0005
+·
+CLM-SYN-4405
+·
+Unknown
+2026-11-23 10:05:00Z
+ID Copies and Bank Statement
+
+Fictional sample ID copies and bank statement for CLM-SYN-4405. Check identity and payment details in the authorised source.
+
+Document source and history
+Source: Fictional funeral-claim document sample
+EVD-0004
+·
+CLM-SYN-4404
+·
+Verified Fact
+2026-10-20 14:22:00Z
+Death Certificate
+
+Fictional sample death certificate for CLM-SYN-4404. Confirm names and dates against the source record before relying on it.
+
+Document source and history
+Source: Fictional funeral-claim document sample
+EVD-0003
+·
+CLM-SYN-4403
+·
+Documented Allegation
+2026-10-02 11:40:00Z
+DHA-1680 Registration Form
+
+Fictional sample registration form for CLM-SYN-4403. A reviewer can compare the registration details with the death report.
+
+Document source and history
+Source: Fictional funeral-claim document sample
+EVD-0002
+·
+CLM-SYN-4402
+·
+Verified Fact
+2026-10-01 09:10:00Z
+DHA-1663 Death Report
+
+Fictional sample Home Affairs death report for CLM-SYN-4402. Check the dates and reported details against the original record.
+
+Document source and history
+Source: Fictional funeral-claim document sample
+EVD-0001
+·
+CLM-SYN-4401
+·
+Verified Fact
+2026-10-01 08:15:00Z
+TR4716 Claim Form
+
+Fictional sample funeral claim form for CLM-SYN-4401. Compare the submitted claim details with the policy record.
+
+Document source and history
+Source: Fictional funeral-claim document sample
+
+SYNTHETIC SAMPLE · NOT REAL DATA
+
+Fictional documents on the SYN-CLM sample claims (24)
+
+The pack a fictional TR4716 funeral claim carries: claim form, Home Affairs forms, death certificate, ID copies, a bank statement under three months old and a SAPS report. They are listed here for the walkthrough only. They are not in the sealed custody ledger above, the integrity check does not cover them, and their hashes are fictional too. Source checks (Home Affairs, bank, SAPS) are not connected.
+
+SYN-DOC-001-01
+·
+SYN-CLM-001
+Fictional sample · not verified
+Safrican TR4716 Claim Form
+
+Claim form · 2 pages · received 2026-11-10. Synthetic copy.
+
+Document source and history
+SYN-DOC-001-02
+·
+SYN-CLM-001
+Fictional sample · not verified
+BI/DHA-1663 Notification of death
+
+Home Affairs form · 3 pages · received 2026-11-10. Synthetic copy. Source check not connected.
+
+Document source and history
+SYN-DOC-001-03
+·
+SYN-CLM-001
+Fictional sample · not verified
+BI/DHA-1680 Home Affairs death form
+
+Home Affairs form · 1 page · received 2026-11-10. Synthetic copy. Source check not connected.
+
+Document source and history
+SYN-DOC-001-04
+·
+SYN-CLM-001
+Fictional sample · not verified
+Death Certificate (abridged)
+
+Home Affairs certificate · 1 page · received 2026-11-11. Synthetic copy. Source check not connected.
+
+Document source and history
+SYN-DOC-001-05
+·
+SYN-CLM-001
+Fictional sample · not verified
+Smart ID card, front
+
+Identity document · 1 page · received 2026-11-11. Synthetic copy.
+
+Document source and history
+SYN-DOC-001-06
+·
+SYN-CLM-001
+Fictional sample · not verified
+Smart ID card, back
+
+Identity document · 1 page · received 2026-11-11. Synthetic copy.
+
+Document source and history
+SYN-DOC-001-07
+·
+SYN-CLM-001
+Fictional sample · not verified
+Bank statement (less than 3 months old)
+
+Bank document · 2 pages · received 2026-11-12. Synthetic copy. Source check not connected.
+
+Document source and history
+SYN-DOC-001-08
+·
+SYN-CLM-001
+Fictional sample · not verified
+SAPS accident report (AR/CAS number)
+
+Police document · 1 page · received 2026-11-12. Synthetic copy.
+
+Document source and history
+SYN-DOC-002-01
+·
+SYN-CLM-002
+Fictional sample · not verified
+Safrican TR4716 Claim Form
+
+Claim form · 2 pages · received 2026-11-13. Synthetic copy.
+
+Document source and history
+SYN-DOC-002-02
+·
+SYN-CLM-002
+Fictional sample · not verified
+BI/DHA-1663 Notification of death
+
+Home Affairs form · 3 pages · received 2026-11-13. Synthetic copy. Source check not connected.
+
+Document source and history
+SYN-DOC-002-03
+·
+SYN-CLM-002
+Fictional sample · not verified
+BI/DHA-1680 Home Affairs death form
+
+Home Affairs form · 1 page · received 2026-11-13. Synthetic copy. Source check not connected.
+
+Document source and history
+SYN-DOC-002-04
+·
+SYN-CLM-002
+Fictional sample · not verified
+Death Certificate (abridged)
+
+Home Affairs certificate · 1 page · received 2026-11-14. Synthetic copy. Source check not connected.
+
+Document source and history
+SYN-DOC-002-05
+·
+SYN-CLM-002
+Fictional sample · not verified
+Smart ID card, front
+
+Identity document · 1 page · received 2026-11-14. Synthetic copy.
+
+Document source and history
+SYN-DOC-002-06
+·
+SYN-CLM-002
+Fictional sample · not verified
+Smart ID card, back
+
+Identity document · 1 page · received 2026-11-14. Synthetic copy.
+
+Document source and history
+SYN-DOC-002-07
+·
+SYN-CLM-002
+Fictional sample · not verified
+Bank statement (less than 3 months old)
+
+Bank document · 2 pages · received 2026-11-15. Synthetic copy. Source check not connected.
+
+Document source and history
+SYN-DOC-002-08
+·
+SYN-CLM-002
+Fictional sample · not verified
+SAPS accident report (AR/CAS number)
+
+Police document · 1 page · received 2026-11-15. Synthetic copy.
+
+Document source and history
+SYN-DOC-003-01
+·
+SYN-CLM-003
+Fictional sample · not verified
+Safrican TR4716 Claim Form
+
+Claim form · 2 pages · received 2026-11-16. Synthetic copy.
+
+Document source and history
+SYN-DOC-003-02
+·
+SYN-CLM-003
+Fictional sample · not verified
+BI/DHA-1663 Notification of death
+
+Home Affairs form · 3 pages · received 2026-11-16. Synthetic copy. Source check not connected.
+
+Document source and history
+SYN-DOC-003-03
+·
+SYN-CLM-003
+Fictional sample · not verified
+BI/DHA-1680 Home Affairs death form
+
+Home Affairs form · 1 page · received 2026-11-16. Synthetic copy. Source check not connected.
+
+Document source and history
+SYN-DOC-003-04
+·
+SYN-CLM-003
+Fictional sample · not verified
+Death Certificate (abridged)
+
+Home Affairs certificate · 1 page · received 2026-11-17. Synthetic copy. Source check not connected.
+
+Document source and history
+SYN-DOC-003-05
+·
+SYN-CLM-003
+Fictional sample · not verified
+Smart ID card, front
+
+Identity document · 1 page · received 2026-11-17. Synthetic copy.
+
+Document source and history
+SYN-DOC-003-06
+·
+SYN-CLM-003
+Fictional sample · not verified
+Smart ID card, back
+
+Identity document · 1 page · received 2026-11-17. Synthetic copy.
+
+Document source and history
+SYN-DOC-003-07
+·
+SYN-CLM-003
+Fictional sample · not verified
+Bank statement (less than 3 months old)
+
+Bank document · 2 pages · received 2026-11-18. Synthetic copy. Source check not connected.
+
+Document source and history
+SYN-DOC-003-08
+·
+SYN-CLM-003
+Fictional sample · not verified
+SAPS accident report (AR/CAS number)
+
+Police document · 1 page · received 2026-11-18. Synthetic copy.
+
+Document source and history

@@ -1,0 +1,148 @@
+Claims queue
+Before payout
+Finding reviews
+Inquiries & WhatsApp
+Claimant portal
+Intake
+Intake snapshot
+Close & reconcile
+Claims queue
+
+Every open claim, ranked by deadline and amount.
+
+Info
+RED
+0
+Human review required · R 0
+AMBER
+0
+Review after payment · R 0
+GREEN
+0
+No flags detected · R 0
+NOT FULLY ASSESSED
+8
+Information incomplete · R 193 000
+In review
+8
+Selected claim
+R 15 000
+Paid out
+R 0
+Needs sign-off
+8
+Added from your file
+Search Claims
+
+1–5 of 8 · Page 1 of 2
+
+‹
+›
+View options
+Claim	Route and why	Deadline	Signals	Bank check	Amount	Status
+SYN-2001
+Fictional Thandi One
+	
+NOT FULLY ASSESSED
+Information incomplete: Shared bank account, phone or beneficiary across policies; Natural death inside the product's verified waiting period.
+No indicator on this claim's own fields (5 checked). Bank check is simulated, not verified.
+	
+2 working days left
+Due 22 Dec 2026
+	None	Not verified
+Simulated, not verified
+	R 15 000	Added from your file
+SYN-2002
+Fictional Sipho Two
+	
+NOT FULLY ASSESSED
+Information incomplete: Shared bank account, phone or beneficiary across policies; Natural death inside the product's verified waiting period.
+No indicator on this claim's own fields (5 checked). Bank check is simulated, not verified.
+	
+2 working days left
+Due 22 Dec 2026
+	None	Not verified
+Simulated, not verified
+	R 22 000	Added from your file
+SYN-2003
+Fictional Lerato Three
+	
+NOT FULLY ASSESSED
+Information incomplete: Shared bank account, phone or beneficiary across policies; Natural death inside the product's verified waiting period.
+No indicator on this claim's own fields (5 checked). Bank check is simulated, not verified.
+	
+2 working days left
+Due 22 Dec 2026
+	None	Not verified
+Simulated, not verified
+	R 30 000	Added from your file
+SYN-2004
+Fictional Pieter Four
+	
+NOT FULLY ASSESSED
+Information incomplete: Shared bank account, phone or beneficiary across policies; Natural death inside the product's verified waiting period.
+No indicator on this claim's own fields (5 checked). Bank check is simulated, not verified.
+	
+2 working days left
+Due 22 Dec 2026
+	None	Not verified
+Simulated, not verified
+	R 30 000	Added from your file
+SYN-2005
+Fictional Ayanda Five
+	
+NOT FULLY ASSESSED
+Information incomplete: Shared bank account, phone or beneficiary across policies; Natural death inside the product's verified waiting period.
+No indicator on this claim's own fields (5 checked). Bank check is simulated, not verified.
+	
+2 working days left
+Due 22 Dec 2026
+	None	Not verified
+Simulated, not verified
+	R 12 000	Added from your file
+SYN-2001
+
+SYN-P-2001 · Added from your file · R 15 000
+
+Choose sample claim
+SYN-2001
+SYN-2002
+SYN-2003
+SYN-2004
+SYN-2005
+SYN-2006
+SYN-2007
+SYN-2008
+NOT FULLY ASSESSED
+Information incomplete. Check the missing data; this is not a green light.
+NOT FULLY ASSESSED
+Information incomplete. Check the missing data; this is not a green light.
+
+Route: Check data · Payment: not recorded by the insurer · Review: No review · Rules v1
+
+Why: reasons and evidence
+
+Open the investigation view
+
+Summary
+Sources
+Agent
+Audit trail
+Delay notice
+Funeral parlour
+Assigned to
+Not assigned yet
+As of
+18 Dec 2026
+Who decides
+A named person. No payment link.
+Sample indicators only.
+Amber: reviews after payment
+
+These claims were paid normally. A person reviews the reasons afterwards and records the outcome. The payment date is never changed. 0 outstanding, 0 done.
+
+No amber reviews yet.
+
+Leads, not findings · A person decides.
+
+--- API >=400 ---

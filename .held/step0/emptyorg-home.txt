@@ -1,0 +1,33 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Step0 Baseline Org
+Daily Triage
+Needs your OK
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+step0-1798033076891@qa.claimtrace.test, Insurer admin
+
+Authorised workspace. No external APIs connected
+Claims & cases
+Import claims file
+No claims in your queue yet
+
+Your workspace is isolated and empty. No records from another organisation or a demo appear here. Import a file to start the checks.
+
+Import a claims file
+Configure intake connector
+1. Upload claims
+CSV, Excel export or PDF claim pack.
+2. Confirm column mapping
+Check each field before anything runs.
+3. Review triage
+Red, Amber, Green or Not Fully Assessed.

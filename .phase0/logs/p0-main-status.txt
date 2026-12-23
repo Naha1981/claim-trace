@@ -1,0 +1,6 @@
+npm test exit=1
+gates exit=0
+lint exit=0
+wording exit=0
+components exit=0
+DONE

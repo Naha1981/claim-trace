@@ -58,6 +58,8 @@ export interface RoutingDetail {
   claim: RoutingRow; assessment: Assessment & { assessment_id: string; assessed_at: string };
   /** True only when ClaimTrace itself created this row as sample data. */
   sample?: boolean;
+  /** The claim's attached documents — what the document check reads (Step 2, F3). */
+  documents?: { doc_id: string; title: string; kind: string; discrepancy: string | null; evidence_ref: string }[];
   /** Every evidence reference the assessment cites, with a fingerprint of the stored reference. */
   evidence_index?: RoutingEvidenceIndexEntry[];
   history: { assessment_id: string; assessed_at: string; light: RouteLight; completeness: string; catalogue_version: number; inputs_sha256: string }[];

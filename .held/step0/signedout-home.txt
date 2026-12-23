@@ -1,0 +1,14 @@
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Welcome to ClaimTrace
+
+ClaimTrace finds leads for a person to review. It never decides a claim.
+
+Choose how to continue
+
+Sign in to your workspace or create one.
+
+Explore a worked example (no sign-in)
+Sign in or create an insurer workspace
+
+The worked example uses fictional sample data.

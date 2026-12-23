@@ -1,5 +1,6 @@
 import {BootSplash} from './components/BootSplash';
-import { setRoutingDeskRole } from './lib/routing/useClaimRouting';
+import { setRoutingDeskRole, useClaimRouting } from './lib/routing/useClaimRouting';
+import { openReviewCount } from './lib/routing/openQueue';
 import {FirstRunChecklist} from './components/FirstRunChecklist';
 import {LandingIntro} from './components/LandingIntro';
 import {PublicLandingPage} from './components/PublicLandingPage';
@@ -71,6 +72,8 @@ export default function App() {
   const dataMode = useDataMode();
   // UX v2 switch (UI_V2, off by default). Off: every screen exactly as before.
   const ui = useUiVersion();
+  // Step 2 (F5): the sidebar badge counts the same queue the Needs your OK page lists.
+  const routingDesk = useClaimRouting();
   const [route, setRoute] = React.useState<NavRoute>(() =>
     parseRouteFromLocation(),
   );
@@ -370,7 +373,7 @@ export default function App() {
       onAcknowledgeAlert={handleAcknowledgeAlert}
       onInspectHeatmap={handleInspectHeatmap}
       onOpenReadout={handleOpenReadout}
-      needsOkCount={(data.claims_preview ?? []).length}
+      needsOkCount={openReviewCount(routingDesk.data)}
     >
       {v2Screen(ui, route, search, data, navigate) ?? v2WithLead(ui, route, search, data, navigate, activeRole, () => loadState(activeRole), (<>
       {route === '/not-found' && (
@@ -382,7 +385,7 @@ export default function App() {
         </section>
       )}
       {route.startsWith('/ai-agents') && <AIAgentsView section={route.split('/')[2] ?? ''} activeRole={activeRole} agentRuns={data.agent_runs ?? []} agentProposals={data.agent_proposals ?? []} claims={data.claims_preview ?? []} onNavigate={(p)=>navigate(p as NavRoute)} onRecorded={()=>loadState(activeRole)}/>}
-      {route === '/needs-ok' && <NeedsOkView claims={data.claims_preview ?? []} decisions={data.decisions ?? []} activeRole={activeRole} onChanged={()=>loadState(activeRole)} onNavigate={(r) => navigate(r as NavRoute)}/>}
+      {route === '/needs-ok' && <NeedsOkView claims={data.claims_preview ?? []} activeRole={activeRole} onChanged={()=>loadState(activeRole)} onNavigate={(r) => navigate(r as NavRoute)}/>}
       {route === '/value-evidence' && <ValueEvidencePage role={activeRole} onNavigate={navigate}/>}
       {route === '/reports' && <ReportsView claims={data.claims_preview ?? []} entries={data.ledger_entries ?? []} recoveryCases={data.recovery_cases ?? []} decisions={data.decisions ?? []} agentRuns={data.agent_runs ?? []} activeRole={activeRole} onNavigate={navigate}/>}
       {route === '/ai-ops' && null}

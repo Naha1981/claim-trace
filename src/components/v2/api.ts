@@ -26,8 +26,12 @@ export function auditUi(action: 'export_csv' | 'download_pdf' | 'print' | 'copy_
   return post('/ui-audit', { action, ...extra });
 }
 
-export function actOnReview(reviewId: string, kind: 'red_pre_payout' | 'amber_post_payment', action: string, reason: string): Promise<unknown> {
-  return post(`/reviews/${encodeURIComponent(reviewId)}/${kind === 'red_pre_payout' ? 'disposition' : 'action'}`, { action, reason }).then((x) => { void reloadClaimRouting(); return x; });
+export function actOnReview(reviewId: string, kind: 'red_pre_payout' | 'amber_post_payment', action: string, reason: string, evidenceRefs: string[] = []): Promise<unknown> {
+  return post(`/reviews/${encodeURIComponent(reviewId)}/${kind === 'red_pre_payout' ? 'disposition' : 'action'}`, {
+    action,
+    reason,
+    ...(evidenceRefs.length ? { evidence_refs: evidenceRefs } : {}),
+  }).then((x) => { void reloadClaimRouting(); return x; });
 }
 
 export function recordPayment(claimRef: string, body: { payment_ref: string; amount_paid_cents: number; paid_at: string }): Promise<unknown> {

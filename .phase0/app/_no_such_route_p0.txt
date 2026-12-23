@@ -1,0 +1,147 @@
+Home
+Needs your OK
+Home
+
+What needs you today, and the money protected so far.
+
+Info
+Welcome. Your workspace is ready.
+
+It holds 8 claims and only your organisation can see it.
+
+Signed in as handler.a1@walk.test. You are signed in with the claims manager role. Your organisation admin manages team access.
+Claims loaded. 8 claims in your workspace. Add more files at any time.
+Add more claims
+Add your team when you are ready. Each person gets a role and a password you can reset.
+Open Settings
+Your book today
+NET VALUE TO DATE
+R 0
+After review and legal costs.
+PROTECTED
+R 0
+Stopped before payout
+SAVED
+R 0
+Legal spend avoided
+RECOVERED
+R 0
+Not added to net attributable value
+AT RISK NOW
+R 0
+0 open claims: red (review before payout) or amber (paid, reviewed after)
+Open claims by colour and deadline tap a row to open those claims
+Colour	Overdue	Due in 2 days	Later	Total
+
+RED
+· Human review required
+	0	0	0	0R 0
+
+AMBER
+· Review after payment
+	0	0	0	0R 0
+
+GREEN
+· No flags detected
+	0	0	0	0R 0
+
+NOT FULLY ASSESSED
+	0	8R 193 000	0	8R 193 000
+
+Found in look-back
+R 0
+(not in net)
+Cleared as genuine
+0
+Open evidence & value
+
+Claim routing
+
+Counted from this workspace's records. No assumed rates. SYNTHETIC DATA, no real people.
+
+GREEN
+0
+0% of 8 · No flags detected
+AMBER
+0
+0% of 8 · Review after payment
+RED
+0
+0% of 8 · Human review required
+NOT FULLY ASSESSED
+8
+100% of 8 · Information incomplete
+Red awaiting review
+0
+Median red review time
+Not enough reviews yet
+Amber reviews outstanding
+0
+Amber reviews completed
+0
+Red cleared (false-positive rate)
+Not enough reviews yet
+Confirmed irregularities
+0
+Paid without intervention
+0
+Reviewer outcomes
+None yet
+Suspected exposure (not a saving)
+R 0
+Confirmed savings
+Recorded in the savings ledger, not here
+Recovered money
+Recorded in recovery cases, not here
+
+Suspected exposure is the claim value on red reviews not cleared. It is not a saving. Confirmed savings live in the savings ledger and recovered money in recovery cases; neither is counted here.
+
+Needs you
+8 waiting
+SYN-P-2006
+No indicator on its own fields
+NOT FULLY ASSESSED
+2 days left
+R 45 000
+SYN-P-2003
+No indicator on its own fields
+NOT FULLY ASSESSED
+2 days left
+R 30 000
+SYN-P-2004
+No indicator on its own fields
+NOT FULLY ASSESSED
+2 days left
+R 30 000
+SYN-P-2007
+No indicator on its own fields
+NOT FULLY ASSESSED
+2 days left
+R 30 000
+SYN-P-2002
+No indicator on its own fields
+NOT FULLY ASSESSED
+2 days left
+R 22 000
+See all that need you
+Your agents
+Open
+Claims Investigator Bot
+Reads the claim, builds the timeline
+Identity Bot
+ID, SIM and RICA signals
+Fraud Intelligence Bot
+Patterns across claims
+Evidence Bot
+Keeps the evidence chain
+Chief Investigator Bot
+Sums up and recommends
+Run a look-back
+Check claims you already paid.
+Open a team room
+People and agents, live.
+Open the claims queue
+Ranked by deadline and amount.
+Leads, not findings · A person decides.
+
+--- API >=400 ---

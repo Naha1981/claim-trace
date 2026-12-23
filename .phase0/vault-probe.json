@@ -1,0 +1,96 @@
+{
+ "tenant_claims": [
+  "SYN-2001",
+  "SYN-2002",
+  "SYN-2003",
+  "SYN-2004",
+  "SYN-2005",
+  "SYN-2006",
+  "SYN-2007",
+  "SYN-2008"
+ ],
+ "A": {
+  "status": 201,
+  "case_ref": "SYN-2001",
+  "evidence_id": "EVD-0001",
+  "chain_ok": true
+ },
+ "C_swap_same_tenant": {
+  "status": 201,
+  "case_ref": "SYN-2002"
+ },
+ "C_unknown_claim": {
+  "status": 201,
+  "case_ref": "NO-SUCH-CLAIM-999"
+ },
+ "C_omitted_ref_doc_names_other": {
+  "status": 201,
+  "case_ref": "SYN-RC-004"
+ },
+ "C_omitted_ref_no_ref": {
+  "status": 201,
+  "case_ref": "SYN-RC-004"
+ },
+ "C_metadata_append_unknown": {
+  "status": 201,
+  "case_ref": "FOREIGN-TENANT-CLM-1"
+ },
+ "E": {
+  "same_key": [
+   201,
+   "EVD-0007",
+   201,
+   "EVD-0008"
+  ],
+  "new_key_same_payload": [
+   201,
+   "EVD-0009"
+  ],
+  "concurrent": [
+   [
+    201,
+    "EVD-0010",
+    "SYN-2004"
+   ],
+   [
+    201,
+    "EVD-0011",
+    "SYN-2005"
+   ],
+   [
+    201,
+    "EVD-0012",
+    "SYN-2004"
+   ]
+  ]
+ },
+ "F_rows_for_probe": [
+  "EVD-0001:SYN-2001",
+  "EVD-0002:SYN-2002",
+  "EVD-0003:NO-SUCH-CLAIM-999",
+  "EVD-0004:SYN-RC-004",
+  "EVD-0005:SYN-RC-004",
+  "EVD-0006:FOREIGN-TENANT-CLM-1",
+  "EVD-0007:SYN-2003",
+  "EVD-0008:SYN-2003",
+  "EVD-0009:SYN-2003",
+  "EVD-0010:SYN-2004",
+  "EVD-0011:SYN-2005",
+  "EVD-0012:SYN-2004"
+ ],
+ "F_chain": {
+  "status": 200,
+  "valid": true,
+  "checked": 12
+ },
+ "F_retrieval": {
+  "own_admin": 200,
+  "other_org_handler": 404,
+  "other_org_sees_ids": 0
+ },
+ "F_other_org_same_ref": {
+  "status": 201,
+  "case_ref": "SYN-2001",
+  "own_tenant_has_SYN_2001": false
+ }
+}

@@ -7,7 +7,7 @@ import {useReviewLedgerStorage,LEDGER_SAVE_FAILURE} from './useReviewLedgerStora
 import ReactDOM from 'react-dom';
 import '../manager.css';
 import {BUILD_COMMIT} from '../buildInfo';
-import {formatZar} from '../utils/format';
+import {formatEventWhen, formatZar} from '../utils/format';
 import {DecisionForm} from './SixMonthReviewPanel';
 import {applyDecisions,OUTCOME_LABELS,type Decision,type Decisions,type SixMonthReview,type SuspiciousClaim} from '../lib/engine/sixMonthReview';
 import {insurerKpis,ledgerByMonth,applyLedger,replayLedger,sampleLedgerEvents,EVENT_LABELS,type LedgerEvent,type LedgerEventType} from '../lib/engine/claimLedger';
@@ -289,14 +289,14 @@ function Governance({r,decisions,events,ledger,handoffs}:{r:SixMonthReview;decis
   <Head kicker="GOVERNANCE AND EVIDENCE" title="Audit and snapshot" line="Who decided what, and a fingerprint you can check later."/>
   <div className="mw-split">
    <section className="mw-panel"><h2>Decision log</h2><p className="mw-grey">{log.length} decision{log.length===1?'':'s'} and {handoffs.length} hand-off{handoffs.length===1?'':'s'} in this browser, newest first</p>
-    {entries.length===0?<p className="mw-grey">Nothing recorded yet.</p>:<ul className="mw-list" data-testid="decision-log">{entries.slice(0,all?entries.length:15).map(e=><li key={e.key}><span>{e.ref}<small>{e.text}</small></span><b>{new Date(e.at).toLocaleDateString('en-ZA')}</b></li>)}</ul>}
+    {entries.length===0?<p className="mw-grey">Nothing recorded yet.</p>:<ul className="mw-list" data-testid="decision-log">{entries.slice(0,all?entries.length:15).map(e=><li key={e.key}><span>{e.ref}<small>{e.text}</small></span><b>{formatEventWhen(e.at)}</b></li>)}</ul>}
     {entries.length>15&&<button className="mw-btn ghost" onClick={()=>setAllLog(!all)}>{all?'Show 15':`Show all ${entries.length}`}</button>}
     {ledger.rejected.length>0&&<p className="mw-grey">{ledger.rejected.length} step{ledger.rejected.length===1?'':'s'} refused by the ledger rules.</p>}
    </section>
    <section className="mw-panel"><h2>Snapshot</h2><p className="mw-grey">Read-only copy with a SHA-256 fingerprint</p>
     <p className="mw-grey" data-testid="review-csv-notice">{REVIEW_CSV_NOTICE}</p>
     <div className="mw-actions col">
-     <button className="mw-btn" onClick={async()=>{const text=snapshot();let h='';try{h=await sha256(text);}catch{setHash('');setMsg('Could not make a fingerprint here: this browser blocks hashing on non-secure pages. Open the https address and try again.');return;}setHash(h);setTimeout(()=>document.querySelector('[data-testid=snapshot-hash]')?.scrollIntoView({block:'nearest',behavior:'smooth'}),50);setWhen(new Date().toLocaleString('en-ZA'));save('claimtrace-snapshot.json',text,'application/json');setMsg(`Downloaded claimtrace-snapshot.json (${text.length.toLocaleString('en-ZA')} characters).`);}}>Create snapshot</button>
+     <button className="mw-btn" onClick={async()=>{const text=snapshot();let h='';try{h=await sha256(text);}catch{setHash('');setMsg('Could not make a fingerprint here: this browser blocks hashing on non-secure pages. Open the https address and try again.');return;}setHash(h);setTimeout(()=>document.querySelector('[data-testid=snapshot-hash]')?.scrollIntoView({block:'nearest',behavior:'smooth'}),50);setWhen(formatEventWhen(new Date()));save('claimtrace-snapshot.json',text,'application/json');setMsg(`Downloaded claimtrace-snapshot.json (${text.length.toLocaleString('en-ZA')} characters).`);}}>Create snapshot</button>
      <button className="mw-btn ghost" onClick={()=>{const text=managerFlaggedClaimsCsv(r.suspicious);save('flagged-claims.csv',text,'text/csv');setMsg(`Downloaded flagged-claims.csv (${r.suspicious.length} claims).`);}}>Export flagged claims (CSV)</button>
      <button className="mw-btn ghost" data-testid="print-btn" onClick={()=>window.print()}>Print board summary (PDF)</button>
     </div>

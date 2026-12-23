@@ -1,0 +1,64 @@
+diff --git a/docs/ops/render-evaluation.proposed.yaml b/docs/ops/render-evaluation.proposed.yaml
+index 97a340c..da527da 100644
+--- a/docs/ops/render-evaluation.proposed.yaml
++++ b/docs/ops/render-evaluation.proposed.yaml
+@@ -12,7 +12,10 @@ services:
+     buildCommand: npm ci --include=dev && npm run build
+     startCommand: npm start
+     healthCheckPath: /api/health
+-    autoDeploy: false
++    # Deploy each change to main only after every GitHub check on that commit passes (Render
++    # "After CI Checks Pass"). Zero checks, or one failed or not started, means no deploy.
++    # Never "commit" (unchecked code); never "Deploy a specific commit" (turns this off).
++    autoDeployTrigger: checksPass
+     envVars:
+       - key: NODE_VERSION
+         value: "24.13.0"
+diff --git a/render.test.yaml b/render.test.yaml
+index 95e80cf..4dbf9cd 100644
+--- a/render.test.yaml
++++ b/render.test.yaml
+@@ -12,7 +12,10 @@ services:
+     buildCommand: npm ci --include=dev && npm run build
+     startCommand: npm start
+     healthCheckPath: /api/health
+-    autoDeploy: false
++    # Deploy each change to main only after every GitHub check on that commit passes (Render
++    # "After CI Checks Pass"). Zero checks, or one failed or not started, means no deploy.
++    # Never "commit" (unchecked code); never "Deploy a specific commit" (turns this off).
++    autoDeployTrigger: checksPass
+     envVars:
+       - key: NODE_VERSION
+         value: "24.13.0"
+diff --git a/tests/ci-gates/render-blueprints.spec.ts b/tests/ci-gates/render-blueprints.spec.ts
+index 2856cf8..b103198 100644
+--- a/tests/ci-gates/render-blueprints.spec.ts
++++ b/tests/ci-gates/render-blueprints.spec.ts
+@@ -22,7 +22,10 @@ for (const file of BLUEPRINTS) {
+     assert.equal(value(s, 'CLAIMTRACE_MODEL_MODE'), 'rules_only');
+     assert.equal(value(s, 'NAHASHIELD_LOGIN'), 'on');
+     assert.match(s, /^    buildCommand: npm ci --include=dev && npm run build$/m, 'locked install');
+-    assert.match(s, /^    autoDeploy: false$/m);
++    // The test copy (claimtrace-test) deploys itself once every check passes; the others are manual.
++    if (file === 'render.test.yaml') { assert.match(s, /^    autoDeployTrigger: checksPass$/m); assert.doesNotMatch(s, /^    autoDeploy:/m, 'one setting only: autoDeployTrigger'); }
++    else assert.match(s, /^    autoDeploy: false$/m);
++    assert.doesNotMatch(s, /autoDeployTrigger: commit|autoDeploy: true/, 'never deploy unchecked code');
+     assert.match(s, /^      - key: NAHASHIELD_AUTH_SECRET\r?\n        generateValue: true$/m, 'generated sign-in secret');
+     assert.ok(!s.includes('GEMINI_API_KEY'), 'no prompt for a key the app never reads');
+     // A database URL is never generated from the internal (non-TLS) connection string.
+diff --git a/tests/ci-gates/render-evaluation.spec.ts b/tests/ci-gates/render-evaluation.spec.ts
+index f37340c..8dbabe2 100644
+--- a/tests/ci-gates/render-evaluation.spec.ts
++++ b/tests/ci-gates/render-evaluation.spec.ts
+@@ -14,9 +14,9 @@ test('Render evaluation template pins the supported project and CI Node version'
+   const pinned=fs.readFileSync('.nvmrc','utf8').trim();assert.equal(value('NODE_VERSION'),pinned);
+   assert.equal(pinned,'24.13.0');assert(fs.readFileSync('.github/workflows/ci.yml','utf8').includes(`node-version: '${pinned}'`));
+ });
+-test('Render evaluation template builds locked dependencies including runtime tsx and never deploys automatically',()=>{
++test('Render evaluation template builds locked dependencies including runtime tsx and deploys only after every check passes',()=>{
+   assert.match(source,/^    branch: main$/m);assert.match(source,/^    buildCommand: npm ci --include=dev && npm run build$/m);
+-  assert.match(source,/^    startCommand: npm start$/m);assert.match(source,/^    autoDeploy: false$/m);assert.match(source,/^    healthCheckPath: \/api\/health$/m);
++  assert.match(source,/^    startCommand: npm start$/m);assert.match(source,/^    autoDeployTrigger: checksPass$/m);assert.doesNotMatch(source,/^    autoDeploy:|autoDeployTrigger: commit/m);assert.match(source,/^    healthCheckPath: \/api\/health$/m);
+ });
+ test('Render evaluation template explicitly keeps synthetic/rules-only/sign-in/scheduler boundaries',()=>{
+   assert.equal(value('CLAIMTRACE_DATA_MODE'),'synthetic');assert.equal(value('CLAIMTRACE_MODEL_MODE'),'rules_only');

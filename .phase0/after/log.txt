@@ -1,0 +1,12 @@
+D1 /vault with no claim: picker= | upload form=(no file staged) | manual form=Choose a claim above | suggestion=none
+D2 url after link: /vault?claim=SYN-2007
+D2 vault opened from SYN-2007: picker=SYN-2007 | upload form=(no file staged) | manual form=SYN-2007 | suggestion=none
+B after staging a document that mentions other references: picker=SYN-2001 | upload form=SYN-2001 | manual form=SYN-2001 | suggestion=This document mentions POL-SYN-2002. It will still be sealed to SYN-2001 unless you change the claim.
+
+POL-SYN-2002 is not a claim in your claims book.
+B sealed claim shown: SYN-2001
+SWITCH after changing claim with a document staged: picker=SYN-2007 | upload form=SYN-2007 | manual form=SYN-2007 | suggestion=none
+SWITCH sealed claim shown: SYN-2007
+tamper as claims manager: ["Your role (claims manager) cannot run the tamper demonstration. Only the insurer administrator can."]
+POSTS [{"url":"/api/vault/ingest","key":"present","case_ref":"SYN-2001"},{"status":201,"body":"{\"ok\":true,\"item\":{\"evidence_id\":\"EVD-0015\",\"org_id\":\"ws_121f779022869928b64bd54fd0a2eeef\",\"case_ref\":\"SYN-2001\",\"title\":\"Bank / AVS-R Proof: after-letter-POL-S"},{"url":"/api/vault/ingest","key":"present","case_ref":"SYN-2007"},{"status":201,"body":"{\"ok\":true,\"item\":{\"evidence_id\":\"EVD-0016\",\"org_id\":\"ws_121f779022869928b64bd54fd0a2eeef\",\"case_ref\":\"SYN-2007\",\"title\":\"Insurance Document / Statement: after-"},{"url":"/api/vault/simulate-tamper","key":"absent"},{"status":403,"body":"{\"error\":\"Your role (claims manager) cannot run the tamper demonstration. Only the insurer administrator can.\",\"code\":\"ROLE_NOT_ALLOWED\"}"}]
+SERVER last 3 records: [["EVD-0014","SYN-2001","Bank / AVS-R Proof: after-letter-POL-SYN-2002.txt"],["EVD-0015","SYN-2001","Bank / AVS-R Proof: after-letter-POL-SYN-2002.txt"],["EVD-0016","SYN-2007","Insurance Document / Statement: after-switch.txt"]] total=16 chain=true

@@ -1,0 +1,99 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Private sample workspace (Demo)
+Daily Triage
+Needs your OK
+10
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+Demo Preview · Head of Forensics (no sign-in)
+
+Sign in
+Synthetic data, no real people
+Watchful Eye:
+NOT CONNECTED
+No news or regulator feed is connected, so there are no items today. News never changes a claim's route.
+Show feeds
+Daily Triage
+
+22 open claims, R 1 248 000
+
+Import claims file
+RED
+
+Hold for human review
+
+7
+R 290 000
+
+View 7 claims
+, red
+AMBER
+
+Pay, review after
+
+7
+R 612 000
+
+View 7 claims
+, amber
+GREEN
+
+Normal processing
+
+1
+R 26 000
+
+View 1 claim
+, green
+NOT ASSESSED
+
+Get missing info
+
+7
+R 320 000
+
+View 7 claims
+, not assessed
+Needs your OK
+Claim	Route	Amount	Due	Owner
+SYN-CLM-002	
+RED	R 95 000	Paused, held	Claims review team (pre-payout)
+SYN-TL-11	
+RED	R 36 000	Paused, held	Claims review team (pre-payout)
+SYN-TL-10	
+RED	R 35 000	Paused, held	Claims review team (pre-payout)
+SYN-TL-09	
+RED	R 34 000	Paused, held	Claims review team (pre-payout)
+SYN-TL-06	
+RED	R 31 000	Paused, held	Claims review team (pre-payout)
+SYN-TL-05	
+RED	R 30 000	Paused, held	Claims review team (pre-payout)
+
+6 of 16 shown. All 16 are of the 22 open claims above. See all that need you
+
+Closed 6-month look-back
+
+Net value R 518 375
+
+Protected R 572 000 + saved R 117 000 − review R 1 125 − legal R 169 500
+
+Protected closed look-back
+R 572 000
+Saved closed look-back
+R 117 000
+Recovered (not in net)
+R 201 500
+Open at risk, 14 claims open queue
+R 902 000
+
+Decision support only. A person decides every payout and decline. Leads, not findings.

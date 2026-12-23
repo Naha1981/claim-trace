@@ -1,0 +1,90 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Step0 Baseline Org
+Daily Triage
+Needs your OK
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+step0-1798033076891@qa.claimtrace.test, Insurer admin
+
+Authorised workspace. No external APIs connected
+
+CONSENT REVIEW
+
+Consent review
+
+Policies where someone other than the life assured took out or pays for the cover, and whether consent was confirmed through an independent channel. These are prompts for a person, not findings.
+
+Policies reviewed
+0
+Third-party policies
+0
+Consent gaps
+0
+0 more with a channel that is not independent
+Cover at a consent gap
+R 0
+Needs a person to look
+
+No policies loaded for consent review yet.
+
+Age, race and other protected traits are never used in these checks.
+
+FULL TOOLS
+Consent & cover checks
+Simulated connector · no real messages
+Details
+Third-Party Policies
+0 / 0
+Missing Consent Gaps
+0
+Burner SIM / Unverified Channel
+0
+Escalated Tier (Age-Free)
+0
+Exposure at Consent Gap
+R 0
+Life-Assured WhatsApp / USSD Consent & Silent Duress Simulator
+
+Tests anti-burner-SIM provenance and covert coercion handling (FIC s29(4) tipping-off safe).
+
+Third-Party Policy
+Out-of-Band Language
+English
+isiZulu
+isiXhosa
+Sesotho
+Afrikaans
+Contact Provenance
+Independent Contact (CRM/KYC)
+Burner SIM (Applicant-Supplied)
+HANDSET PREVIEW · ISIZULU
+Tipping-Off Lint: PASS
+Confirm + Comprehension Answer
+Decline / Unrecognised
+Silent Duress ("Not Me")
+Underwriter Alert Queue
+0 Active Duress
+No active silent duress coercion alerts. Trigger Silent Duress ("Not Me") in the simulator to test covert escalation.
+PPR Rule 2A.8.3 & PEPUDA Safeguard: Escalated consent adds recorded callback or opt-in liveness with mandatory non-biometric fallback. Age never triggers escalation.
+Portfolio Consent-Gap Audit (0 policies)
+All Policies
+Consent & Channel Gaps
+Silent Duress
+Search Consent policies
+
+No matching records
+
+‹
+›
+View options
+Policy	Parties & Product	Contact Provenance	Tier (Age-Free)	Gap Status	Exposure at Gap

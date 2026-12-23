@@ -1,0 +1,93 @@
+[
+ {
+  "case": "valid claim QA-A-001",
+  "status": 201,
+  "sealed_to": "QA-A-001",
+  "code": "-",
+  "records_added": 1
+ },
+ {
+  "case": "nonexistent claim CLM-DOES-NOT-EXIST",
+  "status": 201,
+  "sealed_to": "CLM-DOES-NOT-EXIST",
+  "code": "-",
+  "records_added": 1
+ },
+ {
+  "case": "other org's claim QA-B-001",
+  "status": 201,
+  "sealed_to": "QA-B-001",
+  "code": "-",
+  "records_added": 1
+ },
+ {
+  "case": "missing claim reference",
+  "status": 201,
+  "sealed_to": "SYN-RC-004",
+  "code": "-",
+  "records_added": 1
+ },
+ {
+  "case": "policy number instead of claim",
+  "status": 201,
+  "sealed_to": "POL-SYN-1",
+  "code": "-",
+  "records_added": 1
+ },
+ {
+  "case": "same key, same document (retry)",
+  "status": 201,
+  "sealed_to": "QA-A-001",
+  "code": "-",
+  "records_added": 1
+ },
+ {
+  "case": "same key, different document",
+  "status": 201,
+  "sealed_to": "QA-A-001",
+  "code": "-",
+  "records_added": 1
+ },
+ {
+  "case": "new key, same document, same claim",
+  "status": 201,
+  "sealed_to": "QA-A-001",
+  "code": "-",
+  "records_added": 1
+ },
+ {
+  "case": "double-click burst x5, one key",
+  "status": "201/201/201/201/201",
+  "sealed_to": "QA-A-002",
+  "code": "-",
+  "records_added": 5
+ },
+ {
+  "case": "tamper as sample policyholder",
+  "status": 200,
+  "sealed_to": "-",
+  "code": "-",
+  "records_added": 0
+ },
+ {
+  "case": "restore as sample policyholder",
+  "status": 200,
+  "sealed_to": "-",
+  "code": "-",
+  "records_added": 0
+ },
+ {
+  "case": "tamper as org claims manager",
+  "status": 200,
+  "sealed_to": "-",
+  "code": "-",
+  "records_added": 0
+ },
+ {
+  "case": "org A chain valid at end",
+  "status": "-",
+  "sealed_to": "-",
+  "code": "false",
+  "records_added": "-"
+ }
+]

@@ -1,0 +1,226 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Private sample workspace (Demo)
+Daily Triage
+Needs your OK
+10
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+Demo Preview · Head of Forensics (no sign-in)
+
+Sign in
+Synthetic data, no real people
+
+RECOVERIES
+
+Recoveries
+
+Claims already paid that may be worth recovering, sorted by what can realistically come back. A person decides every step; nothing is sent or filed automatically.
+
+Export Recoveries Report
+Recovery cases
+24
+Paid out on these cases
+R 11 158 000
+Realistically recoverable
+R 7 483 500
+Estimate after forced-sale discount, bonds and arrears
+Cash received
+R 201 500
+Counts only once matched to a bank line
+Largest realistic recoveries
+Case	Claim	Paid	Recoverable	Suggested route
+SYN-RC-020	CLM-SYN-4420	R 1 820 000	R 1 820 000	Assets found — civil recovery candidate
+Legal detail
+
+SYN-RC-006	CLM-SYN-4406	R 1 450 000	R 1 450 000	Assets found — civil recovery candidate
+Legal detail
+
+SYN-RC-017	CLM-SYN-4417	R 940 000	R 940 000	Assets found — civil recovery candidate
+Legal detail
+
+SYN-RC-004	CLM-SYN-4404	R 850 000	R 850 000	Assets found — civil recovery candidate
+Legal detail
+
+SYN-RC-011	CLM-SYN-4411	R 620 000	R 620 000	Assets found — civil recovery candidate
+Legal detail
+
+SYN-RC-024	CLM-SYN-4424	R 390 000	R 390 000	Assets found — civil recovery candidate
+Legal detail
+How it is counted
+Projected legal cost
+R 1 675 000
+Early write-offs suggested
+12
+Ledger lines awaiting two sign-offs
+1
+
+Recovered money counts only when a bank line matches it. Estimates never count as cash.
+
+FULL TOOLS
+Recovery casework
+Add / Import Case
+All cases
+Legal deadline
+Close early
+Home-sale review
+Connected claims
+Recoverable
+Cash received
+
+1–10 of 24 · Page 1 of 3
+
+‹
+›
+View options
+Case	Title & checks	Payout	Expected recovery	Suggested next step
+SYN-RC-001
+Def. Alpha (Incarcerated)
+	
+None
+Incarcerated
+	R 280 000	
+R 0
+Expected recovery (low): R 0 — likely loss if pursued
+	Stop spending
+No executable assets — stop legal spend
+Legal detail
+
+SYN-RC-002
+Def. Bravo (Rural PTO)
+	
+Communal / PTO
+Benefit protection
+	R 145 000	
+R 0
+Expected recovery (low): R 0 — likely loss if pursued
+	Stop spending
+No executable assets — stop legal spend
+Legal detail
+
+SYN-RC-003
+Def. Charlie (Over-bonded Primary)
+	
+Freehold
+Home-sale safeguard
+	R 420 000	
+R 0
+Expected recovery (low): R 0 — likely loss if pursued
+	Stop spending
+No executable assets — stop legal spend
+Legal detail
+
+SYN-RC-004
+Def. Delta (Syndicate Principal)
+	
+Freehold
+Connected-claim check
+	R 850 000	
+R 850 000
+Expected recovery (low): R 954 500
+	Worth recovering
+Assets found — civil recovery candidate
+Legal detail
+Regional (≤R1m)
+
+SYN-RC-005
+Def. Echo (Rogue Agent)
+	
+None
+Salaried
+	R 110 000	
+R 0
+Expected recovery (low): R 0 — likely loss if pursued
+	Check route
+Salary deduction option
+Legal detail
+
+SYN-RC-006
+Def. Foxtrot (High Court Tier)
+	
+Freehold
+Home-sale safeguard · Connected-claim check
+	R 1 450 000	
+R 1 450 000
+Expected recovery (low): R 1 780 000
+	Worth recovering
+Assets found — civil recovery candidate
+Legal detail
+High Court
+
+SYN-RC-007
+Def. Golf (Sectional District)
+	
+Sectional
+Salaried
+	R 240 000	
+R 240 000
+Expected recovery (low): R 333 000
+	Worth recovering
+Assets found — civil recovery candidate
+Legal detail
+District (≤R300k)
+
+SYN-RC-008
+Def. Hotel (Unemployed No Asset)
+	
+None
+Unemployed
+	R 95 000	
+R 0
+Expected recovery (low): R 0 — likely loss if pursued
+	Stop spending
+No executable assets — stop legal spend
+Legal detail
+
+SYN-RC-009
+Def. India (PTO Syndicate Node)
+	
+Communal / PTO
+Benefit protection · Connected-claim check
+	R 310 000	
+R 0
+Expected recovery (low): R 0 — likely loss if pursued
+	Stop spending
+No executable assets — stop legal spend
+Legal detail
+
+SYN-RC-010
+Def. Juliet (Sectional Primary)
+	
+Sectional
+Home-sale safeguard
+	R 520 000	
+R 170 000
+Expected recovery (low): R 170 000
+	Worth recovering
+Assets found — civil recovery candidate
+Legal detail
+SYN-RC-004
+·
+POL-SYN-8804
+Def. Delta (Syndicate Principal)
+
+Sample recorded basis: Multi-policy third-party funeral ring · Example payout R 850 000 (2026-09-28)
+
+High-Priority Recovery
+Overview
+Assets & legal
+Recovery scenarios
+Draft handover
+Human decisions
+Tracing & ranking
+Recovery overview
+Illustrative original payout
+R 850 000
+Recommended route, human review required
+Civil Delict (Masindi check) + CPA s300 (asset-verified)

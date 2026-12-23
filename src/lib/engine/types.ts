@@ -316,6 +316,8 @@ export interface HumanDecisionRecord {
   reviewer_role: RoleId;
   objective_reasons: string[];
   counsel_note?: string;
+  /** Evidence the reviewer cited for this decision (Step 2, F4). */
+  evidence_refs?: string[];
   decided_at: string;
 }
 

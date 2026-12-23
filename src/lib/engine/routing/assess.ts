@@ -266,7 +266,7 @@ function evalSoft(r: RuleDef, f: RoutingFacts): CheckResult {
         const docs = f.documents_supplied;
         if (docs && docs.value && docs.value > 0) {
           res.status = 'not_performed';
-          res.detail = `${docs.value} document${docs.value === 1 ? '' : 's'} on file, but this build does not compare documents on an imported claim. Nothing was compared.`;
+          res.detail = `${docs.value} document${docs.value === 1 ? '' : 's'} on file, but the claim form and death notification needed for this comparison are not among the attached documents. Nothing was compared.`;
           return res;
         }
         res.status = 'source_unavailable';

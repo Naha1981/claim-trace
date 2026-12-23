@@ -1,0 +1,261 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Private sample workspace (Demo)
+Daily Triage
+Needs your OK
+10
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+Demo Preview · Head of Forensics (no sign-in)
+
+Sign in
+Synthetic data, no real people
+
+CONSENT REVIEW
+
+Consent review
+
+Policies where someone other than the life assured took out or pays for the cover, and whether consent was confirmed through an independent channel. These are prompts for a person, not findings.
+
+Policies reviewed
+30
+Third-party policies
+21
+Consent gaps
+5
+5 more with a channel that is not independent
+Cover at a consent gap
+R 2 000 000
+Needs a person to look (16)
+Policy	Product	Consent	Contact	Cover at gap
+SYN-POL-006Duress alert	Extended Funeral Cover	
+REVIEW
+ Escalated	Independent contact on file	R 0
+SYN-POL-002	Individual Life + Funeral	
+MISSING
+ No consent on record	Independent contact on file	R 240 000
+SYN-POL-008	Individual Life + Funeral	
+MISSING
+ No consent on record	Independent contact on file	R 240 000
+SYN-POL-014	Individual Life + Funeral	
+MISSING
+ No consent on record	Independent contact on file	R 240 000
+SYN-POL-020	Individual Life + Funeral	
+MISSING
+ No consent on record	Independent contact on file	R 240 000
+SYN-POL-026	Individual Life + Funeral	
+MISSING
+ No consent on record	Independent contact on file	R 240 000
+SYN-POL-003	Extended Funeral Cover	
+REVIEW
+ Channel not independent	Contact Independence Unverified — Escalate	R 160 000
+SYN-POL-009	Extended Funeral Cover	
+REVIEW
+ Channel not independent	Contact Independence Unverified — Escalate	R 160 000
+
+Age, race and other protected traits are never used in these checks.
+
+FULL TOOLS
+Policy evidence context
+
+Policy
+SYN-POL-002
+
+Source
+Sample policy record only
+
+Purpose
+Review consent gaps, not claim eligibility
+
+Lawful basis and human decision boundary
+Consent & cover checks
+Simulated connector · no real messages
+Details
+Third-Party Policies
+21 / 30
+Missing Consent Gaps
+5
+Burner SIM / Unverified Channel
+5
+Escalated Tier (Age-Free)
+16
+Exposure at Consent Gap
+R 2 000 000
+Life-Assured WhatsApp / USSD Consent & Silent Duress Simulator
+
+Tests anti-burner-SIM provenance and covert coercion handling (FIC s29(4) tipping-off safe).
+
+Third-Party Policy
+SYN-POL-002 (Life Assured L-002)
+SYN-POL-003 (Life Assured L-003)
+SYN-POL-004 (Life Assured L-004)
+SYN-POL-005 (Life Assured L-005)
+SYN-POL-006 (Life Assured L-006)
+SYN-POL-008 (Life Assured L-008)
+SYN-POL-009 (Life Assured L-009)
+SYN-POL-010 (Life Assured L-010)
+SYN-POL-011 (Life Assured L-011)
+SYN-POL-014 (Life Assured L-014)
+SYN-POL-015 (Life Assured L-015)
+SYN-POL-016 (Life Assured L-016)
+SYN-POL-017 (Life Assured L-017)
+SYN-POL-020 (Life Assured L-020)
+SYN-POL-021 (Life Assured L-021)
+SYN-POL-022 (Life Assured L-022)
+SYN-POL-023 (Life Assured L-023)
+SYN-POL-026 (Life Assured L-026)
+SYN-POL-027 (Life Assured L-027)
+SYN-POL-028 (Life Assured L-028)
+SYN-POL-029 (Life Assured L-029)
+Out-of-Band Language
+English
+isiZulu
+isiXhosa
+Sesotho
+Afrikaans
+Contact Provenance
+Independent Contact (CRM/KYC)
+Burner SIM (Applicant-Supplied)
+HANDSET PREVIEW · ISIXHOSA
+Tipping-Off Lint: PASS
+Uqinisekiso lweClaimTrace: U-Proposer P-002 ufake isicelo sepolisi yobomi bakho ye-R 120 000 (2x ingozi). Uyazi kwaye uyavuma? Phendula 1 Vuma, 2 Yala, okanye 9 Asindim.
+Confirm + Comprehension Answer
+Decline / Unrecognised
+Silent Duress ("Not Me")
+Underwriter Alert Queue
+1 Active Duress
+Search Duress alerts
+
+1–1 of 1
+
+‹
+›
+View options
+SILENT DURESS ALERT · SYN-POL-006
+HIGH PRIORITY
+Assured: Life Assured L-006 · Proposer: Proposer P-006 · Cover R 100 000 (3x)
+Coerced handset received neutral timeout screen. Policy issuance paused pending specialist human intervention (POPIA s71).
+Vault Seal: dur-hash-syn-pol-006-alert
+PPR Rule 2A.8.3 & PEPUDA Safeguard: Escalated consent adds recorded callback or opt-in liveness with mandatory non-biometric fallback. Age never triggers escalation.
+Portfolio Consent-Gap Audit (30 policies)
+All Policies
+Consent & Channel Gaps
+Silent Duress
+Search Consent policies
+
+1–10 of 30 · Page 1 of 3
+
+‹
+›
+View options
+Policy	Parties & Product	Contact Provenance	Tier (Age-Free)	Gap Status	Exposure at Gap
+
+SYN-POL-001
+English
+	
+Family Funeral Plan
+First-party cover
+	
+n/a
+Source: CRM Primary
+	n/a	OK	R 0
+
+SYN-POL-002
+isiXhosa
+	
+Individual Life + Funeral
+Proposer P-002 → Life Assured L-002 (Other Family)
+	
+Independent contact on file
+Source: CRM Historical
+	Escalated	CONSENT GAP	R 240 000
+
+SYN-POL-003
+Sesotho
+	
+Extended Funeral Cover
+Proposer P-003 → Life Assured L-003 (Non-immediate)
+	
+Contact Independence Unverified — Escalate
+Source: Applicant-Supplied Only
+	Escalated	CHANNEL NOT INDEPENDENT	R 160 000
+
+SYN-POL-004
+Afrikaans
+	
+Term Life Cover
+Proposer P-004 → Life Assured L-004 (Parent / Sibling)
+	
+Independent contact on file
+Source: KYC Bureau
+	Escalated	OK	R 0
+
+SYN-POL-005
+English
+	
+Family Funeral Plan
+Proposer P-005 → Life Assured L-005 (Parent / Sibling)
+	
+Independent contact on file
+Source: CRM Primary
+	Standard	OK	R 0
+
+SYN-POL-006
+isiZulu
+	
+Extended Funeral Cover
+Proposer P-006 → Life Assured L-006 (Non-immediate)
+	
+Independent contact on file
+Source: KYC Bureau
+	Escalated	
+SILENT DURESS	R 0
+
+SYN-POL-007
+isiZulu
+	
+Family Funeral Plan
+First-party cover
+	
+n/a
+Source: CRM Primary
+	n/a	OK	R 0
+
+SYN-POL-008
+isiXhosa
+	
+Individual Life + Funeral
+Proposer P-008 → Life Assured L-008 (Other Family)
+	
+Independent contact on file
+Source: CRM Historical
+	Escalated	CONSENT GAP	R 240 000
+
+SYN-POL-009
+Sesotho
+	
+Extended Funeral Cover
+Proposer P-009 → Life Assured L-009 (Non-immediate)
+	
+Contact Independence Unverified — Escalate
+Source: Applicant-Supplied Only
+	Escalated	CHANNEL NOT INDEPENDENT	R 160 000
+
+SYN-POL-010
+Afrikaans
+	
+Term Life Cover
+Proposer P-010 → Life Assured L-010 (Parent / Sibling)
+	
+Independent contact on file
+Source: KYC Bureau
+	Escalated	OK	R 0

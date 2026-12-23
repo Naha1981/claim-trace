@@ -1391,6 +1391,8 @@ export class NahaShieldStore {
     reviewer_role: RoleId;
     objective_reasons: string[];
     counsel_note?: string;
+    /** Evidence cited for this decision (Step 2, F4). Kept with the record in the JSON store. */
+    evidence_refs?: string[];
   }): Promise<HumanDecisionRecord> {
     this.assertUsable();
     params = cloneCommandData(params);
@@ -1416,6 +1418,7 @@ export class NahaShieldStore {
       reviewer_role: params.reviewer_role,
       objective_reasons: cleanReasons,
       counsel_note: params.counsel_note?.trim(),
+      ...(params.evidence_refs && params.evidence_refs.length ? { evidence_refs: [...new Set(params.evidence_refs)] } : {}),
       decided_at: new Date().toISOString(),
     };
 

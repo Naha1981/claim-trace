@@ -1,0 +1,80 @@
+Case workspace
+Investigation rooms
+Risk Radar
+Relationship map
+Document forensics
+Address check
+SIM swap & RICA check
+Risk scores & forensics
+SIM, RICA, mule rules
+Info
+
+CASE WORKSPACE · HUMAN DECISION REQUIRED
+
+SYN-2001 · Synthetic example
+
+Claim investigation · Forensic review
+
+Case
+SYN-2001
+SYN-2002
+SYN-2003
+SYN-2004
+SYN-2005
+SYN-2006
+SYN-2007
+SYN-2008
+Case status
+Under investigation
+Assigned investigator
+Head of Forensics
+Claim value
+R 15 000
+Age
+0 days
+NOT FULLY ASSESSED
+Information incomplete. Check the missing data; this is not a green light. Information incomplete: Shared bank account, phone or beneficiary across policies; Natural death inside the product's verified waiting period.
+
+Regulatory clock: 2-day clock: 2 biz day(s) left. Never a real person, payout or insurer.
+
+Case overview
+Timeline
+Identity & death
+Relationships
+Geospatial evidence
+SIM / RICA / bank
+Documents & evidence
+AI findings
+Human decisions
+Audit history
+
+Context, not a step. The checks start at Identity & death. 0 of 8 opened. Not opened yet: Identity & death, Relationships, Geospatial evidence, SIM / RICA / bank, Documents & evidence, AI findings, Human decisions, Audit history.
+
+Why this case is open
+· Deterministic review rule
+
+Rule hits: 1 of 6 sample rules
+
+Rule	Hit
+Bank account check mismatch	No
+Agent movement pattern	No
+Living-person signal	No
+DHA office outlier	No
+Death reported by word of mouth	No
+Deterministic review rule	Yes
+
+Scored by rule: this is a count of rules that fired, not a probability and not a calibrated fraud score. Duplicate and evidence checks are on the Documents and Relationships tabs. A person decides.
+
+Flags are leads, not findings. The innocent explanation and supporting material sit on the relevant tabs.
+
+Policy
+SYN-P-2001
+Inception to death
+999 days
+Death to registration
+0 days
+Status
+UPLOADED_SAMPLE
+Leads, not findings · A person decides.
+
+--- API >=400 ---

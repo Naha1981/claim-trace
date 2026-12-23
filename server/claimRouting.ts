@@ -37,6 +37,7 @@ import { assessClaim, countedEvidence } from '../src/lib/engine/routing/assess';
 import { changeRule, defaultCatalogue, RuleChangeRefused, type RuleCatalogue } from '../src/lib/engine/routing/catalogue';
 import { ROUTE_DISPLAY, oneLine, toOpenUiSpec, type OpenUiActionId } from '../src/lib/engine/routing/display';
 import { SCENARIOS, scenarioBook, factsFromPreview, bookFromFacts, markDoctorClusters } from '../src/lib/engine/routing/scenarios';
+import { claimDocuments, documentDiscrepancies } from '../src/lib/engine/routing/claimDocuments';
 import type { Assessment, EvidenceRef, HumanReviewStatus, PolicyBook, RoutingFacts } from '../src/lib/engine/routing/types';
 import { personKey } from './userRateLimit';
 import { buildFindingEvidence, SUPPORTED_EVIDENCE_RULES } from './findingEvidence';
@@ -330,14 +331,34 @@ export interface RoutingDeps {
 
 type Universe = { facts: RoutingFacts; book: PolicyBook; source: AssessmentRecord['source'] }[];
 
+/**
+ * Step 2 (F3): the document facts come from the claim's ATTACHED DOCUMENTS — never a canned
+ * count or a scenario constant. No attachments → no document fact, and the check says so.
+ */
+function withDocumentFacts(f: RoutingFacts): RoutingFacts {
+  const docs = claimDocuments(f.claim_ref);
+  if (docs.length === 0) {
+    // No attachments: no inconsistency fact. Keep whatever documents_supplied the import file
+    // itself reported (never invented); without it the document check honestly cannot run.
+    return f.document_inconsistencies === undefined ? f : { ...f, document_inconsistencies: undefined };
+  }
+  const evidence_ref = `claim-documents:${f.claim_ref}`;
+  const discrepancies = documentDiscrepancies(f.claim_ref);
+  return {
+    ...f,
+    documents_supplied: { value: docs.length, source: 'insurer_record', evidence_ref },
+    document_inconsistencies: { value: discrepancies, source: 'insurer_record', evidence_ref },
+  };
+}
+
 function universe(claims: ClaimPreviewRecord[], withScenarios: boolean): Universe {
-  const facts = markDoctorClusters(claims.map(factsFromPreview));
+  const facts = markDoctorClusters(claims.map(factsFromPreview)).map(withDocumentFacts);
   const book = bookFromFacts(facts);
   const sbook = scenarioBook();
   return [
     ...facts.map((f) => ({ facts: f, book, source: 'claim_book' as const })),
     // The made-up scenario book only on a sample-data server, never next to an insurer's own claims.
-    ...(withScenarios ? SCENARIOS.map((s) => ({ facts: s.facts, book: s.book ?? sbook, source: 'scenario_book' as const })) : []),
+    ...(withScenarios ? SCENARIOS.map((s) => ({ facts: withDocumentFacts(s.facts), book: s.book ?? sbook, source: 'scenario_book' as const })) : []),
   ];
 }
 
@@ -590,6 +611,29 @@ const AMBER_ACTIONS: Record<AmberAction, { status: HumanReviewStatus; final: boo
 const boundedText = (v: unknown, min: number, max: number): v is string => typeof v === 'string' && v.trim().length >= min && v.length <= max && !/[\u0000-\u0008\u000b-\u001f\u007f]/.test(v);
 const refList = (v: unknown): string[] | null => (v === undefined ? [] : Array.isArray(v) && v.length <= 50 && v.every((x) => boundedText(x, 1, 256)) ? [...new Set(v as string[])] : null);
 
+/**
+ * The evidence a clearing decision may cite for a claim: what the assessment cites plus the
+ * claim's attached documents. Wired when the router initialises so the decision API outside
+ * this file (POST /api/decisions) enforces the same rule (Step 2, F4).
+ */
+let evidenceUniverseFor: ((claimRef: string) => string[] | null) = () => null;
+export function claimEvidenceUniverse(claimRef: string): string[] {
+  return evidenceUniverseFor(claimRef) ?? [];
+}
+
+/** Every evidence_ref nested in a facts object (declared links, nested records). */
+function collectEvidenceRefs(value: unknown, out: Set<string>): void {
+  if (!value || typeof value !== 'object') return;
+  if (Array.isArray(value)) { for (const v of value) collectEvidenceRefs(v, out); return; }
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (k === 'evidence_ref' && typeof v === 'string' && v) out.add(v);
+    else if (v && typeof v === 'object') collectEvidenceRefs(v, out);
+  }
+}
+
+/** Actions that clear or close a finding (Step 2, F4): each needs at least one cited piece of evidence. */
+const CLEARING_DISPOSITIONS = new Set<string>(['clear_for_normal_processing', 'innocent_explanation', 'close_with_reason']);
+
 /** `extra_roles`: grants held on top of `role` (only an organisation's creator has one: view-only routing_viewer). */
 interface Who { user_id: string; role: SpecRole; tenant_id: string; extra_roles?: ExtraRole[] }
 
@@ -728,6 +772,23 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     return [...seen.values()];
   };
 
+  // Step 2 (F4): one universe for every clearing decision on this workspace — assessment
+  // citations plus the claim's attached documents. Read-only: it never assesses or writes.
+  evidenceUniverseFor = (claimRef: string) => {
+    try {
+      const ws = deps.workspace();
+      const s = space(ws);
+      const out = new Set(claimDocuments(claimRef).map((d) => d.evidence_ref));
+      const a = [...s.assessments].reverse().find((x) => x.claim_ref === claimRef);
+      if (a) for (const e of evidenceIndexOf(ws, a)) out.add(e.ref);
+      const u = universe(deps.claims(), syn()).find((x) => x.facts.claim_ref === claimRef);
+      if (u) collectEvidenceRefs(u.facts, out);
+      return [...out];
+    } catch {
+      return null;
+    }
+  };
+
   const rowOf = (a: AssessmentRecord, s: WorkspaceRouting) => {
     const review = s.reviews.filter((x) => x.claim_ref === a.claim_ref).at(-1) ?? null;
     const pay = s.payments.find((p) => p.claim_ref === a.claim_ref) ?? null;
@@ -801,6 +862,8 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
       synthetic: syn(), claim: rowOf(a, s), assessment: a,
       // Whether ClaimTrace created this row as sample data, read from the row itself.
       sample: deps.claims().find((c) => c.claim_id === ref)?.sample_book === true,
+      // The claim's attached documents (Step 2, F3): what the document check reads.
+      documents: claimDocuments(ref),
       evidence_index: evidenceIndexOf(ws, a),
       history: s.assessments.filter((x) => x.claim_ref === ref).map((x) => ({ assessment_id: x.assessment_id, assessed_at: x.assessed_at, light: x.light, completeness: x.completeness, catalogue_version: x.catalogue_version, inputs_sha256: x.inputs_sha256 })),
       reviews, payment: s.payments.find((p) => p.claim_ref === ref) ?? null,
@@ -907,6 +970,13 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
     if (!boundedText(reason, 10, 2000)) return err(res, 400, 'REASON_REQUIRED', 'Write a reason of at least 10 characters. It goes on the audit record.');
     const refs = refList(req.body?.evidence_refs);
     if (!refs) return err(res, 400, 'INVALID_EVIDENCE_REFERENCES', 'evidence_refs must be a short list of record references.');
+    // Step 2 (F4): no clearing without at least one cited piece of evidence from THIS claim.
+    if (CLEARING_DISPOSITIONS.has(action)) {
+      if (refs.length === 0) return err(res, 400, 'EVIDENCE_REQUIRED', 'Clearing this finding needs at least one cited piece of evidence from this claim. Tick the evidence you relied on.');
+      const allowed = new Set(evidenceUniverseFor(item.claim_ref) ?? []);
+      const foreign = refs.filter((x) => !allowed.has(x));
+      if (foreign.length) return err(res, 400, 'EVIDENCE_NOT_ON_CLAIM', `That evidence is not on this claim's record: ${foreign.join(', ')}. Cite evidence from this claim.`);
+    }
     const ci = req.body?.confirmed_irregularity;
     if (ci !== undefined && typeof ci !== 'boolean') return err(res, 400, 'VALIDATION_ERROR', 'confirmed_irregularity must be true or false when given.');
     const at = now();

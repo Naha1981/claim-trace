@@ -1,0 +1,83 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Private sample workspace (Demo)
+Daily Triage
+Needs your OK
+10
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+Demo Preview · Head of Forensics (no sign-in)
+
+Sign in
+Synthetic data, no real people
+Before presenting a financial result
+
+Check the outcome’s source trail and what remains unproven. A generated report is not independent assurance.
+
+Inspect value evidence
+
+6-Month Retrospective Look-Back Pack
+
+Upload a claims book, review the results, then save the pack as PDF or download its candidate CSV
+
+Monthly Board Summary
+
+A dated snapshot of this organisation’s saved, recovered and review figures
+
+Single-Claim 16-Point Final Dossier
+
+Open one claim’s printable report and save it as a PDF
+
+Finance / Class A-B-C Value Ledger
+
+Download the available ledger rows with sign-off and bank-match status
+
+Red / Amber / Green / Not Assessed List Pack
+
+One list per colour plus a combined CSV, from the same routing answer as the claims list
+
+Finance & Class A/B/C Attribution Certificate
+
+A printable A4 certificate whose totals match the Savings ledger
+
+Monthly Board Summary · snapshot
+
+Slide 1 · Money position
+
+R 572 000 protected live · R 201 500 recovered and bank-reconciled
+
+Source: Savings Ledger
+
+Review activity
+
+10 claims currently loaded · 1 decisions recorded
+
+Source: Needs Your OK
+
+Slide 3 · Cases under investigation
+
+6 flagged cases with open evidence
+
+Source: Case Workspace
+
+Slide 4 · AI workforce activity
+
+5 advisory runs · 0 automated actions
+
+Source: AI Workforce
+
+Slide 5 · Assurance and boundaries
+
+Source: Audit & assurance
+Save Monthly Board Summary as PDF
+
+In the Demo Preview nothing is logged, because no one is signed in. The snapshot above is what prints.

@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatEventWhen } from '../../utils/format';
 import { FolderPlus, ChevronDown, ChevronRight } from 'lucide-react';
 import { useClaimRouting, type RoutingRow } from '../../lib/routing/useClaimRouting';
 import { rankByDeadline } from '../../lib/engine/deadlineQueue';
@@ -167,7 +168,7 @@ function RouteList({ data, claims, route, filter, setFilter, onNavigate, status 
                             <div><dt>Soft rules that counted</dt><dd>{r.counted_soft.join(', ') || 'None'}</dd></div>
                             <div><dt>Completeness</dt><dd>{r.completeness === 'complete' ? 'Every required check ran' : 'Not fully assessed'}</dd></div>
                             <div><dt>Parlour</dt><dd>{c?.parlour_name || 'Not on file'}</dd></div>
-                            <div><dt>Assessed</dt><dd>{new Date(r.assessed_at).toLocaleString('en-ZA')} (rules v{r.catalogue_version})</dd></div>
+                            <div><dt>Assessed</dt><dd>{formatEventWhen(r.assessed_at)} (rules v{r.catalogue_version})</dd></div>
                           </dl>
                         </td></tr>
                       )}

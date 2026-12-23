@@ -1,0 +1,128 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Private sample workspace (Demo)
+Daily Triage
+Needs your OK
+10
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+Demo Preview · Head of Forensics (no sign-in)
+
+Sign in
+Synthetic data, no real people
+
+Back to Daily Triage
+
+Claims & cases
+
+22 claims, R 1 248 000
+
+Export CSV
+Import claims file
+All 22
+Red 7
+Amber 7
+Green 1
+Not assessed 7
+No.	Claim	Policy	Insured	Amount	Why	Payment	SLA clock	Owner	
+Open case
+
+
+1	SYN-CLM-001	POL-SYN-5101	Assured A-01 (Living Signal)	R 180 000	
+Death reported by word of mouth. Not verified here: Bank account holder check (AVS-R).
+	Not paid yet	Overdue	Unassigned	Open case
+
+2	SYN-CLM-007	POL-SYN-5107	Assured A-07 (Template Hash Match)	R 140 000	
+Death reported by word of mouth. Not verified here: Bank account holder check (AVS-R).
+	Not paid yet	Overdue	Unassigned	Open case
+
+3	SYN-CLM-004	POL-SYN-5104	Assured A-04 (Agent Churn)	R 120 000	
+Agent pattern. Not verified here: Bank account holder check (AVS-R).
+	Not paid yet	Overdue	Unassigned	Open case
+
+4	SYN-CLM-002	POL-SYN-5102	Assured A-02 (Cross-Border Cluster)	R 95 000	
+Natural death inside the product's verified waiting period. Not verified here: Bank account holder check (AVS-R).
+	Not paid, held for review	Overdue	Claims review team (pre-payout)	Open case
+
+5	SYN-CLM-009	POL-SYN-5109	Assured A-09 (2-Day Clock Due)	R 85 000	
+Unusual registration office. Not verified here: Bank account holder check (AVS-R).
+	Not paid yet	Overdue	Unassigned	Open case
+
+6	SYN-CLM-003	POL-SYN-5103	Assured A-03 (AVS-R Mismatch)	R 65 000	
+Document inconsistency; Bank account holder check (AVS-R). Not verified here: Bank account holder check (AVS-R).
+	Not paid, waiting for information	Overdue	Unassigned	Open case
+
+7	SYN-CLM-006	POL-SYN-5106	Assured A-06 (Green Lane)	R 55 000	
+Document inconsistency; Bank account holder check (AVS-R). Not verified here: Bank account holder check (AVS-R).
+	Not paid, waiting for information	Overdue	Unassigned	Open case
+
+8	SYN-CLM-010	POL-SYN-5110	Assured A-10 (Green Lane)	R 50 000	
+Document inconsistency; Bank account holder check (AVS-R). Not verified here: Bank account holder check (AVS-R).
+	Not paid, waiting for information	Overdue	Unassigned	Open case
+
+9	SYN-CLM-005	POL-SYN-5105	Assured A-05 (Green Lane)	R 45 000	
+Document inconsistency; Bank account holder check (AVS-R). Not verified here: Bank account holder check (AVS-R).
+	Not paid, waiting for information	Overdue	Unassigned	Open case
+
+10	SYN-TL-12	POL-TL-12	Not on file	R 37 000	
+Natural death inside the product's verified waiting period.
+	Not paid, waiting for information	Not on file	Unassigned	Open case
+
+11	SYN-TL-11	POL-TL-11	Not on file	R 36 000	
+Shared bank account, phone or beneficiary across policies.
+	Not paid, held for review	Not on file	Claims review team (pre-payout)	Open case
+
+12	SYN-CLM-008	POL-SYN-5108	Assured A-08 (Green Lane)	R 35 000	
+Document inconsistency; Bank account holder check (AVS-R). Not verified here: Bank account holder check (AVS-R).
+	Not paid, waiting for information	Overdue	Unassigned	Open case
+
+13	SYN-TL-10	POL-TL-10	Not on file	R 35 000	
+Shared bank account, phone or beneficiary across policies.
+	Not paid, held for review	Not on file	Claims review team (pre-payout)	Open case
+
+14	SYN-TL-09	POL-TL-09	Not on file	R 34 000	
+Shared bank account, phone or beneficiary across policies.
+	Not paid, held for review	Not on file	Claims review team (pre-payout)	Open case
+
+15	SYN-TL-08	POL-TL-08	Not on file	R 33 000	
+Shared bank account, phone or beneficiary across policies; Natural death inside the product's verified waiting period. Not verified here: Natural death inside the product's verified waiting period; Bank account holder check (AVS-R).
+	Not paid, waiting for information	Not on file	Unassigned	Open case
+
+16	SYN-TL-07	POL-TL-07	Not on file	R 32 000	
+Shared details with a relationship still to confirm.
+	Paid, check after payment	Not on file	Claims review team (after payment)	Open case
+
+17	SYN-TL-06	POL-TL-06	Not on file	R 31 000	
+Natural death inside the product's verified waiting period.
+	Not paid, held for review	Not on file	Claims review team (pre-payout)	Open case
+
+18	SYN-TL-05	POL-TL-05	Not on file	R 30 000	
+Shared bank account, phone or beneficiary across policies.
+	Not paid, held for review	Not on file	Claims review team (pre-payout)	Open case
+
+19	SYN-TL-04	POL-TL-04	Not on file	R 29 000	
+Shared bank account, phone or beneficiary across policies.
+	Not paid, held for review	Not on file	Claims review team (pre-payout)	Open case
+
+20	SYN-TL-03	POL-TL-03	Not on file	R 28 000	
+Death reported by word of mouth.
+	Not paid yet	Not on file	Unassigned	Open case
+
+21	SYN-TL-02	POL-TL-02	Not on file	R 27 000	
+Document inconsistency.
+	Paid, check after payment	Not on file	Claims review team (after payment)	Open case
+
+22	SYN-TL-01	POL-TL-01	Not on file	R 26 000	
+No flags detected.
+	Paid	Not on file	Unassigned	Open case
+
+Sorted by highest amount. Each reason is a lead for a person to check, not a finding.

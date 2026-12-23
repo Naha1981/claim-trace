@@ -1,0 +1,34 @@
+[
+ {
+  "email": "agent@sample.claimtrace.test",
+  "role": "agent",
+  "tamper": 200,
+  "tamper_valid_after": false,
+  "restore": 200,
+  "restore_valid_after": true
+ },
+ {
+  "email": "finance@sample.claimtrace.test",
+  "role": "finance",
+  "tamper": 200,
+  "tamper_valid_after": false,
+  "restore": 200,
+  "restore_valid_after": true
+ },
+ {
+  "email": "executive@sample.claimtrace.test",
+  "role": "executive",
+  "tamper": 200,
+  "tamper_valid_after": false,
+  "restore": 200,
+  "restore_valid_after": true
+ },
+ {
+  "email": "policyholder@sample.claimtrace.test",
+  "role": "policyholder",
+  "tamper": 200,
+  "tamper_valid_after": false,
+  "restore": 200,
+  "restore_valid_after": true
+ }
+]

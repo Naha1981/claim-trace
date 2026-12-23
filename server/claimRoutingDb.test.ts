@@ -17,6 +17,7 @@ import type { AddressInfo } from 'node:net';
 import type { ReconDb } from './reconciliation';
 import { scoped } from './coreDb';
 import { claimRoutingRoutes, initClaimRoutingStore, resetClaimRouting, disableClaimRoutingPersistence, claimRoutingState, type ReviewItem } from './claimRouting';
+import { claimDocuments } from '../src/lib/engine/routing/claimDocuments';
 import { SYNTHETIC_CLAIMS_PREVIEW } from '../db/seeds/syntheticData';
 
 const SQL = (f: string) => fs.readFileSync(path.resolve(process.cwd(), 'db/migrations', f), 'utf8');
@@ -117,7 +118,7 @@ test('a restart or redeploy keeps every colour, review and decision (read back f
     const o1 = (await s1.call('GET', '/overview', 'claims_manager')).body;
     const red = redFor(o1, 'SYN-TL-09');
     assert.ok(red, 'scenario 9 has a red review');
-    const d = await s1.call('POST', `/reviews/${red.review_id}/disposition`, 'claims_manager', { action: 'clear_for_normal_processing', reason: 'Policies belong to one family; confirmed on the synthetic file.' });
+    const d = await s1.call('POST', `/reviews/${red.review_id}/disposition`, 'claims_manager', { action: 'clear_for_normal_processing', reason: 'Policies belong to one family; confirmed on the synthetic file.', evidence_refs: [claimDocuments('SYN-TL-09')[0]!.evidence_ref] });
     assert.equal(d.status, 200);
     s1.close();
     assert.equal(fs.existsSync(file), false, 'nothing was written to a file');
@@ -221,7 +222,7 @@ test('when the database cannot save, the request fails with 503 and nothing is k
     db.fail = true;
     const errs: string[] = []; const orig = console.error; console.error = (m: string) => { errs.push(String(m)); };
     let r;
-    try { r = await s.call('POST', `/reviews/${red.review_id}/disposition`, 'claims_manager', { action: 'clear_for_normal_processing', reason: 'Cleared while the database is down.' }); }
+    try { r = await s.call('POST', `/reviews/${red.review_id}/disposition`, 'claims_manager', { action: 'clear_for_normal_processing', reason: 'Cleared while the database is down.', evidence_refs: [claimDocuments('SYN-TL-09')[0]!.evidence_ref] }); }
     finally { console.error = orig; }
     assert.equal(r.status, 503);
     assert.equal(r.body.error.code, 'ROUTING_STORE_UNAVAILABLE');
