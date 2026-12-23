@@ -208,3 +208,12 @@ test('messaging: synthetic writes an outbox entry, sends nothing, blocks tipping
   assert.equal(log.includes('+27820000004'), false);
   assert.equal(log.includes('death certificate'), false);
 });
+
+
+test('provider hub blocks synthetic answers and synthetic-mode changes in insurer mode', async () => {
+  const env = { CLAIMTRACE_DATA_MODE: 'insurer' } as NodeJS.ProcessEnv;
+  const state = providerState('bank_verification', env, closed);
+  assert.equal(state.effective, 'blocked');
+  assert.match(state.reason, /Synthetic provider answers are disabled/);
+  await assert.rejects(runProviderCheck(goodInput('bank_verification'), person, hub({ env })), (e: ProviderError) => e.code === 'PROVIDER_HELD');
+});

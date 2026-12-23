@@ -109,7 +109,7 @@ export function OrgAccountAuth(props: { onSignedIn: (s: AuthSession) => void; in
               <label className="block text-sm font-semibold">
                 Organisation name
                 <input required className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  value={tenantName} onChange={(e) => setTenantName(e.target.value)} placeholder="e.g. Pride Life (pilot)" />
+                  value={tenantName} onChange={(e) => setTenantName(e.target.value)} placeholder="e.g. Northstar Mutual (Demo)" />
               </label>
             )}
             {mode === 'signup' && props.insurer && (

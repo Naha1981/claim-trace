@@ -9,11 +9,11 @@ import { simulatedTelcoAdapter, telecomCommand } from '../src/lib/engine/telecom
 // automatic adverse action, audited, tenant-scoped.
 
 let base = '';
-async function withServer(fn: () => Promise<void>) {
+async function withServer(fn: () => Promise<void>, env: NodeJS.ProcessEnv = {}) {
   resetTelcoStore();
   const a = express();
   a.use(express.json());
-  a.use('/v1', telcoApiRoutes());
+  a.use('/v1', telcoApiRoutes(env));
   const srv = a.listen(0);
   await new Promise((r) => srv.once('listening', r));
   base = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
@@ -94,3 +94,6 @@ test('every check writes an audit event and a stored report; tenant-scoped', () 
   const other = await get('/v1/claims/CLM-2026-0021/telco-reports', { 'x-tenant-id': 'ten_other' });
   assert.equal(other.body.items.length, 0, 'cross-tenant readback is empty');
 }));
+
+
+test('SIM/RICA sample adapter refuses insurer mode and never returns a synthetic answer',()=>withServer(async()=>{const r=await post('/v1/telco/sim-swap-check',{claim_id:'CLM-2026-0012'});assert.equal(r.status,503);assert.equal(r.body.code,'NOT_CONNECTED');assert.equal(r.body.mode,'not_connected')},{CLAIMTRACE_DATA_MODE:'insurer'}));

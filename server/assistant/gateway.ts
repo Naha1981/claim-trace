@@ -6,7 +6,7 @@
 // gateway talks only to that insurer's copy, server to server, with that insurer's secret.
 //
 // What the gateway guarantees:
-//  - Synthetic data only: refuses on an insurer-data host (the release gate stays BLOCKED).
+//  - Synthetic stand-in bots only run in synthetic mode. Insurer workspaces require a locally hosted, approved model.
 //  - Bots only propose. Every step that would send, pay, hold, contact or change a claim is
 //    stored as "awaiting approval"; approving records the decision and executes nothing.
 //  - Chat text never goes to stdout/stderr. It is kept in this insurer's audit ledger only.
@@ -206,7 +206,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
   router.get('/status', async (req, res) => {
     const s = scope(req, res); if (!s) return;
     const on = assistantSwitchOn(env);
-    const svc = serviceFor(s.tenant, env);
+    const svc = syntheticData(env) ? serviceFor(s.tenant, env) : null;
     let list: BotList | null = null;
     if (on && svc) { try { list = await botList(svc, s.tenant, 3_000); } catch { list = null; } }
     const ai = !svc && aiDraftReady(env).ready && authUserOf(req)?.via === 'token';
@@ -230,7 +230,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
   router.get('/bots', async (req, res) => {
     const s = scope(req, res); if (!s) return;
     const actor = deps.actor(req);
-    const svc = serviceFor(s.tenant, env);
+    const svc = syntheticData(env) ? serviceFor(s.tenant, env) : null;
     if (!assistantSwitchOn(env)) return res.status(503).json({ error: 'The Assistant is switched off by an administrator.', code: 'ASSISTANT_OFF' });
     if (!svc) return res.status(503).json({ error: 'The Assistant is not set up for your organisation yet.', code: 'NOT_SET_UP' });
     try {
@@ -251,7 +251,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
   router.post('/bots/action', async (req, res) => {
     const s = scope(req, res); if (!s) return;
     const actor = deps.actor(req);
-    const svc = serviceFor(s.tenant, env);
+    const svc = syntheticData(env) ? serviceFor(s.tenant, env) : null;
     if (!svc) return res.status(503).json({ error: 'The Assistant is not set up for your organisation yet.', code: 'NOT_SET_UP' });
     const b = req.body ?? {};
     const action = String(b.action ?? '');
@@ -276,8 +276,8 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     const s = scope(req, res); if (!s) return;
     const actor = deps.actor(req);
     if (!assistantSwitchOn(env)) return res.status(503).json({ error: 'The Assistant is switched off by an administrator.', code: 'ASSISTANT_OFF' });
-    const svc = serviceFor(s.tenant, env);
-    if (!svc && !aiDraftReady(env).ready) return res.status(503).json({ error: 'The Assistant is not set up for your organisation yet. An administrator sets up the AI connection in Admin, AI connection.', code: 'NOT_SET_UP' });
+    const svc = syntheticData(env) ? serviceFor(s.tenant, env) : null;
+    if (!svc && (!aiDraftReady(env).ready || authUserOf(req)?.via !== 'token')) return res.status(503).json({ error: insurerData(env) ? 'The Assistant is not connected for this organisation. Configure a locally hosted, insurer-approved model; simulated bots and cloud models are disabled for real insurer data.' : 'The Assistant is not set up for your organisation yet. An administrator sets up the AI connection in Admin, AI connection.', code: 'NOT_SET_UP' });
     if (!limiter.allow(`${s.tenant}:${actor.userId}`)) return res.status(429).json({ error: 'Too many questions. Wait a few minutes.', code: 'RATE_LIMIT' });
     const caseId = String(req.body?.case_id ?? '');
     const task: TaskId = isTask(req.body?.task) ? req.body.task : 'ask';
@@ -534,7 +534,7 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     const sid = String((raw as { schedule_id?: unknown })?.schedule_id ?? '').slice(0, 40);
     if (!check.ok) { ledger.append({ at, tenant, type: 'schedule_refused', schedule_id: sid, outcome: check.code, executed: false }); return { ok: false, code: check.code, proposals: 0 }; }
     const sch = raw as Schedule;
-    const svc = serviceFor(tenant, env);
+    const svc = syntheticData(env) ? serviceFor(tenant, env) : null;
     if (!svc || !assistantSwitchOn(env)) { ledger.append({ at, tenant, type: 'schedule_refused', schedule_id: sid, outcome: 'ASSISTANT_OFF', executed: false }); return { ok: false, code: 'ASSISTANT_OFF', proposals: 0 }; }
     const fakeReq = (req ?? ({ headers: {} } as express.Request));
     let made = 0;

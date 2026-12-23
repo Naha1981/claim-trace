@@ -25,8 +25,11 @@ export function aiDraftReady(env: NodeJS.ProcessEnv = process.env): { ready: boo
   try { assertEvaluationRelease(env); } catch { return { ready: false, reason: 'not_synthetic' }; }
   let mode: string;
   try { mode = modelMode(env); } catch { return { ready: false, reason: 'no_connection' }; }
+  // A real insurer workspace may use only a locally hosted, insurer-approved model.
+  // Redaction is useful defence in depth, but it is not proof of provider approval or residency.
+  if (insurerData(env) && mode !== 'local_sdk') return { ready: false, reason: 'not_synthetic' };
   try {
-    if (mode === 'cloud_api') { cloudModelConfig(env); return { ready: true, reason: null }; }
+    if (mode === 'cloud_api') { cloudModelConfig(env); return { ready: true, reason: null };
     if (mode === 'local_sdk') { localModelConfig(env); return { ready: true, reason: null }; }
   } catch { /* incomplete settings */ }
   return { ready: false, reason: 'no_connection' };
@@ -87,6 +90,7 @@ export function aiConnectionRoutes(opts: { fetcher?: typeof fetch; env?: NodeJS.
     const env = opts.env ?? process.env;
     let mode = 'rules_only';
     try { mode = modelMode(env); } catch { mode = 'invalid'; }
+    if (insurerData(env) && mode === 'cloud_api') return res.json({ ok: false, provider_host: null, model: null, model_check: 'blocked', provider_status: null, latency_ms: null, tested_at: new Date().toISOString(), message: 'Cloud AI connection tests are disabled for real insurer workspaces. Configure a locally hosted, insurer-approved model.' });
     if (mode !== 'cloud_api') return res.json({ ok: false, provider_host: null, model: null, model_check: 'unknown', provider_status: null, latency_ms: null, tested_at: new Date().toISOString(), message: mode === 'local_sdk' ? 'This server uses the local model. Test connection checks a cloud API key only.' : 'No AI connection is set up. On Render, add CLAIMTRACE_MODEL_MODE=cloud_api, CLAIMTRACE_AI_API_URL, CLAIMTRACE_AI_API_KEY and CLAIMTRACE_AI_MODEL, then redeploy.' });
     try { res.json(await cloudConnectionTest(opts.fetcher ?? fetch, env)); }
     catch (e) { res.status(409).json({ error: plainModelError(String((e as Error).message ?? '')), code: 'NOT_ALLOWED_HERE' }); }

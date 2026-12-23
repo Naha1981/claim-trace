@@ -7,7 +7,7 @@ import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
 import { executiveAttribution } from '../lib/engine/executiveValue';
 import { rankByDeadline } from '../lib/engine/deadlineQueue';
 import { useCurrentTime } from '../lib/useCurrentTime';
-import { useAgentsMenu } from '../lib/uiSettings';
+import { useAgentsMenu, useDataMode } from '../lib/uiSettings';
 import { formatDate, formatZar } from '../utils/format';
 import { claimLight } from '../lib/engine/claimLight';
 import { useClaimRouting, type RoutingOverview, type RoutingRow } from '../lib/routing/useClaimRouting';
@@ -176,6 +176,7 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate, afterTile
   const nowIso = useCurrentTime();
   // The AI agents switch (CLAIMTRACE_AI_AGENTS_MENU) also hides the "Your agents" card.
   const agentsMenu = useAgentsMenu();
+  const dataMode = useDataMode();
   const lost = React.useMemo(() => summarizeRecoveryPortfolio(recoveryCases).total_lost, [recoveryCases]);
   const summary = React.useMemo(() => summarizeLedger(entries, lost), [entries, lost]);
   // Each claim's clock once, then sorted (a large book froze this page when the sort recomputed it).
@@ -231,7 +232,7 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate, afterTile
     </section>
   );
 
-  const team = (
+  const team = dataMode === 'synthetic' ? (
     <section className="ct-card" aria-labelledby="home-agents">
       <header className="ct-card-head">
         <h2 id="home-agents">Your agents</h2>
@@ -240,12 +241,12 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate, afterTile
       </header>
       <ul className="ct-agent-list">
         {HOME_AGENTS.map((id) => { const a = agentById(id)!; return (
-          <li key={id}><AgentIcon agent={a} size={36} /><span><strong>{a.name}</strong><small>{a.job}</small></span></li>
+          <li key={id}><AgentIcon agent={a} size={36} /><span><strong>{a.name}</strong><small>{a.job}</small><small className="gl-pill is-grey">Advisory only · Simulated</small></span></li>
         ); })}
       </ul>
       <p className="ct-muted ct-agents-note">They suggest; a person decides. No live Home Affairs (DHA), SIM-swap or RICA lookup is connected: the agents work only from records already in ClaimTrace.</p>
     </section>
-  );
+  ) : null;
 
   return (
     <div className="ct-home">
@@ -253,7 +254,7 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate, afterTile
       {afterTiles}
       {needs}
       <BookToday summary={summary} atRisk={atRisk} sample={!isOrgAccount()} onNavigate={onNavigate} />
-      {agentsMenu === 'on' && team}
+      {agentsMenu === 'on' && dataMode === 'synthetic' && team}
       <section className="ct-start" aria-label="Start something">
         <button type="button" className="ct-start-card" onClick={() => onNavigate('/leakage')}><History size={20} aria-hidden="true" /><strong>Run a look-back</strong><small>Check claims you already paid.</small></button>
         <button type="button" className="ct-start-card" onClick={() => onNavigate('/rooms' as NavRoute)}><MessagesSquare size={20} aria-hidden="true" /><strong>Open a team room</strong><small>People and agents, live.</small></button>

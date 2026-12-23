@@ -55,3 +55,6 @@ test('fractional cents remain refused by the form without changing healthy sourc
 test('file switch cannot present another file recovery amount when exact claim refs overlap',()=>fixture({[key(fileA)]:JSON.stringify([event('SYN-A-init',100)]),[key(fileB)]:JSON.stringify([event('SYN-B-init',200)])},async f=>{
  await f.render();await f.render(fileB);const records=f.container.querySelector('[data-testid="event-table"]')!;assert(records);assert.match(records.textContent!,/200/);assert.doesNotMatch(records.textContent!,/100/);
 }));
+
+
+test('six-month ledger does not call creditable value Saved',()=>fixture({},async f=>{await f.render();assert.match(f.container.textContent!,/Creditable value recorded/);assert.match(f.container.textContent!,/separate from the dashboard’s Saved figure/);assert.doesNotMatch(f.container.textContent!,/Counted as saved/)}));

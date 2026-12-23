@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { canAccessObject, DEMO_ROLE_MAP, type Capability, type SpecRole } from './rbacMatrix';
 import { authUserOf } from './auth';
+import { insurerData } from './dataMode';
 import { readState, writeState, stateExists, quarantineState } from './stateDb';
 import { LOG_CAPS, pushBounded } from './boundedLog';
 
@@ -304,6 +305,10 @@ export function mapsApiRoutes(env: NodeJS.ProcessEnv = process.env, opts: MapsAp
 
   r.use((req, res, next) => {
     res.setHeader('x-request-id', String(req.headers['x-request-id'] ?? `req_${randomUUID()}`));
+    next();
+  });
+  r.use((_req, res, next) => {
+    if (insurerData(env) && mode() === 'simulated') return res.status(503).json({ error: { code: 'NOT_CONNECTED', message: 'Simulated address results are disabled for real insurer data. Configure a live, insurer-approved mapping service or record a manual check.' } });
     next();
   });
   // Own write paths only, scoped to organisation, user, role and body (Phase 2 F-05).

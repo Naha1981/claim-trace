@@ -80,6 +80,8 @@ export function deceasedIdentityChecks(f: DeceasedIdentityFacts): CheckResult[] 
 
 export type MannerOfDeath = 'natural' | 'unnatural' | 'accident' | 'suicide' | 'homicide' | 'undetermined' | null;
 
+export type PolicyProductCategory = 'funeral' | 'microinsurance' | 'underwritten_life' | 'other' | 'unknown';
+
 export interface UnnaturalDeathFacts {
   manner_on_certificate: MannerOfDeath;
   policy_has_accidental_benefit: boolean | null;
@@ -89,8 +91,34 @@ export interface UnnaturalDeathFacts {
   certifier_type: 'forensic_pathologist' | 'medical_practitioner' | 'other' | null;
   police_report_says_accident_or_violence: boolean | null;
   policy_age_days: number | null;
-  suicide_exclusion_days: number | null; // from the policy wording, if any
+  suicide_exclusion_days: number | null; // configured wording for underwritten life products
+  /** Exact product category from the insurer's policy record; never inferred. */
+  policy_product_category?: PolicyProductCategory | null;
+  /** Original policy commencement date, not a renewal date (renewal does not reset the cap). */
+  policy_inception_date?: string | null;
+  /** ISO date of death, used for exact calendar-month comparison. */
+  date_of_death?: string | null;
+  /** Policy wording period in calendar months for funeral/microinsurance products. */
+  suicide_exclusion_months?: number | null;
   cover_increased_days_before_death: number | null;
+}
+
+function validIsoDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+/** Add calendar months, clamping to the last day of the target month (29 Feb + 12m = 28 Feb). */
+function addCalendarMonths(date: string, months: number): string | null {
+  if (!validIsoDate(date) || !Number.isSafeInteger(months) || months < 0) return null;
+  const [year, month, day] = date.split('-').map(Number);
+  const first = new Date(Date.UTC(year, month - 1 + months, 1));
+  const targetYear = first.getUTCFullYear();
+  const targetMonth = first.getUTCMonth();
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  const targetDay = Math.min(day, lastDay);
+  return `${String(targetYear).padStart(4, '0')}-${String(targetMonth + 1).padStart(2, '0')}-${String(targetDay).padStart(2, '0')}`;
 }
 
 export function unnaturalDeathChecks(f: UnnaturalDeathFacts): CheckResult[] {
@@ -117,10 +145,31 @@ export function unnaturalDeathChecks(f: UnnaturalDeathFacts): CheckResult[] {
   if (f.policy_has_accidental_benefit === false) out.push(notApplicable(u5, 'Policy has no accidental benefit.'));
   else out.push(check(u5, f.accidental_benefit_claimed !== null && f.manner_on_certificate !== null, accidentClaimed && f.manner_on_certificate === 'natural', accidentClaimed && f.manner_on_certificate === 'natural' ? 'Accident claimed, natural certified' : 'Consistent', 'claimed benefit or certificate manner missing'));
 
-  const u6 = { id: 'U6', rule: 'Suicide inside the policy\u2019s suicide exclusion period', innocent: 'Exclusion wording varies; counsel and the policy wording decide, never this rule.', next_step: 'Refer to the claims manager with the policy wording. Handle the family with care.' };
+  const product = f.policy_product_category ?? 'unknown';
+  const funeralOrMicro = product === 'funeral' || product === 'microinsurance';
+  const u6 = { id: 'U6', rule: 'Suicide inside the policy’s suicide exclusion period', innocent: 'Exclusion wording varies; confirm the product category, original inception date and policy wording.', next_step: 'Refer the wording and dates to the claims manager. For funeral and microinsurance, never apply more than 12 calendar months from original inception.' };
   if (f.manner_on_certificate !== 'suicide') out.push(notApplicable(u6, 'Not certified as suicide.'));
-  else if (f.suicide_exclusion_days === null) out.push(gap(u6, 'policy exclusion period not captured'));
-  else out.push(check(u6, f.policy_age_days !== null, (f.policy_age_days ?? Infinity) < f.suicide_exclusion_days, `Policy ${f.policy_age_days} days old; exclusion ${f.suicide_exclusion_days} days`, 'policy age missing'));
+  else if (funeralOrMicro) {
+    const months = f.suicide_exclusion_months;
+    const inceptionDate = f.policy_inception_date;
+    const deathDate = f.date_of_death;
+    const expiry = months != null && Number.isSafeInteger(months) && months >= 0 && validIsoDate(inceptionDate) && validIsoDate(deathDate)
+      ? addCalendarMonths(inceptionDate, Math.min(months, 12))
+      : null;
+    if (!expiry || !validIsoDate(deathDate)) out.push(gap(u6, 'product wording, original inception date or death date missing'));
+    else out.push(check(u6, true, deathDate < expiry, `Product ${product}; configured exclusion ${months} month(s); effective maximum 12 months; exclusion ends ${expiry}`, 'product wording or dates missing'));
+  } else if (product === 'underwritten_life') {
+    if (f.suicide_exclusion_days === null) out.push(gap(u6, 'underwritten-life exclusion period not captured'));
+    else out.push(check(u6, f.policy_age_days !== null, (f.policy_age_days ?? Infinity) < f.suicide_exclusion_days, `Underwritten life: policy ${f.policy_age_days} days old; configured exclusion ${f.suicide_exclusion_days} days`, 'policy age missing'));
+  } else out.push(gap(u6, 'policy product category not captured'));
+
+  const u8 = { id: 'U8', rule: 'Funeral or microinsurance suicide exclusion exceeds 12 months', severity: 'priority_review' as const, innocent: 'The product may have been classified incorrectly, or the policy wording may have been captured from a different version.', next_step: 'Refer the wording and product classification to Compliance. Do not apply an exclusion longer than 12 calendar months to funeral or microinsurance.' };
+  if (funeralOrMicro) {
+    const months = f.suicide_exclusion_months;
+    if (months == null || !Number.isSafeInteger(months) || months < 0) out.push(gap(u8, 'funeral/microinsurance exclusion period not captured in calendar months'));
+    else out.push(check(u8, true, months > 12, `Configured funeral/microinsurance suicide exclusion: ${months} month(s); maximum permitted by this ClaimTrace rule: 12 months`, 'exclusion period missing'));
+  } else if (product === 'underwritten_life') out.push(notApplicable(u8, 'Underwritten life product: retain its own configured policy wording.'));
+  else out.push(gap(u8, 'policy product category not captured'));
 
   const u7 = { id: 'U7', rule: 'Unnatural death within 90 days after a cover increase', innocent: 'Cover increases and accidents can coincide by chance.', next_step: 'Check who requested the increase and how.' };
   if (!unnatural) out.push(notApplicable(u7, 'Not certified as unnatural.'));
