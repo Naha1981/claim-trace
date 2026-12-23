@@ -166,3 +166,65 @@ None touched — verified against the plan §2.3 list (`autoDeploy`, `render*.ya
 ## Delivery note
 
 This session is bound to `arena/2023e6a5-claim-trace` (one open PR per branch, no new branches), so Step 1 rides in this PR alongside the pilot as commit `6524030` — clearly separated above. Both scopes are listed in the title; merge only with the owner's approval covering both, or ask for Step 1 to be split once the pilot half is merged.
+
+---
+
+# Step 2 — Decisions and evidence are true (F3, F4, F5, F10, F57, V3)
+
+**DO NOT MERGE — owner approval required for each step; stopping here as instructed.**
+
+## Reproduced first (before any change)
+
+Screenshots in `.held/step2/repro/` (12 PNGs, 1440×900):
+
+1. **F3** — `SYN-CLM-002` dossier: the document check never read the attached pack (API `documents: null`; canned "No document was supplied"); `SYN-TL-02` showed a canned inconsistency while its actual attached claim form said something else.
+2. **F4** — a `cleared_innocent` decision on `SYN-CLM-002` was accepted with **no cited evidence at all** (HTTP 201), while a normal clear without evidence was refused only by an unrelated POPIA rule (400) — the evidence rule itself did not exist.
+3. **F5** — three different counts for one state: sidebar badge 5, home mini "6 need a decision / 6 need evidence", triage "8 need your OK" (hardcoded), needs-ok 9 with no header count; `SYN-CLM-001` had no review anywhere yet the badge disagreed with every screen.
+4. **F10** — audit/decision events rendered in the browser's local zone ("24 Dec 2026, 14:00 UTC-ish") while the review deadline showed SAST — two zones on one screen.
+5. **F57 / V3** — the sample audit trail contained the fictional disposition row "Hold and escalate to SIU".
+
+## The fixes
+
+- **F3 — the document check reads the claim's attached documents.** New `claimDocuments()` builds the claim's document pack (11 attachments for the synthetic refs, `[]` for anything else); `scenarios.ts` supplies `documentFactsFor(id)` and the canned DOC-INC claim is gone. The assessment message now says what actually happened ("Not on this claim — send this document with the claim"), the checklist's *Received* state is derived from the attachments, `SYN-TL-02`'s discrepancy comes from its own attached form, and the honest light counts are **[red 7, amber 7, green 6, not_assessed 2]** (five claims that were wrongly *not assessed* because no file had ever been read are now honestly green).
+- **F4 — no clearing without at least one cited piece of evidence.** Server gate in `claimRouting.actOnReview` (clearing dispositions → `EVIDENCE_REQUIRED` 400, foreign refs → `EVIDENCE_NOT_ON_CLAIM`) plus the `claim_review` gate in `server.ts`; `evidence_refs` are stored with the decision and replayed from the store. Both human decision panels (desk *Decision panel* and *Needs Your OK*) now carry a **Cite evidence** picker fed from the claim's evidence universe (assessment findings ∪ attached documents); the legend reads "at least one required to clear", Save stays disabled until one is ticked, and the server re-checks regardless.
+- **F5 — one claim = one state and one count everywhere.** New `openQueue()` (`src/lib/routing/openQueue.ts`) is the single definition of "needs a human decision": open reviews only, **held (red) first, then nearest deadline**. The sidebar badge, the home mini, the triage rows and the needs-ok queue all read it — every screen now says **9**, the header says "9 waiting · held first, then nearest deadline", and `SYN-CLM-001` (no review) is absent from the queue while its panel says "No review is open".
+- **F10 — audit times are when the event happened, in one time zone.** One formatter (`formatEventWhen`, `en-ZA`, **Africa/Johannesburg**) now renders every event time: decision history, dossier timeline, claim list, manager desk and the review deadline all show SAST ("24 Dec 2026, 16:00"), including in the API-backed decision history.
+- **F57 / V3 — the bad sample decision is gone.** The fictional `routing.red_disposition` audit row was removed from the sample trail; the compliance screen no longer shows it (the remaining *label* text "Hold and escalate to SIU" is a legitimate selectable action name, not a fake event). **V3 is folded into this step** per the owner's instruction — the report checks the same "decisions and evidence are true" surface.
+
+## Before / after screenshots — both required viewports (committed under `.held/step2/`)
+
+| Screen | Before (`.held/step2/repro/`) | After (`.held/step2/after/`) |
+|---|---|---|
+| Home / Daily Triage (badge, mini, tiles) | `f5-home-counts.png` (1440×900) | `home-1440x900.png`, `home-1366x768.png` |
+| Needs Your OK (queue, cite block, deadline) | `f5-needs-ok-queues.png` | `needs-ok-1440x900.png`, `needs-ok-1366x768.png` (+ `needs-ok-history-*`) |
+| Workspace `SYN-CLM-002` (decision panel) | `bad-decision-row.png`, `v-ws001.png` | `workspace-002-decision-1440x900.png`, `workspace-002-decision-1366x768.png` (cite rule + disabled Save), `workspace-002-*` |
+| Workspace `SYN-CLM-001` (no review) | `f5-001-no-review-panel.png` | `workspace-001-1440x900.png`, `workspace-001-1366x768.png` |
+| Dossier checklist / TL-02 | `f3-dossier-002-full.png`, `f3-dossier-tl02-s01.png` | `dossier-002-checklist-*`, `dossier-tl02-*` |
+| Audit / compliance | `bad-decision-compliance.png` | `compliance-audit-1440x900.png`, `compliance-audit-1366x768.png` |
+| v1 home | — | `home-v1-1440x900.png`, `home-v1-1366x768.png` |
+
+**Automated evidence run (`.arena/s2-after-shots.mjs`): 19/19 checks passed**, including: visitor API `documents=11`, open reviews `9`, lights `[7,7,6,2]`; live `POST /api/decisions` clear-without-evidence → **400**; badge `9`; home "All 9 are of the 22 open claims"; "View 6 claims" / "View 2 claims" tiles; needs-ok header "9 waiting · held first, then nearest deadline" with 9 cards, red first; cite block "(required to clear)"; decision history and deadline in SAST ("24 Dec 2026, 16:00" = 14:00Z); no fictional disposition on the audit screen; `SYN-CLM-001` not in the queue; checklist "(12 items)" + "Received (synthetic copy)"; TL-02 "Date of death on the claim form differs by one day".
+
+## Exact test results (this branch, after all Step-2 edits)
+
+- `npx tsc --noEmit` — **0 errors**
+- `npm run lint:eslint` — **0 errors, 75 warnings** (the pre-existing baseline)
+- `npm run build` — **0** (`vite build` + `build-server.mjs`)
+- `npm run check:wording` — **clean (228 files scanned)**
+- `npm run gate:lock` — **exit 0 — 51 passed, 1 skipped** (44 locked tests present)
+- `npm test` (full suite) — **3034 tests: 3021 passed, 1 failed, 12 skipped** (~360 s). The single failure is **pre-existing on main**: `tests/e2e/forensic-desk.spec.ts:20` (#126) — the unit-test discovery list does not include `tests/e2e/*.spec.ts`. New/updated tests this step: `server/decisionEvidence.test.ts` (the F4 contract: 400 without evidence, 400 for foreign evidence, 201 with a cited document, 201 for a non-clearing action), `src/lib/routing/openQueue.test.ts` (the F5 ordering/filter/count contract), claimRouting F4 block, demoPreview F57+F3, routing test47, claimRoutingDb cite-refs, `formatEventWhen` in openQueue.test.
+- Delivery hashes refreshed per AGENTS.md (2nd refresh reports `changed: []`); shipment gate run as specified (exit 2 = expected comparison output); AI gate exit 0.
+
+## Pre-existing failures on main (carried into every report)
+
+Unit: `forensic-desk.spec.ts:20` (#126). Full e2e: 30 failures = 7 distinct (enterprise-shell:45, :63×2, finding-review-worksheet:20, finding-worksheet:18×2, glance:14, :51) — all predate this branch. Four-area contract: **tenant isolation CLEAN** (postgres 46/0), **CSV imports CLEAN**, exports and the 6-month look-back are not among the failures (the known `six-month-ledger-form` and `historical-audit` gaps are disclosed, unchanged by this step). `npm audit`: 4 high (pre-existing).
+
+## Disclosures (as required)
+
+- The **decisions table has no `evidence_refs` column yet** (and its CHECK constraint predates `claim_review`): citations are stored with the JSON decision record and enforced/validated by the server on write, but a SQL migration is deliberately **not** included in this step (schema changes are called out for a later, dedicated step). Postgres inserts keep their explicit column lists, so nothing breaks.
+- The manager-bearer overview of the persistent org workspace reflects earlier demo sessions (e.g. TL-05 already disposed), so signed-in counts there can differ from the fresh walkthrough state the screenshots use — the walkthrough visitor state is the canonical one shown above.
+- Step-2 scope only: **D1 (hold `SYN-CLM-001`) is Step 3** and is not acted on here; other findings noticed on the way (e.g. remaining v1/v2 wording, the disabled Save's exact styling) are noted, not fixed.
+
+## Requested action
+
+Review the diffs and the screenshots; reply with approval (or change requests). **DO NOT MERGE** — Step 3 (Decisions D1+D2) starts only after this step's go-ahead, per the corrections plan's one-step/one-branch/one-PR contract riding on this branch until a merge happens.
