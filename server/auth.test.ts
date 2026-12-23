@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { hashPassword, verifyPassword, signToken, verifyToken, loadSeedUsers, authRoutes, requireAuth, authSecret, type AuthUser } from './auth';
+import { hashPassword, verifyPassword, signToken, verifyToken, loadSeedUsers, authRoutes, requireAuth, authSecret, SAMPLE_ROLE_PASSWORD, type AuthUser } from './auth';
 
 const user: AuthUser = { user_id: 'usr_t1', email: 'a@b.c', role: 'compliance', tenant_id: 'ten_x' };
 const secret = 'test-secret';
@@ -96,13 +96,16 @@ test('signed malformed JWT claims, missing expiry and wrong header are rejected'
   assert.equal(verifyToken(signed(valid, { alg: 'none', typ: 'JWT' }), secret), null);
 });
 
-test('synthetic hosts offer 14 sample role logins; insurer hosts and opt-out never do', async () => {
+test('synthetic hosts offer 14 sample role logins; insurer hosts and opt-out never do; no address returns a password', async () => {
   const env = { NAHASHIELD_AUTH_SECRET: secret } as unknown as NodeJS.ProcessEnv;
   await withApp(env, async (base) => {
     const list = await (await fetch(`${base}/api/auth/sample-roles`)).json();
     assert.equal(list.roles.length, 14);
+    // Step 1 (corrections plan): this address must never hand out a working password.
+    assert.equal(Object.hasOwn(list, 'password'), false, 'sample-roles must not carry a password field');
+    assert.equal(JSON.stringify(list).includes(SAMPLE_ROLE_PASSWORD), false, 'sample-roles must not echo the password value');
     const legal = list.roles.find((r: { role: string }) => r.role === 'legal');
-    const good = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: legal.email, password: list.password }) });
+    const good = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: legal.email, password: SAMPLE_ROLE_PASSWORD }) });
     assert.equal(good.status, 200);
     const body = await good.json();
     assert.equal(body.user.role, 'legal');
@@ -111,7 +114,7 @@ test('synthetic hosts offer 14 sample role logins; insurer hosts and opt-out nev
   for (const off of [{ CLAIMTRACE_DATA_MODE: 'insurer' }, { NAHASHIELD_SAMPLE_ROLES: 'off' }]) {
     await withApp({ ...env, ...off } as NodeJS.ProcessEnv, async (base) => {
       const list = await (await fetch(`${base}/api/auth/sample-roles`)).json();
-      assert.deepEqual(list, { password: null, roles: [] });
+      assert.deepEqual(list, { roles: [] });
       const bad = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'legal@sample.claimtrace.test', password: 'Sample#2026' }) });
       assert.equal(bad.status, 401);
     });

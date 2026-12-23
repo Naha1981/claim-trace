@@ -10,6 +10,7 @@ import { VerificationStore, verificationCostRoutes } from './server/verification
 import { providerHubRoutes } from './server/providerHub';
 import { assertEvaluationRelease } from './server/releasePolicy';
 import { syntheticData, insurerData } from './server/dataMode';
+import { sampleVisitorAllowed, signedOutStatePayload } from './server/stateVisitor';
 import { assertRowLevelSecurity } from './server/rlsStartupCheck';
 import { verifiedPostgresConfig } from './server/postgresTransport';
 import { bodyErrorResponse, apiNotFound, hsts, frameGuard, stopExitCode, appContentSecurityPolicy, builtPages, FRAME_GUARD_CSP } from './server/httpHardening';
@@ -605,13 +606,13 @@ async function startServer() {
   app.get('/api/state', async (req, res) => {
     const actor = getActorContext(req);
     const snap = store.getSnapshot();
-    // The sample workspace opens only through the "Look around the sample workspace" link, which
-    // sets ct_sample=1 for that browser. A request with no sign-in and no such cookie gets the
-    // workspace shell with no records at all, so the sample book is never handed to a stranger.
-    const sampleVisitor = /(?:^|;\s*)ct_sample=1(?:;|$)/.test(String(req.headers.cookie || ''));
-    if (!authUserOf(req) && !sampleVisitor) {
+    // Signed out with no valid sample opt-in: an empty shell only (server/stateVisitor.ts).
+    // No organisation, workspace, user or workflow data leaves this endpoint, so a stranger
+    // reading it learns nothing at all. The sample book opens only for a browser that chose
+    // "Explore worked example" (ct_sample=1) and only on a synthetic-data host.
+    if (!authUserOf(req) && !sampleVisitorAllowed(req.headers)) {
       res.setHeader('Cache-Control', 'no-store');
-      return res.json({ ...snap, claims_preview: [], ledger_entries: [], recovery_cases: [], decisions: [], evidence_items: [], audit_log: [], agent_proposals: [], agent_runs: [], consent_policies: [], active_actor: actor });
+      return res.json(signedOutStatePayload(actor));
     }
     // Policyholder, beneficiary, broker and NahaLabs support: the claim book, the queue and the ledger are not theirs to read.
     const au = authUserOf(req);

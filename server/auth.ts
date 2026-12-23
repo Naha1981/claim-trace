@@ -147,7 +147,10 @@ export function authRoutes(env: NodeJS.ProcessEnv = process.env) {
   const samples = sampleRoleUsers(env).filter((u) => !seeded.some((x) => x.email.toLowerCase() === u.email));
   const users: SeedUser[] = [...seeded, ...samples];
   r.get('/sample-roles', (_req, res) => {
-    res.json({ password: samples.length ? SAMPLE_ROLE_PASSWORD : null, roles: samples.map((u) => ({ email: u.email, role: u.role, label: u.label })) });
+    // Step 1 (corrections plan): no address ever returns a working password. This list says
+    // only which fictional accounts exist; the published sample password lives with the seeded
+    // sign-in itself and in the client bundle (src/lib/engine/tenantAccess.ts).
+    res.json({ roles: samples.map((u) => ({ email: u.email, role: u.role, label: u.label })) });
   });
   r.post('/login', (req, res) => {
     const email = String(req.body?.email ?? '').toLowerCase().trim();
