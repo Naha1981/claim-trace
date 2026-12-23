@@ -16,7 +16,7 @@ import { storedAuth } from '../../lib/auth/clientAuth';
 import { DEMO_PREVIEW_ROLE_LABEL, useDemoPreview } from '../../lib/demoPreview';
 import { ParlourControl, PreviewWorkspaceExtras } from './PreviewKit';
 import {
-  HONEST_LABEL, MANUAL_CHECK_LABEL, ROUTE_WORDS, SOURCE_WORD, buildSections, draftRequest, firstSection, leadCheck, missingItems, rand, stateOfCheck,
+  HONEST_LABEL, INTERNAL_CHECKS_ONLY, MANUAL_CHECK_LABEL, ROUTE_WORDS, SOURCE_WORD, buildSections, draftRequest, firstSection, leadCheck, missingItems, rand, stateOfCheck,
   type ManualRecordView, type ManualVerificationRecord, type SectionId, type SectionView,
 } from './model';
 
@@ -247,6 +247,7 @@ function External({ s, manual }: { s: SectionView; manual: ManualVerificationRec
   return (
     <div>
       <h2>External checks</h2>
+      <p className="v2-note is-grey" data-testid="v2-internal-checks-only">{INTERNAL_CHECKS_ONLY}</p>
       <p className="v2-status-line"><HonestStatus state={s.state} /> {s.reason}</p>
       <table className="v2-table">
         <thead><tr><th scope="col">Source</th><th scope="col">Status</th><th scope="col">Record</th></tr></thead>
@@ -402,7 +403,7 @@ function GreenReport({ d, onPdf, onSections }: { d: Dossier; onPdf: () => void; 
   const parlour = d.assessment.checks.find((c) => c.family === 'shared_details' && c.status === 'done_no_flag' && !c.simulated && /parlour/i.test(c.exemption_applied ?? ''));
   return (
     <>
-      <p className="v2-note is-grey" data-testid="v2-external-not-connected"><HonestStatus state="not_connected" /> External checks not connected. Home Affairs, bank (AVS), SIM, HPCSA, CIPC, court and sanctions checks show here only from a manual record a person logged.</p>
+      <p className="v2-note is-grey" data-testid="v2-external-not-connected"><HonestStatus state="not_connected" /> External checks not connected. Home Affairs, bank (AVS), SIM, HPCSA, CIPC, court and sanctions checks show here only from a manual record a person logged. <strong data-testid="v2-internal-checks-only">{INTERNAL_CHECKS_ONLY}</strong>.</p>
       {parlour && !flagged && (
         <section className="v2-card v2-safeguard" data-testid="v2-parlour-safeguard">
           <h2>Why the shared bank account is not a red flag</h2>
@@ -454,7 +455,7 @@ function NotAssessed({ d, claimRef, onChanged, onSections }: { d: Dossier; claim
         <ul className="v2-missing">
           {items.map((i) => <li key={i.item}><div><strong>{i.item}</strong><small>{i.why}</small>{i.insurer_side && <small><em>Your team's check: not something to ask the claimant for.</em></small>}</div><span className="v2-tag">{i.state}</span></li>)}
         </ul>
-        <p className="v2-small">This is not a fraud flag. The claim cannot turn Green until the evidence arrives. External checks are not connected.</p>
+        <p className="v2-small">This is not a fraud flag. The claim cannot turn Green until the evidence arrives. <strong data-testid="v2-internal-checks-only">{INTERNAL_CHECKS_ONLY}</strong>.</p>
         <button type="button" className="v2-link" onClick={onSections}>View all 16 sections</button>
       </section>
       <section className="v2-card v2-pad" aria-labelledby="v2-draft-h">

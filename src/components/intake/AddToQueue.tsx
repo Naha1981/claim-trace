@@ -13,7 +13,16 @@ export const QUEUE_ROLES = ['investigator', 'senior_investigator', 'claims_manag
 export const MAX_ROWS_TEXT = '2,000';
 
 export type RowLine = { row: number | null; claim_ref: string; status: 'saved' | 'skipped'; reason: string };
-export type QueueResult = StoreFileResult & { rows?: RowLine[]; columns_mapped?: Array<{ from: string; to: string }>; columns_ignored?: string[]; file_name?: string };
+export type QueueResult = StoreFileResult & {
+  rows?: RowLine[];
+  columns_mapped?: Array<{ from: string; to: string }>;
+  columns_ignored?: string[];
+  file_name?: string;
+  /** SA-ID capture leads from the file's own columns (check digit, birth date, gender). Never a live DHA lookup. */
+  data_leads?: Array<{ id: string; rule: string; status: string; detail: string; innocent: string; next_step: string }>;
+  /** Maker-checker aggregation over approved_by/assessor_id (AB1). Segregated for Internal Audit review. */
+  assessor_leads?: Array<{ id: string; rule: string; status: string; detail: string; innocent: string; next_step: string }>;
+};
 
 /** Plain message from a failed response: the server's own sentence when it has one. */
 async function failure(res: Response): Promise<Error> {
@@ -45,6 +54,24 @@ export function RowResults({ result }: { result: QueueResult }) {
       <p role="status" className={skipped ? 'iq-note is-warn' : 'iq-note is-good'} data-testid="queue-summary">
         <b>{result.stored}</b> claim{result.stored === 1 ? '' : 's'} added to your queue{skipped ? <>, <b>{skipped}</b> row{skipped === 1 ? '' : 's'} not added (reasons below)</> : ''}.
       </p>
+      {(result.data_leads?.length ?? 0) > 0 && (
+        <ul className="network-links" data-testid="import-data-leads">
+          {result.data_leads!.map((l) => (
+            <li key={`${l.id}-${l.detail}`}>
+              <b>{l.status === 'lead' ? 'Check the capture' : 'Checked'}:</b> {l.detail} <span className="network-muted">{l.innocent} {l.next_step}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {(result.assessor_leads?.length ?? 0) > 0 && (
+        <ul className="network-links" data-testid="import-assessor-leads">
+          {result.assessor_leads!.map((l) => (
+            <li key={`${l.id}-${l.detail}`}>
+              <b>{l.status === 'lead' ? 'Maker-checker lead' : 'Maker-checker'}:</b> {l.detail} <span className="network-muted">{l.innocent} {l.next_step}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {rows.length > 0 && (
         <div className="overflow-x-auto">
           <table className="iq-table" data-testid="queue-rows">

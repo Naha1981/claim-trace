@@ -138,6 +138,24 @@ export function ImportScreen({ onNavigate }: { onNavigate: (r: string) => void }
                   <tbody>{skipped.slice(0, 200).map((r, i) => <tr key={i}><td>{r.row ?? '-'}</td><td>{r.claim_ref || '(blank)'}</td><td>{r.reason}</td></tr>)}</tbody></table>
               </details>
             )}
+            {(result.data_leads?.length ?? 0) > 0 && (
+              <ul className="v2-mini-routes" data-testid="import-data-leads">
+                {result.data_leads!.map((l) => (
+                  <li key={`${l.id}-${l.detail}`} className={l.status === 'lead' ? 'is-amber' : undefined}>
+                    <strong>{l.status === 'lead' ? 'Check the capture' : 'Checked'}:</strong> {l.detail} <span className="v2-muted v2-small">{l.innocent} {l.next_step}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {(result.assessor_leads?.length ?? 0) > 0 && (
+              <ul className="v2-mini-routes" data-testid="import-assessor-leads">
+                {result.assessor_leads!.map((l) => (
+                  <li key={`${l.id}-${l.detail}`} className={l.status === 'lead' ? 'is-amber' : undefined}>
+                    <strong>{l.status === 'lead' ? 'Maker-checker lead' : 'Maker-checker'}:</strong> {l.detail} <span className="v2-muted v2-small">{l.innocent} {l.next_step}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
             {result.columns_mapped && <p className="v2-muted v2-small">Columns read: {result.columns_mapped.map((c) => `${c.from} as ${fieldLabel(c.to as CanonicalColumn).toLowerCase()}`).join('; ')}.</p>}
             <div className="v2-btn-row v2-right">
               <button type="button" className="v2-btn v2-btn-ghost" onClick={() => { setPicked(null); setResult(null); setStep(0); }}>Import another file</button>
