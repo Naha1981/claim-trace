@@ -86,7 +86,7 @@
             if(!hits.length){started=now;sessionStorage.setItem(START_KEY,String(started));}
             if(hits.length>=GAPS.length){giveUp();return;}
             var gap=GAPS[hits.length];hits.push(now);sessionStorage.setItem(KEY,JSON.stringify(hits));
-            var m=document.getElementById('ct-boot-msg');
+            var root0=document.getElementById('root');var m=root0&&root0.querySelector('.ct-boot-msg');
             if(m)m.textContent='Waking the server. Trying again in '+Math.ceil(gap/1000)+' seconds.';
             setTimeout(function(){navigateFresh(Date.now())},gap);
             var due=started+GIVE_UP_AFTER-now;

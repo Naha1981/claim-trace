@@ -70,6 +70,9 @@ test('resumable HTTP audit preserves source, rejects altered chunks, survives re
     const db = new DatabaseSync(file, { readOnly: true });
     const events = db.prepare('SELECT id,tenant,job_id,actor,action,at,detail,prev_hash,hash FROM audit_upload_events ORDER BY seq').all(); let previous = '';
     for (const event of events) { const { hash, ...entry } = event; assert.equal(entry.prev_hash, previous); assert.equal(hash, sha(Buffer.from(JSON.stringify(entry)))); previous = String(hash); }
+    assert.equal((db.prepare('SELECT synthetic_only FROM audit_upload_jobs WHERE id=?').get(id) as { synthetic_only: number }).synthetic_only, 1, 'a synthetic host records sample uploads as synthetic_only');
+    const created = db.prepare("SELECT detail FROM audit_upload_events WHERE job_id=? AND action='AUDIT_UPLOAD_CREATED'").get(id) as { detail: string };
+    assert.equal(JSON.parse(created.detail).synthetic_only, true, 'AUDIT_UPLOAD_CREATED event carries the synthetic label');
     assert.equal(db.prepare('SELECT count(*) AS n FROM audit_upload_chunks WHERE job_id=?').get(id)!.n, 1); db.close();
   } finally { await http.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
@@ -101,7 +104,15 @@ test('upload bounds, an unknown data mode and mutation fail closed; insurer data
     try { assert.equal((await http.request('/jobs', { synthetic_only: true, format: 'csv', source_bytes: 100 })).status, 503); }
     finally { if (mode === undefined) delete process.env.CLAIMTRACE_DATA_MODE; else process.env.CLAIMTRACE_DATA_MODE = mode; }
     process.env.CLAIMTRACE_DATA_MODE = 'insurer';
-    try { assert.equal((await http.request('/jobs', { format: 'csv', source_bytes: 100 }, undefined, undefined, undefined, 'insurer-retry-key')).status, 201, 'insurer data: the job is accepted without a sample flag'); } finally { if (mode === undefined) delete process.env.CLAIMTRACE_DATA_MODE; else process.env.CLAIMTRACE_DATA_MODE = mode; }
+    try {
+      const insurerMade = await http.request('/jobs', { format: 'csv', source_bytes: 100 }, undefined, undefined, undefined, 'insurer-retry-key');
+      assert.equal(insurerMade.status, 201, 'insurer data: the job is accepted without a sample flag');
+      const insurerDb = new DatabaseSync(file, { readOnly: true });
+      assert.equal((insurerDb.prepare('SELECT synthetic_only FROM audit_upload_jobs WHERE id=?').get(insurerMade.body.id) as { synthetic_only: number }).synthetic_only, 0, 'P0-2: insurer-mode uploads are recorded as the insurer\'s own data, never synthetic');
+      const insurerCreated = insurerDb.prepare("SELECT detail FROM audit_upload_events WHERE job_id=? AND action='AUDIT_UPLOAD_CREATED'").get(insurerMade.body.id) as { detail: string };
+      assert.equal(JSON.parse(insurerCreated.detail).synthetic_only, false, 'P0-2: AUDIT_UPLOAD_CREATED says synthetic_only:false in insurer mode');
+      insurerDb.close();
+    } finally { if (mode === undefined) delete process.env.CLAIMTRACE_DATA_MODE; else process.env.CLAIMTRACE_DATA_MODE = mode; }
     for (const source_bytes of [0, -1, 1.5, AUDIT_MAX_BYTES + 1]) assert.equal((await http.request('/jobs', { synthetic_only: true, format: 'csv', source_bytes })).status, 400);
     const source = Buffer.from('claim_ref,amount\nSYN-1,100\n');
     const id = (await http.request('/jobs', { synthetic_only: true, format: 'csv', source_bytes: source.length })).body.id;

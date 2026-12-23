@@ -80,6 +80,11 @@ export function deceasedIdentityChecks(f: DeceasedIdentityFacts): CheckResult[] 
 
 export type MannerOfDeath = 'natural' | 'unnatural' | 'accident' | 'suicide' | 'homicide' | 'undetermined' | null;
 
+/** Product class of the policy under review. Only 'funeral' and 'microinsurance'
+ * carry the statutory 12-month suicide exclusion cap (PPR Rule 2A.7.2/2A.7.3);
+ * standard underwritten 'life' keeps its configured policy-wording period. */
+export type ProductClass = 'funeral' | 'microinsurance' | 'life' | 'other';
+
 export interface UnnaturalDeathFacts {
   manner_on_certificate: MannerOfDeath;
   policy_has_accidental_benefit: boolean | null;
@@ -90,7 +95,24 @@ export interface UnnaturalDeathFacts {
   police_report_says_accident_or_violence: boolean | null;
   policy_age_days: number | null;
   suicide_exclusion_days: number | null; // from the policy wording, if any
+  product_class?: ProductClass | null; // PPR 2A.7.2/2A.7.3 capped classes
   cover_increased_days_before_death: number | null;
+}
+
+/** PPR Rule 2A.7.2 / 2A.7.3: funeral and microinsurance wording may not rely on a
+ * suicide exclusion longer than 12 months. The effective period for those classes
+ * is min(configured, 365) — the cap does not reset on renewal — and wording that
+ * asks for more is flagged for compliance review by U8. Standard underwritten
+ * life keeps its configured policy-wording period unchanged. */
+export const STATUTORY_SUICIDE_CAP_DAYS = 365;
+
+export function effectiveSuicideExclusionDays(
+  configured: number | null,
+  productClass?: ProductClass | null,
+): { days: number | null; overCap: boolean } {
+  if (configured === null) return { days: null, overCap: false };
+  if (productClass !== 'funeral' && productClass !== 'microinsurance') return { days: configured, overCap: false };
+  return { days: Math.min(configured, STATUTORY_SUICIDE_CAP_DAYS), overCap: configured > STATUTORY_SUICIDE_CAP_DAYS };
 }
 
 export function unnaturalDeathChecks(f: UnnaturalDeathFacts): CheckResult[] {
@@ -120,11 +142,39 @@ export function unnaturalDeathChecks(f: UnnaturalDeathFacts): CheckResult[] {
   const u6 = { id: 'U6', rule: 'Suicide inside the policy\u2019s suicide exclusion period', innocent: 'Exclusion wording varies; counsel and the policy wording decide, never this rule.', next_step: 'Refer to the claims manager with the policy wording. Handle the family with care.' };
   if (f.manner_on_certificate !== 'suicide') out.push(notApplicable(u6, 'Not certified as suicide.'));
   else if (f.suicide_exclusion_days === null) out.push(gap(u6, 'policy exclusion period not captured'));
-  else out.push(check(u6, f.policy_age_days !== null, (f.policy_age_days ?? Infinity) < f.suicide_exclusion_days, `Policy ${f.policy_age_days} days old; exclusion ${f.suicide_exclusion_days} days`, 'policy age missing'));
+  else {
+    // PPR 2A.7.2/2A.7.3: funeral and microinsurance are judged against the capped
+    // period; standard life against its configured wording.
+    const effective = effectiveSuicideExclusionDays(f.suicide_exclusion_days, f.product_class);
+    const cappedNote = effective.overCap ? `; configured ${f.suicide_exclusion_days} days capped at ${STATUTORY_SUICIDE_CAP_DAYS} for this product class` : '';
+    out.push(check(u6, f.policy_age_days !== null, (f.policy_age_days ?? Infinity) < (effective.days ?? Infinity), `Policy ${f.policy_age_days} days old; exclusion ${effective.days ?? f.suicide_exclusion_days} days${cappedNote}`, 'policy age missing'));
+  }
 
   const u7 = { id: 'U7', rule: 'Unnatural death within 90 days after a cover increase', innocent: 'Cover increases and accidents can coincide by chance.', next_step: 'Check who requested the increase and how.' };
   if (!unnatural) out.push(notApplicable(u7, 'Not certified as unnatural.'));
   else out.push(f.cover_increased_days_before_death === null ? clear(u7, 'No recent cover increase recorded') : f.cover_increased_days_before_death <= 90 ? lead(u7, `Cover increased ${f.cover_increased_days_before_death} day(s) before death`) : clear(u7, `Cover increased ${f.cover_increased_days_before_death} days before death`));
+
+  // PPR 2A.7.2/2A.7.3 compliance flag: wording above the 12-month cap on a capped
+  // product class is a lead for compliance review even when the age test clears.
+  const u8 = { id: 'U8', rule: 'Suicide exclusion wording longer than the 12-month statutory cap', severity: 'priority_review' as const, innocent: 'Older wording templates sometimes carry a 24-month clause; counsel confirms which version applies to this policy.', next_step: 'Refer the configured wording to compliance for review; this product class is capped at 365 days.' };
+  if (f.product_class === undefined || f.product_class === null) out.push(gap(u8, 'product class not captured'));
+  else if (f.product_class !== 'funeral' && f.product_class !== 'microinsurance') out.push(notApplicable(u8, 'Standard underwritten product: the statutory cap does not apply.'));
+  else if (f.suicide_exclusion_days === null) out.push(gap(u8, 'policy exclusion period not captured'));
+  else if (f.suicide_exclusion_days <= STATUTORY_SUICIDE_CAP_DAYS) out.push(clear(u8, `Configured ${f.suicide_exclusion_days} days; within the ${STATUTORY_SUICIDE_CAP_DAYS}-day cap`));
+  else out.push(lead(u8, `Configured ${f.suicide_exclusion_days} days; capped at ${STATUTORY_SUICIDE_CAP_DAYS} days for ${f.product_class} cover`));
+
+  // U9: a fatal accident supplied only a traffic AR reference. A minor
+  // collision may start as an AR number; a fatal case needs the CAS docket
+  // and the DHA-1663 Section C forensic record.
+  const u9 = { id: 'U9', rule: 'Fatal accident with only a traffic AR reference, no CAS docket', innocent: 'A minor collision may start as a traffic AR number, and a fatal case is registered as a CAS docket only once the docket is opened.', next_step: 'Confirm the CAS docket number and the DHA-1663 Section C forensic record with the investigating officer.' };
+  if (f.manner_on_certificate !== 'accident') out.push(notApplicable(u9, 'Not a fatal accident claim.'));
+  else {
+    const caseRef = (f.police_case_number ?? '').trim();
+    if (!caseRef) out.push(notApplicable(u9, 'No case reference captured; the missing-case-number rule covers this.'));
+    else if (/\bCAS\b/i.test(caseRef)) out.push(clear(u9, 'CAS docket on file'));
+    else if (/^\s*AR/i.test(caseRef)) out.push(lead(u9, `Traffic AR reference "${caseRef}" without a CAS docket or DHA-1663 Section C forensic record`));
+    else out.push(notApplicable(u9, `Reference "${caseRef}" is neither an AR nor a CAS format.`));
+  }
 
   return out;
 }

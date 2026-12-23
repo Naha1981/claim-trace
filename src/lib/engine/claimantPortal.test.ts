@@ -66,6 +66,27 @@ test('documents by path: SAPS report only for unnatural deaths; stillbirth needs
   assert.match(missingDocumentsDraft({ first_name: '', claim_ref: 'R', missing: [], liveness_done: true }), /everything we need/);
 });
 
+test('Reg 21: death notification (BI-1663/DHA-1663) required for doctor-certified natural AND unnatural deaths; DHA-1680 carried for deaths no practitioner certified', () => {
+  const ids = (p: Parameters<typeof requiredDocuments>[0]) => requiredDocuments(p).filter((d) => d.required).map((d) => d.id);
+  const all = (p: Parameters<typeof requiredDocuments>[0]) => requiredDocuments(p).map((d) => d.id);
+  // The certificate of the cause of death is chased on both certified paths.
+  assert.ok(ids('natural').includes('bi1663'), 'natural death requires the BI-1663/DHA-1663 notification');
+  assert.ok(ids('unnatural').includes('bi1663'), 'unnatural death requires the BI-1663/DHA-1663 notification');
+  // DHA-1680 is carried on both paths as an optional document, never mandatory,
+  // with a hint that says when it applies (no medical practitioner certified).
+  assert.ok(all('natural').includes('dha1680'));
+  assert.ok(all('unnatural').includes('dha1680'));
+  assert.ok(!ids('natural').includes('dha1680'));
+  assert.ok(!ids('unnatural').includes('dha1680'));
+  const doc = requiredDocuments('natural').find((d) => d.id === 'dha1680')!;
+  assert.match(doc.hint, /no medical practitioner certified/i);
+  // SAPS report stays unnatural-only; stillbirth keeps its own set.
+  assert.ok(ids('unnatural').includes('saps_report'));
+  assert.ok(!ids('natural').includes('saps_report'));
+  assert.ok(!ids('stillbirth').includes('bi1663'));
+  assert.ok(ids('stillbirth').includes('bi1663_stillbirth'));
+});
+
 test('liveness challenge is random per claim and never claims a score; status and WhatsApp follow the same state', () => {
   const a = livenessChallenge(now, rnd), b = livenessChallenge(now, rnd);
   assert.match(a.number, /^\d{4}$/);

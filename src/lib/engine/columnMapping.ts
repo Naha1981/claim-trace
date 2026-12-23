@@ -39,6 +39,8 @@ export const MAPPABLE_FIELDS: MappableField[] = [
   { column: 'death_registered_date', label: 'Death registration date', hint: '' },
   { column: 'amount_zar', label: 'Amount paid (rand)', hint: '' },
   { column: 'status', label: 'Claim status', hint: '' },
+  { column: 'prior_policy_end_date', label: 'Prior policy end date', hint: 'End date of the previous insurer\'s policy; feeds the 31-day continuity waiver.' },
+  { column: 'continuity_verified', label: 'Continuity verified', hint: 'Yes when the prior-insurer continuity was checked; waiver needs Yes plus a prior end date within 31 days.' },
 ];
 
 const FIELD_LABEL = Object.fromEntries(MAPPABLE_FIELDS.map((f) => [f.column, f.label])) as Record<string, string>;

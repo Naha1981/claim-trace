@@ -189,7 +189,9 @@ export function timeLeft(deadlineIso: string | null, nowMs: number): string {
  * The figures and references in the insurers' mockups belong to the demo book only. A real
  * organisation's screen must never show them (a test renders the screens and fails if it does).
  */
-export const DEMO_ONLY_LITERALS = ['R 518 375', 'R 572 000', 'R 290 000', 'R 612 000', 'R 320 000', 'CLM-SYN-'] as const;
+// P2-4: the Class A/B/C attribution totals and the illustrative pilot fee from the demo
+// walkthrough are locked here the same way, in the form the screens print them.
+export const DEMO_ONLY_LITERALS = ['R 518 375', 'R 572 000', 'R 290 000', 'R 612 000', 'R 320 000', 'CLM-SYN-', 'R 689 000', 'R 100 750', 'R 185 000', 'R 118 463'] as const;
 export function demoLiteralsIn(text: string): string[] {
   const t = text.replace(/\u00a0/g, ' ');
   return DEMO_ONLY_LITERALS.filter((x) => t.includes(x));
