@@ -95,6 +95,7 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
       death_registered_date: cell(r.death_registered_date),
       dha_office: cell(r.dha_office), informant: cell(r.informant), doctor: cell(r.doctor),
       funeral_parlour: cell(r.funeral_parlour), document_ref: cell(r.document_hash) ?? cell(r.document_ref),
+      beneficiary_section: cell(r.beneficiary_section),
     };
     const carried = Object.values(routing_source).some((v) => v !== undefined);
     claims.push({
@@ -164,7 +165,7 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
     // Rows the reader could not use at all are listed too, so every row of the file has a line.
     const unreadable: RowResult[] = (report.rejected_rows ?? []).map((x) => ({ row: x.source_row, claim_ref: '', status: 'skipped', reason: 'No readable claim details in this row.' }));
     const allRows = [...results, ...unreadable].sort((a, b) => (a.row ?? 0) - (b.row ?? 0));
-    return { ok: true, synthetic: syntheticData(), label: syntheticData() ? 'sample' : 'insurer', file_name: fileName, real_shaped_ids: realShapedIdCount(rawBySourceRow.values()), stored: claims.length, skipped: [...skipped, ...unreadable.map((u) => ({ claim_ref: '', reason: u.reason, row: u.row }))], rows: allRows, rows_read: report.rows_read, max_rows: MAX_STORED_ROWS, ...mapping, intake_frozen: intake?.frozen ?? 0, intake_already_frozen: intake?.already_frozen ?? 0, intake_database: intake ? intake.database : null, intake_database_not_ready: !!intake?.database_not_ready, intake_failed: !!freezeIntake && !intake };
+    return { ok: true, synthetic: syntheticData(), label: syntheticData() ? 'sample' : 'insurer', file_name: fileName, real_shaped_ids: realShapedIdCount(rawBySourceRow.values()), stored: claims.length, skipped: [...skipped, ...unreadable.map((u) => ({ claim_ref: '', reason: u.reason, row: u.row }))], rows: allRows, rows_read: report.rows_read, max_rows: MAX_STORED_ROWS, ...mapping, ...(report.data_leads?.length ? { data_leads: report.data_leads } : {}), ...(report.assessor_leads?.length ? { assessor_leads: report.assessor_leads } : {}), intake_frozen: intake?.frozen ?? 0, intake_already_frozen: intake?.already_frozen ?? 0, intake_database: intake ? intake.database : null, intake_database_not_ready: !!intake?.database_not_ready, intake_failed: !!freezeIntake && !intake };
   };
 
   r.post('/store-file', limiter, rawBody, async (req, res) => {
