@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bankAccountProblem, normaliseContact, normaliseGender, normaliseProviderName, parseSaId, saIdLuhnOk } from './claimDataChecks';
+import { bankAccountProblem, normaliseContact, normaliseGender, normaliseProviderName, parseSaId, saIdConsistencyLeads, saIdLuhnOk } from './claimDataChecks';
 import { syntheticValidSaId } from './syntheticSaId';
 import { analyseRows, continuityWaiverApplies, type ClaimRow } from './leakageEngine';
 import { buildSixMonthReview } from './sixMonthReview';
@@ -192,4 +192,36 @@ test('test-run pseudonyms: same leads and colours, no original names, phones, e-
   assert.deepEqual(pseudonymiseRows(rows.slice(0, 5), key).rows, masked.slice(0, 5));
   assert.notDeepEqual(pseudonymiseRows(rows.slice(0, 5), newPseudonymKey()).rows, masked.slice(0, 5));
   assert.throws(() => pseudonymiseRows(rows, 'short'));
+});
+
+// ---- Pilot scope: SA ID capture leads from the file's own columns ----------
+test('SA ID consistency: a valid number with matching supplied fields clears and never claims a live DHA lookup', () => {
+  const out = saIdConsistencyLeads('9001150001815', 'female', '1990-01-15', 'IMP-ID-OK');
+  assert.equal(out.length, 1);
+  assert.equal(out[0].status, 'clear');
+  assert.match(out[0].detail, /no live Home Affairs confirmation was made/i);
+  assert.ok(out[0].innocent.length > 10);
+});
+
+test('SA ID consistency: a wrong check digit is a capture lead, not a finding', () => {
+  const out = saIdConsistencyLeads('9001150001814', 'female', '1990-01-15', 'IMP-ID-LUHN');
+  const leadOnly = out.filter((r) => r.status === 'lead');
+  assert.equal(leadOnly.length, 1);
+  assert.match(leadOnly[0].detail, /check digit/);
+  assert.match(leadOnly[0].innocent, /capture slip/i);
+  assert.doesNotMatch(JSON.stringify(out), /DHA (confirmed|verified)|Home Affairs (confirmed|lookup made)/i);
+});
+
+test('SA ID consistency: embedded birth date and gender disagreeing with the supplied fields each lead', () => {
+  const dob = saIdConsistencyLeads('9001150001815', 'female', '1990-01-16', 'IMP-DOB');
+  assert.equal(dob.filter((r) => r.status === 'lead').length, 1);
+  assert.match(dob[0].detail, /birth date of 1990-01-15/);
+  const sex = saIdConsistencyLeads('9001150001815', 'male', '1990-01-15', 'IMP-SEX');
+  assert.equal(sex.filter((r) => r.status === 'lead').length, 1);
+  assert.match(sex[0].detail, /gender digit reads female/);
+});
+
+test('SA ID consistency: internal references are not ID numbers and are skipped', () => {
+  assert.deepEqual(saIdConsistencyLeads('SYN-INS-0001', 'female', '1990-01-15', 'IMP-SKIP'), []);
+  assert.deepEqual(saIdConsistencyLeads('', undefined, undefined, 'IMP-SKIP'), []);
 });

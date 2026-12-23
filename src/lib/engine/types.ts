@@ -255,6 +255,8 @@ export interface ClaimRoutingSource {
   doctor?: string;
   funeral_parlour?: string;
   document_ref?: string;
+  /** Beneficiary nomination section from the file ('C' or 'D' for a funeral-parlour scheme payout). */
+  beneficiary_section?: string;
 }
 
 export interface ClaimPreviewRecord {

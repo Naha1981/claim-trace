@@ -27,7 +27,7 @@ export function approverBypassChecks(
     rule: 'One staff login approving incomplete document packs repeatedly',
     severity: 'priority_review' as const,
     innocent: 'A busy desk batches straightforward payments at month-end, and document capture can lag the decision shown on screen.',
-    next_step: `Compliance samples these claims (threshold ${limit}): confirm the mandatory documents were on file when each decision was made and record the outcome.`,
+    next_step: `Segregated for Internal Audit review: sample these claims (threshold ${limit}), confirm the mandatory documents were on file when each decision was made, and record the outcome.`,
   };
 
   if (!events.length) return [notApplicable(ab1, 'No approval events on file.')];

@@ -144,3 +144,47 @@ test('unreadable amounts stay out of recovery totals and are shown as incomplete
 test('ambiguous CSV columns, surplus cells and unfinished quotes fail without partial results', () => {
   for (const text of ['claim_ref,amount,amount\nSYN-1,100,200', 'claim_ref,amount\nSYN-1,100,discarded', 'claim_ref,amount\nSYN-1,"100']) assert.throws(() => ingestCsvText(text, 'synthetic.csv', parseCsv));
 });
+
+// ---- Pilot scope (Dec 2026): maker-checker aggregation and SA-ID leads -----
+test('assessor_id and approved_by map from ordinary headers, and three incomplete-pack approvals by one login lead for Internal Audit', () => {
+  const csv = [
+    'Claim No,Amount,Date of Loss,Approved By,Document Hash',
+    'SYN-AB-1,R 1000,2026-06-01,assessor_jsoap,',
+    'SYN-AB-2,R 1000,2026-06-02,assessor_jsoap,',
+    'SYN-AB-3,R 1000,2026-06-03,assessor_jsoap,',
+    'SYN-AB-4,R 1000,2026-06-04,assessor_jsoap,DOC-COMPLETE',
+  ].join('\n');
+  const out = ingestCsvText(csv, 'approvals.csv', parseCsv);
+  assert.deepEqual(out.report.columns_mapped.filter((m) => m.to === 'approved_by').map((m) => m.from), ['Approved By']);
+  const leads = out.report.assessor_leads ?? [];
+  assert.equal(leads.filter((l) => l.status === 'lead').length, 1, 'three incomplete packs at the default threshold of 3');
+  assert.match(leads[0].detail, /assessor_jsoap approved or paid 3 pack\(s\)/);
+  assert.match(leads[0].next_step, /Segregated for Internal Audit review/);
+  assert.match(leads[0].innocent, /busy desk/i);
+});
+
+test('below the threshold the maker-checker aggregation clears with the count', () => {
+  const csv = [
+    'Claim No,Amount,Date of Loss,Assessor',
+    'SYN-AB-9,R 1000,2026-06-01,assessor_jsoap',
+    'SYN-AB-10,R 1000,2026-06-02,assessor_jsoap',
+  ].join('\n');
+  const leads = ingestCsvText(csv, 'approvals2.csv', parseCsv).report.assessor_leads ?? [];
+  assert.equal(leads.length, 1);
+  assert.equal(leads[0].status, 'clear');
+  assert.match(leads[0].detail, /No login reached 3 incomplete-pack approvals/);
+});
+
+test('an imported ID number that fails its check digit becomes a capture lead on the report', () => {
+  const csv = [
+    'Claim No,Amount,Date of Loss,Insured ID,Insured Gender,Insured Birth Date',
+    'SYN-ID-1,R 1000,2026-06-01,9001150001814,female,1990-01-15',
+    'SYN-ID-2,R 1000,2026-06-02,9001150001815,female,1990-01-15',
+  ].join('\n');
+  const leads = ingestCsvText(csv, 'ids.csv', parseCsv).report.data_leads ?? [];
+  const flagged = leads.filter((l) => l.status === 'lead');
+  assert.equal(flagged.length, 1);
+  assert.match(flagged[0].detail, /SYN-ID-1: the 13-digit ID number fails its check digit/);
+  assert.equal(leads.filter((l) => l.status === 'clear').length, 1, 'the valid number clears');
+  assert.doesNotMatch(JSON.stringify(leads), /live (DHA|Home Affairs) (confirmed|verified)/i);
+});

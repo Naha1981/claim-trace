@@ -237,6 +237,9 @@ export function factsFromPreview(c: ClaimPreviewRecord): RoutingFacts {
     beneficiary_id: fromFile
       ? (src?.beneficiary_name ? rec(src.beneficiary_name, `${ref}#beneficiary`) : none())
       : fx ? rec(`SYN-BEN-S${n}`, `${ref}#beneficiary`) : none(),
+    beneficiary_section: fromFile && src?.beneficiary_section
+      ? rec(src.beneficiary_section.trim().toUpperCase(), `${ref}#beneficiary-nomination`)
+      : undefined,
     declared_links: [],
     word_of_mouth_report: rec(wordOfMouth, `${ref}#death-notification`),
     registration_office_outlier: rec(c.dha_office_outlier, `${ref}#registration`),

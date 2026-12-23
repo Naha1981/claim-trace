@@ -100,6 +100,8 @@ export interface RoutingFacts {
   documents_supplied?: Fact<number>;
   /** Bank account verification (AVS-R). Present only when one was requested for this claim. */
   bank_verification?: Fact<'matched' | 'mismatch' | 'unverified'>;
+  /** Beneficiary nomination section on file ('C'/'D'): a funeral-parlour scheme payout. Absent means the file did not say. */
+  beneficiary_section?: Fact<string>;
 }
 
 export interface PolicyBook {

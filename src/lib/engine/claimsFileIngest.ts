@@ -1,6 +1,9 @@
 import { parseZarAmount } from './zarAmount';
 import { detectDelimiter } from './fileText';
 import { claimStatusKind, parseAmount, type ClaimRow } from './leakageEngine';
+import { saIdConsistencyLeads } from './claimDataChecks';
+import { approverBypassChecks, type ApprovalEvent } from './approvalBypassRules';
+import type { CheckResult } from './checkResult';
 
 // Real-world claims-file ingest.
 // Insurer exports arrive messy: CSV or Excel, any column names, missing values,
@@ -74,6 +77,13 @@ export const CANONICAL_COLUMNS = [
   // used by the waiting-period continuity waiver (leakageEngine rule 5a).
   'prior_policy_end_date',
   'continuity_verified',
+  // Pilot scope (Dec 2026): who assessed/approved the claim in the insurer's own
+  // system (maker-checker aggregation, AB1 on imports) and which section of the
+  // beneficiary nomination names the payee (Section C/D funeral-parlour scheme
+  // payouts — shared-details safeguard).
+  'assessor_id',
+  'approved_by',
+  'beneficiary_section',
 ] as const;
 
 /** Optional date columns, read with the same day-first rules as the claim date. */
@@ -203,6 +213,9 @@ const ALIASES: Record<CanonicalColumn, string[]> = {
   product: ['product', 'producttype', 'claimtype', 'policytype', 'producttype', 'benefittype', 'coverttype', 'covertype', 'cover', 'line', 'lineofbusiness'],
   prior_policy_end_date: ['priorpolicyend', 'priorpolicyenddate', 'prevpolicyend', 'previouspolicyend', 'priorcoverend', 'previouscoverend', 'priorinsurerenddate'],
   continuity_verified: ['continuity', 'continuityverified', 'continuitycheck', 'continuityconfirmed', 'priorinsurerverified', 'continuityverification'],
+  assessor_id: ['assessor', 'assessorid', 'assessorlogin', 'assessoruser', 'assessedby', 'assessedbyid'],
+  approved_by: ['approvedby', 'approver', 'approvedbyuser', 'approvedbylogin', 'signoffby', 'signedoffby', 'approvedbyid'],
+  beneficiary_section: ['beneficiarysection', 'section', 'nominationsection', 'bensection', 'beneficiarynominationsection'],
 };
 
 const normaliseHeader = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -375,6 +388,10 @@ export type IngestReport = {
   last_claim_date: string | null;
   months_covered: number | null;
   warnings: string[];
+  /** SA-ID capture leads from the file's own columns (check digit, birth date, gender). Data on the file only — never a live Home Affairs lookup. */
+  data_leads?: CheckResult[];
+  /** Maker-checker aggregation over approved_by/assessor_id on this upload (AB1). A lead for Internal Audit sampling, never a finding about a person. */
+  assessor_leads?: CheckResult[];
 };
 
 export type IngestResult = {
@@ -508,6 +525,34 @@ export function ingestClaimRows(
   if (duplicateRowsRetained > 0) warnings.push(`${duplicateRowsRetained} identical export rows retained for payment-run verification; not evidence of additional payments.`);
   if (rejected.length) warnings.push(`${rejected.length} rows excluded from analysis: see rejected_rows. No original source is overwritten.`);
 
+  // Pilot scope: the file's own ID-number columns settle by themselves — check
+  // digit, embedded birth date and gender against the supplied fields. A lead
+  // about capture, never a claim that Home Affairs was asked.
+  const dataLeads: CheckResult[] = [];
+  for (const row of rows) {
+    if (!row.insured_id) continue;
+    dataLeads.push(...saIdConsistencyLeads(row.insured_id, row.insured_gender, row.insured_birth_date, row.claim_ref));
+  }
+
+  // Pilot scope: one staff login approving/paying uploads whose mandatory
+  // documents were missing, at a configurable threshold (AB1). Segregated as a
+  // lead for Internal Audit sampling; nothing here holds, declines or pays.
+  const approvalEvents: ApprovalEvent[] = rows
+    .filter((row) => (row.approved_by || row.assessor_id) && row.claim_ref)
+    .map((row) => ({
+      actor_id: (row.approved_by || row.assessor_id || '').trim(),
+      action: row.approved_by ? 'approve' : 'assess',
+      claim_ref: row.claim_ref,
+      pack_complete: Boolean(row.document_hash),
+    }));
+  const approvalLimit = (() => {
+    const fromEnv = Number(process.env.CLAIMTRACE_IMPORT_APPROVAL_LIMIT);
+    return Number.isSafeInteger(fromEnv) && fromEnv >= 1 ? fromEnv : 3;
+  })();
+  const assessorLeads = approvalEvents.length
+    ? approverBypassChecks(approvalEvents, approvalLimit)
+    : [];
+
   return {
     rows,
     report: {
@@ -531,6 +576,8 @@ export function ingestClaimRows(
       last_claim_date: lastDate,
       months_covered: monthsCovered,
       warnings,
+      ...(dataLeads.length ? { data_leads: dataLeads } : {}),
+      ...(assessorLeads.length ? { assessor_leads: assessorLeads } : {}),
     },
   };
 }
