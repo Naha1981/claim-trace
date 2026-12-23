@@ -228,8 +228,13 @@ test('addMonths clamps to the end of short months', () => {
 });
 
 test('the classification module never imports a model or AI client', () => {
-  for (const f of ['assess.ts', 'catalogue.ts', 'display.ts', 'scenarios.ts']) {
+  for (const f of ['assess.ts', 'catalogue.ts', 'display.ts', 'scenarios.ts', 'claimDocuments.ts']) {
     const src = fs.readFileSync(new URL(`./${f}`, import.meta.url), 'utf8');
-    assert.doesNotMatch(src, /from ['"][^'"]*(ai|model|llm|openai|anthropic|agent)[^'"]*['"]/i, f);
+    // Match whole path segments (./model, ../aiClient): a substring scan would flag "claimDocuments"
+    // for the "ai" inside "claim".
+    for (const m of src.matchAll(/from ['"]([^'"]+)['"]/g)) {
+      const segments = m[1]!.split(/[\\/]+/).flatMap((seg) => seg.split(/[.]+/));
+      assert.ok(!segments.some((seg) => /^(ai|model|llm|openai|anthropic|agent)/i.test(seg)), `${f} imports ${m[1]}`);
+    }
   }
 });

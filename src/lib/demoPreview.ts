@@ -12,6 +12,7 @@ import { lookingAround } from './sampleAccess';
 import { useDataMode } from './uiSettings';
 import { useClaimRouting } from './routing/useClaimRouting';
 import { csvRow } from './csvCell';
+import type { ClaimDocument, ClaimDocumentKind } from './engine/routing/claimDocuments';
 import type { AuditLogRecord } from './engine/types';
 import type { CheckResult, RouteLight } from './engine/routing/types';
 
@@ -55,26 +56,39 @@ export interface ChecklistItem { n: number; item: string; status: ChecklistStatu
 
 /** The 12 documents a fictional TR4716 funeral claim pack carries. Status words never say "verified":
  *  a received synthetic copy is only that, and a live source check (Home Affairs, bank) is not connected. */
-export function tr4716Checklist(light: RouteLight, checks: readonly Pick<CheckResult, 'rule_id' | 'status' | 'missing'>[], deathType?: string | null): ChecklistItem[] {
+export function tr4716Checklist(
+  light: RouteLight,
+  checks: readonly Pick<CheckResult, 'rule_id' | 'status' | 'missing'>[],
+  deathType?: string | null,
+  /** The claim's attached documents (Step 2, F3): an item is Received only when its document is attached. Omitted in direct tests, where every item counts as on file. */
+  docs?: readonly ClaimDocument[],
+): ChecklistItem[] {
   const unnatural = /unnatural|accident/i.test(deathType ?? '');
   const missing = new Set(checks.flatMap((c) => c.missing ?? []).map((m) => m.toLowerCase()));
   const gap = light === 'not_assessed';
   const has = (word: string) => [...missing].some((m) => m.includes(word));
-  const items: Array<[string, ChecklistStatus, string]> = [
-    ['Safrican TR4716 claim form, completed and signed', 'received', 'Fictional form on file for this sample claim.'],
-    ['BI/DHA-1663 notification of death (3 pages)', 'not_connected', 'Synthetic copy on file. Home Affairs is not connected, so nothing was checked against the register.'],
-    ['BI/DHA-1680 Home Affairs death form', 'not_connected', 'Synthetic copy on file. Not checked against Home Affairs.'],
-    ['Death certificate (abridged)', 'not_connected', 'Synthetic copy on file. Not checked against Home Affairs.'],
-    ['Deceased Smart ID card, front and back', 'received', 'Synthetic image. No real ID number is used.'],
-    ['Claimant Smart ID card, front and back', gap && has('claimant') ? 'outstanding' : 'received', 'Synthetic image. No real ID number is used.'],
-    ['Bank statement less than 3 months old', gap || has('bank') ? 'outstanding' : 'not_connected', 'Bank account holder check (AVS) is not connected.'],
-    ['Proof of relationship or beneficiary nomination', gap ? 'outstanding' : 'received', 'Taken from the fictional policy record.'],
-    ['SAPS accident report or CAS number (unnatural death only)', unnatural ? 'not_connected' : 'not_applicable', unnatural ? 'Synthetic report on file. SAPS is not connected.' : 'No unnatural death is recorded on this sample claim.'],
-    ['Funeral parlour invoice and registration', 'received', 'Fictional parlour invoice.'],
-    ['Policy schedule: cover start and waiting period', 'received', 'Fictional product terms used by the waiting-period rule.'],
-    ['Certifying doctor details (HPCSA number on BI-1663)', 'not_connected', 'HPCSA register is not connected.'],
+  const attached = docs === undefined ? null : new Set(docs.map((d) => d.kind));
+  const items: Array<[string, ChecklistStatus, string, ClaimDocumentKind]> = [
+    ['Safrican TR4716 claim form, completed and signed', 'received', 'Fictional form on file for this sample claim.', 'tr4716'],
+    ['BI/DHA-1663 notification of death (3 pages)', 'not_connected', 'Synthetic copy on file. Home Affairs is not connected, so nothing was checked against the register.', 'dha1663'],
+    ['BI/DHA-1680 Home Affairs death form', 'not_connected', 'Synthetic copy on file. Not checked against Home Affairs.', 'dha1680'],
+    ['Death certificate (abridged)', 'not_connected', 'Synthetic copy on file. Not checked against Home Affairs.', 'death_cert'],
+    ['Deceased Smart ID card, front and back', 'received', 'Synthetic image. No real ID number is used.', 'deceased_id'],
+    ['Claimant Smart ID card, front and back', gap && has('claimant') ? 'outstanding' : 'received', 'Synthetic image. No real ID number is used.', 'claimant_id'],
+    ['Bank statement less than 3 months old', gap || has('bank') ? 'outstanding' : 'not_connected', 'Bank account holder check (AVS) is not connected.', 'bank_stmt'],
+    ['Proof of relationship or beneficiary nomination', gap ? 'outstanding' : 'received', 'Taken from the fictional policy record.', 'relationship'],
+    ['SAPS accident report or CAS number (unnatural death only)', unnatural ? 'not_connected' : 'not_applicable', unnatural ? 'Synthetic report on file. SAPS is not connected.' : 'No unnatural death is recorded on this sample claim.', 'saps'],
+    ['Funeral parlour invoice and registration', 'received', 'Fictional parlour invoice.', 'invoice'],
+    ['Policy schedule: cover start and waiting period', 'received', 'Fictional product terms used by the waiting-period rule.', 'policy_schedule'],
+    ['Certifying doctor details (HPCSA number on BI-1663)', 'not_connected', 'HPCSA register is not connected.', 'certifier'],
   ];
-  return items.map(([item, status, note], i) => ({ n: i + 1, item, status, note }));
+  return items.map(([item, status, note, kind], i) => {
+    // The checklist reads the claim's attached documents: a document that is not attached is
+    // Outstanding, whatever the route says; "not applicable" stays not applicable.
+    const onFile = attached === null || attached.has(kind);
+    const resolved: ChecklistStatus = status === 'not_applicable' ? 'not_applicable' : onFile ? status : 'outstanding';
+    return { n: i + 1, item, status: resolved, note: resolved === 'outstanding' && !onFile ? 'Not attached to this claim.' : note };
+  });
 }
 
 // ------------------------------------------------------------------ Evidence vault documents (fictional)
@@ -121,7 +135,8 @@ export function previewAuditExamples(): AuditLogRecord[] {
     action, object_type: 'claim', object_id, details: { ...details, fictional_example: true }, created_at: at,
   });
   return [
-    row(1, '2026-12-21T09:12:00.000Z', 'Fictional · T. Mokoena', 'head_of_forensics', 'routing.red_disposition', 'SYN-CLM-002', { decision: 'Hold and escalate to SIU' }),
+    // Step 2 (F57): no pre-seeded disposition. The walkthrough records real decisions live; a
+    // fictional "red disposition" on SYN-CLM-002 contradicted the claim's still-open review.
     row(2, '2026-12-21T09:20:00.000Z', 'Fictional · T. Mokoena', 'head_of_forensics', 'ui.download_pdf', 'SYN-CLM-002', { what: 'PDF dossier' }),
     row(3, '2026-12-21T10:05:00.000Z', 'Fictional · L. Naidoo', 'investigator', 'routing.manual_verification', 'SYN-CLM-001', { check: 'Bank account holder (AVS)', reference: 'SYN-MV-0007' }),
     row(4, '2026-12-21T10:40:00.000Z', 'Fictional · L. Naidoo', 'investigator', 'evidence.upload', 'SYN-CLM-001', { document: 'BI/DHA-1663 Notification of death' }),

@@ -164,6 +164,12 @@ export function SettingsView(props: { onSignIn: () => void }) {
               ({SECOND_ADMIN_ROLES.map(roleWords).join(', ')}) take effect only when a <strong>second administrator</strong> approves.
               {users.filter((u) => u.role === 'insurer_admin' && u.status === 'active').length < 2 ? ' Add a second administrator first so someone can approve.' : ''}
             </p>
+            {users.filter((u) => u.role === 'insurer_admin' && u.status === 'active').length < 2 && (
+              <p className="text-xs text-slate-700" data-testid="seg-duties-helper">
+                <strong>Security rule:</strong> invite a second administrator to approve payment/approval roles — Segregation of Duties.
+                While only one administrator exists, a new finance or claims_manager login starts paused until that second administrator approves it.
+              </p>
+            )}
             <ul className="divide-y divide-slate-100 text-sm" data-testid="org-users">
               {users.map((u) => {
                 const self = u.user_id === me?.user_id;

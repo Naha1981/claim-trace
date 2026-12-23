@@ -1,5 +1,6 @@
 import React from 'react';
 import { useClaimRouting, type RoutingOverview } from '../../lib/routing/useClaimRouting';
+import { openReviewQueue } from '../../lib/routing/openQueue';
 import { summarizeLedger } from '../../lib/engine/ledger';
 import { summarizeRecoveryPortfolio } from '../../lib/engine/triage';
 import { executiveAttribution } from '../../lib/engine/executiveValue';
@@ -89,19 +90,15 @@ function RouteCard({ light, count, cents, onNavigate }: { light: RouteLight; cou
 }
 
 function NeedsTable({ overview, now, onNavigate, total, signedOut }: { overview: RoutingOverview | null; now: number; onNavigate: (r: string) => void; total: number | null; signedOut: boolean }) {
-  // Open reviews (red before payout, amber after payment) plus claims still waiting for missing information.
-  const rows = React.useMemo(() => {
-    if (!overview) return [];
-    const byRef = new Map(overview.claims.map((c) => [c.claim_ref, c]));
-    const open = overview.reviews.filter((r) => r.status !== 'disposed' && r.status !== 'closed').map((r) => ({
-      ref: r.claim_ref, light: (r.kind === 'red_pre_payout' ? 'red' : 'amber') as RouteLight, cents: r.amount_cents,
-      due: r.kind === 'red_pre_payout' ? (r.status === 'in_progress' ? 'Paused, in review' : 'Paused, held') : timeLeft(r.deadline_at, now) || 'No deadline',
-      sort: r.kind === 'red_pre_payout' ? 0 : Date.parse(r.deadline_at) || Infinity, owner: r.owner,
-    }));
-    const grey = overview.claims.filter((c) => c.light === 'not_assessed').map((c) => ({ ref: c.claim_ref, light: 'not_assessed' as RouteLight, cents: c.amount_cents, due: 'Paused, awaiting info', sort: Infinity, owner: 'Unassigned' }));
-    return [...open, ...grey].filter((r) => byRef.has(r.ref)).sort((a, b) => a.sort - b.sort || b.cents - a.cents).slice(0, 6);
-  }, [overview, now]);
-  const all = overview ? overview.reviews.filter((r) => r.status !== 'disposed' && r.status !== 'closed').length + overview.claims.filter((c) => c.light === 'not_assessed').length : 0;
+  // Step 2 (F5): THE queue — open human reviews (red before payout, amber after payment), the
+  // same list the sidebar badge and the Needs your OK page count. Held (red) first, then deadline.
+  const queue = React.useMemo(() => openReviewQueue(overview), [overview]);
+  const rows = React.useMemo(() => queue.slice(0, 6).map((e) => ({
+    ref: e.review.claim_ref, light: e.light as RouteLight, cents: e.review.amount_cents,
+    due: e.review.kind === 'red_pre_payout' ? (e.review.status === 'in_progress' ? 'Paused, in review' : 'Paused, held') : timeLeft(e.review.deadline_at, now) || 'No deadline',
+    owner: e.review.owner,
+  })), [queue, now]);
+  const all = queue.length;
   return (
     <section className="v2-card v2-needs" aria-labelledby="v2-needs-h">
       <h2 id="v2-needs-h">Needs your OK</h2>

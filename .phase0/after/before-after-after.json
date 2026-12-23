@@ -1,0 +1,93 @@
+[
+ {
+  "case": "valid claim QA-A-001",
+  "status": 201,
+  "sealed_to": "QA-A-001",
+  "code": "-",
+  "records_added": 1
+ },
+ {
+  "case": "nonexistent claim CLM-DOES-NOT-EXIST",
+  "status": 422,
+  "sealed_to": "-",
+  "code": "CLAIM_NOT_IN_BOOK",
+  "records_added": 0
+ },
+ {
+  "case": "other org's claim QA-B-001",
+  "status": 422,
+  "sealed_to": "-",
+  "code": "CLAIM_NOT_IN_BOOK",
+  "records_added": 0
+ },
+ {
+  "case": "missing claim reference",
+  "status": 422,
+  "sealed_to": "-",
+  "code": "CLAIM_REQUIRED",
+  "records_added": 0
+ },
+ {
+  "case": "policy number instead of claim",
+  "status": 422,
+  "sealed_to": "-",
+  "code": "CLAIM_NOT_IN_BOOK",
+  "records_added": 0
+ },
+ {
+  "case": "same key, same document (retry)",
+  "status": 200,
+  "sealed_to": "QA-A-001",
+  "code": "-",
+  "records_added": 0
+ },
+ {
+  "case": "same key, different document",
+  "status": 409,
+  "sealed_to": "-",
+  "code": "IDEMPOTENCY_CONFLICT",
+  "records_added": 0
+ },
+ {
+  "case": "new key, same document, same claim",
+  "status": 409,
+  "sealed_to": "-",
+  "code": "DUPLICATE_EVIDENCE",
+  "records_added": 0
+ },
+ {
+  "case": "double-click burst x5, one key",
+  "status": "201/200/200/200/200",
+  "sealed_to": "QA-A-002",
+  "code": "-",
+  "records_added": 1
+ },
+ {
+  "case": "tamper as sample policyholder",
+  "status": 403,
+  "sealed_to": "-",
+  "code": "ROLE_NOT_ALLOWED",
+  "records_added": 0
+ },
+ {
+  "case": "restore as sample policyholder",
+  "status": 403,
+  "sealed_to": "-",
+  "code": "ROLE_NOT_ALLOWED",
+  "records_added": 0
+ },
+ {
+  "case": "tamper as org claims manager",
+  "status": 403,
+  "sealed_to": "-",
+  "code": "ROLE_NOT_ALLOWED",
+  "records_added": 0
+ },
+ {
+  "case": "org A chain valid at end",
+  "status": "-",
+  "sealed_to": "-",
+  "code": "true",
+  "records_added": "-"
+ }
+]

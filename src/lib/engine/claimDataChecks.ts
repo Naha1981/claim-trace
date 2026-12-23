@@ -1,5 +1,6 @@
 // Checks a claim file can settle by itself, before anyone phones Home Affairs
 // or the bank. Pure functions; no network, no storage.
+import { lead, clear, type CheckResult } from './checkResult';
 //
 // SA ID number layout (Identification Act 68 of 1997, as issued by Home Affairs):
 //   YYMMDD SSSS C A Z
@@ -66,6 +67,49 @@ export function parseSaId(raw: string, onOrBefore?: string): ParsedSaId | null {
   };
 }
 
+/**
+ * The file's own 13-digit ID number, judged only against the file's own
+ * supplied fields: check digit (Luhn), embedded birth date and gender digit.
+ * A mismatch is a capture lead with an innocent explanation — one mistyped
+ * digit is common on paper forms. This never confirms identity and never
+ * claims a live Home Affairs (DHA) lookup was made: none is made here.
+ * Internal references such as SYN-INS-0001 are not ID numbers and are skipped.
+ */
+export function saIdConsistencyLeads(
+  idNumber: string,
+  suppliedGender: string | undefined,
+  suppliedBirthDate: string | undefined,
+  claimRef?: string,
+): CheckResult[] {
+  const parsed = parseSaId(idNumber);
+  if (!parsed) return [];
+  const where = claimRef ? `${claimRef}: ` : '';
+  const base = {
+    id: 'ID1',
+    rule: 'SA ID number capture check (check digit, birth date, gender)',
+    innocent: 'A capture slip is common on paper and keyed forms: one mistyped digit changes the check digit, the birth date or the gender digit, and the person entering it rarely notices.',
+    next_step: 'Compare the number with the ID document in the claim file and correct the record. ClaimTrace never contacted Home Affairs for this check.',
+    severity: 'review' as const,
+  };
+  const out: CheckResult[] = [];
+  if (!parsed.checksum_ok) {
+    out.push(lead(base, `${where}the 13-digit ID number fails its check digit, so at least one of the other digits was mistyped or transposed.`));
+  }
+  const suppliedDob = (suppliedBirthDate ?? '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(suppliedDob) && parsed.birth_date && parsed.birth_date !== suppliedDob) {
+    out.push(lead(base, `${where}the ID number encodes a birth date of ${parsed.birth_date}, but the file supplies ${suppliedDob}.`));
+  }
+  const suppliedSex = normaliseGender(suppliedGender);
+  if (suppliedSex && suppliedSex !== parsed.gender) {
+    out.push(lead(base, `${where}the ID number's gender digit reads ${GENDER_WORD[parsed.gender]}, but the file supplies ${GENDER_WORD[suppliedSex]}.`));
+  }
+  if (!out.length) {
+    const compared = [parsed.birth_date ? 'birth date' : '', suppliedSex ? 'gender' : ''].filter(Boolean).join(' and ');
+    out.push(clear(base, `${where}the check digit agrees${compared ? `, and the supplied ${compared} match` : ''} the ID number's own digits. Data on this file only — no live Home Affairs confirmation was made.`));
+  }
+  return out;
+}
+
 /** F, M or '' from the many ways files write gender. */
 export function normaliseGender(v: string | undefined): Gender | '' {
   const s = (v ?? '').trim().toLowerCase();
@@ -128,8 +172,7 @@ export function normaliseProviderName(name: string | undefined): string {
   return (kept.length ? kept : words).join(' ');
 }
 
-/** Lower-case, trimmed, single-spaced; e-mail and address comparison. */
-export function normaliseContact(kind: 'phone' | 'email' | 'address', raw: string | undefined): string {
+/** Lower-case, trimmed, single-spaced; e-mail and address comparison. */export function normaliseContact(kind: 'phone' | 'email' | 'address', raw: string | undefined): string {
   const v = (raw ?? '').trim().toLowerCase();
   if (!v) return '';
   if (kind === 'email') return /@/.test(v) ? v.replace(/\s+/g, '') : '';

@@ -8,6 +8,7 @@ import { ROUTE_WORD } from '../../lib/engine/routing/display';
 import { explanationFor } from '../../lib/engine/routing/explanations';
 import { CHECKLIST_STATUS_LABEL, SYNTHETIC_WATERMARK, tr4716Checklist, type ChecklistStatus } from '../../lib/demoPreview';
 import { useClaimRouting } from '../../lib/routing/useClaimRouting';
+import { claimDocuments } from '../../lib/engine/routing/claimDocuments';
 
 // Demo Preview additions to the claim workspace (22 Dec 2026 walkthrough, P0 #1). Shown only in the
 // signed-out, opted-in, server-confirmed synthetic preview (useDemoPreview). Every word here comes from
@@ -25,7 +26,7 @@ export function PreviewWorkspaceExtras({ d, onPdf, onPrint, onNavigate }: { d: D
   const a = d.assessment;
   const routing = useClaimRouting();
   const counted = a.checks.filter((c) => c.counted);
-  const checklist = React.useMemo(() => tr4716Checklist(a.light, a.checks, d.timing?.death_type?.value ?? null), [a, d.timing]);
+  const checklist = React.useMemo(() => tr4716Checklist(a.light, a.checks, d.timing?.death_type?.value ?? null, claimDocuments(d.claim.claim_ref)), [a, d.timing, d.claim.claim_ref]);
   const evidence = (d.evidence_index ?? []).slice(0, 6);
   const relatedPolicies = [...new Set(a.checks.flatMap((c) => c.related_policies ?? []))];
   const relatedClaims = (routing.data?.claims ?? []).filter((r) => r.claim_ref !== d.claim.claim_ref && (relatedPolicies.includes(r.policy_ref) || r.policy_ref === d.claim.policy_ref)).slice(0, 6);

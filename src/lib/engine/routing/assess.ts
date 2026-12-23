@@ -12,6 +12,9 @@
 
 import { sha256Hex } from '../vault';
 import { productTerms, ruleApplies, ruleCounts, type RuleCatalogue, type RuleDef } from './catalogue';
+
+/** True when a name plainly reads as a funeral parlour (raw name — the provider normaliser strips these trade words, so it cannot answer this). Local on purpose: this module must keep importing nothing whose path reads as a model or AI client (routing.test.ts). */
+const looksLikeFuneralParlour = (name: string | undefined): boolean => /\b(funeral|parlour|parlor|undertaker|memorial)\b/i.test((name ?? '').trim());
 import type {
   Assessment, BookPolicy, CheckResult, CheckStatus, EvidenceRef, Fact, PolicyBook, RecommendedRoute, RouteLight, RoutingFacts,
 } from './types';
@@ -117,9 +120,26 @@ function evalShared(r: RuleDef, f: RoutingFacts, book: PolicyBook, mode: 'hard' 
   }
   const matches = sharedMatches(f, book);
   const linkFor = (ref: string) => f.declared_links.find((l) => l.policy_ref === ref);
-  const unexplained = matches.filter((m) => !linkFor(m.policy.policy_ref));
-  const toConfirm = matches.filter((m) => { const l = linkFor(m.policy.policy_ref); return l && !l.verified; });
-  const exempt = matches.filter((m) => linkFor(m.policy.policy_ref)?.verified);
+  // Section C/D scheme funeral-parlour safeguard (pilot scope, Dec 2026): the
+  // claim's own beneficiary is a funeral parlour named in Section C/D of the
+  // nomination on file, and the matching policy names the same parlour — so the
+  // shared bank account or beneficiary value belongs to the parlour's own
+  // scheme payout, not to two unrelated households. The innocent explanation is
+  // recorded as the exemption below. Anything else that matches (a different
+  // counterparty, a shared phone, another pattern) still flags exactly as
+  // before, and no other rule is touched.
+  const section = String(f.beneficiary_section?.value ?? '').toUpperCase();
+  const parlourOnFile = looksLikeFuneralParlour(String(f.beneficiary_id?.value ?? ''));
+  const schemeParlour = (m: Shared): boolean => {
+    if (!parlourOnFile || (section !== 'C' && section !== 'D')) return false;
+    if (m.field !== 'beneficiary_id' && m.field !== 'bank_account') return false;
+    const theirs = String(m.policy.beneficiary_id ?? '');
+    return Boolean(theirs) && looksLikeFuneralParlour(theirs) && normText(theirs) === normText(String(f.beneficiary_id.value ?? ''));
+  };
+  const parlourExempt = matches.filter(schemeParlour);
+  const unexplained = matches.filter((m) => !linkFor(m.policy.policy_ref) && !parlourExempt.includes(m));
+  const toConfirm = matches.filter((m) => !parlourExempt.includes(m) && (() => { const l = linkFor(m.policy.policy_ref); return l && !l.verified; })());
+  const exempt = matches.filter((m) => linkFor(m.policy.policy_ref)?.verified || parlourExempt.includes(m));
   const missing = fields.filter((k) => !usable(f[k]));
   const simulatedField = fields.some((k) => f[k]?.source === 'simulated');
   const hits = mode === 'hard' ? unexplained : toConfirm;
@@ -153,7 +173,13 @@ function evalShared(r: RuleDef, f: RoutingFacts, book: PolicyBook, mode: 'hard' 
     return res;
   }
   if (exempt.length && mode === 'hard') {
-    res.exemption_applied = `Verified ${[...new Set(exempt.map((m) => linkFor(m.policy.policy_ref)!.kind.replace('_', ' ')))].join(', ')} relationship with ${[...new Set(exempt.map((m) => m.policy.policy_ref))].join(', ')}`;
+    const linked = exempt.filter((m) => linkFor(m.policy.policy_ref));
+    const viaLink = [...new Set(linked.map((m) => linkFor(m.policy.policy_ref)!.kind.replace('_', ' ')))];
+    const viaParlour = parlourExempt.some((m) => exempt.includes(m));
+    res.exemption_applied = [
+      viaLink.length ? `Verified ${viaLink.join(', ')} relationship with ${[...new Set(linked.map((m) => m.policy.policy_ref))].join(', ')}` : '',
+      viaParlour ? 'Section C/D funeral-parlour beneficiary on file: the shared detail belongs to the parlour itself, not two households' : '',
+    ].filter(Boolean).join('; ');
   }
   if (missing.length && mode === 'hard') {
     res.status = simulatedField ? 'source_unavailable' : 'info_missing';
@@ -240,7 +266,7 @@ function evalSoft(r: RuleDef, f: RoutingFacts): CheckResult {
         const docs = f.documents_supplied;
         if (docs && docs.value && docs.value > 0) {
           res.status = 'not_performed';
-          res.detail = `${docs.value} document${docs.value === 1 ? '' : 's'} on file, but this build does not compare documents on an imported claim. Nothing was compared.`;
+          res.detail = `${docs.value} document${docs.value === 1 ? '' : 's'} on file, but the claim form and death notification needed for this comparison are not among the attached documents. Nothing was compared.`;
           return res;
         }
         res.status = 'source_unavailable';

@@ -10,6 +10,7 @@ import { VerificationStore, verificationCostRoutes } from './server/verification
 import { providerHubRoutes } from './server/providerHub';
 import { assertEvaluationRelease } from './server/releasePolicy';
 import { syntheticData, insurerData } from './server/dataMode';
+import { sampleVisitorAllowed, signedOutStatePayload } from './server/stateVisitor';
 import { assertRowLevelSecurity } from './server/rlsStartupCheck';
 import { verifiedPostgresConfig } from './server/postgresTransport';
 import { bodyErrorResponse, apiNotFound, hsts, frameGuard, stopExitCode, appContentSecurityPolicy, builtPages, FRAME_GUARD_CSP } from './server/httpHardening';
@@ -31,7 +32,7 @@ import {googleAuthRoutes, bearerPrincipal} from './server/googleAuth';
 import {recoveryRoutes,initRecoveryPersistence} from './server/recoveryApi';
 import {responseCompression} from './server/responseCompression';
 import {workspaceApiRoutes, initWorkspacePersistence, workspaceStore} from './server/workspaceApi';
-import { claimRoutingRoutes, initClaimRoutingPersistence, initClaimRoutingStore, forgetClaims, forgetClaimsSaved, routingWorkRecorded } from './server/claimRouting';
+import { claimRoutingRoutes, claimEvidenceUniverse, initClaimRoutingPersistence, initClaimRoutingStore, forgetClaims, forgetClaimsSaved, routingWorkRecorded } from './server/claimRouting';
 import {agentsApiRoutes, initAgentsPersistence, roomBridgeReply} from './server/agentsApi';
 import {schedulerRoutes, startScheduler} from './server/scheduler';
 import {popiaRoutes, initPopiaPersistence} from './server/popiaApi';
@@ -605,13 +606,13 @@ async function startServer() {
   app.get('/api/state', async (req, res) => {
     const actor = getActorContext(req);
     const snap = store.getSnapshot();
-    // The sample workspace opens only through the "Look around the sample workspace" link, which
-    // sets ct_sample=1 for that browser. A request with no sign-in and no such cookie gets the
-    // workspace shell with no records at all, so the sample book is never handed to a stranger.
-    const sampleVisitor = /(?:^|;\s*)ct_sample=1(?:;|$)/.test(String(req.headers.cookie || ''));
-    if (!authUserOf(req) && !sampleVisitor) {
+    // Signed out with no valid sample opt-in: an empty shell only (server/stateVisitor.ts).
+    // No organisation, workspace, user or workflow data leaves this endpoint, so a stranger
+    // reading it learns nothing at all. The sample book opens only for a browser that chose
+    // "Explore worked example" (ct_sample=1) and only on a synthetic-data host.
+    if (!authUserOf(req) && !sampleVisitorAllowed(req.headers)) {
       res.setHeader('Cache-Control', 'no-store');
-      return res.json({ ...snap, claims_preview: [], ledger_entries: [], recovery_cases: [], decisions: [], evidence_items: [], audit_log: [], agent_proposals: [], agent_runs: [], consent_policies: [], active_actor: actor });
+      return res.json(signedOutStatePayload(actor));
     }
     // Policyholder, beneficiary, broker and NahaLabs support: the claim book, the queue and the ledger are not theirs to read.
     const au = authUserOf(req);
@@ -1052,6 +1053,7 @@ async function startServer() {
       return;
     }
 
+    let citedEvidence: string[] = [];
     {
       const ref = String(req.body?.target_ref || '').trim();
       const act = String(req.body?.selected_action || '').trim();
@@ -1064,6 +1066,17 @@ async function startServer() {
         if (!store.getSnapshot().claims_preview.some((c) => c.claim_id === ref)) return bad('That claim is not in this workspace.');
         if (!['cleared_innocent', 'keep_investigating', 'escalate_second_approval'].includes(act)) return bad('Unknown decision for a claim review.');
         if (note.trim().length < 10) return bad('Write a reason of at least 10 characters.');
+        // Step 2 (F4): no clearing without at least one cited piece of evidence from this claim.
+        if (act === 'cleared_innocent') {
+          const cited = Array.isArray(req.body?.evidence_refs)
+            ? (req.body.evidence_refs as unknown[]).filter((x): x is string => typeof x === 'string' && x.trim().length > 0 && x.length <= 256)
+            : [];
+          if (cited.length === 0) return bad('Clearing a claim needs at least one cited piece of evidence from this claim. Add the evidence you relied on.');
+          const allowed = new Set(claimEvidenceUniverse(ref));
+          const foreign = cited.filter((x) => !allowed.has(x));
+          if (foreign.length > 0) return bad(`That evidence is not on this claim's record: ${foreign.join(', ')}. Cite evidence from this claim.`);
+          citedEvidence = [...new Set(cited)];
+        }
       }
     }
     try {
@@ -1078,6 +1091,7 @@ async function startServer() {
           ? req.body.objective_reasons
           : [],
         counsel_note: req.body?.counsel_note,
+        ...(citedEvidence.length ? { evidence_refs: citedEvidence } : {}),
       });
       res.status(201).json({ ok: true, decision });
     } catch (err) {

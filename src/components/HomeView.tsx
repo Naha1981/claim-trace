@@ -5,11 +5,10 @@ import type { ClaimPreviewRecord, LedgerEntryInput, LedgerSummary, RecoveryCaseI
 import { summarizeLedger } from '../lib/engine/ledger';
 import { summarizeRecoveryPortfolio } from '../lib/engine/triage';
 import { executiveAttribution } from '../lib/engine/executiveValue';
-import { rankByDeadline } from '../lib/engine/deadlineQueue';
+import { openReviewQueue } from '../lib/routing/openQueue';
 import { useCurrentTime } from '../lib/useCurrentTime';
 import { useAgentsMenu } from '../lib/uiSettings';
 import { formatDate, formatZar } from '../utils/format';
-import { claimLight } from '../lib/engine/claimLight';
 import { useClaimRouting, type RoutingOverview, type RoutingRow } from '../lib/routing/useClaimRouting';
 import { claimsHref } from '../lib/routing/triage';
 import { ClaimRouteLight, rowLightAttr } from './routing/ClaimRouting';
@@ -32,12 +31,6 @@ interface Props {
   onNavigate: (route: NavRoute) => void;
   /** Shown right under the four tiles (the first-run checklist), never above them. */
   afterTiles?: React.ReactNode;
-}
-
-function reason(c: ClaimPreviewRecord): string {
-  const r = claimLight(c).reasons;
-  if (r.length === 0) return 'No indicator on its own fields';
-  return r.length > 1 ? `${r[0]} +${r.length - 1}` : r[0];
 }
 
 const rand = (cents: number) => formatZar(Math.round(cents / 100));
@@ -178,17 +171,18 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate, afterTile
   const agentsMenu = useAgentsMenu();
   const lost = React.useMemo(() => summarizeRecoveryPortfolio(recoveryCases).total_lost, [recoveryCases]);
   const summary = React.useMemo(() => summarizeLedger(entries, lost), [entries, lost]);
-  // Each claim's clock once, then sorted (a large book froze this page when the sort recomputed it).
-  const queue = React.useMemo(() => rankByDeadline(claims, nowIso), [claims, nowIso]);
-  const top = queue.slice(0, 5);
   const routing = useClaimRouting();
+  // Step 2 (F5): THE queue — open human reviews, the same list the sidebar badge and the
+  // Needs your OK page count. While the server answer is loading, say so; never a stale count.
+  const queue = React.useMemo(() => openReviewQueue(routing.data), [routing.data]);
+  const top = queue.slice(0, 5);
+  const queueLoading = !routing.data && !routing.error && !routing.signInNeeded && !routing.notForRole && claims.length > 0;
   // Red plus amber exposure, read straight from the server: the full overview when signed
   // in, the four sample totals when signed out. The same figures the tiles above show.
   const overview = routing.data ?? routing.sampleTotals;
   const atRisk = atRiskFrom(overview);
   const signedIn = Boolean(routing.data);
-  const ownerByClaim = React.useMemo(() => new Map((routing.data?.reviews ?? []).map((r) => [r.claim_ref, r.owner])), [routing.data]);
-  const sourceLine = needsSourceLine(queue.map((q) => q.claim.claim_id), { signedIn, byClaim: routing.byClaim, total: overview?.metrics.total ?? null });
+  const sourceLine = needsSourceLine(queue.map((e) => e.review.claim_ref), { signedIn, byClaim: routing.byClaim, total: overview?.metrics.total ?? null });
 
   // What needs a person, and what is waiting on data. One panel, on Home, so
   // "Needs your OK" no longer needs its own place in the menu.
@@ -199,18 +193,21 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate, afterTile
         <span className="ct-muted">{queue.length} waiting</span>
       </header>
       <p className="ct-needs-source" data-testid="home-needs-source"><span className="gl-pill is-grey">Open queue</span> {sourceLine}</p>
-      {top.length === 0 ? <p className="ct-empty">Nothing is waiting for a decision.</p> : (
+      {top.length === 0 ? <p className="ct-empty">{queueLoading ? 'Loading the queue…' : 'Nothing is waiting for a decision.'}</p> : (
         <ul className="ct-rows">
-          {top.map(({ claim: c, daysLeft: d, timer }) => {
-            const route: RoutingRow | undefined = routing.byClaim.get(c.claim_id);
-            const due = formatDate(timer.dispute_deadline_iso ?? timer.initial_deadline_iso);
-            const owner = ownerByClaim.get(c.claim_id);
+          {top.map((e) => {
+            const c = { claim_id: e.review.claim_ref, policy_ref: e.row?.policy_ref ?? '', claim_amount: Math.round(e.review.amount_cents / 100) };
+            const route: RoutingRow | undefined = e.row;
+            const d = Number.isFinite(e.deadline) ? Math.ceil((e.deadline - Date.parse(nowIso)) / 86_400_000) : 99;
+            const due = Number.isFinite(e.deadline) ? formatDate(new Date(e.deadline).toISOString()) : '';
+            const owner = e.review.owner;
+            const why = e.row?.line ?? e.review.reasons.map((r) => r.rule_name).join('; ');
             return (
               <li key={c.claim_id}>
                 <button type="button" className="ct-row ct-needs-row" data-row-light={route ? rowLightAttr(route) : 'none'} onClick={() => onNavigate(`/case-workspace?claim=${encodeURIComponent(c.claim_id)}` as NavRoute)}>
                   <span className="ct-row-main">
                     <strong>{c.claim_id}</strong>
-                    <small>{c.policy_ref} · {reason(c)}</small>
+                    <small>{c.policy_ref} · {why}</small>
                     {owner && <small>Owner: {owner}</small>}
                   </span>
                   {signedIn || !routing.signInNeeded

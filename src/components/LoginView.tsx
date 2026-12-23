@@ -4,6 +4,7 @@
 // tools. When this host has no Google client id configured, the Google
 // option is hidden (no dead button, no warning banner).
 import { openSample } from '../lib/sampleAccess';
+import { SAMPLE_PASSWORD } from '../lib/engine/tenantAccess';
 
 import React from 'react';
 import { ShieldCheck, Loader2 } from 'lucide-react';
@@ -37,7 +38,9 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
   React.useEffect(() => {
     let live = true;
     if (insurer) return () => { live = false; };
-    fetch('/api/auth/sample-roles').then((r) => (r.ok ? r.json() : null)).then((j) => { if (live && j && Array.isArray(j.roles)) setSample(j); }).catch(() => { /* optional list */ });
+    // The endpoint returns which fictional accounts exist, never a password (Step 1). The
+    // published sample password is the client-side constant, same as the seeded sign-in.
+    fetch('/api/auth/sample-roles').then((r) => (r.ok ? r.json() : null)).then((j) => { if (live && j && Array.isArray(j.roles)) setSample({ password: SAMPLE_PASSWORD, roles: j.roles }); }).catch(() => { /* optional list */ });
     return () => { live = false; };
   }, [insurer]);
 

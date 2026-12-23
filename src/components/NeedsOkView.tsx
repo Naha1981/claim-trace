@@ -5,26 +5,35 @@
 // until the five-step inspection sequence is complete (replaces the old 10-second
 // countdown gate per the 28 Nov alignment review). Tokens: project scale only,
 // two weights, three text colours; mobile stacks queue -> evidence -> decision.
+//
+// Step 2 (F4/F5/F10): THE queue is the server's open human reviews — the same list the
+// sidebar badge and Daily Triage count — a decision disposes THE review (one state), a
+// clearing action needs at least one cited piece of evidence, and every time shown is
+// the event time in one time zone (SAST).
 import React from 'react';
 import { plainBankCheck } from '../lib/plainLabels';
-import type { ClaimPreviewRecord, HumanDecisionRecord, RoleId } from '../lib/engine/types';
+import type { ClaimPreviewRecord, RoleId } from '../lib/engine/types';
 import { evaluateClaimTimers } from '../lib/engine/timers';
-import { rankByDeadline } from '../lib/engine/deadlineQueue';
-import { apiFetch, formatDate, formatDateTime, formatZar, ROLE_LABELS } from '../utils/format';
+import { apiFetch, formatDate, formatEventWhen, formatZar } from '../utils/format';
 import { decisionRight, roleLabel, signedInRole } from '../lib/auth/roleAccess';
 import { Fold } from './Fold';
 import { useCurrentTime } from '../lib/useCurrentTime';
 import { safeErrorText } from '../lib/friendlyError';
 import { CheckChip } from './RiskLight';
-import { useClaimRouting } from '../lib/routing/useClaimRouting';
+import { useClaimRouting, reloadClaimRouting, type RoutingReview } from '../lib/routing/useClaimRouting';
+import { openReviewQueue, type OpenQueueEntry } from '../lib/routing/openQueue';
 import { useDataMode } from '../lib/uiSettings';
 import { SampleTag, isSampleClaim } from './claims/SampleBookCard';
 import { DEMO_PREVIEW_ROLE_LABEL } from '../lib/demoPreviewWords';
-import { ClaimRouteLight, ClaimRouteVerdict, RouteDetail, RoutingReviewList, rowLightAttr } from './routing/ClaimRouting';
+import { claimDocuments } from '../lib/engine/routing/claimDocuments';
+import { ClaimRouteLight, ClaimRouteVerdict, RouteDetail, rowLightAttr } from './routing/ClaimRouting';
 
 const PAGE = 50;
 
 const DECIDING_ROLES: RoleId[] = ['head_of_forensics', 'legal_recoveries'];
+
+/** Actions that clear or close a finding (Step 2, F4): each needs at least one cited piece of evidence. */
+const CLEARING_ACTIONS = new Set(['clear_for_normal_processing', 'innocent_explanation', 'close_with_reason']);
 
 interface ReasonInfo {
   label: string;
@@ -91,6 +100,18 @@ function reasonInfo(claim: ClaimPreviewRecord): ReasonInfo {
   };
 }
 
+/** The claim may have no preview record (scenario claims): fall back to the review's own reasons. */
+function reviewReasonInfo(entry: OpenQueueEntry, preview?: ClaimPreviewRecord): ReasonInfo {
+  if (preview) return reasonInfo(preview);
+  const reasons = entry.review.reasons;
+  return {
+    label: entry.row?.line ?? reasons[0]?.rule_name ?? 'Human review required',
+    why: reasons.length ? reasons.map((r) => `${r.rule_id} ${r.rule_name}: ${r.detail}`).join(' ') : 'The rules counted against this claim are listed in the evidence panel.',
+    innocent: 'A lead is not a finding. A rule counted here can have an ordinary explanation — record it in your reasoned decision.',
+    recommendation: entry.review.required_verification[0] ?? 'Review the cited evidence and record the outcome before the deadline.',
+  };
+}
+
 const INSPECTION_STEPS = [
   'Open the original evidence for this claim',
   'Inspect the relevant findings',
@@ -105,55 +126,82 @@ function priorityOf(remaining: number): { label: string; tone: string } {
   return { label: 'Normal', tone: 'bg-slate-800 text-slate-300 border-slate-600' };
 }
 
-export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: RoleId; onChanged?: () => void; onNavigate?: (route: string) => void; decisions?: HumanDecisionRecord[] }> = ({ claims, activeRole, onChanged, onNavigate, decisions = [] }) => {
+/** Kind-aware dispositions: the three buttons dispose THE review, so the queue and the workspace always agree. */
+function buttonsFor(kind: RoutingReview['kind']): { action: string; label: string; clears: boolean }[] {
+  return kind === 'red_pre_payout'
+    ? [
+        { action: 'clear_for_normal_processing', label: 'Record: cleared as innocent', clears: true },
+        { action: 'request_verification', label: 'Record: keep investigating', clears: false },
+        { action: 'escalate_for_authorised_decision', label: 'Escalate for second approval', clears: false },
+      ]
+    : [
+        { action: 'innocent_explanation', label: 'Record: innocent explanation', clears: true },
+        { action: 'request_investigation', label: 'Record: keep investigating', clears: false },
+        { action: 'mark_reviewed', label: 'Record: reviewed after payment', clears: false },
+      ];
+}
+
+export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: RoleId; onChanged?: () => void; onNavigate?: (route: string) => void }> = ({ claims, activeRole, onChanged, onNavigate }) => {
   // SLA clocks run on the real time (refreshed every 30 s), never a fixed sample date.
   const nowIso = useCurrentTime();
   const insurerData = useDataMode() === 'insurer';
   const routing = useClaimRouting();
-  // Each claim's clock once, then sorted; the list shows PAGE rows at a time (a 7,000-claim book froze
-  // this page for seconds when the sort recomputed clocks and every claim was drawn; 17 Dec 2026).
-  const ranked = React.useMemo(() => rankByDeadline(claims, nowIso), [claims, nowIso]);
-  const queue = React.useMemo(() => ranked.map((r) => r.claim), [ranked]);
+  // Step 2 (F5): THE queue — open human reviews, held (red) first, then nearest deadline,
+  // then highest amount. The same list the sidebar badge and Daily Triage count.
+  const queue = React.useMemo(() => openReviewQueue(routing.data), [routing.data]);
   const [shown, setShown] = React.useState(PAGE);
   const [requestedClaimRef] = React.useState<string | null>(() => new URLSearchParams(window.location.search).get('claim'));
-  const [selectedId, setSelectedId] = React.useState<string | null>(() => requestedClaimRef ?? queue[0]?.claim_id ?? null);
-  const initialClaimApplied = React.useRef(false);
-  React.useEffect(() => {
-    if (initialClaimApplied.current) return;
-    if (requestedClaimRef && queue.some((claim) => claim.claim_id === requestedClaimRef)) {
-      setSelectedId(requestedClaimRef);
-      initialClaimApplied.current = true;
-    } else if (!requestedClaimRef && queue[0]) {
-      setSelectedId((current) => current ?? queue[0].claim_id);
-      initialClaimApplied.current = true;
-    }
-  }, [queue, requestedClaimRef]);
-  const selected = selectedId ? queue.find((claim) => claim.claim_id === selectedId) : queue[0];
+  const [selectedId, setSelectedId] = React.useState<string | null>(() => requestedClaimRef);
   const [checked, setChecked] = React.useState<boolean[]>(INSPECTION_STEPS.map(() => false));
   const [reason, setReason] = React.useState('');
+  const [cited, setCited] = React.useState<string[]>([]);
   const [busy, setBusy] = React.useState(false);
   const [message, setMessage] = React.useState('');
   const [receipt, setReceipt] = React.useState('');
 
+  const entry: OpenQueueEntry | undefined = (selectedId ? queue.find((e) => e.review.claim_ref === selectedId) : undefined) ?? queue[0];
+  const preview = entry ? claims.find((c) => c.claim_id === entry.review.claim_ref) : undefined;
+
+  // Step 2 (F4): the evidence this person may cite for THIS claim — what its assessment cites
+  // plus its attached documents. Clearing needs at least one of these ticked. (Hooks run before
+  // any early return; with no entry there is nothing to cite.)
+  const citeOptions = React.useMemo(() => {
+    const seen = new Map<string, string>();
+    if (!entry) return [...seen].map(([ref, label]) => ({ ref, label }));
+    for (const e of entry.review.evidence) if (!seen.has(e.ref)) seen.set(e.ref, e.label);
+    for (const doc of claimDocuments(entry.review.claim_ref)) if (!seen.has(doc.evidence_ref)) seen.set(doc.evidence_ref, doc.title);
+    return [...seen].map(([ref, label]) => ({ ref, label }));
+  }, [entry]);
+
   React.useEffect(() => {
     setChecked(INSPECTION_STEPS.map(() => false));
     setReason('');
+    setCited([]);
     setReceipt('');
     setMessage('');
-  }, [selectedId]);
+  }, [entry?.review.review_id]);
 
-  if (!selected) {
+  if (!entry) {
+    const why = routing.signInNeeded
+      ? routing.signInNeeded
+      : routing.notForRole
+        ? routing.notForRole
+        : routing.error
+          ? routing.error
+          : routing.loading || (!routing.data && !routing.error)
+            ? 'Loading the queue from the server…'
+            : 'No claim is waiting for a human decision in this workspace.';
     return (
       <section className="rounded-xl border border-slate-700 bg-slate-900 p-6">
         <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Needs Your OK</p>
-        <h1 className="text-2xl font-semibold text-slate-100 mt-2">{requestedClaimRef ? 'Claim not available for review' : 'Nothing waiting'}</h1>
-        <p className="text-sm text-slate-300 mt-2">{requestedClaimRef ? `Claim ${requestedClaimRef} is not available in this review queue or you do not have access to it. No other claim has been selected.` : 'No sample claims are waiting for a human decision in this workspace.'}</p>
-        <div className="mt-4"><RoutingReviewList kind="red_pre_payout" /></div>
+        <h1 className="text-2xl font-semibold text-slate-100 mt-2">{requestedClaimRef ? 'Claim not available for review' : routing.loading || (!routing.data && !routing.error) ? 'Loading…' : 'Nothing waiting'}</h1>
+        <p className="text-sm text-slate-300 mt-2">{requestedClaimRef ? `Claim ${requestedClaimRef} is not available in this review queue or you do not have access to it. No other claim has been selected.` : why}</p>
       </section>
     );
   }
 
-  const info = reasonInfo(selected);
+  const review = entry.review;
+  const info = reviewReasonInfo(entry, preview);
   const allChecked = checked.every(Boolean);
   // Signed in: the account role decides. Visitor sample view: the sample desk decides.
   const accountRole = signedInRole();
@@ -166,23 +214,31 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
   const canKeepOrEscalate = ready && (right === 'all' || right === 'limited') && !signedOut;
   // 22 Dec walkthrough: one preview role label everywhere, and no write possible while signed out.
   const whoLabel = accountRole ? roleLabel(accountRole) : DEMO_PREVIEW_ROLE_LABEL;
-  const timer = evaluateClaimTimers(selected, nowIso);
+
+  const daysLeft = Number.isFinite(entry.deadline) ? Math.ceil((entry.deadline - Date.parse(nowIso)) / 86_400_000) : 99;
+  const amountCents = entry.row?.amount_cents ?? review.amount_cents;
+  const policyRef = preview?.policy_ref ?? entry.row?.policy_ref ?? '';
+  const isSynthetic = preview ? isSampleClaim(preview) : review.claim_ref.startsWith('SYN-');
+  const buttons = buttonsFor(review.kind);
 
   const decide = async (action: string) => {
+    if (CLEARING_ACTIONS.has(action) && cited.length === 0) return;
     setBusy(true);
     setMessage('');
     try {
-      const j = await apiFetch<{ ok: boolean; decision: { decision_id?: string } }>('/api/decisions', activeRole, {
+      const path = `/api/v1/claim-routing/reviews/${encodeURIComponent(review.review_id)}/${review.kind === 'red_pre_payout' ? 'disposition' : 'action'}`;
+      const j = await apiFetch<{ next?: string | null }>(path, activeRole, {
         method: 'POST',
+        headers: { 'idempotency-key': typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `nok-${Date.now()}-${Math.random().toString(36).slice(2)}` },
         body: JSON.stringify({
-          target_type: 'claim_review',
-          target_ref: selected.claim_id,
-          selected_action: action,
-          objective_reasons: [info.label, ...INSPECTION_STEPS.filter((_, i) => checked[i])],
-          counsel_note: reason.trim(),
+          action,
+          reason: reason.trim(),
+          ...(cited.length ? { evidence_refs: cited } : {}),
         }),
       });
-      setReceipt(`Decision recorded${isSampleClaim(selected) ? ' in this sample workspace' : ''}${j.decision?.decision_id ? ` · receipt ${j.decision.decision_id}` : ''}. Never a claim approval or payout.`);
+      setReceipt(`Saved and on the audit record. ${j.next ?? 'Nothing was paid or declined by ClaimTrace.'}`);
+      setSelectedId(null);
+      await reloadClaimRouting();
       onChanged?.();
     } catch (e) {
       setMessage(String(safeErrorText(e)));
@@ -191,44 +247,47 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
     }
   };
 
+  const timer = preview ? evaluateClaimTimers(preview, nowIso) : null;
+
   return (
     <section aria-label="Needs Your OK" className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-semibold text-slate-100">Needs Your OK</h1>
         {!insurerData && <span className="inline-block rounded-full border border-slate-600 bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-300">SYNTHETIC SAMPLE</span>}
-        <span className="text-sm text-slate-400">{queue.length} waiting · ranked by deadline, then rands</span>
+        <span className="text-sm text-slate-400">{queue.length} waiting · held first, then nearest deadline</span>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)_minmax(0,1fr)]">
         {/* Left: review queue */}
         <div className="space-y-2" aria-label="Review queue">
-          {ranked.slice(0, shown).map(({ claim: c, daysLeft }) => {
-            const p = priorityOf(daysLeft);
-            const active = c.claim_id === selected.claim_id;
-            const age = Math.max(0, Math.round((Date.parse(nowIso) - Date.parse(c.submitted_at)) / 86400000));
+          {queue.slice(0, shown).map((e) => {
+            const p = priorityOf(Number.isFinite(e.deadline) ? Math.ceil((e.deadline - Date.parse(nowIso)) / 86_400_000) : 99);
+            const active = e.review.claim_ref === entry.review.claim_ref;
+            const claimPreview = claims.find((c) => c.claim_id === e.review.claim_ref);
+            const age = claimPreview ? Math.max(0, Math.round((Date.parse(nowIso) - Date.parse(claimPreview.submitted_at)) / 86400000)) : null;
             return (
               <button
-                key={c.claim_id}
+                key={e.review.review_id}
                 type="button"
-                data-row-light={rowLightAttr(routing.byClaim.get(c.claim_id))}
+                data-row-light={e.row ? rowLightAttr(e.row) : e.light}
                 aria-pressed={active}
-                onClick={() => setSelectedId(c.claim_id)}
+                onClick={() => setSelectedId(e.review.claim_ref)}
                 className={`w-full text-left rounded-lg border p-3 transition-colors ${
                   active ? 'border-emerald-600 border-2 bg-slate-800' : 'border-slate-700 bg-slate-900 hover:bg-slate-800/60'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-100 text-sm">{c.claim_id}</span>
+                  <span className="font-semibold text-slate-100 text-sm">{e.review.claim_ref}</span>
                   <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${p.tone}`}>{p.label}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2 mt-2">
-                  <ClaimRouteLight claimRef={c.claim_id} />
-                  <span className="text-sm font-semibold text-slate-100">{formatZar(c.claim_amount)}</span>
+                  <ClaimRouteLight claimRef={e.review.claim_ref} />
+                  <span className="text-sm font-semibold text-slate-100">{formatZar(Math.round(amountCentsOf(e) / 100))}</span>
                 </div>
                 <p className="text-[13px] text-slate-400 mt-1">
-                  {reasonInfo(c).label} · {age}d old
+                  {e.row?.line ?? e.review.reasons[0]?.rule_name ?? 'Human review required'}{age !== null ? ` · ${age}d old` : ''}
                 </p>
-                {isSampleClaim(c) && <SampleTag />}
+                {isSyntheticOf(e) && <SampleTag />}
               </button>
             );
           })}
@@ -243,43 +302,59 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
         {/* Centre: evidence */}
         <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-4" aria-label="Evidence">
           <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Evidence</p>
-          <ClaimRouteVerdict claimRef={selected.claim_id} testId="needs-ok-verdict" />
-          {routing.byClaim.has(selected.claim_id) && <RouteDetail key={selected.claim_id} claimRef={selected.claim_id} />}
+          <ClaimRouteVerdict claimRef={entry.review.claim_ref} testId="needs-ok-verdict" />
+          {routing.byClaim.has(entry.review.claim_ref) && <RouteDetail key={entry.review.claim_ref} claimRef={entry.review.claim_ref} />}
           <div>
             <p className="text-sm font-semibold text-slate-100">What happened</p>
-            <p className="text-sm text-slate-300 mt-1">Funeral claim {selected.claim_id} ({selected.parlour_name}) was flagged: {info.label}.</p>
+            <p className="text-sm text-slate-300 mt-1">
+              {preview
+                ? `Funeral claim ${entry.review.claim_ref} (${preview.parlour_name}) was flagged: ${info.label}.`
+                : `Claim ${entry.review.claim_ref} — ${info.label}.`}
+            </p>
           </div>
           <div>
             <p className="text-sm font-semibold text-slate-100">Why flagged</p>
             <p className="text-sm text-slate-300 mt-1">{info.why}</p>
-            <ul className="gl-checks mt-2" aria-label="Checks on this claim">
-              <li><CheckChip label="Person may be alive" hit={selected.living_person_signal} /></li>
-              <li><CheckChip label={`Bank check: ${plainBankCheck(selected.avs_r_status)}`} hit={selected.avs_r_status !== 'MATCHED'} /></li>
-              <li><CheckChip label="Death reported by word of mouth" hit={selected.bi1663_box24_word_of_mouth} /></li>
-              <li><CheckChip label="Unusual registration office" hit={selected.dha_office_outlier} /></li>
-              <li><CheckChip label="Agent pattern" hit={selected.agent_churn_flag} /></li>
-              <li><CheckChip label="Shared certifier" hit={!!selected.certifier_cluster_id} /></li>
-            </ul>
+            {preview ? (
+              <ul className="gl-checks mt-2" aria-label="Checks on this claim">
+                <li><CheckChip label="Person may be alive" hit={preview.living_person_signal} /></li>
+                <li><CheckChip label={`Bank check: ${plainBankCheck(preview.avs_r_status)}`} hit={preview.avs_r_status !== 'MATCHED'} /></li>
+                <li><CheckChip label="Death reported by word of mouth" hit={preview.bi1663_box24_word_of_mouth} /></li>
+                <li><CheckChip label="Unusual registration office" hit={preview.dha_office_outlier} /></li>
+                <li><CheckChip label="Agent pattern" hit={preview.agent_churn_flag} /></li>
+                <li><CheckChip label="Shared certifier" hit={!!preview.certifier_cluster_id} /></li>
+              </ul>
+            ) : (
+              <ul className="gl-checks mt-2" aria-label="Rules counted on this claim">
+                {review.reasons.map((r) => <li key={r.rule_id}><CheckChip label={`${r.rule_id} ${r.rule_name}`} hit /></li>)}
+              </ul>
+            )}
           </div>
           <div>
             <p className="text-sm font-semibold text-slate-100">Financial exposure</p>
-            <p className="text-xl font-semibold text-slate-100 mt-1">{formatZar(selected.claim_amount)}</p>
+            <p className="text-xl font-semibold text-slate-100 mt-1">{formatZar(Math.round(amountCents / 100))}</p>
           </div>
           <div>
             <p className="text-sm font-semibold text-slate-100">Timeline</p>
             <p className="text-[13px] text-slate-400 mt-1">
-              Submitted {formatDate(selected.submitted_at)} · death to registration {selected.death_to_reg_days}d · inception to death {selected.inception_to_death_days}d
-              {timer.dispute_business_days_remaining != null && ` · ${timer.dispute_business_days_remaining} business days left on dispute clock`}
+              {preview ? (
+                <>
+                  Submitted {formatDate(preview.submitted_at)} · death to registration {preview.death_to_reg_days}d · inception to death {preview.inception_to_death_days}d
+                  {timer?.dispute_business_days_remaining != null && ` · ${timer.dispute_business_days_remaining} business days left on dispute clock`}
+                </>
+              ) : (
+                <>Review opened {formatDate(review.created_at)} · deadline {formatEventWhen(review.deadline_at)} ({daysLeft <= 0 ? 'overdue' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`})</>
+              )}
             </p>
           </div>
           <div>
             <p className="text-sm font-semibold text-slate-100">Source support</p>
-            <p className="text-[13px] text-slate-400 mt-1">{isSampleClaim(selected) ? 'Synthetic sample claim' : 'Claim record'} {selected.claim_id} · policy ref {selected.policy_ref}. Review source documents before recording a decision; a lead is not a finding.</p>
+            <p className="text-[13px] text-slate-400 mt-1">{isSynthetic ? 'Synthetic sample claim' : 'Claim record'} {entry.review.claim_ref} · policy ref {policyRef}. Review source documents before recording a decision; a lead is not a finding.</p>
             <div className="flex flex-wrap gap-2 mt-3">
-              <button type="button" className="rounded-md border border-emerald-700 px-3 py-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800" onClick={() => onNavigate ? onNavigate(`/claim-report?claim=${encodeURIComponent(selected.claim_id)}`) : window.location.assign(`/claim-report?claim=${encodeURIComponent(selected.claim_id)}`)}>
+              <button type="button" className="rounded-md border border-emerald-700 px-3 py-2 text-sm font-semibold text-emerald-300 hover:bg-slate-800" onClick={() => onNavigate ? onNavigate(`/claim-report?claim=${encodeURIComponent(entry.review.claim_ref)}`) : window.location.assign(`/claim-report?claim=${encodeURIComponent(entry.review.claim_ref)}`)}>
                 Open evidence report
               </button>
-              <button type="button" className="rounded-md border border-slate-600 px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800" onClick={() => onNavigate ? onNavigate(`/vault?claim=${encodeURIComponent(selected.claim_id)}`) : window.location.assign(`/vault?claim=${encodeURIComponent(selected.claim_id)}`)}>
+              <button type="button" className="rounded-md border border-slate-600 px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800" onClick={() => onNavigate ? onNavigate(`/vault?claim=${encodeURIComponent(entry.review.claim_ref)}`) : window.location.assign(`/vault?claim=${encodeURIComponent(entry.review.claim_ref)}`)}>
                 Open this claim’s sealed evidence
               </button>
               <button type="button" className="rounded-md border border-slate-500 bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-700" onClick={() => window.print()}>
@@ -317,6 +392,25 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
               ))}
             </div>
           </div>
+          {/* Step 2 (F4): cite the evidence for this claim; a clearing action needs at least one. */}
+          <div>
+            <p className="text-sm font-semibold text-slate-100">Cite evidence <span className="text-slate-400 font-normal">(required to clear)</span></p>
+            <div className="mt-2 space-y-1">
+              {citeOptions.length === 0 && <p className="text-[13px] text-slate-400">No evidence is on this claim’s record yet.</p>}
+              {citeOptions.map((o) => (
+                <label key={o.ref} className="flex items-start gap-2 text-sm text-slate-300">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={cited.includes(o.ref)}
+                    onChange={(e) => setCited((cur) => e.target.checked ? [...cur, o.ref] : cur.filter((x) => x !== o.ref))}
+                  />
+                  <span>{o.label}</span>
+                </label>
+              ))}
+            </div>
+            {cited.length === 0 && <p className="text-[13px] text-amber-300 mt-1">Clearing this claim needs at least one cited piece of evidence.</p>}
+          </div>
           <label className="block">
             <span className="text-sm font-semibold text-slate-100">Reasoned decision (required)</span>
             <textarea
@@ -344,30 +438,21 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
             </p>
           )}
           {!viewOnly && <div className="grid grid-cols-1 gap-2">
-            {right === 'all' && <button
-              type="button"
-              disabled={!canDecide}
-              onClick={() => void decide('cleared_innocent')}
-              className="rounded-md border border-slate-500 bg-slate-800 px-4 py-3 font-semibold text-slate-100 hover:bg-slate-700 disabled:opacity-40"
-            >
-              Record: cleared as innocent
-            </button>}
-            <button
-              type="button"
-              disabled={!canKeepOrEscalate}
-              onClick={() => void decide('keep_investigating')}
-              className="rounded-md border border-slate-500 bg-slate-800 px-4 py-3 font-semibold text-slate-100 hover:bg-slate-700 disabled:opacity-40"
-            >
-              Record: keep investigating
-            </button>
-            <button
-              type="button"
-              disabled={!canKeepOrEscalate}
-              onClick={() => void decide('escalate_second_approval')}
-              className="rounded-md border border-slate-500 bg-slate-800 px-4 py-3 font-semibold text-slate-100 hover:bg-slate-700 disabled:opacity-40"
-            >
-              Escalate for second approval
-            </button>
+            {buttons.map((b) => {
+              const allowed = b.clears ? canDecide : canKeepOrEscalate;
+              const gated = b.clears && cited.length === 0;
+              return (
+                <button
+                  key={b.action}
+                  type="button"
+                  disabled={!allowed || gated}
+                  onClick={() => void decide(b.action)}
+                  className="rounded-md border border-slate-500 bg-slate-800 px-4 py-3 font-semibold text-slate-100 hover:bg-slate-700 disabled:opacity-40"
+                >
+                  {b.label}
+                </button>
+              );
+            })}
           </div>}
           {!viewOnly && (!ready || signedOut) && !busy && (() => {
             // A greyed button must say why: name what is still missing before a decision can be recorded.
@@ -379,29 +464,47 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
           {receipt && <p role="status" className="text-sm text-emerald-300">{receipt}</p>}
         </div>
       </div>
-      <RoutingReviewList kind="red_pre_payout" />
-      <Fold title="Decision history" hint={`${decisions.filter((d) => d.target_type.startsWith('claim')).length} recorded`}>
-        {(() => {
-          const rows = decisions.filter((d) => d.target_type.startsWith('claim')).sort((a, b) => b.decided_at.localeCompare(a.decided_at));
-          if (!rows.length) return <p className="ct-empty">No claim decisions recorded yet. Each one will list who decided, when, and why.</p>;
-          return (
-            <table className="ct-history">
-              <thead><tr><th>When</th><th>Claim</th><th>Decision</th><th>By</th><th>Reason</th></tr></thead>
-              <tbody>
-                {rows.map((d) => (
-                  <tr key={d.decision_id}>
-                    <td>{formatDateTime(d.decided_at)}</td>
-                    <td>{d.target_ref}</td>
-                    <td>{d.selected_action.replace(/_/g, ' ')}</td>
-                    <td>{ROLE_LABELS[d.reviewer_role] ?? d.reviewer_role}</td>
-                    <td>{d.objective_reasons.join('; ')}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          );
-        })()}
-      </Fold>
+      <DecisionHistory reviews={routing.data?.reviews ?? []} />
     </section>
   );
 };
+
+function amountCentsOf(e: OpenQueueEntry): number {
+  return e.row?.amount_cents ?? e.review.amount_cents;
+}
+
+function isSyntheticOf(e: OpenQueueEntry): boolean {
+  return e.review.claim_ref.startsWith('SYN-');
+}
+
+/** Every disposition recorded on these reviews — who, when, why, and what evidence was cited. */
+function DecisionHistory({ reviews }: { reviews: readonly RoutingReview[] }) {
+  const rows = reviews
+    .flatMap((r) => r.actions.map((a) => ({ ...a, claim_ref: r.claim_ref })))
+    .sort((a, b) => b.at.localeCompare(a.at));
+  return (
+    <Fold title="Decision history" hint={`${rows.length} recorded`}>
+      {rows.length === 0
+        ? <p className="ct-empty">No decisions recorded yet on these reviews. Each one will list who decided, when, why, and what evidence was cited.</p>
+        : (
+          <table className="ct-history">
+            <thead><tr><th>When</th><th>Claim</th><th>Decision</th><th>By</th><th>Reason</th></tr></thead>
+            <tbody>
+              {rows.map((a, i) => (
+                <tr key={`${a.at}-${a.claim_ref}-${i}`}>
+                  <td>{formatEventWhen(a.at)}</td>
+                  <td>{a.claim_ref}</td>
+                  <td>{a.action.replace(/_/g, ' ')}</td>
+                  <td>{a.by_role.replace(/_/g, ' ')}</td>
+                  <td>
+                    {a.reason}
+                    {a.evidence_refs.length > 0 && <><br /><span className="ct-muted">Evidence: {a.evidence_refs.join('; ')}</span></>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+    </Fold>
+  );
+}

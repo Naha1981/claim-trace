@@ -1,0 +1,46 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Private sample workspace (Demo)
+Daily Triage
+Needs your OK
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+Demo Preview · Head of Forensics (no sign-in)
+
+Sign in
+Synthetic data, no real people
+Import claims
+1. Upload file
+2. Confirm mapping
+3. Read and check
+4. Triage results
+
+Sign in to add claims to your queue.
+
+Your file
+
+Drop a CSV, Excel (XLSX) or PDF claims file here
+
+Choose a file
+
+One upload can add up to 2,000 claims. A claim already in your queue is not added twice.
+
+For larger insurer books, use the bulk 6-Month Look-Back uploader.
+
+Confirm column mapping
+
+Choose a file first. You will check every column before anything runs.
+
+Rows with a blank claim reference are rejected and listed in an exceptions log. Missing values are never guessed.
+
+Back
+Confirm and run checks

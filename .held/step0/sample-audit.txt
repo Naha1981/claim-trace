@@ -1,0 +1,129 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Private sample workspace (Demo)
+Daily Triage
+Needs your OK
+10
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+Demo Preview · Head of Forensics (no sign-in)
+
+Sign in
+Synthetic data, no real people
+
+AUDIT CONTROLS
+
+Audit controls
+
+Who did what, and when, in this organisation. Every decision, manual verification, export and print is recorded under the person's own name and role. Records cannot be edited here.
+
+Audit records
+2
+In the last 24 hours
+2
+People and services
+2
+Most recent
+23 Dec 2026, 15:37
+First record 23 Dec 2026, 15:37
+Meaningful actions (0)
+Include workspace page views (1)
+
+No matching audit actions. Try another search or include workspace page views.
+
+Records by type
+Decisions
+0
+Manual verifications
+0
+Exports and prints
+0
+Sign-in and roles
+0
+Evidence
+0
+AI assistant reviews
+0
+Other actions
+2
+
+SYNTHETIC SAMPLE · NOT REAL DATA
+
+Fictional examples (Demo Preview only)
+
+What the record looks like once your team works in its own workspace: decisions, prints, manual verifications, uploads, exports and role changes. These lines are made up, are not stored and are not counted above.
+
+When	Who	Role	What	On
+21 Dec 2026, 11:12	Fictional · T. Mokoena	head of forensics	Routing red dispositionFictional	SYN-CLM-002
+21 Dec 2026, 11:20	Fictional · T. Mokoena	head of forensics	Ui download pdfFictional	SYN-CLM-002
+21 Dec 2026, 12:05	Fictional · L. Naidoo	investigator	Routing manual verificationFictional	SYN-CLM-001
+21 Dec 2026, 12:40	Fictional · L. Naidoo	investigator	Evidence uploadFictional	SYN-CLM-001
+21 Dec 2026, 13:15	Fictional · P. Dlamini	claims manager	Ui export csvFictional	red
+21 Dec 2026, 14:02	Fictional · A. van Wyk	insurer admin	Identity role changeFictional	usr-fictional-12
+FULL TOOLS
+Controls, connectors and review history
+Governance, privacy and access readiness
+Cross-insurer matching - locked
+
+Off. No matching between insurers is possible here.
+
+Details
+LOCKED · NOT AUTHORISED
+Rule checks (10)
+Sample rules · open a row for detail
+No Automated Adverse Decisions
+CG-01 · POPIA s71
+Mandatory Evidence Tag Enum
+CG-02 · Evidence Admissibility
+Append-Only SHA-256 Hash Chain
+CG-03 · Forensic Custody
+2 + 14 SA Business-Day Clocks & Basdeo Notices
+CG-04 · PPR Rule 2A.8.1 & 2A.8.2
+No Forced Parlour Settlement / No Score Escrow
+CG-05 · PPR Rule 2A.10
+Tipping-Off Linter on Outbound Comms
+CG-06 · FIC Act s29(4) / s53
+Age-Free Consent Tiering & Opt-In Biometrics
+CG-07 · PEPUDA / POPIA s26
+Primary Residence & Communal PTO Protection
+CG-08 · Uniform Rule 46A & IPILRA
+60-Day Civil-Bar Warning & Forum Matrix
+CG-09 · CPA s300(5)(b)
+Single-Tenant Isolation (Phase 3 PSI Locked)
+CG-10 · POPIA s57/s58 & Competition Act
+SA Insurance Regulatory Research (Free Provider Chain)
+
+Selects an official topic and optional section number from your query. Only that topic, section and official text go to free models, not your query. Sample research only; do not enter personal or claim data. Published versions may omit later amendments.
+
+Search
+Rule catalogue v1.0.0
+M1-TENURE-01
+Communal / PTO & No-Asset Non-Executability
+IPILRA 31 of 1996
+M1-RULE46A-02
+Primary Residence Reserve-Price Delay
+Uniform Rule 46A
+M1-S300-03
+CPA s300 Forum & 60-Day Civil-Bar Guardrail
+Criminal Procedure Act s300(5)(b)
+M2-CONTACT-01
+Independent Contact Provenance Check
+PPR Rule 2A / ASISA Mar 2026
+M2-TIER-02
+Age-Free Structural Consent Escalation
+PEPUDA / POPIA s26
+M3-PPR-01
+PPR 2 + 14 Business-Day Claims Clock
+PPR Rule 2A.8.1 & 2A.8.2
+C1-LEDGER-01
+Dual-Signed Anti-Puffery Ledger Gate
+IFRS / CFO Governance

@@ -1,0 +1,149 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Step0 Baseline Org
+Daily Triage
+Needs your OK
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+step0-1798033076891@qa.claimtrace.test, Insurer admin
+
+Authorised workspace. No external APIs connected
+
+SAVINGS LEDGER
+
+Savings ledger
+
+Every rand protected, saved and recovered, each tied to a ledger line. A figure counts only after forensics and finance have both signed it.
+
+Sealed savings statement
+Net value
+R 0
+Protected + saved − review cost − legal cost
+Protected before payout
+R 0
+Legal spend avoided
+R 0
+Recovered cash (not in net)
+R 0
+Bank-matched only
+Latest ledger lines
+
+No ledger lines yet. Lines are added when a person records an outcome on a claim.
+
+Ledger checks
+Live lines
+0
+Backtest lines (never counted as cash)
+0
+Would have protected (backtest)
+R 0
+Awaiting two sign-offs
+0
+Review cost deducted
+R 0
+Legal cost deducted
+R 0
+Duplicate lines held back
+0
+Class A / B / C attribution
+
+Each class is read from the ledger line itself: whether the insurer's own control flagged it first, and whether the value was protected before payout or recovered after it. Lines still waiting for both sign-offs get no class and no credit.
+
+Class A · 100% sole-source
+R 0
+0 lines, credited in full
+Class B · 50% evidence uplift
+R 0
+R 0 recovered × 50%
+Class C · 0% already flagged by the insurer's existing control
+R 0
+0 lines, R 0 flagged first by the insurer
+15% Illustrative Pilot Fee
+R 0
+15% of creditable value R 0 (Class A + B only). Illustrative — payable only after Finance sign-off.
+All lines 0
+Class A 0
+Class B 0
+Class C 0
+Date	Case	Event	Class	Credit	Counted value	Creditable value	Why	Sign-off
+No ledger lines in this class.
+
+Net value stays R 0 (protected + saved − review cost − legal cost). The pilot fee is illustrative — payable only after finance sign-off; ClaimTrace never invoices or pays anything by itself.
+
+FULL TOOLS
+Position
+Reconciliation
+Transactions
+
+State 1
+
+Found
+
+Potentially protected
+
+R 0
+
+Estimated opportunity, awaiting dual sign-off
+
+State 2
+
+Protected
+
+Human-confirmed protected
+
+R 0
+
+Verified against the attribution rules
+
+State 3
+
+Found
+
+Recovery initiated
+
+R 0
+
+Judgment, order or repayment plan under way
+
+State 4
+
+Recovered
+
+Cash received
+
+R 0
+
+All cash received with transaction evidence. Of this, R 0 is already bank-reconciled (state 5).
+
+State 5
+
+Recovered
+
+Bank reconciled
+
+R 0
+
+The part of cash received matched against banking evidence. "Net of legal costs" means the cost of recovering it is already taken off: R 0 of legal costs and fees (stage 6) in this ledger.
+
+State 6
+
+Fees settled
+
+R 0
+
+Legal costs and fees paid (a cost, never a saving)
+
+Confirmed through the claims system
+
+A separate record from the states above: savings proposed on a claim and confirmed by a second person in Finance. Not added to the totals above, so nothing is counted twice.
+
+Your role does not see the confirmed savings ledger.

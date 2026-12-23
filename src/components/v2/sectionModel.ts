@@ -7,6 +7,7 @@ import { summarizeLedger, evaluateLedgerEntry, partitionLedgerSnapshots } from '
 import { evaluateRecoveryCase, summarizeRecoveryPortfolio } from '../../lib/engine/triage';
 import { evaluateConsentPolicy, summarizeConsentAudit } from '../../lib/engine/consent';
 import { executiveAttribution } from '../../lib/engine/executiveValue';
+import { formatEventWhen } from '../../utils/format';
 import type {
   AuditLogRecord, ClaimAgentProposalRecord, ClaimAgentRunRecord, ConsentPolicyInput, LedgerEntryInput, RecoveryCaseInput,
 } from '../../lib/engine/types';
@@ -222,10 +223,7 @@ export function aiModel(runs: readonly ClaimAgentRunRecord[], proposals: readonl
   };
 }
 
-/** Date and time for South African readers; "Never" when there is no date. */
+/** Date and time for South African readers; one time zone (SAST) for every event time. */
 export function whenZa(iso: string | null | undefined): string {
-  if (!iso) return 'Never';
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t)) return 'Unknown date';
-  return new Date(t).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Johannesburg' });
+  return formatEventWhen(iso);
 }

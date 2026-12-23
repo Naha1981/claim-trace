@@ -1,0 +1,185 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Private sample workspace (Demo)
+Daily Triage
+Needs your OK
+10
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+Demo Preview · Head of Forensics (no sign-in)
+
+Sign in
+Synthetic data, no real people
+
+SAVINGS LEDGER
+
+Savings ledger
+
+Every rand protected, saved and recovered, each tied to a ledger line. A figure counts only after forensics and finance have both signed it.
+
+Sealed savings statement
+Net value
+R 518 375
+Protected + saved − review cost − legal cost
+Protected before payout
+R 572 000
+Legal spend avoided
+R 117 000
+Recovered cash (not in net)
+R 201 500
+Bank-matched only
+Latest ledger lines
+Date	Case	Event	Amount	Counts as	Sign-off
+2026-11-20	CLM-SYN-9071	False positive review	R 0	friction logged	
+PASS
+ Both signed
+2026-11-18	AGT-SYN-104	Commission held/clawed back	R 92 000	protected / recovered	
+PASS
+ Both signed
+2026-11-16	SYN-RC-001	Futile spend avoided	R 65 000	protected / recovered	
+PASS
+ Both signed
+2026-11-14	SYN-RC-002	Futile spend avoided	R 52 000	protected / recovered	
+PASS
+ Both signed
+2026-11-12	CLM-SYN-9044	Claim repudiated	R 340 000	awaiting dual sign-off	
+REVIEW
+ One of two signed
+2026-11-08	SYN-RC-016	Repayment promise	R 320 000	n/a — not money	
+REVIEW
+ One of two signed
+2026-11-04	SYN-RC-015	Criminal arrest / conviction	R 490 000	n/a — not money	
+REVIEW
+ One of two signed
+2026-11-02	SYN-RC-004	Judgment / order obtained	R 850 000	n/a — not money	
+PASS
+ Both signed
+Ledger checks
+Live lines
+12
+Backtest lines (never counted as cash)
+1
+Would have protected (backtest)
+R 620 000
+Awaiting two sign-offs
+1
+Review cost deducted
+R 1 125
+Legal cost deducted
+R 169 500
+Duplicate lines held back
+0
+Class A / B / C attribution
+
+Each class is read from the ledger line itself: whether the insurer's own control flagged it first, and whether the value was protected before payout or recovered after it. Lines still waiting for both sign-offs get no class and no credit.
+
+Class A · 100% sole-source
+R 689 000
+5 lines, credited in full
+Class B · 50% evidence uplift
+R 100 750
+R 201 500 recovered × 50%
+Class C · 0% already flagged by the insurer's existing control
+R 0
+1 line, R 185 000 flagged first by the insurer
+15% Illustrative Pilot Fee
+R 118 463
+15% of creditable value R 789 750 (Class A + B only). Illustrative — payable only after Finance sign-off.
+All lines 13
+Class A 5
+Class B 1
+Class C 1
+Date	Case	Event	Class	Credit	Counted value	Creditable value	Why	Sign-off
+2026-11-20	CLM-SYN-9071	False positive review	No class yet	—	—	—	Cleared false positive — operational review friction logged	Both signed
+2026-11-18	AGT-SYN-104	Commission held/clawed back	Class A	100%	R 92 000	R 92 000	Protected or saved before payout; ClaimTrace was the only source.	Both signed
+2026-11-16	SYN-RC-001	Futile spend avoided	Class A	100%	R 65 000	R 65 000	Protected or saved before payout; ClaimTrace was the only source.	Both signed
+2026-11-14	SYN-RC-002	Futile spend avoided	Class A	100%	R 52 000	R 52 000	Protected or saved before payout; ClaimTrace was the only source.	Both signed
+2026-11-12	CLM-SYN-9044	Claim repudiated	No class yet	—	—	—	Awaiting Finance sign-off	One of two signed
+2026-11-08	SYN-RC-016	Repayment promise	No class yet	—	—	—	n/a — not money (judgments, arrests, and promises excluded)	One of two signed
+2026-11-04	SYN-RC-015	Criminal arrest / conviction	No class yet	—	—	—	n/a — not money (judgments, arrests, and promises excluded)	One of two signed
+2026-11-02	SYN-RC-004	Judgment / order obtained	No class yet	—	—	—	n/a — not money (judgments, arrests, and promises excluded)	Both signed
+2026-10-25	CLM-SYN-9012	Claim withdrawn	Class C	0%	R 185 000	R 0	Flagged first by the insurer's existing control, so no credit.	Both signed
+2026-10-21	SYN-POL-006	Policy cancelled (unauthorised)	Class A	100%	R 30 000	R 30 000	Protected or saved before payout; ClaimTrace was the only source.	Both signed
+2026-10-18	SYN-RC-007	Cash recovered	Class B	50%	R 201 500	R 100 750	Bank-matched recovery after payout, supported by ClaimTrace evidence: credited at half.	Both signed
+2026-10-08	CLM-SYN-9001	Claim repudiated	Class A	100%	R 450 000	R 450 000	Protected or saved before payout; ClaimTrace was the only source.	Both signed
+2026-06-15	CLM-SYN-8840	Claim repudiated	No class yet	—	—	—	Backtest cohort only — excluded from Live Protected	One of two signed
+
+Net value stays R 518 375 (protected + saved − review cost − legal cost). The pilot fee is illustrative — payable only after finance sign-off; ClaimTrace never invoices or pays anything by itself.
+
+FULL TOOLS
+Position
+Reconciliation
+Transactions
+
+State 1
+
+Found
+
+Potentially protected
+
+R 1 280 000
+
+Estimated opportunity, awaiting dual sign-off
+
+State 2
+
+Protected
+
+Human-confirmed protected
+
+R 572 000
+
+Verified against the attribution rules
+
+State 3
+
+Found
+
+Recovery initiated
+
+R 1 170 000
+
+Judgment, order or repayment plan under way
+
+State 4
+
+Recovered
+
+Cash received
+
+R 240 000
+
+All cash received with transaction evidence. Of this, R 201 500 is already bank-reconciled (state 5).
+
+State 5
+
+Recovered
+
+Bank reconciled
+
+R 201 500
+
+The part of cash received matched against banking evidence. "Net of legal costs" means the cost of recovering it is already taken off: R 169 500 of legal costs and fees (stage 6) in this ledger.
+
+State 6
+
+Fees settled
+
+R 169 500
+
+Legal costs and fees paid (a cost, never a saving)
+
+Confirmed through the claims system
+
+A separate record from the states above: savings proposed on a claim and confirmed by a second person in Finance. Not added to the totals above, so nothing is counted twice.
+
+Sign in to see savings confirmed through the claims system.

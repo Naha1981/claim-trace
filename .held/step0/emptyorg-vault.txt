@@ -1,0 +1,60 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Step0 Baseline Org
+Daily Triage
+Needs your OK
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+step0-1798033076891@qa.claimtrace.test, Insurer admin
+
+Authorised workspace. No external APIs connected
+Evidence vault
+Check document integrity
+All 0 documents locked against tampering ✓
+The saved documents match the integrity check.
+Technical integrity proof
+Check passed
+Evidence Ingestion
+Drag & Drop Document
+Camera Capture
+
+Drop insurance document or claim record here
+
+Browse Files
+Forensic Classification & Sealing
+
+No document or capture staged
+
+Add a document
+Case / Policy Reference
+Select a claim…
+Evidence type / strength
+-- Select Evidence Strength --
+Verified Fact
+Documented Allegation
+Inference
+Hypothesis
+Unknown
+Document name
+Where did this document come from?
+What should the reviewer know?
+Save & lock document
+Sealed Custody Ledger (0)
+Case Filter
+ALL
+Search Evidence
+
+No matching records
+
+‹
+›
+View options

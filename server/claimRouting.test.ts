@@ -10,6 +10,7 @@ import type { AddressInfo } from 'node:net';
 import { claimRoutingRoutes, resetClaimRouting, disableClaimRoutingPersistence, claimRoutingState, claimRoutingCachedWorkspaces, addBusinessHours, type ReviewItem } from './claimRouting';
 import { SYNTHETIC_CLAIMS_PREVIEW } from '../db/seeds/syntheticData';
 import { rowsToRecords } from './uploadStore';
+import { claimDocuments } from '../src/lib/engine/routing/claimDocuments';
 import type { ClaimPreviewRecord } from '../src/lib/engine/types';
 
 type Opts = { claims?: ClaimPreviewRecord[]; env?: NodeJS.ProcessEnv };
@@ -93,15 +94,17 @@ test('sign-in on, sample data: opted-in visitors can read fictional rows, equal 
     assert.equal(o.body.signed_in, false);
     assert.equal(o.body.signed_out_summary, true);
     assert.ok(o.body.claims.length > 0, 'the explicitly opted-in preview has rows');
+    // Step 2 (F3): the document check reads each claim's attached documents, so five sample
+    // claims that used to sit unassessed ("no document supplied") are now honestly assessed.
     assert.deepEqual(
       ['red', 'amber', 'green', 'not_assessed'].map((light) => o.body.claims.filter((claim: any) => claim.light === light).length),
-      [7, 7, 1, 7],
+      [7, 7, 6, 2],
       'the four sample route counts match the clicked cards',
     );
     assert.ok(o.body.reviews.length > 0, 'the preview includes its sample review queue');
     assert.deepEqual(o.body.permissions, { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false });
     // A tile link returns only its matching fictional rows.
-    for (const [light, count] of [['red', 7], ['amber', 7], ['green', 1], ['not_assessed', 7]] as const) {
+    for (const [light, count] of [['red', 7], ['amber', 7], ['green', 6], ['not_assessed', 2]] as const) {
       const filtered = await h.call('GET', `/overview?route=${light}`, null, undefined, 'ten_a', undefined, { cookie: 'ct_sample=1' });
       assert.equal(filtered.status, 200, light);
       assert.equal(filtered.body.claims.length, count, light);
@@ -641,4 +644,34 @@ test('opted-in sample preview can open one fictional claim and its evidence, rea
     assert.equal((await real.call('GET', '/claims/SYN-TL-04', null, undefined, 'ten_a', undefined, sample)).status, 401);
     assert.equal((await real.call('GET', '/overview', null, undefined, 'ten_a', undefined, sample)).status, 401);
   } finally { real.close(); }
+});
+
+test('clearing a finding needs at least one cited piece of evidence from the same claim (Step 2, F4)', async () => {
+  const h = await harness();
+  try {
+    const o = (await h.call('GET', '/overview', 'claims_manager')).body;
+    const red = reviewFor(o, 'SYN-TL-10', 'red_pre_payout');
+    assert.ok(red, 'the red review exists');
+    // No evidence at all → refused.
+    const none = await h.call('POST', `/reviews/${red.review_id}/disposition`, 'claims_manager', { action: 'clear_for_normal_processing', reason: 'Clearing this without citing anything.' });
+    assert.equal(none.status, 400, JSON.stringify(none.body));
+    assert.match(none.body.error.message, /cited piece of evidence/);
+    // Evidence that belongs to another claim → refused.
+    const foreign = await h.call('POST', `/reviews/${red.review_id}/disposition`, 'claims_manager', { action: 'clear_for_normal_processing', reason: 'Citing another claim\u2019s record to clear this one.', evidence_refs: ['claim-documents:SYN-CLM-002#documents/SYN-DOC-CLM002-01'] });
+    assert.equal(foreign.status, 400, JSON.stringify(foreign.body));
+    assert.match(foreign.body.error.message, /not on this claim/);
+    // The claim's own attached document → accepted, and the citation is kept on the action.
+    const own = claimDocuments('SYN-TL-10')[0]!.evidence_ref;
+    const ok = await h.call('POST', `/reviews/${red.review_id}/disposition`, 'claims_manager', { action: 'clear_for_normal_processing', reason: 'Attached claim form checked; clearing with it cited.', evidence_refs: [own] });
+    assert.equal(ok.status, 200, JSON.stringify(ok.body));
+    assert.deepEqual(ok.body.review.actions.at(-1).evidence_refs, [own]);
+    // An amber clearing action obeys the same rule; a non-clearing one needs no evidence.
+    const amber = reviewFor(o, 'SYN-TL-07', 'amber_post_payment');
+    assert.ok(amber, 'the amber review exists');
+    const amberNone = await h.call('POST', `/reviews/${amber.review_id}/action`, 'claims_manager', { action: 'innocent_explanation', reason: 'Family account explained, but no evidence cited.' });
+    assert.equal(amberNone.status, 400, JSON.stringify(amberNone.body));
+    assert.match(amberNone.body.error.message, /cited piece of evidence/);
+    const keep = await h.call('POST', `/reviews/${amber.review_id}/action`, 'claims_manager', { action: 'request_investigation', reason: 'Opening an investigation; no evidence cited yet.' });
+    assert.equal(keep.status, 200, JSON.stringify(keep.body));
+  } finally { h.close(); }
 });

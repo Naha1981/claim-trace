@@ -44,5 +44,13 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 90_000,
     },
+    {
+      // Sign-in ON with the pilot UX v2 screens (import → workspace → printable dossier),
+      // for the imported-claims workspace flow. Its own empty data folder.
+      command: 'D=$(mktemp -d) && PORT=3102 NAHASHIELD_LOGIN=on CLAIMTRACE_UI_V2=on NAHASHIELD_SCHEDULER=off DISABLE_HMR=true NAHASHIELD_DATA_DIR=$D NAHASHIELD_AUTH_SECRET=synthetic-e2e-signin-secret-only-0123456789 npx tsx server.ts',
+      url: 'http://127.0.0.1:3102',
+      reuseExistingServer: false,
+      timeout: 90_000,
+    },
   ],
 });

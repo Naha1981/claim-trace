@@ -67,10 +67,11 @@ test('a 7,000-claim book is ranked in well under a second (was about 1.9 s for t
 test('Home and "Needs your OK" rank once and do not draw the whole book', () => {
   for (const f of ['src/components/HomeView.tsx', 'src/components/NeedsOkView.tsx']) {
     const src = fs.readFileSync(f, 'utf8');
-    assert.match(src, /rankByDeadline\(claims, nowIso\)/, `${f} ranks with rankByDeadline`);
+    // Step 2 (F5): both screens read the one queue the server already sorted (red, deadline, rands).
+    assert.match(src, /React\.useMemo\(\(\) => openReviewQueue\(routing\.data\)/, `${f} ranks once with openReviewQueue`);
     for (const line of src.split('\n').filter((l) => l.includes('.sort('))) assert.doesNotMatch(line, /evaluateClaimTimers|daysLeft\(/, `${f}: no clock inside a sort: ${line.trim()}`);
   }
   const needs = fs.readFileSync('src/components/NeedsOkView.tsx', 'utf8');
-  assert.match(needs, /ranked\.slice\(0, shown\)\.map/, 'the review queue is drawn a page at a time');
+  assert.match(needs, /queue\.slice\(0, shown\)\.map/, 'the review queue is drawn a page at a time');
   assert.doesNotMatch(needs, /\{queue\.map\(/, 'never every claim at once');
 });

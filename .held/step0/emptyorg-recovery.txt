@@ -1,0 +1,68 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Step0 Baseline Org
+Daily Triage
+Needs your OK
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+step0-1798033076891@qa.claimtrace.test, Insurer admin
+
+Authorised workspace. No external APIs connected
+
+RECOVERIES
+
+Recoveries
+
+Claims already paid that may be worth recovering, sorted by what can realistically come back. A person decides every step; nothing is sent or filed automatically.
+
+Export Recoveries Report
+Recovery cases
+0
+Paid out on these cases
+R 0
+Realistically recoverable
+R 0
+Estimate after forced-sale discount, bonds and arrears
+Cash received
+R 0
+Counts only once matched to a bank line
+Largest realistic recoveries
+
+No recovery cases yet. A case is opened from an amber claim that was paid and then checked.
+
+How it is counted
+Projected legal cost
+R 0
+Early write-offs suggested
+0
+Ledger lines awaiting two sign-offs
+0
+
+Recovered money counts only when a bank line matches it. Estimates never count as cash.
+
+FULL TOOLS
+Recovery casework
+Add / Import Case
+All cases
+Legal deadline
+Close early
+Home-sale review
+Connected claims
+Recoverable
+Cash received
+
+No matching records
+
+‹
+›
+View options
+Case	Title & checks	Payout	Expected recovery	Suggested next step

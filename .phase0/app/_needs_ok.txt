@@ -1,0 +1,144 @@
+Home
+Needs your OK
+Info
+Needs Your OK
+SAMPLE
+8 waiting · ranked by deadline, then rands
+SYN-2006
+Urgent
+NOT FULLY ASSESSED
+R 45 000
+
+review lead · 0d old
+
+SYN-2003
+Urgent
+NOT FULLY ASSESSED
+R 30 000
+
+review lead · 0d old
+
+SYN-2004
+Urgent
+NOT FULLY ASSESSED
+R 30 000
+
+review lead · 0d old
+
+SYN-2007
+Urgent
+NOT FULLY ASSESSED
+R 30 000
+
+review lead · 0d old
+
+SYN-2002
+Urgent
+NOT FULLY ASSESSED
+R 22 000
+
+review lead · 0d old
+
+SYN-2001
+Urgent
+NOT FULLY ASSESSED
+R 15 000
+
+review lead · 0d old
+
+SYN-2005
+Urgent
+NOT FULLY ASSESSED
+R 12 000
+
+review lead · 0d old
+
+SYN-2008
+Urgent
+NOT FULLY ASSESSED
+R 9 000
+
+review lead · 0d old
+
+EVIDENCE
+
+NOT FULLY ASSESSED
+Information incomplete. Check the missing data; this is not a green light. Information incomplete: Shared bank account, phone or beneficiary across policies; Natural death inside the product's verified waiting period.
+NOT FULLY ASSESSED
+Information incomplete. Check the missing data; this is not a green light.
+
+Route: Check data · Payment: not recorded by the insurer · Review: No review · Rules v1
+
+Why: reasons and evidence
+
+Open the investigation view
+
+What happened
+
+Funeral claim SYN-2006 () was flagged: review lead.
+
+Why flagged
+
+A deterministic sample rule flagged this claim for human review.
+
+Person may be alive
+No
+Bank check: Not verified
+Yes
+Death reported by word of mouth
+No
+Unusual registration office
+No
+Agent pattern
+No
+Shared certifier
+No
+
+Financial exposure
+
+R 45 000
+
+Timeline
+
+Submitted 18 Dec 2026 · death to registration 0d · inception to death 999d
+
+Source support
+
+Sample claim record SYN-2006 · policy ref SYN-P-2006. Original documents live in Evidence; a lead is not a finding.
+
+DECISION
+
+Recommended next action
+
+Work the evidence checklist, then record a reasoned decision.
+
+What could explain it innocently
+
+Review leads are leads, not findings; many close as innocent.
+
+Inspection sequence (replaces a timed wait)
+
+1. Open the original evidence for this claim
+2. Inspect the relevant findings
+3. Read the alternative innocent explanation
+4. Understand the proposed action and its consequences
+5. Confirm the decision and its reason are ready to record
+Reasoned decision (required)
+Who can decide? (signed in as Claims manager)
+Record: cleared as innocent
+Record: keep investigating
+Escalate for second approval
+
+To record a decision, tick the 5 remaining checklist steps and write at least 10 characters of reasoning.
+
+Red: human review before payout
+
+A person disposes each red claim before payout. Clearing it returns it to the insurer's normal process; ClaimTrace never pays, declines or holds anything. 0 outstanding, 0 done.
+
+No red reviews yet.
+
+Decision history
+1 recorded
+Leads, not findings · A person decides.
+
+--- API >=400 ---

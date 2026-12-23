@@ -7,7 +7,7 @@ import type { Dossier } from './WorkspaceScreen';
 import { HonestStatus, RouteIcon } from './Status';
 import { LogoIcon } from './Logo';
 import {
-  HONEST_LABEL, MANUAL_CHECK_LABEL, ROUTE_WORDS, buildSections, leadCheck, missingItems, rand, stateOfCheck, type ManualVerificationRecord,
+  HONEST_LABEL, INTERNAL_CHECKS_ONLY, MANUAL_CHECK_LABEL, ROUTE_WORDS, buildSections, leadCheck, missingItems, rand, stateOfCheck, type ManualVerificationRecord,
 } from './model';
 
 // Slice 9, the PDF dossier. Built from the same dossier object as the workspace (the server's claim
@@ -122,6 +122,7 @@ export function DossierDocument({ d, meta }: { d: Dossier; meta: DossierMeta }) 
 
       <section className="v2-dossier-sec" aria-labelledby="dos-ext">
         <h2 id="dos-ext">External sources</h2>
+        <p data-testid="v2-internal-checks-only"><strong>{INTERNAL_CHECKS_ONLY}</strong>.</p>
         <p className="v2-dossier-small">No live connection to Home Affairs, bank (AVS), SIM and RICA, HPCSA, CIPC, courts or sanctions lists. A source shows as confirmed only when a person logged a manual check with a reference, their name, the date and the file they relied on.</p>
         {manual.length === 0 ? <p>No manual verification has been recorded on this claim.</p> : (
           <table className="v2-dossier-table">

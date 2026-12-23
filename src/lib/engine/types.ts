@@ -255,6 +255,8 @@ export interface ClaimRoutingSource {
   doctor?: string;
   funeral_parlour?: string;
   document_ref?: string;
+  /** Beneficiary nomination section from the file ('C' or 'D' for a funeral-parlour scheme payout). */
+  beneficiary_section?: string;
 }
 
 export interface ClaimPreviewRecord {
@@ -314,6 +316,8 @@ export interface HumanDecisionRecord {
   reviewer_role: RoleId;
   objective_reasons: string[];
   counsel_note?: string;
+  /** Evidence the reviewer cited for this decision (Step 2, F4). */
+  evidence_refs?: string[];
   decided_at: string;
 }
 

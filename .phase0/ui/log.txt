@@ -1,0 +1,9 @@
+case workspace header: SYN-2007 · Synthetic example
+D: vault opened right after claim SYN-2007: ingest-case-ref=(ingest field not visible) | prefilled refs on page: ev-case=SYN-RC-004
+D: after staging a neutral file: ingest-case-ref=SYN-RC-004 | prefilled refs on page: ingest-case-ref=SYN-RC-004, ev-case=SYN-RC-004
+B: handler set upload form to SYN-2001: ingest-case-ref=SYN-2001 | prefilled refs on page: ingest-case-ref=SYN-2001, ev-case=SYN-RC-004
+B: after staging a document that mentions POL-SYN-2002: ingest-case-ref=POL-SYN-2002 | prefilled refs on page: ingest-case-ref=POL-SYN-2002, ingest-title=Bank / AVS-R Proof: statement-POL-SYN-2002.txt, ev-case=SYN-RC-004
+seal button: Process & Seal to SHA-256 Vault
+alerts: []
+POSTs sent: [{"url":"/api/vault/ingest","body":{"case_ref":"POL-SYN-2002","title":"Bank / AVS-R Proof: statement-POL-SYN-2002.txt","evidence_tag":"Verified Fact","access_authority":"Internal SIU Mandate — POPIA s11(1)(f)","investigator_note":"","capture_mode":"drag_drop","filename":"statement-POL-SYN-2002.txt","mime_type":"text/plain","image_dimensions":null}}]
+{"evidence_id":"EVD-0013","case_ref":"POL-SYN-2002","evidence_tag":"Verified Fact","title":"Bank / AVS-R Proof: statement-POL-SYN-2002.txt","chain_hash":"3d67ff63e83cb85b…","claim_exists":false}

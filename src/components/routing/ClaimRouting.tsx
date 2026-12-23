@@ -1,6 +1,6 @@
 import React from 'react';
 import { RiskLight, LIGHT_ICON, PendingLight } from '../RiskLight';
-import { formatDateTime, formatZar } from '../../utils/format';
+import { formatEventWhen, formatZar } from '../../utils/format';
 import { ROUTE_DISPLAY, CHECK_STATUS_WORD, ROUTE_WORD } from '../../lib/engine/routing/display';
 import type { RouteLight, RecommendedRoute } from '../../lib/engine/routing/types';
 import type { RuleCatalogue } from '../../lib/engine/routing/catalogue';
@@ -127,9 +127,9 @@ function ReviewCard({ review, onDone }: { review: RoutingReview; onDone: () => v
       <dl className="ct-facts rt-facts">
         <div><dt>Claim</dt><dd>{review.claim_ref}</dd></div>
         <div><dt>{red ? 'Amount' : 'Amount paid'}</dt><dd>{red ? rands(review.amount_cents) : review.payment ? rands(review.payment.amount_paid_cents) : 'Not recorded'}</dd></div>
-        {!red && <div><dt>Payment</dt><dd>{review.payment ? `Paid ${formatDateTime(review.payment.paid_at)} (${review.payment.payment_ref}). Date unchanged.` : 'Not recorded'}</dd></div>}
+        {!red && <div><dt>Payment</dt><dd>{review.payment ? `Paid ${formatEventWhen(review.payment.paid_at)} (${review.payment.payment_ref}). Date unchanged.` : 'Not recorded'}</dd></div>}
         <div><dt>Owner</dt><dd>{review.owner}</dd></div>
-        <div><dt>{red ? 'Review deadline' : 'Review due'}</dt><dd>{formatDateTime(review.deadline_at)}{red ? ' (from the catalogue; the PPR clock is not paused)' : ''}</dd></div>
+        <div><dt>{red ? 'Review deadline' : 'Review due'}</dt><dd>{formatEventWhen(review.deadline_at)}{red ? ' (from the catalogue; the PPR clock is not paused)' : ''}</dd></div>
         {review.related_policies.length > 0 && <div><dt>Related policies</dt><dd>{review.related_policies.join(', ')}</dd></div>}
       </dl>
       <ul className="rt-reasons">{review.reasons.map((r) => <li key={r.rule_id}><b>{r.rule_id} {r.rule_name}.</b> {r.detail}</li>)}</ul>
@@ -140,7 +140,7 @@ function ReviewCard({ review, onDone }: { review: RoutingReview; onDone: () => v
       {review.actions.length > 0 && <strong className="rt-h">Review history (audited)</strong>}
       {review.actions.length > 0 && (
         <ol className="rt-trail" aria-label="Review history">
-          {review.actions.map((a) => <li key={a.at + a.action}><b>{ACTION_WORD[a.action] ?? a.action}</b> by {a.by} ({a.by_role}), {formatDateTime(a.at)}: {a.reason}{a.evidence_refs.length ? ` Evidence: ${a.evidence_refs.join(', ')}.` : ''}{a.confirmed_irregularity ? ' Irregularity confirmed.' : ''}</li>)}
+          {review.actions.map((a) => <li key={a.at + a.action}><b>{ACTION_WORD[a.action] ?? a.action}</b> by {a.by} ({a.by_role}), {formatEventWhen(a.at)}: {a.reason}{a.evidence_refs.length ? ` Evidence: ${a.evidence_refs.join(', ')}.` : ''}{a.confirmed_irregularity ? ' Irregularity confirmed.' : ''}</li>)}
         </ol>
       )}
       {review.elapsed_minutes !== null && <p className="ct-sub">Review took {review.elapsed_minutes} minutes from creation to disposition.</p>}
@@ -201,7 +201,7 @@ export function RouteDetail({ claimRef, inCase = false }: { claimRef: string; /*
         {a.completeness === 'not_fully_assessed' && a.light !== 'not_assessed' && <span className="gl-light gl-not_assessed gl-sm" data-testid="route-incomplete">NOT FULLY ASSESSED</span>}
       </div>
       <p className="ct-sub rt-meta">
-        Route: <b>{ROUTE_WORD[a.recommended_route as RecommendedRoute]}</b> · Payment: <b>{d.payment ? `paid ${formatDateTime(d.payment.paid_at)}` : 'not recorded by the insurer'}</b> · Review: <b>{STATUS_WORD[d.claim.human_review_status]}</b> · Rules v{a.catalogue_version}
+        Route: <b>{ROUTE_WORD[a.recommended_route as RecommendedRoute]}</b> · Payment: <b>{d.payment ? `paid ${formatEventWhen(d.payment.paid_at)}` : 'not recorded by the insurer'}</b> · Review: <b>{STATUS_WORD[d.claim.human_review_status]}</b> · Rules v{a.catalogue_version}
       </p>
       <details className="rt-why" data-testid="route-why">
         <summary>Why: reasons and evidence</summary>
@@ -254,7 +254,7 @@ export function RoutingTable({ rows, selected, onPick }: { rows: RoutingRow[]; s
           <tr key={r.claim_ref} data-route-row={r.light} onClick={() => onPick(r.claim_ref)} className={selected === r.claim_ref ? 'is-selected' : undefined} aria-selected={selected === r.claim_ref}>
             <td><a className="ct-link-strong" href={caseHref(r.claim_ref)} onClick={(e) => openCase(e, r.claim_ref)} data-testid={`route-open-case-${r.claim_ref}`}>{r.claim_ref}</a><div className="ct-sub">{r.source === 'scenario_book' ? 'Scenario book' : r.policy_ref}</div></td>
             <td><RouteBadge light={r.light} />{r.also_check_data && <span className="gl-light gl-not_assessed gl-sm rt-also">NOT FULLY ASSESSED</span>}<div className="ct-sub">{r.line}</div></td>
-            <td>{r.payment_status === 'paid' ? `Paid ${formatDateTime(r.paid_at!)}` : 'Not recorded'}</td>
+            <td>{r.payment_status === 'paid' ? `Paid ${formatEventWhen(r.paid_at!)}` : 'Not recorded'}</td>
             <td>{STATUS_WORD[r.human_review_status]}</td>
             <td className="text-right ct-money">{rands(r.amount_cents)}</td>
           </tr>
@@ -335,8 +335,8 @@ export function RoutingReviewList({ kind }: { kind: 'red_pre_payout' | 'amber_po
               <React.Fragment key={r.review_id}>
                 <tr data-route-row={red ? 'red' : 'amber'} onClick={() => setOpen((cur) => (cur === r.claim_ref ? null : r.claim_ref))}>
                   <td><button type="button" className="ct-link-strong" onClick={() => setOpen((cur) => (cur === r.claim_ref ? null : r.claim_ref))}>{r.claim_ref}</button></td>
-                  {red ? <><td className="text-right ct-money">{rands(r.amount_cents)}</td><td>{r.reasons.map((x) => `${x.rule_id} ${x.rule_name}`).join('; ')}</td><td>{formatDateTime(r.deadline_at)}</td></>
-                    : <><td>{r.payment ? `Paid ${formatDateTime(r.payment.paid_at)}` : 'Not recorded'}</td><td className="text-right ct-money">{r.payment ? rands(r.payment.amount_paid_cents) : '-'}</td><td>{r.reasons.map((x) => x.rule_name).join('; ')}</td></>}
+                  {red ? <><td className="text-right ct-money">{rands(r.amount_cents)}</td><td>{r.reasons.map((x) => `${x.rule_id} ${x.rule_name}`).join('; ')}</td><td>{formatEventWhen(r.deadline_at)}</td></>
+                    : <><td>{r.payment ? `Paid ${formatEventWhen(r.payment.paid_at)}` : 'Not recorded'}</td><td className="text-right ct-money">{r.payment ? rands(r.payment.amount_paid_cents) : '-'}</td><td>{r.reasons.map((x) => x.rule_name).join('; ')}</td></>}
                   <td>{r.evidence.length} record{r.evidence.length === 1 ? '' : 's'}</td>
                   <td>{r.owner}</td>
                   <td>{STATUS_WORD[r.status]}</td>
@@ -477,7 +477,7 @@ export function RuleCatalogueCard() {
         ))}</tbody>
       </table>
       <p className="ct-sub">Review times ({c.review.status === 'approved' ? 'approved' : 'proposed, illustrative'}): red {c.review.red_review_business_hours} business hours before payout; amber {c.review.amber_review_business_days} business days after payment. {c.review.note}</p>
-      {c.history.length > 0 && <details><summary>Change history ({c.history.length})</summary><ul>{c.history.map((h) => <li key={h.version}>v{h.version} {formatDateTime(h.at)} · {h.rule_id} {h.change} by {h.by} ({h.by_role}): {h.reason}</li>)}</ul></details>}
+      {c.history.length > 0 && <details><summary>Change history ({c.history.length})</summary><ul>{c.history.map((h) => <li key={h.version}>v{h.version} {formatEventWhen(h.at)} · {h.rule_id} {h.change} by {h.by} ({h.by_role}): {h.reason}</li>)}</ul></details>}
     </section>
   );
 }

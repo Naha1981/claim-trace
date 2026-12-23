@@ -1,0 +1,42 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Step0 Baseline Org
+Daily Triage
+Needs your OK
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+step0-1798033076891@qa.claimtrace.test, Insurer admin
+
+Authorised workspace. No external APIs connected
+Import claims
+1. Upload file
+2. Confirm mapping
+3. Read and check
+4. Triage results
+Your file
+
+Drop a CSV, Excel (XLSX) or PDF claims file here
+
+Choose a file
+
+One upload can add up to 2,000 claims. A claim already in your queue is not added twice.
+
+For larger insurer books, use the bulk 6-Month Look-Back uploader.
+
+Confirm column mapping
+
+Choose a file first. You will check every column before anything runs.
+
+Rows with a blank claim reference are rejected and listed in an exceptions log. Missing values are never guessed.
+
+Back
+Confirm and run checks

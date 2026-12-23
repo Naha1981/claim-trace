@@ -197,6 +197,15 @@ export function demoLiteralsIn(text: string): string[] {
   return DEMO_ONLY_LITERALS.filter((x) => t.includes(x));
 }
 
+/**
+ * The honesty badge for this build (pilot scope, Dec 2026): every check that
+ * ran on this claim ran inside ClaimTrace on the claim's own records. No
+ * external bureau (DHA, AVS-R, SIM/RICA, HPCSA, court, AML) is connected, so
+ * nothing here is an externally verified result. Shown beside the light so a
+ * missing-data claim can never read as a clear one.
+ */
+export const INTERNAL_CHECKS_ONLY = 'Internal checks only — external bureaus not connected';
+
 export const ROUTE_WORDS: Record<RouteLight, { word: string; action: string; banner: string; why: string }> = {
   red: { word: 'RED', action: 'Hold for human review', banner: 'Red: hold for human review', why: 'Why it is red' },
   amber: { word: 'AMBER', action: 'Pay, review after', banner: 'Amber: pay, review after', why: 'Why it is amber' },

@@ -148,3 +148,56 @@ test('a claim with no routing columns at all is assessed as missing its facts, n
   assert.equal(a.light, 'not_assessed');
   assert.match(a.checks.find((c) => c.rule_id === 'H-02')!.detail, /no product code/i);
 });
+
+// ---- Pilot scope: Section C/D scheme funeral-parlour safeguard --------------
+const parlourRow = (claim: string, pol: string, over: Partial<NonNullable<ClaimPreviewRecord['routing_source']>> = {}, overClaim: Partial<ClaimPreviewRecord> = {}) =>
+  row({
+    // A distinct phone per claim: the safeguard covers the shared bank account
+    // and beneficiary only — a shared phone still flags exactly as before.
+    phone: `082000${pol.replace(/\D/g, '').slice(-4)}`,
+    beneficiary_name: 'Ubuntu Funeral Parlour', beneficiary_section: 'C', bank_account: 'ACC-PARLOUR-1', ...over,
+  }, { claim_id: claim, policy_ref: pol, ...overClaim });
+
+test('a Section C/D funeral-parlour beneficiary explains the shared bank account: innocent, recorded as the exemption, still green', () => {
+  const a = parlourRow('IMP-P1', 'POL-P1');
+  const b = parlourRow('IMP-P2', 'POL-P2');
+  const book = bookFromFacts([factsFromPreview(a), factsFromPreview(b)]);
+  for (const c of [a, b]) {
+    const as = assessClaim(factsFromPreview(c), book, cat);
+    const h = as.checks.find((x) => x.rule_id === 'H-01')!;
+    assert.equal(h.status, 'done_no_flag', `${c.claim_id}: shared detail explained, not flagged`);
+    assert.match(h.exemption_applied ?? '', /Section C\/D funeral-parlour/i);
+    assert.match(h.detail, /explained by a Section C\/D funeral-parlour/i);
+    assert.equal(as.light, 'green', `${c.claim_id} stays green with the safeguard on file`);
+  }
+});
+
+test('the same shared account without a Section C/D nomination on file still flags', () => {
+  const a = parlourRow('IMP-N1', 'POL-N1', { beneficiary_section: undefined });
+  const b = parlourRow('IMP-N2', 'POL-N2', { beneficiary_section: undefined });
+  const book = bookFromFacts([factsFromPreview(a), factsFromPreview(b)]);
+  const as = assessClaim(factsFromPreview(a), book, cat);
+  const h = as.checks.find((x) => x.rule_id === 'H-01')!;
+  assert.equal(h.status, 'done_flag');
+  assert.equal(as.light, 'red');
+});
+
+test('a shared account between two ordinary beneficiaries is never exempt', () => {
+  const a = row({ beneficiary_name: 'Test Beneficiary', bank_account: 'ACC-SHARED' }, { claim_id: 'IMP-S1', policy_ref: 'POL-S1' });
+  const b = row({ beneficiary_name: 'Other Beneficiary', bank_account: 'ACC-SHARED' }, { claim_id: 'IMP-S2', policy_ref: 'POL-S2' });
+  const book = bookFromFacts([factsFromPreview(a), factsFromPreview(b)]);
+  const as = assessClaim(factsFromPreview(a), book, cat);
+  assert.equal(as.checks.find((x) => x.rule_id === 'H-01')!.status, 'done_flag');
+  assert.equal(as.light, 'red');
+});
+
+test('the safeguard never suppresses the secondary parlour-doctor anomaly: a shared certifying doctor still flags', () => {
+  const a = parlourRow('IMP-D1', 'POL-D1', {}, { certifier_cluster_id: 'DR-STAMP-1' });
+  const b = parlourRow('IMP-D2', 'POL-D2', {}, { certifier_cluster_id: 'DR-STAMP-1' });
+  const book = bookFromFacts([factsFromPreview(a), factsFromPreview(b)]);
+  const as = assessClaim(factsFromPreview(a), book, cat);
+  assert.equal(as.checks.find((x) => x.rule_id === 'H-01')!.status, 'done_no_flag', 'bank explained by the parlour safeguard');
+  const s5 = as.checks.find((x) => x.rule_id === 'S-05')!;
+  assert.equal(s5.status, 'done_flag', 'shared certifying doctor still flags');
+  assert.equal(as.light, 'amber');
+});

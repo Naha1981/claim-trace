@@ -94,7 +94,9 @@ test('the preview audit examples are marked fictional and cover the meaningful a
     assert.ok(row.actor_id.startsWith('Fictional'));
   }
   const actions = rows.map((r) => r.action);
-  for (const want of ['routing.red_disposition', 'ui.export_csv', 'routing.manual_verification', 'evidence.upload', 'identity.role_change']) {
+  // Step 2 (F57): no pre-seeded disposition on SYN-CLM-002 — the walkthrough records them live.
+  assert.ok(!actions.includes('routing.red_disposition'), 'no fictional disposition on a claim whose review is still open');
+  for (const want of ['ui.export_csv', 'routing.manual_verification', 'evidence.upload', 'identity.role_change']) {
     assert.ok(actions.includes(want), `missing example ${want}`);
   }
 });
@@ -103,4 +105,25 @@ test('every checklist status label stays honest about what a synthetic copy is',
   for (const label of Object.values(CHECKLIST_STATUS_LABEL)) {
     assert.ok(!/verif|passed|confirmed/i.test(label), `label "${label}" over-claims`);
   }
+});
+
+test('the checklist and the document check read the claim\u2019s attached documents (Step 2, F3)', async () => {
+  const { claimDocuments } = await import('../engine/routing/claimDocuments');
+  // The sample book carries its fictional pack; an imported or real claim carries none.
+  const sample = claimDocuments('SYN-CLM-002');
+  assert.equal(sample.length, 11, 'the pack covers every document checklist item');
+  assert.equal(claimDocuments('SYN-TL-02').find((d) => d.kind === 'tr4716')!.discrepancy, 'Date of death on the claim form differs by one day from the death notification');
+  assert.equal(claimDocuments('SYN-TL-11').find((d) => d.kind === 'deceased_id')!.discrepancy, 'Beneficiary surname spelt differently on the ID copy');
+  assert.deepEqual(claimDocuments('CLM-IMPORTED-1'), [], 'a claim with no attachments has no documents');
+  // Received only when the document is attached: with no attachments every applicable item is outstanding.
+  const bare = tr4716Checklist('red', [], null, []);
+  const statuses = new Map(bare.map((i) => [i.item, i.status]));
+  assert.equal(statuses.get('Safrican TR4716 claim form, completed and signed'), 'outstanding');
+  assert.equal(statuses.get('Policy schedule: cover start and waiting period'), 'outstanding');
+  assert.equal(statuses.get('SAPS accident report or CAS number (unnatural death only)'), 'not_applicable', 'not applicable stays not applicable');
+  // With the pack attached the sample checklist reads exactly as the walkthrough expects.
+  const full = tr4716Checklist('red', [], null, claimDocuments('SYN-CLM-002'));
+  const fullStatuses = new Map(full.map((i) => [i.item, i.status]));
+  assert.equal(fullStatuses.get('Safrican TR4716 claim form, completed and signed'), 'received');
+  assert.equal(fullStatuses.get('Bank statement less than 3 months old'), 'not_connected');
 });

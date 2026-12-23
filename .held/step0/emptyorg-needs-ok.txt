@@ -1,0 +1,31 @@
+Skip to main content
+CLAIMTRACE
+TRACE • DETECT • RECOVER
+Step0 Baseline Org
+Daily Triage
+Needs your OK
+Claims & cases
+Recoveries
+Savings ledger
+Reports
+Integrations
+Evidence vault
+AI workforce (off)
+Consent review
+Audit controls
+
+step0-1798033076891@qa.claimtrace.test, Insurer admin
+
+Authorised workspace. No external APIs connected
+
+NEEDS YOUR OK
+
+Nothing waiting
+
+No sample claims are waiting for a human decision in this workspace.
+
+Red: human review before payout
+
+A person disposes each red claim before payout. Clearing it returns it to the insurer's normal process; ClaimTrace never pays, declines or holds anything. 0 outstanding, 0 done.
+
+No red reviews yet.

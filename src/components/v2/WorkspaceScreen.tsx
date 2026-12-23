@@ -13,10 +13,12 @@ import { actOnReview, auditUi, recheck, recordPayment } from './api';
 import { DossierView } from './DossierPrint';
 import { useV2OrgName } from './orgStore';
 import { storedAuth } from '../../lib/auth/clientAuth';
+import { formatEventWhen } from '../../utils/format';
+import { claimDocuments } from '../../lib/engine/routing/claimDocuments';
 import { DEMO_PREVIEW_ROLE_LABEL, useDemoPreview } from '../../lib/demoPreview';
 import { ParlourControl, PreviewWorkspaceExtras } from './PreviewKit';
 import {
-  HONEST_LABEL, MANUAL_CHECK_LABEL, ROUTE_WORDS, SOURCE_WORD, buildSections, draftRequest, firstSection, leadCheck, missingItems, rand, stateOfCheck,
+  HONEST_LABEL, INTERNAL_CHECKS_ONLY, MANUAL_CHECK_LABEL, ROUTE_WORDS, SOURCE_WORD, buildSections, draftRequest, firstSection, leadCheck, missingItems, rand, stateOfCheck,
   type ManualRecordView, type ManualVerificationRecord, type SectionId, type SectionView,
 } from './model';
 
@@ -231,7 +233,7 @@ function Overview({ d }: { d: Dossier }) {
         <div><dt>Soft rules that counted</dt><dd>{a.counted_soft.join(', ') || 'None'}</dd></div>
         <div><dt>Completeness</dt><dd>{a.completeness === 'complete' ? 'Every required check ran' : 'Not fully assessed: a required check could not run'}</dd></div>
         <div><dt>Rules version</dt><dd>{a.catalogue_id} v{a.catalogue_version}</dd></div>
-        <div><dt>Assessed</dt><dd>{new Date(d.assessment.assessed_at).toLocaleString('en-ZA')}</dd></div>
+        <div><dt>Assessed</dt><dd>{formatEventWhen(d.assessment.assessed_at)}</dd></div>
         <div><dt>Inputs fingerprint</dt><dd><code className="v2-code">{a.inputs_sha256.slice(0, 16)}…</code></dd></div>
       </dl>
       <table className="v2-table">
@@ -247,6 +249,7 @@ function External({ s, manual }: { s: SectionView; manual: ManualVerificationRec
   return (
     <div>
       <h2>External checks</h2>
+      <p className="v2-note is-grey" data-testid="v2-internal-checks-only">{INTERNAL_CHECKS_ONLY}</p>
       <p className="v2-status-line"><HonestStatus state={s.state} /> {s.reason}</p>
       <table className="v2-table">
         <thead><tr><th scope="col">Source</th><th scope="col">Status</th><th scope="col">Record</th></tr></thead>
@@ -276,7 +279,7 @@ function Notes({ d, s }: { d: Dossier; s: SectionView }) {
       <h2>Notes and decision</h2>
       <p className="v2-status-line"><HonestStatus state={s.state} /> {s.reason}</p>
       {actions.length === 0 ? <p className="v2-muted">No decision is recorded yet. Use the panel on the right.</p> : (
-        <ul className="v2-timeline">{actions.map((a, i) => <li key={i}><strong>{a.action.replace(/_/g, ' ')}</strong> by {a.by_role.replace(/_/g, ' ')} on {new Date(a.at).toLocaleString('en-ZA')}<br /><span>{a.reason}</span></li>)}</ul>
+        <ul className="v2-timeline">{actions.map((a, i) => <li key={i}><strong>{a.action.replace(/_/g, ' ')}</strong> by {a.by_role.replace(/_/g, ' ')} on {formatEventWhen(a.at)}<br /><span>{a.reason}</span></li>)}</ul>
       )}
     </div>
   );
@@ -288,10 +291,10 @@ function History({ d, onNavigate }: { d: Dossier; onNavigate: (r: string) => voi
       <h2>Evidence history</h2>
       <table className="v2-table">
         <thead><tr><th scope="col">Assessed</th><th scope="col">Route</th><th scope="col">Rules</th><th scope="col">Inputs fingerprint</th></tr></thead>
-        <tbody>{d.history.map((h) => <tr key={h.assessment_id}><td>{new Date(h.assessed_at).toLocaleString('en-ZA')}</td><td>{ROUTE_WORDS[h.light].word}</td><td>v{h.catalogue_version}</td><td><code className="v2-code">{h.inputs_sha256.slice(0, 16)}…</code></td></tr>)}</tbody>
+        <tbody>{d.history.map((h) => <tr key={h.assessment_id}><td>{formatEventWhen(h.assessed_at)}</td><td>{ROUTE_WORDS[h.light].word}</td><td>v{h.catalogue_version}</td><td><code className="v2-code">{h.inputs_sha256.slice(0, 16)}…</code></td></tr>)}</tbody>
       </table>
       <h3>Audit trail</h3>
-      <ul className="v2-timeline">{d.audit.slice(-12).reverse().map((a) => <li key={a.audit_id}><strong>{a.action}</strong> by {a.actor_role.replace(/_/g, ' ')} on {new Date(a.at).toLocaleString('en-ZA')}</li>)}</ul>
+      <ul className="v2-timeline">{d.audit.slice(-12).reverse().map((a) => <li key={a.audit_id}><strong>{a.action}</strong> by {a.actor_role.replace(/_/g, ' ')} on {formatEventWhen(a.at)}</li>)}</ul>
       <p><V2Link href={`/claim-report?claim=${encodeURIComponent(d.claim.claim_ref)}`} onNavigate={onNavigate}>Open the full printable report</V2Link></p>
     </div>
   );
@@ -318,15 +321,26 @@ function DecisionPanel({ d, review, perms, claimRef, onChanged }: { d: Dossier; 
   const allowedOpts = options.filter((o) => perms[o.cap]);
   const [action, setAction] = React.useState<string>(allowedOpts[0]?.value ?? '');
   const [note, setNote] = React.useState('');
+  const [cited, setCited] = React.useState<string[]>([]);
   const [busy, setBusy] = React.useState(false);
   const [msg, setMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
   const firstAllowed = allowedOpts[0]?.value ?? '';
-  React.useEffect(() => { setAction(firstAllowed); }, [review?.review_id, firstAllowed]);
+  React.useEffect(() => { setAction(firstAllowed); setCited([]); }, [review?.review_id, firstAllowed]);
+  // Step 2 (F4): the evidence a person may cite — what the assessment cites plus the claim's
+  // attached documents. Clearing an action needs at least one of these ticked.
+  const citeOptions = React.useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const e of d.evidence_index ?? []) if (!seen.has(e.ref)) seen.set(e.ref, e.label);
+    for (const doc of claimDocuments(claimRef)) if (!seen.has(doc.evidence_ref)) seen.set(doc.evidence_ref, doc.title);
+    return [...seen].map(([ref, label]) => ({ ref, label }));
+  }, [d, claimRef]);
+  const clearing = action === 'clear_for_normal_processing' || action === 'innocent_explanation' || action === 'close_with_reason';
+  const needsEvidence = clearing && cited.length === 0;
   const save = async () => {
     if (!review) return;
     setBusy(true); setMsg(null);
     try {
-      const r = await actOnReview(review.review_id, review.kind, action, note) as { next?: string | null };
+      const r = await actOnReview(review.review_id, review.kind, action, note, cited) as { next?: string | null };
       setMsg({ ok: true, text: `Saved and on the audit record. ${r.next ?? 'Nothing was paid or declined by ClaimTrace.'}` });
       setNote(''); onChanged();
     } catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
@@ -337,7 +351,7 @@ function DecisionPanel({ d, review, perms, claimRef, onChanged }: { d: Dossier; 
     <aside className="v2-card v2-decision" aria-labelledby="v2-dec-h">
       <h2 id="v2-dec-h">Your decision</h2>
       {!review ? (
-        <p className="v2-muted">{last ? `Decided: ${last.action.replace(/_/g, ' ')} on ${new Date(last.at).toLocaleDateString('en-ZA')}. No review is open.` : 'No review is open on this claim. A person decides in your normal claims process.'}</p>
+        <p className="v2-muted">{last ? `Decided: ${last.action.replace(/_/g, ' ')} on ${formatEventWhen(last.at)}. No review is open.` : 'No review is open on this claim. A person decides in your normal claims process.'}</p>
       ) : <>
         <label className="v2-field"><span>Investigator note</span>
           <textarea rows={5} value={note} onChange={(e) => setNote(e.target.value)} disabled={!allowedOpts.length} aria-describedby="v2-note-help" />
@@ -348,7 +362,25 @@ function DecisionPanel({ d, review, perms, claimRef, onChanged }: { d: Dossier; 
             {options.map((o) => <option key={o.value} value={o.value} disabled={!perms[o.cap]}>{o.label}{perms[o.cap] ? '' : ' (not for your role)'}</option>)}
           </select>
         </label>
-        <button type="button" className="v2-btn v2-btn-dark v2-btn-block" onClick={() => void save()} disabled={busy || !allowedOpts.length || note.trim().length < 10}>
+        <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend className="text-sm font-semibold text-slate-100">Cite evidence{clearing ? ' (at least one required to clear)' : ''}</legend>
+          <div className="mt-2 space-y-1">
+            {citeOptions.length === 0 && <p className="v2-muted v2-small">No evidence is on this claim's record yet.</p>}
+            {citeOptions.map((o) => (
+              <label key={o.ref} className="flex items-start gap-2 text-sm text-slate-300">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={cited.includes(o.ref)}
+                  onChange={(e) => setCited((cur) => e.target.checked ? [...cur, o.ref] : cur.filter((x) => x !== o.ref))}
+                />
+                <span>{o.label}</span>
+              </label>
+            ))}
+          </div>
+          {needsEvidence && <p className="v2-muted v2-small mt-1">Clearing this finding needs at least one cited piece of evidence.</p>}
+        </fieldset>
+        <button type="button" className="v2-btn v2-btn-dark v2-btn-block" onClick={() => void save()} disabled={busy || !allowedOpts.length || note.trim().length < 10 || needsEvidence}>
           {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}Save decision
         </button>
         {!allowedOpts.length && <p className="v2-muted v2-small">Your role can read this claim but not decide on it.</p>}
@@ -365,7 +397,7 @@ function PaymentBox({ claimRef, amountCents, payment, allowed, onChanged }: { cl
   const [amount, setAmount] = React.useState(String(Math.round(amountCents / 100)));
   const [date, setDate] = React.useState(() => new Date().toISOString().slice(0, 10));
   const [err, setErr] = React.useState('');
-  if (payment) return <p className="v2-note">Payment recorded by your claims system: {payment.payment_ref}, {new Date(payment.paid_at).toLocaleDateString('en-ZA')}. ClaimTrace did not pay it.</p>;
+  if (payment) return <p className="v2-note">Payment recorded by your claims system: {payment.payment_ref}, {formatEventWhen(payment.paid_at)}. ClaimTrace did not pay it.</p>;
   if (!allowed) return <>
     <button type="button" className="v2-btn v2-btn-disabled v2-btn-block" disabled aria-describedby="v2-pay-why">Record payment</button>
     <p id="v2-pay-why" className="v2-muted v2-small">Payment needs a separate role. ClaimTrace gives leads; a person decides.</p>
@@ -402,7 +434,7 @@ function GreenReport({ d, onPdf, onSections }: { d: Dossier; onPdf: () => void; 
   const parlour = d.assessment.checks.find((c) => c.family === 'shared_details' && c.status === 'done_no_flag' && !c.simulated && /parlour/i.test(c.exemption_applied ?? ''));
   return (
     <>
-      <p className="v2-note is-grey" data-testid="v2-external-not-connected"><HonestStatus state="not_connected" /> External checks not connected. Home Affairs, bank (AVS), SIM, HPCSA, CIPC, court and sanctions checks show here only from a manual record a person logged.</p>
+      <p className="v2-note is-grey" data-testid="v2-external-not-connected"><HonestStatus state="not_connected" /> External checks not connected. Home Affairs, bank (AVS), SIM, HPCSA, CIPC, court and sanctions checks show here only from a manual record a person logged. <strong data-testid="v2-internal-checks-only">{INTERNAL_CHECKS_ONLY}</strong>.</p>
       {parlour && !flagged && (
         <section className="v2-card v2-safeguard" data-testid="v2-parlour-safeguard">
           <h2>Why the shared bank account is not a red flag</h2>
@@ -454,7 +486,7 @@ function NotAssessed({ d, claimRef, onChanged, onSections }: { d: Dossier; claim
         <ul className="v2-missing">
           {items.map((i) => <li key={i.item}><div><strong>{i.item}</strong><small>{i.why}</small>{i.insurer_side && <small><em>Your team's check: not something to ask the claimant for.</em></small>}</div><span className="v2-tag">{i.state}</span></li>)}
         </ul>
-        <p className="v2-small">This is not a fraud flag. The claim cannot turn Green until the evidence arrives. External checks are not connected.</p>
+        <p className="v2-small">This is not a fraud flag. The claim cannot turn Green until the evidence arrives. <strong data-testid="v2-internal-checks-only">{INTERNAL_CHECKS_ONLY}</strong>.</p>
         <button type="button" className="v2-link" onClick={onSections}>View all 16 sections</button>
       </section>
       <section className="v2-card v2-pad" aria-labelledby="v2-draft-h">
