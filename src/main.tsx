@@ -7,6 +7,7 @@ import {authHeader, storedAuth} from './lib/auth/clientAuth.ts';
 import {lookingAround} from './lib/sampleAccess.ts';
 import {resumeSession, startSessionKeeper} from './lib/auth/sessionKeeper.ts';
 import {ErrorBoundary} from './components/ErrorBoundary.tsx';
+import { parseRouteFromLocation } from './routes.ts';
 import '@fontsource-variable/noto-sans/wght.css';
 import '@fontsource/ibm-plex-mono/latin-400.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
@@ -26,19 +27,21 @@ try { const theme=localStorage.getItem('nahashield-theme')==='dark'?'dark':'ligh
 async function mount(){
 // Renew an expired organisation sign-in before the first load, then keep it alive (no hourly sign-out).
 await resumeSession();
-// Every visitor lands on the sign-in screen first. The sample workspace opens only through the
-// "Look around the sample workspace without signing in" link (src/lib/sampleAccess.ts).
-if (!storedAuth() && !lookingAround() && location.pathname !== '/login' && !location.pathname.startsWith('/review')) location.replace('/login');
+// Keep the public landing, account screen, worked example, and public reviews reachable while
+// requiring sign-in or an explicit sample choice for the rest of the workspace.
+const route = parseRouteFromLocation();
+const publicRoute = route === '/' || route === '/login' || route === '/see-worked-case-example' ||
+  route.startsWith('/see-worked-case-example/') || location.pathname.startsWith('/review');
+const signedIn = Boolean(storedAuth());
+const sampleMode = lookingAround();
+if (!signedIn && !sampleMode && !publicRoute) location.replace('/login');
 startSessionKeeper();
 const warmup = new AbortController();
 const warmupTimer = window.setTimeout(() => warmup.abort(), 10_000);
-try {
-  await fetch('/api/workspace', { headers: authHeader(), signal: warmup.signal });
-} catch {
-  /* This request only wakes the host. App's /api/state retry ladder loads real workspace data. */
-} finally {
-  window.clearTimeout(warmupTimer);
-}
+const warmupRequest = fetch('/api/workspace', { headers: authHeader(), signal: warmup.signal })
+  .catch(() => undefined)
+  .finally(() => window.clearTimeout(warmupTimer));
+if (!publicRoute || signedIn || sampleMode) await warmupRequest;
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
     {location.pathname.startsWith('/review')?<React.Suspense fallback={null}><WorkspaceNotice/><PublicReview module={location.pathname.split('/')[2]||'workforce'}/></React.Suspense>:<App/>}

@@ -68,6 +68,13 @@ test('before payout: the 48-hour clock counts from the start of the received day
   assert.ok(late.queue.some((q) => q.sla === 'due_soon'));
 });
 
+test('before payout: missing amounts stay unknown and are excluded from value subtotals', () => {
+  const screen = screenBeforePayout([{ claim_ref: 'SYN-UNKNOWN-AMOUNT', status: 'Pending', amount_zar: '', received_at: '2026-12-11' }], { now: NOW });
+  assert.equal(screen.queue[0].amount_zar, null);
+  assert.equal(screen.lights.green.value_zar, 0);
+  assert.match(screen.note, /1 open claims have an unknown amount/);
+});
+
 test('issuer checks: one per kind, unverifiable stays flagged', () => {
   const checks = checksForClaim('SYN-1', ['ID gender digit differs from the recorded gender', 'Birth date differs from the ID number', 'Shared bank account across unrelated claims']);
   assert.deepEqual(checks.map((c) => c.issuer), ['Home Affairs', 'Bank', 'Claimant']);

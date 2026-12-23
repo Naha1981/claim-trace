@@ -10,10 +10,14 @@ import { ownerAdminRoutes } from './ownerAdmin';
 test('owner page: 401 signed out, 403 normal user, 200 owner with counts only', async () => {
   resetIdentityStore();
   initIdentityPersistence(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'own-')), 'identity.json'));
+  let failCounts = false;
   const a = express();
   a.use(express.json());
   a.use('/api/v1/auth', identityRoutes());
-  a.use('/api/admin/owner', ownerAdminRoutes(async () => 7, { CLAIMTRACE_OWNER_EMAIL: 'boss@sample.test' } as NodeJS.ProcessEnv));
+  a.use('/api/admin/owner', ownerAdminRoutes(async () => {
+    if (failCounts) throw Error('synthetic storage failure');
+    return 7;
+  }, { CLAIMTRACE_OWNER_EMAIL: 'boss@sample.test' } as NodeJS.ProcessEnv));
   const srv = a.listen(0);
   await new Promise((r) => srv.once('listening', r));
   const base = `http://127.0.0.1:${(srv.address() as { port: number }).port}`;
@@ -42,5 +46,10 @@ test('owner page: 401 signed out, 403 normal user, 200 owner with counts only', 
     assert.equal((await j('GET', '/api/admin/owner/me')).status, 401);
     assert.deepEqual(await j('GET', '/api/admin/owner/me', undefined, u.body.access_token), { status: 200, body: { owner: false } });
     assert.deepEqual(await j('GET', '/api/admin/owner/me', undefined, o.body.access_token), { status: 200, body: { owner: true } });
+
+    failCounts = true;
+    const unavailable = await j('GET', '/api/admin/owner/overview', undefined, o.body.access_token);
+    assert.equal(unavailable.status, 503);
+    assert.deepEqual(unavailable.body, { error: 'Claim counts are temporarily unavailable. Try again shortly.' });
   } finally { srv.close(); disableIdentityPersistence(); resetIdentityStore(); }
 });

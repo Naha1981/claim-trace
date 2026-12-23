@@ -1,0 +1,60 @@
+CLAIMTRACE TECHNICAL SHIPMENT READINESS
+Plain-language summary
+
+Decision: NOT READY FOR REAL INSURER DATA
+
+About the 10 insurers
+
+You reported that 10 insurers in Johannesburg want ClaimTrace and intend to
+pay for it. That is important business demand. Payment interest is separate
+from engineering readiness, and this report does not verify contracts.
+
+Why the report says “not ready”
+
+- The saved records show no acceptance for 34 required capabilities. This
+  means acceptance has not been recorded; it does not mean no code exists.
+- Production database readiness has 0 of 12 acceptance items recorded.
+- The two saved insurer profiles (UMA and Liberty) are not approved for
+  release. Eight of the 10 insurers have no recorded requirements profile.
+- The architecture and data design are still awaiting review.
+- Required evaluation and live-pilot stages have not been accepted.
+- The feature inventory is historical, not a current review of the whole
+  product.
+
+What needs to happen before real insurer data is used
+
+1. Review and approve the architecture and data design, including how each
+   insurer's data and access will remain isolated.
+2. Complete and verify the required capabilities, including production data
+   storage, security, recovery, reporting, and operations.
+3. Test the full claims-to-report workflow, corrections, and Finance scenarios
+   using representative synthetic data.
+4. Record each insurer's requirements, data mappings, and authority to use
+   data; verify tenant isolation before any real-data intake.
+5. Complete the required evaluation and obtain separate approval for a live
+   pilot.
+
+Engineering work and checks
+
+- The public home page is restored. Visitors can open a fictional worked
+  example or go to sign-in and workspace creation. The page appears while the
+  server wakes.
+- Missing claim amounts remain unknown instead of appearing as R0, and
+  database count failures are no longer shown as zero.
+- After the landing fix, the focused landing browser test passed. The locked
+  browser suite also passed: 51 passed and 1 audio-transcription test skipped.
+  The type check, production build, wording check, and sign-in checks passed.
+- The last full test run was before the landing fix: 2,972 passed, 9 failed,
+  and 12 were skipped. The remaining failures include claim-agent and
+  workspace-isolation test mismatches, startup/offline checks, and dependency
+  provenance checks. The full suite is not green.
+
+What this report can and cannot tell you
+
+The readiness check reads saved project requirements and acceptance records.
+It reports a blocked release and missing recorded approvals. It is not a live
+inspection of a deployed service, does not score how much code is complete,
+and cannot confirm an insurer contract or payment.
+
+Source: docs/delivery/shipment-readiness.json, generated with a waiting-insurer
+count of 10.

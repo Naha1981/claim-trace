@@ -77,11 +77,12 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
     if (existing.has(ref)) { skip('Already in your queue. Not added twice.'); continue; }
     // The reader blanks an amount that could mean two values and keeps the original here.
     const rawAmt = String(r.amount_unclear_raw || r.amount_zar || '').trim();
-    const amount = rawAmt === '' ? 0 : parseZarAmount(rawAmt);
+    if (rawAmt === '') { skip('Amount is missing. It is unknown, not zero, so this claim was not added. Check the source file or confirmed column mapping.'); continue; }
+    const amount = parseZarAmount(rawAmt);
     if (amount === null) { skip(/\d/.test(rawAmt) ? `Amount "${rawAmt.slice(0, 20)}" is unclear. Write it as 1500,50 or 1500.50.` : `Amount "${rawAmt.slice(0, 20)}" is not a number.`); continue; }
     if (amount < 0) { skip('Amount is below zero.'); continue; }
     existing.add(ref);
-    results.push({ row, claim_ref: ref, status: 'saved', reason: amount === 0 && rawAmt === '' ? 'Added. No amount in the file, so the amount shows as R0.' : 'Added to your queue.' });
+    results.push({ row, claim_ref: ref, status: 'saved', reason: 'Added to your queue.' });
     // The routing rules read the row itself, not a fixture table keyed to the
     // built-in sample claims. Every column the file carried is kept here; a
     // column the file did not have stays absent, so the rule says what is

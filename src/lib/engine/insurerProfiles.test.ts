@@ -90,3 +90,11 @@ test('connectorIngestReport removes exact duplicates, fills missing refs, counts
   assert.equal(report.months_covered, 6);
   assert.ok(report.warnings.length >= 2);
 });
+
+test('connectorIngestReport keeps a missing amount unknown instead of describing it as zero', () => {
+  const mapped = mapInsurerRecords(liberty, [{ claimNumber: 'A1', lossDate: '2026-06-10' }]);
+  const { rows, report } = connectorIngestReport(liberty, mapped.rows, mapped, 'Insurer API');
+  assert.equal(rows[0].amount_zar, '');
+  assert.equal(report.rows_missing_amount, 1);
+  assert.ok(report.warnings.some((warning) => /unknown, not zero/.test(warning)));
+});

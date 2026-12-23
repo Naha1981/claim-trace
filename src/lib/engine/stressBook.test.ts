@@ -24,7 +24,7 @@ for (const [name, opts, skip] of [
 }
 
 const row = (o: Record<string, string>) => ({ claim_ref: 'SYN-1', policy_ref: 'SYN-P1', insured_id: 'SYN-I1', insured_name: 'SYN Ann Nel', policyholder_id: 'SYN-I1', claimant_name: 'SYN Bo Nel', beneficiary_name: '', bank_account: '', phone: '', document_hash: '', funeral_parlour: '', doctor: '', agent: '', amount_zar: '1000', claim_date: '2026-05-01', policy_inception_date: '2020-01-01', status: 'Paid', household: '', ...o });
-const finding = (rule: string, rows: ReturnType<typeof row>[]): Finding => ({ id: 'LEAK-1', rule, subject: 's', claim_refs: rows.map((r) => r.claim_ref), amount_flagged_zar: 0, reason: '', innocent_explanation: '', next_check: '', death_checklist: false, tracing: false, evidence_rows: rows, status: 'Needs human investigation', evidence_class: 'Inference' } as Finding);
+const finding = (rule: string, rows: ReturnType<typeof row>[]): Finding => ({ id: 'LEAK-1', rule, subject: 's', claim_refs: rows.map((r) => r.claim_ref), amount_flagged_zar: 0, amount_unknown_rows: 0, reason: '', innocent_explanation: '', next_check: '', death_checklist: false, tracing: false, evidence_rows: rows, status: 'Needs human investigation', evidence_class: 'Inference' });
 
 test('a ring of four unrelated claims on one account is High on its own, with the reason shown', () => {
   const rows = ['Dube', 'Nel', 'Zulu', 'Pillay'].map((s, i) => row({ claim_ref: `SYN-${i}`, insured_id: `SYN-I${i}`, insured_name: `SYN A${i} ${s}`, claimant_name: `SYN C${i} ${s}` }));

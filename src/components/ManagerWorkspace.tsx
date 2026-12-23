@@ -135,7 +135,7 @@ function Claims({r,tier,setTier,open,setOpen,all,setAll,onGo}:{onGo:(r:NavRoute)
   <div className="mw-bar"><label>Risk<select aria-label="Risk tier" value={tier} onChange={e=>{setTier(e.target.value);setAll(false);}}><option value="all">All</option><option>High</option><option>Medium</option><option>Low</option></select></label><span className="mw-grey">{r.suspicious_summary.high} High · {r.suspicious_summary.medium} Medium · {r.suspicious_summary.low} Low</span></div>
   <p className="mw-strip" data-testid="tier-note">How tiers work: each rule that fires adds points. Strong rules (duplicate payment, shared bank account, reused document) add 3, medium rules (early claim, shared identity, beneficiary or cover patterns) add 2, concentration rules add 1. 5 or more is High, 3 to 4 Medium, below 3 Low. A claim held before payout was not paid twice, so it scores lower.</p>
   <ul className="mw-rows">{shown.map(s=><li key={s.claim_ref}>
-   <button aria-expanded={open===s.claim_ref} aria-label={`Claim ${s.claim_ref}`} onClick={()=>setOpen(open===s.claim_ref?'':s.claim_ref)}><span className={tierClass(s.risk_tier)}>{s.risk_tier}</span><b>{s.claim_ref}</b><span>{s.product}</span><span>{formatZar(s.amount_zar)}</span><span className="mw-grey">{s.status}</span></button>
+   <button aria-expanded={open===s.claim_ref} aria-label={`Claim ${s.claim_ref}`} onClick={()=>setOpen(open===s.claim_ref?'':s.claim_ref)}><span className={tierClass(s.risk_tier)}>{s.risk_tier}</span><b>{s.claim_ref}</b><span>{s.product}</span><span>{s.amount_zar===null?'Amount unknown':formatZar(s.amount_zar)}</span><span className="mw-grey">{s.status}</span></button>
    {open===s.claim_ref&&<div className="mw-detail"><p><b>Why:</b> {s.rules.join('; ')}.</p><p><b>Rule out first:</b> {s.limitation}</p><p><b>Next check:</b> {s.recommended_next_step}</p><div className="mw-actions" data-testid="claim-checks"><button className="mw-btn ghost" onClick={()=>onGo('/sim-rica')}>SIM swap and RICA check (sample)</button><button className="mw-btn ghost" onClick={()=>onGo('/map-check')}>Check the address on the map</button><button className="mw-btn ghost" onClick={()=>onGo('/ai-chat')}>Ask the AI team</button><button className="mw-btn ghost" onClick={()=>onGo('/voice')}>Speak a command</button></div><p className="mw-grey">Missing data is not fraud. A person decides every flag.</p></div>}
   </li>)}</ul>
   <p className="mw-grey" data-testid="claims-count">Showing {shown.length} of {list.length}</p>
@@ -168,9 +168,9 @@ function Investigations({r,decisions,setD,reviewBlocked,handoffs,handoffBlocked,
   <Head kicker="INVESTIGATIONS" title="Decide and hand off" line={`${queue.length} waiting. Record what you checked and why.`}/>
   {!claim?<p className="mw-strip">Every flagged claim has a decision.</p>:<div className="mw-split">
    <section className="mw-panel"><h2>Queue</h2><p className="mw-grey">High risk first</p>
-    <ul className="mw-rows compact">{queue.slice(0,12).map(s=><li key={s.claim_ref}><button className={claim.claim_ref===s.claim_ref?'on':''} aria-label={`Open ${s.claim_ref}`} onClick={()=>{setSel(s.claim_ref);setMsg('');}}><span className={tierClass(s.risk_tier)}>{s.risk_tier}</span><b>{s.claim_ref}</b><span>{formatZar(s.amount_zar)}</span></button></li>)}</ul>
+    <ul className="mw-rows compact">{queue.slice(0,12).map(s=><li key={s.claim_ref}><button className={claim.claim_ref===s.claim_ref?'on':''} aria-label={`Open ${s.claim_ref}`} onClick={()=>{setSel(s.claim_ref);setMsg('');}}><span className={tierClass(s.risk_tier)}>{s.risk_tier}</span><b>{s.claim_ref}</b><span>{s.amount_zar===null?'Amount unknown':formatZar(s.amount_zar)}</span></button></li>)}</ul>
    </section>
-   <section className="mw-panel" data-testid="claim-panel"><h2>{claim.claim_ref}</h2><p className="mw-grey">{claim.product} · {formatZar(claim.amount_zar)} · {claim.status}</p>
+   <section className="mw-panel" data-testid="claim-panel"><h2>{claim.claim_ref}</h2><p className="mw-grey">{claim.product} · {claim.amount_zar===null?'Amount unknown':formatZar(claim.amount_zar)} · {claim.status}</p>
     <p><b>Why:</b> {claim.rules.join('; ')}.</p><p><b>Rule out first:</b> {claim.limitation}</p>
     <DecisionForm key={claim.claim_ref} claim={claim} disabled={reviewBlocked} onSave={(d:Decision)=>{if(!setD({...decisions,[claim.claim_ref]:d})){setMsg(REVIEW_WRITE_BLOCKED);return false;}setMsg('Decision saved.');return true;}} onClear={()=>{const n={...decisions};delete n[claim.claim_ref];if(!setD(n)){setMsg(REVIEW_WRITE_BLOCKED);return false;}setMsg('Decision cleared.');return true;}}/>
     <ManagerHandoffForm key={claim.claim_ref} claimRef={claim.claim_ref} disabled={reviewBlocked||handoffBlocked} onSave={h=>!reviewBlocked&&!handoffBlocked&&setH([...handoffs,h])}/>
@@ -250,7 +250,7 @@ function BoardSheet({r,ledger,reviewCostZar,costError}:{r:SixMonthReview;ledger:
   <h2>The book</h2>
   <table><tbody>
    <tr><td>Claims received</td><td>{o.claims_received.toLocaleString('en-ZA')}</td></tr>
-   <tr><td>Total claim value</td><td>{formatZar(o.total_claim_value_zar)}</td></tr>
+   <tr><td>Known amount total</td><td>{formatZar(o.total_claim_value_zar)}</td></tr>
    <tr><td>Flagged claims (High / Medium / Low)</td><td>{s.claims} ({s.high} / {s.medium} / {s.low})</td></tr>
    <tr><td>Decisions still open</td><td>{r.awaiting_decision.claims}</td></tr>
    <tr><td>Funeral claims past 2 business days</td><td>{o.ppr?`${o.ppr.past_two_business_days} of ${o.ppr.open_funeral} open`:'Not available'}</td></tr>

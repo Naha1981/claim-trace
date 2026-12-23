@@ -56,6 +56,7 @@ export function PayoutQueue({ screen, status, onStatus, readOnly = false }: { sc
   const allChecks = screen.queue.flatMap((q) => q.checks);
   const batches = batchByIssuer(allChecks);
   const openChecks = allChecks.filter((c) => (status[c.id] ?? 'to_send') === 'to_send').length;
+  const unknownAmountClaims = screen.queue.filter((q) => q.amount_zar === null).length;
 
   return (
     <div className="pq" data-testid="payout-queue">
@@ -72,6 +73,7 @@ export function PayoutQueue({ screen, status, onStatus, readOnly = false }: { sc
         {screen.screened} open claims checked against {screen.book_claims.toLocaleString('en-ZA')} claims in {screen.screen_ms < 1000 ? `${screen.screen_ms} ms` : `${(screen.screen_ms / 1000).toFixed(1)} s`}.
         {' '}<span className={screen.sla.overdue ? 'pq-bad' : ''}>{screen.sla.overdue} past 48 hours</span> · {screen.sla.due_soon} due within 12 hours · {screen.saps_holds} SAPS holds
       </p>
+      {unknownAmountClaims > 0 && <p role="status" className="pq-meta">{unknownAmountClaims} open claims have an unknown amount. Value totals include readable amounts only.</p>}
 
       <div className="pq-tabs" role="tablist" aria-label="Queue or checks">
         <button type="button" role="tab" aria-selected={tab === 'queue'} onClick={() => setTab('queue')}>Open claims</button>
@@ -101,7 +103,7 @@ export function PayoutQueue({ screen, status, onStatus, readOnly = false }: { sc
                   {q.saps.needed && <span className="pq-chip pq-chip-saps">SAPS hold</span>}
                   {q.checks.length > 0 && <span className={`pq-chip pq-v-${v}`}>{VERIFICATION_LABEL[v]}</span>}
                   <span className={`pq-chip pq-sla-${q.sla}`} title={SLA_LABEL[q.sla]}>{hoursText(q)}</span>
-                  <em>{formatZar(q.amount_zar)}</em>
+                  <em>{q.amount_zar === null ? 'Amount unknown' : formatZar(q.amount_zar)}</em>
                 </button>
                 {open === q.claim_ref && (
                   <div className="pq-detail">
