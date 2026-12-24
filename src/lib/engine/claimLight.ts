@@ -6,12 +6,16 @@ import type { RouteLight } from './routing/types';
 //   * Every flag on a claim's own fields is a SOFT indicator (amber: pay normally,
 //     review after payment). Three or more soft indicators stay amber; only an
 //     approved combination rule could make them red, and none is approved.
+//   * Step 3 (owner decision D1): a living-person signal is the exception —
+//     hold for a person to check before payout (hard rule H-03 in the server
+//     catalogue; rule to be confirmed with Lawrence). This per-claim view says
+//     the same, so no screen can call that claim amber while the server holds it.
 //   * The bank check (AVS-R) is simulated in ClaimTrace, so it is never counted and
 //     never shown as verified. A claim whose only gap is that check is
 //     "not fully assessed", never green.
-//   * Red needs an approved hard rule, which needs the policy book and verified
-//     product terms. Only the server's routing engine applies those, so this
-//     per-claim view never returns red. The screens show the server's route light.
+//   * Red otherwise needs an approved hard rule on the policy book and verified
+//     product terms, which only the server's routing engine applies. The screens
+//     show the server's route light, never this view's colour.
 // Colour never decides a claim and never blocks a payment.
 
 /** Words for the per-claim view, matching the route labels on screen. */
@@ -41,7 +45,7 @@ export function claimLight(c: ClaimPreviewRecord): ClaimLight {
   if (c.agent_churn_flag) reasons.push('Agent pattern');
   const gaps = c.avs_r_status ? ['Bank check is simulated, not verified'] : ['Bank check not available'];
   const hits = reasons.length;
-  const light: RouteLight = hits > 0 ? 'amber' : gaps.length ? 'not_assessed' : 'green';
+  const light: RouteLight = c.living_person_signal ? 'red' : hits > 0 ? 'amber' : gaps.length ? 'not_assessed' : 'green';
   return { light, reasons, hits, gaps };
 }
 
@@ -54,6 +58,8 @@ export function scoreWhy(c: ClaimPreviewRecord): string {
   const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
   const gap = gaps.length ? ` ${gaps.join('; ')}.` : '';
   if (hits === 0) return `No indicator on this claim's own fields (${CLAIM_CHECK_COUNT} checked).${gap}`;
+  // Step 3 (D1): the same reasons, and the same hold, on every surface.
+  if (c.living_person_signal) return `${hits} indicator${hits === 1 ? '' : 's'}: ${reasons.map(lower).join('; ')}. Person may be alive means hold for a person to check before payout; any other soft indicators are reviewed after payment.${gap}`;
   return `${hits} soft indicator${hits === 1 ? '' : 's'}: ${reasons.map(lower).join('; ')}. Soft indicators mean review after payment, never a block.${gap}`;
 }
 

@@ -192,7 +192,7 @@ test('a change made by another server is read on the next request', async () => 
     await initClaimRoutingStore(db, noFile());
     const s = await server();
     const c1 = (await s.call('GET', '/catalogue', 'claims_manager')).body;
-    assert.equal(c1.catalogue.version, 1);
+    assert.equal(c1.catalogue.version, 2, 'step 3: catalogue v2 (H-03 living-person hold)');
     // "Another server" saves a newer catalogue version for this workspace.
     await scoped(db, { workspace: 'ws_a' }, async (q) => {
       const r = await q.query<{ state: string }>('SELECT state FROM claim_routing_state');

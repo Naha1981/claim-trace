@@ -61,6 +61,22 @@ test('a raw CSV upload stores the claim and returns one line per row with a plai
   } finally { t.close(); }
 });
 
+test('step 3: a future date of death goes to the exceptions log; a past one is stored on the claim', async () => {
+  const t = await app();
+  try {
+    const r = await fetch(`${t.base}/store-file`, csv('dod.csv', 'claim_ref,amount_zar,claim_date,date_of_death\nQA-DOD-OK,45000,2026-11-20,2026-11-01\nQA-DOD-FUTURE,45000,2026-11-20,2099-12-31\n'));
+    const j = await r.json();
+    assert.equal(r.status, 200, JSON.stringify(j));
+    assert.equal(j.stored, 1);
+    const skipped = j.rows.find((x: { status: string }) => x.status === 'skipped');
+    assert.equal(skipped.claim_ref, 'QA-DOD-FUTURE', 'the exceptions log names the claim');
+    assert.match(skipped.reason, /Date of death 2099-12-31 is in the future/);
+    assert.ok(j.columns_mapped.some((c: { to: string }) => c.to === 'date_of_death'), 'date of death mapped as its own column');
+    assert.equal(t.s.of('ten_a').claims[0].routing_source?.date_of_death, '2026-11-01');
+    assert.equal(t.s.of('ten_a').claims[0].routing_source?.claim_date, '2026-11-20');
+  } finally { t.close(); }
+});
+
 test('uploaded claims never count in savings or value-protected figures', async () => {
   const t = await app();
   try {

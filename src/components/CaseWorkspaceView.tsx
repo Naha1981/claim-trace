@@ -1,5 +1,4 @@
 import { useCurrentTime } from '../lib/useCurrentTime';
-import { plainBankCheck } from '../lib/plainLabels';
 import { WorkspaceFindingReviewDesk } from './WorkspaceFindingReviewDesk';
 // Constraint brief (refactoring-ui Workflow B, steps 1-3):
 // Content ranking: PRIMARY = the case the investigator is working (header + active tab).
@@ -95,13 +94,17 @@ function stateTone(state: EvidenceRecord['state']): string {
   }
 }
 
+// Step 3 (D2 + reason alignment): the same counted reasons the server route
+// shows — and never the simulated bank result. The bank check here is only
+// simulated, so it is not a reason, not "Verified" and not "Flagged"; it reads
+// "Not verified" on the telecom and documents tabs below.
 function claimFlags(claim: ClaimPreviewRecord): string[] {
   const flags: string[] = [];
-  if (claim.avs_r_status === 'MISMATCH') flags.push('Bank account check mismatch');
-  if (claim.agent_churn_flag) flags.push('Agent movement pattern');
   if (claim.living_person_signal) flags.push('Living-person signal');
-  if (claim.dha_office_outlier) flags.push('DHA office outlier');
   if (claim.bi1663_box24_word_of_mouth) flags.push('Death reported by word of mouth');
+  if (claim.dha_office_outlier) flags.push('DHA office outlier');
+  if (claim.certifier_cluster_id) flags.push('Shared certifier');
+  if (claim.agent_churn_flag) flags.push('Agent movement pattern');
   return flags;
 }
 
@@ -152,11 +155,11 @@ function deathMatrix(claim: ClaimPreviewRecord): Array<{ verification: string; s
 }
 
 function innocentExplanation(claim: ClaimPreviewRecord): string {
-  if (claim.avs_r_status === 'MISMATCH') return 'A recent bank-account change or a spelling difference can produce a mismatch. Confirm the source record before relying on it.';
   if (claim.agent_churn_flag) return 'Agents can legitimately change employers or mandates. Check the servicing history and appointment record.';
   if (claim.living_person_signal) return 'A stale record or an identity mismatch can produce a living-person signal. Corroborate against an authorised source.';
   if (claim.dha_office_outlier) return 'Registration patterns can vary by location and office. Confirm the issuing record before treating this as unusual conduct.';
   if (claim.bi1663_box24_word_of_mouth) return 'A family may initially report a death orally. Check the supporting clinical and registration records for the facts.';
+  if (claim.certifier_cluster_id) return 'One doctor serving a district hospital or hospice can certify many deaths with nothing wrong behind it. Confirm the practice serves that area.';
   return 'No single indicator establishes an adverse finding. Review the source material and record what remains uncertain.';
 }
 
@@ -372,14 +375,10 @@ export const CaseWorkspaceView: React.FC<{
   const telecomRecords: EvidenceRecord[] = [
     {
       id: 'avs',
-      title: `Bank account check: ${plainBankCheck(claim.avs_r_status).toLowerCase()}`,
-      detail:
-        claim.avs_r_status === 'MISMATCH'
-          ? 'The beneficiary bank account verification returned a mismatch. A changed account or spelling variant can produce the same result.'
-          : claim.avs_r_status === 'UNVERIFIED'
-            ? 'The beneficiary bank account has not been verified yet.'
-            : 'The beneficiary bank account verified against the sample reference.',
-      state: claim.avs_r_status === 'MISMATCH' ? 'Flagged' : claim.avs_r_status === 'UNVERIFIED' ? 'Pending' : 'Verified',
+      // Step 3 (D2): simulated, so never shown as a result — not "Verified", not "Flagged".
+      title: 'Bank account check: not verified',
+      detail: 'The bank account holder check is simulated in ClaimTrace, so no result is shown as verified and it never counts as a reason. A live bank check is not connected.',
+      state: 'Not checked',
       source: 'Source: simulated bank verification response (sample, never a live bank call).',
       custody: 'Response held in the sample evidence store with hash and received time.',
     },
@@ -452,7 +451,7 @@ export const CaseWorkspaceView: React.FC<{
   const docRecords: EvidenceRecord[] = [
     { id: 'bi1663', title: 'Death notification', detail: claim.bi1663_box24_word_of_mouth ? 'Box 24 indicates word-of-mouth notification; corroboration required.' : 'No box 24 word-of-mouth flag on the sample form.', state: claim.bi1663_box24_word_of_mouth ? 'Flagged' : 'Sealed', source: `Reference SYN-DOC-${claim.claim_id.replace(/\D/g, '').slice(-3) || '000'} (sample).`, custody: 'Sealed in the sample evidence vault with hash.' },
     { id: 'claim-form', title: 'Claim form', detail: 'Submitted claim form with declared beneficiary and bank details.', state: 'Sealed', source: 'Source: sample intake.', custody: 'Sealed with received time.' },
-    { id: 'bank', title: 'Bank detail record', detail: `Bank check: ${plainBankCheck(claim.avs_r_status).toLowerCase()}.`, state: claim.avs_r_status === 'MISMATCH' ? 'Flagged' : 'Sealed', source: 'Source: simulated verification response.', custody: 'Sealed with received time.' },
+    { id: 'bank', title: 'Bank detail record', detail: 'Bank check: not verified. The bank check is simulated here and never counts as a reason.', state: 'Not checked', source: 'Source: simulated verification response (never a live bank call).', custody: 'Sealed with received time.' },
   ];
 
   const aiFindings: EvidenceRecord[] = flags.map((flag, i) => ({
@@ -545,9 +544,9 @@ export const CaseWorkspaceView: React.FC<{
                 ))}
               </ul>
               <div data-testid="rule-hits" className="mt-3 rounded-lg border border-slate-700 p-3">
-                <p className="text-[13px] font-semibold text-slate-100">Rule hits: {flags.length} of 6 sample rules</p>
+                <p className="text-[13px] font-semibold text-slate-100">Rule hits: {flags.length} of 5 sample rules</p>
                 <table className="w-full text-left text-[13px] mt-2"><thead><tr><th>Rule</th><th>Hit</th></tr></thead><tbody>
-                  {['Bank account check mismatch','Agent movement pattern','Living-person signal','DHA office outlier','Death reported by word of mouth','Deterministic review rule'].map((r) => <tr key={r}><td>{r}</td><td><span className={`gl-pill ${!flags.includes(r) ? 'is-green' : r === 'Deterministic review rule' ? 'is-amber' : 'is-red'}`}>{flags.includes(r) ? 'Yes' : 'No'}</span></td></tr>)}
+                  {['Living-person signal','Death reported by word of mouth','DHA office outlier','Shared certifier','Agent movement pattern'].map((r) => <tr key={r}><td>{r}</td><td><span className={`gl-pill ${flags.includes(r) ? 'is-red' : 'is-green'}`}>{flags.includes(r) ? 'Yes' : 'No'}</span></td></tr>)}
                 </tbody></table>
                 <p className="text-xs text-slate-400 mt-2">Scored by rule: this is a count of rules that fired, not a probability and not a calibrated fraud score. Duplicate and evidence checks are on the Documents and Relationships tabs. A person decides.</p>
               </div>

@@ -11,7 +11,6 @@
 // clearing action needs at least one cited piece of evidence, and every time shown is
 // the event time in one time zone (SAST).
 import React from 'react';
-import { plainBankCheck } from '../lib/plainLabels';
 import type { ClaimPreviewRecord, RoleId } from '../lib/engine/types';
 import { evaluateClaimTimers } from '../lib/engine/timers';
 import { apiFetch, formatDate, formatEventWhen, formatZar } from '../utils/format';
@@ -318,7 +317,8 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
             {preview ? (
               <ul className="gl-checks mt-2" aria-label="Checks on this claim">
                 <li><CheckChip label="Person may be alive" hit={preview.living_person_signal} /></li>
-                <li><CheckChip label={`Bank check: ${plainBankCheck(preview.avs_r_status)}`} hit={preview.avs_r_status !== 'MATCHED'} /></li>
+                {/* Step 3 (D2): the bank check is simulated here, so it is never a flagged reason and never reads as a pass. */}
+                <li className="gl-check">Bank check: not verified</li>
                 <li><CheckChip label="Death reported by word of mouth" hit={preview.bi1663_box24_word_of_mouth} /></li>
                 <li><CheckChip label="Unusual registration office" hit={preview.dha_office_outlier} /></li>
                 <li><CheckChip label="Agent pattern" hit={preview.agent_churn_flag} /></li>

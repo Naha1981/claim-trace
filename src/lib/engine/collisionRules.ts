@@ -903,7 +903,9 @@ export function netClaimFromRow(row: ClaimRow): NetClaim | null {
   return {
     ref,
     policy: String(row.policy_ref ?? '').trim().toLowerCase(),
-    death: iso(row.claim_date), inception: iso(row.policy_inception_date), registered: iso(row.death_registered_date),
+    // Step 3: the event date is the date of death when the file carries its
+    // own column for it; older files mapped that date onto claim_date.
+    death: iso(row.date_of_death) || iso(row.claim_date), inception: iso(row.policy_inception_date), registered: iso(row.death_registered_date),
     province: String(row.province ?? '').trim().toLowerCase(),
     death_province: String(row.death_province ?? '').trim().toLowerCase(),
     office: String(row.dha_office ?? '').trim().toLowerCase().replace(/\s+/g, ' '),

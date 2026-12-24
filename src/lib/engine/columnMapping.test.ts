@@ -15,7 +15,8 @@ test('policy number synonyms are recognised: "policy no", "policy_number", "PolN
 
 test('typical insurer headings map without help', () => {
   const ms = suggestMapping(['Claim Number', 'Policy Number', 'Deceased ID No', 'Deceased Name', 'Claimant Name', 'Relationship to Deceased', 'Bank Account Number', 'Cell No', 'Physical Address', 'Undertaker', 'Certifying Doctor', 'Broker Code', 'Province', 'DHA Office', 'Date of Death', 'Inception Date', 'Registration Date', 'Amount Paid', 'Status']);
-  const want: Record<string, string> = { claim_ref: 'Claim Number', policy_ref: 'Policy Number', insured_id: 'Deceased ID No', insured_name: 'Deceased Name', claimant_name: 'Claimant Name', claimant_relationship: 'Relationship to Deceased', bank_account: 'Bank Account Number', phone: 'Cell No', address: 'Physical Address', funeral_parlour: 'Undertaker', doctor: 'Certifying Doctor', agent: 'Broker Code', province: 'Province', dha_office: 'DHA Office', claim_date: 'Date of Death', policy_inception_date: 'Inception Date', death_registered_date: 'Registration Date', amount_zar: 'Amount Paid', status: 'Status' };
+  // Step 3: "Date of Death" is its own field now; it is no longer read as the claim date.
+  const want: Record<string, string> = { claim_ref: 'Claim Number', policy_ref: 'Policy Number', insured_id: 'Deceased ID No', insured_name: 'Deceased Name', claimant_name: 'Claimant Name', claimant_relationship: 'Relationship to Deceased', bank_account: 'Bank Account Number', phone: 'Cell No', address: 'Physical Address', funeral_parlour: 'Undertaker', doctor: 'Certifying Doctor', agent: 'Broker Code', province: 'Province', dha_office: 'DHA Office', date_of_death: 'Date of Death', policy_inception_date: 'Inception Date', death_registered_date: 'Registration Date', amount_zar: 'Amount Paid', status: 'Status' };
   for (const [c, h] of Object.entries(want)) assert.equal(header(ms, c).header, h, c);
 });
 

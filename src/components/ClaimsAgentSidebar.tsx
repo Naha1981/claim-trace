@@ -1,5 +1,4 @@
 import {useQueueView} from './QueueControls';
-import { plainBankCheck } from '../lib/plainLabels';
 import React from 'react';
 import { signedInRole } from '../lib/auth/roleAccess';
 import {
@@ -309,16 +308,9 @@ const ScopedClaimsAgentSidebar: React.FC<ClaimsAgentSidebarProps> = ({
             </div>
             <div className="rounded bg-slate-900/90 border border-slate-800 px-2.5 py-1.5">
               <div className="text-slate-400">Bank check</div>
-              <div
-                className={`font-semibold ${
-                  context.claim.avs_r_status === 'MATCHED'
-                    ? 'text-emerald-300'
-                    : context.claim.avs_r_status === 'MISMATCH'
-                      ? 'text-red-300'
-                      : 'text-amber-300'
-                }`}
-              >
-                {plainBankCheck(context.claim.avs_r_status)}
+              {/* Step 3 (D2): simulated here, so it never reads "Matches"/"Mismatch" and is never coloured as a result. */}
+              <div className="font-semibold text-slate-300">
+                Not verified
               </div>
             </div>
             <div className="rounded bg-slate-900/90 border border-slate-800 px-2.5 py-1.5">

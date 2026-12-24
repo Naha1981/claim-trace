@@ -64,6 +64,31 @@ test('messy insurer column names map onto the canonical columns', () => {
   assert.deepEqual(mapping.unmapped, []);
 });
 
+test('step 3: date of death is its own column, separate from claim date and report date', () => {
+  const headers = ['Claim No', 'Amount', 'Claim date', 'Date of death', 'Date reported'];
+  const mapping = mapHeaders(headers);
+  assert.equal(mapping.matched.date_of_death, 'Date of death');
+  assert.equal(mapping.matched.claim_date, 'Claim date');
+  assert.equal(mapping.matched.report_date, 'Date reported');
+  const { rows } = ingestClaimRows(headers, [{ 'Claim No': 'SYN-DOD-1', Amount: '1000', 'Claim date': '2026-11-20', 'Date of death': '2026-11-01', 'Date reported': '2026-11-25' }], 'dod.csv');
+  assert.equal(rows[0].date_of_death, '2026-11-01');
+  assert.equal(rows[0].claim_date, '2026-11-20');
+  assert.equal(rows[0].report_date, '2026-11-25');
+});
+
+test('step 3: a future date of death goes to the exceptions log (rejected rows), a past one is kept', () => {
+  const headers = ['Claim No', 'Amount', 'Date of death'];
+  const { rows, report } = ingestClaimRows(headers, [
+    { 'Claim No': 'SYN-DOD-OK', Amount: '1000', 'Date of death': '2026-11-01' },
+    { 'Claim No': 'SYN-DOD-FUTURE', Amount: '1000', 'Date of death': '31/12/2099' },
+  ], 'dod.csv');
+  assert.deepEqual(rows.map((r) => r.claim_ref), ['SYN-DOD-OK']);
+  assert.equal(report.rows_used, 1);
+  assert.equal(report.rows_rejected, 1);
+  assert.equal(report.rejected_rows?.[0].claim_ref, 'SYN-DOD-FUTURE');
+  assert.match(report.rejected_rows?.[0].reason ?? '', /Date of death 2099-12-31 is in the future/);
+});
+
 test('date parsing understands ISO, day-first, month names and Excel serials', () => {
   assert.equal(parseClaimDate('2026-10-05'), '2026-10-05');
   assert.equal(parseClaimDate('05/10/2026'), '2026-10-05');

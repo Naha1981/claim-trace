@@ -34,7 +34,7 @@ import { addSaBusinessDays, isSaBusinessDay } from '../src/lib/engine/timers';
 import { businessHoursBetween } from './pprClock';
 import type { ClaimPreviewRecord } from '../src/lib/engine/types';
 import { assessClaim, countedEvidence } from '../src/lib/engine/routing/assess';
-import { changeRule, defaultCatalogue, RuleChangeRefused, type RuleCatalogue } from '../src/lib/engine/routing/catalogue';
+import { changeRule, defaultCatalogue, withDefaultAdditions, RuleChangeRefused, type RuleCatalogue } from '../src/lib/engine/routing/catalogue';
 import { ROUTE_DISPLAY, oneLine, toOpenUiSpec, type OpenUiActionId } from '../src/lib/engine/routing/display';
 import { SCENARIOS, scenarioBook, factsFromPreview, bookFromFacts, markDoctorClusters } from '../src/lib/engine/routing/scenarios';
 import { claimDocuments, documentDiscrepancies } from '../src/lib/engine/routing/claimDocuments';
@@ -167,7 +167,12 @@ const sha = (v: unknown) => createHash('sha256').update(JSON.stringify(v ?? null
 
 function space(ws: string): WorkspaceRouting {
   let s = spaces.get(ws);
-  if (!s) { s = { catalogue: defaultCatalogue(), assessments: [], reviews: [], payments: [], audit: [], replays: {} }; spaces.set(ws, s); }
+  if (!s) { s = { catalogue: defaultCatalogue(), assessments: [], reviews: [], payments: [], audit: [], replays: {} }; spaces.set(ws, s); return s; }
+  // Step 3: a stored catalogue saved before a rule existed (H-03) gains the
+  // missing rules once, at a new catalogue version, so its claims are worked
+  // out again. The workspace's own rule settings are kept.
+  const merged = withDefaultAdditions(s.catalogue);
+  if (merged !== s.catalogue) { s.catalogue = merged; persist(ws); }
   return s;
 }
 

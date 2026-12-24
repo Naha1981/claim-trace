@@ -213,7 +213,11 @@ export function factsFromPreview(c: ClaimPreviewRecord): RoutingFacts {
   const fromFile = !!src;
   const none = <T,>(): Fact<T> => ({ value: null, source: 'insurer_record' });
   const submitted = isoDay(c.submitted_at);
-  const death = fromFile ? (src?.claim_date ? isoDay(src.claim_date) : null) : fx && submitted ? minusDays(submitted, 2) : null;
+  // Step 3: the date of death is its own field. An imported row's death date
+  // comes from it when the file carried it; older files only had claim_date.
+  const death = fromFile
+    ? (src?.date_of_death ? isoDay(src.date_of_death) : src?.claim_date ? isoDay(src.claim_date) : null)
+    : fx && submitted ? minusDays(submitted, 2) : null;
   const commencement = fromFile
     ? (src?.policy_inception_date ? isoDay(src.policy_inception_date) : null)
     : death && Number.isFinite(c.inception_to_death_days) ? minusDays(death, c.inception_to_death_days) : null;

@@ -136,6 +136,25 @@ test('import mapping: the server\'s first guess, one column per field, dates che
   assert.deepEqual(overrideOf({ A: 'claim_ref', B: '' }), { claim_ref: 'A' });
 });
 
+test('import mapping step 3: date of death is its own field, future dates are flagged, and the template maps onto it', async () => {
+  const { fieldLabel, templateCsv, TEMPLATE_HEADINGS } = await import('../../components/v2/importModel');
+  assert.equal(fieldLabel('date_of_death'), 'Date of death');
+  assert.equal(fieldLabel('report_date'), 'Date reported', 'the report date no longer wears the date-of-death label');
+  const p = previewCsv('Claim No;Claim date;Date of death;Amount\nC-1;2026-11-20;2026-11-01;100\nC-2;2026-11-20;2099-12-31;100\n');
+  const m = guessMapping(p.headers);
+  assert.equal(m['Date of death'], 'date_of_death');
+  assert.equal(m['Claim date'], 'claim_date');
+  assert.equal(columnStatus(m, 'Date of death', p), 'check_date', 'a future date of death is flagged before upload');
+  // The downloadable template: headings only, and its Date of death column guesses onto the new field.
+  const t = templateCsv();
+  assert.equal(t.trim().split('\n').length, 1, 'blank template: no pre-filled claim row');
+  assert.ok(TEMPLATE_HEADINGS.includes('Date of death'));
+  const tm = guessMapping([...TEMPLATE_HEADINGS]);
+  assert.equal(tm['Date of death'], 'date_of_death');
+  assert.equal(tm['Claim date'], 'claim_date');
+  assert.equal(tm['Claim No'], 'claim_ref');
+});
+
 test('status is never shown by colour alone: icon plus word, the compact form keeps the word for screen readers', () => {
   const full = renderToStaticMarkup(React.createElement(HonestStatus, { state: 'not_connected' }));
   assert.match(full, /NOT CONNECTED/);

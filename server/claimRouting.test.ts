@@ -75,7 +75,7 @@ test('sign-in switched off (synthetic only): a signed-out sample visitor can rea
     const after = (await h.call('GET', '/overview', 'claims_manager')).body;
     assert.equal(reviewFor(after, 'SYN-TL-04', 'red_pre_payout').status, 'awaiting_review');
     assert.equal(after.claims.find((c: any) => c.claim_ref === 'SYN-TL-03').payment_status, 'not_recorded');
-    assert.equal((await h.call('GET', '/catalogue', 'compliance')).body.catalogue.version, 1);
+    assert.equal((await h.call('GET', '/catalogue', 'compliance')).body.catalogue.version, 2, 'step 3: catalogue v2 (H-03 living-person hold)');
     // A desk with no claim-indicator access is refused even as a visitor.
     assert.equal((await h.call('GET', '/overview', null, undefined, 'ten_a', undefined, { 'x-nahashield-role': 'underwriter' })).status, 403);
   } finally { h.close(); }
@@ -96,15 +96,22 @@ test('sign-in on, sample data: opted-in visitors can read fictional rows, equal 
     assert.ok(o.body.claims.length > 0, 'the explicitly opted-in preview has rows');
     // Step 2 (F3): the document check reads each claim's attached documents, so five sample
     // claims that used to sit unassessed ("no document supplied") are now honestly assessed.
+    // Step 3 (D1): SYN-CLM-001 (person may be alive) moved amber -> red under H-03.
     assert.deepEqual(
       ['red', 'amber', 'green', 'not_assessed'].map((light) => o.body.claims.filter((claim: any) => claim.light === light).length),
-      [7, 7, 6, 2],
+      [8, 6, 6, 2],
       'the four sample route counts match the clicked cards',
     );
+    const clm001 = o.body.claims.find((c: any) => c.claim_ref === 'SYN-CLM-001');
+    assert.equal(clm001.light, 'red', 'D1: the living-person signal holds before payout');
+    assert.deepEqual(clm001.counted_hard, ['H-03']);
+    for (const name of ['Possible living-person signal', 'Death reported by word of mouth', 'Unusual registration office', 'Shared certifying doctor']) {
+      assert.ok(clm001.line.includes(name), `${name} on the one line: ${clm001.line}`);
+    }
     assert.ok(o.body.reviews.length > 0, 'the preview includes its sample review queue');
     assert.deepEqual(o.body.permissions, { red_clear: false, red_act: false, amber_act: false, record_payment: false, change_rules: false });
     // A tile link returns only its matching fictional rows.
-    for (const [light, count] of [['red', 7], ['amber', 7], ['green', 6], ['not_assessed', 2]] as const) {
+    for (const [light, count] of [['red', 8], ['amber', 6], ['green', 6], ['not_assessed', 2]] as const) {
       const filtered = await h.call('GET', `/overview?route=${light}`, null, undefined, 'ten_a', undefined, { cookie: 'ct_sample=1' });
       assert.equal(filtered.status, 200, light);
       assert.equal(filtered.body.claims.length, count, light);
@@ -389,19 +396,19 @@ test('rule catalogue: only compliance changes rules; changes are versioned and a
     assert.ok(claimRoutingState('ws_a').audit.some((a) => a.action === 'security.routing_action_denied' && a.details.attempted === 'rule-change:S-06'));
     const c = await h.call('POST', '/catalogue/rules/S-06', 'compliance', { enabled: false, reason: 'Agent data under review this quarter' });
     assert.equal(c.status, 200);
-    assert.equal(c.body.catalogue.version, 2);
-    assert.ok(claimRoutingState('ws_a').audit.some((a) => a.action === 'routing.rule_changed' && a.details.to_version === 2));
+    assert.equal(c.body.catalogue.version, 3, 'v2 catalogue plus this change');
+    assert.ok(claimRoutingState('ws_a').audit.some((a) => a.action === 'routing.rule_changed' && a.details.to_version === 3));
     // Reassessment uses the new version: SYN-TL-03 now has one counted soft indicator.
     const o = (await h.call('GET', '/overview', 'claims_manager')).body;
     const row = o.claims.find((x: any) => x.claim_ref === 'SYN-TL-03');
     assert.deepEqual(row.counted_soft, ['S-02']);
-    assert.equal(row.catalogue_version, 2);
+    assert.equal(row.catalogue_version, 3);
     // An agent or AI caller is refused even with a compliance token, and nothing changes.
     for (const h2 of [{ 'x-claimtrace-agent': 'claims-agents' }, { 'x-ai-agent': '1' }] as Record<string, string>[]) {
       const a = await h.call('POST', '/catalogue/rules/S-02', 'compliance', { enabled: false, reason: 'An agent tries to switch a rule off' }, 'ten_a', undefined, h2);
       assert.equal(a.status, 403);
     }
-    assert.equal(claimRoutingState('ws_a').catalogue.version, 2, 'agent attempts changed nothing');
+    assert.equal(claimRoutingState('ws_a').catalogue.version, 3, 'agent attempts changed nothing');
     assert.equal(claimRoutingState('ws_a').catalogue.rules.find((r) => r.rule_id === 'S-02')!.enabled, true);
     // Approving a rule needs approve_model_change as well (compliance has both; claims_manager neither).
     assert.equal((await h.call('POST', '/catalogue/rules/C-01', 'claims_manager', { approval: 'approve', reason: 'Not allowed to approve rules' })).status, 403);
