@@ -5,7 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tilesFrom, rowsForRoute, routeFromSearch, claimsHref, exposureText, reportFrom, decisionFrom, TILE_ORDER } from './triage';
+import { tilesFrom, rowsForRoute, routeFromSearch, claimsHref, exposureText, reportFrom, decisionFrom, TILE_ORDER, sortByRoutePriority, ownerShortLabel } from './triage';
 import type { RoutingOverview, RoutingDetail } from './useClaimRouting';
 
 const overview = (): RoutingOverview => ({
@@ -168,4 +168,54 @@ test('every rule in the catalogue has a plain innocent explanation for the repor
     assert.ok(e.innocent.length > 30, `${id} innocent explanation is a sentence`);
     assert.ok(e.clears.length > 15, `${id} says what would clear it`);
   }
+});
+
+// Step 5: Claims & cases default order — RED → AMBER → NOT ASSESSED → GREEN, highest amount
+// first inside a light; a claim with no server route yet sorts last.
+test('the claims table sorts by route priority, then highest amount', () => {
+  type Row = { ref: string; claim_amount: number; light: 'red' | 'amber' | 'green' | 'not_assessed' | null };
+  const rows: Row[] = [
+    { ref: 'g1', claim_amount: 900_000, light: 'green' },
+    { ref: 'r2', claim_amount: 100_000, light: 'red' },
+    { ref: 'n1', claim_amount: 950_000, light: 'not_assessed' },
+    { ref: 'a1', claim_amount: 500_000, light: 'amber' },
+    { ref: 'r1', claim_amount: 300_000, light: 'red' },
+    { ref: 'u1', claim_amount: 999_000, light: null },
+  ];
+  const sorted = sortByRoutePriority(rows, (r) => r.light);
+  assert.deepEqual(sorted.map((r) => r.ref), ['r1', 'r2', 'a1', 'n1', 'g1', 'u1']);
+  // Pure: the input order is untouched.
+  assert.deepEqual(rows.map((r) => r.ref), ['g1', 'r2', 'n1', 'a1', 'r1', 'u1']);
+});
+
+// Step 5: tables show the short operational owner label, never the server's long team string.
+test('ownerShortLabel gives the short label per review kind', () => {
+  assert.equal(ownerShortLabel('red_pre_payout'), 'Pre-payout review');
+  assert.equal(ownerShortLabel('amber_post_payment'), 'Post-payment review');
+  assert.equal(ownerShortLabel(null), 'Unassigned');
+  assert.equal(ownerShortLabel(undefined), 'Unassigned');
+});
+
+// Step 5 wiring pins (source-level, like the long-standing score-why pin): the Home due chip
+// uses the Step 4 remaining-time helper with a short owner label and a SAST deadline, and
+// Claims & cases reads its strip and waiting KPI from the server overview with a 10-row pager.
+test('Step 5: Home due chip and Claims & cases strip/pager are wired to the server figures', async () => {
+  const fs = await import('node:fs');
+  const home = fs.readFileSync('src/components/HomeView.tsx', 'utf8');
+  assert.match(home, /timeRemainingLabel\(e\.deadline, nowIso\)/, 'Home chip shows the actual remaining time');
+  assert.match(home, /ownerShortLabel\(e\.review\.kind\)/, 'Home chip shows the short owner label');
+  assert.match(home, /formatEventWhen\(new Date\(e\.deadline\)\)/, 'Home deadline is the SAST-labelled formatter');
+  assert.doesNotMatch(home, /Math\.ceil\(\(e\.deadline/, 'no day-ceiling due label remains');
+
+  const claims = fs.readFileSync('src/components/ClaimsPreviewView.tsx', 'utf8');
+  assert.match(claims, /openReviewCount\(routing\.data\)/, 'waiting KPI is the open-review count');
+  assert.match(claims, /routing\.data\?\.metrics\.counts/, 'LightStrip counts come from the server overview');
+  assert.doesNotMatch(claims, /countLights\(claims/, 'the browser no longer recounts the book for the strip');
+  assert.match(claims, /pageSize: lightFilter \? 50 : 10/, 'unfiltered pager shows 10 rows so the reds fit on page one');
+  assert.doesNotMatch(claims, /pageSize: lightFilter \? 50 : 5\}/, 'the old 5-row default is gone');
+
+  const triageCss = fs.readFileSync('src/components/triage/triage.css', 'utf8');
+  assert.match(triageCss, /\.tri-drill-main strong \{[^}]*white-space: nowrap/, 'drill-down claim refs never wrap mid-reference');
+  const shellCss = fs.readFileSync('src/shell.css', 'utf8');
+  assert.match(shellCss, /\.ct-row-main strong \{[^}]*white-space: nowrap/, 'Home row claim refs never wrap mid-reference');
 });

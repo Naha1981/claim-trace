@@ -682,3 +682,26 @@ test('clearing a finding needs at least one cited piece of evidence from the sam
     assert.equal(keep.status, 200, JSON.stringify(keep.body));
   } finally { h.close(); }
 });
+
+// Step 5: routing precedence holds without AVS-R, and every row carries a fictional insured
+// name plus its unverified-check count for the one-line Why.
+test('SYN-TL-08 stays not fully assessed and hard reds stay red without AVS-R; rows carry insured names and unverified counts', async () => {
+  const h = await harness();
+  try {
+    const ov = await h.call('GET', '/overview', 'claims_manager');
+    assert.equal(ov.status, 200, JSON.stringify(ov.body));
+    const row = (ref: string) => ov.body.claims.find((r: { claim_ref: string }) => r.claim_ref === ref);
+    assert.equal(row('SYN-TL-08').light, 'not_assessed', 'simulated/unavailable verification is never green, never red');
+    assert.ok(row('SYN-TL-08').unverified_count > 0, 'its unavailable checks are counted as unverified');
+    for (const ref of ['SYN-TL-06', 'SYN-TL-11', 'SYN-TL-04', 'SYN-CLM-001']) {
+      assert.equal(row(ref).light, 'red', `${ref} stays red on its hard rule alone`);
+    }
+    assert.equal(row('SYN-TL-06').unverified_count, 0, 'a short-circuited bank check on a complete red is not unverified');
+    assert.ok(row('SYN-CLM-001').unverified_count > 0, 'its simulated bank check is unverified');
+    // Every row — book and scenario alike — shows a clearly fictional person, never a dev tag.
+    for (const r of ov.body.claims) {
+      assert.ok(r.insured_name, `${r.claim_ref} carries an insured_name`);
+      assert.doesNotMatch(r.insured_name, /\(Living Signal\)|\(Green Lane\)|\(AVS-R Mismatch\)|\(Agent Churn\)|\(Template Hash Match\)|\(Cross-Border Cluster\)|\(2-Day Clock Due\)|Not on file|Assured A-/);
+    }
+  } finally { h.close(); }
+});

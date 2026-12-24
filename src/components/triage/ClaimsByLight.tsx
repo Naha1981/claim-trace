@@ -5,6 +5,7 @@ import type { RouteLight } from '../../lib/engine/routing/types';
 import { ROUTE_DISPLAY } from '../../lib/engine/routing/display';
 import { formatDate, formatZar } from '../../utils/format';
 import { useClaimRouting } from '../../lib/routing/useClaimRouting';
+import { ownerShortLabel } from '../../lib/routing/triage';
 import { RiskLight } from '../RiskLight';
 import { SampleTag, isSampleClaim } from '../claims/SampleBookCard';
 
@@ -124,7 +125,7 @@ export function ClaimsByLight({ light, rows, loading, error, onNavigate }: Props
                   <span className="tri-queue-sla">
                     <small>SLA / deadline</small>
                     <strong>{review ? formatDate(review.deadline_at) : 'No active review deadline'}</strong>
-                    <small>{review?.owner ? `Owner: ${review.owner}` : 'No owner assigned'}</small>
+                    <small>{review ? `Owner: ${ownerShortLabel(review.kind)}` : 'No owner assigned'}</small>
                   </span>
                   <span className="tri-drill-go">Open evidence report <ArrowRight size={14} aria-hidden="true" /></span>
                 </a>

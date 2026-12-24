@@ -60,7 +60,7 @@ test('opted-in signed out visitor: Daily Triage shows sample totals and claim ro
     for (const [light, n] of [['red', 7], ['not_assessed', 7], ['amber', 7], ['green', 1]] as const) {
       assert.match(html, new RegExp(`data-testid="triage-count-${light}">${n}<`), `${light} count`);
     }
-    assert.match(html, /22 open claims|22 claims/, 'the four counts add up to the sample book');
+    assert.match(html, /22 routed claims/, 'the four counts add up to the sample book (Step 5 headline wording)');
     assert.match(html, /data-testid="triage-value-red">[^<]*290[\s\u00a0,]?000/);
     assert.match(html, /data-testid="triage-value-green">[^<]*26[\s\u00a0,]?000/);
     const state = JSON.parse(renderToStaticMarkup(React.createElement(Probe)).replace(/^<pre>|<\/pre>$/g, '').replace(/&quot;/g, '"'));

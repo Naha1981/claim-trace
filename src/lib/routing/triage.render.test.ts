@@ -64,6 +64,13 @@ test('Home renders four tiles, each a link, with the server figures on them', ()
   for (const word of ['RED', 'AMBER', 'GREEN']) assert.ok(html.includes(word), `${word} is written on its tile`);
 });
 
+test('the triage header leads with the one waiting count, and the cards stay RED → AMBER → GREEN → NOT ASSESSED', () => {
+  const html = renderToStaticMarkup(React.createElement(TriageTileGrid, { tiles: tilesFrom(overview)!, total: overview.metrics.total, waiting: 3, onNavigate: () => {} }));
+  assert.match(html, /3 waiting for a person · 4 routed claims/, 'the headline is the waiting count first, then the routed total');
+  const order = ['tri-red', 'tri-amber', 'tri-green', 'tri-not_assessed'].map((c) => html.indexOf(c));
+  assert.ok(order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), 'card order RED, AMBER, GREEN, NOT ASSESSED');
+});
+
 test('the evidence report renders every part a person needs to act on', () => {
   const html = renderToStaticMarkup(React.createElement(ClaimReportBody, { report: reportFrom(detail), onBack: () => {} }));
   assert.match(html, /CLM-1/, 'the claim reference');

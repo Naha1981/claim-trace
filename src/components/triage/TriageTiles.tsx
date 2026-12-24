@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertOctagon, AlertTriangle, CheckCircle2, HelpCircle, ArrowRight } from 'lucide-react';
 import type { RouteLight } from '../../lib/engine/routing/types';
 import { tilesFrom, TILE_ORDER, claimsHref, exposureText, type TriageTile } from '../../lib/routing/triage';
+import { openReviewCount } from '../../lib/routing/openQueue';
 import { useClaimRouting, ROUTING_NOT_FOR_ROLE, ROUTING_SIGN_IN } from '../../lib/routing/useClaimRouting';
 import { ROUTE_DISPLAY } from '../../lib/engine/routing/display';
 
@@ -46,11 +47,13 @@ const goLink = (onNavigate: (route: string) => void) => (e: React.MouseEvent<HTM
 export interface GridProps {
   tiles: TriageTile[];
   total: number;
+  /** Step 5: the ONE waiting count (open reviews) — the same figure the sidebar badge shows. */
+  waiting?: number;
   onNavigate: (route: string) => void;
 }
 
 /** The four tiles themselves. Pure: every figure is a prop, so a test can render it. */
-export function TriageTileGrid({ tiles, total, onNavigate }: GridProps) {
+export function TriageTileGrid({ tiles, total, waiting, onNavigate }: GridProps) {
   const go = goLink(onNavigate);
   const actionCopy: Record<RouteLight, { title: string; detail: string }> = {
     red: { title: 'Urgent pre-payout review', detail: 'A person should review the evidence before payout.' },
@@ -63,7 +66,7 @@ export function TriageTileGrid({ tiles, total, onNavigate }: GridProps) {
       <header className="tri-head">
         <div>
           <h2 className="tri-h">Daily Triage</h2>
-          <p className="tri-sub">{total} open claim{total === 1 ? '' : 's'} · Start with the work that needs attention. Routes are recommendations; an authorised person decides.</p>
+          <p className="tri-sub">{waiting !== undefined ? `${waiting} waiting for a person · ${total} routed claim${total === 1 ? '' : 's'}` : `${total} open claim${total === 1 ? '' : 's'}`} · Start with the work that needs attention. Routes are recommendations; an authorised person decides.</p>
         </div>
       </header>
       <div className="tri-grid">
@@ -152,5 +155,6 @@ export function TriageTiles({ onNavigate }: Props) {
       </section>
     );
   }
-  return <TriageTileGrid tiles={tiles} total={total} onNavigate={onNavigate} />;
+  // Totals-only previews carry no reviews: there the header keeps the routed total alone.
+  return <TriageTileGrid tiles={tiles} total={total} waiting={overview?.reviews ? openReviewCount(overview) : undefined} onNavigate={onNavigate} />;
 }

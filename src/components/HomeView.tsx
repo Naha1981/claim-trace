@@ -8,9 +8,9 @@ import { executiveAttribution } from '../lib/engine/executiveValue';
 import { openReviewQueue } from '../lib/routing/openQueue';
 import { useCurrentTime } from '../lib/useCurrentTime';
 import { useAgentsMenu } from '../lib/uiSettings';
-import { formatDate, formatZar } from '../utils/format';
+import { formatDate, formatEventWhen, formatZar, timeRemainingLabel } from '../utils/format';
 import { useClaimRouting, type RoutingOverview, type RoutingRow } from '../lib/routing/useClaimRouting';
-import { claimsHref } from '../lib/routing/triage';
+import { claimsHref, ownerShortLabel } from '../lib/routing/triage';
 import { ClaimRouteLight, rowLightAttr } from './routing/ClaimRouting';
 import { TriageTiles } from './triage/TriageTiles';
 import { MONEY_MEANING } from './MoneyState';
@@ -198,9 +198,12 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate, afterTile
           {top.map((e) => {
             const c = { claim_id: e.review.claim_ref, policy_ref: e.row?.policy_ref ?? '', claim_amount: Math.round(e.review.amount_cents / 100) };
             const route: RoutingRow | undefined = e.row;
-            const d = Number.isFinite(e.deadline) ? Math.ceil((e.deadline - Date.parse(nowIso)) / 86_400_000) : 99;
-            const due = Number.isFinite(e.deadline) ? formatDate(new Date(e.deadline).toISOString()) : '';
-            const owner = e.review.owner;
+            const due = Number.isFinite(e.deadline) ? formatEventWhen(new Date(e.deadline)) : '';
+            // Step 5: short owner label + the actual remaining time (Step 4 helper), SAST deadline below.
+            const owner = ownerShortLabel(e.review.kind);
+            const remaining = timeRemainingLabel(e.deadline, nowIso);
+            const overdue = Number.isFinite(e.deadline) && e.deadline < Date.parse(nowIso);
+            const soon = Number.isFinite(e.deadline) && !overdue && e.deadline - Date.parse(nowIso) <= 172_800_000;
             const why = e.row?.line ?? e.review.reasons.map((r) => r.rule_name).join('; ');
             return (
               <li key={c.claim_id}>
@@ -214,7 +217,7 @@ export function HomeView({ claims, entries, recoveryCases, onNavigate, afterTile
                     ? <ClaimRouteLight claimRef={c.claim_id} />
                     : <span className="gl-light gl-pending gl-sm" data-testid="home-route-sign-in" title="Each claim's route needs sign-in">Route after sign-in</span>}
                   <span className="ct-needs-sla">
-                    <span className={`ct-chip ${d <= 0 ? 'ct-chip-red' : d <= 2 ? 'ct-chip-amber' : ''}`}>{d <= 0 ? 'Overdue' : `${d} day${d === 1 ? '' : 's'} left`}</span>
+                    <span className={`ct-chip ${overdue ? 'ct-chip-red' : soon ? 'ct-chip-amber' : ''}`}>{remaining}</span>
                     {due && <small>Due {due}</small>}
                   </span>
                   <span className="ct-num ct-row-amount">{formatZar(c.claim_amount)}</span>

@@ -2,6 +2,7 @@ import React from 'react';
 import { formatEventWhen } from '../../utils/format';
 import { FolderPlus, ChevronDown, ChevronRight } from 'lucide-react';
 import { useClaimRouting, type RoutingRow } from '../../lib/routing/useClaimRouting';
+import { ownerShortLabel } from '../../lib/routing/triage';
 import { rankByDeadline } from '../../lib/engine/deadlineQueue';
 import type { ClaimPreviewRecord } from '../../lib/engine/types';
 import type { RouteLight } from '../../lib/engine/routing/types';
@@ -71,12 +72,13 @@ function RouteList({ data, claims, route, filter, setFilter, onNavigate, status 
   const nowIso = React.useMemo(() => new Date().toISOString(), []);
   const byClaim = React.useMemo(() => new Map(claims.map((c) => [c.claim_id, c])), [claims]);
   const clocks = React.useMemo(() => new Map(rankByDeadline(claims, nowIso).map((q) => [q.claim.claim_id, q.daysLeft])), [claims, nowIso]);
-  const owners = React.useMemo(() => new Map((data?.reviews ?? []).map((r) => [r.claim_ref, r.owner])), [data]);
+  const owners = React.useMemo(() => new Map((data?.reviews ?? []).map((r) => [r.claim_ref, ownerShortLabel(r.kind)])), [data]);
+  const reviewDeadlines = React.useMemo(() => new Map((data?.reviews ?? []).filter((r) => r.deadline_at).map((r) => [r.claim_ref, r.deadline_at])), [data]);
   const rows = React.useMemo(() => {
     const f = filter.trim().toLowerCase();
     return (data?.claims ?? [])
       .filter((r) => !route || r.light === route)
-      .filter((r) => !f || [r.claim_ref, r.policy_ref, r.line, byClaim.get(r.claim_ref)?.deceased_alias ?? '', byClaim.get(r.claim_ref)?.parlour_name ?? ''].some((x) => x.toLowerCase().includes(f)))
+      .filter((r) => !f || [r.claim_ref, r.policy_ref, r.line, r.insured_name ?? '', byClaim.get(r.claim_ref)?.deceased_alias ?? '', byClaim.get(r.claim_ref)?.parlour_name ?? ''].some((x) => x.toLowerCase().includes(f)))
       .sort((a, b) => b.amount_cents - a.amount_cents || a.claim_ref.localeCompare(b.claim_ref));
   }, [data, route, filter, byClaim]);
   const m = data?.metrics;
@@ -152,11 +154,11 @@ function RouteList({ data, claims, route, filter, setFilter, onNavigate, status 
                         <td><button type="button" className="v2-expand" aria-expanded={expanded} aria-label={`More about ${r.claim_ref}`} onClick={() => setOpen(expanded ? null : r.claim_ref)}>{expanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}{i + 1}</button></td>
                         <td><strong>{r.claim_ref}</strong></td>
                         <td>{r.policy_ref}</td>
-                        <td>{c?.deceased_alias ?? 'Not on file'}</td>
+                        <td>{r.insured_name ?? c?.deceased_alias ?? 'Not on file'}</td>
                         <td className="v2-num"><strong>{rand(r.amount_cents)}</strong></td>
                         <td><span className={`v2-why is-${r.light}`}><RouteIcon light={r.light} size={18} /><span>{reasonOf(r)}</span></span></td>
                         <td>{paymentOf(r)}</td>
-                        <td>{d === undefined ? 'Not on file' : d <= 0 ? 'Overdue' : `${d} business day${d === 1 ? '' : 's'} left`}</td>
+                        <td>{d === undefined ? (reviewDeadlines.get(r.claim_ref) ? formatEventWhen(reviewDeadlines.get(r.claim_ref)) : 'Not on file') : d <= 0 ? 'Overdue' : `${d} business day${d === 1 ? '' : 's'} left`}</td>
                         <td>{owners.get(r.claim_ref) ?? 'Unassigned'}</td>
                         <td><V2Link href={`/case-workspace?claim=${encodeURIComponent(r.claim_ref)}`} onNavigate={onNavigate}>Open case</V2Link></td>
                       </tr>

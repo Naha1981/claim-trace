@@ -98,7 +98,7 @@
 .tri-drill-list li + li { border-top: 1px solid #e2e8f0; }
 .tri-drill-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 14px; color: #0f172a; text-decoration: none; }
 .tri-drill-row:hover, .tri-drill-row:focus-visible { background: #f8fafc; }
-.tri-drill-main strong { display: block; font-size: 0.95rem; font-weight: 650; }
+.tri-drill-main strong { display: block; font-size: 0.95rem; font-weight: 650; white-space: nowrap; }
 .tri-drill-main small { display: block; font-size: 0.82rem; color: #475569; }
 .tri-drill-amount { font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
 .tri-drill-go { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; font-weight: 600; color: #1d4ed8; }

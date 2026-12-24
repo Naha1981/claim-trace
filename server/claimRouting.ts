@@ -36,7 +36,7 @@ import type { ClaimPreviewRecord } from '../src/lib/engine/types';
 import { assessClaim, countedEvidence } from '../src/lib/engine/routing/assess';
 import { changeRule, defaultCatalogue, withDefaultAdditions, RuleChangeRefused, type RuleCatalogue } from '../src/lib/engine/routing/catalogue';
 import { ROUTE_DISPLAY, oneLine, toOpenUiSpec, type OpenUiActionId } from '../src/lib/engine/routing/display';
-import { SCENARIOS, scenarioBook, factsFromPreview, bookFromFacts, markDoctorClusters } from '../src/lib/engine/routing/scenarios';
+import { SCENARIOS, scenarioBook, scenarioInsuredName, factsFromPreview, bookFromFacts, markDoctorClusters } from '../src/lib/engine/routing/scenarios';
 import { claimDocuments, documentDiscrepancies } from '../src/lib/engine/routing/claimDocuments';
 import type { Assessment, EvidenceRef, HumanReviewStatus, PolicyBook, RoutingFacts } from '../src/lib/engine/routing/types';
 import { personKey } from './userRateLimit';
@@ -797,8 +797,14 @@ export function claimRoutingRoutes(deps: RoutingDeps): express.Router {
   const rowOf = (a: AssessmentRecord, s: WorkspaceRouting) => {
     const review = s.reviews.filter((x) => x.claim_ref === a.claim_ref).at(-1) ?? null;
     const pay = s.payments.find((p) => p.claim_ref === a.claim_ref) ?? null;
+    // Step 5: the insured's display name (book alias, or the scenario's fictional name) and how
+    // many checks could not verify — the table states the reason once, plus "+N not verified".
+    const insured_name = a.source === 'scenario_book'
+      ? scenarioInsuredName(a.claim_ref)
+      : deps.claims().find((c) => c.claim_id === a.claim_ref)?.deceased_alias;
+    const unverified_count = a.checks.filter((c) => c.simulated || c.status === 'source_unavailable' || c.status === 'info_missing' || c.status === 'incomplete').length;
     return {
-      claim_ref: a.claim_ref, policy_ref: a.policy_ref, amount_cents: a.amount_cents, source: a.source,
+      claim_ref: a.claim_ref, policy_ref: a.policy_ref, amount_cents: a.amount_cents, source: a.source, insured_name, unverified_count,
       light: a.light, display: ROUTE_DISPLAY[a.light], line: oneLine(a), completeness: a.completeness,
       recommended_route: a.recommended_route, also_check_data: a.also_check_data,
       counted_hard: a.counted_hard, counted_soft: a.counted_soft, catalogue_version: a.catalogue_version, assessed_at: a.assessed_at,
