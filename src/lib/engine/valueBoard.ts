@@ -15,6 +15,8 @@ export const SAMPLE: Entry[] = [
   { id: 'V6', claim: 'CLM-2026-00703', kind: 'cleared', cls: 'D', amount: 25000, evidence: 'EV-1006 innocent explanation confirmed, paid on time', sha: 'f8c6b7a9d0e1425d', humanApproved: true, financeSigned: false, signers: [], bankMatched: false, basis: 'future' },
   { id: 'V7', claim: 'CLM-2026-00804', kind: 'protected', cls: 'C', amount: WORKSPACE_FIGURES.protected, evidence: 'EV-1007 protected exposure, existing control already flagged it', sha: '09d7c8bae1f2536e', humanApproved: true, financeSigned: true, signers: ['sipho@sample-insurer-a.test', 'finance@sample-insurer-a.test'], bankMatched: false, basis: 'future' },
 ];
+// Step 8 (D7): fee on gross under the one model — 15% of creditable value
+// (A credited 100% -> 15% of gross; B credited 50% -> 7.5% of gross).
 export const RATES = { A: 0.15, B: 0.075, C: 0, D: 0 } as const;
 // A billable entry needs evidence, human approval and Finance sign-off. Recovered cash also needs a bank match.
 export function billable(e: Entry): boolean {
@@ -24,9 +26,8 @@ export function billable(e: Entry): boolean {
 }
 export function fee(e: Entry): number {
   if (!billable(e)) return 0;
-  if (e.kind === 'recovered') return e.amount * 0.2;
-  if (e.kind === 'found') return e.amount * 0.1;
-  return e.amount * RATES[e.cls];
+  // One fee model everywhere (D7): 15% of creditable value, by class — no per-kind rates.
+  return Math.round(e.amount * RATES[e.cls] * 100) / 100;
 }
 export function totals(es: Entry[]) {
   const sum = (k: Kind, only?: (e: Entry) => boolean) => es.filter(e => e.kind === k && (!only || only(e))).reduce((a, e) => a + e.amount, 0);

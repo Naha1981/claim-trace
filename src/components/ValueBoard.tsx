@@ -62,7 +62,7 @@ export function ValueBoard() {
       <M id="flagged" label="Flagged exposure" v={t.flagged} note="A lead, never a saving" />
       <M id="cleared" label="Cleared value" v={t.cleared} note="Innocent explanation confirmed" />
       <M id="finance" label="Finance-approved (billable)" v={t.financeApproved} note="Evidence, approval and sign-off present" />
-      <M id="fees" label="Fees due" v={t.fees} note="A 15%, B 7.5%, C and D 0%, found 10%, recovered 20%" />
+      <M id="fees" label="Fees due" v={t.fees} note="15% of creditable value (A credited 100%, B 50%; C and D 0%)" />
     </div>
     <section className="mw-panel"><h2>ROI</h2><p data-testid="roi">Confirmed value {formatZar(t.financeApproved)} against platform cost {formatZar(COST)} (sample) = <b>{V.roi(t.financeApproved, COST).toFixed(1)}x</b>. </p></section>
     <section className="mw-panel" data-testid="verdict"><h2>Did the insurer get what it is paying for?</h2>

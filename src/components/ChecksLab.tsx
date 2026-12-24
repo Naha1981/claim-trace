@@ -46,9 +46,9 @@ function Bank() {
 function Classes() {
   const t = L.classTotals(L.SAMPLE_CANDS);
   return <section className="mw-panel"><h2>Savings classes (sample)</h2>
-    <p className="mw-grey">A earns 15%, B earns 7.5%, C and D earn 0%. Money still only flagged earns nothing. The same claim is never counted twice.</p>
-    <table className="mw-table" data-testid="class-table"><thead><tr><th>Item</th><th>Claim</th><th>Amount</th><th>Class</th><th>Why</th><th>Creditable</th></tr></thead><tbody>{t.rows.map(r => <tr key={r.id}><td>{r.label}</td><td>{r.claim_ref}</td><td>{formatZar(r.amount)}</td><td><b>{r.duplicate_of_earlier_row ? 'Not counted' : r.cls}</b></td><td>{r.duplicate_of_earlier_row ? 'Same claim as an earlier row.' : r.why}</td><td>{formatZar(r.creditable)}</td></tr>)}</tbody></table>
-    <ul data-testid="class-totals"><li>Exposure counted once: {formatZar(t.exposure)}</li><li>Class A: {formatZar(t.class_a)}</li><li>Class B: {formatZar(t.class_b)}</li><li>Class C: {formatZar(t.class_c)}</li><li>Class D: {formatZar(t.class_d)}</li><li><b>Creditable: {formatZar(t.creditable)}</b></li></ul>
+    <p className="mw-grey">Fee is 15% of creditable value: A is credited at 100% (fee 15% of gross), B at 50% (fee 7.5% of gross), C and D earn nothing. Money still only flagged earns nothing. The same claim is never counted twice.</p>
+    <table className="mw-table" data-testid="class-table"><thead><tr><th>Item</th><th>Claim</th><th>Amount</th><th>Class</th><th>Why</th><th>Fee</th></tr></thead><tbody>{t.rows.map(r => <tr key={r.id}><td>{r.label}</td><td>{r.claim_ref}</td><td>{formatZar(r.amount)}</td><td><b>{r.duplicate_of_earlier_row ? 'Not counted' : r.cls}</b></td><td>{r.duplicate_of_earlier_row ? 'Same claim as an earlier row.' : r.why}</td><td>{formatZar(r.fee)}</td></tr>)}</tbody></table>
+    <ul data-testid="class-totals"><li>Exposure counted once: {formatZar(t.exposure)}</li><li>Class A: {formatZar(t.class_a)}</li><li>Class B: {formatZar(t.class_b)}</li><li>Class C: {formatZar(t.class_c)}</li><li>Class D: {formatZar(t.class_d)}</li><li><b>Fee (15% of creditable): {formatZar(t.fee)}</b></li></ul>
   </section>;
 }
 
@@ -72,7 +72,7 @@ function Ledger() {
       {e.status === 'draft' && <button className="mw-btn ghost" onClick={() => run(() => L.setStatus(l, e.id, 'pending'), 'Sent for approval.')}>Request approval</button>}
       {e.status === 'pending' && <><button className="mw-btn ghost" disabled={!mayApprove} title={mayApprove ? '' : 'Sign in at /tenant as a manager or finance user'} onClick={() => run(() => L.setStatus(l, e.id, 'approved', who), 'Approved.')}>Approve</button> <button className="mw-btn ghost" onClick={() => run(() => L.setStatus(l, e.id, 'rejected', undefined, reason), 'Rejected.')}>Reject</button></>}
       {e.status === 'approved' && !e.reverses && <button className="mw-btn ghost" disabled={!mayApprove} title={mayApprove ? '' : 'Sign in at /tenant as a manager or finance user'} onClick={() => run(() => L.reverse(l, e.id, who, reason, MONTH), 'Reversed. A new line records it.')}>Reverse</button>}</td></tr>)}</tbody></table>
-    <p data-testid="ledger-total"><b>Creditable this month: {formatZar(L.creditable(l, MONTH))}</b>{l.frozen[MONTH] ? ` · frozen by ${l.frozen[MONTH].by}, sealed total ${formatZar(l.frozen[MONTH].total)}` : ''}</p>
+    <p data-testid="ledger-total"><b>Fee this month: {formatZar(L.fee(l, MONTH))}</b>{l.frozen[MONTH] ? ` · frozen by ${l.frozen[MONTH].by}, sealed fee total ${formatZar(l.frozen[MONTH].total)}` : ''}</p>
     <h3>Audit events</h3><ol data-testid="ledger-audit">{l.audit.map(a => <li key={a.n}>{a.action}{a.entry ? ` ${a.entry}` : ''}</li>)}</ol>
   </section>;
 }

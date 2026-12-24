@@ -31,11 +31,11 @@ test('P1-7: class rules, finance confirm + receipt, reversal, double-count guard
   assert.equal(a.body.credited_cents, 7_500_000);
   assert.equal(a.body.fee_cents, 1_125_000);
   assert.equal(a.body.status, 'proposed');
-  // Class B: 50% credit, 7.5% of credited (3.75% of gross), note attached.
+  // Class B: 50% credit, fee 15% of credited (7.5% of gross), note attached (D7).
   const b = await call('POST', '/v1/savings-ledger', { kind: 'saving', savings_class: 'B', gross_cents: 4_000_000, description: 'Class B sample saving' });
   assert.equal(b.body.credited_cents, 2_000_000);
-  assert.equal(b.body.fee_cents, 150_000);
-  assert.match(b.body.class_b_fee_note, /D1/);
+  assert.equal(b.body.fee_cents, 300_000);
+  assert.match(b.body.class_b_fee_note, /D7/);
   // Class C/D credit 0.
   const c = await call('POST', '/v1/savings-ledger', { kind: 'saving', savings_class: 'C', gross_cents: 1_000_000, description: 'Class C sample' });
   assert.equal(c.body.credited_cents, 0);

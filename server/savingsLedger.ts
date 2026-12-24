@@ -1,7 +1,7 @@
 // P1-7 (Test 11): savings ledger store + rules. Sample data only.
-// Money is integer cents. Classes: A = 100% credit, 15% fee; B = 50% credit,
-// 7.5% fee applied to the credited value (kept as-is per Decision D1: that
-// is 3.75% of gross, flagged not changed); C and D credit and fee 0;
+// Money is integer cents. One fee model everywhere (Step 8, Decision D7):
+// fee = 15% of creditable value. Classes: A = 100% credit, 15% fee; B = 50% credit,
+// fee 15% of the credited value (7.5% of gross); C and D credit and fee 0;
 // protected money: credited in full, fee 0. A saving is only real once a
 // Finance approver confirms it; reversals keep the record with a status.
 // Double-count guard: a duplicate (claim, class, gross, description) is
@@ -55,14 +55,14 @@ let seq = 0;
 const nid = (p: string) => `${p}_${(++seq).toString(36).padStart(8, '0')}`;
 const now = () => new Date().toISOString();
 
-export const CLASS_B_FEE_NOTE = 'Class B fee is 7.5% of the 50% credited value (3.75% of gross). Kept as the current code does it; Decision D1 asks the owner to confirm.';
+export const CLASS_B_FEE_NOTE = 'Class B fee is 15% of the 50% credited value (7.5% of gross) — the single fee model: 15% of creditable value (Step 8, Decision D7).';
 
 export function computeAmounts(kind: SavingsKind, savingsClass: SavingsClass | undefined, grossCents: number): { credited_cents: number; fee_cents: number } {
   if (!Number.isInteger(grossCents) || grossCents <= 0) throw Object.assign(new Error('gross_cents must be a positive integer of cents.'), { code: 'VALIDATION_ERROR' });
   if (kind === 'protected') return { credited_cents: grossCents, fee_cents: 0 };
   switch (savingsClass) {
     case 'A': return { credited_cents: grossCents, fee_cents: Math.round(grossCents * 0.15) };
-    case 'B': { const credited = Math.round(grossCents * 0.5); return { credited_cents: credited, fee_cents: Math.round(credited * 0.075) }; }
+    case 'B': { const credited = Math.round(grossCents * 0.5); return { credited_cents: credited, fee_cents: Math.round(credited * 0.15) }; }
     case 'C': case 'D': return { credited_cents: 0, fee_cents: 0 };
     default: throw Object.assign(new Error('savings_class must be A, B, C or D for a saving.'), { code: 'VALIDATION_ERROR' });
   }

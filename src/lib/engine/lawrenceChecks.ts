@@ -96,6 +96,8 @@ export const SAMPLE_STATEMENTS: Stmt[] = [
 
 // ---- Savings classes ----
 export type Cls = 'A' | 'B' | 'C' | 'D';
+// Step 8 (D7): fee on gross under the one model — 15% of creditable (A credited
+// 100%, B 50%). The rows below carry the FEE; creditable value is amount x class credit.
 export const RATE: Record<Cls, number> = { A: 0.15, B: 0.075, C: 0, D: 0 };
 export type Cand = { id: string; label: string; amount: number; stage: 'before_payout' | 'after_payment' | 'flagged' | 'advisory'; proof: boolean; reconciled: boolean; claim_ref: string };
 export function classify(c: Cand): { cls: Cls; why: string } {
@@ -105,10 +107,10 @@ export function classify(c: Cand): { cls: Cls; why: string } {
   return { cls: 'C', why: 'Flagged but not proven or not reconciled yet. It earns nothing until it is.' };
 }
 export function classTotals(cands: Cand[]) {
-  const seen = new Set<string>(); const rows = cands.map((c) => { const dup = seen.has(c.claim_ref); seen.add(c.claim_ref); const k = classify(c); return { ...c, ...k, duplicate_of_earlier_row: dup, creditable: dup ? 0 : c.amount * RATE[k.cls] }; });
+  const seen = new Set<string>(); const rows = cands.map((c) => { const dup = seen.has(c.claim_ref); seen.add(c.claim_ref); const k = classify(c); return { ...c, ...k, duplicate_of_earlier_row: dup, fee: dup ? 0 : c.amount * RATE[k.cls] }; });
   const by = (cl: Cls) => rows.filter((r) => r.cls === cl && !r.duplicate_of_earlier_row);
   const sum = (a: { amount: number }[]) => a.reduce((x, r) => x + r.amount, 0);
-  return { rows, exposure: sum(rows.filter((r) => !r.duplicate_of_earlier_row)), class_a: sum(by('A')), class_b: sum(by('B')), class_c: sum(by('C')), class_d: sum(by('D')), creditable: rows.reduce((x, r) => x + r.creditable, 0) };
+  return { rows, exposure: sum(rows.filter((r) => !r.duplicate_of_earlier_row)), class_a: sum(by('A')), class_b: sum(by('B')), class_c: sum(by('C')), class_d: sum(by('D')), fee: rows.reduce((x, r) => x + r.fee, 0) };
 }
 export const SAMPLE_CANDS: Cand[] = [
   { id: 'S1', label: 'Duplicate funeral claim stopped', amount: 85000, stage: 'before_payout', proof: true, reconciled: false, claim_ref: 'CLM-2026-00887' },
@@ -137,5 +139,5 @@ export function reverse(l: Ledger, id: string, by: string, reason: string, month
   const rid = `${id}-REV`; if (l.entries.some((x) => x.id === rid)) throw new Error('ALREADY_REVERSED');
   return log({ ...l, entries: [...l.entries.map((x) => (x.id === id ? { ...x, status: 'reversed' as const } : x)), { id: rid, month, label: `Reversal of ${id}`, cls: e.cls, amount: e.amount, status: 'approved', approver: by, reverses: id, reason }] }, 'reverse', id);
 }
-export const creditable = (l: Ledger, month?: string) => l.entries.filter((e) => (!month || e.month === month)).reduce((s, e) => s + (e.reverses ? 0 : e.status === 'approved' ? e.amount * RATE[e.cls] : 0), 0);
-export function freeze(l: Ledger, month: string, by: string): Ledger { guard(l, month); if (l.entries.some((e) => e.month === month && (e.status === 'draft' || e.status === 'pending'))) throw new Error('OPEN_ENTRIES'); return log({ ...l, frozen: { ...l.frozen, [month]: { by, total: creditable(l, month) } } }, `freeze ${month}`); }
+export const fee = (l: Ledger, month?: string) => l.entries.filter((e) => (!month || e.month === month)).reduce((s, e) => s + (e.reverses ? 0 : e.status === 'approved' ? e.amount * RATE[e.cls] : 0), 0);
+export function freeze(l: Ledger, month: string, by: string): Ledger { guard(l, month); if (l.entries.some((e) => e.month === month && (e.status === 'draft' || e.status === 'pending'))) throw new Error('OPEN_ENTRIES'); return log({ ...l, frozen: { ...l.frozen, [month]: { by, total: fee(l, month) } } }, `freeze ${month}`); }
