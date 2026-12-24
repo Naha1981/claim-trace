@@ -1,15 +1,7 @@
-import { InfoNote } from './Note';
-import {GovernanceReadiness} from './GovernanceReadiness';
-import {AgentText} from './AgentText';
 import React from 'react';
-import { Lock, Search, ShieldCheck, ExternalLink } from 'lucide-react';
-import type {
-  AuditLogRecord,
-  RoleId,
-} from '../lib/engine/types';
-import { RULE_CATALOGUE_V1 } from '../lib/engine/rules';
-import { apiFetch } from '../utils/format';
-import { safeErrorText } from '../lib/friendlyError';
+import { Lock, ShieldCheck } from 'lucide-react';
+import { GovernanceReadiness } from './GovernanceReadiness';
+import type { AuditLogRecord, RoleId } from '../lib/engine/types';
 
 interface GuardrailItem {
   id: string;
@@ -26,87 +18,60 @@ interface ComplianceAuditViewProps {
   onRefresh: () => Promise<void>;
 }
 
-export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({
-  guardrails,
-  auditLog,
-  activeRole,
-  onRefresh,
-}) => {
-  const [searchQuery, setSearchQuery] = React.useState(
-    'FSCA Policyholder Protection Rules 2A.8 funeral claim 2 business days Basdeo',
-  );
-  const [searchResult, setSearchResult] = React.useState<{
-    text: string;
-    sources: Array<{ uri: string; title: string }>;
-  } | null>(null);
-  const [searchError, setSearchError] = React.useState<string | null>(null);
-  const [searching, setSearching] = React.useState(false);
+// Step 12 (P-Audit): one calm page — readiness card, then a single collapsible
+// "Platform safeguards & rules" card holding the locked cross-insurer note and the
+// plain-English rule checks. The former regulatory-research panel (and its inner
+// scrolling rule catalogue) is removed completely. Props stay for App wiring; the
+// audit table itself lives in the v2 lead above ("Full tools" is this page).
+export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({ guardrails }) => (
+  <div className="space-y-6">
+    <div className="border-b border-slate-800 pb-4">
+      <h2 className="font-display text-2xl font-bold text-white tracking-tight">
+        Controls, connectors and review history
+      </h2>
+      <p className="text-sm text-slate-400 mt-1.5">
+        Recorded sample controls and action receipts. Legal references guide review; this is not compliance certification.
+      </p>
+    </div>
 
-  async function handleRegulatorySearch(e: React.FormEvent) {
-    e.preventDefault();
-    setSearching(true);
-    setSearchError(null);
-    try {
-      const res = await apiFetch<{
-        text: string;
-        sources: Array<{ uri: string; title: string }>;
-      }>('/api/ai/regulatory-search', activeRole, {
-        method: 'POST',
-        body: JSON.stringify({ query: searchQuery }),
-      });
-      setSearchResult({ text: res.text, sources: res.sources ?? [] });
-      await onRefresh();
-    } catch (err) {
-      setSearchError(
-        safeErrorText(err, 'Regulatory search failed'),
-      );
-    } finally {
-      setSearching(false);
-    }
-  }
+    <GovernanceReadiness />
 
-  return (
-    <div className="space-y-6">
-      <div className="border-b border-slate-800 pb-4">
-        <h2 className="font-display text-2xl font-bold text-white tracking-tight">
-          Controls, connectors and review history
-        </h2>
-        <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
-          Recorded sample controls and action receipts. Legal references guide review; this is not compliance certification.
-        </p></InfoNote>
-      </div>
-
-      <GovernanceReadiness/>
-      {/* Phase 3 Cross-Insurer PSI Locked Gate */}
-      <div className="p-4 rounded-md bg-slate-900/90 border border-amber-600/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <Lock className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-          <div>
-            <div className="text-sm font-semibold text-white">
-              Cross-insurer matching - locked
-            </div>
-            <p className="text-xs text-slate-300 mt-0.5">
-              Off. No matching between insurers is possible here.
-            </p>
-            <details className="text-xs text-slate-400 mt-1">
-              <summary className="cursor-pointer hover:text-slate-200">Details</summary>
-              <p className="mt-1">Phase 3 Cross-Insurer Private Set Intersection (PSI). No cross-insurer matching or tenant joins are enabled. Owner unassigned. Activation needs case-specific legal review, required authorisations, agreements and security testing. No authority is recorded.</p>
-            </details>
-          </div>
-        </div>
-        <span className="px-3 py-1 rounded border border-amber-500/40 bg-amber-950/40 text-amber-300 font-mono text-xs font-semibold whitespace-nowrap shrink-0">
-          LOCKED · NOT AUTHORISED
+    <details className="rounded-md bg-[#131C31] border border-slate-800 overflow-hidden">
+      <summary className="cursor-pointer p-4 flex items-center justify-between gap-3 list-none [&::-webkit-details-marker]:hidden">
+        <span className="inline-flex items-center gap-2">
+          <ShieldCheck className="w-5 h-5 text-emerald-400" />
+          <span className="font-display text-base font-semibold text-white">Platform safeguards &amp; rules</span>
         </span>
+        <span className="text-xs text-slate-400 shrink-0">Sample rules · open a row for detail</span>
+      </summary>
+
+      <div className="px-4 pb-2">
+        <div className="rounded-md bg-slate-900/90 border border-amber-600/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <Lock className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <div className="text-sm font-semibold text-white">
+                Cross-insurer matching is locked
+              </div>
+              <p className="text-xs text-slate-300 mt-0.5">
+                Off. No matching between insurers is possible here, and records from different insurers are never joined together.
+              </p>
+              <details className="text-xs text-slate-400 mt-1">
+                <summary className="cursor-pointer hover:text-slate-200">Why it stays off</summary>
+                <p className="mt-1">Matching records between insurers would need written authorisation, a data-sharing agreement, legal review and security testing first. None of that is in place, and no authority is recorded.</p>
+              </details>
+            </div>
+          </div>
+          <span className="px-3 py-1 rounded border border-amber-500/40 bg-amber-950/40 text-amber-300 font-mono text-xs font-semibold whitespace-nowrap shrink-0">
+            LOCKED · NOT AUTHORISED
+          </span>
+        </div>
       </div>
 
-      {/* Statutory Guardrail Register */}
-      <section className="rounded-md bg-[#131C31] border border-slate-800 overflow-hidden">
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-          <h2 className="font-display text-base font-semibold text-white">
-            Rule checks ({guardrails.length})
-          </h2>
-          <span className="inline-flex items-center gap-1.5 text-xs text-slate-400"><ShieldCheck className="w-4 h-4 text-emerald-400" />Sample rules · open a row for detail</span>
-        </div>
+      <h3 className="px-4 pt-2 pb-1 text-sm font-semibold text-white">Rule checks ({guardrails.length})</h3>
+      {guardrails.length === 0 ? (
+        <p className="px-4 pb-4 text-sm text-slate-400">No rule checks recorded.</p>
+      ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-px bg-slate-800">
           {guardrails.map((g) => (
             <details key={g.id} className="group p-3 bg-[#131C31]">
@@ -114,97 +79,11 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({
                 <span className="text-sm font-semibold text-white min-w-0">{g.title}</span>
                 <span className="text-xs text-slate-400 shrink-0 tabular-nums">{g.id} · {g.statute}</span>
               </summary>
-              <p className="text-xs text-slate-400 leading-relaxed">{g.id==='CG-03'?'Stored content and links can be checked with SHA-256. Current sample file storage is not an independently immutable evidence system.':g.id==='CG-10'?'Separate sample browser workspaces with a named reviewer workspace. Production company identity, tenant RLS and account provisioning are not established by this sample.':g.detail}</p>
+              <p className="text-xs text-slate-400 leading-relaxed">{g.detail}</p>
             </details>
           ))}
         </div>
-      </section>
-
-      {/* Regulatory search */}
-      <div className="grid grid-cols-1 gap-6">
-        {/* Regulatory Search Grounding Assistant */}
-        <section className="rounded-md bg-[#131C31] border border-slate-800 p-5 space-y-3">
-          <div className="border-b border-slate-800 pb-2.5">
-            <h2 className="font-display text-base font-semibold text-white">
-              SA Insurance Regulatory Research (Free Provider Chain)
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Selects an official topic and optional section number from your query. Only that topic, section and official text go to free models, not your query. Sample research only; do not enter personal or claim data. Published versions may omit later amendments.
-            </p>
-          </div>
-          <form onSubmit={handleRegulatorySearch} className="flex min-w-0 gap-2">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="South African regulatory search query"
-              className="min-w-0 w-full flex-1 bg-slate-900 border border-slate-700 rounded px-3 py-2 text-xs text-white"
-            />
-            <button
-              type="submit"
-              disabled={searching}
-              className="px-3.5 py-2 text-xs font-semibold rounded bg-emerald-600 hover:bg-emerald-500 text-white inline-flex items-center gap-1.5 whitespace-nowrap"
-            >
-              <Search className="w-3.5 h-3.5" />
-              {searching ? 'Searching...' : 'Search'}
-            </button>
-          </form>
-
-          {searchError && (
-            <div className="p-3 rounded bg-amber-950/40 border border-amber-700/60 text-xs text-amber-200">
-              {searchError}
-            </div>
-          )}
-
-          {searchResult && (
-            <div className="p-3 rounded bg-slate-950 border border-slate-800 text-xs text-slate-200 space-y-2 max-h-60 overflow-y-auto">
-              <div className="whitespace-pre-wrap leading-relaxed">
-                <AgentText text={searchResult.text}/>
-              </div>
-              {searchResult.sources.length > 0 && (
-                <div className="pt-2 border-t border-slate-800 space-y-1">
-                  <div className="text-[13px] font-semibold text-slate-400">
-                    Grounded Sources
-                  </div>
-                  {searchResult.sources.map((s) => (
-                    <a
-                      key={s.uri}
-                      href={s.uri}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center gap-1 text-[13px] text-emerald-400 hover:underline break-words min-w-0"
-                    >
-                      <ExternalLink className="w-3 h-3 shrink-0" />
-                      {s.title || s.uri}
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="pt-2">
-            <div className="text-xs font-semibold text-slate-300 mb-2">
-              Rule catalogue v1.0.0
-            </div>
-            <div tabIndex={0} role="region" aria-label="Rule catalogue" className="space-y-1.5 max-h-40 overflow-y-auto">
-              {RULE_CATALOGUE_V1.map((r) => (
-                <div
-                  key={r.rule_id}
-                  className="text-[13px] text-slate-400 flex justify-between gap-2 border-b border-slate-800/60 pb-1"
-                >
-                  <span className="font-mono text-slate-200">{r.rule_id}</span>
-                  <span className="flex-1 break-words min-w-0">{r.title}</span>
-                  <span className="font-mono text-slate-500 shrink-0">
-                    {r.statute_ref}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      </div>
-
-    </div>
-  );
-};
+      )}
+    </details>
+  </div>
+);

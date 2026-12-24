@@ -137,6 +137,9 @@ export function previewAuditExamples(): AuditLogRecord[] {
   return [
     // Step 2 (F57): no pre-seeded disposition. The walkthrough records real decisions live; a
     // fictional "red disposition" on SYN-CLM-002 contradicted the claim's still-open review.
+    // Step 12: SYN-AUD-001 is a neutral sign-in so the Demo Preview shows six examples (one per
+    // kind of action the KPI cards count) without pre-deciding any claim.
+    row(1, '2026-12-21T08:05:00.000Z', 'Fictional · S. Khumalo', 'insurer_admin', 'auth.sign_in', 'Demo workspace', { what: 'Signed in to the fictional workspace' }),
     row(2, '2026-12-21T09:20:00.000Z', 'Fictional · T. Mokoena', 'head_of_forensics', 'ui.download_pdf', 'SYN-CLM-002', { what: 'PDF dossier' }),
     row(3, '2026-12-21T10:05:00.000Z', 'Fictional · L. Naidoo', 'investigator', 'routing.manual_verification', 'SYN-CLM-001', { check: 'Bank account holder (AVS)', reference: 'SYN-MV-0007' }),
     row(4, '2026-12-21T10:40:00.000Z', 'Fictional · L. Naidoo', 'investigator', 'evidence.upload', 'SYN-CLM-001', { document: 'BI/DHA-1663 Notification of death' }),

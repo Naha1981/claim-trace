@@ -207,6 +207,38 @@ export function auditWords(action: string): string {
   return t ? t[0]!.toUpperCase() + t.slice(1) : 'Action';
 }
 
+// Step 12 (P-Audit, F25/F26/F45/F73): the four clickable KPI cards on Audit controls.
+// Counts are always taken from the same row set the table can show (meaningful actions,
+// page views only when the toggle is on), so a card's number matches its filtered table.
+export type AuditFilter = 'all' | 'decision' | 'export' | 'role';
+
+export function auditIsRoleChange(action: string): boolean {
+  return /role/.test(action.toLowerCase());
+}
+
+export function auditFilterRows(rows: readonly AuditLogRecord[], filter: AuditFilter): AuditLogRecord[] {
+  if (filter === 'decision') return rows.filter((r) => auditFamily(r.action) === 'decision');
+  if (filter === 'export') return rows.filter((r) => auditFamily(r.action) === 'export');
+  if (filter === 'role') return rows.filter((r) => auditIsRoleChange(r.action));
+  return [...rows];
+}
+
+export interface AuditKpiCounts {
+  total: number;
+  decisions: number;
+  exports: number;
+  roleChanges: number;
+}
+
+export function auditKpiCounts(baseRows: readonly AuditLogRecord[]): AuditKpiCounts {
+  return {
+    total: baseRows.length,
+    decisions: auditFilterRows(baseRows, 'decision').length,
+    exports: auditFilterRows(baseRows, 'export').length,
+    roleChanges: auditFilterRows(baseRows, 'role').length,
+  };
+}
+
 // ---------------------------------------------------------------- AI workforce
 export interface AiModel { runs: number; proposals: number; waiting: number; approved: number; refused: number; lint_blocked: number; agents: number; last_run_at: string | null }
 

@@ -4,7 +4,7 @@ import type {
 } from '../../lib/engine/types';
 import { HonestStatus } from './Status';
 import { V2Link } from './bits';
-import { aiModel, attributionModel, auditActionRows, auditModel, auditWords, CLASS_LABEL, consentModel, isWorkspacePageView, PILOT_FEE_LABEL, PILOT_FEE_RATE, recoveriesModel, recoveryRouteLanguage, savingsModel, whenZa, zar, type AttributionClass } from './sectionModel';
+import { aiModel, attributionModel, auditActionRows, auditFilterRows, auditKpiCounts, auditWords, CLASS_LABEL, consentModel, isWorkspacePageView, PILOT_FEE_LABEL, PILOT_FEE_RATE, recoveriesModel, recoveryRouteLanguage, savingsModel, whenZa, zar, type AuditFilter, type AttributionClass } from './sectionModel';
 import { previewAuditExamples, SYNTHETIC_WATERMARK, useDemoPreview } from '../../lib/demoPreview';
 import { auditUi, downloadText } from './api';
 
@@ -257,77 +257,79 @@ export function ConsentLead({ policies, demo }: { policies: ConsentPolicyInput[]
 }
 
 // ---------------------------------------------------------------- Audit controls
+// Step 12 (P-Audit, F25/F26/F45/F73): ONE KPI row whose cards filter the SINGLE audit table.
+// Counts come from the same rows the table can show. In the Demo Preview the table shows the
+// six fictional examples instead of the workspace log — they are never written into a real
+// signed-in insurer workspace, and there is no second examples table.
+const AUDIT_FILTER_LABEL: Record<AuditFilter, string> = {
+  all: 'Actions logged', decision: 'Decisions', export: 'Exports & prints', role: 'Role changes',
+};
+
+/** Zero-width break opportunities after "/" so route paths wrap at slashes, never mid-word. */
+const slashSafe = (value: string) => value.replace(/\//g, '/\u200B');
+
 export function AuditLead({ log }: { log: AuditLogRecord[] }) {
-  const [now] = React.useState(() => Date.now());
-  const m = React.useMemo(() => auditModel(log, now), [log, now]);
+  const [filter, setFilter] = React.useState<AuditFilter>('all');
   const [includePageViews, setIncludePageViews] = React.useState(false);
   const [query, setQuery] = React.useState('');
-  const rows = React.useMemo(() => auditActionRows(log, includePageViews, query), [log, includePageViews, query]);
-  const pageViewCount = React.useMemo(() => log.filter((row) => isWorkspacePageView(row.action)).length, [log]);
   const preview = useDemoPreview();
-  const examples = React.useMemo(() => (preview ? previewAuditExamples() : []), [preview]);
+  const source = React.useMemo(() => (preview ? previewAuditExamples() : log), [preview, log]);
+  const baseRows = React.useMemo(() => auditActionRows(source, includePageViews, ''), [source, includePageViews]);
+  const counts = React.useMemo(() => auditKpiCounts(baseRows), [baseRows]);
+  const rows = React.useMemo(
+    () => auditFilterRows(auditActionRows(source, includePageViews, query), filter),
+    [source, includePageViews, query, filter],
+  );
+  const pageViewCount = React.useMemo(() => source.filter((row) => isWorkspacePageView(row.action)).length, [source]);
+  const shown = rows.slice(0, 25);
+  const emptyText = filter === 'all'
+    ? 'No matching audit actions. Try another search or include workspace page views.'
+    : `No ${AUDIT_FILTER_LABEL[filter].toLowerCase()} recorded yet. Choose \u201CTotal actions logged\u201D to see every action.`;
   return (
     <div className="v2-page v2-section" data-testid="v2-audit">
       <Head eyebrow="Audit controls" title="Audit controls" sub="Who did what, and when, in this organisation. Every decision, manual verification, export and print is recorded under the person's own name and role. Records cannot be edited here." />
       <div className="v2-kpis">
-        <Kpi testid="v2-aud-total" label="Audit records" value={m.total} />
-        <Kpi testid="v2-aud-24h" label="In the last 24 hours" value={m.last_24h} tone="info" />
-        <Kpi testid="v2-aud-actors" label="People and services" value={m.actors} />
-        <Kpi testid="v2-aud-range" label="Most recent" value={<span className="v2-kpi-date">{whenZa(m.last_at)}</span>} note={m.first_at ? `First record ${whenZa(m.first_at)}` : undefined} />
+        <Kpi testid="v2-aud-total" label="Total actions logged" value={counts.total} onClick={() => setFilter('all')} pressed={filter === 'all'} />
+        <Kpi testid="v2-aud-decisions" label="Decisions" value={counts.decisions} tone="info" onClick={() => setFilter('decision')} pressed={filter === 'decision'} />
+        <Kpi testid="v2-aud-exports" label="Exports & prints" value={counts.exports} onClick={() => setFilter('export')} pressed={filter === 'export'} />
+        <Kpi testid="v2-aud-roles" label="Role changes" value={counts.roleChanges} onClick={() => setFilter('role')} pressed={filter === 'role'} />
       </div>
-      <div className="v2-section-grid">
-        <section className="v2-card v2-pad" aria-labelledby="v2-aud-latest-h">
-          <div className="v2-audit-tools">
-            <h2 id="v2-aud-latest-h">Meaningful actions ({rows.length})</h2>
-            <input className="v2-input" type="search" aria-label="Search audit actions" placeholder="Search actions, people or claims" value={query} onChange={(event) => setQuery(event.target.value)} />
-            <label><input type="checkbox" checked={includePageViews} onChange={(event) => setIncludePageViews(event.target.checked)} /> Include workspace page views ({pageViewCount})</label>
-          </div>
-          {rows.length === 0 ? <p className="v2-muted" data-testid="v2-aud-empty">No matching audit actions. Try another search or include workspace page views.</p> : (
+      <section className="v2-card v2-pad" aria-labelledby="v2-aud-latest-h">
+        <div className="v2-audit-tools">
+          <h2 id="v2-aud-latest-h">{AUDIT_FILTER_LABEL[filter]} ({rows.length})</h2>
+          <input className="v2-input" type="search" aria-label="Search audit actions" placeholder="Search actions, people or claims" value={query} onChange={(event) => setQuery(event.target.value)} />
+          {!preview && <label><input type="checkbox" checked={includePageViews} onChange={(event) => setIncludePageViews(event.target.checked)} /> Include workspace page views ({pageViewCount})</label>}
+        </div>
+        {preview && (
+          <>
+            <p className="v2-watermark" role="note">{SYNTHETIC_WATERMARK}</p>
+            <p className="v2-muted v2-small">Demo Preview: six fictional examples show what the record looks like once your team works in its own workspace. They are marked Fictional, are not stored, and never appear in a signed-in insurer workspace.</p>
+          </>
+        )}
+        {rows.length === 0 ? (
+          <p className="v2-muted" data-testid="v2-aud-empty">{emptyText}</p>
+        ) : (
+          <>
             <div className="v2-table-wrap">
               <table className="v2-table">
                 <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Role</th><th scope="col">What</th><th scope="col">On</th></tr></thead>
                 <tbody>
-                  {rows.slice(0, 25).map((r) => (
+                  {shown.map((r) => (
                     <tr key={r.audit_id}>
                       <td>{whenZa(r.created_at)}</td>
                       <td className="whitespace-nowrap">{r.actor_id || 'Unknown'}</td>
                       <td>{String(r.actor_role || 'Unknown').replace(/_/g, ' ')}</td>
-                      <td>{auditWords(r.action)}</td>
-                      <td className="whitespace-nowrap">{r.object_id || '—'}</td>
+                      <td>{auditWords(r.action)}{preview && <span className="v2-tag">Fictional</span>}</td>
+                      <td>{slashSafe(r.object_id || '—')}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          )}
-        </section>
-        <aside className="v2-card v2-pad v2-side-facts" aria-label="Records by type">
-          <h2>Records by type</h2>
-          <ul className="v2-facts">
-            {m.families.map((f) => <li key={f.family}><span>{f.label}</span><strong>{f.count}</strong></li>)}
-          </ul>
-        </aside>
-      </div>
-      {preview && (
-        <section className="v2-card v2-pad" aria-labelledby="v2-aud-examples-h" data-testid="v2-aud-examples">
-          <p className="v2-watermark">{SYNTHETIC_WATERMARK}</p>
-          <h2 id="v2-aud-examples-h">Fictional examples (Demo Preview only)</h2>
-          <p className="v2-muted v2-small">What the record looks like once your team works in its own workspace: decisions, prints, manual verifications, uploads, exports and role changes. These lines are made up, are not stored and are not counted above.</p>
-          <div className="v2-table-wrap">
-            <table className="v2-table">
-              <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Role</th><th scope="col">What</th><th scope="col">On</th></tr></thead>
-              <tbody>
-                {examples.map((r) => (
-                  <tr key={r.audit_id}>
-                    <td>{whenZa(r.created_at)}</td><td className="whitespace-nowrap">{r.actor_id}</td><td>{String(r.actor_role).replace(/_/g, ' ')}</td>
-                    <td>{auditWords(r.action)}<span className="v2-tag">Fictional</span></td><td className="whitespace-nowrap">{r.object_id}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+            {rows.length > shown.length && <p className="v2-muted v2-small" data-testid="v2-aud-showing">Showing {shown.length} of {rows.length} actions — search or pick a card to narrow the list.</p>}
+          </>
+        )}
+      </section>
     </div>
   );
 }
