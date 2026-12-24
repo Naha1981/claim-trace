@@ -711,3 +711,21 @@ html[data-theme='dark'] .v2 .v2-watermark { color: #cfe0ff; background: #0d1a30;
   .v2-cert { border: 0; padding: 0; max-width: none; }
   .v2-cert-bar { display: none !important; }
 }
+
+/* Step 9: Reports — clean landing grid, then ONE dedicated full-width printable view per card.
+   While a report view is open, ReportsView puts ct-report-printing on <html>; print then emits
+   ONLY that view at A4 portrait: no sidebar/top bar, no card grid, no dead buttons, tables fit
+   the page instead of keeping their on-screen minimum widths (no clipped columns), and every
+   slide's text is plain page text, so nothing hides behind an "i" that print cannot show. */
+.ct-report-view { max-width: 1100px; }
+@media print {
+  @page { size: A4 portrait; margin: 14mm 12mm 16mm; }
+  html.ct-report-printing body * { visibility: hidden; }
+  html.ct-report-printing .ct-report-view, html.ct-report-printing .ct-report-view * { visibility: visible; }
+  html.ct-report-printing .ct-report-view { position: absolute; left: 0; top: 0; width: 100%; max-width: none; border: 0; padding: 0; }
+  .ct-report-view, .ct-report-view * { color: #0b1220 !important; background: transparent !important; border-color: #9aa5b1 !important; }
+  .ct-report-view .ct-no-print, .ct-report-view .ct-report-actions, .ct-report-view .ct-report-back { display: none !important; }
+  .ct-report-view table { min-width: 0 !important; width: 100% !important; }
+  .ct-report-view .overflow-x-auto { overflow: visible !important; }
+  .ct-report-slide { break-inside: avoid; }
+}
