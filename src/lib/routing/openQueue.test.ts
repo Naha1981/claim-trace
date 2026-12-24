@@ -58,7 +58,7 @@ test('the queue carries the claim row for the surfaces that show its light and a
 
 // Step 2 (F10): every event time renders in ONE time zone — Africa/Johannesburg (SAST) — with
 // date and time together and the zone LABELLED "SAST", whatever the viewer's browser zone says.
-import { formatEventWhen } from '../../utils/format';
+import { formatEventWhen, timeRemainingLabel } from '../../utils/format';
 
 test('event times are the moment they happened, always in SAST and labelled SAST, never the browser zone', () => {
   // 2026-12-21T09:12:00Z = 11:12 in Johannesburg (UTC+2, no DST).
@@ -74,4 +74,27 @@ test('event times are the moment they happened, always in SAST and labelled SAST
   assert.equal(formatEventWhen(''), 'Never');
   // Date objects work too.
   assert.equal(formatEventWhen(new Date('2026-12-21T09:12:00.000Z')), '21 Dec 2026, 11:12 SAST');
+});
+
+// Step 4: the deadline badge shows the ACTUAL remaining time; "Overdue" only after it passes.
+test('time remaining is exact, and overdue starts only once the deadline has passed', () => {
+  const deadline = '2026-12-21T09:12:00.000Z';
+  // 28 hours before → days and hours.
+  assert.equal(timeRemainingLabel(deadline, '2026-12-20T05:12:00.000Z'), 'Due in 1d 4h');
+  // 5h 12m before → hours and minutes.
+  assert.equal(timeRemainingLabel(deadline, '2026-12-21T04:00:00.000Z'), 'Due in 5h 12m');
+  // 30 seconds before → due now-ish, NOT overdue.
+  assert.equal(timeRemainingLabel(deadline, '2026-12-21T09:11:30.000Z'), 'Due in <1m');
+  // Exactly at the deadline → still due, not overdue.
+  assert.equal(timeRemainingLabel(deadline, deadline), 'Due in <1m');
+  // One minute past → overdue begins.
+  assert.equal(timeRemainingLabel(deadline, '2026-12-21T09:13:00.000Z'), 'Overdue by 1m');
+  // 2d 3h past.
+  assert.equal(timeRemainingLabel(deadline, '2026-12-23T12:12:00.000Z'), 'Overdue by 2d 3h');
+  // Epoch numbers and Date objects work too.
+  assert.equal(timeRemainingLabel(Date.parse(deadline), new Date('2026-12-20T05:12:00.000Z')), 'Due in 1d 4h');
+  // Missing/unreadable deadline is said plainly, never invented.
+  assert.equal(timeRemainingLabel(null, deadline), 'No deadline on record');
+  assert.equal(timeRemainingLabel('not-a-date', deadline), 'No deadline on record');
+  assert.equal(timeRemainingLabel(undefined, deadline), 'No deadline on record');
 });

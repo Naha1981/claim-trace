@@ -38,6 +38,26 @@ export function formatEventWhen(value: string | Date | null | undefined): string
   return `${body} SAST`;
 }
 
+/**
+ * The actual time remaining until a deadline (Step 4): "Due in 1d 4h", "Due in 5h 12m", or —
+ * only once the moment has actually passed — "Overdue by 2d 3h". A deadline reached exactly
+ * now is due, not overdue. The absolute deadline itself is shown with `formatEventWhen`
+ * (SAST-labelled); this is the elapsed remainder, so it carries no zone of its own.
+ */
+export function timeRemainingLabel(deadline: string | number | Date | null | undefined, now: string | number | Date): string {
+  const end = deadline instanceof Date ? deadline.getTime() : typeof deadline === 'number' ? deadline : deadline ? Date.parse(deadline) : NaN;
+  const start = now instanceof Date ? now.getTime() : typeof now === 'number' ? now : Date.parse(now);
+  if (!Number.isFinite(end)) return 'No deadline on record';
+  if (!Number.isFinite(start)) return 'Time remaining not worked out';
+  const diff = end - start;
+  const abs = Math.abs(diff);
+  const days = Math.floor(abs / 86_400_000);
+  const hours = Math.floor((abs % 86_400_000) / 3_600_000);
+  const mins = Math.floor((abs % 3_600_000) / 60_000);
+  const span = days > 0 ? `${days}d ${hours}h` : hours > 0 ? `${hours}h ${mins}m` : mins > 0 ? `${mins}m` : '<1m';
+  return diff < 0 ? `Overdue by ${span}` : `Due in ${span}`;
+}
+
 export function formatDateTime(value: string | Date | null | undefined): string {
   const day = formatDate(value);
   if (!day) return '';

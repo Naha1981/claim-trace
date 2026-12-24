@@ -180,7 +180,7 @@ function RecordPayment({ claim, onDone }: { claim: RoutingRow; onDone: () => voi
 }
 
 /** Level 1: light and sentence. Level 2: reasons and evidence. Level 3: the investigation view. */
-export function RouteDetail({ claimRef, inCase = false }: { claimRef: string; /** Already inside the case workspace: no link back to it. */ inCase?: boolean }) {
+export function RouteDetail({ claimRef, inCase = false, hideReview = false }: { claimRef: string; /** Already inside the case workspace: no link back to it. */ inCase?: boolean; /** Evidence only: no review/payment action box inside (Step 4 — Needs Your OK owns the decision panel). */ hideReview?: boolean }) {
   const [d, setD] = React.useState<RoutingDetail | null>(null);
   const [error, setError] = React.useState('');
   const load = React.useCallback(() => { fetchRoutingDetail(claimRef).then((x) => { setD(x); setError(''); }, (e) => setError((e as Error).message)); }, [claimRef]);
@@ -198,8 +198,9 @@ export function RouteDetail({ claimRef, inCase = false }: { claimRef: string; /*
       <div className={`gl-verdict gl-${a.light} rt-verdict`} data-testid="route-verdict">
         <RouteBadge light={a.light} size="lg" />
         <span className="rt-sentence">{display.sentence}</span>
-        {a.completeness === 'not_fully_assessed' && a.light !== 'not_assessed' && <span className="gl-light gl-not_assessed gl-sm" data-testid="route-incomplete">NOT FULLY ASSESSED</span>}
       </div>
+      {/* Step 4: the incomplete-checks note sits below the banner as calm text, never a pill glued inside the verdict. */}
+      {a.completeness === 'not_fully_assessed' && a.light !== 'not_assessed' && <p className="ct-sub" data-testid="route-incomplete">NOT FULLY ASSESSED — some checks on this claim could not run.</p>}
       <p className="ct-sub rt-meta">
         Route: <b>{ROUTE_WORD[a.recommended_route as RecommendedRoute]}</b> · Payment: <b>{d.payment ? `paid ${formatEventWhen(d.payment.paid_at)}` : 'not recorded by the insurer'}</b> · Review: <b>{STATUS_WORD[d.claim.human_review_status]}</b> · Rules v{a.catalogue_version}
       </p>
@@ -226,8 +227,8 @@ export function RouteDetail({ claimRef, inCase = false }: { claimRef: string; /*
         {gaps.length > 0 && a.light === 'not_assessed' && <p className="ct-sub">Missing data is never shown as green and never made red automatically.</p>}
         <p className="ct-sub">Deterministic rules, catalogue {a.catalogue_id} v{a.catalogue_version}. Inputs fingerprint {a.inputs_sha256.slice(0, 12)}. No AI decides a route.</p>
       </details>
-      {open && <ReviewCard review={open} onDone={load} />}
-      {a.light === 'amber' && !d.payment && <RecordPayment claim={d.claim} onDone={load} />}
+      {open && !hideReview && <ReviewCard review={open} onDone={load} />}
+      {a.light === 'amber' && !d.payment && !hideReview && <RecordPayment claim={d.claim} onDone={load} />}
       {!inCase && <p><a className="ct-link-strong" href={`/case-workspace?claim=${encodeURIComponent(a.claim_ref)}`} data-testid="route-investigate">Open the investigation view</a></p>}
     </div>
   );
@@ -392,11 +393,14 @@ export function ClaimRouteVerdict({ claimRef, testId }: { claimRef: string; test
   const { byClaim, error, notForRole, absent, signInNeeded } = useClaimRouting();
   const row = byClaim.get(claimRef);
   return (
-    <div className={`gl-verdict gl-${row?.light ?? 'pending'}`} data-testid={testId} data-route-light={row?.light ?? 'pending'}>
-      {row ? <RiskLight light={row.light} size="lg" /> : <PendingLight error={error} notForRole={notForRole} absent={absent} signInNeeded={signInNeeded} />}
-      <span className="gl-verdict-why">{row ? `${ROUTE_DISPLAY[row.light].sentence} ${row.line}` : signInNeeded || error || notForRole || absent?.title || 'Loading the route from the server.'}</span>
-      {row?.also_check_data && <span className="gl-light gl-not_assessed gl-sm">NOT FULLY ASSESSED</span>}
-    </div>
+    <>
+      <div className={`gl-verdict gl-${row?.light ?? 'pending'}`} data-testid={testId} data-route-light={row?.light ?? 'pending'}>
+        {row ? <RiskLight light={row.light} size="lg" /> : <PendingLight error={error} notForRole={notForRole} absent={absent} signInNeeded={signInNeeded} />}
+        <span className="gl-verdict-why">{row ? `${ROUTE_DISPLAY[row.light].sentence} ${row.line}` : signInNeeded || error || notForRole || absent?.title || 'Loading the route from the server.'}</span>
+      </div>
+      {/* Step 4: below the banner as calm text, never a pill glued inside the verdict. */}
+      {row?.also_check_data && <p className="ct-sub">NOT FULLY ASSESSED — some checks on this claim could not run.</p>}
+    </>
   );
 }
 
