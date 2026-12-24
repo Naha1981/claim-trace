@@ -3,7 +3,6 @@ import { setRoutingDeskRole, useClaimRouting } from './lib/routing/useClaimRouti
 import { openReviewCount } from './lib/routing/openQueue';
 import {FirstRunChecklist} from './components/FirstRunChecklist';
 import {LandingIntro} from './components/LandingIntro';
-import {PublicLandingPage} from './components/PublicLandingPage';
 import { HomeView } from './components/HomeView';
 const AddressVerificationView = React.lazy(() => import('./components/AddressVerificationView').then(m => ({ default: m.AddressVerificationView })));
 import { storedAuth, saveAuth } from './lib/auth/clientAuth';
@@ -330,8 +329,13 @@ export default function App() {
   // On an insurer's own data, practice screens (built-in made-up data) are not part of the workspace.
   // A direct address gets the calm "not for your role" page, before any redirect or data load.
   if (!routeShown(dataMode, route)) return <LayoutShell activeRoute={'/'} highlight={false} onNavigate={navigate} activeRole={activeRole} onChangeRole={handleChangeRole} orgName="ClaimTrace" vaultValid={false} anomalyAlerts={[]} anomalyThresholdPct={75} onAcknowledgeAlert={async()=>{}} onOpenReadout={()=>{}}><PracticeNotForRole onHome={() => navigate('/')}/></LayoutShell>;
+  // Entry screen (restored): a signed-out visitor on / lands directly on the polished
+  // landing/auth screen — headline, trust chips, visitor entry and the sign-in /
+  // create-organisation form on one screen — behind the boot splash while its chunk
+  // loads. The two-box skeleton added in #126 (40c706d) is gone; /login behaviour and
+  // the sample gate are unchanged (see main.tsx and the v2 branch below).
   if (route === '/' && !storedAuth() && !lookingAround()) {
-    return <PublicLandingPage onOpenWorkedCase={() => navigate('/see-worked-case-example')} onOpenWorkspace={() => navigate('/login')} />;
+    return <React.Suspense fallback={<BootSplash attempt={0} />}><AuthScreenV2 onSignedIn={(s) => { saveAuth(s); navigate('/'); }} onVisitor={() => navigate('/')} /></React.Suspense>;
   }
   // UX v2: the new sign-in and import screens. Same server calls as the screens they replace.
   if (ui === 'v2' && route === '/login') return <React.Suspense fallback={<BootSplash attempt={0} />}><AuthScreenV2 onSignedIn={(s) => { saveAuth(s); navigate('/'); }} onVisitor={() => navigate('/')} /></React.Suspense>;

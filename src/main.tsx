@@ -41,7 +41,9 @@ const warmupTimer = window.setTimeout(() => warmup.abort(), 10_000);
 const warmupRequest = fetch('/api/workspace', { headers: authHeader(), signal: warmup.signal })
   .catch(() => undefined)
   .finally(() => window.clearTimeout(warmupTimer));
-if (!publicRoute || signedIn || sampleMode) await warmupRequest;
+// The boot splash (#124 behaviour, restored): hold the static splash while the host wakes,
+// bounded by the 10-second abort above, so first paint is never a half-loaded screen.
+await warmupRequest;
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
     {location.pathname.startsWith('/review')?<React.Suspense fallback={null}><WorkspaceNotice/><PublicReview module={location.pathname.split('/')[2]||'workforce'}/></React.Suspense>:<App/>}

@@ -17,6 +17,27 @@ test('Daily Triage keeps four server-derived action buckets and the existing rou
   assert.match(model, /metrics\.value_cents/);
 });
 
+test('signed-out home is the landing/auth screen behind the boot splash, never the two-box skeleton', () => {
+  const app = read('src/App.tsx');
+  const auth = read('src/components/v2/AuthScreen.tsx');
+  const main = read('src/main.tsx');
+  // / signed out renders the auth screen itself (splash while its chunk loads)...
+  assert.match(app, /route === '\/' && !storedAuth\(\) && !lookingAround\(\)/);
+  assert.match(app, /fallback=\{<BootSplash attempt=\{0\} \/>\}><AuthScreenV2/);
+  assert.doesNotMatch(app, /PublicLandingPage/);
+  // ...with the approved headline, trust copy and both entries on the one screen.
+  for (const copy of [
+    'Catch costly claims leakage without slowing 48-hour payouts.',
+    'POPIA-aligned tenant isolation',
+    'CIPC 2026/085731/07',
+    'SARS Good Standing (valid to 13 Dec 2027)',
+  ]) assert.ok(auth.includes(copy), `auth screen missing: ${copy}`);
+  assert.match(auth, /openSample\(\); onVisitor\(\)/, 'visitor entry uses the ct_sample=1 sample path');
+  // And the splash is held during the bounded host warm-up (the #124 behaviour).
+  assert.match(main, /await warmupRequest;/);
+  assert.doesNotMatch(main, /if \(!publicRoute[^)]*\) await warmupRequest/);
+});
+
 test('claims queue separates rule signals from verification completeness', () => {
   const queue = read('src/components/triage/ClaimsByLight.tsx');
   assert.match(queue, /counted_hard\.length/);
