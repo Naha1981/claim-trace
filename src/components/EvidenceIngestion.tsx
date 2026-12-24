@@ -1,6 +1,5 @@
 import { plainText } from '../lib/plainLabels';
 import React from 'react';
-import { InfoNote } from './Note';
 import {
   AlertTriangle,
   Camera,
@@ -479,9 +478,7 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
               Evidence Ingestion
             </h2>
           </div>
-          <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
-            Drop claim documents or capture evidence with the camera. Files are checked, personal details masked, and fingerprinted into the chain.
-          </p></InfoNote>
+          <p className="text-xs text-slate-400">Drop claim documents or capture evidence with the camera. Files are checked, personal details masked, and fingerprinted into the chain.</p>
         </div>
 
         <div
@@ -592,9 +589,9 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
       )}
 
       {/* Two-Column Ingestion Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left: Drop Zone or Camera Viewfinder */}
-        <div className="lg:col-span-6 space-y-3">
+      <div className="grid grid-cols-1 gap-5">
+        {/* Drop Zone or Camera Viewfinder, then the staged preview */}
+        <div className="space-y-3">
           {mode === 'drag_drop' ? (
             <div
               onDragEnter={(e) => {
@@ -641,9 +638,7 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
                     ? 'Release file to inspect & hash'
                     : 'Drop insurance document or claim record here'}
                 </p>
-                <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
-                  Supports death-notice scans, policy schedules, sheriff returns, CSV bordereaux, JSON claim records, and claim photos or clips (PDF, PNG, JPEG, WebP, MP4, CSV, JSON, TXT · max 5 MB).
-                </p></InfoNote>
+                <p className="text-xs text-slate-400">Death notices, policy schedules, claim records and photos or clips · PDF, PNG, JPEG, WebP, MP4, CSV, JSON or TXT · max 5 MB</p>
               </div>
 
               <div className="pt-1">
@@ -808,10 +803,10 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
           )}
         </div>
 
-        {/* Right: Classification & Seal Form */}
+        {/* Classification & Seal Form, below the drop zone */}
         <form
           onSubmit={handleSealIngestedDocument}
-          className="lg:col-span-6 rounded-md bg-[#0F172A] border border-slate-800 p-4 space-y-3 text-xs"
+          className="rounded-md bg-[#0F172A] border border-slate-800 p-4 space-y-3 text-xs"
         >
           <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
             <h3 className="font-display text-sm font-semibold text-white">
@@ -825,9 +820,7 @@ export const EvidenceIngestion: React.FC<EvidenceIngestionProps> = ({
               <p className="text-slate-300 font-medium">
                 No document or capture staged
               </p>
-              <InfoNote title="About this"><p className="mt-1.5 leading-relaxed">
-                Drop a claim record / PDF scan or capture a document photo on the left to inspect its SHA-256 fingerprint, redact SA PII, and seal it into the append-only vault.
-              </p></InfoNote>
+              <p className="text-xs text-slate-400">Drop a file or take a photo above to inspect its SHA-256 fingerprint, mask personal details, and seal it into the vault.</p>
             </div>
           ) : (
             <div className="space-y-3">
