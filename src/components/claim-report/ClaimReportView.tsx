@@ -7,6 +7,8 @@ import { ROUTE_DISPLAY } from '../../lib/engine/routing/display';
 import type { RouteLight } from '../../lib/engine/routing/types';
 import { SampleTag } from '../claims/SampleBookCard';
 import { FindingEvidencePanel } from '../evidence/FindingEvidencePanel';
+import { auditUi } from '../v2/api';
+import { storedAuth } from '../../lib/auth/clientAuth';
 
 /** Findings with a Supporting Evidence panel (server/findingEvidence.ts). */
 export const EVIDENCE_PANEL_RULES: readonly string[] = ['H-01'];
@@ -145,6 +147,16 @@ function ReportAnswers({ report: r }: { report: ClaimReport }) {
 }
 
 export function ClaimReportBody({ report: r, onBack, onOpenCase, onOpenEvidence }: { report: ClaimReport; onBack: () => void; /** Absent inside the case workspace itself. */ onOpenCase?: () => void; onOpenEvidence?: (ruleId: string) => void }) {
+  const [printNote, setPrintNote] = React.useState('');
+  // Step 6: printing (or saving as PDF) is audited first, the same server record the v2
+  // dossier writes. A signed-in person does not print if that record cannot be written;
+  // the signed-out sample preview has no person to record, so it simply prints.
+  const printReport = async () => {
+    setPrintNote('');
+    try { await auditUi('print', { claim_ref: r.claimRef }); }
+    catch { if (storedAuth() || !r.sample) { setPrintNote('The print could not be recorded in the audit trail, so it was not started. Try again.'); return; } }
+    window.print();
+  };
   const evidenceButton = (ruleId: string) => (onOpenEvidence && EVIDENCE_PANEL_RULES.includes(ruleId) ? (
     <button type="button" className="fe-evidence-btn" onClick={() => onOpenEvidence(ruleId)} data-testid={`open-evidence-${ruleId}`}>
       <FileSearch size={15} aria-hidden="true" />Open supporting evidence
@@ -158,9 +170,10 @@ export function ClaimReportBody({ report: r, onBack, onOpenCase, onOpenEvidence 
         <a className="cr-back" href="/" onClick={back}><ArrowLeft size={15} aria-hidden="true" />Back to Daily Triage</a>
         <div className="cr-tool-actions">
           {onOpenCase && <button type="button" className="cr-open-case" onClick={onOpenCase}>Open this case <ArrowRight size={15} aria-hidden="true" /></button>}
-          <button type="button" className="cr-print" onClick={() => window.print()}><Printer size={15} aria-hidden="true" />Print or save as PDF</button>
+          <button type="button" className="cr-print" onClick={() => void printReport()}><Printer size={15} aria-hidden="true" />Print or save as PDF</button>
         </div>
       </div>
+      {printNote && <p className="cr-bad cr-print-note" role="alert" data-testid="report-print-note">{printNote}</p>}
 
       {r.sample && (
         <p className="cr-sample" data-testid="report-sample-label"><SampleTag /></p>

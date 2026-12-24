@@ -38,6 +38,17 @@ test('signed-out home is the landing/auth screen behind the boot splash, never t
   assert.doesNotMatch(main, /if \(!publicRoute[^)]*\) await warmupRequest/);
 });
 
+test('case workspace and evidence report share one audited PDF/print path (Step 6)', () => {
+  const workspace = read('src/components/CaseWorkspaceView.tsx');
+  assert.match(workspace, /data-testid="case-evidence-report"/);
+  assert.match(workspace, /auditUi\('download_pdf', \{ claim_ref: claim\.claim_id \}\)/);
+  assert.match(workspace, /\/claim-report\?claim=/);
+  const report = read('src/components/claim-report/ClaimReportView.tsx');
+  assert.match(report, /auditUi\('print', \{ claim_ref: r\.claimRef \}\)/);
+  assert.match(report, /data-testid="report-print-note"/);
+  assert.doesNotMatch(report, /onClick=\{\(\) => window\.print\(\)\}/, 'no unaudited direct print remains');
+});
+
 test('claims queue separates rule signals from verification completeness', () => {
   const queue = read('src/components/triage/ClaimsByLight.tsx');
   assert.match(queue, /counted_hard\.length/);

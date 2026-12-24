@@ -84,8 +84,8 @@ export function setRoutingDeskRole(role: string): void {
 
 /** Signed-in roles the server lets read claim routing (server/claimRouting.ts VIEW). A test keeps this
  *  list equal to the server's permission table, so the two can never drift apart. */
-export const ROUTING_VIEW_ROLES: readonly string[] = ['assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive'];
-export const ROUTING_NOT_FOR_ROLE = 'Claim routes are shown to claims, investigation, finance, compliance, legal and executive roles. Administrators set up users and settings; to see routes, add yourself a second login with one of those roles in Settings.';
+export const ROUTING_VIEW_ROLES: readonly string[] = ['assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_forensics', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive'];
+export const ROUTING_NOT_FOR_ROLE = 'Claim routes are shown to claims, forensics, investigation, finance, compliance, legal and executive roles. Administrators set up users and settings; to see routes, add yourself a second login with one of those roles in Settings.';
 /** Extra grants that let a session read routes (server/rbacMatrix.ts EXTRA_ROLE_ACCESS). Only one exists:
  *  an organisation's creator holds the view-only routing_viewer. A test keeps this equal to the server. */
 export const ROUTING_VIEW_EXTRA_ROLES: readonly string[] = ['routing_viewer'];

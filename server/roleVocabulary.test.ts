@@ -10,7 +10,8 @@ const CAPS = Object.keys(RBAC_MATRIX) as Capability[];
 test('every role in the one list has a label and nothing outside the list is a role', () => {
   assert.deepEqual(Object.keys(ROLE_LABELS).sort(), [...SPEC_ROLES].sort());
   for (const r of SPEC_ROLES) assert.ok(isSpecRole(r));
-  for (const bad of ['admin', 'root', '', 'insurer_admin ', 'head_of_forensics', undefined, 7]) assert.equal(isSpecRole(bad), false, String(bad));
+  // Step 6 (F9/D3): head_of_forensics is a role in the one list now (it maps to itself below).
+  for (const bad of ['admin', 'root', '', 'insurer_admin ', undefined, 7]) assert.equal(isSpecRole(bad), false, String(bad));
 });
 
 test('every legacy sample role maps onto a role in the one list', () => {
