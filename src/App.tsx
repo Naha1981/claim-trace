@@ -50,7 +50,9 @@ const ReportsView = lazyNamed(() => import('./components/ReportsView'), 'Reports
 const ValueEvidencePage = lazyNamed(() => import('./components/ValueEvidencePage'), 'ValueEvidencePage');
 const RecoveryDeskView = lazyNamed(() => import('./components/RecoveryDeskView'), 'RecoveryDeskView');
 const EvidenceVaultView = lazyNamed(() => import('./components/EvidenceVaultView'), 'EvidenceVaultView');
-const ConsentDeskView = lazyNamed(() => import('./components/ConsentDeskView'), 'ConsentDeskView');
+// ConsentDeskView (the v1 consent tools) is hidden, not deleted: /consent renders the one
+// ConsentLead screen (SectionScreens) in every UI mode instead. Step 13 took its simulator,
+// alert queue and stacked panels out of view before any code-removal decision.
 const AuthScreenV2 = lazyNamed(() => import('./components/v2/AuthScreen'), 'AuthScreen');
 const TriageScreenV2 = lazyNamed(() => import('./components/v2/TriageScreen'), 'TriageScreen');
 const ClaimsScreenV2 = lazyNamed(() => import('./components/v2/ClaimsScreen'), 'ClaimsScreen');
@@ -456,10 +458,9 @@ export default function App() {
       )}
 
       {route === '/consent' && (
-        <ConsentDeskView
-          policies={data.consent_policies}
-          activeRole={activeRole}
-          onRefresh={() => loadState(activeRole)}
+        <ConsentLeadV2
+          policies={data.consent_policies ?? []}
+          demo={(data.claims_preview ?? []).some((c) => c.claim_id.startsWith('CLM-SYN-')) && !storedAuth()}
         />
       )}
 
@@ -493,16 +494,18 @@ export default function App() {
 }
 
 // UX v2 headers for Recoveries, Savings ledger, Consent review and Audit controls: a summary in
-// the new style on top, then the page's full tools unchanged underneath. (/ai-agents is excluded:
-// Step 10 gave it one clean landing surface of its own, with no "Full tools" second page.)
+// the new style on top, then the page's full tools unchanged underneath. (/ai-agents and
+// /consent are excluded: Step 10 gave ai-agents one clean landing surface of its own, and
+// Step 13 gave consent review ONE screen — five filter cards, one table, in-row detail —
+// with no "Full tools" second page under it.)
 function v2WithLead(ui: string, route: NavRoute, search: string, data: AppBootstrapPayload, navigate: (r: NavRoute) => void, activeRole: RoleId, onRefresh: () => Promise<void>, page: React.ReactNode): React.ReactNode {
   if (ui !== 'v2') return page;
+  if (route === '/consent') return <React.Suspense fallback={null}>{page}</React.Suspense>;
   const go = (r: string) => navigate(r as NavRoute);
   const demo = (data.claims_preview ?? []).some((c) => c.claim_id.startsWith('CLM-SYN-')) && !storedAuth();
   let lead: React.ReactNode = null;
   if (route === '/recovery') lead = <RecoveriesLeadV2 cases={data.recovery_cases ?? []} entries={data.ledger_entries ?? []} demo={demo} onNavigate={go} />;
   else if (route === '/savings-ledger') lead = <SavingsLeadV2 entries={data.ledger_entries ?? []} cases={data.recovery_cases ?? []} demo={demo} onNavigate={go} />;
-  else if (route === '/consent') lead = <ConsentLeadV2 policies={data.consent_policies ?? []} demo={demo} />;
   else if (route === '/compliance') lead = <AuditLeadV2 log={data.audit_log ?? []} />;
   if (!lead) return page;
   return (<>

@@ -1,10 +1,12 @@
 import React from 'react';
 import type {
-  AuditLogRecord, ClaimAgentProposalRecord, ClaimAgentRunRecord, ClaimPreviewRecord, ConsentPolicyInput, LedgerEntryInput, RecoveryCaseInput, RoleId,
+  AuditLogRecord, ClaimAgentProposalRecord, ClaimAgentRunRecord, ClaimPreviewRecord, ConsentPolicyEvaluation, ConsentPolicyInput, LedgerEntryInput, RecoveryCaseInput, RoleId,
 } from '../../lib/engine/types';
 import { HonestStatus } from './Status';
 import { V2Link } from './bits';
-import { aiModel, attributionModel, auditActionRows, auditFilterRows, auditKpiCounts, auditWords, CLASS_LABEL, consentModel, isWorkspacePageView, PILOT_FEE_LABEL, PILOT_FEE_RATE, recoveriesModel, recoveryRouteLanguage, savingsModel, whenZa, zar, type AuditFilter, type AttributionClass } from './sectionModel';
+import { aiModel, attributionModel, auditActionRows, auditFilterRows, auditKpiCounts, auditWords, CLASS_LABEL, isWorkspacePageView, PILOT_FEE_LABEL, PILOT_FEE_RATE, recoveriesModel, recoveryRouteLanguage, savingsModel, whenZa, zar, type AuditFilter, type AttributionClass } from './sectionModel';
+import { summarizeConsentAudit } from '../../lib/engine/consent';
+import { CONSENT_FILTER_KEYS, CONSENT_KPI_LABELS, consentDetailFacts, consentKpiMatches, consentKpiValue, consentScreenRows, type ConsentKpiKey } from '../../lib/routing/consentScreen';
 import { previewAuditExamples, SYNTHETIC_WATERMARK, useDemoPreview } from '../../lib/demoPreview';
 import { auditUi, downloadText } from './api';
 
@@ -216,40 +218,144 @@ export function AttributionPanel({ entries, net }: { entries: LedgerEntryInput[]
 }
 
 // ---------------------------------------------------------------- Consent review
+// Step 13 (P-Consent, F72): ONE KPI row of five clickable filter cards at the very top,
+// ONE clean table under it, and each policy's consent & duress detail opening inside its
+// own row. No simulator, no second table, no stacked panels, no inner scroll box.
+
+/** The consent & duress detail that opens inside a clicked policy row. */
+export function ConsentPolicyDetail({ policy, out }: { policy: ConsentPolicyInput; out: ConsentPolicyEvaluation }) {
+  return (
+    <div className="v2-consent-detail" data-testid="v2-consent-detail-body">
+      {policy.duress_alert && (
+        <div className="v2-note is-risk" data-testid="v2-duress-alert">
+          <span>
+            <strong>SILENT DURESS ALERT · {policy.policy_id}</strong> — HIGH PRIORITY
+            <br />
+            Assured: {policy.assured_alias} · Proposer: {policy.proposer_alias} · Cover {zar(policy.cover_amount)} ({policy.accidental_multiplier}x)
+            <br />
+            Coerced handset received neutral timeout screen. Policy issuance paused pending specialist human intervention (POPIA s71).
+            {policy.cert_hash ? <><br />Vault Seal: <span className="v2-mono">{policy.cert_hash}</span></> : null}
+          </span>
+        </div>
+      )}
+      <ul className="v2-facts">
+        {consentDetailFacts(policy, out).map((f) => (
+          <li key={f.label}><span>{f.label}</span><strong>{f.value}</strong></li>
+        ))}
+      </ul>
+      {out.escalation_reasons.length > 0 ? (
+        <p className="v2-muted v2-small">Escalated because: {out.escalation_reasons.join('; ')}.</p>
+      ) : null}
+      <details className="v2-small">
+        <summary>Lawful basis and human decision boundary</summary>
+        <p className="mt-1.5">This screen models consent evidence and contact checks. It is not a case-specific lawful-processing register. An unsigned form, third-party payer or missing independent contact is a review indicator, not a finding of fraud. No real consent request is delivered.</p>
+        <p className="mt-1.5">Reviewer must check original signed records, the applicable lawful basis, purpose and any other authority before processing real personal information.</p>
+      </details>
+      <p className="v2-muted v2-small">Sample policy record only — review consent gaps, not claim eligibility.</p>
+    </div>
+  );
+}
+
 export function ConsentLead({ policies, demo }: { policies: ConsentPolicyInput[]; demo: boolean }) {
-  const m = React.useMemo(() => consentModel(policies), [policies]);
-  const attention = m.rows.filter((r) => r.duress || r.tier === 'Escalated' || r.gap === 'CONSENT GAP' || r.gap === 'CHANNEL NOT INDEPENDENT');
+  const [filter, setFilter] = React.useState<ConsentKpiKey>('all');
+  const [openId, setOpenId] = React.useState<string | null>(null);
+  const counts = React.useMemo(() => summarizeConsentAudit(policies), [policies]);
+  const rows = React.useMemo(() => consentScreenRows(policies), [policies]);
+  const filtered = React.useMemo(() => rows.filter((r) => consentKpiMatches(r, filter)), [rows, filter]);
+  const heading = filter === 'all'
+    ? `All policies (${counts.total_policies})`
+    : `${CONSENT_KPI_LABELS[filter]} (${filtered.length} of ${counts.total_policies})`;
   return (
     <div className="v2-page v2-section" data-testid="v2-consent">
       <Head eyebrow="Consent review" title="Consent review" sub="Policies where someone other than the life assured took out or pays for the cover, and whether consent was confirmed through an independent channel. These are prompts for a person, not findings." />
       <SampleNote demo={demo} />
-      <div className="v2-kpis">
-        <Kpi testid="v2-con-total" label="Policies reviewed" value={m.total} />
-        <Kpi testid="v2-con-third" label="Third-party policies" value={m.third_party} tone="info" />
-        <Kpi testid="v2-con-gaps" label="Consent gaps" value={m.gaps} tone={m.gaps ? 'risk' : 'plain'} note={`${m.channel_not_independent} more with a channel that is not independent`} />
-        <Kpi testid="v2-con-exposure" label="Cover at a consent gap" value={zar(m.exposure)} tone={m.exposure ? 'warn' : 'plain'} />
+      <div className="v2-kpis is-five" role="group" aria-label="Filter the consent table">
+        {CONSENT_FILTER_KEYS.map((k) => (
+          <Kpi
+            key={k}
+            testid={`v2-con-kpi-${k}`}
+            label={CONSENT_KPI_LABELS[k]}
+            value={consentKpiValue(k, counts)}
+            tone={k === 'missing' ? 'risk' : k === 'third' ? 'info' : k === 'escalated' ? 'plain' : 'warn'}
+            onClick={() => setFilter((f) => (f === k ? 'all' : k))}
+            pressed={filter === k}
+          />
+        ))}
       </div>
-      <section className="v2-card v2-pad" aria-labelledby="v2-con-att-h">
-        <h2 id="v2-con-att-h">Needs a person to look{attention.length ? ` (${attention.length})` : ''}</h2>
-        {m.total === 0 ? <p className="v2-muted" data-testid="v2-con-empty">No policies loaded for consent review yet.</p>
-          : attention.length === 0 ? <p className="v2-muted"><HonestStatus state="pass" compact /> No policy has a consent gap, duress alert or escalation.</p> : (
+      <section className="v2-card v2-pad" aria-labelledby="v2-con-table-h">
+        <div className="v2-audit-tools">
+          <h2 id="v2-con-table-h">{heading}</h2>
+          <button
+            type="button"
+            className="v2-btn v2-btn-ghost"
+            data-testid="v2-con-show-all"
+            aria-pressed={filter === 'all'}
+            onClick={() => setFilter('all')}
+          >
+            Show all
+          </button>
+        </div>
+        {counts.total_policies === 0 ? (
+          <p className="v2-muted" data-testid="v2-con-empty">No policies loaded for consent review yet.</p>
+        ) : filtered.length === 0 ? (
+          <p className="v2-muted" data-testid="v2-con-filter-empty">No policy matches this filter. Choose Show all to see every policy.</p>
+        ) : (
+          <>
             <div className="v2-table-wrap">
               <table className="v2-table">
-                <thead><tr><th scope="col">Policy</th><th scope="col">Product</th><th scope="col">Consent</th><th scope="col">Contact</th><th scope="col" className="v2-num">Cover at gap</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th scope="col">Policy</th>
+                    <th scope="col">Product</th>
+                    <th scope="col">Consent Status</th>
+                    <th scope="col">Contact Independence</th>
+                    <th scope="col" className="v2-num">Exposure</th>
+                    <th scope="col">Open -&gt;</th>
+                  </tr>
+                </thead>
                 <tbody>
-                  {attention.slice(0, 8).map((r) => (
-                    <tr key={r.policy_id}>
-                      <td>{r.policy_id}{r.duress ? <span className="v2-tag is-risk">Duress alert</span> : null}</td>
-                      <td>{r.product}</td>
-                      <td><HonestStatus state={r.gap === 'CONSENT GAP' ? 'missing' : 'review'} compact /> {r.gap === 'CONSENT GAP' ? 'No consent on record' : r.gap === 'CHANNEL NOT INDEPENDENT' ? 'Channel not independent' : r.tier}</td>
-                      <td>{r.contact}</td>
-                      <td className="v2-num">{zar(r.exposure)}</td>
-                    </tr>
+                  {filtered.map(({ policy, out }) => (
+                    <React.Fragment key={policy.policy_id}>
+                      <tr data-testid="v2-con-row" className={openId === policy.policy_id ? 'is-open' : undefined}>
+                        <td>{policy.policy_id}{policy.duress_alert ? <span className="v2-tag is-risk">Duress alert</span> : null}</td>
+                        <td>{policy.product_type}</td>
+                        <td>
+                          <HonestStatus state={out.consent_gap_status === 'CONSENT GAP' ? 'missing' : out.consent_gap_status === 'CHANNEL NOT INDEPENDENT' ? 'review' : 'pass'} compact />{' '}
+                          {out.consent_gap_status === 'CONSENT GAP' ? 'No consent on record' : out.consent_gap_status === 'CHANNEL NOT INDEPENDENT' ? 'Channel not independent' : 'Consent on record'}
+                        </td>
+                        <td>
+                          {out.contact_independence_status}
+                          <div className="v2-muted v2-small">Source: {policy.contact_source}</div>
+                        </td>
+                        <td className="v2-num">{zar(out.exposure_at_gap)}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="v2-btn v2-btn-ghost"
+                            data-testid="v2-con-open"
+                            aria-label={`Open ${policy.policy_id}`}
+                            aria-expanded={openId === policy.policy_id}
+                            onClick={() => setOpenId((id) => (id === policy.policy_id ? null : policy.policy_id))}
+                          >
+                            Open -&gt;
+                          </button>
+                        </td>
+                      </tr>
+                      {openId === policy.policy_id ? (
+                        <tr data-testid="v2-consent-detail">
+                          <td colSpan={6}>
+                            <ConsentPolicyDetail policy={policy} out={out} />
+                          </td>
+                        </tr>
+                      ) : null}
+                    </React.Fragment>
                   ))}
                 </tbody>
               </table>
             </div>
-          )}
+            <p className="v2-muted v2-small" data-testid="v2-con-showing">Showing {filtered.length} of {counts.total_policies} policies.</p>
+          </>
+        )}
         <p className="v2-muted v2-small">Age, race and other protected traits are never used in these checks.</p>
       </section>
     </div>

@@ -1,0 +1,181 @@
+// Step 13 (P-Consent, F72): the ONE consent screen's rules — five clickable KPI filter
+// cards with aria-pressed, a single clean table with the agreed columns, in-row consent &
+// duress detail, no simulator / alert queue / stacked panels / scroll trap, and honest
+// zeroes for a real empty organisation. SYNTHETIC DATA, no real people.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { ConsentPolicyInput } from '../engine/types';
+import { summarizeConsentAudit } from '../engine/consent';
+import { ConsentLead, ConsentPolicyDetail } from '../../components/v2/SectionScreens';
+import {
+  CONSENT_FILTER_KEYS,
+  CONSENT_KPI_LABELS,
+  consentDetailFacts,
+  consentKpiMatches,
+  consentKpiValue,
+  consentScreenRows,
+} from './consentScreen';
+
+const policy = (o: Partial<ConsentPolicyInput> = {}): ConsentPolicyInput =>
+  ({
+    policy_id: 'POL-1',
+    product_type: 'Funeral',
+    proposer_alias: 'Person B',
+    assured_alias: 'Person C',
+    payer_alias: 'Person B',
+    proposer_ne_assured: true,
+    payer_ne_assured: true,
+    cover_amount: 50_000,
+    accidental_multiplier: 1,
+    cover_increase_12m: false,
+    unrelated_lives_same_payer: 0,
+    beneficiary_relationship: 'Non-immediate',
+    independent_contact_on_file: false,
+    contact_source: 'Proposer',
+    consent_record_exists: false,
+    consent_via_independent_channel: false,
+    preferred_language: 'English',
+    duress_alert: false,
+    ...o,
+  }) as ConsentPolicyInput;
+
+const render = (policies: ConsentPolicyInput[]): string =>
+  renderToStaticMarkup(React.createElement(ConsentLead, { policies, demo: false }));
+
+test('five clickable KPI cards, each a button with aria-pressed, plus one Show all reset', () => {
+  const html = render([policy({ policy_id: 'POL-A' })]);
+  assert.equal((html.match(/class="v2-kpi /g) ?? []).length, 5, 'exactly five KPI cards');
+  for (const k of CONSENT_FILTER_KEYS) {
+    const btn = html.match(new RegExp(`<button[^>]*data-testid="v2-con-kpi-${k}"[^>]*>`))?.[0];
+    assert.ok(btn, `card ${k} is a real <button>`);
+    assert.ok(btn.includes('aria-pressed='), `card ${k} carries aria-pressed`);
+    assert.ok(html.includes(`>${CONSENT_KPI_LABELS[k]}</span>`), CONSENT_KPI_LABELS[k]);
+  }
+  const showAll = html.match(/<button[^>]*data-testid="v2-con-show-all"[^>]*>/)?.[0];
+  assert.ok(showAll, 'Show all reset exists as a button');
+  assert.ok(showAll.includes('aria-pressed="true"'), 'Show all starts pressed');
+  assert.ok(html.includes('>Show all</button>'));
+});
+
+test('ONE table with the agreed columns, an Open -> button per row, no second table', () => {
+  const html = render([policy({ policy_id: 'POL-A' }), policy({ policy_id: 'POL-B' })]);
+  assert.equal((html.match(/<table/g) ?? []).length, 1, 'exactly one table');
+  const head = html.match(/<thead>[\s\S]*?<\/thead>/)?.[0] ?? '';
+  const cols = [...head.matchAll(/<th scope="col"[^>]*>(.*?)<\/th>/g)].map((m) =>
+    m[1].replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&'),
+  );
+  assert.deepEqual(
+    cols,
+    ['Policy', 'Product', 'Consent Status', 'Contact Independence', 'Exposure', 'Open ->'],
+  );
+  assert.ok(html.includes('aria-label="Open POL-A"'));
+  assert.ok(html.includes('aria-label="Open POL-B"'));
+  assert.equal((html.match(/aria-expanded="false"/g) ?? []).length, 2, 'rows start closed');
+  assert.ok(html.includes('data-testid="v2-con-showing"'), 'Showing X of Y line');
+});
+
+test('default view has no simulator, no alert queue, no stacked panel, no scroll trap, no jargon', () => {
+  const html = render([policy({ policy_id: 'SYN-POL-006', duress_alert: true })]);
+  for (const forbidden of [
+    'Consent & Silent Duress Simulator',
+    'Silent Duress Simulator',
+    'Underwriter Alert Queue',
+    'Needs a person to look',
+    'Tier (Age-Free)',
+    'Age-Free',
+    'ct-note-btn',
+    'max-h-[460px]',
+    'overflow-y-auto',
+    'SYN-POL-002',
+    'Full tools',
+    'v2-classic',
+    'Simulator',
+  ]) {
+    assert.ok(!html.includes(forbidden), `must not render: ${forbidden}`);
+  }
+  // the silent-duress alert box lives inside the opened row, not on the page
+  assert.ok(!html.includes('SILENT DURESS ALERT'), 'alert box hidden until the row opens');
+  assert.ok(html.includes('Duress alert'), 'row still says there is a duress alert, in words');
+  assert.ok(html.includes('data-testid="v2-consent"'));
+});
+
+test('opening a policy shows its consent & duress detail with plain-English tier wording', () => {
+  const p = policy({ policy_id: 'POL-DURESS', duress_alert: true, cert_hash: 'sha256:abc' });
+  const rows = consentScreenRows([p]);
+  const html = renderToStaticMarkup(
+    React.createElement(ConsentPolicyDetail, { policy: rows[0]!.policy, out: rows[0]!.out }),
+  );
+  assert.ok(html.includes('SILENT DURESS ALERT · POL-DURESS'));
+  assert.ok(html.includes('HIGH PRIORITY'));
+  assert.ok(html.includes('Vault Seal'));
+  assert.ok(html.includes('Policyholder Verification Tier'));
+  assert.ok(html.includes('Lawful basis and human decision boundary'));
+  assert.ok(!html.includes('Age-Free'));
+  const facts = consentDetailFacts(p, rows[0]!.out);
+  assert.ok(facts.some((f) => f.label === 'Policyholder Verification Tier' && f.value === 'Escalated'));
+  assert.ok(!facts.some((f) => /\bage\b/i.test(f.label)), 'no age input anywhere (PEPUDA)');
+});
+
+test('a real empty organisation shows honest zeroes, no table, no sample data', () => {
+  const html = render([]);
+  assert.ok(html.includes('data-testid="v2-con-empty"'));
+  assert.ok(html.includes('No policies loaded for consent review yet.'));
+  const values = [...html.matchAll(/class="v2-kpi-value">([^<]*)</g)].map((m) => m[1]);
+  assert.deepEqual(values, ['0 / 0', '0', '0', '0', 'R 0']);
+  assert.ok(!html.includes('<table'), 'no table shell for an empty org');
+  assert.ok(!html.includes('SYN-POL'), 'no sample policy ids');
+  assert.ok(!html.includes('SILENT DURESS'), 'no duress alerts');
+  assert.ok(!html.includes('Simulator'));
+});
+
+test("each card's number is exactly the rows its filter shows", () => {
+  const policies = [
+    policy({ policy_id: 'POL-GAP' }), // third party, no consent, contact unverified, escalated
+    policy({
+      policy_id: 'POL-OK',
+      proposer_ne_assured: false,
+      payer_ne_assured: false,
+      consent_record_exists: true,
+      consent_via_independent_channel: true,
+      independent_contact_on_file: true,
+      beneficiary_relationship: 'Spouse / Child',
+    }), // first-party, everything fine
+    policy({
+      policy_id: 'POL-UNV',
+      consent_record_exists: true,
+      consent_via_independent_channel: true,
+      independent_contact_on_file: false,
+      beneficiary_relationship: 'Spouse / Child',
+      payer_ne_assured: false,
+    }), // third party, consent on record, contact unverified
+    policy({
+      policy_id: 'POL-ESC',
+      consent_record_exists: true,
+      consent_via_independent_channel: true,
+      independent_contact_on_file: true,
+      beneficiary_relationship: 'Non-immediate',
+    }), // third party, clean contact, escalated on beneficiary alone
+  ];
+  const counts = summarizeConsentAudit(policies);
+  const rows = consentScreenRows(policies);
+  const shown = (k: (typeof CONSENT_FILTER_KEYS)[number]) =>
+    rows.filter((r) => consentKpiMatches(r, k)).length;
+  assert.equal(shown('third'), 3);
+  assert.equal(consentKpiValue('third', counts), '3 / 4');
+  assert.equal(shown('missing'), 1);
+  assert.equal(consentKpiValue('missing', counts), '1');
+  assert.equal(shown('unverified'), 2);
+  assert.equal(consentKpiValue('unverified', counts), '2');
+  assert.equal(shown('escalated'), 2);
+  assert.equal(consentKpiValue('escalated', counts), '2');
+  // exposure is counted only where the consent gap itself opened (gap or bad channel)
+  assert.equal(shown('exposure'), 1);
+  assert.ok(counts.total_exposure_at_gap > 0);
+  assert.ok(consentKpiValue('exposure', counts).startsWith('R '));
+  assert.ok(rows.every((r) => consentKpiMatches(r, 'all')));
+  // duress sorts first when present
+  const sorted = consentScreenRows([policy({ policy_id: 'POL-LATE' }), policy({ policy_id: 'POL-DURESS', duress_alert: true })]);
+  assert.equal(sorted[0]!.policy.policy_id, 'POL-DURESS');
+});

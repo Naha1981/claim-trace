@@ -157,6 +157,11 @@
 .v2-note.is-warn, .v2-note.is-amber { border-left-color: var(--v2-amber); background: var(--v2-amber-bg); }
 .v2-note.is-green { border-left-color: var(--v2-green-ink); background: var(--v2-green-bg); }
 .v2-note.is-grey { border-style: dashed; border-left-style: solid; border-left-color: var(--v2-grey); background: var(--v2-grey-bg); }
+/* Step 13: the in-row consent & duress detail (silent-duress alert box, plain-English facts). */
+.v2-note.is-risk { border-left-color: var(--v2-red-ink); background: var(--v2-red-bg); }
+.v2-consent-detail { padding: 4px 2px 2px; }
+.v2-consent-detail .v2-facts li strong { white-space: normal; text-align: right; max-width: 62%; }
+.v2-consent-detail summary { cursor: pointer; font-weight: 600; }
 .v2-error { color: var(--v2-red-ink); background: var(--v2-red-bg); border-radius: 8px; padding: 10px 14px; font-size: 14px; }
 .v2-info { color: var(--v2-ink-2); font-size: 13px; }
 .v2-info-blue { background: var(--v2-info-bg); border-radius: 8px; padding: 10px 12px; color: var(--v2-info-ink); }
@@ -729,3 +734,10 @@ html[data-theme='dark'] .v2 .v2-watermark { color: #cfe0ff; background: #0d1a30;
   .ct-report-view .overflow-x-auto { overflow: visible !important; }
   .ct-report-slide { break-inside: avoid; }
 }
+/* Step 13: the consent filter strip shows all five KPI cards on one row (and still
+   collapses to two columns and one on small screens, like every other strip). */
+.v2-kpis.is-five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .v2-kpis.is-five { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .v2-kpis.is-five { grid-template-columns: 1fr; } }
+/* The row's Open -> button never wraps inside the table cell. */
+.v2-table .v2-btn { white-space: nowrap; }
