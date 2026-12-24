@@ -22,18 +22,20 @@ export function formatDate(value: string | Date | null | undefined): string {
 /**
  * One time zone for every event time (Step 2, F10): the moment the event happened, always
  * rendered in Africa/Johannesburg (SAST) with date and time — never the viewer's browser
- * zone, never a date-only truncation. Audit screens, decision logs, assessment history and
- * review deadlines all use this; `formatDateTime` stays for plain data dates.
+ * zone, never a date-only truncation — and labelled "SAST" so the zone is visible, not
+ * implied. Audit screens, decision logs, assessment history and review deadlines all use
+ * this; `formatDateTime` stays for plain data dates.
  */
 export function formatEventWhen(value: string | Date | null | undefined): string {
   if (value === null || value === undefined || value === '') return 'Never';
   const t = value instanceof Date ? value.getTime() : Date.parse(value);
   if (!Number.isFinite(t)) return 'Unknown date';
-  return new Date(t).toLocaleString('en-ZA', {
+  const body = new Date(t).toLocaleString('en-ZA', {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: 'Africa/Johannesburg',
   });
+  return `${body} SAST`;
 }
 
 export function formatDateTime(value: string | Date | null | undefined): string {

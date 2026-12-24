@@ -57,20 +57,21 @@ test('the queue carries the claim row for the surfaces that show its light and a
 });
 
 // Step 2 (F10): every event time renders in ONE time zone — Africa/Johannesburg (SAST) — with
-// date and time together, whatever the viewer's browser zone says.
+// date and time together and the zone LABELLED "SAST", whatever the viewer's browser zone says.
 import { formatEventWhen } from '../../utils/format';
 
-test('event times are the moment they happened, always in SAST, never the browser zone', () => {
+test('event times are the moment they happened, always in SAST and labelled SAST, never the browser zone', () => {
   // 2026-12-21T09:12:00Z = 11:12 in Johannesburg (UTC+2, no DST).
   const s = formatEventWhen('2026-12-21T09:12:00.000Z');
-  assert.equal(s, '21 Dec 2026, 11:12', `got ${s}`);
+  assert.equal(s, '21 Dec 2026, 11:12 SAST', `got ${s}`);
+  assert.ok(s.endsWith('SAST'), 'the zone is displayed, not implied');
   // A local-zone browser must not change the answer: the zone is fixed in the formatter.
-  assert.equal(formatEventWhen('2026-12-24T14:00:00.000Z'), '24 Dec 2026, 16:00');
+  assert.equal(formatEventWhen('2026-12-24T14:00:00.000Z'), '24 Dec 2026, 16:00 SAST');
   // Not a date → honest words; no date → "Never".
   assert.equal(formatEventWhen('not-a-date'), 'Unknown date');
   assert.equal(formatEventWhen(null), 'Never');
   assert.equal(formatEventWhen(undefined), 'Never');
   assert.equal(formatEventWhen(''), 'Never');
   // Date objects work too.
-  assert.equal(formatEventWhen(new Date('2026-12-21T09:12:00.000Z')), '21 Dec 2026, 11:12');
+  assert.equal(formatEventWhen(new Date('2026-12-21T09:12:00.000Z')), '21 Dec 2026, 11:12 SAST');
 });

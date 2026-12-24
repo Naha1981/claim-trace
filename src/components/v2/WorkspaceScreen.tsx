@@ -18,7 +18,7 @@ import { claimDocuments } from '../../lib/engine/routing/claimDocuments';
 import { DEMO_PREVIEW_ROLE_LABEL, useDemoPreview } from '../../lib/demoPreview';
 import { ParlourControl, PreviewWorkspaceExtras } from './PreviewKit';
 import {
-  HONEST_LABEL, INTERNAL_CHECKS_ONLY, MANUAL_CHECK_LABEL, ROUTE_WORDS, SOURCE_WORD, buildSections, draftRequest, firstSection, leadCheck, missingItems, rand, stateOfCheck,
+  HONEST_LABEL, INTERNAL_CHECKS_ONLY, MANUAL_CHECK_LABEL, ROUTE_WORDS, SOURCE_WORD, buildSections, draftRequest, evidenceButtonLabel, firstSection, leadCheck, missingItems, rand, stateOfCheck,
   type ManualRecordView, type ManualVerificationRecord, type SectionId, type SectionView,
 } from './model';
 
@@ -187,7 +187,7 @@ function SectionBody({ s, d, onEvidence, onNavigate }: { s: SectionView; d: Doss
         <div><dt>Limits</dt><dd>{lead.missing.length ? `Not on the claim: ${lead.missing.join(', ')}. ` : ''}Live external checks (Home Affairs, bank, SIM) are not connected.{lead.exemption_applied ? ` Exemption applied: ${lead.exemption_applied}.` : ''}</dd></div>
         <div><dt>Next step</dt><dd>{lead.required_verification ?? ex.clears}</dd></div>
       </dl>
-      <button type="button" className="v2-btn v2-btn-primary" onClick={() => onEvidence(lead)}>Open supporting evidence</button>
+      <button type="button" className="v2-btn v2-btn-primary" onClick={() => onEvidence(lead)}>{evidenceButtonLabel(lead.rule_id)}</button>
       {s.checks.length > 1 && (
         <div className="v2-other-checks">
           <h3>Other checks in this section</h3>

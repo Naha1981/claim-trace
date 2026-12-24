@@ -216,3 +216,12 @@ export const ROUTE_ORDER: RouteLight[] = ['red', 'amber', 'green', 'not_assessed
 
 /** Rules the server can show a full evidence answer for (server/findingEvidence.ts; a test keeps the two equal). */
 export const EVIDENCE_RULES: readonly string[] = ['H-01'];
+
+/**
+ * What the workspace button on a finding may promise (Step 2 labelling): only H-01 opens the
+ * server-built supporting-evidence pack. Every other rule opens the check itself — its detail
+ * and cited evidence — so the button says "View finding details" and never promises the pack.
+ */
+export function evidenceButtonLabel(ruleId: string): string {
+  return EVIDENCE_RULES.includes(ruleId) ? 'Open supporting evidence' : 'View finding details';
+}

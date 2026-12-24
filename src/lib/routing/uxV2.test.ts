@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { CheckResult } from '../engine/routing/types';
 import {
   stateOfCheck, buildSections, firstSection, leadCheck, missingItems, draftRequest, rand, timeLeft, worst,
-  demoLiteralsIn, DEMO_ONLY_LITERALS, EVIDENCE_RULES, SECTIONS, HONEST_LABEL, ROUTE_WORDS, type ManualRecordView,
+  demoLiteralsIn, DEMO_ONLY_LITERALS, EVIDENCE_RULES, evidenceButtonLabel, SECTIONS, HONEST_LABEL, ROUTE_WORDS, type ManualRecordView,
 } from '../../components/v2/model';
 import { previewFromSearch, resolveUi } from '../../components/v2/flag';
 import { V2_NAV, RAIL_ROUTES } from '../../components/v2/nav';
@@ -204,4 +204,18 @@ test('the v2 screens never call an external check Verified or Match, and never u
 
 test('the evidence drawer asks the server only for rules it can answer, so no screen shows a 404', () => {
   assert.deepEqual([...EVIDENCE_RULES], [...SUPPORTED_EVIDENCE_RULES]);
+});
+
+// Step 2 labelling: the workspace button may promise "supporting evidence" only where the
+// server can actually build that pack (H-01). Other findings — H-03 on SYN-CLM-001 included —
+// open the check's own detail, so the button says so instead of promising the pack.
+test('only a server-backed evidence rule is promised "supporting evidence"; every other finding says "View finding details"', () => {
+  assert.equal(evidenceButtonLabel('H-01'), 'Open supporting evidence');
+  assert.equal(evidenceButtonLabel('H-03'), 'View finding details');
+  assert.equal(evidenceButtonLabel('S-01'), 'View finding details');
+  // The promise tracks the server's own list exactly, rule by rule.
+  for (const rule of ['H-01', 'H-02', 'H-03', 'S-01', 'S-02']) {
+    const promised = evidenceButtonLabel(rule) === 'Open supporting evidence';
+    assert.equal(promised, SUPPORTED_EVIDENCE_RULES.includes(rule), `${rule}: label must match what the server can build`);
+  }
 });

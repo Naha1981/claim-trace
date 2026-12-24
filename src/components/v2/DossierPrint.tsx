@@ -4,6 +4,7 @@ import { Printer } from 'lucide-react';
 import { ROUTE_WORD } from '../../lib/engine/routing/display';
 import { explanationFor } from '../../lib/engine/routing/explanations';
 import type { Dossier } from './WorkspaceScreen';
+import { formatEventWhen } from '../../utils/format';
 import { HonestStatus, RouteIcon } from './Status';
 import { LogoIcon } from './Logo';
 import {
@@ -17,10 +18,11 @@ import {
 
 export interface DossierMeta { orgName: string; preparedBy: string; preparedRole: string; generatedAt: string; sample: boolean }
 
+// Event times come from the one central formatter (Step 2, F10) so print and screen can never
+// disagree — SAST-labelled there; here only the missing/invalid wording is the dossier's own.
 const when = (iso: string | null | undefined) => {
-  if (!iso) return 'Not on record';
-  const t = Date.parse(iso);
-  return Number.isFinite(t) ? new Date(t).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Johannesburg' }) : 'Not on record';
+  if (!iso || !Number.isFinite(Date.parse(iso))) return 'Not on record';
+  return formatEventWhen(iso);
 };
 
 /** The printable pages. Pure: takes the dossier and who prepared it, renders the same on screen and paper. */
