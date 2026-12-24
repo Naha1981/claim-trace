@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateRecoveryCase, summarizeRecoveryPortfolio } from './triage';
+import { cappedExpectedRecovery, evaluateRecoveryCase, summarizeRecoveryPortfolio } from './triage';
 import { evaluateLedgerEntry, summarizeLedger } from './ledger';
 import { evaluateConsentPolicy, summarizeConsentAudit } from './consent';
 import { addSaBusinessDays, evaluateClaimTimers, isSaBusinessDay } from './timers';
@@ -1174,4 +1174,19 @@ test('deterministic claim analysis uses the real clock unless a reference time i
   const live = buildDeterministicClaimAnalysis(base);
   assert.match(live.brief.purpose_and_checks_run[0], new RegExp(`\\(${today}T`), 'the default is the real clock');
   assert.match(fixed.brief.purpose_and_checks_run[0], /\(2026-11-25T12:00:00/, 'an injected clock wins');
+});
+
+// Step 7 (P-Recoveries): the figure shown as expected recovery is capped at the payout.
+// Seeded cases include asset-rich ones whose raw nrv_low/nrv_high exceed the payout
+// (e.g. SYN-RC-004: paid R850k, raw low R954,500) — the page must never show those raw.
+test('Step 7: shown expected recovery never exceeds the payout', () => {
+  assert.equal(cappedExpectedRecovery(385_000, 100_000), 100_000);
+  assert.equal(cappedExpectedRecovery(-5_000, 100_000), 0);
+  assert.equal(cappedExpectedRecovery(40_000, 100_000), 40_000);
+  assert.equal(cappedExpectedRecovery(40_000, 0), 0);
+  for (const c of SYNTHETIC_RECOVERY_CASES) {
+    const t = evaluateRecoveryCase(c);
+    assert.equal(cappedExpectedRecovery(t.nrv_low, c.original_payout), t.practically_recoverable, `${c.case_id} shown low agrees with the capped main figure`);
+    assert.ok(cappedExpectedRecovery(t.nrv_high, c.original_payout) <= c.original_payout, `${c.case_id} shown high within payout`);
+  }
 });

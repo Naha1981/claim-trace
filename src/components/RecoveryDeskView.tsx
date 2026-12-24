@@ -7,6 +7,7 @@ import { AlertTriangle, Plus, Scale, Sparkles, X } from 'lucide-react';
 import {
   evaluateRecoveryCase,
   summarizeRecoveryPortfolio,
+  cappedExpectedRecovery,
 } from '../lib/engine/triage';
 import type {
   EmploymentType,
@@ -463,7 +464,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                           {formatZar(triage.practically_recoverable)}
                         </div>
                         <div className="text-[13px] text-slate-400">
-                          Expected recovery (low): {triage.nrv_low <= 0 ? 'R 0 — likely loss if pursued' : formatZar(triage.nrv_low)}
+                          Expected recovery (low): {triage.nrv_low <= 0 ? 'R 0 — likely loss if pursued' : formatZar(cappedExpectedRecovery(triage.nrv_low, item.original_payout))}
                         </div>
                       </td>
                       <td className="py-2.5 px-3 align-top">
@@ -577,7 +578,7 @@ export const RecoveryDeskView: React.FC<RecoveryDeskViewProps> = ({
                 <div className="p-2.5 rounded bg-slate-900/80 border border-slate-800">
                   <div className="text-[13px] text-slate-400">6. Expected recovery, low / high</div>
                   <div className="font-mono text-slate-200 tabular-nums">
-                    {liveTriage.nrv_low <= 0 ? 'R 0 — likely loss if pursued' : formatZar(liveTriage.nrv_low)} / {formatZar(liveTriage.nrv_high)}
+                    {liveTriage.nrv_low <= 0 ? 'R 0 — likely loss if pursued' : formatZar(cappedExpectedRecovery(liveTriage.nrv_low, selectedCase.original_payout))} / {formatZar(cappedExpectedRecovery(liveTriage.nrv_high, selectedCase.original_payout))}
                   </div>
                 </div>
                 <div className="p-2.5 rounded bg-slate-900/80 border border-emerald-500/30">
