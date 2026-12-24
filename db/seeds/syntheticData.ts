@@ -981,7 +981,7 @@ export const SYNTHETIC_CLAIMS_PREVIEW: ClaimPreviewRecord[] = [
   {
     claim_id: 'SYN-CLM-001',
     policy_ref: 'POL-SYN-5101',
-    deceased_alias: 'Assured A-01 (Living Signal)',
+    deceased_alias: 'Thandiwe Mokoena',
     submitted_at: '2026-11-23T09:15:00Z',
     death_to_reg_days: 41,
     inception_to_death_days: 185,
@@ -1002,7 +1002,7 @@ export const SYNTHETIC_CLAIMS_PREVIEW: ClaimPreviewRecord[] = [
   {
     claim_id: 'SYN-CLM-002',
     policy_ref: 'POL-SYN-5102',
-    deceased_alias: 'Assured A-02 (Cross-Border Cluster)',
+    deceased_alias: 'Sipho Ndlovu',
     submitted_at: '2026-11-20T14:30:00Z',
     death_to_reg_days: 28,
     inception_to_death_days: 92,
@@ -1023,7 +1023,7 @@ export const SYNTHETIC_CLAIMS_PREVIEW: ClaimPreviewRecord[] = [
   {
     claim_id: 'SYN-CLM-003',
     policy_ref: 'POL-SYN-5103',
-    deceased_alias: 'Assured A-03 (AVS-R Mismatch)',
+    deceased_alias: 'Pieter van der Merwe',
     submitted_at: '2026-11-24T08:45:00Z',
     death_to_reg_days: 3,
     inception_to_death_days: 420,
@@ -1044,7 +1044,7 @@ export const SYNTHETIC_CLAIMS_PREVIEW: ClaimPreviewRecord[] = [
   {
     claim_id: 'SYN-CLM-004',
     policy_ref: 'POL-SYN-5104',
-    deceased_alias: 'Assured A-04 (Agent Churn)',
+    deceased_alias: 'Lindiwe Dlamini',
     submitted_at: '2026-11-24T11:20:00Z',
     death_to_reg_days: 4,
     inception_to_death_days: 190,
@@ -1065,7 +1065,7 @@ export const SYNTHETIC_CLAIMS_PREVIEW: ClaimPreviewRecord[] = [
   {
     claim_id: 'SYN-CLM-005',
     policy_ref: 'POL-SYN-5105',
-    deceased_alias: 'Assured A-05 (Green Lane)',
+    deceased_alias: 'Anika Pretorius',
     submitted_at: '2026-11-24T13:10:00Z',
     death_to_reg_days: 2,
     inception_to_death_days: 1450,
@@ -1086,7 +1086,7 @@ export const SYNTHETIC_CLAIMS_PREVIEW: ClaimPreviewRecord[] = [
   {
     claim_id: 'SYN-CLM-006',
     policy_ref: 'POL-SYN-5106',
-    deceased_alias: 'Assured A-06 (Green Lane)',
+    deceased_alias: 'Bongani Khumalo',
     submitted_at: '2026-11-25T07:05:00Z',
     death_to_reg_days: 1,
     inception_to_death_days: 980,
@@ -1107,7 +1107,7 @@ export const SYNTHETIC_CLAIMS_PREVIEW: ClaimPreviewRecord[] = [
   {
     claim_id: 'SYN-CLM-007',
     policy_ref: 'POL-SYN-5107',
-    deceased_alias: 'Assured A-07 (Template Hash Match)',
+    deceased_alias: 'Marié Botha',
     submitted_at: '2026-11-19T10:00:00Z',
     death_to_reg_days: 19,
     inception_to_death_days: 205,
@@ -1128,7 +1128,7 @@ export const SYNTHETIC_CLAIMS_PREVIEW: ClaimPreviewRecord[] = [
   {
     claim_id: 'SYN-CLM-008',
     policy_ref: 'POL-SYN-5108',
-    deceased_alias: 'Assured A-08 (Green Lane)',
+    deceased_alias: 'Johan Smit',
     submitted_at: '2026-11-25T08:10:00Z',
     death_to_reg_days: 2,
     inception_to_death_days: 2100,
@@ -1149,7 +1149,7 @@ export const SYNTHETIC_CLAIMS_PREVIEW: ClaimPreviewRecord[] = [
   {
     claim_id: 'SYN-CLM-009',
     policy_ref: 'POL-SYN-5109',
-    deceased_alias: 'Assured A-09 (2-Day Clock Due)',
+    deceased_alias: 'Naledi Molefe',
     submitted_at: '2026-11-20T09:00:00Z',
     death_to_reg_days: 11,
     inception_to_death_days: 340,
@@ -1170,7 +1170,7 @@ export const SYNTHETIC_CLAIMS_PREVIEW: ClaimPreviewRecord[] = [
   {
     claim_id: 'SYN-CLM-010',
     policy_ref: 'POL-SYN-5110',
-    deceased_alias: 'Assured A-10 (Green Lane)',
+    deceased_alias: 'Riaan du Plessis',
     submitted_at: '2026-11-25T09:30:00Z',
     death_to_reg_days: 2,
     inception_to_death_days: 780,

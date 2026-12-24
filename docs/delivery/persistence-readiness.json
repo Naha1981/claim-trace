@@ -1143,7 +1143,7 @@
     "server/workspaceApi.ts": "cd75c2d42e4b6c1cb3a0d516882e74a6abf4d39d3a368440b87b56bf9b6cb5a8",
     "server/workspaceIsolation.ts": "b83c2989d5cc2cb35d6b5d42c98603647e67f642ed7d894ecb81f8e508b86341",
     "src/App.tsx": "baa6c662f01512164fa74dd055bfa80208dd0c69fb5051f04dceff720c199954",
-    "src/components/ClaimsPreviewView.tsx": "b3a54eaf1fd1387ea91c1f3332737e5c28b65cb8c1a964b0b3af4869d08c21be",
+    "src/components/ClaimsPreviewView.tsx": "b4ca18a9e30d43213315de6af04c0eb9aeac77a006216cf502a9380d175f52b9",
     "src/components/EvidenceVaultView.tsx": "7369331fd8c48297f7f57c64a6d7eeaa24c602047930049ff2b793713082fd4d",
     "src/components/FirstRunChecklist.tsx": "bebf2f8470c079f0f9ac53714eb92e99ae05b81eb21a371282acdc194c60ceaa",
     "src/components/IntakeView.tsx": "3b0a526bc47b412e7736a6b2ecd1def2d28b10323725aa0195f470e770345471",

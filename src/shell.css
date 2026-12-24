@@ -181,7 +181,7 @@ html .ct-app .ct-card-head h2 { font-size: var(--ct-text-lg); font-weight: 650; 
 .ct-rows li + li { border-top: 1px solid var(--ct-rule); }
 html .ct-app .ct-row { display: grid; grid-template-columns: 1fr auto 130px; align-items: center; gap: var(--ct-space-3); width: 100%; padding: 10px 6px; border: 0; background: transparent; color: var(--ct-ink); font: inherit; text-align: left; cursor: pointer; border-radius: var(--ct-radius); }
 html .ct-app .ct-row:hover { background: var(--ct-hover-wash); }
-.ct-row-main strong { display: block; font-size: var(--ct-text-base); font-weight: 600; }
+.ct-row-main strong { display: block; font-size: var(--ct-text-base); font-weight: 600; white-space: nowrap; }
 .ct-row-main small { display: block; font-size: var(--ct-text-sm); color: var(--ct-muted); }
 .ct-row-amount { text-align: right; font-size: var(--ct-text-base); font-weight: 600; }
 .ct-empty { color: var(--ct-muted); font-size: var(--ct-text-ui); }

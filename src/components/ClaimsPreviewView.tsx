@@ -13,11 +13,11 @@ import { ClaimsAgentSidebar } from './ClaimsAgentSidebar';
 import { EvidenceReadTrail } from './EvidenceReadTrail';
 import { safeErrorText } from '../lib/friendlyError';
 import { RiskLight, LightStrip, PendingLight } from './RiskLight';
-import { countLights, scoreWhy } from '../lib/engine/claimLight';
 import type { RouteLight } from '../lib/engine/routing/types';
 import { ROUTE_DISPLAY } from '../lib/engine/routing/display';
 import { useClaimRouting, useRouteClaims } from '../lib/routing/useClaimRouting';
-import { routeFromSearch, claimsHref } from '../lib/routing/triage';
+import { routeFromSearch, claimsHref, sortByRoutePriority } from '../lib/routing/triage';
+import { openReviewCount } from '../lib/routing/openQueue';
 import { RouteDetail, ClaimRoutingPanel, RoutingReviewList } from './routing/ClaimRouting';
 import { useDataMode } from '../lib/uiSettings';
 import { SampleBookCard, SampleTag, isSampleClaim } from './claims/SampleBookCard';
@@ -51,13 +51,27 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
   // The insurer's own claims (insurer mode): sample-data labels are hidden.
   const own = useDataMode() === 'insurer';
   const lightOf = React.useCallback((c: ClaimPreviewRecord) => routing.byClaim.get(c.claim_id)?.light ?? null, [routing.byClaim]);
-  const lights = React.useMemo(() => countLights(claims, lightOf), [claims, lightOf]);
+  // Step 5: ONE universe for the counts on this screen — the server's overview (the same
+  // figures Daily Triage tiles show), never this book alone. The waiting figure is the open
+  // reviews, the same count the sidebar badge shows.
+  const waitingCount = routing.data ? openReviewCount(routing.data) : null;
+  const stripCounts = React.useMemo(() => {
+    const mc = routing.data?.metrics.counts;
+    const vc = routing.data?.metrics.value_cents;
+    if (!mc) return null;
+    return {
+      red: mc.red ?? 0, amber: mc.amber ?? 0, green: mc.green ?? 0, not_assessed: mc.not_assessed ?? 0,
+      value: { red: vc?.red ?? 0, amber: vc?.amber ?? 0, green: vc?.green ?? 0, not_assessed: vc?.not_assessed ?? 0 },
+    };
+  }, [routing.data]);
   const claimKey = claims.map((c) => c.claim_id).join('|');
   const reloadRouting = routing.reload;
   React.useEffect(() => { void reloadRouting(); }, [claimKey, reloadRouting]);
+  // Step 5 default order: priority (RED → AMBER → NOT ASSESSED → GREEN), then highest amount.
+  // QueueControls search/reverse/page still apply on top of this order.
   const shownClaims = React.useMemo(
-    () => (lightFilter ? claims.filter((c) => serverRefs.has(c.claim_id)) : claims),
-    [claims, lightFilter, serverRefs],
+    () => sortByRoutePriority(lightFilter ? claims.filter((c) => serverRefs.has(c.claim_id)) : claims, lightOf),
+    [claims, lightFilter, serverRefs, lightOf],
   );
   // A tapped light lists EVERY claim the server puts on it, in the server's order. The server also
   // assesses claims that are not in this screen's claim book (the made-up scenario book on a
@@ -68,7 +82,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
     if (!lightFilter) return [];
     return rowsOnLight(claims, routeRead.data?.claims ?? []);
   }, [claims, lightFilter, routeRead.data]);
-  const claimQueue=useQueueView('claims',shownClaims,{pageSize: lightFilter ? 50 : 5});
+  const claimQueue=useQueueView('claims',shownClaims,{pageSize: lightFilter ? 50 : 10});
   React.useEffect(() => {
     // Command-bar handoff from the Today screen: seed the queue search once.
     try {
@@ -185,7 +199,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
 
   return (
     <div className="ct-claims space-y-5">
-      {routing.data && <LightStrip counts={lights} label="Claims by route" active={lightFilter} onPick={(l) => go(claimsHref(lightFilter === l ? null : l))} />}
+      {routing.data && stripCounts && <LightStrip counts={stripCounts} label="Claims by route" active={lightFilter} onPick={(l) => go(claimsHref(lightFilter === l ? null : l))} />}
       {routing.error && <p className="pq-bad" role="alert" data-testid="routing-error">{routing.error}</p>}
       {routing.notForRole && <p className="ct-sub" role="status" data-testid="routing-not-for-role">{routing.notForRole}</p>}
       {routing.signInNeeded && <p className="ct-sub" role="status" data-testid="routing-sign-in">{routing.signInNeeded}</p>}
@@ -206,7 +220,7 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
       )}
 
       <section aria-label="Claims portfolio metrics" className="ct-kpis">
-        <article><span>In review</span><strong className="ct-money">{claims.length}</strong></article>
+        <article><span>Waiting for a person</span><strong className="ct-money">{waitingCount ?? '—'}</strong><small>Open reviews — the same count as the Needs your OK badge.</small></article>
         <article><span>Selected claim</span><strong className="ct-money">{formatZar(selectedClaim?.claim_amount || 0)}</strong></article>
         <article><span>Paid out</span><strong className="ct-money">Not recorded</strong><small>No paid-out amount is supplied by this claims queue.</small></article>
       </section>
@@ -257,11 +271,11 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
                     <tr key={clm.claim_id} data-row-light={route ? (route.light === 'not_assessed' ? 'grey' : route.light) : 'grey'} data-route-row={route?.light ?? 'pending'} onClick={() => { setSelectedClaimId(clm.claim_id); }} className={selected ? 'is-selected' : undefined} aria-selected={selected}>
                       <td>
                         <button type="button" className="ct-link-strong" onClick={() => setSelectedClaimId(clm.claim_id)}>{clm.claim_id}</button>
-                        <div className="ct-sub">{clm.deceased_alias.replace(/\s*\([^)]*\)\s*$/, '')}</div>
+                        <div className="ct-sub">{clm.deceased_alias}</div>
                         {isSampleClaim(clm) && <SampleTag />}
                         <a className="ct-link" href={`/claim-report?claim=${encodeURIComponent(clm.claim_id)}`} onClick={(e) => { e.preventDefault(); go(`/claim-report?claim=${encodeURIComponent(clm.claim_id)}`); }} data-testid={`claim-report-link-${clm.claim_id}`}>Evidence report</a>
                       </td>
-                      <td>{route ? <RiskLight light={route.light} title={route.line} /> : <PendingLight error={routing.error} notForRole={routing.notForRole} absent={routing.absent} signInNeeded={routing.signInNeeded} />}{route?.also_check_data && <span className="gl-light gl-not_assessed gl-sm rt-also" data-testid="row-incomplete">NOT FULLY ASSESSED</span>}{route && <div className="ct-sub" data-testid="route-line">{route.line}</div>}<div className="ct-sub ct-score-why" data-testid="score-why">{scoreWhy(clm)}</div></td>
+                      <td>{route ? <RiskLight light={route.light} title={route.line} /> : <PendingLight error={routing.error} notForRole={routing.notForRole} absent={routing.absent} signInNeeded={routing.signInNeeded} />}{route && <div className="ct-sub" data-testid="route-line">{route.line}{(route.unverified_count ?? 0) > 0 && <span className="ct-muted" data-testid="route-unverified"> · +{route.unverified_count} not verified</span>}</div>}</td>
                       <td>
                         <span className={`ct-clock${late ? ' is-late' : ''}`}><Clock size={12} aria-hidden="true" />{plainClock(timer.clock_label)}</span>
                         <div className="ct-sub">Due {formatDate(timer.dispute_deadline_iso || timer.initial_deadline_iso)}</div>

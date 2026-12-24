@@ -22,6 +22,8 @@ export type PaymentPlan = { paid_at: string; amount_paid_cents: number; payment_
 
 export interface Scenario {
   no: number;
+  /** Clearly fictional insured name for sample displays (Step 5) — never a real person. */
+  insured: string;
   title: string;
   expect: 'green' | 'amber' | 'red' | 'not_assessed';
   facts: RoutingFacts;
@@ -76,55 +78,55 @@ const sref = (n: number, part: string) => `routing-scenario:SYN-TL-${String(n).p
 const paid = (n: number, day: string): PaymentPlan => ({ paid_at: `${day}T10:00:00.000Z`, amount_paid_cents: 2_500_000 + n * 100_000, payment_ref: `SYN-PAY-${String(n).padStart(2, '0')}` });
 
 export const SCENARIOS: Scenario[] = [
-  { no: 1, title: 'Green: nothing flagged, all required data present', expect: 'green', facts: baseFacts(1), payment: paid(1, '2026-12-01'), note: 'No review task, no queue, no delay.' },
+  { no: 1, insured: 'Zanele Hadebe', title: 'Green: nothing flagged, all required data present', expect: 'green', facts: baseFacts(1), payment: paid(1, '2026-12-01'), note: 'No review task, no queue, no delay.' },
   {
-    no: 2, title: 'Amber: one document inconsistency', expect: 'amber',
+    no: 2, insured: 'Kabelo Maseko', title: 'Amber: one document inconsistency', expect: 'amber',
     facts: baseFacts(2),
     payment: paid(2, '2026-12-01'), note: 'Paid normally; post-payment review item created once payment is recorded.',
   },
   {
-    no: 3, title: 'Amber: two soft signals', expect: 'amber',
+    no: 3, insured: 'Elna Coetzee', title: 'Amber: two soft signals', expect: 'amber',
     facts: baseFacts(3, { word_of_mouth_report: rec(true, sref(3, 'death-notification')), agent_pattern: rec(true, sref(3, 'agent-book')) }),
     payment: null, note: 'Payment not recorded yet, so no review item exists yet. Nothing blocks payment.',
   },
   {
-    no: 4, title: 'Red: shared bank account across policies', expect: 'red',
+    no: 4, insured: 'Tumelo Sekhukhune', title: 'Red: shared bank account across policies', expect: 'red',
     facts: baseFacts(4, { bank_account: rec('SYN-ACC-9201', sref(4, 'bank-details')) }),
     payment: null, note: 'Pre-payout review record created; a person disposes it.',
   },
   {
-    no: 5, title: 'Red: shared phone and beneficiary across policies', expect: 'red',
+    no: 5, insured: 'Marina Louw', title: 'Red: shared phone and beneficiary across policies', expect: 'red',
     facts: baseFacts(5, { phone: rec('SYN-PHONE-0820305', sref(5, 'claimant-contact')), beneficiary_id: rec('SYN-BEN-9305', sref(5, 'beneficiary')) }),
     payment: null, note: 'Two identifiers, one rule: counted once.',
   },
   {
-    no: 6, title: 'Red: natural death in month two, verified product terms', expect: 'red',
+    no: 6, insured: 'Ayanda Mthembu', title: 'Red: natural death in month two, verified product terms', expect: 'red',
     facts: baseFacts(6, { commencement_date: rec('2026-10-01', sref(6, 'policy-schedule')), cover_effective_date: rec('2026-10-01', sref(6, 'policy-schedule')), death_date: rec('2026-11-18', sref(6, 'death-notification')) }),
     payment: null, note: 'Uses SYN-FUN-STD verified 6-month terms, not the month number alone.',
   },
   {
-    no: 7, title: 'Family shares an account: declared link, cleared with an innocent explanation', expect: 'amber',
+    no: 7, insured: 'Fanie Roos', title: 'Family shares an account: declared link, cleared with an innocent explanation', expect: 'amber',
     facts: baseFacts(7, { bank_account: rec('SYN-ACC-9410', sref(7, 'bank-details')), declared_links: [{ policy_ref: 'POL-BOOK-410', kind: 'family', verified: false, evidence_ref: sref(7, 'relationship-declaration') }] }),
     payment: paid(7, '2026-12-02'), note: 'A declared but unverified family link is a soft indicator, not red. The reviewer records the innocent explanation after payment.',
   },
   {
-    no: 8, title: 'Unavailable and simulated verification: not fully assessed, never green', expect: 'not_assessed',
+    no: 8, insured: 'Precious Mabaso', title: 'Unavailable and simulated verification: not fully assessed, never green', expect: 'not_assessed',
     facts: baseFacts(8, { death_type: { value: 'natural', source: 'simulated', evidence_ref: sref(8, 'simulated-dha-lookup') }, bank_verification: { value: 'matched', source: 'simulated', evidence_ref: sref(8, 'simulated-avs-r') } }),
     book: { source: 'unavailable', policies: [] },
     payment: null, note: 'Simulated death type and an unavailable policy book: required checks cannot run.',
   },
   {
-    no: 9, title: 'Red cleared by an authorised reviewer (audited; ClaimTrace pays nothing)', expect: 'red',
+    no: 9, insured: 'Dirk Venter', title: 'Red cleared by an authorised reviewer (audited; ClaimTrace pays nothing)', expect: 'red',
     facts: baseFacts(9, { bank_account: rec('SYN-ACC-9520', sref(9, 'bank-details')) }),
     payment: null, note: 'Reviewer clears for normal processing with a reason and evidence.',
   },
   {
-    no: 10, title: 'Red: an unauthorised role tries to clear it', expect: 'red',
+    no: 10, insured: 'Nomvula Zulu', title: 'Red: an unauthorised role tries to clear it', expect: 'red',
     facts: baseFacts(10, { beneficiary_id: rec('SYN-BEN-9630', sref(10, 'beneficiary')) }),
     payment: null, note: 'The API refuses, nothing changes, and the attempt is written to the security audit.',
   },
   {
-    no: 11, title: 'Mixed signals: hard rule wins; related findings counted once', expect: 'red',
+    no: 11, insured: 'Hennie Grobler', title: 'Mixed signals: hard rule wins; related findings counted once', expect: 'red',
     facts: baseFacts(11, {
       bank_account: rec('SYN-ACC-9741', sref(11, 'bank-details')),
       phone: rec('SYN-PHONE-0820740', sref(11, 'claimant-contact')),
@@ -135,7 +137,7 @@ export const SCENARIOS: Scenario[] = [
     payment: null, note: 'H-01 counts; S-08 is related to H-01; S-03 shares a source with S-02; neither is counted twice.',
   },
   {
-    no: 12, title: 'Incomplete waiting-period data: no red, shown as incomplete', expect: 'not_assessed',
+    no: 12, insured: 'Sibusiso Cele', title: 'Incomplete waiting-period data: no red, shown as incomplete', expect: 'not_assessed',
     facts: baseFacts(12, {
       commencement_date: rec('2026-10-01', sref(12, 'policy-schedule')),
       cover_effective_date: rec<string>(null, sref(12, 'policy-schedule')),
@@ -184,6 +186,12 @@ const isoDay = (iso: string) => (Number.isFinite(Date.parse(iso)) ? new Date(Dat
 const minusDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 
 /** A cause of death in plain words, as a claim file writes it. An unnatural death is covered from the start. */
+/** The clearly fictional insured name for a scenario row (Step 5), so sample lists never read "Not on file". */
+export function scenarioInsuredName(ref: string): string | undefined {
+  const m = /^SYN-TL-(\d+)$/.exec(ref);
+  return m ? SCENARIOS.find((s) => s.no === Number(m[1]))?.insured : undefined;
+}
+
 export function deathTypeOf(cause: string | undefined): DeathType | null {
   const t = String(cause ?? '').toLowerCase().trim();
   if (!t) return null;

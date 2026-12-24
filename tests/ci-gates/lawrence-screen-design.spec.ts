@@ -26,7 +26,8 @@ test('claims queue separates rule signals from verification completeness', () =>
   assert.match(queue, /Assessment complete/);
   assert.match(queue, /route\?\.review_kind/);
   assert.match(queue, /review\s*\?\s*formatDate\(review\.deadline_at\)/);
-  assert.match(queue, /review\?\.owner/);
+  assert.match(queue, /ownerShortLabel\(review\.kind\)/, 'Step 5: the drill-down shows the short owner label, not the long team string');
+  assert.doesNotMatch(queue, /review\?\.owner/);
   assert.match(queue, /No configured risk signal reported/);
 });
 

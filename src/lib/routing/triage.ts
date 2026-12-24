@@ -18,6 +18,30 @@ import { formatZar } from '../../utils/format';
 /** Red first: the claims a person must see before payout. */
 export const TILE_ORDER: readonly RouteLight[] = ['red', 'amber', 'green', 'not_assessed'] as const;
 
+/**
+ * Claims & cases default order (Step 5): held reds first, then amber, then not fully
+ * assessed, then green — highest amount first inside each light. A claim with no server
+ * route yet sorts last. Pure: the caller supplies the server light per claim, never a
+ * browser-computed one.
+ */
+export const TABLE_SORT_ORDER: readonly RouteLight[] = ['red', 'amber', 'not_assessed', 'green'] as const;
+
+export function sortByRoutePriority<T extends { claim_amount: number }>(
+  rows: readonly T[],
+  lightOf: (row: T) => RouteLight | null | undefined,
+): T[] {
+  const rank = (l: RouteLight | null | undefined) => {
+    const i = l ? TABLE_SORT_ORDER.indexOf(l) : -1;
+    return i < 0 ? TABLE_SORT_ORDER.length : i;
+  };
+  return [...rows].sort((a, b) => rank(lightOf(a)) - rank(lightOf(b)) || b.claim_amount - a.claim_amount);
+}
+
+/** The short owner label a table may show (Step 5); the server's full owner string stays on the audit record. */
+export function ownerShortLabel(kind: 'red_pre_payout' | 'amber_post_payment' | null | undefined): string {
+  return kind === 'red_pre_payout' ? 'Pre-payout review' : kind === 'amber_post_payment' ? 'Post-payment review' : 'Unassigned';
+}
+
 export interface TriageTile {
   light: RouteLight;
   /** From the server's metrics.counts. */

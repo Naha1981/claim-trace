@@ -42,9 +42,12 @@ test('every reason claimLight uses appears in the line, so the line cannot drift
   assert.equal(scoreWhy(all).includes('\n'), false, 'one line');
 });
 
-test('the claims queue renders the line in every row', async () => {
+test('the claims queue states the reason once (Step 5): server line plus unverified count, no second computed line', async () => {
   const fs = await import('node:fs');
   const src = fs.readFileSync('src/components/ClaimsPreviewView.tsx', 'utf8');
   const row = src.slice(src.indexOf('claimQueue.rows.map'), src.indexOf('</tbody>'));
-  assert.match(row, /data-testid="score-why">\{scoreWhy\(clm\)\}/);
+  assert.match(row, /data-testid="route-line"/);
+  assert.match(row, /data-testid="route-unverified"/);
+  assert.doesNotMatch(row, /score-why/);
+  assert.doesNotMatch(row, /scoreWhy\(clm\)/);
 });

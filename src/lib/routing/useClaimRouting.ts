@@ -12,6 +12,8 @@ export interface RoutingRow {
   claim_ref: string; policy_ref: string; amount_cents: number; source: 'claim_book' | 'scenario_book';
   light: RouteLight; display: LightDisplay; line: string; completeness: 'complete' | 'not_fully_assessed';
   recommended_route: string; also_check_data: boolean; counted_hard: string[]; counted_soft: string[];
+  /** Step 5: the insured's display name (fictional on the sample book) and how many checks could not verify. */
+  insured_name?: string; unverified_count?: number;
   catalogue_version: number; assessed_at: string; human_review_status: HumanReviewStatus;
   review_id: string | null; review_kind: 'red_pre_payout' | 'amber_post_payment' | null;
   payment_status: 'paid' | 'not_recorded'; paid_at: string | null;
