@@ -1,10 +1,9 @@
-// Constraint brief (refactoring-ui Workflow B, steps 1-3):
-// Content ranking: PRIMARY = the decision being asked (right panel action block).
-// SECONDARY = the evidence that supports it (centre). TERTIARY = the queue (left).
-// One primary action: "Record reasoned decision". Decision buttons stay disabled
-// until the five-step inspection sequence is complete (replaces the old 10-second
-// countdown gate per the 28 Nov alignment review). Tokens: project scale only,
-// two weights, three text colours; mobile stacks queue -> evidence -> decision.
+// Step 4 layout (P-NeedsOK, D4): two modes, never a permanent side split.
+// List mode: a full-width grid of CLOSED cards — one per claim waiting for a person.
+// Single-claim mode (card click or ?claim= deep link): the grid hides and ONLY that claim
+// shows, with a Back link + Previous/Next above its evidence and decision panels.
+// Decision buttons stay disabled until the five-step inspection sequence is complete
+// (replaces the old 10-second countdown gate per the 28 Nov alignment review).
 //
 // Step 2 (F4/F5/F10): THE queue is the server's open human reviews — the same list the
 // sidebar badge and Daily Triage count — a decision disposes THE review (one state), a
@@ -13,9 +12,8 @@
 import React from 'react';
 import type { ClaimPreviewRecord, RoleId } from '../lib/engine/types';
 import { evaluateClaimTimers } from '../lib/engine/timers';
-import { apiFetch, formatDate, formatEventWhen, formatZar } from '../utils/format';
+import { apiFetch, formatDate, formatEventWhen, formatZar, timeRemainingLabel } from '../utils/format';
 import { decisionRight, roleLabel, signedInRole } from '../lib/auth/roleAccess';
-import { Fold } from './Fold';
 import { useCurrentTime } from '../lib/useCurrentTime';
 import { safeErrorText } from '../lib/friendlyError';
 import { CheckChip } from './RiskLight';
@@ -25,7 +23,7 @@ import { useDataMode } from '../lib/uiSettings';
 import { SampleTag, isSampleClaim } from './claims/SampleBookCard';
 import { DEMO_PREVIEW_ROLE_LABEL } from '../lib/demoPreviewWords';
 import { claimDocuments } from '../lib/engine/routing/claimDocuments';
-import { ClaimRouteLight, ClaimRouteVerdict, RouteDetail, rowLightAttr } from './routing/ClaimRouting';
+import { ClaimRouteLight, RouteDetail, rowLightAttr } from './routing/ClaimRouting';
 
 const PAGE = 50;
 
@@ -119,10 +117,16 @@ const INSPECTION_STEPS = [
   'Confirm the decision and its reason are ready to record',
 ];
 
-function priorityOf(remaining: number): { label: string; tone: string } {
-  if (remaining <= 0) return { label: 'Overdue', tone: 'bg-red-950 text-red-300 border-red-700' };
-  if (remaining <= 2) return { label: 'Urgent', tone: 'bg-amber-950 text-amber-300 border-amber-700' };
-  return { label: 'Normal', tone: 'bg-slate-800 text-slate-300 border-slate-600' };
+/** Step 4: the badge shows the ACTUAL time remaining (the SAST deadline itself is in the detail timeline). "Overdue" only once the moment has passed. */
+function deadlineBadge(deadlineMs: number, nowIso: string): { label: string; tone: string } {
+  const label = timeRemainingLabel(deadlineMs, nowIso);
+  const now = Date.parse(nowIso);
+  const passed = Number.isFinite(deadlineMs) && deadlineMs < now;
+  const soon = Number.isFinite(deadlineMs) && !passed && deadlineMs - now <= 172_800_000;
+  return {
+    label,
+    tone: passed ? 'bg-red-950 text-red-300 border-red-700' : soon ? 'bg-amber-950 text-amber-300 border-amber-700' : 'bg-slate-800 text-slate-300 border-slate-600',
+  };
 }
 
 /** Kind-aware dispositions: the three buttons dispose THE review, so the queue and the workspace always agree. */
@@ -158,7 +162,18 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
   const [message, setMessage] = React.useState('');
   const [receipt, setReceipt] = React.useState('');
 
-  const entry: OpenQueueEntry | undefined = (selectedId ? queue.find((e) => e.review.claim_ref === selectedId) : undefined) ?? queue[0];
+  // Step 4: a claim is "open" only when one was picked (card click or ?claim= deep link);
+  // with no pick the page is the card grid, never a claim pre-opened in a side split.
+  const entry: OpenQueueEntry | undefined = selectedId ? queue.find((e) => e.review.claim_ref === selectedId) : undefined;
+  /** Open one claim (or go back to the grid), keeping ?claim= in the URL like the case workspace. */
+  const selectClaim = (ref: string | null) => {
+    setSelectedId(ref);
+    try {
+      const url = new URL(window.location.href);
+      if (ref) url.searchParams.set('claim', ref); else url.searchParams.delete('claim');
+      window.history.replaceState({}, '', url.pathname + url.search);
+    } catch { /* history unavailable */ }
+  };
   const preview = entry ? claims.find((c) => c.claim_id === entry.review.claim_ref) : undefined;
 
   // Step 2 (F4): the evidence this person may cite for THIS claim — what its assessment cites
@@ -180,7 +195,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
     setMessage('');
   }, [entry?.review.review_id]);
 
-  if (!entry) {
+  if (!entry && queue.length === 0) {
     const why = routing.signInNeeded
       ? routing.signInNeeded
       : routing.notForRole
@@ -195,6 +210,51 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
         <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Needs Your OK</p>
         <h1 className="text-2xl font-semibold text-slate-100 mt-2">{requestedClaimRef ? 'Claim not available for review' : routing.loading || (!routing.data && !routing.error) ? 'Loading…' : 'Nothing waiting'}</h1>
         <p className="text-sm text-slate-300 mt-2">{requestedClaimRef ? `Claim ${requestedClaimRef} is not available in this review queue or you do not have access to it. No other claim has been selected.` : why}</p>
+      </section>
+    );
+  }
+
+  // Step 4 list mode: nothing picked — a full-width grid of closed cards and nothing else.
+  if (!entry) {
+    return (
+      <section aria-label="Needs Your OK" className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-semibold text-slate-100">Needs Your OK</h1>
+          {!insurerData && <span className="inline-block rounded-full border border-slate-600 bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-300">SYNTHETIC SAMPLE</span>}
+          <span className="text-sm text-slate-400">{queue.length} waiting · held first, then nearest deadline</span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="needs-ok-grid" aria-label="Claims waiting for a person">
+          {queue.slice(0, shown).map((e) => {
+            const badge = deadlineBadge(e.deadline, nowIso);
+            return (
+              <button
+                key={e.review.review_id}
+                type="button"
+                data-row-light={e.row ? rowLightAttr(e.row) : e.light}
+                aria-label={`Open ${e.review.claim_ref}`}
+                onClick={() => selectClaim(e.review.claim_ref)}
+                className="w-full text-left rounded-xl border border-slate-700 bg-slate-900 p-4 transition-colors hover:bg-slate-800/60"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-100">{e.review.claim_ref}</span>
+                  <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${badge.tone}`}>{badge.label}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2 mt-2">
+                  <ClaimRouteLight claimRef={e.review.claim_ref} />
+                  <span className="text-sm font-semibold text-slate-100 whitespace-nowrap">{formatZar(Math.round(amountCentsOf(e) / 100))}</span>
+                </div>
+                <p className="text-[13px] text-slate-400 mt-1">{e.row?.line ?? e.review.reasons[0]?.rule_name ?? 'Human review required'}</p>
+                {isSyntheticOf(e) && <SampleTag />}
+              </button>
+            );
+          })}
+        </div>
+        {queue.length > shown && (
+          <button type="button" onClick={() => setShown((n) => n + PAGE)}
+            className="w-full rounded-lg border border-slate-600 bg-slate-900 p-2 text-sm font-semibold text-slate-200 hover:bg-slate-800">
+            Show {Math.min(PAGE, queue.length - shown)} more ({shown} of {queue.length} shown)
+          </button>
+        )}
       </section>
     );
   }
@@ -214,7 +274,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
   // 22 Dec walkthrough: one preview role label everywhere, and no write possible while signed out.
   const whoLabel = accountRole ? roleLabel(accountRole) : DEMO_PREVIEW_ROLE_LABEL;
 
-  const daysLeft = Number.isFinite(entry.deadline) ? Math.ceil((entry.deadline - Date.parse(nowIso)) / 86_400_000) : 99;
+  const entryIndex = queue.findIndex((e) => e.review.review_id === review.review_id);
   const amountCents = entry.row?.amount_cents ?? review.amount_cents;
   const policyRef = preview?.policy_ref ?? entry.row?.policy_ref ?? '';
   const isSynthetic = preview ? isSampleClaim(preview) : review.claim_ref.startsWith('SYN-');
@@ -236,7 +296,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
         }),
       });
       setReceipt(`Saved and on the audit record. ${j.next ?? 'Nothing was paid or declined by ClaimTrace.'}`);
-      setSelectedId(null);
+      selectClaim(null);
       await reloadClaimRouting();
       onChanged?.();
     } catch (e) {
@@ -250,70 +310,30 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
 
   return (
     <section aria-label="Needs Your OK" className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-2xl font-semibold text-slate-100">Needs Your OK</h1>
-        {!insurerData && <span className="inline-block rounded-full border border-slate-600 bg-slate-800 px-2 py-0.5 text-[11px] font-semibold text-slate-300">SYNTHETIC SAMPLE</span>}
-        <span className="text-sm text-slate-400">{queue.length} waiting · held first, then nearest deadline</span>
+      {/* Step 4 single-claim navigation: back to the grid, neighbours in the one held-first queue. */}
+      <div className="flex flex-wrap items-center gap-2" data-testid="needs-ok-single-nav">
+        <button type="button" data-testid="needs-ok-back" onClick={() => selectClaim(null)} className="rounded-md border border-slate-600 bg-slate-900 px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800">
+          ← Back to Needs Your OK
+        </button>
+        <span className="text-sm text-slate-400">{entryIndex + 1} of {queue.length} waiting</span>
+        <span className="flex-1" />
+        <button type="button" data-testid="needs-ok-prev" disabled={entryIndex <= 0} onClick={() => { const prev = queue[entryIndex - 1]; if (prev) selectClaim(prev.review.claim_ref); }} className="rounded-md border border-slate-600 bg-slate-900 px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-40">
+          Previous
+        </button>
+        <button type="button" data-testid="needs-ok-next" disabled={entryIndex >= queue.length - 1} onClick={() => { const next = queue[entryIndex + 1]; if (next) selectClaim(next.review.claim_ref); }} className="rounded-md border border-slate-600 bg-slate-900 px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-40">
+          Next
+        </button>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)_minmax(0,1fr)]">
-        {/* Left: review queue */}
-        <div className="space-y-2" aria-label="Review queue">
-          {queue.slice(0, shown).map((e) => {
-            const p = priorityOf(Number.isFinite(e.deadline) ? Math.ceil((e.deadline - Date.parse(nowIso)) / 86_400_000) : 99);
-            const active = e.review.claim_ref === entry.review.claim_ref;
-            const claimPreview = claims.find((c) => c.claim_id === e.review.claim_ref);
-            const age = claimPreview ? Math.max(0, Math.round((Date.parse(nowIso) - Date.parse(claimPreview.submitted_at)) / 86400000)) : null;
-            return (
-              <button
-                key={e.review.review_id}
-                type="button"
-                data-row-light={e.row ? rowLightAttr(e.row) : e.light}
-                aria-pressed={active}
-                onClick={() => setSelectedId(e.review.claim_ref)}
-                className={`w-full text-left rounded-lg border p-3 transition-colors ${
-                  active ? 'border-emerald-600 border-2 bg-slate-800' : 'border-slate-700 bg-slate-900 hover:bg-slate-800/60'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-100 text-sm">{e.review.claim_ref}</span>
-                  <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${p.tone}`}>{p.label}</span>
-                </div>
-                <div className="flex items-center justify-between gap-2 mt-2">
-                  <ClaimRouteLight claimRef={e.review.claim_ref} />
-                  <span className="text-sm font-semibold text-slate-100">{formatZar(Math.round(amountCentsOf(e) / 100))}</span>
-                </div>
-                <p className="text-[13px] text-slate-400 mt-1">
-                  {e.row?.line ?? e.review.reasons[0]?.rule_name ?? 'Human review required'}{age !== null ? ` · ${age}d old` : ''}
-                </p>
-                {isSyntheticOf(e) && <SampleTag />}
-              </button>
-            );
-          })}
-          {queue.length > shown && (
-            <button type="button" onClick={() => setShown((n) => n + PAGE)}
-              className="w-full rounded-lg border border-slate-600 bg-slate-900 p-2 text-sm font-semibold text-slate-200 hover:bg-slate-800">
-              Show {Math.min(PAGE, queue.length - shown)} more ({shown} of {queue.length} shown)
-            </button>
-          )}
-        </div>
-
-        {/* Centre: evidence */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* Evidence: this claim only (Step 4) */}
         <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-4" aria-label="Evidence">
           <p className="text-[13px] font-semibold tracking-widest uppercase text-slate-400">Evidence</p>
-          <ClaimRouteVerdict claimRef={entry.review.claim_ref} testId="needs-ok-verdict" />
-          {routing.byClaim.has(entry.review.claim_ref) && <RouteDetail key={entry.review.claim_ref} claimRef={entry.review.claim_ref} />}
-          <div>
-            <p className="text-sm font-semibold text-slate-100">What happened</p>
-            <p className="text-sm text-slate-300 mt-1">
-              {preview
-                ? `Funeral claim ${entry.review.claim_ref} (${preview.parlour_name}) was flagged: ${info.label}.`
-                : `Claim ${entry.review.claim_ref} — ${info.label}.`}
-            </p>
-          </div>
+          {/* Step 4: ONE verdict banner (RouteDetail's) and no second decision box inside the evidence. */}
+          {routing.byClaim.has(entry.review.claim_ref) && <RouteDetail key={entry.review.claim_ref} claimRef={entry.review.claim_ref} hideReview />}
           <div>
             <p className="text-sm font-semibold text-slate-100">Why flagged</p>
-            <p className="text-sm text-slate-300 mt-1">{info.why}</p>
+            <p className="text-sm text-slate-300 mt-1">{preview ? `${preview.parlour_name}: ${info.why}` : info.why}</p>
             {preview ? (
               <ul className="gl-checks mt-2" aria-label="Checks on this claim">
                 <li><CheckChip label="Person may be alive" hit={preview.living_person_signal} /></li>
@@ -332,7 +352,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
           </div>
           <div>
             <p className="text-sm font-semibold text-slate-100">Financial exposure</p>
-            <p className="text-xl font-semibold text-slate-100 mt-1">{formatZar(Math.round(amountCents / 100))}</p>
+            <p className="text-xl font-semibold text-slate-100 mt-1 whitespace-nowrap">{formatZar(Math.round(amountCents / 100))}</p>
           </div>
           <div>
             <p className="text-sm font-semibold text-slate-100">Timeline</p>
@@ -343,8 +363,9 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
                   {timer?.dispute_business_days_remaining != null && ` · ${timer.dispute_business_days_remaining} business days left on dispute clock`}
                 </>
               ) : (
-                <>Review opened {formatDate(review.created_at)} · deadline {formatEventWhen(review.deadline_at)} ({daysLeft <= 0 ? 'overdue' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`})</>
+                <>Review opened {formatDate(review.created_at)}</>
               )}
+              {' · '}Review deadline {formatEventWhen(review.deadline_at)} · {timeRemainingLabel(review.deadline_at, nowIso)}
             </p>
           </div>
           <div>
@@ -464,7 +485,7 @@ export const NeedsOkView: React.FC<{ claims: ClaimPreviewRecord[]; activeRole: R
           {receipt && <p role="status" className="text-sm text-emerald-300">{receipt}</p>}
         </div>
       </div>
-      <DecisionHistory reviews={routing.data?.reviews ?? []} />
+      {/* Step 4: no decision-history table at the foot of this screen — Audit controls owns history. */}
     </section>
   );
 };
@@ -477,34 +498,4 @@ function isSyntheticOf(e: OpenQueueEntry): boolean {
   return e.review.claim_ref.startsWith('SYN-');
 }
 
-/** Every disposition recorded on these reviews — who, when, why, and what evidence was cited. */
-function DecisionHistory({ reviews }: { reviews: readonly RoutingReview[] }) {
-  const rows = reviews
-    .flatMap((r) => r.actions.map((a) => ({ ...a, claim_ref: r.claim_ref })))
-    .sort((a, b) => b.at.localeCompare(a.at));
-  return (
-    <Fold title="Decision history" hint={`${rows.length} recorded`}>
-      {rows.length === 0
-        ? <p className="ct-empty">No decisions recorded yet on these reviews. Each one will list who decided, when, why, and what evidence was cited.</p>
-        : (
-          <table className="ct-history">
-            <thead><tr><th>When</th><th>Claim</th><th>Decision</th><th>By</th><th>Reason</th></tr></thead>
-            <tbody>
-              {rows.map((a, i) => (
-                <tr key={`${a.at}-${a.claim_ref}-${i}`}>
-                  <td>{formatEventWhen(a.at)}</td>
-                  <td>{a.claim_ref}</td>
-                  <td>{a.action.replace(/_/g, ' ')}</td>
-                  <td>{a.by_role.replace(/_/g, ' ')}</td>
-                  <td>
-                    {a.reason}
-                    {a.evidence_refs.length > 0 && <><br /><span className="ct-muted">Evidence: {a.evidence_refs.join('; ')}</span></>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-    </Fold>
-  );
-}
+// DecisionHistory removed in Step 4: Audit controls owns decision history; this screen is the queue and the one open claim.
