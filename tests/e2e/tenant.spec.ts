@@ -463,8 +463,8 @@ test('audit actor is the signed-in user, journey is on the first screen, sidebar
   await nav.locator('summary[title="Admin & Connections"]').click();
   await nav.getByRole('button', { name: 'AI agents', exact: true }).click();
   await expect(page).toHaveURL(/\/ai-agents$/);
-  // AI agents opens on the Assistant inside Admin & Connections.
-  await expect(page.getByTestId('assistant-panel')).toBeVisible();
+  // AI agents opens on its Step 10 landing inside Admin & Connections (one surface, no second page).
+  await expect(page.getByTestId('v2-ai-workforce')).toBeVisible();
   await page.getByTestId('assistant-admin').click();
   await expect(page).toHaveURL(/\/ai-agents\/team$/);
   await page.getByRole('tab', { name: 'Run an agent', exact: true }).click();

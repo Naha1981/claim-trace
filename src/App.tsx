@@ -61,7 +61,6 @@ const RecoveriesLeadV2 = lazyNamed(() => import('./components/v2/SectionScreens'
 const SavingsLeadV2 = lazyNamed(() => import('./components/v2/SectionScreens'), 'SavingsLead');
 const ConsentLeadV2 = lazyNamed(() => import('./components/v2/SectionScreens'), 'ConsentLead');
 const AuditLeadV2 = lazyNamed(() => import('./components/v2/SectionScreens'), 'AuditLead');
-const AiWorkforceLeadV2 = lazyNamed(() => import('./components/v2/SectionScreens'), 'AiWorkforceLead');
 const ClaimsPreviewView = lazyNamed(() => import('./components/ClaimsPreviewView'), 'ClaimsPreviewView');
 const EnterpriseWorkspace = lazyNamed(() => import('./components/enterprise/EnterpriseWorkspace'), 'EnterpriseWorkspace');
 
@@ -493,8 +492,9 @@ export default function App() {
   );
 }
 
-// UX v2 headers for Recoveries, Savings ledger, Consent review, Audit controls and AI workforce: a
-// summary in the new style on top, then the page's full tools unchanged underneath.
+// UX v2 headers for Recoveries, Savings ledger, Consent review and Audit controls: a summary in
+// the new style on top, then the page's full tools unchanged underneath. (/ai-agents is excluded:
+// Step 10 gave it one clean landing surface of its own, with no "Full tools" second page.)
 function v2WithLead(ui: string, route: NavRoute, search: string, data: AppBootstrapPayload, navigate: (r: NavRoute) => void, activeRole: RoleId, onRefresh: () => Promise<void>, page: React.ReactNode): React.ReactNode {
   if (ui !== 'v2') return page;
   const go = (r: string) => navigate(r as NavRoute);
@@ -504,7 +504,6 @@ function v2WithLead(ui: string, route: NavRoute, search: string, data: AppBootst
   else if (route === '/savings-ledger') lead = <SavingsLeadV2 entries={data.ledger_entries ?? []} cases={data.recovery_cases ?? []} demo={demo} onNavigate={go} />;
   else if (route === '/consent') lead = <ConsentLeadV2 policies={data.consent_policies ?? []} demo={demo} />;
   else if (route === '/compliance') lead = <AuditLeadV2 log={data.audit_log ?? []} />;
-  else if (route === '/ai-agents') lead = <AiWorkforceLeadV2 runs={data.agent_runs ?? []} proposals={data.agent_proposals ?? []} claims={data.claims_preview ?? []} activeRole={activeRole} demo={demo} onRefresh={onRefresh} onNavigate={go} />;
   if (!lead) return page;
   return (<>
     <React.Suspense fallback={null}>{lead}</React.Suspense>

@@ -5,16 +5,28 @@ test.beforeEach(async ({ page }) => { await openSampleWorkspace(page); });
 
 // ClaimTrace Assistant, Phase E: register checks. SYNTHETIC DATA, no real people.
 // None of the six registers permits automated searching, so ClaimTrace never opens or searches one.
-// The check card opens the register in the person's own browser (answered locally in these tests,
-// so nothing leaves the machine); the person searches it, then records the result with the page and
-// their own screenshot. A changed page greys out Not found and pauses the register for everyone.
+// The person searches the register themselves and records the result with the page and their own
+// screenshot. A changed page greys out Not found and pauses the register for everyone.
+//
+// Step 10 (D8): the old landing panel that created the check card and recorded the evidence is
+// retired until the redesign, so this file drives ask/decide through the same APIs the panel
+// called, then verifies the Admin → Register checks screen (which remains) in the UI.
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/58BAwAI/AL+p9ah2QAAAABJRU5ErkJggg==', 'base64');
+const PNG_DATA = `data:image/png;base64,${PNG.toString('base64')}`;
 
 /** Any outside https page (the register tab) is answered locally: no request leaves the machine. */
 async function standInRegisters(page: Page) {
   await page.context().route((u) => u.protocol === 'https:' && !['127.0.0.1', 'localhost'].includes(u.hostname), (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Register (test stand-in)</title>' }));
 }
+
+async function decide(page: Page, id: string, body: Record<string, unknown>) {
+  return page.evaluate(async ([pid, b]: readonly [string, Record<string, unknown>]) => {
+    const r = await fetch(`/api/assistant/proposals/${pid}/decision`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+    return { status: r.status, json: await r.json() as { note?: string; code?: string } };
+  }, [id, body] as const);
+}
+
 /**
  * This file's own case. The sample organisation's Assistant log is shared by every e2e worker, and a
  * waiting check card is reused (never duplicated) for the same case, so on SYN-CLM-001 (used by assistant.spec.ts)
@@ -22,32 +34,31 @@ async function standInRegisters(page: Page) {
  * certifying doctor group (so it gets an HPCSA check card) and no other test asks for its doctor check.
  */
 const OWN_CASE = 'SYN-CLM-002';
+/** Ask for the doctor check for this file's own case and mark the register opened, as the retired
+ *  panel's buttons did. Returns the waiting HPCSA card. */
 async function doctorCard(page: Page) {
-  await page.goto('/ai-agents', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByTestId('assistant-panel')).toBeVisible({ timeout: 30_000 });
   const caseId = OWN_CASE;
-  await expect(page.getByTestId('assistant-case').locator(`option[value="${caseId}"]`)).toBeAttached({ timeout: 30_000 });
-  await page.getByTestId('assistant-case').selectOption(caseId);
-  await page.getByTestId('assistant-task-verify_professional').click();
-  const card = page.getByTestId('assistant-proposal').filter({ hasText: 'Verify doctor' }).filter({ hasText: `${caseId} ·` }).first();
-  await expect(card).toBeVisible({ timeout: 30_000 });
-  const [tab] = await Promise.all([page.context().waitForEvent('page'), card.getByRole('link', { name: 'Open register', exact: true }).click()]);
-  await tab.close();
-  return { card, caseId };
+  await page.goto('/ai-agents', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByTestId('v2-ai-workforce')).toBeVisible({ timeout: 30_000 });
+  const asked = await page.request.post('/api/assistant/ask', { headers: { origin: new URL(page.url()).origin }, data: { case_id: caseId, task: 'verify_professional' } });
+  expect(asked.status()).toBe(200);
+  const cards = (await (await page.request.get('/api/assistant/proposals')).json()).proposals as Array<{ proposal_id: string; kind: string; case_id: string; register?: string; status: string }>;
+  const mine = cards.filter((c) => c.kind === 'verify' && c.register === 'hpcsa' && c.case_id === caseId && c.status === 'awaiting_approval');
+  expect(mine.length).toBeGreaterThan(0);
+  const proposal = mine[0];
+  const opened = await page.evaluate(async (id: string) => (await fetch(`/api/assistant/proposals/${id}/opened`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, proposal.proposal_id);
+  expect(opened).toBe(200);
+  return { proposal, caseId };
 }
 
 test.describe('register checks: a person searches, ClaimTrace records', () => {
   test('Found with the page searched and a screenshot: listed with time and screenshot; nothing automated', async ({ page }) => {
     test.setTimeout(90_000);
     await standInRegisters(page);
-    const { card } = await doctorCard(page);
-    const evidence = card.getByTestId('assistant-evidence');
-    await expect(evidence).toContainText('Search the register yourself');
-    await expect(card.getByRole('button', { name: 'Found', exact: true })).toBeDisabled();
-    await card.getByTestId('assistant-page-url').fill('https://isystems.hpcsa.co.za/iregister/results?q=Sample');
-    await card.getByTestId('assistant-screenshot').setInputFiles({ name: 'hpcsa-result.png', mimeType: 'image/png', buffer: PNG });
-    await card.getByRole('button', { name: 'Found', exact: true }).click();
-    await expect(page.getByTestId('assistant-note')).toHaveText('Your check result is recorded.');
+    const { proposal } = await doctorCard(page);
+    const decided = await decide(page, proposal.proposal_id, { decision: 'found', page_url: 'https://isystems.hpcsa.co.za/iregister/results?q=Sample', screenshot: PNG_DATA });
+    expect(decided.status).toBe(200);
+    expect(decided.json.note).toBe('Your check result is recorded.');
     await page.goto('/ai-agents/register-checks', { waitUntil: 'domcontentloaded' });
     const screen = page.getByTestId('register-checks');
     await expect(screen).toContainText('SYNTHETIC DATA, no real people.');
@@ -65,21 +76,13 @@ test.describe('register checks: a person searches, ClaimTrace records', () => {
     expect(gone).toBe(404);
   });
 
-  test('Page looks different: Not found greyed out, the register pauses for everyone, Forensics switches it back on', async ({ page }) => {
+  test('Page looks different: Not found refused while paused, the register pauses for everyone, Forensics switches it back on', async ({ page }) => {
     test.setTimeout(120_000);
     await standInRegisters(page);
-    const { card, caseId } = await doctorCard(page);
-    await card.getByTestId('assistant-page-changed').click();
-    await expect(page.getByTestId('assistant-note')).toContainText('the register page looks different');
-    const same = page.getByTestId('assistant-proposal').filter({ hasText: 'Verify doctor' }).filter({ hasText: `${caseId} ·` }).first();
-    await expect(same.getByTestId('assistant-not-found-off')).toContainText('Not found cannot be recorded');
-    // The card stays open for Found or Can't tell.
-    await expect(same.getByTestId('assistant-evidence')).toBeVisible();
-    await same.getByTestId('assistant-screenshot').setInputFiles({ name: 'changed.png', mimeType: 'image/png', buffer: PNG });
-    await expect(same.getByTestId('assistant-not-found')).toBeDisabled();
-    await expect(same.getByRole('button', { name: 'Found', exact: true })).toBeEnabled();
-    await expect(same.getByRole('button', { name: "Can't tell" })).toBeEnabled();
-    await expect(same.getByRole('link', { name: 'Open the register yourself' })).toBeVisible();
+    const { proposal, caseId } = await doctorCard(page);
+    const changed = await decide(page, proposal.proposal_id, { decision: 'page_changed' });
+    expect(changed.status).toBe(200);
+    expect(changed.json.note).toContain('the register page looks different');
     // Server: Not found is refused on every HPCSA card while paused.
     const cards = (await (await page.request.get('/api/assistant/proposals')).json()).proposals as Array<{ proposal_id: string; kind: string; case_id: string; register?: string; status: string; not_found_off?: string }>;
     const waiting = cards.filter((c) => c.kind === 'verify' && c.register === 'hpcsa' && c.status === 'awaiting_approval');
@@ -88,7 +91,7 @@ test.describe('register checks: a person searches, ClaimTrace records', () => {
     // Decide only this file's own cards: another worker may be recording a result on its own card right now.
     const mine = waiting.filter((c) => c.case_id === caseId);
     expect(mine.length).toBeGreaterThan(0);
-    const nf = await page.evaluate(async ([id, png]) => { const r = await fetch(`/api/assistant/proposals/${id}/decision`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision: 'not_found', screenshot: png }) }); return { status: r.status, code: (await r.json()).code }; }, [mine[0].proposal_id, `data:image/png;base64,${PNG.toString('base64')}`] as const);
+    const nf = await page.evaluate(async ([id, png]: readonly [string, string]) => { const r = await fetch(`/api/assistant/proposals/${id}/decision`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision: 'not_found', screenshot: png }) }); return { status: r.status, code: (await r.json()).code }; }, [mine[0].proposal_id, PNG_DATA] as const);
     expect(nf).toEqual({ status: 409, code: 'NOT_FOUND_OFF_PAGE_CHANGED' });
     // Admin view: the paused banner, and Forensics switches it back on.
     await page.goto('/ai-agents/register-checks', { waitUntil: 'domcontentloaded' });

@@ -7,23 +7,23 @@ import { V2Link } from './bits';
 import { aiModel, attributionModel, auditActionRows, auditModel, auditWords, CLASS_LABEL, consentModel, isWorkspacePageView, PILOT_FEE_LABEL, PILOT_FEE_RATE, recoveriesModel, recoveryRouteLanguage, savingsModel, whenZa, zar, type AttributionClass } from './sectionModel';
 import { previewAuditExamples, SYNTHETIC_WATERMARK, useDemoPreview } from '../../lib/demoPreview';
 import { auditUi, downloadText } from './api';
-import { AgentAnalyticsDashboard } from '../AgentAnalyticsDashboard';
 
-// UX v2 headers for Recoveries, Savings ledger, Consent review, Audit controls and AI workforce.
+// UX v2 headers for Recoveries, Savings ledger, Consent review and Audit controls. (The AI
+// workforce landing is its own surface now — see AiWorkforceLead at the bottom of this file.)
 // Each one summarises this organisation's own records in the new style, then the page's full tools
 // follow underneath unchanged, so no existing action is lost. Every figure is added up from what the
 // server sent; nothing is typed in by hand and nothing here changes a record.
 
 type Go = (r: string) => void;
 
-function Kpi({ label, value, note, tone = 'plain', testid, onClick }: { label: string; value: React.ReactNode; note?: string; tone?: 'plain' | 'good' | 'risk' | 'info' | 'warn'; testid?: string; onClick?: () => void }) {
+function Kpi({ label, value, note, tone = 'plain', testid, onClick, pressed }: { label: string; value: React.ReactNode; note?: string; tone?: 'plain' | 'good' | 'risk' | 'info' | 'warn'; testid?: string; onClick?: () => void; pressed?: boolean }) {
   const content = <>
       <span className="v2-kpi-label">{label}</span>
       <strong className="v2-kpi-value">{value}</strong>
       {note ? <span className="v2-kpi-note">{note}</span> : null}
     </>;
   return onClick
-    ? <button type="button" className={`v2-kpi is-${tone} is-clickable`} data-testid={testid} onClick={onClick}>{content}</button>
+    ? <button type="button" className={`v2-kpi is-${tone} is-clickable`} data-testid={testid} aria-pressed={pressed} onClick={onClick}>{content}</button>
     : <div className={`v2-kpi is-${tone}`} data-testid={testid}>{content}</div>;
 }
 
@@ -333,27 +333,127 @@ export function AuditLead({ log }: { log: AuditLogRecord[] }) {
 }
 
 // ---------------------------------------------------------------- AI workforce
-export function AiWorkforceLead({ runs, proposals, claims = [], activeRole, demo = false, onRefresh = async () => {}, onNavigate }: { runs: ClaimAgentRunRecord[]; proposals: ClaimAgentProposalRecord[]; claims?: ClaimPreviewRecord[]; activeRole?: RoleId; demo?: boolean; onRefresh?: () => Promise<void>; onNavigate: Go }) {
+// Step 10 (D8): ONE landing behaviour, decided by who is looking and whether AI is connected.
+// - Demo Preview: four clickable cards (waiting / approved / refused / runs) reveal the matching
+//   sample drafts, badged "Advisory only · Simulated preview · Human approves every step".
+// - Real insurer, no AI host configured: ONE calm status card and nothing else (no zero-KPI grid,
+//   no tasks, no chat box). The deterministic rules, OCR, forensics and network run without AI.
+// - Real insurer, AI connected: the same cards reveal read-only lists; acting on drafts lives in
+//   Admin → Approvals & audit (D8: re-check at the redesign). No chat box, no task buttons.
+// The wrapper (agentOps/AiWorkforceLanding) supplies `connection` and never calls the assistant
+// APIs signed-out, so the Demo Preview can never show a sign-in error banner.
+export type AiConnectionState = 'checking' | 'not_connected' | 'connected' | 'error' | 'signed_out';
+
+type AiReveal = 'waiting' | 'approved' | 'refused' | 'runs';
+
+const AI_REVEAL_TITLES: Record<AiReveal, string> = {
+  waiting: 'Suggestions waiting for a person',
+  approved: 'Approved by a person',
+  refused: 'Refused by a person',
+  runs: 'Assistant runs',
+};
+
+function proposalDetail(p: ClaimAgentProposalRecord): string {
+  const payload = p.proposed_payload ?? {};
+  return payload.evidence_summary || payload.notice_text || p.rationale || '';
+}
+
+export function AiWorkforceLead({ runs, proposals, demo = false, connection, setupHint = null, onNavigate }: {
+  runs: ClaimAgentRunRecord[];
+  proposals: ClaimAgentProposalRecord[];
+  demo?: boolean;
+  connection?: AiConnectionState;
+  setupHint?: string | null;
+  onNavigate: Go;
+}) {
   const m = React.useMemo(() => aiModel(runs, proposals), [runs, proposals]);
+  const [reveal, setReveal] = React.useState<AiReveal | null>(null);
+  const toggle = (k: AiReveal) => setReveal((r) => (r === k ? null : k));
+  const calmTail = 'ClaimTrace’s deterministic rules, OCR, forensics & network run 100% without AI.';
+  const head = (
+    <Head eyebrow="AI workforce" title="AI workforce" sub="Assistants that read a claim and suggest a next step. They are leads only: an assistant never sends, pays, declines or changes a claim's route. A person approves or refuses every suggestion.">
+      <V2Link href="/ai-agents/hub" onNavigate={onNavigate} className="v2-btn v2-btn-ghost">Agent operations</V2Link>
+      <V2Link href="/ai-agents/team" onNavigate={onNavigate} className="v2-btn v2-btn-ghost" data-testid="assistant-admin">Admin</V2Link>
+    </Head>
+  );
+  const shell = (card: React.ReactNode, testid: string) => (
+    <div className="v2-page v2-section" data-testid="v2-ai-workforce">
+      {head}
+      <section className="v2-card v2-pad" data-testid={testid}>{card}</section>
+    </div>
+  );
+
+  if (!demo) {
+    const state = connection ?? 'checking';
+    if (state === 'not_connected') return shell(<>
+      <p><strong>AI Assistants: Not connected</strong> — {calmTail}</p>
+      {setupHint && <p className="v2-muted">{setupHint}</p>}
+    </>, 'v2-ai-not-connected');
+    if (state === 'checking') return shell(<p className="v2-muted">Checking whether AI assistants are connected for this organisation…</p>, 'v2-ai-checking');
+    if (state === 'signed_out') return shell(<p>Sign in to see whether AI assistants are connected for this organisation. {calmTail}</p>, 'v2-ai-signed-out');
+    if (state === 'error') return shell(<p>AI assistant connection couldn’t be checked just now. {calmTail}</p>, 'v2-ai-connection-error');
+    // 'connected' falls through to the cards below.
+  }
+
+  const itemsFor = (k: AiReveal) => (k === 'runs'
+    ? runs.map((r) => ({
+      key: r.run_id,
+      head: r.agent_name || r.agent_id || r.run_id,
+      meta: r.claim_id ?? '',
+      detail: (r.brief as { summary?: string } | undefined)?.summary ?? '',
+      when: r.created_at ?? '',
+    }))
+    : (k === 'waiting' ? proposals.filter((p) => p.status === 'pending')
+      : k === 'approved' ? proposals.filter((p) => p.status === 'approved')
+        : proposals.filter((p) => p.status === 'rejected'))
+      .map((p) => ({
+        key: p.proposal_id,
+        head: p.title || p.proposal_id,
+        meta: [p.agent_id, p.claim_id].filter(Boolean).join(' · '),
+        detail: proposalDetail(p),
+        when: p.created_at ?? '',
+      })));
+  const shown = reveal ? itemsFor(reveal) : [];
+
   return (
     <div className="v2-page v2-section" data-testid="v2-ai-workforce">
-      <Head eyebrow="AI workforce" title="AI workforce" sub="Assistants that read a claim and suggest a next step. They are leads only: an assistant never sends, pays, declines or changes a claim's route. A person approves or refuses every suggestion.">
-        <V2Link href="/ai-agents/hub" onNavigate={onNavigate} className="v2-btn v2-btn-ghost">Agent operations</V2Link>
-      </Head>
-      <div className="v2-kpis">
-        <Kpi testid="v2-ai-waiting" label="Suggestions waiting for a person" value={m.waiting} tone={m.waiting ? 'warn' : 'plain'} />
-        <Kpi testid="v2-ai-approved" label="Approved by a person" value={m.approved} tone="good" />
-        <Kpi testid="v2-ai-refused" label="Refused by a person" value={m.refused} />
-        <Kpi testid="v2-ai-runs" label="Assistant runs" value={m.runs} note={`Last run: ${whenZa(m.last_run_at)}`} />
-      </div>
-      <p className="v2-note"><HonestStatus state="na" compact /> Suggestions with banned wording are blocked before anyone sees them{m.lint_blocked ? ` (${m.lint_blocked} blocked so far)` : ''}. Routes and payouts are decided by the rules and a person, with or without AI.</p>
-      {demo && activeRole && (
-        <section className="v2-card v2-pad" aria-labelledby="v2-ai-demo-analytics">
-          <h2 id="v2-ai-demo-analytics">Sample agent analytics</h2>
-          <p className="v2-muted v2-small">Demo-only charts. Hidden in insurer workspaces.</p>
-          <AgentAnalyticsDashboard runs={runs} proposals={proposals} claims={claims} activeRole={activeRole} onRefresh={onRefresh} />
+      {head}
+      {demo && <p className="v2-note" data-testid="v2-ai-demo-marking">Advisory only · Simulated preview · Human approves every step</p>}
+      {!demo && (
+        <section className="v2-card v2-pad" data-testid="v2-ai-connected">
+          <p><strong>AI assistants are connected</strong> for this organisation. Their suggestions are leads only: a person approves or refuses every step, and nothing is sent, paid, declined or changed automatically.</p>
+          <p className="v2-muted">Act on drafts in <V2Link href="/ai-agents/approvals" onNavigate={onNavigate}>Admin → Approvals &amp; audit</V2Link>.</p>
         </section>
       )}
+      <div className="v2-kpis">
+        <Kpi testid="v2-ai-waiting" label="Suggestions waiting for a person" value={m.waiting} tone={m.waiting ? 'warn' : 'plain'} onClick={() => toggle('waiting')} pressed={reveal === 'waiting'} />
+        <Kpi testid="v2-ai-approved" label="Approved by a person" value={m.approved} tone="good" onClick={() => toggle('approved')} pressed={reveal === 'approved'} />
+        <Kpi testid="v2-ai-refused" label="Refused by a person" value={m.refused} onClick={() => toggle('refused')} pressed={reveal === 'refused'} />
+        <Kpi testid="v2-ai-runs" label="Assistant runs" value={m.runs} note={`Last run: ${whenZa(m.last_run_at)}`} onClick={() => toggle('runs')} pressed={reveal === 'runs'} />
+      </div>
+      {reveal && (
+        <section className="v2-card v2-pad" data-testid="v2-ai-reveal" aria-label={AI_REVEAL_TITLES[reveal]}>
+          <h3>{AI_REVEAL_TITLES[reveal]}</h3>
+          {demo
+            ? <p className="v2-muted v2-small">Advisory only · Simulated preview · Human approves every step</p>
+            : <p className="v2-muted v2-small">Read-only preview. Approve or refuse in <V2Link href="/ai-agents/approvals" onNavigate={onNavigate}>Admin → Approvals &amp; audit</V2Link>.</p>}
+          {shown.length === 0
+            ? <p className="v2-muted">{demo ? 'No sample drafts in this group yet.' : 'Nothing here yet.'}</p>
+            : (
+              <ul>
+                {shown.map((it) => (
+                  <li key={it.key}>
+                    <strong>{it.head}</strong>
+                    {it.meta && <span className="v2-muted"> · {it.meta}</span>}
+                    {it.detail && <span> — {it.detail}</span>}
+                    {it.when && <span className="v2-muted v2-small"> · {whenZa(it.when)}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+        </section>
+      )}
+      <p className="v2-note"><HonestStatus state="na" compact /> Suggestions with banned wording are blocked before anyone sees them{m.lint_blocked ? ` (${m.lint_blocked} blocked so far)` : ''}. Routes and payouts are decided by the rules and a person, with or without AI.</p>
     </div>
   );
 }
