@@ -145,7 +145,8 @@ test('audit actions hide workspace page views by default and searchable toggle i
   assert.deepEqual(auditActionRows(records, true, '/recovery').map((row) => row.audit_id), ['view']);
   const html = renderToStaticMarkup(React.createElement(AuditLead, { log: records }));
   assert.match(html, /Include workspace page views \(1\)/);
-  assert.match(html, /Meaningful actions \(1\)/);
+  // Step 12: the single table heading follows the active KPI card (Total = "Actions logged").
+  assert.match(html, /Actions logged \(1\)/);
   assert.doesNotMatch(html, /VIEW SENSITIVE WORKSPACE/);
 });
 

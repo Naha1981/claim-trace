@@ -96,7 +96,7 @@ test('the preview audit examples are marked fictional and cover the meaningful a
   const actions = rows.map((r) => r.action);
   // Step 2 (F57): no pre-seeded disposition on SYN-CLM-002 — the walkthrough records them live.
   assert.ok(!actions.includes('routing.red_disposition'), 'no fictional disposition on a claim whose review is still open');
-  for (const want of ['ui.export_csv', 'routing.manual_verification', 'evidence.upload', 'identity.role_change']) {
+  for (const want of ['auth.sign_in', 'ui.export_csv', 'routing.manual_verification', 'evidence.upload', 'identity.role_change']) {
     assert.ok(actions.includes(want), `missing example ${want}`);
   }
 });
