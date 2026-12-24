@@ -22,17 +22,17 @@ test('sha256 is real', async () => { assert.equal(await L.sha256Hex('abc'), 'ba7
 test('class A/B/C/D and no double counting', () => {
   const t = L.classTotals(L.SAMPLE_CANDS);
   assert.equal(t.class_a, 85000); assert.equal(t.class_b, 40000); assert.equal(t.class_c, 150000); assert.equal(t.class_d, 15000);
-  assert.equal(t.creditable, 85000 * 0.15 + 40000 * 0.075);
-  assert.equal(t.rows[1].duplicate_of_earlier_row, true); assert.equal(t.rows[1].creditable, 0);
+  assert.equal(t.fee, 85000 * 0.15 + 40000 * 0.075, 'Step 8 (D7): rows carry the fee — 15% of creditable');
+  assert.equal(t.rows[1].duplicate_of_earlier_row, true); assert.equal(t.rows[1].fee, 0);
 });
 test('ledger: approval, reversal, freeze', () => {
   let l = L.newLedger();
   l = L.addEntry(l, { id: 'E1', month: '2026-10', label: 'x', cls: 'A', amount: 1000 });
   assert.throws(() => L.setStatus(l, 'E1', 'approved'), /APPROVER_REQUIRED/);
   l = L.setStatus(l, 'E1', 'pending'); l = L.setStatus(l, 'E1', 'approved', 'Finance Lead');
-  assert.equal(L.creditable(l), 150);
+  assert.equal(L.fee(l), 150);
   l = L.reverse(l, 'E1', 'Finance Lead', 'Wrong claim', '2026-10');
-  assert.equal(L.creditable(l), 0); assert.throws(() => L.reverse(l, 'E1', 'F', 'again', '2026-10'), /ONLY_APPROVED/);
+  assert.equal(L.fee(l), 0); assert.throws(() => L.reverse(l, 'E1', 'F', 'again', '2026-10'), /ONLY_APPROVED/);
   l = L.freeze(l, '2026-10', 'Finance Lead');
   assert.throws(() => L.addEntry(l, { id: 'E2', month: '2026-10', label: 'late', cls: 'B', amount: 5 }), /MONTH_FROZEN/);
   assert.ok(l.audit.length === 5);

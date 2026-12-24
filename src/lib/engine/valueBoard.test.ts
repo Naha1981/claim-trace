@@ -4,9 +4,9 @@ test('metrics stay separate and only signed, evidenced entries bill', () => {
   const t = V.totals(V.SAMPLE);
   assert.equal(t.saved, 117000); assert.equal(t.found, 45000); assert.equal(t.recovered, 201500); assert.equal(t.flagged, 80000); assert.equal(t.cleared, 25000); assert.equal(t.protected, 572000);
   assert.equal(t.financeApproved, 117000 + 30000 + 201500);
-  assert.equal(V.fee(V.SAMPLE[0]), 17550); assert.equal(V.fee(V.SAMPLE[1]), 3000); assert.equal(V.fee(V.SAMPLE[2]), 40300);
+  assert.equal(V.fee(V.SAMPLE[0]), 17550); assert.equal(V.fee(V.SAMPLE[1]), 2250); assert.equal(V.fee(V.SAMPLE[2]), 15112.5);
   assert.equal(V.fee(V.SAMPLE[3]), 0); assert.equal(V.fee(V.SAMPLE[4]), 0); assert.equal(V.fee(V.SAMPLE[6]), 0);
-  assert.equal(t.fees, 60850);
+  assert.equal(t.fees, 34912.5);
   assert.deepEqual(V.WORKSPACE_FIGURES, { protected: 572000, saved: 117000, recovered: 201500 }, 'same rand figures as the Value screen');
 });
 test('recovered without bank match is not billable; sign-off flow', () => {
