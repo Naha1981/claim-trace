@@ -51,13 +51,29 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
     () => (preview ? previewDocuments(allowedClaimRefs) : []).filter((doc) => !claimRef || doc.claim_ref === claimRef),
     [preview, allowedClaimRefs, claimRef],
   );
-  const showTestTools = import.meta.env.DEV && new URLSearchParams(window.location.search).get('devTools') === '1';
+  // Step 11 folders: closed claim cards first; opening one shows only that claim's documents.
+  // A ?claim= deep link opens that claim's folder directly.
+  const [openFolder, setOpenFolder] = React.useState<string | null>(claimRef ?? null);
+  React.useEffect(() => { if (claimRef) setOpenFolder(claimRef); }, [claimRef]);
+  const folderRefs = React.useMemo(() => [...new Set(previewDocs.map((d) => d.claim_ref))], [previewDocs]);
+  const openFolderDocs = openFolder ? previewDocs.filter((d) => d.claim_ref === openFolder) : [];
+  const showTestTools = import.meta.env?.DEV && new URLSearchParams(window.location.search).get('devTools') === '1';
   const sourceItems = React.useMemo(
     () => insurerData ? items.filter((item) => !isSimulatedSource(item.source_adapter)) : items,
     [items, insurerData],
   );
+  // Step 11 (b): in the Demo Preview the sealed ledger shows only funeral-claim sample records
+  // and manually added records; other sample adapter records (property traces and the like)
+  // stay off this page. The ledger note below says so whenever anything was hidden.
+  const ledgerItems = React.useMemo(
+    () => (preview ? sourceItems.filter((i) => i.source_adapter === 'Fictional funeral-claim document sample' || /manual/i.test(i.source_adapter)) : sourceItems),
+    [preview, sourceItems],
+  );
+  const demoHiddenCount = preview ? sourceItems.length - ledgerItems.length : 0;
+  const emptyOrg = sourceItems.length === 0 && !claimRef;
   const [caseFilter, setCaseFilter] = React.useState(claimRef || 'ALL');
   const [caseRef, setCaseRef] = React.useState(claimRef || '');
+  const [showManual, setShowManual] = React.useState(false);
   React.useEffect(() => {
     setCaseFilter(claimRef || 'ALL');
     setCaseRef(claimRef || '');
@@ -101,17 +117,17 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
   const [busy, setBusy] = React.useState(false);
 
   const uniqueCases = React.useMemo(() => {
-    const s = new Set(sourceItems.map((i) => i.case_ref));
+    const s = new Set(ledgerItems.map((i) => i.case_ref));
     return ['ALL', ...Array.from(new Set([...s, ...(claimRef ? [claimRef] : [])]))];
-  }, [sourceItems, claimRef]);
+  }, [ledgerItems, claimRef]);
 
   const visibleItems = React.useMemo(() => {
     const filtered =
       caseFilter === 'ALL'
-        ? sourceItems
-        : sourceItems.filter((i) => i.case_ref === caseFilter);
+        ? ledgerItems
+        : ledgerItems.filter((i) => i.case_ref === caseFilter);
     return [...filtered].reverse();
-  }, [sourceItems, caseFilter]);
+  }, [ledgerItems, caseFilter]);
 
   const evidenceQueue=useQueueView('vault',visibleItems,{filters:{caseFilter},onRestore:f=>setCaseFilter(f.caseFilter||'ALL')});
   async function handleRunVerify() {
@@ -278,19 +294,20 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
           <div>
             <div className="text-sm font-semibold">
               {verification.valid
-                ? `All ${verification.checked_count} documents locked against tampering ✓`
+                ? (verification.checked_count === 0 ? 'No documents sealed yet' : `All ${verification.checked_count} documents locked against tampering ✓`)
                 : 'A document needs an integrity check'}
             </div>
             <div className="text-xs opacity-90 mt-0.5">
               {verification.valid
-                ? 'The saved documents match the integrity check.'
+                ? (verification.checked_count === 0 ? 'Nothing has been sealed into this vault yet.' : 'The saved documents match the integrity check.')
                 : 'One document did not match its saved integrity check. Review the details before relying on it.'}
             </div>
             {verification.reason && !verification.valid && <p className="text-xs mt-1">{verification.reason}</p>}
             <details className="mt-2 text-xs">
               <summary className="cursor-pointer">Technical integrity proof</summary>
-              <p className="mt-1">Integrity result: {verification.valid ? 'passed' : 'needs review'} · {verification.checked_count} documents checked.</p>
-              {verification.merkle_root && <p className="font-mono break-all mt-1">Merkle root: {verification.merkle_root}</p>}
+              {verification.merkle_root
+                ? <p className="font-mono break-all mt-1">Merkle root: {verification.merkle_root}</p>
+                : <p className="mt-1">No Merkle root yet — nothing has been sealed.</p>}
             </details>
           </div>
         </div>
@@ -309,6 +326,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
           <a className="text-sm font-semibold text-emerald-300 underline underline-offset-4" href={`/case-workspace?claim=${encodeURIComponent(claimRef)}`}>Back to this case</a>
         </div>
       )}
+      <div id="vault-upload">
       <EvidenceIngestion
         key={claimRef || 'unscoped-vault'}
         activeRole={activeRole}
@@ -318,9 +336,21 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
         lockedCaseRef={claimRef || undefined}
         onIngested={onRefresh}
       />
+      </div>
 
+      {emptyOrg ? (
+        <section className="rounded-md bg-[#131C31] border border-slate-800 p-5 space-y-2" data-testid="vault-empty" aria-label="Empty vault">
+          <h2 className="font-display text-base font-semibold text-white">0 documents in this vault</h2>
+          <p className="text-sm text-slate-300">Nothing has been sealed yet. Upload the first document above — it is checked, fingerprinted and added to the sealed chain.</p>
+          <a href="#vault-upload" className="inline-flex rounded-md bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 text-sm font-semibold">Upload a document</a>
+        </section>
+      ) : (<>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-slate-400">Records already sealed appear below.</p>
+        <button type="button" data-testid="vault-manual-toggle" aria-expanded={showManual} onClick={() => setShowManual((v) => !v)} className="rounded-md border border-slate-600 bg-slate-900 px-3.5 py-2 text-sm font-semibold text-slate-100">Add record without a file</button>
+      </div>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Append Form */}
+        {showManual && (
         <form
           onSubmit={handleAppendEvidence}
           className="lg:col-span-4 rounded-md bg-[#131C31] border border-slate-800 p-5 space-y-4"
@@ -426,9 +456,10 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
             Save & lock document
           </button>
         </form>
+        )}
 
         {/* Right: Chronological Chain Timeline */}
-        <div className="lg:col-span-8 rounded-md bg-[#131C31] border border-slate-800 overflow-hidden">
+        <div className={`${showManual ? 'lg:col-span-8' : 'lg:col-span-12'} rounded-md bg-[#131C31] border border-slate-800 overflow-hidden`}>
           <div className="p-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 className="font-display text-base font-semibold text-white">
               Sealed Custody Ledger ({visibleItems.length})
@@ -453,6 +484,7 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
             </div>
           </div>
 
+          {demoHiddenCount > 0 && <p className="px-4 pt-2 text-xs text-slate-400" role="note" data-testid="vault-demo-filter-note">Showing funeral-claim and manually added records only — {demoHiddenCount} other sample adapter record{demoHiddenCount === 1 ? '' : 's'} hidden in the Demo Preview.</p>}
           <QueueControls label="Evidence" queue={evidenceQueue}/><div className="divide-y divide-slate-800/80">
             {evidenceQueue.rows.map((item) => {
               const isFailedRow =
@@ -577,33 +609,62 @@ export const EvidenceVaultView: React.FC<EvidenceVaultViewProps> = ({
           </div>
         </div>
       </div>
-
+      </>)}
       {previewDocs.length > 0 && (
         <section className="rounded-md bg-[#131C31] border border-slate-800 p-4 space-y-3" data-testid="vault-preview-docs" aria-label="Fictional documents for the Demo Preview">
           <p className="text-center text-xs font-bold tracking-widest text-emerald-300 border border-dashed border-emerald-600/60 rounded px-2 py-1 m-0" role="note">{SYNTHETIC_WATERMARK}</p>
-          <div>
-            <h2 className="font-display text-base font-semibold text-white">Fictional documents on the SYN-CLM sample claims ({previewDocs.length})</h2>
-            <p className="text-xs text-slate-400 mt-1">The pack a fictional TR4716 funeral claim carries: claim form, Home Affairs forms, death certificate, ID copies, a bank statement under three months old and a SAPS report. They are listed here for the walkthrough only. They are not in the sealed custody ledger above, the integrity check does not cover them, and their hashes are fictional too. Source checks (Home Affairs, bank, SAPS) are not connected.</p>
-          </div>
-          <div className="divide-y divide-slate-800/80">
-            {previewDocs.map((doc) => (
-              <div key={doc.doc_id} className="p-3 space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-mono font-semibold text-white">{doc.doc_id}</span>
-                  <span className="text-slate-600">·</span>
-                  <span className="font-mono text-emerald-300">{doc.claim_ref}</span>
-                  <span className="px-2 py-0.5 rounded border border-slate-600 bg-slate-800 text-slate-300 text-[13px] font-medium">Fictional sample · not verified</span>
-                </div>
-                <div className="text-sm font-semibold text-slate-100">{doc.title}</div>
-                <p className="text-xs text-slate-300 leading-relaxed">{doc.kind} · {doc.pages} page{doc.pages === 1 ? '' : 's'} · received {doc.received}. {doc.note}</p>
-                <details className="rounded bg-slate-900 p-3 text-sm">
-                  <summary className="cursor-pointer">Document source and history</summary>
-                  <dl className="mt-3 space-y-2"><div><dt className="font-semibold">Uploaded by</dt><dd>Fictional uploader (Demo Preview) at {doc.received}</dd></div><div><dt className="font-semibold">Access authority recorded</dt><dd>Synthetic demonstration only</dd></div></dl>
-                  <details className="mt-3"><summary className="cursor-pointer">Technical integrity proof</summary><dl className="mt-2 space-y-2"><div><dt className="font-semibold">Content-summary SHA-256 (fictional)</dt><dd className="break-all">{fakeHash(doc.doc_id + doc.title)}</dd></div><div><dt className="font-semibold">Chain SHA-256 (fictional)</dt><dd className="break-all">{fakeHash('chain' + doc.doc_id)}</dd></div></dl></details>
-                </details>
+          {openFolder && openFolderDocs.length > 0 ? (
+            <div className="space-y-3">
+              <button type="button" data-testid="vault-folder-back" onClick={() => setOpenFolder(null)} className="rounded-md border border-slate-600 bg-slate-900 px-3.5 py-2 text-sm font-semibold text-slate-100">← Back to Evidence vault</button>
+              <div>
+                <h2 className="font-display text-base font-semibold text-white">{openFolder} · funeral claim folder ({openFolderDocs.length} documents)</h2>
+                <p className="text-xs text-slate-400 mt-1">Synthetic copies for the walkthrough only. They are not in the sealed custody ledger, the integrity check does not cover them, and their hashes are fictional. Source checks (Home Affairs, bank, SAPS) are not connected.</p>
               </div>
-            ))}
-          </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-[13px]">
+                  <thead>
+                    <tr className="text-xs text-slate-400 border-b border-slate-700">
+                      <th className="py-2 pr-3 font-semibold">Document</th>
+                      <th className="py-2 pr-3 font-semibold">Type</th>
+                      <th className="py-2 pr-3 font-semibold">Pages</th>
+                      <th className="py-2 pr-3 font-semibold">Received</th>
+                      <th className="py-2 font-semibold">Proof</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {openFolderDocs.map((doc) => (
+                      <tr key={doc.doc_id} data-testid={`vault-folder-row-${doc.doc_id}`} className="border-b border-slate-800 align-top">
+                        <td className="py-2 pr-3"><span className="font-mono text-xs text-slate-400">{doc.doc_id}</span><br /><span className="font-semibold text-slate-100">{doc.title}</span><span className="block text-xs text-slate-400 mt-0.5">{doc.note}</span></td>
+                        <td className="py-2 pr-3 text-slate-300">{doc.kind}</td>
+                        <td className="py-2 pr-3 text-slate-300">{doc.pages}</td>
+                        <td className="py-2 pr-3 text-slate-300 whitespace-nowrap">{doc.received}</td>
+                        <td className="py-2"><details><summary className="cursor-pointer text-xs text-emerald-300">Hash</summary><dl className="mt-1 space-y-1 text-xs"><div><dt className="font-semibold text-slate-300">Content-summary SHA-256 (fictional)</dt><dd className="break-all font-mono">{fakeHash(doc.doc_id + doc.title)}</dd></div><div><dt className="font-semibold text-slate-300">Chain SHA-256 (fictional)</dt><dd className="break-all font-mono">{fakeHash('chain' + doc.doc_id)}</dd></div></dl></details></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div>
+                <h2 className="font-display text-base font-semibold text-white">Fictional funeral-claim folders</h2>
+                <p className="text-xs text-slate-400 mt-1">Three sample funeral claims, eight documents each: claim form, Home Affairs forms and death certificate, Smart ID copies, a bank statement under three months old, and a SAPS report. Open a folder to see its documents. These are walkthrough copies only — not in the sealed ledger above, and their hashes are fictional too.</p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {folderRefs.map((ref) => {
+                  const docs = previewDocs.filter((d) => d.claim_ref === ref);
+                  return (
+                    <button key={ref} type="button" data-testid={`vault-folder-${ref}`} onClick={() => setOpenFolder(ref)} className="text-left rounded-xl border border-slate-700 bg-slate-950 p-4 hover:border-emerald-600 transition-colors" aria-label={`Open documents for ${ref}`}>
+                      <span className="block font-mono text-sm font-semibold text-white">{ref}</span>
+                      <span className="block text-xs text-slate-300 mt-1">{docs.length} documents · TR4716 funeral claim pack</span>
+                      <span className="block text-xs text-emerald-300 mt-2 font-semibold">Open folder →</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </section>
       )}
     </div>
