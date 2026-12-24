@@ -105,6 +105,16 @@ export function evaluateRecoveryCase(input: RecoveryCaseInput): RecoveryTriageOu
   };
 }
 
+/**
+ * Step 7 (P-Recoveries): a figure shown AS expected recovery can never exceed what was
+ * paid out. The uncapped nrv_low/nrv_high stay engine-internal (they inform the
+ * asset-backed route choice); displays cap through this helper, using the same ceiling
+ * as practically_recoverable.
+ */
+export function cappedExpectedRecovery(value: number, originalPayout: number): number {
+  return round2(Math.min(Math.max(value, 0), Math.max(originalPayout, 0)));
+}
+
 export function summarizeRecoveryPortfolio(cases: RecoveryCaseInput[]) {
   let total_lost = 0;
   let total_collectable = 0;
