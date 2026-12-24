@@ -4,7 +4,6 @@
 // tools. When this host has no Google client id configured, the Google
 // option is hidden (no dead button, no warning banner).
 import { openSample } from '../lib/sampleAccess';
-import { SAMPLE_PASSWORD } from '../lib/engine/tenantAccess';
 
 import React from 'react';
 import { ShieldCheck, Loader2 } from 'lucide-react';
@@ -34,15 +33,9 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
   // Set when an organisation account typed into this form asks for its authenticator code.
   const [mfaToken, setMfaToken] = React.useState('');
   const [code, setCode] = React.useState('');
-  const [sample, setSample] = React.useState<{ password: string | null; roles: Array<{ email: string; role: string; label: string }> }>({ password: null, roles: [] });
-  React.useEffect(() => {
-    let live = true;
-    if (insurer) return () => { live = false; };
-    // The endpoint returns which fictional accounts exist, never a password (Step 1). The
-    // published sample password is the client-side constant, same as the seeded sign-in.
-    fetch('/api/auth/sample-roles').then((r) => (r.ok ? r.json() : null)).then((j) => { if (live && j && Array.isArray(j.roles)) setSample({ password: SAMPLE_PASSWORD, roles: j.roles }); }).catch(() => { /* optional list */ });
-    return () => { live = false; };
-  }, [insurer]);
+  // Step 1: the old /api/auth/sample-roles listing is locked server-side, so this screen no
+  // longer fetches (or displays) any sample credential. The "Explore worked example" visitor
+  // path below needs no account at all.
 
   React.useEffect(() => {
     let cancelled = false;
@@ -116,22 +109,6 @@ export function LoginView(props: { onSignedIn: (s: AuthSession) => void; onConti
           </>
         )}
       </div>}
-
-      {!insurer && sample.roles.length > 0 && sample.password && (
-        <details className="ct-login-card ct-login-roles" data-testid="sample-roles">
-          <summary>Sign in as a sample role ({sample.roles.length})</summary>
-          <p>Fictional accounts on sample data. Tap a role, then press Sign in. Password: <code>{sample.password}</code></p>
-          <ul>
-            {sample.roles.map((r) => (
-              <li key={r.email}>
-                <button type="button" onClick={() => { setEmail(r.email); setPassword(sample.password ?? ''); setError(''); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-                  <strong>{r.label}</strong><span>{r.email}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
 
       <OrgAccountAuth onSignedIn={props.onSignedIn} insurer={insurer} />
 

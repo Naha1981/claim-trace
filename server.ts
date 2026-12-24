@@ -10,7 +10,7 @@ import { VerificationStore, verificationCostRoutes } from './server/verification
 import { providerHubRoutes } from './server/providerHub';
 import { assertEvaluationRelease } from './server/releasePolicy';
 import { syntheticData, insurerData } from './server/dataMode';
-import { sampleVisitorAllowed, signedOutStatePayload } from './server/stateVisitor';
+import { sampleVisitorAllowed, sampleVisitorStatePayload, signedOutStatePayload } from './server/stateVisitor';
 import { assertRowLevelSecurity } from './server/rlsStartupCheck';
 import { verifiedPostgresConfig } from './server/postgresTransport';
 import { bodyErrorResponse, apiNotFound, hsts, frameGuard, stopExitCode, appContentSecurityPolicy, builtPages, FRAME_GUARD_CSP } from './server/httpHardening';
@@ -609,13 +609,23 @@ async function startServer() {
     // Signed out with no valid sample opt-in: an empty shell only (server/stateVisitor.ts).
     // No organisation, workspace, user or workflow data leaves this endpoint, so a stranger
     // reading it learns nothing at all. The sample book opens only for a browser that chose
-    // "Explore worked example" (ct_sample=1) and only on a synthetic-data host.
-    if (!authUserOf(req) && !sampleVisitorAllowed(req.headers)) {
+    // "Explore worked example" (ct_sample=1), only on a synthetic-data host, only with no
+    // credential attached — and even then only the synthetic rows: uploaded/intake rows,
+    // the audit trail, users and workflows are stripped by sampleVisitorStatePayload.
+    const au = authUserOf(req);
+    const sampleVisitor = !au && !req.headers.authorization && sampleVisitorAllowed(req.headers);
+    if (!au && !sampleVisitor) {
       res.setHeader('Cache-Control', 'no-store');
       return res.json(signedOutStatePayload(actor));
     }
+    if (sampleVisitor) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.json({
+        ...sampleVisitorStatePayload(snap, actor),
+        adapters: ADAPTER_INVENTORY,
+      });
+    }
     // Policyholder, beneficiary, broker and NahaLabs support: the claim book, the queue and the ledger are not theirs to read.
-    const au = authUserOf(req);
     if (au?.via === 'token' && NO_CLAIM_BOOK.has(String(au.user.role))) {
       snap.claims_preview = [];
       snap.ledger_entries = [];

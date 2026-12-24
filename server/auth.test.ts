@@ -96,25 +96,28 @@ test('signed malformed JWT claims, missing expiry and wrong header are rejected'
   assert.equal(verifyToken(signed(valid, { alg: 'none', typ: 'JWT' }), secret), null);
 });
 
-test('synthetic hosts offer 14 sample role logins; insurer hosts and opt-out never do; no address returns a password', async () => {
+test('the sample-roles address is locked on every host: no account listing, no password anywhere; seeded demo sign-in stays synthetic-only', async () => {
   const env = { NAHASHIELD_AUTH_SECRET: secret } as unknown as NodeJS.ProcessEnv;
   await withApp(env, async (base) => {
-    const list = await (await fetch(`${base}/api/auth/sample-roles`)).json();
-    assert.equal(list.roles.length, 14);
-    // Step 1 (corrections plan): this address must never hand out a working password.
-    assert.equal(Object.hasOwn(list, 'password'), false, 'sample-roles must not carry a password field');
-    assert.equal(JSON.stringify(list).includes(SAMPLE_ROLE_PASSWORD), false, 'sample-roles must not echo the password value');
-    const legal = list.roles.find((r: { role: string }) => r.role === 'legal');
-    const good = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: legal.email, password: SAMPLE_ROLE_PASSWORD }) });
+    // Step 1 (corrections plan): GET /api/auth/sample-roles is locked outright.
+    const locked = await fetch(`${base}/api/auth/sample-roles`);
+    assert.equal(locked.status, 404, 'the listing address itself is gone');
+    const body = await locked.text();
+    assert.equal(body.includes(SAMPLE_ROLE_PASSWORD), false, 'no working password leaves any address');
+    assert.equal(body.includes('@sample.claimtrace.test'), false, 'no sample account is enumerated');
+    assert.equal(body.includes('ten_sample_roles'), false, 'no sample tenant leaks');
+    // The seeded demo accounts still sign in on a synthetic host (the walkthrough's
+    // sign-in path is separate from this locked listing).
+    const good = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'legal@sample.claimtrace.test', password: SAMPLE_ROLE_PASSWORD }) });
     assert.equal(good.status, 200);
-    const body = await good.json();
-    assert.equal(body.user.role, 'legal');
-    assert.equal(body.user.tenant_id, 'ten_sample_roles');
+    const session = await good.json();
+    assert.equal(session.user.role, 'legal');
+    assert.equal(session.user.tenant_id, 'ten_sample_roles');
   });
   for (const off of [{ CLAIMTRACE_DATA_MODE: 'insurer' }, { NAHASHIELD_SAMPLE_ROLES: 'off' }]) {
     await withApp({ ...env, ...off } as NodeJS.ProcessEnv, async (base) => {
-      const list = await (await fetch(`${base}/api/auth/sample-roles`)).json();
-      assert.deepEqual(list, { roles: [] });
+      const locked = await fetch(`${base}/api/auth/sample-roles`);
+      assert.equal(locked.status, 404, 'locked on insurer hosts and opt-out too');
       const bad = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'legal@sample.claimtrace.test', password: 'Sample#2026' }) });
       assert.equal(bad.status, 401);
     });

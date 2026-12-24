@@ -147,10 +147,12 @@ export function authRoutes(env: NodeJS.ProcessEnv = process.env) {
   const samples = sampleRoleUsers(env).filter((u) => !seeded.some((x) => x.email.toLowerCase() === u.email));
   const users: SeedUser[] = [...seeded, ...samples];
   r.get('/sample-roles', (_req, res) => {
-    // Step 1 (corrections plan): no address ever returns a working password. This list says
-    // only which fictional accounts exist; the published sample password lives with the seeded
-    // sign-in itself and in the client bundle (src/lib/engine/tenantAccess.ts).
-    res.json({ roles: samples.map((u) => ({ email: u.email, role: u.role, label: u.label })) });
+    // Step 1 (corrections plan): this address is locked. It used to hand out the sample
+    // accounts (and, originally, their working password); no endpoint may enumerate the
+    // sample accounts or return a credential again. The seeded demo sign-ins themselves
+    // stay available on synthetic hosts only, via /login — this listing does not.
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(404).json({ error: 'Sample role sign-in is not available.' });
   });
   r.post('/login', (req, res) => {
     const email = String(req.body?.email ?? '').toLowerCase().trim();
