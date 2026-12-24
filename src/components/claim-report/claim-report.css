@@ -97,4 +97,4 @@
   cursor: pointer;
 }
 .cr-open-case:hover { background: var(--ct-primary-hover); }
-@media print { .cr-tool-actions { display: none; } }
+@media print { .cr-tool-actions { display: none; } .cr-print-note { display: none; } }

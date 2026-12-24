@@ -705,3 +705,49 @@ test('SYN-TL-08 stays not fully assessed and hard reds stay red without AVS-R; r
     }
   } finally { h.close(); }
 });
+
+// Step 6 (F9/D3): the Head of Forensics can view routing, the evidence report and the case
+// data, and can hold/escalate/request information on red and amber reviews. Clearing a red
+// for normal processing and recording a payment stay with their separate roles.
+test('Step 6: Head of Forensics can view, hold, escalate and work amber — but cannot clear or record payment', async () => {
+  const h = await harness();
+  try {
+    const ov = await h.call('GET', '/overview', 'head_of_forensics');
+    assert.equal(ov.status, 200, JSON.stringify(ov.body));
+    assert.deepEqual(
+      { red_clear: ov.body.permissions.red_clear, red_act: ov.body.permissions.red_act, amber_act: ov.body.permissions.amber_act, record_payment: ov.body.permissions.record_payment },
+      { red_clear: false, red_act: true, amber_act: true, record_payment: false },
+    );
+    const detail = await h.call('GET', '/claims/SYN-TL-04', 'head_of_forensics');
+    assert.equal(detail.status, 200, 'the evidence report data opens for Head of Forensics');
+
+    const hold = reviewFor(ov.body, 'SYN-TL-04', 'red_pre_payout');
+    const held = await h.call('POST', `/reviews/${hold.review_id}/disposition`, 'head_of_forensics', { action: 'request_verification', reason: 'Holding for the bank statement and DHA record before any decision.' });
+    assert.equal(held.status, 200, JSON.stringify(held.body));
+    assert.equal(held.body.review.status, 'in_progress');
+    assert.equal(held.body.review.actions.at(-1).by_role, 'head_of_forensics');
+
+    const esc = reviewFor(ov.body, 'SYN-TL-06', 'red_pre_payout');
+    const escalated = await h.call('POST', `/reviews/${esc.review_id}/disposition`, 'head_of_forensics', { action: 'escalate_for_authorised_decision', reason: 'Escalating to the claims manager: the waiting-period evidence conflicts.' });
+    assert.equal(escalated.status, 200, JSON.stringify(escalated.body));
+    assert.equal(escalated.body.review.outcome, 'escalate_for_authorised_decision');
+
+    const clearTarget = reviewFor(ov.body, 'SYN-TL-11', 'red_pre_payout');
+    const cleared = await h.call('POST', `/reviews/${clearTarget.review_id}/disposition`, 'head_of_forensics', { action: 'clear_for_normal_processing', reason: 'Trying to clear this red claim for normal processing.', evidence_refs: [] });
+    assert.equal(cleared.status, 403, 'clearing stays with a separate role (D3)');
+    assert.match(cleared.body.error.message, /cannot clear a red claim/);
+
+    const amber = reviewFor(ov.body, 'SYN-TL-02', 'amber_post_payment');
+    assert.ok(amber, 'the amber review exists');
+    const worked = await h.call('POST', `/reviews/${amber.review_id}/action`, 'head_of_forensics', { action: 'request_investigation', reason: 'Opening an investigation; the account evidence does not settle it yet.' });
+    assert.equal(worked.status, 200, JSON.stringify(worked.body));
+
+    const paid = await h.call('POST', '/claims/SYN-TL-04/payment-recorded', 'head_of_forensics', { amount_cents: 100_000 });
+    assert.equal(paid.status, 403, 'recording a payment stays with claims manager/finance');
+
+    for (const action of ['download_pdf', 'print'] as const) {
+      const audited = await h.call('POST', '/ui-audit', 'head_of_forensics', { action, claim_ref: 'SYN-TL-04' });
+      assert.equal(audited.status, 201, `${action} audit record written for Head of Forensics`);
+    }
+  } finally { h.close(); }
+});

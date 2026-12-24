@@ -24,7 +24,8 @@ import type {
 import { evaluateClaimTimers } from '../lib/engine/timers';
 import { CLAIM_AGENT_REGISTRY } from '../lib/engine/claimsAgents';
 import { apiFetch, formatZar, ROLE_LABELS } from '../utils/format';
-import { authHeader } from '../lib/auth/clientAuth';
+import { authHeader, storedAuth } from '../lib/auth/clientAuth';
+import { auditUi } from './v2/api';
 import type { NavRoute } from '../routes';
 import { safeErrorText } from '../lib/friendlyError';
 import { CaseAddressReport } from './AddressReport';
@@ -205,6 +206,7 @@ export const CaseWorkspaceView: React.FC<{
   }, [claims, requestedClaimRef]);
   const claim = selectedId ? claims.find((item) => item.claim_id === selectedId) : claims[0];
   const [tab, setTab] = React.useState<TabId>('overview');
+  const [reportNote, setReportNote] = React.useState('');
   // Tabs opened for the claim on screen; cleared when another claim is picked.
   const [opened, setOpened] = React.useState<{ claim: string | null; tabs: Set<TabId> }>({ claim: null, tabs: new Set() });
   const openedTabs = opened.claim === (claim?.claim_id ?? null) ? opened.tabs : new Set<TabId>();
@@ -466,6 +468,16 @@ export const CaseWorkspaceView: React.FC<{
     custody: 'Run record with inputs, tools, sources and limitations held in the AI workforce console.',
   }));
 
+  // Step 6: open the printable evidence report with its audit record written first
+  // (the same download_pdf record the v2 workspace writes). A signed-in person on real
+  // organisation data is not taken there if the record cannot be written.
+  const openEvidenceReport = async () => {
+    setReportNote('');
+    try { await auditUi('download_pdf', { claim_ref: claim.claim_id }); }
+    catch { if (storedAuth() || insurerData) { setReportNote('The report could not be recorded in the audit trail, so it was not opened. Try again.'); return; } }
+    onNavigate(`/claim-report?claim=${encodeURIComponent(claim.claim_id)}` as NavRoute);
+  };
+
   return (
     <section aria-label="Case workspace" className="ct-case-workspace">
       {/* Case header */}
@@ -476,6 +488,7 @@ export const CaseWorkspaceView: React.FC<{
             <h1 className="text-2xl font-semibold text-slate-100 mt-2 break-words">{claim.claim_id}{insurerData ? '' : ' · Synthetic example'}</h1>
             <p className="text-sm text-slate-300 mt-1">Claim investigation · Forensic review</p>
           </div>
+          <div className="flex items-center gap-3">
           <label className="text-xs text-slate-400">
             Case
             <select
@@ -489,6 +502,8 @@ export const CaseWorkspaceView: React.FC<{
               ))}
             </select>
           </label>
+          <button type="button" data-testid="case-evidence-report" onClick={() => void openEvidenceReport()} className="rounded border border-slate-600 bg-slate-800 text-slate-100 px-3 py-1.5 text-sm hover:bg-slate-700">Evidence report (PDF/print)</button>
+          </div>
         </div>
         <dl className="cw-header-facts mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <div className="min-w-0"><dt className="text-xs text-slate-400">Case status</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{claim.status}</dd></div>
@@ -498,6 +513,7 @@ export const CaseWorkspaceView: React.FC<{
           <div className="min-w-0"><dt className="text-xs text-slate-400">Reviewing as</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{ROLE_LABELS[activeRole]}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-slate-400">Data provenance</dt><dd className="text-sm font-semibold text-slate-100 mt-0.5 break-words">{insurerData ? 'Organisation data' : 'Synthetic sample'}</dd></div>
         </dl>
+        {reportNote && <p role="alert" data-testid="case-report-note" className="mt-3 text-sm text-red-300">{reportNote}</p>}
         <ClaimRouteVerdict claimRef={claim.claim_id} testId="case-verdict" />
         <p className="text-xs text-slate-400 mt-3 break-words">Regulatory clock: {timer.clock_label}. {insurerData ? 'Organisation claim data · source and verification status shown per item. No automated action.' : 'Synthetic example · no real person, payout or insurer.'}</p>
       </div>

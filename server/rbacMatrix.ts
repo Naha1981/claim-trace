@@ -22,6 +22,7 @@ export const SPEC_ROLES = [
   'claims_manager',
   'investigator',
   'senior_investigator',
+  'head_of_forensics',
   'head_of_recoveries',
   'finance',
   'compliance',
@@ -84,6 +85,7 @@ export const ROLE_LABELS: Record<SpecRole, string> = {
   claims_manager: 'Claims manager',
   investigator: 'Investigator',
   senior_investigator: 'Senior investigator',
+  head_of_forensics: 'Head of Forensics',
   head_of_recoveries: 'Head of Recoveries',
   finance: 'Finance partner',
   compliance: 'Compliance officer',
@@ -102,8 +104,8 @@ export const RBAC_MATRIX: Record<Capability, Row> = {
   view_own_claim: { policyholder: 'yes', beneficiary: 'yes', agent: 'yes', assessor: 'yes', claims_manager: 'yes', investigator: 'yes', head_of_recoveries: 'yes', finance: 'yes', compliance: 'yes', legal: 'yes', executive: 'yes', insurer_admin: 'yes', senior_investigator: 'yes' },
   submit_claim: { beneficiary: 'yes', agent: 'yes' },
   upload_claim_document: { beneficiary: 'yes', agent: 'yes', assessor: 'yes', claims_manager: 'yes', investigator: 'yes', senior_investigator: 'yes' },
-  view_claim_indicators: { assessor: 'yes', claims_manager: 'yes', investigator: 'yes', senior_investigator: 'yes', head_of_recoveries: 'yes', compliance: 'yes', legal: 'yes', executive: 'summary' },
-  view_evidence: { beneficiary: 'limited', agent: 'limited', assessor: 'yes', claims_manager: 'yes', investigator: 'yes', senior_investigator: 'yes', head_of_recoveries: 'yes', finance: 'limited', compliance: 'yes', legal: 'yes', executive: 'summary' },
+  view_claim_indicators: { assessor: 'yes', claims_manager: 'yes', investigator: 'yes', senior_investigator: 'yes', head_of_forensics: 'yes', head_of_recoveries: 'yes', compliance: 'yes', legal: 'yes', executive: 'summary' },
+  view_evidence: { beneficiary: 'limited', agent: 'limited', assessor: 'yes', claims_manager: 'yes', investigator: 'yes', senior_investigator: 'yes', head_of_forensics: 'yes', head_of_recoveries: 'yes', finance: 'limited', compliance: 'yes', legal: 'yes', executive: 'summary' },
   raise_indicator: { assessor: 'yes', claims_manager: 'yes', investigator: 'yes', senior_investigator: 'yes' },
   hold_claim: { assessor: 'yes', claims_manager: 'yes' },
   request_documents: { assessor: 'yes', claims_manager: 'yes', investigator: 'yes', senior_investigator: 'yes' },
@@ -129,10 +131,12 @@ export const RBAC_MATRIX: Record<Capability, Row> = {
   kill_switch: { compliance: 'yes', insurer_admin: 'yes' },
   // Clearing a red claim for normal processing is a claims decision-maker's call.
   red_review_clear: { claims_manager: 'yes', senior_investigator: 'yes' },
-  // Asking for verification, referring or escalating a red claim.
-  red_review_act: { assessor: 'yes', claims_manager: 'yes', investigator: 'yes', senior_investigator: 'yes' },
+  // Asking for verification, referring or escalating a red claim. Step 6 (F9/D3): the Head of
+  // Forensics may hold, escalate and request information; clearing (red_review_clear above)
+  // stays with a separate role.
+  red_review_act: { assessor: 'yes', claims_manager: 'yes', investigator: 'yes', senior_investigator: 'yes', head_of_forensics: 'yes' },
   // Working an amber post-payment review.
-  amber_review_act: { assessor: 'yes', claims_manager: 'yes', investigator: 'yes', senior_investigator: 'yes', head_of_recoveries: 'yes' },
+  amber_review_act: { assessor: 'yes', claims_manager: 'yes', investigator: 'yes', senior_investigator: 'yes', head_of_forensics: 'yes', head_of_recoveries: 'yes' },
   // Recording the insurer's own payment event (synthetic). ClaimTrace never pays.
   record_payment_status: { claims_manager: 'yes', finance: 'yes' },
   // The same staff who may upload a claims file may register one claim through the API.
@@ -225,7 +229,7 @@ export function canAccessObject(
 // spec endpoints answer consistently while auth is off.
 // Typed on the legacy RoleId list, so a legacy role without a mapping does not compile.
 export const DEMO_ROLE_MAP: Record<RoleId, SpecRole> & Record<string, SpecRole | undefined> = {
-  head_of_forensics: 'investigator',
+  head_of_forensics: 'head_of_forensics',
   legal_recoveries: 'head_of_recoveries',
   finance_cfo: 'finance',
   compliance_dpo: 'compliance',

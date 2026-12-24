@@ -62,7 +62,8 @@ test('tenant isolation: no cross-tenant access for any role', () => {
 });
 
 test('sample roles map onto spec roles so the pilot contact test flow keeps working', () => {
-  assert.equal(DEMO_ROLE_MAP.head_of_forensics, 'investigator');
+  // Step 6 (F9/D3): Head of Forensics is a spec role in its own right now.
+  assert.equal(DEMO_ROLE_MAP.head_of_forensics, 'head_of_forensics');
   assert.equal(DEMO_ROLE_MAP.legal_recoveries, 'head_of_recoveries');
   assert.equal(DEMO_ROLE_MAP.finance_cfo, 'finance');
   assert.equal(DEMO_ROLE_MAP.compliance_dpo, 'compliance');

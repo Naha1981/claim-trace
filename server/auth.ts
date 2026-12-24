@@ -93,7 +93,7 @@ export const SAMPLE_ROLE_PASSWORD = 'Sample#2026';
 export const SAMPLE_ROLE_TENANT = 'ten_sample_roles';
 const SAMPLE_ROLE_LABELS: Record<SpecRole, string> = {
   policyholder: 'Policyholder', beneficiary: 'Beneficiary', agent: 'Broker or agent', assessor: 'Assessor',
-  claims_manager: 'Claims manager', investigator: 'Investigator', senior_investigator: 'Senior investigator',
+  claims_manager: 'Claims manager', investigator: 'Investigator', senior_investigator: 'Senior investigator', head_of_forensics: 'Head of forensics',
   head_of_recoveries: 'Head of recoveries', finance: 'Finance', compliance: 'Compliance', legal: 'Legal',
   executive: 'Executive', insurer_admin: 'Insurer admin', nahalabs_support: 'NahaLabs support',
 };
