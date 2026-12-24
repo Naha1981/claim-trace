@@ -70,7 +70,7 @@ export function PreviewWorkspaceExtras({ d, onPdf, onPrint, onNavigate }: { d: D
                 {evidence.map((e) => <li key={e.ref}><strong>{e.label}</strong><small>Used by {e.rule_ids.join(', ')}. Synthetic record.</small></li>)}
               </ul>
             )}
-            <p className="v2-small">Open any section below and press &ldquo;Open supporting evidence&rdquo; for the full view.</p>
+            <p className="v2-small">Open any section below, then open its supporting evidence or finding details for the full view.</p>
           </section>
           <section className="v2-card v2-pad" aria-labelledby="v2-related-h" data-testid="v2-related-links">
             <h2 id="v2-related-h">Related (fictional)</h2>
