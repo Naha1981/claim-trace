@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { assessClaim, addMonths } from './assess';
-import { changeRule, defaultCatalogue, RuleChangeRefused, DEFAULT_PRODUCTS } from './catalogue';
+import { changeRule, defaultCatalogue, withDefaultAdditions, RuleChangeRefused, DEFAULT_PRODUCTS } from './catalogue';
 import { ROUTE_DISPLAY, FORBIDDEN_WORDS, oneLine, toOpenUiSpec, OPENUI_ACTION_ROUTES } from './display';
 import { SCENARIOS, scenarioBook, factsFromPreview, bookFromFacts } from './scenarios';
 import type { RoutingFacts } from './types';
@@ -34,11 +34,46 @@ test('scenarios 2 and 3 amber: one and two approved soft indicators route to pos
 });
 
 test('three or more soft indicators stay amber: the combination rule is proposed and never counts', () => {
-  const a = withFacts(3, { registration_office_outlier: { value: true, source: 'insurer_record', evidence_ref: 'r' }, living_person_signal: { value: true, source: 'insurer_record', evidence_ref: 'l' } });
+  // Four soft indicators that do not include the living-person signal (that one
+  // now holds under H-03, tested just below).
+  const a = withFacts(3, { registration_office_outlier: { value: true, source: 'insurer_record', evidence_ref: 'r' }, certifier_cluster: { value: 'CL-1', source: 'insurer_record', evidence_ref: 'd' } });
   assert.equal(a.counted_soft.length, 4);
   assert.equal(a.light, 'amber');
   const combo = a.checks.find((c) => c.rule_id === 'C-01')!;
   assert.equal(combo.counted, false);
+});
+
+test('step 3 (D1): a possible living-person signal holds before payout (H-03 hard), and S-07 is not counted twice', () => {
+  const a = withFacts(1, { living_person_signal: { value: true, source: 'insurer_record', evidence_ref: 'l' } });
+  assert.equal(a.light, 'red');
+  assert.equal(a.recommended_route, 'pre_payout_review');
+  assert.deepEqual(a.counted_hard, ['H-03']);
+  const h = a.checks.find((c) => c.rule_id === 'H-03')!;
+  assert.equal(h.status, 'done_flag');
+  assert.match(h.detail, /before payout/);
+  const s07 = a.checks.find((c) => c.rule_id === 'S-07')!;
+  assert.equal(s07.counted, false, 'same fact, same family: counted once, as the hard rule');
+  assert.match(s07.not_counted_reason ?? '', /Related to hard rule H-03/);
+});
+
+test('step 3: the one line names every counted reason, so table, card and report agree', () => {
+  const a = withFacts(3, { registration_office_outlier: { value: true, source: 'insurer_record', evidence_ref: 'r' }, certifier_cluster: { value: 'CL-1', source: 'insurer_record', evidence_ref: 'd' } });
+  const line = oneLine(a);
+  for (const name of ['Death reported by word of mouth', 'Unusual registration office', 'Shared certifying doctor', 'Agent pattern']) {
+    assert.ok(line.includes(name), `${name} in: ${line}`);
+  }
+  assert.deepEqual(a.checks.filter((c) => c.counted).map((c) => c.rule_id), a.counted_soft.map((id) => id), 'the counted set the line reads');
+});
+
+test('step 3: a stored catalogue gains rules added in code (H-03) at a new version; its own settings are kept', () => {
+  const stored = defaultCatalogue();
+  stored.rules = stored.rules.filter((r) => r.rule_id !== 'H-03');
+  stored.rules.find((r) => r.rule_id === 'S-02')!.enabled = false;
+  const merged = withDefaultAdditions(stored);
+  assert.ok(merged.rules.some((r) => r.rule_id === 'H-03'), 'H-03 carried over');
+  assert.equal(merged.rules.find((r) => r.rule_id === 'S-02')!.enabled, false, 'the workspace setting is kept');
+  assert.equal(merged.version, stored.version + 1);
+  assert.equal(withDefaultAdditions(merged), merged, 'nothing missing: the same catalogue, no version churn');
 });
 
 test('an approved combination rule is the only way soft indicators make red', () => {
@@ -183,7 +218,7 @@ test('the catalogue is complete and honest: every rule has the required fields; 
     for (const k of ['rule_id', 'name', 'description', 'kind', 'enabled', 'products', 'benefits', 'conditions', 'required_evidence', 'completeness_requirement', 'exemptions', 'version', 'effective_date', 'approval'] as const) assert.ok(r[k] !== undefined, `${r.rule_id}.${k}`);
     assert.match(r.approval.reference, /SYNTHETIC|Proposed/, 'approval labelled as synthetic or proposed');
   }
-  assert.deepEqual(cat.rules.filter((r) => r.kind === 'hard').map((r) => r.rule_id), ['H-01', 'H-02'], 'only the two approved hard rules can make red');
+  assert.deepEqual(cat.rules.filter((r) => r.kind === 'hard').map((r) => r.rule_id), ['H-01', 'H-02', 'H-03'], 'the approved hard rules: shared details, waiting period, and (step 3, D1) the living-person hold');
   assert.match(cat.rules.find((r) => r.rule_id === 'S-03')!.threshold_note!, /illustrative/);
   assert.equal(cat.review.status, 'proposed');
 });

@@ -35,7 +35,9 @@ test('late reporting flags a claim reported over 180 days after the event only',
 test('report date column is recognised under common names and not confused with other dates', () => {
   const m = mapHeaders(['Claim No', 'Date of Death', 'Date Reported', 'Reported By']);
   assert.equal(m.matched.report_date, 'Date Reported');
-  assert.equal(m.matched.claim_date, 'Date of Death');
+  // Step 3: "Date of Death" is its own field now, never read as the claim date.
+  assert.equal(m.matched.date_of_death, 'Date of Death');
+  assert.equal(m.matched.claim_date, undefined);
 });
 
 // ---------------- Name-only beneficiary match (look-back fix) ----------------

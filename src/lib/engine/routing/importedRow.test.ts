@@ -76,6 +76,24 @@ test('an unnatural death is covered from the start and never flags the waiting p
   assert.notEqual(a.light, 'red');
 });
 
+test('step 3 (bullet 2): a hard red stays red even when a check is unavailable (no document supplied)', () => {
+  // Waiting-period red (H-02) plus S-01 source_unavailable: red wins, and the
+  // unavailable check is still shown.
+  const a = assess(row({ policy_inception_date: '2026-08-01', document_ref: undefined }));
+  assert.equal(a.light, 'red');
+  assert.deepEqual(a.counted_hard, ['H-02']);
+  assert.equal(a.checks.find((c) => c.rule_id === 'S-01')!.status, 'source_unavailable');
+  assert.match(oneLine(a), /waiting period/i);
+});
+
+test('step 3: an imported date_of_death drives the death date, not the claim date', () => {
+  // Claim lodged 2026-11-20, death 2026-11-01, registered 2026-11-04: three days.
+  const c = row({ claim_date: '2026-11-20', date_of_death: '2026-11-01' });
+  const f = factsFromPreview(c);
+  assert.equal(f.death_date.value, '2026-11-01');
+  assert.equal(f.late_registration_days?.value, 3);
+});
+
 test('a claim with no document supplied stays not fully assessed, and says why', () => {
   const a = assess(row({ document_ref: undefined }));
   assert.equal(a.completeness, 'not_fully_assessed');

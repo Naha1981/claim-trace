@@ -144,6 +144,25 @@ export const DEFAULT_RULES: RuleDef[] = [
     exemptions: ['Waiting-period exception on file (for example continued cover from a previous insurer)', 'Unnatural death'],
     family: 'waiting_period',
   }),
+  // Step 3, owner decision D1 (24 Dec 2026): a possible living-person signal
+  // holds the claim for review before payout instead of paying and reviewing
+  // later. The rule is to be confirmed with Lawrence; until then it is part of
+  // the synthetic pilot catalogue like the other rules here, and the approval
+  // record says so. S-07 below still shows the same signal as a soft indicator
+  // on claims whose catalogue does not carry this rule; when both run, the
+  // hard finding absorbs the soft one (same family, never counted twice).
+  rule({
+    rule_id: 'H-03', name: 'Possible living-person signal — hold before payout', kind: 'hard', enabled: true,
+    description: 'A record suggests the person may still be active after the date of death (owner decision D1: hold and verify before payout, rather than pay and review later; rule to be confirmed with Lawrence).',
+    products: 'all',
+    conditions: [
+      'A living-person signal is recorded on the claim from the insurer record.',
+    ],
+    required_evidence: ['The record showing activity after the date of death'],
+    completeness_requirement: 'optional', completeness_facts: ['living_person_signal'],
+    exemptions: ['Activity shown to be a family member using a shared account, recorded by a person'],
+    family: 'identity',
+  }),
   rule({
     rule_id: 'S-01', name: 'Document inconsistency', kind: 'soft', enabled: true,
     description: 'Two documents on the claim disagree (for example a date or a name). Often a capture error.',
@@ -248,9 +267,43 @@ export const DEFAULT_REVIEW_CONFIG: ReviewConfig = {
 
 export function defaultCatalogue(): RuleCatalogue {
   return structuredClone({
-    catalogue_id: 'ct-routing-synthetic', version: 1, effective_date: '2026-12-14',
-    rules: DEFAULT_RULES, products: DEFAULT_PRODUCTS, review: DEFAULT_REVIEW_CONFIG, history: [],
+    // v2 (Step 3, 24 Dec 2026): H-03 added — a possible living-person signal
+    // holds before payout (owner decision D1; to be confirmed with Lawrence).
+    catalogue_id: 'ct-routing-synthetic', version: 2, effective_date: '2026-12-24',
+    rules: DEFAULT_RULES, products: DEFAULT_PRODUCTS, review: DEFAULT_REVIEW_CONFIG,
+    history: [{
+      version: 2, at: '2026-12-24T00:00:00Z', by: 'claimtrace', by_role: 'system', rule_id: 'H-03',
+      change: 'added hard rule: possible living-person signal holds before payout',
+      reason: 'Step 3 owner decision D1: hold the claim that says the person may be alive, rather than pay and review later. Rule to be confirmed with Lawrence.',
+    }],
   });
+}
+
+/**
+ * Add any catalogue rules/products the code now ships that a stored workspace
+ * catalogue does not have yet (its catalogue was saved before they existed).
+ * Rules already there keep the workspace's own version, so a person's own rule
+ * changes are never overwritten. When anything is added the version rises, so
+ * stored assessments are worked out again against the new catalogue.
+ * Returns the same catalogue when nothing is missing.
+ */
+export function withDefaultAdditions(cat: RuleCatalogue): RuleCatalogue {
+  const def = defaultCatalogue();
+  const missingRules = def.rules.filter((r) => !cat.rules.some((x) => x.rule_id === r.rule_id));
+  const missingProducts = def.products.filter((p) => !cat.products.some((x) => x.product_code === p.product_code));
+  if (!missingRules.length && !missingProducts.length) return cat;
+  const next = structuredClone(cat);
+  next.rules.push(...structuredClone(missingRules));
+  next.products.push(...structuredClone(missingProducts));
+  next.version += 1;
+  next.effective_date = def.effective_date;
+  next.history.push({
+    version: next.version, at: `${def.effective_date}T00:00:00Z`, by: 'claimtrace', by_role: 'system',
+    rule_id: missingRules.map((r) => r.rule_id).join(', ') || 'products',
+    change: `added from the ClaimTrace update (${missingRules.map((r) => r.rule_id).join(', ') || 'product terms'})`,
+    reason: 'Rules added in code after this workspace catalogue was saved are carried over so the workspace routes claims the same way as a new one. Existing rule settings are kept.',
+  });
+  return next;
 }
 
 export const ruleById = (cat: RuleCatalogue, id: string) => cat.rules.find((r) => r.rule_id === id);

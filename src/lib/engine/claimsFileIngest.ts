@@ -27,6 +27,11 @@ export const CANONICAL_COLUMNS = [
   'agent',
   'amount_zar',
   'claim_date',
+  // Step 3 (owner corrections): the date of death is its own field. It is not
+  // the claim date (when the claim was lodged) and not the report date (when
+  // the insurer was told), and a future date of death is rejected to the
+  // exceptions log in ingestClaimRows below.
+  'date_of_death',
   'policy_inception_date',
   'report_date',
   'status',
@@ -160,8 +165,12 @@ const ALIASES: Record<CanonicalColumn, string[]> = {
   ],
   claim_date: [
     'claimdate', 'dateofclaim', 'lossdate', 'dateofloss', 'incidentdate',
-    'dateofincident', 'eventdate', 'dateofdeath', 'dateregistered',
+    'dateofincident', 'eventdate', 'dateregistered',
     'claimdateregistered', 'dateofevent', 'date',
+  ],
+  date_of_death: [
+    'dateofdeath', 'dod', 'deathdate', 'datedied', 'dateofdeceased',
+    'deceaseddeathdate', 'dateofdeathofinsured',
   ],
   policy_inception_date: [
     'policyinceptiondate', 'inceptiondate', 'inception', 'policystartdate',
@@ -238,7 +247,8 @@ const CONTAINS_RULES: Array<[RegExp, CanonicalColumn]> = [
   [/placeofdeath|deathplace|provinceofdeath|deathprovince/, 'death_province'],
   [/inception|commencement|coverstart|policystart/, 'policy_inception_date'],
   [/report.*date|date.*report|notif.*date|date.*notif/, 'report_date'],
-  [/lossdate|dateofloss|dateofdeath|incidentdate|claimdate|dateofclaim/, 'claim_date'],
+  [/dateofdeath|deathdate|datedied|dateofdeceased/, 'date_of_death'],
+  [/lossdate|dateofloss|incidentdate|claimdate|dateofclaim/, 'claim_date'],
   [/claim.*(no|nr|num|ref|id)|ref.*no/, 'claim_ref'],
   [/policy.*(no|nr|num|ref|id)/, 'policy_ref'],
   [/beneficiar/, 'beneficiary_name'],
@@ -383,7 +393,7 @@ export type IngestReport = {
   duplicate_rows_removed: number; // legacy compatibility; always zero
   duplicate_rows_retained?: number;
   rows_rejected?: number;
-  rejected_rows?: Array<{ source_row: number; reason: string }>;
+  rejected_rows?: Array<{ source_row: number; claim_ref?: string; reason: string }>;
   first_claim_date: string | null;
   last_claim_date: string | null;
   months_covered: number | null;
@@ -429,7 +439,10 @@ export function ingestClaimRows(
   const rows: ClaimRow[] = [];
   const seenSignatures = new Set<string>();
   let duplicateRowsRetained = 0;
-  const rejected: Array<{ source_row: number; reason: string }> = [];
+  const rejected: Array<{ source_row: number; claim_ref?: string; reason: string }> = [];
+  // Step 3: a date of death in the future cannot be a death that has happened.
+  // Such a row goes to the exceptions log (rejected_rows) instead of the queue.
+  const todayIso = new Date().toISOString().slice(0, 10);
   let rowsMissingRef = 0;
   let rowsMissingAmount = 0;
   let rowsMissingDate = 0;
@@ -488,6 +501,22 @@ export function ingestClaimRows(
       const parsed = parseClaimDate(row.policy_inception_date);
       if (parsed) row.policy_inception_date = parsed;
       else row.policy_inception_date = '';
+    }
+    if (row.date_of_death) {
+      const parsed = parseClaimDate(row.date_of_death);
+      if (parsed) row.date_of_death = parsed;
+      else { datesNotUnderstood++; row.date_of_death = ''; }
+    }
+
+    // Step 3: future dates of death go to the exceptions log, with the row's own
+    // claim reference when it has one, so the import results can show it there.
+    if (row.date_of_death && row.date_of_death > todayIso) {
+      rejected.push({
+        source_row: sourceRows?.[sourceIndex] ?? sourceIndex + 2,
+        ...(row.claim_ref ? { claim_ref: row.claim_ref } : {}),
+        reason: `Date of death ${row.date_of_death} is in the future. Correct it in the source file and upload again.`,
+      });
+      continue;
     }
 
     for (const c of EXTRA_DATE_COLUMNS) {

@@ -1,18 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { plainBankCheck, plainClock, plainStatus, plainText } from '../plainLabels';
+import { plainClock, plainStatus, plainText } from '../plainLabels';
 
 test('statuses read as plain words and unknown codes pass through', () => {
   assert.equal(plainStatus('Pre-EFT Gate Hold'), 'Held before payment');
   assert.equal(plainStatus('Green Lane (<48h)'), 'Fast track');
   assert.equal(plainStatus('NEW_CODE'), 'NEW CODE');
   assert.equal(plainStatus(undefined), 'Unknown');
-});
-
-test('bank check never shows the internal AVS-R code', () => {
-  for (const code of ['MATCHED', 'MISMATCH', 'PENDING', 'UNVERIFIED', undefined]) {
-    assert.doesNotMatch(plainBankCheck(code), /AVS|MATCHED|MISMATCH/);
-  }
 });
 
 test('deadline labels drop rule names and SLA shorthand', () => {

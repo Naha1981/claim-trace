@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { ClaimPreviewRecord } from './types';
-import { claimLight, countLights, byLight, CLAIM_LIGHT_WORD, recoveryVerdict, lightDeadlineMatrix, deadlineBucket } from './claimLight';
+import { claimLight, scoreWhy, countLights, byLight, CLAIM_LIGHT_WORD, recoveryVerdict, lightDeadlineMatrix, deadlineBucket } from './claimLight';
 import type { RouteLight } from './routing/types';
 
 // SYNTHETIC DATA, no real people.
@@ -32,18 +32,31 @@ test('the simulated bank check is never counted: a mismatch is not a reason and 
   assert.equal(claimLight(c({ avs_r_status: 'UNVERIFIED' })).hits, 0, 'an unchecked bank account is a gap, not an indicator');
 });
 
-test('each indicator on the claim\'s own fields is soft: amber (pay normally, review after payment), never red', () => {
-  for (const p of [{ living_person_signal: true }, { dha_office_outlier: true }, { bi1663_box24_word_of_mouth: true }, { certifier_cluster_id: 'CL-1' }, { agent_churn_flag: true }]) {
+test('each soft indicator on the claim\'s own fields is amber (pay normally, review after payment)', () => {
+  for (const p of [{ dha_office_outlier: true }, { bi1663_box24_word_of_mouth: true }, { certifier_cluster_id: 'CL-1' }, { agent_churn_flag: true }]) {
     const r = claimLight(c(p));
     assert.equal(r.light, 'amber', JSON.stringify(p));
     assert.equal(r.hits, 1);
   }
 });
 
-test('three, four or five soft indicators stay amber: no approved combination rule exists', () => {
+test('step 3 (D1): a living-person signal holds before payout — red in this view too, so no surface disagrees with the server', () => {
+  const r = claimLight(c({ living_person_signal: true }));
+  assert.equal(r.light, 'red');
+  assert.equal(r.hits, 1);
+  assert.match(scoreWhy(c({ living_person_signal: true })), /hold for a person to check before payout/);
+});
+
+test('three or four soft indicators stay amber: no approved combination rule exists', () => {
   assert.equal(claimLight(c({ dha_office_outlier: true, agent_churn_flag: true, bi1663_box24_word_of_mouth: true })).light, 'amber');
+  const four = claimLight(c({ dha_office_outlier: true, bi1663_box24_word_of_mouth: true, certifier_cluster_id: 'CL-1', agent_churn_flag: true, avs_r_status: 'MISMATCH' }));
+  assert.equal(four.light, 'amber');
+  assert.equal(four.hits, 4);
+});
+
+test('all five indicators: the living-person hold makes it red, and every reason is still named', () => {
   const all = claimLight(c({ living_person_signal: true, dha_office_outlier: true, bi1663_box24_word_of_mouth: true, certifier_cluster_id: 'CL-1', agent_churn_flag: true, avs_r_status: 'MISMATCH' }));
-  assert.equal(all.light, 'amber');
+  assert.equal(all.light, 'red', 'D1: person may be alive holds before payout');
   assert.equal(all.hits, 5);
   assert.deepEqual(all.reasons, ['Person may be alive', 'Unusual registration office', 'Death reported by word of mouth', 'Shared certifier', 'Agent pattern']);
 });

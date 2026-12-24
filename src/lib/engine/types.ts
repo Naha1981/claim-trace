@@ -248,6 +248,8 @@ export interface ClaimRoutingSource {
   phone?: string;
   beneficiary_name?: string;
   claim_date?: string;
+  /** The file's own date-of-death column (Step 3), when it carried one. */
+  date_of_death?: string;
   policy_inception_date?: string;
   death_registered_date?: string;
   dha_office?: string;

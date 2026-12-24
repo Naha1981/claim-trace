@@ -3,7 +3,7 @@ import { InfoNote } from './Note';
 import {useQueueView, QueueControls} from './QueueControls';
 import React from 'react';
 import { Clock, ShieldAlert, AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { plainBankCheck, plainClock, plainStatus } from '../lib/plainLabels';
+import { plainClock, plainStatus } from '../lib/plainLabels';
 import { evaluateClaimTimers } from '../lib/engine/timers';
 import { lintOutboundMessage } from '../lib/engine/lint';
 import type { ClaimPreviewRecord, RoleId } from '../lib/engine/types';
@@ -279,7 +279,8 @@ export const ClaimsPreviewView: React.FC<ClaimsPreviewViewProps> = ({
                         <span className={`ct-pill ${verificationState === 'Assessment complete' ? 'is-ok' : verificationState === 'Not fully assessed' ? 'is-warn' : 'is-muted'}`} data-testid="claim-verification-state">{verificationState}</span>
                       </td>
                       <td>
-                        <span className={`gl-pill ${clm.avs_r_status === 'MISMATCH' ? 'is-red' : clm.avs_r_status === 'MATCHED' ? 'is-green' : 'is-amber'}`} title="Simulated bank check: never verified and never counted in the route">{plainBankCheck(clm.avs_r_status)}</span>
+                        {/* Step 3 (D2): the bank check is simulated here, so it never reads "Matches"/"Mismatch" and never counts as a reason. */}
+                        <span className="gl-pill is-grey" title="Simulated bank check: never verified and never counted in the route">Not verified</span>
                         <div className="ct-sub">Simulated, not verified</div>
                       </td>
                       <td className="text-right ct-money">{formatZar(clm.claim_amount)}</td>

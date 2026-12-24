@@ -91,7 +91,7 @@ export function rowsToRecords(rows: Array<Record<string, string>>, existing: Set
     const routing_source: ClaimRoutingSource = {
       product_code: cell(r.product), cause_of_death: cell(r.cause_of_death),
       bank_account: cell(r.bank_account), phone: cell(r.phone), beneficiary_name: cell(r.beneficiary_name),
-      claim_date: cell(r.claim_date), policy_inception_date: cell(r.policy_inception_date),
+      claim_date: cell(r.claim_date), date_of_death: cell(r.date_of_death), policy_inception_date: cell(r.policy_inception_date),
       death_registered_date: cell(r.death_registered_date),
       dha_office: cell(r.dha_office), informant: cell(r.informant), doctor: cell(r.doctor),
       funeral_parlour: cell(r.funeral_parlour), document_ref: cell(r.document_hash) ?? cell(r.document_ref),
@@ -163,7 +163,10 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
     const { claims, skipped, results, intake } = saved;
     const mapping = { columns_mapped: report.columns_mapped, columns_ignored: report.columns_ignored };
     // Rows the reader could not use at all are listed too, so every row of the file has a line.
-    const unreadable: RowResult[] = (report.rejected_rows ?? []).map((x) => ({ row: x.source_row, claim_ref: '', status: 'skipped', reason: 'No readable claim details in this row.' }));
+    // Step 3: a rejected row's own reason (and claim reference, when it has one)
+    // reaches the exceptions log as-is — a future date of death must read as that,
+    // not as a generic unreadable row.
+    const unreadable: RowResult[] = (report.rejected_rows ?? []).map((x) => ({ row: x.source_row, claim_ref: x.claim_ref ?? '', status: 'skipped', reason: x.reason }));
     const allRows = [...results, ...unreadable].sort((a, b) => (a.row ?? 0) - (b.row ?? 0));
     return { ok: true, synthetic: syntheticData(), label: syntheticData() ? 'sample' : 'insurer', file_name: fileName, real_shaped_ids: realShapedIdCount(rawBySourceRow.values()), stored: claims.length, skipped: [...skipped, ...unreadable.map((u) => ({ claim_ref: '', reason: u.reason, row: u.row }))], rows: allRows, rows_read: report.rows_read, max_rows: MAX_STORED_ROWS, ...mapping, ...(report.data_leads?.length ? { data_leads: report.data_leads } : {}), ...(report.assessor_leads?.length ? { assessor_leads: report.assessor_leads } : {}), intake_frozen: intake?.frozen ?? 0, intake_already_frozen: intake?.already_frozen ?? 0, intake_database: intake ? intake.database : null, intake_database_not_ready: !!intake?.database_not_ready, intake_failed: !!freezeIntake && !intake };
   };

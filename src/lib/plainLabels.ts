@@ -19,16 +19,9 @@ export function plainStatus(status: string | null | undefined): string {
   return STATUS[status] ?? status.replace(/_/g, ' ');
 }
 
-/** AVS-R (bank account verification) result in words. */
-export function plainBankCheck(status: string | null | undefined): string {
-  switch (status) {
-    case 'MATCHED': return 'Matches';
-    case 'MISMATCH': return 'Mismatch';
-    case 'PENDING': return 'Pending';
-    case 'UNVERIFIED': return 'Not verified';
-    default: return status ? status.toLowerCase() : 'Not checked';
-  }
-}
+/* Step 3 (D2): there is deliberately no bank-check label helper. The bank
+   check result in this app is simulated, so it must never be worded as
+   "Matches"/"Mismatch"; surfaces show "Not verified" instead. */
 
 /** The claims SLA clock in words, without rule numbers. */
 export function plainClock(label: string | null | undefined): string {

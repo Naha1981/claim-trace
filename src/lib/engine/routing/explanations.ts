@@ -25,6 +25,10 @@ export const RULE_EXPLANATIONS: Record<string, RuleExplanation> = {
     innocent: 'The waiting period runs from the cover effective date, and a reinstatement after a lapse can restart it. A death near the boundary can fall inside it through a genuine mix-up of dates.',
     clears: 'Verified product terms plus a confirmed waiting-period exception, such as cover continued from a previous insurer.',
   },
+  'H-03': {
+    innocent: 'A family member using the deceased person\'s phone or account after the death produces exactly this signal, and so can a stale or mis-matched record.',
+    clears: 'A record showing who was active, and why, checked against an authorised source by a person.',
+  },
   'S-01': {
     innocent: 'Capture errors are common: a date typed one day out, a surname spelt differently on an ID copy. Both documents can be genuine.',
     clears: 'An explanation already on file, or a corrected document that agrees with the others.',

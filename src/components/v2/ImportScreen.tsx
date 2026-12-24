@@ -6,10 +6,11 @@ import { friendlyMessage } from '../../lib/friendlyError';
 import { QUEUE_ROLES, MAX_ROWS_TEXT, type QueueResult } from '../intake/AddToQueue';
 import { intakeSaveMessage } from '../../lib/intake/intakeSaveMessage';
 import { reloadClaimRouting, useClaimRouting } from '../../lib/routing/useClaimRouting';
-import { ALL_FIELDS, assign, columnStatus, fieldLabel, guessMapping, hasClaimRef, overrideOf, previewCsv, type Mapping } from './importModel';
+import { ALL_FIELDS, assign, columnStatus, fieldLabel, guessMapping, hasClaimRef, overrideOf, previewCsv, templateCsv, type Mapping } from './importModel';
+
 import { ROUTE_ORDER, ROUTE_WORDS } from './model';
 import { RouteIcon } from './Status';
-import { sha256Of } from './api';
+import { downloadText, sha256Of } from './api';
 import { V2Link } from './bits';
 import type { CanonicalColumn } from '../../lib/engine/claimsFileIngest';
 
@@ -101,6 +102,7 @@ export function ImportScreen({ onNavigate }: { onNavigate: (r: string) => void }
             <div className="v2-progress" role="progressbar" aria-label="Upload" aria-valuemin={0} aria-valuemax={100} aria-valuenow={step >= 3 ? 100 : step === 2 ? 70 : 35}><span style={{ width: `${step >= 3 ? 100 : step === 2 ? 70 : 35}%` }} /></div>
             <p className="v2-muted v2-small">{step >= 3 ? 'Read and checked.' : 'Read on this device. Nothing is stored until you confirm.'} The original is kept unchanged and fingerprinted (SHA-256): <code className="v2-code">{picked.sha.slice(7, 19)}…{picked.sha.slice(-6)}</code></p>
           </>}
+          <p className="v2-muted v2-small">New to this? <button type="button" className="v2-link" onClick={() => downloadText('claimtrace-claims-template.csv', templateCsv())} data-testid="v2-import-template">Download the claims template (CSV)</button> — one row per claim, with its own Date of death column. Claim reference and amount are required, and a date of death in the future is not accepted.</p>
           <p className="v2-muted v2-small">One upload can add up to {MAX_ROWS_TEXT} claims. A claim already in your queue is not added twice.</p>
           <p className="v2-muted v2-small">For larger insurer books, use the bulk <V2Link href="/six-month-check" onNavigate={onNavigate}>6-Month Look-Back uploader</V2Link>.</p>
         </section>
@@ -111,7 +113,7 @@ export function ImportScreen({ onNavigate }: { onNavigate: (r: string) => void }
             {!picked ? <p className="v2-muted">Choose a file first. You will check every column before anything runs.</p>
               : !picked.preview ? <p className="v2-muted">Excel, PDF and scanned files are read on the server. After you confirm, you will see exactly which columns were read and every row that was not added, with the reason.</p>
                 : <MappingTable picked={picked} mapping={mapping} setMapping={setMapping} />}
-            <p className="v2-note is-amber">Rows with a blank claim reference are rejected and listed in an exceptions log. Missing values are never guessed.</p>
+            <p className="v2-note is-amber">Rows with a blank claim reference, or a date of death in the future, are rejected and listed in an exceptions log. Missing values are never guessed.</p>
             {error && <p role="alert" className="v2-error">{error}</p>}
             <div className="v2-btn-row v2-right">
               <button type="button" className="v2-btn v2-btn-ghost" onClick={() => { setPicked(null); setStep(0); setError(''); }} disabled={busy || !picked}>Back</button>

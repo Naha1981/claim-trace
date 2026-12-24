@@ -7,8 +7,8 @@ export const FIELD_LABEL: Partial<Record<CanonicalColumn, string>> = {
   claim_ref: 'Claim reference', policy_ref: 'Policy number', insured_id: 'Deceased ID', insured_name: 'Deceased name',
   policyholder_id: 'Policyholder ID', claimant_name: 'Claimant name', beneficiary_name: 'Beneficiary name', bank_account: 'Bank account',
   phone: 'Phone number', document_hash: 'Document fingerprint', funeral_parlour: 'Funeral parlour', doctor: 'Certifying doctor',
-  agent: 'Agent or broker', amount_zar: 'Claim amount (R)', claim_date: 'Claim date', policy_inception_date: 'Policy start date',
-  report_date: 'Date of death', status: 'Claim status', household: 'Household', product: 'Product', payment_ref: 'Payment reference',
+  agent: 'Agent or broker', amount_zar: 'Claim amount (R)', claim_date: 'Claim date', date_of_death: 'Date of death', policy_inception_date: 'Policy start date',
+  report_date: 'Date reported', status: 'Claim status', household: 'Household', product: 'Product', payment_ref: 'Payment reference',
   payment_date: 'Payment date', payment_run_id: 'Payment run', payment_amount_zar: 'Payment amount (R)', cause_of_death: 'Cause of death',
   insured_gender: 'Deceased gender', insured_birth_date: 'Deceased birth date', claimant_id: 'Claimant ID', email: 'Email', address: 'Address',
   account_holder: 'Account holder', bank_branch_code: 'Branch code', claimant_relationship: 'Claimant relationship', informant: 'Informant',
@@ -18,7 +18,7 @@ export const FIELD_LABEL: Partial<Record<CanonicalColumn, string>> = {
 export const fieldLabel = (c: CanonicalColumn) => FIELD_LABEL[c] ?? c.replace(/_zar$/, ' (R)').replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase());
 export const ALL_FIELDS: readonly CanonicalColumn[] = CANONICAL_COLUMNS;
 
-const DATE_FIELDS = new Set<string>(['claim_date', 'policy_inception_date', 'report_date', 'payment_date', ...EXTRA_DATE_COLUMNS.filter((c) => c !== 'insured_birth_date')]);
+const DATE_FIELDS = new Set<string>(['claim_date', 'date_of_death', 'policy_inception_date', 'report_date', 'payment_date', ...EXTRA_DATE_COLUMNS.filter((c) => c !== 'insured_birth_date')]);
 
 /** Header line and up to `limit` rows of a CSV, quote-aware. Comma or semicolon. */
 export function previewCsv(text: string, limit = 50): { headers: string[]; rows: string[][] } {
@@ -66,6 +66,12 @@ export function columnStatus(m: Mapping, header: string, preview: { headers: str
     const i = preview.headers.indexOf(header);
     const values = preview.rows.map((r) => (r[i] ?? '').trim()).filter(Boolean);
     if (values.some((v) => parseClaimDate(v) === null)) return 'check_date';
+    // Step 3: a date of death in the future is flagged here, before upload; the
+    // server also rejects such rows to the exceptions log.
+    if (f === 'date_of_death') {
+      const today = new Date().toISOString().slice(0, 10);
+      if (values.some((v) => { const p = parseClaimDate(v); return p !== null && p > today; })) return 'check_date';
+    }
   }
   return 'matched';
 }
@@ -78,3 +84,16 @@ export function overrideOf(m: Mapping): Partial<Record<CanonicalColumn, string>>
 }
 
 export const hasClaimRef = (m: Mapping) => Object.values(m).includes('claim_ref');
+
+/**
+ * Step 3: a blank template a person can download before uploading, so the file
+ * arrives with the columns ClaimTrace reads — including a date-of-death column
+ * of its own. Headings only: no claim row is pre-filled, so an untouched
+ * template uploads nothing.
+ */
+export const TEMPLATE_HEADINGS = [
+  'Claim No', 'Policy No', 'Deceased ID', 'Deceased name', 'Claimant name',
+  'Beneficiary name', 'Bank account', 'Claim date', 'Date of death',
+  'Policy start date', 'Amount (R)', 'Status',
+] as const;
+export const templateCsv = (): string => `${TEMPLATE_HEADINGS.join(',')}\n`;

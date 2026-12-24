@@ -38,21 +38,23 @@ export const CHECK_STATUS_WORD = {
 export const FORBIDDEN_WORDS = /fraud-free|fraud free|\bsafe\b|fraudster|fraud proven|\bproof\b|declined by claimtrace|auto-?declin/i;
 
 /**
- * The single plain sentence for a list row: the light's sentence plus the
- * strongest reason, and, when this environment could only simulate a check,
- * one short clause saying that it was not verified. A green row never reads as
- * if every check had been verified.
+ * The single plain sentence for a list row: the light's sentence plus every
+ * counted reason, in catalogue order, and, when this environment could only
+ * simulate a check, one short clause saying that it was not verified. Step 3:
+ * the table, the card and the report all read this same counted set, so they
+ * can never disagree about why a claim is on a light. A green row never reads
+ * as if every check had been verified.
  */
 export function oneLine(a: Assessment): string {
   const d = ROUTE_DISPLAY[a.light];
-  const top = a.checks.find((c) => c.counted && c.kind !== 'soft') ?? a.checks.find((c) => c.counted);
+  const counted = a.checks.filter((c) => c.counted);
   const simulated = a.checks.filter((c) => c.simulated).map((c) => c.rule_name);
   const notVerified = simulated.length ? ` Not verified here: ${simulated.join('; ')}.` : '';
   if (a.light === 'not_assessed') {
     const gaps = a.checks.filter((c) => !['done_no_flag', 'done_flag', 'not_performed'].includes(c.status)).map((c) => c.rule_name);
     return `${d.message}: ${gaps.slice(0, 2).join('; ') || 'a required check could not run'}.${notVerified}`;
   }
-  return `${top ? `${d.message}: ${top.rule_name}.` : `${d.message}.`}${notVerified}`;
+  return `${counted.length ? `${d.message}: ${counted.map((c) => c.rule_name).join('; ')}.` : `${d.message}.`}${notVerified}`;
 }
 
 // ---- OpenUI-ready structured result -----------------------------------------

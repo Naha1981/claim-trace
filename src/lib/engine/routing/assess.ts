@@ -332,6 +332,11 @@ export function assessClaim(f: RoutingFacts, book: PolicyBook, cat: RuleCatalogu
     else if (r.rule_id === 'H-01') res = evalShared(r, f, book, 'hard');
     else if (r.rule_id === 'S-08') res = evalShared(r, f, book, 'soft');
     else if (r.rule_id === 'H-02') res = evalWaiting(r, f, cat);
+    else if (r.rule_id === 'H-03') {
+      // D1: the living-person signal holds before payout. Same fact as S-07;
+      // the hard finding absorbs the soft one (same family), so it counts once.
+      res = evalBool(r, f.living_person_signal, 'A record suggests the person may still be active after the date of death. Hold this claim for a person to check before payout.', 'No living-person signal.', 'Check the activity record against an authorised source before payout; family members often use a shared account.');
+    }
     else res = evalSoft(r, f);
     if (res.status === 'done_flag' && r.approval.status !== 'approved') res.not_counted_reason = 'Proposed rule, not approved: shown, never counted.';
     checks.push(res);

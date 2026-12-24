@@ -403,7 +403,8 @@ export function fieldValueFromRow(field: IntakeField, row: ClaimRow, extras: Int
   switch (field) {
     case 'claimant_identity': return x('claimant_id') || g('claimant_name');
     case 'policy_number': return g('policy_ref');
-    case 'event_date': return g('claim_date');
+    // Step 3: the event date is the date of death when the file carries it; claim date only as fallback.
+    case 'event_date': return g('date_of_death') || g('claim_date');
     case 'cause': return g('cause_of_death');
     case 'location': return x('location');
     case 'beneficiary': return g('beneficiary_name');

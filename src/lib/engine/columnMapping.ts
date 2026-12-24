@@ -34,7 +34,8 @@ export const MAPPABLE_FIELDS: MappableField[] = [
   { column: 'lawyer', label: 'Lawyer or claims representative', hint: 'Seen with the same parlour and doctor (rule k).' },
   { column: 'parlour_invoice_ref', label: 'Funeral parlour invoice number', hint: 'The same invoice on two claims (rule m).' },
   { column: 'dha_office', label: 'Home Affairs office', hint: 'Where the death was registered.' },
-  { column: 'claim_date', label: 'Date of death', hint: '' },
+  { column: 'claim_date', label: 'Claim date', hint: 'When the claim was lodged, if the file carries it.' },
+  { column: 'date_of_death', label: 'Date of death', hint: 'When the insured person died. A future date is not accepted.' },
   { column: 'policy_inception_date', label: 'Policy start date', hint: '' },
   { column: 'death_registered_date', label: 'Death registration date', hint: '' },
   { column: 'amount_zar', label: 'Amount paid (rand)', hint: '' },
@@ -67,7 +68,7 @@ const EXTRA: Partial<Record<CanonicalColumn, string[]>> = {
   agent: ['agentno', 'agentnumber', 'brokercode', 'brokerno', 'salesagent', 'agentid'],
   province: ['prov', 'provincename'],
   dha_office: ['dha', 'homeaffairs', 'registrationofficename', 'dhabranch', 'homeaffairsbranch'],
-  claim_date: ['dod', 'deathdate', 'dateofdeceased', 'datedied'],
+  date_of_death: ['dod', 'deathdate', 'dateofdeceased', 'datedied'],
   policy_inception_date: ['inceptdate', 'commdate', 'startofcover', 'policycommencement', 'datecommenced'],
   death_registered_date: ['registrationdate', 'dateregisteredatdha', 'dharegdate', 'regdate', 'deathregdate'],
   amount_zar: ['amountpaidzar', 'benefitpaid', 'claimamountpaid', 'payoutzar'],
@@ -191,16 +192,19 @@ export function mappingProblems(headers: string[], mapping: ColumnMapping): stri
 /** Fields each rule needs: every group must have at least one of its fields mapped. Mirrors the engine's own checks. */
 type NeedGroup = { cols: CanonicalColumn[]; label?: string };
 const one = (c: CanonicalColumn): NeedGroup => ({ cols: [c] });
+// Step 3: the date a timing rule needs is the date of death when the file
+// carries one (its own field now), else the claim date older files used.
+const eventDate = (): NeedGroup => ({ cols: ['date_of_death', 'claim_date'], label: 'date of death or claim date' });
 export const RULE_NEEDS: Record<RuleId, NeedGroup[]> = {
   a: [one('insured_id')],
-  b: [one('doctor'), one('claim_date'), one('policy_inception_date')],
+  b: [one('doctor'), eventDate(), one('policy_inception_date')],
   c: [one('funeral_parlour'), { cols: ['informant', 'province'], label: 'informant or province' }],
   d: [{ cols: ['bank_account', 'phone', 'email'], label: 'bank account, phone or e-mail' }],
   e: [one('address')],
   f: [one('policyholder_id')],
   g: [{ cols: ['claimant_name', 'claimant_id'], label: 'claimant name or ID' }, { cols: ['insured_name', 'claimant_relationship', 'policyholder_id', 'beneficiary_name'], label: 'name of the deceased, relationship, policyholder or beneficiary' }],
-  h: [one('agent'), one('claim_date'), one('policy_inception_date')],
-  j: [one('dha_office'), one('doctor'), one('claim_date'), one('death_registered_date')],
+  h: [one('agent'), eventDate(), one('policy_inception_date')],
+  j: [one('dha_office'), one('doctor'), eventDate(), one('death_registered_date')],
   k: [one('lawyer'), one('funeral_parlour'), one('doctor')],
   l: [one('doctor'), one('province'), one('death_province')],
   m: [one('funeral_parlour'), one('parlour_invoice_ref')],
