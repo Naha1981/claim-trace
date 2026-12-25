@@ -450,14 +450,14 @@ export function reconciliationRoutes(deps: { getStore: () => ReconStore | null; 
   r.post('/lodge', safe(async (req, res) => {
     const w = who(req, res, LODGE_ROLES); if (!w) return;
     const s = store(res); if (!s) return;
-    const v = validateLodge(req.body, today(), w.email);
+    const v = validateLodge(req.body, today(), w.user_id);
     if (!v.ok) return err(res, 400, 'INVALID', v.error);
-    const out = await s.append(w.tenant, w.label, [{ claim_ref: v.claim_ref, kind: 'intake_captured', payload: v.value, actor_id: w.email, actor_role: w.role }]);
+    const out = await s.append(w.tenant, w.label, [{ claim_ref: v.claim_ref, kind: 'intake_captured', payload: v.value, actor_id: w.user_id, actor_role: w.role }]);
     if (out.skipped.length) return err(res, 409, 'ALREADY_FROZEN', 'That claim already has an intake snapshot. It stays frozen; record a check instead.');
     // Party cards are extra: a failure here never undoes the sealed intake.
     if (deps.onLodged) {
       const fields = Object.fromEntries(v.value.fields.map((f) => [f.field, f.value])) as Partial<Record<IntakeField, string>>;
-      await deps.onLodged({ tenant: w.tenant, actor: w.email }, v.claim_ref, fields).catch(() => console.warn('[ClaimTrace] party cards: capture failed for a lodged claim'));
+      await deps.onLodged({ tenant: w.tenant, actor: w.user_id }, v.claim_ref, fields).catch(() => console.warn('[ClaimTrace] party cards: capture failed for a lodged claim'));
     }
     res.status(201).json({ ok: true, claim_ref: v.claim_ref, chain_hash: out.added[0].chain_hash });
   }));
@@ -471,7 +471,7 @@ export function reconciliationRoutes(deps: { getStore: () => ReconStore | null; 
     if (claim.outcome) return err(res, 409, 'CLOSED', 'This claim is closed. Intake checks are locked once the outcome is recorded.');
     const v = validateReview(req.body);
     if (!v.ok) return err(res, 400, 'INVALID', v.error);
-    const out = await s.append(w.tenant, claim.label, [{ claim_ref: ref, kind: 'field_reviewed', payload: v.value, actor_id: w.email, actor_role: w.role }]);
+    const out = await s.append(w.tenant, claim.label, [{ claim_ref: ref, kind: 'field_reviewed', payload: v.value, actor_id: w.user_id, actor_role: w.role }]);
     res.status(201).json({ ok: true, chain_hash: out.added[0].chain_hash });
   }));
 
@@ -483,7 +483,7 @@ export function reconciliationRoutes(deps: { getStore: () => ReconStore | null; 
     if (!claim) return err(res, 404, 'NOT_FOUND', 'No intake snapshot for that claim in your workspace.');
     if (claim.assessment_opened_at || claim.outcome) return err(res, 409, 'ALREADY_OPENED', 'This claim has already reached assessment.');
     const note = String(req.body?.note ?? '').trim().slice(0, 300);
-    const out = await s.append(w.tenant, claim.label, [{ claim_ref: ref, kind: 'assessment_opened', payload: { note }, actor_id: w.email, actor_role: w.role }]);
+    const out = await s.append(w.tenant, claim.label, [{ claim_ref: ref, kind: 'assessment_opened', payload: { note }, actor_id: w.user_id, actor_role: w.role }]);
     res.status(201).json({ ok: true, chain_hash: out.added[0].chain_hash });
   }));
 
@@ -503,8 +503,8 @@ export function reconciliationRoutes(deps: { getStore: () => ReconStore | null; 
     if (unavailable.length) return err(res, 409, 'PERSONAL_VALUES_ERASED', `${unavailable.map((f) => FIELD_LABELS[f]).join(', ')}: the intake value was erased or does not match its sealed hash, so it cannot be compared. Leave it blank.`);
     const payload: OutcomePayload = { ...v.value, ...(Object.keys(checks).length ? { personal_checks: checks } : {}) };
     try {
-      await s.append(w.tenant, claim.label, [{ claim_ref: ref, kind: 'outcome_recorded', payload, actor_id: w.email, actor_role: w.role }]);
-      if (deps.onClosed) await deps.onClosed({ tenant: w.tenant, actor: w.email }, ref).catch(() => console.warn('[ClaimTrace] party cards: retention restart failed'));
+      await s.append(w.tenant, claim.label, [{ claim_ref: ref, kind: 'outcome_recorded', payload, actor_id: w.user_id, actor_role: w.role }]);
+      if (deps.onClosed) await deps.onClosed({ tenant: w.tenant, actor: w.user_id }, ref).catch(() => console.warn('[ClaimTrace] party cards: retention restart failed'));
     } catch (e) {
       if (/unique|duplicate/i.test(String((e as Error).message))) return err(res, 409, 'ALREADY_CLOSED', 'The outcome for this claim is already recorded and sealed.');
       throw e;

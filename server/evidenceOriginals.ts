@@ -84,7 +84,7 @@ export function evidenceOriginalsRoutes(
         object_type: 'evidence_item',
         object_id: item.evidence_id,
         // Read back on the claim's audit trail: which claim, which file, who (name as signed in) and the hash served.
-        details: { binary_sha256: item.attachment_meta!.binary_sha256, case_ref: item.case_ref, filename: item.attachment_meta?.filename ?? null, reader: a.displayName ?? null },
+        details: { binary_sha256: item.attachment_meta!.binary_sha256, case_ref: item.case_ref, filename: item.attachment_meta?.filename ?? null, reader: a.userId },
       });
       const filename = String(item.attachment_meta?.filename || 'evidence-original')
         .replace(/[^A-Za-z0-9._-]/g, '_')

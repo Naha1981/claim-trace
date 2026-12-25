@@ -152,7 +152,7 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
     let intake: FreezeResult | null = null;
     if (freezeIntake) {
       const refs = new Set([...claims.map((c) => c.claim_id), ...skipped.filter((x) => x.reason === ALREADY).map((x) => x.claim_ref)]);
-      try { intake = await freezeIntake({ tenant: user.tenant_id, actor: user.email, role: user.role }, { file_name: fileName, headers, raw_by_source_row: rawBySourceRow, rows, refs }); }
+      try { intake = await freezeIntake({ tenant: user.tenant_id, actor: user.user_id, role: user.role }, { file_name: fileName, headers, raw_by_source_row: rawBySourceRow, rows, refs }); }
       catch { intake = null; console.warn('[ClaimTrace] intake snapshot failed during upload; claims saved without a snapshot'); }
     }
     return { claims, skipped, results, intake };

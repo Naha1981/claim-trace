@@ -214,7 +214,8 @@ test('marking a lead explained releases the hold, keeps the history and needs a 
   assert.equal((await lane(sample.planted.d[0])).lane, 'in_lane');
   const h = (await call('GET', `/api/network/leads/${d.lead_id}/history`, FIN_A)).json as { events: { to_status: string; actor_id: string }[] };
   assert.deepEqual(h.events.map((e) => e.to_status), ['looking', 'explained']);
-  assert.equal(h.events[0].actor_id, 'investigator@ten_na.test');
+  assert.equal(h.events[0].actor_id, 'usr_investigator_ten_na');
+  assert.ok(h.events.every(e => !e.actor_id.includes('@')), 'new history uses user IDs, not profile emails');
   assert.equal((await call('POST', `/api/network/leads/${d.lead_id}/status`, INV_A, { status: 'explained', note: 'again' })).status, 409);
 });
 

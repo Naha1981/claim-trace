@@ -4,6 +4,7 @@
 // Visitor sample mode has no account and sees a sign-in prompt instead.
 
 import React from 'react';
+import { LEGACY_AUDIT_NOTICE, RETENTION_NOTICE } from '../lib/privacy/retention';
 import { AiConnectionCard } from './AiConnectionCard';
 import { ClaimsAgentsBridgeCard } from './ClaimsAgentsBridgeCard';
 import { Settings, Users, ShieldCheck, Loader2, Plug, Archive } from 'lucide-react';
@@ -14,7 +15,7 @@ import { makerCheckerHelp, settingsRoleWords } from '../lib/auth/settingsAccess'
 import { useDataMode } from '../lib/uiSettings';
 import {
   tenantMe, tenantUsers, tenantCreateUserResult, tenantAssignRoleResult, tenantResetLink,
-  tenantApproveRole, tenantRefuseRole, tenantSetStatus, SECOND_ADMIN_ROLES,
+  tenantApproveRole, tenantRefuseRole, tenantSetStatus, tenantEraseProfile, tenantExport, SECOND_ADMIN_ROLES,
   mfaSetup, mfaEnable, mfaDisable, ASSIGNABLE_ROLES, type TenantUser, type TenantInfo,
 } from '../lib/auth/tenantAuth';
 
@@ -37,6 +38,8 @@ export function SettingsView(props: { onSignIn: () => void }) {
   const [newPassword, setNewPassword] = React.useState('');
   const [newRole, setNewRole] = React.useState<string>('claims_manager');
   const [busy, setBusy] = React.useState(false);
+  const [eraseUser, setEraseUser] = React.useState<TenantUser | null>(null);
+  const [erasureConfirmed, setErasureConfirmed] = React.useState(false);
   const [resetUrl, setResetUrl] = React.useState('');
   const [isOwner, setIsOwner] = React.useState(false);
   // Sample role logins never have an organisation account: skip the calls that would only return 401.
@@ -65,7 +68,7 @@ export function SettingsView(props: { onSignIn: () => void }) {
     });
   }, [session, sampleLogin, refresh]);
 
-  if (expired) return <div className="ct-card" data-testid="settings-expired-session"><h1>Sign in again</h1><p role="status">{EXPIRED_SETTINGS_MESSAGE}</p><button type="button" className="ct-btn ct-btn-primary" onClick={props.onSignIn}>Sign in</button></div>;
+  if (expired) return <div className="ct-card" data-testid="settings-expired-session"><h1>Sign in again</h1><p role="status">{EXPIRED_SETTINGS_MESSAGE}</p><button type="button" className="rounded-lg bg-emerald-700 text-white px-3 py-2 text-sm font-bold disabled:opacity-40" onClick={props.onSignIn}>Sign in</button></div>;
 
   if (!session) {
     return (
@@ -92,7 +95,7 @@ export function SettingsView(props: { onSignIn: () => void }) {
           <h2>{session.email}</h2>
           <p className="ct-muted">Role: {session.role.replace(/_/g, ' ')}. This is a sample role login, so there are no organisation settings to change.</p>
           <p className="ct-muted">Users, MFA and retention belong to an organisation account. Create one on the sign-in page.</p>
-          <div className="ct-btn-row"><button type="button" className="ct-btn ct-btn-outline" onClick={props.onSignIn}>Open sign-in</button></div>
+          <div className="flex flex-wrap gap-2"><button type="button" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-40" onClick={props.onSignIn}>Open sign-in</button></div>
         </div>
       </div>
     );
@@ -185,23 +188,25 @@ export function SettingsView(props: { onSignIn: () => void }) {
                 const iAsked = p?.requested_by === me?.user_id;
                 const approveWhy = !p ? '' : p.state !== 'pending' ? (p.state === 'expired' ? 'This request expired. Ask again.' : 'Refused. Ask again with a new request.') : iAsked ? 'You asked for this, so a different administrator must approve it.' : self ? 'You cannot approve a role for yourself.' : '';
                 return (
-                <li key={u.user_id} className="py-2 space-y-1" data-testid={`org-user-${u.email}`}>
+                <li key={u.user_id} className="py-2 space-y-1" data-testid={`org-user-${u.erased_at ? u.user_id : u.email}`}>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-medium">{u.email}{self ? ' (you)' : ''}</span>
+                    <span className="font-medium">{u.erased_at ? `Erased profile (${u.user_id})` : u.email}{self ? ' (you)' : ''}</span>
                     {u.status !== 'active' && <span className="rounded border border-slate-300 bg-slate-100 px-1.5 text-[11px] font-semibold text-slate-700">Switched off</span>}
-                    <select aria-label={`Role for ${u.email}`} value={u.role} disabled={busy || self} title={self ? 'Another administrator changes your role.' : undefined}
+                    <select aria-label={`Role for ${u.email}`} value={u.role} disabled={busy || self || Boolean(u.erased_at)} title={self ? 'Another administrator changes your role.' : undefined}
                       onChange={(e) => { const role = e.target.value; void act(() => tenantAssignRoleResult(session, u.user_id, role), (r) => (r as { awaitingSecondAdmin?: boolean })?.awaitingSecondAdmin ? `Request saved: ${u.email} as ${roleWords(role)}. A second administrator must approve it.` : `Role updated for ${u.email}.`); }}
                       className="ml-auto rounded-lg border border-slate-300 px-2 py-1 text-xs min-h-[32px]">
                       {ASSIGNABLE_ROLES.map((r) => <option key={r} value={r}>{roleWords(r)}{needsSecond(r) ? ' (needs 2nd admin)' : ''}</option>)}
                     </select>
                     <span className="text-xs text-slate-500">{u.mfa_enabled ? 'MFA on' : 'MFA off'}</span>
-                    <button type="button" disabled={busy} onClick={() => void act(async () => { const r = await tenantResetLink(session, u.user_id); setResetUrl(`${u.email}: ${r.url}`); }, `Reset link ready for ${u.email}. It works once and lasts 30 minutes.`)}
+                    <button type="button" disabled={busy || Boolean(u.erased_at)} onClick={() => void act(async () => { const r = await tenantResetLink(session, u.user_id); setResetUrl(`${u.email}: ${r.url}`); }, `Reset link ready for ${u.email}. It works once and lasts 30 minutes.`)}
                       className="rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold">Reset link</button>
-                    {!self && !p?.activate && (
+                    {!self && !p?.activate && !u.erased_at && (
                       <button type="button" disabled={busy} onClick={() => void act(() => tenantSetStatus(session, u.user_id, u.status === 'active' ? 'disabled' : 'active'), u.status === 'active' ? `${u.email} is switched off and signed out.` : `${u.email} is switched on.`)}
                         className="rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold">{u.status === 'active' ? 'Switch off' : 'Switch on'}</button>
                     )}
                   </div>
+                  {!self && u.status === 'disabled' && !u.erased_at && <button type="button" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-40" disabled={busy || u.profile_hold || insurerData} onClick={() => { setEraseUser(u); setErasureConfirmed(false); }}>Erase disabled user profile</button>}
+                  {u.profile_hold && <p role="status">Legal hold: this profile cannot be erased.</p>}
                   {self && <p className="text-[11px] text-slate-500">Another administrator changes your role.</p>}
                   {p && (
                     <div className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs flex items-center gap-2 flex-wrap" role="status" data-testid="pending-role">
@@ -228,6 +233,13 @@ export function SettingsView(props: { onSignIn: () => void }) {
                 );
               })}
             </ul>
+            {eraseUser && <section className="rounded-lg border border-slate-300 p-3 space-y-2" role="region" aria-label="Confirm profile erasure">
+              <h4>Erase disabled user profile</h4>
+              <p>This permanently replaces the contact email with a non-personal reference and clears the profile name, password hash, MFA secret and sessions. It does not delete claim records or audit history.</p>
+              <p>{LEGACY_AUDIT_NOTICE}</p>
+              <label><input type="checkbox" checked={erasureConfirmed} onChange={e => setErasureConfirmed(e.target.checked)} /> I have reviewed retention and legal holds for this disabled profile and confirm erasure.</label>
+              <div className="flex flex-wrap gap-2"><button type="button" className="rounded-lg bg-emerald-700 text-white px-3 py-2 text-sm font-bold disabled:opacity-40" disabled={busy || !erasureConfirmed} onClick={() => void act(async () => { await tenantEraseProfile(session, eraseUser.user_id); setEraseUser(null); setResetUrl(''); }, 'Disabled profile erased. Audit history remains read-only.')}>Confirm profile erasure</button><button type="button" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-40" onClick={() => setEraseUser(null)}>Cancel</button></div>
+            </section>}
             {resetUrl && (
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs space-y-1" role="status">
                 <p className="font-semibold">One-time reset link. Send it to the person yourself. It works once.</p>
@@ -271,14 +283,15 @@ export function SettingsView(props: { onSignIn: () => void }) {
         <p className="text-xs text-slate-600">View all primary and additional adapters and their connection status.</p>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-2">
-        <h3 className="text-sm font-bold flex items-center gap-2"><Archive size={16} /> Data retention</h3>
-        <p className="text-xs text-slate-600">
-          {insurerData
-            ? 'Your accounts, claims and evidence are kept in your organisation\'s database and survive restarts. Only your organisation can read them. Scheduled jobs erase personal values in reconciliation records, party cards and claim-matching facts once their retention period ends; deletion jobs for the other record types are not built yet (see docs/LIMITATIONS.md).'
-            : 'Tenant accounts, claims and evidence persist in the server\'s local store and survive restarts. Scheduled retention and POPIA deletion jobs are not built yet; that gap is recorded in docs/LIMITATIONS.md. Synthetic sample data only on this deployment.'}
-        </p>
-      </div>
+      <section className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-3 text-sm" data-testid="retention-offboarding">
+        <h3 className="text-sm font-bold flex items-center gap-2"><Archive size={16} /> Data Retention, Export &amp; Offboarding</h3>
+        <p>{RETENTION_NOTICE}</p>
+        <p>{LEGACY_AUDIT_NOTICE}</p>
+        <p>Blanket organisation deletion is blocked. No deletion of active insurer records is enabled here. Production profile erasure is also blocked until formal retention and hold verification is available.</p>
+        <p>Pre-offboarding Secret-Free Tenant Export: claims, routing, decisions, evidence metadata, savings ledger and audit trail, with an inclusion/omission manifest. Pseudonymous references preserve links; profiles, free text, passwords, MFA secrets, tokens and API keys are excluded. This metadata archive is not a complete backup: original evidence files, separate worker stores and backups need a separately reviewed handover.</p>
+        {isAdmin ? <button type="button" className="rounded-lg bg-emerald-700 text-white px-3 py-2 text-sm font-bold disabled:opacity-40" disabled={busy} onClick={() => void act(() => tenantExport(session), 'Tenant review archive downloaded. Read its inclusion/omission manifest before offboarding.')}>Download secret-free tenant export</button> : <p>Only an organisation administrator can export tenant data.</p>}
+        <p className="ct-muted">{insurerData ? 'Existing retention jobs cover reconciliation personal values, party cards and claim-matching facts only; this is not whole-organisation erasure.' : 'Fictional-data deployment. No live organisation is deleted by these controls.'}</p>
+      </section>
     </div>
   );
 }

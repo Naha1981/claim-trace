@@ -206,7 +206,7 @@ export function partyRoutes(deps: { getStore: () => PartyStore | null; loginOn: 
     const au = authUserOf(req);
     if (!au || au.via !== 'token') { err(res, 401, 'SIGN_IN_REQUIRED', 'Sign in to see party cards.'); return null; }
     if (!roles.has(au.user.role)) { err(res, 403, 'FORBIDDEN', 'Your role cannot do this here.'); return null; }
-    return { tenant: au.user.tenant_id, actor: au.user.email, role: au.user.role };
+    return { tenant: au.user.tenant_id, actor: au.user.user_id, role: au.user.role };
   };
   const store = (res: express.Response) => {
     const s = deps.getStore();

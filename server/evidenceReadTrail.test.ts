@@ -45,7 +45,7 @@ test('downloading an original shows on the claim audit trail with reader, time a
     const row = body.reads[0];
     assert.equal(row.evidence_id, f.item.evidence_id);
     assert.equal(row.reader_id, 'usr_syn_reader');
-    assert.equal(row.reader_name, 'reader@synthetic.invalid');
+    assert.equal(row.reader_name, 'usr_syn_reader');
     assert.equal(row.reader_role, 'head_of_forensics');
     assert.equal(row.binary_sha256, served, 'the hash on the row is the hash of the bytes actually served');
     assert.equal(row.filename, 'synthetic-death-notice.pdf');

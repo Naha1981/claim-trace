@@ -86,7 +86,7 @@ test('all public methods and persistence backstop reject after an uncertain revi
   const source = ts.createSourceFile('store.ts', fs.readFileSync('server/store.ts', 'utf8'), ts.ScriptTarget.Latest, true);
   const declaration = source.statements.find(n => ts.isClassDeclaration(n) && n.name?.text === 'NahaShieldStore') as ts.ClassDeclaration;
   const methods = declaration.members.filter((m): m is ts.MethodDeclaration => ts.isMethodDeclaration(m) && !m.modifiers?.some(x => x.kind === ts.SyntaxKind.PrivateKeyword || x.kind === ts.SyntaxKind.ProtectedKeyword));
-  assert.equal(methods.length, 27); // 27th: removeClaims (19 Dec, guarded remove for a hand-added claim)
+  assert.equal(methods.length, 28); // 28th: auditForExport (D6, guarded detached read)
   const memory = JSON.stringify((store as any).state); const disk = fs.readFileSync(file, 'utf8');
   for (const method of methods) await assert.rejects(async () => { await (store as any)[method.name.getText(source)](undefined); }, /STORE_UNAVAILABLE/);
   assert.throws(() => (store as any).persistLocal(), /STORE_UNAVAILABLE/);

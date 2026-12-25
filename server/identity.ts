@@ -11,6 +11,7 @@
 //   admin action is tenant-scoped and audited (hard rules 7 and 8)
 
 import express from 'express';
+import { auditMetadata } from './auditPrivacy';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -20,7 +21,7 @@ import type { ReconDb } from './reconciliation';
 import { IdentityRepo, IdentityDiff, type IdSnapshot } from './identityDb';
 import { slidingLimiter } from './slidingLimiter';
 import { LOG_CAPS, pushBounded } from './boundedLog';
-import { insurerData } from './dataMode';
+import { insurerData, syntheticData } from './dataMode';
 
 // F-17: an insurer's administrator assigns insurer roles only. NahaLabs support is
 // vendor staff: an insurer admin minting it let their own staff appear in the audit
@@ -28,7 +29,7 @@ import { insurerData } from './dataMode';
 export const VENDOR_ONLY_ROLES: readonly SpecRole[] = ['nahalabs_support'];
 export const ASSIGNABLE_ROLES: readonly SpecRole[] = SPEC_ROLES.filter((r) => !VENDOR_ONLY_ROLES.includes(r));
 
-interface Tenant { tenant_id: string; name: string; created_at: string }
+interface Tenant { tenant_id: string; name: string; created_at: string; profile_hold?: boolean }
 interface MfaState { enabled: boolean; secret_base32?: string }
 /** `extra_roles`: set only on an organisation's creator, at sign-up (view-only routing_viewer; see rbacMatrix.ts CREATOR_EXTRA_ROLES). Absent on every other account. */
 /**
@@ -37,7 +38,7 @@ interface MfaState { enabled: boolean; secret_base32?: string }
  * the account cannot be switched on with that role, so nobody can route around the approval.
  */
 export interface PendingRole { request_id: string; role: SpecRole; from: SpecRole | null; requested_by: string; requested_at: string; expires_at: string; activate: boolean; state: 'pending' | 'refused' }
-interface IdentityUser { user_id: string; tenant_id: string; email: string; password_hash: string; role: SpecRole; mfa: MfaState; status: 'active' | 'disabled'; created_at: string; extra_roles?: ExtraRole[]; pending_role?: PendingRole | null }
+interface IdentityUser { user_id: string; tenant_id: string; email: string; password_hash: string; role: SpecRole; mfa: MfaState; status: 'active' | 'disabled'; created_at: string; extra_roles?: ExtraRole[]; pending_role?: PendingRole | null; display_name?: string | null; erased_at?: string | null; profile_hold?: boolean }
 interface RefreshSession { session_id: string; token_hash: string; user_id: string; tenant_id: string; expires_at: string; created_at: string }
 interface IdentityAudit { audit_id: string; tenant_id: string; actor_id: string; action: string; details?: Record<string, unknown>; at: string }
 
@@ -107,10 +108,11 @@ export function initIdentityPersistence(file?: string) {
 }
 export function disableIdentityPersistence() { persistFile = null; }
 
-function persistIdentity() {
+function persistIdentity(erasureWorkspace?: string) {
   if (repo) {
     const target = repo;
     const changes = diff.take(currentSnapshot());
+    if (erasureWorkspace) changes.erasureWorkspace = erasureWorkspace;
     writeChain = writeChain.then(() => target.write(changes)).catch((e) => { writeFailed = true; throw e; });
     writeChain.catch(() => undefined); // observed by identityWritesSettled
     return;
@@ -143,6 +145,13 @@ export function rehydrateIdentity(file: string) {
   seq = snap.seq;
 }
 
+/** Complete durable identity trail for export, not just the bounded in-memory window. */
+export async function identityAuditForTenant(tenant: string): Promise<IdAuditExport[]> {
+  if (repo) return repo.auditFor(tenant);
+  return identityAudit.filter(a => a.tenant_id === tenant);
+}
+type IdAuditExport = { audit_id: string; tenant_id: string; actor_id: string; action: string; details?: Record<string, unknown>; at: string };
+
 export function identityTenantName(tenantId: string): string | null { return tenants.get(tenantId)?.name ?? null; }
 
 /** Owner overview: organisations, users, dates and counts only. No claim contents, no password data. */
@@ -171,7 +180,7 @@ export function resetIdentityStore() {
 }
 
 function audit(tenant_id: string, actor_id: string, action: string, details?: Record<string, unknown>) {
-  pushBounded(identityAudit, LOG_CAPS.identityAudit, { audit_id: nid('aud'), tenant_id, actor_id, action, details, at: now() });
+  pushBounded(identityAudit, LOG_CAPS.identityAudit, { audit_id: nid('aud'), tenant_id, actor_id, action, details: auditMetadata({ ...details, actor_role: users.get(actor_id)?.role ?? 'system' }) as Record<string, unknown>, at: now() });
 }
 
 // ---- TOTP (RFC 6238, HMAC-SHA1, 30s step, 6 digits) ----------------------
@@ -240,7 +249,7 @@ function issueTokens(user: IdentityUser) {
 
 const publicUser = (u: IdentityUser) => {
   const extra = cleanExtraRoles(u.extra_roles);
-  return { user_id: u.user_id, tenant_id: u.tenant_id, email: u.email, role: u.role, ...(extra.length ? { extra_roles: extra } : {}), mfa_enabled: u.mfa.enabled, status: u.status, created_at: u.created_at, ...(u.pending_role ? { pending_role: publicPending(u.pending_role) } : {}) };
+  return { user_id: u.user_id, tenant_id: u.tenant_id, email: u.email, role: u.role, ...(extra.length ? { extra_roles: extra } : {}), mfa_enabled: u.mfa.enabled, status: u.status, created_at: u.created_at, ...(u.erased_at ? { erased_at: u.erased_at } : {}), ...(u.profile_hold ? { profile_hold: true } : {}), ...(u.pending_role ? { pending_role: publicPending(u.pending_role) } : {}) };
 };
 const publicPending = (p: PendingRole) => ({ request_id: p.request_id, role: p.role, from: p.from, requested_by: p.requested_by, requested_at: p.requested_at, expires_at: p.expires_at, activate: p.activate, state: pendingState(p) });
 const ROLE_REQUEST_DAYS = 7;
@@ -339,7 +348,7 @@ function approvalMessage(role: SpecRole): string {
     : 'Saved as a request. This role can record payments or money decisions, so a different administrator must approve it before it takes effect.';
 }
 
-export function identityRoutes(): express.Router {
+export function identityRoutes(deps: { workspace?: () => string } = {}): express.Router {
   const rareLimit = slidingLimiter({ max: AUTH_IP_RARE_MAX, windowMs: AUTH_WINDOW_MS, maxKeys: 50_000 });
   const addressFailures = failureCounter(AUTH_IP_FAILURES_MAX, AUTH_WINDOW_MS);
   const passwordFailures = failureCounter(AUTH_PASSWORD_FAILURES_MAX, AUTH_WINDOW_MS);
@@ -403,7 +412,7 @@ export function identityRoutes(): express.Router {
   // admin account on the insurer's own server: no access to the insurer's claims, but a signed-in
   // foothold. No code set = sign-up closed. Sample servers are unchanged.
   r.post('/signup', limitRare, (req, res) => {
-    const { email, password, tenant_name, display_name } = req.body ?? {};
+    const { email, password, tenant_name } = req.body ?? {};
     if (insurerData()) {
       const want = String(process.env.CLAIMTRACE_SIGNUP_CODE ?? '').trim();
       if (want.length < 16) return err(res, 403, 'SIGNUP_CLOSED', 'New organisations are set up by NahaLabs on this server. Ask your NahaLabs contact, or log in if your organisation already has an account.');
@@ -424,7 +433,7 @@ export function identityRoutes(): express.Router {
       extra_roles: [...CREATOR_EXTRA_ROLES],
     };
     users.set(user.user_id, user);
-    audit(tenant.tenant_id, user.user_id, 'identity.signup', { tenant_name: tenant.name, display_name: display_name ? String(display_name).slice(0, 120) : undefined, extra_roles: [...CREATOR_EXTRA_ROLES], extra_roles_reason: 'organisation_creator' });
+    audit(tenant.tenant_id, user.user_id, 'identity.signup', { extra_roles: [...CREATOR_EXTRA_ROLES], extra_roles_reason: 'organisation_creator' });
     persistIdentity();
     res.status(201).json({ tenant, ...issueTokens(user) });
   });
@@ -541,6 +550,7 @@ export function identityRoutes(): express.Router {
     if (!ASSIGNABLE_ROLES.includes(role)) return err(res, 400, 'ROLE_UNKNOWN', `Role must be one of: ${ASSIGNABLE_ROLES.join(', ')}.`);
     const target = users.get(String(req.params.id));
     if (!target || target.tenant_id !== admin.tenant_id) return err(res, 404, 'NOT_FOUND', 'User not found in this organisation.');
+    if (target.erased_at) return err(res, 409, 'PROFILE_ERASED', 'This profile has been erased and cannot be changed.');
     // Nobody changes their own role (21 Dec acceptance P0: an admin made themselves finance).
     if (target.user_id === admin.user_id) {
       audit(admin.tenant_id, admin.user_id, 'identity.role_change_refused', { target_user_id: target.user_id, to: role, reason: 'self' });
@@ -575,6 +585,7 @@ export function identityRoutes(): express.Router {
     const admin = requireAdmin(req, res); if (!admin) return;
     const target = users.get(String(req.params.id));
     if (!target || target.tenant_id !== admin.tenant_id) return err(res, 404, 'NOT_FOUND', 'User not found in this organisation.');
+    if (target.erased_at) return err(res, 409, 'PROFILE_ERASED', 'This profile has been erased and cannot be changed.');
     const p = target.pending_role;
     if (!p || String(req.body?.request_id ?? '') !== p.request_id) return err(res, 409, 'NO_PENDING_ROLE', 'There is no matching role request to approve. Refresh the list.');
     const state = pendingState(p);
@@ -604,6 +615,7 @@ export function identityRoutes(): express.Router {
     const admin = requireAdmin(req, res); if (!admin) return;
     const target = users.get(String(req.params.id));
     if (!target || target.tenant_id !== admin.tenant_id) return err(res, 404, 'NOT_FOUND', 'User not found in this organisation.');
+    if (target.erased_at) return err(res, 409, 'PROFILE_ERASED', 'This profile has been erased and cannot be changed.');
     const p = target.pending_role;
     if (!p || String(req.body?.request_id ?? '') !== p.request_id) return err(res, 409, 'NO_PENDING_ROLE', 'There is no matching role request. Refresh the list.');
     // A new account that never got its role stays switched off; otherwise the request just goes away.
@@ -619,6 +631,7 @@ export function identityRoutes(): express.Router {
     const admin = requireAdmin(req, res); if (!admin) return;
     const target = users.get(String(req.params.id));
     if (!target || target.tenant_id !== admin.tenant_id) return err(res, 404, 'NOT_FOUND', 'User not found in this organisation.');
+    if (target.erased_at) return err(res, 409, 'PROFILE_ERASED', 'This profile has been erased and cannot be changed.');
     const status = req.body?.status;
     if (!['active', 'disabled'].includes(status)) return err(res, 400, 'STATUS_INVALID', 'Choose active or disabled.');
     if (target.user_id === admin.user_id) return err(res, 409, 'SELF_STATUS_BLOCKED', 'Another authorised administrator must change your account status.');
@@ -631,11 +644,39 @@ export function identityRoutes(): express.Router {
     res.json({ user: publicUser(target) });
   });
 
+  // Erasure is separate from disablement. Production is fail-closed pending formal legal verification.
+  r.post('/users/:id/erase-profile', async (req, res) => {
+    const admin = requireAdmin(req, res); if (!admin) return;
+    const target = users.get(String(req.params.id));
+    if (!target || target.tenant_id !== admin.tenant_id) return err(res, 404, 'NOT_FOUND', 'User not found in this organisation.');
+    if (target.role === 'insurer_admin' && ![...users.values()].some(u => u.tenant_id === target.tenant_id && u.user_id !== target.user_id && u.role === 'insurer_admin' && u.status === 'active' && !u.erased_at)) return err(res, 409, 'LAST_ADMIN', 'Keep another active organisation administrator before erasing this profile.');
+    if (target.user_id === admin.user_id || target.status !== 'disabled') return err(res, 409, 'DISABLE_FIRST', 'Switch off this user first. You cannot erase your own profile.');
+    if (target.erased_at) return res.json({ user: publicUser(target) });
+    if (req.body?.confirmation !== 'ERASE DISABLED PROFILE' || req.body?.hold_review_confirmed !== true) return err(res, 400, 'CONFIRM_ERASURE', 'Confirm profile erasure and review retention and legal holds first.');
+    try {
+      if (!syntheticData()) return err(res, 409, 'LEGAL_REVIEW_REQUIRED', 'Production profile erasure is blocked until formal POPIA and retention hold verification is available. Legal review is required before production.');
+      if (target.profile_hold || tenants.get(target.tenant_id)?.profile_hold || (repo && await repo.profileHeld(target.tenant_id, target.user_id))) return err(res, 409, 'PROFILE_HELD', 'This profile is under a legal hold. Erasure is blocked.');
+      // Hold lookup awaited IO: re-check authority and disabled state before any mutation.
+      if (!requireAdmin(req, res)) return;
+      if (target.status !== 'disabled') return err(res, 409, 'DISABLE_FIRST', 'This account was switched on during the hold check. Switch it off and review again.');
+      target.status = 'disabled';
+      target.email = `erased-${target.user_id}@profile.invalid`; // unique non-personal tombstone, not a contact address
+      target.display_name = null; target.password_hash = ''; target.mfa = { enabled: false };
+      target.erased_at = now(); delete target.extra_roles; delete target.pending_role;
+      for (const [id, session] of sessions) if (session.user_id === target.user_id) sessions.delete(id);
+      audit(admin.tenant_id, admin.user_id, 'identity.profile_erased', { target_user_id: target.user_id });
+      persistIdentity(deps.workspace?.());
+      await identityWritesSettled();
+      return res.json({ user: publicUser(target) });
+    } catch { return err(res, 503, 'ERASURE_PAUSED', 'Profile erasure could not be completed. The account stays disabled. Ask your administrator to check the hold and database state.'); }
+  });
+
   // Admin: one-time reset link for a person in the same organisation.
   r.post('/users/:id/reset-link', (req, res) => {
     const admin = requireAdmin(req, res); if (!admin) return;
     const target = users.get(String(req.params.id));
     if (!target || target.tenant_id !== admin.tenant_id) return err(res, 404, 'NOT_FOUND', 'User not found in this organisation.');
+    if (target.erased_at) return err(res, 409, 'PROFILE_ERASED', 'This profile has been erased and cannot be changed.');
     audit(admin.tenant_id, admin.user_id, 'identity.reset_link_created', { target_user_id: target.user_id });
     persistIdentity();
     res.json({ reset_token: signResetToken(target), expires_in_minutes: 30, email: target.email });
