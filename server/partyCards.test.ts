@@ -210,7 +210,7 @@ test('checks on a party: recorded with source, date, answer and cost; newest sho
   const seen = byRole(await card('FNP-001'), 'contact_phone');
   assert.equal(seen.latest_check?.status, 'verified');
   assert.equal(seen.latest_check?.source, 'Called the number from the claim');
-  assert.equal(seen.latest_check?.checked_by, 'investigator@ten_pa.test');
+  assert.equal(seen.latest_check?.checked_by, 'usr_investigator_ten_pa');
   assert.equal(seen.latest_check?.cost_zar, 0);
   assert.equal((await call('POST', `/api/parties/${phone.party_id}/checks`, FIN_A, body)).status, 403, 'finance cannot record checks');
   assert.equal((await call('POST', `/api/parties/${phone.party_id}/checks`, ADMIN_B, body)).status, 404, 'another tenant cannot see the party');
@@ -262,8 +262,9 @@ test('a lodged claim gets its party card', async () => {
 test('every card view is logged with the viewer and whether personal values were shown', async () => {
   await card('FNP-005', FIN_A);
   const v = await scoped(db, { tenant: 'ten_pa' }, (q) => q.query<{ actor_id: string; personal_shown: boolean }>("SELECT actor_id, personal_shown FROM party_view_log WHERE claim_ref = 'FNP-005' ORDER BY viewed_at"));
-  assert.ok(v.rows.some((r) => r.actor_id === 'finance@ten_pa.test' && r.personal_shown === false));
-  assert.ok(v.rows.some((r) => r.actor_id === 'insurer_admin@ten_pa.test' && r.personal_shown === true));
+  assert.ok(v.rows.some((r) => r.actor_id === 'usr_finance_ten_pa' && r.personal_shown === false));
+  assert.ok(v.rows.some((r) => r.actor_id === 'usr_insurer_admin_ten_pa' && r.personal_shown === true));
+  assert.ok(v.rows.every(r => !r.actor_id.includes('@')), 'new viewer events omit profile emails');
   await assert.rejects(scoped(db, { tenant: 'ten_pa' }, (q) => q.query('DELETE FROM party_view_log')), /append-only/);
 });
 

@@ -242,6 +242,7 @@ test('no personal value is in any sealed record; they sit in their own table', a
   for (const raw of [ID_1, ID_2, '62012345678', '62055556666', 'Thandi Mokoena', 'Sipho Dlamini', 'Lerato Khumalo', 'Bank confirmation letter received']) {
     assert.equal(dump.includes(raw), false, `${raw} must not be in recon_events`);
   }
+  assert.ok(sealed.rows.every(r => !String(r.uploader_id ?? r.actor_id ?? '').includes('@')), 'new reconciliation actors are pseudonymous user IDs');
   const view = await db.query<{ value: string; value_ref: string | null }>("SELECT value, value_ref FROM recon_intake_fields WHERE tenant_id = 'ten_a' AND claim_ref = 'FNB-1002' AND field = 'claimant_identity'");
   assert.equal(view.rows[0].value, '');
   assert.match(view.rows[0].value_ref!, /^pv_[0-9a-f]{64}$/);

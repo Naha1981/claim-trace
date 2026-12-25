@@ -1,0 +1,2 @@
+export const LEGACY_AUDIT_NOTICE = 'Legacy immutable audit entries created prior to this change remain read-only for audit integrity; POPIA legal review is required before production.';
+export const RETENTION_NOTICE = 'FAIS s18: statutory 5-year record retention must be reviewed for the applicable records and start dates, alongside POPIA. Legal review is required before production. Open claims, unexpired retention, legal holds or an unknown hold status block destructive offboarding. ClaimTrace does not provide blanket organisation deletion.';

@@ -1,3 +1,4 @@
+import { auditMetadata } from './auditPrivacy';
 import { insurerData } from './dataMode';
 import { trueAuditRole } from './auditActor';
 import fs from 'node:fs';
@@ -864,6 +865,12 @@ export class NahaShieldStore {
 
   // Command boundaries own caller data before any await and detach results.
   // This prevents reference-based edits, not concurrent commands or partial commits.
+  async auditForExport(): Promise<AuditLogRecord[]> {
+    this.assertUsable();
+    const rows = this.pool ? (await this.pool.query('SELECT * FROM audit_log WHERE org_id=$1 ORDER BY created_at, audit_id', [this.state.org_id])).rows : this.state.audit_log;
+    return cloneCommandData(rows);
+  }
+
   async logAudit(entry: {
     actor_role: RoleId;
     actor_id: string;
@@ -880,10 +887,10 @@ export class NahaShieldStore {
       audit_id: `AUD-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
       org_id: this.state.org_id,
       actor_role: actor.actor_role,
-      actor_id: entry.actor_id,
+      actor_id: actor.actor_id,
       action: entry.action,
       object_type: entry.object_type,
-      object_id: entry.object_id,
+      object_id: String(auditMetadata(entry.object_id)),
       details: actor.details ?? {},
       created_at: new Date().toISOString(),
     };

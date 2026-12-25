@@ -15,8 +15,7 @@ export function BootSplash({ attempt = 0 }: { attempt?: number }) {
   const slow = seconds >= 45;
   return (
     <div className="ct-boot" role="status" aria-live="polite" aria-label="Loading ClaimTrace" data-testid="boot-splash">
-      <img className="ct-boot-logo" src="/brand/claimtrace-icon.svg" alt="" width={56} height={56} />
-      <div className="ct-boot-name">ClaimTrace</div>
+      <img className="ct-boot-logo" src="/brand/claimtrace-logo.png" alt="ClaimTrace — Trace, Detect, Recover" width={1810} height={724} />
       <div className="ct-boot-bar" aria-hidden="true"><span /></div>
       <div className="ct-boot-msg">
         {slow ? 'Still waking up. You can wait or try again.' : waking ? 'Waking the server. This can take up to 30 seconds.' : 'Loading your workspace…'}

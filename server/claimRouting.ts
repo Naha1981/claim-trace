@@ -19,6 +19,7 @@
 // signed-in person sees or acts on routing.
 
 import express from 'express';
+import { auditMetadata, auditReference } from './auditPrivacy';
 import { createHash } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
 import { authUserOf } from './auth';
@@ -431,7 +432,7 @@ const openReview = (s: WorkspaceRouting, ref: string, kind: ReviewItem['kind']) 
 const anyReview = (s: WorkspaceRouting, ref: string, kind: ReviewItem['kind']) => s.reviews.find((r) => r.claim_ref === ref && r.kind === kind);
 
 function audit(s: WorkspaceRouting, ws: string, claim: string | null, actor: string, role: string, action: string, details: Record<string, unknown>, at: string) {
-  s.audit.push({ audit_id: nid('raud'), workspace_id: ws, claim_ref: claim, actor_id: actor, actor_role: role, action, details, at });
+  s.audit.push({ audit_id: nid('raud'), workspace_id: ws, claim_ref: claim, actor_id: auditReference(actor), actor_role: role, action, details: auditMetadata(details) as Record<string, unknown>, at });
 }
 
 function reviewFrom(ws: string, a: AssessmentRecord, kind: ReviewItem['kind'], at: string, deadline: string, payment: ReviewItem['payment']): ReviewItem {

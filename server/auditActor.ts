@@ -8,6 +8,7 @@
 // This module only records WHO; it never widens or narrows what anyone may do. Store.logAudit asks it:
 // when the row is written for the signed-in account itself, the row carries that account's real role and
 // keeps the desk in details.desk. Rows for anyone else (system jobs, sample desks) are unchanged.
+import { auditMetadata, auditReference } from './auditPrivacy';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type express from 'express';
 import { authUserOf } from './auth';
@@ -30,6 +31,7 @@ export function auditActorMiddleware(): express.RequestHandler {
 /** The role and details an audit row should carry. Same object back when nothing changes. */
 export function trueAuditRole<E extends { actor_role: string; actor_id: string; details?: Record<string, unknown> }>(entry: E): E {
   const who = current.getStore();
-  if (!who || (entry.actor_id !== who.user_id && (!who.email || entry.actor_id !== who.email)) || entry.actor_role === who.role) return entry;
-  return { ...entry, actor_role: who.role, details: { ...(entry.details ?? {}), desk: entry.actor_role } };
+  const self = who && (entry.actor_id === who.user_id || entry.actor_id === who.email);
+  if (self && entry.actor_role === who.role && entry.actor_id === who.user_id && !entry.details) return entry;
+  return { ...entry, actor_id: self ? who.user_id : auditReference(entry.actor_id), actor_role: self ? who.role : entry.actor_role, ...(entry.details || (self && entry.actor_role !== who.role) ? { details: auditMetadata({ ...(entry.details ?? {}), ...(self && entry.actor_role !== who.role ? { desk: entry.actor_role } : {}) }) as Record<string, unknown> } : {}) };
 }

@@ -39,6 +39,7 @@ import {popiaRoutes, initPopiaPersistence} from './server/popiaApi';
 import {observabilityRoutes, initObservabilityPersistence, logServerError} from './server/observabilityApi';
 import {activityAnalyticsRoutes} from './server/activityAnalytics';
 import { auditActorMiddleware } from './server/auditActor';
+import { offboardingRoutes } from './server/offboarding';
 import {identityRoutes, initIdentityPersistence, initIdentityDb, identityOverview, enforceIdentitySession, identityTenantName} from './server/identity';
 import { openCoreDb } from './server/coreDb';
 import { startPartyCards, partyRoutes, captureUploadParties, captureLodgeParties } from './server/partyCards';
@@ -481,7 +482,8 @@ async function startServer() {
   // P0-7: signup / login / refresh / me / users / roles / MFA. Visitor sample
   // mode stays separate - demo headers never reach these routes. Mounted
   // before workspaceApiRoutes so its idempotency middleware does not apply.
-  app.use('/api/v1/auth', identityRoutes());
+  app.use('/api/settings/offboarding', offboardingRoutes({ store, workspace: isolation.current, workspaceForTenant: isolation.workspaceIdFor }));
+  app.use('/api/v1/auth', identityRoutes({ workspace: isolation.current }));
   // P1-1: address verification (adapter mode live|simulated|unavailable,
   // every response labelled; simulated is the default without a Google key).
   // Google address check (server-side calls only; Street View images are streamed, never stored).

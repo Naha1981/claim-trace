@@ -13,7 +13,7 @@ export interface TenantUser {
   user_id: string; tenant_id: string; email: string; role: string;
   /** Present only for an organisation's creator: roles held on top of `role` (server/rbacMatrix.ts). */
   extra_roles?: string[];
-  mfa_enabled: boolean; status: string; created_at: string;
+  mfa_enabled: boolean; erased_at?: string; profile_hold?: boolean; status: string; created_at: string;
   /** A role waiting for a SECOND admin's approval (server/identity.ts separation of duties). */
   pending_role?: PendingRoleRequest;
 }
@@ -153,4 +153,15 @@ export async function tenantResetLink(session: AuthSession, userId: string): Pro
 }
 export async function tenantResetPassword(token: string, password: string): Promise<void> {
   await api('POST', '/api/v1/auth/reset', { token, password });
+}
+
+export async function tenantEraseProfile(session: AuthSession, userId: string): Promise<void> {
+  await api('POST', `/api/v1/auth/users/${encodeURIComponent(userId)}/erase-profile`, { confirmation: 'ERASE DISABLED PROFILE', hold_review_confirmed: true }, session.token);
+}
+export async function tenantExport(session: AuthSession): Promise<void> {
+  const response = await fetch('/api/settings/offboarding/export', { headers: { authorization: `Bearer ${session.token}` } });
+  if (!response.ok) throw new SettingsRequestError(response.status, await response.json().catch(() => ({})));
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a'); link.href = url; link.download = 'claimtrace-tenant-review.json.gz'; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

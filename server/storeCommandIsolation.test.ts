@@ -36,6 +36,7 @@ const addNote = (store: NahaShieldStore) => store.addKpiAuditNote({ ...actor, co
 const signatureInput = (store: NahaShieldStore) => ({ ...actor, entry_id: store.getSnapshot().ledger_entries[0].entry_id, target_role: 'head_of_forensics' as const, expected_challenge_code: 'NAHA-1234', entered_challenge_code: 'NAHA-1234', attestation_accepted: true, attestation_text: DEFAULT_ATTESTATION_BY_ROLE.head_of_forensics });
 
 const outputs: Record<string, (store: NahaShieldStore) => Promise<unknown>> = {
+  auditForExport: s => s.auditForExport(),
   logAudit: s => s.logAudit(auditInput()),
   toggleLedgerSignoff: s => s.toggleLedgerSignoff({ ...actor, entry_id: s.getSnapshot().ledger_entries[0].entry_id, signoff_type: 'forensics', signed: true }),
   applyStakeholderDigitalSignature: s => s.applyStakeholderDigitalSignature(signatureInput(s)),
@@ -113,7 +114,7 @@ test('all command result returns have a detached graph boundary', () => {
     if (!ts.isReturnStatement(statement) || !statement.expression) continue;
     assert(ts.isCallExpression(statement.expression) && statement.expression.expression.getText(source) === 'cloneCommandData', method.name.getText(source)); count++;
   }
-  assert.equal(count, 20); // 18 + removeClaims' two returns (19 Dec, guarded hand-added claim removal)
+  assert.equal(count, 21); // Includes the detached D6 audit export read.
 });
 
 test('noncloneable input is rejected before mutation/IO by every object-input command, without latching', () => isolated(async (store, file) => {
