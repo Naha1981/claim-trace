@@ -8,8 +8,9 @@ import { AiConnectionCard } from './AiConnectionCard';
 import { ClaimsAgentsBridgeCard } from './ClaimsAgentsBridgeCard';
 import { Settings, Users, ShieldCheck, Loader2, Plug, Archive } from 'lucide-react';
 import { EmptyState } from './EmptyState';
-import { storedAuth, type AuthSession } from '../lib/auth/clientAuth';
-import { SIGN_IN_MESSAGE, safeErrorText } from '../lib/friendlyError';
+import { storedAuth, storedAuthEvenIfExpired, type AuthSession } from '../lib/auth/clientAuth';
+import { EXPIRED_SETTINGS_MESSAGE, SettingsRequestError, settingsErrorMessage } from '../lib/auth/settingsMessages';
+import { makerCheckerHelp, settingsRoleWords } from '../lib/auth/settingsAccess';
 import { useDataMode } from '../lib/uiSettings';
 import {
   tenantMe, tenantUsers, tenantCreateUserResult, tenantAssignRoleResult, tenantResetLink,
@@ -17,7 +18,7 @@ import {
   mfaSetup, mfaEnable, mfaDisable, ASSIGNABLE_ROLES, type TenantUser, type TenantInfo,
 } from '../lib/auth/tenantAuth';
 
-const roleWords = (r: string) => r.replace(/_/g, ' ');
+const roleWords = settingsRoleWords;
 const needsSecond = (r: string) => (SECOND_ADMIN_ROLES as readonly string[]).includes(r);
 
 export function SettingsView(props: { onSignIn: () => void }) {
@@ -29,6 +30,7 @@ export function SettingsView(props: { onSignIn: () => void }) {
   const [error, setError] = React.useState('');
   const [notice, setNotice] = React.useState('');
   const [orgAccount, setOrgAccount] = React.useState(true);
+  const [expired, setExpired] = React.useState(() => !storedAuth() && Boolean(storedAuthEvenIfExpired()));
 
   // user creation form
   const [newEmail, setNewEmail] = React.useState('');
@@ -58,11 +60,12 @@ export function SettingsView(props: { onSignIn: () => void }) {
   React.useEffect(() => {
     if (session && sampleLogin) { setOrgAccount(false); return; }
     if (session) refresh(session).catch((e) => {
-      const raw = e instanceof Error ? e.message : String(e);
-      // Sample role and env-seeded logins have no organisation account: say so, no red banner.
-      if (raw === SIGN_IN_MESSAGE || /sign in|401/i.test(raw)) setOrgAccount(false); else setError(safeErrorText(e));
+      if (e instanceof SettingsRequestError && e.status === 401) setExpired(true);
+      else setError(settingsErrorMessage(e));
     });
   }, [session, sampleLogin, refresh]);
+
+  if (expired) return <div className="ct-card" data-testid="settings-expired-session"><h1>Sign in again</h1><p role="status">{EXPIRED_SETTINGS_MESSAGE}</p><button type="button" className="ct-btn ct-btn-primary" onClick={props.onSignIn}>Sign in</button></div>;
 
   if (!session) {
     return (
@@ -98,7 +101,10 @@ export function SettingsView(props: { onSignIn: () => void }) {
   const act = async (fn: () => Promise<unknown>, ok: string | ((r: unknown) => string)) => {
     setBusy(true); setError(''); setNotice('');
     try { const r = await fn(); await refresh(session); setNotice(typeof ok === 'function' ? ok(r) : ok); }
-    catch (e) { setError(safeErrorText(e)); }
+    catch (e) {
+      if (e instanceof SettingsRequestError && e.status === 401 && e.code !== 'MFA_CODE_INVALID') setExpired(true);
+      else setError(settingsErrorMessage(e));
+    }
     finally { setBusy(false); }
   };
 
@@ -108,7 +114,7 @@ export function SettingsView(props: { onSignIn: () => void }) {
         <h2 className="text-xl font-bold flex items-center gap-2"><Settings size={20} /> Settings</h2>
         <p className="text-sm text-slate-600 mt-1">
           {tenant ? <>Organisation <strong>{tenant.name}</strong> ({tenant.tenant_id}). </> : null}
-          Signed in as {me?.email ?? session.email} ({me?.role ?? session.role}).
+          Signed in as {me?.email ?? session.email} ({roleWords(me?.role ?? session.role)}).
         </p>
       </div>
 
@@ -158,7 +164,7 @@ export function SettingsView(props: { onSignIn: () => void }) {
 
       <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-3">
         <h3 className="text-sm font-bold flex items-center gap-2"><Users size={16} /> Users and roles</h3>
-        {!isAdmin && <p className="text-xs text-slate-600">Only an insurer admin manages users. Ask your admin for changes.</p>}
+        {!isAdmin && <p className="text-xs text-slate-600">Only an organisation administrator can manage users and roles. Ask your administrator for changes.</p>}
         {isAdmin && users && (
           <>
             <p className="text-xs text-slate-600" data-testid="second-admin-rule">
@@ -167,9 +173,8 @@ export function SettingsView(props: { onSignIn: () => void }) {
               {users.filter((u) => u.role === 'insurer_admin' && u.status === 'active').length < 2 ? ' Add a second administrator first so someone can approve.' : ''}
             </p>
             {users.filter((u) => u.role === 'insurer_admin' && u.status === 'active').length < 2 && (
-              <p className="text-xs text-slate-700" data-testid="seg-duties-helper">
-                <strong>Security rule:</strong> invite a second administrator to approve payment/approval roles — Segregation of Duties.
-                While only one administrator exists, a new finance or claims_manager login starts paused until that second administrator approves it.
+              <p className="text-sm" style={{ color: 'var(--ct-ink)', backgroundColor: 'var(--ct-surface)' }} data-testid="seg-duties-helper">
+                {makerCheckerHelp}
               </p>
             )}
             <ul className="divide-y divide-slate-100 text-sm" data-testid="org-users">

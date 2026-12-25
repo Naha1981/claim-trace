@@ -1,4 +1,5 @@
 import React from 'react';
+import { canOpenSettingsPage, SETTINGS_ADMIN_MESSAGE } from '../lib/auth/settingsAccess';
 import {
   House, FileText, ChartColumn, HandCoins, Receipt, Settings, CircleHelp,
   Menu, X, PanelLeftClose, PanelLeftOpen, Info, Sun, Moon, Ellipsis, FileDown, ChevronRight,
@@ -68,11 +69,6 @@ function initials(name: string) {
 
 // Who may open Admin & Connections, and which pages the AI switch hides (shared by both frames).
 const AGENT_MENU_ROUTES = new Set(['/ai-agents', '/ai-agents/hub', '/ops', '/connected-agents']);
-const INTERNAL_ADMIN_ROLES = new Set([
-  'assessor', 'claims_manager', 'investigator', 'senior_investigator', 'head_of_recoveries',
-  'finance', 'compliance', 'legal', 'executive', 'insurer_admin',
-  'admin', 'auditor', 'manager',
-]);
 const LEGACY_ROLE_MAP: Record<string, string> = {
   head_of_forensics: 'investigator',
   legal_recoveries: 'head_of_recoveries',
@@ -140,14 +136,14 @@ const LayoutShellV1: React.FC<LayoutShellProps> = ({
   const dataMode = useDataMode();
   const shownPage = (route: string) => routeShown(dataMode, canonicalRoute(route)) && !hiddenByAgentSwitch(route) && (!isAdminRoute(route) || adminGroupAllowed);
   const effectiveRole = identity?.role ?? sample?.role ?? LEGACY_ROLE_MAP[activeRole] ?? activeRole;
-  const adminGroupAllowed = INTERNAL_ADMIN_ROLES.has(effectiveRole);
+  const adminGroupAllowed = canOpenSettingsPage(effectiveRole, '/settings');
   const isAdminRoute = (route: string) => sectionFor(route).id === 'admin';
-  const adminRestrictedRoute = isAdminRoute(activeRoute) && !adminGroupAllowed;
+  const adminRestrictedRoute = isAdminRoute(activeRoute) && !canOpenSettingsPage(effectiveRole, activeRoute);
   const switchedOff = hiddenByAgentSwitch(activeRoute);
   // The AI agents landing page is the ClaimTrace Assistant (owner's sketch); the menu label stays "AI agents".
   const assistantHome = !switchedOff && typeof window !== 'undefined' && /\/ai-agents\/?$/.test(window.location.pathname);
   const title = switchedOff ? (agentsMenu === 'off' ? 'Not on this site' : 'ClaimTrace') : adminRestrictedRoute ? 'Admin access required' : assistantHome ? 'Assistant' : page?.label ?? 'ClaimTrace';
-  const intro = switchedOff ? '' : adminRestrictedRoute ? 'Admin & Connections is available to authorised insurer staff. Ask your insurer administrator for access.' : assistantHome ? (practiceHidden(dataMode) ? 'Leads, not findings. A person decides.' : 'Sample data, fictional. Leads, not findings. A person decides.') : page?.intro ?? '';
+  const intro = switchedOff ? '' : adminRestrictedRoute ? SETTINGS_ADMIN_MESSAGE : assistantHome ? (practiceHidden(dataMode) ? 'Leads, not findings. A person decides.' : 'Sample data, fictional. Leads, not findings. A person decides.') : page?.intro ?? '';
   // The section's own landing is already the active header: not a second tab for the same page.
   const tabs = switchedOff ? [] : section.pages.filter((p) => p.tab && p.route !== section.home && shownPage(p.route));
   const searchPages = React.useMemo(() => SEARCH_PAGES.filter((p) => shownSection(sectionFor(p.route).id) && shownPage(p.route)), [agentsMenu, dataMode]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -329,7 +325,7 @@ const LayoutShellV1: React.FC<LayoutShellProps> = ({
               </button>
             </div>
             <div ref={bodyRef} className="ct-page-body"><React.Suspense fallback={<div className="ct-loading" role="status"><span className="ct-skel" /><span className="ct-skel" /><span className="ct-skel is-short" /><span className="sr-only">Loading…</span></div>}><React.Fragment key={activeRoute}>{adminRestrictedRoute
-              ? <section className="ct-card" data-testid="admin-restricted"><p>Admin & Connections is restricted to authorised insurer staff. No settings or connection controls have been opened.</p><button type="button" className="ct-btn ct-btn-primary" onClick={() => onNavigate('/')}>Go to Daily Triage</button></section>
+              ? <section className="ct-card" data-testid="admin-restricted"><p>{SETTINGS_ADMIN_MESSAGE}</p>{effectiveRole === 'head_of_forensics' && <a href="/settings/integrations">View read-only Integrations status</a>}<button type="button" className="ct-btn ct-btn-primary" onClick={() => onNavigate('/')}>Go to Daily Triage</button></section>
               : !switchedOff ? children : agentsMenu === 'off'
                 ? <section className="ct-card" data-testid="agents-switched-off"><p>This area is switched off on this site.</p><button type="button" className="ct-btn ct-btn-primary" onClick={() => onNavigate('/')}>Go to Home</button></section>
                 : <div className="ct-loading" role="status"><span className="ct-skel" /><span className="sr-only">Loading…</span></div>}</React.Fragment></React.Suspense></div>
@@ -363,10 +359,10 @@ export const LayoutShell: React.FC<LayoutShellProps> = (props) => {
   const demo = !insurer && !(identity && isOrgAccount());
   // The same two gates the old frame applies before showing a page.
   const role = identity?.role ?? getSession()?.role ?? LEGACY_ROLE_MAP[props.activeRole] ?? props.activeRole;
-  const adminBlocked = sectionFor(props.activeRoute).id === 'admin' && !INTERNAL_ADMIN_ROLES.has(role);
+  const adminBlocked = sectionFor(props.activeRoute).id === 'admin' && !canOpenSettingsPage(role, props.activeRoute);
   const switchedOff = agentsMenu === 'off' && AGENT_MENU_ROUTES.has(canonicalRoute(props.activeRoute));
   const body = adminBlocked
-    ? <section className="v2-card v2-pad" data-testid="admin-restricted"><p>Admin & Connections is restricted to authorised insurer staff. No settings or connection controls have been opened.</p><button type="button" className="v2-btn v2-btn-primary" onClick={() => props.onNavigate('/')}>Go to Daily Triage</button></section>
+    ? <section className="v2-card v2-pad" data-testid="admin-restricted"><p>{SETTINGS_ADMIN_MESSAGE}</p>{role === 'head_of_forensics' && <a href="/settings/integrations">View read-only Integrations status</a>}<button type="button" className="v2-btn v2-btn-primary" onClick={() => props.onNavigate('/')}>Go to Daily Triage</button></section>
     : switchedOff
       ? <section className="v2-card v2-pad" data-testid="agents-switched-off"><p>This area is switched off on this site.</p><button type="button" className="v2-btn v2-btn-primary" onClick={() => props.onNavigate('/')}>Go to Home</button></section>
       : <React.Fragment key={props.activeRoute}>{props.children}</React.Fragment>;

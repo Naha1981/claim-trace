@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EXPECTED_MENU, EXPECTED_V2_MENU } from '../e2e/navigation-contract';
+import { EXPECTED_MENU, EXPECTED_V2_MENU, SETTINGS_INVENTORY_CONTRACT } from '../e2e/navigation-contract';
 import { resolveSpoken } from '../../src/lib/voice/voiceCommands';
 import { V2_NAV } from '../../src/components/v2/nav';
 
@@ -47,4 +47,15 @@ test('menu-name commands containing approve, reject, pay, send, hold or delete a
       assert.equal(resolveSpoken(`open ${page.label} and ${action}`, pages), null);
     }
   }
+});
+
+
+test('Forensics inventory stays in Admin & Connections without granting Settings administration', async () => {
+  const { canonicalRoute, sectionFor } = await import('../../src/navigation');
+  const { canOpenSettingsPage } = await import('../../src/lib/auth/settingsAccess');
+  const contract = SETTINGS_INVENTORY_CONTRACT;
+  assert.equal(canonicalRoute(contract.path), contract.canonicalPath);
+  assert.equal(sectionFor(contract.path).id, contract.section);
+  assert.equal(canOpenSettingsPage(contract.readOnlyRole, contract.path), true);
+  for (const path of contract.deniedPaths) assert.equal(canOpenSettingsPage(contract.readOnlyRole, path), false, path);
 });

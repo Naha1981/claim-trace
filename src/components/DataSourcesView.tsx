@@ -17,13 +17,13 @@ export function DataSourcesView({ activeRole }: { activeRole: RoleId }) {
     let current = true;
     setSources([]); setUnavailable(false);
     // A visitor has no provider session. The static inventory still shows all adapters.
-    if (token) void apiFetch<{ sources: Connection[] }>('/api/providers', activeRole)
+    if (token) void apiFetch<{ sources: Connection[] }>('/api/providers/status', activeRole)
       .then((hub) => { if (current) setSources(hub.sources); })
       .catch(() => { if (current) setUnavailable(true); });
     return () => { current = false; };
   }, [activeRole, token]);
   return <div className="v2-page">
-    <a href="/settings" className="ct-link">Settings</a>
+    {session?.role === 'head_of_forensics' ? <p>Settings · Read-only Integrations status</p> : <a href="/settings" className="ct-link">Settings</a>}
     <h1>Integrations</h1>
     <p role="note">{demo ? 'Demo Preview — sample entries are not live connections.' : 'Only connected providers can return answers. Verify unconnected sources manually.'}</p>
     {unavailable && <p role="status">Connection status could not be confirmed. Verify sources manually and try again later.</p>}

@@ -29,6 +29,7 @@ import {
 import { lintOutboundMessage } from '../src/lib/engine/lint';
 import { syntheticData } from './dataMode';
 import { authUserOf, SAMPLE_ROLE_TENANT } from './auth';
+import { canViewIntegrationStatus } from '../src/lib/auth/settingsAccess';
 import { personKey } from './userRateLimit';
 
 export type ProviderMode = 'off' | 'synthetic' | 'live';
@@ -259,6 +260,13 @@ export function providerHubRoutes(deps: HubRouteDeps) {
   const requestEnv = (req: express.Request) => isDemo(req) ? env : { ...env, CLAIMTRACE_DATA_MODE: 'insurer' };
   r.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
   r.use((_q, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+  // The Forensics inventory grant is read-only and admits only the minimal status door.
+  r.use((req, res, next) => {
+    if (authUserOf(req)?.user.role === 'head_of_forensics' && !(req.method === 'GET' && req.path === '/status')) {
+      return res.status(403).json({ error: 'Only an organisation administrator can manage connections. Forensics can view read-only integration status.' });
+    }
+    next();
+  });
   const fail = (res: express.Response, e: unknown) => {
     if (e instanceof ProviderError) return res.status(e.status).json({ error: e.message, code: e.code });
     console.error('[providers]', e instanceof Error ? e.message : 'error');
@@ -275,6 +283,14 @@ export function providerHubRoutes(deps: HubRouteDeps) {
       live_gate: g, can_run: RUN_ROLES.has(a.role), can_switch: isDemo(req) && MODE_ROLES.has(a.role), can_audit: AUDIT_ROLES.has(a.role),
       sources: PROVIDER_KINDS.map((k) => ({ ...providerState(k, requestEnv(req), gate, isDemo(req) ? overrides.get(k) : undefined), checks: PROVIDER_SPECS[k].checks, used_by: PROVIDER_SPECS[k].used_by, cost_note: PROVIDER_SPECS[k].cost_note })),
     });
+  });
+  r.get('/status', (req, res) => {
+    const role = authUserOf(req)?.user.role ?? deps.actor(req).role;
+    if (!canViewIntegrationStatus(role)) return res.status(403).json({ error: 'Only authorised claim reviewers or an organisation administrator can view integration status.' });
+    res.json({ sources: PROVIDER_KINDS.map((kind) => {
+      const state = providerState(kind, requestEnv(req), gate, isDemo(req) ? overrides.get(kind) : undefined);
+      return { kind, effective: state.effective, provider_name: state.effective === 'live' ? state.provider_name : '' };
+    }) });
   });
   r.get('/contract', (_req, res) => res.json({ contract: CONTRACT_VERSION, specs: PROVIDER_SPECS }));
   r.post('/:kind/check', async (req, res) => {

@@ -119,6 +119,7 @@ const ALIASES: Record<string, NavRoute> = {
 };
 
 export function canonicalRoute(route: string): string {
+  if (route === '/settings/integrations') return '/settings';
   if (route === '/ai-agents/hub') return '/ai-agents/hub';
   if (route.startsWith('/ai-agents')) return '/ai-agents';
   if (route.startsWith('/rooms')) return '/rooms';
