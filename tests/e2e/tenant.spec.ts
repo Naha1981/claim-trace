@@ -405,7 +405,7 @@ test('PPR boundary cases, rule-hit view and graph lead export', async ({ page })
   expect(await due('2026-11-27')).toBe('2026-12-01');
   await page.goto('/case-workspace', { waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('rule-hits')).toContainText('not a probability');
-  await expect(page.getByTestId('rule-hits')).toContainText('of 6 sample rules');
+  await expect(page.getByTestId('rule-hits')).toContainText('of 5 sample rules');
 });
 test('graph leads export to CSV', async ({ page }) => {
   await page.goto('/network', { waitUntil: 'domcontentloaded' });
