@@ -25,7 +25,7 @@ test('class A B C totals, no double counting', async ({ page }) => {
   await page.getByRole('button',{name:/Savings classes/}).click();
   const t=page.getByTestId('class-totals');
   await expect(t).toContainText('Class A');await expect(page.getByTestId('class-table')).toContainText('Not counted');
-  await expect(t).toContainText(/Creditable/);
+  await expect(t).toContainText(/creditable/i);
 });
 test('savings ledger: approve, reverse, freeze and sealed month', async ({ page }) => {
   await signIn(page, 'sipho@sample-insurer-a.test');

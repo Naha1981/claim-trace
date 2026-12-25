@@ -20,7 +20,13 @@ test('FindME adapter executes actual function AST and owns transport, not upstre
 test('offline shell explicitly excludes API/personal responses and is opt-in with versioned static assets', () => {
   const sw = fs.readFileSync('public/field-sw.js', 'utf8'); assert.match(sw, /credentials: 'omit'/); assert.match(sw, /__FIELD_BUILD_ID__/); assert.match(sw, /url.pathname === '\/forensic-desk'/); assert(!sw.includes("cache.put(event.request")); assert(!sw.includes("cache.addAll(['/api"));
   const index = fs.readFileSync('index.html', 'utf8'); assert(index.includes("['/sw.js','/service-worker.js'].includes")); assert(!index.includes('rs.forEach(r=>r.unregister())'));
-  const main = fs.readFileSync('src/main.tsx', 'utf8'); assert.match(main, /This request only wakes the host/);
+  const main = fs.readFileSync('src/main.tsx', 'utf8');
+  // Boot waits for the authenticated workspace warmup, bounded by a 10-second abort.
+  assert.match(main, /fetch\('\/api\/workspace', \{ headers: authHeader\(\), signal: warmup.signal \}\)/);
+  assert.match(main, /window\.setTimeout\(\(\) => warmup\.abort\(\), 10_000\)/);
+  assert.match(main, /\.finally\(\(\) => window\.clearTimeout\(warmupTimer\)\)/);
+  assert.match(main, /await warmupRequest;/);
+  assert(main.indexOf('await warmupRequest;') < main.indexOf('createRoot(document'), 'warmup settles before React mounts');
 });
 test('runtime doctor reports actual host observation without claiming installed model or fabricated speed', () => {
   const result = spawnSync(process.execPath, ['scripts/local-model-doctor.mjs'], { encoding: 'utf8' }); assert.equal(result.status, 2); const report = JSON.parse(result.stdout);
