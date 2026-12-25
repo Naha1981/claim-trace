@@ -67,6 +67,7 @@ export function SettingsView(props: { onSignIn: () => void }) {
   if (!session) {
     return (
       <div className="max-w-2xl mx-auto p-4">
+        <a href="/settings/integrations" className="ct-link">Integrations</a>
         <EmptyState
           icon={Settings}
           title="Sign in to manage your organisation"
@@ -82,6 +83,7 @@ export function SettingsView(props: { onSignIn: () => void }) {
   if (!orgAccount) {
     return (
       <div className="max-w-2xl mx-auto space-y-4 p-4" data-testid="settings-role-account">
+        <a href="/settings/integrations" className="ct-link">Integrations</a>
         <div className="ct-card">
           <p className="ct-eyebrow">Signed in</p>
           <h2>{session.email}</h2>
@@ -260,12 +262,8 @@ export function SettingsView(props: { onSignIn: () => void }) {
       )}
 
       <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-2">
-        <h3 className="text-sm font-bold flex items-center gap-2"><Plug size={16} /> Integrations</h3>
-        <p className="text-xs text-slate-600">
-          Every external adapter declares its mode: live, simulated or unavailable. The integration auditor
-          on the Connect tools screen lists each one with masked keys and quotas. Nothing simulated is ever
-          labelled live.
-        </p>
+        <a href="/settings/integrations" className="text-sm font-bold flex items-center gap-2 underline"><Plug size={16} /> Integrations</a>
+        <p className="text-xs text-slate-600">View all primary and additional adapters and their connection status.</p>
       </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white ns-light-surface p-4 space-y-2">

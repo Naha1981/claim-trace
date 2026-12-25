@@ -150,13 +150,11 @@ test('audit actions hide workspace page views by default and searchable toggle i
   assert.doesNotMatch(html, /VIEW SENSITIVE WORKSPACE/);
 });
 
-test('Reports follows Savings ledger in the v2 menu and Integrations opens the data sources page', () => {
+test('Reports follows Savings ledger; Integrations lives in Settings, not the sidebar', () => {
   const savingsIndex = V2_NAV.findIndex((item) => item.id === 'savings');
   assert.equal(V2_NAV[savingsIndex + 1]?.id, 'reports');
-  const integrations = V2_NAV.find((item) => item.id === 'integrations');
-  assert.equal(integrations?.label, 'Integrations');
-  assert.equal(integrations?.route, '/data-sources');
-  assert.equal(integrations?.match('/data-sources'), true);
+  assert.equal(V2_NAV.length, 10);
+  assert.equal(V2_NAV.some((item) => item.id === 'integrations'), false);
 });
 
 test('the AI workforce counts only what a person approved or refused, and says assistants never decide', () => {
