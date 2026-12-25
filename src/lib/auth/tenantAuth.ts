@@ -7,7 +7,7 @@
  */
 
 import { saveAuth, type AuthSession, type StorageLike } from './clientAuth';
-import { friendlyMessage } from '../friendlyError';
+import { SettingsRequestError } from './settingsMessages';
 
 export interface TenantUser {
   user_id: string; tenant_id: string; email: string; role: string;
@@ -36,11 +36,6 @@ export function storedRefreshToken(s?: StorageLike): string | null { return stor
 export function clearRefreshToken(s?: StorageLike): void { store(s)?.removeItem(REFRESH_KEY); }
 
 interface ApiError { error?: { code?: string; message?: string } | string }
-function messageOf(j: ApiError, fallback: string): string {
-  if (typeof j.error === 'string') return j.error;
-  return j.error?.message ?? fallback;
-}
-
 async function api<T>(method: string, path: string, body?: unknown, token?: string): Promise<T> {
   const r = await fetch(path, {
     method,
@@ -48,7 +43,7 @@ async function api<T>(method: string, path: string, body?: unknown, token?: stri
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const j = (await r.json().catch(() => ({}))) as T & ApiError;
-  if (!r.ok) throw Error(r.status === 401 || r.status >= 500 ? friendlyMessage(r.status, j) : messageOf(j, friendlyMessage(r.status, j)));
+  if (!r.ok) throw new SettingsRequestError(r.status, j);
   return j;
 }
 
@@ -150,7 +145,7 @@ export async function mfaDisable(session: AuthSession, code: string): Promise<vo
   await api('POST', '/api/v1/auth/mfa/disable', { code }, session.token);
 }
 
-export const ASSIGNABLE_ROLES = ['claims_manager', 'assessor', 'investigator', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'agent', 'policyholder', 'beneficiary'] as const;
+export const ASSIGNABLE_ROLES = ['claims_manager', 'assessor', 'investigator', 'head_of_forensics', 'senior_investigator', 'head_of_recoveries', 'finance', 'compliance', 'legal', 'executive', 'insurer_admin', 'agent', 'policyholder', 'beneficiary'] as const;
 
 export async function tenantResetLink(session: AuthSession, userId: string): Promise<{ url: string; email: string; minutes: number }> {
   const j = await api<{ reset_token: string; email: string; expires_in_minutes: number }>('POST', `/api/v1/auth/users/${encodeURIComponent(userId)}/reset-link`, {}, session.token);

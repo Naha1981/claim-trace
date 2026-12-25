@@ -62,3 +62,12 @@ export const PRESERVED_ROUTES = [
   '/tenant', '/rule-checks', '/map-preview', '/case-desk', '/acceptance', '/retro-audit', '/document-forensics', '/value-board',
   '/browser-agent', '/connected-agents', '/voice', '/ai-chat', '/map-check', '/see-worked-case-example', '/owner', '/ai-agents',
 ] as const;
+
+/** Settings inventory is a footer destination, not a new primary sidebar entry. */
+export const SETTINGS_INVENTORY_CONTRACT = {
+  path: '/settings/integrations',
+  canonicalPath: '/settings',
+  section: 'admin',
+  readOnlyRole: 'head_of_forensics',
+  deniedPaths: ['/settings', '/settings/users', '/settings/roles', '/settings/billing', '/settings/mfa'],
+} as const;

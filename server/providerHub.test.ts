@@ -237,3 +237,19 @@ test('D5: production route defaults to real; real accounts cannot enable demo ov
     assert.equal((await fetch(base + '/telecom/mode', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'synthetic', note: 'pretend demo' }) })).status, 403);
   } finally { await new Promise<void>((resolve) => server.close(() => resolve())); }
 });
+
+test('Forensics gets a minimal read-only status endpoint, never connection administration', async () => {
+  const app = express(); app.use(express.json());
+  app.use((req, _res, next) => { (req as express.Request & { authUser: unknown }).authUser = { via: 'token', user: { user_id: 'usr_forensics', role: 'head_of_forensics', tenant_id: 'ten_forensics' } }; next(); });
+  app.use('/p', providerHubRoutes({ actor: () => ({ role: 'head_of_forensics', userId: 'usr_forensics' }), env: {}, gate: closed, demo: () => true }));
+  const server = app.listen(0, '127.0.0.1'); await new Promise((r) => server.once('listening', r));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/p`;
+  try {
+    const response = await fetch(base + '/status'); assert.equal(response.status, 200);
+    const body = await response.json() as { sources: Record<string, unknown>[] };
+    assert.equal(body.sources.length, 10);
+    for (const source of body.sources) assert.deepEqual(Object.keys(source).sort(), ['effective', 'kind', 'provider_name']);
+    for (const path of ['/', '/contract', '/audit']) assert.equal((await fetch(base + path)).status, 403, path);
+    for (const path of ['/telecom/check', '/telecom/mode', '/telecom/propose']) assert.equal((await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'synthetic', note: 'must be denied' }) })).status, 403, path);
+  } finally { await new Promise<void>((resolve) => server.close(() => resolve())); }
+});
