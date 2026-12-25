@@ -27,6 +27,8 @@ import {
   contractProblems, indicatorsFor, isProviderKind, syntheticAnswer, type Indicator, type ProviderKind,
 } from '../src/lib/providers/catalogue';
 import { lintOutboundMessage } from '../src/lib/engine/lint';
+import { syntheticData } from './dataMode';
+import { authUserOf, SAMPLE_ROLE_TENANT } from './auth';
 import { personKey } from './userRateLimit';
 
 export type ProviderMode = 'off' | 'synthetic' | 'live';
@@ -67,6 +69,7 @@ export function providerState(kind: ProviderKind, env: NodeJS.ProcessEnv, gate: 
   const configured = { url: /^https:\/\/[^\s/]+/i.test(url) || loopbackForTests, key: key.length >= 16, name: Boolean(name) };
   const base = { kind, label: spec.label, mode, register: spec.register, approval_required: true as const, cost_cents: spec.cost_cents, configured, set_by: (override ? 'screen' : fromEnv ? 'configuration' : 'default') as ProviderState['set_by'] };
   if (mode === 'off') return { ...base, effective: 'off', provider_name: '', reason: spec.register ? 'Off by default: a register lookup is switched on only by an administrator.' : 'Switched off.' };
+  if (mode === 'synthetic' && !syntheticData(env)) return { ...base, mode: 'off', effective: 'off', provider_name: '', reason: 'Not connected — manual verification required' };
   if (mode === 'synthetic') return { ...base, effective: 'synthetic', provider_name: `Synthetic (${SYNTHETIC_PROVIDER_LABEL})`, reason: 'Made-up answers that fit the contract. No outside call is made.' };
   const g = gate();
   const missing = [!configured.url && 'an https address', !configured.key && 'an access key (16+ characters)'].filter(Boolean);
@@ -166,7 +169,7 @@ export const MODE_ROLES = new Set(['head_of_forensics', 'compliance_dpo']);
 export const AUDIT_ROLES = new Set(['head_of_forensics', 'compliance_dpo', 'legal_recoveries']);
 
 export type CheckInput = { kind: string; request: unknown; purpose: unknown; reference: unknown; approve: unknown };
-export type Caller = { actor: string; role: string; agent: boolean };
+export type Caller = { actor: string; role: string; agent: boolean; demo?: boolean };
 export type CheckResult = {
   kind: ProviderKind; effective: Effective; provider_name: string; synthetic: boolean; label: string | null;
   answer: Record<string, unknown>; indicators: Indicator[]; innocent: string; cost_cents: number | null;
@@ -200,6 +203,7 @@ export async function runProviderCheck(input: CheckInput, caller: Caller, deps: 
   };
   if (caller.agent) refuse(403, 'AGENT_PROPOSES_ONLY', 'An agent can propose this check; a person runs it.');
   if (!RUN_ROLES.has(caller.role)) refuse(403, 'ROLE_DENIED', 'Outside checks are run by an investigator, legal or assessor desk.');
+  if (state.effective === 'synthetic' && (caller.demo !== true || !syntheticData(deps.env))) refuse(409, 'PROVIDER_NOT_CONNECTED', 'Not connected — manual verification required');
   if (state.effective === 'off') refuse(409, 'PROVIDER_OFF', `${spec.label} is switched off. ${state.reason}`);
   if (state.effective === 'blocked') refuse(409, 'PROVIDER_HELD', state.reason);
   if (input.approve !== true) refuse(400, 'APPROVAL_REQUIRED', 'Tick that you approve this check.');
@@ -238,6 +242,8 @@ export type HubRouteDeps = {
   fetch?: FetchLike;
   auditFile?: string;
   auditKey?: string;
+  /** Trusted server-side context only. Never read from request bodies or headers. */
+  demo?: (req: express.Request) => boolean;
 };
 
 const fetchDefault: FetchLike = (url, init) => fetch(url, init) as unknown as ReturnType<FetchLike>;
@@ -249,6 +255,8 @@ export function providerHubRoutes(deps: HubRouteDeps) {
   const overrides = new Map<ProviderKind, ProviderMode>();
   const hub: HubDeps = { env, gate, fetch: deps.fetch ?? fetchDefault, audit, overrides };
   const r = express.Router();
+  const isDemo = (req: express.Request) => syntheticData(env) && (deps.demo ? deps.demo(req) : authUserOf(req)?.user.tenant_id === SAMPLE_ROLE_TENANT);
+  const requestEnv = (req: express.Request) => isDemo(req) ? env : { ...env, CLAIMTRACE_DATA_MODE: 'insurer' };
   r.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false, keyGenerator: personKey, message: { error: 'Too many requests. Wait a minute and try again.', code: 'RATE_LIMITED' } }));
   r.use((_q, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
   const fail = (res: express.Response, e: unknown) => {
@@ -263,15 +271,15 @@ export function providerHubRoutes(deps: HubRouteDeps) {
     const a = deps.actor(req);
     const g = gate();
     res.json({
-      contract: CONTRACT_VERSION, synthetic_label: SYNTHETIC_PROVIDER_LABEL,
-      live_gate: g, can_run: RUN_ROLES.has(a.role), can_switch: MODE_ROLES.has(a.role), can_audit: AUDIT_ROLES.has(a.role),
-      sources: PROVIDER_KINDS.map((k) => ({ ...providerState(k, env, gate, overrides.get(k)), checks: PROVIDER_SPECS[k].checks, used_by: PROVIDER_SPECS[k].used_by, cost_note: PROVIDER_SPECS[k].cost_note })),
+      contract: CONTRACT_VERSION, ...(isDemo(req) ? { synthetic_label: SYNTHETIC_PROVIDER_LABEL } : {}),
+      live_gate: g, can_run: RUN_ROLES.has(a.role), can_switch: isDemo(req) && MODE_ROLES.has(a.role), can_audit: AUDIT_ROLES.has(a.role),
+      sources: PROVIDER_KINDS.map((k) => ({ ...providerState(k, requestEnv(req), gate, isDemo(req) ? overrides.get(k) : undefined), checks: PROVIDER_SPECS[k].checks, used_by: PROVIDER_SPECS[k].used_by, cost_note: PROVIDER_SPECS[k].cost_note })),
     });
   });
   r.get('/contract', (_req, res) => res.json({ contract: CONTRACT_VERSION, specs: PROVIDER_SPECS }));
   r.post('/:kind/check', async (req, res) => {
     const a = deps.actor(req);
-    try { res.json(await runProviderCheck({ kind: req.params.kind, request: req.body?.request, purpose: req.body?.purpose, reference: req.body?.reference, approve: req.body?.approve }, { actor: a.userId, role: a.role, agent: isAgent(req) }, hub)); }
+    try { res.json(await runProviderCheck({ kind: req.params.kind, request: req.body?.request, purpose: req.body?.purpose, reference: req.body?.reference, approve: req.body?.approve }, { actor: a.userId, role: a.role, agent: isAgent(req), demo: isDemo(req) }, { ...hub, env: requestEnv(req), overrides: isDemo(req) ? overrides : undefined })); }
     catch (e) { fail(res, e); }
   });
   r.post('/:kind/propose', (req, res) => {
@@ -282,6 +290,7 @@ export function providerHubRoutes(deps: HubRouteDeps) {
   r.post('/:kind/mode', (req, res) => {
     const a = deps.actor(req);
     try {
+      if (!isDemo(req)) throw new ProviderError(403, 'MODE_NOT_ALLOWED', 'Connection settings are managed by your administrator on the server.');
       if (isAgent(req)) throw new ProviderError(403, 'AGENT_PROPOSES_ONLY', 'An agent cannot change a data source.');
       if (!MODE_ROLES.has(a.role)) throw new ProviderError(403, 'ROLE_DENIED', 'Only the head of forensics or the information officer can switch a data source.');
       if (!isProviderKind(req.params.kind)) throw new ProviderError(404, 'UNKNOWN_PROVIDER', 'No such data source.');

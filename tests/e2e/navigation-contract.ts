@@ -37,7 +37,6 @@ export const EXPECTED_V2_MENU = [
   { id: 'recoveries', label: 'Recoveries', path: '/recovery' },
   { id: 'savings', label: 'Savings ledger', path: '/savings-ledger' },
   { id: 'reports', label: 'Reports', path: '/reports' },
-  { id: 'integrations', label: 'Integrations', path: '/data-sources' },
   { id: 'vault', label: 'Evidence vault', path: '/vault' },
   { id: 'ai', label: 'AI workforce', path: '/ai-agents' },
   { id: 'consent', label: 'Consent review', path: '/consent' },

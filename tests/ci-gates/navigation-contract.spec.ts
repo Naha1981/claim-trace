@@ -22,11 +22,13 @@ test('grouped navigation contract stays complete, distinct and local', () => {
   }
 });
 
-test('UX v2 sidebar stays pinned to its plain-language destinations', () => {
+test('UX v2 ten-item sidebar stays pinned to its plain-language destinations', () => {
   assert.deepEqual(
     V2_NAV.map(({ id, label, route }) => ({ id, label, path: route })),
     EXPECTED_V2_MENU,
   );
+  assert.equal(V2_NAV.length, 10);
+  assert.equal(V2_NAV.some((item) => item.id === 'integrations'), false);
   assert.equal(V2_NAV.findIndex((item) => item.id === 'reports'), V2_NAV.findIndex((item) => item.id === 'savings') + 1);
 });
 

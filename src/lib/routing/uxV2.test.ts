@@ -111,8 +111,8 @@ test('rand and time-left read like the designs', () => {
   assert.equal(timeLeft(null, now), '');
 });
 
-test('menu: eleven items in the insurers\' order; the workspace opens with the narrow rail', () => {
-  assert.deepEqual(V2_NAV.map((n) => n.label), ['Daily Triage', 'Needs your OK', 'Claims & cases', 'Recoveries', 'Savings ledger', 'Reports', 'Integrations', 'Evidence vault', 'AI workforce', 'Consent review', 'Audit controls']);
+test('menu: ten items in the insurers\' order; the workspace opens with the narrow rail', () => {
+  assert.deepEqual(V2_NAV.map((n) => n.label), ['Daily Triage', 'Needs your OK', 'Claims & cases', 'Recoveries', 'Savings ledger', 'Reports', 'Evidence vault', 'AI workforce', 'Consent review', 'Audit controls']);
   const claims = V2_NAV.find((n) => n.label === 'Claims & cases')!;
   for (const r of ['/claims', '/intake', '/case-workspace', '/claim-report']) assert.ok(claims.match(r), r);
   assert.ok(RAIL_ROUTES.includes('/case-workspace'));

@@ -10,7 +10,6 @@ export const V2_NAV: readonly V2NavItem[] = [
   { id: 'recoveries', label: 'Recoveries', route: '/recovery', short: 'Recover', match: (r) => r === '/recovery' },
   { id: 'savings', label: 'Savings ledger', route: '/savings-ledger', short: 'Savings', match: (r) => r === '/savings-ledger' || r === '/rand-found' },
   { id: 'reports', label: 'Reports', route: '/reports', short: 'Reports', match: (r) => r === '/reports' },
-  { id: 'integrations', label: 'Integrations', route: '/data-sources', short: 'Integrations', match: (r) => r === '/data-sources' },
   { id: 'vault', label: 'Evidence vault', route: '/vault', short: 'Vault', match: (r) => r === '/vault' },
   { id: 'ai', label: 'AI workforce', route: '/ai-agents', short: 'AI', match: (r) => r.startsWith('/ai-agents') },
   { id: 'consent', label: 'Consent review', route: '/consent', short: 'Consent', match: (r) => r === '/consent' },

@@ -14,7 +14,7 @@ import {
 const closed: LiveGate = () => ({ open: false, reason: 'closed for test' });
 const open: LiveGate = () => ({ open: true, reason: 'open for test' });
 const noFetch: FetchLike = async () => { throw new Error('no network in this test'); };
-const person = { actor: 'usr_inv', role: 'head_of_forensics', agent: false };
+const person = { actor: 'usr_inv', role: 'head_of_forensics', agent: false, demo: true };
 const sampleRequest: Record<string, Record<string, unknown>> = {
   home_affairs: { id_number: '8001015009084', date_of_death: '2026-05-01' },
   doctor_register: { practice_number: '0123454' },
@@ -170,7 +170,7 @@ test('live connector: a provider speaking the contract is used; a bad answer is 
 test('routes: the list shows modes; a screen can switch off or synthetic but never live; finance cannot switch', async () => {
   const app = express(); app.use(express.json());
   let role = 'compliance_dpo';
-  app.use('/p', providerHubRoutes({ actor: () => ({ role, userId: 'usr_x' }), env: {}, gate: closed, auditKey: 'z'.repeat(32) }));
+  app.use('/p', providerHubRoutes({ demo: () => true, actor: () => ({ role, userId: 'usr_x' }), env: {}, gate: closed, auditKey: 'z'.repeat(32) }));
   const server = app.listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/p`;
@@ -207,4 +207,33 @@ test('messaging: synthetic writes an outbox entry, sends nothing, blocks tipping
   const log = JSON.stringify(d.audit.entries);
   assert.equal(log.includes('+27820000004'), false);
   assert.equal(log.includes('death certificate'), false);
+});
+
+
+test('D5: real callers cannot receive simulated provider answers, even for SAMPLE-looking references', async () => {
+  for (const kind of PROVIDER_KINDS) {
+    const d = hub({ env: { [`CLAIMTRACE_PROVIDER_${kind.toUpperCase()}`]: 'synthetic' } });
+    for (const reference of ['REAL-1', 'SAMPLE-1', 'SYN-CLM-0001']) {
+      await assert.rejects(runProviderCheck({ ...goodInput(kind), reference }, { ...person, demo: false }, d), (e: ProviderError) => e.code === 'PROVIDER_NOT_CONNECTED');
+      assert.equal(d.audit.entries.some((e) => e.outcome === 'answered'), false);
+    }
+    const insurer = { ...d.env, CLAIMTRACE_DATA_MODE: 'insurer' };
+    assert.equal(providerState(kind, insurer, open, 'synthetic').effective, 'off');
+    await assert.rejects(runProviderCheck(goodInput(kind), person, { ...d, env: insurer }), (e: ProviderError) => e.code === 'PROVIDER_OFF');
+  }
+});
+
+test('D5: production route defaults to real; real accounts cannot enable demo overrides', async () => {
+  const app = express(); app.use(express.json());
+  app.use('/p', providerHubRoutes({ actor: () => ({ role: 'head_of_forensics', userId: 'real' }), env: {}, gate: closed }));
+  const server = app.listen(0, '127.0.0.1'); await new Promise((r) => server.once('listening', r));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/p`;
+  try {
+    const list = await (await fetch(base)).json() as { sources: { effective: string }[]; can_switch: boolean };
+    assert.ok(list.sources.every((s) => s.effective !== 'synthetic'));
+    assert.equal(list.can_switch, false);
+    const response = await fetch(base + '/telecom/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...goodInput('telecom'), demo: true }) });
+    assert.equal(response.status, 409); assert.equal('answer' in await response.json(), false);
+    assert.equal((await fetch(base + '/telecom/mode', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'synthetic', note: 'pretend demo' }) })).status, 403);
+  } finally { await new Promise<void>((resolve) => server.close(() => resolve())); }
 });

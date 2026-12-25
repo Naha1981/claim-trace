@@ -25,6 +25,8 @@ export type NavRoute =
   | '/rand-found'
   | '/verification-costs'
   | '/data-sources'
+  | '/integrations'
+  | '/settings/integrations'
   | '/recovery'
   | '/vault'
   | '/intake-snapshot'
@@ -123,6 +125,8 @@ export const ROUTE_REGISTRY: Array<{ route: NavRoute; prefix?: boolean }> = [
   { route: '/tools' },
   { route: '/login' },
   { route: '/settings' },
+  { route: '/settings/integrations' },
+  { route: '/integrations' },
   { route: '/address-verification' },
   { route: '/sim-rica' },
   { route: '/rooms', prefix: true },
@@ -160,6 +164,8 @@ export function parseRouteFromLocation(): NavRoute {
 
 /** Retired paths and where they now live. Destinations are fixed here, never read from a URL. */
 const LEGACY_ALIASES: Partial<Record<NavRoute, NavRoute>> = {
+  '/data-sources': '/settings/integrations',
+  '/integrations': '/settings/integrations',
   '/workforce': '/ai-agents/team' as NavRoute,
   '/regulator-proof': '/proposed-internal-controls',
 };
