@@ -1,0 +1,778 @@
+{
+  "checks": [
+    {
+      "what": "alpha signup",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "alpha create claims_handler",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "alpha login claims_handler",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "what": "alpha create investigator",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "alpha login investigator",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "what": "alpha create finance_auditor",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "alpha coadmin",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "coadmin login",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "what": "independent role approval",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "what": "alpha login finance_auditor",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "what": "alpha create read_only",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "alpha login read_only",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "what": "alpha CSV claims",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "what": "CLM-A001-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-A002-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-A003-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-A004-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-A005-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-A006-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-A007-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-A008-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-A009-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-A010-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A001-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A001-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A001-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A001-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A002-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A002-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A002-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A002-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A003-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A003-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A003-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A003-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A004-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A004-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A004-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A004-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A005-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A005-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A005-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A005-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A006-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A006-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A006-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A006-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A007-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A007-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A007-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A007-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A008-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A008-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A008-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A008-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A009-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A009-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A009-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A009-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A010-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A010-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A010-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-A010-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "background job",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "beta signup",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "beta create claims_handler",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "beta login claims_handler",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "what": "beta create investigator",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "beta login investigator",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "what": "beta create finance_auditor",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "beta coadmin",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "coadmin login",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "what": "independent role approval",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "what": "beta login finance_auditor",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "what": "beta create read_only",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "beta login read_only",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "what": "beta CSV claims",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "what": "CLM-B001-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-B002-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-B003-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-B004-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-B005-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-B006-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-B007-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-B008-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-B009-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "CLM-B010-SYN workflow",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "fixture note",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B001-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B001-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B001-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B001-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B002-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B002-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B002-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B002-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B003-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B003-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B003-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B003-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B004-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B004-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B004-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B004-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B005-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B005-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B005-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B005-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B006-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B006-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B006-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B006-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B007-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B007-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B007-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B007-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B008-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B008-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B008-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B008-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B009-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B009-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B009-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B009-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B010-01 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B010-02 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B010-03 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "EVD-B010-04 evidence",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "what": "background job",
+      "status": 201,
+      "expected": 201
+    }
+  ],
+  "tenants": {
+    "alpha": {
+      "tenant_id": "ten_00000001",
+      "workspace_id": "ws_511ce09980995eae8995c13da552b2b0",
+      "users": [
+        "tenant_admin",
+        "claims_handler",
+        "investigator",
+        "co_admin",
+        "finance_auditor",
+        "read_only"
+      ],
+      "logical_claims": 10,
+      "v1_representations": 10,
+      "evidence": 40,
+      "upload_count": 10
+    },
+    "beta": {
+      "tenant_id": "ten_0000000t",
+      "workspace_id": "ws_3398ece1dcb8027df4df81b02eaea26c",
+      "users": [
+        "tenant_admin",
+        "claims_handler",
+        "investigator",
+        "co_admin",
+        "finance_auditor",
+        "read_only"
+      ],
+      "logical_claims": 10,
+      "v1_representations": 10,
+      "evidence": 40,
+      "upload_count": 10
+    }
+  }
+}

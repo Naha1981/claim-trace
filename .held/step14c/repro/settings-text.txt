@@ -1,0 +1,73 @@
+Settings
+
+Organisation Fictional D6 UI reproduction (ten_00000001). Signed in as d6-ui-1798214740507@qa.claimtrace.test (Insurer Admin).
+
+AI connection
+
+Not connected yet. Ask your organisation administrator to set up an AI service.
+
+AI drafts run only on synthetic data; on a real insurer's data the AI connection refuses by design. ID numbers, phone numbers, email addresses and bank account numbers are removed before anything is sent. Names are not removed.
+
+Test connection
+Setup instructions for IT
+Claims-agents playbooks
+
+Not connected yet. Ask your organisation administrator to set up the playbook service. Agent chat and the chat room use the built-in rules.
+
+Playbook answers are AI drafts for human review. When the bridge is off, refuses or fails, the built-in rules answer and the reply says so. The key stays on the server and is never shown.
+
+Two-factor authentication (TOTP)
+
+MFA is off. Add this account to any RFC 6238 authenticator app, then confirm with a code.
+
+Generate MFA secret
+Users and roles
+
+Nobody can change their own role. Roles that can record a payment or a money decision (Claims Manager, Senior Investigator, Head of Recoveries, Finance, Legal) take effect only when a second administrator approves. Add a second administrator first so someone can approve.
+
+To protect payment and approval decisions, two different administrators are required. Add another administrator → they sign in → they approve the pending role. A new Finance or Claims Manager account stays paused until that approval. You cannot approve your own request.
+
+d6-ui-1798214740507@qa.claimtrace.test (you)
+Claims Manager (needs 2nd admin)
+Assessor
+Investigator
+Head of Forensics
+Senior Investigator (needs 2nd admin)
+Head of Recoveries (needs 2nd admin)
+Finance (needs 2nd admin)
+Compliance
+Legal (needs 2nd admin)
+Executive
+Insurer Admin
+Agent
+Policyholder
+Beneficiary
+MFA off
+Reset link
+
+Another administrator changes your role.
+
+Add a user to Fictional D6 UI reproduction
+
+Claims Manager (needs 2nd admin)
+Assessor
+Investigator
+Head of Forensics
+Senior Investigator (needs 2nd admin)
+Head of Recoveries (needs 2nd admin)
+Finance (needs 2nd admin)
+Compliance
+Legal (needs 2nd admin)
+Executive
+Insurer Admin
+Agent
+Policyholder
+Beneficiary
+Add user
+Integrations
+
+View all primary and additional adapters and their connection status.
+
+Data retention
+
+Tenant accounts, claims and evidence persist in the server's local store and survive restarts. Scheduled retention and POPIA deletion jobs are not built yet; that gap is recorded in docs/LIMITATIONS.md. Synthetic sample data only on this deployment.

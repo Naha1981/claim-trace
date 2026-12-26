@@ -1,0 +1,5 @@
+{
+  "before": 15,
+  "after": 17,
+  "note": "Initial tsx IPC block excluded. Local canary logs separate. No external destination contacted."
+}

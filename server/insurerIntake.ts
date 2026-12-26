@@ -292,7 +292,7 @@ export function intakeRoutes() {
       const baseUrl = String(req.body?.base_url ?? '');
       const gate = realDataGate(baseUrl);
       if (!gate.ok) return res.status(403).json({ error: gate.message });
-      const result = await testConnection(profile, baseUrl);
+      const result = await testConnection(profile, baseUrl, fetch, process.env, `${req.protocol}://${req.get('host') ?? ''}`);
       logIntakeEvent(tenantOf(req), { kind: 'test-connection', source: profile.label, status: result.ok ? 'ok' : 'error', claims: 0, findings: 0, flagged_zar: 0, message: result.message });
       res.json(result);
     } catch (e) {
@@ -310,9 +310,10 @@ export function intakeRoutes() {
       const baseUrl = String(req.body?.base_url ?? '');
       const gate = realDataGate(baseUrl);
       if (!gate.ok) return res.status(403).json({ error: gate.message });
+      const ownOrigin = `${req.protocol}://${req.get('host') ?? ''}`;
       const result = profile.protocol === 'file_url'
-        ? await pullClaimsFile(profile, baseUrl)
-        : await pullClaims(profile, baseUrl);
+        ? await pullClaimsFile(profile, baseUrl, fetch, process.env, ownOrigin)
+        : await pullClaims(profile, baseUrl, fetch, process.env, ownOrigin);
       const sample = /mock-insurer/.test(baseUrl);
       logIntakeEvent(tenantOf(req), {
         kind: 'api-pull',
@@ -433,9 +434,10 @@ export function intakeRoutes() {
     const baseUrl = String(body?.base_url ?? '');
     const gate = realDataGate(baseUrl);
     if (!gate.ok) throw new ConnectorError(gate.message);
+    const ownOrigin = typeof body?.ownOrigin === 'string' ? body.ownOrigin : undefined;
     const result = profile.protocol === 'file_url'
-      ? await pullClaimsFile(profile, baseUrl)
-      : await pullClaims(profile, baseUrl);
+      ? await pullClaimsFile(profile, baseUrl, fetch, process.env, ownOrigin)
+      : await pullClaims(profile, baseUrl, fetch, process.env, ownOrigin);
     logIntakeEvent(tenantId, {
       kind: 'api-pull', source: profile.label, status: 'ok', claims: result.report.rows_used, findings: 0, flagged_zar: 0,
       message: `Pulled ${result.report.rows_used} claims in ${result.pages_read} page(s) from ${profile.label} to add to a queue.`,

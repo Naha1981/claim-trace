@@ -7,6 +7,7 @@ import {
 import { ingestClaimRows, parseClaimDate, type IngestReport } from '../src/lib/engine/claimsFileIngest';
 import { analyseRows, parseCsv, type ClaimRow } from '../src/lib/engine/leakageEngine';
 import { rowsFromXlsx } from './claimsFileParse';
+import { isPrivateAddress, assertConnectableHost } from './connectorSsrfGuard';
 
 // Generic insurer connector: pulls claim records from any configured REST JSON
 // endpoint or HTTPS file drop, normalises dates, and hands canonical rows to
@@ -126,8 +127,11 @@ export async function pullClaims(
   baseUrlRaw: string,
   fetchImpl: FetchLike = fetch,
   env: NodeJS.ProcessEnv = process.env,
+  ownOrigin?: string,
 ): Promise<ConnectorPullResult> {
   const baseUrl = safeBaseUrl(baseUrlRaw);
+  // CT-LOCAL-04: never let the connector reach loopback/private/link-local hosts.
+  await assertConnectableHost(baseUrl, ownOrigin);
   const headers = authHeaders(profile, env, baseUrl);
   const urls = pageUrls(profile, baseUrl);
   const records: Array<Record<string, unknown>> = [];
@@ -152,8 +156,11 @@ export async function pullClaimsFile(
   fileUrlRaw: string,
   fetchImpl: FetchLike = fetch,
   env: NodeJS.ProcessEnv = process.env,
+  ownOrigin?: string,
 ): Promise<ConnectorPullResult> {
   const url = safeBaseUrl(fileUrlRaw);
+  // CT-LOCAL-04: same private-host guard as the REST pull.
+  await assertConnectableHost(url, ownOrigin);
   const headers = authHeaders(profile, env, url);
   let res: Response;
   try {
@@ -206,11 +213,15 @@ export async function testConnection(
   baseUrlRaw: string,
   fetchImpl: FetchLike = fetch,
   env: NodeJS.ProcessEnv = process.env,
+  ownOrigin?: string,
 ): Promise<{ ok: boolean; message: string }> {
   try {
     const baseUrl = safeBaseUrl(baseUrlRaw);
+    // CT-LOCAL-04: the connection test must not be a private-network probe either. Its
+    // ok/message pair is exactly the oracle the SSRF defect abused.
+    await assertConnectableHost(baseUrl, ownOrigin);
     if (profile.protocol === 'file_url') {
-      const result = await pullClaimsFile(profile, baseUrl, fetchImpl, env);
+      const result = await pullClaimsFile(profile, baseUrl, fetchImpl, env, ownOrigin);
       return { ok: true, message: `Connected. The file holds ${result.rows.length} claim rows${result.report.months_covered ? ` over ${result.report.months_covered} months` : ''}. Nothing was stored.` };
     }
     const headers = authHeaders(profile, env, baseUrl);

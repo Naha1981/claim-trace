@@ -1,0 +1,17 @@
+{
+  "red_with_document_missing": {
+    "light": "red",
+    "completeness": "not_fully_assessed",
+    "counted_hard": [
+      "H-02"
+    ],
+    "s01": "source_unavailable"
+  },
+  "red_plain_reference": {
+    "light": "red",
+    "completeness": "complete",
+    "counted_hard": [
+      "H-02"
+    ]
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "generated_at": "2026-12-25T19:01:40.258Z",
+  "app_pid": 213513,
+  "trend": [
+    {
+      "step": "import_2k_1",
+      "status": 200,
+      "stored": 2000,
+      "ms": 5405,
+      "rss_mb": 400.8
+    },
+    {
+      "step": "import_2k_2",
+      "status": 200,
+      "stored": 2000,
+      "ms": 6012,
+      "rss_mb": 456.9
+    },
+    {
+      "step": "import_2k_3",
+      "status": 200,
+      "stored": 2000,
+      "ms": 6078,
+      "rss_mb": 553.2
+    },
+    {
+      "step": "import_2k_4",
+      "status": 200,
+      "stored": 2000,
+      "ms": 6192,
+      "rss_mb": 556.4
+    },
+    {
+      "step": "import_2k_5",
+      "status": 200,
+      "stored": 2000,
+      "ms": 6180,
+      "rss_mb": 614.3
+    },
+    {
+      "step": "import_2k_6",
+      "status": 200,
+      "stored": 2000,
+      "ms": 6552,
+      "rss_mb": 617.9
+    },
+    {
+      "step": "readout_1",
+      "status": 200,
+      "ms": 2063,
+      "state_ms": 1278,
+      "state_kb": 17723,
+      "rss_mb": 654.1
+    },
+    {
+      "step": "readout_2",
+      "status": 200,
+      "ms": 2019,
+      "state_ms": 1192,
+      "state_kb": 17724,
+      "rss_mb": 657
+    },
+    {
+      "step": "readout_3",
+      "status": 200,
+      "ms": 2640,
+      "state_ms": 1371,
+      "state_kb": 17724,
+      "rss_mb": 669.1
+    },
+    {
+      "step": "readout_4",
+      "status": 200,
+      "ms": 2115,
+      "state_ms": 1248,
+      "state_kb": 17724,
+      "rss_mb": 705.6
+    },
+    {
+      "step": "readout_5",
+      "status": 200,
+      "ms": 1856,
+      "state_ms": 1127,
+      "state_kb": 17725,
+      "rss_mb": 741.7
+    },
+    {
+      "step": "readout_6",
+      "status": 200,
+      "ms": 1903,
+      "state_ms": 1119,
+      "state_kb": 17724,
+      "rss_mb": 704.2
+    },
+    {
+      "step": "readout_7",
+      "status": 200,
+      "ms": 1842,
+      "state_ms": 1121,
+      "state_kb": 17724,
+      "rss_mb": 688
+    },
+    {
+      "step": "readout_8",
+      "status": 200,
+      "ms": 1859,
+      "state_ms": 1174,
+      "state_kb": 17724,
+      "rss_mb": 650.7
+    }
+  ],
+  "data_dirs_kb": {},
+  "health": 200
+}

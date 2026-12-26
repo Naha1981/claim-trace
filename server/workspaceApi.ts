@@ -413,6 +413,8 @@ export function workspaceApiRoutes(): express.Router {
     const s = authorize(req, res, ['view_own_claim']); if (!s) return;
     const q = req.query;
     let items = [...claims.values()].filter((c) => c.tenant_id === s.tenant_id);
+    // CT-LOCAL-03: own-only roles list their own claims, never the tenant's whole book.
+    if (OWN_ONLY_ROLES.has(s.role)) items = items.filter((c) => ownClaimLink(c, s));
     for (const c of items) refreshClock(c);
     if (q.status) items = items.filter((c) => c.status === q.status);
     if (q.clock_status) items = items.filter((c) => c.clock_status === q.clock_status);
@@ -433,10 +435,20 @@ export function workspaceApiRoutes(): express.Router {
     res.json({ items: items.map(publicClaim), page, page_size: pageSize, total_count: total });
   });
 
+  // CT-LOCAL-03: view_own_claim means the person's OWN claim. For the own-only account roles
+  // (policyholder, beneficiary, agent) the tenant check alone is not sufficient: the claim must
+  // actually belong to them (owner of record, or the claim's agent). The denial looks exactly
+  // like an absent claim, so nothing about the claim's existence leaks.
+  const OWN_ONLY_ROLES = new Set<SpecRole>(['policyholder', 'beneficiary', 'agent']);
+  const ownClaimLink = (c: Claim, viewer: Subject): boolean =>
+    c.owner_id === viewer.user_id || (viewer.role === 'agent' && c.agent_id === viewer.user_id);
   const getClaim = (req: express.Request, res: express.Response, caps: Capability[], updateClock = true): { c: Claim; s: Subject & { access: Access } } | null => {
     const c = claims.get(String(req.params.claimId ?? req.params.id));
     // F-09: another insurer's claim answers exactly like a missing one, before any role check.
     if (!c || c.tenant_id !== subjectOf(req).tenant_id) { err(res, 404, 'NOT_FOUND', 'Claim not found.'); return null; }
+    // Read scope only: write endpoints keep the existing same-tenant 403 convention (a wrong-role
+    // writer is told the action is forbidden, not that the claim exists).
+    if (caps.includes('view_own_claim') && OWN_ONLY_ROLES.has(subjectOf(req).role) && !ownClaimLink(c, subjectOf(req))) { err(res, 404, 'NOT_FOUND', 'Claim not found.'); return null; }
     const s = authorize(req, res, caps, c);
     if (s && updateClock) refreshClock(c);
     return s ? { c, s } : null;

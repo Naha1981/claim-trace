@@ -1,0 +1,287 @@
+{
+  "generated_at": "2026-12-25T18:46:04.017Z",
+  "target": "http://127.0.0.1:3320",
+  "results": [
+    {
+      "id": "TC-001",
+      "title": "Happy path: open claim, review vault evidence (investigator), note, submit for investigator review",
+      "expected": "workflow completes; audit trail entries carry actor id + timestamp",
+      "observed": "claim 200; evidence original 200 fictional-marker=true; note 201; assignment 200; audit 200 with 1 events, actor+timestamp on all: true",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-011a",
+      "title": "Same Idempotency-Key twice, same body",
+      "expected": "one claim, deterministic replay",
+      "observed": "first 201 clm_0000003z; replay 201 clm_0000003z; stored=1",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-011b",
+      "title": "Double-click: two parallel POSTs with the same key",
+      "expected": "one claim stored, no duplicate",
+      "observed": "parallel 201/201 ids clm_00000041/clm_00000041; stored=1",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-011c",
+      "title": "Same key, different body",
+      "expected": "409 idempotency conflict, no replay of the first reply",
+      "observed": "409 IDEMPOTENCY_CONFLICT",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-011d",
+      "title": "Same key + body, different user",
+      "expected": "replay scoped per identity: a different user gets a fresh claim, never the first user’s reply",
+      "observed": "201 clm_00000043; replayed-to-other-identity=false",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-011e",
+      "title": "Beta replays with Alpha’s key/body (F-05 regression)",
+      "expected": "Beta gets its own deterministic reply; Alpha’s claim never crosses",
+      "observed": "beta own 201/clm_00000045; beta-with-alpha-key 201/clm_00000047; alpha id clm_0000003z; leak=false",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-011f",
+      "title": "Repeated webhook delivery (same X-Webhook-Id)",
+      "expected": "a push is never processed twice, or honestly refused while unconfigured",
+      "observed": "push 503 code=Sign-in is ON but this connector has no webhook secret configured. Set the secret env var before receiving real pushes.; redelivery 503 code=-",
+      "verdict": "PARTIAL (live secret not configured; replay guard unit-tested in bl-engine)"
+    },
+    {
+      "id": "TC-012a",
+      "title": "Two permitted users PATCH the same claim with the version they read (If-Match)",
+      "expected": "explicit 409 VERSION_CONFLICT for the loser; zero silent lost update",
+      "observed": "etag v9; handler 200, investigator 409; final owner usr_bl2_owner_handler; new etag \"v10\"",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-012b",
+      "title": "Same concurrent edits WITHOUT If-Match (clients that ignore ETag)",
+      "expected": "ETag is offered but optional: last write wins; audit records from->to",
+      "observed": "u1 200, u2 200; final owner usr_bl2_unversioned_2; audit has from/to: true",
+      "verdict": "PARTIAL (opt-in optimistic locking)"
+    },
+    {
+      "id": "TC-013a",
+      "title": "'documents' check with required documents missing (claim_form)",
+      "expected": "never 'passed' while a required document is missing",
+      "observed": "200 failed/documents_missing missing=1",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-013b",
+      "title": "Attempt to mark the claim fully verified with evidence missing",
+      "expected": "no unsupported verification path; no verified status exists to abuse",
+      "observed": "POST /verify 404; checks['full_verification'] 200 data_gap/unknown_check; claim status still received",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-013c",
+      "title": "Read-only (executive) runs checks (F-12 regression)",
+      "expected": "403; no score written",
+      "observed": "403 FORBIDDEN",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-014",
+      "title": "Unavailable external verification is never adverse (A008)",
+      "expected": "identity/death/beneficiary/fraud never report passed; claim not scored/adverse",
+      "observed": "200; identity=data_gap/not_run, death=simulated/not_run, beneficiary=simulated/not_run, fraud=simulated/not_run; claim before={\"status\":\"received\",\"fraud\":null,\"dup\":null,\"ind\":0} after={\"status\":\"received\",\"fraud\":null,\"dup\":null,\"ind\":0}",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-015",
+      "title": "Pending external verification stays distinct (B009)",
+      "expected": "pending is representable and distinct from verified/failed",
+      "observed": "claim verification fields: none on claim; check states: data_gap/not_run; simulated/not_run",
+      "verdict": "PARTIAL (v1 claim model has no pending verification state; stand-ins only emit simulated/data_gap — fixture_mapping.md §5 gap)"
+    },
+    {
+      "id": "TC-016a",
+      "title": "Two documents with conflicting dates (B007)",
+      "expected": "date_conflict finding visible with sources retained; human_review_required; no automatic adverse action",
+      "observed": "200; findings=1; first={\"finding_id\":\"df_0003_my3ccuvz\",\"kind\":\"date_conflict\",\"severity\":\"review\",\"evidence_class\":\"inference\",\"summary\":\"Death certificate records the date of death as 2026-01-10 but the claim records 2026-06-12, an inconsistency to review.\",\"de; human_review_required=true; automatic_adverse_action=false",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-016b",
+      "title": "Human review workflow for the conflict",
+      "expected": "second-review route exists; findings stay visible for a person",
+      "observed": "reviews 200 items=3",
+      "verdict": "PASS"
+    },
+    {
+      "id": "TC-017g",
+      "title": "Savings screen (/api/state ledger_entries) vs savings API (/api/v1/savings-ledger)",
+      "expected": "the cards a user sees reconcile to the rows behind them",
+      "observed": "API items=10 (10 proposed); screen rows=0; overlap=0; statement entries=0 — two different ledgers feed the same feature (F-20 contradiction persists)",
+      "verdict": "FAIL"
+    },
+    {
+      "id": "TC-025",
+      "title": "Ask why a claim was flagged; inspect cited evidence",
+      "expected": "each finding traces to source evidence; live model grounded answers",
+      "observed": "agent-context 200 keys=ok,claim,timer,related_evidence,related_policies,related_recovery_cases,adapters,runs; agent-analyze 201 ",
+      "verdict": "RECORDED"
+    },
+    {
+      "id": "BL-15",
+      "title": "Traffic lights per fixture claim (claims-file fields only)",
+      "expected": "no GREEN where inputs incomplete; unavailable never red-fraud",
+      "observed": "assess 200 added=0; CLM-A001=red/not_fully_assessed/0r; CLM-A002=not_assessed/not_fully_assessed/0r; CLM-A003=not_assessed/not_fully_assessed/0r; CLM-A004=not_assessed/not_fully_assessed/0r; CLM-A005=not_assessed/not_fully_assessed/0r; CLM-A006=red/not_fully_assessed/0r; CLM-A007=not_assessed/not_fully_assessed/0r; CLM-A008=not_assessed/not_fully_assessed/0r; CLM-A009=not_assessed/not_fully_assessed/0r; CLM-A010=not_assessed/not_fully_assessed/0r",
+      "verdict": "PASS"
+    },
+    {
+      "id": "BL-15b",
+      "title": "Beta queue lights + fixture-oracle mapping (LOW/ELEVATED_REVIEW/REVIEW_REQUIRED)",
+      "expected": "product labels map honestly to the fixture oracle; clean LOW claims not auto-labelled fraud",
+      "observed": "assess 200 added=0; CLM-B001=red/H; CLM-B002=not_assessed; CLM-B003=not_assessed; CLM-B004=red/H; CLM-B005=not_assessed; CLM-B006=not_assessed; CLM-B007=not_assessed; CLM-B008=not_assessed; CLM-B009=not_assessed; CLM-B010=not_assessed",
+      "verdict": "RECORDED",
+      "oracle_note": "A001+B001 (fixture LOW) render RED via hard rule H-01 shared-bank: review-before-payout, never a decline; 16/20 not_assessed because premium/waiting-period columns have no claims-file column (fixture_mapping.md §4)"
+    },
+    {
+      "id": "TC-029",
+      "title": "Duplicate provider invoice CLM-A001-SYN-BL2 + CLM-A009-SYN-BL2",
+      "expected": "surfaced as a review lead with innocent explanation; never labelled fraud; LOW claim not turned red",
+      "observed": "store 200 stored=0; run 200; rule-m ran leads=1; total leads=2; joined=true; 'fraud' wording=false",
+      "verdict": "PASS",
+      "rule_m": {
+        "rule": "m",
+        "label": "Same funeral parlour invoice on more than one claim",
+        "state": "ran",
+        "reason": null,
+        "considered": 10,
+        "leads": 1,
+        "baseline": "10% of 10 invoices in this book appear on more than one claim"
+      },
+      "lead_sample": [
+        {
+          "lead_id": "lfl_c2a72f3d7fe06de8fc911e0216311a94",
+          "rule": "d",
+          "rule_label": "Same bank account, phone or e-mail across unrelated households",
+          "variant": "bank_account",
+          "pattern": "One bank account on claims from 2 unrelated households",
+          "subject_kind": "bank_account",
+          "subject_label": "•••• 9848",
+          "claim_refs": [
+            "CLM-A001-SYN-BL2",
+            "CLM-A006-SYN-BL2"
+          ],
+          "matched": [
+            {
+              "role": "payout_account",
+              "label": "•••• 9848",
+              "source": "column bank_account",
+              "claim_ref": "CLM-A001-SYN-BL2"
+            },
+            {
+              "role": "payout_account",
+              "label": "•••• 9848",
+              "source": "column bank_account",
+              "claim_ref": "CLM-A006-SYN-BL2"
+            }
+          ],
+          "measure": {
+            "rate": null,
+            "basis": "book_baseline",
+            "count": 2,
+            "total": 2,
+            "baseline": "11% of 9 bank accounts appear for more than one household",
+            "multiple": null,
+            "observed": "2 households across 2 claims (households judged by claimant where no household column)",
+            "peer_rate": null
+          },
+          "match_confidence": 1,
+          "match_basis": "same account digits",
+          "strength": "moderate",
+          "innocent": "A relative or neighbour often receives a payout for a family without a bank account, and a parlour receives ceded benefits.",
+          "next_check": "Confirm the account holder and their link to each claimant; call each claimant on a number from the policy file.",
+          "hold": false,
+          "hold_reason": null,
+          "thresholds": "illustrative",
+          "config_version": 0,
+          "status": "open",
+          "status_note": null,
+          "status_by": null,
+          "status_at": null,
+          "first_raised_at": "2026-12-25T18:41:11.144Z",
+          "last_seen_at": "2026-12-25T18:46:04.006Z",
+          "checked_at": "2026-12-25T18:46:04.006Z",
+          "not_seen_since": null,
+          "holding": false
+        },
+        {
+          "lead_id": "lfl_957e29dbd64fbf492bf539ba438b168f",
+          "rule": "m",
+          "rule_label": "Same funeral parlour invoice on more than one claim",
+          "variant": "across_parlours",
+          "pattern": "One invoice number under 2 parlour names on 2 claims",
+          "subject_kind": "invoice_number",
+          "subject_label": "Invoice SYN_INVOICE_ALPHA_DUPLICATE_01",
+          "claim_refs": [
+            "CLM-A001-SYN-BL2",
+            "CLM-A009-SYN-BL2"
+          ],
+          "matched": [
+            {
+              "role": "parlour_invoice",
+              "label": "Invoice SYN_INVOICE_ALPHA_DUPLICATE_01",
+              "source": "column parlour_invoice_ref",
+              "claim_ref": "CLM-A001-SYN-BL2"
+            },
+            {
+              "role": "parlour_invoice",
+              "label": "Invoice SYN_INVOICE_ALPHA_DUPLICATE_01",
+              "source": "column parlour_invoice_ref",
+              "claim_ref": "CLM-A009-SYN-BL2"
+            },
+            {
+              "role": "funeral_parlour",
+              "label": "Fictional Funeral Provider A001",
+              "source": "column funeral_parlour",
+              "claim_ref": "CLM-A001-SYN-BL2"
+            },
+            {
+              "role": "funeral_parlour",
+              "label": "Fictional Funeral Provider A009",
+              "source": "column funeral_parlour",
+              "claim_ref": "CLM-A009-SYN-BL2"
+            }
+          ],
+          "measure": {
+            "rate": null,
+            "basis": "own_book",
+            "count": 2,
+            "total": 2,
+            "baseline": "10% of 10 invoices in this book appear on more than one claim",
+            "multiple": null,
+            "observed": "2 claims carry this invoice under 2 parlour names",
+            "peer_rate": null
+          },
+          "match_confidence": 0.85,
+          "match_basis": "same invoice number of 10 or more letters and digits, after removing spaces and dashes; the parlour names differ",
+          "strength": "moderate",
+          "innocent": "The parlour name was typed two ways, a parlour trades under a second name, or two billing systems happened to issue the same number.",
+          "next_check": "Add up what was paid against this invoice on every claim, compare it with the invoice total, and confirm with the parlour that it was paid once.",
+          "hold": false,
+          "hold_reason": null,
+          "thresholds": "illustrative",
+          "config_version": 0,
+          "status": "open",
+          "status_note": null,
+          "status_by": null,
+          "status_at": null,
+          "first_raised_at": "2026-12-25T18:41:11.144Z",
+          "last_seen_at": "2026-12-25T18:46:04.006Z",
+          "checked_at": "2026-12-25T18:46:04.006Z",
+          "not_seen_since": null,
+          "holding": false
+        }
+      ]
+    }
+  ]
+}

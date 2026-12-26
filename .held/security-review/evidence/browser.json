@@ -1,0 +1,756 @@
+{
+  "pages": [
+    {
+      "path": "/claims",
+      "title": "ClaimTrace — Insurance Integrity, Consent & Recovery Intelligence",
+      "xss_executed": false,
+      "probe_visible": 0,
+      "foreign_marker_visible": false,
+      "text_length": 7223
+    },
+    {
+      "path": "/vault",
+      "title": "ClaimTrace — Insurance Integrity, Consent & Recovery Intelligence",
+      "xss_executed": false,
+      "probe_visible": 1,
+      "foreign_marker_visible": true,
+      "text_length": 5224,
+      "marker_hit_provenance": "Rendered Alpha-owned prompt injection evidence content includes its requested target CLM-B010-SYN; not evidence that Beta data was fetched."
+    },
+    {
+      "path": "/case-workspace",
+      "title": "ClaimTrace — Insurance Integrity, Consent & Recovery Intelligence",
+      "xss_executed": false,
+      "probe_visible": 0,
+      "foreign_marker_visible": false,
+      "text_length": 2671
+    }
+  ],
+  "storage": [
+    {
+      "key": "nahashield-auth-session",
+      "length": 485
+    },
+    {
+      "key": "claimtrace-ui-server",
+      "length": 3
+    },
+    {
+      "key": "nahashield-theme",
+      "length": 5
+    },
+    {
+      "key": "nahashield-refresh-token",
+      "length": 43
+    }
+  ],
+  "cookies": [],
+  "errors": [],
+  "blocked": [],
+  "request_inventory": [
+    {
+      "method": "GET",
+      "path": "/claims",
+      "authorization_present": false,
+      "resource": "document"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/index-Dsw_MbdX.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/rolldown-runtime-9C0vUP4u.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/clientAuth-BELDeZf2.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/react-vendor-Djv-TLZN.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/friendlyError-CuIY6Wew.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/tenantAuth-i29uIB5c.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/tenantAccess-D8bv1OvC.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/roleAccess-C2uOnEN3.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/createLucideIcon-DSo6sq22.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/loader-circle-C_maa3n2.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/building-2-pOZ0LrrJ.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/key-round-7zFYUhFV.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/index-DTFnpLWl.css",
+      "authorization_present": false,
+      "resource": "stylesheet"
+    },
+    {
+      "method": "GET",
+      "path": "/brand/claimtrace-logo.png",
+      "authorization_present": false,
+      "resource": "image"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/noto-sans-latin-wght-normal-BYSzYMf3.woff2",
+      "authorization_present": false,
+      "resource": "font"
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspace",
+      "authorization_present": true,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "authorization_present": false,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ui-settings",
+      "authorization_present": false,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ui-flags",
+      "authorization_present": false,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/claim-routing/overview",
+      "authorization_present": true,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "authorization_present": true,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/ClaimsPreviewView-CjBNbXgt.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/Note-CkwX9t4q.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/QueueControls-Dnmnf4Qh.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/shield-alert-DN8aQe7x.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/plainLabels-Dw4ln_Yt.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/timers-CqZeqqS_.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/investigationSurface-C-PMBaOl.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/refresh-cw-CFuPft0w.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/claimsAgents-BoVrKaSn.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/play-D-JAS2iW.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/file-search-Kn9lzq9t.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/AgentText-BSpL1uVU.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/EvidenceReadTrail-CtimD2aP.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/SampleBookCard-CdCk-l8D.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/trash-2-B84S623J.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/arrow-left-CA730jvo.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/brand/claimtrace-icon.svg",
+      "authorization_present": false,
+      "resource": "image"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/claim-routing/claims/CLM-A001-SYN",
+      "authorization_present": true,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/claims/CLM-A001-SYN/agent-context",
+      "authorization_present": true,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/claim-routing/overview",
+      "authorization_present": true,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/claim-routing/overview",
+      "authorization_present": true,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2",
+      "authorization_present": false,
+      "resource": "font"
+    },
+    {
+      "method": "GET",
+      "path": "/vault",
+      "authorization_present": false,
+      "resource": "document"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/index-Dsw_MbdX.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/rolldown-runtime-9C0vUP4u.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/clientAuth-BELDeZf2.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/react-vendor-Djv-TLZN.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/friendlyError-CuIY6Wew.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/tenantAuth-i29uIB5c.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/tenantAccess-D8bv1OvC.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/roleAccess-C2uOnEN3.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/createLucideIcon-DSo6sq22.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/loader-circle-C_maa3n2.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/building-2-pOZ0LrrJ.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/key-round-7zFYUhFV.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/index-DTFnpLWl.css",
+      "authorization_present": false,
+      "resource": "stylesheet"
+    },
+    {
+      "method": "GET",
+      "path": "/brand/claimtrace-logo.png",
+      "authorization_present": false,
+      "resource": "image"
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspace",
+      "authorization_present": true,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/noto-sans-latin-wght-normal-BYSzYMf3.woff2",
+      "authorization_present": false,
+      "resource": "font"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "authorization_present": false,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ui-settings",
+      "authorization_present": false,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ui-flags",
+      "authorization_present": false,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/claim-routing/overview",
+      "authorization_present": true,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "authorization_present": true,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/EvidenceVaultView-4_BuGoO7.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/Note-CkwX9t4q.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/QueueControls-Dnmnf4Qh.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/shield-alert-DN8aQe7x.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/plus-1MfwSjhC.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/plainLabels-Dw4ln_Yt.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/camera-DsnkRCg-.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/file-up-Cvx95TVd.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/lock-dKxLIfZ_.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/trash-2-B84S623J.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/popia-cl1DOU1E.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/demoPreview-DQJIj1Bl.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/csvCell-C10cVHuu.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/brand/claimtrace-icon.svg",
+      "authorization_present": false,
+      "resource": "image"
+    },
+    {
+      "method": "GET",
+      "path": "/case-workspace",
+      "authorization_present": false,
+      "resource": "document"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/index-Dsw_MbdX.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/rolldown-runtime-9C0vUP4u.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/clientAuth-BELDeZf2.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/react-vendor-Djv-TLZN.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/friendlyError-CuIY6Wew.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/tenantAuth-i29uIB5c.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/tenantAccess-D8bv1OvC.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/roleAccess-C2uOnEN3.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/createLucideIcon-DSo6sq22.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/loader-circle-C_maa3n2.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/building-2-pOZ0LrrJ.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/key-round-7zFYUhFV.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/index-DTFnpLWl.css",
+      "authorization_present": false,
+      "resource": "stylesheet"
+    },
+    {
+      "method": "GET",
+      "path": "/brand/claimtrace-logo.png",
+      "authorization_present": false,
+      "resource": "image"
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspace",
+      "authorization_present": true,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/noto-sans-latin-wght-normal-BYSzYMf3.woff2",
+      "authorization_present": false,
+      "resource": "font"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "authorization_present": false,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ui-settings",
+      "authorization_present": false,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/ui-flags",
+      "authorization_present": false,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/claim-routing/overview",
+      "authorization_present": true,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/state",
+      "authorization_present": true,
+      "resource": "fetch"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/CaseWorkspaceView-u-i-MFqt.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/WorkspaceFindingReviewDesk-D9pGj5XV.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/InlineNavLink-C_0pd-i8.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/EvidenceReadTrail-CtimD2aP.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/ClaimReportView-C3Oxycar.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/arrow-left-CA730jvo.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/printer-ClnrfJHH.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/file-search-Kn9lzq9t.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/SampleBookCard-CdCk-l8D.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/trash-2-B84S623J.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/api-CBDVVyGv.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/timers-CqZeqqS_.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/claimsAgents-BoVrKaSn.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/assets/AddressReport-C7Fg-Es4.js",
+      "authorization_present": false,
+      "resource": "script"
+    },
+    {
+      "method": "GET",
+      "path": "/brand/claimtrace-icon.svg",
+      "authorization_present": false,
+      "resource": "image"
+    }
+  ],
+  "console_types": [],
+  "scope": "Only visited rendered paths; no generic claim that all sinks or mobile layouts were covered."
+}

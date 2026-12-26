@@ -1,0 +1,27 @@
+{
+  "id": "CT-PERF-01-evidence",
+  "captured": "2026-11-29",
+  "tool": "curl bursts + playwright single-load + node inspector CPU profile (Profiler.setSamplingInterval 2ms, 2774 samples)",
+  "repro": {
+    "single_request": "GET /api/v1/claim-routing/overview with Bearer token (alpha:claims_handler), plain curl, no concurrency: response never completes within 40s; server left at 100% instantaneous CPU, /api/health TIMEOUT (000) after the request",
+    "full_window": "request left running 8.2min: health TIMEOUT at every probe t=4s..495s (never 200 again), RSS 333MB -> 607MB monotonic-ish climb; client aborted at window end, no completion record; app recovered only via kill -9 + restart (healthy 3s, RSS 138MB)",
+    "browser_amplification": "SPA fetches /api/v1/claim-routing/overview on every routing screen (useClaimRouting.ts:130,210) — one page load wedges the app; client-side AbortSignal.timeout(ROUTING_WAIT_MS) aborts but server-side synchronous work continues",
+    "pair_matrix": "state+workspace OK (health 200, cpu 0%); state+routing WEDGE (cpu 100%, health TIMEOUT); workspace+routing WEDGE; state+health OK — common denominator /overview",
+    "burst": "5-endpoint browser-like burst x3: after burst1 health empty, cpu 99-105%, RSS 323->389->429MB across bursts"
+  },
+  "profile_top_self_time": {
+    "sha256Hex_vault_ts": "1876/2774 samples (67.6%)",
+    "assessClaim_routing_assess_ts": "345/2774 (12.4%)",
+    "structuredClone": "55",
+    "scenarios_ts": "51+41",
+    "GC": "94"
+  },
+  "code_chain": [
+    "src/lib/routing/useClaimRouting.ts:130,210 — SPA calls overview on every routing screen with AbortSignal.timeout",
+    "server/claimRouting.ts:818,822 — GET /overview handler calls ensureAssessed() synchronously in-request",
+    "server/claimRouting.ts:490-497 — ensureAssessed loops entire claim universe, calls assessClaim per claim; idempotency relies on recomputing inputs_sha256",
+    "src/lib/engine/routing/assess.ts:404 — inputs_sha256: sha256Hex(hashInput) recomputed per claim per request",
+    "src/lib/engine/vault.ts:38 — sha256Hex is a pure-JS SHA-256 (no node:crypto), ~68% of CPU samples"
+  ],
+  "dataset_note": "Alpha workspace carries ~30k synthetic claims from perf imports; baseline org (~1k?) scales proportionally"
+}

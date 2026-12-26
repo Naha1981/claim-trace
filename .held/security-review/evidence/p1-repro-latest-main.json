@@ -1,0 +1,29 @@
+{
+  "id": "p1-repro-latest-main",
+  "captured": "2026-12-26",
+  "base": "merged tree: arena/2023e6a5-claim-trace @ fcde5a1 (origin/main 9026420 = PRs #150,#151,#152 merged in)",
+  "method": "live HTTP against disposable rig 127.0.0.1:3320 on the merged working tree; mutation probes restored afterwards (fees back to 20/500000/150000 via settings.fees; vault simulate followed by restore)",
+  "results": {
+    "CT-LOCAL-01": {
+      "reproduces": true,
+      "detail": "read_only-mapped-executive POST /api/vault/simulate-tamper -> 200 (valid=false); POST /api/vault/restore -> 200"
+    },
+    "CT-LOCAL-02": {
+      "reproduces": true,
+      "detail": "executive POST /api/verification-costs/settings with fees {1,1,1} -> 200 (GET /settings 404s; write path accepts the executive token); restored to {20,500000,150000} via same path"
+    },
+    "CT-LOCAL-03": {
+      "reproduces": true,
+      "detail": "fresh beneficiary (POST /api/v1/auth/users 201, secure random password) GET /api/v1/claims/clm_00000001 -> 200 with owner_id=usr_00000009 (not the beneficiary); absent id -> 404"
+    },
+    "CT-LOCAL-04": {
+      "reproduces": true,
+      "detail": "POST /api/intake/test-connection {base_url: http://127.0.0.1:3329/canary} -> 200 ok=true (loopback SSRF)"
+    },
+    "CT-PERF-01": {
+      "reproduces": true,
+      "detail": "single GET /api/v1/claim-routing/overview: /api/health TIMEOUT at every probe t=10s..45s, request incomplete at 45s (bounded probe; full 8-min window characterised in wedge.json)"
+    }
+  },
+  "verdict": "All five P1s reproduce on latest main; all five are in scope for the GO."
+}

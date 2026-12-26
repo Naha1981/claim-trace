@@ -10,6 +10,8 @@ import { VerificationStore, verificationCostRoutes } from './server/verification
 import { providerHubRoutes } from './server/providerHub';
 import { assertEvaluationRelease } from './server/releasePolicy';
 import { syntheticData, insurerData } from './server/dataMode';
+import { deskForAccountRole } from './server/deskMapping';
+import { vaultSimulatorAllowed } from './server/vaultSimulatorAuth';
 import { sampleVisitorAllowed, sampleVisitorStatePayload, signedOutStatePayload } from './server/stateVisitor';
 import { assertRowLevelSecurity } from './server/rlsStartupCheck';
 import { verifiedPostgresConfig } from './server/postgresTransport';
@@ -141,12 +143,8 @@ const VALID_ROLES = new Set<RoleId>([
   'compliance_dpo',
 ]);
 
-// Account role -> workspace desk. Investigation roles share the investigations desk; Legal and
-// Recoveries share the legal desk (server/rbacMatrix.ts gives both decision rights).
-const SPEC_TO_DESK: Record<string, RoleId> = {
-  investigator: 'head_of_forensics', senior_investigator: 'head_of_forensics', claims_manager: 'head_of_forensics',
-  legal: 'legal_recoveries', head_of_recoveries: 'legal_recoveries', finance: 'finance_cfo', compliance: 'compliance_dpo', assessor: 'underwriter',
-};
+// Account role -> workspace desk mapping moved to server/deskMapping.ts (CT-LOCAL-02 fix:
+// the old inline default handed unmapped accounts the finance_cfo desk).
 // Account roles that never see the claim book: own claims only (none in the sample book), or no evidence at all.
 const NO_CLAIM_BOOK = new Set(['policyholder', 'beneficiary', 'agent', 'nahalabs_support']);
 // Account roles allowed to record claim-review decisions; an assessor may keep a claim open or escalate it.
@@ -179,10 +177,12 @@ function getActorContext(req: express.Request): {
   const signed = authUserOf(req);
   if (signed && signed.via === 'token') {
     // Each of the 14 account roles works on the nearest workspace desk. Roles with no desk of
-    // their own get the desk with the least decision power.
+    // their own get the desk with the least decision power (compliance_dpo) — never the finance
+    // desk (CT-LOCAL-02: the old finance_cfo default let a read-only mapped executive change the
+    // financial model settings).
     // No reverse lookup through DEMO_ROLE_MAP: that turned a policyholder into the underwriter desk.
-    const mapped = SPEC_TO_DESK[signed.user.role];
-    return { role: mapped ?? 'finance_cfo', userId: signed.user.user_id, displayName: signed.user.email };
+    const { desk } = deskForAccountRole(String(signed.user.role));
+    return { role: desk, userId: signed.user.user_id, displayName: signed.user.email };
   }
   // A signed-in sample-tenant user (fictional accounts, no account token) is the actor: audit rows
   // must name the person who is signed in.
@@ -196,8 +196,10 @@ function getActorContext(req: express.Request): {
   // comes from the signed-in session; the access code and signed-out calls get the desk with the least
   // decision power and cannot pick another with a header.
   if (!syntheticDataMode() && !named) {
-    const fallback = SYNTHETIC_USERS.find((u) => u.role === 'finance_cfo') ?? SYNTHETIC_USERS[0];
-    return { role: 'finance_cfo', userId: signed?.user.user_id ?? fallback.user_id, displayName: fallback.display_name };
+    // The desk with the least decision power, matching the comment above (CT-LOCAL-02: this
+    // branch handed signed-out/access-code callers the finance_cfo desk on insurer data).
+    const fallback = SYNTHETIC_USERS.find((u) => u.role === 'compliance_dpo') ?? SYNTHETIC_USERS[0];
+    return { role: 'compliance_dpo', userId: signed?.user.user_id ?? fallback.user_id, displayName: fallback.display_name };
   }
   const rawRole = named?.role || String(req.header('x-nahashield-role') || 'head_of_forensics');
   const role: RoleId = VALID_ROLES.has(rawRole as RoleId)
@@ -1297,6 +1299,13 @@ async function startServer() {
   });
 
   app.post('/api/vault/simulate-tamper', async (req, res) => {
+    // CT-LOCAL-01: these endpoints MUTATE the evidence vault (backup + restore). On an
+    // insurer-data server only an insurer administrator may run them; a signed-in account
+    // with any other role (e.g. the read-only mapped executive) is refused. The sample/demo
+    // host keeps its demo behaviour — it holds no insurer evidence.
+    if (!vaultSimulatorAllowed(authUserOf(req), insurerData())) {
+      return res.status(403).json({ error: 'Vault tamper simulation is restricted to insurer administrators. Your role cannot alter evidence, even simulated.', code: 'ROLE_NOT_ALLOWED' });
+    }
     const actor = getActorContext(req);
     try {
       const verification = await store.simulateTamperAttack(
@@ -1312,6 +1321,10 @@ async function startServer() {
   });
 
   app.post('/api/vault/restore', async (req, res) => {
+    // CT-LOCAL-01: same gate as simulate-tamper (restore also rewrites the vault's items).
+    if (!vaultSimulatorAllowed(authUserOf(req), insurerData())) {
+      return res.status(403).json({ error: 'Vault restore is restricted to insurer administrators. Your role cannot alter evidence, even simulated.', code: 'ROLE_NOT_ALLOWED' });
+    }
     const actor = getActorContext(req);
     const verification = await store.restoreValidChain(actor.role, actor.userId);
     res.json({ ok: true, verification });

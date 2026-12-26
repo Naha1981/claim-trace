@@ -1,0 +1,117 @@
+[
+  {
+    "role": "policyholder",
+    "blocked": "Admin & Connections is restricted to authorised insurer staff. No settings or connection controls have been opened.\n\nGo to Daily Triage"
+  },
+  {
+    "role": "beneficiary",
+    "blocked": "Admin & Connections is restricted to authorised insurer staff. No settings or connection controls have been opened.\n\nGo to Daily Triage"
+  },
+  {
+    "role": "agent",
+    "blocked": "Admin & Connections is restricted to authorised insurer staff. No settings or connection controls have been opened.\n\nGo to Daily Triage"
+  },
+  {
+    "role": "assessor",
+    "h": [
+      "Integrations"
+    ],
+    "rows": 13,
+    "menu": 10,
+    "alert": 0
+  },
+  {
+    "role": "claims_manager",
+    "h": [
+      "Integrations"
+    ],
+    "rows": 13,
+    "menu": 10,
+    "alert": 0
+  },
+  {
+    "role": "investigator",
+    "h": [
+      "Integrations"
+    ],
+    "rows": 13,
+    "menu": 10,
+    "alert": 0
+  },
+  {
+    "classicHeadings": [
+      "Integrations"
+    ]
+  },
+  {
+    "role": "senior_investigator",
+    "h": [
+      "Integrations"
+    ],
+    "rows": 13,
+    "menu": 10,
+    "alert": 0
+  },
+  {
+    "role": "head_of_forensics",
+    "blocked": "Admin & Connections is restricted to authorised insurer staff. No settings or connection controls have been opened.\n\nGo to Daily Triage"
+  },
+  {
+    "role": "head_of_recoveries",
+    "h": [
+      "Integrations"
+    ],
+    "rows": 13,
+    "menu": 10,
+    "alert": 0
+  },
+  {
+    "role": "finance",
+    "h": [
+      "Integrations"
+    ],
+    "rows": 13,
+    "menu": 10,
+    "alert": 0
+  },
+  {
+    "role": "compliance",
+    "h": [
+      "Integrations"
+    ],
+    "rows": 13,
+    "menu": 10,
+    "alert": 0
+  },
+  {
+    "role": "legal",
+    "h": [
+      "Integrations"
+    ],
+    "rows": 13,
+    "menu": 10,
+    "alert": 0
+  },
+  {
+    "role": "executive",
+    "h": [
+      "Integrations"
+    ],
+    "rows": 13,
+    "menu": 10,
+    "alert": 0
+  },
+  {
+    "role": "insurer_admin",
+    "h": [
+      "Integrations"
+    ],
+    "rows": 13,
+    "menu": 10,
+    "alert": 0
+  },
+  {
+    "role": "nahalabs_support",
+    "blocked": "Admin & Connections is restricted to authorised insurer staff. No settings or connection controls have been opened.\n\nGo to Daily Triage"
+  }
+]

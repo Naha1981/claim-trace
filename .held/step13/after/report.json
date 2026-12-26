@@ -1,0 +1,117 @@
+{
+  "at": "2026-12-24T14:23:27.877Z",
+  "checks": {
+    "default_1440": {
+      "kpi_buttons": 5,
+      "kpi_labels": [
+        "Third-Party Policies",
+        "Missing Consent",
+        "Unverified Contact",
+        "Escalated",
+        "Exposure at Gap"
+      ],
+      "kpi_values": [
+        "21 / 30",
+        "5",
+        "5",
+        "16",
+        "R 2 000 000"
+      ],
+      "tables": 1,
+      "classic": 0,
+      "open_buttons": 30,
+      "show_all": 1,
+      "empty": 0,
+      "sim": false,
+      "queue": false,
+      "mini": false,
+      "tier_jargon": false,
+      "scroll_traps": [],
+      "text_head": "CONSENT REVIEW\n\nConsent review\n\nPolicies where someone other than the life assured took out or pays for the cover, and whether consent was confirmed through an independent channel. These are prompts for a person, not findings.\n\nThird-Party Policies\n21 / 30\nMissing Consent\n5\nUnverified Contact\n5\nEscalated\n16\nExposure at Gap\nR 2 000 000\nAll policies (30)\nShow all\nPolicy\tProduct\tConsent Status\tContac"
+    },
+    "default_1366": {
+      "kpi_buttons": 5,
+      "kpi_labels": [
+        "Third-Party Policies",
+        "Missing Consent",
+        "Unverified Contact",
+        "Escalated",
+        "Exposure at Gap"
+      ],
+      "kpi_values": [
+        "21 / 30",
+        "5",
+        "5",
+        "16",
+        "R 2 000 000"
+      ],
+      "tables": 1,
+      "classic": 0,
+      "open_buttons": 30,
+      "show_all": 1,
+      "empty": 0,
+      "sim": false,
+      "queue": false,
+      "mini": false,
+      "tier_jargon": false,
+      "scroll_traps": [],
+      "text_head": "CONSENT REVIEW\n\nConsent review\n\nPolicies where someone other than the life assured took out or pays for the cover, and whether consent was confirmed through an independent channel. These are prompts for a person, not findings.\n\nThird-Party Policies\n21 / 30\nMissing Consent\n5\nUnverified Contact\n5\nEscalated\n16\nExposure at Gap\nR 2 000 000\nAll policies (30)\nShow all\nPolicy\tProduct\tConsent Status\tContac"
+    },
+    "empty_1440": {
+      "kpi_buttons": 5,
+      "kpi_labels": [
+        "Third-Party Policies",
+        "Missing Consent",
+        "Unverified Contact",
+        "Escalated",
+        "Exposure at Gap"
+      ],
+      "kpi_values": [
+        "0 / 0",
+        "0",
+        "0",
+        "0",
+        "R 0"
+      ],
+      "tables": 0,
+      "classic": 0,
+      "open_buttons": 0,
+      "show_all": 1,
+      "empty": 1,
+      "sim": false,
+      "queue": false,
+      "mini": false,
+      "tier_jargon": false,
+      "scroll_traps": [],
+      "text_head": "CONSENT REVIEW\n\nConsent review\n\nPolicies where someone other than the life assured took out or pays for the cover, and whether consent was confirmed through an independent channel. These are prompts for a person, not findings.\n\nThird-Party Policies\n0 / 0\nMissing Consent\n0\nUnverified Contact\n0\nEscalated\n0\nExposure at Gap\nR 0\nAll policies (0)\nShow all\n\nNo policies loaded for consent review yet.\n\nAge"
+    },
+    "empty_1366": {
+      "kpi_buttons": 5,
+      "kpi_labels": [
+        "Third-Party Policies",
+        "Missing Consent",
+        "Unverified Contact",
+        "Escalated",
+        "Exposure at Gap"
+      ],
+      "kpi_values": [
+        "0 / 0",
+        "0",
+        "0",
+        "0",
+        "R 0"
+      ],
+      "tables": 0,
+      "classic": 0,
+      "open_buttons": 0,
+      "show_all": 1,
+      "empty": 1,
+      "sim": false,
+      "queue": false,
+      "mini": false,
+      "tier_jargon": false,
+      "scroll_traps": [],
+      "text_head": "CONSENT REVIEW\n\nConsent review\n\nPolicies where someone other than the life assured took out or pays for the cover, and whether consent was confirmed through an independent channel. These are prompts for a person, not findings.\n\nThird-Party Policies\n0 / 0\nMissing Consent\n0\nUnverified Contact\n0\nEscalated\n0\nExposure at Gap\nR 0\nAll policies (0)\nShow all\n\nNo policies loaded for consent review yet.\n\nAge"
+    }
+  }
+}

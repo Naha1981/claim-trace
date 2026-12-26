@@ -1,0 +1,22 @@
+{
+  "url": "/data-sources",
+  "headings": [
+    "Integrations",
+    "Run a check: Phone line, SIM owner, SIM swap and RICA"
+  ],
+  "rows": [
+    "Home Affairs identity and death statusIs this ID number real, and is the person recorded as alive or dead, on which date?OffOff by default: a register lookup is switched on only by an administrator.—",
+    "Doctor registration (licensed data)Is the certifying doctor registered, and is the registration active?OffOff by default: a register lookup is switched on only by an administrator.—",
+    "Company registration (licensed data)Is the funeral parlour or payee company registered and active, since when, and is the claimant a director?OffOff by default: a register lookup is switched on only by an administrator.—",
+    "Bank account verificationDoes the payout account exist, is it open, is it held under the claimant's ID number, and is it older than three months?SyntheticMade-up answers that fit the contract. No outside call is made.Synthetic (SYNTHETIC DATA, no real people)",
+    "Phone line, SIM owner, SIM swap and RICAPrepaid or contract, is the SIM registered (RICA) to the claimant, when was the SIM last swapped, was the number moved recently?SyntheticMade-up answers that fit the contract. No outside call is made.Synthetic (SYNTHETIC DATA, no real people)",
+    "Court records (licensed data)Are there civil or criminal court records under this name or ID number?OffOff by default: a register lookup is switched on only by an administrator.—",
+    "Public-record person searchPublic profiles and listings under a name or phone number.OffOff by default: a register lookup is switched on only by an administrator.—",
+    "Photo and video check (AI-made)How likely is it that a photo or video frame was made or changed by a machine?SyntheticMade-up answers that fit the contract. No outside call is made.Synthetic (SYNTHETIC DATA, no real people)",
+    "Address to map point and distanceWhere is this address, and how far is it from a second address (for example the place of death)?SyntheticMade-up answers that fit the contract. No outside call is made.Synthetic (SYNTHETIC DATA, no real people)",
+    "Send a message (SMS, WhatsApp, email)Sends one approved message to a claimant or beneficiary. Synthetic mode writes it to an outbox and sends nothing.SyntheticMade-up answers that fit the contract. No outside call is made.Synthetic (SYNTHETIC DATA, no real people)"
+  ],
+  "menu": 11,
+  "alerts": [],
+  "run": true
+}

@@ -1,0 +1,25 @@
+{
+  "url": "/settings/integrations",
+  "headings": [
+    "Integrations"
+  ],
+  "rows": [
+    "DHA NPRIdentity and recorded death status.Not connected — manual verification required—",
+    "BankservAfrica AVS-RBank account ownership and verification.Not connected — manual verification required—",
+    "Telco SIM/RICASIM registration, ownership and recent SIM swaps.Not connected — manual verification required—",
+    "HPCSA/SANCHealth practitioner registration and standing.Not connected — manual verification required—",
+    "CIPCCompany registration, standing and directors.Not connected — manual verification required—",
+    "Court RegistrarLicensed court record checks.Not connected — manual verification required—",
+    "AML/SanctionsLicensed sanctions and watchlist screening.Not connected — manual verification required—",
+    "Cross-Insurer PoolPermitted cross-insurer matching.Disabled — requires POPIA s57—",
+    "AI Model HostConfigured model hosting for assisted review.Not connected — manual verification required—",
+    "Additional adapters",
+    "Public-record person searchPublic profiles and listings.Not connected — manual verification required—",
+    "Photo and video checkSigns of machine-created or changed media.Not connected — manual verification required—",
+    "Address to mapAddress location and distance checks.Not connected — manual verification required—",
+    "Send a messageDelivery through an approved messaging provider.Not connected — manual verification required—"
+  ],
+  "menu": 10,
+  "alerts": [],
+  "run": false
+}

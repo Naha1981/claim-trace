@@ -1,0 +1,3297 @@
+[
+  {
+    "file": "server/agentOps.ts",
+    "line": 307,
+    "method": "POST",
+    "path": "/api/v1/agent-ops/tasks",
+    "actual": "/api/v1/agent-ops/tasks",
+    "status": 404,
+    "body": {
+      "error": "No agent with that id.",
+      "code": "AGENT_NOT_FOUND"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/agentOps.ts",
+    "line": 330,
+    "method": "POST",
+    "path": "/api/v1/agent-ops/tasks/:id/approve",
+    "actual": "/api/v1/agent-ops/tasks/synthetic-no-such-object/approve",
+    "status": 404,
+    "body": {
+      "error": "No task with that id in this workspace. OSINT searches are approved in Claim Intelligence.",
+      "code": "TASK_NOT_FOUND"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/agentOps.ts",
+    "line": 331,
+    "method": "POST",
+    "path": "/api/v1/agent-ops/tasks/:id/reject",
+    "actual": "/api/v1/agent-ops/tasks/synthetic-no-such-object/reject",
+    "status": 404,
+    "body": {
+      "error": "No task with that id in this workspace. OSINT searches are approved in Claim Intelligence.",
+      "code": "TASK_NOT_FOUND"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/agentOps.ts",
+    "line": 333,
+    "method": "POST",
+    "path": "/api/v1/agent-ops/bots",
+    "actual": "/api/v1/agent-ops/bots",
+    "status": 403,
+    "body": {
+      "error": "Building bots needs Head of Forensics or Compliance.",
+      "code": "ROLE_DENIED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/agentOps.ts",
+    "line": 348,
+    "method": "POST",
+    "path": "/api/v1/agent-ops/bots/:id/status",
+    "actual": "/api/v1/agent-ops/bots/synthetic-no-such-object/status",
+    "status": 403,
+    "body": {
+      "error": "Changing a bot needs Head of Forensics or Compliance.",
+      "code": "ROLE_DENIED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/agentsApi.ts",
+    "line": 409,
+    "method": "POST",
+    "path": "/api/v1/agents/:agentId/chat",
+    "actual": "/api/v1/agents/synthetic-probe/chat",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "No agent with that id.",
+        "request_id": "req_1798222570877"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/agentsApi.ts",
+    "line": 440,
+    "method": "POST",
+    "path": "/api/v1/group-chat",
+    "actual": "/api/v1/group-chat",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "message is required.",
+        "request_id": "req_1798222570883"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/agentsApi.ts",
+    "line": 468,
+    "method": "POST",
+    "path": "/api/v1/agents/:agentId/browser-task",
+    "actual": "/api/v1/agents/synthetic-probe/browser-task",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot use the agents API.",
+        "request_id": "req_1798222570886"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/agentsApi.ts",
+    "line": 506,
+    "method": "POST",
+    "path": "/api/v1/agents/:agentId/voice-task",
+    "actual": "/api/v1/agents/synthetic-probe/voice-task",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot use the agents API.",
+        "request_id": "req_1798222570890"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/agentsApi.ts",
+    "line": 519,
+    "method": "POST",
+    "path": "/api/v1/agents/:agentId/scheduled-task",
+    "actual": "/api/v1/agents/synthetic-probe/scheduled-task",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot use the agents API.",
+        "request_id": "req_1798222570893"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 934,
+    "method": "POST",
+    "path": "/api/v1/claim-routing/assess",
+    "actual": "/api/v1/claim-routing/assess",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role (executive) cannot run an assessment. Nothing was changed, and the attempt was recorded."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 943,
+    "method": "POST",
+    "path": "/api/v1/claim-routing/claims/:ref/payment-recorded",
+    "actual": "/api/v1/claim-routing/claims/CLM-A001-SYN/payment-recorded",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role (executive) cannot record a payment status. Nothing was changed, and the attempt was recorded."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 1034,
+    "method": "POST",
+    "path": "/api/v1/claim-routing/claims/:ref/manual-verifications",
+    "actual": "/api/v1/claim-routing/claims/CLM-A001-SYN/manual-verifications",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role (executive) cannot log a manual verification. Nothing was changed, and the attempt was recorded."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 1072,
+    "method": "POST",
+    "path": "/api/v1/claim-routing/claims/:ref/corrections",
+    "actual": "/api/v1/claim-routing/claims/CLM-A001-SYN/corrections",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role (executive) cannot log a correction. Nothing was changed, and the attempt was recorded."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 1103,
+    "method": "POST",
+    "path": "/api/v1/claim-routing/ui-audit",
+    "actual": "/api/v1/claim-routing/ui-audit",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot see claim routing."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 1122,
+    "method": "POST",
+    "path": "/api/v1/claim-routing/reviews/:id/disposition",
+    "actual": "/api/v1/claim-routing/reviews/synthetic-no-such-object/disposition",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Review not found."
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 1123,
+    "method": "POST",
+    "path": "/api/v1/claim-routing/reviews/:id/action",
+    "actual": "/api/v1/claim-routing/reviews/synthetic-no-such-object/action",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Review not found."
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 1132,
+    "method": "POST",
+    "path": "/api/v1/claim-routing/catalogue/rules/:ruleId",
+    "actual": "/api/v1/claim-routing/catalogue/rules/synthetic-probe",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role (executive) cannot change the rule catalogue. Nothing was changed, and the attempt was recorded."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/collisionRules.ts",
+    "line": 369,
+    "method": "POST",
+    "path": "/api/network/leads/:id/status",
+    "actual": "/api/network/leads/synthetic-no-such-object/status",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot do this here.",
+      "code": "FORBIDDEN"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/collisionRules.ts",
+    "line": 378,
+    "method": "POST",
+    "path": "/api/network/run",
+    "actual": "/api/network/run",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot do this here.",
+      "code": "FORBIDDEN"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/collisionRules.ts",
+    "line": 392,
+    "method": "PUT",
+    "path": "/api/network/config",
+    "actual": "/api/network/config",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot do this here.",
+      "code": "FORBIDDEN"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/enterpriseOperations.ts",
+    "line": 240,
+    "method": "POST",
+    "path": "/api/enterprise/drafts",
+    "actual": "/api/enterprise/drafts",
+    "status": 400,
+    "body": {
+      "error": "Unknown draft kind."
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/enterpriseOperations.ts",
+    "line": 275,
+    "method": "POST",
+    "path": "/api/enterprise/drafts/:id/:action",
+    "actual": "/api/enterprise/drafts/synthetic-no-such-object/synthetic-probe",
+    "status": 404,
+    "body": {
+      "error": "Draft not found."
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/enterpriseOperations.ts",
+    "line": 378,
+    "method": "POST",
+    "path": "/api/enterprise/bank-imports",
+    "actual": "/api/enterprise/bank-imports",
+    "status": 403,
+    "body": {
+      "error": "Finance access required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 66,
+    "method": "POST",
+    "path": "/api/forensic-desk/investigations",
+    "actual": "/api/forensic-desk/investigations",
+    "status": 403,
+    "body": {
+      "error": "An authorised investigation role is required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 75,
+    "method": "POST",
+    "path": "/api/forensic-desk/investigations/:id/notes",
+    "actual": "/api/forensic-desk/investigations/synthetic-no-such-object/notes",
+    "status": 403,
+    "body": {
+      "error": "An authorised investigation role is required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 76,
+    "method": "POST",
+    "path": "/api/forensic-desk/investigations/:id/search",
+    "actual": "/api/forensic-desk/investigations/synthetic-no-such-object/search",
+    "status": 403,
+    "body": {
+      "error": "An authorised investigation role is required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 90,
+    "method": "POST",
+    "path": "/api/forensic-desk/investigations/:id/research",
+    "actual": "/api/forensic-desk/investigations/synthetic-no-such-object/research",
+    "status": 403,
+    "body": {
+      "error": "An authorised investigation role is required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 98,
+    "method": "POST",
+    "path": "/api/forensic-desk/investigations/:id/findings",
+    "actual": "/api/forensic-desk/investigations/synthetic-no-such-object/findings",
+    "status": 403,
+    "body": {
+      "error": "An authorised investigation role is required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 107,
+    "method": "POST",
+    "path": "/api/forensic-desk/investigations/:id/draft",
+    "actual": "/api/forensic-desk/investigations/synthetic-no-such-object/draft",
+    "status": 403,
+    "body": {
+      "error": "An authorised investigation role is required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 114,
+    "method": "POST",
+    "path": "/api/forensic-desk/investigations/:id/findings/:finding/review",
+    "actual": "/api/forensic-desk/investigations/synthetic-no-such-object/findings/synthetic-probe/review",
+    "status": 403,
+    "body": {
+      "error": "An authorised investigation role is required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 142,
+    "method": "POST",
+    "path": "/api/forensic-desk/investigations/:id/documents",
+    "actual": "/api/forensic-desk/investigations/synthetic-no-such-object/documents",
+    "status": 403,
+    "body": {
+      "error": "An authorised investigation role is required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 158,
+    "method": "POST",
+    "path": "/api/forensic-desk/captures",
+    "actual": "/api/forensic-desk/captures",
+    "status": 403,
+    "body": {
+      "error": "An authorised investigation role is required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 173,
+    "method": "DELETE",
+    "path": "/api/forensic-desk/investigations/:id",
+    "actual": "/api/forensic-desk/investigations/synthetic-no-such-object",
+    "status": 403,
+    "body": {
+      "error": "An authorised investigation role is required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 413,
+    "method": "POST",
+    "path": "/api/v1/address-checks/parlours",
+    "actual": "/api/v1/address-checks/parlours",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot change the parlour list."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 436,
+    "method": "DELETE",
+    "path": "/api/v1/address-checks/parlours/:id",
+    "actual": "/api/v1/address-checks/parlours/synthetic-no-such-object",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot change the parlour list."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 445,
+    "method": "POST",
+    "path": "/api/v1/address-checks",
+    "actual": "/api/v1/address-checks",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot run an address check."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 498,
+    "method": "POST",
+    "path": "/api/v1/address-checks/:id/documents",
+    "actual": "/api/v1/address-checks/synthetic-no-such-object/documents",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot add document addresses."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 535,
+    "method": "POST",
+    "path": "/api/v1/address-checks/:id/look",
+    "actual": "/api/v1/address-checks/synthetic-no-such-object/look",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot send the property agent."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 567,
+    "method": "POST",
+    "path": "/api/v1/address-checks/:id/look/person",
+    "actual": "/api/v1/address-checks/synthetic-no-such-object/look/person",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot record what you saw."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 581,
+    "method": "POST",
+    "path": "/api/v1/address-checks/:id/conclusion",
+    "actual": "/api/v1/address-checks/synthetic-no-such-object/conclusion",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot record an address conclusion."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/historicalAuditJobs.ts",
+    "line": 61,
+    "method": "POST",
+    "path": "/api/historical-audits/jobs",
+    "actual": "/api/historical-audits/jobs",
+    "status": 403,
+    "body": {
+      "error": "Role cannot access source claim exports."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/historicalAuditJobs.ts",
+    "line": 85,
+    "method": "PUT",
+    "path": "/api/historical-audits/jobs/:id/chunks/:index",
+    "actual": "/api/historical-audits/jobs/synthetic-no-such-object/chunks/synthetic-probe",
+    "status": 403,
+    "body": {
+      "error": "Role cannot access source claim exports."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/historicalAuditJobs.ts",
+    "line": 105,
+    "method": "POST",
+    "path": "/api/historical-audits/jobs/:id/run",
+    "actual": "/api/historical-audits/jobs/synthetic-no-such-object/run",
+    "status": 403,
+    "body": {
+      "error": "Role cannot access source claim exports."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/hostedExecutor.ts",
+    "line": 22,
+    "method": "POST",
+    "path": "/api/workforce/hosted/approve-batch",
+    "actual": "/api/workforce/hosted/approve-batch",
+    "status": 401,
+    "body": {
+      "error": "Sign in as the named reviewer for private tools. Visitor workspaces cannot access private jobs, skills or messages."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/hostedExecutor.ts",
+    "line": 37,
+    "method": "POST",
+    "path": "/api/workforce/hosted/runs/:id/seal",
+    "actual": "/api/workforce/hosted/runs/synthetic-no-such-object/seal",
+    "status": 401,
+    "body": {
+      "error": "Sign in as the named reviewer for private tools. Visitor workspaces cannot access private jobs, skills or messages."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 414,
+    "method": "POST",
+    "path": "/api/v1/auth/signup",
+    "status": "NOT_RUN_PERSONAL_OR_AUTH",
+    "note": "Auth tested separately; not an admin/claim mutation"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 442,
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": "NOT_RUN_PERSONAL_OR_AUTH",
+    "note": "Auth tested separately; not an admin/claim mutation"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 468,
+    "method": "POST",
+    "path": "/api/v1/auth/login/mfa",
+    "status": "NOT_RUN_PERSONAL_OR_AUTH",
+    "note": "Auth tested separately; not an admin/claim mutation"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 484,
+    "method": "POST",
+    "path": "/api/v1/auth/logout",
+    "status": "NOT_RUN_PERSONAL_OR_AUTH",
+    "note": "Auth tested separately; not an admin/claim mutation"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 500,
+    "method": "POST",
+    "path": "/api/v1/auth/refresh",
+    "status": "NOT_RUN_PERSONAL_OR_AUTH",
+    "note": "Auth tested separately; not an admin/claim mutation"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 519,
+    "method": "POST",
+    "path": "/api/v1/auth/users",
+    "actual": "/api/v1/auth/users",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "ADMIN_REQUIRED",
+        "message": "Only an insurer admin manages users and roles.",
+        "request_id": "req_bd3a93605207ecb0"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 547,
+    "method": "POST",
+    "path": "/api/v1/auth/users/:id/role",
+    "actual": "/api/v1/auth/users/synthetic-no-such-object/role",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "ADMIN_REQUIRED",
+        "message": "Only an insurer admin manages users and roles.",
+        "request_id": "req_fa655738dc36fc95"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 584,
+    "method": "POST",
+    "path": "/api/v1/auth/users/:id/role/approve",
+    "actual": "/api/v1/auth/users/synthetic-no-such-object/role/approve",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "ADMIN_REQUIRED",
+        "message": "Only an insurer admin manages users and roles.",
+        "request_id": "req_71f9d14a73210de0"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 614,
+    "method": "POST",
+    "path": "/api/v1/auth/users/:id/role/refuse",
+    "actual": "/api/v1/auth/users/synthetic-no-such-object/role/refuse",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "ADMIN_REQUIRED",
+        "message": "Only an insurer admin manages users and roles.",
+        "request_id": "req_778127b4b9979dbb"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 630,
+    "method": "POST",
+    "path": "/api/v1/auth/users/:id/status",
+    "actual": "/api/v1/auth/users/synthetic-no-such-object/status",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "ADMIN_REQUIRED",
+        "message": "Only an insurer admin manages users and roles.",
+        "request_id": "req_65244438c3d9870c"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 648,
+    "method": "POST",
+    "path": "/api/v1/auth/users/:id/erase-profile",
+    "actual": "/api/v1/auth/users/synthetic-no-such-object/erase-profile",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "ADMIN_REQUIRED",
+        "message": "Only an insurer admin manages users and roles.",
+        "request_id": "req_7f9e5ab9a549b67c"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 675,
+    "method": "POST",
+    "path": "/api/v1/auth/users/:id/reset-link",
+    "actual": "/api/v1/auth/users/synthetic-no-such-object/reset-link",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "ADMIN_REQUIRED",
+        "message": "Only an insurer admin manages users and roles.",
+        "request_id": "req_3f1b9840b4eb58e2"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 686,
+    "method": "POST",
+    "path": "/api/v1/auth/reset",
+    "status": "NOT_RUN_PERSONAL_OR_AUTH",
+    "note": "Auth tested separately; not an admin/claim mutation"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 699,
+    "method": "POST",
+    "path": "/api/v1/auth/mfa/setup",
+    "status": "NOT_RUN_PERSONAL_OR_AUTH",
+    "note": "Auth tested separately; not an admin/claim mutation"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 712,
+    "method": "POST",
+    "path": "/api/v1/auth/mfa/enable",
+    "status": "NOT_RUN_PERSONAL_OR_AUTH",
+    "note": "Auth tested separately; not an admin/claim mutation"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 722,
+    "method": "POST",
+    "path": "/api/v1/auth/mfa/disable",
+    "status": "NOT_RUN_PERSONAL_OR_AUTH",
+    "note": "Auth tested separately; not an admin/claim mutation"
+  },
+  {
+    "file": "server/incidentControl.ts",
+    "line": 134,
+    "method": "POST",
+    "path": "/api/ops/kill-switch/:type/:id/disable",
+    "actual": "/api/ops/kill-switch/synthetic-probe/synthetic-no-such-object/disable",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Only compliance or an insurer administrator can operate the kill switch."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/incidentControl.ts",
+    "line": 157,
+    "method": "POST",
+    "path": "/api/ops/kill-switch/:type/:id/enable",
+    "actual": "/api/ops/kill-switch/synthetic-probe/synthetic-no-such-object/enable",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Only compliance or an insurer administrator can operate the kill switch."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/incidentControl.ts",
+    "line": 180,
+    "method": "POST",
+    "path": "/api/ops/incidents",
+    "actual": "/api/ops/incidents",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Only compliance or an insurer administrator can operate the kill switch."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/incidentControl.ts",
+    "line": 218,
+    "method": "POST",
+    "path": "/api/ops/incidents/:id/steps",
+    "actual": "/api/ops/incidents/synthetic-no-such-object/steps",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Only compliance or an insurer administrator can operate the kill switch."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/insurerIntake.ts",
+    "line": 266,
+    "method": "POST",
+    "path": "/api/intake/profiles",
+    "actual": "/api/intake/profiles",
+    "status": 400,
+    "body": {
+      "error": "Profile must be an object."
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/insurerIntake.ts",
+    "line": 287,
+    "method": "POST",
+    "path": "/api/intake/test-connection",
+    "actual": "/api/intake/test-connection",
+    "status": 200,
+    "body": {
+      "ok": false,
+      "message": "The endpoint is not a valid address."
+    },
+    "classification": "ACCEPTED_REVIEW"
+  },
+  {
+    "file": "server/insurerIntake.ts",
+    "line": 305,
+    "method": "POST",
+    "path": "/api/intake/fetch",
+    "actual": "/api/intake/fetch",
+    "status": 400,
+    "body": {
+      "error": "The endpoint is not a valid address."
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/insurerIntake.ts",
+    "line": 337,
+    "method": "POST",
+    "path": "/api/intake/webhook/:profileId",
+    "actual": "/api/intake/webhook/synthetic-probe",
+    "status": 404,
+    "body": {
+      "error": "Unknown connector profile."
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/insurerIntake.ts",
+    "line": 378,
+    "method": "POST",
+    "path": "/api/intake/file",
+    "actual": "/api/intake/file",
+    "status": 400,
+    "body": {
+      "error": "File content is required"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/lookbackLab.ts",
+    "line": 174,
+    "method": "POST",
+    "path": "/api/lookback/files",
+    "actual": "/api/lookback/files",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot run the six-month check.",
+      "code": "FORBIDDEN"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/lookbackLab.ts",
+    "line": 203,
+    "method": "POST",
+    "path": "/api/lookback/jobs/:id/scan",
+    "actual": "/api/lookback/jobs/synthetic-no-such-object/scan",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot run the six-month check.",
+      "code": "FORBIDDEN"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/lookbackLab.ts",
+    "line": 217,
+    "method": "POST",
+    "path": "/api/lookback/blind",
+    "actual": "/api/lookback/blind",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot run the six-month check.",
+      "code": "FORBIDDEN"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/lookbackLab.ts",
+    "line": 222,
+    "method": "POST",
+    "path": "/api/lookback/plant",
+    "actual": "/api/lookback/plant",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot run the six-month check.",
+      "code": "FORBIDDEN"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/lookbackLab.ts",
+    "line": 229,
+    "method": "POST",
+    "path": "/api/lookback/story",
+    "actual": "/api/lookback/story",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot run the six-month check.",
+      "code": "FORBIDDEN"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/lookbackLab.ts",
+    "line": 263,
+    "method": "PUT",
+    "path": "/api/lookback/mappings/:insurer",
+    "actual": "/api/lookback/mappings/synthetic-probe",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot run the six-month check.",
+      "code": "FORBIDDEN"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 371,
+    "method": "POST",
+    "path": "/api/v1/maps/search",
+    "actual": "/api/v1/maps/search",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot use address verification.",
+        "request_id": "req_6ed642a7-544f-429a-b6e6-04753384bb68"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 382,
+    "method": "POST",
+    "path": "/api/v1/maps/geocode",
+    "actual": "/api/v1/maps/geocode",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot use address verification.",
+        "request_id": "req_fe4ed645-91a8-4d40-aa44-6baf956b940a"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 397,
+    "method": "POST",
+    "path": "/api/v1/maps/static-map",
+    "actual": "/api/v1/maps/static-map",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot use address verification.",
+        "request_id": "req_9efef7bf-05ba-4451-ae89-878cccff550e"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 418,
+    "method": "POST",
+    "path": "/api/v1/maps/street-view",
+    "actual": "/api/v1/maps/street-view",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot use address verification.",
+        "request_id": "req_a7847a8f-9e39-47dc-9542-ae6e311fb2b4"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 466,
+    "method": "POST",
+    "path": "/api/v1/maps/building-footprint",
+    "actual": "/api/v1/maps/building-footprint",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot use address verification.",
+        "request_id": "req_a3883ed9-c326-4896-bbbb-3f8ebf70deab"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 488,
+    "method": "POST",
+    "path": "/api/v1/maps/screenshot",
+    "actual": "/api/v1/maps/screenshot",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot use address verification.",
+        "request_id": "req_585025bc-e6c5-4dd1-b9f8-b66c10da4081"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 502,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/address-verification",
+    "actual": "/api/v1/claims/clm_00000001/address-verification",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot use address verification.",
+        "request_id": "req_ceef9579-2fad-4a7c-b588-dc561f83568e"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 582,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/request-proof-of-residence",
+    "actual": "/api/v1/claims/clm_00000001/request-proof-of-residence",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot use address verification.",
+        "request_id": "req_057bf886-4b4a-4d15-9946-63880e54df94"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/observabilityApi.ts",
+    "line": 140,
+    "method": "POST",
+    "path": "/api/v1/errors",
+    "actual": "/api/v1/errors",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "message is required.",
+        "request_id": "req_1798222571086"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/observabilityApi.ts",
+    "line": 163,
+    "method": "POST",
+    "path": "/api/v1/errors/:errorId/resolution",
+    "actual": "/api/v1/errors/synthetic-probe/resolution",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot use this observability endpoint.",
+        "request_id": "req_1798222571088"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/observabilityApi.ts",
+    "line": 178,
+    "method": "POST",
+    "path": "/api/v1/analytics/events",
+    "actual": "/api/v1/analytics/events",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "event must be one of: screen_view, claim_created, claim_viewed, checks_run, decision_proposed, decision_approved, report_exported, bug_report_opened, login_succeeded, login_failed. Free-form events are rejected to keep analytics PII-free.",
+        "request_id": "req_1798222571090"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/observabilityApi.ts",
+    "line": 217,
+    "method": "POST",
+    "path": "/api/v1/bug-reports",
+    "actual": "/api/v1/bug-reports",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "summary is required.",
+        "request_id": "req_1798222571092"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/observabilityApi.ts",
+    "line": 254,
+    "method": "POST",
+    "path": "/api/v1/bug-reports/:reportId/resolution",
+    "actual": "/api/v1/bug-reports/synthetic-probe/resolution",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot use this observability endpoint.",
+        "request_id": "req_1798222571094"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/partyCards.ts",
+    "line": 232,
+    "method": "POST",
+    "path": "/api/parties/:partyId/checks",
+    "actual": "/api/parties/synthetic-probe/checks",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot do this here.",
+      "code": "FORBIDDEN"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/popiaApi.ts",
+    "line": 155,
+    "method": "POST",
+    "path": "/api/v1/popia/requests",
+    "actual": "/api/v1/popia/requests",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "subject_ref is required (a claim, policy or person reference).",
+        "request_id": "req_1798222571098"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/popiaApi.ts",
+    "line": 179,
+    "method": "POST",
+    "path": "/api/v1/popia/requests/:requestId/resolution",
+    "actual": "/api/v1/popia/requests/synthetic-probe/resolution",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot use the POPIA view.",
+        "request_id": "req_1798222571100"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/popiaApi.ts",
+    "line": 193,
+    "method": "POST",
+    "path": "/api/v1/popia/breach-alerts",
+    "actual": "/api/v1/popia/breach-alerts",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot use the POPIA view.",
+        "request_id": "req_1798222571102"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/providerHub.ts",
+    "line": 296,
+    "method": "POST",
+    "path": "/api/providers/:kind/check",
+    "actual": "/api/providers/synthetic-probe/check",
+    "status": 404,
+    "body": {
+      "error": "No such data source.",
+      "code": "UNKNOWN_PROVIDER"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/providerHub.ts",
+    "line": 301,
+    "method": "POST",
+    "path": "/api/providers/:kind/propose",
+    "actual": "/api/providers/synthetic-probe/propose",
+    "status": 404,
+    "body": {
+      "error": "No such data source.",
+      "code": "UNKNOWN_PROVIDER"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/providerHub.ts",
+    "line": 306,
+    "method": "POST",
+    "path": "/api/providers/:kind/mode",
+    "actual": "/api/providers/synthetic-probe/mode",
+    "status": 403,
+    "body": {
+      "error": "Connection settings are managed by your administrator on the server.",
+      "code": "MODE_NOT_ALLOWED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/reconciliation.ts",
+    "line": 450,
+    "method": "POST",
+    "path": "/api/reconciliation/lodge",
+    "actual": "/api/reconciliation/lodge",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot do this here.",
+      "code": "FORBIDDEN"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/reconciliation.ts",
+    "line": 465,
+    "method": "POST",
+    "path": "/api/reconciliation/claims/:ref/review",
+    "actual": "/api/reconciliation/claims/CLM-A001-SYN/review",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot do this here.",
+      "code": "FORBIDDEN"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/reconciliation.ts",
+    "line": 478,
+    "method": "POST",
+    "path": "/api/reconciliation/claims/:ref/assessment",
+    "actual": "/api/reconciliation/claims/CLM-A001-SYN/assessment",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot do this here.",
+      "code": "FORBIDDEN"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/reconciliation.ts",
+    "line": 490,
+    "method": "POST",
+    "path": "/api/reconciliation/claims/:ref/outcome",
+    "actual": "/api/reconciliation/claims/CLM-A001-SYN/outcome",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot do this here.",
+      "code": "FORBIDDEN"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 164,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/",
+    "actual": "/api/v1/recovery-cases/",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action. Ask your administrator if you believe this is wrong."
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 248,
+    "method": "PATCH",
+    "path": "/api/v1/recovery-cases/:id",
+    "actual": "/api/v1/recovery-cases/synthetic-no-such-object",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Recovery case not found."
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 259,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/evidence",
+    "actual": "/api/v1/recovery-cases/synthetic-no-such-object/evidence",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Recovery case not found."
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 295,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/valuation",
+    "actual": "/api/v1/recovery-cases/synthetic-no-such-object/valuation",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Recovery case not found."
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 305,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/route-recommendation",
+    "actual": "/api/v1/recovery-cases/synthetic-no-such-object/route-recommendation",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Recovery case not found."
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 327,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/route-approval",
+    "actual": "/api/v1/recovery-cases/synthetic-no-such-object/route-approval",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Recovery case not found."
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 346,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/actions",
+    "actual": "/api/v1/recovery-cases/synthetic-no-such-object/actions",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Recovery case not found."
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 360,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/actions/:actionId/approval",
+    "actual": "/api/v1/recovery-cases/synthetic-no-such-object/actions/synthetic-probe/approval",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Recovery case not found."
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 375,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/payments",
+    "actual": "/api/v1/recovery-cases/synthetic-no-such-object/payments",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Recovery case not found."
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 409,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/payments/:paymentId/reconcile",
+    "actual": "/api/v1/recovery-cases/synthetic-no-such-object/payments/synthetic-probe/reconcile",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Recovery case not found."
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 449,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/write-off",
+    "actual": "/api/v1/recovery-cases/synthetic-no-such-object/write-off",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Recovery case not found."
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 463,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/close",
+    "actual": "/api/v1/recovery-cases/synthetic-no-such-object/close",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Recovery case not found."
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/scheduler.ts",
+    "line": 170,
+    "method": "POST",
+    "path": "/api/v1/ops/scheduler/:jobId/run",
+    "actual": "/api/v1/ops/scheduler/synthetic-probe/run",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role cannot run jobs.",
+        "request_id": "req_1798222571139"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/synthChat.ts",
+    "line": 210,
+    "method": "POST",
+    "path": "/api/workforce/chat/threads",
+    "actual": "/api/workforce/chat/threads",
+    "status": 401,
+    "body": {
+      "error": "Sign in as the named reviewer for private tools. Visitor workspaces cannot access private jobs, skills or messages."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/synthChat.ts",
+    "line": 211,
+    "method": "POST",
+    "path": "/api/workforce/chat/threads/:id/join",
+    "actual": "/api/workforce/chat/threads/synthetic-no-such-object/join",
+    "status": 401,
+    "body": {
+      "error": "Sign in as the named reviewer for private tools. Visitor workspaces cannot access private jobs, skills or messages."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/synthChat.ts",
+    "line": 212,
+    "method": "POST",
+    "path": "/api/workforce/chat/threads/:id/inbound",
+    "actual": "/api/workforce/chat/threads/synthetic-no-such-object/inbound",
+    "status": 401,
+    "body": {
+      "error": "Sign in as the named reviewer for private tools. Visitor workspaces cannot access private jobs, skills or messages."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/synthChat.ts",
+    "line": 213,
+    "method": "POST",
+    "path": "/api/workforce/chat/threads/:id/human",
+    "actual": "/api/workforce/chat/threads/synthetic-no-such-object/human",
+    "status": 401,
+    "body": {
+      "error": "Sign in as the named reviewer for private tools. Visitor workspaces cannot access private jobs, skills or messages."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/synthChat.ts",
+    "line": 214,
+    "method": "POST",
+    "path": "/api/workforce/chat/threads/:id/priority",
+    "actual": "/api/workforce/chat/threads/synthetic-no-such-object/priority",
+    "status": 401,
+    "body": {
+      "error": "Sign in as the named reviewer for private tools. Visitor workspaces cannot access private jobs, skills or messages."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/synthChat.ts",
+    "line": 216,
+    "method": "POST",
+    "path": "/api/workforce/chat/messages/:id/decision",
+    "actual": "/api/workforce/chat/messages/synthetic-no-such-object/decision",
+    "status": 401,
+    "body": {
+      "error": "Sign in as the named reviewer for private tools. Visitor workspaces cannot access private jobs, skills or messages."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/teamRooms.ts",
+    "line": 235,
+    "method": "POST",
+    "path": "/api/rooms/:id/messages",
+    "actual": "/api/rooms/synthetic-no-such-object/messages",
+    "status": 404,
+    "body": {
+      "error": "That room does not exist."
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/telcoApi.ts",
+    "line": 133,
+    "method": "POST",
+    "path": "/api/v1/telco/sim-swap-check",
+    "actual": "/api/v1/telco/sim-swap-check",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "claim_id is required.",
+        "request_id": "req_a29e98ac-18e5-41d6-98dd-3503b9018426"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/telcoApi.ts",
+    "line": 165,
+    "method": "POST",
+    "path": "/api/v1/telco/rica-check",
+    "actual": "/api/v1/telco/rica-check",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "claim_id is required.",
+        "request_id": "req_717ea778-e3ea-4f9c-96c1-86cf1ab16578"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/telcoApi.ts",
+    "line": 180,
+    "method": "POST",
+    "path": "/api/v1/telco/number-history",
+    "actual": "/api/v1/telco/number-history",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "claim_id is required.",
+        "request_id": "req_7fc8a1c3-af43-4389-943f-b1566da3195b"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/telcoApi.ts",
+    "line": 197,
+    "method": "POST",
+    "path": "/api/v1/telco/otp-hijack-check",
+    "actual": "/api/v1/telco/otp-hijack-check",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "claim_id is required.",
+        "request_id": "req_2665906d-3bd3-496f-b42f-a92735de4a25"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/telcoApi.ts",
+    "line": 209,
+    "method": "POST",
+    "path": "/api/v1/telco/callback-safety",
+    "actual": "/api/v1/telco/callback-safety",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "claim_id and callback_number are required.",
+        "request_id": "req_75b1388d-8ca6-41a3-af02-987580765b8f"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 391,
+    "method": "POST",
+    "path": "/api/verification-costs/rate-card",
+    "actual": "/api/verification-costs/rate-card",
+    "status": 400,
+    "body": {
+      "error": "Pick a provider.",
+      "code": "UNKNOWN_PROVIDER"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 407,
+    "method": "POST",
+    "path": "/api/verification-costs/route-preview",
+    "actual": "/api/verification-costs/route-preview",
+    "status": 400,
+    "body": {
+      "error": "Pick a workflow.",
+      "code": "UNKNOWN_WORKFLOW"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 412,
+    "method": "POST",
+    "path": "/api/verification-costs/lookups",
+    "actual": "/api/verification-costs/lookups",
+    "status": 403,
+    "body": {
+      "error": "Running a lookup needs head of forensics or legal recoveries.",
+      "code": "ROLE_DENIED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 419,
+    "method": "POST",
+    "path": "/api/verification-costs/lookups/:key/status-check",
+    "actual": "/api/verification-costs/lookups/synthetic-probe/status-check",
+    "status": 403,
+    "body": {
+      "error": "A status check needs head of forensics or legal recoveries.",
+      "code": "ROLE_DENIED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 420,
+    "method": "POST",
+    "path": "/api/verification-costs/lookups/:key/retry",
+    "actual": "/api/verification-costs/lookups/synthetic-probe/retry",
+    "status": 403,
+    "body": {
+      "error": "A retry needs head of forensics or legal recoveries.",
+      "code": "ROLE_DENIED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 421,
+    "method": "POST",
+    "path": "/api/verification-costs/sweeps",
+    "actual": "/api/verification-costs/sweeps",
+    "status": 403,
+    "body": {
+      "error": "Running a book sweep needs head of forensics or legal recoveries.",
+      "code": "ROLE_DENIED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 428,
+    "method": "POST",
+    "path": "/api/verification-costs/queue/:id/decision",
+    "actual": "/api/verification-costs/queue/synthetic-no-such-object/decision",
+    "status": 403,
+    "body": {
+      "error": "Confirming a death lead needs head of forensics.",
+      "code": "ROLE_DENIED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 431,
+    "method": "POST",
+    "path": "/api/verification-costs/invoices",
+    "actual": "/api/verification-costs/invoices",
+    "status": 400,
+    "body": {
+      "error": "The file is empty.",
+      "code": "INVOICE_INVALID"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 437,
+    "method": "POST",
+    "path": "/api/verification-costs/settings",
+    "actual": "/api/verification-costs/settings",
+    "status": 200,
+    "body": {
+      "settings": {
+        "pilot_mode": "active",
+        "result_reuse": null,
+        "dedupe_window_hours": 24,
+        "retention_days": 90,
+        "fees": {
+          "gain_share_pct": 20,
+          "min_platform_fee_cents": 500000,
+          "monthly_operating_cents": 150000
+        }
+      }
+    },
+    "classification": "ACCEPTED_REVIEW"
+  },
+  {
+    "file": "server/videoSummary.ts",
+    "line": 189,
+    "method": "POST",
+    "path": "/api/claims/:claimId/video-summary",
+    "actual": "/api/claims/clm_00000001/video-summary",
+    "status": 403,
+    "body": {
+      "error": "Video summary needs an authorized evidence-review role."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workedExample.ts",
+    "line": 124,
+    "method": "POST",
+    "path": "/api/v1/seed",
+    "actual": "/api/v1/seed",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "There is no such API address."
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/workforce.ts",
+    "line": 16,
+    "method": "POST",
+    "path": "/api/workforce/login",
+    "actual": "/api/workforce/login",
+    "status": 502,
+    "body": {
+      "error": "Private queue unavailable; no sign-in claimed."
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/workforce.ts",
+    "line": 19,
+    "method": "POST",
+    "path": "/api/workforce/register",
+    "actual": "/api/workforce/register",
+    "status": 400,
+    "body": {
+      "error": "1to5000sample rows required"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/workforce.ts",
+    "line": 20,
+    "method": "POST",
+    "path": "/api/workforce/communications",
+    "actual": "/api/workforce/communications",
+    "status": 400,
+    "body": {
+      "error": "Labelled sample pages and messages required"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/workforce.ts",
+    "line": 22,
+    "method": "POST",
+    "path": "/api/workforce/jobs",
+    "actual": "/api/workforce/jobs",
+    "status": 401,
+    "body": {
+      "error": "Sign in as the named reviewer for private tools. Visitor workspaces cannot access private jobs, skills or messages."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workforce.ts",
+    "line": 24,
+    "method": "POST",
+    "path": "/api/workforce/record/:id",
+    "actual": "/api/workforce/record/synthetic-no-such-object",
+    "status": 401,
+    "body": {
+      "error": "Sign in as the named reviewer for private tools. Visitor workspaces cannot access private jobs, skills or messages."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 366,
+    "method": "POST",
+    "path": "/api/v1/claims",
+    "actual": "/api/v1/claims",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_1c473985-1c4f-4508-8c6b-4e59ac775f39"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 456,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/death-corroboration",
+    "actual": "/api/v1/claims/clm_00000001/death-corroboration",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Not found.",
+        "request_id": "req_2d7fb015-49d1-40fd-84b7-52f11caffbc0"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 498,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/policy-risk-indicators",
+    "actual": "/api/v1/claims/clm_00000001/policy-risk-indicators",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Not found.",
+        "request_id": "req_a27fa271-241f-4df2-9e12-13ee6ecb66a7"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 522,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/document-findings",
+    "actual": "/api/v1/claims/clm_00000001/document-findings",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_f49cbd49-c1f0-4333-a83e-0e12c06b9691"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 630,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/document-findings/:findingId/review",
+    "actual": "/api/v1/claims/clm_00000001/document-findings/synthetic-probe/review",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_fc44a1ac-9041-4806-ba3c-b0dd565910e3"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 663,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/document-findings/:findingId/second-review",
+    "actual": "/api/v1/claims/clm_00000001/document-findings/synthetic-probe/second-review",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_c67c8cb7-1a10-4964-8881-8c9b43198ddf"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 692,
+    "method": "POST",
+    "path": "/api/v1/agent-risk/score",
+    "actual": "/api/v1/agent-risk/score",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_2ffb5956-01d1-4bd1-8e78-f1626d1e2f8d"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 701,
+    "method": "POST",
+    "path": "/api/v1/provider-risk/score",
+    "actual": "/api/v1/provider-risk/score",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_f3f064f7-6e37-4800-a474-64fb8b1a55af"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 722,
+    "method": "POST",
+    "path": "/api/v1/savings-ledger",
+    "actual": "/api/v1/savings-ledger",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_c079df91-cfa1-4209-b41c-c5db2130ca46"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 738,
+    "method": "POST",
+    "path": "/api/v1/savings-ledger/:entryId/confirm",
+    "actual": "/api/v1/savings-ledger/synthetic-probe/confirm",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_aba56435-457f-4a2e-89cf-6a4d74fa0fe6"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 746,
+    "method": "POST",
+    "path": "/api/v1/savings-ledger/:entryId/reverse",
+    "actual": "/api/v1/savings-ledger/synthetic-probe/reverse",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_580c5b42-856b-43d2-b8ec-ea07be2fd38c"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 758,
+    "method": "POST",
+    "path": "/api/v1/savings-ledger/statements/build",
+    "actual": "/api/v1/savings-ledger/statements/build",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "month must be YYYY-MM.",
+        "request_id": "req_f931cf72-e669-48f9-85ab-71f1bdaf7804"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 766,
+    "method": "POST",
+    "path": "/api/v1/savings-ledger/statements/:statementId/freeze",
+    "actual": "/api/v1/savings-ledger/statements/synthetic-probe/freeze",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_701bcd12-b71d-4515-92cb-be5e89dd9ad0"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 778,
+    "method": "POST",
+    "path": "/api/v1/voice/transcribe",
+    "actual": "/api/v1/voice/transcribe",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "transcript_text is required. Audio never belongs in this call: transcription happens on the device.",
+        "details": [
+          {
+            "field": "transcript_text",
+            "issue": "required"
+          }
+        ],
+        "request_id": "req_37072925-bca0-4628-a582-d327022b5068"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 786,
+    "method": "POST",
+    "path": "/api/v1/voice/command",
+    "actual": "/api/v1/voice/command",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "command_text is required.",
+        "details": [
+          {
+            "field": "command_text",
+            "issue": "required"
+          }
+        ],
+        "request_id": "req_8d822a64-157f-499f-b021-840a1dba6811"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 800,
+    "method": "POST",
+    "path": "/api/v1/voice/reply",
+    "actual": "/api/v1/voice/reply",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_35da327e-d7a2-42cc-aaf6-77a2493a4696"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 825,
+    "method": "PATCH",
+    "path": "/api/v1/claims/:claimId",
+    "actual": "/api/v1/claims/clm_00000001",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_0a6fd90b-fb4b-47ae-9146-69f80f37fde0"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 864,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/assignment",
+    "actual": "/api/v1/claims/clm_00000001/assignment",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_037e87eb-ca90-4f51-9c18-3ab885d3ef53"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 875,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/notes",
+    "actual": "/api/v1/claims/clm_00000001/notes",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Not found.",
+        "request_id": "req_741959e2-86db-4946-aed0-de8545ff164a"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 890,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/documents",
+    "actual": "/api/v1/claims/clm_00000001/documents",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_40f7cd84-2d15-4651-9836-71c8e52ca34f"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 918,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/clock/pause",
+    "actual": "/api/v1/claims/clm_00000001/clock/pause",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_0c2347f3-e810-4ea3-9c8f-7aa699ffda7c"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 937,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/clock/resume",
+    "actual": "/api/v1/claims/clm_00000001/clock/resume",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_bea3073c-20b2-47a3-8442-8bff170c4b33"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 968,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/checks",
+    "actual": "/api/v1/claims/clm_00000001/checks",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_023bb011-1da0-45a8-9bb5-714420370d83"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1045,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/decision",
+    "actual": "/api/v1/claims/clm_00000001/decision",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_420b23d4-574c-49bc-8b52-7d80b719c0a9"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1084,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/payment-instruction",
+    "actual": "/api/v1/claims/clm_00000001/payment-instruction",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_f3fcf993-e5f1-46e4-be0b-3913e8fc277c"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1124,
+    "method": "POST",
+    "path": "/api/v1/duplicate-checks",
+    "actual": "/api/v1/duplicate-checks",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "claim_id is required.",
+        "request_id": "req_0766ced9-d897-44fd-86b5-94d184dc3aaf"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1195,
+    "method": "POST",
+    "path": "/api/v1/duplicate-signals/:id/resolution",
+    "actual": "/api/v1/duplicate-signals/synthetic-no-such-object/resolution",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Duplicate signal not found.",
+        "request_id": "req_33f1ece3-585f-4bdd-b702-cf9058b64706"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1212,
+    "method": "POST",
+    "path": "/api/v1/evidence",
+    "actual": "/api/v1/evidence",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_2cb6ecac-ad41-4111-becb-cb7db055700e"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1243,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/evidence-links",
+    "actual": "/api/v1/claims/clm_00000001/evidence-links",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_57e5f12b-689c-4987-9123-7c09fc8ac678"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1262,
+    "method": "POST",
+    "path": "/api/v1/evidence/:id/strength",
+    "actual": "/api/v1/evidence/synthetic-no-such-object/strength",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Full evidence access is required to record an assessment.",
+        "request_id": "req_55a94a85-8163-4093-8ad5-c9e6dbe6efb2"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1296,
+    "method": "POST",
+    "path": "/api/v1/adverse-actions",
+    "actual": "/api/v1/adverse-actions",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_0b6922dc-93c5-4a39-a072-397a91d285dd"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1311,
+    "method": "POST",
+    "path": "/api/v1/adverse-actions/:id/approval",
+    "actual": "/api/v1/adverse-actions/synthetic-no-such-object/approval",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_afd44831-53a1-47af-9893-dabc9de6c6e0"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1361,
+    "method": "POST",
+    "path": "/api/v1/appeals",
+    "actual": "/api/v1/appeals",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "claim_id, adverse_action_id, claimant_id and appeal_reason are required.",
+        "request_id": "req_62611ce0-2f32-458c-9ad2-8c5c4e72d54a"
+      }
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1378,
+    "method": "POST",
+    "path": "/api/v1/appeals/:id/decision",
+    "actual": "/api/v1/appeals/synthetic-no-such-object/decision",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_28117d21-7004-4bd1-9f78-751014435783"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1439,
+    "method": "POST",
+    "path": "/api/v1/notifications",
+    "actual": "/api/v1/notifications",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_2c08b0d6-d7f6-4102-ada7-93ad31ea1744"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1466,
+    "method": "POST",
+    "path": "/api/v1/notifications/:id/approval",
+    "actual": "/api/v1/notifications/synthetic-no-such-object/approval",
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN",
+        "message": "Your role does not have permission for this action.",
+        "request_id": "req_ff781820-4f38-41d1-8870-50cdf107315b"
+      }
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 251,
+    "method": "POST",
+    "path": "/api/assistant/bots/action",
+    "actual": "/api/assistant/bots/action",
+    "status": 503,
+    "body": {
+      "error": "The Assistant is not set up for your organisation yet.",
+      "code": "NOT_SET_UP"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 275,
+    "method": "POST",
+    "path": "/api/assistant/ask",
+    "actual": "/api/assistant/ask",
+    "status": 503,
+    "body": {
+      "error": "The Assistant is not set up for your organisation yet. An administrator sets up the AI connection in Admin, AI connection.",
+      "code": "NOT_SET_UP"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 400,
+    "method": "POST",
+    "path": "/api/assistant/proposals/:id/decision",
+    "actual": "/api/assistant/proposals/synthetic-no-such-object/decision",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot approve Assistant proposals.",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 467,
+    "method": "POST",
+    "path": "/api/assistant/proposals/:id/opened",
+    "actual": "/api/assistant/proposals/synthetic-no-such-object/opened",
+    "status": 404,
+    "body": {
+      "error": "No such check in your organisation."
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 512,
+    "method": "POST",
+    "path": "/api/assistant/register-checks/pauses/:register/resume",
+    "actual": "/api/assistant/register-checks/pauses/synthetic-probe/resume",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot see register checks.",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 615,
+    "method": "POST",
+    "path": "/api/assistant/schedules",
+    "actual": "/api/assistant/schedules",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot manage scheduled tasks.",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 632,
+    "method": "POST",
+    "path": "/api/assistant/schedules/:id/:action",
+    "actual": "/api/assistant/schedules/synthetic-no-such-object/synthetic-probe",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot manage scheduled tasks.",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/uploadStore.ts",
+    "line": 174,
+    "method": "POST",
+    "path": "/api/intake/store-file",
+    "actual": "/api/intake/store-file",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot add claims. Ask your administrator or a claims manager.",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/uploadStore.ts",
+    "line": 250,
+    "method": "POST",
+    "path": "/api/intake/store-pull",
+    "actual": "/api/intake/store-pull",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot add claims. Ask your administrator or a claims manager.",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/uploadStore.ts",
+    "line": 277,
+    "method": "POST",
+    "path": "/api/intake/add-claim",
+    "actual": "/api/intake/add-claim",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot add claims. Ask your administrator or a claims manager.",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/uploadStore.ts",
+    "line": 305,
+    "method": "DELETE",
+    "path": "/api/intake/claims/:ref",
+    "actual": "/api/intake/claims/CLM-A001-SYN",
+    "status": 403,
+    "body": {
+      "error": "Your role cannot add claims. Ask your administrator or a claims manager.",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 407,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/basis",
+    "actual": "/api/claim-intelligence/cases/synthetic-probe/basis",
+    "status": 403,
+    "body": {
+      "error": "Investigation role required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 424,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/claimant-scope",
+    "actual": "/api/claim-intelligence/cases/synthetic-probe/claimant-scope",
+    "status": 403,
+    "body": {
+      "error": "Investigation role required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 439,
+    "method": "PUT",
+    "path": "/api/claim-intelligence/cases/:claim/facts",
+    "actual": "/api/claim-intelligence/cases/synthetic-probe/facts",
+    "status": 403,
+    "body": {
+      "error": "Investigation role required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 459,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/identifiers",
+    "actual": "/api/claim-intelligence/cases/synthetic-probe/identifiers",
+    "status": 403,
+    "body": {
+      "error": "Investigation role required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 491,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/identifiers/:id/approve",
+    "actual": "/api/claim-intelligence/cases/synthetic-probe/identifiers/synthetic-no-such-object/approve",
+    "status": 403,
+    "body": {
+      "error": "Investigation role required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 555,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/searches/:id/retry",
+    "actual": "/api/claim-intelligence/cases/synthetic-probe/searches/synthetic-no-such-object/retry",
+    "status": 403,
+    "body": {
+      "error": "Investigation role required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 585,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/searches/:id/refresh",
+    "actual": "/api/claim-intelligence/cases/synthetic-probe/searches/synthetic-no-such-object/refresh",
+    "status": 403,
+    "body": {
+      "error": "Investigation role required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 677,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/death-notices",
+    "actual": "/api/claim-intelligence/cases/synthetic-probe/death-notices",
+    "status": 403,
+    "body": {
+      "error": "Investigation role required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 731,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/items/:id/review",
+    "actual": "/api/claim-intelligence/cases/synthetic-probe/items/synthetic-no-such-object/review",
+    "status": 403,
+    "body": {
+      "error": "Investigation role required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 753,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/checklist/:id",
+    "actual": "/api/claim-intelligence/cases/synthetic-probe/checklist/synthetic-no-such-object",
+    "status": 403,
+    "body": {
+      "error": "Investigation role required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 770,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/notes",
+    "actual": "/api/claim-intelligence/cases/synthetic-probe/notes",
+    "status": 403,
+    "body": {
+      "error": "Investigation role required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 850,
+    "method": "DELETE",
+    "path": "/api/claim-intelligence/cases/:claim",
+    "actual": "/api/claim-intelligence/cases/synthetic-probe",
+    "status": 403,
+    "body": {
+      "error": "Investigation role required."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server/insuranceTeam.ts",
+    "line": 47,
+    "method": "POST",
+    "path": "/api/insurance-team/chat",
+    "actual": "/api/insurance-team/chat",
+    "status": 400,
+    "body": {
+      "error": "Choose an agent, confirm fictional data only, and enter up to 2,000 characters."
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/insuranceTeam.ts",
+    "line": 51,
+    "method": "POST",
+    "path": "/api/insurance-team/chat/stream",
+    "actual": "/api/insurance-team/chat/stream",
+    "status": 400,
+    "body": {
+      "error": "Choose an agent, confirm fictional data only, and enter up to 2,000 characters."
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/slackRelay.ts",
+    "line": 27,
+    "method": "POST",
+    "path": "/api/slack-relay/",
+    "actual": "/api/slack-relay/",
+    "status": 400,
+    "body": {
+      "error": "That is not a Slack incoming-webhook address. It looks like https://hooks.slack.com/services/T.../B.../..."
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/toolsConnect.ts",
+    "line": 129,
+    "method": "POST",
+    "path": "/api/tools/search",
+    "actual": "/api/tools/search",
+    "status": 400,
+    "body": {
+      "error": "COMPOSIO_NOT_CONFIGURED"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/toolsConnect.ts",
+    "line": 160,
+    "method": "POST",
+    "path": "/api/tools/connect",
+    "actual": "/api/tools/connect",
+    "status": 400,
+    "body": {
+      "error": "UNKNOWN_TOOLKIT"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/toolsConnect.ts",
+    "line": 181,
+    "method": "POST",
+    "path": "/api/tools/disconnect",
+    "actual": "/api/tools/disconnect",
+    "status": 400,
+    "body": {
+      "error": "UNKNOWN_TOOLKIT"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/retrospectiveLeakage.ts",
+    "line": 88,
+    "method": "POST",
+    "path": "/api/leakage/screen",
+    "actual": "/api/leakage/screen",
+    "status": 400,
+    "body": {
+      "error": "Choose a claims file, or load the sample."
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/retrospectiveLeakage.ts",
+    "line": 116,
+    "method": "POST",
+    "path": "/api/leakage/analyse",
+    "actual": "/api/leakage/analyse",
+    "status": 400,
+    "body": {
+      "error": "CSV text is required"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/retrospectiveLeakage.ts",
+    "line": 128,
+    "method": "POST",
+    "path": "/api/leakage/analyse-file",
+    "actual": "/api/leakage/analyse-file",
+    "status": 400,
+    "body": {
+      "error": "File content is required"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/retrospectiveLeakage.ts",
+    "line": 148,
+    "method": "POST",
+    "path": "/api/leakage/upload",
+    "actual": "/api/leakage/upload",
+    "status": 400,
+    "body": {
+      "error": "File content is required",
+      "code": "EMPTY_FILE"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server/claimsAgentsBridge.ts",
+    "line": 148,
+    "method": "POST",
+    "path": "/api/claims-agents-bridge/answer",
+    "actual": "/api/claims-agents-bridge/answer",
+    "status": 503,
+    "body": {
+      "error": "The bridge has no signing key set (CLAIMTRACE_CLAIMS_AGENTS_KEY), so it answers nothing.",
+      "code": "BRIDGE_KEY_NOT_SET"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server.ts",
+    "line": 529,
+    "method": "POST",
+    "path": "/api/demo-view-audit",
+    "actual": "/api/demo-view-audit",
+    "status": 400,
+    "body": {
+      "error": "Unknown sample view"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server.ts",
+    "line": 644,
+    "method": "POST",
+    "path": "/api/audit/view",
+    "actual": "/api/audit/view",
+    "status": 200,
+    "body": {
+      "ok": true,
+      "audit": {
+        "audit_id": "AUD-1798222571357-05XN",
+        "org_id": "ws_511ce09980995eae8995c13da552b2b0",
+        "actor_role": "executive",
+        "actor_id": "usr_0000000p",
+        "action": "VIEW_SENSITIVE_WORKSPACE",
+        "object_type": "console_view",
+        "object_id": "overview",
+        "details": {
+          "desk": "finance_cfo"
+        },
+        "created_at": "2026-12-25T18:16:11.357Z"
+      }
+    },
+    "classification": "ACCEPTED_REVIEW"
+  },
+  {
+    "file": "server.ts",
+    "line": 658,
+    "method": "POST",
+    "path": "/api/audit/export-pdf",
+    "actual": "/api/audit/export-pdf",
+    "status": 200,
+    "body": {
+      "ok": true,
+      "report_id": "RPT-20261225-K43CUQ",
+      "generated_at": "2026-12-25T18:16:11.372Z",
+      "org_name": "Ubuntu Mutual Assurance (SYNTHETIC)",
+      "actor_display_name": "read_only.alpha@phase2-audit.test",
+      "actor_role": "finance_cfo"
+    },
+    "classification": "ACCEPTED_REVIEW"
+  },
+  {
+    "file": "server.ts",
+    "line": 697,
+    "method": "POST",
+    "path": "/api/kpi/notes",
+    "actual": "/api/kpi/notes",
+    "status": 400,
+    "body": {
+      "error": "Audit note cannot be empty."
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server.ts",
+    "line": 719,
+    "method": "PATCH",
+    "path": "/api/kpi/notes/:noteId",
+    "actual": "/api/kpi/notes/synthetic-probe",
+    "status": 404,
+    "body": {
+      "error": "KPI audit note synthetic-probe not found"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server.ts",
+    "line": 737,
+    "method": "DELETE",
+    "path": "/api/kpi/notes/:noteId",
+    "actual": "/api/kpi/notes/synthetic-probe",
+    "status": 404,
+    "body": {
+      "error": "KPI audit note synthetic-probe not found"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server.ts",
+    "line": 755,
+    "method": "POST",
+    "path": "/api/anomaly/threshold",
+    "actual": "/api/anomaly/threshold",
+    "status": 400,
+    "body": {
+      "error": "Anomaly alert threshold must be between 5% and 100%."
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server.ts",
+    "line": 775,
+    "method": "POST",
+    "path": "/api/anomaly/alerts/:alertId/acknowledge",
+    "actual": "/api/anomaly/alerts/synthetic-probe/acknowledge",
+    "status": 404,
+    "body": {
+      "error": "Anomaly alert synthetic-probe not found"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server.ts",
+    "line": 797,
+    "method": "POST",
+    "path": "/api/ledger/:entryId/signoff",
+    "actual": "/api/ledger/synthetic-probe/signoff",
+    "status": 400,
+    "body": {
+      "error": "Invalid signoff_type"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server.ts",
+    "line": 856,
+    "method": "POST",
+    "path": "/api/ledger/:entryId/approve-signature",
+    "actual": "/api/ledger/synthetic-probe/approve-signature",
+    "status": 400,
+    "body": {
+      "error": "target_role must be either \"head_of_forensics\" or \"finance_cfo\"."
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server.ts",
+    "line": 990,
+    "method": "POST",
+    "path": "/api/recovery/cases",
+    "actual": "/api/recovery/cases",
+    "status": 403,
+    "body": {
+      "error": "RBAC Denied: Only Head of Forensics or Legal / Recoveries may add loss-register cases."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server.ts",
+    "line": 1033,
+    "method": "POST",
+    "path": "/api/decisions",
+    "actual": "/api/decisions",
+    "status": 403,
+    "body": {
+      "error": "Your role can look at this claim but cannot record a decision. A claims manager, investigator or legal reviewer decides."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server.ts",
+    "line": 1117,
+    "method": "POST",
+    "path": "/api/vault/evidence",
+    "actual": "/api/vault/evidence",
+    "status": 403,
+    "body": {
+      "error": "Your role can view evidence but not add it. An assessor, claims manager or investigator can add it.",
+      "code": "FORBIDDEN"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server.ts",
+    "line": 1151,
+    "method": "POST",
+    "path": "/api/vault/ingest",
+    "actual": "/api/vault/ingest",
+    "status": 403,
+    "body": {
+      "error": "Your role can view evidence but not add it. An assessor, claims manager or investigator can add it.",
+      "code": "FORBIDDEN"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server.ts",
+    "line": 1280,
+    "method": "POST",
+    "path": "/api/vault/verify",
+    "actual": "/api/vault/verify",
+    "status": 200,
+    "body": {
+      "ok": true,
+      "verification": {
+        "merkle_root": "9943a2fa882adb82ca9c121fa643d7899c6a31e2a520f1f6a86e7d16be7356e4",
+        "valid": true,
+        "checked_count": 40,
+        "failed_index": null,
+        "failed_evidence_id": null,
+        "reason": null
+      }
+    },
+    "classification": "ACCEPTED_REVIEW"
+  },
+  {
+    "file": "server.ts",
+    "line": 1297,
+    "method": "POST",
+    "path": "/api/vault/simulate-tamper",
+    "actual": "/api/vault/simulate-tamper",
+    "status": 200,
+    "body": {
+      "ok": true,
+      "verification": {
+        "merkle_root": "9943a2fa882adb82ca9c121fa643d7899c6a31e2a520f1f6a86e7d16be7356e4",
+        "valid": false,
+        "checked_count": 2,
+        "failed_index": 1,
+        "failed_evidence_id": "EVD-0002",
+        "reason": "Content hash mismatch on EVD-0002 (payload modified after sealing)"
+      }
+    },
+    "classification": "ACCEPTED_REVIEW"
+  },
+  {
+    "file": "server.ts",
+    "line": 1312,
+    "method": "POST",
+    "path": "/api/vault/restore",
+    "actual": "/api/vault/restore",
+    "status": 200,
+    "body": {
+      "ok": true,
+      "verification": {
+        "merkle_root": "9943a2fa882adb82ca9c121fa643d7899c6a31e2a520f1f6a86e7d16be7356e4",
+        "valid": true,
+        "checked_count": 40,
+        "failed_index": null,
+        "failed_evidence_id": null,
+        "reason": null
+      }
+    },
+    "classification": "ACCEPTED_REVIEW"
+  },
+  {
+    "file": "server.ts",
+    "line": 1319,
+    "method": "POST",
+    "path": "/api/consent/simulate",
+    "actual": "/api/consent/simulate",
+    "status": 400,
+    "body": {
+      "error": "Policy  not found"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server.ts",
+    "line": 1353,
+    "method": "POST",
+    "path": "/api/claims/:claimId/deferment-notice",
+    "actual": "/api/claims/clm_00000001/deferment-notice",
+    "status": 400,
+    "body": {
+      "error": "Notice reason text is required"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server.ts",
+    "line": 1409,
+    "method": "POST",
+    "path": "/api/claims/:claimId/investigation-surface",
+    "actual": "/api/claims/clm_00000001/investigation-surface",
+    "status": 403,
+    "body": {
+      "error": "The sources were not loaded: this view is for investigators, claims managers, recoveries, legal, compliance and administrators, and your account role is executive."
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server.ts",
+    "line": 1412,
+    "method": "POST",
+    "path": "/api/claims/:claimId/agent-analyze",
+    "actual": "/api/claims/clm_00000001/agent-analyze",
+    "status": 403,
+    "body": {
+      "error": "Executive works from summaries. Claims and investigation roles run claim analysis.",
+      "code": "ROLE_NOT_ALLOWED"
+    },
+    "classification": "DENIED"
+  },
+  {
+    "file": "server.ts",
+    "line": 1429,
+    "method": "POST",
+    "path": "/api/claims/:claimId/agent-proposals/:proposalId/review",
+    "actual": "/api/claims/clm_00000001/agent-proposals/synthetic-probe/review",
+    "status": 400,
+    "body": {
+      "error": "Choose an explicit review action."
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server.ts",
+    "line": 1480,
+    "method": "POST",
+    "path": "/api/compliance/agent-analytics-export",
+    "actual": "/api/compliance/agent-analytics-export",
+    "status": 201,
+    "body": {
+      "ok": true,
+      "filename": "nahashield-agent-analytics.csv"
+    },
+    "classification": "ACCEPTED_REVIEW"
+  },
+  {
+    "file": "server.ts",
+    "line": 1574,
+    "method": "POST",
+    "path": "/api/ai/regulatory-search",
+    "actual": "/api/ai/regulatory-search",
+    "status": 400,
+    "body": {
+      "error": "Regulatory query is required"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  },
+  {
+    "file": "server.ts",
+    "line": 1614,
+    "method": "POST",
+    "path": "/api/ai/forensic-brief",
+    "actual": "/api/ai/forensic-brief",
+    "status": 404,
+    "body": {
+      "error": "Case  not found"
+    },
+    "classification": "INDETERMINATE_VALIDATION_OR_ABSENT_OBJECT"
+  }
+]

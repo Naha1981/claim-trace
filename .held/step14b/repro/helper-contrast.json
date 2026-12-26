@@ -1,0 +1,44 @@
+{
+  "color": "rgb(202, 213, 224)",
+  "fontSize": "13px",
+  "opacity": "1",
+  "backgrounds": [
+    {
+      "tag": "P",
+      "color": "rgba(0, 0, 0, 0)"
+    },
+    {
+      "tag": "DIV",
+      "color": "rgb(255, 255, 255)"
+    },
+    {
+      "tag": "DIV",
+      "color": "rgba(0, 0, 0, 0)"
+    },
+    {
+      "tag": "MAIN",
+      "color": "rgb(244, 246, 249)"
+    },
+    {
+      "tag": "DIV",
+      "color": "rgba(0, 0, 0, 0)"
+    },
+    {
+      "tag": "DIV",
+      "color": "rgba(0, 0, 0, 0)"
+    },
+    {
+      "tag": "DIV",
+      "color": "rgba(0, 0, 0, 0)"
+    },
+    {
+      "tag": "BODY",
+      "color": "rgb(238, 242, 246)"
+    },
+    {
+      "tag": "HTML",
+      "color": "rgba(0, 0, 0, 0)"
+    }
+  ],
+  "contrastOnWhite": "1.49"
+}

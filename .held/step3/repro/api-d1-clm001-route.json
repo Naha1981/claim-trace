@@ -1,0 +1,31 @@
+{
+  "claim_ref": "SYN-CLM-001",
+  "policy_ref": "POL-SYN-5101",
+  "amount_cents": 18000000,
+  "source": "claim_book",
+  "light": "amber",
+  "display": {
+    "label": "AMBER",
+    "message": "Review after payment",
+    "workflow": "Pay normally",
+    "sentence": "Pay normally. A person reviews the reasons after payment."
+  },
+  "line": "Review after payment: Death reported by word of mouth. Not verified here: Bank account holder check (AVS-R).",
+  "completeness": "complete",
+  "recommended_route": "post_payment_review",
+  "also_check_data": false,
+  "counted_hard": [],
+  "counted_soft": [
+    "S-02",
+    "S-04",
+    "S-05",
+    "S-07"
+  ],
+  "catalogue_version": 1,
+  "assessed_at": "2026-12-23T19:48:09.771Z",
+  "human_review_status": "none",
+  "review_id": null,
+  "review_kind": null,
+  "payment_status": "not_recorded",
+  "paid_at": null
+}

@@ -1,0 +1,57 @@
+{
+  "baseline": "origin/main fdfa157",
+  "isolation": "New in-memory PGlite database; non-superuser s14c_app; localhost HTTP only; fictional accounts; no environment database URL used.",
+  "disable": {
+    "status": 200,
+    "account_status": "disabled",
+    "sessions_before": 1,
+    "sessions_after": 0,
+    "email_retained": true,
+    "password_hash_retained": true,
+    "mfa_secret_retained": true,
+    "mfa_enabled": true,
+    "old_access_status": 401,
+    "old_refresh_status": 401
+  },
+  "crossTenantDisable": 404,
+  "audit": {
+    "signup_display_name_stored": true,
+    "actors_use_user_ids": true,
+    "disable_appended": true
+  },
+  "noExistingWorkflow": {
+    "DELETE /users/usr_00000009": 404,
+    "DELETE /tenants/ten_00000001": 404,
+    "POST /offboarding": 404,
+    "GET /export": 404
+  },
+  "immutable": {
+    "audit_log UPDATE": {
+      "refused": false,
+      "affectedRows": 0
+    },
+    "audit_log DELETE": {
+      "refused": false,
+      "affectedRows": 0
+    },
+    "audit_log TRUNCATE": {
+      "refused": true,
+      "message": "AUDIT_APPEND_ONLY: TRUNCATE on audit_log is refused; audit records cannot be changed or removed"
+    },
+    "identity_audit UPDATE": {
+      "refused": false,
+      "affectedRows": 0
+    },
+    "identity_audit DELETE": {
+      "refused": false,
+      "affectedRows": 0
+    },
+    "identity_audit TRUNCATE": {
+      "refused": true,
+      "message": "AUDIT_APPEND_ONLY: TRUNCATE on identity_audit is refused; audit records cannot be changed or removed"
+    }
+  },
+  "coreOrgDelete": "update or delete on table \"org_config\" violates foreign key constraint \"audit_log_org_id_fkey\" on table \"audit_log\"",
+  "auditRowCount": 1,
+  "survivingUserCount": 1
+}

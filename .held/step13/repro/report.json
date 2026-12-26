@@ -1,0 +1,225 @@
+{
+ "probes-1440x900": {
+  "domOrder": [
+   {
+    "name": "selected-policy-panel",
+    "top": 955
+   },
+   {
+    "name": "page-header",
+    "top": 1202
+   },
+   {
+    "name": "kpi-strip",
+    "top": 0
+   },
+   {
+    "name": "simulator",
+    "top": 1457
+   },
+   {
+    "name": "alert-queue",
+    "top": 1457
+   },
+   {
+    "name": "audit-table",
+    "top": 1994
+   }
+  ],
+  "kpiCardTag": {
+   "tag": "DIV",
+   "role": null,
+   "onclick": false,
+   "cursor": "auto"
+  },
+  "headers": [
+   "Policy",
+   "Product",
+   "Consent",
+   "Contact",
+   "Cover at gap",
+   "Policy",
+   "Parties & Product",
+   "Contact Provenance",
+   "Tier (Age-Free)",
+   "Gap Status",
+   "Exposure at Gap"
+  ],
+  "duressCards": [
+   "SILENT DURESS ALERT · SYN-POL-006HIGH PRIORITYAssured: Life Assured L-006 · Proposer: Prop"
+  ],
+  "tierTextCount": 2,
+  "simulatorInDefault": true,
+  "iCircles": 1,
+  "scrollTraps": [
+   {
+    "cls": "overflow-x-auto max-h-[460px] overflow-y-auto",
+    "sh": 989,
+    "ch": 460
+   }
+  ],
+  "rowClick": {
+   "before": "SYN-POL-002",
+   "after": "SYN-POL-002"
+  },
+  "kpiClick": {
+   "rowsBefore": 18,
+   "rowsAfter": 18
+  },
+  "hasGapTabs": true,
+  "policyCountText": "(30 policies)"
+ },
+ "probes-1366x768": {
+  "domOrder": [
+   {
+    "name": "selected-policy-panel",
+    "top": 997
+   },
+   {
+    "name": "page-header",
+    "top": 1244
+   },
+   {
+    "name": "kpi-strip",
+    "top": 0
+   },
+   {
+    "name": "simulator",
+    "top": 1499
+   },
+   {
+    "name": "alert-queue",
+    "top": 1499
+   },
+   {
+    "name": "audit-table",
+    "top": 2057
+   }
+  ],
+  "kpiCardTag": {
+   "tag": "DIV",
+   "role": null,
+   "onclick": false,
+   "cursor": "auto"
+  },
+  "headers": [
+   "Policy",
+   "Product",
+   "Consent",
+   "Contact",
+   "Cover at gap",
+   "Policy",
+   "Parties & Product",
+   "Contact Provenance",
+   "Tier (Age-Free)",
+   "Gap Status",
+   "Exposure at Gap"
+  ],
+  "duressCards": [
+   "SILENT DURESS ALERT · SYN-POL-006HIGH PRIORITYAssured: Life Assured L-006 · Proposer: Prop"
+  ],
+  "tierTextCount": 2,
+  "simulatorInDefault": true,
+  "iCircles": 1,
+  "scrollTraps": [
+   {
+    "cls": "v2-side",
+    "sh": 803,
+    "ch": 768
+   },
+   {
+    "cls": "overflow-x-auto max-h-[460px] overflow-y-auto",
+    "sh": 1028,
+    "ch": 460
+   }
+  ],
+  "rowClick": {
+   "before": "SYN-POL-002",
+   "after": "SYN-POL-002"
+  },
+  "kpiClick": {
+   "rowsBefore": 18,
+   "rowsAfter": 18
+  },
+  "hasGapTabs": true,
+  "policyCountText": "(30 policies)"
+ },
+ "sampleData": {
+  "count": 30,
+  "ids": [
+   "SYN-POL-001",
+   "SYN-POL-002",
+   "SYN-POL-003",
+   "SYN-POL-004",
+   "SYN-POL-005",
+   "SYN-POL-006",
+   "SYN-POL-007",
+   "SYN-POL-008",
+   "SYN-POL-009",
+   "SYN-POL-010",
+   "SYN-POL-011",
+   "SYN-POL-012",
+   "SYN-POL-013",
+   "SYN-POL-014",
+   "SYN-POL-015",
+   "SYN-POL-016",
+   "SYN-POL-017",
+   "SYN-POL-018",
+   "SYN-POL-019",
+   "SYN-POL-020",
+   "SYN-POL-021",
+   "SYN-POL-022",
+   "SYN-POL-023",
+   "SYN-POL-024",
+   "SYN-POL-025",
+   "SYN-POL-026",
+   "SYN-POL-027",
+   "SYN-POL-028",
+   "SYN-POL-029",
+   "SYN-POL-030"
+  ],
+  "duress": [
+   "SYN-POL-006"
+  ]
+ },
+ "empty-1440x900": {
+  "kpis": [
+   "Third-Party Policies | 0 / 0 | Missing Consent Gaps | 0 | Burner SIM / Unverif",
+   "Missing Consent Gaps | 0 | Burner SIM / Unverified Channel | 0 | Escalated Tie",
+   "Burner SIM / Unverified Channel | 0 | Escalated Tier (Age-Free) | 0 | Exposure",
+   "Escalated Tier (Age-Free) | 0 | Exposure at Consent Gap | R 0 | Life-Assured W",
+   "Exposure at Consent Gap | R 0 | Life-Assured WhatsApp / USSD Consent & Sil"
+  ],
+  "policyCount": "(0 policies)",
+  "hasSamplePolicy": false,
+  "hasDuressAlert": false,
+  "hasSimulator": true,
+  "hasTierAgeFree": true,
+  "emptyStateLine": "Empty Org (fictional)",
+  "head": "Skip to main content | CLAIMTRACE | TRACE • DETECT • RECOVER | Step13 Empty Org (fictional) | Daily Triage | Needs your OK | Claims & cases | Recoveries | Savings ledger | Reports | Integrations | Evidence vault | AI workforce | Consent review | Audit controls |  | s13-empty-1798117681771@walk.test, Insurer admin |  | Authorised workspace. No external APIs connected |  | CONSENT REVIEW |  | Consent review |  | Policies where someone other than "
+ },
+ "empty-1366x768": {
+  "kpis": [
+   "Third-Party Policies | 0 / 0 | Missing Consent Gaps | 0 | Burner SIM",
+   "Missing Consent Gaps | 0 | Burner SIM / Unverified Channel | 0 | Esc",
+   "Escalated Tier (Age-Free) | 0 | Exposure at Consent Gap | R 0 | Life",
+   "Exposure at Consent Gap | R 0 | Life-Assured WhatsApp / USSD Con"
+  ],
+  "policyCount": "(0 policies)",
+  "hasSamplePolicy": false,
+  "hasDuressAlert": false,
+  "hasSimulator": true,
+  "emptyState": true,
+  "head": "Skip to main content | CLAIMTRACE | TRACE • DETECT • RECOVER | Step13 Empty Org B (fictional) | Daily Triage | Needs your OK | Claims & cases | Recoveries | Savings ledger | Reports | Integrations | Evidence vault | AI workforce | Consent review | Audit controls |  | s13-empty-b-179811797469"
+ },
+ "duplication": {
+  "silentDuressAlertText": 1,
+  "duressTagInMiniTable": 2,
+  "kpiRows": 1,
+  "deskKpiStrip": 1,
+  "simulatorTitles": 1,
+  "tables": 2,
+  "selectedPanelDefault": 1,
+  "panelPolicy": "SYN-POL-002"
+ }
+}

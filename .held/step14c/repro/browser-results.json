@@ -1,0 +1,13 @@
+{
+  "data_retention": "Data retention\n\nTenant accounts, claims and evidence persist in the server's local store and survive restarts. Scheduled retention and POPIA deletion jobs are not built yet; that gap is recorded in docs/LIMITATIONS.md. Synthetic sample data only on this deployment.",
+  "buttons": [
+    "",
+    "",
+    "",
+    "Test connection",
+    "Generate MFA secret",
+    "Reset link",
+    " Add user"
+  ],
+  "favicon": "/brand/claimtrace-icon.svg"
+}

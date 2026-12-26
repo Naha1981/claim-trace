@@ -1,0 +1,2336 @@
+[
+  {
+    "file": "server/agentOps.ts",
+    "line": 280,
+    "method": "GET",
+    "path": "/api/v1/agent-ops/overview"
+  },
+  {
+    "file": "server/agentOps.ts",
+    "line": 300,
+    "method": "GET",
+    "path": "/api/v1/agent-ops/tasks/:id"
+  },
+  {
+    "file": "server/agentOps.ts",
+    "line": 307,
+    "method": "POST",
+    "path": "/api/v1/agent-ops/tasks"
+  },
+  {
+    "file": "server/agentOps.ts",
+    "line": 330,
+    "method": "POST",
+    "path": "/api/v1/agent-ops/tasks/:id/approve"
+  },
+  {
+    "file": "server/agentOps.ts",
+    "line": 331,
+    "method": "POST",
+    "path": "/api/v1/agent-ops/tasks/:id/reject"
+  },
+  {
+    "file": "server/agentOps.ts",
+    "line": 333,
+    "method": "POST",
+    "path": "/api/v1/agent-ops/bots"
+  },
+  {
+    "file": "server/agentOps.ts",
+    "line": 348,
+    "method": "POST",
+    "path": "/api/v1/agent-ops/bots/:id/status"
+  },
+  {
+    "file": "server/agentsApi.ts",
+    "line": 366,
+    "method": "GET",
+    "path": "/api/v1/agents"
+  },
+  {
+    "file": "server/agentsApi.ts",
+    "line": 371,
+    "method": "GET",
+    "path": "/api/v1/agents/backend/status"
+  },
+  {
+    "file": "server/agentsApi.ts",
+    "line": 388,
+    "method": "GET",
+    "path": "/api/v1/agents/integrations/audit"
+  },
+  {
+    "file": "server/agentsApi.ts",
+    "line": 392,
+    "method": "GET",
+    "path": "/api/v1/agents/:agentId"
+  },
+  {
+    "file": "server/agentsApi.ts",
+    "line": 398,
+    "method": "GET",
+    "path": "/api/v1/agents/:agentId/audit"
+  },
+  {
+    "file": "server/agentsApi.ts",
+    "line": 402,
+    "method": "GET",
+    "path": "/api/v1/agents/:agentId/chat"
+  },
+  {
+    "file": "server/agentsApi.ts",
+    "line": 409,
+    "method": "POST",
+    "path": "/api/v1/agents/:agentId/chat"
+  },
+  {
+    "file": "server/agentsApi.ts",
+    "line": 440,
+    "method": "POST",
+    "path": "/api/v1/group-chat"
+  },
+  {
+    "file": "server/agentsApi.ts",
+    "line": 468,
+    "method": "POST",
+    "path": "/api/v1/agents/:agentId/browser-task"
+  },
+  {
+    "file": "server/agentsApi.ts",
+    "line": 506,
+    "method": "POST",
+    "path": "/api/v1/agents/:agentId/voice-task"
+  },
+  {
+    "file": "server/agentsApi.ts",
+    "line": 519,
+    "method": "POST",
+    "path": "/api/v1/agents/:agentId/scheduled-task"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 818,
+    "method": "GET",
+    "path": "/api/v1/claim-routing/overview"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 859,
+    "method": "GET",
+    "path": "/api/v1/claim-routing/claims/:ref"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 895,
+    "method": "GET",
+    "path": "/api/v1/claim-routing/claims/:ref/findings/:ruleId/evidence"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 934,
+    "method": "POST",
+    "path": "/api/v1/claim-routing/assess"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 943,
+    "method": "POST",
+    "path": "/api/v1/claim-routing/claims/:ref/payment-recorded"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 1034,
+    "method": "POST",
+    "path": "/api/v1/claim-routing/claims/:ref/manual-verifications"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 1072,
+    "method": "POST",
+    "path": "/api/v1/claim-routing/claims/:ref/corrections"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 1103,
+    "method": "POST",
+    "path": "/api/v1/claim-routing/ui-audit"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 1122,
+    "method": "POST",
+    "path": "/api/v1/claim-routing/reviews/:id/disposition"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 1123,
+    "method": "POST",
+    "path": "/api/v1/claim-routing/reviews/:id/action"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 1125,
+    "method": "GET",
+    "path": "/api/v1/claim-routing/catalogue"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 1132,
+    "method": "POST",
+    "path": "/api/v1/claim-routing/catalogue/rules/:ruleId"
+  },
+  {
+    "file": "server/claimRouting.ts",
+    "line": 1160,
+    "method": "GET",
+    "path": "/api/v1/claim-routing/audit"
+  },
+  {
+    "file": "server/collisionRules.ts",
+    "line": 341,
+    "method": "GET",
+    "path": "/api/network/rules"
+  },
+  {
+    "file": "server/collisionRules.ts",
+    "line": 346,
+    "method": "GET",
+    "path": "/api/network/leads"
+  },
+  {
+    "file": "server/collisionRules.ts",
+    "line": 355,
+    "method": "GET",
+    "path": "/api/network/claims/:ref"
+  },
+  {
+    "file": "server/collisionRules.ts",
+    "line": 362,
+    "method": "GET",
+    "path": "/api/network/leads/:id/history"
+  },
+  {
+    "file": "server/collisionRules.ts",
+    "line": 369,
+    "method": "POST",
+    "path": "/api/network/leads/:id/status"
+  },
+  {
+    "file": "server/collisionRules.ts",
+    "line": 378,
+    "method": "POST",
+    "path": "/api/network/run"
+  },
+  {
+    "file": "server/collisionRules.ts",
+    "line": 386,
+    "method": "GET",
+    "path": "/api/network/config"
+  },
+  {
+    "file": "server/collisionRules.ts",
+    "line": 392,
+    "method": "PUT",
+    "path": "/api/network/config"
+  },
+  {
+    "file": "server/enterpriseOperations.ts",
+    "line": 193,
+    "method": "GET",
+    "path": "/api/enterprise/state"
+  },
+  {
+    "file": "server/enterpriseOperations.ts",
+    "line": 240,
+    "method": "POST",
+    "path": "/api/enterprise/drafts"
+  },
+  {
+    "file": "server/enterpriseOperations.ts",
+    "line": 275,
+    "method": "POST",
+    "path": "/api/enterprise/drafts/:id/:action"
+  },
+  {
+    "file": "server/enterpriseOperations.ts",
+    "line": 378,
+    "method": "POST",
+    "path": "/api/enterprise/bank-imports"
+  },
+  {
+    "file": "server/evidenceOriginals.ts",
+    "line": 67,
+    "method": "GET",
+    "path": "/api/vault/evidence/:evidenceId/original"
+  },
+  {
+    "file": "server/evidenceOriginals.ts",
+    "line": 102,
+    "method": "GET",
+    "path": "/api/vault/claims/:claimId/evidence-reads"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 65,
+    "method": "GET",
+    "path": "/api/forensic-desk/context"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 66,
+    "method": "POST",
+    "path": "/api/forensic-desk/investigations"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 74,
+    "method": "GET",
+    "path": "/api/forensic-desk/investigations/:id"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 75,
+    "method": "POST",
+    "path": "/api/forensic-desk/investigations/:id/notes"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 76,
+    "method": "POST",
+    "path": "/api/forensic-desk/investigations/:id/search"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 90,
+    "method": "POST",
+    "path": "/api/forensic-desk/investigations/:id/research"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 98,
+    "method": "POST",
+    "path": "/api/forensic-desk/investigations/:id/findings"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 107,
+    "method": "POST",
+    "path": "/api/forensic-desk/investigations/:id/draft"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 114,
+    "method": "POST",
+    "path": "/api/forensic-desk/investigations/:id/findings/:finding/review"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 142,
+    "method": "POST",
+    "path": "/api/forensic-desk/investigations/:id/documents"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 154,
+    "method": "GET",
+    "path": "/api/forensic-desk/investigations/:id/documents/:document/original"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 158,
+    "method": "POST",
+    "path": "/api/forensic-desk/captures"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 171,
+    "method": "GET",
+    "path": "/api/forensic-desk/captures/:capture"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 172,
+    "method": "GET",
+    "path": "/api/forensic-desk/investigations/:id/report"
+  },
+  {
+    "file": "server/forensicDesk.ts",
+    "line": 173,
+    "method": "DELETE",
+    "path": "/api/forensic-desk/investigations/:id"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 388,
+    "method": "GET",
+    "path": "/api/v1/address-checks/status"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 409,
+    "method": "GET",
+    "path": "/api/v1/address-checks/parlours"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 413,
+    "method": "POST",
+    "path": "/api/v1/address-checks/parlours"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 436,
+    "method": "DELETE",
+    "path": "/api/v1/address-checks/parlours/:id"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 445,
+    "method": "POST",
+    "path": "/api/v1/address-checks"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 483,
+    "method": "GET",
+    "path": "/api/v1/address-checks"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 490,
+    "method": "GET",
+    "path": "/api/v1/address-checks/:id"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 498,
+    "method": "POST",
+    "path": "/api/v1/address-checks/:id/documents"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 511,
+    "method": "GET",
+    "path": "/api/v1/address-checks/:id/street-view"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 535,
+    "method": "POST",
+    "path": "/api/v1/address-checks/:id/look"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 547,
+    "method": "GET",
+    "path": "/api/v1/address-checks/:id/screens/:n"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 567,
+    "method": "POST",
+    "path": "/api/v1/address-checks/:id/look/person"
+  },
+  {
+    "file": "server/googleAddressCheck.ts",
+    "line": 581,
+    "method": "POST",
+    "path": "/api/v1/address-checks/:id/conclusion"
+  },
+  {
+    "file": "server/historicalAuditJobs.ts",
+    "line": 61,
+    "method": "POST",
+    "path": "/api/historical-audits/jobs"
+  },
+  {
+    "file": "server/historicalAuditJobs.ts",
+    "line": 85,
+    "method": "PUT",
+    "path": "/api/historical-audits/jobs/:id/chunks/:index"
+  },
+  {
+    "file": "server/historicalAuditJobs.ts",
+    "line": 100,
+    "method": "GET",
+    "path": "/api/historical-audits/jobs/:id"
+  },
+  {
+    "file": "server/historicalAuditJobs.ts",
+    "line": 105,
+    "method": "POST",
+    "path": "/api/historical-audits/jobs/:id/run"
+  },
+  {
+    "file": "server/historicalAuditJobs.ts",
+    "line": 140,
+    "method": "GET",
+    "path": "/api/historical-audits/jobs/:id/result"
+  },
+  {
+    "file": "server/historicalAuditJobs.ts",
+    "line": 146,
+    "method": "GET",
+    "path": "/api/historical-audits/jobs/:id/source"
+  },
+  {
+    "file": "server/historicalAuditJobs.ts",
+    "line": 155,
+    "method": "GET",
+    "path": "/api/historical-audits/jobs/:id/export/:format"
+  },
+  {
+    "file": "server/hostedExecutor.ts",
+    "line": 20,
+    "method": "GET",
+    "path": "/api/workforce/hosted/skills"
+  },
+  {
+    "file": "server/hostedExecutor.ts",
+    "line": 21,
+    "method": "GET",
+    "path": "/api/workforce/hosted/status"
+  },
+  {
+    "file": "server/hostedExecutor.ts",
+    "line": 22,
+    "method": "POST",
+    "path": "/api/workforce/hosted/approve-batch"
+  },
+  {
+    "file": "server/hostedExecutor.ts",
+    "line": 30,
+    "method": "GET",
+    "path": "/api/workforce/hosted/runs/:id"
+  },
+  {
+    "file": "server/hostedExecutor.ts",
+    "line": 31,
+    "method": "GET",
+    "path": "/api/workforce/hosted/runs/:id/result"
+  },
+  {
+    "file": "server/hostedExecutor.ts",
+    "line": 37,
+    "method": "POST",
+    "path": "/api/workforce/hosted/runs/:id/seal"
+  },
+  {
+    "file": "server/hostedExecutor.ts",
+    "line": 41,
+    "method": "GET",
+    "path": "/api/workforce/hosted/runs/:id/original/:hash"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 414,
+    "method": "POST",
+    "path": "/api/v1/auth/signup"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 442,
+    "method": "POST",
+    "path": "/api/v1/auth/login"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 468,
+    "method": "POST",
+    "path": "/api/v1/auth/login/mfa"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 484,
+    "method": "POST",
+    "path": "/api/v1/auth/logout"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 500,
+    "method": "POST",
+    "path": "/api/v1/auth/refresh"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 512,
+    "method": "GET",
+    "path": "/api/v1/auth/me"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 519,
+    "method": "POST",
+    "path": "/api/v1/auth/users"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 541,
+    "method": "GET",
+    "path": "/api/v1/auth/users"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 547,
+    "method": "POST",
+    "path": "/api/v1/auth/users/:id/role"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 584,
+    "method": "POST",
+    "path": "/api/v1/auth/users/:id/role/approve"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 614,
+    "method": "POST",
+    "path": "/api/v1/auth/users/:id/role/refuse"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 630,
+    "method": "POST",
+    "path": "/api/v1/auth/users/:id/status"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 648,
+    "method": "POST",
+    "path": "/api/v1/auth/users/:id/erase-profile"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 675,
+    "method": "POST",
+    "path": "/api/v1/auth/users/:id/reset-link"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 686,
+    "method": "POST",
+    "path": "/api/v1/auth/reset"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 699,
+    "method": "POST",
+    "path": "/api/v1/auth/mfa/setup"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 712,
+    "method": "POST",
+    "path": "/api/v1/auth/mfa/enable"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 722,
+    "method": "POST",
+    "path": "/api/v1/auth/mfa/disable"
+  },
+  {
+    "file": "server/identity.ts",
+    "line": 734,
+    "method": "GET",
+    "path": "/api/v1/auth/audit"
+  },
+  {
+    "file": "server/incidentControl.ts",
+    "line": 134,
+    "method": "POST",
+    "path": "/api/ops/kill-switch/:type/:id/disable"
+  },
+  {
+    "file": "server/incidentControl.ts",
+    "line": 157,
+    "method": "POST",
+    "path": "/api/ops/kill-switch/:type/:id/enable"
+  },
+  {
+    "file": "server/incidentControl.ts",
+    "line": 174,
+    "method": "GET",
+    "path": "/api/ops/kill-switch"
+  },
+  {
+    "file": "server/incidentControl.ts",
+    "line": 180,
+    "method": "POST",
+    "path": "/api/ops/incidents"
+  },
+  {
+    "file": "server/incidentControl.ts",
+    "line": 218,
+    "method": "POST",
+    "path": "/api/ops/incidents/:id/steps"
+  },
+  {
+    "file": "server/incidentControl.ts",
+    "line": 234,
+    "method": "GET",
+    "path": "/api/ops/incidents"
+  },
+  {
+    "file": "server/incidentControl.ts",
+    "line": 239,
+    "method": "GET",
+    "path": "/api/ops/incidents/:id"
+  },
+  {
+    "file": "server/incidentControl.ts",
+    "line": 247,
+    "method": "GET",
+    "path": "/api/ops/incident-audit"
+  },
+  {
+    "file": "server/insurerIntake.ts",
+    "line": 247,
+    "method": "GET",
+    "path": "/api/intake/profiles"
+  },
+  {
+    "file": "server/insurerIntake.ts",
+    "line": 266,
+    "method": "POST",
+    "path": "/api/intake/profiles"
+  },
+  {
+    "file": "server/insurerIntake.ts",
+    "line": 281,
+    "method": "GET",
+    "path": "/api/intake/log"
+  },
+  {
+    "file": "server/insurerIntake.ts",
+    "line": 287,
+    "method": "POST",
+    "path": "/api/intake/test-connection"
+  },
+  {
+    "file": "server/insurerIntake.ts",
+    "line": 305,
+    "method": "POST",
+    "path": "/api/intake/fetch"
+  },
+  {
+    "file": "server/insurerIntake.ts",
+    "line": 337,
+    "method": "POST",
+    "path": "/api/intake/webhook/:profileId"
+  },
+  {
+    "file": "server/insurerIntake.ts",
+    "line": 378,
+    "method": "POST",
+    "path": "/api/intake/file"
+  },
+  {
+    "file": "server/insurerIntake.ts",
+    "line": 410,
+    "method": "GET",
+    "path": "/api/intake/:profileId/claims"
+  },
+  {
+    "file": "server/lookbackLab.ts",
+    "line": 174,
+    "method": "POST",
+    "path": "/api/lookback/files"
+  },
+  {
+    "file": "server/lookbackLab.ts",
+    "line": 198,
+    "method": "GET",
+    "path": "/api/lookback/jobs/:id"
+  },
+  {
+    "file": "server/lookbackLab.ts",
+    "line": 203,
+    "method": "POST",
+    "path": "/api/lookback/jobs/:id/scan"
+  },
+  {
+    "file": "server/lookbackLab.ts",
+    "line": 217,
+    "method": "POST",
+    "path": "/api/lookback/blind"
+  },
+  {
+    "file": "server/lookbackLab.ts",
+    "line": 222,
+    "method": "POST",
+    "path": "/api/lookback/plant"
+  },
+  {
+    "file": "server/lookbackLab.ts",
+    "line": 229,
+    "method": "POST",
+    "path": "/api/lookback/story"
+  },
+  {
+    "file": "server/lookbackLab.ts",
+    "line": 236,
+    "method": "GET",
+    "path": "/api/lookback/sample-file"
+  },
+  {
+    "file": "server/lookbackLab.ts",
+    "line": 258,
+    "method": "GET",
+    "path": "/api/lookback/mappings/:insurer"
+  },
+  {
+    "file": "server/lookbackLab.ts",
+    "line": 263,
+    "method": "PUT",
+    "path": "/api/lookback/mappings/:insurer"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 371,
+    "method": "POST",
+    "path": "/api/v1/maps/search"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 382,
+    "method": "POST",
+    "path": "/api/v1/maps/geocode"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 397,
+    "method": "POST",
+    "path": "/api/v1/maps/static-map"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 418,
+    "method": "POST",
+    "path": "/api/v1/maps/street-view"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 466,
+    "method": "POST",
+    "path": "/api/v1/maps/building-footprint"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 488,
+    "method": "POST",
+    "path": "/api/v1/maps/screenshot"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 502,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/address-verification"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 582,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/request-proof-of-residence"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 600,
+    "method": "GET",
+    "path": "/api/v1/claims/:claimId/address-verifications"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 604,
+    "method": "GET",
+    "path": "/api/v1/maps/evidence/:id"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 612,
+    "method": "GET",
+    "path": "/api/v1/maps/evidence/:id/image"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 626,
+    "method": "GET",
+    "path": "/api/v1/maps/audit"
+  },
+  {
+    "file": "server/mapsApi.ts",
+    "line": 630,
+    "method": "GET",
+    "path": "/api/v1/maps/status"
+  },
+  {
+    "file": "server/observabilityApi.ts",
+    "line": 140,
+    "method": "POST",
+    "path": "/api/v1/errors"
+  },
+  {
+    "file": "server/observabilityApi.ts",
+    "line": 156,
+    "method": "GET",
+    "path": "/api/v1/errors"
+  },
+  {
+    "file": "server/observabilityApi.ts",
+    "line": 163,
+    "method": "POST",
+    "path": "/api/v1/errors/:errorId/resolution"
+  },
+  {
+    "file": "server/observabilityApi.ts",
+    "line": 178,
+    "method": "POST",
+    "path": "/api/v1/analytics/events"
+  },
+  {
+    "file": "server/observabilityApi.ts",
+    "line": 199,
+    "method": "GET",
+    "path": "/api/v1/analytics/summary"
+  },
+  {
+    "file": "server/observabilityApi.ts",
+    "line": 217,
+    "method": "POST",
+    "path": "/api/v1/bug-reports"
+  },
+  {
+    "file": "server/observabilityApi.ts",
+    "line": 247,
+    "method": "GET",
+    "path": "/api/v1/bug-reports"
+  },
+  {
+    "file": "server/observabilityApi.ts",
+    "line": 254,
+    "method": "POST",
+    "path": "/api/v1/bug-reports/:reportId/resolution"
+  },
+  {
+    "file": "server/partyCards.ts",
+    "line": 221,
+    "method": "GET",
+    "path": "/api/parties/claims/:ref"
+  },
+  {
+    "file": "server/partyCards.ts",
+    "line": 232,
+    "method": "POST",
+    "path": "/api/parties/:partyId/checks"
+  },
+  {
+    "file": "server/popiaApi.ts",
+    "line": 135,
+    "method": "GET",
+    "path": "/api/v1/popia/view"
+  },
+  {
+    "file": "server/popiaApi.ts",
+    "line": 150,
+    "method": "GET",
+    "path": "/api/v1/popia/masking"
+  },
+  {
+    "file": "server/popiaApi.ts",
+    "line": 155,
+    "method": "POST",
+    "path": "/api/v1/popia/requests"
+  },
+  {
+    "file": "server/popiaApi.ts",
+    "line": 171,
+    "method": "GET",
+    "path": "/api/v1/popia/requests"
+  },
+  {
+    "file": "server/popiaApi.ts",
+    "line": 179,
+    "method": "POST",
+    "path": "/api/v1/popia/requests/:requestId/resolution"
+  },
+  {
+    "file": "server/popiaApi.ts",
+    "line": 193,
+    "method": "POST",
+    "path": "/api/v1/popia/breach-alerts"
+  },
+  {
+    "file": "server/providerHub.ts",
+    "line": 278,
+    "method": "GET",
+    "path": "/api/providers/"
+  },
+  {
+    "file": "server/providerHub.ts",
+    "line": 287,
+    "method": "GET",
+    "path": "/api/providers/status"
+  },
+  {
+    "file": "server/providerHub.ts",
+    "line": 295,
+    "method": "GET",
+    "path": "/api/providers/contract"
+  },
+  {
+    "file": "server/providerHub.ts",
+    "line": 296,
+    "method": "POST",
+    "path": "/api/providers/:kind/check"
+  },
+  {
+    "file": "server/providerHub.ts",
+    "line": 301,
+    "method": "POST",
+    "path": "/api/providers/:kind/propose"
+  },
+  {
+    "file": "server/providerHub.ts",
+    "line": 306,
+    "method": "POST",
+    "path": "/api/providers/:kind/mode"
+  },
+  {
+    "file": "server/providerHub.ts",
+    "line": 324,
+    "method": "GET",
+    "path": "/api/providers/audit"
+  },
+  {
+    "file": "server/reconciliation.ts",
+    "line": 427,
+    "method": "GET",
+    "path": "/api/reconciliation/status"
+  },
+  {
+    "file": "server/reconciliation.ts",
+    "line": 432,
+    "method": "GET",
+    "path": "/api/reconciliation/claims"
+  },
+  {
+    "file": "server/reconciliation.ts",
+    "line": 440,
+    "method": "GET",
+    "path": "/api/reconciliation/claims/:ref"
+  },
+  {
+    "file": "server/reconciliation.ts",
+    "line": 450,
+    "method": "POST",
+    "path": "/api/reconciliation/lodge"
+  },
+  {
+    "file": "server/reconciliation.ts",
+    "line": 465,
+    "method": "POST",
+    "path": "/api/reconciliation/claims/:ref/review"
+  },
+  {
+    "file": "server/reconciliation.ts",
+    "line": 478,
+    "method": "POST",
+    "path": "/api/reconciliation/claims/:ref/assessment"
+  },
+  {
+    "file": "server/reconciliation.ts",
+    "line": 490,
+    "method": "POST",
+    "path": "/api/reconciliation/claims/:ref/outcome"
+  },
+  {
+    "file": "server/reconciliation.ts",
+    "line": 516,
+    "method": "GET",
+    "path": "/api/reconciliation/controls"
+  },
+  {
+    "file": "server/reconciliation.ts",
+    "line": 524,
+    "method": "GET",
+    "path": "/api/reconciliation/claims/:ref/evidence-pack.pdf"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 164,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 185,
+    "method": "GET",
+    "path": "/api/v1/recovery-cases/"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 226,
+    "method": "GET",
+    "path": "/api/v1/recovery-cases/:id"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 232,
+    "method": "GET",
+    "path": "/api/v1/recovery-cases/:id/financial-position"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 248,
+    "method": "PATCH",
+    "path": "/api/v1/recovery-cases/:id"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 259,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/evidence"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 295,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/valuation"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 305,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/route-recommendation"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 327,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/route-approval"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 346,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/actions"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 360,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/actions/:actionId/approval"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 375,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/payments"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 409,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/payments/:paymentId/reconcile"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 449,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/write-off"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 463,
+    "method": "POST",
+    "path": "/api/v1/recovery-cases/:id/close"
+  },
+  {
+    "file": "server/recoveryApi.ts",
+    "line": 485,
+    "method": "GET",
+    "path": "/api/v1/recovery-cases/:id/audit"
+  },
+  {
+    "file": "server/scheduler.ts",
+    "line": 162,
+    "method": "GET",
+    "path": "/api/v1/ops/scheduler"
+  },
+  {
+    "file": "server/scheduler.ts",
+    "line": 170,
+    "method": "POST",
+    "path": "/api/v1/ops/scheduler/:jobId/run"
+  },
+  {
+    "file": "server/synthChat.ts",
+    "line": 208,
+    "method": "GET",
+    "path": "/api/workforce/chat/me"
+  },
+  {
+    "file": "server/synthChat.ts",
+    "line": 209,
+    "method": "GET",
+    "path": "/api/workforce/chat/threads"
+  },
+  {
+    "file": "server/synthChat.ts",
+    "line": 210,
+    "method": "POST",
+    "path": "/api/workforce/chat/threads"
+  },
+  {
+    "file": "server/synthChat.ts",
+    "line": 211,
+    "method": "POST",
+    "path": "/api/workforce/chat/threads/:id/join"
+  },
+  {
+    "file": "server/synthChat.ts",
+    "line": 212,
+    "method": "POST",
+    "path": "/api/workforce/chat/threads/:id/inbound"
+  },
+  {
+    "file": "server/synthChat.ts",
+    "line": 213,
+    "method": "POST",
+    "path": "/api/workforce/chat/threads/:id/human"
+  },
+  {
+    "file": "server/synthChat.ts",
+    "line": 214,
+    "method": "POST",
+    "path": "/api/workforce/chat/threads/:id/priority"
+  },
+  {
+    "file": "server/synthChat.ts",
+    "line": 215,
+    "method": "GET",
+    "path": "/api/workforce/chat/threads/:id"
+  },
+  {
+    "file": "server/synthChat.ts",
+    "line": 216,
+    "method": "POST",
+    "path": "/api/workforce/chat/messages/:id/decision"
+  },
+  {
+    "file": "server/synthChat.ts",
+    "line": 217,
+    "method": "GET",
+    "path": "/api/workforce/chat/audit"
+  },
+  {
+    "file": "server/teamRooms.ts",
+    "line": 188,
+    "method": "GET",
+    "path": "/api/rooms/"
+  },
+  {
+    "file": "server/teamRooms.ts",
+    "line": 198,
+    "method": "GET",
+    "path": "/api/rooms/:id/messages"
+  },
+  {
+    "file": "server/teamRooms.ts",
+    "line": 206,
+    "method": "GET",
+    "path": "/api/rooms/:id/stream"
+  },
+  {
+    "file": "server/teamRooms.ts",
+    "line": 235,
+    "method": "POST",
+    "path": "/api/rooms/:id/messages"
+  },
+  {
+    "file": "server/telcoApi.ts",
+    "line": 133,
+    "method": "POST",
+    "path": "/api/v1/telco/sim-swap-check"
+  },
+  {
+    "file": "server/telcoApi.ts",
+    "line": 165,
+    "method": "POST",
+    "path": "/api/v1/telco/rica-check"
+  },
+  {
+    "file": "server/telcoApi.ts",
+    "line": 180,
+    "method": "POST",
+    "path": "/api/v1/telco/number-history"
+  },
+  {
+    "file": "server/telcoApi.ts",
+    "line": 197,
+    "method": "POST",
+    "path": "/api/v1/telco/otp-hijack-check"
+  },
+  {
+    "file": "server/telcoApi.ts",
+    "line": 209,
+    "method": "POST",
+    "path": "/api/v1/telco/callback-safety"
+  },
+  {
+    "file": "server/telcoApi.ts",
+    "line": 228,
+    "method": "GET",
+    "path": "/api/v1/claims/:claimId/telco-reports"
+  },
+  {
+    "file": "server/telcoApi.ts",
+    "line": 232,
+    "method": "GET",
+    "path": "/api/v1/telco/audit"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 387,
+    "method": "GET",
+    "path": "/api/verification-costs/config"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 389,
+    "method": "GET",
+    "path": "/api/verification-costs/overview"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 390,
+    "method": "GET",
+    "path": "/api/verification-costs/rate-card"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 391,
+    "method": "POST",
+    "path": "/api/verification-costs/rate-card"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 407,
+    "method": "POST",
+    "path": "/api/verification-costs/route-preview"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 412,
+    "method": "POST",
+    "path": "/api/verification-costs/lookups"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 418,
+    "method": "GET",
+    "path": "/api/verification-costs/lookups"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 419,
+    "method": "POST",
+    "path": "/api/verification-costs/lookups/:key/status-check"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 420,
+    "method": "POST",
+    "path": "/api/verification-costs/lookups/:key/retry"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 421,
+    "method": "POST",
+    "path": "/api/verification-costs/sweeps"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 426,
+    "method": "GET",
+    "path": "/api/verification-costs/sweeps"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 427,
+    "method": "GET",
+    "path": "/api/verification-costs/queue"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 428,
+    "method": "POST",
+    "path": "/api/verification-costs/queue/:id/decision"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 429,
+    "method": "GET",
+    "path": "/api/verification-costs/invoices"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 430,
+    "method": "GET",
+    "path": "/api/verification-costs/invoices/sample"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 431,
+    "method": "POST",
+    "path": "/api/verification-costs/invoices"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 432,
+    "method": "GET",
+    "path": "/api/verification-costs/ledger"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 437,
+    "method": "POST",
+    "path": "/api/verification-costs/settings"
+  },
+  {
+    "file": "server/verificationCosts.ts",
+    "line": 461,
+    "method": "GET",
+    "path": "/api/verification-costs/report.pdf"
+  },
+  {
+    "file": "server/videoSummary.ts",
+    "line": 189,
+    "method": "POST",
+    "path": "/api/claims/:claimId/video-summary"
+  },
+  {
+    "file": "server/videoSummary.ts",
+    "line": 240,
+    "method": "GET",
+    "path": "/api/claims/:claimId/video-summary.mp4"
+  },
+  {
+    "file": "server/workedExample.ts",
+    "line": 124,
+    "method": "POST",
+    "path": "/api/v1/seed"
+  },
+  {
+    "file": "server/workedExample.ts",
+    "line": 200,
+    "method": "GET",
+    "path": "/api/v1/worked-cases"
+  },
+  {
+    "file": "server/workedExample.ts",
+    "line": 203,
+    "method": "GET",
+    "path": "/api/v1/worked-cases/:caseId"
+  },
+  {
+    "file": "server/workforce.ts",
+    "line": 16,
+    "method": "POST",
+    "path": "/api/workforce/login"
+  },
+  {
+    "file": "server/workforce.ts",
+    "line": 19,
+    "method": "POST",
+    "path": "/api/workforce/register"
+  },
+  {
+    "file": "server/workforce.ts",
+    "line": 20,
+    "method": "POST",
+    "path": "/api/workforce/communications"
+  },
+  {
+    "file": "server/workforce.ts",
+    "line": 21,
+    "method": "GET",
+    "path": "/api/workforce/status"
+  },
+  {
+    "file": "server/workforce.ts",
+    "line": 22,
+    "method": "POST",
+    "path": "/api/workforce/jobs"
+  },
+  {
+    "file": "server/workforce.ts",
+    "line": 23,
+    "method": "GET",
+    "path": "/api/workforce/jobs/:id"
+  },
+  {
+    "file": "server/workforce.ts",
+    "line": 24,
+    "method": "POST",
+    "path": "/api/workforce/record/:id"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 347,
+    "method": "GET",
+    "path": "/api/v1/finding-review-claims"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 366,
+    "method": "POST",
+    "path": "/api/v1/claims"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 412,
+    "method": "GET",
+    "path": "/api/v1/claims"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 456,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/death-corroboration"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 498,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/policy-risk-indicators"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 522,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/document-findings"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 547,
+    "method": "GET",
+    "path": "/api/v1/claims/:claimId/finding-review-evidence"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 568,
+    "method": "GET",
+    "path": "/api/v1/claims/:claimId/document-finding-reviews"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 585,
+    "method": "GET",
+    "path": "/api/v1/claims/:claimId/document-finding-worksheet"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 630,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/document-findings/:findingId/review"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 663,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/document-findings/:findingId/second-review"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 692,
+    "method": "POST",
+    "path": "/api/v1/agent-risk/score"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 701,
+    "method": "POST",
+    "path": "/api/v1/provider-risk/score"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 711,
+    "method": "GET",
+    "path": "/api/v1/agent-risk/leaderboard"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 715,
+    "method": "GET",
+    "path": "/api/v1/provider-risk/leaderboard"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 722,
+    "method": "POST",
+    "path": "/api/v1/savings-ledger"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 734,
+    "method": "GET",
+    "path": "/api/v1/savings-ledger"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 738,
+    "method": "POST",
+    "path": "/api/v1/savings-ledger/:entryId/confirm"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 746,
+    "method": "POST",
+    "path": "/api/v1/savings-ledger/:entryId/reverse"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 754,
+    "method": "GET",
+    "path": "/api/v1/savings-ledger/statements"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 758,
+    "method": "POST",
+    "path": "/api/v1/savings-ledger/statements/build"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 766,
+    "method": "POST",
+    "path": "/api/v1/savings-ledger/statements/:statementId/freeze"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 778,
+    "method": "POST",
+    "path": "/api/v1/voice/transcribe"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 786,
+    "method": "POST",
+    "path": "/api/v1/voice/command"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 800,
+    "method": "POST",
+    "path": "/api/v1/voice/reply"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 811,
+    "method": "GET",
+    "path": "/api/v1/voice/commands"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 817,
+    "method": "GET",
+    "path": "/api/v1/claims/:claimId"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 825,
+    "method": "PATCH",
+    "path": "/api/v1/claims/:claimId"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 864,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/assignment"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 875,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/notes"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 890,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/documents"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 918,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/clock/pause"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 937,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/clock/resume"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 948,
+    "method": "GET",
+    "path": "/api/v1/claims/:claimId/audit"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 968,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/checks"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1045,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/decision"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1084,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/payment-instruction"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1124,
+    "method": "POST",
+    "path": "/api/v1/duplicate-checks"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1159,
+    "method": "GET",
+    "path": "/api/v1/duplicate-checks"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1165,
+    "method": "GET",
+    "path": "/api/v1/duplicate-checks/:id/audit"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1173,
+    "method": "GET",
+    "path": "/api/v1/appeals"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1179,
+    "method": "GET",
+    "path": "/api/v1/appeals/:id"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1186,
+    "method": "GET",
+    "path": "/api/v1/duplicate-checks/:id"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1195,
+    "method": "POST",
+    "path": "/api/v1/duplicate-signals/:id/resolution"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1212,
+    "method": "POST",
+    "path": "/api/v1/evidence"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1233,
+    "method": "GET",
+    "path": "/api/v1/evidence/:id"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1243,
+    "method": "POST",
+    "path": "/api/v1/claims/:claimId/evidence-links"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1262,
+    "method": "POST",
+    "path": "/api/v1/evidence/:id/strength"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1296,
+    "method": "POST",
+    "path": "/api/v1/adverse-actions"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1311,
+    "method": "POST",
+    "path": "/api/v1/adverse-actions/:id/approval"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1361,
+    "method": "POST",
+    "path": "/api/v1/appeals"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1378,
+    "method": "POST",
+    "path": "/api/v1/appeals/:id/decision"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1439,
+    "method": "POST",
+    "path": "/api/v1/notifications"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1466,
+    "method": "POST",
+    "path": "/api/v1/notifications/:id/approval"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1496,
+    "method": "GET",
+    "path": "/api/v1/notifications/:id"
+  },
+  {
+    "file": "server/workspaceApi.ts",
+    "line": 1507,
+    "method": "GET",
+    "path": "/api/v1/openapi.json"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 206,
+    "method": "GET",
+    "path": "/api/assistant/status"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 230,
+    "method": "GET",
+    "path": "/api/assistant/bots"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 251,
+    "method": "POST",
+    "path": "/api/assistant/bots/action"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 275,
+    "method": "POST",
+    "path": "/api/assistant/ask"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 390,
+    "method": "GET",
+    "path": "/api/assistant/proposals"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 400,
+    "method": "POST",
+    "path": "/api/assistant/proposals/:id/decision"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 467,
+    "method": "POST",
+    "path": "/api/assistant/proposals/:id/opened"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 487,
+    "method": "GET",
+    "path": "/api/assistant/proposals/:id/screenshot"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 498,
+    "method": "GET",
+    "path": "/api/assistant/register-checks"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 512,
+    "method": "POST",
+    "path": "/api/assistant/register-checks/pauses/:register/resume"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 610,
+    "method": "GET",
+    "path": "/api/assistant/schedules"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 615,
+    "method": "POST",
+    "path": "/api/assistant/schedules"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 632,
+    "method": "POST",
+    "path": "/api/assistant/schedules/:id/:action"
+  },
+  {
+    "file": "server/assistant/gateway.ts",
+    "line": 654,
+    "method": "GET",
+    "path": "/api/assistant/audit"
+  },
+  {
+    "file": "server/uploadStore.ts",
+    "line": 174,
+    "method": "POST",
+    "path": "/api/intake/store-file"
+  },
+  {
+    "file": "server/uploadStore.ts",
+    "line": 250,
+    "method": "POST",
+    "path": "/api/intake/store-pull"
+  },
+  {
+    "file": "server/uploadStore.ts",
+    "line": 277,
+    "method": "POST",
+    "path": "/api/intake/add-claim"
+  },
+  {
+    "file": "server/uploadStore.ts",
+    "line": 305,
+    "method": "DELETE",
+    "path": "/api/intake/claims/:ref"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 371,
+    "method": "GET",
+    "path": "/api/claim-intelligence/context"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 400,
+    "method": "GET",
+    "path": "/api/claim-intelligence/cases/:claim"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 407,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/basis"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 424,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/claimant-scope"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 439,
+    "method": "PUT",
+    "path": "/api/claim-intelligence/cases/:claim/facts"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 459,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/identifiers"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 491,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/identifiers/:id/approve"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 555,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/searches/:id/retry"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 585,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/searches/:id/refresh"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 677,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/death-notices"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 731,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/items/:id/review"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 753,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/checklist/:id"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 770,
+    "method": "POST",
+    "path": "/api/claim-intelligence/cases/:claim/notes"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 786,
+    "method": "GET",
+    "path": "/api/claim-intelligence/cases/:claim/dossier"
+  },
+  {
+    "file": "server/claimIntelligence.ts",
+    "line": 850,
+    "method": "DELETE",
+    "path": "/api/claim-intelligence/cases/:claim"
+  },
+  {
+    "file": "server/ownerAdmin.ts",
+    "line": 12,
+    "method": "GET",
+    "path": "/api/admin/owner/me"
+  },
+  {
+    "file": "server/ownerAdmin.ts",
+    "line": 27,
+    "method": "GET",
+    "path": "/api/admin/owner/overview"
+  },
+  {
+    "file": "server/insuranceTeam.ts",
+    "line": 39,
+    "method": "GET",
+    "path": "/api/insurance-team/"
+  },
+  {
+    "file": "server/insuranceTeam.ts",
+    "line": 47,
+    "method": "POST",
+    "path": "/api/insurance-team/chat"
+  },
+  {
+    "file": "server/insuranceTeam.ts",
+    "line": 51,
+    "method": "POST",
+    "path": "/api/insurance-team/chat/stream"
+  },
+  {
+    "file": "server/slackRelay.ts",
+    "line": 27,
+    "method": "POST",
+    "path": "/api/slack-relay/"
+  },
+  {
+    "file": "server/activityAnalytics.ts",
+    "line": 62,
+    "method": "GET",
+    "path": "/api/v1/analytics/activity"
+  },
+  {
+    "file": "server/toolsConnect.ts",
+    "line": 104,
+    "method": "GET",
+    "path": "/api/tools/status"
+  },
+  {
+    "file": "server/toolsConnect.ts",
+    "line": 129,
+    "method": "POST",
+    "path": "/api/tools/search"
+  },
+  {
+    "file": "server/toolsConnect.ts",
+    "line": 160,
+    "method": "POST",
+    "path": "/api/tools/connect"
+  },
+  {
+    "file": "server/toolsConnect.ts",
+    "line": 181,
+    "method": "POST",
+    "path": "/api/tools/disconnect"
+  },
+  {
+    "file": "server/syntheticGraph.ts",
+    "line": 48,
+    "method": "GET",
+    "path": "/api/synthetic-graph/"
+  },
+  {
+    "file": "server/retrospectiveLeakage.ts",
+    "line": 46,
+    "method": "GET",
+    "path": "/api/leakage/demo"
+  },
+  {
+    "file": "server/retrospectiveLeakage.ts",
+    "line": 52,
+    "method": "GET",
+    "path": "/api/leakage/six-month-demo"
+  },
+  {
+    "file": "server/retrospectiveLeakage.ts",
+    "line": 69,
+    "method": "GET",
+    "path": "/api/leakage/funeral-sample"
+  },
+  {
+    "file": "server/retrospectiveLeakage.ts",
+    "line": 78,
+    "method": "GET",
+    "path": "/api/leakage/network-sample"
+  },
+  {
+    "file": "server/retrospectiveLeakage.ts",
+    "line": 88,
+    "method": "POST",
+    "path": "/api/leakage/screen"
+  },
+  {
+    "file": "server/retrospectiveLeakage.ts",
+    "line": 116,
+    "method": "POST",
+    "path": "/api/leakage/analyse"
+  },
+  {
+    "file": "server/retrospectiveLeakage.ts",
+    "line": 128,
+    "method": "POST",
+    "path": "/api/leakage/analyse-file"
+  },
+  {
+    "file": "server/retrospectiveLeakage.ts",
+    "line": 148,
+    "method": "POST",
+    "path": "/api/leakage/upload"
+  },
+  {
+    "file": "server/claimsAgentsBridge.ts",
+    "line": 141,
+    "method": "GET",
+    "path": "/api/claims-agents-bridge/status"
+  },
+  {
+    "file": "server/claimsAgentsBridge.ts",
+    "line": 148,
+    "method": "POST",
+    "path": "/api/claims-agents-bridge/answer"
+  },
+  {
+    "file": "server.ts",
+    "line": 529,
+    "method": "POST",
+    "path": "/api/demo-view-audit"
+  },
+  {
+    "file": "server.ts",
+    "line": 537,
+    "method": "GET",
+    "path": "/api/locked-features"
+  },
+  {
+    "file": "server.ts",
+    "line": 550,
+    "method": "GET",
+    "path": "/api/health"
+  },
+  {
+    "file": "server.ts",
+    "line": 576,
+    "method": "GET",
+    "path": "/api/infrastructure/health"
+  },
+  {
+    "file": "server.ts",
+    "line": 608,
+    "method": "GET",
+    "path": "/api/state"
+  },
+  {
+    "file": "server.ts",
+    "line": 644,
+    "method": "POST",
+    "path": "/api/audit/view"
+  },
+  {
+    "file": "server.ts",
+    "line": 658,
+    "method": "POST",
+    "path": "/api/audit/export-pdf"
+  },
+  {
+    "file": "server.ts",
+    "line": 697,
+    "method": "POST",
+    "path": "/api/kpi/notes"
+  },
+  {
+    "file": "server.ts",
+    "line": 719,
+    "method": "PATCH",
+    "path": "/api/kpi/notes/:noteId"
+  },
+  {
+    "file": "server.ts",
+    "line": 737,
+    "method": "DELETE",
+    "path": "/api/kpi/notes/:noteId"
+  },
+  {
+    "file": "server.ts",
+    "line": 755,
+    "method": "POST",
+    "path": "/api/anomaly/threshold"
+  },
+  {
+    "file": "server.ts",
+    "line": 775,
+    "method": "POST",
+    "path": "/api/anomaly/alerts/:alertId/acknowledge"
+  },
+  {
+    "file": "server.ts",
+    "line": 797,
+    "method": "POST",
+    "path": "/api/ledger/:entryId/signoff"
+  },
+  {
+    "file": "server.ts",
+    "line": 856,
+    "method": "POST",
+    "path": "/api/ledger/:entryId/approve-signature"
+  },
+  {
+    "file": "server.ts",
+    "line": 990,
+    "method": "POST",
+    "path": "/api/recovery/cases"
+  },
+  {
+    "file": "server.ts",
+    "line": 1033,
+    "method": "POST",
+    "path": "/api/decisions"
+  },
+  {
+    "file": "server.ts",
+    "line": 1117,
+    "method": "POST",
+    "path": "/api/vault/evidence"
+  },
+  {
+    "file": "server.ts",
+    "line": 1151,
+    "method": "POST",
+    "path": "/api/vault/ingest"
+  },
+  {
+    "file": "server.ts",
+    "line": 1280,
+    "method": "POST",
+    "path": "/api/vault/verify"
+  },
+  {
+    "file": "server.ts",
+    "line": 1297,
+    "method": "POST",
+    "path": "/api/vault/simulate-tamper"
+  },
+  {
+    "file": "server.ts",
+    "line": 1312,
+    "method": "POST",
+    "path": "/api/vault/restore"
+  },
+  {
+    "file": "server.ts",
+    "line": 1319,
+    "method": "POST",
+    "path": "/api/consent/simulate"
+  },
+  {
+    "file": "server.ts",
+    "line": 1353,
+    "method": "POST",
+    "path": "/api/claims/:claimId/deferment-notice"
+  },
+  {
+    "file": "server.ts",
+    "line": 1406,
+    "method": "GET",
+    "path": "/api/claims/:claimId/agent-context"
+  },
+  {
+    "file": "server.ts",
+    "line": 1409,
+    "method": "POST",
+    "path": "/api/claims/:claimId/investigation-surface"
+  },
+  {
+    "file": "server.ts",
+    "line": 1412,
+    "method": "POST",
+    "path": "/api/claims/:claimId/agent-analyze"
+  },
+  {
+    "file": "server.ts",
+    "line": 1429,
+    "method": "POST",
+    "path": "/api/claims/:claimId/agent-proposals/:proposalId/review"
+  },
+  {
+    "file": "server.ts",
+    "line": 1435,
+    "method": "GET",
+    "path": "/api/readout/phase0"
+  },
+  {
+    "file": "server.ts",
+    "line": 1480,
+    "method": "POST",
+    "path": "/api/compliance/agent-analytics-export"
+  },
+  {
+    "file": "server.ts",
+    "line": 1517,
+    "method": "GET",
+    "path": "/api/ai/regulatory-feed"
+  },
+  {
+    "file": "server.ts",
+    "line": 1574,
+    "method": "POST",
+    "path": "/api/ai/regulatory-search"
+  },
+  {
+    "file": "server.ts",
+    "line": 1614,
+    "method": "POST",
+    "path": "/api/ai/forensic-brief"
+  }
+]

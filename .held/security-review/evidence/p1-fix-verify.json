@@ -1,0 +1,27 @@
+{
+  "CT-LOCAL-01": {
+    "exec_simulate": 403,
+    "exec_restore": 403,
+    "admin_simulate": 200,
+    "admin_restore": 200,
+    "expect": "exec 403/403; admin 200/200"
+  },
+  "CT-LOCAL-02": {
+    "executive_settings_write": 403,
+    "fees_now": {
+      "gain_share_pct": 20,
+      "min_platform_fee_cents": 500000,
+      "monthly_operating_cents": 150000
+    },
+    "expect": "403 and fees still 20/500000/150000"
+  },
+  "CT-LOCAL-03": {
+    "beneficiary_read_unowned_claim": 404,
+    "expect": "404 (was 200 with owner metadata)"
+  },
+  "CT-LOCAL-04": {
+    "loopback_test_connection": 200,
+    "body": "Connection failed: Connector endpoints must be public addresses. 127.0.0.1 points at 127.0.0.1, which is a loopback, pri",
+    "expect": "400 refusal naming the private host"
+  }
+}

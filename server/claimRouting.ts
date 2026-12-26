@@ -126,6 +126,29 @@ interface WorkspaceRouting {
   replays: Record<string, { payload_sha256: string; status: number; body: unknown }>;
   /** Manual verifications and logged corrections (UX v2). Optional so every stored workspace loads unchanged. */
   manual_records?: ManualRecord[];
+  /**
+   * CT-PERF-01: fingerprint of the inputs the last full assessment pass saw. When it matches
+   * the current inputs, ensureAssessed skips the per-claim loop entirely instead of
+   * re-assessing (and re-hashing) the whole book on the event loop on every read.
+   */
+  assess_watermark?: { stamp: string; at: string };
+}
+
+/** Cheap rolling fingerprint over every claim's field values (no per-claim SHA-256, O(book) arithmetic only). */
+function claimsStamp(claims: ClaimPreviewRecord[], withScenarios: boolean, catalogueVersion: string): string {
+  let h = 2166136261;
+  const mix = (str: string) => { for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } };
+  for (const c of claims) {
+    mix(c.claim_id); mix('\u0000');
+    for (const k of Object.keys(c) as Array<keyof ClaimPreviewRecord>) {
+      const v = c[k];
+      if (v !== null && v !== undefined) mix(String(v));
+    }
+    mix('\u0001');
+  }
+  mix(withScenarios ? 'scenarios:on' : 'scenarios:off');
+  mix(catalogueVersion);
+  return String(h >>> 0);
 }
 
 /** External sources a person can confirm by hand. Nothing here is ever looked up automatically. */
@@ -487,8 +510,16 @@ function maybeAmberItem(s: WorkspaceRouting, ws: string, ref: string, at: string
 }
 
 /** Assess every claim in the workspace. Idempotent: unchanged inputs add nothing. */
-export function ensureAssessed(ws: string, claims: ClaimPreviewRecord[], at: string, withScenarios = true): { added: number } {
+export function ensureAssessed(ws: string, claims: ClaimPreviewRecord[], at: string, withScenarios = true): { added: number; skipped?: boolean } {
   const s = space(ws);
+  const stamp = claimsStamp(claims, withScenarios, String(s.catalogue.version));
+  if (s.assess_watermark?.stamp === stamp) {
+    // CT-PERF-01: nothing that feeds an assessment changed since the last full pass — the loop
+    // below would add zero records after recomputing (and re-hashing) every claim. Skip it;
+    // the cheap, idempotent payment-driven amber review settle still runs.
+    for (const p of s.payments) maybeAmberItem(s, ws, p.claim_ref, at, 'system', 'claimtrace_rules');
+    return { added: 0, skipped: true };
+  }
   const l = lookupsOf(s);
   let added = 0;
   for (const u of universe(claims, withScenarios)) {
@@ -523,7 +554,10 @@ export function ensureAssessed(ws: string, claims: ClaimPreviewRecord[], at: str
     audit(s, ws, sc.facts.claim_ref, 'synthetic-scenario-book', 'insurer_system', 'routing.payment_recorded', { payment_ref: sc.payment.payment_ref, paid_at: sc.payment.paid_at, executed_by_claimtrace: false }, at);
   }
   for (const p of s.payments) maybeAmberItem(s, ws, p.claim_ref, at, 'system', 'claimtrace_rules', l);
-  if (added) persist(ws);
+  // Record the watermark so the next read with unchanged inputs skips the loop. Persisted even
+  // when nothing was added (inputs can change without changing any assessment outcome).
+  s.assess_watermark = { stamp, at };
+  persist(ws);
   return { added };
 }
 

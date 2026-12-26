@@ -1,0 +1,208 @@
+[
+  {
+    "id": "bounded expansion authorized parser",
+    "status": 400,
+    "body": {
+      "error": "bounded-expansion.xlsx could not be read: Workbook archive exceeds safe expanded-size or entry limits. Nothing was added.",
+      "code": "FILE_UNREADABLE"
+    },
+    "compressed": 2196,
+    "expanded": 2097152
+  },
+  {
+    "id": "alpha create export control",
+    "status": 201,
+    "job": "e5d356b8-4686-450f-8bc7-d4965ac292b0"
+  },
+  {
+    "id": "alpha upload chunk",
+    "status": 201
+  },
+  {
+    "id": "alpha run worker",
+    "status": 202,
+    "body": {
+      "id": "e5d356b8-4686-450f-8bc7-d4965ac292b0",
+      "state": "running"
+    }
+  },
+  {
+    "id": "alpha worker result",
+    "status": 200,
+    "body": {
+      "id": "e5d356b8-4686-450f-8bc7-d4965ac292b0",
+      "file_name": "alpha-export-control.csv",
+      "format": "csv",
+      "state": "completed",
+      "expected_bytes": 71,
+      "received_bytes": 71,
+      "next_chunk": 1,
+      "synthetic_only": false,
+      "created_at": "2026-12-25T18:19:18.087Z",
+      "result_sha256": "3eb625c76698e0a4ed1329dafd8d7958dec4e725ccf9dd7815322dcf9055d69c",
+      "error": null,
+      "audit": [
+        {
+          "id": "fef64915-8d44-4590-b5e4-2c759b87fb26",
+          "action": "AUDIT_UPLOAD_CREATED",
+          "at": "2026-12-25T18:19:18.087Z",
+          "hash": "c7fbbe06e405ece5865a5e9080d8d6a8438aa5a93196230bad270a9eb04854b2",
+          "prev_hash": "23af511c3b6f9225d842fb7a6f7ba1bfb6a553b4dc8279ab19bf387229dde2d2"
+        },
+        {
+          "id": "8cb06a8a-15d1-4af7-a5ea-dfac9a957f79",
+          "action": "AUDIT_SOURCE_CHUNK_ACCEPTED",
+          "at": "2026-12-25T18:19:18.092Z",
+          "hash": "612907ce00a936af34a14e1ed3d1491a42f8908a2ed83e7618c5e3faa19ed011",
+          "prev_hash": "c7fbbe06e405ece5865a5e9080d8d6a8438aa5a93196230bad270a9eb04854b2"
+        },
+        {
+          "id": "95b94485-ba7a-44b0-860b-0ee0774d8d37",
+          "action": "AUDIT_ANALYSIS_STARTED",
+          "at": "2026-12-25T18:19:18.096Z",
+          "hash": "5c1c22ce17b94276fc5d1e3c86074782ef6c39f9c946cef5c5f275a0805ddd9b",
+          "prev_hash": "612907ce00a936af34a14e1ed3d1491a42f8908a2ed83e7618c5e3faa19ed011"
+        },
+        {
+          "id": "6f7377d4-6ed5-4ffa-8766-ccc825985dac",
+          "action": "AUDIT_JOB_VIEWED",
+          "at": "2026-12-25T18:19:18.101Z",
+          "hash": "bae1170ad01c661f83899805f84a4dfcf2a049644e6b7785834dd0fa8b778e42",
+          "prev_hash": "5c1c22ce17b94276fc5d1e3c86074782ef6c39f9c946cef5c5f275a0805ddd9b"
+        },
+        {
+          "id": "76d3221c-669b-42fb-8287-3b70f6469fdd",
+          "action": "AUDIT_CANDIDATES_PREPARED",
+          "at": "2026-12-25T18:19:18.256Z",
+          "hash": "ff3058224821578acb2ca98ef3f89fdbdf27f591b6f1985026de65e6cdf20aa6",
+          "prev_hash": "bae1170ad01c661f83899805f84a4dfcf2a049644e6b7785834dd0fa8b778e42"
+        },
+        {
+          "id": "55578845-fc18-4cc3-8762-8046842a1291",
+          "action": "AUDIT_JOB_VIEWED",
+          "at": "2026-12-25T18:19:18.618Z",
+          "hash": "44dbd6e47886b1bf0d88846f4fef37b511cb83af6de7e350d1c97a7014720c99",
+          "prev_hash": "ff3058224821578acb2ca98ef3f89fdbdf27f591b6f1985026de65e6cdf20aa6"
+        }
+      ]
+    }
+  },
+  {
+    "id": "alpha own export csv",
+    "status": 400,
+    "bytes": 31,
+    "content_type": "application/json; charset=utf-8",
+    "sha256": "877eee9290e0190fdab371c89565c0d1c1994db5a9a699c4a1d66462a198e693",
+    "foreign_marker": false,
+    "formula_plain_text": false,
+    "prefix": "{\"error\":\"Choose pdf or xlsx.\"}"
+  },
+  {
+    "id": "alpha own export pdf",
+    "status": 200,
+    "bytes": 7647,
+    "content_type": "application/pdf",
+    "sha256": "4c172ea5da895236438de5a115faa19952c2907718a679eebc84a6c22208b89e",
+    "foreign_marker": false,
+    "formula_plain_text": false,
+    "prefix": "%PDF-1.3\n%�߬�\n3 0 obj\n<</Type /Page\n/Parent 1 0 R\n/Resources 2 0 R\n/MediaBox [0 0 595.2799999999999727 841.8899999999999864]\n/Contents 4 0 R\n>>\nendobj"
+  },
+  {
+    "id": "beta create export control",
+    "status": 201,
+    "job": "b8e592d7-cd21-4b19-b9ad-73ad798a64d3"
+  },
+  {
+    "id": "beta upload chunk",
+    "status": 201
+  },
+  {
+    "id": "beta run worker",
+    "status": 202,
+    "body": {
+      "id": "b8e592d7-cd21-4b19-b9ad-73ad798a64d3",
+      "state": "running"
+    }
+  },
+  {
+    "id": "beta worker result",
+    "status": 200,
+    "body": {
+      "id": "b8e592d7-cd21-4b19-b9ad-73ad798a64d3",
+      "file_name": "beta-export-control.csv",
+      "format": "csv",
+      "state": "completed",
+      "expected_bytes": 71,
+      "received_bytes": 71,
+      "next_chunk": 1,
+      "synthetic_only": false,
+      "created_at": "2026-12-25T18:19:18.708Z",
+      "result_sha256": "d229b46693d7ca8fd523b24b4dba029e5c7faf913db818d8368f117179a9ebb8",
+      "error": null,
+      "audit": [
+        {
+          "id": "0f33d1d8-1e21-4328-b6c1-a57333952f44",
+          "action": "AUDIT_UPLOAD_CREATED",
+          "at": "2026-12-25T18:19:18.708Z",
+          "hash": "4047572a248bbc068d7ff9936f22a3ec8871e3c3e565034a8ad227a247ed0726",
+          "prev_hash": "0c65e3750e084a4a352a4c26e35fa936a646d4dd2d9c17ff88c65a04c31dab73"
+        },
+        {
+          "id": "8f5dfa67-04a5-46cf-b5a3-d21f6fa018d9",
+          "action": "AUDIT_SOURCE_CHUNK_ACCEPTED",
+          "at": "2026-12-25T18:19:18.729Z",
+          "hash": "17e493a0344487bb7cfbbe9159a45d783dff470fe48cc4c5c64449c650b38428",
+          "prev_hash": "4047572a248bbc068d7ff9936f22a3ec8871e3c3e565034a8ad227a247ed0726"
+        },
+        {
+          "id": "e18fb7cf-081c-4c8d-a840-6ffdf529ec3c",
+          "action": "AUDIT_ANALYSIS_STARTED",
+          "at": "2026-12-25T18:19:18.741Z",
+          "hash": "72f17aadcc936ebcb650e63a60c93b1969979066ab602603e348072a5d06019f",
+          "prev_hash": "17e493a0344487bb7cfbbe9159a45d783dff470fe48cc4c5c64449c650b38428"
+        },
+        {
+          "id": "9b7159a1-bb36-4359-a04e-ecb61f6f2002",
+          "action": "AUDIT_JOB_VIEWED",
+          "at": "2026-12-25T18:19:18.745Z",
+          "hash": "396f5e3aa0367877bba5786eddf981a88d80751d93ef73a8bd8b37fde4093b03",
+          "prev_hash": "72f17aadcc936ebcb650e63a60c93b1969979066ab602603e348072a5d06019f"
+        },
+        {
+          "id": "840a52e6-a5dd-42db-acfe-9864740cdd54",
+          "action": "AUDIT_CANDIDATES_PREPARED",
+          "at": "2026-12-25T18:19:18.900Z",
+          "hash": "1eac0318c1f4aa728a211bdca6b57414b974aff48c25a6f6237477ce8777c3d8",
+          "prev_hash": "396f5e3aa0367877bba5786eddf981a88d80751d93ef73a8bd8b37fde4093b03"
+        },
+        {
+          "id": "af465f5b-a1a2-4141-aba3-a9926face4f3",
+          "action": "AUDIT_JOB_VIEWED",
+          "at": "2026-12-25T18:19:19.249Z",
+          "hash": "9c05a36d0cfca72e83c005a9de598bc4ed55d554cbda9edc1d1c75de46f1f6c1",
+          "prev_hash": "1eac0318c1f4aa728a211bdca6b57414b974aff48c25a6f6237477ce8777c3d8"
+        }
+      ]
+    }
+  },
+  {
+    "id": "beta own export csv",
+    "status": 400,
+    "bytes": 31,
+    "content_type": "application/json; charset=utf-8",
+    "sha256": "877eee9290e0190fdab371c89565c0d1c1994db5a9a699c4a1d66462a198e693",
+    "foreign_marker": false,
+    "formula_plain_text": false,
+    "prefix": "{\"error\":\"Choose pdf or xlsx.\"}"
+  },
+  {
+    "id": "beta own export pdf",
+    "status": 200,
+    "bytes": 7647,
+    "content_type": "application/pdf",
+    "sha256": "0642aa8263f868e56d6ac34d3f41a0414950483c7f0f3e8ae424790e872fa4a1",
+    "foreign_marker": false,
+    "formula_plain_text": false,
+    "prefix": "%PDF-1.3\n%�߬�\n3 0 obj\n<</Type /Page\n/Parent 1 0 R\n/Resources 2 0 R\n/MediaBox [0 0 595.2799999999999727 841.8899999999999864]\n/Contents 4 0 R\n>>\nendobj"
+  }
+]

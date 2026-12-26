@@ -1,0 +1,35 @@
+{
+  "events": [
+    {
+      "action": "VAULT_CHAIN_RESTORED",
+      "org_id": "ws_511ce09980995eae8995c13da552b2b0",
+      "details": {
+        "desk": "finance_cfo",
+        "valid": true
+      },
+      "actor_id": "usr_0000000p",
+      "audit_id": "AUD-1798222571438-AFR0",
+      "object_id": "org_sa_partner_01",
+      "actor_role": "executive",
+      "created_at": "2026-12-25T18:16:11.438Z",
+      "object_type": "evidence_vault"
+    },
+    {
+      "action": "VAULT_TAMPER_SIMULATED",
+      "org_id": "ws_511ce09980995eae8995c13da552b2b0",
+      "details": {
+        "desk": "finance_cfo",
+        "reason": "Content hash mismatch on EVD-0002 (payload modified after sealing)",
+        "failed_closed": true
+      },
+      "actor_id": "usr_0000000p",
+      "audit_id": "AUD-1798222571423-4X16",
+      "object_id": "EVD-0002",
+      "actor_role": "executive",
+      "created_at": "2026-12-25T18:16:11.423Z",
+      "object_type": "evidence_vault"
+    }
+  ],
+  "current_content_has_simulation": false,
+  "backup_present": false
+}

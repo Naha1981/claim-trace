@@ -1,0 +1,208 @@
+[
+  {
+    "id": "role-specific tenant denial",
+    "role": "claims_handler",
+    "method": "GET",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Claim not found.",
+        "request_id": "req_89a7bf69-9107-41d2-9220-6e2a1b8eea81"
+      }
+    },
+    "before": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "after": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "unchanged": true
+  },
+  {
+    "id": "role-specific tenant denial",
+    "role": "claims_handler",
+    "method": "PATCH",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Claim not found.",
+        "request_id": "req_16ad0658-bc04-4aed-9826-a31d3d76282e"
+      }
+    },
+    "before": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "after": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "unchanged": true
+  },
+  {
+    "id": "role-specific tenant denial",
+    "role": "claims_handler",
+    "method": "DELETE",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "There is no such API address."
+      }
+    },
+    "before": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "after": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "unchanged": true
+  },
+  {
+    "id": "role-specific tenant denial",
+    "role": "investigator",
+    "method": "GET",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Claim not found.",
+        "request_id": "req_014cfd74-39df-48fa-b2fa-3cd8108a26a2"
+      }
+    },
+    "before": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "after": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "unchanged": true
+  },
+  {
+    "id": "role-specific tenant denial",
+    "role": "investigator",
+    "method": "PATCH",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Claim not found.",
+        "request_id": "req_36203db7-6b35-4e45-9b23-833ff5d9f417"
+      }
+    },
+    "before": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "after": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "unchanged": true
+  },
+  {
+    "id": "role-specific tenant denial",
+    "role": "investigator",
+    "method": "DELETE",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "There is no such API address."
+      }
+    },
+    "before": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "after": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "unchanged": true
+  },
+  {
+    "id": "role-specific tenant denial",
+    "role": "read_only",
+    "method": "GET",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Claim not found.",
+        "request_id": "req_6d05f895-c284-4692-b67b-83b9e51f8e80"
+      }
+    },
+    "before": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "after": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "unchanged": true
+  },
+  {
+    "id": "role-specific tenant denial",
+    "role": "read_only",
+    "method": "PATCH",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Claim not found.",
+        "request_id": "req_326debc0-d3a4-4a27-996f-d99eb898e268"
+      }
+    },
+    "before": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "after": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "unchanged": true
+  },
+  {
+    "id": "role-specific tenant denial",
+    "role": "read_only",
+    "method": "DELETE",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "There is no such API address."
+      }
+    },
+    "before": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "after": "33115d4f8aad68df86730b9f3faa7646a18be0b66b074c66a27859a7d918cd45",
+    "unchanged": true
+  },
+  {
+    "id": "restricted claim owner control",
+    "status": 200,
+    "claim_id": "clm_00000001",
+    "owner_id": "usr_00000009"
+  },
+  {
+    "id": "same-tenant restricted",
+    "status": 200,
+    "body": {
+      "claim_id": "clm_00000001",
+      "policy_id": "POL-A001-SYN",
+      "tenant_id": "ten_00000001",
+      "claim_type": "funeral",
+      "status": "received",
+      "amount_claimed_cents": 1850000,
+      "amount_approved_cents": 0,
+      "amount_paid_cents": 0,
+      "fraud_risk_score": null,
+      "duplicate_risk_score": null,
+      "evidence_strength_score": null,
+      "version": 3,
+      "clock_status": "waiting_documents",
+      "clock_started_at": null,
+      "clock_due_at": null,
+      "required_documents": [
+        "death_certificate",
+        "claimant_id"
+      ],
+      "owner_id": "usr_00000009",
+      "agent_id": null,
+      "indicators": [],
+      "documents": [],
+      "notes_count": 2,
+      "document_findings": [],
+      "next_action": null,
+      "automatic_adverse_action": false,
+      "appeal_available": true,
+      "submitted_at": "2026-12-25T18:13:21.288Z",
+      "created_at": "2026-12-25T18:13:21.288Z",
+      "decided_at": null
+    }
+  },
+  {
+    "id": "foreign-tenant",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Claim not found.",
+        "request_id": "req_5b6930ed-4c95-4293-87ed-04bfe29b361c"
+      }
+    }
+  },
+  {
+    "id": "absent",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "Claim not found.",
+        "request_id": "req_20a579de-b0e0-4ca1-ae77-41ca126e7a06"
+      }
+    }
+  }
+]

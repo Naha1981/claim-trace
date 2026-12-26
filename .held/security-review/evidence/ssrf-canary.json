@@ -1,0 +1,33 @@
+{
+  "tests": [
+    {
+      "role": "read_only",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "message": "Connected, but no claims came back. Check the list key and the field mapping."
+      }
+    },
+    {
+      "role": "tenant_admin",
+      "status": 200,
+      "body": {
+        "ok": true,
+        "message": "Connected, but no claims came back. Check the list key and the field mapping."
+      }
+    }
+  ],
+  "canary": "{\"method\":\"GET\",\"url\":\"/canary/claims\",\"authorization_present\":false}\n{\"method\":\"GET\",\"url\":\"/canary/claims\",\"authorization_present\":false}\n",
+  "blocked": [
+    {
+      "host": "169.254.169.254",
+      "port": 80,
+      "at": "2026-12-25T18:16:42.696Z"
+    },
+    {
+      "host": "10.0.0.1",
+      "port": 80,
+      "at": "2026-12-25T18:16:42.700Z"
+    }
+  ]
+}

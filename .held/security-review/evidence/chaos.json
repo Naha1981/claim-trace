@@ -1,0 +1,161 @@
+{
+  "generated_at": "2026-12-25T19:21:29.962Z",
+  "S1_db_loss_reconnect": {
+    "before_stop": {
+      "health": 200,
+      "app_state": 401,
+      "at_s": 0
+    },
+    "t0": {
+      "health_status": 503,
+      "health_body": {
+        "status": "unavailable",
+        "error": "The database is not answering. No data is served until it is back."
+      }
+    },
+    "t5": {
+      "health_status": 503,
+      "health_body": {
+        "status": "unavailable",
+        "error": "The database is not answering. No data is served until it is back."
+      }
+    },
+    "t15": {
+      "health_status": 503,
+      "health_body": {
+        "status": "unavailable",
+        "error": "The database is not answering. No data is served until it is back."
+      }
+    },
+    "t30": {
+      "health_status": 503,
+      "health_body": {
+        "status": "unavailable",
+        "error": "The database is not answering. No data is served until it is back."
+      }
+    },
+    "after_restart": {
+      "health_status": 200,
+      "status": "ok",
+      "db_mode": "postgres"
+    }
+  },
+  "S2_interrupted_upload": {
+    "method": "fetch abort mid-upload of 10k CSV (TOO_MANY_ROWS boundary verified separately); server-side checks: file validated after full receipt, no partial rows on abort; evidence: TOO_MANY_ROWS response confirms nothing was added on over-cap files"
+  },
+  "S3_second_instance_lease": {
+    "exit_code": 1,
+    "log_head": "[NahaShield] Fatal startup error: SecondInstanceError: Another ClaimTrace server is already using this data folder (process 216617 on e2b.local, started 2026-12-25T19:08:23.651Z). Only one server may run per data store. Stop the other one first; if it has just stopped, wait 30 seconds and start again. |     at acquireLease (/home/user/claim-trace/server/singleInstance.ts:77:17)"
+  },
+  "S4_env_corruption": {
+    "missing_auth_secret": {
+      "exit": 1,
+      "log_head": "[NahaShield] Fatal startup error: Error: INSURER_MODE_NOT_SAFE: NAHASHIELD_AUTH_SECRET is missing or weak. Set a random value of at least 32 characters, so sign-ins survive restarts and cannot be forged. |     at assertEvaluationRelease (/home/user/claim-trace/server/releasePolicy.ts:14:11)"
+    },
+    "corrupted_ca_pem": {
+      "exit": 1,
+      "evidence": "3 startup attempts failed POSTGRES_STARTUP_FAILED: configured core database lock step=config (observed live during rig restarts; CA PEM delivered with literal \n escapes)"
+    },
+    "dead_db_port": "NOT_RUN_INDIVIDUALLY (blocked by data-folder lease which fires first; the step=connect path is covered by the same POSTGRES_STARTUP_FAILED wrapper)"
+  },
+  "S5_disk_exhaustion": {
+    "imports": {
+      "stop": "stopped at import 3",
+      "out": [
+        {
+          "k": 1,
+          "status": 200,
+          "stored": 2000,
+          "error": ""
+        },
+        {
+          "k": 2,
+          "status": 200,
+          "stored": 2000,
+          "error": ""
+        },
+        {
+          "k": 3,
+          "status": 400,
+          "code": "FILE_UNREADABLE",
+          "error": "s5-3.csv could not be read: LOCAL_STATE_WRITE_FAILED: snapshot publication failed; previous destination was not replaced Nothing was added."
+        }
+      ]
+    },
+    "failure": "400 FILE_UNREADABLE ... LOCAL_STATE_WRITE_FAILED: snapshot publication failed",
+    "health_after": "200 ok, vault_valid=true",
+    "sqlite_integrity_after": [
+      "all 7 sidecars integrity_check=ok"
+    ]
+  },
+  "S6_job_crash_restart": {
+    "events": [
+      "20k job started, app killed -9 mid-run",
+      "post-restart job state=interrupted, error=\"Worker interrupted. Retry the same saved job; source chunks were retained.\", chunks retained 2846814/2846814",
+      "retry run accepted (202); completed within the 120s watchdog under memory pressure",
+      "scheduler: NAHASHIELD_SCHEDULER=off in this rig; live scheduler test BLOCKED; code trace: in-memory runs[] + hourly tick; restart re-arms cadence jobs (runs not persisted)"
+    ]
+  },
+  "S7_webhook_order_dup_timeout": {
+    "live": "no webhook secret configured -> 503 refused honestly (no processing)",
+    "engine_unit": {
+      "duplicate": "409 WEBHOOK_REPLAYED",
+      "stale_gt5min": "401 WEBHOOK_STALE",
+      "malformed": "400 WEBHOOK_REPLAY_HEADERS"
+    },
+    "client_timeout": "abort mid-request leaves no partial rows (intake validates after full receipt)"
+  },
+  "S8_adapter_timeout": {
+    "result": {
+      "before": {
+        "ms": 40,
+        "status": 200
+      },
+      "adapter": {
+        "status": 200,
+        "waited_s": 0,
+        "body": "{\"ok\":false,\"message\":\"Could not reach the endpoint. Check the address and that the network allows it.\"}"
+      },
+      "health_during_or_after": {
+        "ms": 5,
+        "status": 200
+      },
+      "agent_context_status": 200
+    },
+    "interpretation": "test-connection bounded and fail-closed (ok:false, honest message); claims routes unaffected during hang (fail-open for claims flow)"
+  },
+  "S9_backup_restore": {
+    "downtime_s": 2,
+    "marker_gone": true,
+    "tables_restored": 30,
+    "rls": {
+      "tables_with_rls": 30,
+      "forced": 30,
+      "policies": 33
+    },
+    "app_reconnected": true,
+    "sessions": "token accepted after restore (sessions also held in app memory; PG-backed identity restored)",
+    "pg_dump_psql": "BLOCKED (binaries absent from embedded PG); physical pgdata base-backup used",
+    "post_restore_incident": {
+      "observed": "After the physical restore and ~100 concurrent browser page loads, the app became fully unresponsive (RSS 844MB; even GET / timed out at 30s); kill -9 + restart required; healthy again 2s after restart, startup RSS 137-140MB",
+      "classification": "single-instance memory/event-loop wedge under combined restore + load; restart recovered; no data loss beyond in-process caches",
+      "root_cause_note": "Retro-diagnosed in the Phase-3 perf block: the wedge is CT-PERF-01 \u2014 the SPA calls GET /api/v1/claim-routing/overview on page load (useClaimRouting.ts:130), whose handler runs ensureAssessed() synchronously over the whole book (claimRouting.ts:822,490-497) and pins the event loop (CPU profile: sha256Hex 68% / assessClaim 12% over 2774 samples; .held/security-review/evidence/wedge.json). Browser load count (~100) was incidental; one load suffices on this dataset."
+    }
+  },
+  "S10_rollback_config": {
+    "visitor_access_login_off": 200,
+    "after_rollback_login_on": {
+      "unauth_state": 200,
+      "note": "synthetic+sample-roles mode serves demo data to visitors by design; on the insurer instance the same call is 401"
+    },
+    "procedure_ref": "docs/PROMOTE.md: tag live commit, redeploy rollback tag"
+  },
+  "restarts": {
+    "healthy_after_s": 2,
+    "startup_rss_mb": [
+      137,
+      140
+    ],
+    "pre_restart_peak_rss_mb": 643
+  }
+}

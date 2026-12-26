@@ -1,0 +1,97 @@
+{
+  "status": 200,
+  "body": {
+    "synthetic_only": true,
+    "period": "2026-12",
+    "settings": {
+      "pilot_mode": "active",
+      "result_reuse": null,
+      "dedupe_window_hours": 24,
+      "retention_days": 90,
+      "fees": {
+        "gain_share_pct": 1,
+        "min_platform_fee_cents": 1,
+        "monthly_operating_cents": 1
+      }
+    },
+    "savings": {
+      "estimated_cents": 0,
+      "verified_cents": 0,
+      "net_cents": -2,
+      "shadow_would_save_cents": 0,
+      "by_lever": {
+        "tier_shift": 0,
+        "field_minimisation": 0,
+        "dedupe": 0,
+        "invalid_id": 0
+      },
+      "fees": {
+        "claimtrace_cents": 1,
+        "operating_cents": 1
+      },
+      "verified_ratio_pct": null,
+      "baseline_cents": 0,
+      "actual_cents": 0
+    },
+    "metrics": {
+      "lookups_charged": 0,
+      "cost_per_verification_cents": null,
+      "baseline_per_verification_cents": null,
+      "batch_share_pct": null,
+      "duplicates_avoided": 0,
+      "invalid_ids_stopped": 0,
+      "duplicate_submissions_prevented": 0,
+      "reconciliation_variance_pct": null,
+      "verified_ratio_pct": null
+    },
+    "lever_labels": {
+      "tier_shift": "Tier and provider routing",
+      "field_minimisation": "Field minimisation",
+      "dedupe": "Duplicates blocked",
+      "invalid_id": "Invalid IDs stopped"
+    },
+    "coverage": {
+      "swept": 0,
+      "eligible": 11006,
+      "pct": 0
+    },
+    "deceased": {
+      "surfaced": 0,
+      "confirmed": 0,
+      "open": 0
+    },
+    "chain": {
+      "ok": true,
+      "broken_at": null,
+      "head": "0000000000000000000000000000000000000000000000000000000000000000",
+      "rows": 0
+    },
+    "invoices": {
+      "lines": 0,
+      "flagged": 0
+    },
+    "legal_checks": [
+      {
+        "id": "access",
+        "label": "Home Affairs access agreement held by the insurer or its provider"
+      },
+      {
+        "id": "role",
+        "label": "ClaimTrace role confirmed: agent, operator or reseller"
+      },
+      {
+        "id": "caching",
+        "label": "Each provider contract permits batching and any result reuse"
+      },
+      {
+        "id": "popia",
+        "label": "POPIA operator agreement, lawful basis and retention signed off"
+      },
+      {
+        "id": "residency",
+        "label": "Outsourcing and SA data-residency expectations met"
+      }
+    ],
+    "actor_role": "finance_cfo"
+  }
+}
