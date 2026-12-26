@@ -1,0 +1,34 @@
+{
+  "CT-LOCAL-01": {
+    "simulate_tamper_status": 200,
+    "failed_id": null,
+    "restore_status": 200
+  },
+  "CT-LOCAL-02": {
+    "get_status": 404,
+    "actor": null,
+    "original": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "There is no such API address."
+      }
+    },
+    "write_status": 200,
+    "after_write": null
+  },
+  "CT-LOCAL-03": {
+    "create_status": 201,
+    "login_ok": true,
+    "own_tenant_unowned_claim_status": 200,
+    "owner_in_response": "usr_00000009",
+    "second_claim_status": 404
+  },
+  "CT-LOCAL-04": {
+    "status": 200,
+    "ok": true,
+    "keys": [
+      "ok",
+      "message"
+    ]
+  }
+}

@@ -17,7 +17,7 @@ import { personKey } from './userRateLimit';
  * Reads a connector again for the queue (server/insurerIntake.ts). Returns the connector's own rows,
  * already mapped, and whether they came from a built-in test feed (made-up claims).
  */
-export type PullForQueue = (body: { profile_id?: string; base_url?: string }, tenantId: string) => Promise<{ source: string; sample: boolean; rows: Array<Record<string, string>>; report: IngestReport }>;
+export type PullForQueue = (body: { profile_id?: string; base_url?: string; ownOrigin?: string }, tenantId: string) => Promise<{ source: string; sample: boolean; rows: Array<Record<string, string>>; report: IngestReport }>;
 
 /** Freezes the intake snapshot for accepted claims (PostgreSQL). Optional so older wiring keeps working. */
 export type FreezeIntake = (who: { tenant: string; actor: string; role: string }, u: UploadIntake) => Promise<FreezeResult>;
@@ -255,7 +255,9 @@ export function uploadStoreRoutes(getStore: () => StoreLike, loginOn: () => bool
     const baseUrl = typeof b.base_url === 'string' ? b.base_url.trim().slice(0, 2000) : '';
     if (!profileId) return res.status(400).json({ error: 'Choose the connector to add claims from. Nothing was added.', code: 'PROFILE_REQUIRED' });
     let pulled: Awaited<ReturnType<PullForQueue>>;
-    try { pulled = await pullForQueue({ profile_id: profileId, base_url: baseUrl }, user.tenant_id); }
+    // CT-LOCAL-04: the connector's private-host guard exempts only the app's own mock feed,
+    // which it recognises by this same-origin value.
+    try { pulled = await pullForQueue({ profile_id: profileId, base_url: baseUrl, ownOrigin: `${req.protocol}://${req.get('host') ?? ''}` }, user.tenant_id); }
     catch (e) {
       const plain = String((e as { plain?: unknown }).plain ?? (e as Error).message ?? '').slice(0, 300);
       return res.status(400).json({ error: `${plain || 'The connector could not be read.'} Nothing was added.`, code: 'PULL_FAILED' });

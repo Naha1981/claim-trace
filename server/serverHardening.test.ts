@@ -156,7 +156,10 @@ test('F11: decisions recorded in the same millisecond get different ids', async 
 test('S1: on non-synthetic data the role header cannot choose a desk', () => {
   const src = fs.readFileSync(path.join(import.meta.dirname, '..', 'server.ts'), 'utf8');
   const fn = src.slice(src.indexOf('function getActorContext('), src.indexOf("const rawRole = named?.role || String(req.header('x-nahashield-role')"));
-  assert.match(fn, /if \(!syntheticDataMode\(\) && !named\) \{\s*const fallback[^\n]*\n\s*return \{ role: 'finance_cfo'/, 'header is read only after the non-synthetic return');
+  // CT-LOCAL-02: the non-synthetic signed-out/access-code fallback is the least-power desk
+  // (compliance_dpo), never the finance desk; the x-nahashield-role header is still only read
+  // AFTER this branch returns, so a header can never choose a desk on real data.
+  assert.match(fn, /if \(!syntheticDataMode\(\) && !named\) \{[\s\S]*?const fallback[\s\S]*?return \{ role: 'compliance_dpo'/, 'header is read only after the non-synthetic return');
   assert.match(src, /const syntheticDataMode = \(\) => \(process\.env\.CLAIMTRACE_DATA_MODE \|\| 'synthetic'\) === 'synthetic';/);
 });
 

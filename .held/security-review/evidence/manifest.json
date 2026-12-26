@@ -108,6 +108,21 @@
       "sha256": "bb19a41f86ebe73cfb110f4e85d22de134dc3e22eea39eee7a1c7a5cf6f73bdd"
     },
     {
+      "file": "p1-fix-verify.json",
+      "bytes": 786,
+      "sha256": "bb24ac1ad8a8e7531397eaf428677d841ed178bdca68e09bd4fda24fb62ef63a"
+    },
+    {
+      "file": "p1-repro-http.json",
+      "bytes": 650,
+      "sha256": "54531d61601fd0e5b566a5089e4f5b384397894b2b20c98592bcec86f87cf7d8"
+    },
+    {
+      "file": "p1-repro-latest-main.json",
+      "bytes": 1612,
+      "sha256": "e3d4f52572fc11c4dcc5f755513291424d28d835231f8d6ce138d058ebc0f062"
+    },
+    {
       "file": "perf-audit-jobs.json",
       "bytes": 1309,
       "sha256": "898181bc7b0f9252606a6391287fca57446759896475de904ee293ab0c275a46"
@@ -121,6 +136,11 @@
       "file": "perf-leak.json",
       "bytes": 2071,
       "sha256": "72507b1bdff1def6e8a81830edea4e0a8fb2aaa32e91652e4ee1d35c2a74b752"
+    },
+    {
+      "file": "phase4-fix-verification.json",
+      "bytes": 2072,
+      "sha256": "546a5f0f378d11d0ded94879180e23db6a3f2a641015d999715e08da65c51789"
     },
     {
       "file": "readonly-fee-confirmation.json",

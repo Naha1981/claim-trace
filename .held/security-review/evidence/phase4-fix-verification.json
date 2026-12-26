@@ -1,0 +1,26 @@
+{
+  "id": "phase4-fix-verification",
+  "captured": "2026-12-26",
+  "base": "arena/2023e6a5-claim-trace, merged origin/main (#150-#152) + Phase-4 fix commits",
+  "gates": {
+    "tsc --noEmit": "clean",
+    "eslint (changed files)": "clean",
+    "npm run build": "clean (vite + server bundles)",
+    "npm test": "3093 pass / 0 fail / 12 skipped (3105 tests)",
+    "npm run gate:lock": "51 passed / 0 failed / 1 skipped (CT_CHROME=/tmp/spc/out/chromium LD_LIBRARY_PATH=/tmp/spc/out/lib \u2014 sandbox browser shim, documented)",
+    "npm run check:wording": "clean (228 files)",
+    "delivery hashes": "refreshed in AGENTS.md order (refresh-delivery-hashes; shipment-readiness exit 2 expected; ai-call-inventory last)"
+  },
+  "live_fix_verification": {
+    "CT-LOCAL-01": "executive simulate-tamper 403 / restore 403; insurer_admin 200/200",
+    "CT-LOCAL-02": "executive POST /api/verification-costs/settings 403; fees unchanged (20/500000/150000)",
+    "CT-LOCAL-03": "fresh beneficiary GET unowned same-tenant claim 404 (was 200 with owner_id)",
+    "CT-LOCAL-04": "loopback test-connection refused: ok=false, 'Connector endpoints must be public addresses...' (endpoint's standing 200/ok:false contract for failed connections)",
+    "CT-PERF-01": "beta book: first /overview 640ms (assessment pass), then 33-40ms (watermark skip), health 200 throughout; alpha 24.5k book first pass remains O(book) minutes by design (residual documented)"
+  },
+  "regression_tests": "server/phase4P1Fixes.test.ts \u2014 9 tests, all pass",
+  "existing_test_updates": [
+    "server/insurerConnector.test.ts: fictional hosts (mock.example/files.example/m.example) -> public literal IP so the new SSRF guard's DNS check works offline; localhost mock-feed calls pass the same ownOrigin the app itself sends (same-origin mock exemption)",
+    "server/serverHardening.test.ts (S1): asserted desk value finance_cfo -> compliance_dpo (the test encoded the CT-LOCAL-02 defect value; its actual intent \u2014 x-nahashield-role cannot choose a desk on non-synthetic data \u2014 still asserted)"
+  ]
+}
