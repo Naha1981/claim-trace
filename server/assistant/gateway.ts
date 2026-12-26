@@ -170,7 +170,11 @@ export function assistantGateway(deps: GatewayDeps): express.Router {
     }
     // The insurer's own data always needs a person's sign-in.
     if (insurerData(env) && !authUserOf(req)) { res.status(401).json({ error: 'Sign in to use the Assistant.' }); return null; }
-    const tenant = String(req.headers['x-tenant-id'] ?? (deps.loginOn() ? '' : 'ten_demo'));
+    // NEW-P3-02: a signed-in person's tenant comes from the verified sign-in, never the header.
+    // The header fallback survives only for unsigned demo mode (login off) so a bare mount
+    // cannot be steered into another organisation's ledger by a forged x-tenant-id.
+    const signedIn = authUserOf(req);
+    const tenant = signedIn ? String(signedIn.user.tenant_id ?? '') : String(req.headers['x-tenant-id'] ?? (deps.loginOn() ? '' : 'ten_demo'));
     if (!TENANT_RE.test(tenant)) { res.status(403).json({ error: 'No organisation on this sign-in.' }); return null; }
     return { tenant, ledger: new AssistantLedger(deps.dataDir, tenant) };
   };

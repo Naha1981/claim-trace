@@ -1140,7 +1140,7 @@
     "server/videoSummary.ts": "9be619e12fb7757cf23a3cac9393244eb6ebb690628a2e1c14455c4d011b9242",
     "server/voiceStore.ts": "3bba60263853535a7294a8baceca0ebbc54f67ff8708bcadd93af48eefec0501",
     "server/workforce.ts": "2624874a1aee7505237c695113684f410c70a61ebbd88505f9cfd7618b7afa57",
-    "server/workspaceApi.ts": "ff9a0521f66d018da1381f71098566308f85fc08cc73e9a9af03e8c6974b741f",
+    "server/workspaceApi.ts": "36e9d1a28df790b7fcf5a30f530e39190a6b871e25c3daabfa7de6737b132e1f",
     "server/workspaceIsolation.ts": "b83c2989d5cc2cb35d6b5d42c98603647e67f642ed7d894ecb81f8e508b86341",
     "src/App.tsx": "53af7be54810ae9bdb8a66dcddce32d2ef47c85660ea0962c089bf107b344ada",
     "src/components/ClaimsPreviewView.tsx": "b4ca18a9e30d43213315de6af04c0eb9aeac77a006216cf502a9380d175f52b9",
