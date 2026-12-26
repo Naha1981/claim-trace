@@ -34,7 +34,6 @@
 
 ---
 
-<<<<<<< HEAD
 # Phase-3 retest — 2026-12-25 (custom WCAG-metric walk)
 
 **Tooling honesty first:** Pa11y is **not installed** → **BLOCKED**. axe-core was **not re-run this phase** — the Phase-2 axe results above are historical and were **not reused as current PASSes**. This phase used a purpose-built DOM walk (`.arena/security-review/ux2.mjs`) that measures, per rendered screen: contrast of every visible text node against its effective background, button/input naming, image `alt`, heading structure, horizontal overflow, sub-12px text, and a sequential keyboard-focus walk with visible-focus detection. It complements axe where axe is blind — notably it measures `aria-hidden` text that axe skips.
@@ -60,8 +59,11 @@
 - The Phase-2 axe findings (`link-name` on mobile, `color-contrast` on two finance screens) were **not re-verified** and remain open from that report; no historical PASS was reused.
 
 **Phase-3 verdict: PARTIAL (improved).** Structure, naming and focus are strong; one systematic contrast failure on every screen; contrast/`link-name` items from Phase-2 remain open; Pa11y remains BLOCKED.
-=======
+
+---
+
+# Addendum — Parallel Prompt re-run (2026-12-26, merged from origin/main #151)
+
 ## Addendum — Prompt 3, 2026-12-26 (TC-027 accessibility)
 
 **Static evidence (executed):** `aria-label` ×606, `aria-hidden` ×240, `aria-labelledby` ×64, plus `aria-selected/pressed/expanded/current/modal` in use across 205 TSX files; `:focus-visible` outlines in 11 CSS files; `prefers-reduced-motion` honoured in 3 CSS files; all 19 `<img>` usages carry `alt`. No `violates()`-style gaps were found by inspection of the static patterns. **Runtime evidence: BLOCKED** — axe/Pa11y and a keyboard-only walkthrough need a browser; none is available in the sandbox, so TC-027 is PARTIAL (static PASS, automated + keyboard runtime NOT EXECUTED). Do not read this as a WCAG pass.
->>>>>>> origin/main

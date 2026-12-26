@@ -30,7 +30,6 @@ Eight 2xx responses were triaged, not all called vulnerabilities:
 - Connection test: invalid address initially returns 200/ok=false; a valid loopback canary later proves SSRF, CT-LOCAL-04.
 - Analytics CSV export: generated read/export, not demonstrated financial or claim mutation.
 
-<<<<<<< HEAD
 Handler self-role elevation returns 403. PATCH with paid amount/status is rejected 400; unknown tenant/role/is_admin fields cannot change the signed-in identity. Exact valid handler PATCH may change its allowed channel/owner fields, not financial outcomes. Same-tenant ownership control failed for a beneficiary (CT-LOCAL-03); do not conflate tenant equality with owner authorization.
 
 ## Audit immutability
@@ -72,7 +71,11 @@ CSP present with script hashes and object-src none; XFO SAMEORIGIN; nosniff and 
 Nuclei, JWT Tool, Schemathesis, Semgrep, Gitleaks and TruffleHog unavailable: **BLOCKED**. Custom regex secret scan is limited to tracked files <=2 MB (34 example/test/doc matches, no confirmed live secret). Offline npm audit returned zero but has no established advisory freshness: **INCONCLUSIVE**, not PASS. Three authenticated browser paths are not full UI role, mobile or accessibility coverage.
 
 Evidence: `.held/security-review/evidence/{auth-tests,readonly-sweep,route-inventory,audit-db-rls,extra-tests,input-tests,targeted-controls,browser,ssrf-canary,csv-formulas,local-secret-scan,npm-audit-offline}.json`. No fixes applied.
-=======
+
+---
+
+# Addendum — Parallel Prompt re-run (2026-12-26, merged from origin/main #151)
+
 - 400 authenticated page visits across the 5 roles (see ux_audit.md).
 - Practice-only screens (`/tenant`, `/acceptance`, `/see-worked-case-example`) showed "Not for your role" to every role on insurer data, never a 404, as required.
 - read_only (executive) additionally got "Not for your role" or a role message on `/intake-snapshot`, `/reconcile` and `/ops`. On `/ops`: "Your role cannot view the scheduler", "admin roles only".
@@ -91,4 +94,3 @@ Executed live against `identityRoutes()` + `enforceIdentitySession()` with synth
 - **JWT tamper battery**: expired token, `alg:none`, wrong-secret signature, role-escalated payload (assessor bytes re-labelled `insurer_admin`), and future-`iat` tokens all return 401 with no tenant data. PASS — `verifyToken` (`server/auth.ts`) is signature-first, pins HS256, and validates exp/iat.
 
 No new auth findings in this pass.
->>>>>>> origin/main
